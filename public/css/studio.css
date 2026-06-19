@@ -1,562 +1,1534 @@
 /* ================================================================
-   STUDIO.CSS — Clip Studio page only
-   Single clean file — no appended patches
+   SHRANG STUDIO — v2.0
+   Complete CSS rewrite matching Figma mockup
    ================================================================ */
 
-/* ── Base ───────────────────────────────────────────────────────── */
-.studio-wrap {
-    max-width: 1140px;
-    margin: 0 auto;
-    padding: 0 1.5rem 4rem;
-    font-family: 'Vazirmatn', 'Noto Naskh Arabic', 'Segoe UI', sans-serif;
+:root {
+  --st-page-bg:      #0e0a05;
+  --st-surface:      #16100a;
+  --st-card:         #1a1208;
+  --st-card-2:       #1e1510;
+  --st-border:       #2c1f0f;
+  --st-border-2:     #3a2510;
+  --st-orange:       #E8732A;
+  --st-orange-dim:   rgba(232,115,42,0.1);
+  --st-text:         #f0e0c8;
+  --st-muted:        #8a7060;
+  --st-faint:        #4a3828;
+  --st-green:        #4a9a3a;
+  --st-green-text:   #6ab85a;
+  --st-green-dim:    rgba(74,154,58,0.1);
+  --st-red:          #c05050;
+  --st-red-dim:      rgba(192,80,80,0.08);
+  --st-input-bg:     #2e2018;
+  --st-input-border: #a08060;
+  --st-radius:       10px;
+  --st-radius-sm:    6px;
+  --st-radius-lg:    14px;
+  --st-font:         'Inter', sans-serif;
+  --st-font-rtl:     'Vazirmatn', 'Noto Nastaliq Urdu', serif;
 }
-.studio-notice { margin-bottom: 1rem; }
 
-/* ── Studio context header ──────────────────────────────────────── */
+/* ── HIDE ELEMENTS NOT IN FIGMA ─────────────────────────────── */
+.studio-timeline,
+.studio-timeline__step,
+.studio-timeline__line { display: none !important; }
+.studio-wrap > .studio-video-help { display: none !important; }
+.studio-context__sub              { display: none !important; }
+.studio-hero__reel-label          { display: none !important; }
+.studio-hero__visibility          { display: none !important; }
+
+/* ── PAGE WRAPPER ────────────────────────────────────────────── */
+.studio-wrap {
+  max-width: 780px;
+  margin: 0 auto;
+  padding: 1.5rem 1.25rem 5rem;
+  font-family: var(--st-font);
+}
+
+/* ── NOTIFICATIONS ───────────────────────────────────────────── */
+.studio-notifications { margin-bottom: 1rem; }
+.studio-notice        { margin-bottom: 0.5rem; border-radius: var(--st-radius-sm); }
+
+/* ── BREADCRUMB ──────────────────────────────────────────────── */
 .studio-context {
-    display: flex;
-    align-items: center;
-    gap: 1.25rem;
-    margin-bottom: 1.5rem;
-    padding-bottom: 1.1rem;
-    border-bottom: 1px solid var(--sh-dark-4);
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 1.5rem;
 }
-.studio-context__text {
-    display: flex;
-    flex-direction: column;
-    gap: 0.15rem;
+.studio-context .sh-btn--ghost.sh-btn--sm {
+  background: none; border: none;
+  color: var(--st-muted); font-size: 0.8rem;
+  padding: 0; cursor: pointer;
+  font-family: var(--st-font); text-decoration: none;
 }
-.studio-context__label {
-    font-size: 0.95rem;
-    font-weight: 700;
-    color: var(--sh-orange);
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    line-height: 1;
-}
-.studio-context__sub {
-    font-size: 0.75rem;
-    color: var(--sh-text-muted);
-    opacity: 0.65;
-}
+.studio-context .sh-btn--ghost.sh-btn--sm:hover { color: var(--st-text); }
+.studio-context__text  { color: var(--st-muted); font-size: 0.8rem; }
+.studio-context__label { font-weight: 500; }
 
-/* ── Clip Hero ──────────────────────────────────────────────────── */
-.studio-hero {
-    display: grid;
-    grid-template-columns: 380px 1fr;
-    align-items: stretch;
-    background: var(--sh-dark-2);
-    border: 1px solid var(--sh-border);
-    border-radius: 16px;
-    overflow: hidden;
-    margin-bottom: 1rem;
-    min-height: 420px;
-}
-
-/* Cover */
-.studio-hero__cover {
-    background: var(--sh-dark);
-    overflow: hidden;
-    border-right: 1px solid var(--sh-border);
-}
-.studio-hero__cover-img {
-    width: 100%;
-    height: 100%;
-    object-fit: contain;
-    object-position: center top;
-    display: block;
-    background: var(--sh-dark);
-}
-.studio-hero__cover-placeholder {
-    width: 100%;
-    height: 100%;
-    min-height: 420px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    background: var(--sh-dark-2);
-    gap: 0.5rem;
-}
-.studio-hero__cover-icon { font-size: 3.5rem; opacity: 0.15; }
-.studio-hero__cover-text { font-size: 0.78rem; color: var(--sh-text-muted); opacity: 0.45; }
-
-/* Panel */
-.studio-hero__panel {
-    display: flex;
-    flex-direction: column;
-    padding: 2rem 2.25rem;
-    gap: 1.15rem;
-}
-
-/* Identity */
-.studio-hero__identity { display: flex; flex-direction: column; gap: 0.55rem; }
+/* ── SONG TITLE ──────────────────────────────────────────────── */
 .studio-hero__title {
-    font-size: 2rem;
-    font-weight: 700;
-    color: var(--sh-text-primary);
-    line-height: 1.15;
-    margin: 0;
-    font-family: 'Vazirmatn', 'Noto Naskh Arabic', 'Segoe UI', sans-serif;
-}
-.studio-badge-row { display: flex; flex-wrap: wrap; gap: 0.4rem; }
-.sh-badge--ready      { background: rgba(34,197,94,0.15);  color: #22c55e; }
-.sh-badge--failed     { background: rgba(224,85,85,0.15);  color: var(--sh-danger); }
-.sh-badge--processing { background: rgba(232,115,42,0.15); color: #e8732a; }
-
-/* ── Custom audio player ────────────────────────────────────────── */
-.studio-player {
-    background: var(--sh-dark);
-    border: 1px solid var(--sh-border);
-    border-radius: 10px;
-    padding: 0.9rem 1.1rem;
-}
-.studio-player__label {
-    font-size: 0.68rem;
-    text-transform: uppercase;
-    letter-spacing: 0.09em;
-    color: var(--sh-text-muted);
-    margin: 0 0 0.65rem;
-}
-.studio-player__ui {
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-}
-.studio-player__playbtn {
-    width: 40px;
-    height: 40px;
-    min-width: 40px;
-    border-radius: 50%;
-    background: var(--sh-orange);
-    border: none;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: #fff;
-    transition: background 0.15s, transform 0.1s;
-    padding: 0;
-}
-.studio-player__playbtn:hover { background: var(--sh-orange-light); transform: scale(1.06); }
-.studio-player__playbtn svg { width: 16px; height: 16px; display: block; }
-.studio-player__progress-wrap { flex: 1; }
-.studio-player__bar {
-    position: relative;
-    height: 4px;
-    background: rgba(255,255,255,0.1);
-    border-radius: 4px;
-    cursor: pointer;
-    margin: 10px 0;
-}
-.studio-player__bar-fill {
-    position: absolute;
-    left: 0; top: 0;
-    height: 100%;
-    background: var(--sh-orange);
-    border-radius: 4px;
-    width: 0%;
-    pointer-events: none;
-}
-.studio-player__bar-thumb {
-    position: absolute;
-    top: 50%; left: 0%;
-    width: 13px; height: 13px;
-    background: var(--sh-text);
-    border-radius: 50%;
-    transform: translate(-50%, -50%);
-    box-shadow: 0 0 4px rgba(0,0,0,0.6);
-    pointer-events: none;
-}
-.studio-player__time {
-    font-size: 0.72rem;
-    color: var(--sh-text-muted);
-    white-space: nowrap;
-    font-variant-numeric: tabular-nums;
-    min-width: 76px;
-    text-align: right;
-}
-.studio-player__native { display: none; }
-.studio-hero__no-audio { margin: 0; }
-
-/* ── Actions ────────────────────────────────────────────────────── */
-.studio-hero__actions { display: flex; flex-direction: column; gap: 0.5rem; }
-.studio-hero__reel-form { display: contents; }
-.studio-hero__action-primary { width: 100%; justify-content: center; text-align: center; }
-.studio-hero__action-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
-.studio-hero__action-secondary { justify-content: center; text-align: center; }
-.studio-hero__action--muted { opacity: 0.38; cursor: not-allowed; }
-.studio-hero__action-hint {
-    font-size: 0.68rem;
-    color: var(--sh-text-muted);
-    text-align: center;
-    margin: 0;
-    opacity: 0.65;
+  font-size: 1.55rem; font-weight: 700;
+  color: var(--st-text); line-height: 1.55;
+  font-family: var(--st-font-rtl);
+  margin: 0 0 0.65rem;
 }
 
-/* ── Visibility ─────────────────────────────────────────────────── */
-.studio-hero__visibility {
-    margin-top: auto;
-    padding-top: 0.9rem;
-    border-top: 1px solid var(--sh-border);
-    display: flex;
-    flex-direction: column;
-    gap: 0.3rem;
+/* ── STATUS BADGE ROW ────────────────────────────────────────── */
+.studio-badge-row,
+.studio-badge-row--clean {
+  display: flex; align-items: center;
+  gap: 0.4rem; flex-wrap: wrap;
+  margin-bottom: 1.25rem;
 }
-.studio-hero__vis-form { display: flex; align-items: center; gap: 0.6rem; }
-.studio-hero__vis-label { font-size: 0.8rem; color: var(--sh-text-muted); white-space: nowrap; }
-.studio-hero__vis-hint { font-size: 0.7rem; color: var(--sh-text-muted); opacity: 0.55; margin: 0; line-height: 1.5; }
-
-/* ── Compact tool rows ──────────────────────────────────────────── */
-.studio-tool-row {
-    display: flex;
-    align-items: center;
-    gap: 1rem;
-    background: var(--sh-dark-2, #161616);
-    border: 1px solid var(--sh-dark-4, #2a2a2a);
-    border-radius: 10px;
-    padding: 0.65rem 1rem;
-    margin-bottom: 0.75rem;
+.studio-meta-pill {
+  font-size: 0.68rem; font-weight: 600;
+  letter-spacing: 0.05em; text-transform: uppercase;
+  padding: 0.2rem 0.7rem;
+  border-radius: var(--st-radius-sm);
+  background: var(--st-card);
+  border: 1px solid var(--st-border-2);
+  color: var(--st-muted);
 }
-.studio-tool-row__label {
-    font-size: 0.7rem;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    color: var(--sh-text-muted);
-    white-space: nowrap;
-    min-width: 72px;
-}
-.studio-tool-row .studio-inline-form { flex: 1; }
-.studio-tool-row .studio-cover-form  { flex: 1; }
-.studio-tool-row .studio-inline-form .sh-input--sm { flex: 1; }
-.studio-tool-row .studio-cover-input { flex: 1; min-width: 0; }
-
-/* ── Lyrics ─────────────────────────────────────────────────────── */
-.studio-lyrics-card { margin-bottom: 1rem; }
-.studio-lyrics { color: var(--sh-text-primary); }
-.studio-lyrics--rtl {
-    direction: rtl;
-    text-align: right;
-    font-family: 'Vazirmatn', 'Noto Naskh Arabic', 'Amiri', sans-serif;
-    font-size: 1.1rem;
-    line-height: 1.55;
-    white-space: pre-line;
-    max-width: 65%;
-    margin-left: auto;
-    display: block;
-}
-.studio-lyrics--ltr {
-    direction: ltr;
-    text-align: left;
-    font-size: 1rem;
-    line-height: 1.6;
-    white-space: pre-line;
-    max-width: 640px;
-}
-.studio-lyrics-card .sh-card__body { padding-top: 0.75rem; padding-bottom: 0.85rem; }
-
-/* ── Details ────────────────────────────────────────────────────── */
-.studio-details-card { margin-bottom: 1rem; opacity: 0.88; }
-.studio-meta-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 0.75rem 1.25rem; }
-.studio-meta-item { display: flex; flex-direction: column; gap: 0.12rem; }
-.studio-meta-label { font-size: 0.72rem; color: var(--sh-text-muted); text-transform: uppercase; letter-spacing: 0.07em; }
-.studio-meta-value { font-size: 0.9rem; color: var(--sh-text-primary); font-weight: 500; }
-
-/* ── Danger zone ────────────────────────────────────────────────── */
-.studio-danger-card { border-color: rgba(var(--sh-danger-rgb, 224,85,85),0.25); margin-bottom: 1rem; }
-.studio-danger-card .sh-card__header { color: var(--sh-danger); }
-.studio-danger-warning { font-size: 0.85rem; color: var(--sh-text-muted); margin-bottom: 1rem; line-height: 1.6; }
-
-/* ── Processing ─────────────────────────────────────────────────── */
-.studio-processing { text-align: center; padding: 2rem 1rem; }
-.studio-progress { background: var(--sh-dark-4,#2a2a2a); border-radius: 4px; height: 4px; overflow: hidden; max-width: 400px; margin: 0 auto; }
-.studio-progress__bar { height: 100%; background: var(--sh-orange); border-radius: 4px; width: 40%; }
-.studio-progress__bar--pulse { animation: studioPulse 1.6s ease-in-out infinite; }
-@keyframes studioPulse {
-    0%   { opacity: 1;   width: 30%; }
-    50%  { opacity: 0.7; width: 70%; }
-    100% { opacity: 1;   width: 30%; }
+.studio-meta-pill--ready {
+  background: var(--st-green-dim);
+  border-color: rgba(74,154,58,0.3);
+  color: var(--st-green-text);
 }
 
-/* ── Shared utilities ───────────────────────────────────────────── */
-.sh-input--sm  { padding: 0.4rem 0.75rem; font-size: 0.875rem; }
-.sh-select--sm { padding: 0.4rem 0.75rem; font-size: 0.875rem; }
-.sh-btn--danger { background: transparent; border: 1px solid var(--sh-danger); color: var(--sh-danger); }
-.sh-btn--danger:hover { background: var(--sh-danger); color: #fff; }
-.studio-inline-form { display: flex; gap: 0.5rem; align-items: center; }
-.studio-inline-form .sh-input--sm { flex: 1; min-width: 0; }
-.studio-cover-form { display: flex; gap: 0.6rem; align-items: center; flex-wrap: wrap; }
-.studio-cover-input { flex: 1; min-width: 180px; }
+/* ── ASSET STRIP ─────────────────────────────────────────────── */
+.studio-asset-strip {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.6rem;
+  margin-bottom: 1.25rem;
+}
+.studio-asset-card {
+  background: var(--st-card);
+  border: 1px solid var(--st-border);
+  border-radius: var(--st-radius);
+  padding: 0.85rem 1rem;
+  cursor: pointer;
+  transition: border-color 0.15s;
+  text-align: left;
+  display: flex; flex-direction: column;
+  gap: 0.1rem; position: relative; outline: none;
+}
+.studio-asset-card:hover { border-color: var(--st-border-2); }
+.studio-asset-card__icon  { color: var(--st-muted); margin-bottom: 0.35rem; display: flex; align-items: center; }
+.studio-asset-card__dot   { position: absolute; top: 0.65rem; right: 0.65rem; width: 8px; height: 8px; border-radius: 50%; background: var(--st-faint); }
+.studio-asset-card--done .studio-asset-card__dot { background: var(--st-green); box-shadow: 0 0 5px rgba(74,154,58,0.5); }
+.studio-asset-card__body  { display: flex; flex-direction: column; gap: 0.1rem; }
+.studio-asset-card__label { font-size: 0.8rem; font-weight: 600; color: var(--st-text); font-family: var(--st-font); }
+.studio-asset-card__status{ font-size: 0.7rem; color: var(--st-muted); font-family: var(--st-font); }
+.studio-asset-card--done .studio-asset-card__status { color: var(--st-green-text); }
 
-/* ── Mobile ─────────────────────────────────────────────────────── */
-@media (max-width: 699px) {
-    .studio-wrap { padding-left: 0.75rem; padding-right: 0.75rem; }
-    .studio-hero { grid-template-columns: 1fr; min-height: unset; border-radius: 12px; }
-    .studio-hero__cover { border-right: none; border-bottom: 1px solid var(--sh-border); }
-    .studio-hero__cover-img { height: 260px; object-fit: cover; }
-    .studio-hero__cover-placeholder { min-height: 200px; }
-    .studio-hero__panel { padding: 1.1rem; gap: 0.9rem; }
-    .studio-hero__title { font-size: 1.3rem; }
-    .studio-hero__action-row { grid-template-columns: 1fr 1fr; }
-    .studio-meta-grid { grid-template-columns: 1fr 1fr; }
-    .studio-lyrics--rtl { max-width: 100%; margin-left: 0; }
-    .studio-tool-row { flex-direction: column; align-items: stretch; gap: 0.5rem; }
-    .studio-tool-row__label { min-width: unset; }
-    .studio-context { flex-wrap: wrap; gap: 0.75rem; }
+/* ── HERO CARD ───────────────────────────────────────────────── */
+.studio-hero,
+.studio-hero--figma {
+  display: grid;
+  grid-template-columns: 185px 1fr;
+  gap: 1.25rem; align-items: start;
+  background: var(--st-card);
+  border: 1px solid var(--st-border);
+  border-radius: var(--st-radius-lg);
+  padding: 1.25rem;
+  margin-bottom: 0.75rem;
 }
-
-/* ── Fix: push content below fixed 60px nav ────────────────────── */
-.studio-wrap {
-    padding-top: 80px;
-}
-
-/* ── Deferred polish: hero width, player, tool rows, cover crop ─── */
-
-/* Hero: wider cover column, taller min-height */
-.studio-hero {
-    grid-template-columns: 420px 1fr;
-    min-height: 480px;
-}
-.studio-hero__cover {
-    min-height: 480px;
-}
-
-/* Cover: contain with dark bg so no art is cropped */
-.studio-hero__cover-img {
-    object-fit: contain;
-    object-position: center center;
-    background: var(--sh-dark);
-    width: 100%;
-    height: 100%;
-}
-
-/* Audio player: slightly taller, more padding, label more visible */
-.studio-player {
-    padding: 1.1rem 1.25rem;
-}
-.studio-player__label {
-    font-size: 0.72rem;
-    margin-bottom: 0.8rem;
-    opacity: 0.85;
-}
-.studio-player__playbtn {
-    width: 44px;
-    height: 44px;
-    min-width: 44px;
-}
-.studio-player__bar {
-    height: 5px;
-    margin: 12px 0;
-}
-.studio-player__bar-thumb {
-    width: 14px;
-    height: 14px;
-}
-
-/* Tool rows: slightly more padding and breathing room */
-.studio-tool-row {
-    padding: 0.85rem 1.1rem;
-    gap: 1.1rem;
-    margin-bottom: 0.85rem;
-}
-.studio-tool-row__label {
-    font-size: 0.72rem;
-    min-width: 80px;
-}
-
-/* Mobile: cover back to object-fit cover at small sizes */
-@media (max-width: 699px) {
-    .studio-hero { grid-template-columns: 1fr; min-height: unset; }
-    .studio-hero__cover { min-height: unset; }
-    .studio-hero__cover-img { object-fit: cover; object-position: center top; height: 260px; background: var(--sh-dark); }
-}
-
-/* ── Cover card grid ────────────────────────────────────────────── */
-.studio-cover-card { margin-bottom: 1.25rem; }
-.studio-cover-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr 1fr;
-    gap: 0.75rem;
-}
-.studio-optional {
-    font-size: 0.7rem;
-    color: var(--sh-text-muted);
-    font-weight: 400;
-    opacity: 0.7;
-}
-@media (max-width: 699px) {
-    .studio-cover-grid { grid-template-columns: 1fr 1fr; }
-}
-
-/* ── Upload own cover ───────────────────────────────────────────── */
-.studio-cover-upload-form { width: 100%; }
-.studio-cover-upload-row {
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-    flex-wrap: wrap;
-}
-.studio-cover-upload-input { display: none; }
-.studio-cover-upload-label { cursor: pointer; white-space: nowrap; }
-.studio-cover-upload-name {
-    font-size: 0.78rem;
-    color: var(--sh-text-muted);
-    flex: 1;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-@media (max-width: 699px) {
-    .studio-cover-upload-row { flex-direction: column; align-items: stretch; }
-    .studio-cover-upload-name { text-align: center; }
-}
-
-/* ── Studio hero media fit + mobile overflow fix ─────────────────── */
-.studio-wrap {
-    max-width: 1120px;
-    width: calc(100% - 2rem);
-    margin-left: auto;
-    margin-right: auto;
-    overflow-x: hidden;
-}
-
-.studio-hero {
-    width: 100%;
-    max-width: 100%;
-    overflow: hidden;
-}
-
 .studio-hero__cover,
-.studio-hero__panel {
-    min-width: 0;
+.studio-hero__visual { display: flex; flex-direction: column; min-width: 0; }
+
+/* Reel player */
+.studio-reel-player { position: relative; width: 100%; border-radius: var(--st-radius); overflow: hidden; background: #060402; cursor: pointer; }
+.studio-reel-player video,
+.studio-hero__reel-preview { width: 100%; display: block; border-radius: var(--st-radius); }
+.studio-reel-badge { position: absolute; top: 8px; left: 8px; background: var(--st-orange); color: #fff; font-size: 10px; font-weight: 700; letter-spacing: 0.06em; padding: 2px 8px; border-radius: 4px; font-family: var(--st-font); z-index: 3; pointer-events: none; }
+.studio-reel-play-btn { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); width: 44px; height: 44px; border-radius: 50%; background: rgba(232,115,42,0.88); border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; z-index: 4; transition: opacity 0.2s; box-shadow: 0 4px 16px rgba(232,115,42,0.4); }
+.studio-reel-player.is-playing .studio-reel-play-btn       { opacity: 0; }
+.studio-reel-player.is-playing:hover .studio-reel-play-btn { opacity: 1; }
+.studio-reel-progress-wrap { position: absolute; bottom: 0; left: 0; right: 0; padding: 4px 8px; display: flex; align-items: center; gap: 6px; z-index: 3; background: linear-gradient(transparent,rgba(0,0,0,0.5)); }
+.studio-reel-progress-bar  { flex: 1; height: 2px; background: rgba(255,255,255,0.2); border-radius: 2px; cursor: pointer; }
+.studio-reel-progress-fill { height: 100%; background: var(--st-orange); border-radius: 2px; pointer-events: none; }
+.studio-reel-duration      { color: rgba(255,255,255,0.55); font-size: 9px; font-family: var(--st-font); white-space: nowrap; }
+
+/* Cover image */
+.studio-hero__cover-img { width: 100%; height: 185px; object-fit: cover; object-position: center top; border-radius: var(--st-radius); display: block; }
+.studio-hero__cover-placeholder { width: 100%; height: 185px; border-radius: var(--st-radius); background: var(--st-card-2); border: 1px solid var(--st-border); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.5rem; }
+.studio-hero__cover-icon { font-size: 2.5rem; opacity: 0.12; color: var(--st-muted); }
+.studio-hero__cover-text { font-size: 0.75rem; color: var(--st-muted); opacity: 0.4; }
+
+/* Action panel */
+.studio-hero__panel,
+.studio-hero__panel-card { display: flex; flex-direction: column; gap: 0.6rem; min-width: 0; }
+.studio-hero__identity   { display: flex; flex-direction: column; gap: 0.5rem; margin-bottom: 0.1rem; }
+.studio-hero__audio--hidden { display: none !important; }
+.studio-hero__no-audio      { margin: 0; font-size: 0.8rem; }
+.studio-hero__actions,
+.studio-hero__actions--figma { display: flex; flex-direction: column; gap: 0.45rem; }
+
+/* Status pill */
+.studio-hero-status-pill { display: inline-flex; align-items: center; gap: 0.3rem; font-size: 0.72rem; font-weight: 600; font-family: var(--st-font); padding: 0.22rem 0.65rem; border-radius: var(--st-radius-sm); width: fit-content; }
+.studio-hero-status-pill--ready      { background: var(--st-green-dim); color: var(--st-green-text); border: 1px solid rgba(74,154,58,0.25); }
+.studio-hero-status-pill--processing { background: var(--st-orange-dim); color: var(--st-orange); border: 1px solid rgba(232,115,42,0.25); }
+.studio-hero-status-pill--next       { background: var(--st-card-2); color: var(--st-muted); border: 1px solid var(--st-border); }
+
+.studio-hero__action-primary   { width: 100%; justify-content: center; }
+.studio-hero__action-secondary { justify-content: center; font-size: 0.78rem; }
+.studio-hero__action--muted    { opacity: 0.38; cursor: not-allowed; }
+.studio-hero__action-hint      { font-size: 0.72rem; color: var(--st-faint); line-height: 1.5; margin: 0; font-family: var(--st-font); }
+.studio-hero__reel-form        { display: contents; }
+.studio-hero__secondary-grid   { display: grid; grid-template-columns: 1fr 1fr; gap: 0.4rem; }
+.studio-hero__secondary-grid .sh-btn { justify-content: center; font-size: 0.78rem; padding: 0.45rem 0.6rem; }
+
+/* ── CLIP SETTINGS ───────────────────────────────────────────── */
+.studio-settings-card {
+  background: var(--st-card);
+  border: 1px solid var(--st-border);
+  border-radius: var(--st-radius-lg);
+  padding: 1rem 1.25rem 0.9rem;
+  margin-bottom: 0.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+.studio-settings-card::before {
+  content: 'CLIP SETTINGS';
+  display: block;
+  font-size: 0.62rem; font-weight: 700;
+  letter-spacing: 0.1em; color: var(--st-faint);
+  font-family: var(--st-font); text-transform: uppercase;
+  margin-bottom: 0.75rem;
+}
+.studio-settings-form--name,
+.studio-settings-form--visibility {
+  display: flex; align-items: flex-end; gap: 0.6rem;
+}
+.studio-settings-form--name       { flex: 2; margin-bottom: 0; }
+.studio-settings-form--visibility { flex: 1; }
+
+/* Wrap both forms in a row using adjacent sibling layout */
+.studio-settings-form--name + .studio-settings-form--visibility {
+  margin-left: 0.5rem;
+}
+/* Override: make the settings card use grid for the two forms */
+.studio-settings-card {
+  display: grid !important;
+  grid-template-rows: auto auto auto;
+}
+.studio-settings-card::before { grid-row: 1; }
+.studio-settings-form--name       { grid-row: 2; }
+.studio-settings-form--visibility { grid-row: 2; }
+.studio-settings-note { grid-row: 3; }
+
+/* Use sub-grid trick: both forms on same row */
+.studio-settings-card {
+  grid-template-columns: 1fr auto 0.6fr auto;
+  grid-template-rows: auto auto;
+  column-gap: 0.6rem; row-gap: 0;
+  align-items: end;
+}
+.studio-settings-card::before {
+  grid-column: 1 / -1;
+  grid-row: 1;
+}
+.studio-settings-form--name {
+  display: contents;
+}
+.studio-settings-form--name .studio-settings-field { grid-column: 1; grid-row: 2; }
+.studio-settings-form--name .studio-settings-save  { grid-column: 2; grid-row: 2; }
+.studio-settings-form--visibility {
+  display: contents;
+}
+.studio-settings-form--visibility .studio-settings-field { grid-column: 3; grid-row: 2; }
+.studio-settings-form--visibility .studio-settings-save  { grid-column: 4; grid-row: 2; }
+.studio-settings-note { grid-column: 1 / -1; grid-row: 3; margin-top: 0.6rem; }
+
+.studio-settings-field { min-width: 0; }
+.studio-settings-save  { flex-shrink: 0; }
+.studio-settings-card .sh-label { font-size: 0.72rem; font-weight: 500; color: var(--st-muted); margin-bottom: 0.4rem; display: block; font-family: var(--st-font); }
+.studio-settings-note  { font-size: 0.72rem; color: var(--st-faint); line-height: 1.45; margin: 0; font-family: var(--st-font); }
+
+/* ── CARD SYSTEM ─────────────────────────────────────────────── */
+.sh-card { background: var(--st-card); border: 1px solid var(--st-border); border-radius: var(--st-radius-lg); margin-bottom: 0.65rem; overflow: hidden; }
+.sh-card__header { padding: 0.9rem 1.2rem; cursor: pointer; transition: background 0.12s; user-select: none; }
+.sh-card__header:hover { background: rgba(255,255,255,0.02); }
+.sh-card__body { padding: 1rem 1.2rem 1.2rem; border-top: 1px solid var(--st-border); }
+
+/* Section header */
+.studio-section-header { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
+.studio-section-title  { display: flex; align-items: center; gap: 0.55rem; font-size: 0.88rem; font-weight: 600; color: var(--st-text); font-family: var(--st-font); }
+.studio-section-icon   { color: var(--st-orange); opacity: 0.85; flex-shrink: 0; }
+
+/* Status badge in header */
+.studio-section-status { font-size: 0.68rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; padding: 0.18rem 0.6rem; border-radius: var(--st-radius-sm); font-family: var(--st-font); border: 1px solid transparent; }
+.studio-section-status--done       { background: var(--st-green-dim); color: var(--st-green-text); border-color: rgba(74,154,58,0.25); }
+.studio-section-status--missing    { background: var(--st-card-2); color: var(--st-muted); border-color: var(--st-border); }
+.studio-section-status--processing { background: var(--st-orange-dim); color: var(--st-orange); border-color: rgba(232,115,42,0.2); }
+.studio-section-status--failed     { background: rgba(192,80,80,0.1); color: var(--st-red); border-color: rgba(192,80,80,0.2); }
+.studio-card-toggle-arrow { color: var(--st-faint); transition: transform 0.2s; }
+
+/* ── REGENERATE AUDIO ────────────────────────────────────────── */
+.studio-audio-regenerate-card .sh-card__body { display: flex; flex-direction: column; gap: 0.9rem; }
+.studio-cover-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+.studio-audio-regenerate-card .sh-textarea { min-height: 110px; max-height: 130px; overflow-y: auto; resize: none; }
+.studio-audio-regenerate-card .sh-btn--primary { width: 100%; justify-content: center; margin-top: 0.25rem; }
+.studio-audio-regenerate-card .studio-video-help { font-size: 0.75rem; color: var(--st-faint); line-height: 1.5; margin: 0; }
+
+/* ── COVER IMAGE ─────────────────────────────────────────────── */
+.studio-cover-card .sh-card__body { display: flex; flex-direction: column; gap: 0; }
+.studio-cover-current-panel { display: flex; gap: 1rem; align-items: flex-start; margin-bottom: 1rem; }
+.studio-cover-thumb { width: 76px; height: 76px; border-radius: var(--st-radius-sm); overflow: hidden; flex-shrink: 0; border: 1px solid var(--st-border); background: var(--st-card-2); }
+.studio-cover-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.studio-cover-current-info { flex: 1; min-width: 0; padding-top: 2px; }
+.studio-cover-current-title { font-size: 0.8rem; font-weight: 600; color: var(--st-text); margin-bottom: 0.25rem; font-family: var(--st-font); }
+.studio-cover-current-help  { font-size: 0.75rem; color: var(--st-faint); margin: 0 0 0.6rem; line-height: 1.4; }
+.studio-cover-actions-row   { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+.studio-cover-delete-text   { background: none; border: none; color: var(--st-red); font-size: 0.78rem; font-family: var(--st-font); cursor: pointer; display: flex; align-items: center; gap: 0.3rem; padding: 0.35rem 0.5rem; border-radius: var(--st-radius-sm); transition: color 0.12s; }
+.studio-cover-delete-text:hover { color: #e06060; }
+.studio-cover-divider { height: 1px; background: var(--st-border); margin: 0 0 1rem; }
+
+/* Tabs */
+.studio-cover-tabs { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1rem; border-bottom: none; }
+.studio-cover-tab  { background: none; border: 1px solid transparent; padding: 0.35rem 0.9rem; cursor: pointer; font-family: var(--st-font); font-size: 0.8rem; font-weight: 400; color: var(--st-faint); border-radius: var(--st-radius-sm); transition: all 0.12s; }
+.studio-cover-tab:hover    { color: var(--st-muted); }
+.studio-cover-tab.is-active{ background: var(--st-card-2); border-color: var(--st-border); color: var(--st-text); font-weight: 600; }
+.studio-cover-tabpane { display: flex; flex-direction: column; gap: 0.75rem; }
+
+/* Upload zone */
+.sh-upload-zone { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 2rem 1.5rem; border: 2px dashed var(--st-border-2); border-radius: var(--st-radius); background: var(--st-input-bg); cursor: pointer; width: 100%; text-align: center; transition: border-color 0.15s, background 0.15s; min-height: 130px; }
+.sh-upload-zone:hover { border-color: var(--st-orange); background: rgba(232,115,42,0.04); }
+.sh-upload-zone__icon  { font-size: 1.5rem; margin-bottom: 0.5rem; color: var(--st-faint); }
+.sh-upload-zone__label { font-size: 0.88rem; color: var(--st-muted); margin-bottom: 0.25rem; font-family: var(--st-font); }
+.sh-upload-zone__hint  { font-size: 0.75rem; color: var(--st-faint); font-family: var(--st-font); }
+
+/* AI panel */
+.studio-cover-ai-panel    { display: flex; flex-direction: column; gap: 0.75rem; }
+.studio-cover-grid--ai    { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0.65rem; }
+.studio-cover-visual-field{ display: flex; flex-direction: column; }
+.studio-cover-ai-help     { font-size: 0.78rem; color: var(--st-faint); margin: 0; line-height: 1.5; }
+.studio-cover-upload-input{ display: none !important; }
+.studio-cover-upload-submit { display: none; margin-top: 0.5rem; }
+.studio-cover-upload-submit.is-visible { display: inline-flex; }
+.studio-cover-error { color: var(--st-red); font-size: 0.78rem; margin-top: 0.35rem; }
+.studio-cover-delete-btn { color: var(--st-red); }
+
+/* ── VIDEO ASSET ─────────────────────────────────────────────── */
+.studio-video-card .sh-card__body { display: flex; flex-direction: column; gap: 0.85rem; }
+.studio-video-help { font-size: 0.78rem; color: var(--st-faint); line-height: 1.6; margin: 0; }
+
+.studio-video-upload-zone { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 2rem 1.5rem; border: 2px dashed var(--st-border-2); border-radius: var(--st-radius); background: var(--st-input-bg); cursor: pointer; width: 100%; text-align: center; transition: border-color 0.15s, background 0.15s; min-height: 130px; }
+.studio-video-upload-zone:hover { border-color: var(--st-orange); background: rgba(232,115,42,0.04); }
+.studio-video-upload-zone--compact { min-height: 80px; padding: 1rem; }
+.studio-video-upload-icon  { font-size: 1.5rem; color: var(--st-faint); margin-bottom: 0.5rem; }
+.studio-video-upload-title { font-size: 0.88rem; font-weight: 600; color: var(--st-muted); font-family: var(--st-font); margin-bottom: 0.25rem; }
+.studio-video-upload-sub   { font-size: 0.75rem; color: var(--st-faint); font-family: var(--st-font); }
+
+.studio-video-upload-submit:disabled { background: transparent !important; border-color: var(--st-border) !important; color: var(--st-faint) !important; box-shadow: none !important; opacity: 0.5; cursor: not-allowed; }
+.studio-video-current-panel { display: flex; gap: 1rem; align-items: flex-start; }
+.studio-video-preview       { width: 140px; border-radius: var(--st-radius-sm); }
+.studio-video-current-info  { flex: 1; }
+.studio-video-actions       { display: flex; flex-direction: column; gap: 0.5rem; margin-top: 0.6rem; }
+
+/* ── REEL CREATION ───────────────────────────────────────────── */
+.studio-reel-card .sh-card__body { display: flex; flex-direction: column; gap: 0.85rem; }
+.studio-reel-intro     { font-size: 0.78rem; color: var(--st-faint); margin: 0; line-height: 1.6; }
+.studio-reel-video-note{ font-size: 0.75rem; color: var(--st-faint); margin: -0.4rem 0 0; }
+.studio-reel-small-help{ font-size: 0.75rem; color: var(--st-faint); margin: 0.25rem 0 0; }
+.studio-reel-style__label { font-size: 0.65rem; font-weight: 700; letter-spacing: 0.1em; color: var(--st-faint); text-transform: uppercase; font-family: var(--st-font); }
+
+/* Reel option cards */
+.studio-reel-style--cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.6rem; }
+.sh-radio.studio-reel-option,
+.studio-reel-option { background: var(--st-input-bg); border: 1.5px solid var(--st-border); border-radius: var(--st-radius); cursor: pointer; transition: border-color 0.15s, background 0.15s; display: flex; flex-direction: column; overflow: hidden; padding: 0; }
+.studio-reel-option:has(input:checked) { border-color: var(--st-orange); background: var(--st-orange-dim); }
+.studio-reel-option input[type="radio"] { display: none; }
+
+/* Visual preview area */
+.studio-reel-option__preview { height: 65px; display: block; border-bottom: 1px solid var(--st-border); flex-shrink: 0; }
+.studio-reel-option:nth-child(1) .studio-reel-option__preview { background: radial-gradient(ellipse at 50% 75%, rgba(232,115,42,0.45) 0%, #080606 65%); }
+.studio-reel-option:nth-child(2) .studio-reel-option__preview { background: #080808; }
+.studio-reel-option:nth-child(3) .studio-reel-option__preview { background: linear-gradient(160deg,#1a1208,#0e0a05); border-top: 3px solid var(--st-orange); }
+
+.studio-reel-option__body  { padding: 0.7rem 0.75rem; display: flex; flex-direction: column; gap: 0.25rem; }
+.studio-reel-option__title { font-size: 0.8rem; font-weight: 600; color: var(--st-text); font-family: var(--st-font); display: flex; align-items: center; gap: 0.45rem; }
+.studio-reel-option__title::before { content: ''; width: 11px; height: 11px; border-radius: 50%; border: 2px solid var(--st-border-2); flex-shrink: 0; transition: border-color 0.12s, background 0.12s; }
+.studio-reel-option:has(input:checked) .studio-reel-option__title::before { border-color: var(--st-orange); background: var(--st-orange); }
+.studio-reel-option__desc  { font-size: 0.7rem; color: var(--st-faint); line-height: 1.4; font-family: var(--st-font); margin-left: 1.45rem; }
+.studio-reel-primary-action{ width: 100%; justify-content: center; }
+.studio-reel-manage-panel  { padding-top: 0.75rem; border-top: 1px solid var(--st-border); display: flex; flex-direction: column; gap: 0.5rem; }
+.studio-reel-no-cover { margin: 0; }
+.studio-reel-video-form-v2 { margin-top: 0.75rem; padding-top: 0.75rem; border-top: 1px solid var(--st-border); }
+.studio-reel-simple-form   { margin-top: 0.5rem; }
+
+/* ── LYRICS ──────────────────────────────────────────────────── */
+.studio-lyrics-card .sh-card__body { padding: 1rem 1.2rem 1.25rem; }
+.studio-lyrics      { color: var(--st-text); font-family: var(--st-font-rtl); font-size: 0.9375rem; line-height: 2.1; white-space: pre-line; }
+.studio-lyrics--rtl { direction: rtl; text-align: right; }
+.studio-lyrics--ltr { direction: ltr; text-align: left; font-family: var(--st-font); }
+
+/* ── METADATA ────────────────────────────────────────────────── */
+.studio-details-card .sh-card__body { padding: 0.85rem 1.2rem; }
+.studio-meta-grid   { display: grid; grid-template-columns: repeat(5,1fr); gap: 0.75rem; }
+.studio-meta-item   { display: flex; flex-direction: column; gap: 0.2rem; }
+.studio-meta-label  { font-size: 0.62rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--st-faint); font-family: var(--st-font); }
+.studio-meta-value  { font-size: 0.82rem; font-weight: 500; color: var(--st-text); font-family: var(--st-font); }
+
+/* ── DANGER ZONE ─────────────────────────────────────────────── */
+.studio-danger-card { border-color: rgba(192,80,80,0.2) !important; background: var(--st-red-dim) !important; }
+.studio-danger-card .sh-card__header { color: var(--st-red); font-size: 0.88rem; font-weight: 600; cursor: default; }
+.studio-danger-card .sh-card__body   { border-top-color: rgba(192,80,80,0.15); }
+.studio-danger-warning { font-size: 0.78rem; color: var(--st-faint); line-height: 1.6; margin: 0 0 0.85rem; }
+#studio-delete-confirm { display: none; align-items: center; gap: 0.75rem; flex-wrap: wrap; margin-top: 0.6rem; font-size: 0.8rem; color: var(--st-muted); font-family: var(--st-font); }
+
+/* ── PROCESSING / FAILED ─────────────────────────────────────── */
+.studio-processing { display: flex; flex-direction: column; align-items: center; gap: 1rem; padding: 2rem; text-align: center; }
+.studio-progress   { width: 100%; height: 6px; background: var(--st-border); border-radius: 3px; overflow: hidden; }
+.studio-progress__bar { height: 100%; background: var(--st-orange); border-radius: 3px; width: 60%; }
+.studio-progress__bar--pulse { animation: pulse-bar 1.5s ease-in-out infinite; }
+@keyframes pulse-bar { 0%,100%{opacity:1} 50%{opacity:0.5} }
+.studio-failed { text-align: center; padding: 2rem; }
+.studio-failed__icon { font-size: 2.5rem; margin-bottom: 0.75rem; }
+.studio-failed__heading { color: var(--st-text); font-size: 1.1rem; font-weight: 600; margin-bottom: 0.5rem; }
+.studio-failed__body,.studio-failed__suggestion { color: var(--st-muted); font-size: 0.85rem; margin-bottom: 0.4rem; }
+.studio-failed__technical { color: var(--st-faint); font-size: 0.75rem; margin-bottom: 1rem; }
+.studio-failed__actions   { display: flex; gap: 0.75rem; justify-content: center; flex-wrap: wrap; }
+
+/* ── MISC ────────────────────────────────────────────────────── */
+.studio-optional        { color: var(--st-faint); font-size: 0.72rem; font-weight: 400; margin-left: 0.25rem; }
+.studio-cover-quick-replace { display: contents; }
+
+/* ── RESPONSIVE ──────────────────────────────────────────────── */
+@media (max-width: 700px) {
+  .studio-hero,.studio-hero--figma { grid-template-columns: 1fr; }
+  .studio-hero__cover-img { height: 220px; }
+  .studio-asset-strip { grid-template-columns: 1fr 1fr; }
+  .studio-reel-style--cards { grid-template-columns: 1fr; }
+  .studio-cover-grid--ai { grid-template-columns: 1fr; }
+  .studio-meta-grid { grid-template-columns: repeat(3,1fr); }
+  .studio-settings-card { grid-template-columns: 1fr auto; grid-template-rows: auto auto auto auto; }
+  .studio-settings-form--name .studio-settings-field  { grid-column: 1; grid-row: 2; }
+  .studio-settings-form--name .studio-settings-save   { grid-column: 2; grid-row: 2; }
+  .studio-settings-form--visibility .studio-settings-field { grid-column: 1; grid-row: 3; }
+  .studio-settings-form--visibility .studio-settings-save  { grid-column: 2; grid-row: 3; }
+  .studio-settings-note { grid-row: 4; }
 }
 
-.studio-hero__cover {
-    display: flex;
-    align-items: stretch;
-    justify-content: center;
-    background: var(--sh-dark);
+
+/* ── Post-deploy fixes ─────────────────────────────────────────── */
+
+/* Fix: Cover tabpane hidden by HTML [hidden] attribute */
+.studio-cover-tabpane[hidden] { display: none !important; }
+.studio-cover-tabpane:not([hidden]) { display: flex; flex-direction: column; gap: 0.75rem; }
+
+/* Fix: Upload Cover submit button — hidden until file selected */
+.studio-cover-upload-submit { display: none !important; }
+.studio-cover-upload-submit.is-visible { display: inline-flex !important; }
+
+/* Fix: "NOT UPLOADED" badge — soft muted style, not orange */
+.studio-section-status:not(.studio-section-status--done):not(.studio-section-status--processing):not(.studio-section-status--failed) {
+    background: var(--st-card-2);
+    color: var(--st-muted);
+    border-color: var(--st-border);
 }
 
-.studio-hero__cover-img {
-    width: 100%;
-    height: 100%;
-    min-height: 100%;
-    object-fit: cover;
-    object-position: center center;
-    display: block;
-    background: var(--sh-dark);
+/* Fix: Regen lyrics label — small and faint */
+.studio-regen-lyrics-label {
+    font-size: 0.72rem !important;
+    color: var(--st-faint) !important;
+    font-weight: 400 !important;
+    margin-bottom: 0.4rem;
 }
 
-video.studio-hero__cover-img {
-    object-fit: cover;
+/* Fix: Settings name Save button — ghost style to de-emphasise */
+.studio-settings-save--name {
+    background: transparent !important;
+    border-color: var(--st-border) !important;
+    color: var(--st-muted) !important;
+    font-size: 0.75rem !important;
+    min-width: 52px;
 }
 
-.studio-hero__panel .sh-btn,
-.studio-hero__action-row .sh-btn {
-    max-width: 100%;
-    white-space: normal;
+/* Fix: Accordion — compact header padding */
+.sh-card__header { padding: 0.75rem 1.1rem; }
+.sh-card__body   { padding: 0.85rem 1.1rem 1.1rem; }
+
+/* Fix: Reel option cards with preview areas */
+.studio-reel-option__preview { display: block; height: 65px; border-bottom: 1px solid var(--st-border); flex-shrink: 0; }
+
+/* Upload Cover button — force hidden until file selected */
+.studio-cover-upload-submit { display: none !important; }
+.studio-cover-upload-submit.is-visible { display: inline-flex !important; }
+
+/* Settings — ghost style for name Save, orange only for visibility Save */
+.studio-settings-save--name {
+    background: transparent !important;
+    border: 1px solid var(--st-border) !important;
+    color: var(--st-muted) !important;
+    box-shadow: none !important;
 }
 
-@media (max-width: 699px) {
-    .studio-wrap {
-        width: 100%;
-        max-width: 100%;
-        padding-left: 1rem;
-        padding-right: 1rem;
-        padding-bottom: 6rem;
-    }
+/* === Studio UX Fix 1: readability, media borders, settings, cover/reel polish === */
 
-    .studio-hero {
-        display: block;
-        min-height: unset;
-        border-radius: 16px;
-    }
-
-    .studio-hero__cover {
-        width: 100%;
-        min-height: unset;
-        border-right: none;
-        border-bottom: 1px solid var(--sh-border);
-    }
-
-    .studio-hero__cover-img {
-        width: 100%;
-        height: auto;
-        min-height: unset;
-        max-height: none;
-        object-fit: cover;
-        object-position: center center;
-    }
-
-    video.studio-hero__cover-img {
-        aspect-ratio: 9 / 16;
-        height: auto;
-        object-fit: cover;
-    }
-
-    img.studio-hero__cover-img {
-        aspect-ratio: 1 / 1;
-        height: auto;
-        object-fit: cover;
-    }
-
-    .studio-hero__panel {
-        padding: 1.25rem;
-        overflow: hidden;
-    }
-
-    .studio-hero__action-row {
-        display: grid;
-        grid-template-columns: 1fr;
-        gap: 0.6rem;
-    }
-
-    .studio-hero__action-row form,
-    .studio-hero__action-row .sh-btn {
-        width: 100%;
-    }
+/* Make helper/information text readable without making the page noisy */
+.studio-wrap .studio-video-help,
+.studio-wrap .studio-reel-intro,
+.studio-wrap .studio-reel-video-note,
+.studio-wrap .studio-reel-small-help,
+.studio-wrap .studio-cover-current-help,
+.studio-wrap .studio-cover-ai-help,
+.studio-wrap .studio-settings-note,
+.studio-wrap .studio-hero__action-hint,
+.studio-wrap .studio-video-upload-sub,
+.studio-wrap .sh-upload-zone__hint {
+    color: #b99a78 !important;
+    font-size: 0.84rem !important;
+    line-height: 1.65 !important;
 }
 
-/* ── Studio reel preview fit fix ─────────────────────────────────── */
+/* Keep tiny secondary hints slightly smaller, but still visible */
+.studio-wrap .studio-video-upload-sub,
+.studio-wrap .sh-upload-zone__hint,
+.studio-wrap .studio-reel-option__desc {
+    color: #a98a68 !important;
+}
+
+/* Public visibility warning */
+.studio-settings-warning {
+    grid-column: 3 / -1;
+    margin: 0.45rem 0 0;
+    padding: 0.65rem 0.8rem;
+    border: 1px solid rgba(232, 115, 42, 0.32);
+    border-radius: var(--st-radius-sm);
+    background: rgba(232, 115, 42, 0.08);
+    color: #e4b98f;
+    font-size: 0.8rem;
+    line-height: 1.5;
+    font-family: var(--st-font);
+}
+
+/* Make Save Name clearly primary orange */
+.studio-settings-save--name {
+    background: var(--st-orange) !important;
+    border-color: var(--st-orange) !important;
+    color: #ffffff !important;
+    box-shadow: 0 10px 24px rgba(232, 115, 42, 0.18);
+}
+
+.studio-settings-save--name:hover {
+    background: #f08336 !important;
+    border-color: #f08336 !important;
+    color: #ffffff !important;
+}
+
+/* Visibility has no save button now, so let the select breathe */
+.studio-settings-form--visibility {
+    align-items: end;
+}
+
+/* Soft whitish/cream border for all media areas and empty states */
+.studio-reel-player,
+.studio-hero__cover-img,
+.studio-hero__cover-placeholder,
+.studio-cover-thumb,
+.studio-video-preview,
+.studio-video-upload-zone,
+.sh-upload-zone,
+.studio-reel-option__preview {
+    border: 1px solid rgba(245, 240, 232, 0.32) !important;
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.025);
+}
+
+/* Reel should remain vertical and fill the frame, not show black side gaps */
+.studio-reel-player {
+    aspect-ratio: 9 / 16;
+    max-height: 520px;
+    background: #050403;
+}
+
+.studio-reel-player video,
 .studio-hero__reel-preview {
     width: 100%;
     height: 100%;
-    min-height: 100%;
-    display: block;
     object-fit: cover;
-    object-position: center center;
-    background: var(--sh-dark);
+    object-position: center;
 }
 
-.studio-hero__reel-label {
-    position: absolute;
-    left: 0.85rem;
-    bottom: 0.85rem;
-    margin: 0;
-    padding: 0.25rem 0.55rem;
+/* Cover image/current placeholder slightly larger and more important */
+.studio-cover-thumb {
+    width: 96px;
+    height: 96px;
+    border-radius: 14px;
+}
+
+/* After removing Text on Cover, AI controls should be two clean columns */
+.studio-cover-grid--ai {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+}
+
+/* Make upload/drop zones clearer but still calm */
+.studio-video-upload-zone,
+.sh-upload-zone {
+    border-style: dashed !important;
+    border-color: rgba(245, 240, 232, 0.28) !important;
+    background: rgba(46, 32, 24, 0.72) !important;
+}
+
+.studio-video-upload-zone:hover,
+.sh-upload-zone:hover {
+    border-color: rgba(232, 115, 42, 0.72) !important;
+    background: rgba(232, 115, 42, 0.055) !important;
+}
+
+/* Textarea readability + remove ugly browser resize handle */
+.studio-audio-regenerate-card .sh-textarea {
+    color: #f4e7d3 !important;
+    background: rgba(46, 32, 24, 0.86) !important;
+    border-color: rgba(245, 240, 232, 0.22) !important;
+    resize: none !important;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(232, 115, 42, 0.55) rgba(46, 32, 24, 0.6);
+}
+
+.studio-audio-regenerate-card .sh-textarea::-webkit-scrollbar {
+    width: 8px;
+}
+
+.studio-audio-regenerate-card .sh-textarea::-webkit-scrollbar-track {
+    background: rgba(46, 32, 24, 0.6);
     border-radius: 999px;
-    background: rgba(0,0,0,0.55);
-    color: var(--sh-text-primary);
-    font-size: 0.72rem;
 }
 
-.studio-hero__cover {
+.studio-audio-regenerate-card .sh-textarea::-webkit-scrollbar-thumb {
+    background: rgba(232, 115, 42, 0.55);
+    border-radius: 999px;
+}
+
+/* Reel option graphics should feel more intentional */
+.studio-reel-option__preview {
+    height: 82px !important;
     position: relative;
+    overflow: hidden;
 }
 
-@media (max-width: 699px) {
-    .studio-hero__reel-preview {
-        width: 100%;
-        aspect-ratio: 9 / 16;
-        height: auto;
-        min-height: unset;
-        object-fit: cover;
+.studio-reel-option__preview--cover-glow {
+    background:
+        radial-gradient(circle at center 62%, rgba(232, 115, 42, 0.58) 0 16%, rgba(232, 115, 42, 0.18) 17% 34%, transparent 35%),
+        linear-gradient(180deg, #15100b 0%, #050403 100%) !important;
+}
+
+.studio-reel-option__preview--minimal-dark {
+    background:
+        linear-gradient(90deg, transparent 0 18%, rgba(245,240,232,0.16) 18% 19%, transparent 19% 100%),
+        repeating-linear-gradient(180deg, transparent 0 14px, rgba(245,240,232,0.12) 15px 16px, transparent 17px 27px),
+        #050403 !important;
+}
+
+.studio-reel-option__preview--poetry-poster {
+    background:
+        linear-gradient(180deg, rgba(232,115,42,0.75) 0 4px, transparent 4px),
+        radial-gradient(circle at 76% 24%, rgba(232,115,42,0.22), transparent 32%),
+        linear-gradient(160deg, #21160d 0%, #080604 100%) !important;
+}
+
+.studio-reel-video-note {
+    margin: 0.75rem 0 0 !important;
+    padding: 0.65rem 0.8rem;
+    border: 1px solid rgba(245, 240, 232, 0.14);
+    border-radius: var(--st-radius-sm);
+    background: rgba(255, 255, 255, 0.035);
+}
+
+/* Mobile safety */
+@media (max-width: 700px) {
+    .studio-settings-warning {
+        grid-column: 1 / -1;
+    }
+
+    .studio-cover-grid--ai {
+        grid-template-columns: 1fr !important;
+    }
+
+    .studio-cover-thumb {
+        width: 88px;
+        height: 88px;
+    }
+
+    .studio-reel-player {
+        max-height: 460px;
+    }
+}
+/* === End Studio UX Fix 1 === */
+
+/* === Studio UX Fix 2 Final: warning layout, cover replace, reel graphics === */
+
+/* Public warning must use full settings card width, not only the Visibility column */
+.studio-settings-card > .studio-settings-warning {
+    grid-column: 1 / -1 !important;
+    width: 100% !important;
+    max-width: none !important;
+    margin-top: 0.75rem !important;
+    padding: 0.72rem 0.9rem !important;
+    background: rgba(232, 115, 42, 0.055) !important;
+    border: 1px solid rgba(232, 115, 42, 0.20) !important;
+    border-radius: var(--st-radius-sm) !important;
+    color: #c9a17b !important;
+    font-size: 0.82rem !important;
+    line-height: 1.55 !important;
+    font-family: var(--st-font) !important;
+}
+
+/* Hide cover replace submit until a replacement file is selected */
+.studio-cover-replace-submit {
+    display: none !important;
+}
+
+.studio-cover-replace-submit.is-visible {
+    display: inline-flex !important;
+}
+
+/* Make disabled upload buttons readable but clearly disabled */
+.studio-video-upload-submit:disabled,
+.studio-cover-upload-submit:disabled {
+    color: #8e7258 !important;
+    border-color: rgba(245, 240, 232, 0.12) !important;
+    opacity: 0.72 !important;
+}
+
+/* Active upload buttons after file selection */
+.studio-video-upload-submit:not(:disabled),
+.studio-cover-upload-submit:not(:disabled) {
+    background: var(--st-orange) !important;
+    border-color: var(--st-orange) !important;
+    color: #fff !important;
+}
+
+/* Remove ugly browser scrollbar arrow buttons in the regenerate textarea */
+.studio-audio-regenerate-card .sh-textarea::-webkit-scrollbar-button {
+    width: 0 !important;
+    height: 0 !important;
+    display: none !important;
+}
+
+/* Keep textarea clean and readable */
+.studio-audio-regenerate-card .sh-textarea {
+    padding: 1rem 1.1rem !important;
+    line-height: 1.9 !important;
+}
+
+/* Improve small labels without making the page noisy */
+.studio-wrap .studio-reel-style__label,
+.studio-wrap .studio-meta-label,
+.studio-wrap .studio-optional {
+    color: #9f8061 !important;
+}
+
+/* Stronger reel template preview graphics */
+.studio-reel-option__preview {
+    height: 92px !important;
+    position: relative !important;
+    overflow: hidden !important;
+    isolation: isolate !important;
+}
+
+/* Cover Glow preview */
+.studio-reel-option__preview--cover-glow {
+    background:
+        radial-gradient(circle at 50% 62%, rgba(232,115,42,0.55), transparent 42%),
+        radial-gradient(circle at 50% 78%, rgba(232,115,42,0.25), transparent 58%),
+        linear-gradient(180deg, #120c08 0%, #050403 100%) !important;
+}
+
+.studio-reel-option__preview--cover-glow::before {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 16px;
+    width: 34px;
+    height: 48px;
+    transform: translateX(-50%);
+    border-radius: 7px;
+    border: 1px solid rgba(245, 240, 232, 0.35);
+    background:
+        radial-gradient(circle at 55% 42%, rgba(245,240,232,0.55), transparent 18%),
+        linear-gradient(145deg, rgba(232,115,42,0.5), rgba(20,14,10,0.95));
+    box-shadow: 0 0 24px rgba(232,115,42,0.55);
+}
+
+/* Minimal Dark preview */
+.studio-reel-option__preview--minimal-dark {
+    background: linear-gradient(180deg, #070605 0%, #030302 100%) !important;
+}
+
+.studio-reel-option__preview--minimal-dark::before {
+    content: "";
+    position: absolute;
+    left: 18px;
+    right: 18px;
+    top: 26px;
+    height: 34px;
+    background:
+        linear-gradient(rgba(245,240,232,0.35), rgba(245,240,232,0.35)) 0 0 / 88% 1px no-repeat,
+        linear-gradient(rgba(245,240,232,0.22), rgba(245,240,232,0.22)) 0 10px / 66% 1px no-repeat,
+        linear-gradient(rgba(245,240,232,0.16), rgba(245,240,232,0.16)) 0 20px / 48% 1px no-repeat;
+}
+
+/* Poetry Poster preview */
+.studio-reel-option__preview--poetry-poster {
+    background:
+        radial-gradient(circle at 85% 18%, rgba(232,115,42,0.24), transparent 34%),
+        linear-gradient(145deg, #23160d 0%, #070504 100%) !important;
+}
+
+.studio-reel-option__preview--poetry-poster::before {
+    content: "";
+    position: absolute;
+    left: 18px;
+    right: 18px;
+    top: 17px;
+    bottom: 17px;
+    border-radius: 7px;
+    border: 1px solid rgba(232,115,42,0.34);
+    background:
+        linear-gradient(90deg, rgba(232,115,42,0.78), rgba(232,115,42,0.18)) 10px 10px / 46px 3px no-repeat,
+        linear-gradient(rgba(245,240,232,0.22), rgba(245,240,232,0.22)) 10px 24px / 76% 1px no-repeat,
+        linear-gradient(rgba(245,240,232,0.16), rgba(245,240,232,0.16)) 10px 34px / 58% 1px no-repeat,
+        rgba(255,255,255,0.025);
+}
+
+/* Make reel template text readable */
+.studio-reel-option__title {
+    color: #fff0dc !important;
+}
+
+.studio-reel-option__desc {
+    color: #b08f6f !important;
+}
+
+/* Clearer selected state */
+.studio-reel-option:has(input:checked) {
+    border-color: var(--st-orange) !important;
+    background: rgba(232,115,42,0.16) !important;
+    box-shadow: inset 0 0 0 1px rgba(232,115,42,0.28);
+}
+
+/* Video note calm but full and readable */
+.studio-reel-video-note {
+    color: #c7a17c !important;
+    border-color: rgba(245,240,232,0.18) !important;
+}
+
+/* === End Studio UX Fix 2 Final === */
+
+/* === Studio UX Fix 3: stronger reel previews, hidden textarea arrows, calmer warning === */
+
+/* Public warning: calmer full-width note, less boxed-looking */
+.studio-settings-card > .studio-settings-warning {
+    grid-column: 1 / -1 !important;
+    width: 100% !important;
+    margin-top: 0.75rem !important;
+    padding: 0.7rem 0.85rem !important;
+    background: rgba(232, 115, 42, 0.035) !important;
+    border: 1px solid rgba(232, 115, 42, 0.16) !important;
+    color: #d2a77e !important;
+    font-size: 0.82rem !important;
+    line-height: 1.55 !important;
+}
+
+/* Hide the ugly textarea scrollbar/arrows completely but keep scrolling available */
+.studio-audio-regenerate-card .sh-textarea {
+    scrollbar-width: none !important;
+    -ms-overflow-style: none !important;
+}
+
+.studio-audio-regenerate-card .sh-textarea::-webkit-scrollbar,
+.studio-audio-regenerate-card .sh-textarea::-webkit-scrollbar-track,
+.studio-audio-regenerate-card .sh-textarea::-webkit-scrollbar-thumb,
+.studio-audio-regenerate-card .sh-textarea::-webkit-scrollbar-button {
+    width: 0 !important;
+    height: 0 !important;
+    display: none !important;
+    background: transparent !important;
+}
+
+/* Disabled upload button should be visible enough to understand */
+.studio-video-upload-submit:disabled,
+.studio-cover-upload-submit:disabled {
+    display: inline-flex !important;
+    color: #a88967 !important;
+    border: 1px solid rgba(245, 240, 232, 0.16) !important;
+    background: rgba(255, 255, 255, 0.025) !important;
+    opacity: 0.9 !important;
+}
+
+/* Stronger reel template cards */
+.studio-reel-style--cards {
+    gap: 0.85rem !important;
+}
+
+.studio-reel-option {
+    min-height: 150px !important;
+}
+
+.studio-reel-option__preview {
+    height: 86px !important;
+    position: relative !important;
+    overflow: hidden !important;
+    border-bottom: 1px solid rgba(245, 240, 232, 0.16) !important;
+}
+
+/* Clear any weak old line-only visual */
+.studio-reel-option__preview::before,
+.studio-reel-option__preview::after {
+    pointer-events: none;
+}
+
+/* Cover Glow: visible mini vertical cover with orange glow */
+.studio-reel-option__preview--cover-glow {
+    background:
+        radial-gradient(circle at 50% 64%, rgba(232, 115, 42, 0.62) 0 12%, rgba(232, 115, 42, 0.25) 25%, transparent 58%),
+        linear-gradient(180deg, #1b1008 0%, #050403 100%) !important;
+}
+
+.studio-reel-option__preview--cover-glow::before {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 14px;
+    transform: translateX(-50%);
+    width: 42px;
+    height: 56px;
+    border-radius: 8px;
+    border: 1px solid rgba(245, 240, 232, 0.45);
+    background:
+        radial-gradient(circle at 65% 35%, rgba(245,240,232,0.75), transparent 15%),
+        radial-gradient(circle at 35% 72%, rgba(232,115,42,0.82), transparent 24%),
+        linear-gradient(145deg, #3a2414 0%, #090605 100%);
+    box-shadow: 0 0 28px rgba(232, 115, 42, 0.58);
+}
+
+.studio-reel-option__preview--cover-glow::after {
+    content: "";
+    position: absolute;
+    left: 24px;
+    right: 24px;
+    bottom: 10px;
+    height: 2px;
+    background: rgba(232, 115, 42, 0.85);
+    border-radius: 999px;
+}
+
+/* Minimal Dark: obvious lyric-line layout */
+.studio-reel-option__preview--minimal-dark {
+    background:
+        radial-gradient(circle at 80% 10%, rgba(255,255,255,0.06), transparent 28%),
+        linear-gradient(180deg, #090806 0%, #030302 100%) !important;
+}
+
+.studio-reel-option__preview--minimal-dark::before {
+    content: "";
+    position: absolute;
+    left: 24px;
+    right: 24px;
+    top: 26px;
+    height: 38px;
+    background:
+        linear-gradient(rgba(245,240,232,0.48), rgba(245,240,232,0.48)) 0 0 / 92% 2px no-repeat,
+        linear-gradient(rgba(245,240,232,0.30), rgba(245,240,232,0.30)) 0 13px / 72% 2px no-repeat,
+        linear-gradient(rgba(245,240,232,0.20), rgba(245,240,232,0.20)) 0 26px / 50% 2px no-repeat;
+}
+
+.studio-reel-option__preview--minimal-dark::after {
+    content: "";
+    position: absolute;
+    right: 24px;
+    bottom: 12px;
+    width: 34px;
+    height: 3px;
+    border-radius: 999px;
+    background: rgba(232, 115, 42, 0.65);
+}
+
+/* Poetry Poster: visible poster/card layout */
+.studio-reel-option__preview--poetry-poster {
+    background:
+        radial-gradient(circle at 80% 20%, rgba(232,115,42,0.22), transparent 35%),
+        linear-gradient(145deg, #25170d 0%, #080604 100%) !important;
+}
+
+.studio-reel-option__preview--poetry-poster::before {
+    content: "";
+    position: absolute;
+    left: 22px;
+    right: 22px;
+    top: 15px;
+    bottom: 15px;
+    border-radius: 8px;
+    border: 1px solid rgba(232,115,42,0.42);
+    background:
+        linear-gradient(90deg, rgba(232,115,42,0.85), rgba(232,115,42,0.15)) 12px 11px / 50px 4px no-repeat,
+        linear-gradient(rgba(245,240,232,0.28), rgba(245,240,232,0.28)) 12px 28px / 75% 2px no-repeat,
+        linear-gradient(rgba(245,240,232,0.20), rgba(245,240,232,0.20)) 12px 40px / 58% 2px no-repeat,
+        rgba(255,255,255,0.035);
+}
+
+.studio-reel-option__preview--poetry-poster::after {
+    content: "";
+    position: absolute;
+    left: 34px;
+    bottom: 22px;
+    width: 32px;
+    height: 3px;
+    border-radius: 999px;
+    background: rgba(232,115,42,0.65);
+}
+
+/* Make reel option body a little clearer */
+.studio-reel-option__body {
+    padding: 0.78rem 0.8rem !important;
+}
+
+.studio-reel-option__title {
+    font-size: 0.82rem !important;
+}
+
+.studio-reel-option__desc {
+    font-size: 0.72rem !important;
+    line-height: 1.42 !important;
+}
+
+/* === End Studio UX Fix 3 === */
+
+/* === Studio Reel Template Graphics Final === */
+
+/* Remove weak previous pseudo graphics/line effects */
+.studio-reel-option__preview::before,
+.studio-reel-option__preview::after {
+    content: none !important;
+    display: none !important;
+}
+
+/* Make the preview area read as a real visual thumbnail */
+.studio-reel-option__preview {
+    height: 96px !important;
+    border-bottom: 1px solid rgba(245, 240, 232, 0.18) !important;
+    background-color: #080604 !important;
+    background-repeat: no-repeat !important;
+    position: relative !important;
+}
+
+/* Cover Glow: visible small reel/cover card with orange glow */
+.studio-reel-option__preview--cover-glow {
+    background-image:
+        radial-gradient(circle at 50% 62%, rgba(232,115,42,0.60) 0 14%, rgba(232,115,42,0.25) 25%, transparent 58%),
+        linear-gradient(145deg, rgba(245,240,232,0.50), rgba(245,240,232,0.12)),
+        linear-gradient(145deg, #3c2414, #070504),
+        linear-gradient(180deg, #1b1008, #050403) !important;
+    background-size:
+        100% 100%,
+        44px 58px,
+        40px 54px,
+        100% 100% !important;
+    background-position:
+        center,
+        center 16px,
+        center 18px,
+        center !important;
+}
+
+/* Minimal Dark: clear lyric-line preview */
+.studio-reel-option__preview--minimal-dark {
+    background-image:
+        linear-gradient(rgba(245,240,232,0.50), rgba(245,240,232,0.50)),
+        linear-gradient(rgba(245,240,232,0.32), rgba(245,240,232,0.32)),
+        linear-gradient(rgba(245,240,232,0.20), rgba(245,240,232,0.20)),
+        linear-gradient(rgba(232,115,42,0.55), rgba(232,115,42,0.55)),
+        radial-gradient(circle at 82% 16%, rgba(255,255,255,0.08), transparent 28%),
+        linear-gradient(180deg, #090806, #030302) !important;
+    background-size:
+        72% 2px,
+        56% 2px,
+        42% 2px,
+        30px 3px,
+        100% 100%,
+        100% 100% !important;
+    background-position:
+        24px 30px,
+        24px 45px,
+        24px 60px,
+        right 26px bottom 16px,
+        center,
+        center !important;
+}
+
+/* Poetry Poster: clear poster/card preview */
+.studio-reel-option__preview--poetry-poster {
+    background-image:
+        linear-gradient(90deg, rgba(232,115,42,0.9), rgba(232,115,42,0.2)),
+        linear-gradient(rgba(245,240,232,0.32), rgba(245,240,232,0.32)),
+        linear-gradient(rgba(245,240,232,0.22), rgba(245,240,232,0.22)),
+        linear-gradient(rgba(232,115,42,0.70), rgba(232,115,42,0.70)),
+        linear-gradient(145deg, rgba(255,255,255,0.05), rgba(255,255,255,0.015)),
+        radial-gradient(circle at 80% 18%, rgba(232,115,42,0.25), transparent 36%),
+        linear-gradient(145deg, #25170d, #080604) !important;
+    background-size:
+        52px 4px,
+        72% 2px,
+        55% 2px,
+        34px 3px,
+        calc(100% - 42px) calc(100% - 28px),
+        100% 100%,
+        100% 100% !important;
+    background-position:
+        30px 24px,
+        30px 43px,
+        30px 57px,
+        30px 72px,
+        center,
+        center,
+        center !important;
+}
+
+/* Make template cards more like selected visual choices */
+.studio-reel-option {
+    background: rgba(46, 32, 24, 0.82) !important;
+}
+
+.studio-reel-option:has(input:checked) {
+    background: rgba(232,115,42,0.17) !important;
+    border-color: var(--st-orange) !important;
+}
+
+/* === End Studio Reel Template Graphics Final === */
+
+/* === Studio Reel Template Graphics Real Shapes === */
+
+/* Reset the weak background-only preview and make room for real drawn shapes */
+.studio-reel-option__preview {
+    height: 100px !important;
+    position: relative !important;
+    overflow: hidden !important;
+    background: #070504 !important;
+}
+
+/* Allow each template preview to draw its own graphic */
+.studio-reel-option__preview--cover-glow::before,
+.studio-reel-option__preview--cover-glow::after,
+.studio-reel-option__preview--minimal-dark::before,
+.studio-reel-option__preview--minimal-dark::after,
+.studio-reel-option__preview--poetry-poster::before,
+.studio-reel-option__preview--poetry-poster::after {
+    content: "" !important;
+    display: block !important;
+    position: absolute !important;
+}
+
+/* COVER GLOW: glowing vertical cover/reel thumbnail */
+.studio-reel-option__preview--cover-glow {
+    background:
+        radial-gradient(circle at 50% 62%, rgba(232,115,42,0.55), transparent 46%),
+        linear-gradient(180deg, #1b1008, #050403) !important;
+}
+
+.studio-reel-option__preview--cover-glow::before {
+    width: 44px !important;
+    height: 62px !important;
+    left: 50% !important;
+    top: 16px !important;
+    transform: translateX(-50%) !important;
+    border-radius: 9px !important;
+    border: 1px solid rgba(245,240,232,0.45) !important;
+    background:
+        radial-gradient(circle at 70% 28%, rgba(245,240,232,0.75), transparent 16%),
+        radial-gradient(circle at 36% 74%, rgba(232,115,42,0.85), transparent 28%),
+        linear-gradient(145deg, #4b2b18, #090605) !important;
+    box-shadow: 0 0 30px rgba(232,115,42,0.65) !important;
+}
+
+.studio-reel-option__preview--cover-glow::after {
+    left: 32px !important;
+    right: 32px !important;
+    bottom: 10px !important;
+    height: 2px !important;
+    border-radius: 999px !important;
+    background: rgba(232,115,42,0.85) !important;
+}
+
+/* MINIMAL DARK: visible lyric lines on dark canvas */
+.studio-reel-option__preview--minimal-dark {
+    background:
+        radial-gradient(circle at 78% 15%, rgba(255,255,255,0.08), transparent 28%),
+        linear-gradient(180deg, #090806, #030302) !important;
+}
+
+.studio-reel-option__preview--minimal-dark::before {
+    left: 24px !important;
+    right: 24px !important;
+    top: 28px !important;
+    height: 40px !important;
+    background:
+        linear-gradient(rgba(245,240,232,0.55), rgba(245,240,232,0.55)) 0 0 / 90% 2px no-repeat,
+        linear-gradient(rgba(245,240,232,0.35), rgba(245,240,232,0.35)) 0 14px / 68% 2px no-repeat,
+        linear-gradient(rgba(245,240,232,0.24), rgba(245,240,232,0.24)) 0 28px / 46% 2px no-repeat !important;
+}
+
+.studio-reel-option__preview--minimal-dark::after {
+    right: 26px !important;
+    bottom: 13px !important;
+    width: 34px !important;
+    height: 3px !important;
+    border-radius: 999px !important;
+    background: rgba(232,115,42,0.7) !important;
+}
+
+/* POETRY POSTER: visible poster card */
+.studio-reel-option__preview--poetry-poster {
+    background:
+        radial-gradient(circle at 80% 20%, rgba(232,115,42,0.24), transparent 36%),
+        linear-gradient(145deg, #25170d, #080604) !important;
+}
+
+.studio-reel-option__preview--poetry-poster::before {
+    left: 22px !important;
+    right: 22px !important;
+    top: 16px !important;
+    bottom: 16px !important;
+    border-radius: 9px !important;
+    border: 1px solid rgba(232,115,42,0.46) !important;
+    background:
+        linear-gradient(90deg, rgba(232,115,42,0.88), rgba(232,115,42,0.18)) 12px 12px / 52px 4px no-repeat,
+        linear-gradient(rgba(245,240,232,0.32), rgba(245,240,232,0.32)) 12px 31px / 76% 2px no-repeat,
+        linear-gradient(rgba(245,240,232,0.22), rgba(245,240,232,0.22)) 12px 45px / 58% 2px no-repeat,
+        rgba(255,255,255,0.035) !important;
+}
+
+.studio-reel-option__preview--poetry-poster::after {
+    left: 36px !important;
+    bottom: 23px !important;
+    width: 34px !important;
+    height: 3px !important;
+    border-radius: 999px !important;
+    background: rgba(232,115,42,0.72) !important;
+}
+
+/* === End Studio Reel Template Graphics Real Shapes === */
+
+/* === Studio Reel SVG Size Proven Fix === */
+/* Proven by browser console: SVG existed but rendered as 0x0. Force preview + SVG size. */
+.studio-reel-option__preview {
+    display: block !important;
+    width: 100% !important;
+    height: 120px !important;
+    min-height: 120px !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+    position: relative !important;
+    background: #070504 !important;
+}
+
+.studio-reel-option__preview > .studio-reel-preview-svg {
+    display: block !important;
+    width: 100% !important;
+    height: 120px !important;
+    min-width: 100% !important;
+    min-height: 120px !important;
+    opacity: 1 !important;
+    visibility: visible !important;
+    position: relative !important;
+    z-index: 10 !important;
+}
+
+/* Do not let old pseudo-element preview lines cover the real inline SVG */
+.studio-reel-option__preview::before,
+.studio-reel-option__preview::after {
+    content: none !important;
+    display: none !important;
+}
+/* === End Studio Reel SVG Size Proven Fix === */
+
+/* === Studio Cover Tabs Visibility Fix === */
+.studio-cover-tabs {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr !important;
+    gap: 0.6rem !important;
+    margin: 0.75rem 0 1rem !important;
+    padding: 0.35rem !important;
+    border: 1px solid rgba(232, 115, 42, 0.28) !important;
+    border-radius: 16px !important;
+    background: rgba(232, 115, 42, 0.08) !important;
+}
+
+.studio-cover-tab {
+    appearance: none !important;
+    border: 1px solid rgba(232, 115, 42, 0.45) !important;
+    border-radius: 12px !important;
+    background: rgba(232, 115, 42, 0.14) !important;
+    color: #f6d6b5 !important;
+    font-size: 0.82rem !important;
+    font-weight: 800 !important;
+    line-height: 1.15 !important;
+    padding: 0.72rem 0.85rem !important;
+    cursor: pointer !important;
+    text-align: center !important;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.05) !important;
+}
+
+.studio-cover-tab:hover {
+    background: rgba(232, 115, 42, 0.22) !important;
+    color: #ffffff !important;
+}
+
+.studio-cover-tab.is-active {
+    background: #E8732A !important;
+    border-color: #E8732A !important;
+    color: #ffffff !important;
+    box-shadow: 0 10px 24px rgba(232, 115, 42, 0.22) !important;
+}
+/* === End Studio Cover Tabs Visibility Fix === */
+
+/* === Studio Current Cover Preview Size Fix === */
+.studio-cover-current-panel {
+    align-items: center !important;
+    gap: 1.1rem !important;
+}
+
+.studio-cover-thumb {
+    width: 128px !important;
+    height: 128px !important;
+    border-radius: 16px !important;
+    border: 1px solid rgba(246, 214, 181, 0.35) !important;
+    box-shadow: 0 16px 34px rgba(0, 0, 0, 0.32) !important;
+    background: #070504 !important;
+}
+
+.studio-cover-thumb img {
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: cover !important;
+    display: block !important;
+}
+
+@media (max-width: 560px) {
+    .studio-cover-current-panel {
+        align-items: flex-start !important;
+        gap: 0.85rem !important;
+    }
+
+    .studio-cover-thumb {
+        width: 104px !important;
+        height: 104px !important;
+        border-radius: 14px !important;
+    }
+}
+/* === End Studio Current Cover Preview Size Fix === */
+
+/* === Studio Reel Player Control Usability Fix === */
+.studio-reel-player {
+    border: 1px solid rgba(246, 214, 181, 0.35) !important;
+    box-shadow: 0 18px 42px rgba(0, 0, 0, 0.36) !important;
+}
+
+.studio-reel-progress-wrap {
+    bottom: 0 !important;
+    padding: 18px 10px 9px !important;
+    gap: 8px !important;
+    background: linear-gradient(
+        to top,
+        rgba(0, 0, 0, 0.86),
+        rgba(0, 0, 0, 0.52),
+        rgba(0, 0, 0, 0)
+    ) !important;
+    align-items: center !important;
+}
+
+.studio-reel-progress-bar {
+    height: 14px !important;
+    border-radius: 999px !important;
+    background: rgba(255, 255, 255, 0.16) !important;
+    cursor: pointer !important;
+    position: relative !important;
+    overflow: hidden !important;
+    touch-action: manipulation !important;
+}
+
+.studio-reel-progress-bar::before {
+    content: "" !important;
+    position: absolute !important;
+    left: 0 !important;
+    right: 0 !important;
+    top: 5px !important;
+    height: 4px !important;
+    border-radius: 999px !important;
+    background: rgba(255, 255, 255, 0.18) !important;
+}
+
+.studio-reel-progress-fill {
+    height: 4px !important;
+    top: 5px !important;
+    left: 0 !important;
+    position: absolute !important;
+    background: #E8732A !important;
+    border-radius: 999px !important;
+    box-shadow: 0 0 10px rgba(232, 115, 42, 0.55) !important;
+}
+
+.studio-reel-duration {
+    font-size: 11px !important;
+    color: rgba(255, 255, 255, 0.78) !important;
+    font-weight: 700 !important;
+    min-width: 54px !important;
+    text-align: right !important;
+}
+
+.studio-reel-play-btn {
+    width: 50px !important;
+    height: 50px !important;
+    box-shadow: 0 8px 24px rgba(232, 115, 42, 0.42) !important;
+}
+
+@media (max-width: 560px) {
+    .studio-reel-progress-wrap {
+        padding: 20px 10px 10px !important;
+    }
+
+    .studio-reel-progress-bar {
+        height: 18px !important;
+    }
+
+    .studio-reel-progress-bar::before,
+    .studio-reel-progress-fill {
+        top: 7px !important;
+        height: 5px !important;
+    }
+
+    .studio-reel-duration {
+        font-size: 11px !important;
+        min-width: 50px !important;
+    }
+}
+/* === End Studio Reel Player Control Usability Fix === */
+
+/* === Studio Reel Player Cleaner Controls Override === */
+/* Refines the previous large controls: cleaner bar, less heavy overlay, easier touch target. */
+.studio-reel-player {
+    border: 1px solid rgba(246, 214, 181, 0.32) !important;
+    box-shadow: 0 16px 34px rgba(0, 0, 0, 0.34) !important;
+}
+
+.studio-reel-progress-wrap {
+    padding: 14px 9px 8px !important;
+    gap: 7px !important;
+    background: linear-gradient(
+        to top,
+        rgba(0, 0, 0, 0.72),
+        rgba(0, 0, 0, 0.34),
+        rgba(0, 0, 0, 0)
+    ) !important;
+}
+
+.studio-reel-progress-bar {
+    height: 16px !important;
+    background: transparent !important;
+    border-radius: 0 !important;
+    overflow: visible !important;
+    position: relative !important;
+    cursor: pointer !important;
+    touch-action: none !important;
+}
+
+.studio-reel-progress-bar::before {
+    content: "" !important;
+    position: absolute !important;
+    left: 0 !important;
+    right: 0 !important;
+    top: 5px !important;
+    height: 5px !important;
+    border-radius: 4px !important;
+    background: rgba(255, 255, 255, 0.26) !important;
+}
+
+.studio-reel-progress-fill {
+    position: absolute !important;
+    left: 0 !important;
+    top: 5px !important;
+    height: 5px !important;
+    background: #E8732A !important;
+    border-radius: 4px !important;
+    box-shadow: none !important;
+    pointer-events: none !important;
+}
+
+.studio-reel-duration {
+    font-size: 11px !important;
+    line-height: 1 !important;
+    color: rgba(255, 255, 255, 0.82) !important;
+    font-weight: 700 !important;
+    min-width: 50px !important;
+    text-align: right !important;
+}
+
+.studio-reel-play-btn {
+    width: 52px !important;
+    height: 52px !important;
+    background: rgba(232, 115, 42, 0.92) !important;
+    box-shadow: 0 8px 22px rgba(232, 115, 42, 0.34) !important;
+}
+
+.studio-reel-play-btn svg {
+    width: 20px !important;
+    height: 20px !important;
+}
+
+@media (max-width: 560px) {
+    .studio-reel-progress-wrap {
+        padding: 15px 9px 8px !important;
+    }
+
+    .studio-reel-progress-bar {
+        height: 18px !important;
+    }
+
+    .studio-reel-progress-bar::before,
+    .studio-reel-progress-fill {
+        top: 6px !important;
+        height: 6px !important;
+    }
+
+    .studio-reel-play-btn {
+        width: 54px !important;
+        height: 54px !important;
+    }
+}
+/* === End Studio Reel Player Cleaner Controls Override === */
+
+/* === Studio Cover Tabs Mobile Fix === */
+.studio-cover-tab {
+    white-space: nowrap !important;
+}
+
+@media (max-width: 560px) {
+    .studio-cover-tabs {
+        gap: 0.4rem !important;
+        padding: 0.28rem !important;
+        border-radius: 14px !important;
+    }
+
+    .studio-cover-tab {
+        font-size: 0.72rem !important;
+        line-height: 1 !important;
+        padding: 0.62rem 0.45rem !important;
+        border-radius: 11px !important;
+        min-width: 0 !important;
+        white-space: nowrap !important;
+        letter-spacing: -0.01em !important;
     }
 }
 
-/* Hide redundant reel preview label over video controls */
-.studio-hero__reel-label {
-    display: none !important;
+@media (max-width: 380px) {
+    .studio-cover-tab {
+        font-size: 0.68rem !important;
+        padding-left: 0.32rem !important;
+        padding-right: 0.32rem !important;
+    }
 }
+/* === End Studio Cover Tabs Mobile Fix === */

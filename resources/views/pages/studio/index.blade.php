@@ -25,10 +25,10 @@ $displayTitle = $clip->display_title;
 
 {{-- Studio context --}}
 <div class="studio-context">
-    <a href="{{ route('dashboard') }}" class="sh-btn sh-btn--ghost sh-btn--sm">&#8592; My Clips</a>
+    <a href="{{ route('dashboard') }}" class="sh-btn sh-btn--ghost sh-btn--sm">{{ __('ui.studio.back_my_clips') }}</a>
     <div class="studio-context__text">
-        <span class="studio-context__label">Clip Studio</span>
-        <span class="studio-context__sub">Manage, share, and improve this clip.</span>
+        <span class="studio-context__label">{{ __('ui.studio.heading') }}</span>
+        <span class="studio-context__sub">{{ __('ui.studio.context_sub') }}</span>
     </div>
 </div>
 
@@ -47,7 +47,7 @@ $displayTitle = $clip->display_title;
         <div class="sh-notice sh-notice--info studio-notice">{{ session('info') }}</div>
     @endif
     {{-- cover generation error (shown by polling JS) lives here so errors are not buried --}}
-    <div id="cover-gen-error" class="sh-notice sh-notice--danger studio-notice" style="display:none;">Cover image couldn't be generated — you can try again below.</div>
+    <div id="cover-gen-error" class="sh-notice sh-notice--danger studio-notice" style="display:none;">{{ __('ui.studio.cover_gen_error') }}</div>
 </div>
 
 {{-- ═══════════════════ PROCESSING ═══════════════════ --}}
@@ -55,7 +55,7 @@ $displayTitle = $clip->display_title;
 <div class="sh-card">
     <div class="sh-card__body studio-processing">
         <p class="sh-heading">Generating your {{ strtolower($typeLabel) }}...</p>
-        <p class="sh-text-muted" style="margin-bottom:1.5rem;">This usually takes 30–180 seconds. The page will refresh automatically when ready.</p>
+        <p class="sh-text-muted" style="margin-bottom:1.5rem;">{{ __('ui.studio.processing_hint') }}</p>
         <div class="studio-progress">
             <div class="studio-progress__bar studio-progress__bar--pulse" id="progress-bar"></div>
         </div>
@@ -89,18 +89,18 @@ $displayTitle = $clip->display_title;
 <div class="sh-card">
     <div class="sh-card__body studio-failed">
         <div class="studio-failed__icon">&#9888;</div>
-        <h2 class="studio-failed__heading">Your song could not be generated</h2>
-        <p class="studio-failed__body">This sometimes happens with very short lyrics, unusual characters, or a temporary issue with the AI service. Your credits have been returned to your account.</p>
-        <p class="studio-failed__suggestion">Try adding more lines to your lyrics, then create a new song. If the problem continues, please contact support.</p>
+        <h2 class="studio-failed__heading">{{ __('ui.studio.failed_heading') }}</h2>
+        <p class="studio-failed__body">{{ __('ui.studio.failed_body') }}</p>
+        <p class="studio-failed__suggestion">{{ __('ui.studio.failed_suggestion') }}</p>
         @if($latestJob && $latestJob->error_message)
             <p class="studio-failed__technical">Technical detail: {{ $latestJob->error_message }}</p>
         @endif
         <div class="studio-failed__actions">
-            <a href="{{ route('create') }}" class="sh-btn sh-btn--primary">Create New Song</a>
-            <form method="POST" action="{{ route('studio.delete', $clip) }}" onsubmit="return confirm('Delete this clip permanently? This cannot be undone.')">
+            <a href="{{ route('create') }}" class="sh-btn sh-btn--primary">{{ __('ui.studio.failed_create_new') }}</a>
+            <form method="POST" action="{{ route('studio.delete', $clip) }}" onsubmit="return confirm('{{ __('ui.studio.delete_clip_confirm') }}')">
                 @csrf
                 @method('DELETE')
-                <button type="submit" class="sh-btn sh-btn--ghost">Delete This Clip</button>
+                <button type="submit" class="sh-btn sh-btn--ghost">{{ __('ui.studio.failed_delete') }}</button>
             </form>
         </div>
     </div>
@@ -121,34 +121,82 @@ $displayTitle = $clip->display_title;
     elseif (isset($reelJob) && $reelJob && in_array($reelJob->status, ['pending','running'])) { $reelState = 'processing'; }
     elseif (isset($reelJob) && $reelJob && $reelJob->status === 'failed') { $reelState = 'failed'; }
     else { $reelState = 'missing'; }
-    $stateLabels = ['done'=>'Done','processing'=>'Processing','failed'=>'Failed','missing'=>'Not created'];
+    $stateLabels = ['done'=>__('ui.studio.state_done'),'processing'=>__('ui.studio.state_processing'),'failed'=>__('ui.studio.state_failed'),'missing'=>__('ui.studio.state_missing')];
+    $videoState = ($uploadedVideoEnabled && $uploadedVideo && $uploadedVideo->cdn_url) ? 'done' : 'missing';
+    $assetStatusLabels = [
+        'audio' => $audioState === 'done' ? __('ui.studio.asset_ready') : $stateLabels[$audioState],
+        'cover' => $coverState === 'done' ? __('ui.studio.asset_generated') : $stateLabels[$coverState],
+        'reel' => $reelState === 'done' ? __('ui.studio.asset_created') : ($reelState === 'missing' ? __('ui.studio.asset_not_created') : $stateLabels[$reelState]),
+        'video' => $videoState === 'done' ? __('ui.studio.asset_uploaded') : __('ui.studio.asset_not_uploaded'),
+    ];
 @endphp
 <div class="studio-timeline">
     <div class="studio-timeline__step studio-timeline__step--done">
         <div class="studio-timeline__dot"></div>
-        <span class="studio-timeline__label">Lyrics</span>
-        <span class="studio-timeline__state">Done</span>
+        <span class="studio-timeline__label">{{ __('ui.studio.timeline_lyrics') }}</span>
+        <span class="studio-timeline__state">{{ __('ui.studio.state_done') }}</span>
     </div>
     <div class="studio-timeline__line studio-timeline__line--done"></div>
     <div class="studio-timeline__step studio-timeline__step--{{ $audioState }}">
         <div class="studio-timeline__dot"></div>
-        <span class="studio-timeline__label">Audio</span>
+        <span class="studio-timeline__label">{{ __('ui.studio.timeline_audio') }}</span>
         <span class="studio-timeline__state">{{ $stateLabels[$audioState] }}</span>
     </div>
     <div class="studio-timeline__line {{ $audioState === 'done' ? 'studio-timeline__line--done' : '' }}"></div>
     <div class="studio-timeline__step studio-timeline__step--{{ $coverState }}">
         <div class="studio-timeline__dot"></div>
-        <span class="studio-timeline__label">Cover</span>
+        <span class="studio-timeline__label">{{ __('ui.studio.timeline_cover') }}</span>
         <span class="studio-timeline__state">{{ $stateLabels[$coverState] }}</span>
     </div>
     <div class="studio-timeline__line {{ $coverState === 'done' ? 'studio-timeline__line--done' : '' }}"></div>
     <div class="studio-timeline__step studio-timeline__step--{{ $reelState }}">
         <div class="studio-timeline__dot"></div>
-        <span class="studio-timeline__label">Reel</span>
+        <span class="studio-timeline__label">{{ __('ui.studio.timeline_reel') }}</span>
         <span class="studio-timeline__state">{{ $stateLabels[$reelState] }}</span>
     </div>
 </div>
-<p class="studio-video-help" style="margin-top:0.75rem;">Audio is the main result. Cover image and reel are optional assets you can create below.</p>
+<p class="studio-video-help" style="margin-top:0.75rem;">{{ __('ui.studio.timeline_help') }}</p>
+
+{{-- ASSET STATUS STRIP --}}
+<div class="studio-asset-strip" aria-label="Studio asset status">
+    <button type="button" class="studio-asset-card studio-asset-card--{{ $audioState }}" onclick="studioJumpToAsset('studio-main-asset')">
+        <span class="studio-asset-card__icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></span>
+        <span class="studio-asset-card__dot"></span>
+        <span class="studio-asset-card__body">
+            <span class="studio-asset-card__label">{{ __('ui.studio.asset_audio') }}</span>
+            <span class="studio-asset-card__status">{{ $assetStatusLabels['audio'] }}</span>
+        </span>
+    </button>
+
+    <button type="button" class="studio-asset-card studio-asset-card--{{ $coverState }}" onclick="studioJumpToAsset('studio-cover')">
+        <span class="studio-asset-card__icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg></span>
+        <span class="studio-asset-card__dot"></span>
+        <span class="studio-asset-card__body">
+            <span class="studio-asset-card__label">{{ __('ui.studio.asset_cover') }}</span>
+            <span class="studio-asset-card__status">{{ $assetStatusLabels['cover'] }}</span>
+        </span>
+    </button>
+
+    <button type="button" class="studio-asset-card studio-asset-card--{{ $reelState }}" onclick="studioJumpToAsset('studio-reel-creation')">
+        <span class="studio-asset-card__icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12" y2="18.01"/><line x1="9" y1="7" x2="15" y2="7"/></svg></span>
+        <span class="studio-asset-card__dot"></span>
+        <span class="studio-asset-card__body">
+            <span class="studio-asset-card__label">{{ __('ui.studio.asset_reel') }}</span>
+            <span class="studio-asset-card__status">{{ $assetStatusLabels['reel'] }}</span>
+        </span>
+    </button>
+
+    @if($uploadedVideoEnabled)
+    <button type="button" class="studio-asset-card studio-asset-card--{{ $videoState }}" onclick="studioJumpToAsset('studio-video')">
+        <span class="studio-asset-card__icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="2" y="7" width="15" height="10" rx="2"/><polygon points="23 7 17 12 23 17 23 7"/></svg></span>
+        <span class="studio-asset-card__dot"></span>
+        <span class="studio-asset-card__body">
+            <span class="studio-asset-card__label">{{ __('ui.studio.asset_video') }}</span>
+            <span class="studio-asset-card__status">{{ $assetStatusLabels['video'] }}</span>
+        </span>
+    </button>
+    @endif
+</div>
 
 
 @if(isset($audioJob) && $audioJob)
@@ -184,40 +232,48 @@ $displayTitle = $clip->display_title;
 @endif
 
 {{-- CLIP HERO --}}
-<div class="studio-hero">
+<div class="studio-hero__identity">
+    <h1 class="studio-hero__title" dir="{{ $isRtl ? 'rtl' : 'ltr' }}">{{ $displayTitle }}</h1>
+    <div class="studio-badge-row studio-badge-row--clean">
+        <span class="studio-meta-pill">{{ $langLabel }}</span>
+        <span class="studio-meta-pill">{{ $typeLabel }}</span>
+        <span class="studio-meta-pill studio-meta-pill--ready">{{ ucfirst($clip->status) }}</span>
+    </div>
+</div>
+<div class="studio-hero studio-hero--figma" id="studio-main-asset">
 
-    {{-- Cover / Reel (smart asset hierarchy: reel > cover > placeholder) --}}
-    <div class="studio-hero__cover">
+    {{-- Visual: reel > cover > placeholder --}}
+    <div class="studio-hero__cover studio-hero__visual">
         @if($reel && $reel->cdn_url)
-            <video class="studio-hero__reel-preview" src="{{ $reel->cdn_url }}" controls playsinline loop></video>
-            <p class="studio-hero__reel-label">Reel Preview</p>
+            <div class="studio-reel-player" id="studio-reel-player" onclick="studioReelToggle()">
+                <video class="studio-hero__reel-preview" id="studioReelVideo" src="{{ $reel->cdn_url }}" playsinline loop></video>
+                <div class="studio-reel-badge">REEL</div>
+                <button class="studio-reel-play-btn" id="studioReelPlayBtn" type="button" aria-label="Play" onclick="event.stopPropagation();studioReelToggle()">
+                    <svg id="studioReelIconPlay" viewBox="0 0 24 24" fill="white" width="18" height="18"><polygon points="5,3 19,12 5,21"/></svg>
+                    <svg id="studioReelIconPause" viewBox="0 0 24 24" fill="white" width="18" height="18" style="display:none"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
+                </button>
+                <div class="studio-reel-progress-wrap">
+                    <div class="studio-reel-progress-bar" id="studioReelBar">
+                        <div class="studio-reel-progress-fill" id="studioReelFill" style="width:0%"></div>
+                    </div>
+                    <span class="studio-reel-duration" id="studioReelTime">0:00</span>
+                </div>
+            </div>
         @elseif($coverAsset && $coverAsset->cdn_url)
             <img src="{{ $coverAsset->cdn_url }}" alt="{{ $displayTitle }}" class="studio-hero__cover-img">
         @else
             <div class="studio-hero__cover-placeholder">
                 <span class="studio-hero__cover-icon">&#9834;</span>
-                <span class="studio-hero__cover-text">No cover yet</span>
+                <span class="studio-hero__cover-text">{{ __('ui.studio.no_cover_yet') }}</span>
             </div>
         @endif
     </div>
 
-    {{-- Panel --}}
-    <div class="studio-hero__panel">
+    {{-- Action card --}}
+    <div class="studio-hero__panel studio-hero__panel-card">
 
-        {{-- Title + badges --}}
-        <div class="studio-hero__identity">
-            <h1 class="studio-hero__title">{{ $displayTitle }}</h1>
-            <div class="studio-badge-row">
-                <span class="sh-badge sh-badge--lang">{{ $langLabel }}</span>
-                <span class="sh-badge">{{ $typeLabel }}</span>
-                <span class="sh-badge sh-badge--{{ $clip->status }}">{{ ucfirst($clip->status) }}</span>
-                <span class="sh-badge">{{ ucfirst($clip->visibility) }}</span>
-            </div>
-        </div>
-
-        {{-- Custom audio player --}}
         @if($audioAsset && $audioAsset->cdn_url)
-        <div class="sh-audio-player" id="studioPlayer">
+        <div class="sh-audio-player studio-hero__audio {{ $reel && $reel->cdn_url ? 'studio-hero__audio--hidden' : '' }}" id="studioPlayer">
             <p class="sh-audio-player__label">Listen to your {{ strtolower($typeLabel) }}</p>
             <div class="sh-audio-player__ui">
                 <button class="sh-audio-player__playbtn" id="studioPlayBtn" aria-label="Play">
@@ -232,109 +288,114 @@ $displayTitle = $clip->display_title;
                 </div>
                 <span class="sh-audio-player__time" id="studioTime">0:00 / 0:00</span>
             </div>
-            {{-- Native audio kept as DOM fallback — hidden, still functional if JS fails --}}
             <audio id="studioAudio" class="sh-audio-player__native" controls>
                 <source src="{{ $audioAsset->cdn_url }}" type="{{ $audioAsset->mime_type ?? 'audio/mpeg' }}">
             </audio>
         </div>
         @else
-        <div class="sh-notice sh-notice--info studio-hero__no-audio">Audio is being processed. Please refresh in a moment.</div>
+            <div class="sh-notice sh-notice--info studio-hero__no-audio">{{ __('ui.studio.no_audio_yet') }}</div>
         @endif
 
-        {{-- Actions: Current Result only --}}
-        <div class="studio-hero__actions">
-
+        <div class="studio-hero__actions studio-hero__actions--figma">
             @if(isset($reelJob) && $reelJob && in_array($reelJob->status, ['pending', 'running']))
-                <p class="studio-nba__label">Creating your reel...</p>
-                <button type="button" class="sh-btn sh-btn--primary studio-hero__action-primary studio-hero__action--muted" disabled>Creating Reel...</button>
-                <p class="studio-hero__action-hint">This page will update automatically when your reel is ready.</p>
+                <span class="studio-hero-status-pill studio-hero-status-pill--processing">{{ __('ui.studio.creating_reel') }}</span>
+                <button type="button" class="sh-btn sh-btn--primary studio-hero__action-primary studio-hero__action--muted" disabled>{{ __('ui.studio.creating_reel') }}</button>
+                <p class="studio-hero__action-hint">{{ __('ui.studio.page_updates_auto') }}</p>
 
             @elseif($reel && $reel->cdn_url)
-                <p class="studio-nba__label">&#10003; Reel ready</p>
-                <a href="{{ $reel->cdn_url }}" download class="sh-btn sh-btn--primary studio-hero__action-primary"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" width="15" height="15"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> Download Reel</a>
-                <a href="#studio-reel-creation" class="sh-btn sh-btn--ghost studio-hero__action-secondary" style="margin-top:0.5rem;" onclick="document.querySelector('#studio-reel-creation').scrollIntoView({behavior:'smooth'});return false;">Manage Reel</a>
+                <span class="studio-hero-status-pill studio-hero-status-pill--ready">{{ __('ui.studio.reel_ready_label') }}</span>
+                <a href="{{ $reel->cdn_url }}" download class="sh-btn sh-btn--primary studio-hero__action-primary">{{ __('ui.studio.download_reel') }}</a>
+                <a href="#studio-reel-creation" class="sh-btn sh-btn--ghost studio-hero__action-secondary" onclick="studioJumpToAsset('studio-reel-creation');return false;">{{ __('ui.studio.manage_reel') }}</a>
 
             @elseif($coverAsset)
-                <p class="studio-nba__label">&#8594; Next: Create your reel</p>
-                <a href="#studio-reel-creation" class="sh-btn sh-btn--primary studio-hero__action-primary" onclick="document.querySelector('#studio-reel-creation').scrollIntoView({behavior:'smooth'});return false;">Go to Reel Options</a>
+                <span class="studio-hero-status-pill studio-hero-status-pill--next">{{ __('ui.studio.next_create_reel') }}</span>
+                <a href="#studio-reel-creation" class="sh-btn sh-btn--primary studio-hero__action-primary" onclick="studioJumpToAsset('studio-reel-creation');return false;">{{ __('ui.studio.go_to_reel') }}</a>
 
             @else
-                <p class="studio-nba__label">&#8594; Next: Prepare a cover image</p>
-                <a href="#studio-cover" class="sh-btn sh-btn--primary studio-hero__action-primary" onclick="document.querySelector('.studio-cover-card').scrollIntoView({behavior:'smooth'});return false;">Go to Cover Options</a>
-                <a href="#studio-reel-creation" class="sh-btn sh-btn--ghost studio-hero__action-secondary" style="margin-top:0.5rem;" onclick="document.querySelector('#studio-reel-creation').scrollIntoView({behavior:'smooth'});return false;">Skip Cover and Create Simple Reel</a>
+                <span class="studio-hero-status-pill studio-hero-status-pill--next">{{ __('ui.studio.next_prepare_cover') }}</span>
+                <a href="#studio-cover" class="sh-btn sh-btn--primary studio-hero__action-primary" onclick="studioJumpToAsset('studio-cover');return false;">{{ __('ui.studio.go_to_cover') }}</a>
+                <a href="#studio-reel-creation" class="sh-btn sh-btn--ghost studio-hero__action-secondary" onclick="studioJumpToAsset('studio-reel-creation');return false;">{{ __('ui.studio.skip_cover') }}</a>
             @endif
 
-            <div class="studio-hero__action-row" style="margin-top:0.75rem;">
+            <div class="studio-hero__secondary-grid">
                 @if($audioAsset && $audioAsset->cdn_url)
-                <a href="{{ $audioAsset->cdn_url }}" download class="sh-btn {{ $reel && $reel->cdn_url ? 'sh-btn--ghost studio-hero__action-secondary' : 'sh-btn--primary studio-hero__action-primary' }}">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" width="15" height="15"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-                    Download MP3
-                </a>
-                @if($audioAsset->type !== 'uploaded_audio')
-                    @if(isset($audioJob) && $audioJob)
-                        <button type="button" class="sh-btn sh-btn--ghost studio-hero__action-secondary" disabled>Regenerating Audio...</button>
-                    @else
-                        <a href="#studio-audio-regenerate" class="sh-btn sh-btn--ghost studio-hero__action-secondary" onclick="openStudioCard('studio-audio-regenerate');return false;">Regenerate Audio</a>
+                    <a href="{{ $audioAsset->cdn_url }}" download class="sh-btn sh-btn--ghost studio-hero__action-secondary">↓ MP3</a>
+
+                    @if($audioAsset->type !== 'uploaded_audio')
+                        @if(isset($audioJob) && $audioJob)
+                            <button type="button" class="sh-btn sh-btn--ghost studio-hero__action-secondary" disabled>{{ __('ui.studio.regenerating_audio') }}</button>
+                        @else
+                            <a href="#studio-audio-regenerate" class="sh-btn sh-btn--ghost studio-hero__action-secondary" onclick="studioJumpToAsset('studio-audio-regenerate');return false;">↺ Regenerate Audio</a>
+                        @endif
                     @endif
                 @endif
-                @endif
+
                 @if($clip->visibility === 'public' && $clip->slug)
-                <button type="button" class="sh-btn sh-btn--ghost studio-hero__action-secondary" onclick="studioShare(this)" data-url="{{ route('player.show', $clip->slug) }}">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" width="15" height="15"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
-                    Copy Link
-                </button>
-                <a href="{{ route('player.show', $clip->slug) }}" target="_blank" class="sh-btn sh-btn--ghost studio-hero__action-secondary">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" width="15" height="15"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
-                    Open Public Player
-                </a>
+                    <button type="button" class="sh-btn sh-btn--ghost studio-hero__action-secondary" onclick="studioShare(this)" data-url="{{ route('player.show', $clip->slug) }}">{{ __('ui.studio.copy_link') }}</button>
+                    <a href="{{ route('player.show', $clip->slug) }}" target="_blank" class="sh-btn sh-btn--ghost studio-hero__action-secondary">{{ __('ui.studio.open_public_player') }}</a>
                 @endif
             </div>
+
             @if($clip->visibility !== 'public')
-            <p class="studio-hero__action-hint">Set visibility to Public to enable public sharing links.</p>
+                <p class="studio-hero__action-hint">{{ __('ui.studio.set_public_hint') }}</p>
             @endif
-
-        </div>
-
-        {{-- Visibility --}}
-        <div class="studio-hero__visibility">
-            <form method="POST" action="{{ route('studio.visibility', $clip) }}" class="studio-hero__vis-form">
-                @csrf
-                @method('PATCH')
-                <span class="studio-hero__vis-label">Visibility:</span>
-                <select name="visibility" class="sh-select sh-select--sm" onchange="this.form.submit()">
-                    <option value="private" {{ $clip->visibility === 'private' ? 'selected' : '' }}>Private</option>
-                    <option value="public"  {{ $clip->visibility === 'public'  ? 'selected' : '' }}>Public</option>
-                </select>
-            </form>
-            <p class="studio-hero__vis-hint">Public clips are shareable. Discover display requires admin approval.</p>
         </div>
 
     </div>
 </div>
 
-{{-- CLIP BASIC SETTINGS --}}
-<div class="studio-tool-row">
-    <span class="studio-tool-row__label">Clip Name</span>
-    <form method="POST" action="{{ route('studio.rename', $clip) }}" class="studio-inline-form">
+{{-- CLIP SETTINGS --}}
+<div class="studio-settings-card">
+    <form method="POST" action="{{ route('studio.rename', $clip) }}" class="studio-settings-form studio-settings-form--name">
         @csrf
         @method('PATCH')
-        <input type="text" name="title" class="sh-input sh-input--sm" value="{{ $clip->title }}" placeholder="Name this clip">
-        <button type="submit" class="sh-btn sh-btn--ghost sh-btn--sm">Save Name</button>
+
+        <div class="studio-settings-field">
+            <label class="sh-label">
+                {{ __('ui.studio.clip_name_label') }}
+                <span class="studio-optional">({{ __('ui.studio.visual_dir_opt') }})</span>
+            </label>
+            <input type="text" name="title" class="sh-input sh-input--sm" value="{{ $clip->title }}" placeholder="{{ __('ui.studio.name_placeholder') }}">
+        </div>
+
+        <button type="submit" class="sh-btn sh-btn--primary sh-btn--sm studio-settings-save studio-settings-save--name">
+            Save Name
+        </button>
     </form>
+
+    <form method="POST" action="{{ route('studio.visibility', $clip) }}" class="studio-settings-form studio-settings-form--visibility" id="studio-visibility-form">
+        @csrf
+        @method('PATCH')
+
+        <div class="studio-settings-field">
+            <label class="sh-label">{{ __('ui.studio.visibility') }}</label>
+            <select name="visibility" class="sh-select sh-select--sm" id="studio-visibility-select" onchange="this.form.submit()">
+                <option value="private" {{ $clip->visibility === 'private' ? 'selected' : '' }}>{{ __('ui.studio.private') }}</option>
+                <option value="public" {{ $clip->visibility === 'public' ? 'selected' : '' }}>{{ __('ui.studio.public') }}</option>
+            </select>
+        </div>
+
+    </form>
+
+    <p class="studio-settings-warning" id="studio-public-warning" @if($clip->visibility !== 'public') hidden @endif>
+        Public clips can be viewed and downloaded by people with the public link. They may also appear publicly if approved.
+    </p>
 </div>
 
 @if($audioAsset && $audioAsset->cdn_url && $audioAsset->type !== 'uploaded_audio')
 {{-- AUDIO REGENERATION --}}
 <div class="sh-card studio-audio-regenerate-card" id="studio-audio-regenerate">
-    <div class="sh-card__header">Regenerate Audio</div>
+    <div class="sh-card__header studio-section-header">
+        <span class="studio-section-title">
+            <svg class="studio-section-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" width="17" height="17"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+            {{ __('ui.studio.regen_heading') }}
+        </span>
+    </div>
     <div class="sh-card__body">
         @if(isset($audioJob) && $audioJob)
-            <div class="sh-notice sh-notice--info studio-notice">Audio regeneration is already running. The current audio stays playable until the new version is ready.</div>
+            <div class="sh-notice sh-notice--info studio-notice">{{ __('ui.studio.regen_running') }}</div>
         @else
-            <p class="studio-video-help" style="margin-top:0;">Create a new audio version using the same lyrics, title, and language. The current audio stays safe unless the new version succeeds.</p>
-            @if($reel && $reel->cdn_url)
-                <p class="studio-video-help" style="margin-top:0.45rem;">After regenerating audio, recreate the reel so the reel uses the new audio.</p>
-            @endif
+            <p class="studio-video-help" style="margin-top:0;">{{ __('ui.studio.regen_help') }}</p>
 
             @php
                 $styleOptions = [
@@ -352,16 +413,15 @@ $displayTitle = $clip->display_title;
                 @csrf
 
                 <div class="sh-field" style="margin-bottom:0.75rem;">
-                    <label class="sh-label">Edit Lyrics / Poem for This Regeneration</label>
+                    <label class="sh-label studio-regen-lyrics-label">{{ __('ui.studio.regen_lyrics_label') }}</label>
                     <textarea name="lyrics" class="sh-textarea {{ $isRtl ? 'sh-textarea--rtl' : 'sh-textarea--ltr' }}" dir="{{ $isRtl ? 'rtl' : 'ltr' }}" rows="6">{{ $clip->lyrics_input }}</textarea>
-                    <p class="studio-video-help" style="margin-top:0.4rem;">Changes here are used for the new audio generation. The current audio stays safe while the new version is created.</p>
                 </div>
 
                 <div class="studio-cover-grid">
                     <div class="sh-field">
-                        <label class="sh-label">Music Style</label>
+                        <label class="sh-label">{{ __('ui.studio.music_style_label') }}</label>
                         <select name="style" class="sh-select sh-select--sm">
-                            <option value="">Keep flexible</option>
+                            <option value="">{{ __('ui.studio.keep_flexible') }}</option>
                             @foreach($currentStyleOptions as $styleValue => $styleLabel)
                                 <option value="{{ $styleValue }}">{{ $styleLabel }}</option>
                             @endforeach
@@ -370,24 +430,27 @@ $displayTitle = $clip->display_title;
 
                     @if($audioAsset->type === 'song_audio')
                     <div class="sh-field">
-                        <label class="sh-label">Voice Preference</label>
+                        <label class="sh-label">{{ __('ui.studio.voice_pref_label') }}</label>
                         <select name="voice" class="sh-select sh-select--sm">
-                            <option value="no_preference">No preference</option>
-                            <option value="male">Male vocal</option>
-                            <option value="female">Female vocal</option>
+                            <option value="no_preference">{{ __('ui.studio.voice_none') }}</option>
+                            <option value="male">{{ __('ui.studio.voice_male') }}</option>
+                            <option value="female">{{ __('ui.studio.voice_female') }}</option>
                         </select>
                     </div>
                     @endif
                 </div>
 
                 <div class="sh-field" style="margin-top:0.75rem;">
-                    <label class="sh-label">Creative Direction <span class="studio-optional">(optional)</span></label>
-                    <input type="text" name="creative_direction" class="sh-input sh-input--sm" placeholder="e.g. slower, more emotional, traditional instruments, stronger Pashto folk feeling">
+                    <label class="sh-label">{{ __('ui.studio.creative_dir_label') }} <span class="studio-optional">{{ __('ui.studio.creative_dir_opt') }}</span></label>
+                    <input type="text" name="creative_direction" class="sh-input sh-input--sm" placeholder="{{ __('ui.studio.creative_dir_ph') }}">
                 </div>
 
                 <div style="margin-top:0.85rem;">
-                    <button type="submit" class="sh-btn sh-btn--primary sh-btn--sm">Start Audio Regeneration</button>
+                    <button type="submit" class="sh-btn sh-btn--primary sh-btn--sm">{{ __('ui.studio.start_regen') }}</button>
                 </div>
+                @if($reel && $reel->cdn_url)
+                <p class="studio-video-help" style="margin-top:0.5rem;font-size:0.8rem;">{{ __('ui.studio.regen_reel_warn') }}</p>
+                @endif
             </form>
         @endif
     </div>
@@ -396,52 +459,85 @@ $displayTitle = $clip->display_title;
 
 
 {{-- COVER IMAGE --}}
-<div class="sh-card studio-cover-card" id="studio-cover">
-    <div class="sh-card__header">Cover Image</div>
+<div class="sh-card studio-cover-card studio-cover-card--v2" id="studio-cover">
+    <div class="sh-card__header studio-section-header">
+        <span class="studio-section-title">
+            <svg class="studio-section-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" width="17" height="17"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+            {{ __('ui.studio.cover_heading') }}
+        </span>
+        <span class="studio-section-status studio-section-status--{{ $coverState }}">
+            {{ $assetStatusLabels['cover'] }}
+        </span>
+    </div>
+
     <div class="sh-card__body">
+
         @if($coverAsset && $coverAsset->cdn_url)
-            <div class="studio-cover-current" style="margin-bottom:0.85rem;">
-                <img src="{{ $coverAsset->cdn_url }}" alt="{{ $displayTitle }}" style="width:100%; max-width:220px; border-radius:14px; display:block; margin-bottom:0.6rem;">
-                <p class="studio-video-help">This is the current cover image. Replacing it will make the new image the active cover.</p>
+        <div class="studio-cover-current-panel">
+            <div class="studio-cover-thumb">
+                <img src="{{ $coverAsset->cdn_url }}" alt="{{ $displayTitle }}">
             </div>
-        @else
-            <p class="studio-video-help">Add a cover before creating a reel. A cover-based reel usually looks richer.</p>
+            <div class="studio-cover-current-info">
+                <div class="studio-cover-current-title">{{ __('ui.studio.current_cover_image') }}</div>
+                <p class="studio-cover-current-help">{{ __('ui.studio.cover_current_short_help') }}</p>
+                <div class="studio-cover-actions-row">
+                    <form method="POST" action="{{ route('studio.cover.upload', $clip) }}" enctype="multipart/form-data" class="studio-cover-quick-replace">
+                        @csrf
+                        <input type="file" name="cover_file" id="cover_file_replace" accept=".jpg,.jpeg,.png,.webp" class="studio-cover-upload-input js-cover-replace">
+                        <label for="cover_file_replace" class="sh-btn sh-btn--ghost sh-btn--sm studio-cover-replace-btn">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" width="15" height="15"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                            {{ __('ui.studio.replace_cover_btn') }}
+                        </label>
+                        <span class="studio-cover-upload-name" id="cover-replace-name"></span>
+                        <button type="submit" class="sh-btn sh-btn--primary sh-btn--sm studio-cover-replace-submit">{{ __('ui.studio.upload_cover_btn') }}</button>
+                    </form>
+                    <form method="POST" action="{{ route('studio.cover.delete', $clip) }}" class="studio-cover-delete-form" onsubmit="return confirm('{{ __('ui.studio.delete_cover_confirm') }}');">
+                        @csrf
+                        @method('DELETE')
+                        <button type="submit" class="studio-cover-delete-text">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" width="14" height="14"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                            {{ __('ui.studio.delete_cover_btn') }}
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+        <div class="studio-cover-divider"></div>
         @endif
 
-        <div class="studio-reel-style__label" style="margin-top:1rem; margin-bottom:0.55rem;">Upload / Replace Cover</div>
-        <form method="POST" action="{{ route('studio.cover.upload', $clip) }}" enctype="multipart/form-data" class="studio-cover-upload-form">
-            @csrf
-            <div class="studio-cover-upload-row">
-                <input type="file" name="cover_file" id="cover_file" accept=".jpg,.jpeg,.png,.webp" class="studio-cover-upload-input">
-                <label for="cover_file" class="sh-btn sh-btn--ghost sh-btn--sm studio-cover-upload-label">
-                    {{ $coverAsset ? 'Choose New Cover' : 'Choose Image' }}
-                </label>
-                <span class="studio-cover-upload-name" id="cover-file-name">JPG, PNG, or WebP — max 5MB</span>
-                <button type="submit" class="sh-btn sh-btn--primary sh-btn--sm">
-                    {{ $coverAsset ? 'Replace Cover Image' : 'Upload Cover' }}
-                </button>
-            </div>
-            @error("cover_file")
-                <p class="sh-field-error" style="margin-top:0.5rem;">{{ $message }}</p>
-            @enderror
-        </form>
+        {{-- Tabs --}}
+        <div class="studio-cover-tabs" role="tablist">
+            <button type="button" class="studio-cover-tab" data-cover-tab="upload">{{ __('ui.studio.cover_tab_upload') }}</button>
+            <button type="button" class="studio-cover-tab is-active" data-cover-tab="ai">{{ __('ui.studio.cover_tab_ai') }}</button>
+        </div>
 
-        @if($coverAsset)
-            <form method="POST" action="{{ route('studio.cover.delete', $clip) }}" style="margin-top:0.75rem;" onsubmit="return confirm('Delete the current cover image? The clip audio will stay safe.');">
+        {{-- Upload Image tab --}}
+        <div class="studio-cover-tabpane" data-cover-pane="upload" hidden>
+            <form method="POST" action="{{ route('studio.cover.upload', $clip) }}" enctype="multipart/form-data" class="studio-cover-upload-form--empty">
                 @csrf
-                @method('DELETE')
-                <button type="submit" class="sh-btn sh-btn--ghost sh-btn--sm">Delete Current Cover Image</button>
+                <input type="file" name="cover_file" id="cover_file" accept=".jpg,.jpeg,.png,.webp" class="studio-cover-upload-input js-cover-input" data-name-target="cover-file-name">
+                <label for="cover_file" class="studio-video-upload-zone">
+                    <span class="studio-video-upload-icon">↑</span>
+                    <span class="studio-video-upload-title">{{ __('ui.studio.cover_drop_title') }}</span>
+                    <span class="studio-video-upload-sub" id="cover-file-name">{{ __('ui.studio.cover_format_hint') }}</span>
+                </label>
+                <button type="submit" class="sh-btn sh-btn--primary sh-btn--sm studio-cover-upload-submit" disabled>
+                    {{ __('ui.studio.upload_cover_btn') }}
+                </button>
+                @error("cover_file")
+                    <p class="sh-field-error studio-cover-error">{{ $message }}</p>
+                @enderror
             </form>
-        @endif
+        </div>
 
-        <div style="margin-top:1.25rem; padding-top:1rem; border-top:1px solid rgba(255,255,255,0.08);">
-            <div class="studio-reel-style__label" style="margin-bottom:0.4rem;">Generate Cover with AI</div>
-            <p class="studio-video-help" style="margin-top:0; margin-bottom:0.75rem;">Use AI to create a new cover from the song mood and your visual direction.</p>
+        {{-- Generate With AI tab --}}
+        <div class="studio-cover-tabpane" data-cover-pane="ai">
             <form method="POST" action="{{ route('studio.cover', $clip) }}">
                 @csrf
-                <div class="studio-cover-grid">
+                <input type="hidden" name="text_on_cover" value="none">
+                <div class="studio-cover-grid studio-cover-grid--ai">
                     <div class="sh-field">
-                        <label class="sh-label">Cover Style</label>
+                        <label class="sh-label">{{ __('ui.studio.cover_style_label') }}</label>
                         <select name="style" class="sh-select sh-select--sm">
                             <option value="artistic">Artistic music album cover</option>
                             <option value="photo">Photo-realistic scene</option>
@@ -453,7 +549,7 @@ $displayTitle = $clip->display_title;
                         </select>
                     </div>
                     <div class="sh-field">
-                        <label class="sh-label">Mood</label>
+                        <label class="sh-label">{{ __('ui.studio.cover_mood_label') }}</label>
                         <select name="mood" class="sh-select sh-select--sm">
                             <option value="">Any mood</option>
                             <option value="calm">Calm</option>
@@ -466,60 +562,95 @@ $displayTitle = $clip->display_title;
                             <option value="dramatic">Dramatic</option>
                         </select>
                     </div>
-                    <div class="sh-field">
-                        <label class="sh-label">Text on Cover</label>
-                        <select name="text_on_cover" class="sh-select sh-select--sm">
-                            <option value="none">No text</option>
-                            <option value="title">Song title only</option>
-                        </select>
-                    </div>
                 </div>
-                <div class="sh-field" style="margin-top:0.75rem;">
-                    <label class="sh-label">Visual Direction <span class="studio-optional">(optional)</span></label>
-                    <input type="text" name="visual_direction" class="sh-input sh-input--sm" placeholder="e.g. a lonely traveler under moonlight, traditional Pashto rubab mood">
+                <div class="sh-field studio-cover-visual-field">
+                    <label class="sh-label">
+                        {{ __('ui.studio.visual_dir_label') }}
+                        <span class="studio-optional">{{ __('ui.studio.visual_dir_opt') }}</span>
+                    </label>
+                    <input type="text" name="visual_direction" class="sh-input sh-input--sm" placeholder="{{ __('ui.studio.visual_dir_ph') }}">
                 </div>
-                <div style="margin-top:0.85rem;">
-                    <button type="submit" class="sh-btn sh-btn--primary sh-btn--sm">
-                        {{ $coverAsset ? 'Generate New AI Cover' : 'Generate AI Cover' }}
+                <div class="studio-cover-ai-actions">
+                    <button type="submit" class="sh-btn sh-btn--primary sh-btn--sm studio-cover-generate-btn">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" width="15" height="15"><path d="M12 3l1.9 5.8L20 10.7l-5.1 3.7L17 21l-5-3.6L7 21l2.1-6.6L4 10.7l6.1-1.9z"/></svg>
+                        {{ $coverAsset ? __('ui.studio.gen_new_ai_cover_btn') : __('ui.studio.gen_ai_cover_btn') }}
                     </button>
                 </div>
             </form>
         </div>
+
     </div>
 </div>
-
 @if($uploadedVideoEnabled)
-<div class="sh-card studio-video-card" id="studio-video">
-    <div class="sh-card__header">Uploaded Video Asset</div>
+<div class="sh-card studio-video-card studio-video-card--upload-zone" id="studio-video">
+    <div class="sh-card__header studio-section-header">
+        <span class="studio-section-title">
+            <svg class="studio-section-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" width="17" height="17"><path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>
+            <span>Video Asset</span>
+        </span>
+        <span class="studio-section-status studio-section-status--{{ $videoState }}">
+            {{ $assetStatusLabels['video'] }}
+        </span>
+    </div>
+
     <div class="sh-card__body">
-        <p class="studio-video-help">Optional: upload your own video to use as the reel visual. The final reel will use your generated song audio, not the video's original sound.</p>
+        <p class="studio-video-help studio-video-help--compact">{{ __('ui.studio.video_help') }}</p>
+
         @if($uploadedVideo && $uploadedVideo->cdn_url)
-            <video class="studio-video-preview" src="{{ $uploadedVideo->cdn_url }}" controls playsinline muted></video>
-            <div class="studio-video-actions">
-                <form method="POST" action="{{ route('studio.video.delete', $clip) }}" onsubmit="return confirm('Remove this uploaded video?');">
-                    @csrf
-                    @method('DELETE')
-                    <button type="submit" class="sh-btn sh-btn--ghost sh-btn--sm">Remove Uploaded Video</button>
-                </form>
-                <form method="POST" action="{{ route('studio.video.upload', $clip) }}" enctype="multipart/form-data" class="studio-video-upload-form">
-                    @csrf
-                    <input type="file" name="video_file" id="video_file_replace" accept=".mp4,.mov,.webm" class="studio-cover-upload-input js-video-input" data-name-target="video-file-name-replace">
-                    <label for="video_file_replace" class="sh-btn sh-btn--ghost sh-btn--sm">Choose Replacement Video</label>
-                    <span class="studio-cover-upload-name" id="video-file-name-replace">MP4, MOV, or WebM — max 100MB</span>
-                    <button type="submit" class="sh-btn sh-btn--primary sh-btn--sm" disabled>Replace Video</button>
-                </form>
+            <div class="studio-video-current-panel">
+                <video class="studio-video-preview" src="{{ $uploadedVideo->cdn_url }}" controls playsinline muted></video>
+
+                <div class="studio-video-current-info">
+                    <div class="studio-cover-current-title">{{ __('ui.studio.video_current_label') }}</div>
+                    <p class="studio-cover-current-help">{{ __('ui.studio.video_current_help') }}</p>
+
+                    <div class="studio-video-actions">
+                        <form method="POST" action="{{ route('studio.video.upload', $clip) }}" enctype="multipart/form-data" class="studio-video-upload-form">
+                            @csrf
+
+                            <input type="file" name="video_file" id="video_file_replace" accept=".mp4,.mov,.webm" class="studio-cover-upload-input js-video-input" data-name-target="video-file-name-replace">
+
+                            <label for="video_file_replace" class="studio-video-upload-zone studio-video-upload-zone--compact">
+                                <span class="studio-video-upload-icon">↑</span>
+                                <span class="studio-video-upload-title">{{ __('ui.studio.choose_replace_video') }}</span>
+                                <span class="studio-video-upload-sub" id="video-file-name-replace">{{ __('ui.studio.video_format_hint') }}</span>
+                            </label>
+
+                            <button type="submit" class="sh-btn sh-btn--primary sh-btn--sm studio-video-upload-submit" disabled>
+                                {{ __('ui.studio.replace_video_btn') }}
+                            </button>
+                        </form>
+
+                        <form method="POST" action="{{ route('studio.video.delete', $clip) }}" onsubmit="return confirm('{{ __('ui.studio.remove_video_confirm') }}');">
+                            @csrf
+                            @method('DELETE')
+                            <button type="submit" class="sh-btn sh-btn--ghost sh-btn--sm studio-cover-delete-btn">
+                                {{ __('ui.studio.remove_video_btn') }}
+                            </button>
+                        </form>
+                    </div>
+                </div>
             </div>
         @else
-            <form method="POST" action="{{ route('studio.video.upload', $clip) }}" enctype="multipart/form-data" class="studio-video-upload-form">
+            <form method="POST" action="{{ route('studio.video.upload', $clip) }}" enctype="multipart/form-data" class="studio-video-upload-form studio-video-upload-form--empty">
                 @csrf
-                <div class="studio-cover-upload-row">
-                    <input type="file" name="video_file" id="video_file" accept=".mp4,.mov,.webm" class="studio-cover-upload-input js-video-input" data-name-target="video-file-name">
-                    <label for="video_file" class="sh-btn sh-btn--ghost sh-btn--sm studio-cover-upload-label">Choose Video File</label>
-                    <span class="studio-cover-upload-name" id="video-file-name">MP4, MOV, or WebM — max 100MB</span>
-                    <button type="submit" class="sh-btn sh-btn--primary sh-btn--sm" disabled>Upload Video</button>
-                </div>
+
+                <input type="file" name="video_file" id="video_file" accept=".mp4,.mov,.webm" class="studio-cover-upload-input js-video-input" data-name-target="video-file-name">
+
+                <label for="video_file" class="studio-video-upload-zone">
+                    <span class="studio-video-upload-icon">↑</span>
+                    <span class="studio-video-upload-title">{{ __('ui.studio.video_drop_title') }}</span>
+                    <span class="studio-video-upload-sub">
+                        {{ __('ui.studio.video_format_hint') }} · <span id="video-file-name">{{ __('ui.studio.video_browse_hint') }}</span>
+                    </span>
+                </label>
+
+                <button type="submit" class="sh-btn sh-btn--primary sh-btn--sm studio-video-upload-submit" disabled>
+                    {{ __('ui.studio.upload_video_btn') }}
+                </button>
             </form>
         @endif
+
         <p id="video-inline-error" class="sh-field-error" style="margin-top:0.5rem; display:none;"></p>
         @error("video_file")
             <p id="video-server-error" class="sh-field-error" style="margin-top:0.5rem;">{{ $message }}</p>
@@ -528,65 +659,140 @@ $displayTitle = $clip->display_title;
 </div>
 @endif
 
-
 {{-- REEL CREATION --}}
-<div class="sh-card studio-reel-card" id="studio-reel-creation">
-    <div class="sh-card__header">Create / Recreate Reel</div>
-    <div class="sh-card__body">
-        <p class="studio-video-help" style="margin-top:0;">Choose the visual source for your social reel. A cover-based reel is recommended for most songs.</p>
+<div class="sh-card studio-reel-card studio-reel-card--v2" id="studio-reel-creation">
+    <div class="sh-card__header studio-section-header">
+        <span class="studio-section-title">
+            <svg class="studio-section-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" width="17" height="17"><rect x="6" y="3" width="12" height="18" rx="2"/><path d="M10 7h4"/><path d="M10 17h4"/><path d="M10 11l4 2-4 2v-4z"/></svg>
+            {{ __('ui.studio.reel_heading') }}
+        </span>
+        <span class="studio-section-status studio-section-status--{{ $reelState }}">
+            {{ $assetStatusLabels['reel'] }}
+        </span>
+    </div>
 
+    <div class="sh-card__body">
         @if(isset($reelJob) && $reelJob && in_array($reelJob->status, ['pending', 'running']))
-            <div class="sh-notice sh-notice--info studio-notice">Your reel is being created. This may take about a minute.</div>
+            <div class="sh-notice sh-notice--info studio-notice">{{ __('ui.studio.reel_being_created') }}</div>
         @else
+            <p class="studio-video-help studio-reel-intro">{{ __('ui.studio.reel_source_help') }}</p>
+
             @if($coverAsset)
-                <form method="POST" action="{{ route('studio.reel', $clip) }}" class="studio-hero__reel-form" style="margin-top:0.85rem;">
+                <form method="POST" action="{{ route('studio.reel', $clip) }}" class="studio-hero__reel-form studio-reel-form-v2">
                     @csrf
-                    <span class="studio-reel-style__label">Recommended: Use current cover image</span>
-                    <div class="sh-radio-group studio-reel-style">
-                        <label class="sh-radio"><input type="radio" name="template" value="cover_glow" checked> Cover Glow</label>
-                        <label class="sh-radio"><input type="radio" name="template" value="minimal_dark"> Minimal Dark</label>
-                        <label class="sh-radio"><input type="radio" name="template" value="poetry_poster"> Poetry Poster</label>
+
+                    <span class="studio-reel-style__label">{{ __('ui.studio.reel_from_cover') }}</span>
+
+                    <div class="sh-radio-group studio-reel-style studio-reel-style--cards">
+                        <label class="sh-radio studio-reel-option">
+                            <span class="studio-reel-option__preview studio-reel-option__preview--cover-glow">
+                                <svg class="studio-reel-preview-svg" viewBox="0 0 220 92" aria-hidden="true" focusable="false">
+                                    <rect width="220" height="92" rx="10" fill="#090604"/>
+                                    <ellipse cx="110" cy="55" rx="88" ry="34" fill="#E8732A" opacity="0.28"/>
+                                    <ellipse cx="110" cy="57" rx="58" ry="22" fill="#E8732A" opacity="0.30"/>
+                                    <rect x="88" y="16" width="44" height="58" rx="9" fill="#22140c" stroke="#F6D6B5" stroke-opacity="0.72" stroke-width="1.5"/>
+                                    <rect x="94" y="23" width="32" height="32" rx="6" fill="#2f241f"/>
+                                    <circle cx="116" cy="34" r="9" fill="#E8732A" opacity="0.85"/>
+                                    <circle cx="103" cy="47" r="7" fill="#F6D6B5" opacity="0.65"/>
+                                    <path d="M96 64H124" stroke="#E8732A" stroke-width="3" stroke-linecap="round"/>
+                                    <path d="M58 80H162" stroke="#E8732A" stroke-width="2" stroke-linecap="round" opacity="0.75"/>
+                                </svg>
+                            </span>
+                      <input type="radio" name="template" value="cover_glow" checked>
+                            <span class="studio-reel-option__body">
+                                <span class="studio-reel-option__title">{{ __('ui.studio.cover_glow') }}</span>
+                                <span class="studio-reel-option__desc">{{ __('ui.studio.cover_glow_desc') }}</span>
+                            </span>
+                        </label>
+
+                        <label class="sh-radio studio-reel-option">
+                            <span class="studio-reel-option__preview studio-reel-option__preview--minimal-dark">
+                                <svg class="studio-reel-preview-svg" viewBox="0 0 220 92" aria-hidden="true" focusable="false">
+                                    <rect width="220" height="92" rx="10" fill="#070604"/>
+                                    <rect x="28" y="24" width="132" height="3" rx="1.5" fill="#F6D6B5" opacity="0.68"/>
+                                    <rect x="28" y="39" width="104" height="3" rx="1.5" fill="#F6D6B5" opacity="0.45"/>
+                                    <rect x="28" y="54" width="78" height="3" rx="1.5" fill="#F6D6B5" opacity="0.30"/>
+                                    <rect x="28" y="69" width="46" height="3" rx="1.5" fill="#E8732A" opacity="0.82"/>
+                                    <circle cx="178" cy="26" r="22" fill="#E8732A" opacity="0.10"/>
+                                    <circle cx="184" cy="64" r="11" fill="#F6D6B5" opacity="0.12"/>
+                                </svg>
+                            </span>
+                      <input type="radio" name="template" value="minimal_dark">
+                            <span class="studio-reel-option__body">
+                                <span class="studio-reel-option__title">{{ __('ui.studio.minimal_dark') }}</span>
+                                <span class="studio-reel-option__desc">{{ __('ui.studio.minimal_dark_desc') }}</span>
+                            </span>
+                        </label>
+
+                        <label class="sh-radio studio-reel-option">
+                            <span class="studio-reel-option__preview studio-reel-option__preview--poetry-poster">
+                                <svg class="studio-reel-preview-svg" viewBox="0 0 220 92" aria-hidden="true" focusable="false">
+                                    <rect width="220" height="92" rx="10" fill="#0a0604"/>
+                                    <rect x="30" y="14" width="160" height="64" rx="10" fill="#1b1009" stroke="#E8732A" stroke-opacity="0.55" stroke-width="1.5"/>
+                                    <rect x="45" y="28" width="58" height="5" rx="2.5" fill="#E8732A" opacity="0.90"/>
+                                    <rect x="45" y="44" width="116" height="3" rx="1.5" fill="#F6D6B5" opacity="0.42"/>
+                                    <rect x="45" y="58" width="88" height="3" rx="1.5" fill="#F6D6B5" opacity="0.28"/>
+                                    <rect x="45" y="70" width="42" height="3" rx="1.5" fill="#E8732A" opacity="0.72"/>
+                                    <circle cx="166" cy="29" r="16" fill="#E8732A" opacity="0.18"/>
+                                </svg>
+                            </span>
+                      <input type="radio" name="template" value="poetry_poster">
+                            <span class="studio-reel-option__body">
+                                <span class="studio-reel-option__title">{{ __('ui.studio.poetry_poster') }}</span>
+                                <span class="studio-reel-option__desc">{{ __('ui.studio.poetry_poster_desc') }}</span>
+                            </span>
+                        </label>
                     </div>
-                    <button type="submit" class="sh-btn sh-btn--primary sh-btn--sm">
-                        {{ $reel ? 'Recreate Reel from Cover' : 'Create Reel from Cover' }}
+
+                    <button type="submit" class="sh-btn sh-btn--primary sh-btn--sm studio-reel-primary-action">
+                        {{ $reel ? __('ui.studio.recreate_from_cover') : __('ui.studio.create_from_cover') }}
                     </button>
+
+                    @if($uploadedVideoEnabled && (!$uploadedVideo || !$uploadedVideo->cdn_url))
+                        <p class="studio-reel-video-note">{{ __('ui.studio.reel_video_note_short') }}</p>
+                    @endif
                 </form>
             @else
-                <div class="sh-notice sh-notice--info studio-notice" style="margin-top:0.85rem;">No cover image yet. Add or generate a cover above for a richer reel.</div>
+                <div class="sh-notice sh-notice--info studio-notice studio-reel-no-cover">{{ __('ui.studio.no_cover_notice') }}</div>
             @endif
 
             @if($uploadedVideoEnabled && $uploadedVideo && $uploadedVideo->cdn_url)
-                <form method="POST" action="{{ route('studio.reel', $clip) }}" class="studio-video-reel-form" style="margin-top:1rem;">
+                <form method="POST" action="{{ route('studio.reel', $clip) }}" class="studio-video-reel-form studio-reel-video-form-v2">
                     @csrf
                     <input type="hidden" name="source" value="uploaded_video">
-                    <span class="studio-reel-style__label">Use uploaded video visual</span>
-                    <p class="studio-video-help" style="margin-top:0.35rem;">The reel will use your song audio, not the video's original sound.</p>
+
+                    <span class="studio-reel-style__label">{{ __('ui.studio.reel_from_video') }}</span>
+                    <p class="studio-video-help studio-reel-small-help">{{ __('ui.studio.reel_uses_song_audio') }}</p>
+
                     <button type="submit" class="sh-btn sh-btn--ghost sh-btn--sm">
-                        {{ $reel ? 'Recreate Reel from Uploaded Video' : 'Create Reel from Uploaded Video' }}
+                        {{ $reel ? __('ui.studio.recreate_from_video') : __('ui.studio.create_from_video') }}
                     </button>
                 </form>
-            @elseif($uploadedVideoEnabled)
-                <p class="studio-video-help" style="margin-top:1rem;">Upload a video above if you want to use your own video as the reel visual.</p>
             @endif
 
             @if(!$coverAsset)
-                <form method="POST" action="{{ route('studio.reel', $clip) }}" class="studio-hero__reel-form" style="margin-top:1rem;">
+                <form method="POST" action="{{ route('studio.reel', $clip) }}" class="studio-hero__reel-form studio-reel-simple-form">
                     @csrf
-                    <span class="studio-reel-style__label">Simple fallback</span>
-                    <p class="studio-video-help" style="margin-top:0.35rem;">Create a basic reel without a cover image.</p>
+
+                    <span class="studio-reel-style__label">{{ __('ui.studio.simple_fallback') }}</span>
+                    <p class="studio-video-help studio-reel-small-help">{{ __('ui.studio.simple_reel_help') }}</p>
+
                     <button type="submit" class="sh-btn sh-btn--ghost sh-btn--sm">
-                        {{ $reel ? 'Recreate Simple Reel' : 'Create Simple Reel' }}
+                        {{ $reel ? __('ui.studio.recreate_simple_reel') : __('ui.studio.create_simple_reel') }}
                     </button>
                 </form>
             @endif
 
             @if($reel && $reel->cdn_url)
-                <div style="margin-top:1.25rem; padding-top:1rem; border-top:1px solid rgba(255,255,255,0.08);">
-                    <span class="studio-reel-style__label">Manage current reel</span>
-                    <form method="POST" action="{{ route('studio.reel.delete', $clip) }}" style="margin-top:0.55rem;" onsubmit="return confirm('Delete this reel video? The audio, cover, and uploaded video will stay safe.');">
+                <div class="studio-reel-manage-panel">
+                    <span class="studio-reel-style__label">{{ __('ui.studio.manage_reel_label') }}</span>
+
+                    <form method="POST" action="{{ route('studio.reel.delete', $clip) }}" onsubmit="return confirm('{{ __('ui.studio.delete_reel_confirm') }}');">
                         @csrf
                         @method('DELETE')
-                        <button type="submit" class="sh-btn sh-btn--ghost sh-btn--sm">Delete Current Reel</button>
+                        <button type="submit" class="sh-btn sh-btn--ghost sh-btn--sm studio-cover-delete-btn">
+                            {{ __('ui.studio.delete_reel_btn') }}
+                        </button>
                     </form>
                 </div>
             @endif
@@ -597,7 +803,12 @@ $displayTitle = $clip->display_title;
 {{-- LYRICS --}}
 @if($clip->lyrics_input && $typeLabel !== 'Bed Music')
 <div class="sh-card studio-lyrics-card" id="studio-lyrics">
-    <div class="sh-card__header">{{ $isRtl ? 'Lyrics / Poem' : 'Lyrics' }}</div>
+    <div class="sh-card__header studio-section-header">
+        <span class="studio-section-title">
+            <svg class="studio-section-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" width="17" height="17"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+            {{ $isRtl ? __('ui.studio.lyrics_poem_heading') : __('ui.studio.lyrics_heading') }}
+        </span>
+    </div>
     <div class="sh-card__body">
         <div class="studio-lyrics {{ $isRtl ? 'studio-lyrics--rtl' : 'studio-lyrics--ltr' }}" dir="{{ $isRtl ? 'rtl' : 'ltr' }}">
             {{ $clip->lyrics_input }}
@@ -611,29 +822,29 @@ $displayTitle = $clip->display_title;
     <div class="sh-card__body">
         <div class="studio-meta-grid">
             <div class="studio-meta-item">
-                <span class="studio-meta-label">Language</span>
+                <span class="studio-meta-label">{{ __('ui.studio.meta_language') }}</span>
                 <span class="studio-meta-value">{{ $langLabel }}</span>
             </div>
             <div class="studio-meta-item">
-                <span class="studio-meta-label">Type</span>
+                <span class="studio-meta-label">{{ __('ui.studio.meta_type') }}</span>
                 <span class="studio-meta-value">{{ $typeLabel }}</span>
             </div>
             <div class="studio-meta-item">
-                <span class="studio-meta-label">Status</span>
+                <span class="studio-meta-label">{{ __('ui.studio.meta_status') }}</span>
                 <span class="studio-meta-value">{{ ucfirst($clip->status) }}</span>
             </div>
             <div class="studio-meta-item">
-                <span class="studio-meta-label">Visibility</span>
+                <span class="studio-meta-label">{{ __('ui.studio.meta_visibility') }}</span>
                 <span class="studio-meta-value">{{ ucfirst($clip->visibility) }}</span>
             </div>
             @if($latestJob && $latestJob->credits_charged !== null)
             <div class="studio-meta-item">
-                <span class="studio-meta-label">Credits used</span>
+                <span class="studio-meta-label">{{ __('ui.studio.meta_credits_used') }}</span>
                 <span class="studio-meta-value">{{ $latestJob->credits_charged }}</span>
             </div>
             @endif
             <div class="studio-meta-item">
-                <span class="studio-meta-label">Created</span>
+                <span class="studio-meta-label">{{ __('ui.studio.meta_created') }}</span>
                 <span class="studio-meta-value">{{ $clip->created_at->diffForHumans() }}</span>
             </div>
         </div>
@@ -642,14 +853,21 @@ $displayTitle = $clip->display_title;
 
 {{-- DANGER ZONE --}}
 <div class="sh-card studio-danger-card">
-    <div class="sh-card__header">Danger Zone</div>
+    <div class="sh-card__header">{{ __('ui.studio.danger_zone') }}</div>
     <div class="sh-card__body">
-        <p class="studio-danger-warning">Deleting this clip is permanent. The audio file, cover image, and all associated data will be removed and cannot be recovered.</p>
-        <form method="POST" action="{{ route('studio.delete', $clip) }}" onsubmit="return confirm('Delete this clip permanently? This cannot be undone.')">
-            @csrf
-            @method('DELETE')
-            <button type="submit" class="sh-btn sh-btn--danger">Delete Clip</button>
-        </form>
+        <p class="studio-danger-warning">{{ __('ui.studio.danger_warning') }}</p>
+        <div id="studio-delete-wrap">
+            <button type="button" class="sh-btn sh-btn--danger" onclick="studioShowDeleteConfirm()">{{ __('ui.studio.delete_clip_btn') }}</button>
+        </div>
+        <div id="studio-delete-confirm" style="display:none; gap:0.75rem; align-items:center; flex-wrap:wrap;">
+            <span style="font-size:0.85rem; color:var(--sh-text-muted);">{{ __('ui.studio.delete_clip_confirm') }}</span>
+            <form method="POST" action="{{ route('studio.delete', $clip) }}" style="display:inline;">
+                @csrf
+                @method('DELETE')
+                <button type="submit" class="sh-btn sh-btn--danger sh-btn--sm">{{ __('ui.studio.delete_clip_btn') }}</button>
+            </form>
+            <button type="button" class="sh-btn sh-btn--ghost sh-btn--sm" onclick="studioHideDeleteConfirm()">Cancel</button>
+        </div>
     </div>
 </div>
 
@@ -658,7 +876,10 @@ $displayTitle = $clip->display_title;
 
 <script>
 // ── Upload cover filename display ──────────────────────────────────
+var _csub = document.querySelector(".studio-cover-upload-submit"); if(_csub){ var _ci=document.getElementById("cover_file"); if(_ci && _ci.files && _ci.files.length){ _csub.disabled=false; } }
 document.getElementById("cover_file") && document.getElementById("cover_file").addEventListener("change", function() {
+    var _sub = document.querySelector(".studio-cover-upload-submit");
+    if (_sub && this.files && this.files.length) { _sub.classList.add("is-visible"); }
     var name = this.files[0] ? this.files[0].name : "JPG, PNG, or WebP — max 5MB";
     document.getElementById("cover-file-name").textContent = name;
 });
@@ -752,10 +973,10 @@ function studioShare(btn) {
 // ── Studio expandable cards ─────────────────────────────────────────
 (function () {
     var defaults = {
-        "studio-audio-regenerate": {{ isset($audioJob) && $audioJob ? 'true' : 'false' }},
-        "studio-cover": {{ $coverAsset ? 'false' : 'true' }},
+        "studio-audio-regenerate": false,
+        "studio-cover": {{ (!$reel && !$coverAsset) ? 'true' : 'false' }},
         "studio-video": false,
-        "studio-reel-creation": {{ $reel ? 'false' : 'true' }},
+        "studio-reel-creation": {{ (!$reel && $coverAsset) ? 'true' : 'false' }},
         "studio-lyrics": false
     };
 
@@ -779,13 +1000,27 @@ function studioShare(btn) {
         header.appendChild(arrow);
 
         function setOpen(open) {
+              if (open) {
+                  ["studio-audio-regenerate","studio-cover","studio-video","studio-reel-creation","studio-lyrics"].forEach(function(oid) {
+                      if (oid === id) return;
+                      var oc = document.getElementById(oid);
+                      if (!oc) return;
+                      var ob = oc.querySelector('.sh-card__body');
+                      var oa = oc.querySelector('.studio-card-toggle-arrow');
+                      if (ob) ob.style.display = 'none';
+                      if (oa) oa.style.transform = '';
+                      oc.classList.remove('studio-card--open');
+                      var oh = oc.querySelector('.sh-card__header');
+                      if (oh) oh.setAttribute('aria-expanded','false');
+                  });
+              }
             body.style.display = open ? '' : 'none';
             arrow.style.transform = open ? 'rotate(90deg)' : '';
             card.classList.toggle('studio-card--open', open);
             header.setAttribute('aria-expanded', open ? 'true' : 'false');
         }
 
-        setOpen(defaults[id] === true);
+        if (defaults[id] === true) { setOpen(true); } else { setOpen(false); }
 
         header.addEventListener('click', function () {
             setOpen(body.style.display === 'none');
@@ -909,5 +1144,197 @@ function studioShare(btn) {
         });
     });
 })();
+
+function studioJumpToAsset(id) {
+    var target = document.getElementById(id);
+    if (!target) return;
+
+    if (target.classList.contains('sh-card')) {
+        if (typeof openStudioCard === 'function') {
+            openStudioCard(id);
+        } else {
+            var header = target.querySelector('.sh-card__header');
+            var body = target.querySelector('.sh-card__body');
+            if (header && body && (body.hidden || window.getComputedStyle(body).display === 'none')) {
+                header.click();
+            }
+        }
+    }
+
+    setTimeout(function () {
+        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 80);
+}
+</script>
+
+<script>
+(function(){
+  var tabs = document.querySelectorAll('.studio-cover-tab');
+  var panes = document.querySelectorAll('.studio-cover-tabpane');
+  tabs.forEach(function(t){
+    t.addEventListener('click', function(){
+      var key = t.getAttribute('data-cover-tab');
+      tabs.forEach(function(x){ x.classList.toggle('is-active', x===t); });
+      panes.forEach(function(p){ p.hidden = (p.getAttribute('data-cover-pane') !== key); });
+    });
+  });
+  // reveal replace submit when a replace file is chosen
+  var rep = document.getElementById('cover_file_replace');
+  if(rep){ rep.addEventListener('change', function(){
+    var sub = document.querySelector('.studio-cover-replace-submit');
+    var nm = document.getElementById('cover-replace-name');
+    if(this.files && this.files.length){ if(sub) sub.classList.add('is-visible'); if(nm) nm.textContent = this.files[0].name; }
+  }); }
+  // upload tab: enable submit + show filename on pick
+  var up = document.getElementById('cover_file');
+  if(up){ up.addEventListener('change', function(){
+    var sub = document.querySelector('.studio-cover-upload-submit');
+    var nm = document.getElementById('cover-file-name');
+    if(this.files && this.files.length){ if(sub) sub.disabled=false; if(nm) nm.textContent = this.files[0].name; }
+  }); }
+})();
+
+// ── Custom reel player ──────────────────────────────────────
+function studioReelToggle() {
+    var vid  = document.getElementById('studioReelVideo');
+    var wrap = document.getElementById('studio-reel-player');
+    var iPlay  = document.getElementById('studioReelIconPlay');
+    var iPause = document.getElementById('studioReelIconPause');
+    if (!vid) return;
+    if (vid.paused) {
+        vid.play();
+        wrap.classList.add('is-playing');
+        iPlay.style.display  = 'none';
+        iPause.style.display = 'block';
+    } else {
+        vid.pause();
+        wrap.classList.remove('is-playing');
+        iPlay.style.display  = 'block';
+        iPause.style.display = 'none';
+    }
+}
+(function() {
+    var vid  = document.getElementById('studioReelVideo');
+    var fill = document.getElementById('studioReelFill');
+    var bar  = document.getElementById('studioReelBar');
+    var time = document.getElementById('studioReelTime');
+    var wrap = document.getElementById('studio-reel-player');
+    var iPlay  = document.getElementById('studioReelIconPlay');
+    var iPause = document.getElementById('studioReelIconPause');
+    if (!vid) return;
+    function fmt(s) { s=Math.floor(s||0); return Math.floor(s/60)+':'+(s%60<10?'0':'')+s%60; }
+    vid.addEventListener('timeupdate', function() {
+        var pct = vid.duration ? (vid.currentTime/vid.duration)*100 : 0;
+        fill.style.width = pct + '%';
+        time.textContent = fmt(vid.currentTime) + ' / ' + fmt(vid.duration);
+    });
+    vid.addEventListener('ended', function() {
+        wrap.classList.remove('is-playing');
+        iPlay.style.display  = 'block';
+        iPause.style.display = 'none';
+    });
+    function studioSetReelPlayingUi(isPlaying) {
+        if (!wrap) return;
+
+        if (isPlaying) {
+            wrap.classList.add('is-playing');
+            if (iPlay) iPlay.style.display = 'none';
+            if (iPause) iPause.style.display = 'block';
+        } else {
+            wrap.classList.remove('is-playing');
+            if (iPlay) iPlay.style.display = 'block';
+            if (iPause) iPause.style.display = 'none';
+        }
+    }
+
+    function studioSeekReel(clientX) {
+        if (!vid.duration || !bar) return;
+
+        var r = bar.getBoundingClientRect();
+        var pct = Math.max(0, Math.min(1, (clientX - r.left) / r.width));
+
+        vid.currentTime = pct * vid.duration;
+
+        if (fill) {
+            fill.style.width = (pct * 100) + '%';
+        }
+
+        if (time) {
+            time.textContent = fmt(vid.currentTime) + ' / ' + fmt(vid.duration);
+        }
+    }
+
+    if (bar) {
+        var reelScrubbing = false;
+        var reelWasPlaying = false;
+
+        bar.addEventListener('pointerdown', function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+
+            reelScrubbing = true;
+            reelWasPlaying = !vid.paused;
+
+            if (bar.setPointerCapture && e.pointerId !== undefined) {
+                bar.setPointerCapture(e.pointerId);
+            }
+
+            studioSeekReel(e.clientX);
+        });
+
+        bar.addEventListener('pointermove', function(e) {
+            if (!reelScrubbing) return;
+
+            e.preventDefault();
+            e.stopPropagation();
+
+            studioSeekReel(e.clientX);
+        });
+
+        function finishReelScrub(e) {
+            if (!reelScrubbing) return;
+
+            e.preventDefault();
+            e.stopPropagation();
+
+            reelScrubbing = false;
+
+            if (reelWasPlaying) {
+                vid.play().then(function() {
+                    studioSetReelPlayingUi(true);
+                }).catch(function() {});
+            } else {
+                studioSetReelPlayingUi(false);
+            }
+        }
+
+        bar.addEventListener('pointerup', finishReelScrub);
+        bar.addEventListener('pointercancel', finishReelScrub);
+
+        bar.addEventListener('click', function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+
+            var wasPlaying = !vid.paused;
+            studioSeekReel(e.clientX);
+
+            if (wasPlaying) {
+                vid.play().then(function() {
+                    studioSetReelPlayingUi(true);
+                }).catch(function() {});
+            }
+        });
+    }
+})();
+
+
+function studioShowDeleteConfirm() {
+    document.getElementById('studio-delete-wrap').style.display = 'none';
+    document.getElementById('studio-delete-confirm').style.display = 'flex';
+}
+function studioHideDeleteConfirm() {
+    document.getElementById('studio-delete-confirm').style.display = 'none';
+    document.getElementById('studio-delete-wrap').style.display = '';
+}
 </script>
 @endsection
