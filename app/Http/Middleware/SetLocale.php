@@ -32,7 +32,7 @@ class SetLocale
     private function resolveLocale(Request $request): string
     {
         if ($request->has('lang')) {
-            return $this->languageService->resolve(
+            return $this->languageService->resolveInterface(
                 (string) $request->query('lang', 'en')
             );
         }
@@ -40,12 +40,12 @@ class SetLocale
         if (Auth::check()) {
             $preferred = Auth::user()->preferred_language ?? '';
             if ($preferred !== '') {
-                return $this->languageService->resolve($preferred);
+                return $this->languageService->resolveInterface($preferred);
             }
         }
 
         if (Session::has('locale')) {
-            return $this->languageService->resolve(
+            return $this->languageService->resolveInterface(
                 (string) Session::get('locale')
             );
         }

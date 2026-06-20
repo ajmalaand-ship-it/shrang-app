@@ -14,7 +14,7 @@ class LanguageController extends Controller
 
     public function switch(Request $request, string $code): RedirectResponse
     {
-        $locale = $this->languageService->resolve($code);
+        $locale = $this->languageService->resolveInterface($code);
 
         Session::put('locale', $locale);
 

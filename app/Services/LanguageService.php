@@ -9,6 +9,8 @@ class LanguageService
 {
     public const SUPPORTED = ['ps', 'fa', 'ur', 'ar', 'hi', 'en'];
 
+    public const INTERFACE = ['en', 'ps'];
+
     public const RTL_LANGUAGES = ['ps', 'fa', 'ur', 'ar'];
 
     public function resolve(string $code): string
@@ -18,6 +20,15 @@ class LanguageService
         return in_array($code, self::SUPPORTED, true)
             ? $code
             : config('app.locale', 'en');
+    }
+
+    public function resolveInterface(string $code): string
+    {
+        $code = strtolower(trim($code));
+
+        return in_array($code, self::INTERFACE, true)
+            ? $code
+            : 'en';
     }
 
     public function getDirection(string $code): ScriptDirection

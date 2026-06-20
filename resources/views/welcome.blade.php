@@ -1,6 +1,6 @@
 @extends('layouts.public')
 
-@section('title', 'Shrang — Turn Any Words Into Original Music')
+@section('title', __('ui.home.meta_title'))
 
 @section('content')
 
@@ -12,19 +12,19 @@
                 <div class="home-hero__bar" style="animation-delay: {{ $i * 0.05 }}s; height: {{ rand(20, 100) }}%"></div>
             @endfor
         </div>
-        <h1 class="home-hero__headline-en">Turn Words Into <em>Music & Reels</em></h1>
-        <p class="home-hero__sub">Paste a poem, lyrics, or a few lines. Shrang turns your words into music, cover art, and downloadable reels for your social posts — in Pashto, Dari, Urdu, Arabic, Hindi, or English.</p>
+        <h1 class="home-hero__headline-en">{{ __('ui.home.hero_headline') }}</h1>
+        <p class="home-hero__sub">{{ __('ui.home.hero_sub') }}</p>
         <div class="home-hero__actions">
             @auth
-                <a href="{{ route('create') }}" class="sh-btn sh-btn--primary home-hero__cta">Create New</a>
-                <a href="{{ route('dashboard') }}" class="home-hero__ghost">My Clips</a>
+                <a href="{{ route('create') }}" class="sh-btn sh-btn--primary home-hero__cta">{{ __('ui.home.hero_cta_auth') }}</a>
+                <a href="{{ route('dashboard') }}" class="home-hero__ghost">{{ __('ui.home.hero_my_clips') }}</a>
             @else
-                <a href="{{ route('register') }}" class="sh-btn sh-btn--primary home-hero__cta">Start Free — No Sign Up Needed</a>
-                <a href="#how-it-works" class="home-hero__ghost">See how it works</a>
+                <a href="{{ route('register') }}" class="sh-btn sh-btn--primary home-hero__cta">{{ __('ui.home.hero_cta_guest') }}</a>
+                <a href="#how-it-works" class="home-hero__ghost">{{ __('ui.home.hero_see_how') }}</a>
             @endauth
         </div>
         @guest
-            <p class="home-hero__login">Already have an account? <a href="{{ route('login') }}">Log in</a></p>
+            <p class="home-hero__login">{{ __('ui.home.hero_login_prompt') }} <a href="{{ route('login') }}">{{ __('ui.nav.login') }}</a></p>
         @endguest
     </div>
 </section>
@@ -45,18 +45,18 @@
 @if($featured->count() > 0)
 <section class="home-section home-section--featured">
     <div class="home-section__inner">
-        <p class="home-section__label">Community Creations</p>
-        <h3 class="home-section__title">Listen to What People Are Making</h3>
+        <p class="home-section__label">{{ __('ui.home.featured_label') }}</p>
+        <h3 class="home-section__title">{{ __('ui.home.featured_title') }}</h3>
         <div class="home-featured">
             @foreach($featured as $clip)
             @php
                 $cover = $clip->mediaAssets()->where('type','cover_image')->where('is_primary',true)->first();
                 $audio = $clip->mediaAssets()->whereIn('type',['song_audio','bed_audio'])->where('is_primary',true)->first();
                 $reel  = $clip->mediaAssets()->where('type','reel_video')->where('is_primary',true)->first();
-                $type  = $audio?->type === 'bed_audio' ? 'Background Music' : 'Song';
+                $type  = $audio?->type === 'bed_audio' ? __('ui.home.type_background') : __('ui.home.type_song');
                 $langNames = ["ps"=>"Pashto","fa"=>"Dari","ur"=>"Urdu","ar"=>"Arabic","hi"=>"Hindi","en"=>"English"];
             @endphp
-            <a href="{{ route('player.show', $clip->slug) }}" class="home-featured__card" aria-label="Open {{ $clip->display_title }}">
+            <a href="{{ route('player.show', $clip->slug) }}" class="home-featured__card" aria-label="{{ __('ui.home.open_clip', ['title' => $clip->display_title]) }}">
                 <div class="home-featured__cover">
                     @if($reel)
                         <video class="home-featured__img home-featured__reel" src="{{ $reel->cdn_url }}" muted loop playsinline preload="metadata" @if($cover) poster="{{ $cover->cdn_url }}" @endif></video>
@@ -81,7 +81,7 @@
             @endforeach
         </div>
         <div style="text-align:center;margin-top:2rem;">
-            <a href="{{ route('discover') }}" class="home-hero__ghost">Explore all →</a>
+            <a href="{{ route('discover') }}" class="home-hero__ghost">{{ __('ui.home.featured_explore') }}</a>
         </div>
     </div>
 </section>
@@ -90,28 +90,28 @@
 {{-- HOW IT WORKS --}}
 <section class="home-section home-section--dark" id="how-it-works">
     <div class="home-section__inner">
-        <p class="home-section__label">Simple Process</p>
-        <h3 class="home-section__title">How Shrang Works</h3>
-        <p class="home-section__sub">A simple path from your words to music, cover art, and downloadable social-ready reels.</p>
+        <p class="home-section__label">{{ __('ui.home.how_label') }}</p>
+        <h3 class="home-section__title">{{ __('ui.home.how_title') }}</h3>
+        <p class="home-section__sub">{{ __('ui.home.how_sub') }}</p>
         <div class="home-steps">
             <div class="home-step">
                 <div class="home-step__number">1</div>
-                <h4 class="home-step__title">Write Your Lyrics</h4>
-                <p class="home-step__text">Type or paste your poem, lyrics, or idea in your language. Pashto, Dari, Urdu, Arabic, Hindi, and English are supported.</p>
+                <h4 class="home-step__title">{{ __('ui.home.step1_title') }}</h4>
+                <p class="home-step__text">{{ __('ui.home.step1_text') }}</p>
             </div>
             <div class="home-step">
                 <div class="home-step__number">2</div>
-                <h4 class="home-step__title">Shrang Shapes the Music</h4>
-                <p class="home-step__text">Shrang turns your words into melody, rhythm, and vocals tailored to your language and creative style.</p>
+                <h4 class="home-step__title">{{ __('ui.home.step2_title') }}</h4>
+                <p class="home-step__text">{{ __('ui.home.step2_text') }}</p>
             </div>
             <div class="home-step">
                 <div class="home-step__number">3</div>
-                <h4 class="home-step__title">Create Your Reel</h4>
-                <p class="home-step__text">Turn your song into a short video reel, cover image, or audio file you can download and post on your own social accounts.</p>
+                <h4 class="home-step__title">{{ __('ui.home.step3_title') }}</h4>
+                <p class="home-step__text">{{ __('ui.home.step3_text') }}</p>
             </div>
         </div>
         <div class="home-section__more">
-            <a href="{{ route('how-it-works') }}" class="home-hero__ghost">Learn more about how Shrang works →</a>
+            <a href="{{ route('how-it-works') }}" class="home-hero__ghost">{{ __('ui.home.how_learn_more') }}</a>
         </div>
     </div>
 </section>
@@ -119,8 +119,8 @@
 {{-- LANGUAGES --}}
 <section class="home-section">
     <div class="home-section__inner" style="text-align:center;">
-        <p class="home-section__label">Languages</p>
-        <h3 class="home-section__title">Create in Your Language</h3>
+        <p class="home-section__label">{{ __('ui.home.langs_label') }}</p>
+        <h3 class="home-section__title">{{ __('ui.home.langs_title') }}</h3>
         <div class="home-langs">
             <div class="home-lang"><span class="home-lang__script">پښتو</span><span class="home-lang__name">Pashto</span></div>
             <div class="home-lang"><span class="home-lang__script">دری</span><span class="home-lang__name">Dari</span></div>
@@ -135,30 +135,30 @@
 {{-- PRICING --}}
 <section class="home-section home-section--dark">
     <div class="home-section__inner">
-        <p class="home-section__label">Pricing</p>
-        <h3 class="home-section__title">Simple, Transparent Pricing</h3>
-        <p class="home-section__sub">Start free. Buy credits only when you need more. No subscriptions.</p>
+        <p class="home-section__label">{{ __('ui.home.pricing_label') }}</p>
+        <h3 class="home-section__title">{{ __('ui.home.pricing_title') }}</h3>
+        <p class="home-section__sub">{{ __('ui.home.pricing_sub') }}</p>
         <div class="home-pricing">
             <div class="home-pricing__free">
-                <div class="home-pricing__free-badge">Free to Start</div>
-                <div class="home-pricing__free-credits">20 Credits</div>
-                <p class="home-pricing__free-desc">Every new account gets 20 free credits to try Shrang and create your first music assets.</p>
+                <div class="home-pricing__free-badge">{{ __('ui.home.free_badge') }}</div>
+                <div class="home-pricing__free-credits">{{ __('ui.home.free_credits') }}</div>
+                <p class="home-pricing__free-desc">{{ __('ui.home.free_desc') }}</p>
                 @guest
-                <a href="{{ route('register') }}" class="sh-btn sh-btn--primary" style="margin-top:1rem;">Get Started Free</a>
+                <a href="{{ route('register') }}" class="sh-btn sh-btn--primary" style="margin-top:1rem;">{{ __('ui.home.get_started_free') }}</a>
                 @endguest
             </div>
             <div class="home-pricing__packages">
                 @foreach(App\Models\CreditPackage::where('is_active',true)->orderBy('sort_order')->get() as $pkg)
                 <div class="home-pricing__pkg">
                     <div class="home-pricing__pkg-name">{{ $pkg->name }}</div>
-                    <div class="home-pricing__pkg-credits">{{ number_format($pkg->credits) }} credits</div>
+                    <div class="home-pricing__pkg-credits">{{ number_format($pkg->credits) }} {{ __('ui.home.credits_word') }}</div>
                     <div class="home-pricing__pkg-price">${{ number_format($pkg->price_cents/100,2) }}</div>
                 </div>
                 @endforeach
             </div>
         </div>
         <div style="text-align:center;margin-top:1.5rem;">
-            <a href="{{ route('pricing') }}" class="home-hero__ghost">See full pricing →</a>
+            <a href="{{ route('pricing') }}" class="home-hero__ghost">{{ __('ui.home.pricing_see_full') }}</a>
         </div>
     </div>
 </section>
@@ -166,12 +166,12 @@
 {{-- FINAL CTA --}}
 <section class="home-section home-cta-section">
     <div class="home-section__inner" style="text-align:center;">
-        <h3 class="home-section__title">Your Words. Your Reel. Your Music.</h3>
-        <p class="home-section__sub">Join creators turning poetry and lyrics into downloadable music, reels, and visual assets in their own language.</p>
+        <h3 class="home-section__title">{{ __('ui.home.cta_title') }}</h3>
+        <p class="home-section__sub">{{ __('ui.home.cta_sub') }}</p>
         @auth
-            <a href="{{ route('create') }}" class="pub-nav__cta" style="font-size:1rem;padding:0.875rem 2.5rem;">Create New Song</a>
+            <a href="{{ route('create') }}" class="pub-nav__cta" style="font-size:1rem;padding:0.875rem 2.5rem;">{{ __('ui.home.cta_auth') }}</a>
         @else
-            <a href="{{ route('register') }}" class="pub-nav__cta" style="font-size:1rem;padding:0.875rem 2.5rem;">Start Creating for Free</a>
+            <a href="{{ route('register') }}" class="pub-nav__cta" style="font-size:1rem;padding:0.875rem 2.5rem;">{{ __('ui.home.cta_guest') }}</a>
         @endauth
     </div>
 </section>
