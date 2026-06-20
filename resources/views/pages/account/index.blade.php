@@ -4,8 +4,8 @@
 <div class="sh-page-wrap sh-page-wrap--narrow">
 
     <div class="account-header" style="margin-bottom:1.5rem;">
-        <h1 class="sh-heading">My Account</h1>
-        <p class="sh-text-muted">Manage your profile, preferences, and security.</p>
+        <h1 class="sh-heading">{{ __('ui.account.heading') }}</h1>
+        <p class="sh-text-muted">{{ __('ui.account.sub') }}</p>
     </div>
 
     <x-notice />
@@ -19,46 +19,46 @@
                 <div style="display:flex;gap:0.5rem;margin-top:0.5rem;flex-wrap:wrap;">
                     <span class="sh-badge">{{ ucfirst($user->role) }}</span>
                     <span class="sh-badge sh-badge--lang">{{ strtoupper($user->preferred_language) }}</span>
-                    <span class="sh-badge">Member since {{ $user->created_at->format('M Y') }}</span>
+                    <span class="sh-badge">{{ __('ui.account.member_since') }} {{ $user->created_at->format('M Y') }}</span>
                 </div>
             </div>
             <div style="text-align:center;">
                 <div style="font-size:1.5rem;font-weight:700;color:var(--sh-orange);">{{ number_format($user->credit_balance) }}</div>
                 <div class="sh-text-muted" style="font-size:0.8rem;">credits</div>
-                <a href="{{ route('credits') }}" class="sh-btn sh-btn--primary sh-btn--sm" style="margin-top:0.5rem;">Buy Credits</a>
+                <a href="{{ route('credits') }}" class="sh-btn sh-btn--primary sh-btn--sm" style="margin-top:0.5rem;">{{ __('ui.account.buy_credits_btn') }}</a>
             </div>
         </div>
     </div>
 
     <div class="sh-card" style="margin-bottom:1.5rem;">
-        <div class="sh-card__header">Profile</div>
+        <div class="sh-card__header">{{ __('ui.account.profile_heading') }}</div>
         <div class="sh-card__body">
             <form method="POST" action="{{ route('account.profile') }}">
                 @csrf
                 @method('PATCH')
                 <div class="sh-field">
-                    <label class="sh-label">Full name</label>
+                    <label class="sh-label">{{ __('ui.account.name_label') }}</label>
                     <input type="text" name="name" class="sh-input @error('name') sh-input--error @enderror" value="{{ old('name', $user->name) }}">
                     @error('name')<span class="sh-field-error">{{ $message }}</span>@enderror
                 </div>
                 <div class="sh-field">
-                    <label class="sh-label">Email address</label>
+                    <label class="sh-label">{{ __('ui.account.email_label') }}</label>
                     <input type="email" name="email" class="sh-input @error('email') sh-input--error @enderror" value="{{ old('email', $user->email) }}">
                     @error('email')<span class="sh-field-error">{{ $message }}</span>@enderror
                 </div>
-                <button type="submit" class="sh-btn sh-btn--primary">Save Profile</button>
+                <button type="submit" class="sh-btn sh-btn--primary">{{ __('ui.account.save_profile_btn') }}</button>
             </form>
         </div>
     </div>
 
     <div class="sh-card" style="margin-bottom:1.5rem;">
-        <div class="sh-card__header">Language & Preferences</div>
+        <div class="sh-card__header">{{ __('ui.account.prefs_heading') }}</div>
         <div class="sh-card__body">
             <form method="POST" action="{{ route('account.preferences') }}">
                 @csrf
                 @method('PATCH')
                 <div class="sh-field">
-                    <label class="sh-label">Preferred language</label>
+                    <label class="sh-label">{{ __('ui.account.pref_lang_label') }}</label>
                     <select name="preferred_language" class="sh-select">
                         <option value="ps" {{ $user->preferred_language === 'ps' ? 'selected' : '' }}>پښتو — Pashto</option>
                         <option value="fa" {{ $user->preferred_language === 'fa' ? 'selected' : '' }}>دری — Dari/Farsi</option>
@@ -69,7 +69,7 @@
                     </select>
                 </div>
                 <div class="sh-field">
-                    <label class="sh-label">Interface locale</label>
+                    <label class="sh-label">{{ __('ui.account.locale_label') }}</label>
                     <select name="locale" class="sh-select">
                         <option value="ps" {{ $user->locale === 'ps' ? 'selected' : '' }}>پښتو — Pashto</option>
                         <option value="fa" {{ $user->locale === 'fa' ? 'selected' : '' }}>دری — Dari/Farsi</option>
@@ -79,49 +79,49 @@
                         <option value="en" {{ $user->locale === 'en' ? 'selected' : '' }}>English</option>
                     </select>
                 </div>
-                <button type="submit" class="sh-btn sh-btn--primary">Save Preferences</button>
+                <button type="submit" class="sh-btn sh-btn--primary">{{ __('ui.account.save_prefs_btn') }}</button>
             </form>
         </div>
     </div>
 
     <div class="sh-card" style="margin-bottom:1.5rem;">
-        <div class="sh-card__header">Change Password</div>
+        <div class="sh-card__header">{{ __('ui.account.password_heading') }}</div>
         <div class="sh-card__body">
             <form method="POST" action="{{ route('account.password') }}">
                 @csrf
                 @method('PATCH')
                 <div class="sh-field">
-                    <label class="sh-label">Current password</label>
+                    <label class="sh-label">{{ __('ui.account.current_pass_label') }}</label>
                     <input type="password" name="current_password" class="sh-input @error('current_password') sh-input--error @enderror">
                     @error('current_password')<span class="sh-field-error">{{ $message }}</span>@enderror
                 </div>
                 <div class="sh-field">
-                    <label class="sh-label">New password</label>
+                    <label class="sh-label">{{ __('ui.account.new_pass_label') }}</label>
                     <input type="password" name="password" class="sh-input @error('password') sh-input--error @enderror">
                     @error('password')<span class="sh-field-error">{{ $message }}</span>@enderror
                 </div>
                 <div class="sh-field">
-                    <label class="sh-label">Confirm new password</label>
+                    <label class="sh-label">{{ __('ui.account.confirm_pass_label') }}</label>
                     <input type="password" name="password_confirmation" class="sh-input">
                 </div>
-                <button type="submit" class="sh-btn sh-btn--primary">Change Password</button>
+                <button type="submit" class="sh-btn sh-btn--primary">{{ __('ui.account.change_pass_btn') }}</button>
             </form>
         </div>
     </div>
 
     <div class="sh-card" style="border-color:rgba(224,92,92,0.3);margin-bottom:1.5rem;">
-        <div class="sh-card__header" style="color:var(--sh-danger);">Delete Account</div>
+        <div class="sh-card__header" style="color:var(--sh-danger);">{{ __('ui.account.delete_heading') }}</div>
         <div class="sh-card__body">
-            <p class="sh-text-muted" style="margin-bottom:1rem;">Permanently delete your account and all your clips. This cannot be undone.</p>
+            <p class="sh-text-muted" style="margin-bottom:1rem;">{{ __('ui.account.delete_warning') }}</p>
             <form method="POST" action="{{ route('account.destroy') }}">
                 @csrf
                 @method('DELETE')
                 <div class="sh-field">
-                    <label class="sh-label">Enter your password to confirm</label>
+                    <label class="sh-label">{{ __('ui.account.delete_pass_label') }}</label>
                     <input type="password" name="password" class="sh-input @error('password') sh-input--error @enderror">
                     @error('password')<span class="sh-field-error">{{ $message }}</span>@enderror
                 </div>
-                <button type="submit" class="sh-btn sh-btn--danger" onclick="return confirm('This will permanently delete your account. Are you sure?')">Delete My Account</button>
+                <button type="submit" class="sh-btn sh-btn--danger" onclick="return confirm('{{ __('ui.account.delete_confirm') }}')">{{ __('ui.account.delete_btn') }}</button>
             </form>
         </div>
     </div>

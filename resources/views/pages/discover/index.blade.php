@@ -5,8 +5,8 @@
 
     <div class="discover-header">
         <div>
-            <h1 class="sh-heading">Discover</h1>
-            <p class="sh-text-muted">Explore AI-generated music from our community.</p>
+            <h1 class="sh-heading">{{ __('ui.discover.heading') }}</h1>
+            <p class="sh-text-muted">{{ __('ui.discover.sub') }}</p>
         </div>
     </div>
 
@@ -14,25 +14,25 @@
     <form method="GET" action="{{ route('discover') }}" class="discover-filters">
         <div class="discover-filters__row">
             <select name="sort" class="sh-select discover-filters__select" onchange="this.form.submit()">
-                <option value="featured" {{ ($filters['sort'] ?? '') === 'featured' ? 'selected' : '' }}>Featured</option>
-                <option value="latest" {{ ($filters['sort'] ?? '') === 'latest' ? 'selected' : '' }}>Latest</option>
-                <option value="liked" {{ ($filters['sort'] ?? '') === 'liked' ? 'selected' : '' }}>Most Liked</option>
-                <option value="played" {{ ($filters['sort'] ?? '') === 'played' ? 'selected' : '' }}>Most Played</option>
-                <option value="downloaded" {{ ($filters['sort'] ?? '') === 'downloaded' ? 'selected' : '' }}>Most Downloaded</option>
+                <option value="featured" {{ ($filters['sort'] ?? '') === 'featured' ? 'selected' : '' }}>{{ __('ui.discover.sort_featured') }}</option>
+                <option value="latest" {{ ($filters['sort'] ?? '') === 'latest' ? 'selected' : '' }}>{{ __('ui.discover.sort_latest') }}</option>
+                <option value="liked" {{ ($filters['sort'] ?? '') === 'liked' ? 'selected' : '' }}>{{ __('ui.discover.sort_liked') }}</option>
+                <option value="played" {{ ($filters['sort'] ?? '') === 'played' ? 'selected' : '' }}>{{ __('ui.discover.sort_played') }}</option>
+                <option value="downloaded" {{ ($filters['sort'] ?? '') === 'downloaded' ? 'selected' : '' }}>{{ __('ui.discover.sort_downloaded') }}</option>
             </select>
             <select name="type" class="sh-select discover-filters__select" onchange="this.form.submit()">
-                <option value="" {{ empty($filters['type']) ? 'selected' : '' }}>All Types</option>
-                <option value="song" {{ ($filters['type'] ?? '') === 'song' ? 'selected' : '' }}>Songs</option>
-                <option value="bed" {{ ($filters['type'] ?? '') === 'bed' ? 'selected' : '' }}>Background Music</option>
+                <option value="" {{ empty($filters['type']) ? 'selected' : '' }}>{{ __('ui.discover.type_all') }}</option>
+                <option value="song" {{ ($filters['type'] ?? '') === 'song' ? 'selected' : '' }}>{{ __('ui.discover.type_songs') }}</option>
+                <option value="bed" {{ ($filters['type'] ?? '') === 'bed' ? 'selected' : '' }}>{{ __('ui.discover.type_bed') }}</option>
             </select>
             <select name="language" class="sh-select discover-filters__select" onchange="this.form.submit()">
-                <option value="" {{ empty($filters['language']) ? 'selected' : '' }}>All Languages</option>
-                <option value="ps" {{ ($filters['language'] ?? '') === 'ps' ? 'selected' : '' }}>Pashto</option>
-                <option value="fa" {{ ($filters['language'] ?? '') === 'fa' ? 'selected' : '' }}>Dari/Farsi</option>
-                <option value="ur" {{ ($filters['language'] ?? '') === 'ur' ? 'selected' : '' }}>Urdu</option>
-                <option value="ar" {{ ($filters['language'] ?? '') === 'ar' ? 'selected' : '' }}>Arabic</option>
-                <option value="hi" {{ ($filters['language'] ?? '') === 'hi' ? 'selected' : '' }}>Hindi</option>
-                <option value="en" {{ ($filters['language'] ?? '') === 'en' ? 'selected' : '' }}>English</option>
+                <option value="" {{ empty($filters['language']) ? 'selected' : '' }}>{{ __('ui.discover.lang_all') }}</option>
+                <option value="ps" {{ ($filters['language'] ?? '') === 'ps' ? 'selected' : '' }}>{{ __('ui.discover.lang_pashto') }}</option>
+                <option value="fa" {{ ($filters['language'] ?? '') === 'fa' ? 'selected' : '' }}>{{ __('ui.discover.lang_dari') }}</option>
+                <option value="ur" {{ ($filters['language'] ?? '') === 'ur' ? 'selected' : '' }}>{{ __('ui.discover.lang_urdu') }}</option>
+                <option value="ar" {{ ($filters['language'] ?? '') === 'ar' ? 'selected' : '' }}>{{ __('ui.discover.lang_arabic') }}</option>
+                <option value="hi" {{ ($filters['language'] ?? '') === 'hi' ? 'selected' : '' }}>{{ __('ui.discover.lang_hindi') }}</option>
+                <option value="en" {{ ($filters['language'] ?? '') === 'en' ? 'selected' : '' }}>{{ __('ui.discover.lang_english') }}</option>
             </select>
         </div>
     </form>
@@ -40,7 +40,7 @@
     {{-- Clips grid --}}
     @if($clips->isEmpty())
         <div class="sh-card" style="text-align:center;padding:4rem 2rem;">
-            <p class="sh-text-muted">No clips found. Try a different filter.</p>
+            <p class="sh-text-muted">{{ __('ui.discover.no_clips') }}</p>
         </div>
     @else
         <div class="discover-grid">
@@ -79,7 +79,7 @@
                     <div class="discover-card__meta-tags">
                         <span>{{ $langNames[$clip->language] ?? strtoupper($clip->language) }}</span>
                         <span>{{ $type }}</span>
-                        @if($clip->is_pinned) <span>Featured</span> @endif
+                        @if($clip->is_pinned) <span>{{ __('ui.discover.featured_badge') }}</span> @endif
                     </div>
                     @if($clip->lyrics_public && $clip->lyrics_input)
                         <div class="discover-card__excerpt {{ $clip->script_direction === 'rtl' ? 'sh-script-rtl' : '' }}" dir="{{ $clip->script_direction }}">

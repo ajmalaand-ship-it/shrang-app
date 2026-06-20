@@ -6,36 +6,36 @@
 <div class="sh-page-wrap sh-page-wrap--narrow">
 
     <div style="margin-bottom:2rem;">
-        <h1 class="sh-heading">Credits</h1>
-        <p class="sh-text-muted">Use credits to create songs, background music, covers, and reels.</p>
+        <h1 class="sh-heading">{{ __('ui.credits.page_heading') }}</h1>
+        <p class="sh-text-muted">{{ __('ui.credits.page_sub') }}</p>
     </div>
 
     @if(session('success') || request('success'))
-        <div class="sh-notice sh-notice--success">Payment successful! Your credits have been added.</div>
+        <div class="sh-notice sh-notice--success">{{ __('ui.credits.payment_success') }}</div>
     @endif
     @if(request('cancelled'))
-        <div class="sh-notice sh-notice--warning">Payment cancelled. No charges were made.</div>
+        <div class="sh-notice sh-notice--warning">{{ __('ui.credits.payment_cancelled') }}</div>
     @endif
 
     {{-- Current balance --}}
     <div class="sh-card" style="margin-bottom:2rem;">
         <div class="sh-card__body" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:1rem;">
             <div>
-                <div class="sh-label">Your current balance</div>
+                <div class="sh-label">{{ __('ui.credits.current_balance') }}</div>
                 <div style="font-size:2.5rem;font-weight:700;color:var(--sh-orange);">{{ number_format($balance) }}</div>
-                <div class="sh-text-muted" style="font-size:0.85rem;">credits available</div>
+                <div class="sh-text-muted" style="font-size:0.85rem;">{{ __('ui.credits.available') }}</div>
             </div>
             <div style="font-size:0.85rem;color:var(--sh-text-muted);line-height:2;">
-                <div>Song — 10 credits</div>
-                <div>Background Music — 5 credits</div>
-                <div>Cover Image — 3 credits</div>
-                <div>Reel — 5 credits</div>
+                <div>{{ __('ui.credits.cost_song') }}</div>
+                <div>{{ __('ui.credits.cost_bed') }}</div>
+                <div>{{ __('ui.credits.cost_cover') }}</div>
+                <div>{{ __('ui.credits.cost_reel') }}</div>
             </div>
         </div>
     </div>
 
     {{-- Packages --}}
-    <h2 class="sh-heading--sm" style="margin-bottom:1rem;">Buy Credits</h2>
+    <h2 class="sh-heading--sm" style="margin-bottom:1rem;">{{ __('ui.credits.buy_heading') }}</h2>
     <div class="credits-packages" style="margin-bottom:2rem;">
         @foreach($packages as $package)
         <div class="sh-card credits-package">
@@ -62,16 +62,16 @@
     </div>
 
     {{-- Credit history --}}
-    <h2 class="sh-heading--sm" style="margin-bottom:1rem;">Credit History</h2>
+    <h2 class="sh-heading--sm" style="margin-bottom:1rem;">{{ __('ui.credits.history_heading') }}</h2>
     <div class="sh-card">
         <div class="sh-card__body" style="padding:0;">
             <table class="admin-table">
                 <thead>
                     <tr>
-                        <th>Date</th>
-                        <th>Type</th>
-                        <th>Amount</th>
-                        <th>Reason</th>
+                        <th>{{ __('ui.credits.table_date') }}</th>
+                        <th>{{ __('ui.credits.table_type') }}</th>
+                        <th>{{ __('ui.credits.table_amount') }}</th>
+                        <th>{{ __('ui.credits.table_reason') }}</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -91,7 +91,7 @@
                     @empty
                     <tr>
                         <td colspan="4" style="text-align:center;color:var(--sh-text-muted);padding:2rem;">
-                            No transactions yet.
+                            {{ __('ui.credits.no_transactions') }}
                         </td>
                     </tr>
                     @endforelse

@@ -5,19 +5,19 @@
 
     <div class="dashboard-header">
         <div class="dashboard-header__text">
-            <h1 class="sh-heading">My Clips</h1>
+            <h1 class="sh-heading">{{ __('ui.dashboard.heading') }}</h1>
             <p class="sh-text-muted">{{ $clips->total() }} clip{{ $clips->total() !== 1 ? 's' : '' }}</p>
         </div>
-        <a href="{{ route('create') }}" class="sh-btn sh-btn--primary">+ Create New</a>
+        <a href="{{ route('create') }}" class="sh-btn sh-btn--primary">{{ __('ui.dashboard.create_new') }}</a>
     </div>
 
     <x-notice class="dashboard-notice" />
 
     {{-- Filter tabs --}}
     <div class="dashboard-filters">
-        <a href="{{ route('dashboard', ['filter' => 'all']) }}" class="dashboard-filters__tab {{ $filter === 'all' ? 'dashboard-filters__tab--active' : '' }}">All</a>
-        <a href="{{ route('dashboard', ['filter' => 'ready']) }}" class="dashboard-filters__tab {{ $filter === 'ready' ? 'dashboard-filters__tab--active' : '' }}">Ready</a>
-        <a href="{{ route('dashboard', ['filter' => 'failed']) }}" class="dashboard-filters__tab {{ $filter === 'failed' ? 'dashboard-filters__tab--active' : '' }}">Failed</a>
+        <a href="{{ route('dashboard', ['filter' => 'all']) }}" class="dashboard-filters__tab {{ $filter === 'all' ? 'dashboard-filters__tab--active' : '' }}">{{ __('ui.dashboard.filter_all') }}</a>
+        <a href="{{ route('dashboard', ['filter' => 'ready']) }}" class="dashboard-filters__tab {{ $filter === 'ready' ? 'dashboard-filters__tab--active' : '' }}">{{ __('ui.dashboard.filter_ready') }}</a>
+        <a href="{{ route('dashboard', ['filter' => 'failed']) }}" class="dashboard-filters__tab {{ $filter === 'failed' ? 'dashboard-filters__tab--active' : '' }}">{{ __('ui.dashboard.filter_failed') }}</a>
     </div>
 
     @if($clips->isEmpty())
@@ -25,19 +25,19 @@
             <div class="sh-card__body dashboard-empty">
                 <svg class="dashboard-empty__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
                 <p class="sh-heading--sm dashboard-empty__title">
-                    @if($filter === 'ready') No ready clips yet
-                    @elseif($filter === 'failed') No failed clips
-                    @else No clips yet
+                    @if($filter === 'ready') {{ __('ui.dashboard.empty_ready') }}
+                    @elseif($filter === 'failed') {{ __('ui.dashboard.empty_failed') }}
+                    @else {{ __('ui.dashboard.empty_all') }}
                     @endif
                 </p>
                 <p class="sh-text-muted dashboard-empty__sub">
-                    @if($filter === 'ready') Your finished songs will appear here.
-                    @elseif($filter === 'failed') Great — nothing has gone wrong.
-                    @else Create your first song from poetry or lyrics.
+                    @if($filter === 'ready') {{ __('ui.dashboard.empty_ready_sub') }}
+                    @elseif($filter === 'failed') {{ __('ui.dashboard.empty_failed_sub') }}
+                    @else {{ __('ui.dashboard.empty_all_sub') }}
                     @endif
                 </p>
                 @if($filter === 'all')
-                    <a href="{{ route('create') }}" class="sh-btn sh-btn--primary">Create Your First Song</a>
+                    <a href="{{ route('create') }}" class="sh-btn sh-btn--primary">{{ __('ui.dashboard.empty_cta') }}</a>
                 @endif
             </div>
         </div>
@@ -70,11 +70,11 @@
                             <div class="sh-waveform">
                                 @for($i=0;$i<5;$i++)<div class="sh-waveform__bar" style="animation-delay:{{ $i*0.15 }}s;height:{{ rand(30,90) }}%"></div>@endfor
                             </div>
-                            <span class="dashboard-clip__overlay-label">Generating...</span>
+                            <span class="dashboard-clip__overlay-label">{{ __('ui.dashboard.overlay_gen') }}</span>
                         </div>
                     @elseif($clip->status === 'failed')
                         <div class="dashboard-clip__overlay dashboard-clip__overlay--failed">
-                            <span class="dashboard-clip__overlay-label">Failed</span>
+                            <span class="dashboard-clip__overlay-label">{{ __('ui.dashboard.overlay_failed') }}</span>
                         </div>
                     @endif
                 </a>
@@ -89,25 +89,25 @@
                         <span class="sh-badge sh-badge--lang">{{ $langLabel }}</span>
                         <span class="sh-badge">{{ $typeLabel }}</span>
                         @if($clip->status === 'ready')
-                            <span class="sh-badge sh-badge--ready">Ready</span>
+                            <span class="sh-badge sh-badge--ready">{{ __('ui.dashboard.badge_ready') }}</span>
                         @elseif($clip->status === 'processing')
-                            <span class="sh-badge sh-badge--processing">Processing</span>
+                            <span class="sh-badge sh-badge--processing">{{ __('ui.dashboard.badge_processing') }}</span>
                         @elseif($clip->status === 'failed')
-                            <span class="sh-badge sh-badge--failed">Failed</span>
+                            <span class="sh-badge sh-badge--failed">{{ __('ui.dashboard.badge_failed') }}</span>
                         @endif
                         <span class="sh-badge dashboard-clip__vis-badge dashboard-clip__vis-badge--{{ $clip->visibility }}">{{ ucfirst($clip->visibility) }}</span>
                     </div>
 
                     {{-- Asset chips --}}
                     <div class="dashboard-clip__chips">
-                        <span class="dashboard-chip {{ $audio ? 'dashboard-chip--on' : '' }}">Audio</span>
-                        <span class="dashboard-chip {{ $cover ? 'dashboard-chip--on' : '' }}">Cover</span>
-                        <span class="dashboard-chip {{ $reel  ? 'dashboard-chip--on' : '' }}">Reel</span>
+                        <span class="dashboard-chip {{ $audio ? 'dashboard-chip--on' : '' }}">{{ __('ui.dashboard.chip_audio') }}</span>
+                        <span class="dashboard-chip {{ $cover ? 'dashboard-chip--on' : '' }}">{{ __('ui.dashboard.chip_cover') }}</span>
+                        <span class="dashboard-chip {{ $reel  ? 'dashboard-chip--on' : '' }}">{{ __('ui.dashboard.chip_reel') }}</span>
                     </div>
 
                     {{-- Actions --}}
                     <div class="dashboard-clip__actions">
-                        <a href="{{ route('studio.show', $clip) }}" class="sh-btn sh-btn--ghost sh-btn--sm dashboard-clip__main-action">Open Studio</a>
+                        <a href="{{ route('studio.show', $clip) }}" class="sh-btn sh-btn--ghost sh-btn--sm dashboard-clip__main-action">{{ __('ui.dashboard.open_studio') }}</a>
                         <div class="dashboard-clip__icon-actions">
                             @if($clip->visibility === 'public' && $clip->status === 'ready' && $clip->slug)
                                 <a href="{{ route('player.show', $clip->slug) }}" class="sh-btn sh-btn--ghost sh-btn--sm dashboard-clip__icon-btn" target="_blank" title="Play">
