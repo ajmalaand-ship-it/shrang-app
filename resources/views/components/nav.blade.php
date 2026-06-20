@@ -1,7 +1,7 @@
 <nav class="sh-nav" id="sh-nav">
     <div class="sh-nav__inner">
         <a href="/" class="sh-nav__logo">
-            <img src="/favicons/logo-mark.png" srcset="/favicons/logo-mark.png 1x, /favicons/logo-mark-2x.png 2x" alt="Shrang" class="sh-nav__logo-icon" width="34" height="34">
+            <img src="/favicons/logo-mark.png" alt="Shrang" class="sh-nav__logo-icon" width="32" height="32">
             @if(($locale ?? 'en') === 'ps')
                 <span class="sh-nav__logo-text sh-nav__logo-text--ar">شرنګ</span>
             @else
@@ -10,13 +10,13 @@
         </a>
         <ul class="sh-nav__links">
             @auth
-                <li><a href="{{ route('create') }}" class="{{ request()->routeIs('create*') ? 'active' : '' }}">Create</a></li>
-                <li><a href="{{ route('discover') }}" class="{{ request()->routeIs('discover*') ? 'active' : '' }}">Discover</a></li>
-                <li><a href="{{ route('dashboard') }}" class="{{ request()->routeIs('dashboard') ? 'active' : '' }}">My Clips</a></li>
+                <li><a href="{{ route('create') }}" class="{{ request()->routeIs('create*') ? 'active' : '' }}">{{ __('ui.nav.create') }}</a></li>
+                <li><a href="{{ route('discover') }}" class="{{ request()->routeIs('discover*') ? 'active' : '' }}">{{ __('ui.nav.discover') }}</a></li>
+                <li><a href="{{ route('dashboard') }}" class="{{ request()->routeIs('dashboard') ? 'active' : '' }}">{{ __('ui.nav.my_clips') }}</a></li>
             @else
-                <li><a href="{{ route('how-it-works') }}" class="{{ request()->routeIs('how-it-works') ? 'active' : '' }}">How it works</a></li>
-                <li><a href="{{ route('discover') }}" class="{{ request()->routeIs('discover*') ? 'active' : '' }}">Discover</a></li>
-                <li><a href="{{ route('pricing') }}" class="{{ request()->routeIs('pricing') ? 'active' : '' }}">Pricing</a></li>
+                <li><a href="{{ route('how-it-works') }}" class="{{ request()->routeIs('how-it-works') ? 'active' : '' }}">{{ __('ui.nav.how_it_works') }}</a></li>
+                <li><a href="{{ route('discover') }}" class="{{ request()->routeIs('discover*') ? 'active' : '' }}">{{ __('ui.nav.discover') }}</a></li>
+                <li><a href="{{ route('pricing') }}" class="{{ request()->routeIs('pricing') ? 'active' : '' }}">{{ __('ui.nav.pricing') }}</a></li>
             @endauth
         </ul>
         <div class="sh-nav__right">
@@ -53,34 +53,34 @@
                     <div class="sh-nav__avatar-drop" id="sh-avatar-drop">
                         <div class="sh-nav__drop-header">
                             <strong>{{ auth()->user()->name }}</strong>
-                            <span>{{ auth()->user()->credit_balance }} credits</span>
+                            <span>{{ auth()->user()->credit_balance }} {{ __('ui.credits.unit') }}</span>
                         </div>
                         <div class="sh-nav__drop-divider"></div>
                         <a href="{{ route('dashboard') }}">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
-                            My Clips
+                            {{ __('ui.nav.my_clips') }}
                         </a>
                         <a href="{{ route('credits') }}">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>
-                            Credits & Billing
+                            {{ __('ui.nav.credits_billing') }}
                         </a>
                         <a href="{{ route('account') }}">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-                            Account Settings
+                            {{ __('ui.nav.account_settings') }}
                         </a>
                         <div class="sh-nav__drop-divider"></div>
                         <form method="POST" action="{{ route('logout') }}">
                             @csrf
                             <button type="submit">
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
-                                Log out
+                                {{ __('ui.nav.logout') }}
                             </button>
                         </form>
                     </div>
                 </div>
             @else
-                <a href="{{ route('login') }}" class="sh-btn sh-btn--ghost sh-btn--sm sh-nav__desktop-only">Log in</a>
-                <a href="{{ route('register') }}" class="sh-btn sh-btn--primary sh-btn--sm sh-nav__desktop-only">Start Free</a>
+                <a href="{{ route('login') }}" class="sh-btn sh-btn--ghost sh-btn--sm sh-nav__desktop-only">{{ __('ui.nav.login') }}</a>
+                <a href="{{ route('register') }}" class="sh-btn sh-btn--primary sh-btn--sm sh-nav__desktop-only">{{ __('ui.nav.start_free') }}</a>
             @endauth
             <button class="sh-nav__burger" id="sh-burger" aria-label="Menu">
                 <span></span><span></span><span></span>
@@ -102,40 +102,40 @@
             <div class="sh-nav__drop-divider"></div>
             <a href="{{ route('create') }}" class="sh-nav__drawer-link {{ request()->routeIs('create*') ? 'active' : '' }}">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
-                Create
+                {{ __('ui.nav.create') }}
             </a>
             <a href="{{ route('discover') }}" class="sh-nav__drawer-link {{ request()->routeIs('discover*') ? 'active' : '' }}">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
-                Discover
+                {{ __('ui.nav.discover') }}
             </a>
             <a href="{{ route('dashboard') }}" class="sh-nav__drawer-link {{ request()->routeIs('dashboard') ? 'active' : '' }}">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
-                My Clips
+                {{ __('ui.nav.my_clips') }}
             </a>
             <a href="{{ route('credits') }}" class="sh-nav__drawer-link {{ request()->routeIs('credits*') ? 'active' : '' }}">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>
-                Credits & Billing
+                {{ __('ui.nav.credits_billing') }}
             </a>
             <a href="{{ route('account') }}" class="sh-nav__drawer-link {{ request()->routeIs('account*') ? 'active' : '' }}">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-                Account
+                {{ __('ui.nav.account') }}
             </a>
             <div class="sh-nav__drop-divider"></div>
             <form method="POST" action="{{ route('logout') }}">
                 @csrf
                 <button type="submit" class="sh-nav__drawer-logout">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
-                    Log out
+                    {{ __('ui.nav.logout') }}
                 </button>
             </form>
         @else
-            <a href="{{ route('how-it-works') }}" class="sh-nav__drawer-link">How it works</a>
-            <a href="{{ route('discover') }}" class="sh-nav__drawer-link">Discover</a>
-            <a href="{{ route('pricing') }}" class="sh-nav__drawer-link">Pricing</a>
-            <a href="{{ route('faq') }}" class="sh-nav__drawer-link">FAQ</a>
+            <a href="{{ route('how-it-works') }}" class="sh-nav__drawer-link">{{ __('ui.nav.how_it_works') }}</a>
+            <a href="{{ route('discover') }}" class="sh-nav__drawer-link">{{ __('ui.nav.discover') }}</a>
+            <a href="{{ route('pricing') }}" class="sh-nav__drawer-link">{{ __('ui.nav.pricing') }}</a>
+            <a href="{{ route('faq') }}" class="sh-nav__drawer-link">{{ __('ui.nav.faq') }}</a>
             <div class="sh-nav__drop-divider"></div>
-            <a href="{{ route('login') }}" class="sh-nav__drawer-link">Log in</a>
-            <a href="{{ route('register') }}" class="sh-btn sh-btn--primary sh-btn--sm" style="margin-top:0.5rem;">Start Free</a>
+            <a href="{{ route('login') }}" class="sh-nav__drawer-link">{{ __('ui.nav.login') }}</a>
+            <a href="{{ route('register') }}" class="sh-btn sh-btn--primary sh-btn--sm" style="margin-top:0.5rem;">{{ __('ui.nav.start_free') }}</a>
         @endauth
         <div class="sh-nav__drop-divider"></div>
         <div class="sh-nav__drawer-langs">
