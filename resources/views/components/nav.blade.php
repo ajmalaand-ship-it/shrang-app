@@ -1,7 +1,7 @@
 <nav class="sh-nav" id="sh-nav">
     <div class="sh-nav__inner">
         <a href="/" class="sh-nav__logo">
-            <img src="/favicons/logo-mark.png" alt="Shrang" class="sh-nav__logo-icon" width="32" height="32">
+            <img src="/favicons/shrang-mark-flat.png" alt="Shrang" class="sh-nav__logo-icon" width="32" height="32">
             @if(($locale ?? 'en') === 'ps')
                 <span class="sh-nav__logo-text sh-nav__logo-text--ar">شرنګ</span>
             @else
