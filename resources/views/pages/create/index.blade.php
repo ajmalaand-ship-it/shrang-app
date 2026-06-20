@@ -1,11 +1,12 @@
 @extends('layouts.app')
 @section('title', 'Create New — Shrang')
+
 @section('content')
-<div class="sh-page-wrap">
+<div class="sh-page-wrap create-flow-page">
 
     <div class="studio-page__header">
-        <h1 class="sh-heading">Create New</h1>
-        <p class="sh-text-muted">Start with music or audio, then create cover art and downloadable reels.</p>
+        <h1 class="sh-heading">{{ __('ui.create.heading') }}</h1>
+        <p class="sh-text-muted">{{ __('ui.create.page_sub') }}</p>
     </div>
 
     @if(session('success'))
@@ -15,140 +16,223 @@
         <div class="sh-notice sh-notice--danger">{{ $errors->first('credits') }}</div>
     @endif
     @if($errors->has('legal'))
-        <div class="sh-notice sh-notice--danger">Please confirm the rights statement before generating.</div>
+        <div class="sh-notice sh-notice--danger">{{ __('ui.create.legal_error') }}</div>
     @endif
 
-    {{-- PATH CARDS --}}
-    <div class="create-paths">
+    {{-- Step progress --}}
+    <div class="create-stepper create-stepper--step-1" id="create-stepper" aria-label="Create progress">
+        <div class="create-step create-step--active" data-step="1">
+            <span class="create-step__circle">1</span>
+            <span class="create-step__label">{{ __('ui.create.step_choose_type') }}</span>
+        </div>
+        <span class="create-stepper__line" data-line="1"></span>
+        <div class="create-step" data-step="2">
+            <span class="create-step__circle">2</span>
+            <span class="create-step__label">{{ __('ui.create.step_fill_details') }}</span>
+        </div>
+        <span class="create-stepper__line" data-line="2"></span>
+        <div class="create-step" data-step="3">
+            <span class="create-step__circle">3</span>
+            <span class="create-step__label">{{ __('ui.create.step_generating') }}</span>
+        </div>
+    </div>
 
-        {{-- CREATE SONG --}}
-        <div class="create-path" id="path-song">
-            <div class="create-path__header" onclick="togglePath('song-form', this)">
-                <div class="create-path__info">
-                    <span class="create-path__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" width="28" height="28"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></span>
-                    <div>
-                        <div class="create-path__title">Create Song</div>
-                        <div class="create-path__desc">Generate a song from lyrics or poetry, then continue to cover art and reel.</div>
-                    </div>
-                </div>
-                <div class="create-path__meta">
-                    <span class="sh-badge">10 Credits</span>
-                    <span class="create-path__arrow">&#8250;</span>
-                </div>
+    {{-- STEP 1: Choose type --}}
+    <section class="create-step-panel create-step-panel--active" id="create-step-1">
+        <div class="create-outcome-strip">
+            <span class="create-outcome-strip__label">{{ __('ui.create.outcome_label') }}</span>
+            <span class="create-outcome-pill">🎵 {{ __('ui.create.outcome_song_music') }}</span>
+            <span class="create-outcome-pill">🖼 {{ __('ui.create.outcome_cover') }}</span>
+            <span class="create-outcome-pill">📱 {{ __('ui.create.outcome_reel') }}</span>
+            <span class="create-outcome-pill">⬇️ {{ __('ui.create.outcome_downloads') }}</span>
+        </div>
+
+        <div class="create-mode-list">
+            <button type="button"
+                    class="create-mode-card create-mode-card--song"
+                    data-mode="song"
+                    data-mode-label="{{ __('ui.create.song') }}"
+                    data-mode-intent="{{ __('ui.create.intent_song') }}"
+                    data-mode-credit="{{ __('ui.create.song_credits') }}"
+                    onclick="selectCreateModeFromCard(this)">
+                <span class="create-mode-card__icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" width="24" height="24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+                </span>
+                <span class="create-mode-card__body">
+                    <span class="create-mode-card__intent">{{ __('ui.create.intent_song') }}</span>
+                    <span class="create-mode-card__title">{{ __('ui.create.song') }}</span>
+                    <span class="create-mode-card__desc">{{ __('ui.create.song_desc') }}</span>
+                </span>
+                <span class="create-mode-card__side">
+                    <span class="create-credit-badge create-credit-badge--orange">{{ __('ui.create.song_credits') }}</span>
+                    <span class="create-mode-card__arrow">→</span>
+                </span>
+            </button>
+
+            <button type="button"
+                    class="create-mode-card create-mode-card--bed"
+                    data-mode="bed"
+                    data-mode-label="{{ __('ui.create.bed') }}"
+                    data-mode-intent="{{ __('ui.create.intent_bed') }}"
+                    data-mode-credit="{{ __('ui.create.bed_credits') }}"
+                    onclick="selectCreateModeFromCard(this)">
+                <span class="create-mode-card__icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" width="24" height="24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+                </span>
+                <span class="create-mode-card__body">
+                    <span class="create-mode-card__intent">{{ __('ui.create.intent_bed') }}</span>
+                    <span class="create-mode-card__title">{{ __('ui.create.bed') }}</span>
+                    <span class="create-mode-card__desc">{{ __('ui.create.bed_desc') }}</span>
+                </span>
+                <span class="create-mode-card__side">
+                    <span class="create-credit-badge create-credit-badge--amber">{{ __('ui.create.bed_credits') }}</span>
+                    <span class="create-mode-card__arrow">→</span>
+                </span>
+            </button>
+
+            <button type="button"
+                    class="create-mode-card create-mode-card--upload"
+                    data-mode="upload"
+                    data-mode-label="{{ __('ui.create.upload') }}"
+                    data-mode-intent="{{ __('ui.create.intent_upload') }}"
+                    data-mode-credit="{{ __('ui.create.upload_free') }}"
+                    onclick="selectCreateModeFromCard(this)">
+                <span class="create-mode-card__icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" width="24" height="24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                </span>
+                <span class="create-mode-card__body">
+                    <span class="create-mode-card__intent">{{ __('ui.create.intent_upload') }}</span>
+                    <span class="create-mode-card__title">{{ __('ui.create.upload') }}</span>
+                    <span class="create-mode-card__desc">{{ __('ui.create.upload_desc') }}</span>
+                </span>
+                <span class="create-mode-card__side">
+                    <span class="create-credit-badge create-credit-badge--green">{{ __('ui.create.upload_free') }}</span>
+                    <span class="create-mode-card__arrow">→</span>
+                </span>
+            </button>
+        </div>
+    </section>
+
+    {{-- STEP 2: Fill details --}}
+    <section class="create-step-panel" id="create-step-2" style="display:none;">
+        <div class="create-form-summary">
+            <button type="button" class="create-back-link" onclick="backToCreateModes()">← {{ __('ui.create.back') }}</button>
+            <div class="create-form-summary__text">
+                <strong id="create-summary-title">{{ __('ui.create.song') }}</strong>
+                <span id="create-summary-intent">{{ __('ui.create.intent_song') }}</span>
             </div>
-            <div class="create-path__form" id="song-form" style="display:none;">
-                <form method="POST" action="{{ route('create.song') }}">
-                    @csrf
-                    {{-- Title --}}
-                    <div class="sh-field">
-                        <label class="sh-label" for="song-title">Song title <span class="sh-label-opt">(optional)</span></label>
-                        <input id="song-title" name="title" type="text" class="sh-input"
-                               placeholder="Leave empty to use first line of lyrics"
-                               value="{{ old('title') }}">
-                    </div>
-                    {{-- Language + Style --}}
-                    <div class="sh-field sh-field--row">
-                        <div>
-                            <label class="sh-label" for="song-language">Lyrics language</label>
+            <span class="create-credit-badge create-credit-badge--orange" id="create-summary-credit">{{ __('ui.create.song_credits') }}</span>
+        </div>
+
+        {{-- CREATE SONG FORM --}}
+        <div class="create-form-card create-form-card--active" id="song-form" data-create-form="song">
+            <form method="POST" action="{{ route('create.song') }}" class="create-form">
+                @csrf
+
+                <div class="sh-field sh-field--row">
+                    <div>
+                        <label class="sh-label" for="song-language">{{ __('ui.create.language_label') }}</label>
+                        <div class="sh-select-wrap">
                             <select id="song-language" name="language" class="sh-select"
                                     onchange="detectDir('song-lyrics', this.value); updateStyles(this.value)">
-                                <option value="ps">پښتو — Pashto</option>
-                                <option value="fa">دری — Dari</option>
-                                <option value="ur">اردو — Urdu</option>
-                                <option value="ar">العربية — Arabic</option>
-                                <option value="hi">हिन्दी — Hindi</option>
-                                <option value="en" selected>English</option>
+                                <option value="ps" @selected(old('language') === 'ps')>پښتو — Pashto</option>
+                                <option value="fa" @selected(old('language') === 'fa')>دری — Dari</option>
+                                <option value="ur" @selected(old('language') === 'ur')>اردو — Urdu</option>
+                                <option value="ar" @selected(old('language') === 'ar')>العربية — Arabic</option>
+                                <option value="hi" @selected(old('language') === 'hi')>हिन्दी — Hindi</option>
+                                <option value="en" @selected(old('language', 'en') === 'en')>English</option>
                             </select>
                         </div>
-                        <div>
-                            <label class="sh-label" for="song-style">Music style</label>
+                    </div>
+                    <div>
+                        <label class="sh-label" for="song-style">{{ __('ui.create.music_style_label') }}</label>
+                        <div class="sh-select-wrap">
                             <select id="song-style" name="style" class="sh-select"></select>
                         </div>
                     </div>
-                    {{-- Voice --}}
-                    <div class="sh-field">
-                        <label class="sh-label">Voice preference</label>
-                        <div class="sh-radio-group">
-                            <label class="sh-radio">
-                                <input type="radio" name="voice" value="no_preference" checked> No preference
-                            </label>
-                            <label class="sh-radio">
-                                <input type="radio" name="voice" value="male"> Male vocal
-                            </label>
-                            <label class="sh-radio">
-                                <input type="radio" name="voice" value="female"> Female vocal
-                            </label>
-                        </div>
-                    </div>
-                    {{-- Lyrics --}}
-                    <div class="sh-field">
-                        <label class="sh-label" for="song-lyrics">Lyrics or poetry</label>
-                        <textarea id="song-lyrics" name="lyrics" class="sh-textarea sh-textarea--ltr"
-                                  rows="7" placeholder="Write your lyrics here...">{{ old('lyrics') }}</textarea>
-                        @error('lyrics') <span class="sh-field-error">{{ $message }}</span> @enderror
-                    </div>
-                    {{-- Creative direction --}}
-                    <div class="sh-field">
-                        <label class="sh-label" for="song-direction">Creative direction <span class="sh-label-opt">(optional)</span></label>
-                        <input id="song-direction" name="creative_direction" type="text" class="sh-input"
-                               placeholder="e.g. Make it slow and emotional, use traditional instruments">
-                    </div>
-                    {{-- Visibility --}}
-                    <div class="sh-field">
-                        <label class="sh-label">Visibility</label>
-                        <div class="sh-radio-group">
-                            <label class="sh-radio">
-                                <input type="radio" name="visibility" value="private" checked> Private
-                            </label>
-                            <label class="sh-radio">
-                                <input type="radio" name="visibility" value="public"> Public / shareable
-                            </label>
-                        </div>
-                        <p class="sh-field-hint">Public clips are shareable but only appear on Discover after admin approval.</p>
-                    </div>
-                    {{-- Legal --}}
-                    <div class="sh-field">
-                        <label class="sh-checkbox">
-                            <input type="checkbox" name="legal" value="1" required>
-                            <span>I confirm I wrote this text, have permission to use it, or believe it is traditional or public-domain material. I understand Shrang creates an original melody and does not copy any existing singer, song, or recording.</span>
+                </div>
+
+                <div class="sh-field">
+                    <label class="sh-label" for="song-lyrics">{{ __('ui.create.lyrics_label') }}</label>
+                    <textarea id="song-lyrics" name="lyrics" class="sh-textarea sh-textarea--ltr create-lyrics-textarea"
+                              rows="8" placeholder="{{ __('ui.create.lyrics_ph') }}">{{ old('lyrics') }}</textarea>
+                    @error('lyrics') <span class="sh-field-error">{{ $message }}</span> @enderror
+                </div>
+
+                <div class="create-form-divider"></div>
+
+                <div class="sh-field">
+                    <label class="sh-label">{{ __('ui.create.voice_label') }}</label>
+                    <div class="sh-radio-group">
+                        <label class="sh-radio">
+                            <input type="radio" name="voice" value="no_preference" @checked(old('voice', 'no_preference') === 'no_preference')>
+                            <span>{{ __('ui.create.voice_none') }}</span>
                         </label>
-                        @error('legal') <span class="sh-field-error">{{ $message }}</span> @enderror
+                        <label class="sh-radio">
+                            <input type="radio" name="voice" value="male" @checked(old('voice') === 'male')>
+                            <span>{{ __('ui.create.voice_male') }}</span>
+                        </label>
+                        <label class="sh-radio">
+                            <input type="radio" name="voice" value="female" @checked(old('voice') === 'female')>
+                            <span>{{ __('ui.create.voice_female') }}</span>
+                        </label>
                     </div>
-                    <button type="submit" class="sh-btn sh-btn--primary sh-btn--full">
-                        Create Song <span class="sh-btn-badge">10 Credits</span>
-                    </button>
-                </form>
-            </div>
+                </div>
+
+                <div class="sh-field">
+                    <label class="sh-label" for="song-title">{{ __('ui.create.title_label') }} <span class="sh-label-opt">{{ __('ui.create.title_opt') }}</span></label>
+                    <input id="song-title" name="title" type="text" class="sh-input"
+                           placeholder="{{ __('ui.create.title_ph') }}"
+                           value="{{ old('title') }}">
+                </div>
+
+                <div class="sh-field">
+                    <label class="sh-label" for="song-direction">{{ __('ui.create.creative_dir_label') }} <span class="sh-label-opt">{{ __('ui.create.creative_dir_opt') }}</span></label>
+                    <input id="song-direction" name="creative_direction" type="text" class="sh-input"
+                           placeholder="{{ __('ui.create.creative_dir_ph') }}"
+                           value="{{ old('creative_direction') }}">
+                </div>
+
+                <div class="create-form-divider"></div>
+
+                <div class="sh-field">
+                    <label class="sh-label">{{ __('ui.create.visibility_label') }}</label>
+                    <div class="sh-radio-group create-visibility-group">
+                        <label class="sh-radio">
+                            <input type="radio" name="visibility" value="private" @checked(old('visibility', 'private') === 'private')>
+                            <span>{{ __('ui.create.private') }}</span>
+                        </label>
+                        <label class="sh-radio">
+                            <input type="radio" name="visibility" value="public" @checked(old('visibility') === 'public')>
+                            <span>{{ __('ui.create.public') }}</span>
+                        </label>
+                    </div>
+                    <p class="sh-field-hint create-public-hint" style="display:none;">{{ __('ui.create.visibility_hint') }}</p>
+                </div>
+
+                <div class="sh-field">
+                    <label class="sh-checkbox">
+                        <input type="checkbox" name="legal" value="1" required @checked(old('legal'))>
+                        <span>{{ __('ui.create.legal_text') }}</span>
+                    </label>
+                    @error('legal') <span class="sh-field-error">{{ $message }}</span> @enderror
+                </div>
+
+                <button type="submit" class="sh-btn sh-btn--primary sh-btn--full create-submit-btn">
+                    {{ __('ui.create.create_song_btn') }} <span class="sh-btn-badge">10 Credits</span>
+                </button>
+            </form>
         </div>
 
-        {{-- BED MUSIC --}}
-        <div class="create-path" id="path-bed">
-            <div class="create-path__header" onclick="togglePath('bed-form', this)">
-                <div class="create-path__info">
-                    <span class="create-path__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" width="28" height="28"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></span>
+        {{-- BACKGROUND MUSIC FORM --}}
+        <div class="create-form-card" id="bed-form" data-create-form="bed" style="display:none;">
+            <form method="POST" action="{{ route('create.bed') }}" class="create-form">
+                @csrf
+
+                <div class="sh-field sh-field--row">
                     <div>
-                        <div class="create-path__title">Generate Background Music</div>
-                        <div class="create-path__desc">Create instrumental music for reels, videos, narration, or background scenes.</div>
-                    </div>
-                </div>
-                <div class="create-path__meta">
-                    <span class="sh-badge">5 Credits</span>
-                    <span class="create-path__arrow">&#8250;</span>
-                </div>
-            </div>
-            <div class="create-path__form" id="bed-form" style="display:none;">
-                <form method="POST" action="{{ route('create.bed') }}">
-                    @csrf
-                    {{-- Title --}}
-                    <div class="sh-field">
-                        <label class="sh-label" for="bed-title">Music name <span class="sh-label-opt">(optional)</span></label>
-                        <input id="bed-title" name="title" type="text" class="sh-input"
-                               placeholder="Leave empty for automatic name">
-                    </div>
-                    {{-- Purpose + Mood --}}
-                    <div class="sh-field sh-field--row">
-                        <div>
-                            <label class="sh-label" for="bed-purpose">Purpose</label>
+                        <label class="sh-label" for="bed-purpose">{{ __('ui.create.purpose_label') }}</label>
+                        <div class="sh-select-wrap">
                             <select id="bed-purpose" name="purpose" class="sh-select">
                                 <option value="video background">Video background</option>
                                 <option value="podcast intro">Podcast intro</option>
@@ -157,8 +241,10 @@
                                 <option value="social media reel">Social media reel</option>
                             </select>
                         </div>
-                        <div>
-                            <label class="sh-label" for="bed-mood">Mood</label>
+                    </div>
+                    <div>
+                        <label class="sh-label" for="bed-mood">{{ __('ui.create.mood_label') }}</label>
+                        <div class="sh-select-wrap">
                             <select id="bed-mood" name="mood" class="sh-select">
                                 <option value="calm">Calm</option>
                                 <option value="hopeful">Hopeful</option>
@@ -169,9 +255,11 @@
                             </select>
                         </div>
                     </div>
-                    {{-- Language --}}
-                    <div class="sh-field">
-                        <label class="sh-label" for="bed-language">Cultural/language inspiration</label>
+                </div>
+
+                <div class="sh-field">
+                    <label class="sh-label" for="bed-language">{{ __('ui.create.cultural_label') }}</label>
+                    <div class="sh-select-wrap">
                         <select id="bed-language" name="language" class="sh-select">
                             <option value="ps">Pashto</option>
                             <option value="fa">Dari</option>
@@ -181,74 +269,101 @@
                             <option value="en" selected>English / International</option>
                         </select>
                     </div>
-                    {{-- Description --}}
-                    <div class="sh-field">
-                        <label class="sh-label" for="bed-desc">Creative direction <span class="sh-label-opt">(optional)</span></label>
-                        <textarea id="bed-desc" name="description" class="sh-textarea" rows="4"
-                                  placeholder="e.g. Soft Afghan rubab atmosphere, suitable for documentary narration"></textarea>
+                </div>
+
+                <div class="sh-field">
+                    <label class="sh-label" for="bed-desc">{{ __('ui.create.creative_dir_label') }} <span class="sh-label-opt">{{ __('ui.create.creative_dir_opt') }}</span></label>
+                    <textarea id="bed-desc" name="description" class="sh-textarea" rows="4"
+                              placeholder="{{ __('ui.create.bed_dir_ph') }}">{{ old('description') }}</textarea>
+                </div>
+
+                <div class="sh-field">
+                    <label class="sh-label" for="bed-title">{{ __('ui.create.music_name_label') }} <span class="sh-label-opt">{{ __('ui.create.title_opt') }}</span></label>
+                    <input id="bed-title" name="title" type="text" class="sh-input"
+                           placeholder="{{ __('ui.create.music_name_ph') }}"
+                           value="{{ old('title') }}">
+                </div>
+
+                <div class="create-form-divider"></div>
+
+                <div class="sh-field">
+                    <label class="sh-label">{{ __('ui.create.visibility_label') }}</label>
+                    <div class="sh-radio-group create-visibility-group">
+                        <label class="sh-radio">
+                            <input type="radio" name="visibility" value="private" @checked(old('visibility', 'private') === 'private')>
+                            <span>{{ __('ui.create.private') }}</span>
+                        </label>
+                        <label class="sh-radio">
+                            <input type="radio" name="visibility" value="public" @checked(old('visibility') === 'public')>
+                            <span>{{ __('ui.create.public') }}</span>
+                        </label>
                     </div>
-                    {{-- Visibility --}}
-                    <div class="sh-field">
-                        <label class="sh-label">Visibility</label>
-                        <div class="sh-radio-group">
-                            <label class="sh-radio"><input type="radio" name="visibility" value="private" checked> Private</label>
-                            <label class="sh-radio"><input type="radio" name="visibility" value="public"> Public / shareable</label>
-                        </div>
-                    </div>
-                    <button type="submit" class="sh-btn sh-btn--ghost sh-btn--full sh-btn--orange-border">
-                        Generate Music <span class="sh-btn-badge">5 Credits</span>
-                    </button>
-                </form>
-            </div>
+                    <p class="sh-field-hint create-public-hint" style="display:none;">{{ __('ui.create.visibility_hint') }}</p>
+                </div>
+
+                <button type="submit" class="sh-btn sh-btn--primary sh-btn--full create-submit-btn">
+                    {{ __('ui.create.generate_music_btn') }} <span class="sh-btn-badge">5 Credits</span>
+                </button>
+            </form>
         </div>
 
-        {{-- UPLOAD AUDIO --}}
-        <div class="create-path" id="path-upload">
-            <div class="create-path__header" onclick="togglePath('upload-form', this)">
-                <div class="create-path__info">
-                    <span class="create-path__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" width="28" height="28"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg></span>
-                    <div>
-                        <div class="create-path__title">Upload Audio</div>
-                        <div class="create-path__desc">Upload your own audio, then continue to cover art and reel assets.</div>
-                    </div>
-                </div>
-                <div class="create-path__meta">
-                    <span class="sh-badge sh-badge--free">Free</span>
-                    <span class="create-path__arrow">&#8250;</span>
-                </div>
-            </div>
-            <div class="create-path__form" id="upload-form" style="display:none;">
-                <form method="POST" action="{{ route('create.upload') }}" enctype="multipart/form-data">
-                    @csrf
-                    <div class="sh-field">
-                        <label class="sh-label" for="upload-title">Clip title <span class="sh-label-opt">(optional)</span></label>
-                        <input id="upload-title" name="title" type="text" class="sh-input" placeholder="My Audio Clip">
-                    </div>
-                    <div class="sh-field">
-                        <label class="sh-label" for="upload-file">Audio file <span class="sh-label-req">MP3 or WAV, max 50MB</span></label>
-                        <div class="sh-upload-compact">
-                            <input id="upload-file" name="audio" type="file" accept=".mp3,.wav,audio/mpeg,audio/wav" style="display:none;">
-                            <label for="upload-file" class="sh-btn sh-btn--ghost sh-btn--sm">
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" width="14" height="14"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-                                Choose file
-                            </label>
-                            <span class="sh-upload-compact__name" id="upload-filename">No file chosen</span>
-                        </div>
-                        @error('audio') <span class="sh-field-error">{{ $message }}</span> @enderror
-                    </div>
-                    <div class="sh-field">
-                        <label class="sh-label">Visibility</label>
-                        <div class="sh-radio-group">
-                            <label class="sh-radio"><input type="radio" name="visibility" value="private" checked> Private</label>
-                            <label class="sh-radio"><input type="radio" name="visibility" value="public"> Public / shareable</label>
-                        </div>
-                    </div>
-                    <button type="submit" class="sh-btn sh-btn--ghost sh-btn--full">Upload Audio</button>
-                </form>
-            </div>
-        </div>
+        {{-- UPLOAD AUDIO FORM --}}
+        <div class="create-form-card" id="upload-form" data-create-form="upload" style="display:none;">
+            <form method="POST" action="{{ route('create.upload') }}" enctype="multipart/form-data" class="create-form">
+                @csrf
 
-    </div>{{-- end create-paths --}}
+                <div class="sh-field">
+                    <label class="sh-label" for="upload-file">{{ __('ui.create.audio_file_label') }}</label>
+                    <div class="create-upload-accepts">{{ __('ui.create.upload_accepts') }}</div>
+                    <label class="sh-upload-zone create-upload-zone" id="upload-zone" for="upload-file">
+                        <input id="upload-file" name="audio" type="file" accept=".mp3,.wav,audio/mpeg,audio/wav">
+                        <span class="create-upload-empty" id="upload-empty">
+                            <span class="sh-upload-zone__icon">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" width="28" height="28"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                            </span>
+                            <span class="sh-upload-zone__label">{{ __('ui.create.upload_drop') }}</span>
+                            <span class="sh-upload-zone__hint"><u>{{ __('ui.create.upload_browse') }}</u></span>
+                        </span>
+                        <span class="create-upload-selected" id="upload-selected" style="display:none;">
+                            <span class="create-upload-selected__check">✓</span>
+                            <span class="create-upload-selected__name" id="upload-filename">{{ __('ui.create.no_file_chosen') }}</span>
+                            <span class="create-upload-selected__meta" id="upload-filemeta">{{ __('ui.create.upload_change') }}</span>
+                        </span>
+                    </label>
+                    @error('audio') <span class="sh-field-error">{{ $message }}</span> @enderror
+                </div>
+
+                <div class="sh-field">
+                    <label class="sh-label" for="upload-title">{{ __('ui.create.clip_title_label') }} <span class="sh-label-opt">{{ __('ui.create.title_opt') }}</span></label>
+                    <input id="upload-title" name="title" type="text" class="sh-input"
+                           placeholder="{{ __('ui.create.clip_title_ph') }}"
+                           value="{{ old('title') }}">
+                </div>
+
+                <div class="create-form-divider"></div>
+
+                <div class="sh-field">
+                    <label class="sh-label">{{ __('ui.create.visibility_label') }}</label>
+                    <div class="sh-radio-group create-visibility-group">
+                        <label class="sh-radio">
+                            <input type="radio" name="visibility" value="private" @checked(old('visibility', 'private') === 'private')>
+                            <span>{{ __('ui.create.private') }}</span>
+                        </label>
+                        <label class="sh-radio">
+                            <input type="radio" name="visibility" value="public" @checked(old('visibility') === 'public')>
+                            <span>{{ __('ui.create.public') }}</span>
+                        </label>
+                    </div>
+                    <p class="sh-field-hint create-public-hint" style="display:none;">{{ __('ui.create.visibility_hint') }}</p>
+                </div>
+
+                <button type="submit" class="sh-btn sh-btn--primary sh-btn--full create-submit-btn">
+                    {{ __('ui.create.upload_audio_btn') }}
+                </button>
+            </form>
+        </div>
+    </section>
+
 </div>
 
 <script>
@@ -260,66 +375,239 @@ var styles = {
     hi: {"bollywood":"Bollywood","classical":"Hindustani classical","folk":"Indian folk","romantic":"Romantic","sad":"Sad and emotional","devotional":"Devotional"},
     en: {"pop":"Pop","folk":"Folk","rnb":"R&B / Soul","cinematic":"Cinematic","acoustic":"Acoustic","sad":"Sad and emotional"}
 };
+
 function updateStyles(lang) {
     var sel = document.getElementById('song-style');
+    if (!sel) return;
+
+    var selectedStyle = sel.getAttribute('data-selected-style') || '';
     sel.innerHTML = '';
+
     var opts = styles[lang] || styles.en;
     Object.keys(opts).forEach(function(k){
         var o = document.createElement('option');
-        o.value = k; o.textContent = opts[k];
+        o.value = k;
+        o.textContent = opts[k];
+        if (selectedStyle && selectedStyle === k) {
+            o.selected = true;
+        }
         sel.appendChild(o);
     });
 }
+
+function isRtlLanguage(lang) {
+    return ['ps', 'fa', 'ur', 'ar'].includes(lang);
+}
+
 function detectDir(id, lang) {
-    var rtl = ['ps','fa','ur','ar'];
     var el = document.getElementById(id);
     if (!el) return;
-    if (rtl.includes(lang)) {
-        el.classList.remove('sh-textarea--ltr');
-        el.classList.add('sh-textarea--rtl');
-        el.setAttribute('dir','rtl');
-    } else {
-        el.classList.remove('sh-textarea--rtl');
-        el.classList.add('sh-textarea--ltr');
-        el.setAttribute('dir','ltr');
-    }
-}
-function togglePath(formId, header) {
-    var form = document.getElementById(formId);
-    var arrow = header.querySelector('.create-path__arrow');
-    var isOpen = form.style.display !== 'none';
-    // close all
-    document.querySelectorAll('.create-path__form').forEach(function(f){ f.style.display='none'; });
-    document.querySelectorAll('.create-path__arrow').forEach(function(a){ a.style.transform=''; });
-    document.querySelectorAll('.create-path').forEach(function(p){ p.classList.remove('create-path--open'); });
-    if (!isOpen) {
-        form.style.display = 'block';
-        arrow.style.transform = 'rotate(90deg)';
-        header.closest('.create-path').classList.add('create-path--open');
-    }
-}
-// init styles for default language
-updateStyles('en');
-// auto-open if there are validation errors
-@if($errors->any())
-    togglePath('song-form', document.querySelector('#path-song .create-path__header'));
-@endif
 
-// ── Upload zone filename display ─────────────────────────────
-(function() {
-    var input = document.getElementById('upload-file');
-    var zone  = document.getElementById('upload-zone');
-    var label = document.getElementById('upload-filename');
-    if (!input) return;
-    input.addEventListener('change', function() {
-        if (input.files && input.files.length > 0) {
-            label.textContent = input.files[0].name;
-            label.classList.add('sh-upload-compact__name--chosen');
+    var isRtl = isRtlLanguage(lang);
+
+    el.classList.remove('sh-textarea--ltr', 'sh-textarea--rtl');
+    el.classList.add(isRtl ? 'sh-textarea--rtl' : 'sh-textarea--ltr');
+
+    el.setAttribute('dir', isRtl ? 'rtl' : 'ltr');
+    el.style.direction = isRtl ? 'rtl' : 'ltr';
+    el.style.textAlign = isRtl ? 'right' : 'left';
+
+    if (isRtl) {
+        el.style.fontFamily = 'var(--sh-font-rtl), var(--sh-font-en), sans-serif';
+    } else {
+        el.style.fontFamily = 'var(--sh-font-en), sans-serif';
+    }
+}
+
+function setCreateStep(step) {
+    var stepper = document.getElementById('create-stepper');
+    if (!stepper) return;
+
+    stepper.classList.remove('create-stepper--step-1', 'create-stepper--step-2', 'create-stepper--step-3');
+    stepper.classList.add('create-stepper--step-' + step);
+
+    document.querySelectorAll('.create-step').forEach(function(item) {
+        var itemStep = parseInt(item.getAttribute('data-step'), 10);
+        var circle = item.querySelector('.create-step__circle');
+
+        item.classList.remove('create-step--active', 'create-step--complete');
+
+        if (itemStep < step) {
+            item.classList.add('create-step--complete');
+            if (circle) circle.textContent = '✓';
         } else {
-            label.textContent = 'No file chosen';
-            label.classList.remove('sh-upload-compact__name--chosen');
+            if (circle) circle.textContent = String(itemStep);
+            if (itemStep === step) {
+                item.classList.add('create-step--active');
+            }
         }
     });
+}
+
+function selectCreateModeFromCard(card) {
+    selectCreateMode(
+        card.getAttribute('data-mode'),
+        card.getAttribute('data-mode-label'),
+        card.getAttribute('data-mode-intent'),
+        card.getAttribute('data-mode-credit')
+    );
+}
+
+function selectCreateMode(mode, label, intent, credit) {
+    var step1 = document.getElementById('create-step-1');
+    var step2 = document.getElementById('create-step-2');
+
+    if (step1) {
+        step1.classList.remove('create-step-panel--active');
+        step1.style.display = 'none';
+    }
+
+    if (step2) {
+        step2.classList.add('create-step-panel--active');
+        step2.style.display = 'block';
+    }
+
+    document.querySelectorAll('[data-create-form]').forEach(function(formCard) {
+        var isSelected = formCard.getAttribute('data-create-form') === mode;
+        formCard.style.display = isSelected ? 'block' : 'none';
+        formCard.classList.toggle('create-form-card--active', isSelected);
+    });
+
+    document.getElementById('create-summary-title').textContent = label || '';
+    document.getElementById('create-summary-intent').textContent = intent || '';
+    document.getElementById('create-summary-credit').textContent = credit || '';
+
+    var creditBadge = document.getElementById('create-summary-credit');
+    if (creditBadge) {
+        creditBadge.classList.remove('create-credit-badge--orange', 'create-credit-badge--amber', 'create-credit-badge--green');
+        creditBadge.classList.add(mode === 'bed' ? 'create-credit-badge--amber' : (mode === 'upload' ? 'create-credit-badge--green' : 'create-credit-badge--orange'));
+    }
+
+    setCreateStep(2);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function backToCreateModes() {
+    var step1 = document.getElementById('create-step-1');
+    var step2 = document.getElementById('create-step-2');
+
+    if (step2) {
+        step2.classList.remove('create-step-panel--active');
+        step2.style.display = 'none';
+    }
+
+    if (step1) {
+        step1.classList.add('create-step-panel--active');
+        step1.style.display = 'block';
+    }
+
+    setCreateStep(1);
+}
+
+function updateVisibilityHints() {
+    document.querySelectorAll('.create-visibility-group').forEach(function(group) {
+        var field = group.closest('.sh-field');
+        if (!field) return;
+
+        var hint = field.querySelector('.create-public-hint');
+        var publicInput = group.querySelector('input[value="public"]');
+
+        if (hint && publicInput) {
+            hint.style.display = publicInput.checked ? 'block' : 'none';
+        }
+    });
+}
+
+function formatFileSize(bytes) {
+    if (!bytes) return '';
+    var mb = bytes / (1024 * 1024);
+    if (mb >= 1) return mb.toFixed(1) + ' MB';
+    return Math.max(1, Math.round(bytes / 1024)) + ' KB';
+}
+
+(function() {
+    var selectedStyle = @json(old('style'));
+    var selectedLang = document.getElementById('song-language') ? document.getElementById('song-language').value : 'en';
+    var songStyle = document.getElementById('song-style');
+    if (songStyle && selectedStyle) {
+        songStyle.setAttribute('data-selected-style', selectedStyle);
+    }
+
+    updateStyles(selectedLang || 'en');
+    detectDir('song-lyrics', selectedLang || 'en');
+
+    var languageSelect = document.getElementById('song-language');
+    if (languageSelect) {
+        languageSelect.addEventListener('change', function() {
+            updateStyles(this.value);
+            detectDir('song-lyrics', this.value);
+        });
+    }
+
+    updateVisibilityHints();
+
+    document.querySelectorAll('.create-visibility-group input[type="radio"]').forEach(function(input) {
+        input.addEventListener('change', updateVisibilityHints);
+    });
+
+    document.querySelectorAll('.create-form').forEach(function(form) {
+        form.addEventListener('submit', function() {
+            setCreateStep(3);
+            form.classList.add('create-form--submitting');
+        });
+    });
+
+    var input = document.getElementById('upload-file');
+    var zone = document.getElementById('upload-zone');
+    var empty = document.getElementById('upload-empty');
+    var selected = document.getElementById('upload-selected');
+    var filename = document.getElementById('upload-filename');
+    var filemeta = document.getElementById('upload-filemeta');
+
+    function showSelectedFile(file) {
+        if (!file) return;
+
+        if (zone) zone.classList.add('sh-upload-zone--has-file');
+        if (empty) empty.style.display = 'none';
+        if (selected) selected.style.display = 'flex';
+        if (filename) filename.textContent = file.name;
+        if (filemeta) filemeta.textContent = formatFileSize(file.size) + ' · {{ __('ui.create.upload_change') }}';
+    }
+
+    if (input) {
+        input.addEventListener('change', function() {
+            if (input.files && input.files.length > 0) {
+                showSelectedFile(input.files[0]);
+            }
+        });
+    }
+
+    if (zone) {
+        zone.addEventListener('dragover', function(event) {
+            event.preventDefault();
+            zone.classList.add('create-upload-zone--dragover');
+        });
+
+        zone.addEventListener('dragleave', function() {
+            zone.classList.remove('create-upload-zone--dragover');
+        });
+
+        zone.addEventListener('drop', function(event) {
+            event.preventDefault();
+            zone.classList.remove('create-upload-zone--dragover');
+
+            if (!input || !event.dataTransfer || !event.dataTransfer.files.length) return;
+
+            input.files = event.dataTransfer.files;
+            showSelectedFile(event.dataTransfer.files[0]);
+        });
+    }
+
+    @if($errors->has('audio'))
+        selectCreateMode('upload', @json(__('ui.create.upload')), @json(__('ui.create.intent_upload')), @json(__('ui.create.upload_free')));
+    @elseif($errors->any())
+        selectCreateMode('song', @json(__('ui.create.song')), @json(__('ui.create.intent_song')), @json(__('ui.create.song_credits')));
+    @endif
 })();
 </script>
 @endsection
