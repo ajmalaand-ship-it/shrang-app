@@ -133,29 +133,34 @@ class PromptService
     }
     public function buildCoverPrompt(array $params): string
     {
-        $title       = trim($params['title'] ?? '');
-        $lyrics      = trim($params['lyrics'] ?? '');
-        $language    = $params['language'] ?? 'en';
-        $style       = $params['style'] ?? 'artistic';
-        $mood        = $params['mood'] ?? '';
-        $visualDir   = trim($params['visual_direction'] ?? '');
-        $textOnCover = $params['text_on_cover'] ?? 'none';
+        $title     = trim($params['title'] ?? '');
+        $lyrics    = trim($params['lyrics'] ?? '');
+        $language  = $params['language'] ?? 'en';
+        $style     = $params['style'] ?? 'artistic';
+        $mood      = $params['mood'] ?? '';
+        $visualDir = trim($params['visual_direction'] ?? '');
 
         $langNames = [
-            'ps' => 'Pashto', 'fa' => 'Dari/Farsi', 'ur' => 'Urdu',
-            'ar' => 'Arabic', 'hi' => 'Hindi', 'en' => 'English',
+            'ps' => 'Pashto',
+            'fa' => 'Dari/Farsi',
+            'ur' => 'Urdu',
+            'ar' => 'Arabic',
+            'hi' => 'Hindi',
+            'en' => 'English',
         ];
+
         $langLabel = $langNames[$language] ?? 'English';
 
         $styleMap = [
-            'artistic'  => 'artistic music album cover, painterly, expressive',
-            'photo'     => 'photo-realistic scene, cinematic photography',
-            'poetic'    => 'poetic and symbolic, metaphorical imagery',
-            'cultural'  => 'traditional cultural style, respectful and authentic',
-            'cinematic' => 'modern cinematic, dramatic lighting, film poster style',
-            'minimal'   => 'minimal and clean, simple composition, elegant',
-            'dramatic'  => 'dramatic emotional, intense, powerful imagery',
+            'artistic'  => 'artistic music album cover, painterly, expressive, premium streaming artwork',
+            'photo'     => 'photo-realistic cinematic scene, natural light, premium music artwork',
+            'poetic'    => 'poetic and symbolic, metaphorical imagery, emotional visual story',
+            'cultural'  => 'traditional cultural style, respectful, authentic, modern Afghan/regional music artwork',
+            'cinematic' => 'modern cinematic, dramatic lighting, film-poster quality, premium composition',
+            'minimal'   => 'minimal and clean, elegant composition, strong focal subject, premium negative space',
+            'dramatic'  => 'dramatic emotional, intense, powerful imagery, high contrast, premium album artwork',
         ];
+
         $styleDesc = $styleMap[$style] ?? $styleMap['artistic'];
 
         $lyricsExcerpt = '';
@@ -164,24 +169,38 @@ class PromptService
             $lyricsExcerpt = implode(' / ', array_slice($lines, 0, 3));
         }
 
-        $prompt  = "Create a professional music album cover image.\n";
+        $prompt  = "Create a professional square music album cover image for Shrang.\n";
         $prompt .= "Style: {$styleDesc}.\n";
-        if ($mood)        $prompt .= "Mood: {$mood}.\n";
-        if ($title)       $prompt .= "This is for a {$langLabel} song titled: {$title}.\n";
-        if ($lyricsExcerpt) $prompt .= "Lyric themes: {$lyricsExcerpt}.\n";
-        if ($visualDir)   $prompt .= "Visual direction: {$visualDir}.\n";
+        $prompt .= "Composition: strong central visual subject, clean readable silhouette, rich depth, suitable for a vertical social-media reel background.\n";
+        $prompt .= "The artwork should look complete when cropped or blurred behind a vertical 9:16 reel.\n";
 
-        if (in_array($language, ['ps', 'fa', 'ur', 'ar'])) {
-            $prompt .= "Cultural context: This is for a {$langLabel} music artist. ";
-            $prompt .= "The imagery must be respectful, modern, and culturally appropriate. ";
-            $prompt .= "Avoid stereotypes. Use poetic and artistic visual metaphors.\n";
+        if ($mood) {
+            $prompt .= "Mood: {$mood}.\n";
         }
-        if ($textOnCover === 'none') {
-            $prompt .= "Do not include any text, words, or lettering in the image.\n";
-        } elseif ($textOnCover === 'title' && $title) {
-            $prompt .= "Include the song title as elegant typography: {$title}.\n";
+
+        if ($title) {
+            $prompt .= "The song title is only for context, not for rendering text: {$title}.\n";
         }
-        $prompt .= "Square format. High quality, professional music album artwork.\n";
+
+        if ($lyricsExcerpt) {
+            $prompt .= "Lyric themes for visual inspiration only: {$lyricsExcerpt}.\n";
+        }
+
+        if ($visualDir) {
+            $prompt .= "User visual direction: {$visualDir}.\n";
+        }
+
+        if (in_array($language, ['ps', 'fa', 'ur', 'ar'], true)) {
+            $prompt .= "Cultural context: This is for a {$langLabel} music piece. ";
+            $prompt .= "Use respectful, modern, culturally appropriate poetic imagery. ";
+            $prompt .= "Avoid stereotypes, flags-as-background clichés, and generic exotic fantasy.\n";
+        }
+
+        $prompt .= "Strict negative instructions: no text, no words, no letters, no calligraphy, no typography, no captions, no logo, no watermark, no signature.\n";
+        $prompt .= "Strict border instructions: no white border, no frame, no blank margin, no poster border, no paper edge, no empty white padding. Fill the entire square image edge to edge.\n";
+        $prompt .= "Avoid distorted faces, extra fingers, malformed instruments, low-quality artifacts, and cluttered composition.\n";
+        $prompt .= "Square format, high quality, professional music album artwork, polished and ready for cover and reel use.\n";
+
         return trim($prompt);
     }
 }
