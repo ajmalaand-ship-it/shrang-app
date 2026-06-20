@@ -19,7 +19,7 @@
     @if($isRtl ?? false)
     <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700&family=Amiri:wght@400;700&display=swap" rel="stylesheet">
     @endif
-    <link rel="stylesheet" href="{{ asset('css/shrang.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/shrang.css') }}?v={{ filemtime(public_path('css/shrang.css')) }}">
     @yield('head_extra')
 </head>
 <body class="public-body">
@@ -47,14 +47,14 @@
         <div class="pub-footer__cols">
             <div class="pub-footer__col">
                 <h4>Product</h4>
-                <a href="{{ route('how-it-works') }}">How it works</a>
-                <a href="{{ route('pricing') }}">Pricing</a>
-                <a href="{{ route('discover') }}">Discover</a>
+                <a href="{{ route('how-it-works') }}">{{ __('ui.footer.how_it_works') }}</a>
+                <a href="{{ route('pricing') }}">{{ __('ui.footer.pricing') }}</a>
+                <a href="{{ route('discover') }}">{{ __('ui.footer.discover') }}</a>
                 <a href="{{ route('create') }}">Create Music</a>
             </div>
             <div class="pub-footer__col">
                 <h4>Support</h4>
-                <a href="{{ route('faq') }}">FAQ</a>
+                <a href="{{ route('faq') }}">{{ __('ui.footer.faq') }}</a>
                 <a href="{{ route('support') }}">Contact us</a>
                 <a href="{{ route('about') }}">About Shrang</a>
             </div>
@@ -66,7 +66,7 @@
         </div>
     </div>
     <div class="pub-footer__bottom">
-        <span>&copy; {{ date('Y') }} Shrang. All rights reserved.</span>
+        <span>{!! __('ui.footer.copyright', ['year' => date('Y')]) !!}</span>
     </div>
 </footer>
 
@@ -78,25 +78,25 @@
             <span class="sh-bottom-nav__icon">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
             </span>
-            <span class="sh-bottom-nav__label">Create</span>
+            <span class="sh-bottom-nav__label">{{ __('ui.nav.create') }}</span>
         </a>
         <a href="{{ route('discover') }}" class="sh-bottom-nav__item {{ request()->routeIs('discover*') ? 'active' : '' }}">
             <span class="sh-bottom-nav__icon">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
             </span>
-            <span class="sh-bottom-nav__label">Discover</span>
+            <span class="sh-bottom-nav__label">{{ __('ui.nav.discover') }}</span>
         </a>
         <a href="{{ route('dashboard') }}" class="sh-bottom-nav__item {{ request()->routeIs('dashboard') ? 'active' : '' }}">
             <span class="sh-bottom-nav__icon">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
             </span>
-            <span class="sh-bottom-nav__label">My Clips</span>
+            <span class="sh-bottom-nav__label">{{ __('ui.nav.my_clips') }}</span>
         </a>
         <a href="{{ route('account') }}" class="sh-bottom-nav__item {{ request()->routeIs('account*') ? 'active' : '' }}">
             <span class="sh-bottom-nav__icon">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
             </span>
-            <span class="sh-bottom-nav__label">Account</span>
+            <span class="sh-bottom-nav__label">{{ __('ui.nav.account') }}</span>
         </a>
     </nav>
     @endauth
