@@ -37,12 +37,46 @@ class GenerateCoverImageJob implements ShouldQueue
         }
         try {
             $gemini = new GeminiProvider();
-            $prompt = $promptService->buildCoverPrompt($this->params);
-            $result = $gemini->generateCover(array_merge($this->params, ["prompt" => $prompt]));
+            $coverParams = $this->params;
+            try {
+                $theme = $gemini->describePoemTheme(
+                    (string) ($this->params["lyrics"] ?? ""),
+                    (string) ($this->params["language"] ?? "en")
+                );
+                if ($theme !== "") {
+                    $coverParams["visual_theme"] = $theme;
+                }
+            } catch (\Throwable $themeErr) {
+                Log::warning("Cover theme extraction failed", ["clip_id" => $this->clipId, "error" => $themeErr->getMessage()]);
+            }
+            $prompt = $promptService->buildCoverPrompt($coverParams);
+            $result = $gemini->generateCover(array_merge($coverParams, ["prompt" => $prompt]));
             if ($result["status"] === "done" && !empty($result["image_data"])) {
                 $ext      = str_contains($result["mime_type"] ?? "", "jpeg") ? "jpg" : "png";
                 $filename = "covers/" . $this->clipId . "." . $ext;
                 Storage::disk("public")->put($filename, base64_decode($result["image_data"]));
+
+                // Remove any uniform border/frame Imagen may add (Imagen 4 ignores "no border" prompts).
+                try {
+                    $absPath = Storage::disk("public")->path($filename);
+                    if (is_file($absPath)) {
+                        $tmpOut = $absPath . ".crop";
+                        $cmd = sprintf(
+                            "convert %s -fuzz 6%%%% -trim +repage -shave 6x6 -resize 1024x1024^^ -gravity center -extent 1024x1024 %s 2>/dev/null",
+                            escapeshellarg($absPath),
+                            escapeshellarg($tmpOut)
+                        );
+                        @exec($cmd, $cropOut, $cropCode);
+                        if ($cropCode === 0 && is_file($tmpOut) && filesize($tmpOut) > 0) {
+                            @rename($tmpOut, $absPath);
+                        } elseif (is_file($tmpOut)) {
+                            @unlink($tmpOut);
+                        }
+                    }
+                } catch (\Throwable $cropErr) {
+                    Log::warning("Cover border crop failed", ["clip_id" => $this->clipId, "error" => $cropErr->getMessage()]);
+                }
+
                 $coverUrl = Storage::disk("public")->url($filename);
                 MediaAsset::where("clip_id", $clip->id)
                     ->where("type", "cover_image")
@@ -55,7 +89,7 @@ class GenerateCoverImageJob implements ShouldQueue
                     "storage_key"     => $filename,
                     "cdn_url"         => $coverUrl,
                     "mime_type"       => $result["mime_type"] ?? "image/png",
-                    "file_size_bytes" => strlen(base64_decode($result["image_data"])),
+                    "file_size_bytes" => (is_file(Storage::disk("public")->path($filename)) ? filesize(Storage::disk("public")->path($filename)) : strlen(base64_decode($result["image_data"]))),
                     "is_primary"      => true,
                     "is_temp"         => false,
                 ]);

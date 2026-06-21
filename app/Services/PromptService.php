@@ -133,12 +133,11 @@ class PromptService
     }
     public function buildCoverPrompt(array $params): string
     {
-        $title     = trim($params['title'] ?? '');
-        $lyrics    = trim($params['lyrics'] ?? '');
         $language  = $params['language'] ?? 'en';
         $style     = $params['style'] ?? 'artistic';
         $mood      = $params['mood'] ?? '';
         $visualDir = trim($params['visual_direction'] ?? '');
+        $visualTheme = trim($params['visual_theme'] ?? '');
 
         $langNames = [
             'ps' => 'Pashto',
@@ -163,43 +162,26 @@ class PromptService
 
         $styleDesc = $styleMap[$style] ?? $styleMap['artistic'];
 
-        $lyricsExcerpt = '';
-        if ($lyrics) {
-            $lines = array_filter(array_map('trim', explode("\n", $lyrics)));
-            $lyricsExcerpt = implode(' / ', array_slice($lines, 0, 3));
-        }
-
-        $prompt  = "Create a professional square music album cover image for Shrang.\n";
-        $prompt .= "Style: {$styleDesc}.\n";
-        $prompt .= "Composition: strong central visual subject, clean readable silhouette, rich depth, suitable for a vertical social-media reel background.\n";
-        $prompt .= "The artwork should look complete when cropped or blurred behind a vertical 9:16 reel.\n";
-
-        if ($mood) {
-            $prompt .= "Mood: {$mood}.\n";
-        }
-
-        if ($title) {
-            $prompt .= "The song title is only for context, not for rendering text: {$title}.\n";
-        }
-
-        if ($lyricsExcerpt) {
-            $prompt .= "Lyric themes for visual inspiration only: {$lyricsExcerpt}.\n";
-        }
-
-        if ($visualDir) {
-            $prompt .= "User visual direction: {$visualDir}.\n";
-        }
-
+$culture = '';
         if (in_array($language, ['ps', 'fa', 'ur', 'ar'], true)) {
-            $prompt .= "Cultural context: This is for a {$langLabel} music piece. ";
-            $prompt .= "Use respectful, modern, culturally appropriate poetic imagery. ";
-            $prompt .= "Avoid stereotypes, flags-as-background clichés, and generic exotic fantasy.\n";
+            $culture = "Reflect the cultural warmth and poetic spirit of {$langLabel} art through atmosphere, colour and setting, in a respectful modern way and without flags or cliches. ";
         }
 
-        $prompt .= "Strict negative instructions: no text, no words, no letters, no calligraphy, no typography, no captions, no logo, no watermark, no signature.\n";
-        $prompt .= "Strict border instructions: no white border, no frame, no blank margin, no poster border, no paper edge, no empty white padding. Fill the entire square image edge to edge.\n";
-        $prompt .= "Avoid distorted faces, extra fingers, malformed instruments, low-quality artifacts, and cluttered composition.\n";
-        $prompt .= "Square format, high quality, professional music album artwork, polished and ready for cover and reel use.\n";
+        $prompt  = "A professional square music album artwork. ";
+        $prompt .= "{$styleDesc}. ";
+        if ($visualTheme) {
+            $prompt .= "The artwork should depict this scene: {$visualTheme} ";
+        }
+        $prompt .= "A single strong central subject with rich depth and cinematic lighting, composed so it still looks complete when cropped behind a vertical reel. ";
+        if ($mood) {
+            $prompt .= "Emotional mood: {$mood}. ";
+        }
+        $prompt .= $culture;
+        if ($visualDir) {
+            $prompt .= "Extra direction from the artist: {$visualDir}. ";
+        }
+        $prompt .= "Pure painterly illustration with atmosphere, texture, light and shadow. ";
+        $prompt .= "The scene fills the entire square frame completely, edge to edge, with no border, no frame, and no blank margin.";
 
         return trim($prompt);
     }

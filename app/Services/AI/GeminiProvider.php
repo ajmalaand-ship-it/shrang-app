@@ -27,6 +27,31 @@ class GeminiProvider implements AIProviderInterface
         return ["status" => "skipped", "provider" => $this->providerName()];
     }
 
+    /**
+     * Turn a poem/lyrics into a short ENGLISH visual scene for cover art.
+     * Returns '' on failure so the caller can fall back gracefully.
+     */
+    public function describePoemTheme(string $lyrics, string $language = 'en'): string
+    {
+        $lyrics = trim($lyrics);
+        if ($lyrics === '') {
+            return '';
+        }
+        $prompt = "You are helping design album cover art. Below is a {$language} poem or song lyrics. "
+            . "In ONE short English sentence (max 25 words), describe a single vivid VISUAL SCENE "
+            . "(setting, subject, colours, light, mood) that captures its theme. "
+            . "Describe imagery only. Do NOT include any words, letters, captions, or text in the scene. "
+            . "Do not translate the poem; just describe a fitting picture.\n\n" . $lyrics;
+        $res = $this->callApi($prompt);
+        if (($res['status'] ?? '') === 'done') {
+            $text = trim((string) ($res['processed_lyrics'] ?? ''));
+            // collapse whitespace/newlines to a single line
+            $text = trim(preg_replace('/\s+/u', ' ', $text));
+            return mb_substr($text, 0, 300);
+        }
+        return '';
+    }
+
     public function processLyrics(array $params): array
     {
         $lyrics   = $params["lyrics"] ?? "";
@@ -40,7 +65,12 @@ class GeminiProvider implements AIProviderInterface
         $prompt = $params["prompt"] ?? "A professional music album cover, artistic, square format.";
         $payload = [
             "instances"  => [["prompt" => $prompt]],
-            "parameters" => ["sampleCount" => 1],
+            "parameters" => [
+                "sampleCount"   => 1,
+                "aspectRatio"   => "1:1",
+                "language"      => "en",
+                "enhancePrompt" => false,
+            ],
         ];
         try {
             $keyPath     = config("ai.vertex.key_path");
@@ -101,7 +131,7 @@ class GeminiProvider implements AIProviderInterface
             $response = Http::withHeaders([
                 "Content-Type" => "application/json",
             ])->timeout(60)->post(
-                "{$this->baseUrl}/v1beta/models/gemini-pro:generateContent?key={$this->apiKey}",
+                "{$this->baseUrl}/v1beta/models/gemini-flash-latest:generateContent?key={$this->apiKey}",
                 ["contents" => [["parts" => [["text" => $prompt]]]]]
             );
 

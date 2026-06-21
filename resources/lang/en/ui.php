@@ -296,7 +296,7 @@ return [
         'text_title_only'       => 'Song title only',
         'visual_dir_label'      => 'Visual Direction',
         'visual_dir_opt'        => '(optional)',
-        'visual_dir_ph'         => 'e.g. a lonely traveler under moonlight, traditional Pashto rubab mood',
+        'visual_dir_ph'         => 'Describe a scene, colors, or mood (optional)',
         'gen_new_ai_cover_btn'  => 'Generate New AI Cover',
         'gen_ai_cover_btn'      => 'Generate AI Cover',
         'cover_gen_error'       => "Cover image couldn't be generated — you can try again below.",
