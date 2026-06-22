@@ -2486,3 +2486,531 @@ html[dir="rtl"] .player-info-head {
     min-height: 2.75rem;
     box-shadow: 0 12px 26px rgba(232,115,42,0.22);
 }
+
+/* Discover page polish: header, filters, cards */
+.discover-header--polished {
+    align-items: flex-end;
+    margin-bottom: 1.4rem;
+    padding: 0.25rem 0 0.75rem;
+}
+
+.discover-kicker {
+    color: var(--sh-orange);
+    font-size: 0.78rem;
+    font-weight: 900;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    margin-bottom: 0.35rem;
+}
+
+.discover-title {
+    font-size: clamp(2rem, 5vw, 3.4rem);
+    line-height: 1;
+    margin-bottom: 0.55rem;
+}
+
+.discover-subtitle {
+    max-width: 560px;
+    font-size: 0.98rem;
+}
+
+.discover-waveform {
+    display: flex;
+    align-items: flex-end;
+    gap: 4px;
+    min-height: 42px;
+    opacity: 0.9;
+}
+
+.discover-waveform span {
+    display: block;
+    width: 4px;
+    border-radius: 999px;
+    background: linear-gradient(180deg, #ffb071, var(--sh-orange));
+    box-shadow: 0 0 16px rgba(232,115,42,0.28);
+}
+
+.discover-waveform span:nth-child(1) { height: 12px; }
+.discover-waveform span:nth-child(2) { height: 18px; }
+.discover-waveform span:nth-child(3) { height: 26px; }
+.discover-waveform span:nth-child(4) { height: 16px; }
+.discover-waveform span:nth-child(5) { height: 34px; }
+.discover-waveform span:nth-child(6) { height: 22px; }
+.discover-waveform span:nth-child(7) { height: 30px; }
+.discover-waveform span:nth-child(8) { height: 40px; }
+.discover-waveform span:nth-child(9) { height: 24px; }
+.discover-waveform span:nth-child(10) { height: 32px; }
+
+.discover-filters {
+    margin-bottom: 2rem;
+}
+
+.discover-filters__row {
+    gap: 0.65rem;
+}
+
+.discover-filters__select {
+    min-height: 2.35rem;
+    min-width: 150px;
+    border-radius: 999px;
+    border: 1px solid rgba(232,115,42,0.38);
+    background:
+        linear-gradient(180deg, rgba(232,115,42,0.10), rgba(255,255,255,0.025));
+    color: var(--sh-text);
+    font-weight: 700;
+    padding: 0 2.25rem 0 1rem;
+    box-shadow: 0 10px 22px rgba(0,0,0,0.12);
+}
+
+.discover-filters__select:focus {
+    border-color: var(--sh-orange);
+    box-shadow: 0 0 0 3px rgba(232,115,42,0.16);
+}
+
+.discover-grid {
+    grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+    gap: 1.4rem;
+}
+
+.discover-card {
+    border-color: rgba(232,115,42,0.18);
+    background: rgba(255,255,255,0.035);
+    transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.discover-card:hover {
+    transform: translateY(-4px);
+    border-color: rgba(232,115,42,0.55);
+    box-shadow: 0 18px 44px rgba(0,0,0,0.34);
+}
+
+.discover-card__cover {
+    aspect-ratio: 3 / 4;
+    background: #050505;
+}
+
+.discover-card__cover-img {
+    transition: transform 0.25s ease;
+}
+
+.discover-card:hover .discover-card__cover-img {
+    transform: scale(1.035);
+}
+
+.discover-card__cover-overlay {
+    background: linear-gradient(180deg, rgba(0,0,0,0.02) 35%, rgba(0,0,0,0.78) 100%);
+    pointer-events: none;
+}
+
+.discover-card__play-btn {
+    position: absolute;
+    right: 0.85rem;
+    bottom: 0.85rem;
+    z-index: 3;
+    width: 3rem;
+    height: 3rem;
+    border-radius: 999px;
+    background: var(--sh-orange);
+    color: #fff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 12px 26px rgba(232,115,42,0.35);
+    pointer-events: none;
+}
+
+html[dir="rtl"] .discover-card__play-btn {
+    right: auto;
+    left: 0.85rem;
+}
+
+.discover-card__body {
+    padding: 0.95rem;
+}
+
+.discover-card__title {
+    font-size: 0.98rem;
+    font-weight: 800;
+    line-height: 1.45;
+    min-height: 2.8em;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    color: var(--sh-text);
+}
+
+.discover-card__title[dir="rtl"],
+.discover-card__title:dir(rtl) {
+    font-family: var(--sh-font-rtl), Vazirmatn, Tahoma, Arial, sans-serif;
+    line-height: 1.65;
+}
+
+.discover-card__meta-tags span {
+    border-color: rgba(255,255,255,0.10);
+    background: rgba(0,0,0,0.18);
+}
+
+@media (max-width: 760px) {
+    .discover-waveform {
+        display: none;
+    }
+
+    .discover-filters__row {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        padding-bottom: 0.2rem;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .discover-filters__select {
+        flex: 0 0 auto;
+        min-width: 145px;
+    }
+
+    .discover-grid {
+        grid-template-columns: 1fr;
+        gap: 1rem;
+    }
+
+    .discover-card:hover {
+        transform: none;
+        box-shadow: none;
+    }
+}
+
+/* Discover: animated waveform + mobile filter drawer */
+.discover-waveform span {
+    animation: discover-wave-pulse 1.35s ease-in-out infinite;
+    transform-origin: bottom center;
+}
+
+.discover-waveform span:nth-child(2) { animation-delay: 0.08s; }
+.discover-waveform span:nth-child(3) { animation-delay: 0.16s; }
+.discover-waveform span:nth-child(4) { animation-delay: 0.24s; }
+.discover-waveform span:nth-child(5) { animation-delay: 0.32s; }
+.discover-waveform span:nth-child(6) { animation-delay: 0.40s; }
+.discover-waveform span:nth-child(7) { animation-delay: 0.48s; }
+.discover-waveform span:nth-child(8) { animation-delay: 0.56s; }
+.discover-waveform span:nth-child(9) { animation-delay: 0.64s; }
+.discover-waveform span:nth-child(10) { animation-delay: 0.72s; }
+
+@keyframes discover-wave-pulse {
+    0%, 100% { transform: scaleY(0.72); opacity: 0.58; }
+    50% { transform: scaleY(1.12); opacity: 1; }
+}
+
+.discover-filter-toggle {
+    display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .discover-waveform span {
+        animation: none;
+    }
+}
+
+@media (max-width: 760px) {
+    .discover-filter-shell {
+        margin-bottom: 1.4rem;
+    }
+
+    .discover-filter-toggle {
+        width: 100%;
+        min-height: 2.75rem;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.55rem;
+        border: 1px solid rgba(232,115,42,0.42);
+        border-radius: 999px;
+        background: rgba(232,115,42,0.12);
+        color: var(--sh-text);
+        font-family: inherit;
+        font-size: 0.95rem;
+        font-weight: 800;
+        cursor: pointer;
+    }
+
+    .discover-filter-toggle svg {
+        color: var(--sh-orange);
+    }
+
+    .discover-filter-shell .discover-filters {
+        display: none;
+        margin: 0.75rem 0 0;
+        padding: 0.8rem;
+        border: 1px solid var(--sh-border);
+        border-radius: var(--sh-radius-md);
+        background: rgba(255,255,255,0.035);
+    }
+
+    .discover-filter-shell.is-open .discover-filters {
+        display: block;
+    }
+
+    .discover-filter-shell .discover-filters__row {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 0.65rem;
+        overflow: visible;
+        padding-bottom: 0;
+    }
+
+    .discover-filter-shell .discover-filters__select {
+        width: 100%;
+        min-width: 0;
+    }
+}
+
+/* Discover: stronger waveform motion and better mobile card height */
+.discover-waveform span {
+    animation: discover-wave-bounce 0.95s ease-in-out infinite !important;
+}
+
+@keyframes discover-wave-bounce {
+    0%, 100% {
+        transform: scaleY(0.45);
+        opacity: 0.55;
+    }
+    50% {
+        transform: scaleY(1.35);
+        opacity: 1;
+    }
+}
+
+@media (max-width: 760px) {
+    .sh-page-wrap--wide:has(.discover-header) {
+        padding-top: 2rem;
+    }
+
+    .discover-header--polished {
+        margin-bottom: 1.2rem;
+        padding-bottom: 0;
+    }
+
+    .discover-title {
+        font-size: clamp(2.4rem, 14vw, 4rem);
+        margin-bottom: 0.65rem;
+    }
+
+    .discover-subtitle {
+        font-size: 1.05rem;
+        line-height: 1.55;
+    }
+
+    .discover-filter-toggle {
+        margin-top: 0.4rem;
+        margin-bottom: 0.4rem;
+    }
+
+    .discover-card__cover {
+        aspect-ratio: 4 / 3;
+    }
+
+    .discover-card__body {
+        padding: 0.9rem 1rem 1rem;
+    }
+
+    .discover-card__title {
+        min-height: 0;
+        font-size: 1.05rem;
+        line-height: 1.55;
+    }
+
+    .discover-card__title[dir="rtl"],
+    .discover-card__title:dir(rtl) {
+        line-height: 1.75;
+    }
+
+    .discover-card__play-btn {
+        width: 3.35rem;
+        height: 3.35rem;
+        right: 1rem;
+        bottom: 1rem;
+    }
+
+    html[dir="rtl"] .discover-card__play-btn {
+        right: auto;
+        left: 1rem;
+    }
+}
+
+/* Discover: remove waveform, cover-first reel cards, inline like chip */
+.discover-waveform {
+    display: none !important;
+}
+
+.discover-card__cover {
+    aspect-ratio: 4 / 3;
+}
+
+.discover-card__cover-reel {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    width: 100%;
+    height: 100%;
+    display: block;
+    object-fit: cover;
+    background: #050505;
+    opacity: 0;
+    transition: opacity 0.22s ease;
+}
+
+.discover-card--no-cover .discover-card__cover-reel,
+.discover-card.is-reel-visible .discover-card__cover-reel,
+.discover-card:hover .discover-card__cover-reel {
+    opacity: 1;
+}
+
+.discover-card__cover-overlay,
+.discover-card__play-btn,
+.discover-card__media-badge {
+    z-index: 3;
+}
+
+.discover-card__media-badge {
+    position: absolute;
+    top: 0.75rem;
+    left: 0.75rem;
+    display: inline-flex;
+    align-items: center;
+    min-height: 1.65rem;
+    padding: 0.28rem 0.65rem;
+    border-radius: 999px;
+    background: var(--sh-orange);
+    color: #fff;
+    font-size: 0.68rem;
+    font-weight: 900;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    box-shadow: 0 10px 22px rgba(0,0,0,0.34);
+}
+
+html[dir="rtl"] .discover-card__media-badge {
+    left: auto;
+    right: 0.75rem;
+    font-family: var(--sh-font-rtl), Vazirmatn, Tahoma, Arial, sans-serif;
+    letter-spacing: 0;
+}
+
+.discover-card__meta-tags {
+    align-items: center;
+}
+
+.discover-like-chip {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 1.65rem;
+    padding: 0.2rem 0.65rem;
+    border-radius: 999px;
+    border: 1px solid rgba(255,255,255,0.12);
+    background: rgba(0,0,0,0.18);
+    color: var(--sh-text-muted);
+    font: inherit;
+    font-size: 0.75rem;
+    font-weight: 800;
+    cursor: pointer;
+}
+
+.discover-like-chip.is-liked,
+.discover-like-chip:hover {
+    border-color: var(--sh-orange);
+    background: var(--sh-orange);
+    color: #fff;
+}
+
+.discover-card__actions {
+    display: none !important;
+}
+
+@media (max-width: 760px) {
+    .discover-card__cover {
+        aspect-ratio: 4 / 3;
+    }
+
+    .discover-card__play-btn {
+        width: 3rem;
+        height: 3rem;
+        right: 0.85rem;
+        bottom: 0.85rem;
+    }
+
+    html[dir="rtl"] .discover-card__play-btn {
+        right: auto;
+        left: 0.85rem;
+    }
+
+    .discover-card__meta-tags {
+        justify-content: flex-start;
+        gap: 0.55rem;
+    }
+
+    html[dir="rtl"] .discover-card__meta-tags {
+        justify-content: flex-end;
+    }
+}
+
+/* Discover: result count and bottom CTA */
+.discover-result-count {
+    margin: 0 0 1.2rem;
+    color: var(--sh-text-muted);
+    font-size: 0.92rem;
+    font-weight: 600;
+}
+
+.discover-result-count span {
+    color: var(--sh-orange-light);
+}
+
+.discover-cta-strip {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin: 2.4rem 0 0;
+    padding: 1.1rem 1.25rem;
+    border: 1px solid rgba(232,115,42,0.34);
+    border-radius: var(--sh-radius-md);
+    background:
+        radial-gradient(circle at top left, rgba(232,115,42,0.16), transparent 38%),
+        rgba(232,115,42,0.07);
+}
+
+.discover-cta-strip strong,
+.discover-cta-strip span {
+    display: block;
+}
+
+.discover-cta-strip strong {
+    color: var(--sh-text);
+    font-size: 1rem;
+    font-weight: 900;
+    margin-bottom: 0.25rem;
+}
+
+.discover-cta-strip span {
+    color: var(--sh-text-muted);
+    font-size: 0.9rem;
+}
+
+@media (max-width: 640px) {
+    .discover-result-count {
+        text-align: center;
+        margin-bottom: 1rem;
+    }
+
+    .discover-cta-strip {
+        flex-direction: column;
+        align-items: stretch;
+        text-align: center;
+        margin-bottom: 5.5rem;
+    }
+
+    .discover-cta-strip .sh-btn {
+        width: 100%;
+        justify-content: center;
+    }
+}

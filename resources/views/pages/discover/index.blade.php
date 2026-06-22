@@ -3,15 +3,28 @@
 @section('content')
 <div class="sh-page-wrap sh-page-wrap--wide">
 
-    <div class="discover-header">
-        <div>
-            <h1 class="sh-heading">{{ __('ui.discover.heading') }}</h1>
-            <p class="sh-text-muted">{{ __('ui.discover.sub') }}</p>
+    <div class="discover-header discover-header--polished">
+        <div class="discover-header__copy">
+            <div class="discover-kicker">{{ __('ui.discover.community_label') }}</div>
+            <h1 class="sh-heading discover-title">{{ __('ui.discover.heading') }}</h1>
+            <p class="sh-text-muted discover-subtitle">{{ __('ui.discover.sub') }}</p>
         </div>
+
     </div>
 
     {{-- Filters --}}
-    <form method="GET" action="{{ route('discover') }}" class="discover-filters">
+    <div class="discover-filter-shell">
+        <button type="button"
+                class="discover-filter-toggle"
+                aria-expanded="false"
+                aria-controls="discoverFilters">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M4 6h16M7 12h10M10 18h4"/>
+            </svg>
+            <span>{{ __('ui.discover.filters_button') }}</span>
+        </button>
+
+        <form method="GET" action="{{ route('discover') }}" class="discover-filters" id="discoverFilters">
         <div class="discover-filters__row">
             <select name="sort" class="sh-select discover-filters__select" onchange="this.form.submit()">
                 <option value="featured" {{ ($filters['sort'] ?? '') === 'featured' ? 'selected' : '' }}>{{ __('ui.discover.sort_featured') }}</option>
@@ -28,7 +41,8 @@
             <select name="language" class="sh-select discover-filters__select" onchange="this.form.submit()">
                 <option value="" {{ empty($filters['language']) ? 'selected' : '' }}>{{ __('ui.discover.lang_all') }}</option>
                 <option value="ps" {{ ($filters['language'] ?? '') === 'ps' ? 'selected' : '' }}>{{ __('ui.discover.lang_pashto') }}</option>
-                <option value="fa" {{ ($filters['language'] ?? '') === 'fa' ? 'selected' : '' }}>{{ __('ui.discover.lang_dari') }}</option>
+                <option value="fa_af" {{ ($filters['language'] ?? '') === 'fa_af' ? 'selected' : '' }}>{{ __('ui.discover.lang_dari') }}</option>
+                <option value="fa_ir" {{ ($filters['language'] ?? '') === 'fa_ir' ? 'selected' : '' }}>{{ __('ui.discover.lang_farsi') }}</option>
                 <option value="ur" {{ ($filters['language'] ?? '') === 'ur' ? 'selected' : '' }}>{{ __('ui.discover.lang_urdu') }}</option>
                 <option value="ar" {{ ($filters['language'] ?? '') === 'ar' ? 'selected' : '' }}>{{ __('ui.discover.lang_arabic') }}</option>
                 <option value="hi" {{ ($filters['language'] ?? '') === 'hi' ? 'selected' : '' }}>{{ __('ui.discover.lang_hindi') }}</option>
@@ -36,6 +50,14 @@
             </select>
         </div>
     </form>
+    </div>
+
+    <div class="discover-result-count">
+        {{ trans_choice('ui.discover.result_count', $clips->total(), ['count' => $clips->total()]) }}
+        @if(count(array_filter($filters)) > 0)
+            <span>· {{ trans_choice('ui.discover.filter_count', count(array_filter($filters)), ['count' => count(array_filter($filters))]) }}</span>
+        @endif
+    </div>
 
     {{-- Clips grid --}}
     @if($clips->isEmpty())
@@ -60,16 +82,23 @@
 
                 {{-- Cover --}}
                 <div class="discover-card__cover">
-                    @if($reel)
-                        <video class="discover-card__cover-img discover-card__cover-reel" src="{{ $reel->cdn_url }}" muted loop playsinline preload="metadata" @if($cover) poster="{{ $cover->cdn_url }}" @endif></video>
-                    @elseif($cover)
+                    @if($cover)
                         <img src="{{ $cover->cdn_url }}" alt="{{ $clip->display_title }}" class="discover-card__cover-img">
-                    @else
+                    @endif
+
+                    @if($reel)
+                        <video class="discover-card__cover-reel" src="{{ $reel->cdn_url }}" muted loop playsinline preload="metadata" @if($cover) poster="{{ $cover->cdn_url }}" @endif></video>
+                        <span class="discover-card__media-badge">{{ __('ui.player.badge_reel') }}</span>
+                    @elseif(!$cover)
                         <div class="discover-card__cover-placeholder">
                             <span class="discover-card__cover-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" width="40" height="40"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></span>
                         </div>
                     @endif
+
                     <div class="discover-card__cover-overlay"></div>
+                    <span class="discover-card__play-btn" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+                    </span>
                 </div>
 
                 {{-- Info --}}
@@ -80,6 +109,11 @@
                         <span>{{ $langNames[$clip->language] ?? strtoupper($clip->language) }}</span>
                         <span>{{ $type }}</span>
                         @if($clip->is_pinned) <span>{{ __('ui.discover.featured_badge') }}</span> @endif
+                        <button class="discover-like-chip {{ $liked ? 'is-liked' : '' }} discover-like-btn"
+                                data-slug="{{ $clip->slug }}"
+                                data-liked="{{ $liked ? '1' : '0' }}">
+                            ♥ <span class="like-count">{{ number_format($clip->like_count ?? 0) }}</span>
+                        </button>
                     </div>
                     @if($clip->lyrics_public && $clip->lyrics_input)
                         <div class="discover-card__excerpt {{ $clip->script_direction === 'rtl' ? 'sh-script-rtl' : '' }}" dir="{{ $clip->script_direction }}">
@@ -87,19 +121,20 @@
                         </div>
                     @endif
 
-                    {{-- Actions --}}
-                    <div class="discover-card__actions">
-                        <button class="sh-btn sh-btn--sm {{ $liked ? 'sh-btn--primary' : 'sh-btn--ghost' }} discover-like-btn"
-                                data-slug="{{ $clip->slug }}"
-                                data-liked="{{ $liked ? '1' : '0' }}">
-                            ♥ <span class="like-count">{{ number_format($clip->like_count ?? 0) }}</span>
-                        </button>
-                    </div>
+
                 </div>
             </div>
             @endforeach
         </div>
         <div style="margin-top:2rem;">{{ $clips->links() }}</div>
+
+        <div class="discover-cta-strip">
+            <div>
+                <strong>{{ __('ui.discover.cta_heading') }}</strong>
+                <span>{{ __('ui.discover.cta_sub') }}</span>
+            </div>
+            <a href="{{ route('create') }}" class="sh-btn sh-btn--primary">{{ __('ui.discover.cta_button') }}</a>
+        </div>
     @endif
 </div>
 
@@ -142,7 +177,19 @@ document.querySelectorAll('.discover-like-btn').forEach(btn => {
     });
 });
 
-// ── Reel preview on Discover cards (desktop hover only) ────────
+// ── Mobile Discover filter panel ───────────────────────────────
+(function() {
+    var shell = document.querySelector('.discover-filter-shell');
+    var toggle = document.querySelector('.discover-filter-toggle');
+    if (!shell || !toggle) return;
+
+    toggle.addEventListener('click', function() {
+        var isOpen = shell.classList.toggle('is-open');
+        toggle.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+    });
+})();
+
+// ── Reel preview on Discover cards: hover desktop, in-view mobile ──
 (function() {
     var reels = document.querySelectorAll('.discover-card__cover-reel');
     if (!reels.length) return;
@@ -152,14 +199,41 @@ document.querySelectorAll('.discover-like-btn').forEach(btn => {
         if (!card) return;
 
         card.addEventListener('mouseenter', function() {
+            card.classList.add('is-reel-visible');
             var p = video.play();
             if (p && p.catch) p.catch(function(){});
         });
+
         card.addEventListener('mouseleave', function() {
+            card.classList.remove('is-reel-visible');
             video.pause();
             video.currentTime = 0;
         });
     });
+
+    if ('IntersectionObserver' in window) {
+        var observer = new IntersectionObserver(function(entries) {
+            entries.forEach(function(entry) {
+                var video = entry.target;
+                var card = video.closest('.discover-card');
+                if (!card) return;
+
+                if (entry.isIntersecting && window.matchMedia('(max-width: 760px)').matches) {
+                    card.classList.add('is-reel-visible');
+                    var p = video.play();
+                    if (p && p.catch) p.catch(function(){});
+                } else if (!entry.isIntersecting) {
+                    card.classList.remove('is-reel-visible');
+                    video.pause();
+                    video.currentTime = 0;
+                }
+            });
+        }, { threshold: 0.65 });
+
+        reels.forEach(function(video) {
+            observer.observe(video);
+        });
+    }
 })();
 </script>
 @endsection

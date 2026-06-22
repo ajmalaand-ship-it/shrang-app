@@ -23,7 +23,11 @@ class DiscoverService
                 'clip_stats.like_count'
             );
         if (!empty($filters['language'])) {
-            $query->where('clips.language', $filters['language']);
+            if ($filters['language'] === 'fa_af') {
+                $query->whereIn('clips.language', ['fa_af', 'fa']);
+            } else {
+                $query->where('clips.language', $filters['language']);
+            }
         }
         if (!empty($filters['type'])) {
             if ($filters['type'] === 'song') {

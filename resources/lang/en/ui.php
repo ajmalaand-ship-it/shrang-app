@@ -380,6 +380,8 @@ return [
     // ─── Discover ────────────────────────────────────────────────────────────
     'discover' => [
         'heading'         => 'Discover',
+        'community_label' => 'Community',
+        'filters_button'  => 'Filters',
         'sub'             => 'Explore AI-generated music from our community.',
         'sort_featured'   => 'Featured',
         'sort_latest'     => 'Latest',
@@ -391,7 +393,8 @@ return [
         'type_bed'        => 'Background Music',
         'lang_all'        => 'All Languages',
         'lang_pashto'     => 'Pashto',
-        'lang_dari'       => 'Dari/Farsi',
+        'lang_dari'       => 'Dari',
+        'lang_farsi'      => 'Farsi',
         'lang_urdu'       => 'Urdu',
         'lang_arabic'     => 'Arabic',
         'lang_hindi'      => 'Hindi',
@@ -400,6 +403,11 @@ return [
         'featured_badge'  => 'Featured',
         'type_song'       => 'Song',
         'type_bed_music'  => 'Bed Music',
+        'result_count'    => '{0} No creations|{1} 1 creation|[2,*] :count creations',
+        'filter_count'    => '{1} 1 filter active|[2,*] :count filters active',
+        'cta_heading'     => 'Add your voice to the community',
+        'cta_sub'         => 'Turn your poem or lyrics into music and a shareable reel.',
+        'cta_button'      => 'Start Creating',
     ],
 
     // ─── Public Player ───────────────────────────────────────────────────────
