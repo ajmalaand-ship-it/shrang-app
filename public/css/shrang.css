@@ -2182,3 +2182,21 @@ input[type="password"] {
     .sh-field--row { grid-template-columns: 1fr; }
     .create-mode-card { flex-wrap: wrap; }
 }
+
+/* Home hero split layout: respect RTL interface */
+html[dir="rtl"] .home-hero--split .home-hero__inner {
+    text-align: right;
+}
+
+html[dir="rtl"] .home-hero--split .home-hero__text {
+    direction: rtl;
+    text-align: right;
+}
+
+html[dir="rtl"] .home-hero--split .home-hero__actions {
+    justify-content: flex-end;
+}
+
+html[dir="rtl"] .home-hero--split .home-hero__login {
+    text-align: right;
+}
