@@ -405,6 +405,7 @@ return [
     // ─── Public Player ───────────────────────────────────────────────────────
     'player' => [
         'badge_reel' => 'ريل',
+        'back_to_discover' => 'بېرته کشف ته',
         'badge_audio' => 'غږ',
         'share_via' => 'شریکول',
         'like' => 'خوښوَل',

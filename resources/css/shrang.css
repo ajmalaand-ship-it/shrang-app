@@ -2200,3 +2200,289 @@ html[dir="rtl"] .home-hero--split .home-hero__actions {
 html[dir="rtl"] .home-hero--split .home-hero__login {
     text-align: right;
 }
+
+/* Public Player: back link */
+.player-back-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    margin: 0 0 1rem;
+    color: var(--sh-orange);
+    font-size: 0.9rem;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.player-back-link:hover {
+    color: var(--sh-orange-light);
+}
+
+/* Public Player: cleaner reel/audio badge */
+.player-media-badge {
+    position: absolute;
+    top: 0.9rem;
+    left: 0.9rem;
+    z-index: 5;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 1.85rem;
+    padding: 0.35rem 0.75rem;
+    border-radius: 999px;
+    background: linear-gradient(135deg, var(--sh-orange), #ff9a4a);
+    color: #ffffff;
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    box-shadow: 0 10px 24px rgba(0,0,0,0.35);
+}
+
+html[dir="rtl"] .player-media-badge {
+    left: auto;
+    right: 0.9rem;
+    font-family: var(--sh-font-rtl), Vazirmatn, Tahoma, Arial, sans-serif;
+    letter-spacing: 0;
+}
+
+/* Public Player: two-column main layout */
+.player-wrap {
+    max-width: 1120px;
+}
+
+.player-main {
+    display: grid;
+    grid-template-columns: minmax(280px, 0.82fr) minmax(320px, 1fr);
+    gap: 1.5rem;
+    align-items: start;
+}
+
+.player-main .player-cover {
+    margin-bottom: 0;
+}
+
+.player-main .player-card {
+    margin-bottom: 0;
+}
+
+.player-info-head {
+    margin-bottom: 1rem;
+    padding-bottom: 0.9rem;
+    border-bottom: 1px solid var(--sh-border);
+}
+
+.player-info-head__title {
+    margin: 0;
+    color: var(--sh-text);
+    font-size: clamp(1.35rem, 3vw, 2rem);
+    font-weight: 800;
+    line-height: 1.25;
+}
+
+.player-info-head__title[dir="rtl"],
+.player-info-head__title:dir(rtl) {
+    font-family: var(--sh-font-rtl), Vazirmatn, Tahoma, Arial, sans-serif;
+    line-height: 1.65;
+}
+
+html[dir="rtl"] .player-info-head {
+    text-align: right;
+}
+
+@media (max-width: 820px) {
+    .player-wrap {
+        max-width: 640px;
+    }
+
+    .player-main {
+        display: block;
+    }
+
+    .player-main .player-cover {
+        margin-bottom: 1rem;
+    }
+}
+
+/* Public Player: cleaner details/action card */
+.player-main .player-card {
+    position: sticky;
+    top: 1rem;
+}
+
+.player-card .sh-card__body {
+    padding: 1.15rem;
+}
+
+.player-actions--downloads {
+    padding: 0.75rem;
+    border: 1px solid rgba(232,115,42,0.22);
+    border-radius: var(--sh-radius-md);
+    background: rgba(232,115,42,0.07);
+}
+
+.player-actions--downloads .sh-btn {
+    min-height: 2.75rem;
+}
+
+.player-share-label {
+    margin: 1.1rem 0 0.55rem;
+    color: var(--sh-text);
+    font-size: 0.86rem;
+    font-weight: 700;
+}
+
+.player-actions--share {
+    padding: 0.75rem;
+    border: 1px solid var(--sh-border);
+    border-radius: var(--sh-radius-md);
+    background: rgba(255,255,255,0.035);
+}
+
+.player-share-box {
+    padding: 0.75rem;
+    border: 1px solid var(--sh-border);
+    border-radius: var(--sh-radius-md);
+    background: rgba(255,255,255,0.025);
+}
+
+.player-share-box--collapsible {
+    padding: 0.35rem 0.75rem;
+}
+
+@media (max-width: 820px) {
+    .player-main .player-card {
+        position: static;
+    }
+
+    .player-card .sh-card__body {
+        padding: 1rem;
+    }
+}
+
+/* Public Player: lyrics/poem card polish */
+.player-lyrics-card {
+    margin-top: 1.5rem;
+    overflow: hidden;
+}
+
+.player-lyrics-card__header {
+    padding: 1rem 1.15rem;
+    border-bottom: 1px solid var(--sh-border);
+    background:
+        radial-gradient(circle at top left, rgba(232,115,42,0.12), transparent 38%),
+        rgba(255,255,255,0.025);
+    color: var(--sh-text);
+    font-weight: 800;
+}
+
+.player-lyrics-card .sh-card__body {
+    padding: 1.15rem;
+}
+
+.player-lyrics-card .studio-lyrics {
+    margin: 0;
+    padding: 1rem;
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: var(--sh-radius-md);
+    background: rgba(0,0,0,0.16);
+    line-height: 1.9;
+}
+
+.player-lyrics-card .studio-lyrics--rtl {
+    font-family: var(--sh-font-rtl), Vazirmatn, Tahoma, Arial, sans-serif;
+    font-size: 1.05rem;
+    text-align: right;
+}
+
+@media (max-width: 640px) {
+    .player-lyrics-card {
+        margin-top: 1rem;
+    }
+
+    .player-lyrics-card__header,
+    .player-lyrics-card .sh-card__body {
+        padding: 1rem;
+    }
+
+    .player-lyrics-card .studio-lyrics {
+        padding: 0.9rem;
+        line-height: 1.85;
+    }
+}
+
+/* Public Player: stronger visible lyrics/poem card */
+.player-lyrics-card {
+    margin-top: 1.75rem !important;
+    border-color: rgba(232,115,42,0.28) !important;
+    background:
+        radial-gradient(circle at top right, rgba(232,115,42,0.13), transparent 34%),
+        rgba(255,255,255,0.035) !important;
+}
+
+.player-lyrics-card__header {
+    padding: 1rem 1.2rem !important;
+    background: rgba(232,115,42,0.10) !important;
+    border-bottom: 1px solid rgba(232,115,42,0.24) !important;
+    color: var(--sh-orange-light) !important;
+    font-weight: 900 !important;
+}
+
+.player-lyrics-card__header svg {
+    color: var(--sh-orange-light) !important;
+}
+
+.player-lyrics-card .sh-card__body {
+    padding: 1.15rem !important;
+}
+
+.player-lyrics-card .studio-lyrics {
+    padding: 1.15rem !important;
+    border-radius: 18px !important;
+    border: 1px solid rgba(232,115,42,0.18) !important;
+    background: rgba(0,0,0,0.28) !important;
+    color: var(--sh-text-primary) !important;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.04) !important;
+}
+
+.player-lyrics-card .studio-lyrics--rtl {
+    font-size: 1.12rem !important;
+    line-height: 2.05 !important;
+    text-align: right !important;
+}
+
+@media (max-width: 640px) {
+    .player-lyrics-card {
+        margin-top: 1.2rem !important;
+    }
+
+    .player-lyrics-card .studio-lyrics--rtl {
+        font-size: 1.05rem !important;
+        line-height: 1.95 !important;
+    }
+}
+
+/* Public Player: stronger create-your-own CTA */
+.player-cta {
+    margin-top: 1.75rem;
+    padding: 1.15rem;
+    border-color: rgba(232,115,42,0.28);
+    background:
+        radial-gradient(circle at top left, rgba(232,115,42,0.18), transparent 42%),
+        rgba(232,115,42,0.08);
+}
+
+.player-cta__text strong {
+    color: var(--sh-text);
+    font-size: 1.05rem;
+    font-weight: 900;
+}
+
+.player-cta__text span {
+    color: var(--sh-text-muted);
+    font-size: 0.9rem;
+}
+
+.player-cta .sh-btn {
+    min-height: 2.75rem;
+    box-shadow: 0 12px 26px rgba(232,115,42,0.22);
+}

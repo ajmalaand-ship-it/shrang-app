@@ -405,6 +405,7 @@ return [
     // ─── Public Player ───────────────────────────────────────────────────────
     'player' => [
         'badge_reel' => 'REEL',
+        'back_to_discover' => 'Back to Discover',
         'badge_audio' => 'AUDIO',
         'share_via' => 'Share via',
         'like' => 'Like',

@@ -11,11 +11,15 @@
 @section('content')
 <div class="sh-page-wrap player-wrap">
 
+    <a href="{{ route('discover') }}" class="player-back-link">← {{ __('ui.player.back_to_discover') }}</a>
+
     {{-- Reel / Cover --}}
     @php
         $langNames = ["ps"=>"Pashto","fa_af"=>"Dari","fa_ir"=>"Farsi","fa"=>"Dari","ur"=>"Urdu","ar"=>"Arabic","hi"=>"Hindi","en"=>"English"];
         $langLabel = $langNames[$clip->language] ?? strtoupper($clip->language);
     @endphp
+    <div class="player-main">
+
     @if($reelUrl)
     <div class="player-cover player-cover--reel">
         <span class="player-media-badge">{{ __('ui.player.badge_reel') }}</span>
@@ -45,6 +49,10 @@
     {{-- Audio player --}}
     <div class="sh-card player-card">
         <div class="sh-card__body">
+            <div class="player-info-head">
+                <h1 class="player-info-head__title" dir="auto">{{ $clip->display_title }}</h1>
+            </div>
+
             @if($audioUrl && !$reelUrl)
                 <div class="sh-audio-player" id="pubPlayer">
                     <div class="sh-audio-player__ui">
@@ -157,6 +165,8 @@
                 </a>
             </div>
         </div>
+    </div>
+
     </div>
 
     {{-- Lyrics --}}
