@@ -28,3 +28,6 @@ Thumbs.db
 .env.save
 .env.save.1
 error_log
+
+# CSS deploy-script backups
+/public/css/backups/

@@ -33,9 +33,8 @@
 <footer class="pub-footer">
     <div class="pub-footer__inner">
         <div class="pub-footer__brand">
-            <a href="/" class="pub-nav__logo" style="margin-bottom:1rem;">
-                <span class="pub-nav__logo-ar">شرنګ</span>
-                <span class="pub-nav__logo-en">Shrang</span>
+            <a href="/" class="pub-footer__logo" style="display:inline-block;margin-bottom:1rem;">
+                <img src="/favicons/shrang-mark-flat.png" alt="Shrang" width="32" height="32">
             </a>
             <p class="pub-footer__tagline">Turn your poetry and lyrics into downloadable music, reels, and visual assets.</p>
             <div class="pub-footer__langs">
