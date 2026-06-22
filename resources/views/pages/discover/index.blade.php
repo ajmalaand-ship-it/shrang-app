@@ -74,7 +74,7 @@
 
                 {{-- Info --}}
                 <div class="discover-card__body">
-                    @php $langNames = ["ps"=>"Pashto","fa"=>"Dari","ur"=>"Urdu","ar"=>"Arabic","hi"=>"Hindi","en"=>"English"]; @endphp
+                    @php $langNames = ["ps"=>"Pashto","fa_af"=>"Dari","fa_ir"=>"Farsi","fa"=>"Dari","ur"=>"Urdu","ar"=>"Arabic","hi"=>"Hindi","en"=>"English"]; @endphp
                     <div class="discover-card__title" dir="{{ $clip->script_direction ?? 'auto' }}">{{ $clip->display_title }}</div>
                     <div class="discover-card__meta-tags">
                         <span>{{ $langNames[$clip->language] ?? strtoupper($clip->language) }}</span>

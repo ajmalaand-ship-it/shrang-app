@@ -13,7 +13,7 @@
 
     {{-- Reel / Cover --}}
     @php
-        $langNames = ["ps"=>"Pashto","fa"=>"Dari","ur"=>"Urdu","ar"=>"Arabic","hi"=>"Hindi","en"=>"English"];
+        $langNames = ["ps"=>"Pashto","fa_af"=>"Dari","fa_ir"=>"Farsi","fa"=>"Dari","ur"=>"Urdu","ar"=>"Arabic","hi"=>"Hindi","en"=>"English"];
         $langLabel = $langNames[$clip->language] ?? strtoupper($clip->language);
     @endphp
     @if($reelUrl)

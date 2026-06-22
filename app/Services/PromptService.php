@@ -22,12 +22,14 @@ class PromptService
         };
     }
     private array $languageLabels = [
-        'ps' => 'Pashto',
-        'fa' => 'Dari/Farsi',
-        'ur' => 'Urdu',
-        'ar' => 'Arabic',
-        'hi' => 'Hindi',
-        'en' => 'English',
+        'ps'    => 'Pashto',
+        'fa_af' => 'Dari Persian as spoken in Afghanistan, with Afghan/Dari pronunciation and musical feeling',
+        'fa_ir' => 'Iranian Farsi Persian, with Iranian pronunciation and musical feeling',
+        'fa'    => 'Dari Persian as spoken in Afghanistan, with Afghan/Dari pronunciation and musical feeling',
+        'ur'    => 'Urdu',
+        'ar'    => 'Arabic',
+        'hi'    => 'Hindi',
+        'en'    => 'English',
     ];
     private array $stylesByLanguage = [
         'ps' => [
@@ -40,13 +42,31 @@ class PromptService
             'patriotic'       => 'Patriotic',
             'modern_emotional'=> 'Modern emotional',
         ],
-        'fa' => [
-            'classical_persian' => 'Classical Persian',
+        'fa_af' => [
+            'dari_ghazal'       => 'Dari ghazal',
             'afghan_folk'       => 'Afghan folk',
-            'ghazal'            => 'Ghazal',
-            'pop'               => 'Modern pop',
+            'afghan_classical'  => 'Afghan classical',
+            'rubab_tabla'       => 'Rubab and tabla',
             'romantic'          => 'Romantic',
             'sad'               => 'Sad and reflective',
+            'modern_pop'        => 'Modern Afghan pop',
+        ],
+        'fa_ir' => [
+            'persian_classical' => 'Persian classical',
+            'persian_ghazal'    => 'Persian ghazal',
+            'iranian_pop'       => 'Iranian pop',
+            'romantic'          => 'Romantic',
+            'sad'               => 'Sad and reflective',
+            'cinematic'         => 'Cinematic',
+        ],
+        'fa' => [
+            'dari_ghazal'       => 'Dari ghazal',
+            'afghan_folk'       => 'Afghan folk',
+            'afghan_classical'  => 'Afghan classical',
+            'rubab_tabla'       => 'Rubab and tabla',
+            'romantic'          => 'Romantic',
+            'sad'               => 'Sad and reflective',
+            'modern_pop'        => 'Modern Afghan pop',
         ],
         'ur' => [
             'ghazal'     => 'Ghazal',
@@ -96,12 +116,13 @@ class PromptService
         $voice     = $params['voice'] ?? '';
         $direction = $params['creative_direction'] ?? '';
         $langLabel = $this->languageLabels[$language] ?? $language;
+        $styleLabel = $this->stylesByLanguage[$language][$style] ?? $style;
         $hints = $this->pronunciation->injectHints($lyrics, $language);
         $seconds = $this->songDurationSeconds();
         $lengthPhrase = $seconds >= 180 ? "about 3 minutes (around 180 seconds), a full-length song with intro, verses, chorus, and a bridge" : ($seconds >= 60 ? "about {$seconds} seconds" : "about 30 seconds");
         $prompt  = "Create an original song of {$lengthPhrase}.\n";
         $prompt .= "Language: {$langLabel}\n";
-        if ($style) $prompt .= "Music style: {$style}\n";
+        if ($style) $prompt .= "Music style: {$styleLabel}\n";
         if ($voice && $voice !== 'no_preference') {
             $voiceLabel = $voice === 'male' ? 'male vocal, male singer, male voice' : 'female vocal, female singer, female voice';
             $prompt .= "Voice: {$voiceLabel}\n";
@@ -140,12 +161,14 @@ class PromptService
         $visualTheme = trim($params['visual_theme'] ?? '');
 
         $langNames = [
-            'ps' => 'Pashto',
-            'fa' => 'Dari/Farsi',
-            'ur' => 'Urdu',
-            'ar' => 'Arabic',
-            'hi' => 'Hindi',
-            'en' => 'English',
+            'ps'    => 'Pashto',
+            'fa_af' => 'Dari',
+            'fa_ir' => 'Farsi',
+            'fa'    => 'Dari',
+            'ur'    => 'Urdu',
+            'ar'    => 'Arabic',
+            'hi'    => 'Hindi',
+            'en'    => 'English',
         ];
 
         $langLabel = $langNames[$language] ?? 'English';
@@ -162,8 +185,8 @@ class PromptService
 
         $styleDesc = $styleMap[$style] ?? $styleMap['artistic'];
 
-$culture = '';
-        if (in_array($language, ['ps', 'fa', 'ur', 'ar'], true)) {
+        $culture = '';
+        if (in_array($language, ['ps', 'fa', 'fa_af', 'fa_ir', 'ur', 'ar'], true)) {
             $culture = "Reflect the cultural warmth and poetic spirit of {$langLabel} art through atmosphere, colour and setting, in a respectful modern way and without flags or cliches. ";
         }
 

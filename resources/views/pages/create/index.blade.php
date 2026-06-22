@@ -136,7 +136,8 @@
                             <select id="song-language" name="language" class="sh-select"
                                     onchange="detectDir('song-lyrics', this.value); updateStyles(this.value)">
                                 <option value="ps" @selected(old('language') === 'ps')>پښتو — Pashto</option>
-                                <option value="fa" @selected(old('language') === 'fa')>دری — Dari</option>
+                                <option value="fa_af" @selected(in_array(old('language'), ['fa', 'fa_af'], true))>دری — Dari</option>
+                                <option value="fa_ir" @selected(old('language') === 'fa_ir')>فارسی — Farsi</option>
                                 <option value="ur" @selected(old('language') === 'ur')>اردو — Urdu</option>
                                 <option value="ar" @selected(old('language') === 'ar')>العربية — Arabic</option>
                                 <option value="hi" @selected(old('language') === 'hi')>हिन्दी — Hindi</option>
@@ -262,7 +263,8 @@
                     <div class="sh-select-wrap">
                         <select id="bed-language" name="language" class="sh-select">
                             <option value="ps">Pashto</option>
-                            <option value="fa">Dari</option>
+                            <option value="fa_af">Dari</option>
+                            <option value="fa_ir">Farsi</option>
                             <option value="ur">Urdu</option>
                             <option value="ar">Arabic</option>
                             <option value="hi">Hindi</option>
@@ -369,7 +371,9 @@
 <script>
 var styles = {
     ps: {"pashto_folk":"Pashto folk","attan_wedding":"Attan / wedding","rubab_tabla":"Rubab and tabla","slow_ghazal":"Slow Pashto ghazal","sad_migration":"Sad migration song","romantic":"Romantic","patriotic":"Patriotic","modern_emotional":"Modern emotional"},
-    fa: {"classical_persian":"Classical Persian","afghan_folk":"Afghan folk","ghazal":"Ghazal","pop":"Modern pop","romantic":"Romantic","sad":"Sad and reflective"},
+    fa_af: {"dari_ghazal":"Dari ghazal","afghan_folk":"Afghan folk","afghan_classical":"Afghan classical","rubab_tabla":"Rubab and tabla","romantic":"Romantic","sad":"Sad and reflective","modern_pop":"Modern Afghan pop"},
+    fa_ir: {"persian_classical":"Persian classical","persian_ghazal":"Persian ghazal","iranian_pop":"Iranian pop","romantic":"Romantic","sad":"Sad and reflective","cinematic":"Cinematic"},
+    fa: {"dari_ghazal":"Dari ghazal","afghan_folk":"Afghan folk","afghan_classical":"Afghan classical","rubab_tabla":"Rubab and tabla","romantic":"Romantic","sad":"Sad and reflective","modern_pop":"Modern Afghan pop"},
     ur: {"ghazal":"Ghazal","qawwali":"Qawwali","classical":"Classical","romantic":"Romantic","sad":"Sad","pop":"Modern pop"},
     ar: {"arabic_classical":"Arabic classical","khaleeji":"Khaleeji","romantic":"Romantic","sad":"Sad","pop":"Modern pop"},
     hi: {"bollywood":"Bollywood","classical":"Hindustani classical","folk":"Indian folk","romantic":"Romantic","sad":"Sad and emotional","devotional":"Devotional"},
@@ -396,7 +400,7 @@ function updateStyles(lang) {
 }
 
 function isRtlLanguage(lang) {
-    return ['ps', 'fa', 'ur', 'ar'].includes(lang);
+    return ['ps', 'fa', 'fa_af', 'fa_ir', 'ur', 'ar'].includes(lang);
 }
 
 function detectDir(id, lang) {

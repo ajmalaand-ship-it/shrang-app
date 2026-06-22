@@ -54,7 +54,7 @@
                 $audio = $clip->mediaAssets()->whereIn('type',['song_audio','bed_audio'])->where('is_primary',true)->first();
                 $reel  = $clip->mediaAssets()->where('type','reel_video')->where('is_primary',true)->first();
                 $type  = $audio?->type === 'bed_audio' ? __('ui.home.type_background') : __('ui.home.type_song');
-                $langNames = ["ps"=>"Pashto","fa"=>"Dari","ur"=>"Urdu","ar"=>"Arabic","hi"=>"Hindi","en"=>"English"];
+                $langNames = ["ps"=>"Pashto","fa_af"=>"Dari","fa_ir"=>"Farsi","fa"=>"Dari","ur"=>"Urdu","ar"=>"Arabic","hi"=>"Hindi","en"=>"English"];
             @endphp
             <a href="{{ route('player.show', $clip->slug) }}" class="home-featured__card" aria-label="{{ __('ui.home.open_clip', ['title' => $clip->display_title]) }}">
                 <div class="home-featured__cover">

@@ -21,7 +21,7 @@ class SongController extends Controller
         $validated = $request->validate([
             "title"              => ["nullable", "string", "max:200"],
             "lyrics"             => ["required", "string", "max:5000"],
-            "language"           => ["required", "in:ps,fa,ur,ar,hi,en"],
+            "language"           => ["required", "in:ps,fa_af,fa_ir,ur,ar,hi,en,fa"],
             "style"              => ["nullable", "string", "max:100"],
             "voice"              => ["nullable", "in:male,female,no_preference"],
             "creative_direction" => ["nullable", "string", "max:500"],

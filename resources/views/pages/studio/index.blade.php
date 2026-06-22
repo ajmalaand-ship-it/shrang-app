@@ -10,14 +10,14 @@
 
 @section('content')
 @php
-$langNames    = ['ps'=>'Pashto','fa'=>'Dari','ur'=>'Urdu','ar'=>'Arabic','hi'=>'Hindi','en'=>'English'];
+$langNames    = ['ps'=>'Pashto','fa_af'=>'Dari','fa_ir'=>'Farsi','fa'=>'Dari','ur'=>'Urdu','ar'=>'Arabic','hi'=>'Hindi','en'=>'English'];
 $langLabel    = $langNames[$clip->language] ?? strtoupper($clip->language);
 $typeLabel    = 'Song';
 if ($audioAsset) {
     if ($audioAsset->type === 'bed_audio')          $typeLabel = 'Bed Music';
     elseif ($audioAsset->type === 'uploaded_audio') $typeLabel = 'Uploaded Audio';
 }
-$isRtl        = in_array($clip->language, ['ps','fa','ur','ar']);
+$isRtl        = in_array($clip->language, ['ps','fa','fa_af','fa_ir','ur','ar']);
 $displayTitle = $clip->display_title;
 @endphp
 

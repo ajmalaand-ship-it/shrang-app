@@ -32,7 +32,7 @@ class PronunciationService
 
     public function flushAllCaches(): void
     {
-        foreach (['ps', 'fa', 'ur', 'ar', 'hi', 'en'] as $code) {
+        foreach (['ps', 'fa_af', 'fa_ir', 'fa', 'ur', 'ar', 'hi', 'en'] as $code) {
             $this->flushCache($code);
         }
     }

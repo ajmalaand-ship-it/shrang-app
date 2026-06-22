@@ -7,15 +7,25 @@ use App\Enums\ScriptDirection;
 
 class LanguageService
 {
-    public const SUPPORTED = ['ps', 'fa', 'ur', 'ar', 'hi', 'en'];
+    /*
+     * Music/content languages.
+     *
+     * fa_af = Dari Persian as used for Afghan/Dari song generation.
+     * fa_ir = Iranian Farsi as used for Farsi song generation.
+     * fa    = interface Farsi + legacy value for older clips/users.
+     */
+    public const SUPPORTED = ['ps', 'fa_af', 'fa_ir', 'ur', 'ar', 'hi', 'en', 'fa'];
 
-    public const INTERFACE = ['en', 'ps'];
+    /*
+     * Interface languages stay separate from music-generation languages.
+     */
+    public const INTERFACE = ['en', 'ps', 'fa'];
 
-    public const RTL_LANGUAGES = ['ps', 'fa', 'ur', 'ar'];
+    public const RTL_LANGUAGES = ['ps', 'fa', 'fa_af', 'fa_ir', 'ur', 'ar'];
 
     public function resolve(string $code): string
     {
-        $code = strtolower(trim($code));
+        $code = str_replace('-', '_', strtolower(trim($code)));
 
         return in_array($code, self::SUPPORTED, true)
             ? $code
@@ -24,7 +34,7 @@ class LanguageService
 
     public function resolveInterface(string $code): string
     {
-        $code = strtolower(trim($code));
+        $code = str_replace('-', '_', strtolower(trim($code)));
 
         return in_array($code, self::INTERFACE, true)
             ? $code

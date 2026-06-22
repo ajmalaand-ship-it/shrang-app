@@ -22,7 +22,7 @@ class LanguageHintController extends Controller
             ->orderBy('word')
             ->paginate(50);
 
-        $languages = ['ps', 'fa', 'ur', 'ar', 'hi', 'en'];
+        $languages = ['ps', 'fa_af', 'fa_ir', 'fa', 'ur', 'ar', 'hi', 'en'];
 
         return view('pages.admin.language-hints.index', compact('hints', 'languages'));
     }
@@ -30,7 +30,7 @@ class LanguageHintController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $validated = $request->validate([
-            'language_code'    => ['required', 'in:ps,fa,ur,ar,hi,en'],
+            'language_code'    => ['required', 'in:ps,fa_af,fa_ir,fa,ur,ar,hi,en'],
             'word'             => ['required', 'string', 'max:200'],
             'phoneme_hint'     => ['nullable', 'string', 'max:500'],
             'prompt_injection' => ['required', 'string', 'max:1000'],
