@@ -4,7 +4,7 @@
 @section('content')
 <div class="sh-page-wrap create-flow-page">
 
-    <div class="studio-page__header">
+    <div class="create-page__header">
         <h1 class="sh-heading">{{ __('ui.create.heading') }}</h1>
         <p class="sh-text-muted">{{ __('ui.create.page_sub') }}</p>
     </div>
@@ -41,10 +41,10 @@
     <section class="create-step-panel create-step-panel--active" id="create-step-1">
         <div class="create-outcome-strip">
             <span class="create-outcome-strip__label">{{ __('ui.create.outcome_label') }}</span>
-            <span class="create-outcome-pill">🎵 {{ __('ui.create.outcome_song_music') }}</span>
-            <span class="create-outcome-pill">🖼 {{ __('ui.create.outcome_cover') }}</span>
-            <span class="create-outcome-pill">📱 {{ __('ui.create.outcome_reel') }}</span>
-            <span class="create-outcome-pill">⬇️ {{ __('ui.create.outcome_downloads') }}</span>
+            <span class="create-outcome-pill"><svg class="create-outcome-pill__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" width="15" height="15" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg> {{ __('ui.create.outcome_song_music') }}</span>
+            <span class="create-outcome-pill"><svg class="create-outcome-pill__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" width="15" height="15" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg> {{ __('ui.create.outcome_cover') }}</span>
+            <span class="create-outcome-pill"><svg class="create-outcome-pill__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" width="15" height="15" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2"/><line x1="11" y1="18" x2="13" y2="18"/></svg> {{ __('ui.create.outcome_reel') }}</span>
+            <span class="create-outcome-pill"><svg class="create-outcome-pill__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" width="15" height="15" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> {{ __('ui.create.outcome_downloads') }}</span>
         </div>
 
         <div class="create-mode-list">
@@ -53,7 +53,7 @@
                     data-mode="song"
                     data-mode-label="{{ __('ui.create.song') }}"
                     data-mode-intent="{{ __('ui.create.intent_song') }}"
-                    data-mode-credit="{{ __('ui.create.song_credits') }}"
+                    data-mode-credit="{{ $songCost }} {{ __('ui.create.credits_unit') }}"
                     onclick="selectCreateModeFromCard(this)">
                 <span class="create-mode-card__icon">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" width="24" height="24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
@@ -64,7 +64,7 @@
                     <span class="create-mode-card__desc">{{ __('ui.create.song_desc') }}</span>
                 </span>
                 <span class="create-mode-card__side">
-                    <span class="create-credit-badge create-credit-badge--orange">{{ __('ui.create.song_credits') }}</span>
+                    <span class="create-credit-badge create-credit-badge--orange">{{ $songCost }} {{ __('ui.create.credits_unit') }}</span>
                     <span class="create-mode-card__arrow">→</span>
                 </span>
             </button>
@@ -74,7 +74,7 @@
                     data-mode="bed"
                     data-mode-label="{{ __('ui.create.bed') }}"
                     data-mode-intent="{{ __('ui.create.intent_bed') }}"
-                    data-mode-credit="{{ __('ui.create.bed_credits') }}"
+                    data-mode-credit="{{ $bedCost }} {{ __('ui.create.credits_unit') }}"
                     onclick="selectCreateModeFromCard(this)">
                 <span class="create-mode-card__icon">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" width="24" height="24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
@@ -85,18 +85,16 @@
                     <span class="create-mode-card__desc">{{ __('ui.create.bed_desc') }}</span>
                 </span>
                 <span class="create-mode-card__side">
-                    <span class="create-credit-badge create-credit-badge--amber">{{ __('ui.create.bed_credits') }}</span>
+                    <span class="create-credit-badge create-credit-badge--amber">{{ $bedCost }} {{ __('ui.create.credits_unit') }}</span>
                     <span class="create-mode-card__arrow">→</span>
                 </span>
             </button>
 
             <button type="button"
-                    class="create-mode-card create-mode-card--upload"
+                    class="create-mode-card create-mode-card--upload create-mode-card--soon"
                     data-mode="upload"
-                    data-mode-label="{{ __('ui.create.upload') }}"
-                    data-mode-intent="{{ __('ui.create.intent_upload') }}"
-                    data-mode-credit="{{ __('ui.create.upload_free') }}"
-                    onclick="selectCreateModeFromCard(this)">
+                    aria-disabled="true"
+                    disabled>
                 <span class="create-mode-card__icon">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" width="24" height="24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
                 </span>
@@ -106,8 +104,7 @@
                     <span class="create-mode-card__desc">{{ __('ui.create.upload_desc') }}</span>
                 </span>
                 <span class="create-mode-card__side">
-                    <span class="create-credit-badge create-credit-badge--green">{{ __('ui.create.upload_free') }}</span>
-                    <span class="create-mode-card__arrow">→</span>
+                    <span class="create-credit-badge create-credit-badge--soon">{{ __('ui.create.upload_soon') }}</span>
                 </span>
             </button>
         </div>
@@ -121,7 +118,7 @@
                 <strong id="create-summary-title">{{ __('ui.create.song') }}</strong>
                 <span id="create-summary-intent">{{ __('ui.create.intent_song') }}</span>
             </div>
-            <span class="create-credit-badge create-credit-badge--orange" id="create-summary-credit">{{ __('ui.create.song_credits') }}</span>
+            <span class="create-credit-badge create-credit-badge--orange" id="create-summary-credit">{{ $songCost }} {{ __('ui.create.credits_unit') }}</span>
         </div>
 
         {{-- CREATE SONG FORM --}}
@@ -155,16 +152,20 @@
 
                 <div class="sh-field">
                     <label class="sh-label" for="song-lyrics">{{ __('ui.create.lyrics_label') }}</label>
-                    <textarea id="song-lyrics" name="lyrics" class="sh-textarea sh-textarea--ltr create-lyrics-textarea"
+                    <textarea id="song-lyrics" name="lyrics" class="sh-textarea sh-textarea--ltr create-lyrics-textarea" maxlength="{{ $lyricsMax }}"
                               rows="8" placeholder="{{ __('ui.create.lyrics_ph') }}">{{ old('lyrics') }}</textarea>
                     @error('lyrics') <span class="sh-field-error">{{ $message }}</span> @enderror
+                    <div class="create-lyrics-meta">
+                        <span class="create-lyrics-rtl" id="song-rtl-hint" style="display:none;">✓ {{ __('ui.create.rtl_detected') }}</span>
+                        <span class="create-lyrics-count"><span id="song-lyrics-count">0</span> / {{ $lyricsMax }}</span>
+                    </div>
                 </div>
 
                 <div class="create-form-divider"></div>
 
                 <div class="sh-field">
                     <label class="sh-label">{{ __('ui.create.voice_label') }}</label>
-                    <div class="sh-radio-group">
+                    <div class="sh-radio-group sh-radio-group--pills">
                         <label class="sh-radio">
                             <input type="radio" name="voice" value="no_preference" @checked(old('voice', 'no_preference') === 'no_preference')>
                             <span>{{ __('ui.create.voice_none') }}</span>
@@ -198,7 +199,7 @@
 
                 <div class="sh-field">
                     <label class="sh-label">{{ __('ui.create.visibility_label') }}</label>
-                    <div class="sh-radio-group create-visibility-group">
+                    <div class="sh-radio-group sh-radio-group--pills create-visibility-group">
                         <label class="sh-radio">
                             <input type="radio" name="visibility" value="private" @checked(old('visibility', 'private') === 'private')>
                             <span>{{ __('ui.create.private') }}</span>
@@ -220,7 +221,7 @@
                 </div>
 
                 <button type="submit" class="sh-btn sh-btn--primary sh-btn--full create-submit-btn">
-                    {{ __('ui.create.create_song_btn') }} <span class="sh-btn-badge">10 Credits</span>
+                    {{ __('ui.create.create_song_btn') }} <span class="sh-btn-badge">{{ $songCost }} {{ __('ui.create.credits_unit') }}</span>
                 </button>
             </form>
         </div>
@@ -230,31 +231,26 @@
             <form method="POST" action="{{ route('create.bed') }}" class="create-form">
                 @csrf
 
-                <div class="sh-field sh-field--row">
-                    <div>
-                        <label class="sh-label" for="bed-purpose">{{ __('ui.create.purpose_label') }}</label>
-                        <div class="sh-select-wrap">
-                            <select id="bed-purpose" name="purpose" class="sh-select">
-                                <option value="video background">Video background</option>
-                                <option value="podcast intro">Podcast intro</option>
-                                <option value="narration bed">Narration bed</option>
-                                <option value="emotional scene">Emotional scene</option>
-                                <option value="social media reel">Social media reel</option>
-                            </select>
-                        </div>
+                <div class="sh-field">
+                    <label class="sh-label">{{ __('ui.create.purpose_label') }}</label>
+                    <div class="sh-radio-group sh-radio-group--pills">
+                        @foreach (['video background' => 'purpose_video', 'podcast intro' => 'purpose_podcast', 'narration bed' => 'purpose_narration', 'emotional scene' => 'purpose_emotional', 'social media reel' => 'purpose_reel'] as $val => $lbl)
+                            <label class="sh-radio">
+                                <input type="radio" name="purpose" value="{{ $val }}" @checked(old('purpose', 'video background') === $val)>
+                                <span>{{ __('ui.create.' . $lbl) }}</span>
+                            </label>
+                        @endforeach
                     </div>
-                    <div>
-                        <label class="sh-label" for="bed-mood">{{ __('ui.create.mood_label') }}</label>
-                        <div class="sh-select-wrap">
-                            <select id="bed-mood" name="mood" class="sh-select">
-                                <option value="calm">Calm</option>
-                                <option value="hopeful">Hopeful</option>
-                                <option value="cinematic">Cinematic</option>
-                                <option value="sad">Sad</option>
-                                <option value="motivational">Motivational</option>
-                                <option value="dramatic">Dramatic</option>
-                            </select>
-                        </div>
+                </div>
+                <div class="sh-field">
+                    <label class="sh-label">{{ __('ui.create.mood_label') }}</label>
+                    <div class="sh-radio-group sh-radio-group--pills">
+                        @foreach (['calm' => 'mood_calm', 'hopeful' => 'mood_hopeful', 'cinematic' => 'mood_cinematic', 'sad' => 'mood_sad', 'motivational' => 'mood_motivational', 'dramatic' => 'mood_dramatic'] as $val => $lbl)
+                            <label class="sh-radio">
+                                <input type="radio" name="mood" value="{{ $val }}" @checked(old('mood', 'calm') === $val)>
+                                <span>{{ __('ui.create.' . $lbl) }}</span>
+                            </label>
+                        @endforeach
                     </div>
                 </div>
 
@@ -290,7 +286,7 @@
 
                 <div class="sh-field">
                     <label class="sh-label">{{ __('ui.create.visibility_label') }}</label>
-                    <div class="sh-radio-group create-visibility-group">
+                    <div class="sh-radio-group sh-radio-group--pills create-visibility-group">
                         <label class="sh-radio">
                             <input type="radio" name="visibility" value="private" @checked(old('visibility', 'private') === 'private')>
                             <span>{{ __('ui.create.private') }}</span>
@@ -304,7 +300,7 @@
                 </div>
 
                 <button type="submit" class="sh-btn sh-btn--primary sh-btn--full create-submit-btn">
-                    {{ __('ui.create.generate_music_btn') }} <span class="sh-btn-badge">5 Credits</span>
+                    {{ __('ui.create.generate_music_btn') }} <span class="sh-btn-badge">{{ $bedCost }} {{ __('ui.create.credits_unit') }}</span>
                 </button>
             </form>
         </div>
@@ -346,7 +342,7 @@
 
                 <div class="sh-field">
                     <label class="sh-label">{{ __('ui.create.visibility_label') }}</label>
-                    <div class="sh-radio-group create-visibility-group">
+                    <div class="sh-radio-group sh-radio-group--pills create-visibility-group">
                         <label class="sh-radio">
                             <input type="radio" name="visibility" value="private" @checked(old('visibility', 'private') === 'private')>
                             <span>{{ __('ui.create.private') }}</span>
@@ -411,6 +407,11 @@ function detectDir(id, lang) {
 
     el.classList.remove('sh-textarea--ltr', 'sh-textarea--rtl');
     el.classList.add(isRtl ? 'sh-textarea--rtl' : 'sh-textarea--ltr');
+
+    var rtlHint = document.getElementById('song-rtl-hint');
+    if (rtlHint && id === 'song-lyrics') {
+        rtlHint.style.display = isRtl ? 'inline' : 'none';
+    }
 
     el.setAttribute('dir', isRtl ? 'rtl' : 'ltr');
     el.style.direction = isRtl ? 'rtl' : 'ltr';
@@ -540,6 +541,14 @@ function formatFileSize(bytes) {
     updateStyles(selectedLang || 'en');
     detectDir('song-lyrics', selectedLang || 'en');
 
+    var lyricsEl = document.getElementById('song-lyrics');
+    var lyricsCount = document.getElementById('song-lyrics-count');
+    if (lyricsEl && lyricsCount) {
+        var updateCount = function() { lyricsCount.textContent = lyricsEl.value.length; };
+        lyricsEl.addEventListener('input', updateCount);
+        updateCount();
+    }
+
     var languageSelect = document.getElementById('song-language');
     if (languageSelect) {
         languageSelect.addEventListener('change', function() {
@@ -607,10 +616,10 @@ function formatFileSize(bytes) {
         });
     }
 
-    @if($errors->has('audio'))
-        selectCreateMode('upload', @json(__('ui.create.upload')), @json(__('ui.create.intent_upload')), @json(__('ui.create.upload_free')));
+    @if($errors->has('mood') || $errors->has('purpose') || $errors->has('description'))
+        selectCreateMode('bed', @json(__('ui.create.bed')), @json(__('ui.create.intent_bed')), @json($bedCost . ' ' . __('ui.create.credits_unit')));
     @elseif($errors->any())
-        selectCreateMode('song', @json(__('ui.create.song')), @json(__('ui.create.intent_song')), @json(__('ui.create.song_credits')));
+        selectCreateMode('song', @json(__('ui.create.song')), @json(__('ui.create.intent_song')), @json($songCost . ' ' . __('ui.create.credits_unit')));
     @endif
 })();
 </script>

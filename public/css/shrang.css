@@ -50,6 +50,12 @@ body {
 [dir="rtl"] select {
     font-family: var(--sh-font-rtl);
 }
+
+/* Global: all RTL text uses Vazirmatn */
+[dir="rtl"],
+[dir="rtl"] * {
+    font-family: var(--sh-font-rtl), Vazirmatn, Tahoma, Arial, sans-serif;
+}
 a { color: var(--sh-orange); text-decoration: none; transition: color var(--sh-transition); }
 a:hover { color: var(--sh-orange-light); }
 img { max-width: 100%; display: block; }
@@ -679,6 +685,22 @@ img { max-width: 100%; display: block; }
 .sh-radio-group { display:flex; flex-wrap:wrap; gap:1rem; margin-top:0.4rem; }
 .sh-radio { display:flex; align-items:center; gap:0.4rem; cursor:pointer; font-size:0.875rem; color:var(--sh-text-primary); }
 .sh-radio input { accent-color:var(--sh-orange); }
+
+/* Pill variant for short option groups (voice, visibility) */
+.sh-radio-group--pills { gap:0.5rem; }
+.sh-radio-group--pills .sh-radio {
+    border:1px solid var(--sh-border); border-radius:var(--sh-radius-pill);
+    padding:0.5rem 1rem; transition:border-color 0.15s, background 0.15s, color 0.15s;
+    background:var(--sh-dark-3); user-select:none;
+}
+.sh-radio-group--pills .sh-radio input { position:absolute; opacity:0; width:0; height:0; }
+.sh-radio-group--pills .sh-radio:hover { border-color:var(--sh-orange); }
+.sh-radio-group--pills .sh-radio:has(input:checked) {
+    background:rgba(232,115,42,0.14); border-color:var(--sh-orange); color:var(--sh-orange);
+}
+.sh-radio-group--pills .sh-radio:has(input:focus-visible) {
+    outline:2px solid var(--sh-orange); outline-offset:2px;
+}
 .sh-checkbox { display:flex; align-items:flex-start; gap:0.6rem; cursor:pointer; font-size:0.8rem; color:var(--sh-text-muted); line-height:1.5; }
 .sh-checkbox input[type="checkbox"] {
     appearance: none;
@@ -2081,6 +2103,9 @@ input[type="password"] {
     background: var(--sh-dark-4); border: 1px solid var(--sh-border);
     border-radius: var(--sh-radius-pill); padding: 0.2rem 0.65rem;
 }
+.create-outcome-pill { display: inline-flex; align-items: center; gap: 0.35rem; }
+.create-page__header { margin-bottom: 1.5rem; }
+.create-outcome-pill__icon { flex-shrink: 0; opacity: 0.85; }
 
 /* Mode list — step 1 cards */
 .create-mode-list { display: flex; flex-direction: column; gap: 0.65rem; }
@@ -2115,6 +2140,18 @@ input[type="password"] {
 .create-credit-badge--orange { background: rgba(232,115,42,0.12); border-color: rgba(232,115,42,0.3); color: var(--sh-orange); }
 .create-credit-badge--amber  { background: rgba(212,168,67,0.12);  border-color: rgba(212,168,67,0.3);  color: var(--sh-gold); }
 .create-credit-badge--green  { background: rgba(76,175,80,0.12);   border-color: rgba(76,175,80,0.3);   color: var(--sh-success); }
+.create-credit-badge--soon   { background: rgba(160,160,160,0.10); border-color: rgba(160,160,160,0.28); color: var(--sh-text-muted); }
+
+/* Upload mode card: disabled 'Coming soon' state */
+.create-mode-card--soon {
+    opacity: 0.55; cursor: default;
+}
+.create-mode-card--soon:hover {
+    border-color: var(--sh-border); background: var(--sh-dark-3);
+}
+.create-mode-card--soon:hover .create-mode-card__arrow {
+    transform: none; color: var(--sh-text-muted);
+}
 
 /* Step 2 — form summary bar */
 .create-form-summary {
@@ -2129,7 +2166,14 @@ input[type="password"] {
 .create-back-link:hover { border-color: var(--sh-orange); color: var(--sh-text); }
 .create-form-summary__text { flex: 1; }
 .create-form-summary__text strong { color: var(--sh-text); font-size: 0.9375rem; }
-.create-form-summary__text span { color: var(--sh-orange); font-size: 0.8125rem; margin-left: 0.4rem; }
+.create-form-summary__text span { color: var(--sh-orange); font-size: 0.8125rem; margin-inline-start: 0.4rem; }
+
+/* Stack the summary header on mobile */
+@media (max-width: 640px) {
+    .create-form-summary { flex-direction: column; align-items: flex-start; gap: 0.6rem; }
+    .create-form-summary__text { flex: none; }
+    .create-form-summary__text span { display: block; margin-inline-start: 0; margin-top: 0.15rem; }
+}
 
 /* Form card */
 .create-form-card {
@@ -2177,6 +2221,13 @@ input[type="password"] {
 }
 .sh-checkbox { display: flex; align-items: flex-start; gap: 0.65rem; cursor: pointer; font-size: 0.8125rem; color: var(--sh-text-muted); line-height: 1.5; }
 .sh-checkbox input[type="checkbox"] { margin-top: 0.2rem; flex-shrink: 0; accent-color: var(--sh-orange); }
+
+/* Create submit button: allow long labels to wrap, keep badge from crowding */
+.create-submit-btn {
+    flex-wrap: wrap; white-space: normal; text-align: center;
+    padding-left: 1rem; padding-right: 1rem; line-height: 1.3;
+}
+.create-submit-btn .sh-btn-badge { margin-left: 0; flex-shrink: 0; }
 
 @media (max-width: 600px) {
     .sh-field--row { grid-template-columns: 1fr; }

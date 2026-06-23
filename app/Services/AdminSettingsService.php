@@ -32,6 +32,10 @@ class AdminSettingsService
     {
         return (int) $this->get("credit_cost_{$type}", config("credits.costs.{$type}", 10));
     }
+    public function lyricsMaxChars(): int
+    {
+        return (int) $this->get("lyrics_max_chars", config("credits.lyrics_max_chars", 5000));
+    }
     public function freeTierDailyLimit(string $type): int
     {
         return (int) $this->get("free_tier_daily_{$type}", config("credits.free_tier.daily_{$type}_limit", 2));
