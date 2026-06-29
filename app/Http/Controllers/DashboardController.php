@@ -27,11 +27,18 @@ class DashboardController extends Controller
 
         $clips = $query->paginate(20)->withQueryString();
 
+        $baseCount = Clip::where('user_id', $request->user()->id);
+        $counts = [
+            'all'    => (clone $baseCount)->count(),
+            'ready'  => (clone $baseCount)->where('status', 'ready')->count(),
+            'failed' => (clone $baseCount)->where('status', 'failed')->count(),
+        ];
+
         $langNames = [
             'ps' => 'Pashto', 'fa' => 'Dari', 'ur' => 'Urdu',
             'ar' => 'Arabic', 'hi' => 'Hindi', 'en' => 'English',
         ];
 
-        return view('pages.dashboard.index', compact('clips', 'langNames', 'filter'));
+        return view('pages.dashboard.index', compact('clips', 'langNames', 'filter', 'counts'));
     }
 }

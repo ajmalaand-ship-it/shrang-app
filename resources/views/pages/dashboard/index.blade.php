@@ -15,9 +15,9 @@
 
     {{-- Filter tabs --}}
     <div class="dashboard-filters">
-        <a href="{{ route('dashboard', ['filter' => 'all']) }}" class="dashboard-filters__tab {{ $filter === 'all' ? 'dashboard-filters__tab--active' : '' }}">{{ __('ui.dashboard.filter_all') }}</a>
-        <a href="{{ route('dashboard', ['filter' => 'ready']) }}" class="dashboard-filters__tab {{ $filter === 'ready' ? 'dashboard-filters__tab--active' : '' }}">{{ __('ui.dashboard.filter_ready') }}</a>
-        <a href="{{ route('dashboard', ['filter' => 'failed']) }}" class="dashboard-filters__tab {{ $filter === 'failed' ? 'dashboard-filters__tab--active' : '' }}">{{ __('ui.dashboard.filter_failed') }}</a>
+        <a href="{{ route('dashboard', ['filter' => 'all']) }}" class="dashboard-filters__tab {{ $filter === 'all' ? 'dashboard-filters__tab--active' : '' }}">{{ __('ui.dashboard.filter_all') }} <span class="dashboard-filters__count">{{ $counts['all'] }}</span></a>
+        <a href="{{ route('dashboard', ['filter' => 'ready']) }}" class="dashboard-filters__tab {{ $filter === 'ready' ? 'dashboard-filters__tab--active' : '' }}">{{ __('ui.dashboard.filter_ready') }} <span class="dashboard-filters__count">{{ $counts['ready'] }}</span></a>
+        <a href="{{ route('dashboard', ['filter' => 'failed']) }}" class="dashboard-filters__tab {{ $filter === 'failed' ? 'dashboard-filters__tab--active' : '' }}">{{ __('ui.dashboard.filter_failed') }} <span class="dashboard-filters__count">{{ $counts['failed'] }}</span></a>
     </div>
 
     @if($clips->isEmpty())
@@ -77,20 +77,27 @@
                             <span class="dashboard-clip__overlay-label">{{ __('ui.dashboard.overlay_failed') }}</span>
                         </div>
                     @endif
+                    @if($clip->status === 'ready')
+                        <span class="dashboard-clip__play" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="currentColor" width="20" height="20"><path d="M8 5v14l11-7z"/></svg>
+                        </span>
+                    @endif
+                    <span class="dashboard-clip__hover-cta" aria-hidden="true">{{ __('ui.dashboard.open_studio') }} &rarr;</span>
+                    <span class="dashboard-clip__title-overlay" dir="auto">{{ $clip->display_title }}</span>
+                    <span class="dashboard-clip__dots-overlay" aria-hidden="true">
+                        <span class="dashboard-dot {{ $audio ? 'dashboard-dot--on' : '' }}">{{ __('ui.dashboard.chip_audio') }}</span>
+                        <span class="dashboard-dot {{ $cover ? 'dashboard-dot--on' : '' }}">{{ __('ui.dashboard.chip_cover') }}</span>
+                        <span class="dashboard-dot {{ $reel ? 'dashboard-dot--on' : '' }}">{{ __('ui.dashboard.chip_reel') }}</span>
+                    </span>
                 </a>
 
                 <div class="dashboard-clip__body">
-
-                    {{-- Title --}}
-                    <p class="dashboard-clip__title">{{ $clip->display_title }}</p>
 
                     {{-- Badges --}}
                     <div class="dashboard-clip__badges">
                         <span class="sh-badge sh-badge--lang">{{ $langLabel }}</span>
                         <span class="sh-badge">{{ $typeLabel }}</span>
-                        @if($clip->status === 'ready')
-                            <span class="sh-badge sh-badge--ready">{{ __('ui.dashboard.badge_ready') }}</span>
-                        @elseif($clip->status === 'processing')
+                        @if($clip->status === 'processing')
                             <span class="sh-badge sh-badge--processing">{{ __('ui.dashboard.badge_processing') }}</span>
                         @elseif($clip->status === 'failed')
                             <span class="sh-badge sh-badge--failed">{{ __('ui.dashboard.badge_failed') }}</span>
@@ -98,36 +105,7 @@
                         <span class="sh-badge dashboard-clip__vis-badge dashboard-clip__vis-badge--{{ $clip->visibility }}">{{ ucfirst($clip->visibility) }}</span>
                     </div>
 
-                    {{-- Asset chips --}}
-                    <div class="dashboard-clip__chips">
-                        <span class="dashboard-chip {{ $audio ? 'dashboard-chip--on' : '' }}">{{ __('ui.dashboard.chip_audio') }}</span>
-                        <span class="dashboard-chip {{ $cover ? 'dashboard-chip--on' : '' }}">{{ __('ui.dashboard.chip_cover') }}</span>
-                        <span class="dashboard-chip {{ $reel  ? 'dashboard-chip--on' : '' }}">{{ __('ui.dashboard.chip_reel') }}</span>
-                    </div>
-
                     {{-- Actions --}}
-                    <div class="dashboard-clip__actions">
-                        <a href="{{ route('studio.show', $clip) }}" class="sh-btn sh-btn--ghost sh-btn--sm dashboard-clip__main-action">{{ __('ui.dashboard.open_studio') }}</a>
-                        <div class="dashboard-clip__icon-actions">
-                            @if($clip->visibility === 'public' && $clip->status === 'ready' && $clip->slug)
-                                <a href="{{ route('player.show', $clip->slug) }}" class="sh-btn sh-btn--ghost sh-btn--sm dashboard-clip__icon-btn" target="_blank" title="Play">
-                                    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
-                                </a>
-                            @endif
-                            @if($audio && $audio->cdn_url)
-                                <a href="{{ $audio->cdn_url }}" download class="sh-btn sh-btn--ghost sh-btn--sm dashboard-clip__icon-btn" title="Download MP3">
-                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 15V3m0 12l-4-4m4 4l4-4M2 17l.621 2.485A2 2 0 004.561 21h14.878a2 2 0 001.94-1.515L22 17"/></svg>
-                                    <span class="dashboard-clip__icon-label">MP3</span>
-                                </a>
-                            @endif
-                            @if($reel && $reel->cdn_url)
-                                <a href="{{ $reel->cdn_url }}" download class="sh-btn sh-btn--ghost sh-btn--sm dashboard-clip__icon-btn dashboard-clip__icon-btn--reel" title="Download Reel">
-                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="20" rx="2"/><path d="M10 8l6 4-6 4V8z"/></svg>
-                                    <span class="dashboard-clip__icon-label">Reel</span>
-                                </a>
-                            @endif
-                        </div>
-                    </div>
 
                 </div>
             </div>
