@@ -23,8 +23,12 @@
     <div class="sh-auth-wrap">
         <div class="sh-auth-card">
             <a href="/" class="sh-auth-logo">
-                <span class="sh-auth-logo__ar">شرنګ</span>
-                <span class="sh-auth-logo__en">Shrang</span>
+                <img src="/favicons/shrang-mark-flat.png" alt="Shrang" class="sh-auth-logo__icon" width="40" height="40">
+                @if((app()->getLocale()) === 'ps')
+                    <span class="sh-auth-logo__text sh-auth-logo__text--ar">شرنګ</span>
+                @else
+                    <span class="sh-auth-logo__text sh-auth-logo__text--en">Shrang</span>
+                @endif
             </a>
             @yield('content')
         </div>
