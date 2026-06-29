@@ -269,6 +269,13 @@ return [
         // Clip name row
         'clip_name_label'    => 'Clip Name',
         'save_name'          => 'Save Name',
+        'listen_to'          => 'Listen to your :type',
+        'type_song'          => 'song',
+        'type_bed'           => 'background music',
+        'type_audio'         => 'audio',
+        'cancel'             => 'Cancel',
+        'copied'             => 'Copied!',
+        'cover_size_hint'    => 'JPG, PNG, or WebP — max 5MB',
         'name_placeholder'   => 'Name this clip',
 
         // Regenerate audio card

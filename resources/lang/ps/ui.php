@@ -260,6 +260,13 @@ return [
         // Clip name row
         'clip_name_label' => 'د کلیپ نوم',
         'save_name' => 'نوم خوندي کړئ',
+        'listen_to' => 'خپل :type واورئ',
+        'type_song' => 'سندره',
+        'type_bed' => 'بګراونډ میوزیک',
+        'type_audio' => 'غږ',
+        'cancel' => 'لغوه کړئ',
+        'copied' => 'کاپي شو!',
+        'cover_size_hint' => 'JPG، PNG، یا WebP — تر ۵MB',
         'name_placeholder' => 'دې کلیپ ته نوم ورکړئ',
 
         // Regenerate audio card

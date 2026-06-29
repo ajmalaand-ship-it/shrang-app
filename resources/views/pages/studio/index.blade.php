@@ -256,7 +256,7 @@ $displayTitle = $clip->display_title;
                     <div class="studio-reel-progress-bar" id="studioReelBar">
                         <div class="studio-reel-progress-fill" id="studioReelFill" style="width:0%"></div>
                     </div>
-                    <span class="studio-reel-duration" id="studioReelTime">0:00</span>
+                    <span class="studio-reel-duration" id="studioReelTime" dir="ltr">0:00</span>
                 </div>
             </div>
         @elseif($coverAsset && $coverAsset->cdn_url)
@@ -274,7 +274,7 @@ $displayTitle = $clip->display_title;
 
         @if($audioAsset && $audioAsset->cdn_url)
         <div class="sh-audio-player studio-hero__audio {{ $reel && $reel->cdn_url ? 'studio-hero__audio--hidden' : '' }}" id="studioPlayer">
-            <p class="sh-audio-player__label">Listen to your {{ strtolower($typeLabel) }}</p>
+            <p class="sh-audio-player__label">{{ __('ui.studio.listen_to', ['type' => __('ui.studio.type_' . ($audioAsset && $audioAsset->type === 'bed_audio' ? 'bed' : 'song'))]) }}</p>
             <div class="sh-audio-player__ui">
                 <button class="sh-audio-player__playbtn" id="studioPlayBtn" aria-label="Play">
                     <svg id="studioIconPlay" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
@@ -286,7 +286,7 @@ $displayTitle = $clip->display_title;
                         <div class="sh-audio-player__bar-thumb" id="studioThumb"></div>
                     </div>
                 </div>
-                <span class="sh-audio-player__time" id="studioTime">0:00 / 0:00</span>
+                <span class="sh-audio-player__time" id="studioTime" dir="ltr">0:00 / 0:00</span>
             </div>
             <audio id="studioAudio" class="sh-audio-player__native" controls>
                 <source src="{{ $audioAsset->cdn_url }}" type="{{ $audioAsset->mime_type ?? 'audio/mpeg' }}">
@@ -319,13 +319,13 @@ $displayTitle = $clip->display_title;
 
             <div class="studio-hero__secondary-grid">
                 @if($audioAsset && $audioAsset->cdn_url)
-                    <a href="{{ $audioAsset->cdn_url }}" download class="sh-btn sh-btn--ghost studio-hero__action-secondary">↓ MP3</a>
+                    <a href="{{ $audioAsset->cdn_url }}" download class="sh-btn sh-btn--ghost studio-hero__action-secondary">↓ {{ __('ui.studio.download_mp3') }}</a>
 
                     @if($audioAsset->type !== 'uploaded_audio')
                         @if(isset($audioJob) && $audioJob)
                             <button type="button" class="sh-btn sh-btn--ghost studio-hero__action-secondary" disabled>{{ __('ui.studio.regenerating_audio') }}</button>
                         @else
-                            <a href="#studio-audio-regenerate" class="sh-btn sh-btn--ghost studio-hero__action-secondary" onclick="studioJumpToAsset('studio-audio-regenerate');return false;">↺ Regenerate Audio</a>
+                            <a href="#studio-audio-regenerate" class="sh-btn sh-btn--ghost studio-hero__action-secondary" onclick="studioJumpToAsset('studio-audio-regenerate');return false;">↺ {{ __('ui.studio.regenerate_audio') }}</a>
                         @endif
                     @endif
                 @endif
@@ -353,13 +353,13 @@ $displayTitle = $clip->display_title;
         <div class="studio-settings-field">
             <label class="sh-label">
                 {{ __('ui.studio.clip_name_label') }}
-                <span class="studio-optional">({{ __('ui.studio.visual_dir_opt') }})</span>
+                <span class="studio-optional">{{ __('ui.studio.visual_dir_opt') }}</span>
             </label>
             <input type="text" name="title" class="sh-input sh-input--sm" value="{{ $clip->title }}" placeholder="{{ __('ui.studio.name_placeholder') }}">
         </div>
 
         <button type="submit" class="sh-btn sh-btn--primary sh-btn--sm studio-settings-save studio-settings-save--name">
-            Save Name
+            {{ __('ui.studio.save_name') }}
         </button>
     </form>
 
@@ -369,16 +369,22 @@ $displayTitle = $clip->display_title;
 
         <div class="studio-settings-field">
             <label class="sh-label">{{ __('ui.studio.visibility') }}</label>
-            <select name="visibility" class="sh-select sh-select--sm" id="studio-visibility-select" onchange="this.form.submit()">
-                <option value="private" {{ $clip->visibility === 'private' ? 'selected' : '' }}>{{ __('ui.studio.private') }}</option>
-                <option value="public" {{ $clip->visibility === 'public' ? 'selected' : '' }}>{{ __('ui.studio.public') }}</option>
-            </select>
+            <div class="sh-radio-group sh-radio-group--pills">
+                <label class="sh-radio">
+                    <input type="radio" name="visibility" value="private" {{ $clip->visibility === 'private' ? 'checked' : '' }} onchange="this.form.submit()">
+                    <span>{{ __('ui.studio.private') }}</span>
+                </label>
+                <label class="sh-radio">
+                    <input type="radio" name="visibility" value="public" {{ $clip->visibility === 'public' ? 'checked' : '' }} onchange="this.form.submit()">
+                    <span>{{ __('ui.studio.public') }}</span>
+                </label>
+            </div>
         </div>
 
     </form>
 
     <p class="studio-settings-warning" id="studio-public-warning" @if($clip->visibility !== 'public') hidden @endif>
-        Public clips can be viewed and downloaded by people with the public link. They may also appear publicly if approved.
+        {{ __('ui.studio.visibility_hint') }}
     </p>
 </div>
 
@@ -420,22 +426,37 @@ $displayTitle = $clip->display_title;
                 <div class="studio-cover-grid">
                     <div class="sh-field">
                         <label class="sh-label">{{ __('ui.studio.music_style_label') }}</label>
-                        <select name="style" class="sh-select sh-select--sm">
-                            <option value="">{{ __('ui.studio.keep_flexible') }}</option>
+                        <div class="sh-radio-group sh-radio-group--pills">
+                            <label class="sh-radio">
+                                <input type="radio" name="style" value="" checked>
+                                <span>{{ __('ui.studio.keep_flexible') }}</span>
+                            </label>
                             @foreach($currentStyleOptions as $styleValue => $styleLabel)
-                                <option value="{{ $styleValue }}">{{ $styleLabel }}</option>
+                            <label class="sh-radio">
+                                <input type="radio" name="style" value="{{ $styleValue }}">
+                                <span>{{ $styleLabel }}</span>
+                            </label>
                             @endforeach
-                        </select>
+                        </div>
                     </div>
 
                     @if($audioAsset->type === 'song_audio')
                     <div class="sh-field">
                         <label class="sh-label">{{ __('ui.studio.voice_pref_label') }}</label>
-                        <select name="voice" class="sh-select sh-select--sm">
-                            <option value="no_preference">{{ __('ui.studio.voice_none') }}</option>
-                            <option value="male">{{ __('ui.studio.voice_male') }}</option>
-                            <option value="female">{{ __('ui.studio.voice_female') }}</option>
-                        </select>
+                        <div class="sh-radio-group sh-radio-group--pills">
+                            <label class="sh-radio">
+                                <input type="radio" name="voice" value="no_preference" checked>
+                                <span>{{ __('ui.studio.voice_none') }}</span>
+                            </label>
+                            <label class="sh-radio">
+                                <input type="radio" name="voice" value="male">
+                                <span>{{ __('ui.studio.voice_male') }}</span>
+                            </label>
+                            <label class="sh-radio">
+                                <input type="radio" name="voice" value="female">
+                                <span>{{ __('ui.studio.voice_female') }}</span>
+                            </label>
+                        </div>
                     </div>
                     @endif
                 </div>
@@ -538,29 +559,29 @@ $displayTitle = $clip->display_title;
                 <div class="studio-cover-grid studio-cover-grid--ai">
                     <div class="sh-field">
                         <label class="sh-label">{{ __('ui.studio.cover_style_label') }}</label>
-                        <select name="style" class="sh-select sh-select--sm">
-                            <option value="artistic">Artistic music album cover</option>
-                            <option value="photo">Photo-realistic scene</option>
-                            <option value="poetic">Poetic / symbolic</option>
-                            <option value="cultural">Traditional cultural style</option>
-                            <option value="cinematic">Modern cinematic</option>
-                            <option value="minimal">Minimal / clean</option>
-                            <option value="dramatic">Dramatic emotional</option>
-                        </select>
+                        <div class="sh-radio-group sh-radio-group--pills">
+                            <label class="sh-radio"><input type="radio" name="style" value="artistic" checked><span>Artistic music album cover</span></label>
+                            <label class="sh-radio"><input type="radio" name="style" value="photo"><span>Photo-realistic scene</span></label>
+                            <label class="sh-radio"><input type="radio" name="style" value="poetic"><span>Poetic / symbolic</span></label>
+                            <label class="sh-radio"><input type="radio" name="style" value="cultural"><span>Traditional cultural style</span></label>
+                            <label class="sh-radio"><input type="radio" name="style" value="cinematic"><span>Modern cinematic</span></label>
+                            <label class="sh-radio"><input type="radio" name="style" value="minimal"><span>Minimal / clean</span></label>
+                            <label class="sh-radio"><input type="radio" name="style" value="dramatic"><span>Dramatic emotional</span></label>
+                        </div>
                     </div>
                     <div class="sh-field">
                         <label class="sh-label">{{ __('ui.studio.cover_mood_label') }}</label>
-                        <select name="mood" class="sh-select sh-select--sm">
-                            <option value="">Any mood</option>
-                            <option value="calm">Calm</option>
-                            <option value="romantic">Romantic</option>
-                            <option value="sad">Sad</option>
-                            <option value="hopeful">Hopeful</option>
-                            <option value="patriotic">Patriotic</option>
-                            <option value="mystical">Mystical</option>
-                            <option value="joyful">Joyful</option>
-                            <option value="dramatic">Dramatic</option>
-                        </select>
+                        <div class="sh-radio-group sh-radio-group--pills">
+                            <label class="sh-radio"><input type="radio" name="mood" value="" checked><span>Any mood</span></label>
+                            <label class="sh-radio"><input type="radio" name="mood" value="calm"><span>Calm</span></label>
+                            <label class="sh-radio"><input type="radio" name="mood" value="romantic"><span>Romantic</span></label>
+                            <label class="sh-radio"><input type="radio" name="mood" value="sad"><span>Sad</span></label>
+                            <label class="sh-radio"><input type="radio" name="mood" value="hopeful"><span>Hopeful</span></label>
+                            <label class="sh-radio"><input type="radio" name="mood" value="patriotic"><span>Patriotic</span></label>
+                            <label class="sh-radio"><input type="radio" name="mood" value="mystical"><span>Mystical</span></label>
+                            <label class="sh-radio"><input type="radio" name="mood" value="joyful"><span>Joyful</span></label>
+                            <label class="sh-radio"><input type="radio" name="mood" value="dramatic"><span>Dramatic</span></label>
+                        </div>
                     </div>
                 </div>
                 <div class="sh-field studio-cover-visual-field">
@@ -586,7 +607,7 @@ $displayTitle = $clip->display_title;
     <div class="sh-card__header studio-section-header">
         <span class="studio-section-title">
             <svg class="studio-section-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" width="17" height="17"><path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>
-            <span>Video Asset</span>
+            <span>{{ __('ui.studio.video_heading') }}</span>
         </span>
         <span class="studio-section-status studio-section-status--{{ $videoState }}">
             {{ $assetStatusLabels['video'] }}
@@ -866,7 +887,7 @@ $displayTitle = $clip->display_title;
                 @method('DELETE')
                 <button type="submit" class="sh-btn sh-btn--danger sh-btn--sm">{{ __('ui.studio.delete_clip_btn') }}</button>
             </form>
-            <button type="button" class="sh-btn sh-btn--ghost sh-btn--sm" onclick="studioHideDeleteConfirm()">Cancel</button>
+            <button type="button" class="sh-btn sh-btn--ghost sh-btn--sm" onclick="studioHideDeleteConfirm()">{{ __('ui.studio.cancel') }}</button>
         </div>
     </div>
 </div>
@@ -1228,6 +1249,14 @@ function studioReelToggle() {
         fill.style.width = pct + '%';
         time.textContent = fmt(vid.currentTime) + ' / ' + fmt(vid.duration);
     });
+    function showReelDuration() {
+        if (vid.duration && isFinite(vid.duration)) {
+            time.textContent = fmt(vid.currentTime) + ' / ' + fmt(vid.duration);
+        }
+    }
+    vid.addEventListener('loadedmetadata', showReelDuration);
+    vid.addEventListener('durationchange', showReelDuration);
+    if (vid.readyState >= 1) { showReelDuration(); }
     vid.addEventListener('ended', function() {
         wrap.classList.remove('is-playing');
         iPlay.style.display  = 'block';
