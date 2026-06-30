@@ -24,7 +24,7 @@
             </div>
             <div style="text-align:center;">
                 <div style="font-size:1.5rem;font-weight:700;color:var(--sh-orange);">{{ number_format($user->credit_balance) }}</div>
-                <div class="sh-text-muted" style="font-size:0.8rem;">credits</div>
+                <div class="sh-text-muted" style="font-size:0.8rem;">{{ __('ui.create.credits_unit') }}</div>
                 <a href="{{ route('credits') }}" class="sh-btn sh-btn--primary sh-btn--sm" style="margin-top:0.5rem;">{{ __('ui.account.buy_credits_btn') }}</a>
             </div>
         </div>
@@ -58,26 +58,26 @@
                 @csrf
                 @method('PATCH')
                 <div class="sh-field">
-                    <label class="sh-label">{{ __('ui.account.pref_lang_label') }}</label>
+                    <label class="sh-label">App language</label>
                     <select name="preferred_language" class="sh-select">
-                        <option value="ps" {{ $user->preferred_language === 'ps' ? 'selected' : '' }}>پښتو — Pashto</option>
-                        <option value="fa" {{ $user->preferred_language === 'fa' ? 'selected' : '' }}>دری — Dari/Farsi</option>
-                        <option value="ur" {{ $user->preferred_language === 'ur' ? 'selected' : '' }}>اردو — Urdu</option>
-                        <option value="ar" {{ $user->preferred_language === 'ar' ? 'selected' : '' }}>العربية — Arabic</option>
-                        <option value="hi" {{ $user->preferred_language === 'hi' ? 'selected' : '' }}>हिन्दी — Hindi</option>
                         <option value="en" {{ $user->preferred_language === 'en' ? 'selected' : '' }}>English</option>
+                        <option value="ps" {{ $user->preferred_language === 'ps' ? 'selected' : '' }}>پښتو — Pashto</option>
+                        <option value="fa" {{ in_array($user->preferred_language, ['fa','fa_af','fa_ir'], true) ? 'selected' : '' }}>دری — Dari</option>
                     </select>
+                    <span class="sh-field-help">The language used for the Shrang interface (menus, buttons, labels).</span>
                 </div>
                 <div class="sh-field">
-                    <label class="sh-label">{{ __('ui.account.locale_label') }}</label>
+                    <label class="sh-label">Default language for new songs</label>
                     <select name="locale" class="sh-select">
                         <option value="ps" {{ $user->locale === 'ps' ? 'selected' : '' }}>پښتو — Pashto</option>
-                        <option value="fa" {{ $user->locale === 'fa' ? 'selected' : '' }}>دری — Dari/Farsi</option>
+                        <option value="fa_af" {{ in_array($user->locale, ['fa','fa_af'], true) ? 'selected' : '' }}>دری — Dari</option>
+                        <option value="fa_ir" {{ $user->locale === 'fa_ir' ? 'selected' : '' }}>فارسی — Farsi</option>
                         <option value="ur" {{ $user->locale === 'ur' ? 'selected' : '' }}>اردو — Urdu</option>
                         <option value="ar" {{ $user->locale === 'ar' ? 'selected' : '' }}>العربية — Arabic</option>
                         <option value="hi" {{ $user->locale === 'hi' ? 'selected' : '' }}>हिन्दी — Hindi</option>
                         <option value="en" {{ $user->locale === 'en' ? 'selected' : '' }}>English</option>
                     </select>
+                    <span class="sh-field-help">Pre-selected when you create a new song. You can still change it each time.</span>
                 </div>
                 <button type="submit" class="sh-btn sh-btn--primary">{{ __('ui.account.save_prefs_btn') }}</button>
             </form>

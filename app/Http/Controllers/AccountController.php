@@ -26,8 +26,10 @@ class AccountController extends Controller
     public function updatePreferences(Request $request): RedirectResponse
     {
         $validated = $request->validate([
-            'preferred_language' => ['required', 'in:ps,fa,ur,ar,hi,en'],
-            'locale'             => ['required', 'in:ps,fa,ur,ar,hi,en'],
+            // Interface language (drives the app UI) — only en/ps/fa are real interface locales.
+            'preferred_language' => ['required', 'in:en,ps,fa'],
+            // Default language for new songs — full song-generation language list.
+            'locale'             => ['required', 'in:ps,fa_af,fa_ir,ur,ar,hi,en,fa'],
         ]);
         auth()->user()->update($validated);
         return redirect()->route('account')->with('success', 'Preferences saved.');

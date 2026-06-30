@@ -130,15 +130,21 @@
                     <div>
                         <label class="sh-label" for="song-language">{{ __('ui.create.language_label') }}</label>
                         <div class="sh-select-wrap">
+                            @php
+                                $userDefaultLang = auth()->user()->locale ?? 'en';
+                                if ($userDefaultLang === 'fa') { $userDefaultLang = 'fa_af'; }
+                                if (!in_array($userDefaultLang, ['ps','fa_af','fa_ir','ur','ar','hi','en'], true)) { $userDefaultLang = 'en'; }
+                                $songLang = old('language', $userDefaultLang);
+                            @endphp
                             <select id="song-language" name="language" class="sh-select"
                                     onchange="detectDir('song-lyrics', this.value); updateStyles(this.value)">
-                                <option value="ps" @selected(old('language') === 'ps')>پښتو — Pashto</option>
-                                <option value="fa_af" @selected(in_array(old('language'), ['fa', 'fa_af'], true))>دری — Dari</option>
-                                <option value="fa_ir" @selected(old('language') === 'fa_ir')>فارسی — Farsi</option>
-                                <option value="ur" @selected(old('language') === 'ur')>اردو — Urdu</option>
-                                <option value="ar" @selected(old('language') === 'ar')>العربية — Arabic</option>
-                                <option value="hi" @selected(old('language') === 'hi')>हिन्दी — Hindi</option>
-                                <option value="en" @selected(old('language', 'en') === 'en')>English</option>
+                                <option value="ps" @selected($songLang === 'ps')>پښتو — Pashto</option>
+                                <option value="fa_af" @selected(in_array($songLang, ['fa', 'fa_af'], true))>دری — Dari</option>
+                                <option value="fa_ir" @selected($songLang === 'fa_ir')>فارسی — Farsi</option>
+                                <option value="ur" @selected($songLang === 'ur')>اردو — Urdu</option>
+                                <option value="ar" @selected($songLang === 'ar')>العربية — Arabic</option>
+                                <option value="hi" @selected($songLang === 'hi')>हिन्दी — Hindi</option>
+                                <option value="en" @selected($songLang === 'en')>English</option>
                             </select>
                         </div>
                     </div>

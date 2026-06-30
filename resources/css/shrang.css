@@ -210,6 +210,7 @@ img { max-width: 100%; display: block; }
 .sh-textarea::placeholder { color: #7a5a40; }
 .sh-select { cursor: pointer; }
 .sh-select option { background: var(--sh-dark-3); }
+.sh-field-help { display:block; margin-top:0.35rem; font-size:0.78rem; line-height:1.45; color:var(--sh-text-muted); }
 .sh-field-error {
     display: block;
     color: var(--sh-danger);
