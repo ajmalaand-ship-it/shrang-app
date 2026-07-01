@@ -484,6 +484,9 @@ return [
         'table_amount'      => 'Amount',
         'table_reason'      => 'Reason',
         'no_transactions'   => 'No transactions yet.',
+        'credits_unit' => 'credits',
+        'package_hint' => '~:songs songs or :beds bed tracks',
+        'buy_package' => 'Buy :name',
     ],
 
     // ─── Account ─────────────────────────────────────────────────────────────

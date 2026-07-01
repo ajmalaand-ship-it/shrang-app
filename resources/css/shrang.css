@@ -485,6 +485,15 @@ img { max-width: 100%; display: block; }
 .credits-package__name{font-size:1rem;font-weight:600;margin-bottom:.5rem;}
 .credits-package__credits{font-size:2rem;font-weight:700;color:var(--sh-orange);}
 .credits-package__price{font-size:1.25rem;font-weight:600;margin-bottom:.5rem;}
+/* Credit history: stacked cards on mobile */
+@media(max-width:640px){
+    .credits-history thead{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;}
+    .credits-history,.credits-history tbody,.credits-history tr,.credits-history td{display:block;width:100%;}
+    .credits-history tr{background:var(--sh-dark-3,#1a1209);border:1px solid var(--sh-border,rgba(255,255,255,0.08));border-radius:10px;margin-bottom:0.75rem;padding:0.5rem 0.85rem;}
+    .credits-history td{display:flex;align-items:center;justify-content:space-between;gap:1rem;border:none;padding:0.4rem 0;text-align:right;}
+    .credits-history td::before{content:attr(data-label);font-size:0.72rem;font-weight:600;color:var(--sh-text-muted);text-transform:uppercase;letter-spacing:0.03em;text-align:left;}
+    .credits-history td:not(:last-child){border-bottom:1px solid var(--sh-border,rgba(255,255,255,0.05));}
+}
 
 /* DISCOVER PAGE */
 .discover-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:1.5rem;flex-wrap:wrap;gap:1rem;}

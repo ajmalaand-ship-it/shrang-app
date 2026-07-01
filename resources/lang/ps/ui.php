@@ -484,6 +484,9 @@ return [
         'table_amount' => 'اندازه',
         'table_reason' => 'لامل',
         'no_transactions' => 'تر اوسه راکړه ورکړه نشته.',
+        'credits_unit' => 'کریډېټونه',
+        'package_hint' => '~:songs سندرې یا :beds شالید ترانې',
+        'buy_package' => ':name واخلئ',
     ],
 
     // ─── Account ─────────────────────────────────────────────────────────────

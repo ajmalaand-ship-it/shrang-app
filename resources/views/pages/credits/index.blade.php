@@ -43,17 +43,17 @@
                 <div class="credits-package__name">{{ $package->name }}</div>
                 <div class="credits-package__credits">
                     {{ number_format($package->credits) }}
-                    <span class="sh-text-muted" style="font-size:1rem;font-weight:400;"> credits</span>
+                    <span class="sh-text-muted" style="font-size:1rem;font-weight:400;"> {{ __('ui.credits.credits_unit') }}</span>
                 </div>
                 <div class="credits-package__price">${{ number_format($package->price_cents / 100, 2) }}</div>
                 <div class="sh-text-muted" style="font-size:0.8rem;margin-bottom:1.25rem;">
-                    ~{{ floor($package->credits / 10) }} songs or {{ floor($package->credits / 5) }} bed tracks
+                    {{ __('ui.credits.package_hint', ['songs' => floor($package->credits / 10), 'beds' => floor($package->credits / 5)]) }}
                 </div>
                 <form method="POST" action="{{ route('credits.buy') }}">
                     @csrf
                     <input type="hidden" name="package_id" value="{{ $package->id }}">
                     <button type="submit" class="sh-btn sh-btn--primary sh-btn--full">
-                        Buy {{ $package->name }}
+                        {{ __('ui.credits.buy_package', ['name' => $package->name]) }}
                     </button>
                 </form>
             </div>
@@ -65,7 +65,7 @@
     <h2 class="sh-heading--sm" style="margin-bottom:1rem;">{{ __('ui.credits.history_heading') }}</h2>
     <div class="sh-card">
         <div class="sh-card__body" style="padding:0;">
-            <table class="admin-table">
+            <table class="admin-table credits-history">
                 <thead>
                     <tr>
                         <th>{{ __('ui.credits.table_date') }}</th>
@@ -77,16 +77,16 @@
                 <tbody>
                     @forelse(auth()->user()->creditTransactions()->latest()->take(20)->get() as $tx)
                     <tr>
-                        <td>{{ $tx->created_at->format('d M Y') }}</td>
-                        <td>
+                        <td data-label="{{ __('ui.credits.table_date') }}">{{ $tx->created_at->format('d M Y') }}</td>
+                        <td data-label="{{ __('ui.credits.table_type') }}">
                             <span class="sh-badge {{ $tx->type === 'credit' ? 'sh-badge--status-ready' : 'sh-badge--status-failed' }}">
                                 {{ ucfirst($tx->type) }}
                             </span>
                         </td>
-                        <td style="font-weight:600;color:{{ $tx->type === 'credit' ? 'var(--sh-success)' : 'var(--sh-danger)' }};">
+                        <td data-label="{{ __('ui.credits.table_amount') }}" style="font-weight:600;color:{{ $tx->type === 'credit' ? 'var(--sh-success)' : 'var(--sh-danger)' }};">
                             {{ $tx->type === 'credit' ? '+' : '-' }}{{ number_format($tx->amount) }}
                         </td>
-                        <td class="sh-text-muted">{{ str_replace('_', ' ', $tx->reason) }}</td>
+                        <td data-label="{{ __('ui.credits.table_reason') }}" class="sh-text-muted">{{ str_replace('_', ' ', $tx->reason) }}</td>
                     </tr>
                     @empty
                     <tr>
