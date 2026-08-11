@@ -103,7 +103,14 @@ class GeminiProvider implements AIProviderInterface
                 $imageData = $data["predictions"][0]["bytesBase64Encoded"] ?? null;
                 $mimeType  = $data["predictions"][0]["mimeType"] ?? "image/png";
                 if ($imageData) {
-                    return ["status" => "done", "image_data" => $imageData, "mime_type" => $mimeType, "provider" => "imagen4"];
+                    return [
+                        "status"     => "done",
+                        "image_data" => $imageData,
+                        "mime_type"  => $mimeType,
+                        "engine"     => "imagen",
+                        "provider"   => "imagen4",
+                        "model"      => "imagen-4.0-generate-001",
+                    ];
                 }
                 Log::error("Imagen4: no image data in response", ["clip_id" => $params["clip_id"] ?? "unknown"]);
                 return ["status" => "error", "error" => "No image data returned from Imagen 4", "provider" => "imagen4"];
@@ -200,7 +207,14 @@ class GeminiProvider implements AIProviderInterface
                 }
 
                 if ($imageData) {
-                    return ["status" => "done", "image_data" => $imageData, "mime_type" => $mimeType, "provider" => "gemini31_flash_image"];
+                    return [
+                        "status"     => "done",
+                        "image_data" => $imageData,
+                        "mime_type"  => $mimeType,
+                        "engine"     => "gemini31",
+                        "provider"   => "gemini31_flash_image",
+                        "model"      => $model,
+                    ];
                 }
 
                 // HTTP 200 but no image: safety block, or an unexpected response shape.

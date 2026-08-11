@@ -59,6 +59,9 @@ class CoverController extends Controller
             "file_size_bytes" => $fileSize,
             "is_primary"      => true,
             "is_temp"         => false,
+            "metadata"        => [
+                "source" => "upload",
+            ],
         ]);
         $clip->update(["cover_image_key" => $filename]);
         return redirect()->route("studio.show", $clip)

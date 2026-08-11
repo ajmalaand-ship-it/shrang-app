@@ -105,6 +105,12 @@ class GenerateCoverImageJob implements ShouldQueue
                     "file_size_bytes" => (is_file(Storage::disk("public")->path($filename)) ? filesize(Storage::disk("public")->path($filename)) : strlen($decodedImage)),
                     "is_primary"      => true,
                     "is_temp"         => false,
+                    "metadata"        => [
+                        "source"   => "ai_generated",
+                        "engine"   => $result["engine"] ?? null,
+                        "provider" => $result["provider"] ?? null,
+                        "model"    => $result["model"] ?? null,
+                    ],
                 ]);
                 $clip->update(["cover_image_key" => $filename]);
                 if ($genJob) {
