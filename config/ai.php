@@ -27,4 +27,12 @@ return [
         "project"  => env("VERTEX_AI_PROJECT", ""),
         "region"   => env("VERTEX_AI_REGION", "us-central1"),
     ],
+    // Which engine GeminiProvider::generateCover() uses.
+    //   "imagen"   = Imagen 4 on Vertex (:predict).
+    //   "gemini31" = gemini-3.1-flash-image on Vertex (:generateContent).
+    "cover" => [
+        "engine"          => env("COVER_IMAGE_ENGINE", "gemini31"),
+        "gemini_model"    => env("COVER_GEMINI_MODEL", "gemini-3.1-flash-image"),
+        "gemini_location" => env("COVER_GEMINI_LOCATION", "global"),
+    ],
 ];

@@ -60,8 +60,19 @@ class GeminiProvider implements AIProviderInterface
         return $this->callApi($prompt);
     }
 
+    /**
+     * Cover generation entry point. Which engine runs is config-driven:
+     *   "imagen"             -> Imagen 4 on Vertex via :predict
+     *   "gemini31" (default) -> gemini-3.1-flash-image on Vertex via :generateContent
+     * Both engines return the same contract: status / image_data / mime_type / provider.
+     */
     public function generateCover(array $params): array
     {
+        if (config("ai.cover.engine", "gemini31") === "gemini31") {
+            return $this->generateCoverGemini31($params);
+        }
+
+        // ---- Imagen 4 fallback path ----
         $prompt = $params["prompt"] ?? "A professional music album cover, artistic, square format.";
         $payload = [
             "instances"  => [["prompt" => $prompt]],
@@ -117,6 +128,115 @@ class GeminiProvider implements AIProviderInterface
                 return ["status" => "rate_limited", "error" => $msg, "provider" => "imagen4"];
             }
             return ["status" => "error", "error" => $msg, "provider" => "imagen4"];
+        }
+    }
+
+    /**
+     * Cover via gemini-3.1-flash-image on Vertex (:generateContent).
+     *
+     * RESPONSE HANDLING — READ BEFORE CHANGING:
+     * The success response carries a "thoughtSignature" field sitting in the SAME part as the
+     * image bytes, and it is huge (~1.5MB observed, comparable to the image itself). It must
+     * never reach a log file or the database. So:
+     *   - read ONLY the inlineData keys off the parts; never Log/dump/store the response,
+     *     the parts array, or $response->body() on the success path;
+     *   - if debugging is needed, log ONLY the explicit small scalar fields used below
+     *     (http status, finishReason, usageMetadata token counts).
+     * A single Log::debug($response->json()) here would write megabytes per cover.
+     *
+     * The token fetch and the timeout check are duplicated from the Imagen path above on
+     * purpose: the working Imagen code is deliberately left untouched.
+     */
+    private function generateCoverGemini31(array $params): array
+    {
+        $prompt   = $params["prompt"] ?? "A professional music album cover, artistic, square format.";
+        $model    = config("ai.cover.gemini_model", "gemini-3.1-flash-image");
+        $location = config("ai.cover.gemini_location", "global");
+
+        $payload = [
+            "contents" => [[
+                "role"  => "user",
+                "parts" => [["text" => $prompt]],
+            ]],
+            "generationConfig" => [
+                "responseModalities" => ["IMAGE"],
+                "imageConfig"        => ["aspectRatio" => "1:1"],
+            ],
+        ];
+
+        try {
+            $keyPath     = config("ai.vertex.key_path");
+            $project     = config("ai.vertex.project");
+            $jsonKey     = json_decode(file_get_contents($keyPath), true);
+            $credentials = new ServiceAccountCredentials(
+                ["https://www.googleapis.com/auth/cloud-platform"],
+                $jsonKey
+            );
+            $token = $credentials->fetchAuthToken()["access_token"];
+
+            // This model is served from the global endpoint (no region prefix on the host).
+            $host = $location === "global"
+                ? "aiplatform.googleapis.com"
+                : "{$location}-aiplatform.googleapis.com";
+            $url = "https://{$host}/v1/projects/{$project}/locations/{$location}/publishers/google/models/{$model}:generateContent";
+
+            $response = Http::withHeaders([
+                "Authorization" => "Bearer {$token}",
+                "Content-Type"  => "application/json",
+            ])->timeout(90)->post($url, $payload);
+
+            if ($response->successful()) {
+                // Take the FIRST part that actually carries image bytes — do not assume parts[0].
+                // Each part also holds the big thoughtSignature, so read these two keys and
+                // nothing else, and never log $part or the parts array.
+                $imageData = null;
+                $mimeType  = "image/png";
+                foreach (($response->json("candidates.0.content.parts") ?? []) as $part) {
+                    if (!empty($part["inlineData"]["data"])) {
+                        $imageData = $part["inlineData"]["data"];
+                        $mimeType  = $part["inlineData"]["mimeType"] ?? "image/png";
+                        break;
+                    }
+                }
+
+                if ($imageData) {
+                    return ["status" => "done", "image_data" => $imageData, "mime_type" => $mimeType, "provider" => "gemini31_flash_image"];
+                }
+
+                // HTTP 200 but no image: safety block, or an unexpected response shape.
+                // Only small scalar fields are logged here — deliberately never the response.
+                Log::error("Gemini31 cover: no image data in response", [
+                    "clip_id"       => $params["clip_id"] ?? "unknown",
+                    "http_status"   => $response->status(),
+                    "finish_reason" => $response->json("candidates.0.finishReason"),
+                    "prompt_tokens" => $response->json("usageMetadata.promptTokenCount"),
+                    "output_tokens" => $response->json("usageMetadata.candidatesTokenCount"),
+                ]);
+                return ["status" => "error", "error" => "No image data returned from Gemini 3.1 Flash Image", "provider" => "gemini31_flash_image"];
+            }
+
+            // Never log the response body: keep generated content and provider details out of logs.
+            $httpStatus = $response->status();
+            Log::error("Gemini31 cover error", ["http_status" => $httpStatus]);
+            if ($httpStatus === 429 || $httpStatus >= 500) {
+                return ["status" => "rate_limited", "error" => "Gemini image service temporarily unavailable", "provider" => "gemini31_flash_image"];
+            }
+            return ["status" => "error", "error" => "Gemini 3.1 Flash Image HTTP error: " . $httpStatus, "provider" => "gemini31_flash_image"];
+
+        } catch (\Exception $e) {
+            $msg = $e->getMessage();
+            Log::error("Gemini31 cover exception", ["exception" => $e::class]);
+            // Same reasoning as the Imagen path: a stalled connection under capacity pressure is
+            // the same condition as a 429, so let the cover job's backoff retry instead of
+            // hard-failing.
+            if (
+                stripos($msg, "cURL error 28") !== false
+                || stripos($msg, "Operation timed out") !== false
+                || stripos($msg, "timed out") !== false
+            ) {
+                return ["status" => "rate_limited", "error" => "Gemini image service temporarily unavailable", "provider" => "gemini31_flash_image"];
+            }
+            return ["status" => "error", "error" => "Gemini image generation failed", "provider" => "gemini31_flash_image"];
         }
     }
 

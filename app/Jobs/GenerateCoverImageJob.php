@@ -52,12 +52,24 @@ class GenerateCoverImageJob implements ShouldQueue
             $prompt = $promptService->buildCoverPrompt($coverParams);
             $result = $gemini->generateCover(array_merge($coverParams, ["prompt" => $prompt]));
             if ($result["status"] === "done" && !empty($result["image_data"])) {
-                $ext      = str_contains($result["mime_type"] ?? "", "jpeg") ? "jpg" : "png";
+                $mimeType = strtolower((string) ($result["mime_type"] ?? "image/png"));
+                $ext = match ($mimeType) {
+                    "image/jpeg", "image/jpg" => "jpg",
+                    "image/webp" => "webp",
+                    default => "png",
+                };
+                $decodedImage = base64_decode($result["image_data"], true);
+                if ($decodedImage === false) {
+                    throw new \RuntimeException("Cover provider returned invalid image data");
+                }
                 $filename = "covers/" . $this->clipId . "." . $ext;
-                Storage::disk("public")->put($filename, base64_decode($result["image_data"]));
+                if (!Storage::disk("public")->put($filename, $decodedImage)) {
+                    throw new \RuntimeException("Generated cover image could not be stored");
+                }
 
                 // Remove any uniform border/frame Imagen may add (Imagen 4 ignores "no border" prompts).
-                try {
+                if (($result["provider"] ?? "") === "imagen4") {
+                    try {
                     $absPath = Storage::disk("public")->path($filename);
                     if (is_file($absPath)) {
                         $tmpOut = $absPath . ".crop";
@@ -76,6 +88,7 @@ class GenerateCoverImageJob implements ShouldQueue
                 } catch (\Throwable $cropErr) {
                     Log::warning("Cover border crop failed", ["clip_id" => $this->clipId, "error" => $cropErr->getMessage()]);
                 }
+                }
 
                 $coverUrl = Storage::disk("public")->url($filename);
                 MediaAsset::where("clip_id", $clip->id)
@@ -88,8 +101,8 @@ class GenerateCoverImageJob implements ShouldQueue
                     "storage_disk"    => "public",
                     "storage_key"     => $filename,
                     "cdn_url"         => $coverUrl,
-                    "mime_type"       => $result["mime_type"] ?? "image/png",
-                    "file_size_bytes" => (is_file(Storage::disk("public")->path($filename)) ? filesize(Storage::disk("public")->path($filename)) : strlen(base64_decode($result["image_data"]))),
+                    "mime_type"       => $mimeType,
+                    "file_size_bytes" => (is_file(Storage::disk("public")->path($filename)) ? filesize(Storage::disk("public")->path($filename)) : strlen($decodedImage)),
                     "is_primary"      => true,
                     "is_temp"         => false,
                 ]);
@@ -105,7 +118,7 @@ class GenerateCoverImageJob implements ShouldQueue
             } else {
                 if (($result["status"] ?? "") === "rate_limited" && $this->attempts() < $this->tries) {
                     // Add a few seconds of random jitter so multiple failed cover jobs do not all
-                    // retry at the same instant and collide again on Vertex Imagen DSQ.
+                    // retry at the same instant and collide again on Vertex capacity limits.
                     $delay = ($this->backoff()[$this->attempts() - 1] ?? 60) + random_int(2, 10);
                     $this->release($delay);
                     return;
