@@ -20,6 +20,12 @@ class ProcessWebhookJob implements ShouldQueue
         if ($event->status === "processed") {
             return;
         }
+        if (!$event->signature_verified) {
+            Log::warning("Rejected unverified Stripe webhook event", [
+                "webhook_event_id" => $this->webhookEventId,
+            ]);
+            return;
+        }
         $event->update(["status" => "processing"]);
         try {
             $payload = $event->payload;
