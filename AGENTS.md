@@ -1,0 +1,67 @@
+# AGENTS.md — Shrang Laravel Development Rules
+
+This repository is the active Shrang Laravel application.
+
+All assistants, Codex sessions, Claude sessions, and manual development must follow:
+
+`docs/SHRANG_DEVELOPMENT_CONSTITUTION.md`
+
+## Required reading before work
+
+Before any code change, read:
+
+1. `docs/SHRANG_DEVELOPMENT_CONSTITUTION.md`
+2. The current task prompt from Ajmal
+3. The relevant files for the specific task
+
+Historical WordPress Shrang documents are context only. They do not override the current Laravel repo.
+
+## Current product status language
+
+Do not call Shrang “beta” unless Ajmal explicitly asks for historical context.
+
+Use:
+
+“active/finalizing product”
+
+## Work rules
+
+- Work one task at a time.
+- Do not mix unrelated changes.
+- Do not use `git add .`.
+- Do not commit without Ajmal’s explicit approval.
+- Do not print secrets, `.env` values, API keys, tokens, private keys, webhook secrets, credential paths, provider response bodies, prompts, full lyrics, or base64 media.
+- Do not run AI generation, payment actions, migrations, destructive commands, queue jobs, or database writes unless explicitly approved.
+- Do not repeat existing features as “new.” Classify work as:
+  - EXISTS — keep/test/protect
+  - EXISTS BUT BROKEN/RISKY — fix
+  - EXISTS BUT INCOMPLETE — complete
+  - MISSING — add
+  - POSTPONE — later
+
+## Priority order
+
+Shrang development prioritizes:
+
+1. security
+2. payments and credits
+3. queue/job reliability
+4. media privacy and storage lifecycle
+5. cost/provider/quota control
+6. admin control and moderation
+7. core user flow completion
+8. Pashto/Dari/Farsi/RTL quality
+9. tests and deployment readiness
+10. design polish only when it blocks usability
+
+## Stop conditions
+
+Stop and ask Ajmal if:
+
+- unexpected files are modified
+- the task touches payment, credits, security, privacy, or data deletion unexpectedly
+- secrets might be exposed
+- a command may mutate production data
+- assumptions conflict with current code
+- a task cannot be mapped to the Constitution gates
+- unrelated dirty files are present
