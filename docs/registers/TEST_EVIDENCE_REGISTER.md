@@ -1,0 +1,16 @@
+# Test Evidence Register
+
+Date: 2026-08-17
+Source of truth: `/home/shrang/laravel-app`
+
+| Work item | Commit | Gate | Classification | Evidence / command scope | Result | Closure status | Remaining related risk / next action |
+|---|---|---|---|---|---|---|---|
+| Constitution governance files | `f32c217` | Gate 0 | EXISTS BUT INCOMPLETE — complete | Commit/file inspection | Files present; runtime testing not applicable | CLOSED (scoped) | Keep registers current |
+| Gemini cover provider/job migration | `9fef988` | Gates 2, 5 | EXISTS BUT BROKEN/RISKY — fix | Commit/file inspection | Historical runtime test result not captured in this repair task | CLOSED (scoped), evidence gap recorded | Preserve future provider validation results and add quota monitoring |
+| Cover provider metadata | `0e5879e` | Gates 2, 5 | EXISTS BUT INCOMPLETE — complete | Commit/file inspection | Historical runtime test result not captured in this repair task | CLOSED (scoped), evidence gap recorded | Add metadata/cost/retention tests when policy is defined |
+| Stripe webhook verification | `751c088` | Gates 1, 2 | EXISTS BUT BROKEN/RISKY — fix | `tests/Feature/Payments/WebhookSignatureTest.php` committed with controller/job enforcement | Regression coverage exists; exact historical count not reconstructed here | CLOSED (scoped) | Legacy-row reconciliation and pending orders remain open |
+| Download permission enforcement | `9b12ce3` | Gates 4, 5 | EXISTS BUT BROKEN/RISKY — fix | Isolated temporary config-cache path; SQLite `:memory:`; `MediaPrivacyDownloadTest` | PASS — 6 tests, 15 assertions; five PHP syntax checks and diff checks passed | CLOSED (scoped) | Durable private URLs and storage split remain open |
+| Full isolated suite during download task | No commit | Gate 9 | EXISTS BUT BROKEN/RISKY — fix | SQLite `:memory:` with temporary config-cache path | NOT GREEN — 15 tests: 7 passed, 1 failed, 7 errors | OPEN | MySQL-only migration SQL and ExampleTest schema setup require a separate harness repair |
+| Production cache/config/routes/views refresh | Environment/operations change; no commit | Gates 1, 9 | EXISTS BUT BROKEN/RISKY — fix | `optimize:clear`, `config:cache`, `route:cache`, `view:cache`, queue restart signal | Commands completed successfully; worktree remained clean | CLOSED (scoped) | Does not validate storage mapping or queue job state |
+
+No tests were run during this register-repair task.

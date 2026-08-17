@@ -1,0 +1,14 @@
+# Operations Register
+
+Date: 2026-08-17
+Source of truth: `/home/shrang/laravel-app`
+
+| Operation / area | Commit | Gate | Classification | Evidence | Validation | Closure status | Remaining risk | Next required action |
+|---|---|---|---|---|---|---|---|---|
+| Development governance established | `f32c217` | Gate 0 | EXISTS BUT INCOMPLETE — complete | Constitution and repository rules committed | Files verified | CLOSED (scoped) | Registers require ongoing maintenance | Update registers before each task closes |
+| Production debug and logging posture | Environment change; no commit | Gates 1, 9 | EXISTS BUT BROKEN/RISKY — fix | `APP_DEBUG=false`; daily log channel; warning level; 14-day retention | Configuration cache rebuilt successfully | CLOSED (scoped) | Log contents and provider-response retention still require audit | Verify redaction/allowlisting without printing sensitive content |
+| Laravel runtime caches refreshed | Environment change; no commit | Gate 9 | EXISTS — keep/test/protect | Optimization cache cleared, then config/routes/views cached | All Artisan commands reported success | CLOSED (scoped) | Deployment monitoring and rollback evidence remain incomplete | Record these steps in deployment checklist and verify health separately |
+| Queue worker code refresh signal | Environment change; no commit | Gates 3, 9 | EXISTS — keep/test/protect | Queue restart signal broadcast after cache refresh | Artisan reported successful signal | CLOSED (scoped) | Signal does not prove worker health or resolve stale jobs | Verify configured backend health and implement stale-job reconciliation |
+| Public storage mapping | None | Gates 4, 9 | EXISTS BUT BROKEN/RISKY — fix | Known symlink target points to a staging path | Not changed or validated by recent work | OPEN | Mapping changes can expose or break media | Perform read-only audit and approve rollback-aware correction separately |
+| Private assets on public storage | None | Gate 4 | EXISTS BUT BROKEN/RISKY — fix | Known inventory: 58 private assets on public disk with `cdn_url` | No database or media mutation performed | OPEN | Durable public addressing may violate privacy | Run approved dry-run reconciliation before any move or deletion |
+| Provider quota/capacity operations | `9fef988`, `0e5879e` | Gates 2, 9 | EXISTS BUT INCOMPLETE — complete | Provider path and metadata exist | No operational quota monitor closure evidence | OPEN | Capacity, 429s, and spend may be insufficiently visible | Add provider health/quota/cost monitoring and alerts |

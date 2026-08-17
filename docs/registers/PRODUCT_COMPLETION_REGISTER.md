@@ -1,0 +1,29 @@
+# Product Completion Register
+
+Date: 2026-08-17
+Source of truth: `/home/shrang/laravel-app`
+
+Status labels follow `docs/SHRANG_DEVELOPMENT_CONSTITUTION.md`. A scoped closure does not close related open risks.
+
+| Area / completed work | Commit | Gate | Classification | Evidence | Validation / test result | Closure status | Remaining related risks | Next required action |
+|---|---|---|---|---|---|---|---|---|
+| Development Constitution and repository rules | `f32c217` | Gate 0 | EXISTS BUT INCOMPLETE — complete | Added `AGENTS.md` and `docs/SHRANG_DEVELOPMENT_CONSTITUTION.md` | Commit and files verified; no runtime test applicable | CLOSED (scoped) | Required living registers had not been created | Maintain these registers for every subsequent task |
+| Cover generation provider/job path migrated to Gemini 3.1 Flash Image | `9fef988` | Gates 2, 5 | EXISTS BUT BROKEN/RISKY — fix | Changes to cover job, Gemini provider, and AI configuration | Historical validation details are not recorded here; commit evidence verified | CLOSED (scoped) | Provider quota/capacity monitoring and cover/reel billing lifecycle remain open | Add operational quota visibility and unify billing lifecycle |
+| Cover provider metadata stored | `0e5879e` | Gates 2, 5 | EXISTS BUT INCOMPLETE — complete | Cover controller, job, and provider metadata changes | Historical validation details are not recorded here; commit evidence verified | CLOSED (scoped) | Cost accounting, retention, and safe provider-response logging remain open | Define allowlisted metadata, retention, and cost controls |
+| Stripe webhook signature rejection | `751c088` | Gates 1, 2 | EXISTS BUT BROKEN/RISKY — fix | Controller/job enforcement and webhook signature regression tests | Dedicated webhook test file committed; historical result should remain linked to task evidence | CLOSED (scoped) | Legacy unverified webhook rows and broader pending-order reconciliation remain open | Decide legacy-row reconciliation policy and reconcile pending orders safely |
+| Public-media download permission enforcement | `9b12ce3` | Gates 4, 5 | EXISTS BUT BROKEN/RISKY — fix | API authorization, public-player controls, and isolated media tests | `MediaPrivacyDownloadTest`: 6 passed, 15 assertions | CLOSED (scoped) | Durable private delivery, public/private storage split, public-disk private assets, and symlink mapping remain open | Design and implement durable private-media delivery separately |
+| Production debug/log/cache hardening | Environment/operations change; no commit | Gates 1, 9 | EXISTS BUT BROKEN/RISKY — fix | Runtime settings changed to disable debug, use daily warning logs with 14-day retention; config/routes/views rebuilt; queue restart signaled | Artisan refresh commands completed successfully; final git status was clean | CLOSED (scoped) | `public/storage` mapping remains open and must not be changed without a separate approved task | Audit storage mapping safely and plan correction/rollback |
+
+## Open product completion items
+
+- Durable private-media delivery and a technically separate public/private storage path.
+- Safe correction plan for the `public/storage` symlink, currently pointing at a staging path.
+- Reconciliation of 58 private assets on the public disk with `cdn_url` values.
+- Stale pending/running jobs and processing clips.
+- Pending payment orders and broader payment reconciliation.
+- Unified cover/reel billing lifecycle.
+- Active-account ban enforcement across authentication/session paths.
+- Logs and provider-response retention policy.
+- Urdu locale parsing, if still reproducible.
+- Legacy unverified webhook row reconciliation policy.
+- Full isolated-suite compatibility across SQLite and MySQL-specific migrations.
