@@ -18,3 +18,19 @@ Source of truth: `/home/shrang/laravel-app`
 | OPEN | Lyrics, prompts, provider metadata, media, and log retention periods | Constitution open decision/current risk | Gates 1, 4 | EXISTS BUT INCOMPLETE — complete | Daily log file retention is scoped to 14 days only | Sensitive content may persist elsewhere | Approve retention/deletion policy by data class |
 | OPEN | Urdu locale parse issue | Known issue, if still present | Gates 7, 9 | EXISTS BUT BROKEN/RISKY — fix | Current reproducibility unknown | Possible locale failure | Reproduce before deciding a fix |
 | OPEN | Test-harness policy for MySQL-specific migrations under isolated SQLite | Full-suite evidence | Gate 9 | EXISTS BUT BROKEN/RISKY — fix | Full suite: 15 tests, 7 passed, 1 failed, 7 errors; media suite passes | CI isolation gate remains unreliable | Decide compatible migration/test-schema approach in a separate task |
+
+## 2026-08-17 — Private Media Delivery/Storage Planning
+
+Status: OPEN — Ajmal decisions required before tests and implementation planning.
+
+- Must old direct URLs stop working immediately when a clip becomes private?
+- Storage target: local private delivery, private object storage, or object storage plus CDN authorization?
+- Should every asset have a private canonical copy and a public publication copy?
+- What should the private playback URL TTL be?
+- Are private embeds allowed or prohibited?
+- Which asset types are downloadable when `allow_download=true`?
+- What is the required public-to-private transition behavior?
+- What is the rollback/retention window?
+- What is the CDN purge/invalidation approach?
+- Should `cdn_url` be deprecated or used only for public publication?
+- Is the staging symlink target intentional or historical?

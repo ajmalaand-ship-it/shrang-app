@@ -14,3 +14,17 @@ Source of truth: `/home/shrang/laravel-app`
 | Production cache/config/routes/views refresh | Environment/operations change; no commit | Gates 1, 9 | EXISTS BUT BROKEN/RISKY — fix | `optimize:clear`, `config:cache`, `route:cache`, `view:cache`, queue restart signal | Commands completed successfully; worktree remained clean | CLOSED (scoped) | Does not validate storage mapping or queue job state |
 
 No tests were run during this register-repair task.
+
+## 2026-08-17 — Private Media Delivery/Storage Planning
+
+This was a read-only planning task; no tests were run in this task. Existing `MediaPrivacyDownloadTest` must remain passing.
+
+Required future tests before implementation:
+
+- Private asset stable URL is never returned.
+- Guest/non-owner cannot play or download private assets.
+- Owner can play private assets.
+- Public playback works when download is disabled.
+- `allow_download=false` blocks downloads.
+- Public-to-private revokes old access.
+- Dry-run reconciliation performs no writes/deletes.

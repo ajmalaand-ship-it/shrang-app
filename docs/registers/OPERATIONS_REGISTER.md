@@ -12,3 +12,9 @@ Source of truth: `/home/shrang/laravel-app`
 | Public storage mapping | None | Gates 4, 9 | EXISTS BUT BROKEN/RISKY — fix | Known symlink target points to a staging path | Not changed or validated by recent work | OPEN | Mapping changes can expose or break media | Perform read-only audit and approve rollback-aware correction separately |
 | Private assets on public storage | None | Gate 4 | EXISTS BUT BROKEN/RISKY — fix | Known inventory: 58 private assets on public disk with `cdn_url` | No database or media mutation performed | OPEN | Durable public addressing may violate privacy | Run approved dry-run reconciliation before any move or deletion |
 | Provider quota/capacity operations | `9fef988`, `0e5879e` | Gates 2, 9 | EXISTS BUT INCOMPLETE — complete | Provider path and metadata exist | No operational quota monitor closure evidence | OPEN | Capacity, 429s, and spend may be insufficiently visible | Add provider health/quota/cost monitoring and alerts |
+
+## 2026-08-17 — Private Media Delivery/Storage Planning
+
+| Operation / area | Gate | Classification | Current evidence | Status / constraint | Required future items |
+|---|---|---|---|---|---|
+| Public/private storage topology and symlink correction | Gate 4 / Gate 9 | EXISTS BUT BROKEN/RISKY — inspect/design before fix | `public/storage` points to `/home/shrang/public_html/staging.shrang.com/storage/app/public` | OPEN — do not repoint the symlink yet. Correction is blocked until the private/public storage design and dry-run reconciliation are approved. | Storage topology; rollback; CDN invalidation; backup check; dry-run migration; monitoring |

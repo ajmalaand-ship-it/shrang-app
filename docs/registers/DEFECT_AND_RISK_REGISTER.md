@@ -18,3 +18,9 @@ Source of truth: `/home/shrang/laravel-app`
 | OPEN | High | Gates 1, 2 | EXISTS BUT BROKEN/RISKY — fix | Logs/provider response retention | Sensitive or costly payloads may be retained too long | Daily warning logging is only a scoped operational improvement | Define allowlist, redaction, and retention; test sensitive-data exclusion |
 | OPEN | Medium | Gates 7, 9 | EXISTS BUT BROKEN/RISKY — fix | Urdu locale parse issue, if still present | Urdu UI may fail to load | Current reproducibility not verified | Reproduce safely, then fix only if confirmed |
 | OPEN | Medium | Gate 9 | EXISTS BUT BROKEN/RISKY — fix | Full isolated suite has SQLite/MySQL migration incompatibility and ExampleTest schema setup failure | Full test gate cannot pass reliably | Media suite passes independently | Repair test harness in a separate task without changing production data |
+
+## 2026-08-17 — Private Media Delivery/Storage Planning
+
+| Risk | Severity | Gate | Classification | Evidence | Status | Closure boundary / next action |
+|---|---|---|---|---|---|---|
+| Private media can be exposed through durable public URLs | Critical/High | Gate 4 / Gate 9 | EXISTS BUT BROKEN/RISKY — inspect/design before fix | All tracked assets use the public disk; 58 private assets have `cdn_url`; visibility changes do not revoke old URLs | OPEN | Do not close from `allow_download` enforcement: that fix covers API/player download controls, not durable private URLs. Approve private delivery/storage policy and revocation design before implementation. |
