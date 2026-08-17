@@ -26,7 +26,9 @@ class PlayerController extends Controller
         $audioUrl    = $audioAsset ? $this->mediaService->publicUrl($audioAsset) : null;
         $coverUrl    = $coverAsset ? $this->mediaService->publicUrl($coverAsset) : null;
         $reelUrl     = $reelAsset ? $this->mediaService->publicUrl($reelAsset) : null;
-        $downloadUrl = $audioAsset ? $this->mediaService->signedDownloadUrl($audioAsset) : null;
+        $downloadUrl = $clip->allow_download && $audioAsset
+            ? $this->mediaService->signedDownloadUrl($audioAsset)
+            : null;
         $shareUrl    = route("player.show", $clip->slug);
         $embedCode   = '<iframe src="' . route("player.show", $clip->slug) . '" width="100%" height="180" frameborder="0" allow="autoplay"></iframe>';
 

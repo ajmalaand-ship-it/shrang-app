@@ -96,6 +96,7 @@
             </div>
 
             {{-- Download row (primary actions) --}}
+            @if($clip->allow_download)
             <div class="player-actions player-actions--downloads">
                 @if($reelUrl)
                     <a href="{{ $reelUrl }}" download class="sh-btn sh-btn--primary">
@@ -115,6 +116,8 @@
                     </a>
                 @endif
             </div>
+
+            @endif
 
             {{-- Share row --}}
             <div class="player-share-label">{{ __('ui.player.share_via') }}</div>

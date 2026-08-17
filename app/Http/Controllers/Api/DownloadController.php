@@ -16,7 +16,7 @@ class DownloadController extends Controller
         }
         $isOwner = $request->user() && $request->user()->id === $clip->user_id;
         $isPublic = $clip->visibility === "public";
-        if (!$isOwner && !$isPublic) {
+        if (!$isOwner && (!$isPublic || !$clip->allow_download)) {
             abort(403);
         }
         $url = $this->mediaService->signedDownloadUrl($asset, 60);
