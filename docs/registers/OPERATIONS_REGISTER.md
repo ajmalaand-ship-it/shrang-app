@@ -18,3 +18,9 @@ Source of truth: `/home/shrang/laravel-app`
 | Operation / area | Gate | Classification | Current evidence | Status / constraint | Required future items |
 |---|---|---|---|---|---|
 | Public/private storage topology and symlink correction | Gate 4 / Gate 9 | EXISTS BUT BROKEN/RISKY — inspect/design before fix | `public/storage` points to `/home/shrang/public_html/staging.shrang.com/storage/app/public` | OPEN — do not repoint the symlink yet. Correction is blocked until the private/public storage design and dry-run reconciliation are approved. | Storage topology; rollback; CDN invalidation; backup check; dry-run migration; monitoring |
+
+## 2026-08-17 — Private Media Direct URL Revocation
+
+| Operation / area | Decision | Status / constraint | Required next action |
+|---|---|---|---|
+| Private-media revocation and public storage mapping | Old/direct URLs must stop working when a clip becomes private | OPEN — `public/storage` must not be repointed yet; symlink correction remains blocked until the revocation/private-delivery plan is implemented or safely phased | Approve and test topology, dry-run reconciliation/migration, rollback, retention, backup checks, CDN invalidation, and monitoring before any storage or symlink change |

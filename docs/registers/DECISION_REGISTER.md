@@ -34,3 +34,10 @@ Status: OPEN — Ajmal decisions required before tests and implementation planni
 - What is the CDN purge/invalidation approach?
 - Should `cdn_url` be deprecated or used only for public publication?
 - Is the staging symlink target intentional or historical?
+
+## 2026-08-17 — Private Media Direct URL Revocation
+
+- Decision: Yes, old/direct URLs must stop working when a clip becomes private. Private must mean technically private, not only hidden from pages.
+- Status: DECIDED.
+- Implementation status: Not implemented yet.
+- Remaining work: Design and safely test authorized private delivery, legacy-media migration/reconciliation, URL revocation, rollback, retention, and any CDN invalidation before implementation.

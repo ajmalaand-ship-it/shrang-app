@@ -24,3 +24,9 @@ Source of truth: `/home/shrang/laravel-app`
 | Risk | Severity | Gate | Classification | Evidence | Status | Closure boundary / next action |
 |---|---|---|---|---|---|---|
 | Private media can be exposed through durable public URLs | Critical/High | Gate 4 / Gate 9 | EXISTS BUT BROKEN/RISKY — inspect/design before fix | All tracked assets use the public disk; 58 private assets have `cdn_url`; visibility changes do not revoke old URLs | OPEN | Do not close from `allow_download` enforcement: that fix covers API/player download controls, not durable private URLs. Approve private delivery/storage policy and revocation design before implementation. |
+
+## 2026-08-17 — Private Media Direct URL Revocation
+
+| Risk | Decision | Status | Remaining work |
+|---|---|---|---|
+| Durable private-media exposure through old/direct URLs | Ajmal decided old URLs must be revoked or blocked when clips become private | OPEN — policy decided, not implemented | Design and test authorized private delivery, revocation, legacy-media reconciliation/migration, rollback, and CDN invalidation without treating `allow_download` enforcement as closure |

@@ -28,3 +28,13 @@ Required future tests before implementation:
 - `allow_download=false` blocks downloads.
 - Public-to-private revokes old access.
 - Dry-run reconciliation performs no writes/deletes.
+
+## 2026-08-17 — Private Media Direct URL Revocation
+
+No tests were run for this documentation-only decision-recording task. Required tests before implementation or migration:
+
+- Public-to-private transition revokes old direct URL access.
+- Old known URL cannot access private asset.
+- Owner can still play private media through authorized delivery.
+- Guest/non-owner cannot access private media.
+- Rollback behavior is tested before migration.

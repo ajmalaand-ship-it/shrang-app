@@ -33,3 +33,9 @@ Status labels follow `docs/SHRANG_DEVELOPMENT_CONSTITUTION.md`. A scoped closure
 | Area | Gate | Classification | Evidence | Status | Next action |
 |---|---|---|---|---|---|
 | Public/private media and storage delivery | Gate 4 / Gate 9 | EXISTS BUT BROKEN/RISKY — inspect/design before fix | 58 private assets are on the public disk with `cdn_url`; `public/storage` points to `/home/shrang/public_html/staging.shrang.com/storage/app/public`; symlink correction is blocked | OPEN | Approve storage policy decisions, then tests, then implementation plan |
+
+## 2026-08-17 — Private Media Direct URL Revocation
+
+| Area | Decision status | Implementation status | Remaining action |
+|---|---|---|---|
+| Public/private media and storage delivery | DECIDED — old/direct URLs must stop working when a clip becomes private | OPEN — not implemented | Design and test revocable authorized delivery, legacy-media migration/reconciliation, and safe rollout before implementation |
