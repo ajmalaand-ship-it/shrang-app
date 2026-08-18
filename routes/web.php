@@ -20,8 +20,14 @@ use App\Http\Controllers\Studio\UploadedVideoController;
 use App\Http\Controllers\Studio\AudioController;
 use App\Http\Controllers\Payments\CheckoutController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\MediaDeliveryController;
 
 // Public
+app()->booted(function (): void {
+    Route::match(["GET", "HEAD"], "/storage/{path}", [MediaDeliveryController::class, "show"])
+        ->where("path", ".+")
+        ->name("media.delivery");
+});
 Route::get("/", [App\Http\Controllers\HomeController::class, "index"]);
 Route::get("/sitemap.xml", [SitemapController::class, "index"])->name("sitemap");
 Route::get("/lang/{code}", [LanguageController::class, "switch"])->name("lang.switch");
