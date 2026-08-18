@@ -67,3 +67,14 @@ Read-only unauthenticated behavior check:
 - Rollback backup: `/home/shrang/public_html/.htaccess.rollback-20260817-private-media`.
 - Rollback needed: no.
 - Conclusion: confirmed private direct-link exposure is mitigated for tested prefixes. Gate 4 remains OPEN for full private/public storage separation; migration/reconciliation of existing assets; inventory and dry-run cleanup; CDN/cache/backup/retention planning; broader asset-type coverage if needed.
+
+## 2026-08-17 — Active Account Enforcement Completed
+
+- Commit: `e7d2532 Enforce active account status`.
+- `ActiveAccountEnforcementTest`: PASS — 5 tests, 19 assertions.
+- Password login now requires an active account; existing inactive authenticated sessions are logged out and invalidated; active users continue to work.
+- Google OAuth inactive-user behavior was preserved.
+- `MediaPrivacyDownloadTest`: PASS.
+- `MediaDeliveryAuthorizationTest`: PASS.
+- The scoped Gate 1 active-account enforcement item is CLOSED.
+- The unrelated full-suite SQLite/MySQL migration harness issue remains OPEN.

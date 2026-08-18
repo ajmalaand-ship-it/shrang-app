@@ -42,3 +42,9 @@ Source of truth: `/home/shrang/laravel-app`
 | Operation / area | Deployed evidence | Rollback | Status / remaining work |
 |---|---|---|---|
 | Apache-to-Laravel handoff for `/storage/audio`, `/storage/covers`, `/storage/reels`, and `/storage/uploaded-videos` | GET/HEAD requests route through Laravel; private test returned HTTP 404 and public test returned HTTP 200 | Backup exists at `/home/shrang/public_html/.htaccess.rollback-20260817-private-media`; rollback was not needed | Live exposure is mitigated for tested prefixes. Gate 4 remains OPEN for full private/public storage separation; migration/reconciliation of existing assets; inventory and dry-run cleanup; CDN/cache/backup/retention planning; broader asset-type coverage if needed |
+
+## 2026-08-17 — Active Account Enforcement Completed
+
+| Operation / area | Commit / deployment evidence | Refresh evidence | Status / separate issue |
+|---|---|---|---|
+| Active-account enforcement deployment | `e7d2532`; password login requires active status and existing inactive sessions are logged out and invalidated; Google OAuth inactive-user behavior was preserved | Configuration, routes, and views were refreshed; queue workers were sent a restart signal | CLOSED — scoped Gate 1 active-account enforcement item; unrelated full-suite SQLite/MySQL migration harness issue remains OPEN |

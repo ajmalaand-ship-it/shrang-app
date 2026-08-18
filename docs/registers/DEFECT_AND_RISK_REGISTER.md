@@ -48,3 +48,9 @@ Source of truth: `/home/shrang/laravel-app`
 | Defect | Live mitigation evidence | Status | Remaining risk |
 |---|---|---|---|
 | Apache direct serving bypassed Laravel authorization for MediaAsset-backed `/storage` paths | Approved GET/HEAD prefixes now route to `MediaDeliveryController`; tested private asset returned HTTP 404 without login and tested public asset returned HTTP 200 | MITIGATED for tested prefixes; do not close Gate 4 | Full private/public storage separation; migration/reconciliation of existing assets; inventory and dry-run cleanup; CDN/cache/backup/retention planning; broader asset-type coverage if needed |
+
+## 2026-08-17 — Active Account Enforcement Completed
+
+| Defect | Commit / fix evidence | Status | Separate open risk |
+|---|---|---|---|
+| Inactive accounts could use password login or retain authenticated access to protected pages | `e7d2532` requires an active account for password login and centrally logs out and invalidates existing inactive sessions; active-account tests and media regressions passed; Google OAuth inactive-user behavior was preserved | CLOSED — scoped Gate 1 active-account enforcement item | Unrelated full-suite SQLite/MySQL migration harness issue remains OPEN |
