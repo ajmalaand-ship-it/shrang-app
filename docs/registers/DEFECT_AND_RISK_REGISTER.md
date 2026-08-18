@@ -30,3 +30,9 @@ Source of truth: `/home/shrang/laravel-app`
 | Risk | Decision | Status | Remaining work |
 |---|---|---|---|
 | Durable private-media exposure through old/direct URLs | Ajmal decided old URLs must be revoked or blocked when clips become private | OPEN — policy decided, not implemented | Design and test authorized private delivery, revocation, legacy-media reconciliation/migration, rollback, and CDN invalidation without treating `allow_download` enforcement as closure |
+
+## 2026-08-17 — Confirmed Private Media Direct-Link Exposure
+
+| Status | Severity | Gate | Classification | Confirmed evidence | Remaining risk | Next required action |
+|---|---|---|---|---|---|---|
+| OPEN | Critical | Gate 4 | EXISTS BUT BROKEN/RISKY — confirmed defect | A recent private media direct link returned HTTP 200 without login; a recent public media direct link also returned HTTP 200; `public/storage` was not resolvable, so the exposure is not explained only by that symlink | Durable private-media delivery remains open and Gate 4 is not closed | First add a failing regression test for private direct-link exposure, then apply the smallest safe fix |

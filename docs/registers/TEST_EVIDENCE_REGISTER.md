@@ -38,3 +38,13 @@ No tests were run for this documentation-only decision-recording task. Required 
 - Owner can still play private media through authorized delivery.
 - Guest/non-owner cannot access private media.
 - Rollback behavior is tested before migration.
+
+## 2026-08-17 — Confirmed Private Media Direct-Link Exposure
+
+Read-only unauthenticated behavior check:
+
+- Recent private media direct link: HTTP 200.
+- Recent public media direct link: HTTP 200.
+- `public/storage` symlink resolvable: no.
+- Result: CONFIRMED DEFECT — private media is publicly reachable by direct link; durable private-media delivery remains OPEN and Gate 4 remains open.
+- Required next test: add a failing regression test proving a private direct link cannot be accessed without authorization before applying the smallest safe fix.

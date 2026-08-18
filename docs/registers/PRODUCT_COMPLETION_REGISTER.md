@@ -39,3 +39,9 @@ Status labels follow `docs/SHRANG_DEVELOPMENT_CONSTITUTION.md`. A scoped closure
 | Area | Decision status | Implementation status | Remaining action |
 |---|---|---|---|
 | Public/private media and storage delivery | DECIDED — old/direct URLs must stop working when a clip becomes private | OPEN — not implemented | Design and test revocable authorized delivery, legacy-media migration/reconciliation, and safe rollout before implementation |
+
+## 2026-08-17 — Confirmed Private Media Direct-Link Exposure
+
+| Area | Gate | Classification | Confirmed evidence | Status | Next action |
+|---|---|---|---|---|---|
+| Public/private media and storage delivery | Gate 4 | EXISTS BUT BROKEN/RISKY — confirmed defect | Private direct link returned HTTP 200 without login; public direct link also returned HTTP 200; `public/storage` was not resolvable | OPEN — durable private-media delivery is not complete; do not close Gate 4 | First add a failing regression test for private direct-link exposure, then apply the smallest safe fix |

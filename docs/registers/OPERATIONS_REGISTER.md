@@ -24,3 +24,9 @@ Source of truth: `/home/shrang/laravel-app`
 | Operation / area | Decision | Status / constraint | Required next action |
 |---|---|---|---|
 | Private-media revocation and public storage mapping | Old/direct URLs must stop working when a clip becomes private | OPEN — `public/storage` must not be repointed yet; symlink correction remains blocked until the revocation/private-delivery plan is implemented or safely phased | Approve and test topology, dry-run reconciliation/migration, rollback, retention, backup checks, CDN invalidation, and monitoring before any storage or symlink change |
+
+## 2026-08-17 — Confirmed Private Media Direct-Link Exposure
+
+| Operation / area | Confirmed evidence | Status / constraint | Next required action |
+|---|---|---|---|
+| Private direct-link delivery and public storage mapping | Private and public media direct links both returned HTTP 200 without authentication; `public/storage` was not resolvable, so exposure is not explained only by that symlink | Durable private-media delivery remains OPEN; symlink correction remains BLOCKED; do not repoint it and do not close Gate 4 | First add a failing private direct-link regression test, then apply the smallest safe fix before any separately approved storage or symlink correction |
