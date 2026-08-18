@@ -30,3 +30,9 @@ Source of truth: `/home/shrang/laravel-app`
 | Operation / area | Confirmed evidence | Status / constraint | Next required action |
 |---|---|---|---|
 | Private direct-link delivery and public storage mapping | Private and public media direct links both returned HTTP 200 without authentication; `public/storage` was not resolvable, so exposure is not explained only by that symlink | Durable private-media delivery remains OPEN; symlink correction remains BLOCKED; do not repoint it and do not close Gate 4 | First add a failing private direct-link regression test, then apply the smallest safe fix before any separately approved storage or symlink correction |
+
+## 2026-08-17 — Authorized Media Delivery Route Added
+
+| Operation / area | Commit / evidence | Status / constraint | Next required task |
+|---|---|---|---|
+| Laravel media authorization and Apache handoff | `bb0e87a`; authorized GET/HEAD route and both focused media suites passed | PARTIAL — Apache/cPanel still serves `/storage/...` before Laravel, so live exposure remains OPEN. `public/storage`, media files, and migration remain untouched. | Add a rollback-aware Apache/server rewrite sending `/storage` requests to Laravel, refresh relevant runtime caches, then verify private denial and public playback |

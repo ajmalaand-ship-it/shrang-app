@@ -36,3 +36,9 @@ Source of truth: `/home/shrang/laravel-app`
 | Status | Severity | Gate | Classification | Confirmed evidence | Remaining risk | Next required action |
 |---|---|---|---|---|---|---|
 | OPEN | Critical | Gate 4 | EXISTS BUT BROKEN/RISKY — confirmed defect | A recent private media direct link returned HTTP 200 without login; a recent public media direct link also returned HTTP 200; `public/storage` was not resolvable, so the exposure is not explained only by that symlink | Durable private-media delivery remains open and Gate 4 is not closed | First add a failing regression test for private direct-link exposure, then apply the smallest safe fix |
+
+## 2026-08-17 — Authorized Media Delivery Route Added
+
+| Risk | Completed mitigation | Status | Remaining exposure / next action |
+|---|---|---|---|
+| Live Apache/cPanel bypass of Laravel authorization for `/storage/...` | Commit `bb0e87a` added Laravel-side GET/HEAD delivery authorization with owner-only private access and ready-public access; `MediaDeliveryAuthorizationTest` and `MediaPrivacyDownloadTest` passed | OPEN — partial Gate 4 fix only | Apache/cPanel still serves existing files before Laravel. Route `/storage` through Laravel and verify live private denial/public playback; no symlink or media migration occurred |

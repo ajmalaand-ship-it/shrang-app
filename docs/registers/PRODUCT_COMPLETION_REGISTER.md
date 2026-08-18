@@ -45,3 +45,9 @@ Status labels follow `docs/SHRANG_DEVELOPMENT_CONSTITUTION.md`. A scoped closure
 | Area | Gate | Classification | Confirmed evidence | Status | Next action |
 |---|---|---|---|---|---|
 | Public/private media and storage delivery | Gate 4 | EXISTS BUT BROKEN/RISKY — confirmed defect | Private direct link returned HTTP 200 without login; public direct link also returned HTTP 200; `public/storage` was not resolvable | OPEN — durable private-media delivery is not complete; do not close Gate 4 | First add a failing regression test for private direct-link exposure, then apply the smallest safe fix |
+
+## 2026-08-17 — Authorized Media Delivery Route Added
+
+| Area | Commit | Gate | Classification | Completed evidence | Status | Next action |
+|---|---|---|---|---|---|---|
+| Public/private media delivery | `bb0e87a` | Gate 4 / Gate 9 | EXISTS BUT BROKEN/RISKY — partial fix completed, server rewrite still open | Laravel GET/HEAD `/storage/{path}` now authorizes by `MediaAsset` and clip visibility; private access is owner-only and ready public media remains accessible; focused delivery and download tests passed | OPEN — live exposure remains until Apache/cPanel sends `/storage` requests to Laravel | Implement and verify the separate Apache/server rewrite; `public/storage`, media files, and migration remain untouched |

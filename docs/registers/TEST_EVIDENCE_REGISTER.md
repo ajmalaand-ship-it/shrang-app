@@ -48,3 +48,12 @@ Read-only unauthenticated behavior check:
 - `public/storage` symlink resolvable: no.
 - Result: CONFIRMED DEFECT — private media is publicly reachable by direct link; durable private-media delivery remains OPEN and Gate 4 remains open.
 - Required next test: add a failing regression test proving a private direct link cannot be accessed without authorization before applying the smallest safe fix.
+
+## 2026-08-17 — Authorized Media Delivery Route Added
+
+- Commit: `bb0e87a Add authorized media delivery route`.
+- `MediaDeliveryAuthorizationTest`: PASS — 7 tests, 15 assertions.
+- `MediaPrivacyDownloadTest`: PASS — 6 tests, 15 assertions.
+- Temporary route-cache validation confirmed GET/HEAD `/storage/{path}` resolves to `MediaDeliveryController@show`.
+- Scope: Laravel authorization target only. Live exposure remains OPEN until Apache/cPanel rewrites `/storage` requests to Laravel.
+- `public/storage`, existing media, and storage migration were untouched.
