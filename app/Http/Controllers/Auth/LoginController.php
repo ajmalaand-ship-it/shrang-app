@@ -17,7 +17,10 @@ class LoginController extends Controller
             "email"    => ["required", "email"],
             "password" => ["required", "string"],
         ]);
-        if (Auth::attempt($validated, $request->boolean("remember"))) {
+        if (Auth::attempt([
+            ...$validated,
+            "is_active" => true,
+        ], $request->boolean("remember"))) {
             $request->session()->regenerate();
             return redirect()->intended(route("create"));
         }

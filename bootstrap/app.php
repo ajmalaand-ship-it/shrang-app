@@ -7,6 +7,7 @@ use App\Http\Middleware\SetLocale;
 use App\Http\Middleware\AdminMiddleware;
 use App\Http\Middleware\AuditLogMiddleware;
 use App\Http\Middleware\CdnCacheHeaders;
+use App\Http\Middleware\EnsureActiveAccount;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -26,6 +27,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->web(append: [
             SetLocale::class,
+            EnsureActiveAccount::class,
         ]);
         $middleware->alias([
             "admin" => AdminMiddleware::class,
