@@ -57,3 +57,13 @@ Read-only unauthenticated behavior check:
 - Temporary route-cache validation confirmed GET/HEAD `/storage/{path}` resolves to `MediaDeliveryController@show`.
 - Scope: Laravel authorization target only. Live exposure remains OPEN until Apache/cPanel rewrites `/storage` requests to Laravel.
 - `public/storage`, existing media, and storage migration were untouched.
+
+## 2026-08-17 — Live Storage Rewrite Verified
+
+- Cached GET/HEAD `storage/{path}` route: `MediaDeliveryController@show`.
+- Active Apache rewrite sends GET/HEAD for `audio`, `covers`, `reels`, and `uploaded-videos` through Laravel.
+- Unauthenticated private `song_audio`: HTTP 404.
+- Public `song_audio`: HTTP 200.
+- Rollback backup: `/home/shrang/public_html/.htaccess.rollback-20260817-private-media`.
+- Rollback needed: no.
+- Conclusion: confirmed private direct-link exposure is mitigated for tested prefixes. Gate 4 remains OPEN for full private/public storage separation; migration/reconciliation of existing assets; inventory and dry-run cleanup; CDN/cache/backup/retention planning; broader asset-type coverage if needed.

@@ -51,3 +51,9 @@ Status labels follow `docs/SHRANG_DEVELOPMENT_CONSTITUTION.md`. A scoped closure
 | Area | Commit | Gate | Classification | Completed evidence | Status | Next action |
 |---|---|---|---|---|---|---|
 | Public/private media delivery | `bb0e87a` | Gate 4 / Gate 9 | EXISTS BUT BROKEN/RISKY — partial fix completed, server rewrite still open | Laravel GET/HEAD `/storage/{path}` now authorizes by `MediaAsset` and clip visibility; private access is owner-only and ready public media remains accessible; focused delivery and download tests passed | OPEN — live exposure remains until Apache/cPanel sends `/storage` requests to Laravel | Implement and verify the separate Apache/server rewrite; `public/storage`, media files, and migration remain untouched |
+
+## 2026-08-17 — Live Storage Rewrite Verified
+
+| Area | Gate | Classification | Live evidence | Status | Remaining work |
+|---|---|---|---|---|---|
+| Public/private media delivery | Gate 4 / Gate 9 | EXISTS BUT BROKEN/RISKY — confirmed defect, live mitigation verified | GET/HEAD for `audio`, `covers`, `reels`, and `uploaded-videos` now routes through Laravel; tested private `song_audio` returned HTTP 404 without login and tested public `song_audio` returned HTTP 200; rollback was not needed | MITIGATED for tested prefixes; Gate 4 remains OPEN | Full private/public storage separation; migration/reconciliation of existing assets; inventory and dry-run cleanup; CDN/cache/backup/retention planning; broader asset-type coverage if needed |

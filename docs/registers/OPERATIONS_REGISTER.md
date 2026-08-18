@@ -36,3 +36,9 @@ Source of truth: `/home/shrang/laravel-app`
 | Operation / area | Commit / evidence | Status / constraint | Next required task |
 |---|---|---|---|
 | Laravel media authorization and Apache handoff | `bb0e87a`; authorized GET/HEAD route and both focused media suites passed | PARTIAL — Apache/cPanel still serves `/storage/...` before Laravel, so live exposure remains OPEN. `public/storage`, media files, and migration remain untouched. | Add a rollback-aware Apache/server rewrite sending `/storage` requests to Laravel, refresh relevant runtime caches, then verify private denial and public playback |
+
+## 2026-08-17 — Live Storage Rewrite Verified
+
+| Operation / area | Deployed evidence | Rollback | Status / remaining work |
+|---|---|---|---|
+| Apache-to-Laravel handoff for `/storage/audio`, `/storage/covers`, `/storage/reels`, and `/storage/uploaded-videos` | GET/HEAD requests route through Laravel; private test returned HTTP 404 and public test returned HTTP 200 | Backup exists at `/home/shrang/public_html/.htaccess.rollback-20260817-private-media`; rollback was not needed | Live exposure is mitigated for tested prefixes. Gate 4 remains OPEN for full private/public storage separation; migration/reconciliation of existing assets; inventory and dry-run cleanup; CDN/cache/backup/retention planning; broader asset-type coverage if needed |

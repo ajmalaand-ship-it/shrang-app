@@ -42,3 +42,9 @@ Source of truth: `/home/shrang/laravel-app`
 | Risk | Completed mitigation | Status | Remaining exposure / next action |
 |---|---|---|---|
 | Live Apache/cPanel bypass of Laravel authorization for `/storage/...` | Commit `bb0e87a` added Laravel-side GET/HEAD delivery authorization with owner-only private access and ready-public access; `MediaDeliveryAuthorizationTest` and `MediaPrivacyDownloadTest` passed | OPEN — partial Gate 4 fix only | Apache/cPanel still serves existing files before Laravel. Route `/storage` through Laravel and verify live private denial/public playback; no symlink or media migration occurred |
+
+## 2026-08-17 — Live Storage Rewrite Verified
+
+| Defect | Live mitigation evidence | Status | Remaining risk |
+|---|---|---|---|
+| Apache direct serving bypassed Laravel authorization for MediaAsset-backed `/storage` paths | Approved GET/HEAD prefixes now route to `MediaDeliveryController`; tested private asset returned HTTP 404 without login and tested public asset returned HTTP 200 | MITIGATED for tested prefixes; do not close Gate 4 | Full private/public storage separation; migration/reconciliation of existing assets; inventory and dry-run cleanup; CDN/cache/backup/retention planning; broader asset-type coverage if needed |
