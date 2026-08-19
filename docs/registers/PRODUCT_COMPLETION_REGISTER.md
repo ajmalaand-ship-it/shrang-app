@@ -1,6 +1,6 @@
 # Product Completion Register
 
-Date: 2026-08-18
+Date: 2026-08-19
 Source of truth: `/home/shrang/laravel-app`
 
 Status labels follow `docs/SHRANG_DEVELOPMENT_CONSTITUTION.md`. A scoped closure does not close related open risks.
@@ -69,3 +69,9 @@ Status labels follow `docs/SHRANG_DEVELOPMENT_CONSTITUTION.md`. A scoped closure
 | Area | Gate | Classification | Confirmed read-only evidence | Status | Next action |
 |---|---|---|---|---|---|
 | Queue, generation jobs, and processing clips | Gate 3 | EXISTS BUT BROKEN/RISKY — fix | Generation jobs: 97 pending, 3 running, 300 done, 70 failed, 470 total; pending types: 92 `GenerateSongJob`, 5 `GenerateBedMusicJob`; running: 3 `GenerateReelJob`; pending ages: 1 at 1–6h, 9 at 6–24h, 3 at 1–3d, 18 at 3–7d, 66 over 7d; all 3 running jobs over 7d. Clips: 5 draft, 86 processing, 116 ready, 50 failed, 257 total; processing ages: 1 at 1–6h, 9 at 6–24h, 3 at 1–3d, 18 at 3–7d, 55 over 7d. Redis queues `default`, `ai-generation`, and `notifications`: 0 each. Failed queue: 8 entries, all `App\Jobs\GenerateSongJob`, failed 2026-08-17. | OPEN — audit recorded only; no application data or operational state changed | Perform a separate read-only correlation audit, then prepare a dry-run reconciliation plan; require Ajmal approval before any write |
+
+## 2026-08-19 — Read-Only Stale-Job Correlation Audit
+
+| Area | Gate | Classification | Sanitized correlation evidence | Status | Next action |
+|---|---|---|---|---|---|
+| Stale jobs, clips, media, billing, and failed queue | Gate 3 | EXISTS BUT BROKEN/RISKY — confirmed | All 69 pending/running jobs over 7 days have valid clips. The 66 pending jobs map to 55 processing, 3 draft, and 8 failed clips; all 55 stale processing clips map one-to-one to stale pending jobs. Three running reel jobs map to ready clips; two have expected durable-media evidence at clip level. Overlapping categories: 55 maybe recoverable, 8 billing-risk, 2 media-exists-but-status-stale, 69 needs manual review, 0 orphan, 0 safe terminal failure. | CORRELATION AUDIT CLOSED (scoped); Gate 3 and reconciliation remain OPEN. No application-state writes occurred. | Design a dry-run-only reconciliation plan with category-specific safeguards; obtain Ajmal approval before any status, queue, credit, media, payment, or database write |

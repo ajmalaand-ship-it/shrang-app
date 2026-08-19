@@ -1,6 +1,6 @@
 # Operations Register
 
-Date: 2026-08-18
+Date: 2026-08-19
 Source of truth: `/home/shrang/laravel-app`
 
 | Operation / area | Commit | Gate | Classification | Evidence | Validation | Closure status | Remaining risk | Next required action |
@@ -55,3 +55,11 @@ Source of truth: `/home/shrang/laravel-app`
 | Operation / area | Read-only evidence | Status / constraint | Required next action |
 |---|---|---|---|
 | Redis queue health versus generation-job and clip state | Jobs: 97 pending (92 song, 5 bed), 3 running (all reel), 300 done, 70 failed, 470 total. Pending ages: 1/9/3/18/66 across 1–6h, 6–24h, 1–3d, 3–7d, and over 7d; running over 7d: 3. Clips: 5 draft, 86 processing, 116 ready, 50 failed, 257 total; processing ages: 1/9/3/18/55 across the same buckets. Redis `default`, `ai-generation`, and `notifications`: 0 each. Failed queue: 8 `App\Jobs\GenerateSongJob` entries from 2026-08-17. | OPEN — evidence recording only. Do not retry, dispatch, alter status/credits/media/payments, delete, or reconcile without explicit approval. | Correlate stale jobs to clips, media readiness/durable output, credit state, and failed queue evidence; classify sanitized groups; prepare a dry-run plan only after that audit |
+
+## 2026-08-19 — Read-Only Stale-Job Correlation Audit
+
+| Operation / area | Current sanitized evidence | Status / constraint | Next required action |
+|---|---|---|---|
+| Queue/application correlation | Redis `default`, `ai-generation`, and `notifications` remain empty. All 55 stale processing clips map exactly once to stale pending jobs. The other 11 stale pending jobs map to 3 draft and 8 failed clips. Three stale running reel jobs map to ready clips; two have durable reel evidence. | CORRELATION COMPLETE; RECONCILIATION NOT AUTHORIZED. No application-state writes occurred. | Prepare dry-run-only rules for stale processing, contradictory failed/draft clips, and output-present running reels |
+| Billing safeguards | Eight jobs have direct risk flags: 3 committed/charged with debit, 3 declared reserved without reservation/debit, and 2 released but declared charged without debit. Sixty-one jobs lack complete reservation-lifecycle evidence. | OPEN — no credit state may be inferred or changed from job status | Dry-run must surface reservation, declared charge, and ledger evidence independently; require Ajmal approval for every write class |
+| Failed queue evidence | Prior snapshot: 8 song failures on 2026-08-17. Current: 1 database failure, a 2026-08-18 reel job, unmatched to `generation_jobs`; Redis failed list 0. | OPEN evidence gap — prior failed entries are unavailable; no deletion/retry was performed or cause inferred | Define failed-job retention and correlation diagnostics before relying on failed queue history for reconciliation |

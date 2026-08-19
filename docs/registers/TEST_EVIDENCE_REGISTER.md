@@ -1,6 +1,6 @@
 # Test Evidence Register
 
-Date: 2026-08-18
+Date: 2026-08-19
 Source of truth: `/home/shrang/laravel-app`
 
 | Work item | Commit | Gate | Classification | Evidence / command scope | Result | Closure status | Remaining related risk / next action |
@@ -91,3 +91,17 @@ Read-only unauthenticated behavior check:
 - Failed queue: 8 entries, all `App\Jobs\GenerateSongJob`, failed 2026-08-17.
 - Result: CONFIRMED OPEN RISK. This evidence does not close Gate 3 or authorize reconciliation.
 - Mutation boundary verified for this task: no statuses, clips, queues, jobs, credits, media, payments, or database rows were changed.
+
+## 2026-08-19 — Read-Only Stale-Job Correlation Audit
+
+- Method: inspected current migrations, models, generation jobs, billing services, and actual production column lists; then executed a syntax-checked aggregate audit inside `SET TRANSACTION READ ONLY` plus an explicit rollback.
+- Query scope: 69 pending/running generation jobs older than 7 days, their clip relationships, expected media metadata, reservations, job-referenced credit transactions, 55 processing clips older than 7 days, current failed-job metadata, and Redis `LLEN` only.
+- Durable-media proxy: expected asset type, non-temporary, non-empty storage reference, and positive recorded file size. No path, URL, payload body, lyrics, prompt, provider response, or user data was printed.
+- Pending: 66 total — 62 song and 4 bed; provider `lyria`; clip states 55 processing, 3 draft, 8 failed; durable expected media 0.
+- Running: 3 total — all reel/provider `ffmpeg`; all clips ready; 2 have durable expected reel evidence at clip level and 1 does not.
+- Stale processing clips: 55; all 55 have exactly one stale pending job; none lacks active application work and none has multiple active jobs.
+- Billing evidence: 3 committed/charged with matching debit; 3 declared reserved with no reservation/debit; 3 released and uncharged; 2 released but declared charged without debit; 58 zero/no billing records. Unresolved billing semantics: 61 jobs; direct billing-risk flags: 8.
+- Categories overlap: safe terminal failure 0; maybe recoverable 55; needs manual review 69; billing-risk 8; media-exists-but-status-stale 2; orphan job 0.
+- Failed evidence changed since the prior snapshot: current database failed total 1 (`GenerateReelJob`, 2026-08-18), correlated 0/unmatched 1; Redis failed list 0. The prior 8 song failures were unavailable and no cause was inferred.
+- Redis queue lengths remained `default` 0, `ai-generation` 0, and `notifications` 0.
+- Result: PASS — the audit command remained read-only and emitted sanitized aggregates. No application-state write, dispatch, retry, provider call, migration, deletion, payment action, or credit action occurred.

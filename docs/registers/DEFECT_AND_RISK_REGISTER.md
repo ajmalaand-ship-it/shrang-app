@@ -1,6 +1,6 @@
 # Defect and Risk Register
 
-Date: 2026-08-18
+Date: 2026-08-19
 Source of truth: `/home/shrang/laravel-app`
 
 | Status | Severity | Gate | Classification | Area / evidence | Impact | Completed fix / validation | Remaining risk | Next required action |
@@ -66,3 +66,15 @@ Source of truth: `/home/shrang/laravel-app`
 | Clips | 5 draft, 86 processing, 116 ready, 50 failed, 257 total | Processing state alone does not prove output absence |
 | Processing clip ages | 1 at 1–6h; 9 at 6–24h; 3 at 1–3d; 18 at 3–7d; 55 over 7d | Eleven fewer over-7-day processing clips than pending jobs makes one-to-one assumptions unsafe |
 | Queue backend | Redis `default`: 0; `ai-generation`: 0; `notifications`: 0; failed queue: 8, all `App\Jobs\GenerateSongJob`, failed 2026-08-17 | Failed queue evidence and application records require sanitized correlation |
+
+## 2026-08-19 — Read-Only Stale-Job Correlation Evidence
+
+| Status | Severity | Gate | Classification | Confirmed sanitized evidence | Risk / contradiction | Required next action |
+|---|---|---|---|---|---|---|
+| OPEN | High | Gate 3 | EXISTS BUT BROKEN/RISKY — fix | 66 pending jobs over 7 days: 62 song and 4 bed, all provider `lyria`; clip states are 55 processing, 3 draft, 8 failed; none has expected durable-media evidence | Empty Redis queues conflict with pending application state; eight pending jobs already point to failed clips | Preserve all cases for dry-run category planning; do not mark terminal or retry without approved rules and safe original parameters |
+| OPEN | High | Gate 3 | EXISTS BUT BROKEN/RISKY — fix | 3 running jobs over 7 days: all reel/provider `ffmpeg`, all clips ready; 2 have expected durable reel evidence at clip level and 1 has no expected durable-media evidence | Running state conflicts with empty Redis queues; two outputs appear complete while job state is stale | Treat the two output-present cases as media-exists-but-status-stale and all three as manual review until idempotent rules exist |
+| OPEN | Critical | Gates 2, 3 | EXISTS BUT BROKEN/RISKY — fix | Billing cross-tab: 3 pending jobs committed/charged 10 with matching debit; 3 declare 10 reserved with no reservation/debit; 3 have released reservations and no charge/debit; 2 have released reservations but declare 10 charged with no debit; 55 pending and 3 running show zero/no billing records | Eight jobs have direct billing-risk indicators; 61 have no complete reservation lifecycle evidence and remain semantically unresolved | Reconcile only through approved ledger-preserving rules; never infer release/refund/charge from job status alone |
+| OPEN | High | Gate 3 | EXISTS BUT BROKEN/RISKY — fix | Category counts overlap: safe terminal failure 0; maybe recoverable 55; needs manual review 69; billing-risk 8; media-exists-but-status-stale 2; orphan job 0 | No stale job can currently be classified safe for automatic terminal handling | Dry-run plan must show category overlaps and exclude automatic writes until Ajmal approves |
+| OPEN | Medium | Gate 3 | EXISTS BUT BROKEN/RISKY — fix | Prior snapshot recorded 8 failed `GenerateSongJob` entries from 2026-08-17; current evidence has 1 database failed entry (`GenerateReelJob`, 2026-08-18), Redis failed list 0, and it could not be correlated to a generation job | Historical failed payload evidence is no longer available; cause of disappearance is unknown and was not inferred | Preserve future failed-job diagnostics and investigate retention/removal policy separately without deleting or retrying entries |
+
+The 11-record difference is explained by actual clip states, not orphan jobs: 55 of 66 stale pending jobs map to the 55 stale processing clips; the remaining 11 map to 3 draft and 8 failed clips. Every stale pending/running job has a valid associated clip.
