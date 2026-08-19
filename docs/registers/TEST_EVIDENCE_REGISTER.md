@@ -3,6 +3,14 @@
 Date: 2026-08-19
 Source of truth: `/home/shrang/laravel-app`
 
+## 2026-08-19 — Active Lyria 3 Pro hardening
+
+- Tests-first evidence: the new prompt/provider suite initially failed on untrimmed and multiline Creative direction, invisible/control characters, ignored `promptFeedback`, and accepted empty/malformed base64.
+- Focused isolated result: 14 tests passed, 81 assertions across prompt structure, both inline-data spellings, provider block categories, empty/malformed audio, non-audio bytes, job/clip/media invariants, reservation release, no debit, and unchanged lyrics.
+- Full isolated suite: 31 passed; 3 failures and 7 errors remain in the already-open combined-suite harness areas (authentication/example bootstrap and missing webhook schema), unrelated to this change.
+- Controlled provider validation on active `lyria-3-pro-preview` / Developer `generateContent` v1beta: English 200/1 candidate/MP3 1,350,230 bytes/56.006s; Pashto 200/1 candidate/MP3 1,442,390 bytes/59.846s; Urdu 200/1 candidate/MP3 1,371,546 bytes/56.895s. All had `STOP`, no top-level block reason, `audio/mpeg`, and passed ffprobe.
+- Three paid generation calls were made with synthetic content; no private prompts, lyrics, bodies, base64, or application records were retained.
+
 | Work item | Commit | Gate | Classification | Evidence / command scope | Result | Closure status | Remaining related risk / next action |
 |---|---|---|---|---|---|---|---|
 | Constitution governance files | `f32c217` | Gate 0 | EXISTS BUT INCOMPLETE — complete | Commit/file inspection | Files present; runtime testing not applicable | CLOSED (scoped) | Keep registers current |

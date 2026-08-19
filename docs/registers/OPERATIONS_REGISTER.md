@@ -3,6 +3,14 @@
 Date: 2026-08-19
 Source of truth: `/home/shrang/laravel-app`
 
+## 2026-08-19 — Lyria Create Song provider hardening
+
+| Operation / area | Evidence | Status | Remaining control |
+|---|---|---|---|
+| Active provider | Gemini Developer API `generateContent` v1beta, `lyria-3-pro-preview`; authenticated discovery did not expose Lyria 3.5 | KEEP active provider/configuration; no migration performed | Recheck model discovery only after Google publishes an API identifier |
+| Failure telemetry | Top-level prompt blocks now map to sanitized `prohibited_content`, `safety`, `blocklist`, `copyright`, `other`, or unexplained `no_audio`; Developer response bodies are no longer logged | CLOSED for active-path classification/body logging | Monitor category counts without prompts, lyrics, response bodies, or base64 |
+| Durable-output gate | Strict base64, minimum size, durable file existence, and ffprobe-recognized MP3/duration are required before media/status/billing success | CLOSED for Create Song path | Ensure `/usr/bin/ffprobe` remains installed and worker-executable; provider filtering remains external |
+
 | Operation / area | Commit | Gate | Classification | Evidence | Validation | Closure status | Remaining risk | Next required action |
 |---|---|---|---|---|---|---|---|---|
 | Development governance established | `f32c217` | Gate 0 | EXISTS BUT INCOMPLETE — complete | Constitution and repository rules committed | Files verified | CLOSED (scoped) | Registers require ongoing maintenance | Update registers before each task closes |

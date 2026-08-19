@@ -1,0 +1,121 @@
+<?php
+
+namespace Tests\Feature\Generation;
+
+use App\Jobs\GenerateSongJob;
+use App\Services\AdminSettingsService;
+use App\Services\AI\AIService;
+use App\Services\AudioValidationService;
+use App\Services\CreditService;
+use App\Services\PromptService;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\TestCase;
+
+class GenerateSongJobValidationTest extends TestCase
+{
+    protected function setUp(): void
+    {
+        parent::setUp();
+        self::assertSame('sqlite', config('database.default'));
+        self::assertSame(':memory:', config('database.connections.sqlite.database'));
+        Schema::dropAllTables();
+        Schema::create('users', fn (Blueprint $t) => [$t->uuid('id')->primary(), $t->integer('credit_balance'), $t->timestamps()]);
+        Schema::create('clips', fn (Blueprint $t) => [$t->uuid('id')->primary(), $t->uuid('user_id'), $t->text('lyrics_input')->nullable(), $t->string('status'), $t->timestamps()]);
+        Schema::create('generation_jobs', function (Blueprint $t): void {
+            $t->uuid('id')->primary();
+            $t->uuid('user_id');
+            $t->uuid('clip_id');
+            $t->string('job_class');
+            $t->string('ai_provider')->nullable();
+            $t->string('status');
+            $t->integer('progress_pct')->default(0);
+            $t->string('progress_message')->nullable();
+            $t->integer('credits_reserved')->default(0);
+            $t->integer('credits_charged')->nullable();
+            $t->string('provider_job_id')->nullable();
+            $t->json('provider_response')->nullable();
+            $t->text('error_message')->nullable();
+            $t->integer('attempts')->default(0);
+            $t->timestamp('started_at')->nullable();
+            $t->timestamp('completed_at')->nullable();
+            $t->timestamps();
+        });
+        Schema::create('media_assets', function (Blueprint $t): void {
+            $t->uuid('id')->primary();
+            $t->uuid('clip_id');
+            $t->uuid('user_id');
+            $t->uuid('generation_job_id')->nullable();
+            $t->string('type');
+            $t->string('storage_disk');
+            $t->string('storage_key');
+            $t->string('cdn_url')->nullable();
+            $t->string('mime_type')->nullable();
+            $t->bigInteger('file_size_bytes');
+            $t->integer('duration_seconds')->nullable();
+            $t->integer('width')->nullable();
+            $t->integer('height')->nullable();
+            $t->boolean('is_primary');
+            $t->boolean('is_temp');
+            $t->json('metadata')->nullable();
+            $t->timestamps();
+        });
+        Schema::create('credit_reservations', function (Blueprint $t): void {
+            $t->uuid('id')->primary();
+            $t->uuid('user_id');
+            $t->uuid('generation_job_id');
+            $t->integer('amount');
+            $t->string('status');
+            $t->timestamp('expires_at');
+            $t->timestamp('committed_at')->nullable();
+            $t->timestamp('released_at')->nullable();
+            $t->timestamps();
+        });
+        Schema::create('credit_transactions', function (Blueprint $t): void {
+            $t->uuid('id')->primary();
+            $t->uuid('user_id');
+            $t->string('type');
+            $t->integer('amount');
+            $t->string('reason');
+            $t->uuid('reference_id')->nullable();
+            $t->timestamp('created_at')->nullable();
+        });
+        Storage::fake('public');
+    }
+
+    #[DataProvider('invalidAudio')]
+    public function test_invalid_audio_never_succeeds_or_debits_and_releases_reservation(string $audio): void
+    {
+        $userId = (string) Str::uuid();
+        $clipId = (string) Str::uuid();
+        $jobId = (string) Str::uuid();
+        $now = now();
+        DB::table('users')->insert(['id' => $userId, 'credit_balance' => 100, 'created_at' => $now, 'updated_at' => $now]);
+        DB::table('clips')->insert(['id' => $clipId, 'user_id' => $userId, 'lyrics_input' => "untouched\nlyrics", 'status' => 'processing', 'created_at' => $now, 'updated_at' => $now]);
+        DB::table('generation_jobs')->insert(['id' => $jobId, 'user_id' => $userId, 'clip_id' => $clipId, 'job_class' => GenerateSongJob::class, 'status' => 'pending', 'credits_reserved' => 17, 'created_at' => $now, 'updated_at' => $now]);
+        DB::table('credit_reservations')->insert(['id' => (string) Str::uuid(), 'user_id' => $userId, 'generation_job_id' => $jobId, 'amount' => 17, 'status' => 'held', 'expires_at' => now()->addHour(), 'created_at' => $now, 'updated_at' => $now]);
+        $ai = $this->mock(AIService::class);
+        $ai->shouldReceive('generateMusic')->once()->andReturn(['status' => 'done', 'audio_data' => $audio]);
+        $prompt = $this->mock(PromptService::class);
+        $prompt->shouldReceive('buildSongPrompt')->once()->andReturn('synthetic');
+        $credit = new CreditService($this->mock(AdminSettingsService::class));
+        (new GenerateSongJob($jobId, ['user_id' => $userId, 'lyrics' => "untouched\nlyrics", 'language' => 'en']))->handle($ai, $prompt, $credit, new AudioValidationService);
+        self::assertSame('failed', DB::table('generation_jobs')->where('id', $jobId)->value('status'));
+        self::assertSame('failed', DB::table('clips')->where('id', $clipId)->value('status'));
+        self::assertSame("untouched\nlyrics", DB::table('clips')->where('id', $clipId)->value('lyrics_input'));
+        self::assertSame(0, DB::table('media_assets')->count());
+        self::assertSame(0, DB::table('credit_transactions')->count());
+        self::assertSame('released', DB::table('credit_reservations')->where('generation_job_id', $jobId)->value('status'));
+        self::assertSame(100, DB::table('users')->where('id', $userId)->value('credit_balance'));
+        Storage::disk('public')->assertMissing("audio/{$jobId}.mp3");
+    }
+
+    public static function invalidAudio(): array
+    {
+        return ['empty' => [''], 'malformed' => ['%%%'], 'non-audio garbage' => [base64_encode(str_repeat('x',2000))]];
+    }
+}
