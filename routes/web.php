@@ -25,6 +25,11 @@ use App\Http\Controllers\MediaDeliveryController;
 // Public
 app()->booted(function (): void {
     Route::match(["GET", "HEAD"], "/storage/{path}", [MediaDeliveryController::class, "show"])
+        ->middleware([
+            \Illuminate\Cookie\Middleware\EncryptCookies::class,
+            \Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse::class,
+            \Illuminate\Session\Middleware\StartSession::class,
+        ])
         ->where("path", ".+")
         ->name("media.delivery");
 });

@@ -5,6 +5,7 @@ namespace Tests\Feature\Media;
 use App\Models\Clip;
 use App\Models\MediaAsset;
 use App\Models\User;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
 use Tests\Support\BuildsIsolatedMediaSchema;
 use Tests\TestCase;
@@ -46,6 +47,15 @@ class MediaDeliveryAuthorizationTest extends TestCase
 
         $response->assertOk();
         $response->assertHeader('content-type', 'audio/mpeg');
+    }
+
+    public function test_delivery_route_restores_the_owner_session(): void
+    {
+        $route = Route::getRoutes()->getByName('media.delivery');
+
+        $this->assertNotNull($route);
+        $this->assertContains(\Illuminate\Cookie\Middleware\EncryptCookies::class, $route->gatherMiddleware());
+        $this->assertContains(\Illuminate\Session\Middleware\StartSession::class, $route->gatherMiddleware());
     }
 
     public function test_guest_can_access_ready_public_media(): void

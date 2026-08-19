@@ -79,3 +79,9 @@ Source of truth: `/home/shrang/laravel-app`
 | OPEN | Medium | Gate 3 | EXISTS BUT BROKEN/RISKY — fix | Prior snapshot recorded 8 failed `GenerateSongJob` entries from 2026-08-17; current evidence has 1 database failed entry (`GenerateReelJob`, 2026-08-18), Redis failed list 0, and it could not be correlated to a generation job | Historical failed payload evidence is no longer available; cause of disappearance is unknown and was not inferred | Preserve future failed-job diagnostics and investigate retention/removal policy separately without deleting or retrying entries |
 
 The 11-record difference is explained by actual clip states, not orphan jobs: 55 of 66 stale pending jobs map to the 55 stale processing clips; the remaining 11 map to 3 draft and 8 failed clips. Every stale pending/running job has a valid associated clip.
+
+## 2026-08-19 — Private Studio Audio Session Restored
+
+| Status | Severity | Gate | Classification | Proven cause | Completed fix / validation | Remaining boundary |
+|---|---|---|---|---|---|---|
+| CLOSED (scoped) | High | Gate 5 | EXISTS BUT BROKEN/RISKY — fix | The late-registered authorized `/storage/{path}` route had no cookie/session middleware. Authenticated owners could open Studio, but private audio requests were treated as guests and returned 404, leaving the player at `0:00 / 0:00`. | Added the concrete cookie/session middleware required by the late route. The same synthetic private clip changed from browser 404 to 206, rendered `0:00 / 0:58`, and advanced playback. 17 focused tests passed with 69 assertions. | No storage topology, historical duration reconciliation, provider, or frontend change was made. |

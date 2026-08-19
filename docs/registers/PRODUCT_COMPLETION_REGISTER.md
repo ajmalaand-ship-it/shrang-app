@@ -76,3 +76,9 @@ Status labels follow `docs/SHRANG_DEVELOPMENT_CONSTITUTION.md`. A scoped closure
 | Area | Gate | Classification | Sanitized correlation evidence | Status | Next action |
 |---|---|---|---|---|---|
 | Stale jobs, clips, media, billing, and failed queue | Gate 3 | EXISTS BUT BROKEN/RISKY — confirmed | All 69 pending/running jobs over 7 days have valid clips. The 66 pending jobs map to 55 processing, 3 draft, and 8 failed clips; all 55 stale processing clips map one-to-one to stale pending jobs. Three running reel jobs map to ready clips; two have expected durable-media evidence at clip level. Overlapping categories: 55 maybe recoverable, 8 billing-risk, 2 media-exists-but-status-stale, 69 needs manual review, 0 orphan, 0 safe terminal failure. | CORRELATION AUDIT CLOSED (scoped); Gate 3 and reconciliation remain OPEN. No application-state writes occurred. | Design a dry-run-only reconciliation plan with category-specific safeguards; obtain Ajmal approval before any status, queue, credit, media, payment, or database write |
+
+## 2026-08-19 — Private Studio Player Zero Result Fixed
+
+| Area | Gate | Classification | Evidence | Status | Separate remaining work |
+|---|---|---|---|---|---|
+| Authenticated private audio playback | Gate 5 | EXISTS BUT BROKEN/RISKY — fix | Studio loaded for the owner, but its media request returned 404 because the late authorized-storage route did not restore the session. After adding concrete cookie/session middleware, the real browser loaded 58.07 seconds, rendered `0:00 / 0:58`, played, and passed full GET/Range checks. | CLOSED (scoped) | Historical NULL duration metadata and broader storage architecture are unchanged and outside this fix. |

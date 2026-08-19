@@ -113,3 +113,15 @@ Read-only unauthenticated behavior check:
 - Failed evidence changed since the prior snapshot: current database failed total 1 (`GenerateReelJob`, 2026-08-18), correlated 0/unmatched 1; Redis failed list 0. The prior 8 song failures were unavailable and no cause was inferred.
 - Redis queue lengths remained `default` 0, `ai-generation` 0, and `notifications` 0.
 - Result: PASS — the audit command remained read-only and emitted sanitized aggregates. No application-state write, dispatch, retry, provider call, migration, deletion, payment action, or credit action occurred.
+
+## 2026-08-19 — Private Studio Player Session Regression
+
+- Duration aggregate: before `ef58c65`, 118 ready song assets had NULL duration and none had positive duration; after it, 2 of 2 had positive duration and none had NULL/zero duration.
+- Real Create Song lifecycle: request 302 to Studio; reservation held for 17; Redis queue depth changed 0 to 1; one worker attempt; one successful Lyria call; job done/100; clip ready; reservation committed.
+- Durable output: 1,399,761-byte ffprobe-valid MP3; actual duration 58.07 seconds; stored duration 58 seconds.
+- Pre-fix browser reproduction: authenticated Studio 200 and audio element present; private media request 404; metadata never became ready; `0:00 / 0:00` remained.
+- Post-fix browser proof: private media 206; duration 58.07; ready state 4; no media error; rendered `0:00 / 0:58`; playback advanced; no console errors.
+- Authenticated delivery: full GET 200 with 1,399,761 bytes; Range 206 with 1,024 bytes and valid `Content-Range`.
+- Polling: HTTP 200, job `done`, progress 100; duration is not a polling field and is not the player display source.
+- Automated validation: 17 focused generation/media tests passed with 69 assertions; PHP syntax and `git diff --check` passed.
+- Provider accounting boundary: one provider call was recorded; provider cost was not recorded by the existing usage tracker.
