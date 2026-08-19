@@ -1,6 +1,6 @@
 # Product Completion Register
 
-Date: 2026-08-17
+Date: 2026-08-18
 Source of truth: `/home/shrang/laravel-app`
 
 Status labels follow `docs/SHRANG_DEVELOPMENT_CONSTITUTION.md`. A scoped closure does not close related open risks.
@@ -63,3 +63,9 @@ Status labels follow `docs/SHRANG_DEVELOPMENT_CONSTITUTION.md`. A scoped closure
 | Area | Commit | Gate | Classification | Completion evidence | Status | Separate open issue |
 |---|---|---|---|---|---|---|
 | Active-account enforcement | `e7d2532` | Gate 1 | EXISTS BUT BROKEN/RISKY — fix completed | Password login now requires an active account; existing inactive authenticated sessions are logged out and invalidated; active users still work; Google OAuth inactive-user behavior was preserved; focused and media regression tests passed | CLOSED — scoped Gate 1 active-account enforcement item | Unrelated full-suite SQLite/MySQL migration harness issue remains OPEN |
+
+## 2026-08-18 — Stale Jobs/Clips Age-Bucket Audit
+
+| Area | Gate | Classification | Confirmed read-only evidence | Status | Next action |
+|---|---|---|---|---|---|
+| Queue, generation jobs, and processing clips | Gate 3 | EXISTS BUT BROKEN/RISKY — fix | Generation jobs: 97 pending, 3 running, 300 done, 70 failed, 470 total; pending types: 92 `GenerateSongJob`, 5 `GenerateBedMusicJob`; running: 3 `GenerateReelJob`; pending ages: 1 at 1–6h, 9 at 6–24h, 3 at 1–3d, 18 at 3–7d, 66 over 7d; all 3 running jobs over 7d. Clips: 5 draft, 86 processing, 116 ready, 50 failed, 257 total; processing ages: 1 at 1–6h, 9 at 6–24h, 3 at 1–3d, 18 at 3–7d, 55 over 7d. Redis queues `default`, `ai-generation`, and `notifications`: 0 each. Failed queue: 8 entries, all `App\Jobs\GenerateSongJob`, failed 2026-08-17. | OPEN — audit recorded only; no application data or operational state changed | Perform a separate read-only correlation audit, then prepare a dry-run reconciliation plan; require Ajmal approval before any write |

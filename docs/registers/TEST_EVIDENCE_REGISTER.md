@@ -1,6 +1,6 @@
 # Test Evidence Register
 
-Date: 2026-08-17
+Date: 2026-08-18
 Source of truth: `/home/shrang/laravel-app`
 
 | Work item | Commit | Gate | Classification | Evidence / command scope | Result | Closure status | Remaining related risk / next action |
@@ -78,3 +78,16 @@ Read-only unauthenticated behavior check:
 - `MediaDeliveryAuthorizationTest`: PASS.
 - The scoped Gate 1 active-account enforcement item is CLOSED.
 - The unrelated full-suite SQLite/MySQL migration harness issue remains OPEN.
+
+## 2026-08-18 — Stale Jobs/Clips Age-Bucket Audit
+
+- Scope: confirmed read-only operational evidence; no application-code test was required for this documentation-only task.
+- Generation jobs: 97 pending, 3 running, 300 done, 70 failed, 470 total.
+- Pending types: 92 `GenerateSongJob`; 5 `GenerateBedMusicJob`. Running types: 3 `GenerateReelJob`.
+- Pending ages: 1 at 1–6h; 9 at 6–24h; 3 at 1–3d; 18 at 3–7d; 66 over 7d. Running over 7d: 3.
+- Clips: 5 draft, 86 processing, 116 ready, 50 failed, 257 total.
+- Processing ages: 1 at 1–6h; 9 at 6–24h; 3 at 1–3d; 18 at 3–7d; 55 over 7d.
+- Redis queue sizes: `default` 0; `ai-generation` 0; `notifications` 0.
+- Failed queue: 8 entries, all `App\Jobs\GenerateSongJob`, failed 2026-08-17.
+- Result: CONFIRMED OPEN RISK. This evidence does not close Gate 3 or authorize reconciliation.
+- Mutation boundary verified for this task: no statuses, clips, queues, jobs, credits, media, payments, or database rows were changed.

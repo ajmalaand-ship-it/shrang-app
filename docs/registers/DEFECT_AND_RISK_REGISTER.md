@@ -1,6 +1,6 @@
 # Defect and Risk Register
 
-Date: 2026-08-17
+Date: 2026-08-18
 Source of truth: `/home/shrang/laravel-app`
 
 | Status | Severity | Gate | Classification | Area / evidence | Impact | Completed fix / validation | Remaining risk | Next required action |
@@ -11,7 +11,8 @@ Source of truth: `/home/shrang/laravel-app`
 | OPEN | Critical | Gate 4 | EXISTS BUT BROKEN/RISKY — fix | Durable private delivery and public/private storage split are incomplete | Private media may remain reachable through stable public delivery paths | Download permission fix does not close delivery risk | Decide policy, inventory paths, design revocable authorized delivery, and add tests |
 | OPEN | Critical | Gate 4 | EXISTS BUT BROKEN/RISKY — fix | 58 private assets are recorded on the public disk with `cdn_url` | Private objects may have public addressing | Count supplied by current audit context; no mutation performed | Reconcile in dry-run mode before any approved migration or deletion |
 | OPEN | High | Gates 4, 9 | EXISTS BUT BROKEN/RISKY — fix | `public/storage` symlink points to a staging path | Incorrect or unsafe public storage mapping | Explicitly excluded from recent tasks | Inspect target/rollback requirements; do not change until separately approved |
-| OPEN | High | Gate 3 | EXISTS BUT BROKEN/RISKY — fix | Stale pending/running jobs and processing clips | User-visible stuck work and unreliable recovery | No closure evidence recorded | Define idempotent reconciliation and worker health checks |
+| OPEN | High | Gate 3 | EXISTS BUT BROKEN/RISKY — fix | Confirmed audit: 97 pending and 3 running generation jobs; 66 pending and all 3 running jobs are over 7 days old; 86 processing clips, including 55 over 7 days old; all three configured Redis queues are empty; 8 failed queue entries are `GenerateSongJob` failures from 2026-08-17 | User-visible stuck work, queue/application divergence, and possible billing or durable-output ambiguity | Exact age-bucket audit recorded; no reconciliation, retry, status, credit, queue, media, payment, or database mutation performed | Correlate stale jobs to clips, media, durable output, credit state, and failed queue evidence; classify cases before a dry-run plan and approved writes |
+
 | OPEN | Critical | Gate 2 | EXISTS BUT BROKEN/RISKY — fix | Pending payment orders and incomplete reconciliation | Payment and credit states may diverge | Webhook signature fix closes only verification | Build verified, idempotent order reconciliation |
 | OPEN | Critical | Gate 2 | EXISTS BUT INCOMPLETE — complete | Cover/reel billing lifecycle | Cost and credit accounting may be inconsistent | Provider migration and metadata storage do not close billing | Implement one reserve/generate/verify/charge-or-release lifecycle |
 | OPEN | High | Gate 1 | EXISTS BUT BROKEN/RISKY — fix | Active-account bans are not enforced across all login/session paths | Disabled accounts may retain access | No closure evidence recorded | Add centralized enforcement and regression tests |
@@ -54,3 +55,14 @@ Source of truth: `/home/shrang/laravel-app`
 | Defect | Commit / fix evidence | Status | Separate open risk |
 |---|---|---|---|
 | Inactive accounts could use password login or retain authenticated access to protected pages | `e7d2532` requires an active account for password login and centrally logs out and invalidates existing inactive sessions; active-account tests and media regressions passed; Google OAuth inactive-user behavior was preserved | CLOSED — scoped Gate 1 active-account enforcement item | Unrelated full-suite SQLite/MySQL migration harness issue remains OPEN |
+
+## 2026-08-18 — Stale Jobs/Clips Age-Bucket Evidence
+
+| Evidence group | Confirmed counts | Risk boundary |
+|---|---|---|
+| Generation jobs | 97 pending (92 `GenerateSongJob`, 5 `GenerateBedMusicJob`), 3 running (`GenerateReelJob`), 300 done, 70 failed, 470 total | Counts do not prove which records are safe to fail or retry |
+| Pending ages | 1 at 1–6h; 9 at 6–24h; 3 at 1–3d; 18 at 3–7d; 66 over 7d | Older records require clip/media/billing correlation |
+| Running ages | 3 over 7d | Running application state conflicts with empty Redis queues but must not be changed blindly |
+| Clips | 5 draft, 86 processing, 116 ready, 50 failed, 257 total | Processing state alone does not prove output absence |
+| Processing clip ages | 1 at 1–6h; 9 at 6–24h; 3 at 1–3d; 18 at 3–7d; 55 over 7d | Eleven fewer over-7-day processing clips than pending jobs makes one-to-one assumptions unsafe |
+| Queue backend | Redis `default`: 0; `ai-generation`: 0; `notifications`: 0; failed queue: 8, all `App\Jobs\GenerateSongJob`, failed 2026-08-17 | Failed queue evidence and application records require sanitized correlation |

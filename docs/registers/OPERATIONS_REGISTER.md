@@ -1,6 +1,6 @@
 # Operations Register
 
-Date: 2026-08-17
+Date: 2026-08-18
 Source of truth: `/home/shrang/laravel-app`
 
 | Operation / area | Commit | Gate | Classification | Evidence | Validation | Closure status | Remaining risk | Next required action |
@@ -12,6 +12,7 @@ Source of truth: `/home/shrang/laravel-app`
 | Public storage mapping | None | Gates 4, 9 | EXISTS BUT BROKEN/RISKY — fix | Known symlink target points to a staging path | Not changed or validated by recent work | OPEN | Mapping changes can expose or break media | Perform read-only audit and approve rollback-aware correction separately |
 | Private assets on public storage | None | Gate 4 | EXISTS BUT BROKEN/RISKY — fix | Known inventory: 58 private assets on public disk with `cdn_url` | No database or media mutation performed | OPEN | Durable public addressing may violate privacy | Run approved dry-run reconciliation before any move or deletion |
 | Provider quota/capacity operations | `9fef988`, `0e5879e` | Gates 2, 9 | EXISTS BUT INCOMPLETE — complete | Provider path and metadata exist | No operational quota monitor closure evidence | OPEN | Capacity, 429s, and spend may be insufficiently visible | Add provider health/quota/cost monitoring and alerts |
+| Stale queue/application state audit | Register update pending | Gate 3 | EXISTS BUT BROKEN/RISKY — fix | 97 pending and 3 running generation jobs; 86 processing clips; 66 pending jobs, 3 running jobs, and 55 processing clips over 7 days; all three Redis queues empty; 8 failed `GenerateSongJob` queue entries from 2026-08-17 | Read-only counts recorded; no operational or application-data mutation | OPEN | Recovery, billing, media, and orphan classifications remain unknown | Perform read-only correlation before designing a dry-run reconciliation; obtain Ajmal approval before writes |
 
 ## 2026-08-17 — Private Media Delivery/Storage Planning
 
@@ -48,3 +49,9 @@ Source of truth: `/home/shrang/laravel-app`
 | Operation / area | Commit / deployment evidence | Refresh evidence | Status / separate issue |
 |---|---|---|---|
 | Active-account enforcement deployment | `e7d2532`; password login requires active status and existing inactive sessions are logged out and invalidated; Google OAuth inactive-user behavior was preserved | Configuration, routes, and views were refreshed; queue workers were sent a restart signal | CLOSED — scoped Gate 1 active-account enforcement item; unrelated full-suite SQLite/MySQL migration harness issue remains OPEN |
+
+## 2026-08-18 — Stale Jobs/Clips Age-Bucket Audit
+
+| Operation / area | Read-only evidence | Status / constraint | Required next action |
+|---|---|---|---|
+| Redis queue health versus generation-job and clip state | Jobs: 97 pending (92 song, 5 bed), 3 running (all reel), 300 done, 70 failed, 470 total. Pending ages: 1/9/3/18/66 across 1–6h, 6–24h, 1–3d, 3–7d, and over 7d; running over 7d: 3. Clips: 5 draft, 86 processing, 116 ready, 50 failed, 257 total; processing ages: 1/9/3/18/55 across the same buckets. Redis `default`, `ai-generation`, and `notifications`: 0 each. Failed queue: 8 `App\Jobs\GenerateSongJob` entries from 2026-08-17. | OPEN — evidence recording only. Do not retry, dispatch, alter status/credits/media/payments, delete, or reconcile without explicit approval. | Correlate stale jobs to clips, media readiness/durable output, credit state, and failed queue evidence; classify sanitized groups; prepare a dry-run plan only after that audit |
