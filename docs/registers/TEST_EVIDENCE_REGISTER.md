@@ -11,6 +11,17 @@ Source of truth: `/home/shrang/laravel-app`
 - Controlled provider validation on active `lyria-3-pro-preview` / Developer `generateContent` v1beta: English 200/1 candidate/MP3 1,350,230 bytes/56.006s; Pashto 200/1 candidate/MP3 1,442,390 bytes/59.846s; Urdu 200/1 candidate/MP3 1,371,546 bytes/56.895s. All had `STOP`, no top-level block reason, `audio/mpeg`, and passed ffprobe.
 - Three paid generation calls were made with synthetic content; no private prompts, lyrics, bodies, base64, or application records were retained.
 
+## 2026-08-20 — Lyria historical Pashto false-positive escalation evidence
+
+- Request-side investigation is complete; no further prompt-wording experiments are authorized or warranted.
+- Exact complete legitimate historical Pashto folk input remains blocked before generation on `lyria-3-pro-preview`: Developer API returns HTTP 200, zero candidates, and `PROHIBITED_CONTENT`; Vertex Interactions returns an equivalent HTTP-success empty output.
+- Ordinary Pashto and controlled English/Pashto/Urdu generation succeed; martial/narrative Pashto, the historical title token, a compact title token, and some nearby original-line controls generated audio.
+- Minimum unstable interactions were isolated to a historical-person entity combined with a Pashto vocative or historical title. Precise truthful clarification unblocked each pair in isolation, but a combined pair-specific glossary did not unblock the exact complete input.
+- Canonical `[Verse]`/`[Chorus]`, default configuration, `AUDIO+TEXT`, Interactions, multipart input, Arabic/Latin script, English semantics, diacritics, spacing, repetition, and generic/precise historical glossaries did not provide an exact-complete-input solution.
+- Representative evidence IDs: final combined clarification block `B5mGas3tGuKPjMcP5f7HsA8`; Vertex exact-original empty output `5YyGariNNq-UsbwP_rDUgAE`; Developer complete input plus precise entity clarification block `5oyGar-BIb3g_uMP26H78Ac`; isolated historical-name clarification success `54yGauXiBZHTjMcPnfjBoA4`; vocative/name block `FJaGarjmDKKM_PUP7erG8Ak`; title/name block `FJaGatL5KoDU_uMPjoqd4AI`; clarified vocative/name success `3JaGaoDVOtWu_uMP0uelwQo`; clarified title/name success `AZeGauSBFv6X1MkPw8vA6AU`.
+- No full lyrics, prompts, provider bodies, base64, credentials, project identifiers, user identities, or private URLs are recorded here. Exact reproduction material may be supplied privately to Google support on request.
+- Result: OPEN Lyria compatibility risk; next action is Google engineering/support false-positive escalation.
+
 | Work item | Commit | Gate | Classification | Evidence / command scope | Result | Closure status | Remaining related risk / next action |
 |---|---|---|---|---|---|---|---|
 | Constitution governance files | `f32c217` | Gate 0 | EXISTS BUT INCOMPLETE — complete | Commit/file inspection | Files present; runtime testing not applicable | CLOSED (scoped) | Keep registers current |
