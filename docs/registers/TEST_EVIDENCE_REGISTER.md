@@ -1,7 +1,21 @@
 # Test Evidence Register
 
-Date: 2026-08-19
+Date: 2026-08-20
 Source of truth: `/home/shrang/laravel-app`
+
+## 2026-08-20 — Staging baseline and post-auth smoke
+
+- Baseline: `https://staging.shrang.com`, `/home/shrang/staging-app`, commit `9238bd2`.
+- Apache/TLS: active cPanel `httpd.service`; syntax OK; valid certificate; no Basic Auth `401`; valid Basic credentials reached Laravel; `/.well-known/` bypassed Basic Auth and returned ordinary probe `404`.
+- Laravel: homepage `200`; login GET `200`; synthetic login POST `302`; Create `200`; Studio `200`; session persisted.
+- Media: public audio `200`; private guest `404`; private owner `200`; Range `206` with correct `Content-Range`.
+- Operations: staging worker, cron, and Apache active; isolated Redis DB 14 queues empty; staging cron targets only `/home/shrang/staging-app`.
+- Caches: staging config/routes/views rebuilt and cached; debug remained off. Production site and worker remained active.
+- Preserved without repetition: Lyria English PASS; Lyria Pashto PASS; Gemini 3.1 Flash Image cover PASS; FFmpeg/ffprobe reel PASS.
+- No provider, payment, migration, queue-dispatch, credit, or production-data action occurred during final smoke.
+- Plaintext credentials and temporary staging harnesses were securely removed; only the required out-of-repository Apache password database remains.
+
+Open evidence: isolated SQLite still has MySQL/SQLite migration incompatibility and homepage/schema-bootstrap failures. Synthetic staging credit testing still reserves/releases correctly while commit rolls back because the ledger insert appears not to populate required `created_at`. Neither defect was changed or closed.
 
 ## 2026-08-19 — Active Lyria 3 Pro hardening
 

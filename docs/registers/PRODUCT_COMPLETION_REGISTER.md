@@ -1,9 +1,17 @@
 # Product Completion Register
 
-Date: 2026-08-19
+Date: 2026-08-20
 Source of truth: `/home/shrang/laravel-app`
 
 Status labels follow `docs/SHRANG_DEVELOPMENT_CONSTITUTION.md`. A scoped closure does not close related open risks.
+
+## 2026-08-20 — Staging environment completed
+
+| Area | Gate | Classification | Evidence | Status | Remaining boundary |
+|---|---|---|---|---|---|
+| Production-parity staging with isolated mutable state | Gates 0, 4, 9 | EXISTS BUT INCOMPLETE — complete | `https://staging.shrang.com`; `/home/shrang/staging-app`; `9238bd2`; isolated `shrang_stage2`, Redis 14/15, worker, scheduler, sessions/cache/storage/logs; Basic Auth/TLS; authenticated media smoke passed | CLOSED (scoped) — ready for normal scoped development and same-commit promotion | Credit commit and SQLite harness defects remain OPEN; historical Lyria false-positive remains OPEN/POSTPONED; broader production Gate 4 work remains open |
+
+Preserved cost-bearing evidence: real Lyria English and Pashto generation passed, Gemini 3.1 Flash Image cover generation passed, and FFmpeg reel generation passed. Do not repeat these merely for routine smoke testing.
 
 | Area / completed work | Commit | Gate | Classification | Evidence | Validation / test result | Closure status | Remaining related risks | Next required action |
 |---|---|---|---|---|---|---|---|---|

@@ -1,7 +1,17 @@
 # Decision Register
 
-Date: 2026-08-17
+Date: 2026-08-20
 Source of truth: `/home/shrang/laravel-app`
+
+## 2026-08-20 — Staging operation and promotion decisions
+
+| Status | Decision | Gate | Evidence / boundary |
+|---|---|---|---|
+| DECIDED | Staging targets production-parity behavior with isolated mutable state | Gates 0, 9 | Same tested source/runtime; separate hostname, key, database, Redis DBs/prefix, worker, storage, logs, sessions, Basic Auth, synthetic data, mail, and payment safety |
+| DECIDED | Git commit identity is the promotion unit | Gate 9 | Deploy, test, accept, and promote the same commit |
+| DECIDED | Real staging Lyria/Gemini calls are permitted only when genuinely required and are cost-bearing | Gates 2, 9 | Initial English/Pashto Lyria and Gemini evidence remains valid; routine smoke does not repeat calls |
+| DECIDED | Isolated tests must not inherit staging deployment config cache | Gate 9 | Use temporary `/tmp` test-cache paths or clear only staging caches, then restore them; never clear production cache for tests |
+| DECIDED | Live Stripe activity remains disabled in staging | Gates 1, 2, 9 | Synthetic staging testing only |
 
 | Status | Decision / completed direction | Commit / evidence | Gate | Classification | Current evidence / validation | Remaining risk | Next required action |
 |---|---|---|---|---|---|---|---|

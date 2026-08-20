@@ -1,7 +1,18 @@
 # Defect and Risk Register
 
-Date: 2026-08-19
+Date: 2026-08-20
 Source of truth: `/home/shrang/laravel-app`
+
+## 2026-08-20 — Risks preserved during staging completion
+
+| Status | Severity | Gate | Classification | Evidence | Required future action |
+|---|---|---|---|---|---|
+| OPEN | Critical | Gate 2 | EXISTS BUT BROKEN/RISKY — fix | Synthetic staging: reservation works; release works; commit fails/rolls back; ledger insert appears not to populate required `created_at` | Separate credit-lifecycle task with regression coverage |
+| OPEN | Medium | Gate 9 | EXISTS BUT BROKEN/RISKY — fix | Isolated SQLite has SQLite-incompatible migration and homepage/schema-bootstrap failures | Separate test-harness task |
+| MITIGATED operationally | High | Gate 9 | EXISTS BUT BROKEN/RISKY — protect | Cached staging MySQL config previously overrode phpunit SQLite and reset only `shrang_stage2`, which was reseeded | Use temporary test-cache paths or clear only staging caches; rebuild afterward; never clear production caches for tests |
+| OPEN / POSTPONED | High | Gates 5, 7, 9 | POSTPONE — later | Existing Lyria historical Pashto false-positive remains unresolved | Do not reopen or close during staging work |
+
+The pre-existing `shrang_staging` database was preserved and untouched by staging setup/smoke. The staging application is restricted to `shrang_stage2`.
 
 | Status | Severity | Gate | Classification | Area / evidence | Impact | Completed fix / validation | Remaining risk | Next required action |
 |---|---|---|---|---|---|---|---|---|

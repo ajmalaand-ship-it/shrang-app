@@ -1,7 +1,42 @@
 # Operations Register
 
-Date: 2026-08-19
+Date: 2026-08-20
 Source of truth: `/home/shrang/laravel-app`
+
+## 2026-08-20 — Isolated staging baseline and promotion workflow
+
+Staging is `https://staging.shrang.com`, deployed at `/home/shrang/staging-app` from commit `9238bd2`. Its goal is **production-parity behavior with isolated mutable state**, not literal identity.
+
+| Area | Production | Staging | Result |
+|---|---|---|---|
+| Source/runtime | `9238bd2`; Laravel 13.11.2; PHP 8.3.33 | Same commit/runtime/dependencies/extensions | Behavior parity |
+| Web/TLS | cPanel EasyApache `httpd.service`; production vhost | Same service; separate HTTPS vhost and valid certificate | Hostname/TLS isolated |
+| Database | MariaDB 10.11.18; production data untouched | MariaDB 10.11.18; only `shrang_stage2`; 26 migrations; synthetic fixtures | Engine/migration parity; data isolated |
+| Redis/queue | DB 0/1; production prefix/worker | DB 14/15; staging prefix; `shrang-staging-worker.service`; same arguments/queues | Backend/identity isolated |
+| Scheduler | Root cron invokes production app | `/etc/cron.d/shrang-staging` invokes staging `schedule:run` each minute | Separate app path |
+| Cache/session/logs | Redis cache; production file paths | Redis DB 15; staging file paths | Mutable paths isolated |
+| Storage/media | Production storage/authorized delivery | Separate staging storage/document root; same authorization | Public `200`, private guest `404`, owner `200`, Range `206` |
+| Media tools | FFmpeg/ffprobe 5.1.10 | Same binaries | Reel passed |
+| Frontend | Production deployment layout | Staging manifest and nine assets from tested commit | Tested assets deployed |
+| Providers | Lyria `lyria-3-pro-preview`; Gemini 3.1 Flash Image | Same paths | English/Pashto Lyria and Gemini cover passed; cost-bearing |
+| Safety | Production mail/payment behavior | Mail logged; live Stripe disabled; Basic Auth | Intentional differences |
+
+Persistent Basic Auth uses `/home/shrang/.staging-secrets/staging.htpasswd`, mode `0600` in a mode `0700` `shrang:shrang` directory outside the repository/document root. Plaintext smoke credentials were securely removed. Apache syntax passed; application access without Basic Auth returns `401`, valid Basic Auth reaches Laravel, and `/.well-known/` bypasses Basic Auth.
+
+Staging config, routes, and views are cached. Operational rule: **before isolated automated tests, do not allow deployment config cache to override test database configuration**. Use temporary `APP_CONFIG_CACHE` and related isolated paths under `/tmp`, or clear only staging caches. Never clear production caches merely to run tests; rebuild staging caches afterward.
+
+Promotion workflow:
+
+1. Make one scoped change and commit it.
+2. Deploy that exact commit to staging.
+3. Run targeted automated tests with isolated test caches/database.
+4. Run staging smoke tests and record evidence.
+5. Obtain Ajmal's acceptance when required.
+6. Promote the **same tested commit** to production.
+7. Refresh production caches/restart workers only when relevant.
+8. Run production smoke and update registers.
+
+Git commit identity is the promotion unit; staging and production must not evolve as unrelated codebases.
 
 ## 2026-08-19 — Lyria Create Song provider hardening
 
