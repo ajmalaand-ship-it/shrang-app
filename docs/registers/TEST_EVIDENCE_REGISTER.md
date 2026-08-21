@@ -160,3 +160,13 @@ Read-only unauthenticated behavior check:
 - Live evidence: `https://shrang.com/css/shrang.css` and production `public/css/shrang.css` had identical SHA-256 hashes after promotion. The existing synthetic browser credential was no longer valid, so no authenticated live form submission or provider call was attempted.
 - Automated evidence: 7 focused Laravel tests passed with 21 assertions; `git diff --check` passed. The Vite build is not part of this direct CSS delivery path; an attempted build exposed the pre-existing Node/Vite `node:util.styleText` incompatibility.
 - Result: PASS for the scoped regression and exact-asset live promotion.
+
+## 2026-08-21 — AI Usage Timestamp Fix and Staging Smoke
+
+- Exact database reproduction: MySQL error 1364 on required `ai_usage_logs.created_at`; staging columns matched the current migration.
+- Regression-first evidence: isolated test failed with zero usage rows before the fix and passed after `created_at` became mass assignable.
+- Focused automated result: 10 tests passed with 75 assertions across generation validation, credit idempotency, and Lyria provider parsing.
+- Fake-provider full lifecycle: job done, usage rows 1, ready media assets 1, debit transactions 1; synthetic records and file cleaned.
+- Real staging lifecycle: one neutral synthetic request reserved 10 credits and the staging worker attempted once; Lyria returned `no_audio`; job/clip failed safely, reservation released, balance restored, debit 0, media 0. No retry or second real provider call was made.
+- Result: database defect PASS/CLOSED; final real staging smoke FAIL at provider no-audio result.
+- Production and legacy `shrang_staging` were untouched.

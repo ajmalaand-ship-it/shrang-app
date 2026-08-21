@@ -103,3 +103,9 @@ The 11-record difference is explained by actual clip states, not orphan jobs: 55
 | Status | Severity | Gate | Classification | Proven cause | Completed fix / validation | Remaining boundary |
 |---|---|---|---|---|---|---|
 | CLOSED | Medium | Gates 5, 7 | EXISTS BUT BROKEN/RISKY — fix | The shared `.sh-select` reset suppressed native appearance only with the unprefixed property, leaving WebKit-derived browsers able to retain native select chrome. The Create markup, custom wrapper/chevron, direct CSS deployment, and source/public synchronization were intact. | Application commit `a386e56` added `-webkit-appearance: none` to the shared form-control rule in the canonical and directly served CSS. Desktop, 375px mobile, focus, option selection, and RTL computed-style checks passed; live HTTPS served CSS is byte-identical to the tested committed asset. | No Create functionality, language/style options, layout, queue code, provider integration, migration, or worker state changed. |
+
+## 2026-08-21 — AI Usage Timestamp Insert Restored
+
+| Status | Severity | Gate | Classification | Exact error / cause | Fix / proof | Remaining boundary |
+|---|---|---|---|---|---|---|
+| CLOSED (scoped) | High | Gates 2, 5 | EXISTS BUT BROKEN/RISKY — fix | `SQLSTATE[HY000] 1364`: `ai_usage_logs.created_at` had no default. The migration and `shrang_stage2` schema correctly require the column, but `AiUsageLog` discarded the tracker-supplied timestamp because `created_at` was absent from `$fillable`. | Staging application commit `5b05638` allows the existing explicit timestamp. Focused regression and full fake-provider lifecycle passed with one usage row, one media asset, and one debit. No migration was needed. | One permitted neutral real Lyria smoke reached the provider once but returned `no_audio`; credits released and no debit/media remained. This provider result is separate from the closed database defect and was not retried. |
