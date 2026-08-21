@@ -119,3 +119,9 @@ Git commit identity is the promotion unit; staging and production must not evolv
 | Operation / area | Application commit / deployment evidence | Status | Operational impact |
 |---|---|---|---|
 | Promote tested Create dropdown compatibility fix | Production fast-forwarded from `5440e192` to exact staging commit `a386e56`; commit scope verified as only `resources/css/shrang.css` and `public/css/shrang.css`; live HTTPS CSS hash matched the committed served asset | DEPLOYED — scoped dropdown regression CLOSED | No Vite build, migration, queue-worker restart, database write, payment action, or provider call |
+
+## 2026-08-21 — AI Usage Timestamp Live Promotion
+
+| Operation / area | Deployment evidence | Status | Operational impact |
+|---|---|---|---|
+| Promote tested AI usage timestamp fix | Production fast-forwarded from `fbfc593` to exact tested staging commit `415837f`; `shrang-worker.service` restarted with a new PID/start time; homepage returned 200 and protected Create/parameterized Studio routes returned 302; current Laravel and worker logs restored to `shrang:shrang` 0664 and verified writable | DEPLOYED — scoped `ai_usage_logs.created_at` defect CLOSED | No migration, database mutation, payment action, provider call, config/cache refresh, or other service restart |
