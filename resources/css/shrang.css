@@ -190,6 +190,7 @@ img { max-width: 100%; display: block; }
     font-family: inherit;
     transition: border-color var(--sh-transition);
     outline: none;
+    -webkit-appearance: none;
     appearance: none;
 }
 .sh-input:focus,
