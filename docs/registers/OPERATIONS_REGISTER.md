@@ -125,3 +125,10 @@ Git commit identity is the promotion unit; staging and production must not evolv
 | Operation / area | Deployment evidence | Status | Operational impact |
 |---|---|---|---|
 | Promote tested AI usage timestamp fix | Production fast-forwarded from `fbfc593` to exact tested staging commit `415837f`; `shrang-worker.service` restarted with a new PID/start time; homepage returned 200 and protected Create/parameterized Studio routes returned 302; current Laravel and worker logs restored to `shrang:shrang` 0664 and verified writable | DEPLOYED — scoped `ai_usage_logs.created_at` defect CLOSED | No migration, database mutation, payment action, provider call, config/cache refresh, or other service restart |
+
+## 2026-08-21 — Gate 3 Dry-Run Reconciliation Tool
+
+| Operation / area | Application commit / evidence | Status / constraint | Next required action |
+|---|---|---|---|
+| Explicit stale-generation classification | `b02338c`; `generation:reconcile-stale-dry-run` requires one or more explicit `--job-id` values and reports job, clip, durable-media, billing, proposed action, reason, and write-safety evidence | DRY-RUN TOOL COMPLETE (scoped). The command has no apply mode and performs no status, queue, Redis, credit, payment, media, provider, deletion, or record write. Existing stale staging records were not inspected or changed by this task. | Review/approve a separately scoped staging run against audited stale IDs before any reconciliation-write design or live inspection |
+| Synthetic `shrang_stage2` exercise | Nine synthetic cases executed inside a rollback-only transaction; all six classifications were emitted; SQL monitoring recorded zero mutating statements and the synthetic state hash remained unchanged | PASS; transaction rolled back and provider calls were zero | Keep all real reconciliation writes prohibited until separately approved |

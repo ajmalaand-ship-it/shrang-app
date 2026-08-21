@@ -170,3 +170,13 @@ Read-only unauthenticated behavior check:
 - Real staging lifecycle: one neutral synthetic request reserved 10 credits and the staging worker attempted once; Lyria returned `no_audio`; job/clip failed safely, reservation released, balance restored, debit 0, media 0. No retry or second real provider call was made.
 - Result: database defect PASS/CLOSED; final real staging smoke FAIL at provider no-audio result.
 - Production and legacy `shrang_staging` were untouched.
+
+## 2026-08-21 — Gate 3 Dry-Run Reconciliation Evidence
+
+- Application commit: `b02338c`.
+- Focused automated result: PASS — 3 tests, 101 assertions.
+- Coverage: pending/processing/no media; pending/failed; pending/draft; running reel/ready/durable media; running reel/no output; held, released, committed/debited, billing-risk, inconsistent, unresolved, and orphan evidence.
+- Zero-write proof: SQL listener observed no mutating statement during the command; before/after snapshots matched for users, clips, generation jobs, media assets, reservations, credit transactions, and payment orders; media-file listing matched; queue fake recorded no dispatch.
+- Real staging-schema exercise: PASS — 9 synthetic jobs in `shrang_stage2`, command exit 0, all six classifications present, zero mutating statements, unchanged synthetic state hash, zero provider calls, and transaction rollback.
+- Repository-wide suite: 40 tests passed; the existing SQLite harness remained non-green with one homepage assertion failure caused by absent schema and seven payment-suite errors caused by a MySQL-only `ALTER TABLE ... MODIFY` migration. These failures are outside this change; the focused Gate 3 suite is green.
+- Boundary: no real stale staging record or live record was inspected or changed; no migration, retry, dispatch, Redis operation, credit/payment action, media deletion, or provider call occurred.

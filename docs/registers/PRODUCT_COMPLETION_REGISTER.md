@@ -90,3 +90,9 @@ Preserved cost-bearing evidence: real Lyria English and Pashto generation passed
 | Area | Gate | Classification | Evidence | Status | Separate remaining work |
 |---|---|---|---|---|---|
 | Authenticated private audio playback | Gate 5 | EXISTS BUT BROKEN/RISKY — fix | Studio loaded for the owner, but its media request returned 404 because the late authorized-storage route did not restore the session. After adding concrete cookie/session middleware, the real browser loaded 58.07 seconds, rendered `0:00 / 0:58`, played, and passed full GET/Range checks. | CLOSED (scoped) | Historical NULL duration metadata and broader storage architecture are unchanged and outside this fix. |
+
+## 2026-08-21 — Gate 3 Dry-Run Reconciliation Tool
+
+| Area | Gate | Classification | Evidence | Status | Remaining boundary |
+|---|---|---|---|---|---|
+| Stale generation dry-run classification | Gate 3 | EXISTS BUT INCOMPLETE — complete scoped safety tool | Application commit `b02338c` adds explicit-ID-only classification for safe terminal failure, maybe recoverable, needs manual review, billing-risk, media-exists-but-status-stale, and orphan job, with full state/evidence/action/decision reporting | CLOSED (tool scope); Gate 3 stale reconciliation remains OPEN | No live or real stale-data inspection occurred; no apply/write mode exists; any actual reconciliation requires separate approval and safeguards |

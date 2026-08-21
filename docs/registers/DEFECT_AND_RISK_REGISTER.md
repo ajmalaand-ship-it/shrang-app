@@ -109,3 +109,9 @@ The 11-record difference is explained by actual clip states, not orphan jobs: 55
 | Status | Severity | Gate | Classification | Exact error / cause | Fix / proof | Remaining boundary |
 |---|---|---|---|---|---|---|
 | CLOSED (scoped) | High | Gates 2, 5 | EXISTS BUT BROKEN/RISKY — fix | `SQLSTATE[HY000] 1364`: `ai_usage_logs.created_at` had no default. The migration and `shrang_stage2` schema correctly require the column, but `AiUsageLog` discarded the tracker-supplied timestamp because `created_at` was absent from `$fillable`. | Staging application commit `5b05638` allows the existing explicit timestamp. Focused regression and full fake-provider lifecycle passed with one usage row, one media asset, and one debit. No migration was needed. | One permitted neutral real Lyria smoke reached the provider once but returned `no_audio`; credits released and no debit/media remained. This provider result is separate from the closed database defect and was not retried. |
+
+## 2026-08-21 — Gate 3 Dry-Run Safety Control Added
+
+| Status | Severity | Gate | Classification | Completed control / evidence | Remaining risk / boundary | Required next action |
+|---|---|---|---|---|---|---|
+| OPEN (control implemented) | High | Gate 3 | EXISTS BUT BROKEN/RISKY — fix | `b02338c` adds a fail-closed, explicit-ID-only dry-run classifier. Nine rollback-only synthetic `shrang_stage2` cases covered all six required overlapping categories; zero mutating SQL statements, dispatches, media changes, credit/payment changes, Redis changes, deletions, and provider calls occurred. | The 69 previously audited real stale jobs remain untouched and unreconciled; classification output is advisory and no apply mode exists. | Obtain separate approval to inspect audited stale staging IDs with the dry-run tool; review every proposed action before designing any write path |
