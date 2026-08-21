@@ -5,7 +5,7 @@ use Illuminate\Database\Eloquent\Model;
 class CreditTransaction extends Model
 {
     use HasUuids;
-    public $timestamps = false;
+    const UPDATED_AT = null;
     const CREATED_AT = "created_at";
     protected $fillable = [
         "user_id", "payment_order_id", "type",
