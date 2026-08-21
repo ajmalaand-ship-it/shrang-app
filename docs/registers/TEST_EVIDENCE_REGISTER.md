@@ -150,3 +150,13 @@ Read-only unauthenticated behavior check:
 - Polling: HTTP 200, job `done`, progress 100; duration is not a polling field and is not the player display source.
 - Automated validation: 17 focused generation/media tests passed with 69 assertions; PHP syntax and `git diff --check` passed.
 - Provider accounting boundary: one provider call was recorded; provider cost was not recorded by the existing usage tracker.
+
+## 2026-08-21 — Create Select Styling Regression
+
+- Application commit: `a386e56` changed only `resources/css/shrang.css` and `public/css/shrang.css`.
+- Exact fix: added the WebKit appearance reset alongside the existing unprefixed reset; the existing Shrang background, border, text, focus, and custom-chevron rules were preserved.
+- Browser evidence against the tested CSS: Language, Music Style, and another shared select rendered with appearance `none`, branded brown background, readable light text, custom chevron, and orange focus border; selection changes worked.
+- Responsive evidence: desktop and 375px mobile checks passed without horizontal overflow; an RTL document-direction check preserved readable values and control width.
+- Live evidence: `https://shrang.com/css/shrang.css` and production `public/css/shrang.css` had identical SHA-256 hashes after promotion. The existing synthetic browser credential was no longer valid, so no authenticated live form submission or provider call was attempted.
+- Automated evidence: 7 focused Laravel tests passed with 21 assertions; `git diff --check` passed. The Vite build is not part of this direct CSS delivery path; an attempted build exposed the pre-existing Node/Vite `node:util.styleText` incompatibility.
+- Result: PASS for the scoped regression and exact-asset live promotion.

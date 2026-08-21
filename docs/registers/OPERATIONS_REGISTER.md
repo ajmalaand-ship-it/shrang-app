@@ -113,3 +113,9 @@ Git commit identity is the promotion unit; staging and production must not evolv
 | Operation / area | Deployment evidence | Status | Worker impact |
 |---|---|---|---|
 | Authorized storage route session restoration | Route cache rebuilt. Cached GET/HEAD route lists cookie decryption, queued-cookie handling, and session startup. Authenticated synthetic browser changed from private-media 404 to 206 and playable 58.07-second audio. | DEPLOYED and verified for scoped Gate 5 defect | No job code changed; worker restart not required. Existing Shrang worker remained active. |
+
+## 2026-08-21 — Create Select Styling Promotion
+
+| Operation / area | Application commit / deployment evidence | Status | Operational impact |
+|---|---|---|---|
+| Promote tested Create dropdown compatibility fix | Production fast-forwarded from `5440e192` to exact staging commit `a386e56`; commit scope verified as only `resources/css/shrang.css` and `public/css/shrang.css`; live HTTPS CSS hash matched the committed served asset | DEPLOYED — scoped dropdown regression CLOSED | No Vite build, migration, queue-worker restart, database write, payment action, or provider call |

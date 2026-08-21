@@ -97,3 +97,9 @@ The 11-record difference is explained by actual clip states, not orphan jobs: 55
 | Status | Severity | Gate | Classification | Proven cause | Completed fix / validation | Remaining boundary |
 |---|---|---|---|---|---|---|
 | CLOSED (scoped) | High | Gate 5 | EXISTS BUT BROKEN/RISKY — fix | The late-registered authorized `/storage/{path}` route had no cookie/session middleware. Authenticated owners could open Studio, but private audio requests were treated as guests and returned 404, leaving the player at `0:00 / 0:00`. | Added the concrete cookie/session middleware required by the late route. The same synthetic private clip changed from browser 404 to 206, rendered `0:00 / 0:58`, and advanced playback. 17 focused tests passed with 69 assertions. | No storage topology, historical duration reconciliation, provider, or frontend change was made. |
+
+## 2026-08-21 — Create Select Styling Regression Closed
+
+| Status | Severity | Gate | Classification | Proven cause | Completed fix / validation | Remaining boundary |
+|---|---|---|---|---|---|---|
+| CLOSED | Medium | Gates 5, 7 | EXISTS BUT BROKEN/RISKY — fix | The shared `.sh-select` reset suppressed native appearance only with the unprefixed property, leaving WebKit-derived browsers able to retain native select chrome. The Create markup, custom wrapper/chevron, direct CSS deployment, and source/public synchronization were intact. | Application commit `a386e56` added `-webkit-appearance: none` to the shared form-control rule in the canonical and directly served CSS. Desktop, 375px mobile, focus, option selection, and RTL computed-style checks passed; live HTTPS served CSS is byte-identical to the tested committed asset. | No Create functionality, language/style options, layout, queue code, provider integration, migration, or worker state changed. |
