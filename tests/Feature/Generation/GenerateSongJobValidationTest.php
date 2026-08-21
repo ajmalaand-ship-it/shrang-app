@@ -5,6 +5,7 @@ namespace Tests\Feature\Generation;
 use App\Jobs\GenerateSongJob;
 use App\Services\AdminSettingsService;
 use App\Services\AI\AIService;
+use App\Services\AI\AIUsageTracker;
 use App\Services\AudioValidationService;
 use App\Services\CreditService;
 use App\Services\PromptService;
@@ -84,7 +85,34 @@ class GenerateSongJobValidationTest extends TestCase
             $t->uuid('reference_id')->nullable();
             $t->timestamp('created_at')->nullable();
         });
+        Schema::create('ai_usage_logs', function (Blueprint $t): void {
+            $t->uuid('id')->primary();
+            $t->uuid('user_id')->nullable();
+            $t->uuid('generation_job_id')->nullable();
+            $t->string('provider');
+            $t->string('capability');
+            $t->integer('prompt_tokens')->nullable();
+            $t->integer('output_tokens')->nullable();
+            $t->integer('duration_seconds')->nullable();
+            $t->decimal('provider_cost_usd', 10, 6)->nullable();
+            $t->integer('latency_ms')->nullable();
+            $t->string('status');
+            $t->string('error_code')->nullable();
+            $t->timestamp('created_at');
+        });
         Storage::fake('public');
+    }
+
+    public function test_usage_tracker_persists_required_created_at_timestamp(): void
+    {
+        (new AIUsageTracker)->track([
+            'provider' => 'fake',
+            'capability' => 'song',
+            'status' => 'success',
+        ]);
+
+        self::assertSame(1, DB::table('ai_usage_logs')->count());
+        self::assertNotNull(DB::table('ai_usage_logs')->value('created_at'));
     }
 
     #[DataProvider('invalidAudio')]

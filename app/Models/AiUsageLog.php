@@ -11,7 +11,7 @@ class AiUsageLog extends Model
         "user_id", "generation_job_id", "provider",
         "capability", "prompt_tokens", "output_tokens",
         "duration_seconds", "provider_cost_usd",
-        "latency_ms", "status", "error_code",
+        "latency_ms", "status", "error_code", "created_at",
     ];
     protected $casts = [
         "provider_cost_usd" => "decimal:6",
