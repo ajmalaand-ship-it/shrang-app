@@ -28,10 +28,10 @@ class StaleGenerationMonitorTest extends TestCase
         });
     }
 
-    public function test_monitor_reports_type_aware_stale_counts_without_writes(): void
+    public function test_monitor_separates_seven_day_stale_from_type_aware_attention_without_writes(): void
     {
         $now = now();
-        foreach ([[GenerateSongJob::class, 'pending', 31], [GenerateBedMusicJob::class, 'running', 61], [GenerateReelJob::class, 'running', 16], [GenerateSongJob::class, 'pending', 5]] as [$type, $status, $minutes]) {
+        foreach ([[GenerateSongJob::class, 'pending', 11520], [GenerateSongJob::class, 'pending', 31], [GenerateBedMusicJob::class, 'running', 61], [GenerateReelJob::class, 'running', 16], [GenerateSongJob::class, 'pending', 5]] as [$type, $status, $minutes]) {
             DB::table('generation_jobs')->insert(['id' => (string) Str::uuid(), 'job_class' => $type, 'status' => $status, 'started_at' => $status === 'running' ? $now->copy()->subMinutes($minutes) : null, 'created_at' => $now->copy()->subMinutes($minutes), 'updated_at' => $now->copy()->subMinutes($minutes)]);
         }
         $mutations = [];
@@ -44,8 +44,11 @@ class StaleGenerationMonitorTest extends TestCase
 
         self::assertSame(0, Artisan::call('generation:monitor-stale', ['--json' => true]));
         $report = json_decode(Artisan::output(), true);
-        self::assertSame(3, $report['stale_total']);
-        self::assertCount(3, $report['groups']);
+        self::assertSame(7, $report['stale_policy_days']);
+        self::assertSame(1, $report['stale_total']);
+        self::assertCount(1, $report['stale_groups']);
+        self::assertSame(3, $report['attention_total']);
+        self::assertCount(3, $report['attention_groups']);
         self::assertSame([], $mutations);
         Log::shouldHaveReceived('warning')->once();
     }
