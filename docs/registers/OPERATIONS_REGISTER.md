@@ -3,6 +3,16 @@
 Date: 2026-08-20
 Source of truth: `/home/shrang/laravel-app`
 
+## 2026-08-23 — Staged generation lifecycle prevention and monitor
+
+| Operation / area | Evidence | Status / constraint | Next action |
+|---|---|---|---|
+| Terminal lifecycle | Song, Bed Music, and Reel have `failOnTimeout`, final queue `failed()` callbacks, sanitized idempotent terminal handling, and dispatch-failure cleanup | STAGING PASS | Promote only after Ajmal staging review; restart LIVE workers only during approved promotion |
+| Durable success gates | Song remains ffprobe-gated; Bed now requires decoded, stored, positive, ffprobe-valid MP3 before media/job/clip success and credit commit; Reel now requires ffprobe-valid output before media/job success | STAGING PASS | Preserve provider fakes for tests; no real provider call required |
+| Retry semantics | Retryable provider/exception paths remain active for queue retry; reservation is retained until terminal exhaustion; final failure releases held reservation once | STAGING PASS | Monitor retry/timeout behavior after staged worker refresh |
+| Read-only monitor | `generation:monitor-stale` uses type-aware thresholds (pending 30m; Song/Bed running 35m; Reel running 15m), reports sanitized type/status counts, logs a warning, and is scheduled every 5 minutes | STAGING PASS; no retry/credit/media mutation | Connect accepted production log warning to operational alert delivery separately |
+| Remaining Gate 3 scope | Backlog cleanup is complete and prevention implementation is staged | OPEN overall | Admin retry, cancellation/recovery policy, user-visible stale state, and production alert acceptance remain separate work |
+
 ## 2026-08-23 — Remaining stale TEST generation-state cleanup
 
 | Operation / area | Evidence | Status / constraint | Next action |

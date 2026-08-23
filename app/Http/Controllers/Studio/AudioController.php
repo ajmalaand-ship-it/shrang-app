@@ -8,6 +8,7 @@ use App\Jobs\GenerateSongJob;
 use App\Models\Clip;
 use App\Models\GenerationJob;
 use App\Services\GenerationBillingService;
+use App\Services\GenerationTerminalService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
@@ -22,9 +23,9 @@ class AudioController extends Controller
         $this->authorize('update', $clip);
 
         $validated = $request->validate([
-            'lyrics'             => ['nullable', 'string', 'max:5000'],
-            'style'              => ['nullable', 'string', 'max:100'],
-            'voice'              => ['nullable', 'in:male,female,no_preference'],
+            'lyrics' => ['nullable', 'string', 'max:5000'],
+            'style' => ['nullable', 'string', 'max:100'],
+            'voice' => ['nullable', 'in:male,female,no_preference'],
             'creative_direction' => ['nullable', 'string', 'max:500'],
         ]);
 
@@ -48,7 +49,7 @@ class AudioController extends Controller
             ->where('is_primary', true)
             ->first();
 
-        if (!$audioAsset) {
+        if (! $audioAsset) {
             return redirect()
                 ->route('studio.show', $clip)
                 ->with('error', 'No audio was found for this clip.');
@@ -68,18 +69,18 @@ class AudioController extends Controller
         $billingType = $isBedMusic ? 'bed' : 'song';
 
         $genJob = GenerationJob::create([
-            'user_id'          => $user->id,
-            'clip_id'          => $clip->id,
-            'job_class'        => $jobClass,
-            'ai_provider'      => 'lyria',
-            'status'           => 'pending',
-            'progress_pct'     => 0,
+            'user_id' => $user->id,
+            'clip_id' => $clip->id,
+            'job_class' => $jobClass,
+            'ai_provider' => 'lyria',
+            'status' => 'pending',
+            'progress_pct' => 0,
             'credits_reserved' => 0,
         ]);
 
         $billing = $this->billing->checkAndReserve($user, $billingType, $genJob->id);
 
-        if (!$billing['ok']) {
+        if (! $billing['ok']) {
             $genJob->delete();
 
             return redirect()
@@ -89,29 +90,35 @@ class AudioController extends Controller
 
         // Keep the current audio playable while regeneration runs.
 
-        if ($isBedMusic) {
-            GenerateBedMusicJob::dispatch($genJob->id, [
-                'user_id'           => $user->id,
-                'generation_job_id' => $genJob->id,
-                'lyrics'            => $lyricsForRegeneration,
-                'language'          => $clip->language,
-                'mood'              => $validated['style'] ?? '',
-                'purpose'           => $validated['creative_direction'] ?? '',
-                'title'             => $clip->title ?: 'Background Music',
-                'is_regeneration'   => true,
-            ])->onQueue('ai-generation');
-        } else {
-            GenerateSongJob::dispatch($genJob->id, [
-                'user_id'            => $user->id,
-                'generation_job_id'  => $genJob->id,
-                'lyrics'             => $lyricsForRegeneration,
-                'language'           => $clip->language,
-                'title'              => $clip->title ?? '',
-                'style'              => $validated['style'] ?? '',
-                'voice'              => $validated['voice'] ?? 'no_preference',
-                'creative_direction' => $validated['creative_direction'] ?? '',
-                'is_regeneration'    => true,
-            ])->onQueue('ai-generation');
+        try {
+            if ($isBedMusic) {
+                GenerateBedMusicJob::dispatch($genJob->id, [
+                    'user_id' => $user->id,
+                    'generation_job_id' => $genJob->id,
+                    'lyrics' => $lyricsForRegeneration,
+                    'language' => $clip->language,
+                    'mood' => $validated['style'] ?? '',
+                    'purpose' => $validated['creative_direction'] ?? '',
+                    'title' => $clip->title ?: 'Background Music',
+                    'is_regeneration' => true,
+                ])->onQueue('ai-generation');
+            } else {
+                GenerateSongJob::dispatch($genJob->id, [
+                    'user_id' => $user->id,
+                    'generation_job_id' => $genJob->id,
+                    'lyrics' => $lyricsForRegeneration,
+                    'language' => $clip->language,
+                    'title' => $clip->title ?? '',
+                    'style' => $validated['style'] ?? '',
+                    'voice' => $validated['voice'] ?? 'no_preference',
+                    'creative_direction' => $validated['creative_direction'] ?? '',
+                    'is_regeneration' => true,
+                ])->onQueue('ai-generation');
+            }
+        } catch (\Throwable) {
+            app(GenerationTerminalService::class)->fail($genJob->id, 'queue_dispatch_failed');
+
+            return redirect()->route('studio.show', $clip)->with('error', 'Audio regeneration could not be queued. Please try again.');
         }
 
         return redirect()

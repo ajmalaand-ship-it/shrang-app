@@ -6,6 +6,7 @@ use App\Actions\CreateClipAction;
 use App\Http\Controllers\Controller;
 use App\Jobs\GenerateBedMusicJob;
 use App\Services\GenerationBillingService;
+use App\Services\GenerationTerminalService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
@@ -19,43 +20,48 @@ class BedMusicController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $validated = $request->validate([
-            "title"       => ["nullable", "string", "max:200"],
-            "description" => ["nullable", "string", "max:5000"],
-            "language"    => ["required", "in:ps,fa_af,fa_ir,ur,ar,hi,en,fa"],
-            "mood"        => ["nullable", "string", "max:100"],
-            "purpose"     => ["nullable", "string", "max:100"],
-            "visibility"  => ["nullable", "in:public,private"],
+            'title' => ['nullable', 'string', 'max:200'],
+            'description' => ['nullable', 'string', 'max:5000'],
+            'language' => ['required', 'in:ps,fa_af,fa_ir,ur,ar,hi,en,fa'],
+            'mood' => ['nullable', 'string', 'max:100'],
+            'purpose' => ['nullable', 'string', 'max:100'],
+            'visibility' => ['nullable', 'in:public,private'],
         ]);
 
         $user = $request->user();
 
         $result = $this->createClip->execute([
-            "user_id"          => $user->id,
-            "title"            => $validated["title"] ?? "Background Music",
-            "lyrics"           => $validated["description"] ?? "",
-            "language"         => $validated["language"],
-            "job_class"        => GenerateBedMusicJob::class,
-            "ai_provider"      => "lyria",
-            "credits_reserved" => 0,
+            'user_id' => $user->id,
+            'title' => $validated['title'] ?? 'Background Music',
+            'lyrics' => $validated['description'] ?? '',
+            'language' => $validated['language'],
+            'job_class' => GenerateBedMusicJob::class,
+            'ai_provider' => 'lyria',
+            'credits_reserved' => 0,
         ]);
 
-        $billing = $this->billing->checkAndReserve($user, "bed", $result["job"]->id);
+        $billing = $this->billing->checkAndReserve($user, 'bed', $result['job']->id);
 
-        if (!$billing["ok"]) {
-            return redirect()->route("create")
-                ->withErrors(["credits" => $billing["message"]]);
+        if (! $billing['ok']) {
+            app(GenerationTerminalService::class)->fail($result['job']->id, 'billing_reservation_failed');
+
+            return redirect()->route('create')
+                ->withErrors(['credits' => $billing['message']]);
         }
 
-        GenerateBedMusicJob::dispatch($result["job"]->id, [
-            "user_id"           => $user->id,
-            "generation_job_id" => $result["job"]->id,
-            "lyrics"            => $validated["description"] ?? "",
-            "language"          => $validated["language"],
-            "mood"              => $validated["mood"] ?? "",
-            "purpose"           => $validated["purpose"] ?? "",
-            "title"             => $validated["title"] ?? "Background Music",
-        ])->onQueue("ai-generation");
+        try {
+            GenerateBedMusicJob::dispatch($result['job']->id, [
+                'user_id' => $user->id, 'generation_job_id' => $result['job']->id,
+                'lyrics' => $validated['description'] ?? '', 'language' => $validated['language'],
+                'mood' => $validated['mood'] ?? '', 'purpose' => $validated['purpose'] ?? '',
+                'title' => $validated['title'] ?? 'Background Music',
+            ])->onQueue('ai-generation');
+        } catch (\Throwable) {
+            app(GenerationTerminalService::class)->fail($result['job']->id, 'queue_dispatch_failed');
 
-        return redirect()->route("studio.show", $result["clip"]->id);
+            return redirect()->route('create')->with('error', 'Generation could not be queued. Please try again.');
+        }
+
+        return redirect()->route('studio.show', $result['clip']->id);
     }
 }

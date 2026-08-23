@@ -1,10 +1,14 @@
 <?php
+
 namespace App\Jobs;
+
 use App\Models\Clip;
 use App\Models\GenerationJob;
 use App\Models\MediaAsset;
 use App\Services\AI\AIService;
+use App\Services\AudioValidationService;
 use App\Services\CreditService;
+use App\Services\GenerationTerminalService;
 use App\Services\PromptService;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -13,76 +17,86 @@ use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
+
 class GenerateBedMusicJob implements ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
+
     public int $timeout = 600;
-    public int $tries   = 3;
+
+    public int $tries = 3;
+
+    public bool $failOnTimeout = true;
+
     public function __construct(
         private readonly string $generationJobId,
-        private readonly array  $params
+        private readonly array $params
     ) {}
-    public function handle(AIService $aiService, PromptService $promptService, CreditService $creditService): void
+
+    public function handle(AIService $aiService, PromptService $promptService, CreditService $creditService, AudioValidationService $audioValidation): void
     {
         $job = GenerationJob::findOrFail($this->generationJobId);
         try {
-            $job->update(["status" => "running", "started_at" => now(), "attempts" => $job->attempts + 1]);
+            $job->update(['status' => 'running', 'started_at' => now(), 'attempts' => $job->attempts + 1]);
             $prompt = $promptService->buildBedPrompt($this->params);
-            $result = $aiService->generateBed(array_merge($this->params, ["prompt" => $prompt]));
-            if ($result["status"] === "done") {
-                $job->update(["status" => "done", "progress_pct" => 100, "credits_charged" => $job->credits_reserved, "completed_at" => now(), "provider_response" => $result]);
-                $clipUpdate = ["status" => "ready"];
-                if (($this->params["is_regeneration"] ?? false) === true && isset($this->params["lyrics"])) {
-                    $clipUpdate["lyrics_input"] = $this->params["lyrics"];
-                }
-                Clip::where("id", $job->clip_id)->update($clipUpdate);
-                $creditService->commitReservation($this->generationJobId);
-                $audioData = $result["audio_data"] ?? null;
-                $audioUrl  = $result["audio_url"] ?? null;
-                if ($audioData || $audioUrl) {
-                    $storageKey = $audioUrl ?? "audio/" . $this->generationJobId . ".mp3";
-                    if ($audioData) {
-                        $filename = "audio/" . $this->generationJobId . ".mp3";
-                        Storage::disk("public")->put($filename, base64_decode($audioData));
-                        $storageKey = $filename;
-                        $audioUrl   = Storage::disk("public")->url($filename);
-                    }
-                    // Make this regenerated audio the active primary audio
-                    MediaAsset::where("clip_id", $job->clip_id)
-                        ->whereIn("type", ["song_audio", "bed_audio", "uploaded_audio"])
-                        ->update(["is_primary" => false]);
+            $result = $aiService->generateBed(array_merge($this->params, ['prompt' => $prompt]));
+            if ($result['status'] === 'done') {
+                $audioData = $result['audio_data'] ?? null;
+                $audioBytes = $audioValidation->decode((string) $audioData);
+                if ($audioBytes === null) {
+                    $this->handleFailure($job, 'missing_or_invalid_audio', $creditService);
 
-                    MediaAsset::create([
-                        "clip_id"           => $job->clip_id,
-                        "user_id"           => $this->params["user_id"],
-                        "generation_job_id" => $this->generationJobId,
-                        "type"              => "bed_audio",
-                        "storage_disk"      => "public",
-                        "storage_key"       => $storageKey,
-                        "cdn_url"           => $audioUrl,
-                        "mime_type"         => "audio/mpeg",
-                        "file_size_bytes"   => $audioData ? strlen(base64_decode($audioData)) : 0,
-                        "is_primary"        => true,
-                        "is_temp"           => false,
-                    ]);
+                    return;
                 }
+                $filename = 'audio/'.$this->generationJobId.'.mp3';
+                if (! Storage::disk('public')->put($filename, $audioBytes)) {
+                    $this->handleFailure($job, 'storage_write_failed', $creditService);
+
+                    return;
+                }
+                $path = Storage::disk('public')->path($filename);
+                $probe = $audioValidation->probeMp3($path);
+                if ($probe === null) {
+                    Storage::disk('public')->delete($filename);
+                    $this->handleFailure($job, 'invalid_durable_audio', $creditService);
+
+                    return;
+                }
+                $fileSize = filesize($path);
+                MediaAsset::where('clip_id', $job->clip_id)->whereIn('type', ['song_audio', 'bed_audio', 'uploaded_audio'])->update(['is_primary' => false]);
+                MediaAsset::create([
+                    'clip_id' => $job->clip_id, 'user_id' => $this->params['user_id'], 'generation_job_id' => $this->generationJobId,
+                    'type' => 'bed_audio', 'storage_disk' => 'public', 'storage_key' => $filename,
+                    'cdn_url' => Storage::disk('public')->url($filename), 'mime_type' => 'audio/mpeg',
+                    'file_size_bytes' => $fileSize, 'duration_seconds' => (int) round($probe['duration_seconds']), 'is_primary' => true, 'is_temp' => false,
+                ]);
+                $job->update(['status' => 'done', 'progress_pct' => 100, 'credits_charged' => $job->credits_reserved, 'completed_at' => now()]);
+                $clipUpdate = ['status' => 'ready'];
+                if (($this->params['is_regeneration'] ?? false) === true && isset($this->params['lyrics'])) {
+                    $clipUpdate['lyrics_input'] = $this->params['lyrics'];
+                }
+                Clip::where('id', $job->clip_id)->update($clipUpdate);
+                $creditService->commitReservation($this->generationJobId);
             } else {
-                $this->handleFailure($job, $result["error"] ?? "Unknown error", $creditService);
+                if (($result['retryable'] ?? false) === true) {
+                    throw new \RuntimeException('Retryable bed music provider failure.');
+                }
+                $this->handleFailure($job, $result['error'] ?? 'Unknown error', $creditService);
             }
         } catch (\Exception $e) {
-            $this->handleFailure($job, $e->getMessage(), $creditService);
+            Log::warning('GenerateBedMusicJob attempt failed', ['generation_job_id' => $this->generationJobId, 'exception' => class_basename($e)]);
             throw $e;
         }
     }
+
     private function handleFailure(GenerationJob $job, string $error, CreditService $creditService): void
     {
-        $job->update(["status" => "failed", "error_message" => $error, "completed_at" => now()]);
-        if (($this->params["is_regeneration"] ?? false) === true) {
-            Clip::where("id", $job->clip_id)->update(["status" => "ready"]);
-        } else {
-            Clip::where("id", $job->clip_id)->update(["status" => "failed"]);
-        }
-        $creditService->releaseReservation($this->generationJobId);
-        Log::error("GenerateBedMusicJob failed", ["generation_job_id" => $this->generationJobId, "error" => $error]);
+        app(GenerationTerminalService::class)->fail($this->generationJobId, 'terminal_provider_or_output_failure', $creditService);
+        Log::error('GenerateBedMusicJob failed', ['generation_job_id' => $this->generationJobId, 'reason_code' => 'terminal_provider_or_output_failure']);
+    }
+
+    public function failed(?\Throwable $exception): void
+    {
+        app(GenerationTerminalService::class)->fail($this->generationJobId, 'queue_attempts_exhausted');
     }
 }

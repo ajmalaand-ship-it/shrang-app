@@ -8,6 +8,7 @@ use App\Models\MediaAsset;
 use App\Services\AI\AIService;
 use App\Services\AudioValidationService;
 use App\Services\CreditService;
+use App\Services\GenerationTerminalService;
 use App\Services\PromptService;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -25,6 +26,8 @@ class GenerateSongJob implements ShouldQueue
 
     public int $tries = 3;
 
+    public bool $failOnTimeout = true;
+
     public function __construct(
         private readonly string $generationJobId,
         private readonly array $params
@@ -38,6 +41,9 @@ class GenerateSongJob implements ShouldQueue
             $prompt = $promptService->buildSongPrompt($this->params);
             $result = $aiService->generateMusic(array_merge($this->params, ['prompt' => $prompt]));
             if ($result['status'] !== 'done') {
+                if (($result['retryable'] ?? false) === true) {
+                    throw new \RuntimeException('Retryable music provider failure.');
+                }
                 $this->handleFailure($job, $result['error'] ?? 'AI provider returned non-done status', $creditService);
 
                 return;
@@ -131,24 +137,26 @@ class GenerateSongJob implements ShouldQueue
                 'file_size_bytes' => $fileSize,
             ]);
         } catch (\Exception $e) {
-            $this->handleFailure($job, $e->getMessage(), $creditService);
+            Log::warning('GenerateSongJob attempt failed', [
+                'generation_job_id' => $this->generationJobId,
+                'exception' => class_basename($e),
+            ]);
             throw $e;
         }
     }
 
     private function handleFailure(GenerationJob $job, string $error, CreditService $creditService): void
     {
-        $job->update(['status' => 'failed', 'error_message' => $error, 'completed_at' => now()]);
-        if (($this->params['is_regeneration'] ?? false) === true) {
-            Clip::where('id', $job->clip_id)->update(['status' => 'ready']);
-        } else {
-            Clip::where('id', $job->clip_id)->update(['status' => 'failed']);
-        }
-        $creditService->releaseReservation($this->generationJobId);
+        app(GenerationTerminalService::class)->fail($this->generationJobId, 'terminal_provider_or_output_failure', $creditService);
         Log::error('GenerateSongJob failed', [
             'generation_job_id' => $this->generationJobId,
             'clip_id' => $job->clip_id,
-            'error' => $error,
+            'reason_code' => 'terminal_provider_or_output_failure',
         ]);
+    }
+
+    public function failed(?\Throwable $exception): void
+    {
+        app(GenerationTerminalService::class)->fail($this->generationJobId, 'queue_attempts_exhausted');
     }
 }

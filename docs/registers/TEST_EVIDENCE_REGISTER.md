@@ -3,6 +3,16 @@
 Date: 2026-08-20
 Source of truth: `/home/shrang/laravel-app`
 
+## 2026-08-23 — Gate 3 lifecycle prevention staging evidence
+
+- Regression-first evidence: 5 prevention tests initially produced 2 failures and 3 errors for missing callbacks/service/monitor, Bed false success without audio, and premature terminalization of retryable provider failure.
+- Focused final result: PASS — 14 tests / 189 assertions across lifecycle prevention, read-only monitor, Song durable validation, stale dry-run zero-write proof, and credit idempotency.
+- Synthetic `shrang_stage2` result: PASS inside rollback-only transaction — Song, Bed, and Reel cases detected by monitor; 3 jobs terminalized; 2 processing clips failed; ready Reel clip preserved; 2 held reservations released once; provider calls 0; all synthetic state rolled back.
+- Scheduler/command registration: PASS — `generation:monitor-stale` scheduled every 5 minutes; existing dry-run command preserved.
+- Full repository suite: 49 passed / 327 assertions; the documented unrelated baseline remains 1 homepage schema-bootstrap failure and 7 SQLite errors from the MySQL-only uploaded-video enum migration.
+- No migration, real provider call, paid smoke, production record change, Redis mutation, media deletion, or LIVE deployment occurred.
+- Scoped prevention is ready for Ajmal staging review; Gate 3 overall remains OPEN for admin retry/recovery UX and accepted production alert delivery.
+
 ## 2026-08-23 — LIVE remaining stale TEST state reconciliation
 
 - Fresh safety backup: PASS — 302,894,724 bytes, mode `0600`, clean completion footer.

@@ -3,6 +3,12 @@
 Date: 2026-08-20
 Source of truth: `/home/shrang/laravel-app`
 
+## 2026-08-23 — Gate 3 lifecycle prevention staged
+
+| Status | Severity | Gate | Classification | Completed control / evidence | Remaining risk / next action |
+|---|---|---|---|---|---|
+| STAGING PASS — scoped lifecycle prevention | High | Gate 3 | EXISTS BUT BROKEN/RISKY — fixed for Song/Bed/Reel terminal handling | Proven gaps fixed: missing timeout/final queue callbacks; retryable exceptions prematurely terminalized; dispatch/billing failures could leave pending/processing records; Bed could charge before durable audio; Reel lacked ffprobe validation; stale states had no scheduled signal. Shared idempotent failure handling now fails only active jobs, fails only processing clips, preserves ready/draft clips, and releases only held reservations. | LIVE promotion requires separate Ajmal approval. Gate 3 overall remains OPEN for admin retry controls, user-facing recovery/cancellation policy, and production alert delivery/monitoring acceptance. |
+
 ## 2026-08-23 — Remaining stale TEST generation-state backlog reconciled
 
 | Status | Severity | Gate | Classification | Completed control / evidence | Remaining risk / next action |

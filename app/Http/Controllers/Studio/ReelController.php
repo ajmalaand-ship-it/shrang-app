@@ -1,108 +1,116 @@
 <?php
+
 namespace App\Http\Controllers\Studio;
+
 use App\Http\Controllers\Controller;
 use App\Jobs\GenerateReelJob;
 use App\Models\Clip;
 use App\Models\GenerationJob;
 use App\Models\MediaAsset;
+use App\Services\GenerationTerminalService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+
 class ReelController extends Controller
 {
     public function store(Request $request, Clip $clip): RedirectResponse
     {
-        $this->authorize("generateReel", $clip);
+        $this->authorize('generateReel', $clip);
         // Check audio exists
-        $audioAsset = MediaAsset::where("clip_id", $clip->id)
-            ->whereIn("type", ["song_audio", "bed_audio", "uploaded_audio"])
-            ->where("is_primary", true)
+        $audioAsset = MediaAsset::where('clip_id', $clip->id)
+            ->whereIn('type', ['song_audio', 'bed_audio', 'uploaded_audio'])
+            ->where('is_primary', true)
             ->first();
-        if (!$audioAsset) {
-            return redirect()->route("studio.show", $clip)
-                ->with("error", "Audio is not ready yet. Please wait for song generation to complete.");
+        if (! $audioAsset) {
+            return redirect()->route('studio.show', $clip)
+                ->with('error', 'Audio is not ready yet. Please wait for song generation to complete.');
         }
-        $audioPath = storage_path("app/public/" . $audioAsset->storage_key);
-        if (!file_exists($audioPath)) {
-            return redirect()->route("studio.show", $clip)
-                ->with("error", "Audio file is missing from storage. Please regenerate the song.");
+        $audioPath = storage_path('app/public/'.$audioAsset->storage_key);
+        if (! file_exists($audioPath)) {
+            return redirect()->route('studio.show', $clip)
+                ->with('error', 'Audio file is missing from storage. Please regenerate the song.');
         }
         // Get cover path if exists
-        $coverAsset = MediaAsset::where("clip_id", $clip->id)
-            ->where("type", "cover_image")
-            ->where("is_primary", true)
+        $coverAsset = MediaAsset::where('clip_id', $clip->id)
+            ->where('type', 'cover_image')
+            ->where('is_primary', true)
             ->first();
         $coverPath = null;
         if ($coverAsset && $coverAsset->storage_key) {
-            $possiblePath = storage_path("app/public/" . $coverAsset->storage_key);
+            $possiblePath = storage_path('app/public/'.$coverAsset->storage_key);
             if (file_exists($possiblePath)) {
                 $coverPath = $possiblePath;
             }
         }
         // Reel template (cover templates) + Phase 9 uploaded-video source.
-        $allowedTemplates = ["cover_glow", "minimal_dark", "poetry_poster"];
-        $template = (string) $request->input("template", "cover_glow");
-        if (!in_array($template, $allowedTemplates, true)) {
-            $template = "cover_glow";
+        $allowedTemplates = ['cover_glow', 'minimal_dark', 'poetry_poster'];
+        $template = (string) $request->input('template', 'cover_glow');
+        if (! in_array($template, $allowedTemplates, true)) {
+            $template = 'cover_glow';
         }
 
         // Phase 9: optional "create reel from uploaded video".
-        $source = (string) $request->input("source", "cover");
+        $source = (string) $request->input('source', 'cover');
         $videoPath = null;
-        if ($source === "uploaded_video") {
-            $videoAsset = MediaAsset::where("clip_id", $clip->id)
-                ->where("type", "uploaded_video")
-                ->where("is_primary", true)
+        if ($source === 'uploaded_video') {
+            $videoAsset = MediaAsset::where('clip_id', $clip->id)
+                ->where('type', 'uploaded_video')
+                ->where('is_primary', true)
                 ->first();
-            if (!$videoAsset || !$videoAsset->storage_key) {
-                return redirect()->route("studio.show", $clip)
-                    ->with("error", "No uploaded video found. Please upload a video first.");
+            if (! $videoAsset || ! $videoAsset->storage_key) {
+                return redirect()->route('studio.show', $clip)
+                    ->with('error', 'No uploaded video found. Please upload a video first.');
             }
-            $possibleVideo = storage_path("app/public/" . $videoAsset->storage_key);
-            if (!file_exists($possibleVideo)) {
-                return redirect()->route("studio.show", $clip)
-                    ->with("error", "Uploaded video file is missing from storage. Please upload it again.");
+            $possibleVideo = storage_path('app/public/'.$videoAsset->storage_key);
+            if (! file_exists($possibleVideo)) {
+                return redirect()->route('studio.show', $clip)
+                    ->with('error', 'Uploaded video file is missing from storage. Please upload it again.');
             }
             $videoPath = $possibleVideo;
-            $template  = "uploaded_video_basic";
+            $template = 'uploaded_video_basic';
         }
 
         // Create generation job record
         $genJob = GenerationJob::create([
-            "clip_id"          => $clip->id,
-            "user_id"          => $request->user()->id,
-            "job_class"        => GenerateReelJob::class,
-            "ai_provider"      => "ffmpeg",
-            "status"           => "pending",
-            "credits_reserved" => 0,
+            'clip_id' => $clip->id,
+            'user_id' => $request->user()->id,
+            'job_class' => GenerateReelJob::class,
+            'ai_provider' => 'ffmpeg',
+            'status' => 'pending',
+            'credits_reserved' => 0,
         ]);
-        GenerateReelJob::dispatch($clip->id, $genJob->id, [
-            "user_id"    => $request->user()->id,
-            "audio_path" => $audioPath,
-            "cover_path" => $coverPath,
-            "video_path" => $videoPath,
-            "template"   => $template,
-        ])->onQueue("default");
-        return redirect()->route("studio.show", $clip)
-            ->with("success", "Your reel is being created. This may take a minute. The page will update automatically.");
+        try {
+            GenerateReelJob::dispatch($clip->id, $genJob->id, [
+                'user_id' => $request->user()->id, 'audio_path' => $audioPath, 'cover_path' => $coverPath,
+                'video_path' => $videoPath, 'template' => $template,
+            ])->onQueue('default');
+        } catch (\Throwable) {
+            app(GenerationTerminalService::class)->fail($genJob->id, 'queue_dispatch_failed');
+
+            return redirect()->route('studio.show', $clip)->with('error', 'Reel generation could not be queued. Please try again.');
+        }
+
+        return redirect()->route('studio.show', $clip)
+            ->with('success', 'Your reel is being created. This may take a minute. The page will update automatically.');
     }
 
     public function destroy(Request $request, Clip $clip): RedirectResponse
     {
-        $this->authorize("update", $clip);
+        $this->authorize('update', $clip);
 
-        $assets = MediaAsset::where("clip_id", $clip->id)
-            ->where("type", "reel_video")
+        $assets = MediaAsset::where('clip_id', $clip->id)
+            ->where('type', 'reel_video')
             ->get();
 
         foreach ($assets as $asset) {
             if ($asset->storage_key) {
-                Storage::disk("public")->delete($asset->storage_key);
+                Storage::disk('public')->delete($asset->storage_key);
             }
             $asset->delete();
         }
 
-        return redirect()->route("studio.show", $clip)
-            ->with("success", "Reel video removed.");
+        return redirect()->route('studio.show', $clip)
+            ->with('success', 'Reel video removed.');
     }
 }
