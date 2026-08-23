@@ -2,12 +2,12 @@
 
 namespace App\Jobs;
 
-use App\Models\Clip;
 use App\Models\GenerationJob;
 use App\Models\MediaAsset;
 use App\Services\AI\AIService;
 use App\Services\AudioValidationService;
 use App\Services\CreditService;
+use App\Services\GenerationBillingService;
 use App\Services\GenerationTerminalService;
 use App\Services\PromptService;
 use Illuminate\Bus\Queueable;
@@ -33,9 +33,12 @@ class GenerateBedMusicJob implements ShouldQueue
         private readonly array $params
     ) {}
 
-    public function handle(AIService $aiService, PromptService $promptService, CreditService $creditService, AudioValidationService $audioValidation): void
+    public function handle(AIService $aiService, PromptService $promptService, CreditService $creditService, AudioValidationService $audioValidation, ?GenerationBillingService $billing = null): void
     {
         $job = GenerationJob::findOrFail($this->generationJobId);
+        if ($job->status === 'done') {
+            return;
+        }
         try {
             $job->update(['status' => 'running', 'started_at' => now(), 'attempts' => $job->attempts + 1]);
             $prompt = $promptService->buildBedPrompt($this->params);
@@ -64,19 +67,20 @@ class GenerateBedMusicJob implements ShouldQueue
                 }
                 $fileSize = filesize($path);
                 MediaAsset::where('clip_id', $job->clip_id)->whereIn('type', ['song_audio', 'bed_audio', 'uploaded_audio'])->update(['is_primary' => false]);
-                MediaAsset::create([
-                    'clip_id' => $job->clip_id, 'user_id' => $this->params['user_id'], 'generation_job_id' => $this->generationJobId,
-                    'type' => 'bed_audio', 'storage_disk' => 'public', 'storage_key' => $filename,
+                MediaAsset::updateOrCreate([
+                    'generation_job_id' => $this->generationJobId,
+                    'type' => 'bed_audio',
+                ], [
+                    'clip_id' => $job->clip_id, 'user_id' => $this->params['user_id'],
+                    'storage_disk' => 'public', 'storage_key' => $filename,
                     'cdn_url' => Storage::disk('public')->url($filename), 'mime_type' => 'audio/mpeg',
                     'file_size_bytes' => $fileSize, 'duration_seconds' => (int) round($probe['duration_seconds']), 'is_primary' => true, 'is_temp' => false,
                 ]);
-                $job->update(['status' => 'done', 'progress_pct' => 100, 'credits_charged' => $job->credits_reserved, 'completed_at' => now()]);
                 $clipUpdate = ['status' => 'ready'];
                 if (($this->params['is_regeneration'] ?? false) === true && isset($this->params['lyrics'])) {
                     $clipUpdate['lyrics_input'] = $this->params['lyrics'];
                 }
-                Clip::where('id', $job->clip_id)->update($clipUpdate);
-                $creditService->commitReservation($this->generationJobId);
+                ($billing ?? app(GenerationBillingService::class))->completeAfterDurableOutput($this->generationJobId, 'bed_audio', $clipUpdate);
             } else {
                 if (($result['retryable'] ?? false) === true) {
                     throw new \RuntimeException('Retryable bed music provider failure.');

@@ -1,9 +1,13 @@
 <?php
+
 namespace App\Jobs;
+
 use App\Models\Clip;
 use App\Models\GenerationJob;
 use App\Models\MediaAsset;
 use App\Services\AI\GeminiProvider;
+use App\Services\GenerationBillingService;
+use App\Services\GenerationTerminalService;
 use App\Services\PromptService;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -12,142 +16,142 @@ use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
+
 class GenerateCoverImageJob implements ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
+
     public int $timeout = 180;
-    public int $tries   = 3;
+
+    public int $tries = 3;
+
+    public bool $failOnTimeout = true;
 
     public function backoff(): array
     {
         return [30, 60];
     }
+
     public function __construct(
         private readonly string $clipId,
-        private readonly array  $params
+        private readonly array $params
     ) {}
-    public function handle(PromptService $promptService): void
+
+    public function handle(PromptService $promptService, GeminiProvider $gemini, GenerationBillingService $billing): void
     {
         $clip = Clip::findOrFail($this->clipId);
-        $genJob = isset($this->params["generation_job_id"])
-            ? GenerationJob::find($this->params["generation_job_id"])
-            : null;
-        if ($genJob) {
-            $genJob->update(["status" => "running", "started_at" => now()]);
+        $genJob = GenerationJob::findOrFail((string) ($this->params['generation_job_id'] ?? ''));
+        if ($genJob->status === 'done') {
+            return;
         }
+        $genJob->update(['status' => 'running', 'started_at' => now(), 'attempts' => $genJob->attempts + 1]);
         try {
-            $gemini = new GeminiProvider();
             $coverParams = $this->params;
             try {
                 $theme = $gemini->describePoemTheme(
-                    (string) ($this->params["lyrics"] ?? ""),
-                    (string) ($this->params["language"] ?? "en")
+                    (string) ($this->params['lyrics'] ?? ''),
+                    (string) ($this->params['language'] ?? 'en')
                 );
-                if ($theme !== "") {
-                    $coverParams["visual_theme"] = $theme;
+                if ($theme !== '') {
+                    $coverParams['visual_theme'] = $theme;
                 }
             } catch (\Throwable $themeErr) {
-                Log::warning("Cover theme extraction failed", ["clip_id" => $this->clipId, "error" => $themeErr->getMessage()]);
+                Log::warning('Cover theme extraction failed', ['clip_id' => $this->clipId, 'error' => $themeErr->getMessage()]);
             }
             $prompt = $promptService->buildCoverPrompt($coverParams);
-            $result = $gemini->generateCover(array_merge($coverParams, ["prompt" => $prompt]));
-            if ($result["status"] === "done" && !empty($result["image_data"])) {
-                $mimeType = strtolower((string) ($result["mime_type"] ?? "image/png"));
+            $result = $gemini->generateCover(array_merge($coverParams, ['prompt' => $prompt]));
+            if ($result['status'] === 'done' && ! empty($result['image_data'])) {
+                $mimeType = strtolower((string) ($result['mime_type'] ?? 'image/png'));
                 $ext = match ($mimeType) {
-                    "image/jpeg", "image/jpg" => "jpg",
-                    "image/webp" => "webp",
-                    default => "png",
+                    'image/jpeg', 'image/jpg' => 'jpg',
+                    'image/webp' => 'webp',
+                    default => 'png',
                 };
-                $decodedImage = base64_decode($result["image_data"], true);
-                if ($decodedImage === false) {
-                    throw new \RuntimeException("Cover provider returned invalid image data");
+                $decodedImage = base64_decode($result['image_data'], true);
+                if ($decodedImage === false || getimagesizefromstring($decodedImage) === false) {
+                    throw new \RuntimeException('Cover provider returned invalid image data');
                 }
-                $filename = "covers/" . $this->clipId . "." . $ext;
-                if (!Storage::disk("public")->put($filename, $decodedImage)) {
-                    throw new \RuntimeException("Generated cover image could not be stored");
+                $filename = 'covers/'.$this->clipId.'.'.$ext;
+                if (! Storage::disk('public')->put($filename, $decodedImage)) {
+                    throw new \RuntimeException('Generated cover image could not be stored');
+                }
+                $storedPath = Storage::disk('public')->path($filename);
+                if (! is_file($storedPath) || filesize($storedPath) <= 0 || getimagesize($storedPath) === false) {
+                    Storage::disk('public')->delete($filename);
+                    throw new \RuntimeException('Generated cover image failed durable validation');
                 }
 
                 // Remove any uniform border/frame Imagen may add (Imagen 4 ignores "no border" prompts).
-                if (($result["provider"] ?? "") === "imagen4") {
+                if (($result['provider'] ?? '') === 'imagen4') {
                     try {
-                    $absPath = Storage::disk("public")->path($filename);
-                    if (is_file($absPath)) {
-                        $tmpOut = $absPath . ".crop";
-                        $cmd = sprintf(
-                            "convert %s -fuzz 6%%%% -trim +repage -shave 6x6 -resize 1024x1024^^ -gravity center -extent 1024x1024 %s 2>/dev/null",
-                            escapeshellarg($absPath),
-                            escapeshellarg($tmpOut)
-                        );
-                        @exec($cmd, $cropOut, $cropCode);
-                        if ($cropCode === 0 && is_file($tmpOut) && filesize($tmpOut) > 0) {
-                            @rename($tmpOut, $absPath);
-                        } elseif (is_file($tmpOut)) {
-                            @unlink($tmpOut);
+                        $absPath = Storage::disk('public')->path($filename);
+                        if (is_file($absPath)) {
+                            $tmpOut = $absPath.'.crop';
+                            $cmd = sprintf(
+                                'convert %s -fuzz 6%%%% -trim +repage -shave 6x6 -resize 1024x1024^^ -gravity center -extent 1024x1024 %s 2>/dev/null',
+                                escapeshellarg($absPath),
+                                escapeshellarg($tmpOut)
+                            );
+                            @exec($cmd, $cropOut, $cropCode);
+                            if ($cropCode === 0 && is_file($tmpOut) && filesize($tmpOut) > 0) {
+                                @rename($tmpOut, $absPath);
+                            } elseif (is_file($tmpOut)) {
+                                @unlink($tmpOut);
+                            }
                         }
+                    } catch (\Throwable $cropErr) {
+                        Log::warning('Cover border crop failed', ['clip_id' => $this->clipId, 'error' => $cropErr->getMessage()]);
                     }
-                } catch (\Throwable $cropErr) {
-                    Log::warning("Cover border crop failed", ["clip_id" => $this->clipId, "error" => $cropErr->getMessage()]);
-                }
                 }
 
-                $coverUrl = Storage::disk("public")->url($filename);
-                MediaAsset::where("clip_id", $clip->id)
-                    ->where("type", "cover_image")
-                    ->update(["is_primary" => false]);
-                MediaAsset::create([
-                    "clip_id"         => $clip->id,
-                    "user_id"         => $this->params["user_id"],
-                    "type"            => "cover_image",
-                    "storage_disk"    => "public",
-                    "storage_key"     => $filename,
-                    "cdn_url"         => $coverUrl,
-                    "mime_type"       => $mimeType,
-                    "file_size_bytes" => (is_file(Storage::disk("public")->path($filename)) ? filesize(Storage::disk("public")->path($filename)) : strlen($decodedImage)),
-                    "is_primary"      => true,
-                    "is_temp"         => false,
-                    "metadata"        => [
-                        "source"   => "ai_generated",
-                        "engine"   => $result["engine"] ?? null,
-                        "provider" => $result["provider"] ?? null,
-                        "model"    => $result["model"] ?? null,
+                $coverUrl = Storage::disk('public')->url($filename);
+                MediaAsset::where('clip_id', $clip->id)
+                    ->where('type', 'cover_image')
+                    ->update(['is_primary' => false]);
+                MediaAsset::updateOrCreate([
+                    'generation_job_id' => $genJob->id,
+                    'type' => 'cover_image',
+                ], [
+                    'clip_id' => $clip->id,
+                    'user_id' => $this->params['user_id'],
+                    'storage_disk' => 'public',
+                    'storage_key' => $filename,
+                    'cdn_url' => $coverUrl,
+                    'mime_type' => $mimeType,
+                    'file_size_bytes' => (is_file(Storage::disk('public')->path($filename)) ? filesize(Storage::disk('public')->path($filename)) : strlen($decodedImage)),
+                    'is_primary' => true,
+                    'is_temp' => false,
+                    'metadata' => [
+                        'source' => 'ai_generated',
+                        'engine' => $result['engine'] ?? null,
+                        'provider' => $result['provider'] ?? null,
+                        'model' => $result['model'] ?? null,
                     ],
                 ]);
-                $clip->update(["cover_image_key" => $filename]);
-                if ($genJob) {
-                    $genJob->update([
-                        "status"       => "done",
-                        "completed_at" => now(),
-                        "progress_pct" => 100,
-                    ]);
-                }
-                Log::info("Cover image generated", ["clip_id" => $this->clipId, "url" => $coverUrl]);
+                $billing->completeAfterDurableOutput($genJob->id, 'cover_image', ['cover_image_key' => $filename]);
+                Log::info('Cover image generated', ['clip_id' => $this->clipId, 'generation_job_id' => $genJob->id]);
             } else {
-                if (($result["status"] ?? "") === "rate_limited" && $this->attempts() < $this->tries) {
+                if (($result['status'] ?? '') === 'rate_limited' && $this->attempts() < $this->tries) {
                     // Add a few seconds of random jitter so multiple failed cover jobs do not all
                     // retry at the same instant and collide again on Vertex capacity limits.
                     $delay = ($this->backoff()[$this->attempts() - 1] ?? 60) + random_int(2, 10);
                     $this->release($delay);
+
                     return;
                 }
-                if ($genJob) {
-                    $genJob->update([
-                        "status"        => "failed",
-                        "completed_at"  => now(),
-                        "error_message" => $result["error"] ?? "No image data returned",
-                    ]);
-                }
-                Log::error("GenerateCoverImageJob: no image data returned", ["clip_id" => $this->clipId, "result" => $result]);
+                app(GenerationTerminalService::class)->fail($genJob->id, 'terminal_provider_or_output_failure');
+                Log::error('GenerateCoverImageJob: no image data returned', ['clip_id' => $this->clipId, 'reason_code' => 'terminal_provider_or_output_failure']);
             }
         } catch (\Exception $e) {
-            if ($genJob) {
-                $genJob->update([
-                    "status"        => "failed",
-                    "completed_at"  => now(),
-                    "error_message" => $e->getMessage(),
-                ]);
-            }
-            Log::error("GenerateCoverImageJob failed", ["clip_id" => $this->clipId, "error" => $e->getMessage()]);
+            Log::warning('GenerateCoverImageJob attempt failed', ['clip_id' => $this->clipId, 'exception' => class_basename($e)]);
             throw $e;
+        }
+    }
+
+    public function failed(?\Throwable $exception): void
+    {
+        if (isset($this->params['generation_job_id'])) {
+            app(GenerationTerminalService::class)->fail($this->params['generation_job_id'], 'queue_attempts_exhausted');
         }
     }
 }

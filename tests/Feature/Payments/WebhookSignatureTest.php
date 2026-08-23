@@ -5,15 +5,14 @@ namespace Tests\Feature\Payments;
 use App\Actions\TopUpCreditsAction;
 use App\Jobs\ProcessWebhookJob;
 use App\Models\WebhookEvent;
-use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Queue;
+use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
 class WebhookSignatureTest extends TestCase
 {
-    use RefreshDatabase;
-
     private const SIGNING_SECRET = 'test-only-webhook-signing-secret';
 
     protected function setUp(): void
@@ -25,7 +24,19 @@ class WebhookSignatureTest extends TestCase
             'services.stripe.webhook_secret' => self::SIGNING_SECRET,
         ]);
 
-        WebhookEvent::query()->delete();
+        Schema::dropIfExists('webhook_events');
+        Schema::create('webhook_events', function (Blueprint $table): void {
+            $table->uuid('id')->primary();
+            $table->string('source');
+            $table->string('event_type');
+            $table->string('idempotency_key')->unique();
+            $table->json('payload');
+            $table->boolean('signature_verified')->default(false);
+            $table->string('status')->default('received');
+            $table->text('error_message')->nullable();
+            $table->timestamp('processed_at')->nullable();
+            $table->timestamp('created_at')->useCurrent();
+        });
         Queue::fake();
     }
 

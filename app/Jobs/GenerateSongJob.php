@@ -2,12 +2,12 @@
 
 namespace App\Jobs;
 
-use App\Models\Clip;
 use App\Models\GenerationJob;
 use App\Models\MediaAsset;
 use App\Services\AI\AIService;
 use App\Services\AudioValidationService;
 use App\Services\CreditService;
+use App\Services\GenerationBillingService;
 use App\Services\GenerationTerminalService;
 use App\Services\PromptService;
 use Illuminate\Bus\Queueable;
@@ -33,9 +33,12 @@ class GenerateSongJob implements ShouldQueue
         private readonly array $params
     ) {}
 
-    public function handle(AIService $aiService, PromptService $promptService, CreditService $creditService, AudioValidationService $audioValidation): void
+    public function handle(AIService $aiService, PromptService $promptService, CreditService $creditService, AudioValidationService $audioValidation, ?GenerationBillingService $billing = null): void
     {
         $job = GenerationJob::findOrFail($this->generationJobId);
+        if ($job->status === 'done') {
+            return;
+        }
         try {
             $job->update(['status' => 'running', 'started_at' => now(), 'attempts' => $job->attempts + 1]);
             $prompt = $promptService->buildSongPrompt($this->params);
@@ -100,11 +103,12 @@ class GenerateSongJob implements ShouldQueue
                 ->update(['is_primary' => false]);
 
             // Create media asset
-            MediaAsset::create([
-                'clip_id' => $job->clip_id,
-                'user_id' => $this->params['user_id'],
+            MediaAsset::updateOrCreate([
                 'generation_job_id' => $this->generationJobId,
                 'type' => 'song_audio',
+            ], [
+                'clip_id' => $job->clip_id,
+                'user_id' => $this->params['user_id'],
                 'storage_disk' => 'public',
                 'storage_key' => $filename,
                 'cdn_url' => $audioUrl,
@@ -114,20 +118,12 @@ class GenerateSongJob implements ShouldQueue
                 'is_primary' => true,
                 'is_temp' => false,
             ]);
-            // Mark job done, clip ready, commit credits
-            $job->update([
-                'status' => 'done',
-                'progress_pct' => 100,
-                'credits_charged' => $job->credits_reserved,
-                'completed_at' => now(),
-                'provider_response' => $result,
-            ]);
+            $job->update(['provider_response' => $result]);
             $clipUpdate = ['status' => 'ready'];
             if (($this->params['is_regeneration'] ?? false) === true && isset($this->params['lyrics'])) {
                 $clipUpdate['lyrics_input'] = $this->params['lyrics'];
             }
-            Clip::where('id', $job->clip_id)->update($clipUpdate);
-            $creditService->commitReservation($this->generationJobId);
+            ($billing ?? app(GenerationBillingService::class))->completeAfterDurableOutput($this->generationJobId, 'song_audio', $clipUpdate);
             // Diagnostic success log
             Log::info('Audio file saved', [
                 'generation_job_id' => $this->generationJobId,

@@ -20,6 +20,7 @@ class CreditServiceTest extends TestCase
 
         Schema::dropIfExists('credit_transactions');
         Schema::dropIfExists('credit_reservations');
+        Schema::dropIfExists('generation_jobs');
         Schema::dropIfExists('users');
 
         Schema::create('users', function (Blueprint $table): void {
@@ -50,6 +51,14 @@ class CreditServiceTest extends TestCase
             $table->uuid('reference_id')->nullable();
             $table->timestamp('created_at');
         });
+
+        Schema::create('generation_jobs', function (Blueprint $table): void {
+            $table->uuid('id')->primary();
+            $table->string('job_class');
+            $table->integer('credits_reserved')->default(0);
+            $table->integer('credits_charged')->nullable();
+            $table->timestamps();
+        });
     }
 
     public function test_commit_debits_once_and_records_one_timestamped_ledger_entry(): void
@@ -65,6 +74,8 @@ class CreditServiceTest extends TestCase
         self::assertNotNull(DB::table('credit_reservations')->where('generation_job_id', $jobId)->value('committed_at'));
         self::assertSame(1, DB::table('credit_transactions')->where('reference_id', $jobId)->count());
         self::assertNotNull(DB::table('credit_transactions')->where('reference_id', $jobId)->value('created_at'));
+        self::assertSame(10, (int) DB::table('generation_jobs')->where('id', $jobId)->value('credits_reserved'));
+        self::assertSame(10, (int) DB::table('generation_jobs')->where('id', $jobId)->value('credits_charged'));
     }
 
     public function test_release_preserves_balance_and_prevents_later_commit(): void
@@ -81,11 +92,25 @@ class CreditServiceTest extends TestCase
         self::assertSame(0, DB::table('credit_transactions')->where('reference_id', $jobId)->count());
     }
 
+    public function test_reservation_and_release_are_idempotent(): void
+    {
+        [$service, $user, $jobId] = $this->fixture();
+
+        self::assertTrue($service->checkAndReserve($user, 'song', $jobId));
+        self::assertTrue($service->checkAndReserve($user, 'song', $jobId));
+        self::assertSame(1, DB::table('credit_reservations')->where('generation_job_id', $jobId)->count());
+        $service->releaseReservation($jobId);
+        $service->releaseReservation($jobId);
+        self::assertSame('released', DB::table('credit_reservations')->where('generation_job_id', $jobId)->value('status'));
+        self::assertFalse($service->checkAndReserve($user, 'song', $jobId));
+    }
+
     private function fixture(): array
     {
         $userId = (string) Str::uuid();
         $jobId = (string) Str::uuid();
         DB::table('users')->insert(['id' => $userId, 'credit_balance' => 100]);
+        DB::table('generation_jobs')->insert(['id' => $jobId, 'job_class' => 'App\\Jobs\\GenerateSongJob', 'credits_reserved' => 0]);
 
         $settings = $this->mock(AdminSettingsService::class, function (MockInterface $mock): void {
             $mock->shouldReceive('creditCost')->with('song')->andReturn(10);

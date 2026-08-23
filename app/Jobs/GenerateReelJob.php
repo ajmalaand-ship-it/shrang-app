@@ -5,6 +5,7 @@ namespace App\Jobs;
 use App\Models\Clip;
 use App\Models\GenerationJob;
 use App\Models\MediaAsset;
+use App\Services\GenerationBillingService;
 use App\Services\GenerationTerminalService;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -34,11 +35,14 @@ class GenerateReelJob implements ShouldQueue
         private readonly array $params
     ) {}
 
-    public function handle(): void
+    public function handle(GenerationBillingService $billing): void
     {
         $genJob = GenerationJob::find($this->generationJobId);
         if ($genJob) {
-            $genJob->update(['status' => 'running', 'started_at' => now()]);
+            if ($genJob->status === 'done') {
+                return;
+            }
+            $genJob->update(['status' => 'running', 'started_at' => now(), 'attempts' => $genJob->attempts + 1]);
         }
 
         $template = $this->params['template'] ?? 'cover_glow';
@@ -305,11 +309,12 @@ class GenerateReelJob implements ShouldQueue
                 ->where('type', 'reel_video')
                 ->update(['is_primary' => false]);
             // Create new reel media asset
-            MediaAsset::create([
-                'clip_id' => $clip->id,
-                'user_id' => $this->params['user_id'],
+            MediaAsset::updateOrCreate([
                 'generation_job_id' => $this->generationJobId,
                 'type' => 'reel_video',
+            ], [
+                'clip_id' => $clip->id,
+                'user_id' => $this->params['user_id'],
                 'storage_disk' => 'public',
                 'storage_key' => $outputFilename,
                 'cdn_url' => $reelUrl,
@@ -319,11 +324,7 @@ class GenerateReelJob implements ShouldQueue
                 'is_temp' => false,
             ]);
             if ($genJob) {
-                $genJob->update([
-                    'status' => 'done',
-                    'progress_pct' => 100,
-                    'completed_at' => now(),
-                ]);
+                $billing->completeAfterDurableOutput($genJob->id, 'reel_video');
             }
             Log::info('Reel generated', [
                 'clip_id' => $this->clipId,

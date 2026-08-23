@@ -7,6 +7,7 @@ use App\Jobs\GenerateReelJob;
 use App\Models\Clip;
 use App\Models\GenerationJob;
 use App\Models\MediaAsset;
+use App\Services\GenerationBillingService;
 use App\Services\GenerationTerminalService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -14,6 +15,8 @@ use Illuminate\Support\Facades\Storage;
 
 class ReelController extends Controller
 {
+    public function __construct(private readonly GenerationBillingService $billing) {}
+
     public function store(Request $request, Clip $clip): RedirectResponse
     {
         $this->authorize('generateReel', $clip);
@@ -71,6 +74,16 @@ class ReelController extends Controller
             $template = 'uploaded_video_basic';
         }
 
+        $existing = GenerationJob::query()
+            ->where('clip_id', $clip->id)
+            ->where('job_class', GenerateReelJob::class)
+            ->whereIn('status', ['pending', 'running'])
+            ->exists();
+        if ($existing) {
+            return redirect()->route('studio.show', $clip)
+                ->with('info', 'Reel generation is already in progress.');
+        }
+
         // Create generation job record
         $genJob = GenerationJob::create([
             'clip_id' => $clip->id,
@@ -80,6 +93,12 @@ class ReelController extends Controller
             'status' => 'pending',
             'credits_reserved' => 0,
         ]);
+        $billing = $this->billing->checkAndReserve($request->user(), 'reel', $genJob->id);
+        if (! $billing['ok']) {
+            app(GenerationTerminalService::class)->fail($genJob->id, 'billing_reservation_failed');
+
+            return redirect()->route('studio.show', $clip)->withErrors(['credits' => $billing['message']]);
+        }
         try {
             GenerateReelJob::dispatch($clip->id, $genJob->id, [
                 'user_id' => $request->user()->id, 'audio_path' => $audioPath, 'cover_path' => $coverPath,
