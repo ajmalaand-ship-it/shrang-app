@@ -3,6 +3,16 @@
 Date: 2026-08-20
 Source of truth: `/home/shrang/laravel-app`
 
+## 2026-08-23 — LIVE guarded credit-table schema repair
+
+| Operation / area | Evidence | Status / constraint | Next action |
+|---|---|---|---|
+| Immediate pre-repair backup | `/home/shrang/backups/shrang_staging_pre_credit_repair_20260823T041421Z.sql`; 302,891,764 bytes; mode `0600`; clean dump-completed footer | PASS | Retain under the approved backup policy |
+| Exact promotion | Normal fast-forward `4c28aed` → `5748bf6`; production worktree clean | PASS | Preserve exact deployment history |
+| Guarded migration | It was the only pending migration; normal Laravel migration ran only `2026_08_22_000000_repair_missing_credit_tables` as batch 9 | PASS | Do not alter migration history or run rollback/fresh |
+| Schema verification | `credit_reservations` and `credit_transactions` exist; each contains 0 rows; repair migration has one history row | PASS; schema blocker removed | Historical credit-row state remains UNKNOWN; do not fabricate or infer rows |
+| LIVE restoration | Maintenance mode disabled; `shrang-worker.service` active; homepage `200`; protected Create and parameterized Studio `302` | PASS | Gate 3 reconciliation remains separate and was not performed |
+
 ## 2026-08-22 — Credit-table staging recovery and LIVE backup audit
 
 | Operation / area | Evidence | Status / constraint | Exact next action |

@@ -3,6 +3,12 @@
 Date: 2026-08-20
 Source of truth: `/home/shrang/laravel-app`
 
+## 2026-08-23 — LIVE credit-table schema repair completed
+
+| Status | Severity | Gate | Classification | Completed control / evidence | Remaining risk / next action |
+|---|---|---|---|---|---|
+| CLOSED — schema blocker only | Critical | Gates 2, 9 | EXISTS BUT BROKEN/RISKY — fixed for missing schema | LIVE fast-forwarded from `4c28aed` to tested `5748bf6`; the only pending migration was `2026_08_22_000000_repair_missing_credit_tables`; normal migration ran it as batch 9; both credit tables now exist with 0 rows; worker and HTTP health passed | Historical credit-row state remains UNKNOWN; no rows were fabricated or restored. Gate 3 reconciliation remains a separate prohibited/unapproved action for this task. |
+
 ## 2026-08-22 — LIVE credit-table schema loss
 
 | Status | Severity | Gate | Classification | Evidence | Required future action |

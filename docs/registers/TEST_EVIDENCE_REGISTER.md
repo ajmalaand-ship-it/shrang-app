@@ -3,6 +3,16 @@
 Date: 2026-08-20
 Source of truth: `/home/shrang/laravel-app`
 
+## 2026-08-23 — LIVE guarded credit-table repair verification
+
+- Fresh immediate pre-repair backup: PASS — 302,891,764 bytes, mode `0600`, clean completion footer.
+- Promotion: PASS — normal fast-forward from `4c28aed` to exact tested staging HEAD `5748bf6`.
+- Pre-migration status: PASS — the guarded repair was the only pending migration.
+- Migration: PASS — normal Laravel migration ran only `2026_08_22_000000_repair_missing_credit_tables`, recorded as batch 9.
+- Schema: PASS — both credit tables exist and each has 0 rows; no historical rows were restored or fabricated.
+- Runtime: PASS — maintenance off, production worker active, homepage `200`, Create `302`, parameterized Studio `302`.
+- Gate 3 reconciliation was not run; only its missing-schema blocker was removed.
+
 ## 2026-08-22 — Credit-table recovery and backup evidence
 
 - Staging recovery: PASS. `credit_reservations` and `credit_transactions` were restored in `shrang_stage2`; staging worker active.
