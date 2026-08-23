@@ -3,6 +3,12 @@
 Date: 2026-08-20
 Source of truth: `/home/shrang/laravel-app`
 
+## 2026-08-23 — Gate 3 lifecycle prevention LIVE; monitor discrepancy open
+
+| Status | Severity | Gate | Classification | Completed control / evidence | Remaining risk / next action |
+|---|---|---|---|---|---|
+| LIVE ACTIVE; operational stale-state closure OPEN | High | Gate 3 | EXISTS BUT BROKEN/RISKY — prevention fixed; runtime population requires audit | Exact tested `6fcc007` deployed after a fresh verified backup. Song/Bed/Reel timeout and final-failure handling, idempotent terminal cleanup, durable-output gates, and the scheduled read-only stale monitor are active. Worker/cron and HTTP/Redis health passed; provider calls and credit/payment mutations were zero. | First LIVE monitor run reported 88 threshold-stale active jobs (76 pending Song, 12 pending Bed), contradicting the previously recorded zero post-cleanup count. No reconciliation is authorized by this deployment. Audit the population separately before any write/retry/billing action. Five billing-risk cases and historical credit-row uncertainty remain OPEN; Pashto Lyria false-positive remains POSTPONED. |
+
 ## 2026-08-23 — Gate 3 lifecycle prevention staged
 
 | Status | Severity | Gate | Classification | Completed control / evidence | Remaining risk / next action |

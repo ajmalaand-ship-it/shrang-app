@@ -3,6 +3,15 @@
 Date: 2026-08-20
 Source of truth: `/home/shrang/laravel-app`
 
+## 2026-08-23 — LIVE Gate 3 prevention deployment verification
+
+- Promotion and backup: PASS — clean fast-forward `4912d18` to exact tested `6fcc007`; fresh 304,897,009-byte backup has mode `0600` and a clean completion footer; no migration.
+- Activation: PASS — only configuration cache refreshed and only `shrang-worker.service` restarted; worker and cron are active/running.
+- Registration/health: PASS — `generation:monitor-stale` is registered and scheduled every 5 minutes; Redis `default`, `ai-generation`, and `notifications` are 0/0/0; homepage `200`; Create and parameterized Studio `302`.
+- Read-only monitor execution: command PASS, acceptance count FAIL — 88 threshold-stale active jobs (76 pending Song, 12 pending Bed Music), rather than the expected 0. No job, queue, credit, payment, media, retry, dispatch, or provider action was performed.
+- Scope conclusion: Song/Bed/Reel prevention is active LIVE, but operational job-staleness work is not complete until the 88-job discrepancy is separately audited. The prior approved old TEST backlog cleanup remains recorded; it was not repeated.
+- Separate risks remain unchanged: five billing-risk cases and historical credit-row uncertainty OPEN; Pashto Lyria false-positive POSTPONED.
+
 ## 2026-08-23 — Gate 3 lifecycle prevention staging evidence
 
 - Regression-first evidence: 5 prevention tests initially produced 2 failures and 3 errors for missing callbacks/service/monitor, Bed false success without audio, and premature terminalization of retryable provider failure.

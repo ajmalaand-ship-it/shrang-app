@@ -3,6 +3,16 @@
 Date: 2026-08-20
 Source of truth: `/home/shrang/laravel-app`
 
+## 2026-08-23 — LIVE generation lifecycle prevention promotion
+
+| Operation / area | Evidence | Status / constraint | Next action |
+|---|---|---|---|
+| Exact promotion and backup | Clean LIVE `4912d18` fast-forwarded to tested `6fcc007`; fresh pre-promotion dump `shrang_live_pre_gate3_prevention_20260823T064751Z.sql` is 304,897,009 bytes, mode `0600`, with a clean completion footer | PASS; no migration | Retain backup under approved policy |
+| Prevention controls | Song/Bed/Reel timeout and final-failure handling, idempotent terminal cleanup, and durable-output gates are active; only config cache refreshed; only `shrang-worker.service` restarted | LIVE ACTIVE | Preserve the exact tested implementation |
+| Runtime health | Worker and cron active/running; monitor registered and scheduled every 5 minutes; Redis `default`, `ai-generation`, and `notifications` queues 0/0/0; homepage `200`; Create and parameterized Studio `302` | PASS; provider calls 0; no credit/payment mutation | Continue ordinary operational monitoring |
+| Monitor result | Read-only LIVE run completed but reported 88 threshold-stale active jobs: 76 pending Song and 12 pending Bed Music | OPEN — contradicts the previously recorded post-cleanup count of 0; no reconciliation authorized or performed | Audit this newer/type-aware monitor population separately before any state, billing, retry, or queue action |
+| Separate risks | Five billing-risk cases and historical credit-row uncertainty remain OPEN; Pashto Lyria false-positive remains POSTPONED | Unchanged | Keep outside this deployment scope |
+
 ## 2026-08-23 — Staged generation lifecycle prevention and monitor
 
 | Operation / area | Evidence | Status / constraint | Next action |
