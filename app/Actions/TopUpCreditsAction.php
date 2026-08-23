@@ -38,6 +38,12 @@ class TopUpCreditsAction
                 return;
             }
 
+            if ($order->status !== 'pending') {
+                Log::warning('TopUpCreditsAction: order is not grantable', ['order_id' => $order->id, 'status' => $order->status]);
+
+                return;
+            }
+
             $package = $order->creditPackage;
             if (! $package || ! $package->is_active
                 || (int) $order->amount_cents !== (int) $package->price_cents
