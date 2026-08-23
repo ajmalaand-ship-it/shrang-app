@@ -3,6 +3,15 @@
 Date: 2026-08-20
 Source of truth: `/home/shrang/laravel-app`
 
+## 2026-08-23 — LIVE Gate 2 accounting deployment verification
+
+- Backup: PASS — 304,897,232 bytes, mode `0600`, clean completion footer.
+- Promotion: PASS — normal fast-forward from `a49d1c7` to exact tested staging HEAD `e3ce057`; application commit `3663b26` preserved unchanged.
+- Migration/cache: no migration files, no migration run; no config/route/view changes, so no Laravel cache refresh required.
+- Runtime: PASS — only `shrang-worker.service` restarted and active/running; cron active/running; homepage `200`; Create and parameterized Studio `302`.
+- Billing verification: PASS — credit reservation/transaction tables present; Cover cost 3; Reel cost 5; Song/Bed/Cover/Reel share durable-output completion; audit command registered; duplicate/debit guards deployed.
+- Safety: real provider calls 0; Stripe calls 0; user-credit/payment mutations 0; five historical LIVE cases not inspected or changed.
+
 ## 2026-08-23 — Gate 2 credits, billing, and generation accounting
 
 - Test isolation: PASS — explicit temporary Laravel cache paths; in-memory SQLite; sync queue; array cache/session; empty Lyria, Gemini, Vertex, and Stripe credentials. No staging/LIVE database, production Redis, or provider access was possible in automated tests.

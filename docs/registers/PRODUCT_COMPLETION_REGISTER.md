@@ -3,6 +3,13 @@
 Date: 2026-08-20
 Source of truth: `/home/shrang/laravel-app`
 
+## 2026-08-23 — Gate 2 generation accounting LIVE activation
+
+| Product area | Gate | Classification | What is active LIVE | Status | Remaining work |
+|---|---|---|---|---|---|
+| Song/Bed/Cover/Reel accounting | Gate 2 | EXISTS BUT BROKEN/RISKY — scoped fix deployed | Reused reservation, retry retention, durable expected media before one debit, matching job metadata, idempotent completion/release; Cover 3 and Reel 5 preserved | LIVE ACTIVE — exact tested `3663b26`; runtime health PASS | Refund/dispute completion and separately approved audit of five historical billing-risk cases |
+| Stripe purchased-credit idempotency | Gate 2 | EXISTS — keep/test/protect | Signature enforcement, package/order validation, event/order idempotency, one traceable grant | LIVE ACTIVE | Refund/dispute policy remains OPEN/INCOMPLETE |
+
 ## 2026-08-23 — Gate 2 generation accounting package
 
 | Product area | Gate | Classification | What now exists | Status | Remaining work |

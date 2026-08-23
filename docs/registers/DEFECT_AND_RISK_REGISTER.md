@@ -3,6 +3,12 @@
 Date: 2026-08-20
 Source of truth: `/home/shrang/laravel-app`
 
+## 2026-08-23 — Gate 2 unified generation accounting LIVE
+
+| Status | Severity | Gate | Classification | Completed control / evidence | Remaining risk / next action |
+|---|---|---|---|---|---|
+| LIVE ACTIVE — scoped generation accounting | Critical | Gate 2 | EXISTS BUT BROKEN/RISKY — fixed for Song/Bed/Cover/Reel lifecycle | Exact tested `3663b26` promoted within HEAD `e3ce057` after fresh verified backup. Worker/cron, HTTP, credit tables, costs, command registration, durable-output completion, and duplicate/debit guards verified LIVE without provider/payment/credit mutation. | Refund/dispute handling remains OPEN/INCOMPLETE. Five historical LIVE billing-risk cases remain unaudited and unchanged. Historical missing credit-row uncertainty remains OPEN; Pashto Lyria false-positive remains POSTPONED. |
+
 ## 2026-08-23 — Gate 2 unified generation accounting staged
 
 | Status | Severity | Gate | Classification | Completed control / evidence | Remaining risk / next action |

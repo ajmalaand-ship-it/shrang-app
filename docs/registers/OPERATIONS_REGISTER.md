@@ -3,6 +3,15 @@
 Date: 2026-08-20
 Source of truth: `/home/shrang/laravel-app`
 
+## 2026-08-23 — Gate 2 accounting package promoted LIVE
+
+| Operation / area | Evidence | Status / constraint | Next action |
+|---|---|---|---|
+| Backup and exact promotion | Fresh dump `shrang_live_pre_gate2_billing_20260823T084125Z.sql`: 304,897,232 bytes, mode `0600`, clean completion footer. LIVE fast-forwarded `a49d1c7` → exact staging `e3ce057` (`3663b26` application + register evidence). | PASS; no migration files and no migration run | Retain backup under approved policy |
+| Runtime activation | Only `shrang-worker.service` restarted; active/running with new PID. No Laravel config, routes, or views changed, so no cache refresh was required. | PASS | Preserve exact tested code/history |
+| LIVE verification | Homepage `200`; Create and parameterized Studio `302`; cron active/running; both credit tables present; Cover 3 and Reel 5; billing audit command registered; shared durable-output completion deployed for Song/Bed/Cover/Reel | PASS; no provider, Stripe, or user-credit mutation | Monitor normal billing lifecycle |
+| Separate OPEN risks | Refund/dispute handling; five historical LIVE billing-risk cases; historical missing credit-row uncertainty; postponed Pashto Lyria false-positive | Unchanged; no five-case audit run | Require separate Ajmal approval and scope |
+
 ## 2026-08-23 — Gate 2 unified accounting package staged
 
 | Operation / area | Evidence | Status / constraint | Next action |
