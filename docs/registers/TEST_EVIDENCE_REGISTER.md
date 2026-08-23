@@ -3,6 +3,17 @@
 Date: 2026-08-20
 Source of truth: `/home/shrang/laravel-app`
 
+## 2026-08-23 — LIVE remaining stale TEST state reconciliation
+
+- Fresh safety backup: PASS — 302,894,724 bytes, mode `0600`, clean completion footer.
+- Exact precondition: PASS — exactly 85 pending/running jobs older than 7 days.
+- Media decision: no remaining job had valid expected durable output; 85 jobs marked `failed`, 0 marked `done`.
+- Clip policy: 73 processing clips marked `failed`; 8 failed clips, 3 draft clips, and 1 ready clip remained unchanged.
+- Postcondition: PASS — stale pending/running count is 0; only the exact stale job set and processing-clip set changed.
+- Protected state: PASS — credit balances, reservation/ledger rows, `credits_charged`, payment orders, and media rows unchanged; Redis queues remained 0/0/0; provider calls and queue dispatches 0.
+- Normal Create Song regression: PASS — isolated `GenerateSongJobValidationTest` plus `CreditServiceTest`, 6 tests / 51 assertions; no paid provider smoke.
+- The 5 billing-risk cases and historical credit-row uncertainty remain OPEN separately. Gate 3 prevention/monitoring work remains OPEN.
+
 ## 2026-08-23 — LIVE stale Reel state-only reconciliation evidence
 
 - Owner approval: explicit for exactly 2 stale running Reel/FFmpeg jobs with ready clip and verified durable reel media.

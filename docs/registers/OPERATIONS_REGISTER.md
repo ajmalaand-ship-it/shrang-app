@@ -3,6 +3,16 @@
 Date: 2026-08-20
 Source of truth: `/home/shrang/laravel-app`
 
+## 2026-08-23 — Remaining stale TEST generation-state cleanup
+
+| Operation / area | Evidence | Status / constraint | Next action |
+|---|---|---|---|
+| Safety backup | `/home/shrang/backups/shrang_staging_pre_gate3_cleanup_20260823T045644Z.sql`; 302,894,724 bytes; mode `0600`; clean dump-completed footer | PASS | Retain under approved backup policy |
+| Exact stale set | Established criteria found exactly 85 pending/running jobs older than 7 days | PASS | No broader or newer job population was changed |
+| Deterministic transaction | Valid expected output remaining: 0; jobs marked failed: 85; processing clips marked failed: 73; already-failed clips unchanged: 8; draft clips unchanged: 3; ready clip unchanged: 1 | PASS — stale active count 0 | Do not process any other reconciliation group without new approval |
+| Protected state | Credit balances, reservations, ledger transactions, `credits_charged`, payments/orders, and media rows were unchanged; Redis queues remained 0/0/0; retries, dispatches, provider calls, and media deletion were zero | PASS | Preserve the 5 billing-risk cases for separate manual review; historical credit uncertainty remains OPEN |
+| Prevention work | Data backlog is cleared, but type-aware/idempotent recovery policy and operational alerts are not completed | OPEN | Design and test prevention controls separately before closing Gate 3 |
+
 ## 2026-08-23 — Owner-approved stale Reel reconciliation
 
 | Operation / area | Evidence | Status / constraint | Next action |

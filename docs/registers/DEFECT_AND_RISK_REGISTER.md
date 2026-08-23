@@ -3,6 +3,12 @@
 Date: 2026-08-20
 Source of truth: `/home/shrang/laravel-app`
 
+## 2026-08-23 — Remaining stale TEST generation-state backlog reconciled
+
+| Status | Severity | Gate | Classification | Completed control / evidence | Remaining risk / next action |
+|---|---|---|---|---|---|
+| CLOSED — stale active-state backlog only; Gate 3 remains OPEN | High | Gate 3 | EXISTS BUT BROKEN/RISKY — stale state fixed | After a fresh verified LIVE backup and Ajmal's explicit approval, exactly 85 remaining stale pending/running TEST jobs were reconciled in one guarded transaction. No valid expected output remained: all 85 jobs became `failed`; 73 processing clips became `failed`; 8 already-failed, 3 draft, and 1 ready clip remained unchanged. Stale pending/running count is 0. | The 5 billing-risk records remain OPEN for separate manual billing review; no credit/payment reconciliation occurred. Historical credit-row uncertainty remains recorded. Gate 3 prevention work—idempotent/type-aware recovery, retry safeguards, and monitoring/alerts—remains OPEN. |
+
 ## 2026-08-23 — Gate 3 stale Reel state-only reconciliation
 
 | Status | Severity | Gate | Classification | Completed control / evidence | Remaining risk / next action |
