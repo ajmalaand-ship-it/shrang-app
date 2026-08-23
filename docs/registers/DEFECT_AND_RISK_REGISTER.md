@@ -3,6 +3,12 @@
 Date: 2026-08-20
 Source of truth: `/home/shrang/laravel-app`
 
+## 2026-08-23 — Gate 3 monitor mismatch closed
+
+| Status | Severity | Gate | Classification | Completed control / evidence | Remaining risk / next action |
+|---|---|---|---|---|---|
+| CLOSED — operational job-staleness policy aligned | High | Gate 3 | EXISTS BUT BROKEN/RISKY — monitor mismatch fixed | Cause A proven: cleanup used a seven-day `created_at` cutoff while the monitor mislabeled 30m/15m/35m attention thresholds as stale. Exact staging-tested `8940efc` separates seven-day stale from short-threshold attention. LIVE stale count is 0; all 89 current attention records predate prevention activation; no new lifecycle defect proven. | Short-threshold attention remains observable and read-only. Investigate future seven-day stale or post-activation failures rather than reconciling sub-seven-day records. Five historical billing-risk cases and historical credit-row uncertainty remain OPEN separately; Pashto Lyria false-positive remains POSTPONED. |
+
 ## 2026-08-23 — Gate 3 lifecycle prevention LIVE; monitor discrepancy open
 
 | Status | Severity | Gate | Classification | Completed control / evidence | Remaining risk / next action |

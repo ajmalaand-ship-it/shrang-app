@@ -3,6 +3,16 @@
 Date: 2026-08-20
 Source of truth: `/home/shrang/laravel-app`
 
+## 2026-08-23 — Gate 3 monitor-policy correction verification
+
+- Cause: PASS — prior cleanup selected active jobs by `created_at <= now()-7 days`; the first monitor implementation used pending 30m and running 15/35m thresholds as its stale definition.
+- Original 88 classification: 83 created before cleanup and 5 afterward; all 88 predated prevention activation; pending 88; processing clips 88; durable output 0; billing-risk indicator 0; proven synthetic/test 0; corresponding Redis work 0; genuinely over seven days 0.
+- Staging tests: PASS — 14 tests / 192 assertions across lifecycle prevention, monitor, Song durable validation, stale dry-run, and credit idempotency. Staging runtime returned stale 0 / attention 0.
+- Exact correction: staging commit `8940efc` promoted unchanged to LIVE; only configuration cache refreshed; no migration or worker restart.
+- LIVE verification: PASS — seven-day stale count 0. Attention count became 89 because one additional pre-activation record crossed the short attention threshold; all 89 predate prevention activation and none is over seven days.
+- Writes: no generation, clip, credit, payment, media, queue, or provider mutation; therefore no new database backup was required.
+- Conclusion: monitor bug/mismatch fixed; no new post-prevention lifecycle defect proven; Gate 3 operational job-staleness work COMPLETE under the established seven-day policy.
+
 ## 2026-08-23 — LIVE Gate 3 prevention deployment verification
 
 - Promotion and backup: PASS — clean fast-forward `4912d18` to exact tested `6fcc007`; fresh 304,897,009-byte backup has mode `0600` and a clean completion footer; no migration.

@@ -3,6 +3,16 @@
 Date: 2026-08-20
 Source of truth: `/home/shrang/laravel-app`
 
+## 2026-08-23 — Gate 3 monitor-policy contradiction resolved
+
+| Operation / area | Evidence | Status / constraint | Next action |
+|---|---|---|---|
+| Exact cause | Prior cleanup used `pending|running` with `created_at <= now()-7 days`; deployed monitor called pending older than 30m and running older than 15/35m “stale” | CAUSE A — monitor threshold mismatch | Preserve the established seven-day stale policy |
+| Read-only LIVE classification | Original 88: 83 existed before cleanup, 5 were created after cleanup, all 88 predated prevention activation; all pending with processing clips; durable output 0; billing risk 0; proven synthetic 0; corresponding Redis work 0 | PASS; private data not emitted; no records changed | Short thresholds remain visible as a separate attention category |
+| Tested correction | `8940efc` reports disjoint `stale` (>7 days by `created_at`) and type-aware `attention` categories; staging focused suite 14/192 PASS; staging runtime stale/attention 0/0 | STAGING PASS; exact commit promoted LIVE | No migration, provider call, retry, billing/media/queue write, or worker restart |
+| LIVE result | Corrected monitor stale count 0. Attention changed from 88 to 89 only because another pre-activation record crossed the short threshold during the task; all 89 predate prevention activation and none is over 7 days | CLOSED — monitor mismatch fixed; no new lifecycle defect proven | Continue scheduled read-only monitoring; investigate only if a record reaches the seven-day stale category or post-activation lifecycle evidence appears |
+| Separate risks | Five historical billing-risk cases and historical credit-row uncertainty remain OPEN; Pashto Lyria false-positive remains POSTPONED | Unchanged | Keep outside Gate 3 operational stale-state closure |
+
 ## 2026-08-23 — LIVE generation lifecycle prevention promotion
 
 | Operation / area | Evidence | Status / constraint | Next action |
