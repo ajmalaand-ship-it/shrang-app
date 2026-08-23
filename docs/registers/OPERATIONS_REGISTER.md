@@ -3,6 +3,17 @@
 Date: 2026-08-20
 Source of truth: `/home/shrang/laravel-app`
 
+## 2026-08-23 — Gate 2 unified accounting package staged
+
+| Operation / area | Evidence | Status / constraint | Next action |
+|---|---|---|---|
+| Application package | `3663b26`; shared durable-output billing completion; reuse-aware reservation; idempotent commit/release; active retries excluded from expiry; Cover and Reel billing completed | STAGING PASS; no migration | Await Ajmal approval before LIVE promotion; worker restart will be required because queued job code changed |
+| Costs/policy | Actual staging configuration: Song 10, Bed 5, Cover 3, Reel 5 | PRESERVED — no commercial decision changed | Keep Decision Register unchanged |
+| Synthetic lifecycle | Rollback-contained `shrang_stage2`: all four success flows produced exactly one reservation/debit and matching ending balance/metadata; all four failure flows released with zero debit; duplicate completion safe | PASS; provider/Stripe calls 0 | Preserve fake-output validation for promotion gate |
+| Stripe purchase credits | Verified signatures retained; event and order locking plus package/amount/currency validation; duplicate event/job/intent grants once; pending/failed grants zero | STAGING PASS | Refund/dispute policy remains separately OPEN |
+| Five-case LIVE preparation | `generation:audit-billing --job-id=<UUID> ... --json`; explicit IDs only, maximum 50, sanitized hashed references, read-only transaction, reservation/ledger/metadata comparison and correction recommendation | READY; NOT RUN ON LIVE | Separate Ajmal approval required before the five known LIVE IDs are inspected or corrected |
+| Separate risks | Historical missing credit-row uncertainty OPEN; Pashto Lyria false-positive POSTPONED | Unchanged | Do not mix with Gate 2 promotion |
+
 ## 2026-08-23 — Gate 3 monitor-policy contradiction resolved
 
 | Operation / area | Evidence | Status / constraint | Next action |

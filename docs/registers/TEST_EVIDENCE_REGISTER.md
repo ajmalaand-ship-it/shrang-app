@@ -3,6 +3,16 @@
 Date: 2026-08-20
 Source of truth: `/home/shrang/laravel-app`
 
+## 2026-08-23 — Gate 2 credits, billing, and generation accounting
+
+- Test isolation: PASS — explicit temporary Laravel cache paths; in-memory SQLite; sync queue; array cache/session; empty Lyria, Gemini, Vertex, and Stripe credentials. No staging/LIVE database, production Redis, or provider access was possible in automated tests.
+- Focused regression package: PASS — 32 tests / 195 assertions covering Song/Bed/Cover/Reel success policy, failure, retry retention, duplicate completion, reservation/commit/release idempotency, durable-media gate, job metadata agreement, signed/invalid/duplicate Stripe events, duplicate payment processing, pending/failed payments, package/order validation, and all five billing-risk classifications.
+- Staging functional validation: PASS in `shrang_stage2` inside one rolled-back transaction. Song 10: 100→90; Bed 5: 100→95; Cover 3: 100→97; Reel 5: 100→95. Each success had one committed reservation, one debit, matching job reserved/charged metadata, and durable media before commit. Each terminal failure released once with zero debit. Duplicate completion did not recharge.
+- Cleanup: PASS — synthetic staging users 0 and fake validation files 0 after rollback/finally cleanup.
+- Stripe: existing signature rejection preserved; completed grant and distinct duplicate events/jobs grant once with one traceable credit ledger row; pending/failed and invalid package/order terms grant zero.
+- Provider/payment boundary: real provider calls 0; real Stripe calls 0; no email, migration, LIVE write, media deletion, or production Redis action.
+- Refund/dispute handling remains OPEN/INCOMPLETE: an admin refund path exists, but explicit end-to-end refund credit policy and dispute automation are not complete.
+
 ## 2026-08-23 — Gate 3 monitor-policy correction verification
 
 - Cause: PASS — prior cleanup selected active jobs by `created_at <= now()-7 days`; the first monitor implementation used pending 30m and running 15/35m thresholds as its stale definition.

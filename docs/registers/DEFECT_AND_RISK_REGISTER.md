@@ -3,6 +3,13 @@
 Date: 2026-08-20
 Source of truth: `/home/shrang/laravel-app`
 
+## 2026-08-23 — Gate 2 unified generation accounting staged
+
+| Status | Severity | Gate | Classification | Completed control / evidence | Remaining risk / next action |
+|---|---|---|---|---|---|
+| STAGING PASS — scoped generation accounting | Critical | Gate 2 | EXISTS BUT BROKEN/RISKY — fixed for Song/Bed/Cover/Reel lifecycle | `3663b26` makes reservation creation reuse-aware; preserves held reservations during active retries; requires durable expected media before commit; commits one debit and matching `GenerationJob` metadata transactionally; makes repeat completion/release safe; adds Cover terminal release and Reel cost/reservation; preserves costs Song 10, Bed 5, Cover 3, Reel 5. Isolated tests 32/195 PASS; rollback-only `shrang_stage2` lifecycle PASS with provider calls 0. | LIVE not promoted. Historical missing credit-row uncertainty remains OPEN. Refund/dispute policy and automated dispute handling remain OPEN/INCOMPLETE. |
+| STAGING PASS — five-case billing classifier | High | Gate 2 | EXISTS BUT INCOMPLETE — completed read-only diagnostic | `generation:audit-billing` requires explicit UUIDs, reads reservation/debit/job metadata only, emits sanitized hashed refs, classifies safe correction/manual review/unknown, and has zero-write regression evidence across all five known patterns. | Do not run against or correct the five LIVE cases without separate Ajmal approval; ambiguous cases remain manual/unknown. |
+
 ## 2026-08-23 — Gate 3 monitor mismatch closed
 
 | Status | Severity | Gate | Classification | Completed control / evidence | Remaining risk / next action |

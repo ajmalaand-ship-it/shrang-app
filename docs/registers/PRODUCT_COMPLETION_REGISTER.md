@@ -3,6 +3,16 @@
 Date: 2026-08-20
 Source of truth: `/home/shrang/laravel-app`
 
+## 2026-08-23 — Gate 2 generation accounting package
+
+| Product area | Gate | Classification | What now exists | Status | Remaining work |
+|---|---|---|---|---|---|
+| Song and Bed billing | Gate 2 | EXISTS BUT BROKEN/RISKY — fixed on staging | One reused reservation; durable ffprobe-valid audio before commit; one debit; matching job metadata; retry retains; terminal failure releases | STAGING PASS — `3663b26`, focused suite and synthetic lifecycle pass | LIVE promotion approval and verification |
+| Cover billing | Gate 2 | EXISTS BUT BROKEN/RISKY — fixed on staging | Preserved cost 3; valid durable image and MediaAsset before commit; retry retention; terminal/final callback release; duplicate completion safe | STAGING PASS | LIVE promotion approval and verification |
+| Reel billing | Gate 2 | EXISTS BUT INCOMPLETE — completed on staging | Preserved cost 5; duplicate active-job guard; reservation before dispatch; ffprobe-valid durable MP4 before one commit/debit; terminal release | STAGING PASS | LIVE promotion approval and verification |
+| Stripe purchased credits | Gate 2 | EXISTS — keep/test/protect | Signed-webhook enforcement, event/order idempotency, one traceable ledger credit, package/order term validation, zero grant for pending/failed events | STAGING PASS | Refund/dispute policy and automation remain OPEN/INCOMPLETE |
+| Billing-risk diagnostics | Gate 2 | MISSING — added on staging | Explicit-ID, sanitized, deterministic read-only classifier for the five known evidence patterns | STAGING PASS; LIVE not inspected | Separate approval for LIVE read-only audit; never auto-correct ambiguous cases |
+
 Status labels follow `docs/SHRANG_DEVELOPMENT_CONSTITUTION.md`. A scoped closure does not close related open risks.
 
 ## 2026-08-20 — Staging environment completed
