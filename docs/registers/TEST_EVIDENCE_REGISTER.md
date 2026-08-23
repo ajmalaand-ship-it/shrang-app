@@ -3,6 +3,16 @@
 Date: 2026-08-20
 Source of truth: `/home/shrang/laravel-app`
 
+## 2026-08-23 — LIVE stale Reel state-only reconciliation evidence
+
+- Owner approval: explicit for exactly 2 stale running Reel/FFmpeg jobs with ready clip and verified durable reel media.
+- Immediate revalidation: PASS — 2/2 matched all invariants; maximum 2 enforced.
+- Transaction result: PASS — exactly 2 jobs changed to `done` with `progress_pct=100` and `completed_at`; no other generation jobs changed.
+- Clip/media: PASS — both jobs reference one shared clip that remained `ready`; media records were unchanged; both physical reels remained present, positive-size, and ffprobe-valid.
+- Billing/payment: PASS — reservation/debit rows remained absent, credit balances and payment orders were unchanged, and `credits_charged` remained zero.
+- Queue/provider: PASS — Redis `default`, `ai-generation`, and `notifications` remained 0/0/0; provider calls 0; no retry or dispatch occurred.
+- Remaining stale pending/running jobs: 85. Gate 3 remains OPEN; no next reconciliation group was processed.
+
 ## 2026-08-23 — LIVE guarded credit-table repair verification
 
 - Fresh immediate pre-repair backup: PASS — 302,891,764 bytes, mode `0600`, clean completion footer.

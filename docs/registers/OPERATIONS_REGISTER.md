@@ -3,6 +3,15 @@
 Date: 2026-08-20
 Source of truth: `/home/shrang/laravel-app`
 
+## 2026-08-23 — Owner-approved stale Reel reconciliation
+
+| Operation / area | Evidence | Status / constraint | Next action |
+|---|---|---|---|
+| Revalidation | Exactly 2 stale running Reel/FFmpeg jobs still had a ready clip and durable reel output; physical files existed, sizes were positive, and ffprobe passed | PASS | Preserve invariant checks for every future reconciliation group |
+| State-only transaction | Exactly 2 generation jobs changed to `done`, `progress_pct=100`, and populated `completed_at`, matching the existing Reel success lifecycle | PASS | No further group is approved by this operation |
+| Protected state | Shared clip remained `ready`; media rows/files, credit balances, reservations, transactions, `credits_charged`, payment orders, and Redis queue lengths remained unchanged; provider calls 0 | PASS | Never infer or apply credit changes from job-state reconciliation |
+| Remaining Gate 3 scope | 85 stale pending/running jobs remain after commit | OPEN | Require separate Ajmal approval per action group; billing-risk records require protected manual review |
+
 ## 2026-08-23 — LIVE guarded credit-table schema repair
 
 | Operation / area | Evidence | Status / constraint | Next action |

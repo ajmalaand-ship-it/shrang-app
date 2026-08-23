@@ -3,6 +3,12 @@
 Date: 2026-08-20
 Source of truth: `/home/shrang/laravel-app`
 
+## 2026-08-23 — Gate 3 stale Reel state-only reconciliation
+
+| Status | Severity | Gate | Classification | Completed control / evidence | Remaining risk / next action |
+|---|---|---|---|---|---|
+| PARTIAL — 2 stale Reel jobs reconciled; Gate 3 OPEN | High | Gate 3 | EXISTS BUT BROKEN/RISKY — partial fix | With Ajmal's explicit approval, exactly 2 stale `GenerateReelJob` / FFmpeg records were revalidated and changed from `running` to `done` using the normal terminal-success fields. Their shared clip remained `ready`; both durable reel files remained present, positive-size, and ffprobe-valid. Credit balances, billing rows, `credits_charged`, payment orders, media records, and Redis queue lengths were unchanged; provider calls were zero. | 85 stale pending/running jobs remain. Billing-risk, retry, failed/draft contradiction, and missing-media groups remain OPEN and require separate owner approval; do not continue automatically. |
+
 ## 2026-08-23 — LIVE credit-table schema repair completed
 
 | Status | Severity | Gate | Classification | Completed control / evidence | Remaining risk / next action |
