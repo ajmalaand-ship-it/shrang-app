@@ -13,6 +13,16 @@ Source of truth: `/home/shrang/laravel-app`
 | Newer backup search | Bounded scan of existing on-disk backup files found no newer Laravel database dump; the local cPanel backup-job catalog contained no jobs | No newer usable database backup established | Locate or obtain a sufficiently recent pre-loss LIVE database backup or point-in-time snapshot before deciding whether historical credit rows require restoration |
 | LIVE credit-table state | Read-only `information_schema` check: both `credit_reservations` and `credit_transactions` are absent | Classification **C** — no sufficiently reliable backup establishes the immediate pre-loss state; LIVE unchanged | Stop before repair. Any LIVE schema creation or data restoration requires a separately approved, rollback-aware task; do not infer or synthesize rows |
 
+## 2026-08-22 — Forward-only credit-table schema repair staged
+
+| Operation / area | Evidence | Status / constraint | Required next action |
+|---|---|---|---|
+| Guarded repair migration | Application commit `09b75e7` adds one forward-only migration that independently creates `credit_reservations` or `credit_transactions` only when absent and otherwise performs no schema/data operation | STAGING PASS; schema-only | Do not fabricate historical rows; LIVE historical credit-row state remains UNKNOWN |
+| Migration regression coverage | Both-present no-op/row preservation, both-missing creation, each one-missing case, columns, primary indexes, and user foreign keys passed: 4 tests / 39 assertions | PASS using isolated in-memory SQLite and isolated `/tmp` cache paths | Keep deployment caches isolated from all automated tests |
+| Staging application | Verified database `shrang_stage2`; migration recorded in batch 2; both pre-existing tables remained present with aggregate counts unchanged at 0/0 | PASS; no synthetic or user data loss | Do not promote automatically |
+| Credit/Gate 3 regressions | Credit lifecycle plus Gate 3 dry-run: 5 tests / 112 assertions passed; combined focused run including migration coverage: 9 tests / 151 assertions | PASS | Preserve dry-run-only and billing safety controls |
+| Eventual LIVE repair | No recent backup or binlog establishes the immediate pre-loss row state | OWNER APPROVAL REQUIRED; LIVE unchanged | Take a fresh LIVE backup immediately before a separately approved migration; apply schema repair only; do not restore or synthesize unknown historical rows |
+
 ## 2026-08-20 — Isolated staging baseline and promotion workflow
 
 Staging is `https://staging.shrang.com`, deployed at `/home/shrang/staging-app` from commit `9238bd2`. Its goal is **production-parity behavior with isolated mutable state**, not literal identity.
@@ -34,6 +44,17 @@ Staging is `https://staging.shrang.com`, deployed at `/home/shrang/staging-app` 
 Persistent Basic Auth uses `/home/shrang/.staging-secrets/staging.htpasswd`, mode `0600` in a mode `0700` `shrang:shrang` directory outside the repository/document root. Plaintext smoke credentials were securely removed. Apache syntax passed; application access without Basic Auth returns `401`, valid Basic Auth reaches Laravel, and `/.well-known/` bypasses Basic Auth.
 
 Staging config, routes, and views are cached. Operational rule: **before isolated automated tests, do not allow deployment config cache to override test database configuration**. Use temporary `APP_CONFIG_CACHE` and related isolated paths under `/tmp`, or clear only staging caches. Never clear production caches merely to run tests; rebuild staging caches afterward.
+
+Required staging test invocation (use unique, nonexistent temporary cache paths; never clear a deployment cache):
+
+```bash
+test_cache_dir="$(mktemp -d /tmp/shrang-stage2-tests.XXXXXX)"
+env APP_CONFIG_CACHE="$test_cache_dir/config.php" APP_ROUTES_CACHE="$test_cache_dir/routes.php" DB_CONNECTION=sqlite DB_DATABASE=:memory: /opt/cpanel/ea-php85/root/usr/bin/php vendor/bin/phpunit
+test_status=$?
+rm -f "$test_cache_dir/config.php" "$test_cache_dir/routes.php"
+rmdir "$test_cache_dir"
+exit "$test_status"
+```
 
 Promotion workflow:
 

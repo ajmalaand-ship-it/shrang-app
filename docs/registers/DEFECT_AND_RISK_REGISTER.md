@@ -9,6 +9,12 @@ Source of truth: `/home/shrang/laravel-app`
 |---|---|---|---|---|---|
 | OPEN — LIVE unchanged | Critical | Gates 2, 9 | EXISTS BUT BROKEN/RISKY — fix; repair evidence class **C** | Read-only LIVE check confirms `credit_reservations` and `credit_transactions` absent. The clean 2026-05-31 dump contains both tables with 0 rows, but no newer usable on-disk backup was established; it cannot prove the immediate pre-loss row state. Staging recovery and 5 focused tests / 112 assertions passed. | First locate or obtain a sufficiently recent pre-loss backup/PITR snapshot. Do not infer or synthesize rows. Plan any LIVE schema creation or data restoration as a separate, approved, rollback-aware task. |
 
+## 2026-08-22 — Missing LIVE credit tables: schema repair prepared
+
+| Status | Severity | Gate | Classification | Completed control / evidence | Remaining risk / next action |
+|---|---|---|---|---|---|
+| OPEN on LIVE; STAGING PASS | Critical | Gates 2, 9 | EXISTS BUT BROKEN/RISKY — fix | `09b75e7` adds a guarded, forward-only, schema-only repair matching the original table definitions. Isolated migration tests passed 4/39; credit lifecycle and Gate 3 dry-run passed 5/112; staging migration preserved both existing tables and 0/0 aggregate rows. | Historical credit-row state is UNKNOWN and no rows may be fabricated. Require a fresh immediate pre-repair LIVE backup and Ajmal's explicit approval before running the migration on LIVE. |
+
 ## 2026-08-20 — Risks preserved during staging completion
 
 | Status | Severity | Gate | Classification | Evidence | Required future action |

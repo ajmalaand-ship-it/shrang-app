@@ -14,6 +14,17 @@ Source of truth: `/home/shrang/laravel-app`
 - Repair classification: **C**. The May 31 snapshot is too old to establish the state immediately before the August 2026 schema loss.
 - Next action: locate or obtain a sufficiently recent pre-loss backup or point-in-time snapshot. Do not infer or synthesize historical rows, and do not perform LIVE schema/data repair without separate approval.
 
+## 2026-08-22 — Guarded credit-table repair migration
+
+- Application commit: `09b75e7`.
+- Migration behavior: each credit table is independently guarded; existing tables and rows are untouched; missing tables are created from the original intended definitions; rollback performs no destructive action.
+- Isolated migration tests: PASS — 4 tests / 39 assertions covering both-present, both-missing, each one-missing direction, exact columns, primary indexes, foreign keys, and preservation of existing rows.
+- Staging migration: PASS on verified `shrang_stage2`; recorded as batch 2. Both existing credit tables remained present and aggregate row counts remained 0/0.
+- Focused credit lifecycle and Gate 3 dry-run: PASS — 5 tests / 112 assertions.
+- Combined final focused validation: PASS — 9 tests / 151 assertions, in-memory SQLite with isolated `/tmp` cache paths.
+- LIVE historical credit-row state remains UNKNOWN. This repair is schema-only and will not fabricate historical rows.
+- Before any LIVE migration: take a fresh LIVE backup and obtain Ajmal's explicit approval. LIVE was not touched by this task.
+
 ## 2026-08-20 — Staging baseline and post-auth smoke
 
 - Baseline: `https://staging.shrang.com`, `/home/shrang/staging-app`, commit `9238bd2`.
