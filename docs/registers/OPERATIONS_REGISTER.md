@@ -3,6 +3,16 @@
 Date: 2026-08-20
 Source of truth: `/home/shrang/laravel-app`
 
+## 2026-08-22 — Credit-table staging recovery and LIVE backup audit
+
+| Operation / area | Evidence | Status / constraint | Exact next action |
+|---|---|---|---|
+| Staging recovery | `shrang_stage2` recovery completed; `credit_reservations` and `credit_transactions` restored; staging worker active | PASS | Preserve recovered staging state; do not repeat rebuild, migrations, or synthetic seeding |
+| Focused validation and test-cache safety | 5 focused tests / 112 assertions passed. Isolated test caches prevented staging deployment config from overriding the test database. | PASS; existing test-cache safeguard remains mandatory | Continue using isolated `/tmp` cache paths; never clear production caches for tests |
+| Known LIVE database dump | `/home/shrang/backups/laravel_db_20260531.sql` has a clean `-- Dump completed on 2026-05-31 03:20:26` footer. Both credit tables are present with 0 rows each. | Usable as a 2026-05-31 snapshot only | Do not treat this old zero-row snapshot as proof of the state immediately before the August 2026 loss |
+| Newer backup search | Bounded scan of existing on-disk backup files found no newer Laravel database dump; the local cPanel backup-job catalog contained no jobs | No newer usable database backup established | Locate or obtain a sufficiently recent pre-loss LIVE database backup or point-in-time snapshot before deciding whether historical credit rows require restoration |
+| LIVE credit-table state | Read-only `information_schema` check: both `credit_reservations` and `credit_transactions` are absent | Classification **C** — no sufficiently reliable backup establishes the immediate pre-loss state; LIVE unchanged | Stop before repair. Any LIVE schema creation or data restoration requires a separately approved, rollback-aware task; do not infer or synthesize rows |
+
 ## 2026-08-20 — Isolated staging baseline and promotion workflow
 
 Staging is `https://staging.shrang.com`, deployed at `/home/shrang/staging-app` from commit `9238bd2`. Its goal is **production-parity behavior with isolated mutable state**, not literal identity.

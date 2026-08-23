@@ -3,6 +3,12 @@
 Date: 2026-08-20
 Source of truth: `/home/shrang/laravel-app`
 
+## 2026-08-22 — LIVE credit-table schema loss
+
+| Status | Severity | Gate | Classification | Evidence | Required future action |
+|---|---|---|---|---|---|
+| OPEN — LIVE unchanged | Critical | Gates 2, 9 | EXISTS BUT BROKEN/RISKY — fix; repair evidence class **C** | Read-only LIVE check confirms `credit_reservations` and `credit_transactions` absent. The clean 2026-05-31 dump contains both tables with 0 rows, but no newer usable on-disk backup was established; it cannot prove the immediate pre-loss row state. Staging recovery and 5 focused tests / 112 assertions passed. | First locate or obtain a sufficiently recent pre-loss backup/PITR snapshot. Do not infer or synthesize rows. Plan any LIVE schema creation or data restoration as a separate, approved, rollback-aware task. |
+
 ## 2026-08-20 — Risks preserved during staging completion
 
 | Status | Severity | Gate | Classification | Evidence | Required future action |

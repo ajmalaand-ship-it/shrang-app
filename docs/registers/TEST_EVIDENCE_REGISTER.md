@@ -3,6 +3,17 @@
 Date: 2026-08-20
 Source of truth: `/home/shrang/laravel-app`
 
+## 2026-08-22 — Credit-table recovery and backup evidence
+
+- Staging recovery: PASS. `credit_reservations` and `credit_transactions` were restored in `shrang_stage2`; staging worker active.
+- Focused validation: PASS — 5 tests, 112 assertions. The existing isolated test-cache safeguard was used and remains required.
+- Known dump: `/home/shrang/backups/laravel_db_20260531.sql`, completed cleanly on 2026-05-31 03:20:26.
+- Safe metadata-only dump audit: `credit_reservations` present with 0 rows; `credit_transactions` present with 0 rows. No rows or private data were printed.
+- Bounded on-disk backup/catalog check established no newer usable Laravel database backup.
+- LIVE read-only schema check: both tables absent. LIVE remained unchanged.
+- Repair classification: **C**. The May 31 snapshot is too old to establish the state immediately before the August 2026 schema loss.
+- Next action: locate or obtain a sufficiently recent pre-loss backup or point-in-time snapshot. Do not infer or synthesize historical rows, and do not perform LIVE schema/data repair without separate approval.
+
 ## 2026-08-20 — Staging baseline and post-auth smoke
 
 - Baseline: `https://staging.shrang.com`, `/home/shrang/staging-app`, commit `9238bd2`.
