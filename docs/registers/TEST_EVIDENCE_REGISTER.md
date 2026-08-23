@@ -3,6 +3,15 @@
 Date: 2026-08-20
 Source of truth: `/home/shrang/laravel-app`
 
+## 2026-08-23 — Gate 2 refunds, disputes, and historical classification
+
+- Isolation: PASS — SQLite `:memory:`, empty `DB_URL`, `/tmp` config/routes cache paths, array cache/session, sync queue, and empty Stripe/Lyria/Gemini/other provider credentials were resolved before PHPUnit.
+- Stripe/payment tests: PASS — 21 tests / 65 assertions: one grant, duplicate grant protection, full refund, duplicate refund, `refund.updated`, partial manual-review flag, refund-before-grant block, dispute open/duplicate/loss/duplicate/win restore, pending/failed, and invalid/unverified webhook protection.
+- Core generation billing regression: PASS — 9 tests / 71 assertions for Song/Bed/Cover/Reel lifecycle and five classifier patterns.
+- Staging functional validation: PASS — rollback-contained `shrang_stage2` purchase/duplicate/refund/duplicate/dispute/pending/failed checks; provider calls 0, Stripe calls 0, committed synthetic rows 0.
+- LIVE read-only five-case audit: 5/5 classified. Each is failed job + failed clip, metadata 10/10, reservation absent, debit absent, payment evidence absent, durable media absent. All are category 5 (historical truth cannot be reconstructed); no LIVE writes.
+- Historical credit tables: pre-repair completeness remains UNKNOWN. No historical entries were fabricated.
+
 ## 2026-08-23 — LIVE Gate 2 accounting deployment verification
 
 - Backup: PASS — 304,897,232 bytes, mode `0600`, clean completion footer.

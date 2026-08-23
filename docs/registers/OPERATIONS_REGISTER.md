@@ -3,6 +3,15 @@
 Date: 2026-08-20
 Source of truth: `/home/shrang/laravel-app`
 
+## 2026-08-23 — Gate 2 refund/dispute staging package
+
+| Operation / area | Evidence | Status / constraint | Next action |
+|---|---|---|---|
+| Verified webhook adjustments | Full refund and dispute-loss reverse one traceable grant once; dispute-open flags; won restores only prior dispute reversal; negative balances preserve spent-credit truth | STAGING PASS; exact application commit `7d0c551` | Ajmal approval required before LIVE promotion |
+| Unsupported/early cases | Partial refund flags `manual_review` without credit mutation; refund-before-grant blocks later grant and flags review | PASS | Manual owner review; do not infer proportional credits |
+| Five historical LIVE jobs | Explicit bounded read-only query and classifier; all five failed/no durable output/no reservation/no debit/no payment link despite 10/10 metadata | 5/5 category 5; LIVE unchanged | Preserve financial rows; historical completeness remains UNKNOWN |
+| Safety | Isolated PHPUnit plus rollback-only `shrang_stage2`; no real Stripe/provider calls; no LIVE writes | PASS | Preserve isolation and exact tested commit |
+
 ## 2026-08-23 — Gate 2 accounting package promoted LIVE
 
 | Operation / area | Evidence | Status / constraint | Next action |

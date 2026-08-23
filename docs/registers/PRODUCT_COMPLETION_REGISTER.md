@@ -3,6 +3,14 @@
 Date: 2026-08-20
 Source of truth: `/home/shrang/laravel-app`
 
+## 2026-08-23 — Gate 2 practical billing completion staged
+
+| Product area | Gate | Classification | What now exists | Status | Remaining work |
+|---|---|---|---|---|---|
+| Refund/dispute credits | Gate 2 | EXISTS BUT INCOMPLETE — completed practical policy | Verified full-refund and dispute lifecycle, idempotent linked reversal/restoration, negative-balance accounting truth, explicit manual review for unsupported partial/early cases | STAGING PASS — `7d0c551`; 21/65 payment tests | LIVE promotion approval; partial proportional automation remains unsupported |
+| Historical billing uncertainty | Gate 2 | EXISTS BUT BROKEN/RISKY — evidence unavailable | Five known LIVE cases classified read-only; current forward ledger authoritative from repair point | OPEN by design — 5/5 unknowable, unchanged | Any financial adjustment requires owner/manual evidence and approval |
+| Forward generation/payment accounting | Gate 2 | EXISTS — keep/test/protect | Song/Bed/Cover/Reel and duplicate grant controls remain green | PASS — 9/71 regression | Promote exact tested refund/dispute package only |
+
 ## 2026-08-23 — Gate 2 generation accounting LIVE activation
 
 | Product area | Gate | Classification | What is active LIVE | Status | Remaining work |

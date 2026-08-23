@@ -3,6 +3,14 @@
 Date: 2026-08-20
 Source of truth: `/home/shrang/laravel-app`
 
+## 2026-08-23 — Refund/dispute credit policy
+
+| Decision | Gate | Classification | Policy / constraint |
+|---|---|---|---|
+| Full confirmed refund or final dispute loss reverses the traceable purchased-credit grant exactly once | Gate 2 | EXISTS BUT INCOMPLETE — completed on staging | Preserve immutable grant/reversal ledger rows linked to payment order and verified webhook event. A safely supported negative balance records spent refunded credits truthfully. Dispute-open only flags; dispute-win restores only a proven prior dispute reversal and only once. |
+| Partial or indeterminate refunds require manual review | Gate 2 | POSTPONE — automatic proportional recovery | Do not guess proportional credits. Flag the payment explicitly without automatic credit mutation. Refund-before-grant is blocked from later grant and flagged. |
+| Historical pre-repair credit rows remain unknowable | Gate 2 | EXISTS BUT BROKEN/RISKY — historical evidence unavailable | Current ledger is authoritative from the repair point forward. Never fabricate missing reservations/debits; ambiguous historical jobs remain flagged and financially untouched. |
+
 ## 2026-08-20 — Staging operation and promotion decisions
 
 | Status | Decision | Gate | Evidence / boundary |

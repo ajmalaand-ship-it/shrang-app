@@ -3,6 +3,13 @@
 Date: 2026-08-20
 Source of truth: `/home/shrang/laravel-app`
 
+## 2026-08-23 — Gate 2 refund/dispute practical completion staged
+
+| Status | Severity | Gate | Classification | Completed control / evidence | Remaining risk / next action |
+|---|---|---|---|---|---|
+| STAGING PASS — verified-event refund/dispute accounting | Critical | Gate 2 | EXISTS BUT INCOMPLETE — completed | `7d0c551` handles full refunds, dispute open/loss/win, refund-before-grant, immutable traceable reversal/restoration entries, negative balance truth, and duplicate protection. Signed-webhook enforcement unchanged. Payment tests 21/65 and core billing tests 9/71 PASS; rollback-only stage validation PASS. | Partial/indeterminate refunds remain explicit manual review; promote only after Ajmal approval. |
+| OPEN — five historical LIVE cases / missing credit rows | High | Gate 2 | Historical truth cannot be reconstructed | Read-only LIVE classification found five failed jobs/clips, each metadata 10 reserved/10 charged, no reservation, debit, payment link, or durable media. | Classification 5 for all: leave financial rows untouched and annotate uncertainty. Zero safe metadata correction; owner approval required for any future financial decision. |
+
 ## 2026-08-23 — Gate 2 unified generation accounting LIVE
 
 | Status | Severity | Gate | Classification | Completed control / evidence | Remaining risk / next action |
