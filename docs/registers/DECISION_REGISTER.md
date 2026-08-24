@@ -15,7 +15,7 @@ Source of truth: `/home/shrang/laravel-app`
 | Retention duration/legal holds | Gate 4 | OPEN | Ajmal must approve durations by media/data class before automatic retired-media or account-retention deletion is added. |
 | LIVE reconciliation approval boundary | Gates 4, 9 | DECIDED | Backup DB/public/private media, deploy, migrate normally, run DRY-RUN, report categories, then require separate Ajmal approval for bounded `--apply`. |
 
-Current server evidence does not establish automated backup coverage for public or private media; this remains an explicit operational blocker for LIVE apply.
+Fresh matched manual DB/public/private-baseline rollback artifacts now cover this specific LIVE migration boundary. Automated ongoing public/private media backup coverage is still not established and remains an operational risk after this point-in-time set.
 
 ## 2026-08-23 — Refund/dispute credit policy
 

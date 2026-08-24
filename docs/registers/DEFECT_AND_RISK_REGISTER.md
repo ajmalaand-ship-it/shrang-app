@@ -3,6 +3,16 @@
 Date: 2026-08-20
 Source of truth: `/home/shrang/laravel-app`
 
+## 2026-08-23 — Gate 4 code active LIVE; physical reconciliation approval-gated
+
+| Status | Severity | Gate | Classification | Completed control / evidence | Remaining risk / next action |
+|---|---|---|---|---|---|
+| LIVE ACTIVE — Gate 4 application controls | Critical | Gate 4 | EXISTS BUT BROKEN/RISKY — code fixed; legacy files not migrated | Exact tested application `05924a8` and staging evidence `c1acfad` fast-forwarded from `0add293`; the reviewed lifecycle migration ran normally as batch 10. Authorized private/public delivery, Range, cache policy, visibility transitions, deletion controls, audit, and dry-run reconciliation are deployed. | Actual media reconciliation remains OPEN and prohibited without separate Ajmal approval. |
+| OPEN — LIVE physical storage reconciliation | Critical | Gates 4, 9 | EXISTS BUT BROKEN/RISKY — classified, unchanged | Default dry-run scanned 323 assets: 203 correct, 109 public→private, 0 private→public, 3 missing, 8 DB/file mismatch, 0 destination conflict, 0 duplicate, 0 manual review; audit found 8 managed orphan files and 110 privacy/storage mismatches. DB, managed-file, and queue fingerprints were unchanged. | Review missing/mismatch/orphan categories and approve an explicit bounded apply separately. No orphan deletion is authorized. |
+| OPEN — deployment credential source drift | High | Gate 9 | EXISTS BUT BROKEN/RISKY — operational configuration | LIVE's active cached database configuration is valid, but raw `.env` database credentials did not authenticate. Gate 4 config cache was rebuilt using the already-active credentials in memory and revalidated without disclosing or writing them separately. | Reconcile the authoritative LIVE secret/config source before a future unattended cache rebuild; do not clear config blindly. |
+
+Unrelated risks remain unchanged: historical credit completeness, five unknowable billing cases, partial/indeterminate refund manual review, retention/legal duration, and postponed Pashto Lyria false-positive.
+
 ## 2026-08-23 — Gate 4 media/storage lifecycle package staged
 
 | Status | Severity | Gate | Classification | Completed control / evidence | Remaining risk / next action |

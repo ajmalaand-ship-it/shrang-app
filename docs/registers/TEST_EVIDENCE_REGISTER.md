@@ -3,6 +3,17 @@
 Date: 2026-08-20
 Source of truth: `/home/shrang/laravel-app`
 
+## 2026-08-23 — Gate 4 LIVE code promotion and reconciliation dry-run
+
+- Backups: PASS — DB `shrang_live_pre_gate4_20260824T023848Z.sql` (316,659,483 bytes), public media `shrang_live_pre_gate4_public_media_20260824T023848Z.tar` (1,098,424,320 bytes), and empty private-media baseline `shrang_live_pre_gate4_private_media_20260824T023848Z.tar` (10,240 bytes because no managed private directory existed); all mode `0600` and integrity-verified.
+- Promotion/migration: PASS — clean linear fast-forward `0add293` → `05924a8` → `c1acfad`; only `2026_08_23_000000_harden_media_asset_lifecycle` was pending and it ran normally as batch 10.
+- Runtime: PASS — relevant config/views refreshed, active DB and Gate 4 disks revalidated, only `shrang-worker.service` restarted and active; cron active; homepage `200`, Create `302`, parameterized Studio `302`.
+- Media delivery: PASS — private guest `404`, public guest `200`, public Range `206` with correct `Content-Range`, public cache policy active, unknown media `404`.
+- LIVE reconciliation default dry-run: 323 scanned; 203 already correct; 109 public→private; 0 private→public; 3 missing; 8 DB/file mismatch; 0 destination conflict; 0 duplicate/conflicting; 0 manual review. Privacy/storage mismatch 110. Read-only orphan audit: 8 managed files without rows.
+- Type totals: song audio 135 (61 correct, 71 public→private, 3 missing); bed audio 8 (1 correct, 7 public→private); covers 86 (60 correct, 18 public→private, 8 mismatch); reels 86 (75 correct, 11 public→private); uploaded video 8 (6 correct, 2 public→private). Uploaded audio 0.
+- Safety proof: PASS — database, managed-file, and queue fingerprints identical before/after. File moves 0; deletes 0; MediaAsset/Clip writes 0; provider calls 0; credit/payment changes 0; queue dispatches 0. `--apply` was not used.
+- Boundary: LIVE code is active; actual media migration is not complete and remains separately approval-gated.
+
 ## 2026-08-23 — Gate 4 media/storage lifecycle staging evidence
 
 - Application commit: `05924a8`.

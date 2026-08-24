@@ -3,6 +3,16 @@
 Date: 2026-08-20
 Source of truth: `/home/shrang/laravel-app`
 
+## 2026-08-23 — Gate 4 application active LIVE; legacy migration open
+
+| Product area | Gate | Classification | What is active LIVE | Status | Remaining work |
+|---|---|---|---|---|---|
+| Authorized media lifecycle | Gate 4 | EXISTS BUT BROKEN/RISKY — code fixed | Exact tested physical-separation policy, authorized canonical delivery, Range/download/cache controls, verified transitions, MediaAsset lifecycle fields, deletion safety, audit, and conservative temp cleanup | LIVE CODE ACTIVE — `05924a8` within `c1acfad`; runtime PASS | Migrate legacy files only after separate approval |
+| Existing media reconciliation | Gates 4, 9 | EXISTS BUT INCOMPLETE — dry-run complete | Sanitized classification of all 323 assets and 8 orphan managed files with zero writes | OPEN — 109 public→private, 3 missing, 8 DB/file mismatch, 110 privacy/storage mismatch | Ajmal review and bounded apply approval; never auto-delete orphans |
+| Backup/rollback readiness | Gates 4, 9 | EXISTS BUT INCOMPLETE — point-in-time set created | Matched fresh DB/public/private-baseline rollback artifacts verified before deployment | PASS for this migration boundary | Automated ongoing public/private backup coverage remains OPEN |
+
+Gate 4 code is active LIVE. Gate 4 physical migration is not complete and remains approval-gated.
+
 ## 2026-08-23 — Gate 4 media/storage lifecycle package staged
 
 | Product area | Gate | Classification | What now exists | Status | Remaining work |

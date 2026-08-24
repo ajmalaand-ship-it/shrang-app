@@ -3,6 +3,19 @@
 Date: 2026-08-20
 Source of truth: `/home/shrang/laravel-app`
 
+## 2026-08-23 — Gate 4 code promoted LIVE; migration dry-run only
+
+| Operation / area | Evidence | Status / constraint | Next action |
+|---|---|---|---|
+| Rollback backups | Fresh DB dump 316,659,483 bytes; managed public snapshot 1,098,424,320 bytes; private baseline snapshot 10,240 bytes because the private root was absent; timestamp `20260824T023848Z`; all mode `0600` and integrity-verified | PASS | Retain as one matched pre-Gate-4 rollback set |
+| Exact promotion and schema | Clean fast-forward `0add293` → tested application `05924a8` → `c1acfad`; only expected lifecycle migration ran normally as batch 10 | PASS | Preserve exact application code; no media apply yet |
+| Runtime activation | Gate 4 config disks and active DB revalidated; views refreshed; only `shrang-worker.service` restarted and active; cron active; HTTP and media 200/206/404 behavior passed | PASS | Monitor normal runtime |
+| LIVE reconciliation dry-run | 323 assets: 203 correct, 109 public→private, 0 private→public, 3 missing, 8 DB/file mismatch, 0 destination conflict/duplicate/manual review; privacy mismatch 110; orphan managed files 8 | READ-ONLY PASS | Ajmal reviews counts; require separate approval and explicit bounded set before `--apply` |
+| Zero-write proof | Before/after DB, managed-file, and queue fingerprints identical; no provider, credit, payment, or queue action | PASS | Preserve dry-run output and rollback evidence |
+| Config source drift | Active cached DB credentials work; raw `.env` DB credentials failed authentication. Cache was safely rebuilt from the active in-memory values and validated. | OPEN operational risk | Reconcile secret source before future unattended config rebuild; never clear config blindly |
+
+No LIVE media file was moved or deleted. Missing, mismatch, and orphan categories remain untouched; actual reconciliation is not complete.
+
 ## 2026-08-23 — Gate 4 media/storage lifecycle staging package
 
 | Operation / area | Evidence | Status / constraint | Next action |
