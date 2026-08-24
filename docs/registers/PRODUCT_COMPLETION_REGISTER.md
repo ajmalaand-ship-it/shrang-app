@@ -3,6 +3,17 @@
 Date: 2026-08-20
 Source of truth: `/home/shrang/laravel-app`
 
+## 2026-08-24 — Gate 4 scoped completion and exception package
+
+| Product area | Gate | Classification | Completed | Status | Remaining work |
+|---|---|---|---|---|---|
+| Durable media architecture | Gate 4 | EXISTS BUT BROKEN/RISKY — fixed | Authorized private delivery, verified storage transitions, Range/cache/download policy, shared-source protection, lifecycle fields, and conservative audit/cleanup controls are active LIVE | COMPLETE | Automated media backup coverage and retention/legal-hold policy remain OPEN |
+| Deterministic legacy migration | Gates 4, 9 | EXISTS BUT INCOMPLETE — completed for approved set | Owner-approved 105/105 clean assets migrated and validated with zero skips/failures | COMPLETE for bounded set | Do not repeat or broaden the 105 migration |
+| Isolated LIVE exceptions | Gate 4 | EXISTS BUT BROKEN/RISKY — classified | 4 shared-cover rows are deterministic repairs; 8 cover rows are metadata-only repairs; 3 missing songs are unrecoverable from available evidence; 8 orphans are unknown/preserve | OPEN — isolated exceptions only | Separate owner approval before any bounded LIVE correction; missing/orphan cases remain untouched |
+| Guarded exception tooling | Gates 4, 9 | MISSING — added on STAGING | Explicit-ID, dry-run-default shared-key separation, metadata refresh, checksum-proven restore, ambiguity refusal, and read-only orphan classification | STAGING PASS — `aa0704a`; 13/46 focused and 41/146 media tests | Do not promote or apply until separately approved |
+
+Gate 4 is complete for the durable architecture and the approved 105 deterministic migrations. Only isolated exceptions and the separately open backup/retention policies remain OPEN.
+
 ## 2026-08-23 — Gate 4 application active LIVE; legacy migration open
 
 | Product area | Gate | Classification | What is active LIVE | Status | Remaining work |

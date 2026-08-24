@@ -3,6 +3,17 @@
 Date: 2026-08-20
 Source of truth: `/home/shrang/laravel-app`
 
+## 2026-08-24 — Gate 4 exception repair evidence
+
+- LIVE read-only classification: 4 shared-cover rows = 2 same-clip physical-key groups; 3 missing songs; 8 size-only cover mismatches = 7 physical keys; 8 unrelated managed orphans. Deduplicated underlying problem count: 20.
+- Backup correlation: the only verified public-media archive contains none of the missing-song basenames and contains an exact current-content match for every mismatched cover. No older verified media archive exists.
+- Cross-correlation: 0 orphans match missing songs; 0 match mismatch-recorded identity; 0 reference a current/legacy key; 0 shared-cover groups explain a mismatch.
+- Focused isolated suite: 13 tests, 46 assertions PASS. Coverage includes shared reference/separate-key preservation, dry-run zero writes, idempotency, ambiguity refusal, checksum-proven missing restore, unrecoverable refusal, metadata-only correction, real-content refusal, recoverable/temporary/unknown orphan classifications.
+- Broader isolated media suite: 41 tests, 146 assertions PASS.
+- STAGING synthetic functional validation: shared dry-run/apply, both independent private copies, owner cover render, guest `404`, metadata dry-run/apply, checksum-proven restore, Range `206`, unknown-orphan preservation, and complete fixture cleanup all PASS.
+- Tooling commit: `aa0704a`. Actions are explicit-ID and dry-run by default; `--apply` is mandatory for mutation; ambiguous cases are refused; destination content is verified; shared sources are preserved; output is sanitized; no provider/queue/credit/payment path exists.
+- LIVE exceptions and files remained unchanged. The 105 migration was not repeated.
+
 ## 2026-08-24 — Gate 4 approved 105-item LIVE migration evidence
 
 - Pre-apply stricter rebuild: `clean_candidates=105`; shared/duplicate-key holds 4; metadata mismatch 0; destination conflict 0; manual review 0; manifest mode `0600`.

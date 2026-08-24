@@ -3,6 +3,17 @@
 Date: 2026-08-20
 Source of truth: `/home/shrang/laravel-app`
 
+## 2026-08-24 — Gate 4 exceptions isolated and repair tooling staged
+
+| Status | Severity | Gate | Classification | Evidence | Remaining risk / action |
+|---|---|---|---|---|---|
+| STAGING READY — 4 shared-cover rows | High | Gate 4 | EXISTS BUT BROKEN/RISKY — deterministic fix prepared | Two physical keys, each referenced by two ready rows on the same private clip; one primary per pair; exact source bytes shared. Guarded separate-key copy preserves source and enables independent migration. | LIVE untouched; separate owner approval required for exact rows/target keys |
+| STAGING READY — 8 cover metadata rows | Medium | Gate 4 | EXISTS BUT BROKEN/RISKY — deterministic fix prepared | All are size-only stale metadata on the correct disk/key/MIME with no checksum conflict; verified backup content exactly matches current content. Eight rows represent seven physical keys. | LIVE untouched; explicit-row metadata refresh requires owner approval |
+| OPEN — 3 missing songs | High | Gate 4 | EXISTS BUT BROKEN/RISKY — unrecoverable from available evidence | No current same-basename or checksum-proven durable copy; none exists in the only verified media backup; derived reels are not source-audio replacements. | Preserve rows; no provider regeneration/fabrication; owner/manual decision required |
+| OPEN — 8 managed orphans | Medium | Gates 4, 9 | EXISTS BUT BROKEN/RISKY — unknown/preserve | No MediaAsset, legacy Clip, checksum, missing-song, mismatch, or shared-key correlation. | Preserve all; no deletion before retention policy and new evidence/approval |
+
+Durable Gate 4 architecture and the 105 clean migrations are COMPLETE. These isolated exceptions do not reopen those completed scopes. Automated backup coverage and retention/legal-hold policy remain OPEN; unrelated billing/refund/Pashto risks remain unchanged.
+
 ## 2026-08-24 — Gate 4 deterministic physical migration applied
 
 | Status | Severity | Gate | Classification | Evidence | Remaining risk / action |

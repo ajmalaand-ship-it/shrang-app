@@ -3,6 +3,23 @@
 Date: 2026-08-20
 Source of truth: `/home/shrang/laravel-app`
 
+## 2026-08-24 — Gate 4 exception investigation and STAGING repair package
+
+LIVE evidence was read-only. The 105-item migration was not repeated. Counts cross-correlate to 20 underlying problems: 2 shared-cover physical-key groups, 3 missing songs, 7 distinct mismatched-cover keys, and 8 unrelated orphan files.
+
+| Sanitized cases | Classification | Recommended action | Deterministic LIVE repair | Approval / preservation |
+|---|---|---|---|---|
+| SHARED-COVER-1, SHARED-COVER-2 | SAFE DUPLICATE REFERENCE — two ready rows on one private clip, one primary, same source bytes/key | Give one explicit row a new verified private key while preserving the shared public source; then migrate the remaining explicit row normally | YES | New bounded owner approval required; untouched on LIVE |
+| SHARED-COVER-3, SHARED-COVER-4 | SAFE DUPLICATE REFERENCE — second pair with the same proven pattern | Same guarded separate-key then remaining-row migration sequence | YES | New bounded owner approval required; untouched on LIVE |
+| MISSING-SONG-1, MISSING-SONG-2 | TRULY MISSING / UNRECOVERABLE — ready public rows; derived media exists but is not an audio replacement | Preserve rows/evidence; no regeneration or fabricated restore | NO | Owner/manual product decision required; untouched |
+| MISSING-SONG-3 | TRULY MISSING / UNRECOVERABLE — ready private clip; no durable alternate | Preserve row/evidence; no regeneration or fabricated restore | NO | Owner/manual product decision required; untouched |
+| MISMATCH-COVER-1 through MISMATCH-COVER-8 | SAFE METADATA CORRECTION — size-only stale values, no recorded checksum conflict, correct disk/key/MIME; verified backup bytes exactly match current bytes | Refresh size and SHA-256 for each explicit row | YES | New bounded owner approval required; untouched on LIVE |
+| ORPHAN-1 through ORPHAN-8 | UNKNOWN — PRESERVE/MANUAL REVIEW | No attachment or deletion; no current/legacy key, checksum, missing-song, or mismatch correlation | NO | Must remain untouched pending evidence and retention decision |
+
+The verified public-media backup contains none of the three missing-song basenames, but contains one exact current-content match for each mismatched cover. There are no older verified media archives. One mismatched key is shared by two rows, so 8 mismatch rows represent 7 physical-key problems. No orphan maps to a missing song, mismatched cover, shared cover, MediaAsset checksum, or legacy Clip cover field.
+
+STAGING package `aa0704a` adds only explicit-ID, dry-run-default actions. It refuses ambiguous state/content, verifies destination size/checksum before metadata updates, preserves shared sources, never deletes orphans, and has no provider, queue, credit, or payment integration. Synthetic STAGING dry-run/apply, private cover delivery/guest denial, restored-audio Range `206`, source survival, unknown-orphan preservation, and fixture cleanup all passed.
+
 ## 2026-08-24 — Owner-approved Gate 4 clean physical migration
 
 | Operation / area | Evidence | Status / constraint | Next action |
