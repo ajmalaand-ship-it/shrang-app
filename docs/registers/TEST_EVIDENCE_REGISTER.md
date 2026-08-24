@@ -325,6 +325,14 @@ Read-only unauthenticated behavior check:
 - Automated evidence: 7 focused Laravel tests passed with 21 assertions; `git diff --check` passed. The Vite build is not part of this direct CSS delivery path; an attempted build exposed the pre-existing Node/Vite `node:util.styleText` incompatibility.
 - Result: PASS for the scoped regression and exact-asset live promotion.
 
+## 2026-08-24 — Pashto Pronunciation Architecture Evidence
+
+- Dictionary audit: 10 existing Pashto rules; duplicates 0; conflicts 0; invalid 0; retained 10; requiring Ajmal linguistic/source review 10. No replacement mappings were guessed.
+- Focused pronunciation/provider/generation suite: 37 tests, 271 assertions, PASS.
+- Full isolated repository suite: 122 tests, 631 assertions, PASS, using explicit temporary config/routes/events/services/packages caches and SQLite `:memory:`.
+- Rollback-only STAGING functional fixture: PASS for exact original preservation, automatic derivation, manual selection, non-Pashto bypass, provider-prompt representation, prompt-section separation, zero dispatch/provider action, and fixture cleanup.
+- STAGING migration backup: non-zero 36,615-byte mode-0600 database dump; both reviewed migrations applied successfully. No real provider call, generation dispatch, credit/payment action, or LIVE access occurred.
+
 ## 2026-08-21 — AI Usage Timestamp Fix and Staging Smoke
 
 - Exact database reproduction: MySQL error 1364 on required `ai_usage_logs.created_at`; staging columns matched the current migration.

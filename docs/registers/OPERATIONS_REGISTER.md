@@ -327,6 +327,14 @@ Git commit identity is the promotion unit; staging and production must not evolv
 |---|---|---|---|
 | Promote tested AI usage timestamp fix | Production fast-forwarded from `fbfc593` to exact tested staging commit `415837f`; `shrang-worker.service` restarted with a new PID/start time; homepage returned 200 and protected Create/parameterized Studio routes returned 302; current Laravel and worker logs restored to `shrang:shrang` 0664 and verified writable | DEPLOYED — scoped `ai_usage_logs.created_at` defect CLOSED | No migration, database mutation, payment action, provider call, config/cache refresh, or other service restart |
 
+## 2026-08-24 — Pashto Pronunciation Operations
+
+| Operation | Safe procedure | Boundary |
+|---|---|---|
+| Diagnose pronunciation processing | Run `php artisan pashto:pronunciation-check --text='…'` or use an approved fixture under `tests/Fixtures/PashtoPronunciation`; add `--show-text` only in a private terminal when the text may be displayed | Default output is hashes/counts/rule IDs and does not persist, log, queue, charge, or call a provider |
+| Maintain rules | Authorized admin Language Hints page supports validated add/edit/activate/deactivate; duplicate/conflicting canonical source + match-mode combinations are refused | Exact replacement text and source/approval reference require owner/linguistic evidence; do not guess mappings |
+| Quality acceptance | Follow `docs/PASHTO_SINGING_QA_CHECKLIST.md` in a separately approved real-provider stage | Current architecture is technically complete; owner listening acceptance remains pending |
+
 ## 2026-08-21 — Gate 3 Dry-Run Reconciliation Tool
 
 | Operation / area | Application commit / evidence | Status / constraint | Next required action |

@@ -214,6 +214,13 @@ The 11-record difference is explained by actual clip states, not orphan jobs: 55
 |---|---|---|---|---|---|---|
 | CLOSED (scoped) | High | Gate 5 | EXISTS BUT BROKEN/RISKY — fix | The late-registered authorized `/storage/{path}` route had no cookie/session middleware. Authenticated owners could open Studio, but private audio requests were treated as guests and returned 404, leaving the player at `0:00 / 0:00`. | Added the concrete cookie/session middleware required by the late route. The same synthetic private clip changed from browser 404 to 206, rendered `0:00 / 0:58`, and advanced playback. 17 focused tests passed with 69 assertions. | No storage topology, historical duration reconciliation, provider, or frontend change was made. |
 
+## 2026-08-24 — Pashto Pronunciation Quality Package
+
+| Status | Severity | Gate | Classification | Resolution / evidence | Remaining risk |
+|---|---|---|---|---|---|
+| CLOSED technically on STAGING | High | Gates 1, 5, 7, 9 | EXISTS BUT BROKEN/RISKY — canonical/derived ambiguity and substring matching | Original lyrics remain canonical; provider representation is explicit by mode; rules use Unicode-safe boundaries, longest-match selection, conflict refusal, and Pashto-only isolation; provider responses are allowlisted and response bodies are no longer logged on Lyria Vertex errors | Actual Pashto singing quality is unaccepted until Ajmal listens to controlled real outputs; 10 existing rules remain descriptive-only pending linguistic/owner approval |
+| POSTPONED — unchanged | High | Gate 5 | POSTPONE | Historical Pashto Lyria prohibited-content false-positive was not retested, bypassed, or redesigned in this package | Requires separate provider-policy work and explicit approval |
+
 ## 2026-08-21 — Create Select Styling Regression Closed
 
 | Status | Severity | Gate | Classification | Proven cause | Completed fix / validation | Remaining boundary |

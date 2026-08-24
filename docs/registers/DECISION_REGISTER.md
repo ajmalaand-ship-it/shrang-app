@@ -42,6 +42,17 @@ Fresh matched manual DB/public/private-baseline rollback artifacts now cover thi
 | Partial or indeterminate refunds require manual review | Gate 2 | POSTPONE — automatic proportional recovery | Do not guess proportional credits. Flag the payment explicitly without automatic credit mutation. Refund-before-grant is blocked from later grant and flagged. |
 | Historical pre-repair credit rows remain unknowable | Gate 2 | EXISTS BUT BROKEN/RISKY — historical evidence unavailable | Current ledger is authoritative from the repair point forward. Never fabricate missing reservations/debits; ambiguous historical jobs remain flagged and financially untouched. |
 
+## 2026-08-24 — Pashto Pronunciation Decisions
+
+| Status | Decision | Reason / boundary |
+|---|---|---|
+| DECIDED | Exact user-entered lyrics are canonical; normalization, automatic Singing Version, manual override, and provider text are separate concepts | Prevents silent lyric corruption and makes regeneration auditable |
+| DECIDED | Pashto-only normalization removes transport/control differences but does not map Dari/Farsi/Urdu characters into Pashto letters | No unapproved semantic substitutions |
+| DECIDED | Existing 10 hints remain descriptive notes; exact transformation replacement and source must be owner/linguist approved | Repository evidence does not establish authoritative replacement spellings |
+| DECIDED | Request metadata stores mode/version/hashes/rule IDs, not duplicate lyric bodies; provider responses use an allowlist | Privacy and auditability without unnecessary lyric/audio persistence |
+| PENDING | Actual Pashto singing-quality acceptance | Ajmal must listen to separately approved controlled real-provider outputs |
+| POSTPONED | Historical Lyria prohibited-content false-positive | Explicitly outside this package; no retest or workaround performed |
+
 ## 2026-08-20 — Staging operation and promotion decisions
 
 | Status | Decision | Gate | Evidence / boundary |
