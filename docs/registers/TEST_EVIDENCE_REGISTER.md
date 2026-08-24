@@ -3,6 +3,17 @@
 Date: 2026-08-20
 Source of truth: `/home/shrang/laravel-app`
 
+## 2026-08-24 — Gate 4 deterministic exception LIVE apply evidence
+
+- Promotion: exact tested chain `aa0704a` → `2429f86` fast-forwarded LIVE; no migrations were present or run; no cache/worker refresh was required.
+- Rollback: fresh 316,672,713-byte mode-`0600` DB dump verified complete; fresh 3,310,080-byte mode-`0600` bounded archive verified the two physical shared-cover sources covering four rows.
+- Pre-apply: protected manifest mode `0600`; 12 deterministic rows, comprising 4 shared-cover and 8 metadata-only rows; 3 missing songs and 8 orphans excluded; dry-run 12/12 PASS.
+- Apply: attempted 12, succeeded 12, skipped 0, failed 0.
+- Post-audit: 323 total, 320 correct, 0 public→private, 0 private→public, 3 missing, 0 mismatches, 0 shared-key ambiguity, 0 destination conflicts, 0 manual review, 8 orphans, 1 privacy/storage mismatch attributable to an excluded missing row.
+- Cover validation: four distinct verified private keys/files; owner render PASS; guest `404` PASS; safe private cache PASS; old public sources absent; public metadata-corrected cover render/cache PASS; all eight file checksums remained unchanged.
+- Regression: private audio owner Range `206`, private guest `404`, and public audio playback PASS.
+- Integrity: Clips, unselected MediaAssets, all 3 missing rows, all 8 orphan files, unrelated managed files, protected credit/payment/provider/job tables, and queues retained exact before/after fingerprints. Provider calls, generation dispatches, credit changes, and payment changes were zero.
+
 ## 2026-08-24 — Gate 4 exception repair evidence
 
 - LIVE read-only classification: 4 shared-cover rows = 2 same-clip physical-key groups; 3 missing songs; 8 size-only cover mismatches = 7 physical keys; 8 unrelated managed orphans. Deduplicated underlying problem count: 20.

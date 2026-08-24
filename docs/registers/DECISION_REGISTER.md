@@ -3,6 +3,15 @@
 Date: 2026-08-20
 Source of truth: `/home/shrang/laravel-app`
 
+## 2026-08-24 — Bounded Gate 4 exception-repair approval applied
+
+| Decision | Gate | Classification | Policy / constraint |
+|---|---|---|---|
+| Exact deterministic correction set | Gates 4, 9 | DECIDED — applied | Ajmal approved promotion of tested package `aa0704a`/`2429f86` and mutation of exactly 12 rows: 4 shared-key cover rows and 8 metadata-only cover rows. Apply completed 12/12 with zero skips/failures. |
+| Excluded historical exceptions | Gate 4 | DECIDED — preserve | The 3 unrecoverable missing-song rows and 8 unknown orphan files were explicitly excluded, remained unchanged, and require separate evidence/decision. No regeneration or cleanup is authorized. |
+
+Gate 4 practical implementation is COMPLETE for the durable architecture, the original 105 clean migrations, and these 12 deterministic corrections. Automated media backup coverage and retention/legal-hold policy remain OPEN.
+
 ## 2026-08-24 — Revised bounded Gate 4 migration approval
 
 | Decision | Gate | Classification | Policy / constraint |

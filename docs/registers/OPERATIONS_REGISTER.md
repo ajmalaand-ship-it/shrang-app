@@ -3,6 +3,19 @@
 Date: 2026-08-20
 Source of truth: `/home/shrang/laravel-app`
 
+## 2026-08-24 — Owner-approved Gate 4 deterministic exception repair LIVE
+
+| Operation / area | Evidence | Status / constraint | Next action |
+|---|---|---|---|
+| Fresh rollback boundary | DB dump `shrang_live_pre_gate4_exception_20260824T050612Z.sql`, 316,672,713 bytes, mode `0600`, completion footer verified. Bounded shared-cover archive `shrang_live_pre_gate4_exception_covers_20260824T050941Z.tar`, 3,310,080 bytes, mode `0600`, two physical sources/four rows checksum-verified. Previous public/private media backups remain available. | PASS | Retain rollback artifacts |
+| Exact promotion | LIVE fast-forwarded `a4bba12` → tested `aa0704a` → register head `2429f86`; no config/migration files, no pending migrations, no migration run, cache rebuild, or worker restart required. | PASS | Preserve exact tested chain |
+| Reconfirmation and manifest | READ-ONLY rebuild returned 12 deterministic rows: 4 shared covers and 8 metadata-only covers; 3 missing songs and 8 unknown orphans excluded. Manifest mode `0600`; all 12 explicit actions passed dry-run. | PASS | Never reuse manifest for broader work |
+| Bounded apply | Attempted 12; succeeded 12; skipped 0; failed 0. Two rows received verified distinct private keys, paired remainder rows migrated normally, and eight rows received metadata-only refresh. | COMPLETE | No further exception apply authorized |
+| Post-apply reconciliation | 323 total: 320 correct, 0 public→private, 0 private→public, 3 missing, 0 mismatches, 0 shared-key ambiguity, 0 conflicts, 0 manual review, 8 orphans, 1 privacy/storage mismatch attributable to the excluded missing private song. | PASS | Keep excluded cases OPEN and untouched |
+| LIVE validation/integrity | Four cover rows independently render; shared sources preserved through verification; old public sources absent; private guest `404`; public cover available; cache policy safe; private audio owner Range `206`, private guest `404`, and public audio playback pass. Clips, unselected MediaAssets, missing rows, orphans, unrelated files, protected financial/provider/job tables, and queues retained exact fingerprints. | PASS | Provider/generation/payment/credit actions remained zero |
+
+Gate 4 practical implementation is COMPLETE for the durable architecture, original 105 deterministic migrations, and 12 deterministic exception corrections. The 3 unrecoverable missing songs, 8 unknown orphans, automated media backup coverage, and retention/legal-hold policy remain OPEN.
+
 ## 2026-08-24 — Gate 4 exception investigation and STAGING repair package
 
 LIVE evidence was read-only. The 105-item migration was not repeated. Counts cross-correlate to 20 underlying problems: 2 shared-cover physical-key groups, 3 missing songs, 7 distinct mismatched-cover keys, and 8 unrelated orphan files.

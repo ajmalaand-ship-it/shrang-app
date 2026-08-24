@@ -3,6 +3,16 @@
 Date: 2026-08-20
 Source of truth: `/home/shrang/laravel-app`
 
+## 2026-08-24 — Gate 4 deterministic exceptions corrected LIVE
+
+| Status | Severity | Gate | Classification | Evidence | Remaining risk / action |
+|---|---|---|---|---|---|
+| CLOSED — 4 shared-cover rows | High | Gate 4 | EXISTS BUT BROKEN/RISKY — fixed | Exact bounded apply produced four independent verified private cover rows across two former shared-key groups; owner render, guest `404`, cache policy, and old-public-source removal passed. | No remaining risk for this bounded set |
+| CLOSED — 8 cover metadata rows | Medium | Gate 4 | EXISTS BUT BROKEN/RISKY — fixed | Exact bounded metadata refresh corrected size/SHA-256 only; file bytes remained identical and rendering passed. | No remaining risk for this bounded set |
+| OPEN — historical exceptions/policy | High/Medium | Gates 4, 9 | EXISTS BUT BROKEN/RISKY / EXISTS BUT INCOMPLETE | Three missing songs and eight unknown orphans retained exact fingerprints; automated backup coverage and retention/legal-hold policy were not changed. | Preserve until separate evidence and owner decision |
+
+Gate 4 practical implementation is COMPLETE without claiming recovery of unavailable historical media. Unrelated billing, refund, and postponed Pashto risks remain unchanged.
+
 ## 2026-08-24 — Gate 4 exceptions isolated and repair tooling staged
 
 | Status | Severity | Gate | Classification | Evidence | Remaining risk / action |
