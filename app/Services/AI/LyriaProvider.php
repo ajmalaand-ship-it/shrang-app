@@ -132,15 +132,15 @@ class LyriaProvider implements AIProviderInterface
             'Content-Type' => 'application/json',
         ])->timeout(120)->post($url, $payload);
 
-        Log::info('LyriaProvider vertex response', ['body' => substr($response->body(), 0, 500)]);
+        Log::info('LyriaProvider vertex response', ['status' => $response->status()]);
 
         if ($response->successful()) {
             return $this->parseVertexResponse($response->json(), $durationSeconds);
         }
 
-        Log::error('LyriaProvider vertex error', ['status' => $response->status(), 'body' => $response->body()]);
+        Log::error('LyriaProvider vertex error', ['status' => $response->status()]);
 
-        return ['status' => 'error', 'error' => $response->body(), 'provider' => $this->providerName()];
+        return ['status' => 'error', 'error' => 'Vertex music request failed.', 'provider' => $this->providerName()];
     }
 
     /**
@@ -173,9 +173,9 @@ class LyriaProvider implements AIProviderInterface
             return $this->parseInteractionsResponse($response->json(), $durationSeconds);
         }
 
-        Log::error('LyriaProvider vertex interactions error', ['status' => $response->status(), 'body' => substr($response->body(), 0, 500)]);
+        Log::error('LyriaProvider vertex interactions error', ['status' => $response->status()]);
 
-        return ['status' => 'error', 'error' => substr($response->body(), 0, 500), 'provider' => $this->providerName()];
+        return ['status' => 'error', 'error' => 'Vertex music interaction failed.', 'provider' => $this->providerName()];
     }
 
     /**

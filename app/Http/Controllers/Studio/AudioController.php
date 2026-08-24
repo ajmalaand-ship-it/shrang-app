@@ -27,6 +27,8 @@ class AudioController extends Controller
             'style' => ['nullable', 'string', 'max:100'],
             'voice' => ['nullable', 'in:male,female,no_preference'],
             'creative_direction' => ['nullable', 'string', 'max:500'],
+            'pronunciation_mode' => ['nullable', 'in:original,automatic,manual'],
+            'singing_version' => ['nullable', 'required_if:pronunciation_mode,manual', 'string', 'max:5000'],
         ]);
 
         $runningAudioJob = $clip->generationJobs()
@@ -64,6 +66,8 @@ class AudioController extends Controller
 
         $user = $request->user();
         $lyricsForRegeneration = $validated['lyrics'] ?? $clip->lyrics_input ?? '';
+        $pronunciationMode = $clip->language === 'ps' ? ($validated['pronunciation_mode'] ?? 'original') : 'original';
+        $singingVersion = $pronunciationMode === 'manual' ? ($validated['singing_version'] ?? null) : null;
 
         $isBedMusic = $audioAsset->type === 'bed_audio';
         $jobClass = $isBedMusic ? GenerateBedMusicJob::class : GenerateSongJob::class;
@@ -114,6 +118,8 @@ class AudioController extends Controller
                     'voice' => $validated['voice'] ?? 'no_preference',
                     'creative_direction' => $validated['creative_direction'] ?? '',
                     'is_regeneration' => true,
+                    'pronunciation_mode' => $pronunciationMode,
+                    'singing_version' => $singingVersion,
                 ])->onQueue('ai-generation');
             }
         } catch (\Throwable) {

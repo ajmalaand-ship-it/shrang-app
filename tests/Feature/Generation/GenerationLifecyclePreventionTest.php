@@ -11,6 +11,7 @@ use App\Services\AudioValidationService;
 use App\Services\CreditService;
 use App\Services\GenerationTerminalService;
 use App\Services\PromptService;
+use App\Services\PronunciationService;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -45,6 +46,7 @@ class GenerationLifecyclePreventionTest extends TestCase
             $t->timestamp('completed_at')->nullable();
             $t->text('error_message')->nullable();
             $t->json('provider_response')->nullable();
+            $t->json('request_metadata')->nullable();
             $t->timestamps();
         });
         Schema::create('credit_reservations', function (Blueprint $t): void {
@@ -151,7 +153,7 @@ class GenerationLifecyclePreventionTest extends TestCase
         $instance = new GenerateSongJob($job, ['user_id' => DB::table('generation_jobs')->where('id', $job)->value('user_id')]);
 
         try {
-            $instance->handle($ai, $prompt, new CreditService($this->mock(AdminSettingsService::class)), new AudioValidationService);
+            $instance->handle($ai, $prompt, app(PronunciationService::class), new CreditService($this->mock(AdminSettingsService::class)), new AudioValidationService);
             self::fail('Retryable provider result must throw for the queue retry policy.');
         } catch (RuntimeException) {
             self::assertSame('running', DB::table('generation_jobs')->where('id', $job)->value('status'));

@@ -122,7 +122,7 @@ class PromptService
         $direction = $this->normalizeCreativeDirection((string) ($params['creative_direction'] ?? ''));
         $langLabel = $this->languageLabels[$language] ?? $language;
         $styleLabel = $this->stylesByLanguage[$language][$style] ?? $style;
-        $hints = $this->pronunciation->injectHints($lyrics, $language);
+        $hints = $params['pronunciation_notes'] ?? $this->pronunciation->injectHints((string) ($params['original_lyrics'] ?? $lyrics), $language);
         $seconds = $this->songDurationSeconds();
         $lengthPhrase = $seconds >= 180 ? 'about 3 minutes (around 180 seconds), a full-length song with intro, verses, chorus, and a bridge' : ($seconds >= 60 ? "about {$seconds} seconds" : 'about 30 seconds');
         $prompt = "Create an original song of {$lengthPhrase}.\n";

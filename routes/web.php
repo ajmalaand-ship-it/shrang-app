@@ -11,6 +11,7 @@ use App\Http\Controllers\Auth\ResetPasswordController;
 use App\Http\Controllers\Auth\GoogleController;
 use App\Http\Controllers\Creation\CreateController;
 use App\Http\Controllers\Creation\SongController;
+use App\Http\Controllers\Creation\PronunciationPreviewController;
 use App\Http\Controllers\Creation\BedMusicController;
 use App\Http\Controllers\Creation\UploadController;
 use App\Http\Controllers\Studio\ClipController;
@@ -78,6 +79,7 @@ Route::middleware(["auth"])->group(function () {
     Route::get("/dashboard", [DashboardController::class, "index"])->name("dashboard");
     Route::get("/create", [CreateController::class, "index"])->name("create");
     Route::post("/create/song", [SongController::class, "store"])->name("create.song");
+    Route::post("/create/pronunciation-preview", PronunciationPreviewController::class)->name("create.pronunciation-preview");
     Route::post("/create/bed", [BedMusicController::class, "store"])->name("create.bed");
     Route::post("/create/upload", [UploadController::class, "store"])->name("create.upload");
 

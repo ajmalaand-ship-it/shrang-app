@@ -9,11 +9,13 @@ use App\Services\AI\AIUsageTracker;
 use App\Services\AudioValidationService;
 use App\Services\CreditService;
 use App\Services\PromptService;
+use App\Services\PronunciationService;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Mockery;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\BuildsIsolatedMediaSchema;
 use Tests\TestCase;
@@ -43,6 +45,7 @@ class GenerateSongJobValidationTest extends TestCase
             $t->integer('credits_charged')->nullable();
             $t->string('provider_job_id')->nullable();
             $t->json('provider_response')->nullable();
+            $t->json('request_metadata')->nullable();
             $t->text('error_message')->nullable();
             $t->integer('attempts')->default(0);
             $t->timestamp('started_at')->nullable();
@@ -133,11 +136,17 @@ class GenerateSongJobValidationTest extends TestCase
         DB::table('generation_jobs')->insert(['id' => $jobId, 'user_id' => $userId, 'clip_id' => $clipId, 'job_class' => GenerateSongJob::class, 'status' => 'pending', 'credits_reserved' => 17, 'created_at' => $now, 'updated_at' => $now]);
         DB::table('credit_reservations')->insert(['id' => (string) Str::uuid(), 'user_id' => $userId, 'generation_job_id' => $jobId, 'amount' => 17, 'status' => 'held', 'expires_at' => now()->addHour(), 'created_at' => $now, 'updated_at' => $now]);
         $ai = $this->mock(AIService::class);
-        $ai->shouldReceive('generateMusic')->once()->andReturn(['status' => 'done', 'audio_data' => $audio]);
+        $ai->shouldReceive('generateMusic')->once()->with(Mockery::on(function (array $params): bool {
+            self::assertSame("untouched\nlyrics", $params['lyrics']);
+            self::assertSame("untouched\nlyrics", $params['original_lyrics']);
+            self::assertArrayNotHasKey('singing_version', $params);
+
+            return true;
+        }))->andReturn(['status' => 'done', 'audio_data' => $audio]);
         $prompt = $this->mock(PromptService::class);
         $prompt->shouldReceive('buildSongPrompt')->once()->andReturn('synthetic');
         $credit = new CreditService($this->mock(AdminSettingsService::class));
-        (new GenerateSongJob($jobId, ['user_id' => $userId, 'lyrics' => "untouched\nlyrics", 'language' => 'en']))->handle($ai, $prompt, $credit, new AudioValidationService);
+        (new GenerateSongJob($jobId, ['user_id' => $userId, 'lyrics' => "untouched\nlyrics", 'language' => 'en']))->handle($ai, $prompt, app(PronunciationService::class), $credit, new AudioValidationService);
         self::assertSame('failed', DB::table('generation_jobs')->where('id', $jobId)->value('status'));
         self::assertSame('failed', DB::table('clips')->where('id', $clipId)->value('status'));
         self::assertSame("untouched\nlyrics", DB::table('clips')->where('id', $clipId)->value('lyrics_input'));
@@ -145,6 +154,9 @@ class GenerateSongJobValidationTest extends TestCase
         self::assertSame(0, DB::table('credit_transactions')->count());
         self::assertSame('released', DB::table('credit_reservations')->where('generation_job_id', $jobId)->value('status'));
         self::assertSame(100, DB::table('users')->where('id', $userId)->value('credit_balance'));
+        $metadata = json_decode((string) DB::table('generation_jobs')->where('id', $jobId)->value('request_metadata'), true);
+        self::assertSame('original', $metadata['pronunciation_mode']);
+        self::assertArrayNotHasKey('original_lyrics', $metadata);
         Storage::disk('public')->assertMissing("audio/{$jobId}.mp3");
     }
 

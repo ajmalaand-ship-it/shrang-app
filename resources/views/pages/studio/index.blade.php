@@ -421,7 +421,20 @@ $displayTitle = $clip->display_title;
                 <div class="sh-field" style="margin-bottom:0.75rem;">
                     <label class="sh-label studio-regen-lyrics-label">{{ __('ui.studio.regen_lyrics_label') }}</label>
                     <textarea name="lyrics" class="sh-textarea {{ $isRtl ? 'sh-textarea--rtl' : 'sh-textarea--ltr' }}" dir="{{ $isRtl ? 'rtl' : 'ltr' }}" rows="6">{{ $clip->lyrics_input }}</textarea>
+                    <small class="sh-text-muted">Original lyrics (canonical). Pronunciation processing never overwrites this with a derived version.</small>
                 </div>
+
+                @if($clip->language === 'ps' && $audioAsset->type === 'song_audio')
+                <div class="sh-field">
+                    <label class="sh-label">Pashto Singing Version</label>
+                    <select name="pronunciation_mode" class="sh-select">
+                        <option value="original">Use original lyrics</option>
+                        <option value="automatic">Build from approved pronunciation rules</option>
+                        <option value="manual">Use the edited version below</option>
+                    </select>
+                    <textarea name="singing_version" class="sh-textarea sh-textarea--rtl" dir="rtl" rows="5" placeholder="Optional manual Singing Version"></textarea>
+                </div>
+                @endif
 
                 <div class="studio-cover-grid">
                     <div class="sh-field">

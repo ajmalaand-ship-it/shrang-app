@@ -12,6 +12,7 @@ use App\Services\GenerationBillingService;
 use App\Services\GenerationTerminalService;
 use App\Services\MediaStorageService;
 use App\Services\PromptService;
+use App\Services\PronunciationService;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -35,7 +36,7 @@ class GenerateSongJob implements ShouldQueue
         private readonly array $params
     ) {}
 
-    public function handle(AIService $aiService, PromptService $promptService, CreditService $creditService, AudioValidationService $audioValidation, ?GenerationBillingService $billing = null, ?MediaStorageService $mediaStorage = null): void
+    public function handle(AIService $aiService, PromptService $promptService, PronunciationService $pronunciation, CreditService $creditService, AudioValidationService $audioValidation, ?GenerationBillingService $billing = null, ?MediaStorageService $mediaStorage = null): void
     {
         $job = GenerationJob::findOrFail($this->generationJobId);
         if ($job->status === 'done') {
@@ -43,8 +44,30 @@ class GenerateSongJob implements ShouldQueue
         }
         try {
             $job->update(['status' => 'running', 'started_at' => now(), 'attempts' => $job->attempts + 1]);
-            $prompt = $promptService->buildSongPrompt($this->params);
-            $result = $aiService->generateMusic(array_merge($this->params, ['prompt' => $prompt]));
+            $prepared = $pronunciation->prepare(
+                (string) ($this->params['lyrics'] ?? ''),
+                (string) ($this->params['language'] ?? 'en'),
+                (string) ($this->params['pronunciation_mode'] ?? 'original'),
+                isset($this->params['singing_version']) ? (string) $this->params['singing_version'] : null,
+            );
+            $providerParams = array_merge($this->params, [
+                'lyrics' => $prepared['provider_lyrics'],
+                'original_lyrics' => $prepared['original_lyrics'],
+                'pronunciation_notes' => $pronunciation->injectHints($prepared['original_lyrics'], (string) ($this->params['language'] ?? 'en')),
+            ]);
+            unset($providerParams['singing_version']);
+            $job->update(['request_metadata' => [
+                'language' => $this->params['language'] ?? 'en',
+                'pronunciation_mode' => $prepared['mode'],
+                'automatic_singing_version' => $prepared['mode'] === 'automatic',
+                'manual_singing_version' => $prepared['manual_override'],
+                'processing_version' => $prepared['processing_version'],
+                'original_sha256' => hash('sha256', $prepared['original_lyrics']),
+                'provider_sha256' => hash('sha256', $prepared['provider_lyrics']),
+                'matched_rule_ids' => $prepared['matched_rule_ids'],
+            ]]);
+            $prompt = $promptService->buildSongPrompt($providerParams);
+            $result = $aiService->generateMusic(array_merge($providerParams, ['prompt' => $prompt]));
             if ($result['status'] !== 'done') {
                 if (($result['retryable'] ?? false) === true) {
                     throw new \RuntimeException('Retryable music provider failure.');
@@ -119,10 +142,14 @@ class GenerateSongJob implements ShouldQueue
                 'is_primary' => true,
                 'is_temp' => false,
             ]);
-            $job->update(['provider_response' => $result]);
+            $job->update(['provider_response' => [
+                'status' => $result['status'] ?? 'unknown',
+                'provider' => $result['provider'] ?? 'lyria',
+                'duration_seconds' => $result['duration_seconds'] ?? null,
+            ]]);
             $clipUpdate = ['status' => 'ready'];
             if (($this->params['is_regeneration'] ?? false) === true && isset($this->params['lyrics'])) {
-                $clipUpdate['lyrics_input'] = $this->params['lyrics'];
+                $clipUpdate['lyrics_input'] = $prepared['original_lyrics'];
             }
             ($billing ?? app(GenerationBillingService::class))->completeAfterDurableOutput($this->generationJobId, 'song_audio', $clipUpdate);
             // Diagnostic success log

@@ -167,6 +167,18 @@
                     </div>
                 </div>
 
+                <div class="sh-field" id="pashto-singing-options">
+                    <label class="sh-label" for="pronunciation-mode">Pashto Singing Version</label>
+                    <select id="pronunciation-mode" name="pronunciation_mode" class="sh-select">
+                        <option value="original">Use original lyrics</option>
+                        <option value="automatic">Build from approved pronunciation rules</option>
+                        <option value="manual">Use my edited Singing Version</option>
+                    </select>
+                    <p class="sh-text-muted">Your original lyrics remain canonical. A Singing Version is derived and used only for this generation.</p>
+                    <textarea id="singing-version" name="singing_version" class="sh-textarea sh-textarea--rtl" dir="rtl" rows="5" maxlength="{{ $lyricsMax }}" placeholder="Optional manual Singing Version"></textarea>
+                    <button type="button" class="sh-btn sh-btn--ghost" id="build-singing-version">Build/reset from original</button>
+                </div>
+
                 <div class="create-form-divider"></div>
 
                 <div class="sh-field">
@@ -557,9 +569,33 @@ function formatFileSize(bytes) {
 
     var languageSelect = document.getElementById('song-language');
     if (languageSelect) {
+        var singingOptions = document.getElementById('pashto-singing-options');
+        var syncSingingVisibility = function() {
+            if (singingOptions) singingOptions.style.display = languageSelect.value === 'ps' ? '' : 'none';
+        };
         languageSelect.addEventListener('change', function() {
             updateStyles(this.value);
             detectDir('song-lyrics', this.value);
+            syncSingingVisibility();
+        });
+        syncSingingVisibility();
+    }
+
+    var buildSinging = document.getElementById('build-singing-version');
+    if (buildSinging) {
+        buildSinging.addEventListener('click', function() {
+            var original = document.getElementById('song-lyrics');
+            var derived = document.getElementById('singing-version');
+            if (!original || !derived || !original.value) return;
+            fetch(@json(route('create.pronunciation-preview')), {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json', 'X-CSRF-TOKEN': @json(csrf_token()), 'Accept': 'application/json'},
+                body: JSON.stringify({lyrics: original.value})
+            }).then(function(response) { return response.ok ? response.json() : Promise.reject(); })
+              .then(function(data) {
+                  derived.value = data.singing_version;
+                  document.getElementById('pronunciation-mode').value = 'manual';
+              });
         });
     }
 

@@ -28,10 +28,14 @@ class SongController extends Controller
             'voice' => ['nullable', 'in:male,female,no_preference'],
             'creative_direction' => ['nullable', 'string', 'max:500'],
             'visibility' => ['nullable', 'in:public,private'],
+            'pronunciation_mode' => ['nullable', 'in:original,automatic,manual'],
+            'singing_version' => ['nullable', 'required_if:pronunciation_mode,manual', 'string', 'max:'.app(AdminSettingsService::class)->lyricsMaxChars()],
             'legal' => ['required', 'accepted'],
         ]);
 
         $user = $request->user();
+        $pronunciationMode = $validated['language'] === 'ps' ? ($validated['pronunciation_mode'] ?? 'original') : 'original';
+        $singingVersion = $pronunciationMode === 'manual' ? ($validated['singing_version'] ?? null) : null;
 
         $result = $this->createClip->execute([
             'user_id' => $user->id,
@@ -58,6 +62,7 @@ class SongController extends Controller
                 'user_id' => $user->id, 'generation_job_id' => $result['job']->id, 'lyrics' => $validated['lyrics'],
                 'language' => $validated['language'], 'title' => $validated['title'] ?? '', 'style' => $validated['style'] ?? '',
                 'voice' => $validated['voice'] ?? 'no_preference', 'creative_direction' => $validated['creative_direction'] ?? '',
+                'pronunciation_mode' => $pronunciationMode, 'singing_version' => $singingVersion,
             ])->onQueue('ai-generation');
         } catch (\Throwable) {
             app(GenerationTerminalService::class)->fail($result['job']->id, 'queue_dispatch_failed');

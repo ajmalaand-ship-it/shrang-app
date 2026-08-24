@@ -33,6 +33,9 @@ Route::prefix("admin")->name("admin.")->middleware(["auth", "admin", "audit"])->
 
     Route::get("/language-hints", [LanguageHintController::class, "index"])->name("language-hints.index");
     Route::post("/language-hints", [LanguageHintController::class, "store"])->name("language-hints.store");
+    Route::get("/language-hints/{languageHint}/edit", [LanguageHintController::class, "edit"])->name("language-hints.edit");
+    Route::put("/language-hints/{languageHint}", [LanguageHintController::class, "update"])->name("language-hints.update");
+    Route::patch("/language-hints/{languageHint}/toggle", [LanguageHintController::class, "toggle"])->name("language-hints.toggle");
     Route::delete("/language-hints/{languageHint}", [LanguageHintController::class, "destroy"])->name("language-hints.destroy");
 
     Route::get("/packages", [\App\Http\Controllers\Admin\CreditPackageController::class, "index"])->name("packages.index");

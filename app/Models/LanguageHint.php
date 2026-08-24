@@ -13,6 +13,9 @@ class LanguageHint extends Model
     protected $fillable = [
         'language_code',
         'word',
+        'match_mode',
+        'replacement_text',
+        'source_reference',
         'phoneme_hint',
         'prompt_injection',
         'provider',
