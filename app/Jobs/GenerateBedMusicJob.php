@@ -2,6 +2,7 @@
 
 namespace App\Jobs;
 
+use App\Models\Clip;
 use App\Models\GenerationJob;
 use App\Models\MediaAsset;
 use App\Services\AI\AIService;
@@ -9,6 +10,7 @@ use App\Services\AudioValidationService;
 use App\Services\CreditService;
 use App\Services\GenerationBillingService;
 use App\Services\GenerationTerminalService;
+use App\Services\MediaStorageService;
 use App\Services\PromptService;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -33,7 +35,7 @@ class GenerateBedMusicJob implements ShouldQueue
         private readonly array $params
     ) {}
 
-    public function handle(AIService $aiService, PromptService $promptService, CreditService $creditService, AudioValidationService $audioValidation, ?GenerationBillingService $billing = null): void
+    public function handle(AIService $aiService, PromptService $promptService, CreditService $creditService, AudioValidationService $audioValidation, ?GenerationBillingService $billing = null, ?MediaStorageService $mediaStorage = null): void
     {
         $job = GenerationJob::findOrFail($this->generationJobId);
         if ($job->status === 'done') {
@@ -52,28 +54,31 @@ class GenerateBedMusicJob implements ShouldQueue
                     return;
                 }
                 $filename = 'audio/'.$this->generationJobId.'.mp3';
-                if (! Storage::disk('public')->put($filename, $audioBytes)) {
+                $clip = Clip::findOrFail($job->clip_id);
+                $mediaStorage ??= app(MediaStorageService::class);
+                $storageDisk = $mediaStorage->diskForVisibility($clip->visibility);
+                if (! Storage::disk($storageDisk)->put($filename, $audioBytes)) {
                     $this->handleFailure($job, 'storage_write_failed', $creditService);
 
                     return;
                 }
-                $path = Storage::disk('public')->path($filename);
+                $path = Storage::disk($storageDisk)->path($filename);
                 $probe = $audioValidation->probeMp3($path);
                 if ($probe === null) {
-                    Storage::disk('public')->delete($filename);
+                    Storage::disk($storageDisk)->delete($filename);
                     $this->handleFailure($job, 'invalid_durable_audio', $creditService);
 
                     return;
                 }
                 $fileSize = filesize($path);
-                MediaAsset::where('clip_id', $job->clip_id)->whereIn('type', ['song_audio', 'bed_audio', 'uploaded_audio'])->update(['is_primary' => false]);
+                MediaAsset::where('clip_id', $job->clip_id)->whereIn('type', ['song_audio', 'bed_audio', 'uploaded_audio'])->update(['is_primary' => false, 'lifecycle_status' => 'retired']);
                 MediaAsset::updateOrCreate([
                     'generation_job_id' => $this->generationJobId,
                     'type' => 'bed_audio',
                 ], [
                     'clip_id' => $job->clip_id, 'user_id' => $this->params['user_id'],
-                    'storage_disk' => 'public', 'storage_key' => $filename,
-                    'cdn_url' => Storage::disk('public')->url($filename), 'mime_type' => 'audio/mpeg',
+                    ...$mediaStorage->canonicalAssetAttributes($clip, $filename),
+                    'mime_type' => 'audio/mpeg',
                     'file_size_bytes' => $fileSize, 'duration_seconds' => (int) round($probe['duration_seconds']), 'is_primary' => true, 'is_temp' => false,
                 ]);
                 $clipUpdate = ['status' => 'ready'];

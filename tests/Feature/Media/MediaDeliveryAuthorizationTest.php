@@ -5,6 +5,8 @@ namespace Tests\Feature\Media;
 use App\Models\Clip;
 use App\Models\MediaAsset;
 use App\Models\User;
+use Illuminate\Cookie\Middleware\EncryptCookies;
+use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
 use Tests\Support\BuildsIsolatedMediaSchema;
@@ -19,7 +21,7 @@ class MediaDeliveryAuthorizationTest extends TestCase
         parent::setUp();
 
         $this->rebuildIsolatedMediaSchema();
-        Storage::fake('public');
+        $this->useIsolatedMediaDisks();
     }
 
     public function test_guest_cannot_access_private_media_through_legacy_storage_path(): void
@@ -47,6 +49,10 @@ class MediaDeliveryAuthorizationTest extends TestCase
 
         $response->assertOk();
         $response->assertHeader('content-type', 'audio/mpeg');
+        $cache = (string) $response->headers->get('cache-control');
+        $this->assertStringContainsString('private', $cache);
+        $this->assertStringContainsString('no-store', $cache);
+        $this->assertStringContainsString('no-cache', $cache);
     }
 
     public function test_delivery_route_restores_the_owner_session(): void
@@ -54,8 +60,8 @@ class MediaDeliveryAuthorizationTest extends TestCase
         $route = Route::getRoutes()->getByName('media.delivery');
 
         $this->assertNotNull($route);
-        $this->assertContains(\Illuminate\Cookie\Middleware\EncryptCookies::class, $route->gatherMiddleware());
-        $this->assertContains(\Illuminate\Session\Middleware\StartSession::class, $route->gatherMiddleware());
+        $this->assertContains(EncryptCookies::class, $route->gatherMiddleware());
+        $this->assertContains(StartSession::class, $route->gatherMiddleware());
     }
 
     public function test_guest_can_access_ready_public_media(): void
@@ -66,6 +72,36 @@ class MediaDeliveryAuthorizationTest extends TestCase
 
         $response->assertOk();
         $response->assertHeader('content-type', 'audio/mpeg');
+        $cache = (string) $response->headers->get('cache-control');
+        $this->assertStringContainsString('public', $cache);
+        $this->assertStringContainsString('max-age=86400', $cache);
+    }
+
+    public function test_owner_and_public_range_playback_return_correct_partial_content(): void
+    {
+        [$private, $owner] = $this->createMedia('private', 'ready', 'audio/private-range.mp3');
+        [$public] = $this->createMedia('public', 'ready', 'audio/public-range.mp3');
+
+        $this->actingAs($owner)->withHeader('Range', 'bytes=0-8')->get($this->deliveryPath($private))
+            ->assertStatus(206)->assertHeader('content-range', 'bytes 0-8/21');
+        $this->get($this->deliveryPath($public), ['Range' => 'bytes=0-8'])
+            ->assertStatus(206)->assertHeader('content-range', 'bytes 0-8/21');
+    }
+
+    public function test_download_flag_is_enforced_without_breaking_inline_playback(): void
+    {
+        [$asset] = $this->createMedia('public', 'ready', 'audio/no-download.mp3', false);
+
+        $this->get($this->deliveryPath($asset))->assertOk();
+        $this->get($this->deliveryPath($asset).'?download=1')->assertForbidden();
+    }
+
+    public function test_download_flag_returns_attachment_when_allowed(): void
+    {
+        [$asset] = $this->createMedia('public', 'ready', 'audio/download.mp3', true);
+
+        $this->get($this->deliveryPath($asset).'?download=1')
+            ->assertOk()->assertHeader('content-disposition', 'attachment; filename=download.mp3');
     }
 
     public function test_head_request_uses_the_same_authorization_and_returns_no_body(): void
@@ -87,6 +123,14 @@ class MediaDeliveryAuthorizationTest extends TestCase
         $this->get($this->deliveryPath($asset))->assertNotFound();
     }
 
+    public function test_non_ready_media_asset_is_blocked_even_when_clip_is_ready(): void
+    {
+        [$asset] = $this->createMedia('public', 'ready', 'audio/non-ready-asset.mp3');
+        $asset->update(['lifecycle_status' => 'processing']);
+
+        $this->get($this->deliveryPath($asset))->assertNotFound();
+    }
+
     public function test_unknown_and_traversal_paths_are_rejected(): void
     {
         $this->get('/storage/audio/unknown.mp3')->assertNotFound();
@@ -94,7 +138,7 @@ class MediaDeliveryAuthorizationTest extends TestCase
         $this->get('/storage/audio%5cprivate.mp3')->assertNotFound();
     }
 
-    private function createMedia(string $visibility, string $status, string $storageKey): array
+    private function createMedia(string $visibility, string $status, string $storageKey, bool $allowDownload = false): array
     {
         $owner = User::factory()->create();
         $clip = Clip::create([
@@ -103,20 +147,22 @@ class MediaDeliveryAuthorizationTest extends TestCase
             'status' => $status,
             'visibility' => $visibility,
             'slug' => 'media-delivery-'.str_replace(['/', '.'], '-', $storageKey),
-            'allow_download' => false,
+            'allow_download' => $allowDownload,
         ]);
-        Storage::disk('public')->put($storageKey, 'synthetic-media-bytes');
+        $disk = $visibility === 'public' ? 'public' : 'media_private';
+        Storage::disk($disk)->put($storageKey, 'synthetic-media-bytes');
         $asset = MediaAsset::create([
             'clip_id' => $clip->id,
             'user_id' => $owner->id,
             'type' => 'song_audio',
-            'storage_disk' => 'public',
+            'storage_disk' => $disk,
             'storage_key' => $storageKey,
             'cdn_url' => '/storage/'.$storageKey,
             'mime_type' => 'audio/mpeg',
             'file_size_bytes' => 21,
             'is_primary' => true,
             'is_temp' => false,
+            'lifecycle_status' => 'ready',
         ]);
 
         return [$asset, $owner];

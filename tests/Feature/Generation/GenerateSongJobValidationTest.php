@@ -15,10 +15,13 @@ use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Support\BuildsIsolatedMediaSchema;
 use Tests\TestCase;
 
 class GenerateSongJobValidationTest extends TestCase
 {
+    use BuildsIsolatedMediaSchema;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -57,11 +60,14 @@ class GenerateSongJobValidationTest extends TestCase
             $t->string('cdn_url')->nullable();
             $t->string('mime_type')->nullable();
             $t->bigInteger('file_size_bytes');
+            $t->string('checksum_sha256', 64)->nullable();
             $t->integer('duration_seconds')->nullable();
             $t->integer('width')->nullable();
             $t->integer('height')->nullable();
             $t->boolean('is_primary');
             $t->boolean('is_temp');
+            $t->string('lifecycle_status')->default('ready');
+            $t->text('deletion_error')->nullable();
             $t->json('metadata')->nullable();
             $t->timestamps();
         });
@@ -100,7 +106,7 @@ class GenerateSongJobValidationTest extends TestCase
             $t->string('error_code')->nullable();
             $t->timestamp('created_at');
         });
-        Storage::fake('public');
+        $this->useIsolatedMediaDisks();
     }
 
     public function test_usage_tracker_persists_required_created_at_timestamp(): void
@@ -144,6 +150,6 @@ class GenerateSongJobValidationTest extends TestCase
 
     public static function invalidAudio(): array
     {
-        return ['empty' => [''], 'malformed' => ['%%%'], 'non-audio garbage' => [base64_encode(str_repeat('x',2000))]];
+        return ['empty' => [''], 'malformed' => ['%%%'], 'non-audio garbage' => [base64_encode(str_repeat('x', 2000))]];
     }
 }

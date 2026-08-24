@@ -65,10 +65,11 @@ class GenerationBillingService
             ->where('generation_job_id', $generationJobId)
             ->where('type', $expectedMediaType)
             ->where('is_temp', false)
+            ->where('lifecycle_status', 'ready')
             ->where('file_size_bytes', '>', 0)
             ->latest()
             ->first();
-        if (! $asset || ! in_array((string) $asset->storage_disk, ['public', 'local'], true)
+        if (! $asset || ! in_array((string) $asset->storage_disk, [config('media.public_disk'), config('media.private_disk')], true)
             || (string) $asset->storage_key === ''
             || ! Storage::disk($asset->storage_disk)->exists($asset->storage_key)
             || Storage::disk($asset->storage_disk)->size($asset->storage_key) <= 0) {

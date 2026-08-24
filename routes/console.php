@@ -1,6 +1,5 @@
 <?php
 
-use App\Jobs\PurgeOrphanedMediaJob;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
@@ -12,8 +11,8 @@ Artisan::command('inspire', function () {
 // Release expired credit reservations every 5 minutes
 Schedule::command('credits:release-expired')->everyFiveMinutes();
 
-// Purge orphaned temp media files weekly
-Schedule::job(new PurgeOrphanedMediaJob)->weekly();
+// Application-owned temp storage only; never traverses system temp directories.
+Schedule::command('media:cleanup-temp --apply')->dailyAt('01:30')->withoutOverlapping();
 
 // Prune failed jobs daily
 Schedule::command('queue:prune-failed')->daily();

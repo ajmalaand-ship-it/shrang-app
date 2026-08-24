@@ -11,6 +11,7 @@ use Tests\TestCase;
 class MediaPrivacyDownloadTest extends TestCase
 {
     use BuildsIsolatedMediaSchema;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -85,20 +86,20 @@ class MediaPrivacyDownloadTest extends TestCase
         $response->assertJsonMissingPath('reel_url');
     }
 
-    public function test_owner_status_currently_returns_stored_durable_urls_as_documented_debt(): void
+    public function test_owner_status_returns_canonical_authorized_delivery_urls(): void
     {
         $owner = User::factory()->create();
         $clip = $this->createClip($owner, 'private', true, 'private-owner-status');
         $coverUrl = '/storage/covers/private-owner-status.png';
         $reelUrl = '/storage/reels/private-owner-status.mp4';
-        $this->createAsset($clip, 'cover_image', $coverUrl);
-        $this->createAsset($clip, 'reel_video', $reelUrl);
+        $cover = $this->createAsset($clip, 'cover_image', $coverUrl);
+        $reel = $this->createAsset($clip, 'reel_video', $reelUrl);
 
         $response = $this->actingAs($owner)->getJson(route('api.clips.status', $clip));
 
         $response->assertOk();
-        $response->assertJsonPath('cover_url', $coverUrl);
-        $response->assertJsonPath('reel_url', $reelUrl);
+        $response->assertJsonPath('cover_url', route('media.delivery', ['path' => $cover->storage_key]));
+        $response->assertJsonPath('reel_url', route('media.delivery', ['path' => $reel->storage_key]));
     }
 
     private function createClip(
@@ -119,7 +120,8 @@ class MediaPrivacyDownloadTest extends TestCase
 
     private function createAsset(Clip $clip, string $type, string $url): MediaAsset
     {
-        $prefix = strtok(ltrim($url, '/'), '/');
+        $segments = explode('/', trim($url, '/'));
+        $prefix = $segments[1] ?? 'synthetic';
 
         return MediaAsset::create([
             'clip_id' => $clip->id,
@@ -132,6 +134,7 @@ class MediaPrivacyDownloadTest extends TestCase
             'file_size_bytes' => 1024,
             'is_primary' => true,
             'is_temp' => false,
+            'lifecycle_status' => 'ready',
         ]);
     }
 }

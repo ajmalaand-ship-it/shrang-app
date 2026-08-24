@@ -13,10 +13,13 @@ use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Tests\Support\BuildsIsolatedMediaSchema;
 use Tests\TestCase;
 
 class StaleGenerationDryRunCommandTest extends TestCase
 {
+    use BuildsIsolatedMediaSchema;
+
     private string $userId;
 
     protected function setUp(): void
@@ -47,8 +50,11 @@ class StaleGenerationDryRunCommandTest extends TestCase
             $t->string('storage_disk');
             $t->string('storage_key');
             $t->bigInteger('file_size_bytes');
+            $t->string('checksum_sha256', 64)->nullable();
             $t->boolean('is_primary');
             $t->boolean('is_temp');
+            $t->string('lifecycle_status')->default('ready');
+            $t->text('deletion_error')->nullable();
             $t->timestamps();
         });
         Schema::create('credit_reservations', function (Blueprint $t): void {
@@ -76,7 +82,7 @@ class StaleGenerationDryRunCommandTest extends TestCase
         $this->userId = (string) Str::uuid();
         $now = now();
         DB::table('users')->insert(['id' => $this->userId, 'credit_balance' => 100, 'created_at' => $now, 'updated_at' => $now]);
-        Storage::fake('public');
+        $this->useIsolatedMediaDisks();
     }
 
     public function test_synthetic_cases_cover_every_required_classification_and_evidence_state(): void

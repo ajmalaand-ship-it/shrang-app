@@ -8,6 +8,7 @@ use App\Models\MediaAsset;
 use App\Services\AI\GeminiProvider;
 use App\Services\GenerationBillingService;
 use App\Services\GenerationTerminalService;
+use App\Services\MediaStorageService;
 use App\Services\PromptService;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -37,7 +38,7 @@ class GenerateCoverImageJob implements ShouldQueue
         private readonly array $params
     ) {}
 
-    public function handle(PromptService $promptService, GeminiProvider $gemini, GenerationBillingService $billing): void
+    public function handle(PromptService $promptService, GeminiProvider $gemini, GenerationBillingService $billing, MediaStorageService $mediaStorage): void
     {
         $clip = Clip::findOrFail($this->clipId);
         $genJob = GenerationJob::findOrFail((string) ($this->params['generation_job_id'] ?? ''));
@@ -72,19 +73,20 @@ class GenerateCoverImageJob implements ShouldQueue
                     throw new \RuntimeException('Cover provider returned invalid image data');
                 }
                 $filename = 'covers/'.$this->clipId.'.'.$ext;
-                if (! Storage::disk('public')->put($filename, $decodedImage)) {
+                $storageDisk = $mediaStorage->diskForVisibility($clip->visibility);
+                if (! Storage::disk($storageDisk)->put($filename, $decodedImage)) {
                     throw new \RuntimeException('Generated cover image could not be stored');
                 }
-                $storedPath = Storage::disk('public')->path($filename);
+                $storedPath = Storage::disk($storageDisk)->path($filename);
                 if (! is_file($storedPath) || filesize($storedPath) <= 0 || getimagesize($storedPath) === false) {
-                    Storage::disk('public')->delete($filename);
+                    Storage::disk($storageDisk)->delete($filename);
                     throw new \RuntimeException('Generated cover image failed durable validation');
                 }
 
                 // Remove any uniform border/frame Imagen may add (Imagen 4 ignores "no border" prompts).
                 if (($result['provider'] ?? '') === 'imagen4') {
                     try {
-                        $absPath = Storage::disk('public')->path($filename);
+                        $absPath = Storage::disk($storageDisk)->path($filename);
                         if (is_file($absPath)) {
                             $tmpOut = $absPath.'.crop';
                             $cmd = sprintf(
@@ -104,21 +106,24 @@ class GenerateCoverImageJob implements ShouldQueue
                     }
                 }
 
-                $coverUrl = Storage::disk('public')->url($filename);
+                $finalDimensions = getimagesize($storedPath);
+                if (! is_array($finalDimensions)) {
+                    Storage::disk($storageDisk)->delete($filename);
+                    throw new \RuntimeException('Generated cover image failed final dimension validation');
+                }
                 MediaAsset::where('clip_id', $clip->id)
                     ->where('type', 'cover_image')
-                    ->update(['is_primary' => false]);
+                    ->update(['is_primary' => false, 'lifecycle_status' => 'retired']);
                 MediaAsset::updateOrCreate([
                     'generation_job_id' => $genJob->id,
                     'type' => 'cover_image',
                 ], [
                     'clip_id' => $clip->id,
                     'user_id' => $this->params['user_id'],
-                    'storage_disk' => 'public',
-                    'storage_key' => $filename,
-                    'cdn_url' => $coverUrl,
+                    ...$mediaStorage->canonicalAssetAttributes($clip, $filename),
                     'mime_type' => $mimeType,
-                    'file_size_bytes' => (is_file(Storage::disk('public')->path($filename)) ? filesize(Storage::disk('public')->path($filename)) : strlen($decodedImage)),
+                    'width' => (int) $finalDimensions[0],
+                    'height' => (int) $finalDimensions[1],
                     'is_primary' => true,
                     'is_temp' => false,
                     'metadata' => [

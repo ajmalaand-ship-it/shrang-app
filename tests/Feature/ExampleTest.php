@@ -2,11 +2,19 @@
 
 namespace Tests\Feature;
 
-// use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Support\BuildsIsolatedMediaSchema;
 use Tests\TestCase;
 
 class ExampleTest extends TestCase
 {
+    use BuildsIsolatedMediaSchema;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->rebuildIsolatedMediaSchema();
+    }
+
     /**
      * A basic test example.
      */

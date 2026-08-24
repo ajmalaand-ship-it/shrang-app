@@ -15,7 +15,8 @@ class DashboardController extends Controller
         $query = Clip::where('user_id', $request->user()->id)
             ->with(['mediaAssets' => function ($q) {
                 $q->where('is_primary', true)
-                  ->whereIn('type', ['song_audio', 'bed_audio', 'uploaded_audio', 'cover_image', 'reel_video']);
+                    ->where('lifecycle_status', 'ready')
+                    ->whereIn('type', ['song_audio', 'bed_audio', 'uploaded_audio', 'cover_image', 'reel_video']);
             }])
             ->orderByDesc('created_at');
 
@@ -29,8 +30,8 @@ class DashboardController extends Controller
 
         $baseCount = Clip::where('user_id', $request->user()->id);
         $counts = [
-            'all'    => (clone $baseCount)->count(),
-            'ready'  => (clone $baseCount)->where('status', 'ready')->count(),
+            'all' => (clone $baseCount)->count(),
+            'ready' => (clone $baseCount)->where('status', 'ready')->count(),
             'failed' => (clone $baseCount)->where('status', 'failed')->count(),
         ];
 

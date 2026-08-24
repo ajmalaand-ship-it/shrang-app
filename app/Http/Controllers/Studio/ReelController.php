@@ -9,13 +9,14 @@ use App\Models\GenerationJob;
 use App\Models\MediaAsset;
 use App\Services\GenerationBillingService;
 use App\Services\GenerationTerminalService;
+use App\Services\MediaStorageService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 
 class ReelController extends Controller
 {
-    public function __construct(private readonly GenerationBillingService $billing) {}
+    public function __construct(private readonly GenerationBillingService $billing, private readonly MediaStorageService $mediaStorage) {}
 
     public function store(Request $request, Clip $clip): RedirectResponse
     {
@@ -24,12 +25,13 @@ class ReelController extends Controller
         $audioAsset = MediaAsset::where('clip_id', $clip->id)
             ->whereIn('type', ['song_audio', 'bed_audio', 'uploaded_audio'])
             ->where('is_primary', true)
+            ->where('lifecycle_status', 'ready')
             ->first();
         if (! $audioAsset) {
             return redirect()->route('studio.show', $clip)
                 ->with('error', 'Audio is not ready yet. Please wait for song generation to complete.');
         }
-        $audioPath = storage_path('app/public/'.$audioAsset->storage_key);
+        $audioPath = Storage::disk($audioAsset->storage_disk)->path($audioAsset->storage_key);
         if (! file_exists($audioPath)) {
             return redirect()->route('studio.show', $clip)
                 ->with('error', 'Audio file is missing from storage. Please regenerate the song.');
@@ -38,10 +40,11 @@ class ReelController extends Controller
         $coverAsset = MediaAsset::where('clip_id', $clip->id)
             ->where('type', 'cover_image')
             ->where('is_primary', true)
+            ->where('lifecycle_status', 'ready')
             ->first();
         $coverPath = null;
         if ($coverAsset && $coverAsset->storage_key) {
-            $possiblePath = storage_path('app/public/'.$coverAsset->storage_key);
+            $possiblePath = Storage::disk($coverAsset->storage_disk)->path($coverAsset->storage_key);
             if (file_exists($possiblePath)) {
                 $coverPath = $possiblePath;
             }
@@ -60,12 +63,13 @@ class ReelController extends Controller
             $videoAsset = MediaAsset::where('clip_id', $clip->id)
                 ->where('type', 'uploaded_video')
                 ->where('is_primary', true)
+                ->where('lifecycle_status', 'ready')
                 ->first();
             if (! $videoAsset || ! $videoAsset->storage_key) {
                 return redirect()->route('studio.show', $clip)
                     ->with('error', 'No uploaded video found. Please upload a video first.');
             }
-            $possibleVideo = storage_path('app/public/'.$videoAsset->storage_key);
+            $possibleVideo = Storage::disk($videoAsset->storage_disk)->path($videoAsset->storage_key);
             if (! file_exists($possibleVideo)) {
                 return redirect()->route('studio.show', $clip)
                     ->with('error', 'Uploaded video file is missing from storage. Please upload it again.');
@@ -124,9 +128,8 @@ class ReelController extends Controller
 
         foreach ($assets as $asset) {
             if ($asset->storage_key) {
-                Storage::disk('public')->delete($asset->storage_key);
+                $this->mediaStorage->deleteAsset($asset);
             }
-            $asset->delete();
         }
 
         return redirect()->route('studio.show', $clip)

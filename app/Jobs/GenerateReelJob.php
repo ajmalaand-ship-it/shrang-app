@@ -7,6 +7,7 @@ use App\Models\GenerationJob;
 use App\Models\MediaAsset;
 use App\Services\GenerationBillingService;
 use App\Services\GenerationTerminalService;
+use App\Services\MediaStorageService;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -35,7 +36,7 @@ class GenerateReelJob implements ShouldQueue
         private readonly array $params
     ) {}
 
-    public function handle(GenerationBillingService $billing): void
+    public function handle(GenerationBillingService $billing, ?MediaStorageService $mediaStorage = null): void
     {
         $genJob = GenerationJob::find($this->generationJobId);
         if ($genJob) {
@@ -55,6 +56,7 @@ class GenerateReelJob implements ShouldQueue
 
         try {
             $clip = Clip::findOrFail($this->clipId);
+            $mediaStorage ??= app(MediaStorageService::class);
             $audioPath = $this->params['audio_path'] ?? null;
             $coverPath = $this->params['cover_path'] ?? null;
             $videoPath = $this->params['video_path'] ?? null;
@@ -70,14 +72,14 @@ class GenerateReelJob implements ShouldQueue
             }
             // Output path
             $outputFilename = 'reels/'.$this->clipId.'-'.$this->generationJobId.'.mp4';
-            $outputPath = storage_path('app/public/'.$outputFilename);
+            $storageDisk = $mediaStorage->diskForVisibility($clip->visibility);
+            Storage::disk($storageDisk)->makeDirectory('reels');
+            $outputPath = Storage::disk($storageDisk)->path($outputFilename);
             // Build FFmpeg command
             $ffmpeg = '/usr/bin/ffmpeg';
 
-            $overlayDir = storage_path('app/private/reel-overlays');
-            if (! is_dir($overlayDir)) {
-                mkdir($overlayDir, 0755, true);
-            }
+            Storage::disk(config('media.temp_disk'))->makeDirectory('overlays');
+            $overlayDir = Storage::disk(config('media.temp_disk'))->path('overlays');
 
             // ---- Title overlay (clean white Pango text, RTL-safe) ----
             $titleOverlayPath = null;
@@ -166,7 +168,7 @@ class GenerateReelJob implements ShouldQueue
             $fgZoom = "scale=w='920*(1+min(0.0012*t,0.09))':h=-1:eval=frame";
 
             if ($template === 'uploaded_video_basic' && $videoPath && file_exists($videoPath)) {
-                $cmd = $this->buildUploadedVideoBasic($overlayDir, $videoPath, $audioPath, $outputPath, $titleOverlayPath);
+                $cmd = $this->buildUploadedVideoBasic($overlayDir, $videoPath, $audioPath, $outputPath, $titleOverlayPath, $titleTempPaths);
             } elseif ($hasCover && $template === 'minimal_dark') {
                 $cmd = $this->buildMinimalDark($overlayDir, $clip, $coverPath, $audioPath, $outputPath, $titleOverlayPath, $titleTempPaths);
             } elseif ($hasCover && $template === 'poetry_poster') {
@@ -300,14 +302,13 @@ class GenerateReelJob implements ShouldQueue
             $probe->run();
             $probeResult = $probe->isSuccessful() ? json_decode($probe->getOutput(), true) : null;
             if (! is_array($probeResult) || (float) ($probeResult['format']['duration'] ?? 0) <= 0) {
-                Storage::disk('public')->delete($outputFilename);
+                Storage::disk($storageDisk)->delete($outputFilename);
                 throw new \RuntimeException('Reel output failed media validation.');
             }
-            $reelUrl = Storage::disk('public')->url($outputFilename);
             // Mark old reels not primary
             MediaAsset::where('clip_id', $clip->id)
                 ->where('type', 'reel_video')
-                ->update(['is_primary' => false]);
+                ->update(['is_primary' => false, 'lifecycle_status' => 'retired']);
             // Create new reel media asset
             MediaAsset::updateOrCreate([
                 'generation_job_id' => $this->generationJobId,
@@ -315,11 +316,9 @@ class GenerateReelJob implements ShouldQueue
             ], [
                 'clip_id' => $clip->id,
                 'user_id' => $this->params['user_id'],
-                'storage_disk' => 'public',
-                'storage_key' => $outputFilename,
-                'cdn_url' => $reelUrl,
+                ...$mediaStorage->canonicalAssetAttributes($clip, $outputFilename),
                 'mime_type' => 'video/mp4',
-                'file_size_bytes' => $fileSize,
+                'duration_seconds' => (int) round((float) $probeResult['format']['duration']),
                 'is_primary' => true,
                 'is_temp' => false,
             ]);
@@ -330,7 +329,6 @@ class GenerateReelJob implements ShouldQueue
                 'clip_id' => $this->clipId,
                 'storage_key' => $outputFilename,
                 'file_size_bytes' => $fileSize,
-                'cdn_url' => $reelUrl,
             ]);
         } catch (\Exception $e) {
             Log::warning('GenerateReelJob attempt failed', [
@@ -358,12 +356,13 @@ class GenerateReelJob implements ShouldQueue
      * muted video, clip audio, length follows audio (loop short / trim long),
      * subtle bottom fade + RTL-safe title PNG.
      */
-    private function buildUploadedVideoBasic(string $overlayDir, string $videoPath, string $audioPath, string $outputPath, ?string $titleOverlayPath): string
+    private function buildUploadedVideoBasic(string $overlayDir, string $videoPath, string $audioPath, string $outputPath, ?string $titleOverlayPath, array &$titleTempPaths): string
     {
         $ffmpeg = '/usr/bin/ffmpeg';
 
         // Bottom fade strip for title readability.
         $fadePath = $overlayDir.'/'.uniqid('uvfade_', true).'.png';
+        $titleTempPaths[] = $fadePath;
         exec(sprintf(
             "/usr/bin/convert -size 1080x600 gradient:none-'#000000' -channel A -evaluate multiply 0.85 +channel PNG32:%s 2>&1",
             escapeshellarg($fadePath)

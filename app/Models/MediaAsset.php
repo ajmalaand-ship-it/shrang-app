@@ -1,29 +1,48 @@
 <?php
+
 namespace App\Models;
+
+use App\Services\MediaStorageService;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
 class MediaAsset extends Model
 {
     use HasUuids;
+
     protected $fillable = [
-        "clip_id", "user_id", "generation_job_id",
-        "type", "storage_disk", "storage_key",
-        "cdn_url", "mime_type", "file_size_bytes",
-        "duration_seconds", "width", "height",
-        "is_primary", "is_temp", "metadata",
+        'clip_id', 'user_id', 'generation_job_id',
+        'type', 'storage_disk', 'storage_key',
+        'cdn_url', 'mime_type', 'file_size_bytes',
+        'checksum_sha256', 'lifecycle_status', 'deletion_error',
+        'duration_seconds', 'width', 'height',
+        'is_primary', 'is_temp', 'metadata',
     ];
+
     protected $casts = [
-        "is_primary" => "boolean",
-        "is_temp"    => "boolean",
-        "metadata"   => "array",
+        'is_primary' => 'boolean',
+        'is_temp' => 'boolean',
+        'metadata' => 'array',
     ];
+
     public function clip(): BelongsTo
     {
         return $this->belongsTo(Clip::class);
     }
+
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function getDeliveryUrlAttribute(): string
+    {
+        return app(MediaStorageService::class)->deliveryUrl($this);
+    }
+
+    public function getDownloadUrlAttribute(): string
+    {
+        return app(MediaStorageService::class)->deliveryUrl($this, true);
     }
 }

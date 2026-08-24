@@ -58,8 +58,8 @@
 
                 {{-- Cover preview --}}
                 <a href="{{ route('studio.show', $clip) }}" class="dashboard-clip__cover-link">
-                    @if($cover && $cover->cdn_url)
-                        <img src="{{ $cover->cdn_url }}" alt="{{ $clip->display_title }}" class="dashboard-clip__cover-img">
+                    @if($cover)
+                        <img src="{{ $cover->delivery_url }}" alt="{{ $clip->display_title }}" class="dashboard-clip__cover-img">
                     @else
                         <div class="dashboard-clip__cover-placeholder">
                             <svg class="dashboard-clip__cover-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>

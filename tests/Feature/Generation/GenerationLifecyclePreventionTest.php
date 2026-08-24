@@ -14,13 +14,15 @@ use App\Services\PromptService;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use RuntimeException;
+use Tests\Support\BuildsIsolatedMediaSchema;
 use Tests\TestCase;
 
 class GenerationLifecyclePreventionTest extends TestCase
 {
+    use BuildsIsolatedMediaSchema;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -76,12 +78,15 @@ class GenerationLifecyclePreventionTest extends TestCase
             $t->string('cdn_url')->nullable();
             $t->string('mime_type')->nullable();
             $t->bigInteger('file_size_bytes');
+            $t->string('checksum_sha256', 64)->nullable();
             $t->integer('duration_seconds')->nullable();
             $t->boolean('is_primary');
             $t->boolean('is_temp');
+            $t->string('lifecycle_status')->default('ready');
+            $t->text('deletion_error')->nullable();
             $t->timestamps();
         });
-        Storage::fake('public');
+        $this->useIsolatedMediaDisks();
     }
 
     public function test_terminal_failure_is_idempotent_releases_once_and_only_fails_processing_clips(): void

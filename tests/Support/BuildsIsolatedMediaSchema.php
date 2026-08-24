@@ -4,10 +4,23 @@ namespace Tests\Support;
 
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Storage;
 use RuntimeException;
 
 trait BuildsIsolatedMediaSchema
 {
+    protected function useIsolatedMediaDisks(): void
+    {
+        $base = sys_get_temp_dir().'/shrang-gate4-tests/'.getmypid().'/'.spl_object_id($this);
+        foreach (['public', 'media_private', 'media_temp'] as $disk) {
+            Storage::set($disk, Storage::build([
+                'driver' => 'local',
+                'root' => $base.'/'.$disk,
+                'throw' => false,
+            ]));
+        }
+    }
+
     protected function rebuildIsolatedMediaSchema(): void
     {
         if (
@@ -62,11 +75,14 @@ trait BuildsIsolatedMediaSchema
             $table->string('cdn_url')->nullable();
             $table->string('mime_type')->nullable();
             $table->bigInteger('file_size_bytes')->default(0);
+            $table->string('checksum_sha256', 64)->nullable();
             $table->integer('duration_seconds')->nullable();
             $table->integer('width')->nullable();
             $table->integer('height')->nullable();
             $table->boolean('is_primary')->default(false);
             $table->boolean('is_temp')->default(false);
+            $table->string('lifecycle_status')->default('ready');
+            $table->text('deletion_error')->nullable();
             $table->json('metadata')->nullable();
             $table->timestamps();
         });
@@ -86,11 +102,44 @@ trait BuildsIsolatedMediaSchema
             $table->string('guest_token')->nullable();
         });
 
+        Schema::create('clip_features', function (Blueprint $table): void {
+            $table->uuid('id')->primary();
+            $table->uuid('clip_id');
+            $table->uuid('featured_by')->nullable();
+            $table->boolean('is_pinned')->default(false);
+            $table->boolean('is_blocked')->default(false);
+            $table->timestamp('featured_at')->nullable();
+        });
+
         Schema::create('clip_stats', function (Blueprint $table): void {
             $table->uuid('clip_id')->primary();
             $table->unsignedBigInteger('play_count')->default(0);
             $table->unsignedBigInteger('download_count')->default(0);
             $table->unsignedBigInteger('like_count')->default(0);
+        });
+
+        Schema::create('admin_settings', function (Blueprint $table): void {
+            $table->id();
+            $table->string('key')->unique();
+            $table->text('value')->nullable();
+            $table->string('cast')->default('string');
+            $table->string('group')->default('general');
+            $table->string('label')->nullable();
+            $table->text('description')->nullable();
+            $table->boolean('is_public')->default(false);
+            $table->uuid('updated_by')->nullable();
+            $table->timestamp('updated_at')->nullable();
+        });
+
+        Schema::create('credit_packages', function (Blueprint $table): void {
+            $table->uuid('id')->primary();
+            $table->string('name');
+            $table->integer('credits');
+            $table->integer('price_cents');
+            $table->string('currency')->default('USD');
+            $table->boolean('is_active')->default(true);
+            $table->integer('sort_order')->default(0);
+            $table->timestamps();
         });
     }
 }

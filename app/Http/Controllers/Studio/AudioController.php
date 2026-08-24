@@ -47,6 +47,7 @@ class AudioController extends Controller
         $audioAsset = $clip->mediaAssets()
             ->whereIn('type', ['song_audio', 'bed_audio', 'uploaded_audio'])
             ->where('is_primary', true)
+            ->where('lifecycle_status', 'ready')
             ->first();
 
         if (! $audioAsset) {

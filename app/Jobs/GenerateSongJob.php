@@ -2,6 +2,7 @@
 
 namespace App\Jobs;
 
+use App\Models\Clip;
 use App\Models\GenerationJob;
 use App\Models\MediaAsset;
 use App\Services\AI\AIService;
@@ -9,6 +10,7 @@ use App\Services\AudioValidationService;
 use App\Services\CreditService;
 use App\Services\GenerationBillingService;
 use App\Services\GenerationTerminalService;
+use App\Services\MediaStorageService;
 use App\Services\PromptService;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -33,7 +35,7 @@ class GenerateSongJob implements ShouldQueue
         private readonly array $params
     ) {}
 
-    public function handle(AIService $aiService, PromptService $promptService, CreditService $creditService, AudioValidationService $audioValidation, ?GenerationBillingService $billing = null): void
+    public function handle(AIService $aiService, PromptService $promptService, CreditService $creditService, AudioValidationService $audioValidation, ?GenerationBillingService $billing = null, ?MediaStorageService $mediaStorage = null): void
     {
         $job = GenerationJob::findOrFail($this->generationJobId);
         if ($job->status === 'done') {
@@ -65,16 +67,18 @@ class GenerateSongJob implements ShouldQueue
 
                 return;
             }
-            // Write to local public storage
+            $clip = Clip::findOrFail($job->clip_id);
+            $mediaStorage ??= app(MediaStorageService::class);
+            $storageDisk = $mediaStorage->diskForVisibility($clip->visibility);
             $filename = 'audio/'.$this->generationJobId.'.mp3';
-            $written = Storage::disk('public')->put($filename, $audioBytes);
+            $written = Storage::disk($storageDisk)->put($filename, $audioBytes);
             if ($written === false) {
                 $this->handleFailure($job, "Storage write returned false for: {$filename}", $creditService);
 
                 return;
             }
             // Verify file exists on disk
-            $fullPath = Storage::disk('public')->path($filename);
+            $fullPath = Storage::disk($storageDisk)->path($filename);
             if (! file_exists($fullPath)) {
                 $this->handleFailure($job, "File not found on disk after write: {$fullPath}", $creditService);
 
@@ -83,24 +87,23 @@ class GenerateSongJob implements ShouldQueue
             // Verify file size
             $fileSize = filesize($fullPath);
             if ($fileSize < 1000) {
-                Storage::disk('public')->delete($filename);
+                Storage::disk($storageDisk)->delete($filename);
                 $this->handleFailure($job, "Audio file too small after write ({$fileSize} bytes): {$filename}", $creditService);
 
                 return;
             }
             $probe = $audioValidation->probeMp3($fullPath);
             if ($probe === null) {
-                Storage::disk('public')->delete($filename);
+                Storage::disk($storageDisk)->delete($filename);
                 $this->handleFailure($job, 'Generated output is not a valid playable MP3.', $creditService);
 
                 return;
             }
             // File is confirmed saved — now update DB
-            $audioUrl = Storage::disk('public')->url($filename);
             // Make this regenerated audio the active primary audio
             MediaAsset::where('clip_id', $job->clip_id)
                 ->whereIn('type', ['song_audio', 'bed_audio', 'uploaded_audio'])
-                ->update(['is_primary' => false]);
+                ->update(['is_primary' => false, 'lifecycle_status' => 'retired']);
 
             // Create media asset
             MediaAsset::updateOrCreate([
@@ -109,9 +112,7 @@ class GenerateSongJob implements ShouldQueue
             ], [
                 'clip_id' => $job->clip_id,
                 'user_id' => $this->params['user_id'],
-                'storage_disk' => 'public',
-                'storage_key' => $filename,
-                'cdn_url' => $audioUrl,
+                ...$mediaStorage->canonicalAssetAttributes($clip, $filename),
                 'mime_type' => 'audio/mpeg',
                 'file_size_bytes' => $fileSize,
                 'duration_seconds' => (int) round($probe['duration_seconds']),

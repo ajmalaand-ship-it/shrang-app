@@ -21,10 +21,13 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Mockery\MockInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Support\BuildsIsolatedMediaSchema;
 use Tests\TestCase;
 
 class GenerationBillingLifecycleTest extends TestCase
 {
+    use BuildsIsolatedMediaSchema;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -65,7 +68,10 @@ class GenerationBillingLifecycleTest extends TestCase
             $t->string('storage_disk');
             $t->string('storage_key');
             $t->bigInteger('file_size_bytes');
+            $t->string('checksum_sha256', 64)->nullable();
             $t->boolean('is_temp')->default(false);
+            $t->string('lifecycle_status')->default('ready');
+            $t->text('deletion_error')->nullable();
             $t->timestamps();
         });
         Schema::create('credit_reservations', function (Blueprint $t): void {
@@ -89,7 +95,7 @@ class GenerationBillingLifecycleTest extends TestCase
             $t->uuid('reference_id')->nullable();
             $t->timestamp('created_at');
         });
-        Storage::fake('public');
+        $this->useIsolatedMediaDisks();
     }
 
     #[DataProvider('generationTypes')]

@@ -68,9 +68,9 @@
         <div class="discover-grid">
             @foreach($clips as $clip)
             @php
-                $cover = $clip->mediaAssets()->where('type','cover_image')->where('is_primary',true)->first();
-                $audio = $clip->mediaAssets()->whereIn('type',['song_audio','bed_audio'])->where('is_primary',true)->first();
-                $reel  = $clip->mediaAssets()->where('type','reel_video')->where('is_primary',true)->first();
+                $cover = $clip->mediaAssets()->where('type','cover_image')->where('is_primary',true)->where('lifecycle_status','ready')->first();
+                $audio = $clip->mediaAssets()->whereIn('type',['song_audio','bed_audio'])->where('is_primary',true)->where('lifecycle_status','ready')->first();
+                $reel  = $clip->mediaAssets()->where('type','reel_video')->where('is_primary',true)->where('lifecycle_status','ready')->first();
                 $liked = in_array($clip->id, $likedIds);
                 $type  = $audio?->type === 'bed_audio' ? 'Bed Music' : 'Song';
             @endphp
@@ -83,11 +83,11 @@
                 {{-- Cover --}}
                 <div class="discover-card__cover">
                     @if($cover)
-                        <img src="{{ $cover->cdn_url }}" alt="{{ $clip->display_title }}" class="discover-card__cover-img">
+                        <img src="{{ $cover->delivery_url }}" alt="{{ $clip->display_title }}" class="discover-card__cover-img">
                     @endif
 
                     @if($reel)
-                        <video class="discover-card__cover-reel" src="{{ $reel->cdn_url }}" muted loop playsinline preload="metadata" @if($cover) poster="{{ $cover->cdn_url }}" @endif></video>
+                        <video class="discover-card__cover-reel" src="{{ $reel->delivery_url }}" muted loop playsinline preload="metadata" @if($cover) poster="{{ $cover->delivery_url }}" @endif></video>
                         <span class="discover-card__media-badge">{{ __('ui.player.badge_reel') }}</span>
                     @elseif(!$cover)
                         <div class="discover-card__cover-placeholder">

@@ -1,12 +1,19 @@
 <?php
+
 namespace App\Http\Controllers\Studio;
+
 use App\Http\Controllers\Controller;
 use App\Models\Clip;
+use App\Services\AdminSettingsService;
+use App\Services\MediaStorageService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
+
 class ClipController extends Controller
 {
+    public function __construct(private readonly MediaStorageService $mediaStorage) {}
+
     public function show(Clip $clip): View
     {
         $this->authorize('view', $clip);
@@ -14,19 +21,23 @@ class ClipController extends Controller
         $audioAsset = $clip->mediaAssets()
             ->whereIn('type', ['song_audio', 'bed_audio', 'uploaded_audio'])
             ->where('is_primary', true)
+            ->where('lifecycle_status', 'ready')
             ->first();
         $coverAsset = $clip->mediaAssets()
             ->where('type', 'cover_image')
             ->where('is_primary', true)
+            ->where('lifecycle_status', 'ready')
             ->first();
         $uploadedVideo = $clip->mediaAssets()
             ->where('type', 'uploaded_video')
             ->where('is_primary', true)
+            ->where('lifecycle_status', 'ready')
             ->first();
-        $uploadedVideoEnabled = app(\App\Services\AdminSettingsService::class)->get('upload_video_enabled', true);
+        $uploadedVideoEnabled = app(AdminSettingsService::class)->get('upload_video_enabled', true);
         $reel = $clip->mediaAssets()
             ->where('type', 'reel_video')
             ->where('is_primary', true)
+            ->where('lifecycle_status', 'ready')
             ->first();
         $coverJob = $clip->generationJobs()
             ->where('job_class', 'LIKE', '%GenerateCoverImageJob%')
@@ -44,17 +55,26 @@ class ClipController extends Controller
             ->whereIn('status', ['pending', 'running'])
             ->latest()
             ->first();
+
         return view('pages.studio.index', compact('clip', 'latestJob', 'audioAsset', 'coverAsset', 'uploadedVideo', 'uploadedVideoEnabled', 'reel', 'reelJob', 'coverJob', 'audioJob'));
     }
+
     public function updateVisibility(Request $request, Clip $clip): RedirectResponse
     {
         $this->authorize('update', $clip);
         $validated = $request->validate([
             'visibility' => ['required', 'in:public,private'],
         ]);
-        $clip->update(['visibility' => $validated['visibility']]);
+        try {
+            $this->mediaStorage->transitionVisibility($clip, $validated['visibility']);
+        } catch (\Throwable) {
+            return redirect()->route('studio.show', $clip)
+                ->with('error', 'Visibility was not fully changed. Existing media remains preserved for review.');
+        }
+
         return redirect()->route('studio.show', $clip)->with('success', 'Visibility updated.');
     }
+
     public function rename(Request $request, Clip $clip): RedirectResponse
     {
         $this->authorize('update', $clip);
@@ -62,19 +82,20 @@ class ClipController extends Controller
             'title' => ['required', 'string', 'max:200'],
         ]);
         $clip->update(['title' => $validated['title']]);
+
         return redirect()->route('studio.show', $clip)->with('success', 'Clip renamed.');
     }
+
     public function destroy(Request $request, Clip $clip): RedirectResponse
     {
         $this->authorize('delete', $clip);
-        $clip->mediaAssets()->each(function ($asset) {
-            if ($asset->storage_key) {
-                \Illuminate\Support\Facades\Storage::disk($asset->storage_disk ?? 'public')->delete($asset->storage_key);
-            }
-            $asset->delete();
-        });
+        if (! $this->mediaStorage->deleteClipAssets($clip)) {
+            return redirect()->route('studio.show', $clip)
+                ->with('error', 'Clip deletion was stopped because one or more media files could not be removed safely.');
+        }
         $clip->generationJobs()->delete();
         $clip->delete();
+
         return redirect()->route('dashboard')->with('success', 'Clip deleted.');
     }
 }

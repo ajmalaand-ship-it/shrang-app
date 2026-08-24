@@ -47,6 +47,22 @@ return [
             'report' => false,
         ],
 
+        'media_private' => [
+            'driver' => 'local',
+            'root' => storage_path('app/media/private'),
+            'visibility' => 'private',
+            'throw' => false,
+            'report' => true,
+        ],
+
+        'media_temp' => [
+            'driver' => 'local',
+            'root' => storage_path('app/media/temp'),
+            'visibility' => 'private',
+            'throw' => false,
+            'report' => true,
+        ],
+
         's3' => [
             'driver' => 's3',
             'key' => env('AWS_ACCESS_KEY_ID'),

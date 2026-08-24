@@ -122,7 +122,7 @@ $displayTitle = $clip->display_title;
     elseif (isset($reelJob) && $reelJob && $reelJob->status === 'failed') { $reelState = 'failed'; }
     else { $reelState = 'missing'; }
     $stateLabels = ['done'=>__('ui.studio.state_done'),'processing'=>__('ui.studio.state_processing'),'failed'=>__('ui.studio.state_failed'),'missing'=>__('ui.studio.state_missing')];
-    $videoState = ($uploadedVideoEnabled && $uploadedVideo && $uploadedVideo->cdn_url) ? 'done' : 'missing';
+    $videoState = ($uploadedVideoEnabled && $uploadedVideo) ? 'done' : 'missing';
     $assetStatusLabels = [
         'audio' => $audioState === 'done' ? __('ui.studio.asset_ready') : $stateLabels[$audioState],
         'cover' => $coverState === 'done' ? __('ui.studio.asset_generated') : $stateLabels[$coverState],
@@ -244,9 +244,9 @@ $displayTitle = $clip->display_title;
 
     {{-- Visual: reel > cover > placeholder --}}
     <div class="studio-hero__cover studio-hero__visual">
-        @if($reel && $reel->cdn_url)
+        @if($reel)
             <div class="studio-reel-player" id="studio-reel-player" onclick="studioReelToggle()">
-                <video class="studio-hero__reel-preview" id="studioReelVideo" src="{{ $reel->cdn_url }}" playsinline loop></video>
+                <video class="studio-hero__reel-preview" id="studioReelVideo" src="{{ $reel->delivery_url }}" playsinline loop></video>
                 <div class="studio-reel-badge">REEL</div>
                 <button class="studio-reel-play-btn" id="studioReelPlayBtn" type="button" aria-label="Play" onclick="event.stopPropagation();studioReelToggle()">
                     <svg id="studioReelIconPlay" viewBox="0 0 24 24" fill="white" width="18" height="18"><polygon points="5,3 19,12 5,21"/></svg>
@@ -259,8 +259,8 @@ $displayTitle = $clip->display_title;
                     <span class="studio-reel-duration" id="studioReelTime" dir="ltr">0:00</span>
                 </div>
             </div>
-        @elseif($coverAsset && $coverAsset->cdn_url)
-            <img src="{{ $coverAsset->cdn_url }}" alt="{{ $displayTitle }}" class="studio-hero__cover-img">
+        @elseif($coverAsset)
+            <img src="{{ $coverAsset->delivery_url }}" alt="{{ $displayTitle }}" class="studio-hero__cover-img">
         @else
             <div class="studio-hero__cover-placeholder">
                 <span class="studio-hero__cover-icon">&#9834;</span>
@@ -272,8 +272,8 @@ $displayTitle = $clip->display_title;
     {{-- Action card --}}
     <div class="studio-hero__panel studio-hero__panel-card">
 
-        @if($audioAsset && $audioAsset->cdn_url)
-        <div class="sh-audio-player studio-hero__audio {{ $reel && $reel->cdn_url ? 'studio-hero__audio--hidden' : '' }}" id="studioPlayer">
+        @if($audioAsset)
+        <div class="sh-audio-player studio-hero__audio {{ $reel ? 'studio-hero__audio--hidden' : '' }}" id="studioPlayer">
             <p class="sh-audio-player__label">{{ __('ui.studio.listen_to', ['type' => __('ui.studio.type_' . ($audioAsset && $audioAsset->type === 'bed_audio' ? 'bed' : 'song'))]) }}</p>
             <div class="sh-audio-player__ui">
                 <button class="sh-audio-player__playbtn" id="studioPlayBtn" aria-label="Play">
@@ -289,7 +289,7 @@ $displayTitle = $clip->display_title;
                 <span class="sh-audio-player__time" id="studioTime" dir="ltr">0:00 / 0:00</span>
             </div>
             <audio id="studioAudio" class="sh-audio-player__native" controls>
-                <source src="{{ $audioAsset->cdn_url }}" type="{{ $audioAsset->mime_type ?? 'audio/mpeg' }}">
+                <source src="{{ $audioAsset->delivery_url }}" type="{{ $audioAsset->mime_type ?? 'audio/mpeg' }}">
             </audio>
         </div>
         @else
@@ -302,9 +302,9 @@ $displayTitle = $clip->display_title;
                 <button type="button" class="sh-btn sh-btn--primary studio-hero__action-primary studio-hero__action--muted" disabled>{{ __('ui.studio.creating_reel') }}</button>
                 <p class="studio-hero__action-hint">{{ __('ui.studio.page_updates_auto') }}</p>
 
-            @elseif($reel && $reel->cdn_url)
+            @elseif($reel && $clip->allow_download)
                 <span class="studio-hero-status-pill studio-hero-status-pill--ready">{{ __('ui.studio.reel_ready_label') }}</span>
-                <a href="{{ $reel->cdn_url }}" download class="sh-btn sh-btn--primary studio-hero__action-primary">{{ __('ui.studio.download_reel') }}</a>
+                <a href="{{ $reel->download_url }}" download class="sh-btn sh-btn--primary studio-hero__action-primary">{{ __('ui.studio.download_reel') }}</a>
                 <a href="#studio-reel-creation" class="sh-btn sh-btn--ghost studio-hero__action-secondary" onclick="studioJumpToAsset('studio-reel-creation');return false;">{{ __('ui.studio.manage_reel') }}</a>
 
             @elseif($coverAsset)
@@ -318,8 +318,8 @@ $displayTitle = $clip->display_title;
             @endif
 
             <div class="studio-hero__secondary-grid">
-                @if($audioAsset && $audioAsset->cdn_url)
-                    <a href="{{ $audioAsset->cdn_url }}" download class="sh-btn sh-btn--ghost studio-hero__action-secondary">↓ {{ __('ui.studio.download_mp3') }}</a>
+                @if($audioAsset && $clip->allow_download)
+                    <a href="{{ $audioAsset->download_url }}" download class="sh-btn sh-btn--ghost studio-hero__action-secondary">↓ {{ __('ui.studio.download_mp3') }}</a>
 
                     @if($audioAsset->type !== 'uploaded_audio')
                         @if(isset($audioJob) && $audioJob)
@@ -388,7 +388,7 @@ $displayTitle = $clip->display_title;
     </p>
 </div>
 
-@if($audioAsset && $audioAsset->cdn_url && $audioAsset->type !== 'uploaded_audio')
+@if($audioAsset && $audioAsset->type !== 'uploaded_audio')
 {{-- AUDIO REGENERATION --}}
 <div class="sh-card studio-audio-regenerate-card" id="studio-audio-regenerate">
     <div class="sh-card__header studio-section-header">
@@ -469,7 +469,7 @@ $displayTitle = $clip->display_title;
                 <div style="margin-top:0.85rem;">
                     <button type="submit" class="sh-btn sh-btn--primary sh-btn--sm">{{ __('ui.studio.start_regen') }}</button>
                 </div>
-                @if($reel && $reel->cdn_url)
+                @if($reel)
                 <p class="studio-video-help" style="margin-top:0.5rem;font-size:0.8rem;">{{ __('ui.studio.regen_reel_warn') }}</p>
                 @endif
             </form>
@@ -493,10 +493,10 @@ $displayTitle = $clip->display_title;
 
     <div class="sh-card__body">
 
-        @if($coverAsset && $coverAsset->cdn_url)
+        @if($coverAsset)
         <div class="studio-cover-current-panel">
             <div class="studio-cover-thumb">
-                <img src="{{ $coverAsset->cdn_url }}" alt="{{ $displayTitle }}">
+                <img src="{{ $coverAsset->delivery_url }}" alt="{{ $displayTitle }}">
             </div>
             <div class="studio-cover-current-info">
                 <div class="studio-cover-current-title">{{ __('ui.studio.current_cover_image') }}</div>
@@ -617,9 +617,9 @@ $displayTitle = $clip->display_title;
     <div class="sh-card__body">
         <p class="studio-video-help studio-video-help--compact">{{ __('ui.studio.video_help') }}</p>
 
-        @if($uploadedVideo && $uploadedVideo->cdn_url)
+        @if($uploadedVideo)
             <div class="studio-video-current-panel">
-                <video class="studio-video-preview" src="{{ $uploadedVideo->cdn_url }}" controls playsinline muted></video>
+                <video class="studio-video-preview" src="{{ $uploadedVideo->delivery_url }}" controls playsinline muted></video>
 
                 <div class="studio-video-current-info">
                     <div class="studio-cover-current-title">{{ __('ui.studio.video_current_label') }}</div>
@@ -769,7 +769,7 @@ $displayTitle = $clip->display_title;
                         {{ $reel ? __('ui.studio.recreate_from_cover') : __('ui.studio.create_from_cover') }}
                     </button>
 
-                    @if($uploadedVideoEnabled && (!$uploadedVideo || !$uploadedVideo->cdn_url))
+                    @if($uploadedVideoEnabled && !$uploadedVideo)
                         <p class="studio-reel-video-note">{{ __('ui.studio.reel_video_note_short') }}</p>
                     @endif
                 </form>
@@ -777,7 +777,7 @@ $displayTitle = $clip->display_title;
                 <div class="sh-notice sh-notice--info studio-notice studio-reel-no-cover">{{ __('ui.studio.no_cover_notice') }}</div>
             @endif
 
-            @if($uploadedVideoEnabled && $uploadedVideo && $uploadedVideo->cdn_url)
+            @if($uploadedVideoEnabled && $uploadedVideo)
                 <form method="POST" action="{{ route('studio.reel', $clip) }}" class="studio-video-reel-form studio-reel-video-form-v2">
                     @csrf
                     <input type="hidden" name="source" value="uploaded_video">
@@ -804,7 +804,7 @@ $displayTitle = $clip->display_title;
                 </form>
             @endif
 
-            @if($reel && $reel->cdn_url)
+            @if($reel)
                 <div class="studio-reel-manage-panel">
                     <span class="studio-reel-style__label">{{ __('ui.studio.manage_reel_label') }}</span>
 

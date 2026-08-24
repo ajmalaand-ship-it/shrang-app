@@ -14,8 +14,8 @@
         ->orderByDesc('clip_features.is_pinned')
         ->orderByDesc('clip_features.featured_at')
         ->first(['clips.*', 'clip_stats.like_count']);
-    $heroCover = $heroClip?->mediaAssets()->where('type','cover_image')->where('is_primary',true)->first();
-    $heroReel  = $heroClip?->mediaAssets()->where('type','reel_video')->where('is_primary',true)->first();
+    $heroCover = $heroClip?->mediaAssets()->where('type','cover_image')->where('is_primary',true)->where('lifecycle_status','ready')->first();
+    $heroReel  = $heroClip?->mediaAssets()->where('type','reel_video')->where('is_primary',true)->where('lifecycle_status','ready')->first();
     $freeBonus = app(\App\Services\AdminSettingsService::class)->get('free_tier_bonus', 28);
     $heroLangNames = ["ps"=>"Pashto","fa_af"=>"Dari","fa_ir"=>"Farsi","fa"=>"Dari","ur"=>"Urdu","ar"=>"Arabic","hi"=>"Hindi","en"=>"English"];
 @endphp
@@ -47,11 +47,11 @@
             <a href="{{ route('player.show', $heroClip->slug) }}" class="home-hero__card">
                 <div class="home-hero__card-media">
                     @if($heroReel)
-                        <video id="hero-reel" class="home-hero__card-video" src="{{ $heroReel->cdn_url }}" autoplay muted loop playsinline preload="metadata" @if($heroCover) poster="{{ $heroCover->cdn_url }}" @endif></video>
+                        <video id="hero-reel" class="home-hero__card-video" src="{{ $heroReel->delivery_url }}" autoplay muted loop playsinline preload="metadata" @if($heroCover) poster="{{ $heroCover->delivery_url }}" @endif></video>
                         <span class="sh-badge sh-badge--reel home-hero__card-badge">{{ __('ui.home.badge_reel') }}</span>
                         <button type="button" class="home-hero__sound" id="hero-sound" onclick="event.preventDefault();event.stopPropagation();toggleHeroSound(this);" aria-label="Toggle sound">🔇</button>
                     @elseif($heroCover)
-                        <img src="{{ $heroCover->cdn_url }}" alt="{{ $heroClip->display_title }}" class="home-hero__card-video">
+                        <img src="{{ $heroCover->delivery_url }}" alt="{{ $heroClip->display_title }}" class="home-hero__card-video">
                         <span class="sh-badge sh-badge--lang home-hero__card-badge">{{ $heroLangNames[$heroClip->language] ?? strtoupper($heroClip->language) }}</span>
                     @else
                         <div class="home-featured__placeholder"><span>♪</span><small>Shrang</small></div>
@@ -84,16 +84,16 @@
         <div class="home-featured">
             @foreach($featured as $clip)
             @php
-                $cover = $clip->mediaAssets()->where('type','cover_image')->where('is_primary',true)->first();
-                $audio = $clip->mediaAssets()->whereIn('type',['song_audio','bed_audio'])->where('is_primary',true)->first();
-                $reel  = $clip->mediaAssets()->where('type','reel_video')->where('is_primary',true)->first();
+                $cover = $clip->mediaAssets()->where('type','cover_image')->where('is_primary',true)->where('lifecycle_status','ready')->first();
+                $audio = $clip->mediaAssets()->whereIn('type',['song_audio','bed_audio'])->where('is_primary',true)->where('lifecycle_status','ready')->first();
+                $reel  = $clip->mediaAssets()->where('type','reel_video')->where('is_primary',true)->where('lifecycle_status','ready')->first();
                 $type  = $audio?->type === 'bed_audio' ? __('ui.home.type_background') : __('ui.home.type_song');
                 $langNames = ["ps"=>"Pashto","fa_af"=>"Dari","fa_ir"=>"Farsi","fa"=>"Dari","ur"=>"Urdu","ar"=>"Arabic","hi"=>"Hindi","en"=>"English"];
             @endphp
             <a href="{{ route('player.show', $clip->slug) }}" class="home-featured__card" aria-label="{{ __('ui.home.open_clip', ['title' => $clip->display_title]) }}">
                 <div class="home-featured__cover">
                     @if($cover)
-                        <img src="{{ $cover->cdn_url }}" alt="{{ $clip->display_title }}" class="home-featured__img">
+                        <img src="{{ $cover->delivery_url }}" alt="{{ $clip->display_title }}" class="home-featured__img">
                     @else
                         <div class="home-featured__placeholder">
                             <span>♪</span>

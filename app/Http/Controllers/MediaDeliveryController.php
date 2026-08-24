@@ -6,6 +6,7 @@ use App\Models\MediaAsset;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
+use Symfony\Component\HttpFoundation\ResponseHeaderBag;
 
 class MediaDeliveryController extends Controller
 {
@@ -14,25 +15,49 @@ class MediaDeliveryController extends Controller
         $storageKey = $this->normalizedStorageKey($path);
 
         $asset = MediaAsset::query()
-            ->with("clip:id,user_id,status,visibility")
-            ->where("storage_disk", "public")
-            ->where("storage_key", $storageKey)
+            ->with('clip:id,user_id,status,visibility,allow_download')
+            ->where('storage_key', $storageKey)
+            ->whereIn('storage_disk', [config('media.public_disk'), config('media.private_disk')])
+            ->where('is_temp', false)
+            ->where('lifecycle_status', 'ready')
             ->firstOrFail();
 
         $clip = $asset->clip;
-        $isReadyPublic = $clip?->visibility === "public" && $clip->status === "ready";
-        $isPrivateOwner = $clip?->visibility === "private"
+        $isReadyPublic = $clip?->visibility === 'public' && $clip->status === 'ready';
+        $isPrivateOwner = $clip?->visibility === 'private'
             && $request->user()?->getAuthIdentifier() === $clip->user_id;
 
         abort_unless($isReadyPublic || $isPrivateOwner, 404);
 
-        $disk = Storage::disk("public");
+        $download = $request->boolean('download');
+        abort_if($download && ! $clip->allow_download, 403);
+
+        $disk = Storage::disk($asset->storage_disk);
         abort_unless($disk->exists($storageKey), 404);
 
-        return response()->file($disk->path($storageKey), [
-            "Content-Type" => $asset->mime_type ?: "application/octet-stream",
-            "X-Content-Type-Options" => "nosniff",
+        $response = response()->file($disk->path($storageKey), [
+            'Content-Type' => $asset->mime_type ?: 'application/octet-stream',
+            'X-Content-Type-Options' => 'nosniff',
+            'Accept-Ranges' => 'bytes',
+            'Pragma' => $isReadyPublic ? '' : 'no-cache',
         ]);
+        if ($isReadyPublic) {
+            $response->setPublic();
+            $response->setMaxAge(86400);
+            $response->headers->addCacheControlDirective('must-revalidate');
+        } else {
+            $response->setPrivate();
+            $response->setMaxAge(0);
+            $response->headers->addCacheControlDirective('no-store');
+            $response->headers->addCacheControlDirective('no-cache');
+            $response->headers->addCacheControlDirective('must-revalidate');
+        }
+        $response->setContentDisposition(
+            $download ? ResponseHeaderBag::DISPOSITION_ATTACHMENT : ResponseHeaderBag::DISPOSITION_INLINE,
+            basename($storageKey),
+        );
+
+        return $response;
     }
 
     private function normalizedStorageKey(string $path): string
@@ -40,21 +65,21 @@ class MediaDeliveryController extends Controller
         $decoded = rawurldecode($path);
 
         abort_if(
-            $decoded === ""
+            $decoded === ''
             || str_contains($decoded, "\0")
-            || str_contains($decoded, "\\")
-            || str_starts_with($decoded, "/"),
+            || str_contains($decoded, '\\')
+            || str_starts_with($decoded, '/'),
             404,
         );
 
-        $segments = explode("/", $decoded);
+        $segments = explode('/', $decoded);
         abort_if(
-            in_array("", $segments, true)
-            || in_array(".", $segments, true)
-            || in_array("..", $segments, true),
+            in_array('', $segments, true)
+            || in_array('.', $segments, true)
+            || in_array('..', $segments, true),
             404,
         );
 
-        return implode("/", $segments);
+        return implode('/', $segments);
     }
 }

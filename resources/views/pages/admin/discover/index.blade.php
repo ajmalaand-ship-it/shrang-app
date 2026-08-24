@@ -26,8 +26,8 @@
                         <td>
                             <div style="display:flex;align-items:center;gap:0.75rem;">
                                 @php $cover = $clip->mediaAssets->first(); @endphp
-                                @if($cover && $cover->cdn_url)
-                                    <img src="{{ $cover->cdn_url }}" alt="{{ $clip->title }}" style="width:48px;height:48px;object-fit:cover;border-radius:0.375rem;flex-shrink:0;">
+                                @if($cover)
+                                    <img src="{{ $cover->delivery_url }}" alt="{{ $clip->title }}" style="width:48px;height:48px;object-fit:cover;border-radius:0.375rem;flex-shrink:0;">
                                 @else
                                     <div style="width:48px;height:48px;background:#1c1208;border-radius:0.375rem;flex-shrink:0;display:flex;align-items:center;justify-content:center;">
                                         <svg viewBox="0 0 24 24" fill="none" stroke="var(--sh-orange)" stroke-width="1.5" width="20" height="20"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
@@ -80,8 +80,8 @@
             <div style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem;padding:0.75rem 0;border-bottom:1px solid var(--sh-border);">
                 <div style="display:flex;align-items:center;gap:0.5rem;min-width:0;">
                     @php $availCover = $clip->mediaAssets->first(); @endphp
-                    @if($availCover && $availCover->cdn_url)
-                        <img src="{{ $availCover->cdn_url }}" style="width:40px;height:40px;object-fit:cover;border-radius:0.25rem;flex-shrink:0;">
+                    @if($availCover)
+                        <img src="{{ $availCover->delivery_url }}" style="width:40px;height:40px;object-fit:cover;border-radius:0.25rem;flex-shrink:0;">
                     @else
                         <div style="width:40px;height:40px;background:#1c1208;border-radius:0.25rem;flex-shrink:0;display:flex;align-items:center;justify-content:center;">
                             <svg viewBox="0 0 24 24" fill="none" stroke="var(--sh-orange)" stroke-width="1.5" width="16" height="16"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
