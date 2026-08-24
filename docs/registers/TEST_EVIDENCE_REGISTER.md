@@ -3,6 +3,17 @@
 Date: 2026-08-20
 Source of truth: `/home/shrang/laravel-app`
 
+## 2026-08-23 — Gate 4 media/storage lifecycle staging evidence
+
+- Application commit: `05924a8`.
+- Isolation: PASS — SQLite `:memory:`, array cache/session, sync queue, test-only app key, fake disks rooted under `/tmp`, `/tmp` config/routes/view cache paths, and PHPUnit result caching disabled. Schema helpers abort outside SQLite memory. No LIVE or real staging media was reachable from automated tests.
+- Focused/affected matrix: PASS — 46 tests / 330 assertions for private guest/owner/wrong-owner, public delivery, Range/Content-Range, cache headers, download policy, traversal/unknown/non-ready blocking, lifecycle migration, both visibility moves, dry-run/apply/idempotency, missing/conflicting source safety, shared/deletion behavior, orphan reporting, temp cleanup, and generation billing regressions.
+- Full isolated suite: PASS — 95 tests / 540 assertions.
+- Staging migration: PASS — fresh 36,459-byte `0600` backup with clean footer, then only `2026_08_23_000000_harden_media_asset_lifecycle` ran normally as batch 3. Configuration cache alone was refreshed.
+- Synthetic functional validation: PASS — private owner `200/206`, guest `404`; public `200/206`; cover and reel public delivery; `allow_download` deny/allow; private→public and public→private verified physical moves; anonymous access revoked; clip deletion removed controlled rows/files; orphan report made zero changes; temp cleanup removed only the old temp fixture and preserved ready media.
+- Cleanup: PASS — synthetic users 0, synthetic clips 0, fixture files removed. Provider/AI calls 0; payment/credit actions 0; LIVE writes 0.
+- Real STAGING dry-run: 0 MediaAsset rows scanned; read-only audit found 7 files under managed paths with no MediaAsset row. No file was moved or deleted.
+
 ## 2026-08-23 — Gate 2 refunds, disputes, and historical classification
 
 - Isolation: PASS — SQLite `:memory:`, empty `DB_URL`, `/tmp` config/routes cache paths, array cache/session, sync queue, and empty Stripe/Lyria/Gemini/other provider credentials were resolved before PHPUnit.

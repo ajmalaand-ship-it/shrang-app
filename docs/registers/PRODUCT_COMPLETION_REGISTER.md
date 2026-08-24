@@ -3,6 +3,21 @@
 Date: 2026-08-20
 Source of truth: `/home/shrang/laravel-app`
 
+## 2026-08-23 — Gate 4 media/storage lifecycle package staged
+
+| Product area | Gate | Classification | What now exists | Status | Remaining work |
+|---|---|---|---|---|---|
+| Song/Bed audio | Gate 4 | EXISTS BUT BROKEN/RISKY — fixed on staging | Visibility-aware physical disk, durable validation, MediaAsset readiness/checksum/duration, stable authorized playback and Range | STAGING PASS | Approved LIVE deployment and existing-asset dry-run/apply |
+| Cover images | Gate 4 | EXISTS BUT INCOMPLETE — completed on staging | Visibility-aware storage, dimensions, canonical delivery, transitions, retirement/deletion tracking | STAGING PASS | LIVE migration and sample verification |
+| Reels/uploaded video | Gate 4 | EXISTS BUT BROKEN/RISKY — fixed on staging | Visibility-aware input/output paths, ffprobe validation/dimensions/duration, private temp overlays, authorized playback/download | STAGING PASS | LIVE migration; upload moderation/scanning remains separate |
+| Uploaded audio | Gates 4, 8 | POSTPONE — later | Disabled endpoint remains disabled; temp/source-of-truth plumbing is safe for future work | POSTPONED | Enable only after upload validation/moderation product approval |
+| MediaAsset source of truth | Gate 4 | EXISTS BUT INCOMPLETE — completed practical layer on staging | Owner, clip, type, disk/key, MIME, size, checksum, duration/dimensions, lifecycle readiness, primary/temp, metadata, deletion error | STAGING PASS — `05924a8` | Legacy `Clip.cover_image_key` retained only for compatibility; reconcile LIVE before deprecation |
+| Visibility/deletion lifecycle | Gate 4 | EXISTS BUT BROKEN/RISKY — fixed on staging | Verified idempotent physical transitions; source preserved on partial failure; shared file protection; fail-closed clip/account deletion | STAGING PASS | Retention/legal duration decision remains OPEN |
+| Orphan/temp operations | Gates 4, 9 | MISSING — added | Read-only audit, dry-run-default reconciliation, scoped scheduled temp cleanup; no automatic orphan deletion | STAGING PASS | 7 staging orphan-file candidates require manual review |
+| Backup/restore readiness | Gates 4, 9 | EXISTS BUT INCOMPLETE — plan completed, coverage open | Exact DB/public/private snapshot and matched rollback sequence documented | PLAN PASS | Automated public/private media backup coverage must be established before LIVE apply |
+
+Gate 4 is ready for Ajmal review and controlled LIVE promotion, but is not closed on LIVE.
+
 ## 2026-08-23 — Gate 2 practical billing completion staged
 
 | Product area | Gate | Classification | What now exists | Status | Remaining work |

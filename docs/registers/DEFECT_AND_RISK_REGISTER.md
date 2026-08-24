@@ -3,6 +3,17 @@
 Date: 2026-08-20
 Source of truth: `/home/shrang/laravel-app`
 
+## 2026-08-23 — Gate 4 media/storage lifecycle package staged
+
+| Status | Severity | Gate | Classification | Completed control / evidence | Remaining risk / next action |
+|---|---|---|---|---|---|
+| STAGING PASS — physical privacy and lifecycle | Critical | Gate 4 | EXISTS BUT BROKEN/RISKY — fixed on staging | `05924a8` adds non-web-root private storage, app-mediated stable delivery URLs, verified/idempotent visibility moves, MediaAsset readiness/checksum/deletion state, shared-file-safe deletion, private/public cache policy, Range support, and download enforcement. | LIVE unchanged. Promote only after fresh DB and media backups, LIVE dry-run counts, and separate Ajmal apply approval. |
+| STAGING PASS — reconciliation and cleanup controls | High | Gates 4, 9 | MISSING — added | `media:reconcile-storage` is dry-run by default and supports explicit apply/IDs/limit; `media:audit` is read-only; temp cleanup is restricted to configured application-owned paths and preserves ready assets. | STAGING audit found 7 managed files without MediaAsset rows. They remain untouched and require manual classification before any deletion. |
+| OPEN — media backup coverage | High | Gates 4, 9 | EXISTS BUT INCOMPLETE — operational evidence unavailable | Fresh staging DB backup verified before migration; existing server evidence establishes manual DB dumps only. Automated backup/snapshot coverage for both public and new private media is not established. | Do not apply LIVE reconciliation until a fresh restorable snapshot covers DB, public media, and private media. |
+| OPEN — retention/legal duration | Medium | Gate 4 | EXISTS BUT INCOMPLETE — decision required | Superseded media is marked `retired`; automatic deletion is prohibited. Clip/account deletion is fail-closed and keeps tracking rows when file deletion fails. | Ajmal must approve retention durations/legal holds before retired-media or account-retention automation is added. |
+
+Unrelated risks remain unchanged: historical credit completeness, five unknowable billing cases, partial/indeterminate refund manual review, and postponed Pashto Lyria false-positive.
+
 ## 2026-08-23 — Gate 2 refund/dispute practical completion staged
 
 | Status | Severity | Gate | Classification | Completed control / evidence | Remaining risk / next action |

@@ -3,6 +3,20 @@
 Date: 2026-08-20
 Source of truth: `/home/shrang/laravel-app`
 
+## 2026-08-23 — Durable media storage and lifecycle policy
+
+| Decision | Gate | Classification | Policy / constraint |
+|---|---|---|---|
+| Private clip media is physically private | Gate 4 | DECIDED — implemented on staging | Store outside the web root on `media_private`; every playback/download request passes Laravel authorization; private responses are non-cacheable. Never create a public symlink to this disk. |
+| Public media remains application-addressed | Gate 4 | DECIDED — implemented on staging | Public files may use `public`, but user-facing URLs remain canonical `/storage/{key}` application routes. Physical disk layout and future CDN implementation are not part of URLs. |
+| Visibility transitions are verified moves | Gate 4 | DECIDED — implemented on staging | Copy, verify size/checksum, update MediaAsset/Clip, then remove an unshared source. Missing sources and destination conflicts stop safely; reruns are idempotent. |
+| Temporary media is isolated and conservative | Gate 4 | DECIDED — implemented on staging | Only configured `media_temp` prefixes are eligible; minimum 24 hours and configured default 48 hours; ready MediaAsset files are never removed by temp cleanup. |
+| Superseded/deletion policy | Gate 4 | PARTIAL DECISION — safe preservation | Superseded assets become `retired`; no automatic retired/orphan deletion. Explicit clip/account deletion removes controlled unshared files, fails closed, and records deletion failures. |
+| Retention duration/legal holds | Gate 4 | OPEN | Ajmal must approve durations by media/data class before automatic retired-media or account-retention deletion is added. |
+| LIVE reconciliation approval boundary | Gates 4, 9 | DECIDED | Backup DB/public/private media, deploy, migrate normally, run DRY-RUN, report categories, then require separate Ajmal approval for bounded `--apply`. |
+
+Current server evidence does not establish automated backup coverage for public or private media; this remains an explicit operational blocker for LIVE apply.
+
 ## 2026-08-23 — Refund/dispute credit policy
 
 | Decision | Gate | Classification | Policy / constraint |

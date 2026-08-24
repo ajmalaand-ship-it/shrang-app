@@ -3,6 +3,32 @@
 Date: 2026-08-20
 Source of truth: `/home/shrang/laravel-app`
 
+## 2026-08-23 — Gate 4 media/storage lifecycle staging package
+
+| Operation / area | Evidence | Status / constraint | Next action |
+|---|---|---|---|
+| Storage policy | Public clips use `public`; private clips use non-web-root `media_private`; application temp uses `media_temp`; logical `/storage/{key}` URLs remain independent of physical disk | STAGING PASS | Do not expose private disk through Apache or a symlink |
+| Transition/reconciliation | Copy, size/checksum verify, DB update, then source removal; destination conflicts/missing sources fail safely; shared references preserve source; dry-run default and sanitized category counts | STAGING PASS | LIVE dry-run first; no apply without count review and Ajmal approval |
+| Staging backup/migration | `shrang_staging_pre_gate4_20260824T014150Z.sql`, 36,459 bytes, mode `0600`, clean footer; one expected lifecycle migration ran as batch 3 | PASS | Retain backup; normal forward migration only during future deployment |
+| Runtime validation | Synthetic private/public audio, cover, reel, Range, download, transitions, delete, orphan report, and temp cleanup passed; config cache refreshed; daily `media:cleanup-temp --apply` registered at 01:30 | PASS | Worker restart is required during eventual LIVE promotion because job code changed |
+| Current staging audit | Reconciliation dry-run scanned 0 rows; audit found 7 managed files without rows; all other categories 0 | MANUAL REVIEW; files untouched | Classify the 7 candidates before any deletion |
+| Backup coverage | Current evidence confirms DB dumps; automated public/private media backup coverage is not established | OPEN operational risk | Require a fresh restorable DB dump plus public and private media snapshots before LIVE apply |
+
+### Future LIVE migration and rollback sequence — prepared, not executed
+
+1. Verify clean LIVE/STAGING commit chain and take a fresh `0600` database dump.
+2. Take restorable snapshots of both public media and the private-media target; record sizes/checksums/coverage.
+3. Deploy the exact tested application and register commits; review and run only the normal lifecycle migration.
+4. Refresh only configuration/views needed by the package and restart only `shrang-worker.service`.
+5. Run `media:reconcile-storage` in default DRY-RUN mode; record every category/count without paths.
+6. Ajmal reviews missing/conflict/duplicate/manual-review counts and separately approves a bounded apply set.
+7. Run controlled `--apply` with explicit IDs/limit; never delete audit-only orphan candidates automatically.
+8. Verify sampled private/public audio, cover, and reel authorization, download policy, old URL revocation, and Range/206.
+9. Re-run reconciliation dry-run and `media:audit`; preserve logs and sample evidence.
+10. Rollback, if required: stop further apply batches, restore the pre-apply DB and both media snapshots as one matched set, redeploy the prior commit, refresh relevant caches/restart worker, and reverify private/public samples and Range.
+
+LIVE media was not migrated by this package.
+
 ## 2026-08-23 — Gate 2 refund/dispute staging package
 
 | Operation / area | Evidence | Status / constraint | Next action |
