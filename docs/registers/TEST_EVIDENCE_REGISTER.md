@@ -3,6 +3,16 @@
 Date: 2026-08-20
 Source of truth: `/home/shrang/laravel-app`
 
+## 2026-08-24 — Gate 4 approved 105-item LIVE migration evidence
+
+- Pre-apply stricter rebuild: `clean_candidates=105`; shared/duplicate-key holds 4; metadata mismatch 0; destination conflict 0; manual review 0; manifest mode `0600`.
+- Explicit manifest dry-run: 105/105 required public→private movement.
+- Apply: attempted 105; succeeded 105; skipped 0; failed 0; verified migrated bytes 237,555,844.
+- Post-apply dry-run: 323 total; 308 already correct; 4 public→private; 0 private→public; 3 missing; 8 DB/file mismatches; 0 destination conflicts; 0 duplicate-primary conflicts; 0 manual review; 8 orphans; 5 privacy/storage mismatches.
+- Migrated samples for song, bed, cover, reel, and uploaded video each passed owner delivery/rendering, guest `404`, safe private caching, unchanged `allow_download`, private destination/public-source absence, and MIME validation. Audio/video Range checks returned `206`.
+- Clips, unselected MediaAssets, protected credit/payment/provider/job tables, unrelated managed files, and queue fingerprints were unchanged. Provider, generation, payment, and credit actions were zero.
+- The 4 shared-key covers, 3 missing songs, 8 mismatches, and 8 orphans remain untouched. Evidence closes physical migration only for the approved deterministic 105-item set.
+
 ## 2026-08-23 — Gate 4 LIVE code promotion and reconciliation dry-run
 
 - Backups: PASS — DB `shrang_live_pre_gate4_20260824T023848Z.sql` (316,659,483 bytes), public media `shrang_live_pre_gate4_public_media_20260824T023848Z.tar` (1,098,424,320 bytes), and empty private-media baseline `shrang_live_pre_gate4_private_media_20260824T023848Z.tar` (10,240 bytes because no managed private directory existed); all mode `0600` and integrity-verified.

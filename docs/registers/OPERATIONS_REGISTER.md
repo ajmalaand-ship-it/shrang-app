@@ -3,6 +3,19 @@
 Date: 2026-08-20
 Source of truth: `/home/shrang/laravel-app`
 
+## 2026-08-24 — Owner-approved Gate 4 clean physical migration
+
+| Operation / area | Evidence | Status / constraint | Next action |
+|---|---|---|---|
+| Approval boundary | Ajmal explicitly approved only the stricter 105-item mode-`0600` manifest. The original 109 candidates were reduced by holding 4 covers with shared storage keys. | PASS — bounded set only | Keep every excluded or newly ambiguous item untouched |
+| Pre-apply safety | LIVE/STAGING clean and aligned at `0035017`; worker and `crond` active; matched DB/public/private rollback artifacts remained present, mode `0600`, integrity-marked, and suitable. Zero MediaAsset or managed-file changes occurred after the backup boundary, so backups were not repeated. | PASS | Retain the matched rollback set |
+| Bounded apply | Explicit-ID `media:reconcile-storage --apply` scanned 105: attempted 105, succeeded 105, skipped 0, failed 0; 237,555,844 source bytes became verified private bytes. | COMPLETE for deterministically safe set | Do not broaden this completion to exceptions |
+| Post-apply reconciliation | 323 total: 308 correct, 4 public→private, 0 private→public, 3 missing, 8 DB/file mismatches, 0 destination conflicts, 0 duplicate-primary conflicts, 0 manual review; 8 orphan managed files and 5 privacy/storage mismatches. | PASS — excluded exceptions unchanged | Keep 4 shared-key covers, 3 missing songs, 8 mismatches, and 8 orphans OPEN |
+| Representative LIVE validation | Migrated song, bed, cover, reel, and uploaded-video samples passed owner delivery/rendering, guest `404`, private cache controls, unchanged download policy, private placement/public-source removal, and MIME checks; audio/video Range returned `206`. | PASS | Preserve application-mediated private delivery |
+| Integrity boundary | Clips, unselected MediaAssets, financial/provider/job tables, unrelated managed files, and queue fingerprints remained identical. Credit/payment/provider/generation actions were zero. | PASS | No opportunistic cleanup |
+
+Gate 4 clean physical migration is COMPLETE only for the approved deterministic 105-item set. Automated media backup coverage and retention/legal-hold policy remain OPEN; historical billing uncertainty, five unknowable billing cases, partial/indeterminate refund review, and the postponed Pashto Lyria false-positive remain unchanged.
+
 ## 2026-08-23 — Gate 4 code promoted LIVE; migration dry-run only
 
 | Operation / area | Evidence | Status / constraint | Next action |

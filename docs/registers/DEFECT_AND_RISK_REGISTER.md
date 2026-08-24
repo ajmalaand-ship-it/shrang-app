@@ -3,6 +3,12 @@
 Date: 2026-08-20
 Source of truth: `/home/shrang/laravel-app`
 
+## 2026-08-24 — Gate 4 deterministic physical migration applied
+
+| Status | Severity | Gate | Classification | Evidence | Remaining risk / action |
+|---|---|---|---|---|---|
+| CLOSED for approved 105 only | Critical | Gates 4, 9 | EXISTS BUT BROKEN/RISKY — fixed for deterministic set | Stricter manifest excluded 4 shared-key covers from the original 109. Explicit-ID apply migrated 105/105 with verified size/checksum and safe source removal; 237,555,844 bytes matched. Representative song/bed/cover/reel/uploaded-video privacy and playback passed. | Do not generalize closure: 4 shared-key covers, 3 missing songs, 8 DB/file mismatches, 8 orphans, and 5 privacy/storage mismatches remain OPEN and untouched. Automated backup coverage and retention/legal-hold policy remain OPEN. |
+
 ## 2026-08-23 — Gate 4 code active LIVE; physical reconciliation approval-gated
 
 | Status | Severity | Gate | Classification | Completed control / evidence | Remaining risk / next action |

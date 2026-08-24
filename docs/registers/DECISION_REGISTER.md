@@ -3,6 +3,14 @@
 Date: 2026-08-20
 Source of truth: `/home/shrang/laravel-app`
 
+## 2026-08-24 — Revised bounded Gate 4 migration approval
+
+| Decision | Gate | Classification | Policy / constraint |
+|---|---|---|---|
+| Exact clean migration set | Gates 4, 9 | DECIDED — applied | Ajmal approved only the stricter 105-item mode-`0600` manifest. The 4 shared-key covers removed from the original 109 were explicitly excluded and remain OPEN. |
+| Exception handling | Gate 4 | DECIDED — preserve | The 4 shared-key covers, 3 missing songs, 8 DB/file mismatches, and 8 orphan managed files must remain untouched pending separate evidence and approval. |
+| Scoped completion | Gate 4 | EXISTS BUT BROKEN/RISKY — fixed for deterministic set | Exactly 105/105 approved assets migrated to verified private storage with zero skips/failures. Gate 4 physical migration is complete only for this clean set, not for excluded exceptions or open backup/retention policy. |
+
 ## 2026-08-23 — Durable media storage and lifecycle policy
 
 | Decision | Gate | Classification | Policy / constraint |
