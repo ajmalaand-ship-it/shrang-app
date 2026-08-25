@@ -238,3 +238,10 @@ The 11-record difference is explained by actual clip states, not orphan jobs: 55
 | Status | Severity | Gate | Classification | Completed control / evidence | Remaining risk / boundary | Required next action |
 |---|---|---|---|---|---|---|
 | OPEN (control implemented) | High | Gate 3 | EXISTS BUT BROKEN/RISKY — fix | `b02338c` adds a fail-closed, explicit-ID-only dry-run classifier. Nine rollback-only synthetic `shrang_stage2` cases covered all six required overlapping categories; zero mutating SQL statements, dispatches, media changes, credit/payment changes, Redis changes, deletions, and provider calls occurred. | The 69 previously audited real stale jobs remain untouched and unreconciled; classification output is advisory and no apply mode exists. | Obtain separate approval to inspect audited stale staging IDs with the dry-run tool; review every proposed action before designing any write path |
+
+## 2026-08-24 — Pronunciation Rule Governance
+
+| Status | Severity | Gate | Classification | Resolution / evidence | Remaining risk |
+|---|---|---|---|---|---|
+| CLOSED technically on STAGING | High | Gates 7, 9 | EXISTS BUT BROKEN/RISKY — active unreviewed hints could influence provider guidance | `6f756c5` defaults existing/new rules to draft and permits processing only for active, approved, general-scope rules; material edits reset approval; provider guidance and replacements are independently optional; admin preview is read-only; mutation audit timestamps now persist | Ajmal has approved none of the 10 retained rules; actual pronunciation quality still requires controlled owner listening |
+| POSTPONED — unchanged | High | Gate 5 | POSTPONE | Historical Lyria prohibited-content false-positive was not reopened, retested, or changed | Separate provider-policy escalation remains required |

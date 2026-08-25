@@ -352,3 +352,13 @@ Read-only unauthenticated behavior check:
 - Real staging-schema exercise: PASS — 9 synthetic jobs in `shrang_stage2`, command exit 0, all six classifications present, zero mutating statements, unchanged synthetic state hash, zero provider calls, and transaction rollback.
 - Repository-wide suite: 40 tests passed; the existing SQLite harness remained non-green with one homepage assertion failure caused by absent schema and seven payment-suite errors caused by a MySQL-only `ALTER TABLE ... MODIFY` migration. These failures are outside this change; the focused Gate 3 suite is green.
 - Boundary: no real stale staging record or live record was inspected or changed; no migration, retry, dispatch, Redis operation, credit/payment action, media deletion, or provider call occurred.
+
+## 2026-08-24 — Pashto Pronunciation Knowledge Base Evidence
+
+- Application commit: `6f756c5`.
+- Focused pronunciation/admin/generation/prompt suite: PASS — 37 tests, 166 assertions.
+- Full isolated suite: PASS — 130 tests, 659 assertions, with explicit temporary config/routes/events/services/packages caches, SQLite `:memory:`, array cache/session, sync queue, local filesystem, and null logging.
+- STAGING migration: `2026_08_24_010000_add_governance_to_language_hints` applied as batch 6. Post-migration invariant: 10 Pashto rules retained, 0 approved, 10 review-required, 0 replacements, 0 sources.
+- Recovery evidence: standard dump attempts failed because `.env` credentials differed from cached runtime credentials; no secret was printed. A Laravel-runtime row snapshot was created instead: 8,942 bytes, mode 0600, under `/tmp`; rollback migration plus this snapshot is the scoped recovery path.
+- Rollback-only STAGING synthetic lifecycle: PASS — draft ignored, approved matching rule applied, provider guidance separate, unrelated text ignored, inactive ignored, review-reset ignored, manual mode preserved original, and fixture count restored.
+- Activation: route and Blade caches rebuilt; 10 admin Language Hints routes registered; staging queue restart signal broadcast. No generation dispatch, provider call, credit/payment action, or LIVE access occurred.

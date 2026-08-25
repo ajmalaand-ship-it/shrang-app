@@ -101,3 +101,11 @@ Status: OPEN — Ajmal decisions required before tests and implementation planni
 - Status: DECIDED.
 - Implementation status: Not implemented yet.
 - Remaining work: Design and safely test authorized private delivery, legacy-media migration/reconciliation, URL revocation, rollback, retention, and any CDN invalidation before implementation.
+
+## 2026-08-24 — Pronunciation Knowledge Governance
+
+- Decision: Shrang pronunciation knowledge is managed through the existing Admin Language Hints system. New pronunciation systems must not be created in parallel without architectural justification and Ajmal approval.
+- Decision: Only active, owner-approved, general-scope rules may affect default generation. Dialect-specific rules remain stored and testable but are not applied globally.
+- Decision: Original lyrics remain canonical. Provider pronunciation guidance and optional derived Singing Version replacement are separate rule functions.
+- Decision: New and materially edited rules require review. Ajmal/native-speaker approval is valid provenance and does not require an academic source; published-source approval requires its reference.
+- Decision: Actual singing quality remains unaccepted until Ajmal completes controlled listening. No current rule was linguistically approved by this implementation package.

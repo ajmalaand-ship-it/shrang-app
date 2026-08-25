@@ -173,3 +173,9 @@ Preserved cost-bearing evidence: real Lyria English and Pashto generation passed
 | Area | Gate | Classification | Evidence | Status | Remaining boundary |
 |---|---|---|---|---|---|
 | Stale generation dry-run classification | Gate 3 | EXISTS BUT INCOMPLETE — complete scoped safety tool | Application commit `b02338c` adds explicit-ID-only classification for safe terminal failure, maybe recoverable, needs manual review, billing-risk, media-exists-but-status-stale, and orphan job, with full state/evidence/action/decision reporting | CLOSED (tool scope); Gate 3 stale reconciliation remains OPEN | No live or real stale-data inspection occurred; no apply/write mode exists; any actual reconciliation requires separate approval and safeguards |
+
+## 2026-08-24 — Pashto Pronunciation Knowledge Base and Owner QA
+
+| Area | Gate | Classification | Completed scope | Status | Remaining acceptance |
+|---|---|---|---|---|---|
+| Existing Admin Language Hints knowledge base | Gates 7, 9 | EXISTS BUT INCOMPLETE and EXISTS BUT BROKEN/RISKY — completed scoped governance | Existing table, model, controller, admin page, `PronunciationService`, Singing Version flow, provider prompt integration, and audit middleware were extended; no parallel dictionary or processor was created. Active+approved+general-scope gating, provenance, dialect scope, approval reset, admin preview, mutation audit timestamps, and explicit provider/replacement separation are implemented in `6f756c5`. | TECHNICALLY COMPLETE on STAGING; not promoted LIVE | Ajmal must review the 10 retained draft rules and later perform separately approved real-output listening. Singing quality is not owner-accepted yet. |
