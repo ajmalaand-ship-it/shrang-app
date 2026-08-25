@@ -20,16 +20,28 @@ class LanguageHint extends Model
         'prompt_injection',
         'provider',
         'is_active',
+        'review_status',
+        'provenance_type',
+        'dialect_scope',
+        'reviewed_at',
+        'reviewed_by',
+        'review_note',
         'notes',
         'created_by',
     ];
 
     protected $casts = [
         'is_active' => 'boolean',
+        'reviewed_at' => 'datetime',
     ];
 
     public function creator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');
+    }
+
+    public function reviewer(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'reviewed_by');
     }
 }

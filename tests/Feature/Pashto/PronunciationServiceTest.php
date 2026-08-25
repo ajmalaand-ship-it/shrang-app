@@ -29,6 +29,12 @@ class PronunciationServiceTest extends TestCase
             $table->text('prompt_injection')->nullable();
             $table->string('provider')->nullable();
             $table->boolean('is_active')->default(true);
+            $table->string('review_status')->default('draft');
+            $table->string('provenance_type')->default('experimental');
+            $table->string('dialect_scope')->default('general');
+            $table->timestamp('reviewed_at')->nullable();
+            $table->uuid('reviewed_by')->nullable();
+            $table->text('review_note')->nullable();
             $table->text('notes')->nullable();
             $table->uuid('created_by')->nullable();
             $table->timestamps();
@@ -39,7 +45,8 @@ class PronunciationServiceTest extends TestCase
     private function rule(string $word, string $replacement, string $mode = 'word'): LanguageHint
     {
         return LanguageHint::create(['language_code' => 'ps', 'word' => $word, 'match_mode' => $mode,
-            'replacement_text' => $replacement, 'source_reference' => 'synthetic-test-fixture', 'is_active' => true]);
+            'replacement_text' => $replacement, 'source_reference' => 'synthetic-test-fixture', 'is_active' => true,
+            'review_status' => 'approved', 'provenance_type' => 'owner_native_speaker', 'dialect_scope' => 'general']);
     }
 
     public function test_normalizer_handles_transport_characters_without_semantic_letter_substitution(): void
@@ -126,6 +133,45 @@ class PronunciationServiceTest extends TestCase
         $this->assertSame('مينه زړه', $this->service->transform('مينه زړه', 'ps')['text']);
     }
 
+    public function test_unapproved_rule_does_not_inject_or_replace(): void
+    {
+        LanguageHint::create(['language_code' => 'ps', 'word' => 'مينه', 'match_mode' => 'word',
+            'replacement_text' => '[DRAFT]', 'prompt_injection' => 'draft hint', 'is_active' => true,
+            'review_status' => 'draft', 'provenance_type' => 'experimental', 'dialect_scope' => 'general']);
+        $this->assertSame('مينه', $this->service->transform('مينه', 'ps')['text']);
+        $this->assertSame('', $this->service->injectHints('مينه', 'ps'));
+    }
+
+    public function test_provider_hint_and_replacement_are_separate_and_require_approval(): void
+    {
+        $rule = $this->rule('مينه', '[SINGING]');
+        $rule->update(['prompt_injection' => 'provider-only guidance']);
+        $this->assertSame('[SINGING]', $this->service->transform('مينه', 'ps')['text']);
+        $this->assertSame('provider-only guidance', $this->service->injectHints('مينه', 'ps'));
+        $this->assertSame('', $this->service->injectHints('بل', 'ps'));
+    }
+
+    public function test_non_general_scope_is_visible_in_preview_but_not_effective(): void
+    {
+        $rule = $this->rule('مينه', '[DIALECT]');
+        $rule->update(['dialect_scope' => 'kandahari', 'prompt_injection' => 'scoped hint']);
+        $preview = $this->service->preview('مينه');
+        $this->assertSame('مينه', $preview['singing_version']);
+        $this->assertFalse($preview['matched_rules'][0]['effective']);
+        $this->assertSame('dialect_scope', $preview['matched_rules'][0]['ignored_reason']);
+    }
+
+    public function test_preview_reports_matches_without_writes(): void
+    {
+        $this->rule('مينه', '[A]')->update(['prompt_injection' => 'approved hint']);
+        $before = LanguageHint::count();
+        $preview = $this->service->preview('مينه', 'لاسي');
+        $this->assertSame($before, LanguageHint::count());
+        $this->assertSame('مينه', $preview['original_text']);
+        $this->assertSame('لاسي', $preview['singing_version']);
+        $this->assertTrue($preview['manual_override']);
+    }
+
     public function test_transform_is_idempotent_for_non_recursive_fixture(): void
     {
         $this->rule('مينه', '[A]');
@@ -136,7 +182,8 @@ class PronunciationServiceTest extends TestCase
     public function test_rule_candidate_validation_rejects_duplicate_and_conflict(): void
     {
         $existing = $this->rule('مينه', '[A]');
-        $base = ['language_code' => 'ps', 'word' => 'مينه', 'match_mode' => 'word', 'prompt_injection' => null];
+        $base = ['language_code' => 'ps', 'word' => 'مينه', 'match_mode' => 'word', 'prompt_injection' => null,
+            'review_status' => 'approved', 'is_active' => true];
         $this->assertStringContainsString('duplicate', $this->service->validateCandidate($base + ['replacement_text' => '[A]']));
         $this->assertStringContainsString('conflicting', $this->service->validateCandidate($base + ['replacement_text' => '[B]']));
         $this->assertNull($this->service->validateCandidate($base + ['replacement_text' => '[A]'], $existing));

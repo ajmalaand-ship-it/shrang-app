@@ -11,6 +11,7 @@ class AuditLog extends Model
         "target_type", "target_id",
         "before", "after",
         "ip_address", "user_agent",
+        "created_at",
     ];
     protected $casts = [
         "before"     => "array",

@@ -1,21 +1,38 @@
 @extends('layouts.admin')
 
-@section('title', 'Language Hints — Admin')
+@section('title', 'Pronunciation Knowledge Base — Admin')
 
 @section('content')
 <div class="sh-page-wrap admin-lh-page">
 
     <header class="sh-section">
-        <h1 class="sh-heading">Pronunciation Hints</h1>
+        <h1 class="sh-heading">Pronunciation Knowledge Base</h1>
         <p class="sh-text-muted">
-            Rules are boundary-aware and Pashto transformations require an explicit replacement and source. Existing descriptive hints remain available without silently rewriting lyrics.
+            Match targets recognize text. Provider pronunciation guidance is separate from an optional derived Singing Version replacement. Original lyrics always remain canonical.
         </p>
-        <p class="sh-text-muted">Pashto audit: {{ $audit['total'] }} rules; {{ $audit['duplicates'] }} duplicates; {{ $audit['conflicts'] }} conflicts; {{ $audit['invalid'] }} invalid; {{ $audit['requiring_review'] }} require owner/linguistic review.</p>
+        <p class="sh-text-muted">Pashto audit: {{ $audit['total'] }} rules; {{ $audit['approved'] }} approved; {{ $audit['conflicts'] }} effective conflicts; {{ $audit['invalid'] }} invalid; {{ $audit['requiring_review'] }} require owner/linguistic review.</p>
     </header>
 
     @if (session('success'))
         <div class="sh-notice sh-notice--success">{{ session('success') }}</div>
     @endif
+
+    @if ($errors->any())<div class="sh-notice sh-notice--error">{{ $errors->first() }}</div>@endif
+
+    <section class="sh-card sh-section">
+        <div class="sh-card__header">Owner QA preview — no provider call, generation, credits, or text persistence</div>
+        <div class="sh-card__body">
+            <form method="POST" action="{{ route('admin.language-hints.preview') }}">@csrf
+                <div class="sh-field"><label class="sh-label" for="preview_text">Test Pashto text</label><textarea dir="rtl" id="preview_text" name="preview_text" class="sh-textarea" rows="4" required>{{ old('preview_text') }}</textarea></div>
+                <div class="sh-field"><label class="sh-label" for="manual_singing_version">Optional manual Singing Version</label><textarea dir="rtl" id="manual_singing_version" name="manual_singing_version" class="sh-textarea" rows="3">{{ old('manual_singing_version') }}</textarea></div>
+                <input type="hidden" name="preview_provider" value="lyria"><button class="sh-btn sh-btn--primary" type="submit">Preview locally</button>
+            </form>
+            @isset($preview)
+                <dl><dt>Original</dt><dd dir="rtl" style="white-space:pre-wrap">{{ $preview['original_text'] }}</dd><dt>Normalized</dt><dd dir="rtl" style="white-space:pre-wrap">{{ $preview['normalized_text'] }}</dd><dt>Derived Singing Version</dt><dd dir="rtl" style="white-space:pre-wrap">{{ $preview['singing_version'] }}</dd><dt>Provider guidance that would be used</dt><dd>{{ $preview['provider_guidance'] ?: 'None' }}</dd><dt>Manual override</dt><dd>{{ $preview['manual_override'] ? 'YES' : 'NO' }}</dd><dt>Processing version</dt><dd>{{ $preview['processing_version'] }}</dd></dl>
+                <table class="admin-lh-table"><thead><tr><th>Matched target</th><th>Review</th><th>Effective</th><th>Hint used</th><th>Replacement used</th><th>Ignored reason</th></tr></thead><tbody>@forelse($preview['matched_rules'] as $match)<tr><td dir="rtl">{{ $match['target'] }}</td><td>{{ $match['review_status'] }}</td><td>{{ $match['effective'] ? 'YES' : 'NO' }}</td><td>{{ $match['provider_hint_used'] ? 'YES' : 'NO' }}</td><td>{{ $match['replacement_used'] ? 'YES' : 'NO' }}</td><td>{{ $match['ignored_reason'] ?? '—' }}</td></tr>@empty<tr><td colspan="6">No rules matched.</td></tr>@endforelse</tbody></table>
+            @endisset
+        </div>
+    </section>
 
     <section class="sh-card sh-section">
         <div class="sh-card__header">Add Hint</div>
@@ -42,7 +59,7 @@
                         <select id="match_mode" name="match_mode" class="sh-select" required><option value="word">Whole word/phrase</option><option value="character">Character</option></select>
                     </div>
                     <div class="sh-field">
-                        <label class="sh-label" for="replacement_text">Derived Singing Version text</label>
+                        <label class="sh-label" for="replacement_text">Singing Version replacement (optional)</label>
                         <input id="replacement_text" name="replacement_text" type="text" class="sh-input" value="{{ old('replacement_text') }}">
                     </div>
                     <div class="sh-field">
@@ -50,7 +67,7 @@
                         <input id="source_reference" name="source_reference" type="text" class="sh-input" value="{{ old('source_reference') }}">
                     </div>
                     <div class="sh-field">
-                        <label class="sh-label" for="word">Word / Phrase</label>
+                        <label class="sh-label" for="word">Match target</label>
                         <input id="word" name="word" type="text" class="sh-input"
                                value="{{ old('word') }}" required>
                         @error('word')
@@ -64,12 +81,13 @@
                     </div>
                     <div class="sh-field">
                         <label class="sh-label" for="provider">Provider (optional)</label>
-                        <input id="provider" name="provider" type="text" class="sh-input"
-                               value="{{ old('provider') }}" placeholder="lyria / elevenlabs">
+                        <select id="provider" name="provider" class="sh-select"><option value="">All/current providers</option><option value="lyria">Lyria</option></select>
                     </div>
+                    <div class="sh-field"><label class="sh-label" for="dialect_scope">Dialect/scope</label><select id="dialect_scope" name="dialect_scope" class="sh-select"><option value="general">General / dialect-neutral</option><option value="kandahari">Kandahari / Southwestern</option><option value="eastern">Eastern / Northeastern</option><option value="other">Other / future</option></select></div>
+                    <div class="sh-field"><label class="sh-label" for="provenance_type">Provenance</label><select id="provenance_type" name="provenance_type" class="sh-select"><option value="experimental">Experimental / unverified</option><option value="owner_native_speaker">Ajmal / native-speaker review</option><option value="published_source">Published source</option><option value="lyria_listening_test">Lyria listening test</option></select></div>
                 </div>
                 <div class="sh-field" style="margin-top: 1rem;">
-                    <label class="sh-label" for="prompt_injection">Prompt Injection Text</label>
+                    <label class="sh-label" for="prompt_injection">Provider pronunciation instruction</label>
                     <textarea id="prompt_injection" name="prompt_injection"
                               class="sh-textarea" rows="3">{{ old('prompt_injection') }}</textarea>
                     @error('prompt_injection')
@@ -81,7 +99,8 @@
                     <textarea id="notes" name="notes" class="sh-textarea"
                               rows="2">{{ old('notes') }}</textarea>
                 </div>
-                <button type="submit" class="sh-btn sh-btn--primary">Add Hint</button>
+                <div class="sh-field"><label class="sh-label" for="review_note">Owner review note</label><textarea id="review_note" name="review_note" class="sh-textarea" rows="2">{{ old('review_note') }}</textarea></div>
+                <button type="submit" class="sh-btn sh-btn--primary">Save as review required</button>
             </form>
         </div>
     </section>
@@ -99,10 +118,11 @@
                     <thead>
                         <tr>
                             <th>Lang</th>
-                            <th>Word</th>
-                            <th>Phoneme</th>
-                            <th>Prompt Injection</th>
-                            <th>Provider</th>
+                            <th>Target / match</th>
+                            <th>Provider guidance</th>
+                            <th>Singing replacement</th>
+                            <th>Scope / provider</th>
+                            <th>Provenance / review</th>
                             <th>Status</th>
                             <th></th>
                         </tr>
@@ -111,10 +131,11 @@
                         @foreach ($hints as $hint)
                             <tr>
                                 <td><span class="sh-badge sh-badge--lang">{{ strtoupper($hint->language_code) }}</span></td>
-                                <td>{{ $hint->word }}</td>
-                                <td>{{ $hint->phoneme_hint ?? '—' }}</td>
-                                <td class="admin-lh-injection">{{ $hint->prompt_injection }}</td>
-                                <td>{{ $hint->provider ?? '—' }}</td>
+                                <td><div dir="rtl">{{ $hint->word }}</div><small>{{ $hint->match_mode }}</small></td>
+                                <td><div>{{ $hint->phoneme_hint ?: 'No phoneme note' }}</div><small>{{ $hint->prompt_injection ?: 'No provider instruction' }}</small></td>
+                                <td dir="rtl">{{ $hint->replacement_text ?: 'None' }}</td>
+                                <td>{{ $hint->dialect_scope }}<br><small>{{ $hint->provider ?: 'all/current' }}</small></td>
+                                <td>{{ $hint->provenance_type }}<br><small>{{ $hint->source_reference ?: 'No source recorded' }}</small><br><strong>{{ strtoupper($hint->review_status) }}</strong></td>
                                 <td>{{ $hint->is_active ? 'Active' : 'Inactive' }}</td>
                                 <td>
                                     <a class="sh-btn sh-btn--ghost sh-btn--sm" href="{{ route('admin.language-hints.edit', $hint) }}">Edit</a>
@@ -122,6 +143,12 @@
                                         @csrf @method('PATCH')
                                         <button type="submit" class="sh-btn sh-btn--ghost sh-btn--sm">{{ $hint->is_active ? 'Deactivate' : 'Activate' }}</button>
                                     </form>
+                                    @if($hint->review_status === 'approved')
+                                        <form method="POST" action="{{ route('admin.language-hints.unapprove', $hint) }}" style="display:inline">@csrf @method('PATCH')<button class="sh-btn sh-btn--ghost sh-btn--sm">Unapprove</button></form>
+                                    @else
+                                        <form method="POST" action="{{ route('admin.language-hints.approve', $hint) }}" style="display:inline">@csrf @method('PATCH')<input type="hidden" name="provenance_type" value="{{ $hint->provenance_type === 'experimental' ? 'owner_native_speaker' : $hint->provenance_type }}"><button class="sh-btn sh-btn--primary sh-btn--sm">Approve as owner-reviewed</button></form>
+                                    @endif
+                                    <form method="POST" action="{{ route('admin.language-hints.retire', $hint) }}" style="display:inline">@csrf @method('PATCH')<button class="sh-btn sh-btn--ghost sh-btn--sm">Retire</button></form>
                                     <form method="POST"
                                           action="{{ route('admin.language-hints.destroy', $hint) }}"
                                           onsubmit="return confirm('Delete this hint?')">

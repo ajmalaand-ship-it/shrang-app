@@ -46,7 +46,7 @@ class PronunciationService
             return ['text' => $normalized, 'matched_rule_ids' => [], 'warnings' => []];
         }
         $audit = $this->auditRules('ps');
-        $rules = $this->hintsForLanguage('ps')->filter(fn ($rule) => trim((string) $rule->replacement_text) !== '')
+        $rules = $this->effectiveRules('ps')->filter(fn ($rule) => trim((string) $rule->replacement_text) !== '')
             ->reject(fn ($rule) => in_array($this->ruleKey($rule), $audit['conflict_keys'], true))
             ->unique(fn ($rule) => $this->ruleKey($rule))
             ->sortByDesc(fn ($rule) => mb_strlen($this->normalizer->normalize($rule->word)))->values();
@@ -80,12 +80,13 @@ class PronunciationService
             'warnings' => $audit['conflicts'] ? ['conflicting_rules_skipped'] : []];
     }
 
-    public function injectHints(string $text, string $languageCode): string
+    public function injectHints(string $text, string $languageCode, ?string $provider = 'lyria'): string
     {
         if ($languageCode !== 'ps') {
             return '';
         }
-        $hints = $this->hintsForLanguage($languageCode);
+        $hints = $this->effectiveRules($languageCode)
+            ->filter(fn (LanguageHint $hint) => $hint->provider === null || $hint->provider === '' || $hint->provider === 'all' || $hint->provider === $provider);
         $normalized = $this->normalizer->normalize($text);
 
         return $hints
@@ -94,12 +95,50 @@ class PronunciationService
             ->filter()->unique()->implode(' ');
     }
 
+    public function preview(string $text, ?string $manual = null, ?string $provider = 'lyria'): array
+    {
+        $normalized = $this->normalizer->normalize($text);
+        $automatic = $this->prepare($text, 'ps', 'automatic');
+        $rules = LanguageHint::query()->where('language_code', 'ps')->orderBy('id')->get();
+        $matches = $rules->filter(fn (LanguageHint $rule) => $this->matches($rule, $normalized))->map(function (LanguageHint $rule) use ($provider): array {
+            $effective = $this->isEffective($rule);
+            $providerApplicable = $rule->provider === null || $rule->provider === '' || $rule->provider === 'all' || $rule->provider === $provider;
+
+            return [
+                'id' => $rule->id,
+                'target' => $rule->word,
+                'match_mode' => $rule->match_mode,
+                'review_status' => $rule->review_status,
+                'active' => $rule->is_active,
+                'dialect_scope' => $rule->dialect_scope,
+                'effective' => $effective,
+                'provider_hint_used' => $effective && $providerApplicable && trim((string) $rule->prompt_injection) !== '',
+                'replacement_used' => $effective && trim((string) $rule->replacement_text) !== '',
+                'ignored_reason' => $effective ? ($providerApplicable ? null : 'provider_scope') : $this->ignoredReason($rule),
+            ];
+        })->values()->all();
+
+        $manualPrepared = $manual !== null && trim($manual) !== '' ? $this->prepare($text, 'ps', 'manual', $manual) : null;
+
+        return [
+            'original_text' => $text,
+            'normalized_text' => $normalized,
+            'matched_rules' => $matches,
+            'provider_guidance' => $this->injectHints($text, 'ps', $provider),
+            'singing_version' => $manualPrepared['singing_version'] ?? $automatic['singing_version'],
+            'automatic_singing_version' => $automatic['singing_version'],
+            'manual_override' => $manualPrepared !== null,
+            'processing_version' => self::PROCESSING_VERSION,
+        ];
+    }
+
     public function auditRules(string $languageCode = 'ps'): array
     {
         $rules = LanguageHint::query()->where('language_code', $languageCode)->orderBy('id')->get();
         $invalid = $rules->filter(fn ($rule) => ! mb_check_encoding($rule->word, 'UTF-8') || $this->normalizer->normalize($rule->word) === ''
             || ! in_array($rule->match_mode, ['word', 'character'], true));
-        $groups = $rules->reject(fn ($rule) => $invalid->contains('id', $rule->id))->groupBy(fn ($rule) => $this->ruleKey($rule));
+        $groups = $rules->reject(fn ($rule) => $invalid->contains('id', $rule->id))
+            ->filter(fn ($rule) => $this->isEffective($rule))->groupBy(fn ($rule) => $this->ruleKey($rule));
         $duplicates = 0;
         $conflicts = 0;
         $conflictKeys = [];
@@ -118,7 +157,8 @@ class PronunciationService
 
         return ['total' => $rules->count(), 'duplicates' => $duplicates, 'conflicts' => $conflicts, 'invalid' => $invalid->count(),
             'retained' => $rules->count() - $invalid->count(),
-            'requiring_review' => $rules->filter(fn ($rule) => trim((string) $rule->replacement_text) === '' || trim((string) $rule->source_reference) === '')->count(),
+            'requiring_review' => $rules->filter(fn ($rule) => $rule->review_status !== 'approved')->count(),
+            'approved' => $rules->where('review_status', 'approved')->count(),
             'conflict_keys' => $conflictKeys];
     }
 
@@ -131,7 +171,9 @@ class PronunciationService
         $key = ($data['match_mode'] ?? 'word').'|'.$source;
         $matches = LanguageHint::query()->where('language_code', $data['language_code'])->get()
             ->reject(fn ($rule) => $existing && $rule->id === $existing->id)
-            ->filter(fn ($rule) => $this->ruleKey($rule) === $key);
+            ->filter(fn ($rule) => $this->ruleKey($rule) === $key)
+            ->filter(fn ($rule) => $rule->is_active && $rule->review_status === 'approved')
+            ->filter(fn ($rule) => ($data['is_active'] ?? true) && ($data['review_status'] ?? 'draft') === 'approved');
         if ($matches->isEmpty()) {
             return null;
         }
@@ -154,12 +196,39 @@ class PronunciationService
         }
     }
 
-    private function hintsForLanguage(string $languageCode): Collection
+    private function effectiveRules(string $languageCode): Collection
     {
         return LanguageHint::query()
             ->where('language_code', $languageCode)
             ->where('is_active', true)
+            ->where('review_status', 'approved')
+            ->where('dialect_scope', 'general')
             ->get();
+    }
+
+    private function isEffective(LanguageHint $rule): bool
+    {
+        return $rule->is_active && $rule->review_status === 'approved' && $rule->dialect_scope === 'general';
+    }
+
+    private function matches(LanguageHint $rule, string $normalized): bool
+    {
+        $source = $this->normalizer->normalize($rule->word);
+
+        return $source !== '' && in_array($rule->match_mode, ['word', 'character'], true)
+            && preg_match($this->pattern($source, $rule->match_mode), $normalized) === 1;
+    }
+
+    private function ignoredReason(LanguageHint $rule): string
+    {
+        if (! $rule->is_active) {
+            return 'inactive';
+        }
+        if ($rule->review_status !== 'approved') {
+            return 'unapproved';
+        }
+
+        return 'dialect_scope';
     }
 
     private function ruleKey(LanguageHint $rule): string

@@ -17,6 +17,7 @@ class AuditLogMiddleware
                     "action"     => $request->method() . " " . $request->path(),
                     "ip_address" => $request->ip(),
                     "user_agent" => $request->userAgent(),
+                    "created_at" => now(),
                 ]);
             } catch (\Exception $e) {
                 // Never block a request due to audit log failure

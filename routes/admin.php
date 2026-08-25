@@ -36,6 +36,10 @@ Route::prefix("admin")->name("admin.")->middleware(["auth", "admin", "audit"])->
     Route::get("/language-hints/{languageHint}/edit", [LanguageHintController::class, "edit"])->name("language-hints.edit");
     Route::put("/language-hints/{languageHint}", [LanguageHintController::class, "update"])->name("language-hints.update");
     Route::patch("/language-hints/{languageHint}/toggle", [LanguageHintController::class, "toggle"])->name("language-hints.toggle");
+    Route::patch("/language-hints/{languageHint}/approve", [LanguageHintController::class, "approve"])->name("language-hints.approve");
+    Route::patch("/language-hints/{languageHint}/unapprove", [LanguageHintController::class, "unapprove"])->name("language-hints.unapprove");
+    Route::patch("/language-hints/{languageHint}/retire", [LanguageHintController::class, "retire"])->name("language-hints.retire");
+    Route::post("/language-hints/preview", [LanguageHintController::class, "preview"])->withoutMiddleware('audit')->name("language-hints.preview");
     Route::delete("/language-hints/{languageHint}", [LanguageHintController::class, "destroy"])->name("language-hints.destroy");
 
     Route::get("/packages", [\App\Http\Controllers\Admin\CreditPackageController::class, "index"])->name("packages.index");
