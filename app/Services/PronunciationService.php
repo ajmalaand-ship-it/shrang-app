@@ -168,6 +168,18 @@ class PronunciationService
         if ($source === '' || ! mb_check_encoding($source, 'UTF-8')) {
             return 'The canonical input is invalid.';
         }
+        $rawReplacement = (string) ($data['replacement_text'] ?? '');
+        $replacement = $this->normalizer->normalize($rawReplacement);
+        if ($rawReplacement !== '' && $replacement === '') {
+            return 'The Singing Version replacement is empty after safe normalization.';
+        }
+        $instruction = trim((string) ($data['prompt_injection'] ?? ''));
+        if ($instruction !== '' && (! mb_check_encoding($instruction, 'UTF-8') || preg_match('/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u', $instruction))) {
+            return 'The provider pronunciation instruction contains unsupported control or invisible characters.';
+        }
+        if (($data['review_status'] ?? 'draft') === 'approved' && $replacement === '' && $instruction === '') {
+            return 'An approved rule needs a provider instruction or Singing Version replacement.';
+        }
         $key = ($data['match_mode'] ?? 'word').'|'.$source;
         $matches = LanguageHint::query()->where('language_code', $data['language_code'])->get()
             ->reject(fn ($rule) => $existing && $rule->id === $existing->id)
@@ -177,7 +189,6 @@ class PronunciationService
         if ($matches->isEmpty()) {
             return null;
         }
-        $replacement = $this->normalizer->normalize((string) ($data['replacement_text'] ?? ''));
         $same = $matches->contains(fn ($rule) => $this->normalizer->normalize((string) $rule->replacement_text) === $replacement
             && trim((string) $rule->prompt_injection) === trim((string) ($data['prompt_injection'] ?? '')));
 

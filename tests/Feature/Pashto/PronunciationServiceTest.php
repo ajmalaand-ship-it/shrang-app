@@ -189,6 +189,14 @@ class PronunciationServiceTest extends TestCase
         $this->assertNull($this->service->validateCandidate($base + ['replacement_text' => '[A]'], $existing));
     }
 
+    public function test_candidate_validation_rejects_pathological_effective_content(): void
+    {
+        $base = ['language_code' => 'ps', 'word' => 'مينه', 'match_mode' => 'word'];
+        $this->assertStringContainsString('empty after safe normalization', $this->service->validateCandidate($base + ['replacement_text' => "\u{200B}"]));
+        $this->assertStringContainsString('unsupported control', $this->service->validateCandidate($base + ['prompt_injection' => "hint\u{200B}"]));
+        $this->assertStringContainsString('needs a provider instruction', $this->service->validateCandidate($base + ['review_status' => 'approved']));
+    }
+
     public function test_diagnostic_is_sanitized_by_default_and_makes_no_writes(): void
     {
         $this->rule('مينه', '[A]');
