@@ -1,5 +1,14 @@
 # Decision Register
 
+## 2026-08-26 — LIVE Pronunciation Maintenance Governance
+
+| Decision | Gate | Status | Rule |
+|---|---|---|---|
+| Single pronunciation knowledge base | Gate 7 | DECIDED — LIVE | Use existing Admin → Language Hints. Do not create a parallel pronunciation system. |
+| Candidate maintenance | Gates 7, 9 | DECIDED | Adding/editing unapproved candidates is an owner/admin data workflow. Approval remains an explicit linguistic/owner decision. Software or schema changes continue through normal development governance. |
+| First confirmed correction target | Gate 7 | DECIDED — next, not applied | `لمر`; owner cue “Lmarr”; final `ر` must be clearly articulated. Ajmal first verifies the LIVE admin, then manages and explicitly approves the rule separately. This deployment does not mutate or approve it. |
+| Historical Pashto Lyria false-positive | Gate 5 | POSTPONED | Do not reopen during pronunciation vocabulary maintenance. |
+
 Date: 2026-08-20
 Source of truth: `/home/shrang/laravel-app`
 

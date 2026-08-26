@@ -1,5 +1,13 @@
 # Product Completion Register
 
+## 2026-08-26 — Pashto Pronunciation Foundation Promoted LIVE
+
+| Area | Gate | Classification | Evidence | Status | Next action |
+|---|---|---|---|---|---|
+| Existing Language Hints pronunciation foundation | Gates 7, 9 | EXISTS BUT INCOMPLETE — completed software/admin foundation LIVE | Exact tested chain `66968ff`, `6f756c5`, `db4639f` promoted with its pronunciation-only evidence commits; three migrations completed; 10 legacy Pashto rules retained as 0 approved / 10 review-required / 0 replacements; focused suite and real authenticated admin HTTP passed | LIVE PRONUNCIATION FOUNDATION COMPLETE; OWNER ADMIN ACCEPTANCE PENDING | Ajmal opens LIVE Admin → Language Hints, verifies the workflow, then manages `لمر` as the first candidate without automatic approval |
+
+Language Hints is the single pronunciation knowledge base. Ongoing candidate maintenance is an owner/admin data workflow; code/schema changes remain governed development work. Historical Pashto Lyria false-positive work remains POSTPONED.
+
 Date: 2026-08-20
 Source of truth: `/home/shrang/laravel-app`
 

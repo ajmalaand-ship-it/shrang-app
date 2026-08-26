@@ -1,5 +1,11 @@
 # Defect and Risk Register
 
+## 2026-08-26 — LIVE Pronunciation Governance Foundation
+
+| Status | Severity | Gate | Classification | Resolution / evidence | Remaining boundary |
+|---|---|---|---|---|---|
+| CLOSED technically on LIVE | High | Gates 7, 9 | EXISTS BUT BROKEN/RISKY — active unreviewed hints could influence generation | The tested Language Hints governance foundation is deployed. All 10 retained legacy Pashto rules are draft/review-required; approved count 0 and replacement count 0. Only active+approved+general-scope rules can affect generation; material edits reset review. | OWNER ADMIN ACCEPTANCE PENDING. Do not approve `لمر` or bulk-add candidate vocabulary during deployment. Historical Pashto Lyria false-positive remains POSTPONED. |
+
 Date: 2026-08-20
 Source of truth: `/home/shrang/laravel-app`
 

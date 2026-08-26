@@ -1,5 +1,15 @@
 # Test Evidence Register
 
+## 2026-08-26 — LIVE Pashto Pronunciation Foundation Promotion
+
+- Backup: PASS — fresh pre-promotion dump `shrang_live_pre_pashto_pronunciation_20260826T235157Z.sql`, 321,163,366 bytes, mode `0600`, clean completion footer.
+- Exact Git promotion: fast-forward `4214851` → `9df5949`; application commits `66968ff`, `6f756c5`, `db4639f` plus three pronunciation-only evidence commits. All later STAGING provider/recovery/probe/media commits were excluded intentionally.
+- Migrations: PASS — `2026_08_24_000000_harden_pashto_pronunciation_processing`, `2026_08_24_000100_classify_existing_pashto_character_hints`, and `2026_08_24_010000_add_governance_to_language_hints` completed normally.
+- Data invariant: PASS — Pashto rules 10 before/10 after; active 10; approved 0; review-required 10; replacements 0; reviewed 0; duplicate targets 0.
+- Focused isolated suite: PASS — 42 tests / 193 assertions across pronunciation, admin governance, generation lifecycle/validation, prompts, and fake Lyria parsing. No real provider call.
+- Privacy-safe diagnostic: PASS — automatic mode produced unchanged input/output hashes, no matched rule IDs, and 10/0/0/0 rules/duplicates/conflicts/invalid; no text persisted.
+- HTTP/admin: PASS — homepage `200`; Create guest reached login; unauthenticated admin reached login; authenticated active admin received `200` at `/admin/language-hints`. Worker and `crond` active after cache refresh/restart signal.
+
 Date: 2026-08-20
 Source of truth: `/home/shrang/laravel-app`
 

@@ -1,5 +1,14 @@
 # Operations Register
 
+## 2026-08-26 — LIVE Pashto Pronunciation Foundation Deployment
+
+| Operation / area | Evidence / result | Boundary |
+|---|---|---|
+| Exact promotion | LIVE fast-forwarded from `4214851` to tested pronunciation endpoint `9df5949`; only `66968ff`, `6f756c5`, `db4639f` and their pronunciation evidence commits were included | LIVE and STAGING intentionally diverge after `9df5949`; do not force alignment with later STAGING recovery/provider/probe/media commits |
+| Backup and schema | Fresh verified 321,163,366-byte mode-`0600` dump; exactly three pronunciation migrations ran successfully | No STAGING data copy, manual schema change, or linguistic content edit |
+| Activation | Config/routes/views cached; queue restart signal broadcast; worker relaunched active as `shrang:shrang`; `crond` active | No provider, payment, credit, media, generation, or unrelated service action |
+| Ongoing maintenance | Use LIVE Admin → Language Hints for list/search/add/edit/approve/unapprove/activate/deactivate/retire/delete and QA Preview | New/edited candidates remain unapproved until explicit owner linguistic approval; `لمر` is next but was not changed here |
+
 Date: 2026-08-20
 Source of truth: `/home/shrang/laravel-app`
 
