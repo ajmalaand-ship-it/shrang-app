@@ -212,3 +212,9 @@ Preserved cost-bearing evidence: real Lyria English and Pashto generation passed
 | Area | Gate | Classification | Completed scope | Status | Remaining acceptance |
 |---|---|---|---|---|---|
 | LIVE Admin Language Hints | Gates 7, 9 | Existing foundation simplified | Manual admin save now means owner approval and defaults active; source/reference is optional; owner-facing approval bureaucracy is removed; rare metadata remains under Advanced; original lyrics, active-rule matching, Pashto isolation, provider guidance separation, optional Singing Version, validation, audit, and preview safety remain. The existing `لمر` row is the first owner-confirmed correction and keeps its Singing Version empty. | TECHNICAL LIVE VALIDATION PASS (`403876a`) | OWNER ADMIN ACCEPTANCE PENDING; real Lyria listening remains separately authorized work |
+
+## 2026-08-27 — ADMIN-1 Navigation + Compact Owner Dashboard deployed LIVE
+
+| Area | Gate | Classification | Evidence | Status | Next action |
+|---|---|---|---|---|---|
+| Existing Admin navigation and Dashboard | Gates 6, 9 | EXISTS BUT INCOMPLETE — ADMIN-1 completed | Existing destinations grouped under eight owner-readable labels; three approved names aligned; compact clip, generation, provider, and deterministic payment attention added from stored evidence; existing routes/actions preserved | LIVE TECHNICAL PASS | Owner desktop/mobile acceptance pending; do not begin ADMIN-2 without separate approval |

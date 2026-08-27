@@ -126,3 +126,10 @@ Status: OPEN — Ajmal decisions required before tests and implementation planni
 - Do not bulk-load speculative rules. Correct pronunciations need no forced hint. Use provider guidance first; Singing Version only if guidance fails.
 - Persistent public STAGING is decommissioned because divergence and recovery failures made it unreliable for owner acceptance. Future risky work uses isolated tests, ephemeral worktrees, temporary databases, and explicit LIVE owner acceptance. Persistent staging requires a new explicit owner decision.
 - The historical Pashto Lyria prohibited-content false-positive remains POSTPONED.
+
+## 2026-08-27 — ADMIN-1 Navigation + Compact Owner Dashboard
+
+| Decision | Gate | Classification | Policy / constraint |
+|---|---|---|---|
+| Existing Admin improvement package | Gates 6, 9 | DECIDED — ADMIN-1 implemented | Owner approved only grouped existing navigation, three label changes, compact existing-evidence Dashboard attention, and the responsive support needed by those elements. Existing routes and Admin architecture remain authoritative. |
+| ADMIN-1 boundary | Gates 2–7 | DECIDED — preserve | No Admin Clips page, user/jobs/AI/settings redesign, financial control, moderation, retry, provider behavior, product-flow, Language Hints, public frontend, migration, or destructive action was authorized. ADMIN-2 requires a new owner decision. |

@@ -424,3 +424,12 @@ Read-only unauthenticated behavior check:
 - Correction: ownership only changed to `shrang:shrang`; 5/5 directories and 109/109 files correct; parent correct; directory/file modes remain 0700/0600; every media checksum unchanged.
 - Real HTTPS: Studio 200; owner private MP3 GET 200 (`audio/mpeg`, non-zero); Range 206 with `bytes 0-1023/...`; allowed attachment download 200; private cache policy `private, no-store, no-cache, must-revalidate`; guest media 404; private player 404.
 - No database row, media byte, provider, queue, credit, payment, configuration, cache, or service change occurred.
+
+## 2026-08-27 — ADMIN-1 isolated and LIVE evidence
+
+- Exact isolated application commit: `7ab5790`; SQLite `:memory:`, temporary Laravel caches, array cache/session, sync queue, isolated filesystem, null logging.
+- Focused ADMIN-1 suite: PASS — 5 tests / 72 assertions. Broader affected Admin/Dashboard/Language Hints suite: PASS — 17 tests / 160 assertions.
+- Navigation: all 11 existing sidebar destinations present exactly once; eight approved groups and three approved renames rendered; non-admin access remained forbidden.
+- Dashboard: existing totals preserved; Ready/Failed/Processing, bounded recent failures, Lyria last success, seven-day provider errors/429 evidence, and explicit manual-review/disputed payment count verified. Missing evidence renders honest zero/unavailable state; raw error/provider/private content is not bound.
+- Performance: current LIVE baseline 7 controller queries; ADMIN-1 isolated and LIVE 7 queries. Clip/user/payment populations are aggregate-only; recent failures hydrate at most 5 GenerationJob rows; no N+1 or large hydration introduced.
+- LIVE protected table counts matched before/after validation; mutating queries, provider calls, queue dispatches, financial changes, and media changes were zero.

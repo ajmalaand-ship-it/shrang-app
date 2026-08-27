@@ -406,3 +406,11 @@ Git commit identity is the promotion unit; staging and production must not evolv
 |---|---|---|
 | Media-writing maintenance or migration | Run Laravel media-writing commands as the normal application identity from the exact LIVE path: `cd /home/shrang/laravel-app` then `runuser -u shrang -- /opt/cpanel/ea-php85/root/usr/bin/php artisan ...`. Root may orchestrate read-only checks but must not create/move managed media as root. | Before and after the operation, require zero results from owner/group checks against `storage/app/media/private`, require directories 0700 and files 0600, and stop before HTTP acceptance if any mismatch exists. Never repair with 0777 or broaden ownership outside the managed media path. |
 | Bounded 2026-08-27 correction | Restricted manifest preserved; required parent plus 5 directories and 109 files changed from `root:root` to `shrang:shrang`; modes and checksums unchanged. | Owner GET 200, Range 206, allowed download 200, guest/private-player 404, safe private cache headers PASS; no restart required |
+
+## 2026-08-27 — ADMIN-1 LIVE promotion
+
+| Operation / area | Evidence | Status / boundary |
+|---|---|---|
+| Rollback and preflight | Fresh transactional dump `shrang_live_pre_admin1_20260827T210002Z.sql`: 321,056,900 bytes, mode `0600`, clean completion; LIVE clean at expected `f2359f2`; worker and scheduler active | PASS; no migration |
+| Exact promotion | Clean LIVE fast-forwarded to isolated/tested application commit `7ab5790`; only Blade view cache refreshed; worker restart not required | PASS; existing Admin architecture/routes preserved |
+| Technical validation | Dashboard and independent LIVE aggregates agreed; 11 unique existing sidebar destinations; query count 7→7; at most 5 failed-job models; protected row counts unchanged; homepage `200`, protected Create/My Clips/Admin `302`, public player `200`, and direct Ready Studio/My Clips/Language Hints rendering passed | OWNER DESKTOP/MOBILE ACCEPTANCE PENDING; provider, queue, payment/credit, media, and application-data mutations zero |
