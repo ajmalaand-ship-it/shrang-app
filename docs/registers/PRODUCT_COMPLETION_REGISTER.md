@@ -187,3 +187,9 @@ Preserved cost-bearing evidence: real Lyria English and Pashto generation passed
 | Area | Gate | Classification | Completed scope | Status | Remaining acceptance |
 |---|---|---|---|---|---|
 | Existing Admin Language Hints knowledge base | Gates 7, 9 | EXISTS BUT INCOMPLETE and EXISTS BUT BROKEN/RISKY — completed scoped governance | Existing table, model, controller, admin page, `PronunciationService`, Singing Version flow, provider prompt integration, and audit middleware were extended; no parallel dictionary or processor was created. Active+approved+general-scope gating, provenance, dialect scope, approval reset, admin preview, mutation audit timestamps, explicit provider/replacement separation, and pathological normalized-content refusal are implemented in `6f756c5` and `db4639f`. | TECHNICALLY COMPLETE on STAGING; not promoted LIVE | Ajmal must review the 10 retained draft rules and later perform separately approved real-output listening. Singing quality is not owner-accepted yet. |
+
+## 2026-08-27 — Simple Experience-Driven Pronunciation Workflow
+
+| Area | Gate | Classification | Completed scope | Status | Remaining acceptance |
+|---|---|---|---|---|---|
+| LIVE Admin Language Hints | Gates 7, 9 | Existing foundation simplified | Manual admin save now means owner approval and defaults active; source/reference is optional; owner-facing approval bureaucracy is removed; rare metadata remains under Advanced; original lyrics, active-rule matching, Pashto isolation, provider guidance separation, optional Singing Version, validation, audit, and preview safety remain. The existing `لمر` row is the first owner-confirmed correction and keeps its Singing Version empty. | TECHNICAL LIVE VALIDATION PASS (`403876a`) | OWNER ADMIN ACCEPTANCE PENDING; real Lyria listening remains separately authorized work |

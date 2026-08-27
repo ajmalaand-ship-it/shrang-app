@@ -372,3 +372,11 @@ Read-only unauthenticated behavior check:
 - Recovery evidence: standard dump attempts failed because `.env` credentials differed from cached runtime credentials; no secret was printed. A Laravel-runtime row snapshot was created instead: 8,942 bytes, mode 0600, under `/tmp`; rollback migration plus this snapshot is the scoped recovery path.
 - Rollback-only STAGING synthetic lifecycle: PASS — draft ignored, approved matching rule applied, provider guidance separate, unrelated text ignored, inactive ignored, review-reset ignored, manual mode preserved original, and fixture count restored.
 - Activation: route and Blade caches rebuilt; 10 admin Language Hints routes registered; staging queue restart signal broadcast. No generation dispatch, provider call, credit/payment action, or LIVE access occurred.
+
+## 2026-08-27 — Simple Pronunciation Workflow and LIVE Validation
+
+- Exact tested application commit: `403876a8a26c1d360fc48a016ca513c3628190ae`, developed in an ephemeral worktree from LIVE `0d13e154fd41aa0b89b6cf9c15e10cba3afa9472`.
+- Focused isolated suite: PASS — 44 tests, 207 assertions. Full isolated suite: PASS — 133 tests, 676 assertions. SQLite `:memory:`, temporary caches, array cache/session, sync queue, isolated filesystem, and no provider/payment calls were used.
+- Coverage includes immediate manual-hint reuse, optional source, inactive/edit behavior, duplicate prevention, existing `لمر` reuse, final-r guidance, empty Singing Version, unchanged originals, non-Pashto bypass, read-only preview, and retained audit metadata.
+- LIVE backup: `/home/shrang/backups/shrang_live_pre_simple_pronunciation_20260827T002650Z.sql`, 320,982,024 bytes, mode 0600, clean completion. No migration was required.
+- LIVE read-only preparation and authenticated HTTPS admin GET: PASS. Real Lyria calls: 0.

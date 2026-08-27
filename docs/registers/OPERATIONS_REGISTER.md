@@ -359,3 +359,10 @@ Git commit identity is the promotion unit; staging and production must not evolv
 | Owner QA preview | Paste test text into the admin-only local preview. It reports normalization, all matches, ignored reasons, effective guidance, derived Singing Version, manual override, and processing version. | Preview bypasses mutation auditing to guarantee zero database writes and never dispatches, calls a provider, charges, or persists pasted text. |
 | Deploy governance schema/code | Apply migration `2026_08_24_010000_add_governance_to_language_hints`, rebuild route/view caches, and signal the isolated worker to reload service code. | Roll back the migration to remove governance columns; restore rule rows from the restricted `/tmp` snapshot if row recovery is required. Do not promote LIVE without separate approval. |
 | Real pronunciation acceptance | Record provider/model/date/result/dialect through provenance, source, review note, and notes after separately approved listening tests. | Architecture readiness does not equal linguistic or provider-output acceptance; no provider call is authorized by this package. |
+
+## 2026-08-27 — LIVE Simple Pronunciation Deployment and Persistent STAGING Decommission
+
+| Operation | Evidence | Status / boundary |
+|---|---|---|
+| Deploy and validate simple owner workflow | LIVE `0d13e15` → tested `403876a`; no migration; view cache refreshed. Existing `لمر` row ID 8 reused, active/owner-approved, final-ر guidance present, replacement empty. Homepage 200 and authenticated Language Hints GET 200; preparation preserved originals and bypassed non-Pashto. | TECHNICAL LIVE VALIDATION PASS; OWNER ADMIN ACCEPTANCE PENDING; zero provider/payment/media actions |
+| Decommission persistent staging | Compact record `/home/shrang/backups/shrang_staging_decommission_record_20260826.txt`; clean 0600 dumps of both staging DBs; removed staging worker/unit, cron, vhost/FPM pool, Basic Auth, app/docroot, Redis 14/15, DBs/user, and local DNS records. | COMPLETE; LIVE DB `shrang_staging`, Redis 0/1, app, media, worker, scheduler, and vhost excluded and revalidated |

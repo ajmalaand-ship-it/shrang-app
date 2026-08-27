@@ -251,3 +251,10 @@ The 11-record difference is explained by actual clip states, not orphan jobs: 55
 |---|---|---|---|---|---|
 | CLOSED technically on STAGING | High | Gates 7, 9 | EXISTS BUT BROKEN/RISKY — active unreviewed hints could influence provider guidance | `6f756c5` defaults existing/new rules to draft and permits processing only for active, approved, general-scope rules; material edits reset approval; provider guidance and replacements are independently optional; admin preview is read-only; mutation audit timestamps now persist. `db4639f` refuses replacements that normalize empty and provider instructions containing unsupported controls/invisible characters. | Ajmal has approved none of the 10 retained rules; actual pronunciation quality still requires controlled owner listening |
 | POSTPONED — unchanged | High | Gate 5 | POSTPONE | Historical Lyria prohibited-content false-positive was not reopened, retested, or changed | Separate provider-policy escalation remains required |
+
+## 2026-08-27 — Pronunciation Owner-Workflow Complexity Closed
+
+| Status | Severity | Gate | Classification | Resolution / evidence | Remaining risk |
+|---|---|---|---|---|---|
+| CLOSED technically on LIVE | Medium | Gates 7, 9 | Useful safeguards obscured the normal owner workflow | Commit `403876a` makes manual admin save owner-approved knowledge, source optional, and rare metadata Advanced-only while preserving internal compatibility/audit controls. History proved no automatic self-learning existed; experience learning is immediate reuse of owner-entered active hints. | Quality still depends on native-speaker feedback; speculative dictionary loading and automatic pronunciation invention remain prohibited |
+| POSTPONED — unchanged | High | Gate 5 | POSTPONE | Historical Lyria prohibited-content false-positive was not reopened, retested, or changed | Separate provider-policy escalation remains required |

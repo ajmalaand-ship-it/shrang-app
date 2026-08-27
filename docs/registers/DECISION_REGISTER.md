@@ -118,3 +118,11 @@ Status: OPEN — Ajmal decisions required before tests and implementation planni
 - Decision: Original lyrics remain canonical. Provider pronunciation guidance and optional derived Singing Version replacement are separate rule functions.
 - Decision: New and materially edited rules require review. Ajmal/native-speaker approval is valid provenance and does not require an academic source; published-source approval requires its reference.
 - Decision: Actual singing quality remains unaccepted until Ajmal completes controlled listening. No current rule was linguistically approved by this implementation package.
+
+## 2026-08-27 — Simple Experience-Driven Language Hints and Ephemeral Testing
+
+- The existing Language Hints backend remains the single pronunciation knowledge base. Manual admin save is explicit owner-approved knowledge, active by default unless disabled; source/reference, review state, and dialect are not required in the normal workflow. Useful audit metadata remains internal.
+- Pronunciation improvement is experience-driven: owner/native-speaker feedback creates or edits a hint, and future matching Pashto lyrics reuse it. No autonomous correctness judgment or historical self-learning mechanism is claimed.
+- Do not bulk-load speculative rules. Correct pronunciations need no forced hint. Use provider guidance first; Singing Version only if guidance fails.
+- Persistent public STAGING is decommissioned because divergence and recovery failures made it unreliable for owner acceptance. Future risky work uses isolated tests, ephemeral worktrees, temporary databases, and explicit LIVE owner acceptance. Persistent staging requires a new explicit owner decision.
+- The historical Pashto Lyria prohibited-content false-positive remains POSTPONED.
