@@ -8,6 +8,7 @@ use App\Http\Controllers\Admin\SettingsController;
 use App\Http\Controllers\Admin\AuditLogController;
 use App\Http\Controllers\Admin\LanguageHintController;
 use App\Http\Controllers\Admin\AiSettingsController;
+use App\Http\Controllers\Admin\ClipController;
 
 Route::prefix("admin")->name("admin.")->middleware(["auth", "admin", "audit"])->group(function () {
 
@@ -17,6 +18,8 @@ Route::prefix("admin")->name("admin.")->middleware(["auth", "admin", "audit"])->
     Route::get("/users/{user}", [UserController::class, "show"])->name("users.show");
     Route::post("/users/{user}/ban", [UserController::class, "toggleBan"])->name("users.ban");
     Route::post("/users/{user}/credits", [UserController::class, "adjustCredits"])->name("users.credits");
+
+    Route::get("/clips", [ClipController::class, "index"])->name("clips.index");
 
     Route::get("/jobs", [JobMonitorController::class, "index"])->name("jobs.index");
     Route::post("/jobs/{job}/retry", [JobMonitorController::class, "retry"])->name("jobs.retry");
