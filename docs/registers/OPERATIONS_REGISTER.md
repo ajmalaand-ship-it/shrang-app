@@ -1,5 +1,13 @@
 # Operations Register
 
+## 2026-08-27 — LIVE single legacy zero-media clip correction
+
+| Operation / area | Evidence / result | Boundary |
+|---|---|---|
+| Owner approval and backup | Ajmal approved only sanitized case `4450ceee86a9`, ready → failed. Fresh dump `shrang_live_pre_gate4_exception_20260827T061941Z.sql`: 321,000,175 bytes, mode `0600`, clean completion marker. | No job, billing, provider, media, visibility, title, user, retry, or generation mutation authorized. |
+| Exact guarded correction | Revalidated one public ready clip, one Song/done job, zero MediaAssets, empty historical provider audio data/no URL, absent expected audio file, and zero reservation/debit/AI usage rows. Exactly one clip row changed to failed. | Historical GenerationJob and billing metadata preserved as evidence; historical financial truth remains UNKNOWN. |
+| Postcondition | Ready clips 144→143; failed clips 317→318. Protected job, reservation, ledger, balances, payments, AI usage, and media fingerprints unchanged; provider calls and dispatches 0; Redis unchanged at zero. | Public player now returns `404`; Ready dashboard query excludes the clip and Failed query includes it. |
+
 ## 2026-08-27 — LIVE bounded detached-generation cleanup and retry safety
 
 | Operation / area | Evidence / result | Boundary |

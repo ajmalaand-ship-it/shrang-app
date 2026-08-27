@@ -1,5 +1,13 @@
 # Test Evidence Register
 
+## 2026-08-27 — LIVE single legacy zero-media clip correction
+
+- Backup: PASS — fresh 321,000,175-byte mode-`0600` dump with clean completion marker.
+- Exact precondition: PASS — sanitized case `4450ceee86a9` uniquely matched public/ready, one Song/done job, zero MediaAssets, empty provider audio payload/no URL, no expected physical audio, and zero reservation/debit/AI usage rows.
+- Apply: PASS — exactly one clip row changed ready→failed using guarded status/visibility predicates; no failure-reason field was invented.
+- Integrity: PASS — GenerationJob, credits metadata, reservations, ledger, user balances, payments, AI usage, MediaAssets/files, visibility/title/user data, and Redis retained exact evidence. Provider calls 0; dispatches 0.
+- Counts/UI: ready 144→143 and failed 317→318. Ready dashboard membership false; Failed membership true; former public player `404` with no audio URL; Studio remains authorization-protected. Owner authenticated browser acceptance remains pending.
+
 ## 2026-08-27 — LIVE detached-generation cleanup and Admin Retry safety
 
 - Backup: PASS — fresh 320,987,806-byte mode-`0600` dump with clean completion marker.

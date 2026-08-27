@@ -1,5 +1,11 @@
 # Defect and Risk Register
 
+## 2026-08-27 — Single legacy zero-media Ready state corrected
+
+| Status | Severity | Gate | Classification | Evidence | Remaining boundary |
+|---|---|---|---|---|---|
+| CLOSED — exact misleading clip state | High | Gates 2, 4, 5 | EXISTS BUT BROKEN/RISKY — fixed for one bounded row | Sanitized case `4450ceee86a9` was created under legacy ordering that marked job/clip successful before durable media verification. Provider response had empty audio data/no URL; no MediaAsset or expected file ever existed. Owner-approved exact row changed ready→failed. | GenerationJob remains historical `done`; reserved/charged metadata remains 10/10 while reservation/debit/usage rows are absent. Historical billing truth is UNKNOWN and no financial correction was made. |
+
 ## 2026-08-27 — Detached generation state corrected; unsafe Retry closed
 
 | Status | Severity | Gate | Classification | Evidence | Remaining boundary |
