@@ -31,49 +31,51 @@
 
         <nav class="admin-sidebar__nav">
             <a href="{{ route('admin.dashboard') }}"
-               class="admin-sidebar__link {{ request()->routeIs('admin.dashboard') ? 'active' : '' }}">
+               class="admin-sidebar__link admin-sidebar__dashboard-link {{ request()->routeIs('admin.dashboard') ? 'active' : '' }}">
                 📊 Dashboard
             </a>
-            <a href="{{ route('admin.users.index') }}"
-               class="admin-sidebar__link {{ request()->routeIs('admin.users.*') ? 'active' : '' }}">
-                👥 Users
-            </a>
-            <a href="{{ route('admin.jobs.index') }}"
-               class="admin-sidebar__link {{ request()->routeIs('admin.jobs.*') ? 'active' : '' }}">
-                ⚙️ Generation Jobs
-            </a>
-            <a href="{{ route('admin.ai-usage.index') }}"
-               class="admin-sidebar__link {{ request()->routeIs('admin.ai-usage.*') ? 'active' : '' }}">
-                🤖 AI Usage
-            </a>
-            <a href="{{ route('admin.settings.index') }}"
-               class="admin-sidebar__link {{ request()->routeIs('admin.settings.*') ? 'active' : '' }}">
-                ⚙️ Settings
-            </a>
-            <a href="{{ route('admin.ai.index') }}"
-               class="admin-sidebar__link {{ request()->routeIs('admin.ai.*') ? 'active' : '' }}">
-                🤖 AI Settings
-            </a>
-            <a href="{{ route('admin.language-hints.index') }}"
-               class="admin-sidebar__link {{ request()->routeIs('admin.language-hints.*') ? 'active' : '' }}">
-                🌐 Language Hints
-            </a>
-            <a href="{{ route('admin.discover.index') }}"
-               class="admin-sidebar__link {{ request()->routeIs('admin.discover.*') ? 'active' : '' }}">
-                🔍 Discover
-            </a>
-            <a href="{{ route('admin.packages.index') }}"
-               class="admin-sidebar__link {{ request()->routeIs('admin.packages.*') ? 'active' : '' }}">
-                💳 Credit Packages
-            </a>
-            <a href="{{ route('admin.payments.index') }}"
-               class="admin-sidebar__link {{ request()->routeIs('admin.payments.*') ? 'active' : '' }}">
-                💰 Payments
-            </a>
-            <a href="{{ route('admin.audit-log.index') }}"
-               class="admin-sidebar__link {{ request()->routeIs('admin.audit-log.*') ? 'active' : '' }}">
-                📋 Audit Log
-            </a>
+
+            <div class="admin-sidebar__section">
+                <div class="admin-sidebar__section-label">People</div>
+                <a href="{{ route('admin.users.index') }}" class="admin-sidebar__link {{ request()->routeIs('admin.users.*') ? 'active' : '' }}">👥 Users</a>
+            </div>
+
+            <div class="admin-sidebar__section">
+                <div class="admin-sidebar__section-label">Content</div>
+                <a href="{{ route('admin.discover.index') }}" class="admin-sidebar__link {{ request()->routeIs('admin.discover.*') ? 'active' : '' }}">🔍 Homepage / Discover</a>
+            </div>
+
+            <div class="admin-sidebar__section">
+                <div class="admin-sidebar__section-label">Generation</div>
+                <a href="{{ route('admin.jobs.index') }}" class="admin-sidebar__link {{ request()->routeIs('admin.jobs.*') ? 'active' : '' }}">⚙️ Jobs</a>
+            </div>
+
+            <div class="admin-sidebar__section">
+                <div class="admin-sidebar__section-label">Credits &amp; Payments</div>
+                <a href="{{ route('admin.packages.index') }}" class="admin-sidebar__link {{ request()->routeIs('admin.packages.*') ? 'active' : '' }}">💳 Credit Packages</a>
+                <a href="{{ route('admin.payments.index') }}" class="admin-sidebar__link {{ request()->routeIs('admin.payments.*') ? 'active' : '' }}">💰 Payments</a>
+            </div>
+
+            <div class="admin-sidebar__section">
+                <div class="admin-sidebar__section-label">AI &amp; Providers</div>
+                <a href="{{ route('admin.ai-usage.index') }}" class="admin-sidebar__link {{ request()->routeIs('admin.ai-usage.*') ? 'active' : '' }}">🤖 AI Usage</a>
+                <a href="{{ route('admin.ai.index') }}" class="admin-sidebar__link {{ request()->routeIs('admin.ai.*') ? 'active' : '' }}">🤖 AI / Models</a>
+            </div>
+
+            <div class="admin-sidebar__section">
+                <div class="admin-sidebar__section-label">Language</div>
+                <a href="{{ route('admin.language-hints.index') }}" class="admin-sidebar__link {{ request()->routeIs('admin.language-hints.*') ? 'active' : '' }}">🌐 Language Hints</a>
+            </div>
+
+            <div class="admin-sidebar__section">
+                <div class="admin-sidebar__section-label">Operations</div>
+                <a href="{{ route('admin.audit-log.index') }}" class="admin-sidebar__link {{ request()->routeIs('admin.audit-log.*') ? 'active' : '' }}">📋 Audit Log</a>
+            </div>
+
+            <div class="admin-sidebar__section">
+                <div class="admin-sidebar__section-label">Settings</div>
+                <a href="{{ route('admin.settings.index') }}" class="admin-sidebar__link {{ request()->routeIs('admin.settings.*') ? 'active' : '' }}">⚙️ Settings</a>
+            </div>
         </nav>
 
         <div class="admin-sidebar__footer">

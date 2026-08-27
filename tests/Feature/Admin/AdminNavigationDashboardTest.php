@@ -1,0 +1,284 @@
+<?php
+
+namespace Tests\Feature\Admin;
+
+use App\Http\Controllers\Admin\DashboardController;
+use App\Jobs\GenerateSongJob;
+use App\Models\AiUsageLog;
+use App\Models\Clip;
+use App\Models\GenerationJob;
+use App\Models\PaymentOrder;
+use App\Models\User;
+use App\Services\AdminSettingsService;
+use Illuminate\Database\Events\QueryExecuted;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
+use Tests\TestCase;
+
+final class AdminNavigationDashboardTest extends TestCase
+{
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        self::assertSame('sqlite', config('database.default'));
+        self::assertSame(':memory:', config('database.connections.sqlite.database'));
+        Schema::dropAllTables();
+        $this->createSchema();
+        Cache::clear();
+    }
+
+    public function test_admin_navigation_groups_every_existing_destination_once_with_approved_labels(): void
+    {
+        $admin = $this->user('admin');
+
+        $response = $this->actingAs($admin)->get(route('admin.dashboard'));
+
+        $response->assertOk();
+        foreach (['People', 'Content', 'Generation', 'Credits &amp; Payments', 'AI &amp; Providers', 'Language', 'Operations', 'Settings'] as $label) {
+            $response->assertSee($label, false);
+        }
+        $response->assertSee('Homepage / Discover');
+        $response->assertSee('AI / Models');
+        $response->assertSee('Jobs');
+        $response->assertDontSee('Generation Jobs');
+        $response->assertDontSee('AI Settings');
+
+        preg_match('/<nav class="admin-sidebar__nav">(.*?)<\/nav>/s', $response->getContent(), $match);
+        self::assertNotEmpty($match[1] ?? null);
+        preg_match_all('/href="([^"]+)"/', $match[1], $links);
+
+        $expectedRoutes = [
+            'admin.dashboard',
+            'admin.users.index',
+            'admin.discover.index',
+            'admin.jobs.index',
+            'admin.packages.index',
+            'admin.payments.index',
+            'admin.ai-usage.index',
+            'admin.ai.index',
+            'admin.language-hints.index',
+            'admin.audit-log.index',
+            'admin.settings.index',
+        ];
+
+        self::assertCount(count($expectedRoutes), $links[1]);
+        self::assertCount(count($links[1]), array_unique($links[1]));
+        foreach ($expectedRoutes as $routeName) {
+            self::assertTrue(Route::has($routeName));
+            self::assertContains(route($routeName), $links[1]);
+        }
+    }
+
+    public function test_non_admin_cannot_access_admin_dashboard(): void
+    {
+        $this->actingAs($this->user('user'))
+            ->get(route('admin.dashboard'))
+            ->assertForbidden();
+    }
+
+    public function test_dashboard_preserves_totals_and_renders_truthful_attention_from_existing_evidence(): void
+    {
+        $admin = $this->user('admin');
+        $this->clip($admin, 'ready');
+        $this->clip($admin, 'ready');
+        $this->clip($admin, 'failed');
+        $this->clip($admin, 'processing');
+        $this->job($admin, 'pending');
+        $this->job($admin, 'running');
+        $this->job($admin, 'failed', 'private lyrics and raw provider failure');
+
+        AiUsageLog::query()->create([
+            'id' => (string) Str::uuid(),
+            'provider' => 'lyria',
+            'capability' => 'song',
+            'status' => 'success',
+            'provider_cost_usd' => 0.25,
+            'created_at' => now()->subHour(),
+        ]);
+        AiUsageLog::query()->create([
+            'id' => (string) Str::uuid(),
+            'provider' => 'lyria',
+            'capability' => 'song',
+            'status' => 'error',
+            'error_code' => 'RESOURCE_EXHAUSTED private-provider-detail',
+            'provider_cost_usd' => 0,
+            'created_at' => now()->subMinutes(30),
+        ]);
+        PaymentOrder::query()->create($this->paymentAttributes($admin, 'manual_review'));
+
+        $response = $this->actingAs($admin)->get(route('admin.dashboard'));
+
+        $response->assertOk();
+        $response->assertSeeText('Total Users');
+        $response->assertSeeText('Total Clips');
+        $response->assertSeeInOrder(['Ready Clips', '2', 'Failed Clips', '1', 'Processing Clips', '1']);
+        $response->assertSeeText('Pending: 1 · Running: 1');
+        $response->assertSeeText('GenerateSongJob');
+        $response->assertSeeText('Last Lyria success');
+        $response->assertSeeInOrder(['Provider errors, 7 days', '1', 'Rate limits / 429, 7 days', '1']);
+        $response->assertSeeInOrder(['Flagged for review', '1']);
+        $response->assertDontSee('private lyrics and raw provider failure');
+        $response->assertDontSee('private-provider-detail');
+    }
+
+    public function test_dashboard_truthfully_handles_missing_provider_and_payment_evidence(): void
+    {
+        $response = $this->actingAs($this->user('admin'))->get(route('admin.dashboard'));
+
+        $response->assertOk();
+        $response->assertSeeText('No success recorded');
+        $response->assertSeeInOrder(['Provider errors, 7 days', '0', 'Rate limits / 429, 7 days', '0']);
+        $response->assertSeeInOrder(['Flagged for review', '0']);
+    }
+
+    public function test_dashboard_attention_has_bounded_queries_and_model_hydration(): void
+    {
+        $admin = $this->user('admin');
+        foreach (range(1, 200) as $index) {
+            $this->clip($admin, $index % 2 === 0 ? 'ready' : 'failed');
+            $this->job($admin, 'failed', 'raw failure '.$index);
+        }
+
+        Cache::clear();
+        $queries = 0;
+        DB::listen(function (QueryExecuted $query) use (&$queries): void {
+            $queries++;
+        });
+        $retrieved = ['clips' => 0, 'jobs' => 0, 'usage' => 0, 'payments' => 0, 'users' => 0];
+        Event::listen('eloquent.retrieved: '.Clip::class, function () use (&$retrieved): void { $retrieved['clips']++; });
+        Event::listen('eloquent.retrieved: '.GenerationJob::class, function () use (&$retrieved): void { $retrieved['jobs']++; });
+        Event::listen('eloquent.retrieved: '.AiUsageLog::class, function () use (&$retrieved): void { $retrieved['usage']++; });
+        Event::listen('eloquent.retrieved: '.PaymentOrder::class, function () use (&$retrieved): void { $retrieved['payments']++; });
+        Event::listen('eloquent.retrieved: '.User::class, function () use (&$retrieved): void { $retrieved['users']++; });
+
+        $this->actingAs($admin);
+        app(DashboardController::class)->index(app(AdminSettingsService::class))->render();
+
+        self::assertSame(7, $queries);
+        self::assertSame(0, $retrieved['clips']);
+        self::assertSame(5, $retrieved['jobs']);
+        self::assertLessThanOrEqual(1, $retrieved['usage']);
+        self::assertSame(0, $retrieved['payments']);
+        self::assertSame(0, $retrieved['users']);
+    }
+
+    private function createSchema(): void
+    {
+        Schema::create('users', function (Blueprint $table): void {
+            $table->uuid('id')->primary();
+            $table->string('name');
+            $table->string('email')->unique();
+            $table->string('password');
+            $table->string('role')->default('user');
+            $table->boolean('is_active')->default(true);
+            $table->integer('credit_balance')->default(0);
+            $table->rememberToken();
+            $table->timestamps();
+        });
+        Schema::create('clips', function (Blueprint $table): void {
+            $table->uuid('id')->primary();
+            $table->uuid('user_id');
+            $table->string('title');
+            $table->string('status');
+            $table->timestamps();
+        });
+        Schema::create('generation_jobs', function (Blueprint $table): void {
+            $table->uuid('id')->primary();
+            $table->uuid('user_id');
+            $table->uuid('clip_id')->nullable();
+            $table->string('job_class');
+            $table->string('status');
+            $table->text('error_message')->nullable();
+            $table->timestamps();
+        });
+        Schema::create('ai_usage_logs', function (Blueprint $table): void {
+            $table->uuid('id')->primary();
+            $table->string('provider');
+            $table->string('capability');
+            $table->decimal('provider_cost_usd', 10, 6)->nullable();
+            $table->string('status');
+            $table->string('error_code')->nullable();
+            $table->timestamp('created_at');
+        });
+        Schema::create('payment_orders', function (Blueprint $table): void {
+            $table->uuid('id')->primary();
+            $table->uuid('user_id');
+            $table->integer('amount_cents');
+            $table->string('currency');
+            $table->string('status');
+            $table->string('refund_status')->nullable();
+            $table->timestamps();
+        });
+        Schema::create('admin_settings', function (Blueprint $table): void {
+            $table->id();
+            $table->string('key')->unique();
+            $table->text('value')->nullable();
+            $table->string('cast')->default('string');
+            $table->string('group')->default('general');
+            $table->string('label');
+            $table->boolean('is_public')->default(false);
+            $table->timestamp('updated_at')->nullable();
+        });
+        Schema::create('audit_logs', function (Blueprint $table): void {
+            $table->id();
+            $table->uuid('actor_id')->nullable();
+            $table->string('actor_type');
+            $table->string('action');
+            $table->string('ip_address')->nullable();
+            $table->text('user_agent')->nullable();
+            $table->timestamp('created_at')->nullable();
+        });
+    }
+
+    private function user(string $role): User
+    {
+        return User::query()->create([
+            'id' => (string) Str::uuid(),
+            'name' => 'Admin Test',
+            'email' => Str::uuid().'@example.test',
+            'password' => 'not-used',
+            'role' => $role,
+            'is_active' => true,
+            'credit_balance' => 0,
+        ]);
+    }
+
+    private function clip(User $user, string $status): Clip
+    {
+        return Clip::query()->create([
+            'id' => (string) Str::uuid(),
+            'user_id' => $user->id,
+            'title' => 'Test Clip',
+            'status' => $status,
+        ]);
+    }
+
+    private function job(User $user, string $status, ?string $error = null): GenerationJob
+    {
+        return GenerationJob::query()->create([
+            'id' => (string) Str::uuid(),
+            'user_id' => $user->id,
+            'job_class' => GenerateSongJob::class,
+            'status' => $status,
+            'error_message' => $error,
+        ]);
+    }
+
+    private function paymentAttributes(User $user, ?string $refundStatus): array
+    {
+        return [
+            'id' => (string) Str::uuid(),
+            'user_id' => $user->id,
+            'amount_cents' => 500,
+            'currency' => 'USD',
+            'status' => 'paid',
+            'refund_status' => $refundStatus,
+        ];
+    }
+}
