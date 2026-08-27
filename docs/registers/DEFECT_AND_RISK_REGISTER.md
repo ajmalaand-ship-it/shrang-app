@@ -1,5 +1,12 @@
 # Defect and Risk Register
 
+## 2026-08-27 — Detached generation state corrected; unsafe Retry closed
+
+| Status | Severity | Gate | Classification | Evidence | Remaining boundary |
+|---|---|---|---|---|---|
+| CLOSED — misleading active state for exact bounded set | High | Gates 2, 3 | EXISTS BUT BROKEN/RISKY — fixed | Owner-approved 181/181 detached Song/Bed jobs terminalized with their processing clips; exactly 46 held reservations released; zero debit, balance, payment, media, provider, usage, or queue side effects. Global pending/running and processing counts are zero. | Historical cause is not fully proven: 135 dispatch-vs-queue-loss unknown; 30 exhausted lack failed-queue history; 16 are proven failed-queue terminal mismatches. Continue monitoring new lifecycle events. |
+| CLOSED — generic Admin Retry unsafe | High | Gate 3 | EXISTS BUT BROKEN/RISKY — fail-closed fix | Commit `484174a` removes generic reconstruction/dispatch and refuses retry when complete original parameters are unavailable. Song, Bed, Cover, Reel, zero-dispatch/state/credit, and admin authorization tests pass. | Type-aware replay remains unavailable; do not claim retry/recovery is implemented. A future design requires complete persisted parameters and separate approval. |
+
 ## 2026-08-26 — LIVE Pronunciation Governance Foundation
 
 | Status | Severity | Gate | Classification | Resolution / evidence | Remaining boundary |

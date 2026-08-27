@@ -1,5 +1,12 @@
 # Product Completion Register
 
+## 2026-08-27 — Gate 3 detached-state correction and retry safety
+
+| Area | Gate | Classification | Evidence | Status | Next action |
+|---|---|---|---|---|---|
+| Detached Song/Bed jobs and processing clips | Gates 2, 3 | EXISTS BUT BROKEN/RISKY — fixed for exact set | Owner-approved explicit manifest: 135 never-started plus 46 exhausted jobs; 181/181 terminalized, 46/46 held reservations released, zero debit/provider/media/queue side effects | COMPLETE for bounded backlog; active/processing counts zero | Monitor only new events; do not reuse the manifest or infer complete historical root cause |
+| Existing Admin Retry | Gate 3 | EXISTS BUT BROKEN/RISKY — fail closed | `484174a` blocks generic replay when complete original parameters are unavailable; 5/49 focused and 22/257 broader assertions pass | SAFE REFUSAL LIVE; retry capability remains incomplete | Any future type-aware retry requires complete persisted parameters, idempotency, and separate owner approval |
+
 ## 2026-08-26 — Pashto Pronunciation Foundation Promoted LIVE
 
 | Area | Gate | Classification | Evidence | Status | Next action |

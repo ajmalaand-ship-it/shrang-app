@@ -1,5 +1,14 @@
 # Operations Register
 
+## 2026-08-27 — LIVE bounded detached-generation cleanup and retry safety
+
+| Operation / area | Evidence / result | Boundary |
+|---|---|---|
+| Owner approval and rollback | Ajmal approved the exact 181-record cleanup and smallest fail-closed Admin Retry fix. Fresh DB dump `shrang_live_pre_gate4_exception_20260827T054623Z.sql`: 320,987,806 bytes, mode `0600`, clean completion marker. | No generation, retry, provider, media, debit, refund, migration, or queue action authorized. |
+| Admin Retry safety | Exact isolated commit `484174a`; incomplete generic replay is refused before job mutation or dispatch with a clear admin error. Focused 5/49 and relevant broader 22/257 PASS on SQLite `:memory:` with isolated caches and inert providers. | No job type currently persists a complete replayable constructor payload. Replacement retry architecture remains out of scope. |
+| Exact manifest and cleanup | Mode-`0600` explicit-ID manifest revalidated 135 pending attempts=0 (116 Song/19 Bed) and 46 running attempts=3 (28 Song/18 Bed). All were over one hour, processing, queue-detached, debit/charge-free, and without valid expected output. Existing terminal handler changed 181 jobs and clips to failed and released exactly 46 held reservations. | Manifest was not committed. No broader pending/running query was used for mutation. |
+| Postcondition | Pending 0, running 0, failed 349, processing clips 0, processing accounts 0; Redis ready/reserved/delayed remained 0/0/0 for all three queues. Debits, balances, payments, media, and AI usage retained exact fingerprints. | Root cause remains partially unknown: 135 dispatch-vs-queue-loss unknown; 30 exhausted without failed history; 16 proven failed-queue terminal mismatch. |
+
 ## 2026-08-26 — LIVE Pashto Pronunciation Foundation Deployment
 
 | Operation / area | Evidence / result | Boundary |

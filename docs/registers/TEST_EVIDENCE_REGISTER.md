@@ -1,5 +1,15 @@
 # Test Evidence Register
 
+## 2026-08-27 — LIVE detached-generation cleanup and Admin Retry safety
+
+- Backup: PASS — fresh 320,987,806-byte mode-`0600` dump with clean completion marker.
+- Retry fix: exact isolated commit `484174a`; unsafe Song/Bed and constructor-incompatible Cover/Reel requests fail closed before mutation or dispatch. Focused suite PASS 5 tests / 49 assertions; relevant generation/billing suite PASS 22 / 257. SQLite `:memory:`, isolated temporary caches, array cache/session, sync queue, empty provider/payment credentials.
+- Revalidation: PASS — exact mode-`0600` manifest held 135 pending attempts=0 (116 Song, 19 Bed) and 46 running attempts=3 (28 Song, 18 Bed). Every row was over one hour, linked to a processing clip, absent from Redis ready/reserved/delayed work, debit/charge-free, and without valid expected durable output.
+- Apply: PASS — Batch A 135/135 and Batch B 46/46 succeeded with zero skips/failures through existing terminal lifecycle handling. Exactly 46 held reservations became released; 181 jobs and 181 processing clips became failed.
+- Integrity: PASS — debits added 0; credit balances, payments, MediaAssets, AI usage, ready clips, and Redis retained exact before/after evidence. Provider calls 0; dispatches 0; media mutations 0.
+- Runtime: homepage `200`; authenticated Create/My Clips entry points correctly redirect guests; public ready audio HEAD/GET `200` and Range `206`. Database truth now has pending 0, running 0, processing clips 0, and processing accounts 0. Owner authenticated browser acceptance remains pending.
+- Root-cause boundary: 16 failed-queue terminal mismatches proven; 30 exhausted jobs lacked retained failed-queue evidence; the 135 never-started rows cannot distinguish dispatch loss from queue-state loss.
+
 ## 2026-08-26 — LIVE Pashto Pronunciation Foundation Promotion
 
 - Backup: PASS — fresh pre-promotion dump `shrang_live_pre_pashto_pronunciation_20260826T235157Z.sql`, 321,163,366 bytes, mode `0600`, clean completion footer.
