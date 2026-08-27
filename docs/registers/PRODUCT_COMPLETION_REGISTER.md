@@ -1,5 +1,11 @@
 # Product Completion Register
 
+## 2026-08-27 — Failed-state presentation aligned LIVE
+
+| Area | Gate | Classification | Evidence | Status | Next action |
+|---|---|---|---|---|---|
+| Existing failed-generation presentation | Gates 2, 3, 5, 9 | EXISTS BUT INCOMPLETE — completed bounded presentation fix | Existing GenerationJob/AI Usage evidence now maps through an allowlisted presenter; generic and historical-unknown fallbacks remain honest; raw technical text is not user-rendered; positive release wording requires a released/expired reservation and no debit | LIVE TECHNICAL PASS; owner browser acceptance pending | Ajmal verifies representative failed Studio/My Clips and disabled Admin Retry presentation; no historical reconstruction or new diagnostics system |
+
 ## 2026-08-27 — Gate 3 detached-state correction and retry safety
 
 | Area | Gate | Classification | Evidence | Status | Next action |

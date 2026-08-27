@@ -1,5 +1,11 @@
 # Defect and Risk Register
 
+## 2026-08-27 — Failed-state presentation defect closed
+
+| Status | Severity | Gates | Classification | Evidence | Remaining boundary |
+|---|---|---|---|---|---|
+| CLOSED technically on LIVE | High | Gates 2, 3, 5 | EXISTS BUT BROKEN/RISKY — bounded presentation fix | Tested commit `8b09fd9` replaces raw user-facing job errors and speculative/blanket credit claims with allowlisted existing-evidence messages, neutral billing wording unless release is proven, and a non-actionable Admin Retry control matching the existing fail-closed backend | Historical unknowns remain unknown; billing history unchanged; no provider/queue/lifecycle/retry architecture changed; OWNER BROWSER ACCEPTANCE PENDING |
+
 ## 2026-08-27 — Single legacy zero-media Ready state corrected
 
 | Status | Severity | Gate | Classification | Evidence | Remaining boundary |

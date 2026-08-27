@@ -1,5 +1,14 @@
 # Test Evidence Register
 
+## 2026-08-27 — Failed-state presentation LIVE evidence
+
+- Owner scope: only sanitized existing-evidence reasons, removal of raw normal-user errors, financially neutral/proven-release wording, and non-actionable unsafe Admin Retry presentation.
+- Isolated focused and affected suite: PASS — 38 tests / 227 assertions using SQLite `:memory:`, isolated temporary caches, array cache/session, sync queue, safe logging, and isolated media roots. Provider calls, queue dispatch, and LIVE database access were zero.
+- Exact application commit: `8b09fd9`. `git diff --check` and scoped Pint PASS; no migration.
+- Existing-record LIVE read-only validation: PASS for specific sanitized cause, generic terminal, legacy unknown, proven release, historical billing unknown, raw binding removal, preserved Studio actions, and non-actionable Admin Retry.
+- HTTPS smoke: homepage `200`, Create `302`, My Clips `302`, ready Studio `302`, public player `200`. OWNER BROWSER ACCEPTANCE PENDING.
+- Integrity: historical rows, billing, credits, payments, providers, queues, lifecycle states, and media unchanged.
+
 ## 2026-08-27 — LIVE single legacy zero-media clip correction
 
 - Backup: PASS — fresh 321,000,175-byte mode-`0600` dump with clean completion marker.

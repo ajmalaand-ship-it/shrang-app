@@ -1,5 +1,13 @@
 # Operations Register
 
+## 2026-08-27 — Failed-state presentation promotion
+
+| Operation / area | Evidence | Status / boundary |
+|---|---|---|
+| Owner approval and rollback | Approval limited to four failed-state presentation changes. Fresh dump `shrang_live_pre_failed_presentation_20260827T192857Z.sql`: 321,054,492 bytes, mode `0600`, clean completion footer. | PASS; no migration or historical-row mutation |
+| Exact promotion | Clean LIVE `40549632` fast-forwarded to isolated/tested application commit `8b09fd9`; no manual reproduction, worker restart, provider call, queue dispatch, credit/payment action, or media change | PASS |
+| Technical validation | Existing-record sanitized groups PASS; raw user binding absent; Admin Retry non-actionable while backend remains fail closed; HTTPS homepage/Create/My Clips/ready Studio/public player PASS | OWNER BROWSER ACCEPTANCE PENDING |
+
 ## 2026-08-27 — LIVE single legacy zero-media clip correction
 
 | Operation / area | Evidence / result | Boundary |
