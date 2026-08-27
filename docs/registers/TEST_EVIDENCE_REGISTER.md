@@ -380,3 +380,12 @@ Read-only unauthenticated behavior check:
 - Coverage includes immediate manual-hint reuse, optional source, inactive/edit behavior, duplicate prevention, existing `لمر` reuse, final-r guidance, empty Singing Version, unchanged originals, non-Pashto bypass, read-only preview, and retained audit metadata.
 - LIVE backup: `/home/shrang/backups/shrang_live_pre_simple_pronunciation_20260827T002650Z.sql`, 320,982,024 bytes, mode 0600, clean completion. No migration was required.
 - LIVE read-only preparation and authenticated HTTPS admin GET: PASS. Real Lyria calls: 0.
+
+## 2026-08-27 — LIVE Private-Media Ownership Repair Evidence
+
+- Runtime identity: cPanel PHP-FPM pool `shrang.com` user/group `shrang:shrang`; `shrang-worker.service` user/group `shrang:shrang`; application tree owner/group `shrang:shrang`.
+- Pre-fix: required parent plus 5 private-tree directories were `root:root` 0700; all 109 private files were `root:root` 0600. The newest affected file dated to the root-run Aug-24 migration; a newer normal application-created public file was `shrang:shrang`, proving an operational artifact rather than application generation behavior.
+- Restricted rollback manifest: `/home/shrang/backups/shrang_private_media_permissions_pre_fix_20260827T040500Z.manifest`, mode 0600, non-zero, containing ownership/mode and per-file checksum evidence.
+- Correction: ownership only changed to `shrang:shrang`; 5/5 directories and 109/109 files correct; parent correct; directory/file modes remain 0700/0600; every media checksum unchanged.
+- Real HTTPS: Studio 200; owner private MP3 GET 200 (`audio/mpeg`, non-zero); Range 206 with `bytes 0-1023/...`; allowed attachment download 200; private cache policy `private, no-store, no-cache, must-revalidate`; guest media 404; private player 404.
+- No database row, media byte, provider, queue, credit, payment, configuration, cache, or service change occurred.

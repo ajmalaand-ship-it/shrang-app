@@ -252,6 +252,12 @@ The 11-record difference is explained by actual clip states, not orphan jobs: 55
 | CLOSED technically on STAGING | High | Gates 7, 9 | EXISTS BUT BROKEN/RISKY — active unreviewed hints could influence provider guidance | `6f756c5` defaults existing/new rules to draft and permits processing only for active, approved, general-scope rules; material edits reset approval; provider guidance and replacements are independently optional; admin preview is read-only; mutation audit timestamps now persist. `db4639f` refuses replacements that normalize empty and provider instructions containing unsupported controls/invisible characters. | Ajmal has approved none of the 10 retained rules; actual pronunciation quality still requires controlled owner listening |
 | POSTPONED — unchanged | High | Gate 5 | POSTPONE | Historical Lyria prohibited-content false-positive was not reopened, retested, or changed | Separate provider-policy escalation remains required |
 
+## 2026-08-27 — LIVE Private-Media Runtime Ownership Restored
+
+| Status | Severity | Gate | Classification | Resolution / evidence | Remaining risk |
+|---|---|---|---|---|---|
+| CLOSED technically on LIVE | High | Gates 4, 5 | EXISTS BUT BROKEN/RISKY — operational ownership artifact | The Aug-24 root-run media migration left the managed private-media parent, 5 directories, and 109 files owned by `root:root`; restrictive modes were correct but PHP-FPM/worker run as `shrang:shrang`, so owner delivery failed 500. Ownership only was restored to `shrang:shrang`; directories remain 0700, files 0600, and all checksums match the pre-fix manifest. Real owner GET 200, Range 206, allowed download 200, guest media 404, and private player 404 passed. | Any future media-writing maintenance must run as `shrang`; owner browser acceptance remains pending |
+
 ## 2026-08-27 — Pronunciation Owner-Workflow Complexity Closed
 
 | Status | Severity | Gate | Classification | Resolution / evidence | Remaining risk |

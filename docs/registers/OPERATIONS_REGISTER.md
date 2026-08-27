@@ -366,3 +366,10 @@ Git commit identity is the promotion unit; staging and production must not evolv
 |---|---|---|
 | Deploy and validate simple owner workflow | LIVE `0d13e15` → tested `403876a`; no migration; view cache refreshed. Existing `لمر` row ID 8 reused, active/owner-approved, final-ر guidance present, replacement empty. Homepage 200 and authenticated Language Hints GET 200; preparation preserved originals and bypassed non-Pashto. | TECHNICAL LIVE VALIDATION PASS; OWNER ADMIN ACCEPTANCE PENDING; zero provider/payment/media actions |
 | Decommission persistent staging | Compact record `/home/shrang/backups/shrang_staging_decommission_record_20260826.txt`; clean 0600 dumps of both staging DBs; removed staging worker/unit, cron, vhost/FPM pool, Basic Auth, app/docroot, Redis 14/15, DBs/user, and local DNS records. | COMPLETE; LIVE DB `shrang_staging`, Redis 0/1, app, media, worker, scheduler, and vhost excluded and revalidated |
+
+## 2026-08-27 — Private-Media Ownership Procedure
+
+| Operation | Required procedure | Fail-closed verification |
+|---|---|---|
+| Media-writing maintenance or migration | Run Laravel media-writing commands as the normal application identity from the exact LIVE path: `cd /home/shrang/laravel-app` then `runuser -u shrang -- /opt/cpanel/ea-php85/root/usr/bin/php artisan ...`. Root may orchestrate read-only checks but must not create/move managed media as root. | Before and after the operation, require zero results from owner/group checks against `storage/app/media/private`, require directories 0700 and files 0600, and stop before HTTP acceptance if any mismatch exists. Never repair with 0777 or broaden ownership outside the managed media path. |
+| Bounded 2026-08-27 correction | Restricted manifest preserved; required parent plus 5 directories and 109 files changed from `root:root` to `shrang:shrang`; modes and checksums unchanged. | Owner GET 200, Range 206, allowed download 200, guest/private-player 404, safe private cache headers PASS; no restart required |
