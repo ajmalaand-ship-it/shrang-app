@@ -104,9 +104,6 @@
                         @endif
                         <span class="sh-badge dashboard-clip__vis-badge dashboard-clip__vis-badge--{{ $clip->visibility }}">{{ ucfirst($clip->visibility) }}</span>
                     </div>
-                    @if($clip->status === 'failed' && isset($failurePresentations[$clip->id]))
-                        <p class="sh-text-muted">{{ __($failurePresentations[$clip->id]['reason_key']) }}</p>
-                    @endif
 
                     {{-- Actions --}}
 
