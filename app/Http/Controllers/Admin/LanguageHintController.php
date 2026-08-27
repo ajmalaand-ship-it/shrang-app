@@ -7,8 +7,8 @@ use App\Models\LanguageHint;
 use App\Services\PronunciationService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\View\View;
 use Illuminate\Validation\ValidationException;
+use Illuminate\View\View;
 
 class LanguageHintController extends Controller
 {
@@ -32,15 +32,11 @@ class LanguageHintController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
-        $validated = $this->validated($request);
+        $validated = $this->manualOwnerRule($request);
         if ($error = $this->pronunciationService->validateCandidate($validated)) {
             return back()->withInput()->withErrors(['word' => $error]);
         }
 
-        $validated['is_active'] = true;
-        $validated['review_status'] = 'draft';
-        $validated['reviewed_at'] = null;
-        $validated['reviewed_by'] = null;
         $validated['created_by'] = auth()->id();
 
         LanguageHint::create($validated);
@@ -51,16 +47,11 @@ class LanguageHintController extends Controller
 
     public function update(Request $request, LanguageHint $languageHint): RedirectResponse
     {
-        $validated = $this->validated($request);
+        $validated = $this->manualOwnerRule($request);
         if ($error = $this->pronunciationService->validateCandidate($validated, $languageHint)) {
             return back()->withInput()->withErrors(['word' => $error]);
         }
         $oldCode = $languageHint->language_code;
-        if ($languageHint->review_status === 'approved' && $this->materiallyChanged($languageHint, $validated)) {
-            $validated['review_status'] = 'draft';
-            $validated['reviewed_at'] = null;
-            $validated['reviewed_by'] = null;
-        }
         $languageHint->update($validated);
         $this->pronunciationService->flushCache($oldCode);
         $this->pronunciationService->flushCache($validated['language_code']);
@@ -149,30 +140,35 @@ class LanguageHintController extends Controller
     private function validated(Request $request): array
     {
         return $request->validate([
-            'language_code' => ['required', 'in:ps,fa_af,fa_ir,fa,ur,ar,hi,en'],
+            'language_code' => ['nullable', 'in:ps,fa_af,fa_ir,fa,ur,ar,hi,en'],
             'word' => ['required', 'string', 'max:200'],
-            'match_mode' => ['required', 'in:word,character'],
+            'match_mode' => ['nullable', 'in:word,character'],
             'replacement_text' => ['nullable', 'string', 'max:500'],
             'source_reference' => ['nullable', 'string', 'max:500'],
             'phoneme_hint' => ['nullable', 'string', 'max:500'],
             'prompt_injection' => ['nullable', 'string', 'max:1000'],
             'provider' => ['nullable', 'in:all,lyria'],
             'notes' => ['nullable', 'string', 'max:1000'],
-            'provenance_type' => ['required', 'in:experimental,owner_native_speaker,published_source,lyria_listening_test'],
-            'dialect_scope' => ['required', 'in:general,kandahari,eastern,other'],
+            'provenance_type' => ['nullable', 'in:experimental,owner_native_speaker,published_source,lyria_listening_test'],
+            'dialect_scope' => ['nullable', 'in:general,kandahari,eastern,other'],
             'review_note' => ['nullable', 'string', 'max:1000'],
+            'is_active' => ['nullable', 'boolean'],
         ]);
     }
 
-    private function materiallyChanged(LanguageHint $hint, array $validated): bool
+    private function manualOwnerRule(Request $request): array
     {
-        foreach (['language_code', 'word', 'match_mode', 'replacement_text', 'source_reference', 'phoneme_hint', 'prompt_injection', 'provider', 'notes', 'provenance_type', 'dialect_scope'] as $field) {
-            if ((string) $hint->{$field} !== (string) ($validated[$field] ?? null)) {
-                return true;
-            }
-        }
+        $validated = $this->validated($request);
+        $validated['language_code'] = $validated['language_code'] ?? 'ps';
+        $validated['match_mode'] = $validated['match_mode'] ?? 'word';
+        $validated['dialect_scope'] = $validated['dialect_scope'] ?? 'general';
+        $validated['provenance_type'] = 'owner_native_speaker';
+        $validated['review_status'] = 'approved';
+        $validated['reviewed_at'] = now();
+        $validated['reviewed_by'] = auth()->id();
+        $validated['is_active'] = $request->has('is_active') ? $request->boolean('is_active') : true;
 
-        return false;
+        return $validated;
     }
 
     public function destroy(LanguageHint $languageHint): RedirectResponse

@@ -142,6 +142,24 @@ class PronunciationServiceTest extends TestCase
         $this->assertSame('', $this->service->injectHints('مينه', 'ps'));
     }
 
+    public function test_active_owner_saved_lmar_hint_guides_provider_without_changing_original_lyrics(): void
+    {
+        LanguageHint::create([
+            'language_code' => 'ps', 'word' => 'لمر', 'match_mode' => 'word',
+            'replacement_text' => null,
+            'prompt_injection' => 'Pronounce "لمر" as one syllable "lmar". Clearly pronounce the final ر.',
+            'is_active' => true, 'review_status' => 'approved',
+            'provenance_type' => 'owner_native_speaker', 'dialect_scope' => 'general',
+        ]);
+        $original = 'لمر راخېژي او ورځ روښانه کېږي';
+        $prepared = $this->service->prepare($original, 'ps', 'automatic');
+
+        $this->assertSame($original, $prepared['original_lyrics']);
+        $this->assertSame($original, $prepared['provider_lyrics']);
+        $this->assertSame('Pronounce "لمر" as one syllable "lmar". Clearly pronounce the final ر.', $this->service->injectHints($original, 'ps'));
+        $this->assertCount(0, $prepared['matched_rule_ids']);
+    }
+
     public function test_provider_hint_and_replacement_are_separate_and_require_approval(): void
     {
         $rule = $this->rule('مينه', '[SINGING]');

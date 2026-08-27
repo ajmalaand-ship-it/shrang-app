@@ -236,7 +236,7 @@ class PronunciationService
             return 'inactive';
         }
         if ($rule->review_status !== 'approved') {
-            return 'unapproved';
+            return 'not saved by owner';
         }
 
         return 'dialect_scope';
