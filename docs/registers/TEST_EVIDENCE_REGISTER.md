@@ -1,5 +1,13 @@
 # Test Evidence Register
 
+## 2026-08-27 — My Clips regression correction LIVE evidence
+
+- Root cause C (both): `8b09fd9` added a failed-card reason paragraph and eager-loaded jobs plus per-card AI Usage/billing presentation queries.
+- Before/after isolated measurement for three failed cards: 13→6 total queries; failure-diagnostic queries 7→0. Exact pre-`8b09fd9` Dashboard controller/view content restored.
+- Focused suite: PASS — 15 tests / 102 assertions. Broader affected suite: PASS — 40 / 240. SQLite `:memory:`, isolated caches/media, array cache/session, sync queue, safe logging; provider/dispatch/credit/payment effects zero.
+- Existing-record LIVE validation: My Clips controller loaded with 6 queries/zero diagnostic queries; failed reason body absent; Failed/Ready/Processing and Studio navigation preserved. Studio sanitized reason/billing and Admin disabled Retry remain PASS.
+- HTTPS smoke: homepage `200`, Create/My Clips/ready Studio/failed Studio `302`, public player `200`. OWNER MOBILE/DESKTOP ACCEPTANCE PENDING.
+
 ## 2026-08-27 — Failed-state presentation LIVE evidence
 
 - Owner scope: only sanitized existing-evidence reasons, removal of raw normal-user errors, financially neutral/proven-release wording, and non-actionable unsafe Admin Retry presentation.

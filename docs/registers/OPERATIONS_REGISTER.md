@@ -1,5 +1,13 @@
 # Operations Register
 
+## 2026-08-27 — My Clips failed-card regression promotion
+
+| Operation / area | Evidence | Status / boundary |
+|---|---|---|
+| Owner direction and rollback | Owner rejected My Clips reason text due to mobile usability/performance and approved only its removal plus per-card query removal. Fresh dump `shrang_live_pre_my_clips_regression_20260827T200048Z.sql`: 321,054,492 bytes, mode `0600`, clean footer. | PASS; no migration or data mutation |
+| Exact promotion | Clean LIVE `3826dbf` fast-forwarded to isolated/tested `c59066f`; My Clips controller/view restored to exact pre-`8b09fd9` behavior | PASS; Studio/Admin behavior unchanged; no cache refresh or worker restart |
+| Technical validation | Existing My Clips records: 6 queries, zero diagnostic queries, compact card source restored; Studio/Admin preservation PASS; production-vhost smoke PASS | OWNER MOBILE/DESKTOP ACCEPTANCE PENDING |
+
 ## 2026-08-27 — Failed-state presentation promotion
 
 | Operation / area | Evidence | Status / boundary |

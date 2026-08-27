@@ -1,5 +1,11 @@
 # Defect and Risk Register
 
+## 2026-08-27 — My Clips failed-card regression closed
+
+| Status | Severity | Gates | Classification | Evidence | Remaining boundary |
+|---|---|---|---|---|---|
+| CLOSED technically on LIVE | High | Gates 5, 9 | EXISTS BUT BROKEN/RISKY — regression fixed | Commit `8b09fd9` added a reason paragraph and per-card presenter work. Owner-approved `c59066f` restores the exact prior Dashboard controller/view behavior; three failed cards measure 6 queries and zero diagnostic queries instead of 13/7. | Failure details remain in Studio; Admin Retry remains disabled/fail-closed; no other UI change authorized; OWNER MOBILE/DESKTOP ACCEPTANCE PENDING |
+
 ## 2026-08-27 — Failed-state presentation defect closed
 
 | Status | Severity | Gates | Classification | Evidence | Remaining boundary |

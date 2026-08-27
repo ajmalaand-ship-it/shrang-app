@@ -1,5 +1,11 @@
 # Product Completion Register
 
+## 2026-08-27 — My Clips failed-card regression corrected LIVE
+
+| Area | Gate | Classification | Evidence | Status | Next action |
+|---|---|---|---|---|---|
+| Existing My Clips failed cards | Gates 5, 9 | EXISTS BUT BROKEN/RISKY — regression fixed | Owner rejected the added per-card failure reason for mobile usability/performance. Exact pre-change compact card presentation restored; failed details remain inside Studio; failed-page query count restored 13→6 for three cards with diagnostic queries 7→0 | LIVE TECHNICAL PASS; owner mobile/desktop acceptance pending | Ajmal verifies compact My Clips cards on mobile and desktop; no other interface change authorized |
+
 ## 2026-08-27 — Failed-state presentation aligned LIVE
 
 | Area | Gate | Classification | Evidence | Status | Next action |
