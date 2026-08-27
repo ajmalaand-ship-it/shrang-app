@@ -414,3 +414,11 @@ Git commit identity is the promotion unit; staging and production must not evolv
 | Rollback and preflight | Fresh transactional dump `shrang_live_pre_admin1_20260827T210002Z.sql`: 321,056,900 bytes, mode `0600`, clean completion; LIVE clean at expected `f2359f2`; worker and scheduler active | PASS; no migration |
 | Exact promotion | Clean LIVE fast-forwarded to isolated/tested application commit `7ab5790`; only Blade view cache refreshed; worker restart not required | PASS; existing Admin architecture/routes preserved |
 | Technical validation | Dashboard and independent LIVE aggregates agreed; 11 unique existing sidebar destinations; query count 7→7; at most 5 failed-job models; protected row counts unchanged; homepage `200`, protected Create/My Clips/Admin `302`, public player `200`, and direct Ready Studio/My Clips/Language Hints rendering passed | OWNER DESKTOP/MOBILE ACCEPTANCE PENDING; provider, queue, payment/credit, media, and application-data mutations zero |
+
+## 2026-08-27 — ADMIN-2 LIVE promotion
+
+| Operation / area | Evidence | Status / boundary |
+|---|---|---|
+| Rollback and preflight | Fresh transactional dump `shrang_live_pre_admin2_20260827T215926Z.sql`: 321,056,900 bytes, mode `0600`, clean completion; LIVE clean at expected `5e4d16a`; worker and scheduler active | PASS; no migration |
+| Exact promotion | Clean LIVE fast-forwarded to isolated/tested application commit `56c4897`; route and Blade caches refreshed; worker restart not required | PASS; one GET-only page inside existing Admin |
+| Technical validation | Admin Clips route/sidebar/page, approved searches/filters/pagination, User/Job/authorized Studio/public Player links, and media/latest-job evidence passed; 5 constant queries, zero diagnostic queries, private paths/player links absent; Dashboard, Users, Jobs, AI Usage, Language Hints, homepage, Create, My Clips, and public player smoke passed | OWNER DESKTOP ACCEPTANCE PENDING; provider, queue, payment/credit, media, and application-data mutations zero |

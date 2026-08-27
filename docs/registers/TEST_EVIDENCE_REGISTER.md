@@ -433,3 +433,12 @@ Read-only unauthenticated behavior check:
 - Dashboard: existing totals preserved; Ready/Failed/Processing, bounded recent failures, Lyria last success, seven-day provider errors/429 evidence, and explicit manual-review/disputed payment count verified. Missing evidence renders honest zero/unavailable state; raw error/provider/private content is not bound.
 - Performance: current LIVE baseline 7 controller queries; ADMIN-1 isolated and LIVE 7 queries. Clip/user/payment populations are aggregate-only; recent failures hydrate at most 5 GenerationJob rows; no N+1 or large hydration introduced.
 - LIVE protected table counts matched before/after validation; mutating queries, provider calls, queue dispatches, financial changes, and media changes were zero.
+
+## 2026-08-27 — ADMIN-2 isolated and LIVE evidence
+
+- Exact isolated application commit: `56c4897`; SQLite `:memory:`, temporary Laravel caches, array cache/session, sync queue, isolated filesystem, null logging.
+- Focused Admin Clips suite: PASS — 5 tests / 80 assertions. Broader affected Admin/Dashboard/Language Hints suite: PASS — 22 tests / 242 assertions.
+- Route/auth/safety: exactly one GET/HEAD `admin.clips.index` route; admin allowed, non-admin forbidden; no clip mutation route or destructive control added.
+- Data/filter/link evidence: title and user/email search; allowlisted status, visibility, and Song/Bed filters; 30-row pagination with retained query string; eager User/ready-primary MediaAsset/latest GenerationJob evidence; owner-policy Studio links, public-Ready Player links, and Jobs/User links verified.
+- Performance: 5 queries for both 5-row and 105-row isolated populations and 5 queries for a 30-row LIVE page; zero per-row AI Usage, credit, billing, or failure-presenter queries. Failure reason was deliberately deferred.
+- LIVE page total was 492 clips in the approved Ready/Failed/Processing states; media readiness agreed with an independent aggregate read; protected table counts and mutating-query count remained unchanged/zero.

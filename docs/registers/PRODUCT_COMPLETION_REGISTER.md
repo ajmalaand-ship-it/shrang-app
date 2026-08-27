@@ -218,3 +218,9 @@ Preserved cost-bearing evidence: real Lyria English and Pashto generation passed
 | Area | Gate | Classification | Evidence | Status | Next action |
 |---|---|---|---|---|---|
 | Existing Admin navigation and Dashboard | Gates 6, 9 | EXISTS BUT INCOMPLETE — ADMIN-1 completed | Existing destinations grouped under eight owner-readable labels; three approved names aligned; compact clip, generation, provider, and deterministic payment attention added from stored evidence; existing routes/actions preserved | LIVE TECHNICAL PASS | Owner desktop/mobile acceptance pending; do not begin ADMIN-2 without separate approval |
+
+## 2026-08-27 — ADMIN-2 read-only Admin Clips deployed LIVE
+
+| Area | Gate | Classification | Evidence | Status | Next action |
+|---|---|---|---|---|---|
+| Existing clip/content administration | Gates 4, 6, 9 | MISSING — completed bounded visibility page | One GET-only Admin Clips page reuses Clip/User/GenerationJob/MediaAsset truth, approved filters and pagination, and authorization-safe existing links; no destructive control, failure lookup, product-flow change, or second content architecture | LIVE TECHNICAL PASS | Owner desktop acceptance pending; do not begin ADMIN-3 without separate approval |
