@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Studio;
 use App\Http\Controllers\Controller;
 use App\Models\Clip;
 use App\Services\AdminSettingsService;
+use App\Services\FailurePresentationService;
 use App\Services\MediaStorageService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -12,12 +13,18 @@ use Illuminate\View\View;
 
 class ClipController extends Controller
 {
-    public function __construct(private readonly MediaStorageService $mediaStorage) {}
+    public function __construct(
+        private readonly MediaStorageService $mediaStorage,
+        private readonly FailurePresentationService $failurePresenter,
+    ) {}
 
     public function show(Clip $clip): View
     {
         $this->authorize('view', $clip);
         $latestJob = $clip->generationJobs()->latest()->first();
+        $failurePresentation = $clip->status === 'failed'
+            ? $this->failurePresenter->forClip($clip, $latestJob)
+            : null;
         $audioAsset = $clip->mediaAssets()
             ->whereIn('type', ['song_audio', 'bed_audio', 'uploaded_audio'])
             ->where('is_primary', true)
@@ -56,7 +63,7 @@ class ClipController extends Controller
             ->latest()
             ->first();
 
-        return view('pages.studio.index', compact('clip', 'latestJob', 'audioAsset', 'coverAsset', 'uploadedVideo', 'uploadedVideoEnabled', 'reel', 'reelJob', 'coverJob', 'audioJob'));
+        return view('pages.studio.index', compact('clip', 'latestJob', 'failurePresentation', 'audioAsset', 'coverAsset', 'uploadedVideo', 'uploadedVideoEnabled', 'reel', 'reelJob', 'coverJob', 'audioJob'));
     }
 
     public function updateVisibility(Request $request, Clip $clip): RedirectResponse

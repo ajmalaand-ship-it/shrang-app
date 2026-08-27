@@ -91,10 +91,9 @@ $displayTitle = $clip->display_title;
         <div class="studio-failed__icon">&#9888;</div>
         <h2 class="studio-failed__heading">{{ __('ui.studio.failed_heading') }}</h2>
         <p class="studio-failed__body">{{ __('ui.studio.failed_body') }}</p>
+        <p class="studio-failed__reason">{{ __($failurePresentation['reason_key']) }}</p>
+        <p class="studio-failed__billing">{{ __($failurePresentation['billing_key']) }}</p>
         <p class="studio-failed__suggestion">{{ __('ui.studio.failed_suggestion') }}</p>
-        @if($latestJob && $latestJob->error_message)
-            <p class="studio-failed__technical">Technical detail: {{ $latestJob->error_message }}</p>
-        @endif
         <div class="studio-failed__actions">
             <a href="{{ route('create') }}" class="sh-btn sh-btn--primary">{{ __('ui.studio.failed_create_new') }}</a>
             <form method="POST" action="{{ route('studio.delete', $clip) }}" onsubmit="return confirm('{{ __('ui.studio.delete_clip_confirm') }}')">

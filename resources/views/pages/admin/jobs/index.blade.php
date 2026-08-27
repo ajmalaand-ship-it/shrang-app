@@ -49,10 +49,10 @@
                     <td style="font-size:0.8rem;color:var(--sh-text-muted);">{{ $job->created_at->diffForHumans() }}</td>
                     <td>
                         @if($job->status === 'failed')
-                            <form method="POST" action="{{ route('admin.jobs.retry', $job) }}">
-                                @csrf
-                                <button type="submit" class="sh-btn sh-btn--sm sh-btn--primary">↺ Retry</button>
-                            </form>
+                            <button type="button" class="sh-btn sh-btn--sm sh-btn--ghost" disabled>↺ Retry unavailable</button>
+                            <div style="font-size:0.75rem;color:var(--sh-text-muted);margin-top:0.25rem;max-width:200px;">
+                                Complete original parameters are unavailable.
+                            </div>
                         @endif
                         @if($job->error_message)
                             <div style="font-size:0.75rem;color:var(--sh-danger);margin-top:0.25rem;max-width:200px;">

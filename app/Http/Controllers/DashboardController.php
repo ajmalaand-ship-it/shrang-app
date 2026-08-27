@@ -3,11 +3,14 @@
 namespace App\Http\Controllers;
 
 use App\Models\Clip;
+use App\Services\FailurePresentationService;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class DashboardController extends Controller
 {
+    public function __construct(private readonly FailurePresentationService $failurePresenter) {}
+
     public function index(Request $request): View
     {
         $filter = in_array($request->query('filter'), ['ready', 'failed', 'all']) ? $request->query('filter') : 'ready';
@@ -17,7 +20,7 @@ class DashboardController extends Controller
                 $q->where('is_primary', true)
                     ->where('lifecycle_status', 'ready')
                     ->whereIn('type', ['song_audio', 'bed_audio', 'uploaded_audio', 'cover_image', 'reel_video']);
-            }])
+            }, 'generationJobs'])
             ->orderByDesc('created_at');
 
         if ($filter === 'ready') {
@@ -27,6 +30,13 @@ class DashboardController extends Controller
         }
 
         $clips = $query->paginate(20)->withQueryString();
+        $failurePresentations = $clips->getCollection()
+            ->filter(fn (Clip $clip): bool => $clip->status === 'failed')
+            ->mapWithKeys(function (Clip $clip): array {
+                $latestJob = $clip->generationJobs->sortByDesc('created_at')->first();
+
+                return [$clip->id => $this->failurePresenter->forClip($clip, $latestJob)];
+            });
 
         $baseCount = Clip::where('user_id', $request->user()->id);
         $counts = [
@@ -40,6 +50,6 @@ class DashboardController extends Controller
             'ar' => 'Arabic', 'hi' => 'Hindi', 'en' => 'English',
         ];
 
-        return view('pages.dashboard.index', compact('clips', 'langNames', 'filter', 'counts'));
+        return view('pages.dashboard.index', compact('clips', 'langNames', 'filter', 'counts', 'failurePresentations'));
     }
 }

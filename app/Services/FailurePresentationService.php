@@ -1,0 +1,99 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\AiUsageLog;
+use App\Models\Clip;
+use App\Models\CreditReservation;
+use App\Models\CreditTransaction;
+use App\Models\GenerationJob;
+use Carbon\CarbonImmutable;
+
+final class FailurePresentationService
+{
+    private const LIFECYCLE_HARDENING_AT = '2026-08-23 06:47:51';
+
+    /**
+     * Return presentation keys only. Stored provider and technical text is never returned.
+     *
+     * @return array{reason_key: string, billing_key: string}
+     */
+    public function forClip(Clip $clip, ?GenerationJob $job = null): array
+    {
+        $job ??= $clip->generationJobs()->latest()->first();
+        $evidence = (string) ($job?->error_message ?? '');
+
+        if ($job && $this->category($evidence) === null) {
+            $usageEvidence = AiUsageLog::query()
+                ->where('generation_job_id', $job->id)
+                ->whereIn('status', ['error', 'timeout'])
+                ->latest('created_at')
+                ->value('error_code');
+            $evidence = (string) ($usageEvidence ?? '');
+        }
+
+        $reasonKey = match ($this->category($evidence)) {
+            'provider_unavailable' => 'ui.failure.reason_provider_unavailable',
+            'timeout' => 'ui.failure.reason_timeout',
+            'provider_blocked' => 'ui.failure.reason_provider_blocked',
+            'no_audio' => 'ui.failure.reason_no_audio',
+            'incomplete' => 'ui.failure.reason_incomplete',
+            default => $clip->created_at && $clip->created_at->lt(CarbonImmutable::parse(self::LIFECYCLE_HARDENING_AT))
+                ? 'ui.failure.reason_unavailable_older'
+                : 'ui.failure.reason_unavailable',
+        };
+
+        return [
+            'reason_key' => $reasonKey,
+            'billing_key' => $job && $this->releaseIsProven($job)
+                ? 'ui.failure.billing_released'
+                : 'ui.failure.billing_review',
+        ];
+    }
+
+    private function category(string $evidence): ?string
+    {
+        $value = strtolower(trim($evidence));
+        if ($value === '') {
+            return null;
+        }
+        if (str_contains($value, 'generation ended before durable output')) {
+            return 'incomplete';
+        }
+        if (str_contains($value, 'prohibited_content') || str_contains($value, 'prohibited content')
+            || str_contains($value, 'safety') || str_contains($value, 'blocklist')
+            || str_contains($value, 'copyright')) {
+            return 'provider_blocked';
+        }
+        if (str_contains($value, 'timeout') || str_contains($value, 'timed out')
+            || str_contains($value, 'curl error 28')) {
+            return 'timeout';
+        }
+        if (str_contains($value, '429') || str_contains($value, 'rate limit')
+            || str_contains($value, 'quota') || str_contains($value, 'capacity')
+            || str_contains($value, 'internal_error') || preg_match('/\b5\d\d\b/', $value)) {
+            return 'provider_unavailable';
+        }
+        if (str_contains($value, 'no audio') || str_contains($value, 'no_audio')
+            || str_contains($value, 'audio data missing') || str_contains($value, 'missing_or_invalid_audio')
+            || str_contains($value, 'invalid audio') || str_contains($value, 'invalid_audio')) {
+            return 'no_audio';
+        }
+
+        return null;
+    }
+
+    private function releaseIsProven(GenerationJob $job): bool
+    {
+        $released = CreditReservation::query()
+            ->where('generation_job_id', $job->id)
+            ->whereIn('status', ['released', 'expired'])
+            ->exists();
+        $debited = CreditTransaction::query()
+            ->where('reference_id', $job->id)
+            ->where('type', 'debit')
+            ->exists();
+
+        return $released && ! $debited;
+    }
+}

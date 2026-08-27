@@ -200,8 +200,8 @@ return [
         // Processing / failed states
         'processing_hint'    => 'This usually takes 30–180 seconds. The page will refresh automatically when ready.',
         'failed_heading'     => 'Your song could not be generated',
-        'failed_body'        => 'This sometimes happens with very short lyrics, unusual characters, or a temporary issue with the AI service. Your credits have been returned to your account.',
-        'failed_suggestion'  => 'Try adding more lines to your lyrics, then create a new song. If the problem continues, please contact support.',
+        'failed_body'        => 'This generation could not be completed.',
+        'failed_suggestion'  => 'You can create a new song. If the problem continues, please contact support.',
         'failed_create_new'  => 'Create New Song',
         'failed_delete'      => 'Delete This Clip',
 
@@ -370,6 +370,18 @@ return [
         'danger_warning'        => 'Deleting this clip is permanent. The audio file, cover image, and all associated data will be removed and cannot be recovered.',
         'delete_clip_btn'       => 'Delete Clip',
         'delete_clip_confirm'   => 'Delete this clip permanently? This cannot be undone.',
+    ],
+
+    'failure' => [
+        'reason_provider_unavailable' => 'Reason: The provider was temporarily unavailable.',
+        'reason_timeout' => 'Reason: Generation timed out.',
+        'reason_provider_blocked' => 'Reason: Generation was blocked by the provider.',
+        'reason_no_audio' => 'Reason: Audio output was not produced.',
+        'reason_incomplete' => 'Reason: Generation ended before audio was completed.',
+        'reason_unavailable_older' => 'Reason unavailable for this older failure.',
+        'reason_unavailable' => 'Reason unavailable for this failure.',
+        'billing_released' => 'Any held credits for this generation were released.',
+        'billing_review' => 'Check your credit activity if you have questions about this generation.',
     ],
 
     // ─── Dashboard ───────────────────────────────────────────────────────────
