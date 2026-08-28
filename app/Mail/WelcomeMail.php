@@ -29,10 +29,12 @@ class WelcomeMail extends Mailable implements ShouldQueue
     public function content(): Content
     {
         return new Content(
-            markdown: 'emails.welcome',
+            view: 'emails.welcome',
             with: [
-                'name'    => $this->user->name,
+                'name' => $this->user->name,
                 'credits' => $this->credits,
+                'actionUrl' => rtrim(config('app.url'), '/').'/create',
+                'actionText' => 'Start Creating',
             ],
         );
     }

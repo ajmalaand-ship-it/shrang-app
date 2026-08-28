@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Models\User;
 use Illuminate\Auth\Events\Verified;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -24,27 +25,28 @@ class EmailVerificationController extends Controller
         if (! $request->hasValidSignature()) {
             $expired = $request->integer('expires') > 0 && $request->integer('expires') < now()->timestamp;
 
-            return redirect()->route('verification.notice')->with('error', $expired
-                ? 'This verification link has expired. Please request a new one.'
-                : 'This verification link is invalid. Please request a new one.');
+            return redirect()->route('login')->withErrors(['email' => $expired
+                ? 'This Shrang verification link has expired. Please log in to request a new one.'
+                : 'This Shrang verification link is invalid. Please log in to request a new one.']);
         }
 
-        $user = $request->user();
-        if (! hash_equals((string) $user->getKey(), $id)
+        $user = User::query()->find($id);
+        if (! $user
             || ! hash_equals(sha1($user->getEmailForVerification()), $hash)) {
-            return redirect()->route('verification.notice')
-                ->with('error', 'This verification link does not match your account.');
+            return redirect()->route('login')->withErrors([
+                'email' => 'This Shrang verification link does not match an account. Please request a new one.',
+            ]);
         }
 
         if ($user->hasVerifiedEmail()) {
-            return redirect()->route('create')->with('info', 'Your email address is already verified.');
+            return redirect()->route('login')->with('success', 'Email already verified. You can log in.');
         }
 
         if ($user->markEmailAsVerified()) {
             event(new Verified($user));
         }
 
-        return redirect()->route('create')->with('success', 'Your email address has been verified successfully.');
+        return redirect()->route('login')->with('success', 'Email verified successfully. You can now log in.');
     }
 
     public function resend(Request $request): RedirectResponse

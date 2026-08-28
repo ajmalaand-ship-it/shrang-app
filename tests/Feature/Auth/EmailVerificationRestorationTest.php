@@ -6,10 +6,13 @@ use App\Mail\WelcomeMail;
 use App\Models\AdminSetting;
 use App\Models\Clip;
 use App\Models\User;
+use App\Notifications\ResetPassword;
 use App\Notifications\VerifyEmail;
 use App\Services\EmailVerificationPolicy;
+use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Bus;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
@@ -48,6 +51,11 @@ class EmailVerificationRestorationTest extends TestCase
             $table->boolean('is_public')->default(false);
             $table->uuid('updated_by')->nullable();
             $table->timestamp('updated_at')->nullable();
+        });
+        Schema::create('password_reset_tokens', function (Blueprint $table): void {
+            $table->string('email')->primary();
+            $table->string('token');
+            $table->timestamp('created_at')->nullable();
         });
         Schema::create('clips', function (Blueprint $table): void {
             $table->uuid('id')->primary();
@@ -143,18 +151,24 @@ class EmailVerificationRestorationTest extends TestCase
             ->assertOk()->assertSee('Verify your email')->assertSee('Resend verification email')->assertSee('Log out');
     }
 
-    public function test_valid_signed_link_verifies_once_and_already_verified_is_safe(): void
+    public function test_valid_guest_signed_link_verifies_once_redirects_to_login_and_never_authenticates(): void
     {
         $this->setVerificationSettings(master: true);
         $user = $this->userFactory()->unverified()->create();
         $url = $this->verificationUrl($user);
 
-        $this->actingAs($user)->get($url)
-            ->assertRedirect(route('create'))->assertSessionHas('success');
+        $this->assertGuest();
+        $this->get($url)
+            ->assertRedirect(route('login'))
+            ->assertSessionHas('success', 'Email verified successfully. You can now log in.');
+        $this->assertGuest();
         $this->assertNotNull($user->fresh()->email_verified_at);
         $verifiedAt = $user->fresh()->email_verified_at->toISOString();
 
-        $this->get($url)->assertRedirect(route('create'))->assertSessionHas('info');
+        $this->get($url)
+            ->assertRedirect(route('login'))
+            ->assertSessionHas('success', 'Email already verified. You can log in.');
+        $this->assertGuest();
         $this->assertSame($verifiedAt, $user->fresh()->email_verified_at->toISOString());
     }
 
@@ -165,21 +179,93 @@ class EmailVerificationRestorationTest extends TestCase
         $other = $this->userFactory()->unverified()->create();
 
         $invalid = $this->verificationUrl($user).'broken';
-        $this->actingAs($user)->get($invalid)
-            ->assertRedirect(route('verification.notice'))->assertSessionHas('error', fn ($message) => str_contains($message, 'invalid'));
+        $this->get($invalid)
+            ->assertRedirect(route('login'))->assertSessionHasErrors('email');
         $this->assertNull($user->fresh()->email_verified_at);
 
         $expired = URL::temporarySignedRoute('verification.verify', now()->subMinute(), [
             'id' => $user->id, 'hash' => sha1($user->getEmailForVerification()),
         ]);
         $this->get($expired)
-            ->assertRedirect(route('verification.notice'))->assertSessionHas('error', fn ($message) => str_contains($message, 'expired'));
+            ->assertRedirect(route('login'))->assertSessionHasErrors('email');
         $this->assertNull($user->fresh()->email_verified_at);
 
-        $this->actingAs($other)->get($this->verificationUrl($user))
-            ->assertRedirect(route('verification.notice'))->assertSessionHas('error', fn ($message) => str_contains($message, 'does not match'));
+        $wrongHash = URL::temporarySignedRoute('verification.verify', now()->addHour(), [
+            'id' => $user->id,
+            'hash' => sha1($other->getEmailForVerification()),
+        ]);
+        $this->get($wrongHash)
+            ->assertRedirect(route('login'))->assertSessionHasErrors('email');
+        $this->assertGuest();
         $this->assertNull($user->fresh()->email_verified_at);
         $this->assertNull($other->fresh()->email_verified_at);
+    }
+
+    public function test_all_three_transactional_emails_use_shrang_presentation_and_preserve_links_and_queue_behavior(): void
+    {
+        $user = $this->userFactory()->unverified()->create(['name' => 'Mail Test']);
+
+        $welcome = new WelcomeMail($user, 20);
+        $welcomeContent = $welcome->content();
+        $this->assertSame('emails.welcome', $welcomeContent->view);
+        $welcomeHtml = view($welcomeContent->view, $welcomeContent->with)->render();
+        $this->assertInstanceOf(ShouldQueue::class, $welcome);
+        $this->assertStringContainsString('Welcome to Shrang, Mail Test!', $welcomeHtml);
+        $this->assertStringContainsString('20 free credits', $welcomeHtml);
+        $this->assertStringContainsString('/create', $welcomeHtml);
+
+        $verification = new VerifyEmail;
+        $verificationMail = $verification->toMail($user);
+        $verificationHtml = view($verificationMail->viewName, $verificationMail->templateData)->render();
+        $this->assertInstanceOf(ShouldQueue::class, $verification);
+        $this->assertStringContainsString('Verify your email', $verificationHtml);
+        $this->assertStringContainsString('Verify Email Address', $verificationHtml);
+        $this->assertStringContainsString('/email/verify/'.$user->id, $verificationHtml);
+        $this->assertStringContainsString('signature=', $verificationHtml);
+
+        $reset = new ResetPassword('safe-test-token');
+        $resetMail = $reset->toMail($user);
+        $resetHtml = view($resetMail->viewName, $resetMail->templateData)->render();
+        $this->assertNotInstanceOf(ShouldQueue::class, $reset);
+        $this->assertStringContainsString('Reset your password', $resetHtml);
+        $this->assertStringContainsString('Reset Password', $resetHtml);
+        $this->assertStringContainsString('/reset-password/safe-test-token', $resetHtml);
+        $this->assertStringContainsString('60 minutes', $resetHtml);
+
+        foreach ([$welcomeHtml, $verificationHtml, $resetHtml] as $html) {
+            $this->assertStringContainsString('The Shrang Team', $html);
+            $this->assertStringContainsString('shrang.com', $html);
+            $this->assertStringNotContainsString('Laravel', $html);
+        }
+    }
+
+    public function test_existing_password_reset_endpoint_uses_shrang_notification_without_changing_security_flow(): void
+    {
+        Notification::fake();
+        $user = $this->userFactory()->create();
+        $token = null;
+
+        $this->post(route('password.email'), ['email' => $user->email])
+            ->assertSessionHas('success');
+
+        Notification::assertSentTo($user, ResetPassword::class, function (ResetPassword $notification) use ($user, &$token): bool {
+            $token = $notification->token;
+            $mail = $notification->toMail($user);
+            $html = view($mail->viewName, $mail->templateData)->render();
+
+            return str_contains($html, 'Reset Password')
+                && str_contains($html, '/reset-password/')
+                && ! str_contains($html, 'Laravel');
+        });
+        $this->assertDatabaseHas('password_reset_tokens', ['email' => $user->email]);
+
+        $this->post(route('password.update'), [
+            'email' => $user->email,
+            'token' => $token,
+            'password' => 'new-password-123',
+            'password_confirmation' => 'new-password-123',
+        ])->assertRedirect(route('login'))->assertSessionHas('success');
+        $this->assertTrue(Hash::check('new-password-123', $user->fresh()->password));
     }
 
     public function test_resend_works_is_throttled_and_skips_verified_accounts(): void

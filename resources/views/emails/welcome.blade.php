@@ -1,23 +1,17 @@
-@component('mail::message')
+@extends('emails.layouts.transactional')
 
-# Welcome to Shrang, {{ $name }}!
+@section('content')
+    <h1 style="margin:0 0 18px;font-size:26px;color:#211914;">Welcome to Shrang, {{ $name }}!</h1>
+    <p style="margin:0 0 16px;line-height:1.65;">Your account is ready. You have <strong>{{ $credits }} free credits</strong> to start creating music from your words.</p>
+    <p style="margin:0 0 8px;line-height:1.65;"><strong>What you can do:</strong></p>
+    <ul style="margin:0 0 18px;padding-left:22px;line-height:1.75;">
+        <li>Turn poetry or lyrics into an original song</li>
+        <li>Generate background music for your content</li>
+        <li>Create shareable reels for social media</li>
+    </ul>
+    <p style="margin:0;line-height:1.65;">Shrang supports Pashto, Dari, Urdu, Arabic, Hindi, and English.</p>
+@endsection
 
-Your account is ready. You have **{{ $credits }} free credits** to start creating music from your words.
-
-**What you can do:**
-- Turn poetry or lyrics into an original song
-- Generate background music for your content
-- Create shareable reels for social media
-
-Shrang supports Pashto, Dari, Urdu, Arabic, Hindi, and English.
-
-@component('mail::button', ['url' => config('app.url') . '/create'])
-Start Creating
-@endcomponent
-
-If you have any questions, reply to this email and we will help you.
-
-Regards,
-The Shrang Team
-
-@endcomponent
+@section('after_action')
+    <p style="margin:0;line-height:1.65;">If you have any questions, reply to this email and we will help you.</p>
+@endsection
