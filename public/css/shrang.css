@@ -469,6 +469,9 @@ img { max-width: 100%; display: block; }
 .admin-topbar__title { font-size: 1.125rem; font-weight: 600; margin: 0; }
 .admin-topbar__user { display: flex; align-items: center; gap: 0.5rem; font-size: 0.875rem; color: var(--sh-text-muted); }
 .admin-content { padding: 2rem; flex: 1; }
+.admin-content--table-list { min-width: 0; }
+.admin-content--table-list .sh-page-wrap { max-width: none; }
+.admin-content--table-list .sh-card__body { overflow-x: auto; }
 .admin-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 1rem; margin-bottom: 2rem; }
 .admin-stat { text-align: center; }
 .admin-stat__label { font-size: 0.75rem; color: var(--sh-text-muted); margin-bottom: 0.25rem; text-transform: uppercase; letter-spacing: 0.05em; }

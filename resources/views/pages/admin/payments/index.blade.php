@@ -1,5 +1,6 @@
 @extends('layouts.admin')
 @section('title', 'Payments')
+@section('admin-content-class', 'admin-content--table-list')
 @section('content')
 
 <div class="sh-card">

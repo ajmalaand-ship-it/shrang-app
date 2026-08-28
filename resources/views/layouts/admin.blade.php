@@ -98,7 +98,7 @@
             </div>
         </header>
 
-        <div class="admin-content">
+        <div class="admin-content @yield('admin-content-class')">
             @if(session('success'))
                 <div class="sh-notice sh-notice--success">{{ session('success') }}</div>
             @endif

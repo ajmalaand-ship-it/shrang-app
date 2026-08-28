@@ -1,5 +1,6 @@
 @extends('layouts.admin')
 @section('title', 'Generation Jobs')
+@section('admin-content-class', 'admin-content--table-list')
 @section('content')
 
 <div style="display:flex;gap:0.5rem;flex-wrap:wrap;margin-bottom:1.5rem;">

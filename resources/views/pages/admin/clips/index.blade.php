@@ -1,5 +1,6 @@
 @extends('layouts.admin')
 @section('title', 'Clips')
+@section('admin-content-class', 'admin-content--table-list')
 @section('content')
 
 <div class="sh-page-wrap admin-page">
