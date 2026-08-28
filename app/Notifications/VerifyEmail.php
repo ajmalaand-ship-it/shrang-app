@@ -13,13 +13,13 @@ class VerifyEmail extends BaseVerifyEmail implements ShouldQueue
 
     public function toMail($notifiable): ShrangTransactionalMail
     {
-        return new ShrangTransactionalMail(
+        return (new ShrangTransactionalMail(
             'Verify your Shrang email address',
             'emails.verify-email',
             [
                 'actionUrl' => $this->verificationUrl($notifiable),
                 'actionText' => 'Verify Email Address',
             ],
-        );
+        ))->to($notifiable->routeNotificationFor('mail', $this));
     }
 }

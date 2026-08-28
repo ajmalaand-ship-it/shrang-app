@@ -218,6 +218,8 @@ class EmailVerificationRestorationTest extends TestCase
         $verificationMail = $verification->toMail($user);
         $verificationHtml = view($verificationMail->viewName, $verificationMail->templateData)->render();
         $this->assertInstanceOf(ShouldQueue::class, $verification);
+        $this->assertCount(1, $verificationMail->to);
+        $this->assertTrue($verificationMail->hasTo($user->email));
         $this->assertStringContainsString('Verify your email', $verificationHtml);
         $this->assertStringContainsString('Verify Email Address', $verificationHtml);
         $this->assertStringContainsString('/email/verify/'.$user->id, $verificationHtml);
