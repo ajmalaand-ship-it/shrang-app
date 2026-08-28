@@ -1,5 +1,13 @@
 # Operations Register
 
+## 2026-08-27 — ADMIN-2 desktop table-width correction promotion
+
+| Operation / area | Evidence | Status / boundary |
+|---|---|---|
+| Preflight and rollback | LIVE clean at expected `a913f30`; exact presentation-only commit is directly reversible; no migration, schema/data path, or normal-governance need for a database dump. Scheduler entry present and worker active. | PASS; no database, provider, queue, payment/credit, or media action |
+| Exact promotion | Clean LIVE fast-forwarded to isolated/tested application commit `671c66a`; only Blade views cleared/cached as application user; static CSS cachebuster changed through file modification time; no worker restart. | PASS |
+| Technical validation | Six approved Admin pages render the shared wide-list hook/table and overflow fallback; Clips content and Users View preserved; existing Clips query count remains 5; protected counts and mutating queries unchanged/zero; Dashboard and public smoke PASS. | OWNER DESKTOP ACCEPTANCE PENDING; ADMIN-3 not started |
+
 ## 2026-08-27 — My Clips failed-card regression promotion
 
 | Operation / area | Evidence | Status / boundary |

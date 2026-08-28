@@ -1,5 +1,11 @@
 # Product Completion Register
 
+## 2026-08-27 — ADMIN-2 desktop table width corrected LIVE
+
+| Area | Gate | Classification | Evidence | Status | Next action |
+|---|---|---|---|---|---|
+| Existing Admin data-table presentation | Gates 6, 9 | EXISTS BUT BROKEN/RISKY — shared presentation fix | Generic 860px page cap combined with nowrap tables and inconsistent overflow constrained normal desktop operations. One scoped list-page hook now widens Clips, Users, Jobs, AI Usage, Payments, and Audit Log while retaining inner horizontal overflow; no content, action, query, route, backend, Dashboard, mobile, or public-view change. | LIVE TECHNICAL PASS | Ajmal performs final desktop acceptance; ADMIN-3 remains out of scope. |
+
 ## 2026-08-27 — My Clips failed-card regression corrected LIVE
 
 | Area | Gate | Classification | Evidence | Status | Next action |

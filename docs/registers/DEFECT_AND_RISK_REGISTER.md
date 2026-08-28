@@ -1,5 +1,11 @@
 # Defect and Risk Register
 
+## 2026-08-27 — ADMIN-2 desktop table-width usability defect corrected
+
+| Status | Severity | Gates | Classification | Evidence | Remaining boundary |
+|---|---|---|---|---|---|
+| CLOSED technically on LIVE | Medium | Gates 6, 9 | EXISTS BUT BROKEN/RISKY — shared presentation fix | Root cause D: the shared 860px page cap, nowrap table cells, inconsistent inner overflow, and clipped outer Admin overflow combined to push routine right-side information/actions too far away. Application commit `671c66a` scopes full available width and overflow fallback to six approved table/list pages. | All columns/data/actions/filters preserved; owner final desktop acceptance pending; no ADMIN-3 work. |
+
 ## 2026-08-27 — My Clips failed-card regression closed
 
 | Status | Severity | Gates | Classification | Evidence | Remaining boundary |

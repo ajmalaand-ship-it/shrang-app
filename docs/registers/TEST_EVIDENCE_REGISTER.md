@@ -1,5 +1,13 @@
 # Test Evidence Register
 
+## 2026-08-27 — ADMIN-2 desktop width correction LIVE evidence
+
+- Exact isolated application commit: `671c66a`; SQLite `:memory:`, temporary Laravel caches, array cache/session, sync queue, null logging.
+- Focused ADMIN-1/2 width + Clips + Dashboard set: PASS — 13 tests / 197 assertions. Broader affected Admin/Language Hints set: PASS — 23 tests / 272 assertions.
+- Structural regression: all six approved pages use the shared table-list hook; generic page cap removed only inside that hook; card-body horizontal overflow retained; Dashboard and public page views excluded.
+- LIVE authenticated rendering: Clips, Users, Jobs, AI Usage, Payments, and Audit Log each render the shared hook and existing table. Clips columns/filters/actions and Users View action remain present; zero mutating SQL observed.
+- Existing ADMIN-2 Clips validator remains PASS at 5 queries for 30 rows, zero diagnostic queries, unchanged protected counts, and zero mutations. Dashboard/public smoke PASS. OWNER DESKTOP ACCEPTANCE PENDING.
+
 ## 2026-08-27 — My Clips regression correction LIVE evidence
 
 - Root cause C (both): `8b09fd9` added a failed-card reason paragraph and eager-loaded jobs plus per-card AI Usage/billing presentation queries.

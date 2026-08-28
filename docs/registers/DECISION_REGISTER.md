@@ -1,5 +1,12 @@
 # Decision Register
 
+## 2026-08-27 — ADMIN-2 owner desktop table-width correction
+
+| Decision | Gate | Status | Rule |
+|---|---|---|---|
+| Existing Admin table/list width | Gates 6, 9 | DECIDED — presentation-only correction | Clips, Users, Jobs, AI Usage, Payments, and Audit Log may use the available Admin desktop content width through one shared list-page hook. Preserve every existing column, datum, filter, link, action, sidebar behavior, and horizontal overflow fallback. Dashboard, forms/details, mobile Admin, public views, routes, queries, and business logic remain outside scope. |
+| Acceptance boundary | Gate 9 | TECHNICALLY CORRECTED LIVE | Owner final desktop acceptance remains pending. Do not begin ADMIN-3. |
+
 ## 2026-08-26 — LIVE Pronunciation Maintenance Governance
 
 | Decision | Gate | Status | Rule |
