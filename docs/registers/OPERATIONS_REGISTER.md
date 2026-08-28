@@ -1,5 +1,14 @@
 # Operations Register
 
+## 2026-08-28 — Bounded real verification-email acceptance attempt
+
+| Operation / area | Evidence | Status / boundary |
+|---|---|---|
+| Owner-controlled preflight | Exact account match 1; Admin, active, unverified; master OFF; queue empty | PASS |
+| Single real notification | One normal queued verification-notification invocation; no Welcome mail or second send | QUEUED ONCE; DELIVERY FAIL |
+| Blocking evidence | Retained failure is bound to the approved account and verification notification; running worker could not resolve `verification.verify` | STOP — no restart/retry/resend authorized in this task |
+| Integrity | Account remains unverified; all other users unchanged; protected generation/credit/payment/provider totals unchanged; master OFF | PASS; activation remains prohibited |
+
 ## 2026-08-28 — Existing email verification restoration promotion
 
 | Operation / area | Evidence | Status / boundary |

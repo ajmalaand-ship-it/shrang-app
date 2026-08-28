@@ -1,5 +1,12 @@
 # Test Evidence Register
 
+## 2026-08-28 — One real verification-email acceptance attempt
+
+- Owner authorized exactly one real verification notification for one explicitly identified owner-controlled Admin account. Preflight: account matched exactly once, active, initially unverified; master verification OFF; queue empty; retained failed jobs 1.
+- Exactly one normal `sendEmailVerificationNotification()` invocation was queued. The default queue drained, but retained failed jobs increased 1→2. Sanitized binding evidence confirms the failed job was `SendQueuedNotifications`, contained `VerifyEmail`, and targeted only the approved account.
+- Delivery: FAIL. The long-running worker raised `RouteNotFoundException` for `verification.verify`; therefore no real link was delivered or opened, and `email_verified_at` remained null. No retry, resend, worker restart, direct verification, or second email was performed under this authorization.
+- Integrity: master remained OFF; verified-user count remained 0; GenerationJobs 723, CreditTransactions 23, PaymentOrders 11, and AI Usage rows 255 remained unchanged. Provider, generation, credit, and payment activity from the test was zero. Real acceptance remains failed/not complete; enforcement activation is not safe. Bulk outreach, incentives, and ADMIN-4 remain deferred.
+
 ## 2026-08-28 — Existing email verification restoration evidence
 
 - Exact application commit: `db6a283`; isolated SQLite `:memory:`, temporary Laravel caches, array cache/session, sync queue, fake mail/notifications/HTTP/bus, and null logging.
