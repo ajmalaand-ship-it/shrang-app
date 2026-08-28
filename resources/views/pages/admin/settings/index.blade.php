@@ -8,6 +8,32 @@
     @if (session("success"))
         <div class="sh-notice sh-notice--success">{{ session("success") }}</div>
     @endif
+    <div class="sh-card" style="margin-bottom:1.5rem;">
+        <div class="sh-card__body">
+            <h2 class="sh-heading" style="font-size:1.25rem;">Email Verification</h2>
+            <form method="POST" action="{{ route('admin.settings.email-verification.update') }}">
+                @csrf
+                @foreach ([
+                    \App\Services\EmailVerificationPolicy::MASTER => ['Email Verification', 'Master switch. Keep OFF until the owner-controlled live email and link test passes.'],
+                    \App\Services\EmailVerificationPolicy::RESTRICT => ['Restrict Unverified Users', 'When verification is active, unverified users can use only verification and logout.'],
+                    \App\Services\EmailVerificationPolicy::GENERATION => ['Require Verification for AI Generation', 'Blocks Song, Bed, Cover, Reel, and regeneration before any job, credit reservation, or provider dispatch.'],
+                    \App\Services\EmailVerificationPolicy::EXISTING_LOGIN => ['Allow Existing Unverified Users to Sign In for Verification', 'Lets existing users sign in to the restricted verification page.'],
+                ] as $key => [$label, $description])
+                    <div style="display:grid;grid-template-columns:minmax(260px,1fr) 140px;gap:1rem;align-items:center;margin-top:1rem;">
+                        <div>
+                            <div class="sh-label">{{ $label }}</div>
+                            <p class="sh-text" style="margin:0.25rem 0 0;">{{ $description }}</p>
+                        </div>
+                        <select name="{{ $key }}" class="sh-input" aria-label="{{ $label }}">
+                            <option value="1" @selected($verificationSettings[$key])>ON</option>
+                            <option value="0" @selected(! $verificationSettings[$key])>OFF</option>
+                        </select>
+                    </div>
+                @endforeach
+                <button type="submit" class="sh-btn sh-btn--primary" style="margin-top:1.5rem;">Save Email Verification</button>
+            </form>
+        </div>
+    </div>
     <div class="sh-card">
         <div class="sh-card__body">
             <table class="admin-page__table">

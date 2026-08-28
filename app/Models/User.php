@@ -2,52 +2,60 @@
 
 namespace App\Models;
 
+use App\Notifications\VerifyEmail;
+use Illuminate\Contracts\Auth\MustVerifyEmail as MustVerifyEmailContract;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
-class User extends Authenticatable
+class User extends Authenticatable implements MustVerifyEmailContract
 {
-    use HasFactory, Notifiable, HasUuids;
+    use HasFactory, HasUuids, Notifiable;
 
     protected $fillable = [
-        "name",
-        "email",
-        "password",
-        "preferred_language",
-        "locale",
-        "credit_balance",
-        "role",
-        "is_active",
+        'name',
+        'email',
+        'password',
+        'preferred_language',
+        'locale',
+        'credit_balance',
+        'role',
+        'is_active',
     ];
 
     protected $hidden = [
-        "password",
-        "remember_token",
+        'password',
+        'remember_token',
     ];
 
     protected function casts(): array
     {
         return [
-            "email_verified_at" => "datetime",
-            "is_active"         => "boolean",
-            "credit_balance"    => "integer",
-            "password"          => "hashed",
+            'email_verified_at' => 'datetime',
+            'is_active' => 'boolean',
+            'credit_balance' => 'integer',
+            'password' => 'hashed',
         ];
     }
 
     public function isAdmin(): bool
     {
-        return $this->role === "admin";
+        return $this->role === 'admin';
+    }
+
+    public function sendEmailVerificationNotification(): void
+    {
+        $this->notify(new VerifyEmail);
     }
 
     public function creditTransactions()
     {
-        return $this->hasMany(\App\Models\CreditTransaction::class);
+        return $this->hasMany(CreditTransaction::class);
     }
+
     public function clips()
     {
-        return $this->hasMany(\App\Models\Clip::class);
+        return $this->hasMany(Clip::class);
     }
 }

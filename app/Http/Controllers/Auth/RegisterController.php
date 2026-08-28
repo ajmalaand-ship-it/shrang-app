@@ -1,52 +1,67 @@
 <?php
+
 namespace App\Http\Controllers\Auth;
+
 use App\Http\Controllers\Controller;
+use App\Mail\WelcomeMail;
 use App\Models\User;
 use App\Services\AdminSettingsService;
-use Illuminate\Http\Request;
+use App\Services\EmailVerificationPolicy;
 use Illuminate\Http\RedirectResponse;
-use App\Mail\WelcomeMail;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\View\View;
+
 class RegisterController extends Controller
 {
     public function show(): View
     {
-        return view("auth.register");
+        return view('auth.register');
     }
+
     public function store(Request $request): RedirectResponse
     {
         $validated = $request->validate([
-            "name"     => ["required", "string", "max:100"],
-            "email"    => ["required", "email", "max:200", "unique:users,email"],
-            "password" => ["required", "string", "min:8", "confirmed"],
-            "language" => ["nullable", "in:ps,fa,ur,ar,hi,en"],
+            'name' => ['required', 'string', 'max:100'],
+            'email' => ['required', 'email', 'max:200', 'unique:users,email'],
+            'password' => ['required', 'string', 'min:8', 'confirmed'],
+            'language' => ['nullable', 'in:ps,fa,ur,ar,hi,en'],
         ]);
         $bonus = 20;
         try {
-            $bonus = app(AdminSettingsService::class)->get("free_tier_bonus", 20);
-        } catch (\Exception $e) {}
+            $bonus = app(AdminSettingsService::class)->get('free_tier_bonus', 20);
+        } catch (\Exception $e) {
+        }
         $user = User::create([
-            "name"               => $validated["name"],
-            "email"              => $validated["email"],
-            "password"           => $validated["password"],
-            "preferred_language" => $validated["language"] ?? "en",
-            "credit_balance"     => $bonus,
-            "role"               => "user",
-            "is_active"          => true,
+            'name' => $validated['name'],
+            'email' => $validated['email'],
+            'password' => $validated['password'],
+            'preferred_language' => $validated['language'] ?? 'en',
+            'credit_balance' => $bonus,
+            'role' => 'user',
+            'is_active' => true,
         ]);
         Auth::login($user);
+
+        if (app(EmailVerificationPolicy::class)->enabled()) {
+            $user->sendEmailVerificationNotification();
+        }
 
         // Send welcome email queued — does not block registration
         try {
             Mail::to($user->email)->queue(new WelcomeMail($user, $bonus));
         } catch (\Exception $e) {
             // Email failure must never break registration
-            \Illuminate\Support\Facades\Log::warning('Welcome email failed: ' . $e->getMessage());
+            Log::warning('Welcome email failed: '.$e->getMessage());
         }
 
-        return redirect()->route("create")->with("success", "Welcome to Shrang! You have " . $bonus . " free credits.");
+        if (app(EmailVerificationPolicy::class)->enabled()) {
+            return redirect()->route('verification.notice')->with('success',
+                'Your account was created. Check your email and verify your address before using Shrang.');
+        }
+
+        return redirect()->route('create')->with('success', 'Welcome to Shrang! You have '.$bonus.' free credits.');
     }
 }

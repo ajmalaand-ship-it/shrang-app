@@ -1,0 +1,372 @@
+<?php
+
+namespace Tests\Feature\Auth;
+
+use App\Mail\WelcomeMail;
+use App\Models\AdminSetting;
+use App\Models\Clip;
+use App\Models\User;
+use App\Notifications\VerifyEmail;
+use App\Services\EmailVerificationPolicy;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Bus;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\URL;
+use Tests\TestCase;
+
+class EmailVerificationRestorationTest extends TestCase
+{
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        Schema::create('users', function (Blueprint $table): void {
+            $table->uuid('id')->primary();
+            $table->string('name');
+            $table->string('email')->unique();
+            $table->timestamp('email_verified_at')->nullable();
+            $table->string('password');
+            $table->string('preferred_language')->default('en');
+            $table->string('locale')->nullable();
+            $table->integer('credit_balance')->default(0);
+            $table->string('role')->default('user');
+            $table->boolean('is_active')->default(true);
+            $table->rememberToken();
+            $table->timestamps();
+        });
+        Schema::create('admin_settings', function (Blueprint $table): void {
+            $table->id();
+            $table->string('key')->unique();
+            $table->text('value')->nullable();
+            $table->string('cast')->default('string');
+            $table->string('group')->default('general');
+            $table->string('label');
+            $table->text('description')->nullable();
+            $table->boolean('is_public')->default(false);
+            $table->uuid('updated_by')->nullable();
+            $table->timestamp('updated_at')->nullable();
+        });
+        Schema::create('clips', function (Blueprint $table): void {
+            $table->uuid('id')->primary();
+            $table->uuid('user_id');
+            $table->string('title');
+            $table->text('lyrics_input')->nullable();
+            $table->string('language')->default('en');
+            $table->string('script_direction')->default('ltr');
+            $table->string('status')->default('draft');
+            $table->string('visibility')->default('private');
+            $table->json('ai_metadata')->nullable();
+            $table->string('cover_image_key')->nullable();
+            $table->string('slug')->nullable();
+            $table->boolean('allow_download')->default(true);
+            $table->boolean('lyrics_public')->default(true);
+            $table->timestamps();
+        });
+        Schema::create('generation_jobs', function (Blueprint $table): void {
+            $table->uuid('id')->primary();
+            $table->uuid('user_id');
+            $table->uuid('clip_id')->nullable();
+            $table->string('job_class');
+            $table->string('status')->default('pending');
+            $table->integer('credits_reserved')->default(0);
+            $table->integer('credits_charged')->nullable();
+            $table->timestamps();
+        });
+        Schema::create('credit_reservations', function (Blueprint $table): void {
+            $table->uuid('id')->primary();
+            $table->uuid('user_id');
+            $table->uuid('generation_job_id')->unique();
+            $table->integer('amount');
+            $table->string('status');
+            $table->timestamp('expires_at')->nullable();
+            $table->timestamps();
+        });
+        Schema::create('credit_transactions', function (Blueprint $table): void {
+            $table->uuid('id')->primary();
+            $table->uuid('user_id');
+            $table->string('type');
+            $table->integer('amount');
+            $table->string('reason')->nullable();
+            $table->uuid('reference_id')->nullable();
+            $table->timestamps();
+        });
+        Schema::create('audit_logs', function (Blueprint $table): void {
+            $table->id();
+            $table->uuid('actor_id')->nullable();
+            $table->string('actor_type');
+            $table->string('action');
+            $table->string('target_type')->nullable();
+            $table->uuid('target_id')->nullable();
+            $table->json('before')->nullable();
+            $table->json('after')->nullable();
+            $table->string('ip_address')->nullable();
+            $table->string('user_agent')->nullable();
+            $table->timestamp('created_at')->nullable();
+        });
+    }
+
+    public function test_master_off_preserves_registration_welcome_credits_and_access(): void
+    {
+        Mail::fake();
+        Notification::fake();
+
+        $response = $this->post(route('register.store'), $this->registrationData());
+
+        $response->assertRedirect(route('create'));
+        $user = User::where('email', 'verify-test@example.com')->firstOrFail();
+        $this->assertNull($user->email_verified_at);
+        $this->assertSame(20, $user->credit_balance);
+        $this->assertAuthenticatedAs($user);
+        Mail::assertQueued(WelcomeMail::class, 1);
+        Notification::assertNothingSent();
+        $this->get(route('create'))->assertOk();
+    }
+
+    public function test_registration_under_master_on_queues_welcome_and_verification_and_enters_notice(): void
+    {
+        $this->setVerificationSettings(master: true);
+        Mail::fake();
+        Notification::fake();
+
+        $response = $this->post(route('register.store'), $this->registrationData());
+
+        $user = User::where('email', 'verify-test@example.com')->firstOrFail();
+        $response->assertRedirect(route('verification.notice'));
+        $this->assertNull($user->email_verified_at);
+        $this->assertSame(20, $user->credit_balance);
+        Mail::assertQueued(WelcomeMail::class, 1);
+        Notification::assertSentTo($user, VerifyEmail::class);
+        $this->get(route('verification.notice'))
+            ->assertOk()->assertSee('Verify your email')->assertSee('Resend verification email')->assertSee('Log out');
+    }
+
+    public function test_valid_signed_link_verifies_once_and_already_verified_is_safe(): void
+    {
+        $this->setVerificationSettings(master: true);
+        $user = $this->userFactory()->unverified()->create();
+        $url = $this->verificationUrl($user);
+
+        $this->actingAs($user)->get($url)
+            ->assertRedirect(route('create'))->assertSessionHas('success');
+        $this->assertNotNull($user->fresh()->email_verified_at);
+        $verifiedAt = $user->fresh()->email_verified_at->toISOString();
+
+        $this->get($url)->assertRedirect(route('create'))->assertSessionHas('info');
+        $this->assertSame($verifiedAt, $user->fresh()->email_verified_at->toISOString());
+    }
+
+    public function test_invalid_expired_and_wrong_account_links_are_refused(): void
+    {
+        $this->setVerificationSettings(master: true);
+        $user = $this->userFactory()->unverified()->create();
+        $other = $this->userFactory()->unverified()->create();
+
+        $invalid = $this->verificationUrl($user).'broken';
+        $this->actingAs($user)->get($invalid)
+            ->assertRedirect(route('verification.notice'))->assertSessionHas('error', fn ($message) => str_contains($message, 'invalid'));
+        $this->assertNull($user->fresh()->email_verified_at);
+
+        $expired = URL::temporarySignedRoute('verification.verify', now()->subMinute(), [
+            'id' => $user->id, 'hash' => sha1($user->getEmailForVerification()),
+        ]);
+        $this->get($expired)
+            ->assertRedirect(route('verification.notice'))->assertSessionHas('error', fn ($message) => str_contains($message, 'expired'));
+        $this->assertNull($user->fresh()->email_verified_at);
+
+        $this->actingAs($other)->get($this->verificationUrl($user))
+            ->assertRedirect(route('verification.notice'))->assertSessionHas('error', fn ($message) => str_contains($message, 'does not match'));
+        $this->assertNull($user->fresh()->email_verified_at);
+        $this->assertNull($other->fresh()->email_verified_at);
+    }
+
+    public function test_resend_works_is_throttled_and_skips_verified_accounts(): void
+    {
+        $this->setVerificationSettings(master: true);
+        Notification::fake();
+        $user = $this->userFactory()->unverified()->create();
+        $this->actingAs($user);
+
+        foreach (range(1, 6) as $_) {
+            $this->post(route('verification.send'))->assertRedirect()->assertSessionHas('success');
+        }
+        Notification::assertSentToTimes($user, VerifyEmail::class, 6);
+        $this->post(route('verification.send'))->assertTooManyRequests();
+
+        $verified = $this->userFactory()->create();
+        $this->actingAs($verified)->post(route('verification.send'))
+            ->assertRedirect(route('create'))->assertSessionHas('info');
+        Notification::assertNotSentTo($verified, VerifyEmail::class);
+    }
+
+    public function test_master_and_restriction_toggles_control_access_without_affecting_verified_users(): void
+    {
+        $unverified = $this->userFactory()->unverified()->create();
+        $verified = $this->userFactory()->create();
+
+        $this->actingAs($unverified)->get(route('create'))->assertOk();
+
+        $this->setVerificationSettings(master: true, restrict: true);
+        $this->actingAs($unverified)->get(route('create'))->assertRedirect(route('verification.notice'));
+        $this->actingAs($verified)->get(route('create'))->assertOk();
+
+        $this->setVerificationSettings(master: true, restrict: false);
+        $this->actingAs($unverified)->get(route('create'))->assertOk();
+    }
+
+    public function test_existing_unverified_login_transition_setting_is_enforced_without_disabling_account(): void
+    {
+        $old = $this->userFactory()->unverified()->create([
+            'password' => 'password',
+            'created_at' => now()->subDay(),
+        ]);
+        $this->setVerificationSettings(master: true, existingLogin: false, activatedAt: now());
+
+        $this->post(route('login.store'), ['email' => $old->email, 'password' => 'password'])
+            ->assertSessionHasErrors('email');
+        $this->assertGuest();
+        $this->assertTrue($old->fresh()->is_active);
+
+        $this->setVerificationSettings(master: true, existingLogin: true, activatedAt: now());
+        $this->post(route('login.store'), ['email' => $old->email, 'password' => 'password'])
+            ->assertRedirect(route('create'));
+        $this->get(route('create'))->assertRedirect(route('verification.notice'));
+    }
+
+    public function test_all_provider_cost_routes_are_blocked_before_jobs_credits_or_dispatch(): void
+    {
+        $this->setVerificationSettings(master: true, restrict: false, generation: true);
+        Bus::fake();
+        Http::fake();
+        $user = $this->userFactory()->unverified()->create(['credit_balance' => 100]);
+        $clip = Clip::create([
+            'user_id' => $user->id,
+            'title' => 'Protected clip',
+            'lyrics_input' => 'lyrics',
+            'language' => 'en',
+            'status' => 'ready',
+            'visibility' => 'private',
+        ]);
+        $this->actingAs($user);
+
+        foreach ([
+            ['post', route('create.song')],
+            ['post', route('create.bed')],
+            ['post', route('studio.cover', $clip)],
+            ['post', route('studio.reel', $clip)],
+            ['post', route('studio.audio.regenerate', $clip)],
+        ] as [$method, $url]) {
+            $this->{$method}($url)->assertRedirect(route('verification.notice'));
+        }
+
+        $this->assertDatabaseCount('generation_jobs', 0);
+        $this->assertDatabaseCount('credit_reservations', 0);
+        $this->assertDatabaseCount('credit_transactions', 0);
+        $this->assertSame(100, $user->fresh()->credit_balance);
+        Bus::assertNothingDispatched();
+        Http::assertNothingSent();
+    }
+
+    public function test_generation_toggle_off_preserves_controller_validation_path(): void
+    {
+        $this->setVerificationSettings(master: true, restrict: false, generation: false);
+        $user = $this->userFactory()->unverified()->create();
+
+        $this->actingAs($user)->post(route('create.song'))
+            ->assertSessionHasErrors(['lyrics', 'language', 'legal']);
+    }
+
+    public function test_admin_can_save_only_the_four_owner_controls_and_activation_boundary(): void
+    {
+        $admin = $this->userFactory()->create(['role' => 'admin']);
+        $payload = [
+            EmailVerificationPolicy::MASTER => '1',
+            EmailVerificationPolicy::RESTRICT => '1',
+            EmailVerificationPolicy::GENERATION => '1',
+            EmailVerificationPolicy::EXISTING_LOGIN => '1',
+        ];
+
+        $this->actingAs($admin)->post(route('admin.settings.email-verification.update'), $payload)
+            ->assertRedirect(route('admin.settings.index'));
+
+        foreach (array_keys($payload) as $key) {
+            $this->assertDatabaseHas('admin_settings', ['key' => $key, 'value' => '1', 'cast' => 'bool']);
+        }
+        $this->assertDatabaseHas('admin_settings', ['key' => EmailVerificationPolicy::ACTIVATED_AT]);
+        $this->get(route('admin.settings.index'))->assertOk()
+            ->assertSee('Email Verification')->assertSee('Restrict Unverified Users')
+            ->assertSee('Require Verification for AI Generation')
+            ->assertSee('Allow Existing Unverified Users to Sign In for Verification');
+
+        $this->post(route('admin.settings.email-verification.update'), [
+            ...$payload,
+            EmailVerificationPolicy::MASTER => 'sometimes',
+        ])->assertSessionHasErrors(EmailVerificationPolicy::MASTER);
+
+        $this->post(route('admin.settings.update'), [
+            'key' => EmailVerificationPolicy::MASTER,
+            'value' => '0',
+        ])->assertSessionHasErrors('key');
+        $this->assertDatabaseHas('admin_settings', ['key' => EmailVerificationPolicy::MASTER, 'value' => '1']);
+    }
+
+    private function setVerificationSettings(
+        bool $master,
+        bool $restrict = true,
+        bool $generation = true,
+        bool $existingLogin = true,
+        mixed $activatedAt = null,
+    ): void {
+        $values = [
+            EmailVerificationPolicy::MASTER => $master,
+            EmailVerificationPolicy::RESTRICT => $restrict,
+            EmailVerificationPolicy::GENERATION => $generation,
+            EmailVerificationPolicy::EXISTING_LOGIN => $existingLogin,
+        ];
+        foreach ($values as $key => $value) {
+            AdminSetting::updateOrCreate(['key' => $key], [
+                'value' => $value ? '1' : '0', 'cast' => 'bool', 'group' => 'verification',
+                'label' => $key, 'is_public' => false,
+            ]);
+            cache()->forget("admin_setting:{$key}");
+        }
+        if ($activatedAt) {
+            AdminSetting::updateOrCreate(['key' => EmailVerificationPolicy::ACTIVATED_AT], [
+                'value' => $activatedAt->toIso8601String(), 'cast' => 'string', 'group' => 'verification',
+                'label' => 'activation', 'is_public' => false,
+            ]);
+            cache()->forget('admin_setting:'.EmailVerificationPolicy::ACTIVATED_AT);
+        }
+    }
+
+    private function userFactory()
+    {
+        return User::factory()->state([
+            'is_active' => true,
+            'role' => 'user',
+            'credit_balance' => 0,
+            'preferred_language' => 'en',
+        ]);
+    }
+
+    private function verificationUrl(User $user): string
+    {
+        return URL::temporarySignedRoute('verification.verify', now()->addHour(), [
+            'id' => $user->id,
+            'hash' => sha1($user->getEmailForVerification()),
+        ]);
+    }
+
+    private function registrationData(): array
+    {
+        return [
+            'name' => 'Verification Test',
+            'email' => 'verify-test@example.com',
+            'password' => 'password123',
+            'password_confirmation' => 'password123',
+            'language' => 'en',
+        ];
+    }
+}
