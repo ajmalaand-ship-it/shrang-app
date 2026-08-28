@@ -1,5 +1,13 @@
 # Decision Register
 
+## 2026-08-27 — ADMIN-3 Users investigation improvements
+
+| Decision | Gate | Status | Rule |
+|---|---|---|---|
+| Existing Users investigation workflow | Gates 6, 9 | DECIDED — completed from current data | Users index may filter current active and email-verification state and show aggregate clip/failed counts. User Detail may show current account/verification/balance evidence plus bounded Clips, Generation Jobs, Credit Transactions, Credit Reservations, and Payment Orders with only proven existing-route links. |
+| Function boundary | Gates 2–6 | DECIDED — preserve | Every exposed addition is read-only and operational. Existing ban/unban and credit-adjustment controls remain unchanged. No verification mutation, retry, refund, credit/reservation action, impersonation, deletion, provider action, new route, or placeholder is exposed. Per-job failure summaries are deferred because the current presenter would create per-row diagnostic queries. |
+| Acceptance boundary | Gate 9 | TECHNICALLY COMPLETE LIVE | Owner desktop acceptance remains pending. Do not begin ADMIN-4. |
+
 ## 2026-08-27 — ADMIN-2 owner desktop table-width correction
 
 | Decision | Gate | Status | Rule |

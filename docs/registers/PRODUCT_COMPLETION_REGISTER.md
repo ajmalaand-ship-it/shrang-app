@@ -1,5 +1,11 @@
 # Product Completion Register
 
+## 2026-08-27 — ADMIN-3 Users investigation deployed LIVE
+
+| Area | Gate | Classification | Evidence | Status | Next action |
+|---|---|---|---|---|---|
+| Existing Admin Users and User Detail | Gates 6, 9 | EXISTS BUT INCOMPLETE and EXISTS BUT BROKEN/RISKY — completed bounded investigation package | Current User/Clip/GenerationJob/CreditTransaction/CreditReservation/PaymentOrder data now provides working filters, aggregate counts, account evidence, bounded read-only histories, empty states, and authorization-safe existing links. The prior detail view's full Clip hydration for counting is removed. Existing account mutations are unchanged; no parallel system or speculative field. | LIVE TECHNICAL PASS | Ajmal performs desktop acceptance; ADMIN-4 remains out of scope. |
+
 ## 2026-08-27 — ADMIN-2 desktop table width corrected LIVE
 
 | Area | Gate | Classification | Evidence | Status | Next action |

@@ -1,5 +1,13 @@
 # Operations Register
 
+## 2026-08-27 — ADMIN-3 Users investigation promotion
+
+| Operation / area | Evidence | Status / boundary |
+|---|---|---|
+| Preflight and rollback | LIVE clean at expected `df79152`; fresh transactional dump `shrang_live_pre_admin3_20260828T014307Z.sql`, 320,888,196 bytes, mode `0600`, clean completion; worker active and scheduler entry present. | PASS; no migration |
+| Exact promotion | Clean LIVE fast-forwarded to isolated/tested application commit `9de9385`; only Blade views cleared/cached as application user; routes/config unchanged; no worker restart. | PASS |
+| Technical validation | Existing records prove both filters, aggregate counts, View links, account summary, bounded Clips/Jobs/credits/reservations/payments, safe links, existing control forms, 2-query index, 8-query/15-Clip detail, protected counts unchanged, and zero mutating SQL. Broader Admin/public smoke PASS. | All visible additions operational; no placeholder/future control; OWNER DESKTOP ACCEPTANCE PENDING; ADMIN-4 not started |
+
 ## 2026-08-27 — ADMIN-2 desktop table-width correction promotion
 
 | Operation / area | Evidence | Status / boundary |

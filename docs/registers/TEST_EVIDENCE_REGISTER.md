@@ -1,5 +1,14 @@
 # Test Evidence Register
 
+## 2026-08-27 — ADMIN-3 Users investigation LIVE evidence
+
+- Exact isolated application commit: `9de9385`; SQLite `:memory:`, temporary Laravel caches, array cache/session, sync queue, null logging.
+- Focused ADMIN-3 suite: PASS — 6 tests / 87 assertions. Broader affected Admin/Language Hints/CreditService suite: PASS — 32 tests / 377 assertions.
+- Index: search and all original columns/actions preserved; Active/Inactive and Verified/Unverified filters, clip count, failed count, and filter-preserving pagination pass. A 31-user fixture remains 2 queries and hydrates zero Clip models.
+- Detail: current account/verification/stored and spendable balance, 15-row Clip pagination, ten-row bounded Jobs/transactions/reservations/payments, truthful empty states, and existing-route links pass. Existing ban/unban and credit-adjustment behavior pass unchanged in isolation; read-only detail adds no mutation.
+- Performance: previous largest-account behavior was 3 controller/render queries and 128 Clip models (108 unnecessary count hydration plus 20 recent); LIVE ADMIN-3 is 8 constant queries and 15 displayed Clip models, with zero count-only hydration and no N+1.
+- LIVE existing-record validation: largest account remains 108 Clips; index/detail data, filters, counts, histories, links, existing control forms, query bounds, and authorization gates PASS; protected counts unchanged and mutating SQL zero. Dashboard, Clips, Jobs, AI Usage, Payments, Language Hints, homepage, Create, My Clips, and public player smoke PASS. OWNER DESKTOP ACCEPTANCE PENDING.
+
 ## 2026-08-27 — ADMIN-2 desktop width correction LIVE evidence
 
 - Exact isolated application commit: `671c66a`; SQLite `:memory:`, temporary Laravel caches, array cache/session, sync queue, null logging.

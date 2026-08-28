@@ -1,5 +1,11 @@
 # Defect and Risk Register
 
+## 2026-08-27 — Admin User Detail Clip count hydration corrected
+
+| Status | Severity | Gates | Classification | Evidence | Remaining boundary |
+|---|---|---|---|---|---|
+| CLOSED technically on LIVE | Medium | Gates 6, 9 | EXISTS BUT BROKEN/RISKY — performance fix | The largest account previously hydrated 108 Clips only to count them, then hydrated 20 again for display: 128 Clip models across 3 controller/render queries. Application commit `9de9385` uses SQL count plus 15-row pagination and four new bounded history queries: 8 constant detail queries and 15 displayed Clip models, with zero count-only hydration. Users index is 2 queries with aggregate clip/failed subqueries and zero Clip hydration. | Query total grows 3→8 because ADMIN-3 adds four current-data investigation histories; pattern is constant with no N+1. Owner desktop acceptance pending. |
+
 ## 2026-08-27 — ADMIN-2 desktop table-width usability defect corrected
 
 | Status | Severity | Gates | Classification | Evidence | Remaining boundary |
