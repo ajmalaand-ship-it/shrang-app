@@ -1,5 +1,13 @@
 # Operations Register
 
+## 2026-08-28 — Guest verification and transactional email promotion
+
+| Operation / area | Evidence | Status / boundary |
+|---|---|---|
+| Exact promotion | Clean LIVE `0f29c08` fast-forwarded to tested application commit `436c679`; route/Blade caches rebuilt; only `shrang-worker.service` restarted to load changed notification code. | PASS; no migration |
+| Activation and integrity | Verification master remains OFF; no verification-setting/user/credit/payment/provider/generation mutation; no real email sent. | PASS |
+| LIVE validation | Guest callback has no auth middleware; synthetic signed URL validates; Welcome/Verification/Reset render Shrang-only presentation; auth/invalid-link HTTPS smoke PASS. | Ready for one separately authorized real verification email/link test; no bulk mail or enforcement activation |
+
 ## 2026-08-28 — Bounded real verification-email acceptance attempt
 
 | Operation / area | Evidence | Status / boundary |

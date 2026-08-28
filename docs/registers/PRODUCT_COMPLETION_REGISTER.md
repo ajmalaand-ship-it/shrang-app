@@ -1,5 +1,11 @@
 # Product Completion Register
 
+## 2026-08-28 — Existing verification callback and transactional email presentation finalized
+
+| Area | Gate | Classification | Evidence | Status | Next action |
+|---|---|---|---|---|---|
+| Existing Welcome, verification, and password-reset email functions | Gates 1, 5, 9 | EXISTS BUT BROKEN/RISKY and IMPROVABLE — fixed | The signed verification callback no longer requires a prior session; it retains temporary signature, user-ID/email-hash binding, one-time timestamp update, and no auto-login. Existing Welcome, queued verification, and password-broker notifications share one simple Shrang layout without Laravel branding. | LIVE TECHNICAL PASS; MASTER OFF | One separately authorized real verification email/link acceptance test; do not activate enforcement or send bulk mail. |
+
 ## 2026-08-28 — Existing email verification technically restored LIVE, master OFF
 
 | Area | Gate | Classification | Evidence | Status | Next action |

@@ -1,5 +1,13 @@
 # Test Evidence Register
 
+## 2026-08-28 — Guest verification callback and Shrang transactional email evidence
+
+- Exact application commit: `436c679`; isolated SQLite `:memory:`, temporary Laravel caches, array cache/session, sync queue, fake mail/notifications, and null logging.
+- Focused auth/email suite: PASS — 12 tests / 147 assertions. Complete repository suite: PASS — 179 tests / 1,209 assertions. Config, route, and Blade caches build; `git diff --check` passes; no migration.
+- Guest signed link verifies only the ID/email-hash-bound account, respects one-hour expiry/signature, updates once, remains idempotent, does not authenticate, and redirects to Login with the approved success message. Invalid, expired, and mismatched links fail safely at Login.
+- Welcome remains queued with existing credit/content behavior; verification remains queued; password reset retains the existing broker token, expiry, synchronous notification behavior, and completed reset flow. All three render the shared Shrang layout, correct action URL/button, Shrang identity/signoff, and no visible Laravel branding.
+- LIVE no-send validation: guest callback route, synthetic LIVE-domain signature, all three rendered templates, master OFF, unchanged users/verification count, and mutating SQL 0 PASS. Homepage/Login/Register/Forgot Password `200`; invalid unsigned verification path redirects `302` to Login. No real mail, provider, generation, credit, or payment action.
+
 ## 2026-08-28 — One real verification-email acceptance attempt
 
 - Owner authorized exactly one real verification notification for one explicitly identified owner-controlled Admin account. Preflight: account matched exactly once, active, initially unverified; master verification OFF; queue empty; retained failed jobs 1.
