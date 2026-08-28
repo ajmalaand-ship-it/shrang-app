@@ -1,5 +1,13 @@
 # Operations Register
 
+## 2026-08-28 — Existing email verification restoration promotion
+
+| Operation / area | Evidence | Status / boundary |
+|---|---|---|
+| Preflight and rollback | LIVE clean at exact `32d8124`; worker active; scheduler cron present. Transactional dump `shrang_live_pre_email_verification_20260828T034734Z.sql`, 320,892,228 bytes, mode `0600`, clean completion marker. | PASS; no migration |
+| Exact promotion | LIVE fast-forwarded to isolated/tested application commit `db6a283`; config, route, and Blade caches rebuilt. No worker restart, user-row update, email, queue dispatch, provider call, credit/payment action, or media mutation. | PASS; master OFF and verification setting rows remain 0 |
+| Technical validation | Signed LIVE-domain URL construction, route coverage, owner-readable settings, verification notice, protected-count integrity, and HTTPS smoke PASS. | Ready only for one separately authorized owner-controlled real email/link test; enforcement activation, bulk outreach, bonus, and ADMIN-4 remain out of scope |
+
 ## 2026-08-27 — ADMIN-3 Users investigation promotion
 
 | Operation / area | Evidence | Status / boundary |

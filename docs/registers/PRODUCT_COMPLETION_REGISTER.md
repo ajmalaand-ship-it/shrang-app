@@ -1,5 +1,11 @@
 # Product Completion Register
 
+## 2026-08-28 — Existing email verification technically restored LIVE, master OFF
+
+| Area | Gate | Classification | Evidence | Status | Next action |
+|---|---|---|---|---|---|
+| Existing account email verification | Gates 1, 2, 5, 9 | EXISTS BUT INCOMPLETE — technically completed | Existing User/auth/mail/queue/Welcome/Admin Settings/Admin Users foundations now provide queued signed verification, one-hour expiry, identity/hash binding, resend throttling, restricted verification-only access, transition login, and one shared gate on Song, Bed, AI Cover, Reel, and regeneration. Credits/users are unchanged; no migration or second auth system. | LIVE CODE PASS; MASTER OFF | Perform exactly one separately authorized owner-controlled real email/link acceptance test, then request activation approval. Bulk outreach/bonus remains postponed. ADMIN-4 remains paused. |
+
 ## 2026-08-27 — ADMIN-3 Users investigation deployed LIVE
 
 | Area | Gate | Classification | Evidence | Status | Next action |

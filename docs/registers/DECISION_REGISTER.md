@@ -1,5 +1,13 @@
 # Decision Register
 
+## 2026-08-28 — Existing email verification restoration
+
+| Decision | Gate | Status | Rule |
+|---|---|---|---|
+| Existing verification capability | Gates 1, 2, 5, 9 | DECIDED — complete without activation | Reuse `users.email_verified_at`, current authentication, current mail/queue, Welcome email, Admin Settings, and Laravel signed verification. No parallel account or token system and no migration. |
+| Strict policy | Gates 1, 2, 5 | DECIDED — implemented behind master | When master, restriction, and AI-generation controls are ON, unverified users retain only verification/logout access and all current cost-generating routes fail before job creation, credit reservation, queue dispatch, or provider access. Existing balances remain intact. |
+| Activation boundary | Gates 1, 9 | DEPLOYED OFF — owner acceptance required | Master remains OFF. One owner-controlled real email/link test and owner/admin access proof are required before a separate activation operation. Bulk outreach and verification incentives remain deferred. ADMIN-4 remains paused. |
+
 ## 2026-08-27 — ADMIN-3 Users investigation improvements
 
 | Decision | Gate | Status | Rule |

@@ -1,5 +1,14 @@
 # Test Evidence Register
 
+## 2026-08-28 — Existing email verification restoration evidence
+
+- Exact application commit: `db6a283`; isolated SQLite `:memory:`, temporary Laravel caches, array cache/session, sync queue, fake mail/notifications/HTTP/bus, and null logging.
+- Focused suite: PASS — 10 tests / 109 assertions. Complete repository suite: PASS — 177 tests / 1,171 assertions. Config, route, and Blade caches build; `git diff --check` passes; no migration.
+- Registration preserves the current signup balance and queued Welcome email. With master ON in isolation it also queues the Laravel-compatible verification notification and enters the verification-only notice; master OFF preserves current access.
+- Signed link: correct user/email binding, one-hour expiry, invalid/expired/wrong-user refusal, one-time persistence, and already-verified idempotency PASS. Resend and six-per-minute throttle PASS.
+- Strict isolation: unverified access restriction and transition login PASS. Song, Bed, AI Cover, Reel, and regeneration each redirect before validation/controller mutation; GenerationJob, reservation, transaction, balance, bus, and HTTP-provider effects remain zero.
+- LIVE read-only technical validation: master OFF; verification setting rows 0; queued notification contract and signed `shrang.com` URL PASS; all five routes gated; Admin/notice controls render; protected counts unchanged; mutating SQL 0. HTTPS homepage/Login/Register `200`; Account/Create/Admin Settings/Admin Users unauthenticated `302` as expected. Emails/provider/credit/payment mutations 0.
+
 ## 2026-08-27 — ADMIN-3 Users investigation LIVE evidence
 
 - Exact isolated application commit: `9de9385`; SQLite `:memory:`, temporary Laravel caches, array cache/session, sync queue, null logging.
