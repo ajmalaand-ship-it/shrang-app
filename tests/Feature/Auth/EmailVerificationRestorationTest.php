@@ -234,7 +234,11 @@ class EmailVerificationRestorationTest extends TestCase
         $this->assertStringContainsString('/reset-password/safe-test-token', $resetHtml);
         $this->assertStringContainsString('60 minutes', $resetHtml);
 
+        $this->assertFileExists(public_path('favicons/shrang-mark-flat.png'));
+
         foreach ([$welcomeHtml, $verificationHtml, $resetHtml] as $html) {
+            $this->assertStringContainsString(rtrim(config('app.url'), '/').'/favicons/shrang-mark-flat.png', $html);
+            $this->assertStringNotContainsString('shrang-mark-flat-2x.png', $html);
             $this->assertStringContainsString('The Shrang Team', $html);
             $this->assertStringContainsString('shrang.com', $html);
             $this->assertStringNotContainsString('Laravel', $html);

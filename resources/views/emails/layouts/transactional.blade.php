@@ -12,7 +12,7 @@
             <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:620px;">
                 <tr>
                     <td align="center" style="padding:0 0 20px;">
-                        <img src="{{ rtrim(config('app.url'), '/') }}/favicons/shrang-mark-flat-2x.png" width="48" height="48" alt="Shrang" style="display:block;border:0;margin:0 auto 10px;">
+                        <img src="{{ rtrim(config('app.url'), '/') }}/favicons/shrang-mark-flat.png" width="48" height="48" alt="Shrang" style="display:block;border:0;margin:0 auto 10px;">
                         <div style="font-size:24px;font-weight:700;color:#ffffff;letter-spacing:0.4px;">Shrang</div>
                     </td>
                 </tr>
