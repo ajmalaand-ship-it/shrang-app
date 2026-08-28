@@ -21,6 +21,12 @@
                 <span>{{ $user->email }}</span>
             </div>
             <div class="admin-table-row">
+                <span class="sh-label">Email Verification</span>
+                <span class="sh-badge {{ $user->email_verified_at ? 'sh-badge--status-ready' : 'sh-badge--status-processing' }}">
+                    {{ $user->email_verified_at ? 'Verified' : 'Unverified' }}
+                </span>
+            </div>
+            <div class="admin-table-row">
                 <span class="sh-label">Role</span>
                 <span class="sh-badge">{{ ucfirst($user->role) }}</span>
             </div>
@@ -93,30 +99,150 @@
 <div class="sh-card">
     <div class="sh-card__header">
         Clips by {{ $user->name }}
-        <span class="sh-badge">{{ $user->clips->count() }}</span>
+        <div style="display:flex;align-items:center;gap:0.75rem;">
+            <span class="sh-badge">{{ $clipCount }}</span>
+            <a href="{{ route('admin.clips.index', ['user' => $user->email]) }}" class="sh-btn sh-btn--sm sh-btn--ghost">All in Clips</a>
+        </div>
     </div>
-    <div class="sh-card__body" style="padding:0;">
+    <div class="sh-card__body" style="padding:0;overflow-x:auto;">
         <table class="admin-table">
             <thead>
                 <tr>
                     <th>Title</th>
                     <th>Language</th>
+                    <th>Type</th>
                     <th>Status</th>
                     <th>Visibility</th>
                     <th>Created</th>
+                    <th>Open</th>
                 </tr>
             </thead>
             <tbody>
-                @forelse($user->clips()->latest()->take(20)->get() as $clip)
+                @forelse($clips as $clip)
                 <tr>
-                    <td>{{ $clip->title }}</td>
+                    <td>{{ $clip->title ?: 'Untitled Clip' }}</td>
                     <td><span class="sh-badge sh-badge--lang">{{ strtoupper($clip->language) }}</span></td>
+                    <td><span class="sh-badge">{{ str_ends_with($clip->audio_job_class ?? '', 'GenerateBedMusicJob') ? 'Bed' : ($clip->audio_job_class ? 'Song' : '—') }}</span></td>
                     <td><span class="sh-badge sh-badge--status-{{ $clip->status }}">{{ ucfirst($clip->status) }}</span></td>
                     <td><span class="sh-badge">{{ ucfirst($clip->visibility) }}</span></td>
                     <td>{{ $clip->created_at->format('d M Y') }}</td>
+                    <td>
+                        @can('view', $clip)
+                            <a href="{{ route('studio.show', $clip) }}" class="sh-btn sh-btn--sm sh-btn--ghost">Studio</a>
+                        @endcan
+                        @if($clip->visibility === 'public' && $clip->status === 'ready' && $clip->slug)
+                            <a href="{{ route('player.show', $clip->slug) }}" class="sh-btn sh-btn--sm sh-btn--ghost" target="_blank" rel="noopener">Player</a>
+                        @endif
+                    </td>
                 </tr>
                 @empty
-                <tr><td colspan="5" style="text-align:center;color:var(--sh-text-muted);">No clips yet</td></tr>
+                <tr><td colspan="7" style="text-align:center;color:var(--sh-text-muted);padding:1rem;">No clips yet.</td></tr>
+                @endforelse
+            </tbody>
+        </table>
+    </div>
+    @if($clips->hasPages())
+        <div style="padding:1rem;">{{ $clips->links() }}</div>
+    @endif
+</div>
+
+<div class="sh-card" style="margin-top:1.5rem;">
+    <div class="sh-card__header">
+        Recent Generation Jobs
+        <a href="{{ route('admin.jobs.index') }}" class="sh-btn sh-btn--sm sh-btn--ghost">Open Jobs</a>
+    </div>
+    <div class="sh-card__body" style="padding:0;overflow-x:auto;">
+        <table class="admin-table">
+            <thead><tr><th>Type</th><th>Status</th><th>Attempts</th><th>Created</th><th>Started</th><th>Completed</th><th>Open</th></tr></thead>
+            <tbody>
+                @forelse($jobs as $job)
+                    <tr>
+                        <td>{{ class_basename($job->job_class) }}</td>
+                        <td><span class="sh-badge sh-badge--status-{{ $job->status === 'done' ? 'ready' : ($job->status === 'failed' ? 'failed' : 'processing') }}">{{ ucfirst($job->status) }}</span></td>
+                        <td>{{ $job->attempts }}</td>
+                        <td>{{ $job->created_at->format('d M Y H:i') }}</td>
+                        <td>{{ $job->started_at?->format('d M Y H:i') ?? '—' }}</td>
+                        <td>{{ $job->completed_at?->format('d M Y H:i') ?? '—' }}</td>
+                        <td><a href="{{ route('admin.jobs.index', ['status' => $job->status]) }}" class="sh-btn sh-btn--sm sh-btn--ghost">{{ ucfirst($job->status) }} Jobs</a></td>
+                    </tr>
+                @empty
+                    <tr><td colspan="7" style="text-align:center;color:var(--sh-text-muted);padding:1rem;">No generation jobs yet.</td></tr>
+                @endforelse
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="sh-grid" style="grid-template-columns:1fr 1fr;gap:1.5rem;margin-top:1.5rem;">
+    <div class="sh-card">
+        <div class="sh-card__header">Recent Credit Transactions</div>
+        <div class="sh-card__body" style="padding:0;overflow-x:auto;">
+            <table class="admin-table">
+                <thead><tr><th>Type</th><th>Amount</th><th>Reason</th><th>Reference</th><th>Created</th></tr></thead>
+                <tbody>
+                    @forelse($creditTransactions as $transaction)
+                        <tr>
+                            <td>{{ ucfirst(str_replace('_', ' ', $transaction->type)) }}</td>
+                            <td>{{ number_format($transaction->amount) }}</td>
+                            <td>{{ $transaction->reason }}</td>
+                            <td>{{ $transaction->reference_id ? substr($transaction->reference_id, 0, 8).'…' : '—' }}</td>
+                            <td>{{ $transaction->created_at?->format('d M Y H:i') }}</td>
+                        </tr>
+                    @empty
+                        <tr><td colspan="5" style="text-align:center;color:var(--sh-text-muted);padding:1rem;">No credit transactions yet.</td></tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="sh-card">
+        <div class="sh-card__header">Recent Credit Reservations</div>
+        <div class="sh-card__body" style="padding:0;overflow-x:auto;">
+            <table class="admin-table">
+                <thead><tr><th>Amount</th><th>Status</th><th>Job</th><th>Created</th><th>Resolved</th></tr></thead>
+                <tbody>
+                    @forelse($creditReservations as $reservation)
+                        <tr>
+                            <td>{{ number_format($reservation->amount) }}</td>
+                            <td><span class="sh-badge">{{ ucfirst($reservation->status) }}</span></td>
+                            <td>{{ substr($reservation->generation_job_id, 0, 8) }}…</td>
+                            <td>{{ $reservation->created_at?->format('d M Y H:i') }}</td>
+                            <td>{{ ($reservation->committed_at ?? $reservation->released_at)?->format('d M Y H:i') ?? '—' }}</td>
+                        </tr>
+                    @empty
+                        <tr><td colspan="5" style="text-align:center;color:var(--sh-text-muted);padding:1rem;">No credit reservations yet.</td></tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div class="sh-card" style="margin-top:1.5rem;">
+    <div class="sh-card__header">
+        Recent Payments
+        <a href="{{ route('admin.payments.index') }}" class="sh-btn sh-btn--sm sh-btn--ghost">Open Payments</a>
+    </div>
+    <div class="sh-card__body" style="padding:0;overflow-x:auto;">
+        <table class="admin-table">
+            <thead><tr><th>Order</th><th>Amount</th><th>Status</th><th>Created</th><th>Open</th></tr></thead>
+            <tbody>
+                @forelse($payments as $payment)
+                    <tr>
+                        <td>{{ substr($payment->id, 0, 8) }}…</td>
+                        <td>${{ number_format($payment->amount_cents / 100, 2) }} {{ strtoupper($payment->currency) }}</td>
+                        <td>
+                            <span class="sh-badge sh-badge--status-{{ $payment->status === 'paid' ? 'ready' : ($payment->status === 'failed' ? 'failed' : 'processing') }}">{{ ucfirst($payment->status) }}</span>
+                            @if($payment->refund_status)
+                                <span class="sh-badge sh-badge--status-failed">{{ ucfirst(str_replace('_', ' ', $payment->refund_status)) }}</span>
+                            @endif
+                        </td>
+                        <td>{{ $payment->created_at->format('d M Y H:i') }}</td>
+                        <td><a href="{{ route('admin.payments.show', $payment) }}" class="sh-btn sh-btn--sm sh-btn--ghost">View Payment</a></td>
+                    </tr>
+                @empty
+                    <tr><td colspan="5" style="text-align:center;color:var(--sh-text-muted);padding:1rem;">No payments yet.</td></tr>
                 @endforelse
             </tbody>
         </table>

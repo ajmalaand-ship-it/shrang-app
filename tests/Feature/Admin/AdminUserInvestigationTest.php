@@ -1,0 +1,330 @@
+<?php
+
+namespace Tests\Feature\Admin;
+
+use App\Http\Controllers\Admin\UserController;
+use App\Jobs\GenerateSongJob;
+use App\Models\Clip;
+use App\Models\CreditReservation;
+use App\Models\CreditTransaction;
+use App\Models\GenerationJob;
+use App\Models\PaymentOrder;
+use App\Models\User;
+use Illuminate\Database\Events\QueryExecuted;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
+use Tests\TestCase;
+
+final class AdminUserInvestigationTest extends TestCase
+{
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        self::assertSame('sqlite', config('database.default'));
+        self::assertSame(':memory:', config('database.connections.sqlite.database'));
+        Schema::dropAllTables();
+        $this->createSchema();
+    }
+
+    public function test_index_preserves_search_columns_view_and_adds_working_filters_and_counts(): void
+    {
+        $admin = $this->user('admin', 'Owner Admin', true, true);
+        $active = $this->user('user', 'Verified Active', true, true);
+        $inactive = $this->user('user', 'Unverified Inactive', false, false);
+        $this->clip($active, 'Ready Clip', 'ready');
+        $this->clip($active, 'Failed Clip', 'failed');
+        $this->clip($inactive, 'Other Failed', 'failed');
+
+        $response = $this->actingAs($admin)->get(route('admin.users.index', ['search' => 'Verified Active']));
+        $response->assertOk()
+            ->assertSeeText('Verified Active')
+            ->assertDontSeeText('Unverified Inactive')
+            ->assertSeeInOrder(['Name', 'Email', 'Role', 'Credits', 'Clips', 'Failed', 'Status', 'Joined'])
+            ->assertSee(route('admin.users.show', $active), false)
+            ->assertSeeText('View');
+        $listed = $response->viewData('users')->firstWhere('id', $active->id);
+        self::assertSame(2, $listed->clips_count);
+        self::assertSame(1, $listed->failed_clips_count);
+
+        $this->actingAs($admin)->get(route('admin.users.index', ['status' => 'active']))
+            ->assertOk()->assertSeeText('Verified Active')->assertDontSeeText('Unverified Inactive');
+        $this->actingAs($admin)->get(route('admin.users.index', ['status' => 'inactive']))
+            ->assertOk()->assertSeeText('Unverified Inactive')->assertDontSeeText('Verified Active');
+        $this->actingAs($admin)->get(route('admin.users.index', ['verification' => 'verified']))
+            ->assertOk()->assertSeeText('Verified Active')->assertDontSeeText('Unverified Inactive');
+        $this->actingAs($admin)->get(route('admin.users.index', ['verification' => 'unverified']))
+            ->assertOk()->assertSeeText('Unverified Inactive')->assertDontSeeText('Verified Active');
+
+        $this->actingAs($admin)->get(route('admin.users.index', ['status' => 'unknown']))->assertSessionHasErrors('status');
+        $this->actingAs($admin)->get(route('admin.users.index', ['verification' => 'unknown']))->assertSessionHasErrors('verification');
+    }
+
+    public function test_index_pagination_preserves_filters_and_never_hydrates_clips(): void
+    {
+        $admin = $this->user('admin', 'Owner Admin', true, true);
+        foreach (range(1, 31) as $index) {
+            $user = $this->user('user', 'Paged '.$index, true, true);
+            $this->clip($user, 'Clip '.$index, $index % 2 ? 'ready' : 'failed');
+        }
+
+        $clipModels = 0;
+        Event::listen('eloquent.retrieved: '.Clip::class, function () use (&$clipModels): void {
+            $clipModels++;
+        });
+        $queries = 0;
+        $tracking = true;
+        DB::listen(function (QueryExecuted $query) use (&$queries, &$tracking): void {
+            if ($tracking) {
+                $queries++;
+            }
+        });
+        $response = $this->actingAs($admin)->get(route('admin.users.index', [
+            'search' => 'Paged',
+            'status' => 'active',
+            'verification' => 'verified',
+        ]));
+        $tracking = false;
+
+        $response->assertOk()->assertSee('search=Paged', false)->assertSee('status=active', false)
+            ->assertSee('verification=verified', false)->assertSee('page=2', false);
+        self::assertSame(30, $response->viewData('users')->perPage());
+        self::assertSame(31, $response->viewData('users')->total());
+        self::assertSame(0, $clipModels);
+        self::assertSame(2, $queries);
+    }
+
+    public function test_detail_renders_current_summary_histories_empty_states_and_only_safe_links(): void
+    {
+        Queue::fake();
+        $admin = $this->user('admin', 'Owner Admin', true, true, 75);
+        $clip = $this->clip($admin, 'Investigation Clip', 'ready', 'public', 'investigation-clip');
+        $job = $this->job($admin, $clip, 'failed');
+        $reservation = CreditReservation::query()->create([
+            'id' => (string) Str::uuid(), 'user_id' => $admin->id, 'generation_job_id' => $job->id,
+            'amount' => 10, 'status' => 'released', 'expires_at' => now()->addHour(), 'released_at' => now(),
+        ]);
+        CreditTransaction::query()->create([
+            'id' => (string) Str::uuid(), 'user_id' => $admin->id, 'type' => 'debit', 'amount' => 10,
+            'reason' => 'song_generation', 'reference_id' => $job->id, 'created_at' => now(),
+        ]);
+        $payment = PaymentOrder::query()->create([
+            'id' => (string) Str::uuid(), 'user_id' => $admin->id, 'amount_cents' => 1299,
+            'currency' => 'usd', 'status' => 'paid',
+        ]);
+
+        $before = $this->protectedCounts();
+        $response = $this->actingAs($admin)->get(route('admin.users.show', $admin));
+        $response->assertOk()
+            ->assertSeeInOrder(['Name', 'Owner Admin', 'Email Verification', 'Verified', 'Status', 'Active'])
+            ->assertSeeInOrder(['Credit Balance', '75', 'Spendable Balance', '75'])
+            ->assertSeeText('Investigation Clip')
+            ->assertSeeText('GenerateSongJob')
+            ->assertSeeText('song_generation')
+            ->assertSeeText(ucfirst($reservation->status))
+            ->assertSeeText('$12.99 USD')
+            ->assertSee(route('admin.clips.index', ['user' => $admin->email]), false)
+            ->assertSee(route('admin.jobs.index', ['status' => 'failed']), false)
+            ->assertSee(route('admin.payments.show', $payment), false)
+            ->assertSee(route('studio.show', $clip), false)
+            ->assertSee(route('player.show', $clip->slug), false)
+            ->assertDontSee('Retry')
+            ->assertDontSee('Release Reservation');
+        self::assertSame($before, $this->protectedCounts());
+        Queue::assertNothingPushed();
+
+        $empty = $this->user('user', 'Empty Account', true, false);
+        $this->actingAs($admin)->get(route('admin.users.show', $empty))->assertOk()
+            ->assertSeeText('Unverified')
+            ->assertSeeText('No clips yet.')
+            ->assertSeeText('No generation jobs yet.')
+            ->assertSeeText('No credit transactions yet.')
+            ->assertSeeText('No credit reservations yet.')
+            ->assertSeeText('No payments yet.');
+    }
+
+    public function test_detail_clip_history_is_paginated_and_private_studio_link_obeys_existing_policy(): void
+    {
+        $admin = $this->user('admin', 'Owner Admin', true, true);
+        $other = $this->user('user', 'Other User', true, true);
+        foreach (range(1, 16) as $index) {
+            $this->clip($other, 'Other Clip '.$index, 'ready', 'private', 'other-'.$index);
+        }
+
+        $response = $this->actingAs($admin)->get(route('admin.users.show', $other));
+        $response->assertOk()->assertSee('clips_page=2', false);
+        self::assertSame(15, $response->viewData('clips')->perPage());
+        self::assertSame(16, $response->viewData('clips')->total());
+        self::assertStringNotContainsString('/studio/', $response->getContent());
+        self::assertStringNotContainsString('/player/', $response->getContent());
+    }
+
+    public function test_detail_queries_and_clip_hydration_remain_bounded_for_large_histories(): void
+    {
+        $admin = $this->user('admin', 'Owner Admin', true, true);
+        foreach (range(1, 108) as $index) {
+            $this->clip($admin, 'Large Clip '.$index, $index % 2 ? 'ready' : 'failed');
+        }
+
+        $queries = 0;
+        $tracking = true;
+        DB::listen(function (QueryExecuted $query) use (&$queries, &$tracking): void {
+            if ($tracking) {
+                $queries++;
+            }
+        });
+        $clipModels = 0;
+        Event::listen('eloquent.retrieved: '.Clip::class, function () use (&$clipModels): void {
+            $clipModels++;
+        });
+
+        $this->actingAs($admin);
+        app(UserController::class)->show($admin)->render();
+        $tracking = false;
+
+        self::assertSame(8, $queries);
+        self::assertSame(15, $clipModels);
+    }
+
+    public function test_existing_ban_and_credit_adjustment_controls_are_unchanged_and_non_admin_is_denied(): void
+    {
+        Queue::fake();
+        $admin = $this->user('admin', 'Owner Admin', true, true);
+        $target = $this->user('user', 'Target User', true, true, 20);
+        $nonAdmin = $this->user('user', 'Non Admin', true, true);
+
+        $this->actingAs($nonAdmin)->get(route('admin.users.index'))->assertForbidden();
+        $this->actingAs($nonAdmin)->get(route('admin.users.show', $target))->assertForbidden();
+
+        $this->actingAs($admin)->post(route('admin.users.ban', $target))->assertRedirect(route('admin.users.index'));
+        self::assertFalse($target->fresh()->is_active);
+
+        $this->actingAs($admin)->post(route('admin.users.credits', $target), ['amount' => 5, 'reason' => 'Existing adjustment'])
+            ->assertRedirect(route('admin.users.show', $target));
+        self::assertSame(25, $target->fresh()->credit_balance);
+        self::assertSame(1, CreditTransaction::query()->where('user_id', $target->id)->count());
+        Queue::assertNothingPushed();
+    }
+
+    private function createSchema(): void
+    {
+        Schema::create('users', function (Blueprint $table): void {
+            $table->uuid('id')->primary();
+            $table->string('name');
+            $table->string('email')->unique();
+            $table->timestamp('email_verified_at')->nullable();
+            $table->string('password');
+            $table->string('preferred_language')->default('en');
+            $table->string('role')->default('user');
+            $table->boolean('is_active')->default(true);
+            $table->integer('credit_balance')->default(0);
+            $table->rememberToken();
+            $table->timestamps();
+        });
+        Schema::create('clips', function (Blueprint $table): void {
+            $table->uuid('id')->primary();
+            $table->uuid('user_id');
+            $table->string('title')->nullable();
+            $table->string('language')->default('en');
+            $table->string('status');
+            $table->string('visibility');
+            $table->string('slug')->nullable();
+            $table->timestamps();
+        });
+        Schema::create('generation_jobs', function (Blueprint $table): void {
+            $table->uuid('id')->primary();
+            $table->uuid('user_id');
+            $table->uuid('clip_id')->nullable();
+            $table->string('job_class');
+            $table->string('status');
+            $table->unsignedTinyInteger('attempts')->default(0);
+            $table->timestamp('started_at')->nullable();
+            $table->timestamp('completed_at')->nullable();
+            $table->timestamps();
+        });
+        Schema::create('credit_transactions', function (Blueprint $table): void {
+            $table->uuid('id')->primary();
+            $table->uuid('user_id');
+            $table->uuid('payment_order_id')->nullable();
+            $table->string('type');
+            $table->integer('amount');
+            $table->string('reason');
+            $table->uuid('reference_id')->nullable();
+            $table->timestamp('created_at')->nullable();
+        });
+        Schema::create('credit_reservations', function (Blueprint $table): void {
+            $table->uuid('id')->primary();
+            $table->uuid('user_id');
+            $table->uuid('generation_job_id');
+            $table->integer('amount');
+            $table->string('status');
+            $table->timestamp('expires_at')->nullable();
+            $table->timestamp('committed_at')->nullable();
+            $table->timestamp('released_at')->nullable();
+            $table->timestamps();
+        });
+        Schema::create('payment_orders', function (Blueprint $table): void {
+            $table->uuid('id')->primary();
+            $table->uuid('user_id');
+            $table->integer('amount_cents');
+            $table->string('currency');
+            $table->string('status');
+            $table->string('refund_status')->nullable();
+            $table->timestamps();
+        });
+        Schema::create('audit_logs', function (Blueprint $table): void {
+            $table->id();
+            $table->uuid('actor_id')->nullable();
+            $table->string('actor_type');
+            $table->string('action');
+            $table->string('target_type')->nullable();
+            $table->uuid('target_id')->nullable();
+            $table->json('before')->nullable();
+            $table->json('after')->nullable();
+            $table->string('ip_address')->nullable();
+            $table->text('user_agent')->nullable();
+            $table->timestamp('created_at')->nullable();
+        });
+    }
+
+    private function user(string $role, string $name, bool $active, bool $verified, int $credits = 0): User
+    {
+        $user = User::query()->create([
+            'id' => (string) Str::uuid(), 'name' => $name, 'email' => Str::slug($name).Str::random(5).'@example.test',
+            'password' => 'not-used', 'preferred_language' => 'en', 'role' => $role,
+            'is_active' => $active, 'credit_balance' => $credits,
+        ]);
+        $user->forceFill(['email_verified_at' => $verified ? now() : null])->save();
+
+        return $user;
+    }
+
+    private function clip(User $user, string $title, string $status, string $visibility = 'private', ?string $slug = null): Clip
+    {
+        return Clip::query()->create([
+            'id' => (string) Str::uuid(), 'user_id' => $user->id, 'title' => $title,
+            'status' => $status, 'visibility' => $visibility, 'slug' => $slug,
+        ]);
+    }
+
+    private function job(User $user, Clip $clip, string $status): GenerationJob
+    {
+        return GenerationJob::query()->create([
+            'id' => (string) Str::uuid(), 'user_id' => $user->id, 'clip_id' => $clip->id,
+            'job_class' => GenerateSongJob::class, 'status' => $status, 'attempts' => 2,
+            'started_at' => now()->subMinute(), 'completed_at' => now(),
+        ]);
+    }
+
+    private function protectedCounts(): array
+    {
+        return [
+            Clip::query()->count(), GenerationJob::query()->count(), CreditTransaction::query()->count(),
+            CreditReservation::query()->count(), PaymentOrder::query()->count(),
+        ];
+    }
+}
