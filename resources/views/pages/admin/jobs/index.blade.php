@@ -2,73 +2,44 @@
 @section('title', 'Generation Jobs')
 @section('admin-content-class', 'admin-content--table-list')
 @section('content')
-
-<div style="display:flex;gap:0.5rem;flex-wrap:wrap;margin-bottom:1.5rem;">
-    <a href="{{ route('admin.jobs.index') }}"
-       class="sh-btn sh-btn--sm {{ !request('status') ? 'sh-btn--primary' : 'sh-btn--ghost' }}">All</a>
-    @foreach(['pending','running','done','failed'] as $s)
-        <a href="{{ route('admin.jobs.index', ['status' => $s]) }}"
-           class="sh-btn sh-btn--sm {{ request('status') === $s ? 'sh-btn--primary' : 'sh-btn--ghost' }}">
-            {{ ucfirst($s) }}
-        </a>
-    @endforeach
-</div>
-
+<div class="sh-card" style="margin-bottom:1.5rem;"><div class="sh-card__body">
+    <form method="GET" action="{{ route('admin.jobs.index') }}" style="display:flex;gap:0.75rem;flex-wrap:wrap;align-items:end;">
+        <div class="sh-field" style="margin:0;"><label class="sh-label" for="jobs-status">Status</label><select id="jobs-status" name="status" class="sh-input"><option value="">All statuses</option>@foreach(['pending','running','done','failed','cancelled'] as $status)<option value="{{ $status }}" @selected(($filters['status'] ?? '') === $status)>{{ ucfirst($status) }}</option>@endforeach</select></div>
+        <div class="sh-field" style="margin:0;"><label class="sh-label" for="jobs-provider">Provider</label><select id="jobs-provider" name="provider" class="sh-input"><option value="">All providers</option>@foreach($providers as $provider)<option value="{{ $provider }}" @selected(($filters['provider'] ?? '') === $provider)>{{ ucfirst($provider) }}</option>@endforeach</select></div>
+        <div class="sh-field" style="margin:0;"><label class="sh-label" for="jobs-type">Job type</label><select id="jobs-type" name="type" class="sh-input"><option value="">All types</option>@foreach($jobTypes as $key => $class)<option value="{{ $key }}" @selected(($filters['type'] ?? '') === $key)>{{ ucfirst($key) }}</option>@endforeach</select></div>
+        <div class="sh-field" style="margin:0;min-width:240px;"><label class="sh-label" for="jobs-search">Job ID / Clip</label><input id="jobs-search" name="search" class="sh-input" maxlength="100" value="{{ $filters['search'] ?? '' }}" placeholder="ID or clip title prefix"></div>
+        <button class="sh-btn sh-btn--primary" type="submit">Filter</button><a href="{{ route('admin.jobs.index') }}" class="sh-btn sh-btn--ghost">Clear</a>
+    </form>
+</div></div>
 <div class="sh-card">
-    <div class="sh-card__header">
-        Jobs
-        <span class="sh-badge">{{ $jobs->total() }}</span>
-    </div>
-    <div class="sh-card__body" style="padding:0;">
+    <div class="sh-card__header">Jobs <span class="sh-badge">{{ $jobs->total() }}</span></div>
+    <div class="sh-card__body" style="padding:0;overflow-x:auto;">
         <table class="admin-table">
-            <thead>
-                <tr>
-                    <th>Clip</th>
-                    <th>User</th>
-                    <th>Provider</th>
-                    <th>Status</th>
-                    <th>Progress</th>
-                    <th>Created</th>
-                    <th></th>
-                </tr>
-            </thead>
+            <thead><tr><th>Clip / Job</th><th>User</th><th>Type</th><th>Provider</th><th>Status</th><th>Attempts</th><th>Timeline</th><th>Duration</th><th>Operations</th></tr></thead>
             <tbody>
                 @forelse($jobs as $job)
-                <tr>
-                    <td>
-                        <div style="font-weight:500;font-size:0.875rem;">{{ $job->clip?->title ?? '—' }}</div>
-                        <div style="font-size:0.75rem;color:var(--sh-text-muted);">{{ substr($job->id, 0, 8) }}...</div>
-                    </td>
-                    <td style="font-size:0.85rem;">{{ $job->user?->email ?? '—' }}</td>
-                    <td><span class="sh-badge">{{ $job->ai_provider }}</span></td>
-                    <td>
-                        <span class="sh-badge sh-badge--status-{{ $job->status === 'done' ? 'ready' : ($job->status === 'failed' ? 'failed' : 'processing') }}">
-                            {{ ucfirst($job->status) }}
-                        </span>
-                    </td>
-                    <td>{{ $job->progress_pct }}%</td>
-                    <td style="font-size:0.8rem;color:var(--sh-text-muted);">{{ $job->created_at->diffForHumans() }}</td>
-                    <td>
-                        @if($job->status === 'failed')
-                            <button type="button" class="sh-btn sh-btn--sm sh-btn--ghost" disabled>↺ Retry unavailable</button>
-                            <div style="font-size:0.75rem;color:var(--sh-text-muted);margin-top:0.25rem;max-width:200px;">
-                                Complete original parameters are unavailable.
-                            </div>
-                        @endif
-                        @if($job->error_message)
-                            <div style="font-size:0.75rem;color:var(--sh-danger);margin-top:0.25rem;max-width:200px;">
-                                {{ Str::limit($job->error_message, 60) }}
-                            </div>
-                        @endif
-                    </td>
-                </tr>
-                @empty
-                <tr><td colspan="7" style="text-align:center;color:var(--sh-text-muted);padding:2rem;">No jobs found.</td></tr>
-                @endforelse
+                    @php
+                        $type = array_search($job->job_class, $jobTypes, true);
+                        $duration = $job->started_at && $job->completed_at && $job->completed_at->greaterThanOrEqualTo($job->started_at)
+                            ? $job->started_at->diffInSeconds($job->completed_at) : null;
+                    @endphp
+                    <tr>
+                        <td>
+                            <div style="font-weight:500;font-size:0.875rem;">{{ $job->clip?->title ?? '—' }}</div><div class="sh-text-muted" style="font-size:0.75rem;">{{ substr($job->id, 0, 8) }}…</div>
+                            @if($job->clip)<div style="display:flex;gap:0.35rem;flex-wrap:wrap;margin-top:0.35rem;">@can('view', $job->clip)<a href="{{ route('studio.show', $job->clip) }}" class="sh-btn sh-btn--sm sh-btn--ghost">Studio</a>@endcan<a href="{{ route('admin.clips.index', ['title' => $job->clip->title]) }}" class="sh-btn sh-btn--sm sh-btn--ghost">Admin Clips</a></div>@endif
+                        </td>
+                        <td style="font-size:0.85rem;">@if($job->user)<a href="{{ route('admin.users.show', $job->user) }}">{{ $job->user->name }}</a><div class="sh-text-muted" style="font-size:0.75rem;">{{ $job->user->email }}</div>@else—@endif</td>
+                        <td><span class="sh-badge">{{ $type ? ucfirst($type) : class_basename($job->job_class) }}</span></td><td><span class="sh-badge">{{ $job->ai_provider ?: '—' }}</span></td>
+                        <td><span class="sh-badge sh-badge--status-{{ $job->status === 'done' ? 'ready' : ($job->status === 'failed' ? 'failed' : 'processing') }}">{{ ucfirst($job->status) }}</span>@if($job->attention_state)<div><span class="sh-badge sh-badge--status-failed" style="margin-top:0.35rem;">{{ $job->attention_state === 'stale' ? 'Stale' : 'Needs attention' }}</span></div>@endif</td>
+                        <td>{{ $job->attempts }}</td>
+                        <td style="font-size:0.75rem;white-space:nowrap;"><div>Queued: {{ $job->created_at?->format('Y-m-d H:i:s') ?? '—' }}</div><div>Started: {{ $job->started_at?->format('Y-m-d H:i:s') ?? '—' }}</div><div>Completed: {{ $job->completed_at?->format('Y-m-d H:i:s') ?? '—' }}</div></td>
+                        <td>{{ $duration === null ? '—' : $duration.'s' }}</td>
+                        <td style="max-width:220px;">@if($job->status === 'failed')<button type="button" class="sh-btn sh-btn--sm sh-btn--ghost" disabled>↺ Retry unavailable</button><div class="sh-text-muted" style="font-size:0.75rem;margin-top:0.25rem;">Complete original parameters are unavailable.</div><div style="font-size:0.75rem;color:var(--sh-danger);margin-top:0.35rem;">{{ $job->operational_reason }}</div>@else—@endif</td>
+                    </tr>
+                @empty<tr><td colspan="9" style="text-align:center;color:var(--sh-text-muted);padding:2rem;">No jobs found.</td></tr>@endforelse
             </tbody>
         </table>
         <div style="padding:1rem;">{{ $jobs->links() }}</div>
     </div>
 </div>
-
 @endsection

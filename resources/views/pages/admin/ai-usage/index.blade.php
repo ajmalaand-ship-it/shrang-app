@@ -1,72 +1,40 @@
-@extends("layouts.admin")
-@section("title", "AI Usage — Admin")
-@section("admin-content-class", "admin-content--table-list")
-@section("content")
+@extends('layouts.admin')
+@section('title', 'AI Usage — Admin')
+@section('admin-content-class', 'admin-content--table-list')
+@section('content')
 <div class="sh-page-wrap admin-page">
-    <header class="sh-section">
-        <h1 class="sh-heading">AI Usage</h1>
-    </header>
-    <div class="admin-page__stats" style="margin-bottom:2rem;">
-        <div class="sh-card admin-page__stat">
-            <div class="sh-card__body">
-                <p class="admin-page__stat-label">Total Calls</p>
-                <p class="admin-page__stat-number">{{ number_format($stats["total_calls"]) }}</p>
-            </div>
-        </div>
-        <div class="sh-card admin-page__stat">
-            <div class="sh-card__body">
-                <p class="admin-page__stat-label">Total Errors</p>
-                <p class="admin-page__stat-number">{{ number_format($stats["total_errors"]) }}</p>
-            </div>
-        </div>
-        <div class="sh-card admin-page__stat">
-            <div class="sh-card__body">
-                <p class="admin-page__stat-label">Total Cost (USD)</p>
-                <p class="admin-page__stat-number">${{ number_format($stats["total_cost_usd"], 2) }}</p>
-            </div>
-        </div>
-        <div class="sh-card admin-page__stat">
-            <div class="sh-card__body">
-                <p class="admin-page__stat-label">Avg Latency</p>
-                <p class="admin-page__stat-number">{{ number_format($stats["avg_latency_ms"]) }}ms</p>
-            </div>
-        </div>
-        <div class="sh-card admin-page__stat">
-            <div class="sh-card__body">
-                <p class="admin-page__stat-label">Today's Cost</p>
-                <p class="admin-page__stat-number">${{ number_format($stats["today_cost_usd"], 2) }}</p>
-                <p style="font-size:0.75rem;color:var(--sh-text-muted);">{{ $stats["today_calls"] }} calls</p>
-            </div>
-        </div>
-        <div class="sh-card admin-page__stat">
-            <div class="sh-card__body">
-                <p class="admin-page__stat-label">This Week's Cost</p>
-                <p class="admin-page__stat-number">${{ number_format($stats["week_cost_usd"], 2) }}</p>
-                <p style="font-size:0.75rem;color:var(--sh-text-muted);">{{ $stats["week_calls"] }} calls</p>
-            </div>
-        </div>
+    <header class="sh-section"><h1 class="sh-heading">AI Usage</h1></header>
+    <div class="admin-page__stats" style="margin-bottom:1.5rem;">
+        @foreach([
+            ['Total Calls', number_format($stats['total_calls']), null],
+            ['Total Errors', number_format($stats['total_errors']), 'Errors + timeouts'],
+            ['Recorded Cost', $stats['cost_records'] ? '$'.number_format($stats['total_cost_usd'], 2) : 'Not recorded', $stats['cost_records'] ? $stats['cost_records'].' recorded calls' : null],
+            ['Avg Latency', number_format($stats['avg_latency_ms']).'ms', null],
+            ["Today's Recorded Cost", $stats['today_cost_records'] ? '$'.number_format($stats['today_cost_usd'], 2) : 'Not recorded', $stats['today_calls'].' calls'],
+            ["This Week's Recorded Cost", $stats['week_cost_records'] ? '$'.number_format($stats['week_cost_usd'], 2) : 'Not recorded', $stats['week_calls'].' calls'],
+        ] as [$label, $value, $note])
+            <div class="sh-card admin-page__stat" data-admin-stat="{{ Str::slug($label) }}"><div class="sh-card__body"><p class="admin-page__stat-label">{{ $label }}</p><p class="admin-page__stat-number">{{ $value }}</p>@if($note)<p class="sh-text-muted" style="font-size:0.75rem;">{{ $note }}</p>@endif</div></div>
+        @endforeach
     </div>
-    <div class="sh-card">
-        <div class="sh-card__header">Recent Calls (last 50)</div>
-        <div class="sh-card__body">
-            <table class="admin-page__table">
-                <thead>
-                    <tr><th>Provider</th><th>Capability</th><th>Status</th><th>Latency</th><th>Cost</th><th>Time</th></tr>
-                </thead>
-                <tbody>
-                    @foreach ($recent as $log)
-                        <tr>
-                            <td>{{ $log->provider }}</td>
-                            <td>{{ $log->capability }}</td>
-                            <td><span class="sh-badge sh-badge--status">{{ $log->status }}</span></td>
-                            <td>{{ $log->latency_ms }}ms</td>
-                            <td>${{ number_format($log->provider_cost_usd, 4) }}</td>
-                            <td>{{ $log->created_at->format("H:i:s") }}</td>
-                        </tr>
-                    @endforeach
-                </tbody>
-            </table>
-        </div>
-    </div>
+    <div class="sh-card" data-admin-summary="provider-telemetry-7d" style="margin-bottom:1.5rem;"><div class="sh-card__header">Stored provider telemetry — last 7 days</div><div class="sh-card__body" style="display:flex;gap:1rem;flex-wrap:wrap;"><span class="sh-badge">Successes: {{ (int) $health->successes }}</span><span class="sh-badge">Errors: {{ (int) $health->errors }}</span><span class="sh-badge">Timeouts: {{ (int) $health->timeouts }}</span><span class="sh-badge">429 / resource exhaustion: {{ (int) $health->rate_limits }}</span></div></div>
+    <div class="sh-card" style="margin-bottom:1.5rem;"><div class="sh-card__body">
+        <form method="GET" action="{{ route('admin.ai-usage.index') }}" style="display:flex;gap:0.75rem;flex-wrap:wrap;align-items:end;">
+            <div class="sh-field" style="margin:0;"><label class="sh-label" for="usage-provider">Provider</label><select id="usage-provider" name="provider" class="sh-input"><option value="">All</option>@foreach($providers as $provider)<option value="{{ $provider }}" @selected(($filters['provider'] ?? '') === $provider)>{{ ucfirst($provider) }}</option>@endforeach</select></div>
+            <div class="sh-field" style="margin:0;"><label class="sh-label" for="usage-capability">Capability</label><select id="usage-capability" name="capability" class="sh-input"><option value="">All</option>@foreach(['song','bed','voice','cover','transcribe'] as $capability)<option value="{{ $capability }}" @selected(($filters['capability'] ?? '') === $capability)>{{ ucfirst($capability) }}</option>@endforeach</select></div>
+            <div class="sh-field" style="margin:0;"><label class="sh-label" for="usage-status">Status</label><select id="usage-status" name="status" class="sh-input"><option value="">All</option>@foreach(['success','error','timeout'] as $status)<option value="{{ $status }}" @selected(($filters['status'] ?? '') === $status)>{{ ucfirst($status) }}</option>@endforeach</select></div>
+            <div class="sh-field" style="margin:0;"><label class="sh-label" for="usage-from">From</label><input id="usage-from" type="date" name="date_from" class="sh-input" value="{{ $filters['date_from'] ?? '' }}"></div><div class="sh-field" style="margin:0;"><label class="sh-label" for="usage-to">To</label><input id="usage-to" type="date" name="date_to" class="sh-input" value="{{ $filters['date_to'] ?? '' }}"></div>
+            <button class="sh-btn sh-btn--primary" type="submit">Filter</button><a href="{{ route('admin.ai-usage.index') }}" class="sh-btn sh-btn--ghost">Clear</a>
+        </form>
+    </div></div>
+    <div class="sh-card"><div class="sh-card__header">Usage records <span class="sh-badge">{{ $usage->total() }}</span></div><div class="sh-card__body" style="padding:0;overflow-x:auto;">
+        <table class="admin-page__table"><thead><tr><th>Provider</th><th>Capability</th><th>Status</th><th>Latency / Duration</th><th>Cost</th><th>Operational reason</th><th>Time</th><th>Links</th></tr></thead><tbody>
+            @forelse($usage as $log)<tr>
+                <td>{{ $log->provider }}</td><td>{{ ucfirst($log->capability) }}</td><td><span class="sh-badge sh-badge--status">{{ ucfirst($log->status) }}</span></td>
+                <td>{{ $log->latency_ms === null ? '—' : number_format($log->latency_ms).'ms' }}<div class="sh-text-muted" style="font-size:0.75rem;">Duration: {{ $log->duration_seconds === null ? '—' : $log->duration_seconds.'s' }}</div></td>
+                <td>{{ $log->provider_cost_usd === null ? 'Not recorded' : '$'.number_format((float) $log->provider_cost_usd, 4) }}</td><td>{{ $log->operational_reason }}</td><td style="white-space:nowrap;">{{ $log->created_at?->format('Y-m-d H:i:s T') ?? '—' }}</td>
+                <td><div style="display:flex;gap:0.35rem;flex-wrap:wrap;">@if($log->user)<a href="{{ route('admin.users.show', $log->user) }}" class="sh-btn sh-btn--sm sh-btn--ghost">User</a>@endif @if($log->generationJob)<a href="{{ route('admin.jobs.index', ['search' => $log->generationJob->id]) }}" class="sh-btn sh-btn--sm sh-btn--ghost">Job</a>@endif @if($log->generationJob?->clip) @can('view', $log->generationJob->clip)<a href="{{ route('studio.show', $log->generationJob->clip) }}" class="sh-btn sh-btn--sm sh-btn--ghost">Studio</a>@endcan @endif</div></td>
+            </tr>@empty<tr><td colspan="8" style="text-align:center;color:var(--sh-text-muted);padding:2rem;">No usage records match these filters.</td></tr>@endforelse
+        </tbody></table><div style="padding:1rem;">{{ $usage->links() }}</div>
+    </div></div>
 </div>
 @endsection
