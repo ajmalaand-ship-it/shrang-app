@@ -1,5 +1,14 @@
 # Operations Register
 
+## 2026-08-30 — Backup/PITR operational closure
+
+| Operation / area | Evidence | Status / boundary |
+|---|---|---|
+| Verified current backups | Fixed DB dump/checksum/manifest/log and media archive/checksum under `/home/shrang/backups/current/`; candidate DB restored with exact 25-table/core-count match; media extraction matched 390 files and 1,173,320,683 source bytes. Prior verified set remained until replacement passed. | PASS; one current scheduled DB/media set retained; historical incident evidence untouched |
+| Replacement safety | Required-table and measured count floors, prior-manifest decline tolerances, exclusive lock, checksum, hard `shrang_backup_verify_*` name guard, failure logging/syslog, candidate cleanup, and rollback hard links are installed. | PASS; catastrophic-loss replacement refuses non-zero and preserves prior good backup |
+| PITR and schedule | MariaDB 10.11.19: `/var/lib/mysql/shrang-bin.*`, ROW, 259200-second retention, `sync_binlog=1`; disposable logged create/insert proof passed and was removed. `/etc/cron.d/shrang-backup` runs `/usr/local/sbin/shrang-backup` at `17 */6 * * *`. | LIVE OPERATIONAL PASS; verification restores suppress only their own binlogging |
+| Closure boundary | Repository sources/runbook match installed LIVE artifacts; this Git/governance closure changes no installed behavior. | Off-server backup remains unconfigured/separate; F4 lost-window rebuild and all Admin work remain paused |
+
 ## 2026-08-28 — Guest verification and transactional email promotion
 
 | Operation / area | Evidence | Status / boundary |

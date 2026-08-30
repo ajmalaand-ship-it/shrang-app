@@ -1,0 +1,5 @@
+SHELL=/bin/bash
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+
+# One verified full database/media backup every six hours; stderr remains visible to cron mail.
+17 */6 * * * root /usr/local/sbin/shrang-backup >/dev/null

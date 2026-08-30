@@ -1,5 +1,14 @@
 # Test Evidence Register
 
+## 2026-08-30 — Backup/PITR operational evidence
+
+- Repository source matches installed LIVE artifacts byte-for-byte for `/usr/local/sbin/shrang-backup`, `/etc/cron.d/shrang-backup`, and `/etc/my.cnf.d/shrang-binlog.cnf`; backup script syntax check passes.
+- Verified DB candidate: 236,645,194-byte compressed dump; SHA-256 PASS; 12-second dump; isolated 10-second restore; 25 tables and exact important counts matched; disposable verification DB removed.
+- Verified media candidate: 1,164,366,856-byte archive; SHA-256 and extraction PASS; 390 files and 1,173,320,683 source bytes matched; one current archive retained without deletion synchronization.
+- Replacement proof: prior verified DB/media set remained through candidate verification and was replaced only after PASS. Catastrophic-loss guards and non-zero failure visibility are installed; historical incident evidence remains outside scheduled rotation.
+- PITR proof: MariaDB ROW binlogging ON at `/var/lib/mysql/shrang-bin`, 72-hour automatic expiration, `sync_binlog=1`; harmless create/insert appeared in binlog evidence using only a hard-name-guarded disposable database, which was removed. LIVE `shrang_staging` received zero test writes.
+- Schedule: `17 */6 * * *`. No Laravel tests, migration, provider call, business-row mutation, credit/payment change, user/account effect, email, media deletion, or server reconfiguration occurred during Git/governance closure. Off-server backup remains unconfigured and separate.
+
 ## 2026-08-28 — Guest verification callback and Shrang transactional email evidence
 
 - Exact application commit: `436c679`; isolated SQLite `:memory:`, temporary Laravel caches, array cache/session, sync queue, fake mail/notifications, and null logging.

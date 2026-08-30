@@ -1,0 +1,7 @@
+[mariadb-10.11]
+# Shrang PITR: six-hour verified full backups with 72 hours of binlog coverage.
+log_bin=/var/lib/mysql/shrang-bin
+binlog_format=ROW
+binlog_expire_logs_seconds=259200
+max_binlog_size=268435456
+sync_binlog=1

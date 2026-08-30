@@ -1,5 +1,11 @@
 # Defect and Risk Register
 
+## 2026-08-30 — Local backup/PITR coverage risk closed
+
+| Status | Severity | Gates | Classification | Evidence | Remaining boundary |
+|---|---|---|---|---|---|
+| CLOSED for current local policy | Critical | Gates 4, 9 | EXISTS BUT INCOMPLETE — completed | Fixed current DB/media artifacts are replaced only after checksum and isolated restore/extraction verification; measured structure/business-count floors and prior-manifest tolerances refuse catastrophic replacement. Six-hour cron, MariaDB ROW binlogs, 72-hour expiration, `sync_binlog=1`, and disposable PITR proof are operational. | Off-server/provider backup is not configured and remains a separate future resilience decision. Incident evidence is preserved; lost-window recovery remains unresolved. |
+
 ## 2026-08-27 — Admin User Detail Clip count hydration corrected
 
 | Status | Severity | Gates | Classification | Evidence | Remaining boundary |

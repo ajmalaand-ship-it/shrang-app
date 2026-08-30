@@ -1,0 +1,450 @@
+#!/usr/bin/env bash
+
+set -Eeuo pipefail
+umask 077
+
+readonly SOURCE_DB='shrang_staging'
+readonly VERIFY_PREFIX='shrang_backup_verify_'
+readonly APP_ROOT='/home/shrang/laravel-app'
+readonly BACKUP_DIR='/home/shrang/backups/current'
+readonly LATEST_DUMP="${BACKUP_DIR}/shrang_live_latest.sql.gz"
+readonly LATEST_SHA="${BACKUP_DIR}/shrang_live_latest.sha256"
+readonly LATEST_MANIFEST="${BACKUP_DIR}/shrang_live_latest.json"
+readonly LATEST_MEDIA="${BACKUP_DIR}/shrang_media_latest.tar.gz"
+readonly LATEST_MEDIA_SHA="${BACKUP_DIR}/shrang_media_latest.sha256"
+readonly LOG_FILE="${BACKUP_DIR}/backup.log"
+readonly LOCK_FILE='/run/lock/shrang-backup.lock'
+readonly PHP_BIN='/opt/cpanel/ea-php85/root/usr/bin/php'
+
+readonly CANDIDATE_DUMP="${BACKUP_DIR}/.candidate_database.sql.gz"
+readonly CANDIDATE_SHA="${BACKUP_DIR}/.candidate_database.sha256"
+readonly CANDIDATE_MANIFEST="${BACKUP_DIR}/.candidate_database.json"
+readonly CANDIDATE_MEDIA="${BACKUP_DIR}/.candidate_media.tar.gz"
+readonly CANDIDATE_MEDIA_SHA="${BACKUP_DIR}/.candidate_media.sha256"
+readonly MEDIA_VERIFY_DIR="${BACKUP_DIR}/.candidate_media_verify"
+
+readonly -a REQUIRED_TABLES=(
+    users clips generation_jobs ai_usage_logs credit_reservations
+    credit_transactions payment_orders admin_settings
+)
+readonly -a IMPORTANT_TABLES=(
+    users clips generation_jobs ai_usage_logs credit_reservations
+    credit_transactions payment_orders admin_settings
+)
+declare -Ar ABSOLUTE_COUNT_FLOORS=(
+    [users]=700
+    [clips]=450
+    [generation_jobs]=650
+    [ai_usage_logs]=225
+    [credit_reservations]=60
+    [credit_transactions]=20
+    [payment_orders]=10
+    [admin_settings]=15
+)
+declare -Ar MAX_DECLINE_FROM_PREVIOUS=(
+    [users]=5
+    [clips]=10
+    [generation_jobs]=10
+    [ai_usage_logs]=10
+    [credit_reservations]=10
+    [credit_transactions]=2
+    [payment_orders]=1
+    [admin_settings]=0
+)
+
+VERIFY_DB=''
+VERIFY_DB_CREATED=0
+BACKUP_SUCCEEDED=0
+
+timestamp_utc() {
+    date -u '+%Y-%m-%dT%H:%M:%SZ'
+}
+
+log() {
+    local level="$1"
+    shift
+    printf '%s [%s] %s\n' "$(timestamp_utc)" "$level" "$*" | tee -a "$LOG_FILE"
+}
+
+fail() {
+    local message="$*"
+    log 'HIGH PRIORITY FAIL' "${message}; old verified backup preserved=YES"
+    logger -p user.crit -t shrang-backup -- "${message}; old verified backup preserved=YES"
+    exit 1
+}
+
+assert_candidate_path() {
+    local path="$1"
+    [[ "$path" == "${BACKUP_DIR}/.candidate_"* ]] || fail "Refused unsafe candidate path: ${path}"
+    [[ "$path" != "$BACKUP_DIR" && "$path" != '/' ]] || fail "Refused broad candidate path"
+}
+
+remove_candidate_file() {
+    local path="$1"
+    assert_candidate_path "$path"
+    rm -f -- "$path"
+}
+
+remove_media_verify_dir() {
+    assert_candidate_path "$MEDIA_VERIFY_DIR"
+    rm -rf -- "$MEDIA_VERIFY_DIR"
+}
+
+assert_verify_db_name() {
+    local database="$1"
+    [[ "$database" =~ ^shrang_backup_verify_[0-9]{8}T[0-9]{6}Z_[0-9]+$ ]] \
+        || fail "Refused unsafe verification database name"
+    [[ "$database" != "$SOURCE_DB" ]] || fail "Verification database resolved to LIVE database"
+}
+
+drop_verify_database() {
+    if [[ "$VERIFY_DB_CREATED" -eq 1 ]]; then
+        assert_verify_db_name "$VERIFY_DB"
+        mysql --protocol=socket --init-command='SET SESSION sql_log_bin=0' -e "DROP DATABASE \`${VERIFY_DB}\`" \
+            || fail "Could not remove disposable verification database"
+        VERIFY_DB_CREATED=0
+        log INFO "Removed disposable verification database ${VERIFY_DB}"
+    fi
+}
+
+cleanup() {
+    local exit_code=$?
+
+    if [[ "$VERIFY_DB_CREATED" -eq 1 ]]; then
+        if [[ "$VERIFY_DB" =~ ^shrang_backup_verify_[0-9]{8}T[0-9]{6}Z_[0-9]+$ && "$VERIFY_DB" != "$SOURCE_DB" ]]; then
+            mysql --protocol=socket --init-command='SET SESSION sql_log_bin=0' -e "DROP DATABASE IF EXISTS \`${VERIFY_DB}\`" >/dev/null 2>&1 || true
+        fi
+    fi
+
+    for path in "$CANDIDATE_DUMP" "$CANDIDATE_SHA" "$CANDIDATE_MANIFEST" "$CANDIDATE_MEDIA" "$CANDIDATE_MEDIA_SHA"; do
+        if [[ "$path" == "${BACKUP_DIR}/.candidate_"* ]]; then
+            rm -f -- "$path" >/dev/null 2>&1 || true
+        fi
+    done
+
+    if [[ "$MEDIA_VERIFY_DIR" == "${BACKUP_DIR}/.candidate_"* ]]; then
+        rm -rf -- "$MEDIA_VERIFY_DIR" >/dev/null 2>&1 || true
+    fi
+
+    if [[ "$exit_code" -ne 0 && "$BACKUP_SUCCEEDED" -eq 0 ]]; then
+        printf '%s [HIGH PRIORITY FAIL] Unexpected non-zero exit at script line %s; old verified backup preserved=YES\n' \
+            "$(timestamp_utc)" "${BASH_LINENO[0]:-unknown}" >> "$LOG_FILE" 2>/dev/null || true
+        logger -p user.crit -t shrang-backup -- 'Backup exited non-zero; previous verified backup was not intentionally removed.'
+    fi
+}
+trap cleanup EXIT
+
+mysql_scalar() {
+    mysql --protocol=socket --batch --skip-column-names -e "$1"
+}
+
+count_rows() {
+    local database="$1"
+    local table="$2"
+    mysql_scalar "SELECT COUNT(*) FROM \`${database}\`.\`${table}\`"
+}
+
+count_tables() {
+    local database="$1"
+    mysql_scalar "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='${database}'"
+}
+
+table_exists() {
+    local database="$1"
+    local table="$2"
+    [[ "$(mysql_scalar "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='${database}' AND table_name='${table}'")" == '1' ]]
+}
+
+file_count() {
+    find "$@" -type f -printf '.' | wc -c
+}
+
+file_bytes() {
+    find "$@" -type f -printf '%s\n' | awk '{total += $1} END {printf "%.0f\n", total + 0}'
+}
+
+mkdir -p -- "$BACKUP_DIR"
+chmod 0700 "$BACKUP_DIR"
+touch "$LOG_FILE"
+chmod 0600 "$LOG_FILE"
+
+exec 9>"$LOCK_FILE"
+flock -n 9 || fail 'Another Shrang backup is already running'
+
+for command in mysql mariadb-dump mariadb-binlog gzip sha256sum tar git find awk flock logger; do
+    command -v "$command" >/dev/null 2>&1 || fail "Required command is unavailable: ${command}"
+done
+[[ -x "$PHP_BIN" ]] || fail "Required PHP binary is unavailable: ${PHP_BIN}"
+
+for path in "$CANDIDATE_DUMP" "$CANDIDATE_SHA" "$CANDIDATE_MANIFEST" "$CANDIDATE_MEDIA" "$CANDIDATE_MEDIA_SHA"; do
+    remove_candidate_file "$path"
+done
+remove_media_verify_dir
+
+log INFO 'Starting candidate backup; previous verified backup remains untouched'
+
+actual_database="$SOURCE_DB"
+[[ "$actual_database" == 'shrang_staging' ]] || fail 'Source database is not the approved LIVE database'
+
+database_exists="$(mysql_scalar "SELECT COUNT(*) FROM information_schema.schemata WHERE schema_name='${SOURCE_DB}'")"
+[[ "$database_exists" == '1' ]] || fail "LIVE database ${SOURCE_DB} does not exist"
+
+table_count="$(count_tables "$SOURCE_DB")"
+[[ "$table_count" =~ ^[0-9]+$ ]] || fail 'Could not determine LIVE table count'
+(( table_count >= 20 )) || fail "Catastrophic-loss guard: table count ${table_count} is below fixed floor 20"
+
+declare -A live_counts=()
+for table in "${REQUIRED_TABLES[@]}"; do
+    table_exists "$SOURCE_DB" "$table" || fail "Catastrophic-loss guard: required table missing: ${table}"
+done
+
+for table in "${IMPORTANT_TABLES[@]}"; do
+    count="$(count_rows "$SOURCE_DB" "$table")"
+    [[ "$count" =~ ^[0-9]+$ ]] || fail "Could not count ${table}"
+    live_counts[$table]="$count"
+    (( count >= ABSOLUTE_COUNT_FLOORS[$table] )) \
+        || fail "Catastrophic-loss guard: ${table} count ${count} is below fixed floor ${ABSOLUTE_COUNT_FLOORS[$table]}"
+done
+
+previous_files=0
+[[ -e "$LATEST_DUMP" ]] && (( previous_files += 1 ))
+[[ -e "$LATEST_SHA" ]] && (( previous_files += 1 ))
+[[ -e "$LATEST_MANIFEST" ]] && (( previous_files += 1 ))
+
+if (( previous_files != 0 && previous_files != 3 )); then
+    fail 'Previous verified database backup set is incomplete'
+fi
+
+if (( previous_files == 3 )); then
+    expected_hash="$(awk 'NR == 1 {print $1}' "$LATEST_SHA")"
+    [[ "$expected_hash" =~ ^[a-f0-9]{64}$ ]] || fail 'Previous backup checksum file is invalid'
+    actual_hash="$(sha256sum "$LATEST_DUMP" | awk '{print $1}')"
+    [[ "$actual_hash" == "$expected_hash" ]] || fail 'Previous verified backup checksum no longer matches'
+
+    "$PHP_BIN" -r 'json_decode(file_get_contents($argv[1]),true,512,JSON_THROW_ON_ERROR);' "$LATEST_MANIFEST" \
+        || fail 'Previous backup manifest is invalid JSON'
+
+    previous_source="$("$PHP_BIN" -r '$m=json_decode(file_get_contents($argv[1]),true,512,JSON_THROW_ON_ERROR); echo $m["source_database"]??"";' "$LATEST_MANIFEST")"
+    previous_verified="$("$PHP_BIN" -r '$m=json_decode(file_get_contents($argv[1]),true,512,JSON_THROW_ON_ERROR); echo $m["verification_result"]??"";' "$LATEST_MANIFEST")"
+    previous_table_count="$("$PHP_BIN" -r '$m=json_decode(file_get_contents($argv[1]),true,512,JSON_THROW_ON_ERROR); echo $m["table_count"]??"";' "$LATEST_MANIFEST")"
+    [[ "$previous_source" == "$SOURCE_DB" && "$previous_verified" == 'PASS' && "$previous_table_count" =~ ^[0-9]+$ ]] \
+        || fail 'Previous backup manifest is not an approved verified Shrang backup'
+    (( table_count + 2 >= previous_table_count )) \
+        || fail "Catastrophic-loss guard: table count fell from ${previous_table_count} to ${table_count}"
+
+    for table in "${IMPORTANT_TABLES[@]}"; do
+        previous_count="$("$PHP_BIN" -r '$m=json_decode(file_get_contents($argv[1]),true,512,JSON_THROW_ON_ERROR); echo $m["important_table_counts"][$argv[2]]??"";' "$LATEST_MANIFEST" "$table")"
+        [[ "$previous_count" =~ ^[0-9]+$ ]] || fail "Previous manifest lacks a valid ${table} count"
+        allowed_decline="${MAX_DECLINE_FROM_PREVIOUS[$table]}"
+        (( live_counts[$table] + allowed_decline >= previous_count )) \
+            || fail "Catastrophic-loss guard: ${table} fell from ${previous_count} to ${live_counts[$table]} (allowed decline ${allowed_decline})"
+    done
+fi
+
+log INFO "Preflight PASS: tables=${table_count}; users=${live_counts[users]}; clips=${live_counts[clips]}; jobs=${live_counts[generation_jobs]}"
+
+binlog_enabled="$(mysql_scalar "SELECT @@log_bin")"
+[[ "$binlog_enabled" == '1' ]] || fail 'Binary logging is not enabled; refusing to create a backup without PITR coordinates'
+
+backup_started_epoch="$(date +%s)"
+if ! mariadb-dump --protocol=socket \
+    --single-transaction --quick --skip-lock-tables \
+    --routines --events --triggers --hex-blob --master-data=2 \
+    "$SOURCE_DB" | gzip -6 > "$CANDIDATE_DUMP"; then
+    fail 'Candidate database dump failed'
+fi
+backup_duration_seconds=$(( $(date +%s) - backup_started_epoch ))
+[[ -s "$CANDIDATE_DUMP" ]] || fail 'Candidate database dump is empty'
+gzip -t "$CANDIDATE_DUMP" || fail 'Candidate database gzip integrity check failed'
+
+dump_hash="$(sha256sum "$CANDIDATE_DUMP" | awk '{print $1}')"
+[[ "$dump_hash" =~ ^[a-f0-9]{64}$ ]] || fail 'Candidate database checksum generation failed'
+printf '%s  %s\n' "$dump_hash" "$(basename "$LATEST_DUMP")" > "$CANDIDATE_SHA"
+[[ "$(sha256sum "$CANDIDATE_DUMP" | awk '{print $1}')" == "$dump_hash" ]] || fail 'Candidate database checksum validation failed'
+dump_size="$(stat -c '%s' "$CANDIDATE_DUMP")"
+
+coordinates="$(gzip -dc "$CANDIDATE_DUMP" | sed -nE "s/^-- CHANGE MASTER TO MASTER_LOG_FILE='([^']+)', MASTER_LOG_POS=([0-9]+);/\1\t\2/p" | head -1)"
+binlog_file="${coordinates%%$'\t'*}"
+binlog_position="${coordinates##*$'\t'}"
+[[ -n "$coordinates" && "$binlog_file" != "$coordinates" && "$binlog_position" =~ ^[0-9]+$ ]] \
+    || fail 'Could not extract PITR coordinates from candidate dump'
+
+VERIFY_DB="${VERIFY_PREFIX}$(date -u '+%Y%m%dT%H%M%SZ')_$$"
+assert_verify_db_name "$VERIFY_DB"
+mysql --protocol=socket --init-command='SET SESSION sql_log_bin=0' -e "CREATE DATABASE \`${VERIFY_DB}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci" \
+    || fail 'Could not create disposable verification database'
+VERIFY_DB_CREATED=1
+
+restore_started_epoch="$(date +%s)"
+if ! gzip -dc "$CANDIDATE_DUMP" | mysql --protocol=socket --init-command='SET SESSION sql_log_bin=0' "$VERIFY_DB"; then
+    fail 'Candidate restore into disposable verification database failed'
+fi
+restore_duration_seconds=$(( $(date +%s) - restore_started_epoch ))
+
+verify_table_count="$(count_tables "$VERIFY_DB")"
+[[ "$verify_table_count" == "$table_count" ]] \
+    || fail "Restore verification table count mismatch: source=${table_count}, restored=${verify_table_count}"
+
+for table in "${REQUIRED_TABLES[@]}"; do
+    table_exists "$VERIFY_DB" "$table" || fail "Restore verification missing required table: ${table}"
+done
+for table in "${IMPORTANT_TABLES[@]}"; do
+    verify_count="$(count_rows "$VERIFY_DB" "$table")"
+    [[ "$verify_count" == "${live_counts[$table]}" ]] \
+        || fail "Restore verification count mismatch for ${table}: source=${live_counts[$table]}, restored=${verify_count}"
+done
+drop_verify_database
+
+readonly MEDIA_PUBLIC="${APP_ROOT}/storage/app/public"
+readonly MEDIA_PRIVATE="${APP_ROOT}/storage/app/media/private"
+[[ -d "$MEDIA_PUBLIC" && -d "$MEDIA_PRIVATE" ]] || fail 'Required durable media path is missing'
+
+media_file_count="$(file_count "$MEDIA_PUBLIC" "$MEDIA_PRIVATE")"
+media_source_bytes="$(file_bytes "$MEDIA_PUBLIC" "$MEDIA_PRIVATE")"
+media_started_epoch="$(date +%s)"
+if ! tar -C "$APP_ROOT" -czf "$CANDIDATE_MEDIA" storage/app/public storage/app/media/private; then
+    fail 'Candidate media archive failed'
+fi
+[[ -s "$CANDIDATE_MEDIA" ]] || fail 'Candidate media archive is empty'
+gzip -t "$CANDIDATE_MEDIA" || fail 'Candidate media gzip integrity check failed'
+
+mkdir -p -- "$MEDIA_VERIFY_DIR"
+chmod 0700 "$MEDIA_VERIFY_DIR"
+tar -C "$MEDIA_VERIFY_DIR" -xzf "$CANDIDATE_MEDIA" || fail 'Candidate media extraction verification failed'
+media_verify_file_count="$(file_count "$MEDIA_VERIFY_DIR/storage/app/public" "$MEDIA_VERIFY_DIR/storage/app/media/private")"
+media_verify_bytes="$(file_bytes "$MEDIA_VERIFY_DIR/storage/app/public" "$MEDIA_VERIFY_DIR/storage/app/media/private")"
+[[ "$media_verify_file_count" == "$media_file_count" ]] \
+    || fail "Media verification file-count mismatch: source=${media_file_count}, restored=${media_verify_file_count}"
+[[ "$media_verify_bytes" == "$media_source_bytes" ]] \
+    || fail "Media verification byte-count mismatch: source=${media_source_bytes}, restored=${media_verify_bytes}"
+remove_media_verify_dir
+media_duration_seconds=$(( $(date +%s) - media_started_epoch ))
+
+media_hash="$(sha256sum "$CANDIDATE_MEDIA" | awk '{print $1}')"
+[[ "$media_hash" =~ ^[a-f0-9]{64}$ ]] || fail 'Candidate media checksum generation failed'
+printf '%s  %s\n' "$media_hash" "$(basename "$LATEST_MEDIA")" > "$CANDIDATE_MEDIA_SHA"
+media_dump_size="$(stat -c '%s' "$CANDIDATE_MEDIA")"
+
+counts_json='{'
+separator=''
+for table in "${IMPORTANT_TABLES[@]}"; do
+    counts_json+="${separator}\"${table}\":${live_counts[$table]}"
+    separator=','
+done
+counts_json+='}'
+
+backup_timestamp="$(timestamp_utc)"
+git_head="$(git -C "$APP_ROOT" rev-parse HEAD)"
+db_engine_version="$(mysql_scalar "SELECT CONCAT('MariaDB ', VERSION())")"
+binlog_format="$(mysql_scalar "SELECT @@binlog_format")"
+binlog_retention_seconds="$(mysql_scalar "SELECT @@binlog_expire_logs_seconds")"
+binlog_basename="$(mysql_scalar "SELECT @@log_bin_basename")"
+binlog_bytes="$(find "$(dirname "$binlog_basename")" -maxdepth 1 -type f -name "$(basename "$binlog_basename").*" -printf '%s\n' | awk '{total += $1} END {printf "%.0f\n", total + 0}')"
+
+MANIFEST_BACKUP_TIMESTAMP="$backup_timestamp" MANIFEST_SOURCE_DB="$SOURCE_DB" MANIFEST_GIT_HEAD="$git_head" \
+DUMP_SIZE="$dump_size" DUMP_SHA256="$dump_hash" TABLE_COUNT="$table_count" \
+IMPORTANT_COUNTS="$counts_json" DB_ENGINE_VERSION="$db_engine_version" \
+BINLOG_FILE="$binlog_file" BINLOG_POSITION="$binlog_position" BINLOG_FORMAT="$binlog_format" \
+BINLOG_RETENTION_SECONDS="$binlog_retention_seconds" BINLOG_BASENAME="$binlog_basename" BINLOG_BYTES="$binlog_bytes" \
+BACKUP_DURATION="$backup_duration_seconds" RESTORE_DURATION="$restore_duration_seconds" \
+MEDIA_PATHS="${MEDIA_PUBLIC}|${MEDIA_PRIVATE}" MEDIA_SOURCE_BYTES="$media_source_bytes" \
+MEDIA_FILE_COUNT="$media_file_count" MEDIA_ARCHIVE_SIZE="$media_dump_size" MEDIA_SHA256="$media_hash" \
+MEDIA_DURATION="$media_duration_seconds" \
+"$PHP_BIN" -r '
+$manifest = [
+    "backup_timestamp_utc" => getenv("MANIFEST_BACKUP_TIMESTAMP"),
+    "source_database" => getenv("MANIFEST_SOURCE_DB"),
+    "git_head" => getenv("MANIFEST_GIT_HEAD"),
+    "dump_size_bytes" => (int) getenv("DUMP_SIZE"),
+    "sha256" => getenv("DUMP_SHA256"),
+    "table_count" => (int) getenv("TABLE_COUNT"),
+    "important_table_counts" => json_decode(getenv("IMPORTANT_COUNTS"), true, 512, JSON_THROW_ON_ERROR),
+    "database_engine_version" => getenv("DB_ENGINE_VERSION"),
+    "binlog" => [
+        "file" => getenv("BINLOG_FILE"),
+        "position" => (int) getenv("BINLOG_POSITION"),
+        "format" => getenv("BINLOG_FORMAT"),
+        "retention_seconds" => (int) getenv("BINLOG_RETENTION_SECONDS"),
+        "basename" => getenv("BINLOG_BASENAME"),
+        "bytes_at_backup" => (int) getenv("BINLOG_BYTES"),
+    ],
+    "verification_result" => "PASS",
+    "backup_duration_seconds" => (int) getenv("BACKUP_DURATION"),
+    "restore_verification_duration_seconds" => (int) getenv("RESTORE_DURATION"),
+    "media" => [
+        "paths" => explode("|", getenv("MEDIA_PATHS")),
+        "source_bytes" => (int) getenv("MEDIA_SOURCE_BYTES"),
+        "file_count" => (int) getenv("MEDIA_FILE_COUNT"),
+        "archive_size_bytes" => (int) getenv("MEDIA_ARCHIVE_SIZE"),
+        "sha256" => getenv("MEDIA_SHA256"),
+        "verification_result" => "PASS",
+        "backup_and_verification_duration_seconds" => (int) getenv("MEDIA_DURATION"),
+    ],
+];
+echo json_encode($manifest, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR), "\n";
+' > "$CANDIDATE_MANIFEST" || fail 'Could not create candidate manifest'
+
+"$PHP_BIN" -r '$m=json_decode(file_get_contents($argv[1]),true,512,JSON_THROW_ON_ERROR); if(($m["source_database"]??null)!=="shrang_staging"||($m["verification_result"]??null)!=="PASS"){exit(1);}' "$CANDIDATE_MANIFEST" \
+    || fail 'Candidate manifest validation failed'
+
+previous_database_present=0
+previous_media_present=0
+[[ -e "$LATEST_DUMP" ]] && previous_database_present=1
+[[ -e "$LATEST_MEDIA" ]] && previous_media_present=1
+
+media_files=0
+[[ -e "$LATEST_MEDIA" ]] && (( media_files += 1 ))
+[[ -e "$LATEST_MEDIA_SHA" ]] && (( media_files += 1 ))
+(( media_files == 0 || media_files == 2 )) || fail 'Previous verified media backup set is incomplete'
+
+readonly PREVIOUS_DUMP="${BACKUP_DIR}/.candidate_previous_database.sql.gz"
+readonly PREVIOUS_SHA="${BACKUP_DIR}/.candidate_previous_database.sha256"
+readonly PREVIOUS_MANIFEST="${BACKUP_DIR}/.candidate_previous_database.json"
+readonly PREVIOUS_MEDIA="${BACKUP_DIR}/.candidate_previous_media.tar.gz"
+readonly PREVIOUS_MEDIA_SHA="${BACKUP_DIR}/.candidate_previous_media.sha256"
+
+for path in "$PREVIOUS_DUMP" "$PREVIOUS_SHA" "$PREVIOUS_MANIFEST" "$PREVIOUS_MEDIA" "$PREVIOUS_MEDIA_SHA"; do
+    remove_candidate_file "$path"
+done
+
+if (( previous_database_present == 1 )); then
+    ln "$LATEST_DUMP" "$PREVIOUS_DUMP"
+    ln "$LATEST_SHA" "$PREVIOUS_SHA"
+    ln "$LATEST_MANIFEST" "$PREVIOUS_MANIFEST"
+fi
+if (( previous_media_present == 1 )); then
+    ln "$LATEST_MEDIA" "$PREVIOUS_MEDIA"
+    ln "$LATEST_MEDIA_SHA" "$PREVIOUS_MEDIA_SHA"
+fi
+
+promotion_failed=0
+mv -f -- "$CANDIDATE_DUMP" "$LATEST_DUMP" || promotion_failed=1
+(( promotion_failed == 0 )) && mv -f -- "$CANDIDATE_SHA" "$LATEST_SHA" || promotion_failed=1
+(( promotion_failed == 0 )) && mv -f -- "$CANDIDATE_MEDIA" "$LATEST_MEDIA" || promotion_failed=1
+(( promotion_failed == 0 )) && mv -f -- "$CANDIDATE_MEDIA_SHA" "$LATEST_MEDIA_SHA" || promotion_failed=1
+(( promotion_failed == 0 )) && mv -f -- "$CANDIDATE_MANIFEST" "$LATEST_MANIFEST" || promotion_failed=1
+
+if (( promotion_failed != 0 )); then
+    if (( previous_database_present == 1 )); then
+        mv -f -- "$PREVIOUS_DUMP" "$LATEST_DUMP" || true
+        mv -f -- "$PREVIOUS_SHA" "$LATEST_SHA" || true
+        mv -f -- "$PREVIOUS_MANIFEST" "$LATEST_MANIFEST" || true
+    else
+        rm -f -- "$LATEST_DUMP" "$LATEST_SHA" "$LATEST_MANIFEST"
+    fi
+    if (( previous_media_present == 1 )); then
+        mv -f -- "$PREVIOUS_MEDIA" "$LATEST_MEDIA" || true
+        mv -f -- "$PREVIOUS_MEDIA_SHA" "$LATEST_MEDIA_SHA" || true
+    else
+        rm -f -- "$LATEST_MEDIA" "$LATEST_MEDIA_SHA"
+    fi
+    fail 'Atomic promotion failed and rollback was attempted'
+fi
+
+for path in "$PREVIOUS_DUMP" "$PREVIOUS_SHA" "$PREVIOUS_MANIFEST" "$PREVIOUS_MEDIA" "$PREVIOUS_MEDIA_SHA"; do
+    remove_candidate_file "$path"
+done
+
+chmod 0600 "$LATEST_DUMP" "$LATEST_SHA" "$LATEST_MANIFEST" "$LATEST_MEDIA" "$LATEST_MEDIA_SHA"
+BACKUP_SUCCEEDED=1
+log PASS "database_size=${dump_size}; backup_seconds=${backup_duration_seconds}; restore_verification=PASS; restore_seconds=${restore_duration_seconds}; media_size=${media_dump_size}; media_verification=PASS; old_backup_preserved_until_validation=YES"

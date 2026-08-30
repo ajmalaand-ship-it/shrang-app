@@ -1,5 +1,13 @@
 # Decision Register
 
+## 2026-08-30 — Backup and PITR operating policy
+
+| Decision | Gate | Status | Rule |
+|---|---|---|---|
+| One-current verified local backup | Gates 4, 9 | DECIDED — operational | Retain one fixed current database dump and one fixed current media archive. Never replace the prior good set until a candidate checksum, isolated restore/extraction, required-table, and exact core-count checks pass; refuse catastrophic source collapse. Preserve historical incident evidence outside rotation. |
+| Recovery window | Gates 4, 9 | DECIDED — operational | Run the verified backup at minute 17 every six hours. Keep MariaDB binary logging in ROW format with 72-hour automatic expiration and `sync_binlog=1`; record recovery coordinates in the manifest. |
+| Off-server coverage | Gates 4, 9 | OPEN — separate future decision | No off-server destination is configured by this package. Evaluate provider/off-server backup separately without weakening the accepted local verified-backup policy. |
+
 ## 2026-08-28 — Existing email verification restoration
 
 | Decision | Gate | Status | Rule |

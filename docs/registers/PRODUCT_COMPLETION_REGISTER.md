@@ -1,5 +1,11 @@
 # Product Completion Register
 
+## 2026-08-30 — Verified backup and PITR operations closed
+
+| Area | Gate | Classification | Evidence | Status | Next action |
+|---|---|---|---|---|---|
+| Automated LIVE database/media backup and point-in-time recovery | Gates 4, 9 | EXISTS BUT INCOMPLETE — operationally completed | One-current verified database and media backups use candidate checksum, isolated restore/extraction verification, catastrophic-loss refusal, and prior-good preservation before replacement. Root cron runs every six hours; MariaDB ROW binlogs retain 72 hours; disposable restore and PITR proofs passed. Historical incident evidence remains outside rotation. | LIVE OPERATIONAL PASS | Keep off-server/provider backup as a separate future owner decision; do not treat this as lost-window reconstruction or ADMIN acceptance. |
+
 ## 2026-08-28 — Existing verification callback and transactional email presentation finalized
 
 | Area | Gate | Classification | Evidence | Status | Next action |
