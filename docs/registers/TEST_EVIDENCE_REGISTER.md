@@ -1,5 +1,14 @@
 # Test Evidence Register
 
+## 2026-08-30 — Real email-verification/link acceptance evidence
+
+- Phase A preflight: exactly one intended active Admin account, initially unverified; effective verification master, strict restriction, and generation restriction OFF; verification-policy rows 0. Existing notification was recipient-bound, queued, Shrang-branded, free of visible Laravel branding, and used an expiring signed `https://shrang.com` URL.
+- Exactly one real `sendEmailVerificationNotification()` invocation was accepted through the normal application path. Queue state was `0→1→0`; failed jobs remained `0→0`; direct observed DB mutations were 0. No retry, resend, policy/settings change, provider call, generation, payment/credit action, media mutation, or other-account action occurred.
+- Owner acceptance: Gmail delivery succeeded; Ajmal clicked Verify Email Address exactly once and the browser reached the normal Shrang dashboard.
+- Read-only Phase B proof: the same active Admin account is VERIFIED; `email_verified_at=2026-08-30T04:19:49+00:00`. No manual timestamp write or bypass occurred.
+- Policy proof after click: verification master and dependent restrictions remain OFF; verification-policy rows remain absent/0. Account verification is not global activation.
+- Final classification: REAL EMAIL-VERIFICATION / SIGNED-LINK ACCEPTANCE — PASS / ACCEPTED / CLOSED. The owner did not notice an explicit success confirmation after redirect; this is recorded separately as a low-severity usability observation and does not invalidate functional acceptance.
+
 ## 2026-08-30 — ADMIN-4 post-incident, correction, and acceptance evidence
 
 - Original ADMIN-4 implementation: `f77abfa058fe3faa322964e724b1371ab588451d`.

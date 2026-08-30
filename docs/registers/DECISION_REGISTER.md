@@ -1,5 +1,13 @@
 # Decision Register
 
+## 2026-08-30 — Real email-verification acceptance and policy preservation
+
+| Decision | Gate | Status | Rule |
+|---|---|---|---|
+| Real verification acceptance | Gates 1, 9 | PASS / ACCEPTED / CLOSED | One existing Admin account received the normal Shrang verification email and was verified by one owner click through the ID/email-hash-bound signed-link flow. `email_verified_at` became `2026-08-30T04:19:49+00:00`; no manual verification write or bypass occurred. |
+| Activation boundary | Gates 1, 9 | MASTER OFF / NOT AUTHORIZED | Verification master remains OFF; verification-policy rows remain absent/0 and no dependent strict control is globally active. Successful verification of the Admin account is not global policy activation. Any activation requires separate explicit owner approval. |
+| Scope boundary | Gates 1, 9 | DECIDED — preserve | No bulk email, settings write, other-account mutation, provider/payment/credit/media effect, application change, or phase start is part of this acceptance closure. The missing visible dashboard confirmation is a separate low-severity usability observation, not a failed verification acceptance. |
+
 ## 2026-08-30 — ADMIN-4 final owner acceptance
 
 | Decision | Gate | Status | Rule |

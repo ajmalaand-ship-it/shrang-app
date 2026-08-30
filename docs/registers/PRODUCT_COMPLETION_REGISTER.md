@@ -1,5 +1,11 @@
 # Product Completion Register
 
+## 2026-08-30 — Real email-verification acceptance closed
+
+| Area | Gate | Classification | Evidence | Status | Next action |
+|---|---|---|---|---|---|
+| Existing email verification and signed-link flow | Gates 1, 9 | EXISTS — keep/test/protect | One real notification was sent through the existing Shrang flow to the unique active, initially unverified Admin account; the queue drained with no failed job, Gmail delivery and current Shrang transactional presentation were owner-confirmed, and Ajmal clicked Verify Email Address once. The normal signed-link flow populated `email_verified_at` at `2026-08-30T04:19:49+00:00`; no manual account write occurred. Verification master and dependent restrictions remained OFF, verification-policy rows remained 0, and no settings, bulk-email, other-account, provider, payment, credit, media, code, or file change occurred. | REAL EMAIL-VERIFICATION / SIGNED-LINK ACCEPTANCE: PASS / ACCEPTED / CLOSED | Protect the accepted mechanics. Master activation remains a separate explicit owner decision; this acceptance does not activate global verification or start another phase. |
+
 ## 2026-08-30 — ADMIN-4 owner accepted and closed
 
 | Area | Gate | Classification | Evidence | Status | Next action |

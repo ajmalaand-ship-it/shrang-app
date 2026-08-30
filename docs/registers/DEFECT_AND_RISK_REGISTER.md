@@ -1,5 +1,11 @@
 # Defect and Risk Register
 
+## 2026-08-30 — Verification success confirmation usability observation
+
+| Status | Severity | Gates | Classification | Evidence | Remaining boundary |
+|---|---|---|---|---|---|
+| OPEN — usability only | Low | Gates 5, 9 | EXISTS BUT INCOMPLETE — possible visible confirmation gap | Real signed-link verification succeeded and the Admin account has the correct verified timestamp, but after clicking once while already logged in the owner reached the normal Shrang dashboard without noticing a clear explicit success confirmation. No security, binding, account-state, or data-integrity failure is present; impact is user uncertainty only. | Do not reopen verification mechanics or fix incidentally. Any owner-facing success-message change requires a separately approved bounded UI task and acceptance. |
+
 ## 2026-08-30 — ADMIN-4 owner-review presentation risks closed
 
 | Status | Severity | Gates | Classification | Evidence | Remaining boundary |

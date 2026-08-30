@@ -1,5 +1,13 @@
 # Operations Register
 
+## 2026-08-30 — Real email-verification/link acceptance closure
+
+| Operation / area | Evidence | Status / boundary |
+|---|---|---|
+| One-email Phase A | Unique active Admin was initially unverified; effective master/restriction/generation policy OFF with 0 verification settings rows. Existing recipient-bound, expiring signed `https://shrang.com` notification rendered Shrang presentation. Exactly one normal notification was accepted; queue `0→1→0`, failed jobs `0→0`, direct observed DB mutations 0, and no automatic retry occurred. | PASS; one real email delivered and no second message sent |
+| Owner click and Phase B | Ajmal received the email in Gmail, clicked Verify Email Address once, and reached the normal Shrang dashboard. Read-only post-click state showed the same active Admin VERIFIED with `email_verified_at=2026-08-30T04:19:49+00:00`. No manual verification write, settings write, or file change occurred. | PASS / ACCEPTED |
+| Policy/integrity | Verification master, strict restriction, and generation restriction remained OFF; verification-policy rows remained 0. No global activation, bulk mail, other-account mutation, provider/payment/credit/media effect, migration, code change, or service/config operation occurred. | CLOSED; future activation requires separate explicit owner approval |
+
 ## 2026-08-30 — ADMIN-4 post-incident and owner-acceptance closure
 
 | Operation / area | Evidence | Status / boundary |
