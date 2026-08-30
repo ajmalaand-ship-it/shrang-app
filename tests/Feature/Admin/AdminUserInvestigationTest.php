@@ -40,11 +40,17 @@ final class AdminUserInvestigationTest extends TestCase
         $this->clip($active, 'Failed Clip', 'failed');
         $this->clip($inactive, 'Other Failed', 'failed');
 
+        $this->actingAs($admin)->get(route('admin.users.index'))
+            ->assertOk()
+            ->assertSeeInOrder(['Name', 'Email', 'Role', 'Credits', 'Clips', 'Failed', 'Verification', 'Status', 'Joined'])
+            ->assertSeeInOrder(['Verified Active', 'Verified'])
+            ->assertSeeInOrder(['Unverified Inactive', 'Unverified']);
+
         $response = $this->actingAs($admin)->get(route('admin.users.index', ['search' => 'Verified Active']));
         $response->assertOk()
             ->assertSeeText('Verified Active')
             ->assertDontSeeText('Unverified Inactive')
-            ->assertSeeInOrder(['Name', 'Email', 'Role', 'Credits', 'Clips', 'Failed', 'Status', 'Joined'])
+            ->assertSeeInOrder(['Name', 'Email', 'Role', 'Credits', 'Clips', 'Failed', 'Verification', 'Status', 'Joined'])
             ->assertSee(route('admin.users.show', $active), false)
             ->assertSeeText('View');
         $listed = $response->viewData('users')->firstWhere('id', $active->id);

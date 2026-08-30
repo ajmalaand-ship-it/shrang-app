@@ -38,6 +38,7 @@
                         <th>Credits</th>
                         <th>Clips</th>
                         <th>Failed</th>
+                        <th>Verification</th>
                         <th>Status</th>
                         <th>Joined</th>
                         <th></th>
@@ -52,6 +53,7 @@
                             <td>{{ number_format($user->credit_balance) }}</td>
                             <td>{{ number_format($user->clips_count) }}</td>
                             <td>{{ number_format($user->failed_clips_count) }}</td>
+                            <td><span class="sh-badge">{{ $user->email_verified_at ? 'Verified' : 'Unverified' }}</span></td>
                             <td>
                                 <span class="sh-badge {{ $user->is_active ? "sh-badge--status" : "sh-notice--danger" }}">
                                     {{ $user->is_active ? "Active" : "Banned" }}
