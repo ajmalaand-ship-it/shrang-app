@@ -1,5 +1,15 @@
 # Test Evidence Register
 
+## 2026-08-30 — ADMIN-4 post-incident, correction, and acceptance evidence
+
+- Original ADMIN-4 implementation: `f77abfa058fe3faa322964e724b1371ab588451d`.
+- Post-incident revalidation: PASS — `tests/Feature/Admin/AdminOperationsTest.php`, 8 tests / 94 assertions; centralized guard resolved SQLite `:memory:` with zero LIVE MySQL test connections and zero LIVE mutations.
+- Jobs: EXISTS / PROTECTED — status/provider/type filters, bounded Job ID/clip search, query-string preservation, 30-row pagination, 4 SELECTs, no N+1 or raw error leakage; retry/requeue/cancel mutations absent and retry fail-closed.
+- AI Usage: EXISTS / PROTECTED — Total Errors includes timeout; unknown cost is Not recorded; provider/capability/status/date filters, 30-row pagination, 7 SELECTs, bounded aggregates, no N+1, and stored seven-day success/error/timeout/429 summary pass; unsupported model/cost/quota/account-health/reputation claims are absent.
+- Jobs owner correction: `f11885328aeffa87e138674a80dd1ba92b57f494`. Owner-facing Job / Clip, Generation Type, Song / Bed Music, Completed, Finished, Failure Reason, Action, Retry not available, incomplete-original-details explanation, sanitized reasons, and `Generation failed — detailed cause not recorded.` Correction PASS — 4 tests / 60 assertions, SQLite `:memory:`, 4 queries before/after, 30 rows, no N+1, migration, DB write, LIVE mutation, or provider/payment/credit/user/media/email effect.
+- AI Usage owner correction: `31abd69a053d707a5fe2b93bb994936cff83b942`. Owner-facing total/error/cost/response-time and today/week labels; Provider Activity — Last 7 Days with Successful/Errors/Timeouts/Rate Limits (429); Provider / Capability, Response Time / Output Length, Failure Reason, and Date / Time. Cost remains Not recorded where unknown; `$0.00`, raw failures, and unsupported quota/provider-health/model claims remain absent. Correction PASS — 8 tests / 127 assertions, SQLite `:memory:`, 7 queries before/after, 30 rows, no N+1, migration, DB write, LIVE mutation, or provider/payment/credit/user/media/email effect.
+- Owner desktop acceptance received: “ADMIN-4 approved.” Final status: COMPLETE / OWNER ACCEPTED / CLOSED. No new destructive power was added; no later phase was started.
+
 ## 2026-08-30 — ADMIN-3 post-incident and correction evidence
 
 - Post-incident revalidation of `9de9385`: PASS — 6 focused tests / 87 assertions; centralized guard resolved `APP_ENV=testing`, sentinel `isolated`, SQLite `:memory:`, and zero LIVE MySQL test connections. LIVE read-only validation measured a 2-query/30-row Users index with zero Clip hydration and an 8-query User Detail hydrating 15 Clips with ten-row Jobs/credit transaction/reservation/payment bounds; no per-row failure diagnostics, N+1, or LIVE mutation.

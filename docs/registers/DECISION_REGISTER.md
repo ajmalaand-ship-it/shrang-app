@@ -1,5 +1,14 @@
 # Decision Register
 
+## 2026-08-30 — ADMIN-4 final owner acceptance
+
+| Decision | Gate | Status | Rule |
+|---|---|---|---|
+| ADMIN-4 acceptance | Gates 3, 6, 9 | COMPLETE / OWNER ACCEPTED / CLOSED | After post-incident revalidation of original `f77abfa`, owner-approved Jobs correction `f118853`, and owner-approved AI Usage correction `31abd69`, Ajmal decided: “ADMIN-4 approved.” Protect the accepted Jobs and AI Usage scope and its truthful, sanitized, bounded, fail-closed behavior. |
+| Jobs boundary | Gates 3, 6, 9 | DECIDED — protect | Preserve status/provider/type filters, bounded Job ID/clip search, query strings, generation type, attempts, timeline/duration, stale attention, safe links, sanitized Failure Reason, and fail-closed Retry not available. Do not add requeue, cancel, status mutation, or retry without complete persisted parameters, idempotency, and separate approval. |
+| AI Usage boundary | Gates 2, 3, 6, 9 | DECIDED — protect | Preserve truthful totals, timeout-inclusive errors, Not recorded unknown cost, existing filters, 30-row bound, timestamps, response time/output length, sanitized Failure Reason, stored seven-day status/429 summary, and absence of unsupported provider/model/quota/health claims. |
+| Continuation boundary | Gates 0, 9 | DECIDED | This closure starts neither ADMIN-5 nor another phase. The next eligible phase must be selected separately from current Product Completion, Defect/Risk, Decision, and Operations evidence. |
+
 ## 2026-08-30 — ADMIN-3 final owner acceptance
 
 | Decision | Gate | Status | Rule |

@@ -1,5 +1,15 @@
 # Product Completion Register
 
+## 2026-08-30 — ADMIN-4 owner accepted and closed
+
+| Area | Gate | Classification | Evidence | Status | Next action |
+|---|---|---|---|---|---|
+| Existing Admin Jobs and AI Usage operations | Gates 3, 6, 9 | EXISTS — keep/test/protect | Original package `f77abfa`; post-incident technical revalidation passed for Jobs at 4 SELECTs/30 rows and AI Usage at 7 SELECTs/30 rows with bounded filters/aggregates, no N+1, raw-error leakage, unsafe retry action, unsupported provider claims, LIVE test connection, or LIVE mutation. Owner-approved Jobs correction `f118853` and AI Usage correction `31abd69` completed the bounded owner-facing presentation without changing calculations, filters, status aggregation, sanitized failure classification, or mutation boundaries. | COMPLETE / OWNER ACCEPTED / CLOSED — Ajmal: “ADMIN-4 approved.” | Protect the accepted Jobs and AI Usage scope. Select any later phase separately from current register evidence; this closure does not start ADMIN-5. |
+
+Protected Jobs scope: status/provider/type filters; bounded Job ID/clip search and query-string preservation; generation type, attempts, queued/started/finished timeline, duration, stale/attention state, safe links, sanitized Failure Reason, and fail-closed Retry not available. No requeue, cancel, or status-mutation control exists.
+
+Protected AI Usage scope: truthful totals with timeout included in errors; unknown cost as Not recorded; provider/capability/status/date filters; bounded pagination; full timestamps; Response Time / Output Length; sanitized Failure Reason; seven-day Successful/Errors/Timeouts/Rate Limits summary; and no unsupported provider/model/quota/health claim.
+
 ## 2026-08-30 — ADMIN-3 owner accepted and closed
 
 | Area | Gate | Classification | Evidence | Status | Next action |

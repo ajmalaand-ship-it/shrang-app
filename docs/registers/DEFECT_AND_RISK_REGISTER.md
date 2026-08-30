@@ -1,5 +1,11 @@
 # Defect and Risk Register
 
+## 2026-08-30 — ADMIN-4 owner-review presentation risks closed
+
+| Status | Severity | Gates | Classification | Evidence | Remaining boundary |
+|---|---|---|---|---|---|
+| CLOSED / OWNER ACCEPTED | Medium | Gates 3, 6, 9 | EXISTS BUT INCOMPLETE — smallest visible corrections completed | Original ADMIN-4 `f77abfa` passed post-incident revalidation: Jobs filters/search/pagination and fail-closed retry remained protected at 4 SELECTs; AI Usage metrics/filters/pagination/bounded aggregates remained protected at 7 SELECTs. Initial owner review found Jobs failure/retry wording insufficiently clear; `f118853` added owner-facing generation, completion, Failure Reason, Action, and truthful unavailable-retry wording with sanitized fallback. Initial AI Usage review found labels/time periods too technical; `31abd69` added the accepted owner labels while preserving timeout, cost, filters, aggregation, and sanitization semantics. | Ajmal decided “ADMIN-4 approved.” Final status is COMPLETE / OWNER ACCEPTED / CLOSED. No destructive power was added; ADMIN-5 or any other phase requires separate evidence-based selection and approval. |
+
 ## 2026-08-30 — ADMIN-3 owner-review incompleteness closed
 
 | Status | Severity | Gates | Classification | Evidence | Remaining boundary |

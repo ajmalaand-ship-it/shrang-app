@@ -1,5 +1,14 @@
 # Operations Register
 
+## 2026-08-30 — ADMIN-4 post-incident and owner-acceptance closure
+
+| Operation / area | Evidence | Status / boundary |
+|---|---|---|
+| Technical revalidation | Original `f77abfa`: `tests/Feature/Admin/AdminOperationsTest.php` passed 8 tests / 94 assertions on guarded SQLite `:memory:` with zero LIVE MySQL test connections or LIVE mutations. Jobs retained status/provider/type filters, bounded search, query preservation, 30-row pagination, 4 SELECTs, no N+1/raw errors/mutation controls, and fail-closed retry. AI Usage retained timeout-inclusive errors, truthful Not recorded cost, provider/capability/status/date filters, 30-row pagination, 7 SELECTs, bounded aggregates, no N+1, stored seven-day status/429 summary, and no unsupported claims. | PASS / EXISTS — PROTECTED |
+| Jobs owner correction | Owner initially withheld acceptance because failure cause and unavailable-retry explanation were unclear. Exact commit `f118853` presents Job / Clip, Generation Type, Song / Bed Music, Completed, Finished, Failure Reason, Action, Retry not available, incomplete-original-details explanation, sanitized reasons, and truthful generic fallback. Correction passed 4 tests / 60 assertions on SQLite `:memory:`; 4 queries before/after, 30 rows, no N+1, migration, DB write, LIVE mutation, or provider/payment/credit/user/media/email effect. | PASS; retry remains fail-closed |
+| AI Usage owner correction | Owner initially withheld acceptance because metric labels and time periods were technical or ambiguous. Exact commit `31abd69` presents Total AI Calls, Failed / Timed-out Calls, Provider Cost Data, Average Provider Response Time, Today's/This Week's Usage, Provider Activity — Last 7 Days, Successful/Errors/Timeouts/Rate Limits (429), Provider / Capability, Response Time / Output Length, Failure Reason, and Date / Time. Cost remains Not recorded where unknown; sanitized reasons and claim boundaries remain intact. Correction passed 8 tests / 127 assertions on SQLite `:memory:`; 7 queries before/after, 30 rows, no N+1, migration, DB write, LIVE mutation, or provider/payment/credit/user/media/email effect. | PASS |
+| Final acceptance | Ajmal’s binding desktop decision: “ADMIN-4 approved.” Accepted scope adds no requeue, cancel, status mutation, destructive power, quota estimate, or provider-health/model claim. | COMPLETE / OWNER ACCEPTED / CLOSED; no later phase started |
+
 ## 2026-08-30 — ADMIN-3 post-incident closure
 
 | Operation / area | Evidence | Status / boundary |
