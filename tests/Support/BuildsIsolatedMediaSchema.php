@@ -89,9 +89,14 @@ trait BuildsIsolatedMediaSchema
 
         Schema::create('generation_jobs', function (Blueprint $table): void {
             $table->uuid('id')->primary();
+            $table->uuid('user_id');
             $table->uuid('clip_id')->nullable();
             $table->string('job_class')->nullable();
             $table->string('status')->default('pending');
+            $table->unsignedTinyInteger('progress_pct')->default(0);
+            $table->string('progress_message')->nullable();
+            $table->text('error_message')->nullable();
+            $table->timestamp('completed_at')->nullable();
             $table->timestamps();
         });
 

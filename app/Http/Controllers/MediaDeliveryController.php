@@ -2,15 +2,19 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Middleware\EnsureEmailVerificationAccess;
 use App\Models\MediaAsset;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
+use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\ResponseHeaderBag;
 
 class MediaDeliveryController extends Controller
 {
-    public function show(Request $request, string $path): BinaryFileResponse
+    public function __construct(private readonly EnsureEmailVerificationAccess $verificationAccess) {}
+
+    public function show(Request $request, string $path): BinaryFileResponse|Response
     {
         $storageKey = $this->normalizedStorageKey($path);
 
@@ -28,6 +32,10 @@ class MediaDeliveryController extends Controller
             && $request->user()?->getAuthIdentifier() === $clip->user_id;
 
         abort_unless($isReadyPublic || $isPrivateOwner, 404);
+
+        if ($isPrivateOwner && $restriction = $this->verificationAccess->restrictionResponse($request)) {
+            return $restriction;
+        }
 
         $download = $request->boolean('download');
         abort_if($download && ! $clip->allow_download, 403);

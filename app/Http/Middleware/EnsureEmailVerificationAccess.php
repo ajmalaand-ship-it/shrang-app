@@ -20,14 +20,26 @@ class EnsureEmailVerificationAccess
 
     public function handle(Request $request, Closure $next): Response
     {
+        return $this->restrictionResponse($request) ?? $next($request);
+    }
+
+    public function restrictionResponse(Request $request): ?Response
+    {
         $user = $request->user();
 
         if (! $user || $user->hasVerifiedEmail() || ! $this->policy->restrictsUnverifiedUsers()) {
-            return $next($request);
+            return null;
         }
 
         if (in_array($request->route()?->getName(), self::ALLOWED_ROUTES, true)) {
-            return $next($request);
+            return null;
+        }
+
+        if ($request->routeIs('api.*')) {
+            return response()->json([
+                'message' => 'Please verify your email address before using Shrang.',
+                'code' => 'email_verification_required',
+            ], 403);
         }
 
         return redirect()->route('verification.notice')
