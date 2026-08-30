@@ -122,10 +122,18 @@ final class AdminOperationsTest extends TestCase
         $this->usage($admin, $job, 'lyria', 'song', 'error', 'old private error', now()->subDays(8));
 
         $response = $this->actingAs($admin)->get(route('admin.ai-usage.index'));
-        $response->assertOk()->assertSee('data-admin-stat="total-errors"', false)->assertSee('Total Errors')->assertSee('3')
+        $response->assertOk()->assertSee('data-admin-stat="failed-timed-out-calls"', false)
+            ->assertSee('Total AI Calls')->assertSee('Failed / Timed-out Calls')->assertSee('3')->assertSee('All time')
+            ->assertSee('Provider Cost Data')->assertSee('Average Provider Response Time')
+            ->assertSee("Today's Usage")->assertSee('3 AI calls')->assertSee("This Week's Usage")->assertSee('Cost: Not recorded')
             ->assertSee('Not recorded')->assertDontSee('$0.00')
-            ->assertSee('Successes: 1')->assertSee('Errors: 1')->assertSee('Timeouts: 1')
-            ->assertSee('429 / resource exhaustion: 1')->assertDontSee('private-secret')->assertDontSee('private-url');
+            ->assertSee('Provider Activity — Last 7 Days')->assertSee('Successful: 1')->assertSee('Errors: 1')->assertSee('Timeouts: 1')
+            ->assertSee('Rate Limits (429): 1')
+            ->assertSee('Provider / Capability')->assertSee('Response Time / Output Length')
+            ->assertSee('Failure Reason')->assertSee('Date / Time')
+            ->assertDontSee('private-secret')->assertDontSee('private-url')
+            ->assertDontSee('provider health')->assertDontSee('account health')->assertDontSee('quota estimate')
+            ->assertDontSee('model history')->assertDontSee('reputation');
     }
 
     public function test_ai_usage_filters_and_date_range_are_validated_and_applied(): void
@@ -153,7 +161,7 @@ final class AdminOperationsTest extends TestCase
 
         $response = $this->actingAs($admin)->get(route('admin.ai-usage.index', ['provider' => 'lyria', 'status' => 'error']));
         $response->assertOk()->assertSee('Timeout')->assertDontSee('secret request')
-            ->assertSee(now()->format('Y-m-d'))->assertSee('Duration: 60s')
+            ->assertSee(now()->format('Y-m-d'))->assertSee('Output length: 60s')
             ->assertSee(route('admin.users.show', $admin), false)
             ->assertSee(route('admin.jobs.index', ['search' => $job->id]), false)
             ->assertSee(route('studio.show', $clip), false);
@@ -174,7 +182,7 @@ final class AdminOperationsTest extends TestCase
         }
 
         $measurement = $this->measure(fn () => $this->actingAs($admin)->get(route('admin.ai-usage.index'))->assertOk());
-        self::assertLessThanOrEqual(7, $measurement['selects']);
+        self::assertSame(7, $measurement['selects']);
         self::assertSame([], $measurement['mutations']);
     }
 
