@@ -1,5 +1,11 @@
 # Product Completion Register
 
+## 2026-08-30 — ADMIN-3 owner accepted and closed
+
+| Area | Gate | Classification | Evidence | Status | Next action |
+|---|---|---|---|---|---|
+| Existing Admin Users investigation workflow | Gates 6, 9 | EXISTS BUT INCOMPLETE / EXISTS BUT BROKEN/RISKY — completed and protected | Original bounded package `9de9385`, post-incident revalidation, and owner-approved correction `8e83268` preserve search, Active/Inactive and Verified/Unverified filters, a direct Verification column, aggregate clip/failed counts, 30-row index pagination, and bounded User Detail account/verification, Clips, Jobs, credit/reservation, payment, and safe-link histories. Existing ban/unban and credit adjustment remain unchanged; no new destructive power. | COMPLETE / OWNER ACCEPTED / CLOSED — Ajmal: “ADMIN-3 approved.” | Protect ADMIN-3. ADMIN-4 remains separate and unaccepted. |
+
 ## 2026-08-30 — Verified backup and PITR operations closed
 
 | Area | Gate | Classification | Evidence | Status | Next action |

@@ -1,5 +1,13 @@
 # Operations Register
 
+## 2026-08-30 — ADMIN-3 post-incident closure
+
+| Operation / area | Evidence | Status / boundary |
+|---|---|---|
+| Technical revalidation | Original `9de9385` package passed 6 focused tests / 87 assertions on guarded SQLite `:memory:` with zero LIVE MySQL test connections. LIVE read-only validation retained a 2-query/30-row Users index, 8-query/15-Clip User Detail, ten-row Jobs/transaction/reservation/payment histories, safe links, no N+1, and zero LIVE writes. | PASS |
+| Owner correction | Initial desktop review did not accept the list without direct verification state. Exact tested commit `8e83268` adds only the approved Verification column; correction suite passed 6/91 on isolated SQLite, LIVE index remained 2 queries with zero Clip hydration, and there was no migration, user/account mutation, verification activation/email, or provider/payment/credit/media effect. | PASS |
+| Final acceptance | Ajmal’s binding decision: “ADMIN-3 approved.” Existing ban/unban and credit-adjustment behavior remains preserved; no new destructive power was added. | COMPLETE / OWNER ACCEPTED / CLOSED; ADMIN-4 unchanged and unaccepted |
+
 ## 2026-08-30 — Backup/PITR operational closure
 
 | Operation / area | Evidence | Status / boundary |

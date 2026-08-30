@@ -1,5 +1,12 @@
 # Decision Register
 
+## 2026-08-30 — ADMIN-3 final owner acceptance
+
+| Decision | Gate | Status | Rule |
+|---|---|---|---|
+| ADMIN-3 acceptance | Gate 9 | COMPLETE / OWNER ACCEPTED / CLOSED | After post-incident revalidation and the single approved Verification-column correction `8e83268`, Ajmal decided: “ADMIN-3 approved.” Protect the final Users index/detail scope and preserved existing ban/unban and credit-adjustment behavior. No new destructive power was accepted. |
+| Continuation boundary | Gates 6, 9 | DECIDED | ADMIN-4 remains separate, unchanged, and unaccepted by this closure. |
+
 ## 2026-08-30 — Backup and PITR operating policy
 
 | Decision | Gate | Status | Rule |

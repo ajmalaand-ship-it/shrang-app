@@ -1,5 +1,11 @@
 # Defect and Risk Register
 
+## 2026-08-30 — ADMIN-3 owner-review incompleteness closed
+
+| Status | Severity | Gates | Classification | Evidence | Remaining boundary |
+|---|---|---|---|---|---|
+| CLOSED / OWNER ACCEPTED | Medium | Gates 6, 9 | EXISTS BUT INCOMPLETE — smallest visible completion | Post-incident technical revalidation passed, but initial owner desktop review found the Users list did not directly show verification state. Approved commit `8e83268` adds only one Verification column from already-selected `users.email_verified_at`; focused tests pass 6/91, LIVE index remains 2 queries/30 rows with zero Clip hydration, no N+1, migration, LIVE write, user mutation, verification activation, or email. | ADMIN-3 is protected and closed. ADMIN-4 remains a separate package requiring revalidation and acceptance. |
+
 ## 2026-08-30 — Local backup/PITR coverage risk closed
 
 | Status | Severity | Gates | Classification | Evidence | Remaining boundary |

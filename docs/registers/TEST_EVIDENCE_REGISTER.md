@@ -1,5 +1,12 @@
 # Test Evidence Register
 
+## 2026-08-30 — ADMIN-3 post-incident and correction evidence
+
+- Post-incident revalidation of `9de9385`: PASS — 6 focused tests / 87 assertions; centralized guard resolved `APP_ENV=testing`, sentinel `isolated`, SQLite `:memory:`, and zero LIVE MySQL test connections. LIVE read-only validation measured a 2-query/30-row Users index with zero Clip hydration and an 8-query User Detail hydrating 15 Clips with ten-row Jobs/credit transaction/reservation/payment bounds; no per-row failure diagnostics, N+1, or LIVE mutation.
+- Owner review initially withheld acceptance because verification state was not directly visible in the Users table. Approved correction `8e83268116636ca6e67a3b42a892d9c2f4ca3d22` adds exactly one Verification column using already-selected `users.email_verified_at`.
+- Correction: PASS — 6 focused tests / 91 assertions on isolated SQLite `:memory:` with zero LIVE MySQL test connections. LIVE read-only render retained search, both status filters, both verification filters, clip/failed counts, 30-row pagination, 2 queries, zero Clip hydration, and zero mutations. No migration, user/account change, verification activation/email, or payment/credit/provider/media effect.
+- Owner desktop acceptance received: “ADMIN-3 approved.” Final status: COMPLETE / OWNER ACCEPTED / CLOSED. Existing ban/unban and credit adjustment are preserved; ADMIN-4 was not changed or accepted.
+
 ## 2026-08-30 — Backup/PITR operational evidence
 
 - Repository source matches installed LIVE artifacts byte-for-byte for `/usr/local/sbin/shrang-backup`, `/etc/cron.d/shrang-backup`, and `/etc/my.cnf.d/shrang-binlog.cnf`; backup script syntax check passes.
