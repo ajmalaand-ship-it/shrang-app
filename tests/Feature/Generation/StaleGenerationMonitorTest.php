@@ -18,6 +18,7 @@ class StaleGenerationMonitorTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        $this->assertIsolatedTestDatabase();
         Schema::dropAllTables();
         Schema::create('generation_jobs', function (Blueprint $t): void {
             $t->uuid('id')->primary();
