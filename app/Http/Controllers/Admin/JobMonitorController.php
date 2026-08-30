@@ -44,7 +44,7 @@ class JobMonitorController extends Controller
 
         $jobs->getCollection()->each(function (GenerationJob $job) use ($attentionState, $failurePresenter): void {
             $job->setAttribute('attention_state', $attentionState->forJob($job));
-            $job->setAttribute('operational_reason', $failurePresenter->operationalReason($job->error_message, $job->status));
+            $job->setAttribute('operational_reason', $failurePresenter->jobOperationalReason($job->error_message, $job->status));
         });
 
         return view('pages.admin.jobs.index', [

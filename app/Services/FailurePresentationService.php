@@ -96,6 +96,20 @@ final class FailurePresentationService
         return 'Unknown operational failure';
     }
 
+    public function jobOperationalReason(?string $evidence, ?string $status = null): string
+    {
+        $reason = $this->operationalReason($evidence, $status);
+
+        return match ($reason) {
+            'Timeout' => 'Generation timed out',
+            'Media/output processing failed' => 'Audio or media processing failed',
+            'Storage/media unavailable' => 'Storage or media unavailable',
+            'Generation lifecycle failure' => 'Generation failed',
+            'Unknown operational failure' => 'Generation failed — detailed cause not recorded.',
+            default => $reason,
+        };
+    }
+
     private function category(string $evidence): ?string
     {
         $value = strtolower(trim($evidence));

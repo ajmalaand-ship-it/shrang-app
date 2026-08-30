@@ -72,14 +72,30 @@ final class AdminOperationsTest extends TestCase
             'attempts' => 3, 'started_at' => $started, 'completed_at' => $started->copy()->addSeconds(120),
             'error_message' => 'secret-token private payload provider HTTP 503',
         ]);
-        $this->job($admin, $clip, GenerateSongJob::class, 'lyria', 'pending', now()->subDays(8));
+        $this->job($admin, $clip, GenerateSongJob::class, 'lyria', 'failed', now()->subMinutes(2), [
+            'error_message' => 'secret-token ambiguous historical failure',
+        ]);
+        $this->job($admin, $clip, GenerateBedMusicJob::class, 'lyria', 'pending', now()->subDays(8));
         $this->job($admin, $clip, GenerateSongJob::class, 'lyria', 'running', now()->subHours(2), ['started_at' => now()->subHours(2)]);
+        $this->job($admin, $clip, GenerateSongJob::class, 'lyria', 'done', now()->subMinute(), ['completed_at' => now()]);
 
         $response = $this->actingAs($admin)->get(route('admin.jobs.index'));
-        $response->assertOk()->assertSee('Song')->assertSee('120s')->assertSee('Provider unavailable / rate limited')->assertSee('Stale')->assertSee('Needs attention')
+        $response->assertOk()
+            ->assertSee('Job / Clip')->assertSee('Generation Type')->assertSee('Failure Reason')->assertSee('Action')
+            ->assertSee('placeholder="Job ID or clip title"', false)
+            ->assertSee('Song')->assertSee('Bed Music')->assertSee('Completed')->assertSee('Finished:')
+            ->assertSee('120s')->assertSee('Provider unavailable / rate limited')
+            ->assertSee('Generation failed — detailed cause not recorded.')
+            ->assertSee('Stale')->assertSee('Needs attention')
             ->assertSee(route('admin.users.show', $admin), false)->assertSee(route('studio.show', $clip), false)
             ->assertSee(route('admin.clips.index', ['title' => $clip->title]), false)
-            ->assertSee('Retry unavailable')->assertDontSee('secret-token')->assertDontSee('private payload');
+            ->assertSee('Retry not available')
+            ->assertSee('This job cannot be safely retried because its original generation details are incomplete.')
+            ->assertSee('<button type="button" class="sh-btn sh-btn--sm sh-btn--ghost" disabled>↺ Retry not available</button>', false)
+            ->assertDontSee('/retry')->assertDontSee('Requeue')->assertDontSee('name="_method"', false)
+            ->assertDontSee('secret-token')->assertDontSee('private payload')->assertDontSee('ambiguous historical failure');
+        $jobsTable = Str::between($response->getContent(), '<table class="admin-table">', '</table>');
+        self::assertStringNotContainsString('<form', $jobsTable);
     }
 
     public function test_jobs_page_has_constant_queries_without_per_row_relationship_lookups(): void
