@@ -1,10 +1,16 @@
 # Defect and Risk Register
 
+## 2026-08-30 — Verification access-isolation blocker closed
+
+| Status | Severity | Gates | Classification | Evidence | Remaining boundary |
+|---|---|---|---|---|---|
+| CLOSED — specific access-isolation blocker | Critical | Gates 1, 9 | EXISTS BUT BROKEN/RISKY → FIXED / CLOSED | Commit `c934c570f5682756084e804e45aefceaed4838af` extends the existing verification enforcement to authenticated private media delivery and the clip-status, job-status, and download APIs. Focused isolated suites passed 36 tests / 235 assertions: master OFF preserves access and authorization; master ON permits verified owners and blocks unverified authenticated users; cross-user and guest private access remain blocked; legitimate public media remains available. LIVE master-OFF regression checks passed with zero policy rows and zero mutating SQL. | Verification master remains OFF and activation is NOT authorized. The separate successful-verification confirmation UX item below remains OPEN / SHOULD FIX BEFORE ACTIVATION; prior NOT READY evidence remains valid for its checkpoint. |
+
 ## 2026-08-30 — Verification success confirmation usability observation
 
 | Status | Severity | Gates | Classification | Evidence | Remaining boundary |
 |---|---|---|---|---|---|
-| OPEN — usability only | Low | Gates 5, 9 | EXISTS BUT INCOMPLETE — possible visible confirmation gap | Real signed-link verification succeeded and the Admin account has the correct verified timestamp, but after clicking once while already logged in the owner reached the normal Shrang dashboard without noticing a clear explicit success confirmation. No security, binding, account-state, or data-integrity failure is present; impact is user uncertainty only. | Do not reopen verification mechanics or fix incidentally. Any owner-facing success-message change requires a separately approved bounded UI task and acceptance. |
+| OPEN — SHOULD FIX BEFORE ACTIVATION | Low | Gates 5, 9 | EXISTS BUT INCOMPLETE — possible visible confirmation gap | Real signed-link verification succeeded and the Admin account has the correct verified timestamp, but after clicking once while already logged in the owner reached the normal Shrang dashboard without noticing a clear explicit success confirmation. No security, binding, account-state, or data-integrity failure is present; impact is user uncertainty only. | Do not reopen verification mechanics or fix incidentally. Address only through a separately approved bounded UI task and acceptance before activation readiness is reconsidered. |
 
 ## 2026-08-30 — ADMIN-4 owner-review presentation risks closed
 

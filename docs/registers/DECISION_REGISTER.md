@@ -1,5 +1,13 @@
 # Decision Register
 
+## 2026-08-30 — Verification access-isolation security closure
+
+| Decision | Gate | Status | Rule |
+|---|---|---|---|
+| Access-isolation blocker | Gates 1, 9 | FIXED / CLOSED | Accept correction `c934c570f5682756084e804e45aefceaed4838af` as closure of the specific pre-activation gap affecting authenticated private media delivery and the clip-status, job-status, and download APIs. The correction reuses existing verification middleware/policy and preserves public-media and ownership authorization. |
+| Activation boundary | Gates 1, 9 | MASTER OFF / NOT AUTHORIZED | Focused isolated evidence (36 tests / 235 assertions) and LIVE master-OFF read-only regression evidence close this blocker only. They do not authorize activation or declare verification fully ready; prior NOT READY evidence remains historical truth at its checkpoint. |
+| Remaining pre-activation item | Gates 5, 9 | OPEN — SHOULD FIX BEFORE ACTIVATION | Successful verification while already authenticated may reach Dashboard without a clear visible confirmation. Keep this as a separate bounded UX package and revisit readiness afterward. |
+
 ## 2026-08-30 — Real email-verification acceptance and policy preservation
 
 | Decision | Gate | Status | Rule |

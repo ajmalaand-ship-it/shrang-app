@@ -1,5 +1,11 @@
 # Product Completion Register
 
+## 2026-08-30 — Verification access-isolation blocker corrected
+
+| Area | Gate | Classification | Evidence | Status | Next action |
+|---|---|---|---|---|---|
+| Existing strict email-verification access isolation | Gates 1, 9 | EXISTS BUT BROKEN/RISKY → FIXED / CLOSED | Correction `c934c570f5682756084e804e45aefceaed4838af` reuses the existing verification middleware and policy for authenticated private `/storage/{path}` delivery and the clip-status, job-status, and download APIs. Focused isolated validation passed 36 tests / 235 assertions with zero LIVE MySQL test connections; master-OFF LIVE read-only regression validation passed with verification-policy rows 0 and mutating SQL 0. Public-media and ownership semantics remain protected. | ACCESS-ISOLATION BLOCKER CLOSED; MASTER OFF; ACTIVATION NOT AUTHORIZED | Keep the separately OPEN post-verification success-confirmation UX issue classified SHOULD FIX BEFORE ACTIVATION. Revisit overall activation readiness only after remaining pre-activation work; do not infer full readiness from this closure. |
+
 ## 2026-08-30 — Real email-verification acceptance closed
 
 | Area | Gate | Classification | Evidence | Status | Next action |

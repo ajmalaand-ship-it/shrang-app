@@ -1,5 +1,11 @@
 # Operations Register
 
+## 2026-08-30 — Verification access-isolation closure boundary
+
+| Operation / area | Evidence | Status / constraint | Required next action |
+|---|---|---|---|
+| Strict verification coverage for authenticated private media and status/download APIs | `c934c570f5682756084e804e45aefceaed4838af`; 36 focused isolated tests / 235 assertions PASS with SQLite `:memory:` and zero LIVE MySQL test connections. LIVE master-OFF read-only regression: Homepage/Login, verified Admin private media, clip-status, job-status, download, and guest public media PASS; policy rows 0; mutating SQL 0. | ACCESS-ISOLATION BLOCKER CLOSED. Master remains OFF; activation is NOT authorized. No master-ON LIVE test, migration, LIVE write, settings/user mutation, email, provider/payment/credit effect, or media mutation occurred. | Preserve the separate OPEN success-confirmation UX issue as SHOULD FIX BEFORE ACTIVATION. Revisit activation readiness after remaining pre-activation work; do not activate from this closure. |
+
 ## 2026-08-30 — Real email-verification/link acceptance closure
 
 | Operation / area | Evidence | Status / boundary |

@@ -1,5 +1,15 @@
 # Test Evidence Register
 
+## 2026-08-30 — Verification access-isolation correction evidence
+
+- Correction commit: `c934c570f5682756084e804e45aefceaed4838af` (`security: enforce verification on authenticated access`). Existing `EnsureEmailVerificationAccess` and `EmailVerificationPolicy` are reused; no parallel verification architecture was added.
+- Focused isolated suites: PASS — 36 tests / 235 assertions across `EmailVerificationAccessBoundaryTest`, `EmailVerificationRestorationTest`, `MediaDeliveryAuthorizationTest`, and `MediaPrivacyDownloadTest`; `APP_ENV=testing`, `SHRANG_TEST_ENVIRONMENT=isolated`, SQLite `:memory:`, and zero LIVE MySQL test connections.
+- Master OFF: existing API/media access and public/private authorization remain preserved. Master ON in isolation: verified authorized private media, clip status, job status, and download pass; unverified authenticated private direct media and all three APIs are blocked. Cross-user and guest private access remain blocked; legitimate public media remains available.
+- Blocked API response is HTTP 403 JSON `email_verification_required`; browser/private-media blocking retains the existing verification notice/redirect semantics.
+- LIVE master-OFF read-only regression: Homepage 200, Login 200, verified Admin private media 200, clip-status 200, job-status 200, download 200, guest public media 200, verification-policy rows 0, and mutating SQL 0. No master-ON LIVE test occurred.
+- Side effects: no migration, LIVE DB/settings/user write, verification activation, email, provider call, payment/credit effect, or media mutation. The specific access-isolation blocker is FIXED / CLOSED; master remains OFF and activation is NOT authorized.
+- The successful-verification confirmation UX issue remains separately OPEN / SHOULD FIX BEFORE ACTIVATION. This evidence does not declare verification fully ready and does not replace the prior NOT READY checkpoint.
+
 ## 2026-08-30 — Real email-verification/link acceptance evidence
 
 - Phase A preflight: exactly one intended active Admin account, initially unverified; effective verification master, strict restriction, and generation restriction OFF; verification-policy rows 0. Existing notification was recipient-bound, queued, Shrang-branded, free of visible Laravel branding, and used an expiring signed `https://shrang.com` URL.
