@@ -1,5 +1,11 @@
 # Operations Register
 
+## 2026-08-30 — Verification success-confirmation closure boundary
+
+| Operation / area | Evidence | Status / constraint | Required next action |
+|---|---|---|---|
+| Authenticated post-verification success confirmation | `a4c60297f031bc683dc4c790201e0c56954fc77b`; 37 focused tests / 256 assertions PASS with `APP_ENV=testing`, isolated sentinel, SQLite `:memory:`, empty `DB_URL`, and central fail-closed guard. One-time Dashboard flash, guest flow, invalid/expired refusal, already-verified idempotency, and verification/security regressions PASS. LIVE: Homepage 200, Login 200, verified Admin Dashboard 200, ordinary Dashboard false-success NO, policy rows 0, mutating SQL 0. | FIXED / CLOSED. Master remained OFF. No migration, LIVE write, settings/user mutation, email, provider/payment/credit effect, or media effect. Activation is not authorized. | Run a separate final Gates 1/9 rollout-readiness decision. Do not turn master ON or treat this closure as rollout approval. |
+
 ## 2026-08-30 — Verification access-isolation closure boundary
 
 | Operation / area | Evidence | Status / constraint | Required next action |

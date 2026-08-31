@@ -1,5 +1,16 @@
 # Test Evidence Register
 
+## 2026-08-30 — Post-verification success-confirmation correction evidence
+
+- Correction commit: `a4c60297f031bc683dc4c790201e0c56954fc77b` (`auth: confirm successful email verification`). Root cause was the authenticated Login→Dashboard intermediate redirect consuming the transient success flash.
+- The existing session success flash and Dashboard notice are reused. A matching authenticated user now redirects directly to Dashboard and sees “Email verified successfully. Your account is now verified.” exactly once; a subsequent ordinary Dashboard request does not show stale success.
+- Focused regression set: PASS — 37 tests / 256 assertions across `EmailVerificationRestorationTest`, `EmailVerificationAccessBoundaryTest`, `MediaDeliveryAuthorizationTest`, and `MediaPrivacyDownloadTest`.
+- Isolation: `APP_ENV=testing`, `SHRANG_TEST_ENVIRONMENT=isolated`, `DB_CONNECTION=sqlite`, `DB_DATABASE=:memory:`, empty `DB_URL`, and central fail-closed safety guard active.
+- Guest callback still redirects to Login with existing feedback and no auto-login. Invalid/expired links do not show success. Already-verified behavior remains safe/idempotent. Signed URLs, recipient binding, master policy, generation restrictions, and authenticated media/API verification enforcement remain PASS.
+- Performance/side effects: no query merely to display the flash, persistent success state, N+1, migration, email, provider/payment/credit/media effect, or verification-policy activation.
+- LIVE non-mutating validation with master OFF: Homepage 200, Login 200, verified Admin Dashboard 200, ordinary Dashboard false/stale verification success absent, verification-policy rows 0, and mutating SQL 0. Settings/user writes were 0.
+- Final classification: EXISTS BUT INCOMPLETE → FIXED / CLOSED. The known access-isolation MUST-FIX and success-confirmation SHOULD-FIX items are closed; rollout readiness and activation remain separate and are not authorized by this evidence.
+
 ## 2026-08-30 — Verification access-isolation correction evidence
 
 - Correction commit: `c934c570f5682756084e804e45aefceaed4838af` (`security: enforce verification on authenticated access`). Existing `EnsureEmailVerificationAccess` and `EmailVerificationPolicy` are reused; no parallel verification architecture was added.

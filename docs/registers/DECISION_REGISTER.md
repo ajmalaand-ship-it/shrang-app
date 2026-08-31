@@ -1,5 +1,13 @@
 # Decision Register
 
+## 2026-08-30 — Verification success-confirmation closure
+
+| Decision | Gate | Status | Rule |
+|---|---|---|---|
+| Success-confirmation issue | Gates 1, 9 | FIXED / CLOSED | Accept `a4c60297f031bc683dc4c790201e0c56954fc77b` as closure of the recorded authenticated post-verification confirmation gap. Preserve the existing one-time success flash, Dashboard notice presentation, direct Dashboard redirect for the matching authenticated user, and unchanged guest/invalid/expired/already-verified semantics. |
+| Current pre-activation items | Gates 1, 9 | KNOWN MUST-FIX CLOSED; KNOWN SHOULD-FIX CLOSED | The media/API access-isolation gap and successful-verification confirmation issue are both fixed/closed on current evidence. This is a status record, not a rollout-readiness decision. |
+| Activation boundary | Gates 1, 9 | MASTER OFF / NOT AUTHORIZED | Correction evidence (37 tests / 256 assertions and non-mutating LIVE master-OFF checks) does not authorize activation. Final rollout readiness must be assessed in a separate package before any owner-controlled activation decision. |
+
 ## 2026-08-30 — Verification access-isolation security closure
 
 | Decision | Gate | Status | Rule |

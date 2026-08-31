@@ -1,5 +1,11 @@
 # Defect and Risk Register
 
+## 2026-08-30 — Verification success-confirmation issue closed
+
+| Status | Severity | Gates | Classification | Evidence | Remaining boundary |
+|---|---|---|---|---|---|
+| FIXED / CLOSED | Low | Gates 1, 9 | EXISTS BUT INCOMPLETE → FIXED / CLOSED | Commit `a4c60297f031bc683dc4c790201e0c56954fc77b` removes the authenticated Login→Dashboard intermediate redirect that consumed the success flash. Existing flash and Dashboard notice conventions are reused. Isolated SQLite `:memory:` validation passed 37 tests / 256 assertions: authenticated success and one-time display PASS; guest flow preserved; invalid/expired links show no success; already-verified behavior remains safe/idempotent; security regressions PASS. LIVE master-OFF validation returned Homepage/Login/verified Admin Dashboard 200, policy rows 0, ordinary Dashboard false-success NO, and mutating SQL 0. | Verification activation remains NOT AUTHORIZED. The known access-isolation MUST-FIX and this SHOULD-FIX item are closed, but overall rollout readiness requires a separate current-evidence decision. |
+
 ## 2026-08-30 — Verification access-isolation blocker closed
 
 | Status | Severity | Gates | Classification | Evidence | Remaining boundary |

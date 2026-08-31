@@ -1,5 +1,11 @@
 # Product Completion Register
 
+## 2026-08-30 — Post-verification success confirmation corrected
+
+| Area | Gate | Classification | Evidence | Status | Next action |
+|---|---|---|---|---|---|
+| Existing authenticated verification success presentation | Gates 1, 9 | EXISTS BUT INCOMPLETE → FIXED / CLOSED | Correction `a4c60297f031bc683dc4c790201e0c56954fc77b` reuses the existing transient success flash and Dashboard notice. A matching authenticated user now reaches Dashboard directly with “Email verified successfully. Your account is now verified.” Focused isolated validation passed 37 tests / 256 assertions; the message renders once, ordinary Dashboard requests remain clean, and guest, invalid/expired, already-verified, signed-link, policy, generation, and media/API behavior remain protected. | SUCCESS-CONFIRMATION ISSUE FIXED / CLOSED; MASTER OFF; ACTIVATION NOT AUTHORIZED | The recorded verification access-isolation MUST-FIX and success-confirmation SHOULD-FIX items are both closed. Perform a separate final Gates 1/9 rollout-readiness decision; do not infer readiness or activate from this closure. |
+
 ## 2026-08-30 — Verification access-isolation blocker corrected
 
 | Area | Gate | Classification | Evidence | Status | Next action |
