@@ -73,6 +73,15 @@ class EmailVerificationRestorationTest extends TestCase
             $table->boolean('lyrics_public')->default(true);
             $table->timestamps();
         });
+        Schema::create('media_assets', function (Blueprint $table): void {
+            $table->uuid('id')->primary();
+            $table->uuid('clip_id');
+            $table->uuid('user_id');
+            $table->string('type');
+            $table->boolean('is_primary')->default(false);
+            $table->string('lifecycle_status')->default('ready');
+            $table->timestamps();
+        });
         Schema::create('generation_jobs', function (Blueprint $table): void {
             $table->uuid('id')->primary();
             $table->uuid('user_id');
@@ -172,6 +181,35 @@ class EmailVerificationRestorationTest extends TestCase
         $this->assertSame($verifiedAt, $user->fresh()->email_verified_at->toISOString());
     }
 
+    public function test_authenticated_signed_link_shows_dashboard_success_once(): void
+    {
+        $user = $this->userFactory()->unverified()->create();
+
+        $this->post(route('login.store'), [
+            'email' => $user->email,
+            'password' => 'password',
+        ])->assertRedirect(route('create'));
+        $this->assertAuthenticatedAs($user);
+
+        $response = $this->get($this->verificationUrl($user));
+        $this->assertAuthenticatedAs($user);
+
+        $response
+            ->assertRedirect(route('dashboard'))
+            ->assertSessionHas('success', 'Email verified successfully. Your account is now verified.');
+        $this->assertNotNull($user->fresh()->email_verified_at);
+
+        $this->get(route('dashboard'))
+            ->assertOk()
+            ->assertSeeText('Email verified successfully.')
+            ->assertSeeText('Your account is now verified.');
+
+        $this->get(route('dashboard'))
+            ->assertOk()
+            ->assertDontSeeText('Email verified successfully.')
+            ->assertDontSeeText('Your account is now verified.');
+    }
+
     public function test_invalid_expired_and_wrong_account_links_are_refused(): void
     {
         $this->setVerificationSettings(master: true);
@@ -180,14 +218,14 @@ class EmailVerificationRestorationTest extends TestCase
 
         $invalid = $this->verificationUrl($user).'broken';
         $this->get($invalid)
-            ->assertRedirect(route('login'))->assertSessionHasErrors('email');
+            ->assertRedirect(route('login'))->assertSessionHasErrors('email')->assertSessionMissing('success');
         $this->assertNull($user->fresh()->email_verified_at);
 
         $expired = URL::temporarySignedRoute('verification.verify', now()->subMinute(), [
             'id' => $user->id, 'hash' => sha1($user->getEmailForVerification()),
         ]);
         $this->get($expired)
-            ->assertRedirect(route('login'))->assertSessionHasErrors('email');
+            ->assertRedirect(route('login'))->assertSessionHasErrors('email')->assertSessionMissing('success');
         $this->assertNull($user->fresh()->email_verified_at);
 
         $wrongHash = URL::temporarySignedRoute('verification.verify', now()->addHour(), [
@@ -195,7 +233,7 @@ class EmailVerificationRestorationTest extends TestCase
             'hash' => sha1($other->getEmailForVerification()),
         ]);
         $this->get($wrongHash)
-            ->assertRedirect(route('login'))->assertSessionHasErrors('email');
+            ->assertRedirect(route('login'))->assertSessionHasErrors('email')->assertSessionMissing('success');
         $this->assertGuest();
         $this->assertNull($user->fresh()->email_verified_at);
         $this->assertNull($other->fresh()->email_verified_at);

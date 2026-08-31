@@ -7,6 +7,7 @@ use App\Models\User;
 use Illuminate\Auth\Events\Verified;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
 
 class EmailVerificationController extends Controller
@@ -22,6 +23,8 @@ class EmailVerificationController extends Controller
 
     public function verify(Request $request, string $id, string $hash): RedirectResponse
     {
+        $authenticatedUserId = Auth::guard('web')->id();
+
         if (! $request->hasValidSignature()) {
             $expired = $request->integer('expires') > 0 && $request->integer('expires') < now()->timestamp;
 
@@ -44,6 +47,13 @@ class EmailVerificationController extends Controller
 
         if ($user->markEmailAsVerified()) {
             event(new Verified($user));
+        }
+
+        if ((string) $authenticatedUserId === (string) $user->getAuthIdentifier()) {
+            return redirect()->route('dashboard')->with(
+                'success',
+                'Email verified successfully. Your account is now verified.'
+            );
         }
 
         return redirect()->route('login')->with('success', 'Email verified successfully. You can now log in.');
