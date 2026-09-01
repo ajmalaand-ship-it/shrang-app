@@ -1,5 +1,11 @@
 # Defect and Risk Register
 
+## 2026-08-31 — Governance source-of-truth defect closed
+
+| Status | Severity | Gate | Classification | Evidence | Remaining boundary |
+|---|---|---|---|---|---|
+| CLOSED | High | Gate 0 | EXISTS BUT BROKEN/RISKY — governance/source-of-truth reconciled | Repository governance now identifies the owner-approved Development Constitution v2.2 and subordinate Admin Improvement Sub-Constitution v1.3, with a concise governance index and fresh-session instructions. Status precedence explicitly preserves embedded handover snapshots as history while requiring newest living-register and verified LIVE/Git evidence for current state. The centralized test-safety barrier remains mandatory. | Do not rewrite historical register rows or use older OFF/pending/open checkpoint prose to regress later backup, Admin, verification, or credential-drift closure evidence. Future governance changes require explicit owner authority. |
+
 ## 2026-08-31 — Deployment credential-source drift re-audited and closed
 
 | Status | Severity | Gate | Classification | Evidence | Remaining boundary |

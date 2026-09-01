@@ -1,5 +1,14 @@
 # Test Evidence Register
 
+## 2026-08-31 — Gate 0 governance source reconciliation evidence
+
+- Preflight: exact clean `main` HEAD `145c1ccc020d67dc2cc4db1f3024a9253a85ec35`.
+- Prior state: the only repository Development Constitution identified itself as v1.0; no Admin Sub-Constitution or governance index existed; `AGENTS.md` did not require Admin governance or newest-register current-state reconciliation.
+- Reconciled state: canonical Development Constitution identifies v2.2; canonical Admin Improvement Sub-Constitution identifies v1.3 and is explicitly subordinate; the governance index and `AGENTS.md` require current evidence/register precedence and preserve central isolated-test safety.
+- Historical checkpoint protection: v2.2/v1.3 backup, Admin, verification, and recovery snapshots remain historical. Current evidence still controls backup/PITR closure; ADMIN-1/2 owner-accepted completion; ADMIN-3/4 owner-accepted closure; LIVE verification activation; and credential-drift stale/closed status.
+- Validation: documentation/diff inspection and `git diff --check`; no application tests required.
+- Side effects: no application/runtime code, LIVE database, settings, verification, email, provider, payment/credit, user, media, configuration/cache, service, backup, or infrastructure action.
+
 ## 2026-08-31 — Deployment credential-source drift read-only re-audit
 
 - Historical trigger preserved: the 2026-08-23 Gate 4 LIVE checkpoint recorded that cached Laravel database configuration authenticated while raw `.env` database credentials did not. This was valid evidence at that checkpoint and was not rewritten.

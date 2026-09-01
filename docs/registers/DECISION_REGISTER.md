@@ -1,5 +1,13 @@
 # Decision Register
 
+## 2026-08-31 — Authoritative governance source reconciled
+
+| Decision | Gate | Status | Rule |
+|---|---|---|---|
+| Repository governance | Gate 0 | RECONCILED / CLOSED | Development Constitution v2.2 and its subordinate Admin Improvement Sub-Constitution v1.3 are the repository governing documents. `docs/GOVERNANCE_INDEX.md` is the concise entrypoint; it does not replace either Constitution. |
+| Status precedence | Gate 0 | DECIDED — PROTECT | Historical status snapshots inside v2.2/v1.3 and older register rows remain valid for their checkpoint. Ajmal's current decision, verified LIVE evidence, current Laravel state, committed Git history, and newest applicable living-register evidence govern current status; later closure evidence must not be regressed. |
+| Current-state protection | Gates 0, 9 | DECIDED — PRESERVE | Backup/PITR closure; ADMIN-1/2 complete and owner accepted; ADMIN-3/4 complete, owner accepted, and closed; LIVE verification activation; and stale credential-drift closure remain current. This governance reconciliation changes no application, LIVE, infrastructure, provider, payment, user, verification, or media state. |
+
 ## 2026-08-31 — LIVE email-verification activation governance closure
 
 | Decision | Gate | Status | Rule |

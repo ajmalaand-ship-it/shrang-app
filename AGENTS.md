@@ -2,19 +2,26 @@
 
 This repository is the active Shrang Laravel application.
 
-All assistants, Codex sessions, Claude sessions, and manual development must follow:
+All assistants, Codex sessions, Claude sessions, and manual development must follow the repository governance indexed at:
 
-`docs/SHRANG_DEVELOPMENT_CONSTITUTION.md`
+`docs/GOVERNANCE_INDEX.md`
 
 ## Required reading before work
 
-Before any code change, read:
+Before selecting or performing work, read:
 
-1. `docs/SHRANG_DEVELOPMENT_CONSTITUTION.md`
-2. The current task prompt from Ajmal
-3. The relevant files for the specific task
+1. `docs/GOVERNANCE_INDEX.md`
+2. `docs/SHRANG_DEVELOPMENT_CONSTITUTION.md`
+3. For Admin work, `docs/SHRANG_ADMIN_IMPROVEMENT_SUB_CONSTITUTION.md`
+4. The newest applicable entries in `docs/registers/`
+5. The current task prompt from Ajmal
+6. The relevant files for the specific task
 
 Historical WordPress Shrang documents are context only. They do not override the current Laravel repo.
+
+Current verified LIVE/Git evidence and the newest applicable living-register entries control current project status. Do not use historical checkpoint prose inside a Constitution or older register row to regress later verified state.
+
+The centralized test-safety barrier must remain enforced: tests require `SHRANG_TEST_ENVIRONMENT=isolated` and SQLite `:memory:`; MySQL and `shrang_staging` are denied. Never clear production config cache as a testing shortcut.
 
 ## Current product status language
 
