@@ -1,5 +1,11 @@
 # Product Completion Register
 
+## 2026-09-01 — ADMIN-5 Settings safety/usability owner accepted and closed
+
+| Area | Gate | Classification | Evidence | Status | Next action |
+|---|---|---|---|---|---|
+| Existing Admin Settings and AI mode controls | Gates 1, 2, 5, 6, 9 | EXISTS BUT BROKEN/RISKY / EXISTS BUT INCOMPLETE → COMPLETE / KEEP / PROTECT | Initial ADMIN-5 implementation `de17273ee74a22191bb471db7766a536f385a2b8` restricted settings to known active editable keys, enforced typed numeric/boolean/upload-format inputs, removed dead maintenance/free-tier-daily controls from the editable UI, clarified verification/confirmation behavior, and reconciled the canonical free-tier fallback. Final correction `4d9489f1f5a33d54fd8d972a425cb946dd9a6535` proved Song/Bed modes are consumed independently and makes unsupported persisted modes fail closed before provider dispatch. Final isolated validation passed 40 tests / 261 assertions on SQLite `:memory:`. | COMPLETE / OWNER ACCEPTED / CLOSED — Ajmal: “ADMIN-5 approved.” | Protect the accepted Settings and AI-mode scope. The next constitutional phase is `ADMIN-FIN — Financial-control safety`; it requires separate authorization and is not started by this closure. |
+
 ## 2026-09-01 — Refund/dispute accounting reconciled LIVE and closed
 
 | Area | Gate | Classification | Evidence | Status | Next action |

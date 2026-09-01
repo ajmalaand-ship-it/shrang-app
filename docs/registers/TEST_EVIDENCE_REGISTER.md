@@ -1,5 +1,14 @@
 # Test Evidence Register
 
+## 2026-09-01 — ADMIN-5 final Settings and AI-mode evidence
+
+- Implementation commits: initial ADMIN-5 `de17273ee74a22191bb471db7766a536f385a2b8`; final invalid-mode fail-closed correction `4d9489f1f5a33d54fd8d972a425cb946dd9a6535`.
+- Isolation proof: `APP_ENV=testing`, `SHRANG_TEST_ENVIRONMENT=isolated`, `DB_CONNECTION=sqlite`, `DB_DATABASE=:memory:`; HTTP/provider behavior was faked and no provider network call occurred.
+- Final focused validation: PASS — 40 tests / 261 assertions covering active-key allowlists, typed numeric/boolean/upload-format validation, verification and AI confirmation behavior, canonical free-tier fallback, every supported Song/Bed mode mapping, independent Song/Bed persistence and consumption, missing-setting defaults, PromptService duration semantics, and unsupported stored Song/Bed rejection before HTTP dispatch.
+- LIVE non-mutating validation: Song `dev_pro_60` and Bed `dev_pro_180` remained supported and unchanged; Settings and AI Settings rendered healthy; homepage/login `200`; worker active after one required restart; queues `0/0/0`.
+- Side-effect boundary: no migration, LIVE settings/database write, invalid LIVE fixture, provider call, payment/credit, user, media, verification, or configuration change.
+- Owner decision: Ajmal stated “ADMIN-5 approved.” Final status: **COMPLETE / OWNER ACCEPTED / CLOSED**. Historical pending/audit evidence remains preserved.
+
 ## 2026-09-01 — Refund/dispute accounting reconciliation evidence
 
 - Exact commit: `3cdeccadea3e7f4374ae0c641f82c85dc323ce9b` (`payments: reconcile refund and dispute accounting`).

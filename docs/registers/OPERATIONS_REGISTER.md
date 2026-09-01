@@ -1,5 +1,13 @@
 # Operations Register
 
+## 2026-09-01 — ADMIN-5 deployment and owner-acceptance closure
+
+| Operation | Evidence | Result / boundary |
+|---|---|---|
+| Exact package | Initial ADMIN-5 `de17273ee74a22191bb471db7766a536f385a2b8`; final fail-closed correction `4d9489f1f5a33d54fd8d972a425cb946dd9a6535`. Final isolated validation passed 40 tests / 261 assertions with SQLite `:memory:` and fake HTTP/provider behavior. | COMPLETE / OWNER ACCEPTED / CLOSED — Ajmal: “ADMIN-5 approved.” |
+| LIVE deployment health | Current supported modes remained Song `dev_pro_60` and Bed `dev_pro_180`; Settings and AI Settings rendered healthy; homepage/login returned `200`; worker was restarted once to load long-lived generation code and remained active; queues were `0/0/0`. | PASS — no invalid value was written to LIVE and no provider call occurred |
+| Side-effect boundary | No migration, LIVE setting/database mutation, provider dispatch, payment/credit, user, media, verification, or configuration action was part of final validation or this governance closure. | Preserve accepted scope and historical checkpoint rows; next is `ADMIN-FIN — Financial-control safety`, not started |
+
 ## 2026-09-01 — Refund/dispute accounting LIVE deployment closure
 
 | Operation | Evidence | Result / boundary |

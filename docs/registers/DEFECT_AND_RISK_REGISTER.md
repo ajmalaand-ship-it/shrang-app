@@ -1,5 +1,11 @@
 # Defect and Risk Register
 
+## 2026-09-01 — ADMIN-5 Settings and AI-mode risks closed
+
+| Status | Severity | Gate | Classification | Evidence | Remaining boundary |
+|---|---|---|---|---|---|
+| CLOSED / OWNER ACCEPTED | High | Gates 1, 2, 5, 6, 9 | EXISTS BUT BROKEN/RISKY / EXISTS BUT INCOMPLETE → COMPLETE / OWNER ACCEPTED / CLOSED | Initial package `de17273ee74a22191bb471db7766a536f385a2b8` closed unsafe/dead editable-setting exposure and validation/usability gaps. Correction `4d9489f1f5a33d54fd8d972a425cb946dd9a6535` removed the silent Developer Lyria Pro 60-second fallback for unsupported persisted Song/Bed modes; missing settings retain their intentional defaults, supported modes retain exact provider/model/duration semantics, and invalid stored modes raise a safe deterministic exception before HTTP dispatch. Final evidence: 40 tests / 261 assertions PASS under guarded SQLite `:memory:`. | Ajmal decided “ADMIN-5 approved.” Preserve historical pending/audit entries as checkpoint evidence. No migration, LIVE settings change, provider call, or payment/credit/user/media/verification side effect occurred. `ADMIN-FIN — Financial-control safety` is next but remains unstarted and separately governed. |
+
 ## 2026-09-01 — Refund/dispute accounting risk closed
 
 | Status | Severity | Gate | Classification | Evidence | Remaining boundary |

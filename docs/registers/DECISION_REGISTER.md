@@ -1,5 +1,13 @@
 # Decision Register
 
+## 2026-09-01 — ADMIN-5 final owner acceptance
+
+| Decision | Gate | Status | Rule |
+|---|---|---|---|
+| ADMIN-5 acceptance | Gates 1, 2, 5, 6, 9 | COMPLETE / OWNER ACCEPTED / CLOSED | Ajmal decided: “ADMIN-5 approved.” Protect initial implementation `de17273ee74a22191bb471db7766a536f385a2b8` and final fail-closed correction `4d9489f1f5a33d54fd8d972a425cb946dd9a6535`: only known active settings remain editable; typed validation and accepted wording/confirmations remain; supported Song/Bed modes control their independent current paths; unsupported persisted modes fail closed before provider dispatch; missing-setting defaults remain preserved. |
+| Closure boundary | Gates 0, 9 | GOVERNANCE ONLY / CLOSED | Preserve historical ADMIN-5 pending/audit entries as checkpoint evidence. This closure changes no application, LIVE setting/database, provider, payment/credit, verification, user, media, configuration, worker, or test state. |
+| Continuation boundary | Gates 0, 2, 9 | DECIDED — NOT STARTED | The next constitutional phase is `ADMIN-FIN — Financial-control safety`. It requires a separate current-evidence briefing and explicit authorization; this closure does not start it. |
+
 ## 2026-09-01 — Refund/dispute accounting closure boundary
 
 | Decision | Gate | Status | Rule |
