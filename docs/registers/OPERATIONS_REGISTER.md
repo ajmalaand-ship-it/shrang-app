@@ -1,5 +1,13 @@
 # Operations Register
 
+## 2026-09-01 — ADMIN-FIN-1 deployment and owner-acceptance closure
+
+| Operation | Evidence | Result / boundary |
+|---|---|---|
+| Exact tested deployment | Commit `76654f493a508cc0e3a7e1f1737c0fdddc5394f8`; 20 tests / 211 assertions PASS with isolated SQLite `:memory:`. No migration or long-lived-service restart was required. | COMPLETE / OWNER ACCEPTED / CLOSED — Ajmal: “ADMIN-FIN-1 approved.” |
+| Non-mutating LIVE validation | Admin user page, explicit Add/Deduct control, bounds, token, history columns, authorization middleware, homepage/login, and protected guest behavior passed. Aggregate invariants remained credit transactions `33→33`, total user-credit balance `20,062→20,062`, manual-adjustment audits `0→0`, and total audits `120→120`. | PASS — no LIVE adjustment, balance, payment, or other financial write |
+| Scope boundary | Payment/refund mutation, Stripe, automated refund/dispute accounting, Credit Packages, users outside read-only rendering, settings, providers, tests, and configuration were unchanged. Existing negative-balance permission was preserved without a new overdraft decision. | Protect ADMIN-FIN-1; next is `ADMIN-FIN-2 — unsafe manual payment/refund mutation control`, NOT STARTED |
+
 ## 2026-09-01 — ADMIN-5 deployment and owner-acceptance closure
 
 | Operation | Evidence | Result / boundary |

@@ -1,5 +1,11 @@
 # Product Completion Register
 
+## 2026-09-01 — ADMIN-FIN-1 manual user credit adjustment safety owner accepted and closed
+
+| Area | Gate | Classification | Evidence | Status | Next action |
+|---|---|---|---|---|---|
+| Existing Admin manual user-credit adjustment | Gates 1, 2, 6, 9 | EXISTS BUT BROKEN/RISKY → COMPLETE / KEEP / PROTECT | Commit `76654f493a508cc0e3a7e1f1737c0fdddc5394f8` preserves Admin authorization and adds explicit Add/Deduct intent, integer amount 1–10,000, trimmed 5–200-character reason, UUID ledger identity with database-enforced duplicate prevention, durable acting-Admin and exact before/after evidence, transactional balance/ledger/audit integrity, safe same-token replay, and bounded owner-readable history. Focused isolated validation passed 20 tests / 211 assertions on SQLite `:memory:`. No migration or LIVE financial adjustment occurred; payment/refund and Credit Package paths remained unchanged. | COMPLETE / OWNER ACCEPTED / CLOSED — Ajmal: “ADMIN-FIN-1 approved.” | Protect ADMIN-FIN-1. Next is `ADMIN-FIN-2 — unsafe manual payment/refund mutation control`; it is NOT STARTED and requires separate authorization. |
+
 ## 2026-09-01 — ADMIN-5 Settings safety/usability owner accepted and closed
 
 | Area | Gate | Classification | Evidence | Status | Next action |

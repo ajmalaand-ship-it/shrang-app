@@ -1,5 +1,11 @@
 # Defect and Risk Register
 
+## 2026-09-01 — ADMIN-FIN-1 manual credit-adjustment risks closed
+
+| Status | Severity | Gate | Classification | Evidence | Remaining boundary |
+|---|---|---|---|---|---|
+| CLOSED / OWNER ACCEPTED | High | Gates 1, 2, 6, 9 | EXISTS BUT BROKEN/RISKY → COMPLETE / OWNER ACCEPTED / CLOSED | `76654f493a508cc0e3a7e1f1737c0fdddc5394f8` closes ambiguous signed input, weak validation, missing actor/balance proof, missing durable adjustment identity, duplicate execution, non-atomic evidence, and incomplete owner history for the existing Admin user-credit control. The UUID credit-transaction primary key is the durable uniqueness boundary; balance, ledger, and linked structured financial audit commit or roll back together. Evidence: 20 tests / 211 assertions PASS under guarded SQLite `:memory:`. | Ajmal decided “ADMIN-FIN-1 approved.” Existing Admin deductions may leave a negative balance; this owner-accepted existing behavior was preserved and is a separate future policy decision, not a defect under current governance. Payment/refund mutation and Credit Package controls remain outside this closure. `ADMIN-FIN-2` is NOT STARTED. |
+
 ## 2026-09-01 — ADMIN-5 Settings and AI-mode risks closed
 
 | Status | Severity | Gate | Classification | Evidence | Remaining boundary |

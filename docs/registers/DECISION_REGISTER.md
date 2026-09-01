@@ -1,5 +1,14 @@
 # Decision Register
 
+## 2026-09-01 — ADMIN-FIN-1 final owner acceptance
+
+| Decision | Gate | Status | Rule |
+|---|---|---|---|
+| ADMIN-FIN-1 acceptance | Gates 1, 2, 6, 9 | COMPLETE / OWNER ACCEPTED / CLOSED | Ajmal decided: “ADMIN-FIN-1 approved.” Protect `76654f493a508cc0e3a7e1f1737c0fdddc5394f8`: explicit Add/Deduct, bounded positive amount, meaningful reason, durable actor and exact balances, linked UUID ledger/audit identity, database-enforced duplicate refusal, atomic rollback, and bounded owner history are the accepted manual user-credit behavior. |
+| Existing negative-balance behavior | Gate 2 | PRESERVED / SEPARATE FUTURE POLICY DECISION | Current Admin deductions may take a user balance below zero. ADMIN-FIN-1 intentionally did not create or alter an overdraft rule. Do not classify this accepted existing behavior as a defect unless later governance explicitly prohibits negative balances. |
+| Closure boundary | Gates 0, 2, 9 | GOVERNANCE ONLY / CLOSED | No application, database, balance, payment, Stripe, credit, package, user, setting, provider, test, configuration, or service action belongs to this closure. Preserve historical ADMIN-FIN evidence. |
+| Continuation boundary | Gates 0, 2, 9 | DECIDED — NOT STARTED | Next is `ADMIN-FIN-2 — unsafe manual payment/refund mutation control`. It requires separate authorization; this closure does not start it. |
+
 ## 2026-09-01 — ADMIN-5 final owner acceptance
 
 | Decision | Gate | Status | Rule |

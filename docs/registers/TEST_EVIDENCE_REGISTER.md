@@ -1,5 +1,15 @@
 # Test Evidence Register
 
+## 2026-09-01 — ADMIN-FIN-1 manual user credit adjustment evidence
+
+- Exact implementation commit: `76654f493a508cc0e3a7e1f1737c0fdddc5394f8`.
+- Isolation proof: `APP_ENV=testing`, `SHRANG_TEST_ENVIRONMENT=isolated`, `DB_CONNECTION=sqlite`, `DB_DATABASE=:memory:`; Stripe/provider credentials blank and no external call.
+- Focused/affected validation: PASS — 20 tests / 211 assertions covering Admin/inactive/non-Admin access; Add/Deduct; 1 and 10,000 boundaries; invalid zero/negative/excessive/malformed amounts and action; blank/whitespace/short/long reasons; actor/target/before/after/signed amount/manual classification/ledger linkage; same-token exactly-once behavior; different-token second adjustment; audit-failure rollback; bounded complete history; and existing CreditService/payment-credit idempotency regressions.
+- Durable idempotency: the one-time UUID is the credit ledger primary key; uniqueness is database enforced, and balance, ledger, linked structured audit, and token consumption share one locked transaction.
+- LIVE invariants: credit transactions `33→33`; total user-credit balance `20,062→20,062`; manual-adjustment audits `0→0`; total audits `120→120`. Admin rendering/authorization and public health passed without submitting a form.
+- Side-effect boundary: no migration, LIVE financial adjustment/write, payment/refund or Credit Package change, Stripe/provider call, or service restart.
+- Owner decision: Ajmal stated “ADMIN-FIN-1 approved.” Final status: **COMPLETE / OWNER ACCEPTED / CLOSED**.
+
 ## 2026-09-01 — ADMIN-5 final Settings and AI-mode evidence
 
 - Implementation commits: initial ADMIN-5 `de17273ee74a22191bb471db7766a536f385a2b8`; final invalid-mode fail-closed correction `4d9489f1f5a33d54fd8d972a425cb946dd9a6535`.
