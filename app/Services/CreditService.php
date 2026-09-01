@@ -2,10 +2,12 @@
 
 namespace App\Services;
 
+use App\Models\AuditLog;
 use App\Models\CreditReservation;
 use App\Models\CreditTransaction;
 use App\Models\GenerationJob;
 use App\Models\User;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 
 class CreditService
@@ -142,6 +144,66 @@ class CreditService
                 'reason' => $reason,
             ]);
         });
+    }
+
+    public function manualAdminAdjust(
+        User $user,
+        string $action,
+        int $amount,
+        string $reason,
+        string $adminId,
+        string $adjustmentId,
+        ?string $ipAddress = null,
+        ?string $userAgent = null,
+    ): bool {
+        try {
+            return DB::transaction(function () use ($user, $action, $amount, $reason, $adminId, $adjustmentId, $ipAddress, $userAgent): bool {
+                if (CreditTransaction::query()->whereKey($adjustmentId)->exists()) {
+                    return false;
+                }
+
+                $target = User::query()->whereKey($user->id)->lockForUpdate()->firstOrFail();
+                $beforeBalance = (int) $target->credit_balance;
+                $signedAmount = $action === 'add' ? $amount : -$amount;
+                $afterBalance = $beforeBalance + $signedAmount;
+
+                $target->update(['credit_balance' => $afterBalance]);
+
+                $transaction = new CreditTransaction([
+                    'user_id' => $target->id,
+                    'type' => 'manual_adjust',
+                    'amount' => $signedAmount,
+                    'reason' => $reason,
+                    'reference_id' => $adjustmentId,
+                ]);
+                $transaction->id = $adjustmentId;
+                $transaction->save();
+
+                AuditLog::create([
+                    'actor_id' => $adminId,
+                    'actor_type' => 'admin',
+                    'action' => 'credit.manual_adjustment',
+                    'target_type' => 'credit_transaction',
+                    'target_id' => $transaction->id,
+                    'before' => ['balance' => $beforeBalance],
+                    'after' => [
+                        'balance' => $afterBalance,
+                        'action' => $action,
+                        'amount' => $signedAmount,
+                        'reason' => $reason,
+                        'user_id' => $target->id,
+                        'credit_transaction_id' => $transaction->id,
+                    ],
+                    'ip_address' => $ipAddress,
+                    'user_agent' => $userAgent,
+                    'created_at' => now(),
+                ]);
+
+                return true;
+            });
+        } catch (UniqueConstraintViolationException) {
+            return false;
+        }
     }
 
     public function history(User $user, int $perPage = 20)

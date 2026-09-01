@@ -4,12 +4,14 @@ namespace Tests\Feature\Admin;
 
 use App\Http\Controllers\Admin\UserController;
 use App\Jobs\GenerateSongJob;
+use App\Models\AuditLog;
 use App\Models\Clip;
 use App\Models\CreditReservation;
 use App\Models\CreditTransaction;
 use App\Models\GenerationJob;
 use App\Models\PaymentOrder;
 use App\Models\User;
+use App\Services\CreditService;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
@@ -209,11 +211,150 @@ final class AdminUserInvestigationTest extends TestCase
         $this->actingAs($admin)->post(route('admin.users.ban', $target))->assertRedirect(route('admin.users.index'));
         self::assertFalse($target->fresh()->is_active);
 
-        $this->actingAs($admin)->post(route('admin.users.credits', $target), ['amount' => 5, 'reason' => 'Existing adjustment'])
+        $this->actingAs($admin)->post(route('admin.users.credits', $target), [
+            'adjustment_id' => (string) Str::uuid(), 'action' => 'add', 'amount' => 5, 'reason' => 'Existing adjustment',
+        ])
             ->assertRedirect(route('admin.users.show', $target));
         self::assertSame(25, $target->fresh()->credit_balance);
         self::assertSame(1, CreditTransaction::query()->where('user_id', $target->id)->count());
         Queue::assertNothingPushed();
+    }
+
+    public function test_manual_adjustment_add_and_deduct_persist_complete_linked_evidence(): void
+    {
+        $admin = $this->user('admin', 'Owner Admin', true, true);
+        $target = $this->user('user', 'Target User', true, true, 20);
+
+        foreach ([['add', 1, 21], ['deduct', 10, 11], ['add', 10000, 10011]] as [$action, $amount, $after]) {
+            $adjustmentId = (string) Str::uuid();
+            $this->actingAs($admin)->post(route('admin.users.credits', $target), [
+                'adjustment_id' => $adjustmentId,
+                'action' => $action,
+                'amount' => $amount,
+                'reason' => 'Owner approved correction',
+            ])->assertSessionHasNoErrors();
+
+            self::assertSame($after, $target->fresh()->credit_balance);
+            $transaction = CreditTransaction::query()->findOrFail($adjustmentId);
+            self::assertSame('manual_adjust', $transaction->type);
+            self::assertSame($action === 'add' ? $amount : -$amount, $transaction->amount);
+            self::assertSame($adjustmentId, $transaction->reference_id);
+            self::assertSame($target->id, $transaction->user_id);
+
+            $audit = AuditLog::query()->where('action', 'credit.manual_adjustment')->where('target_id', $adjustmentId)->firstOrFail();
+            self::assertSame($admin->id, $audit->actor_id);
+            self::assertSame('credit_transaction', $audit->target_type);
+            self::assertSame($after, $audit->after['balance']);
+            self::assertSame($transaction->amount, $audit->after['amount']);
+            self::assertSame($target->id, $audit->after['user_id']);
+            self::assertSame($adjustmentId, $audit->after['credit_transaction_id']);
+        }
+    }
+
+    public function test_manual_adjustment_validation_fails_closed(): void
+    {
+        $admin = $this->user('admin', 'Owner Admin', true, true);
+        $target = $this->user('user', 'Target User', true, true, 20);
+        $valid = [
+            'adjustment_id' => (string) Str::uuid(),
+            'action' => 'add',
+            'amount' => 1,
+            'reason' => 'Valid reason',
+        ];
+        $invalid = [
+            'zero' => ['amount' => 0],
+            'negative' => ['amount' => -1],
+            'too large' => ['amount' => 10001],
+            'malformed' => ['amount' => 'not-a-number'],
+            'unsupported action' => ['action' => 'reverse'],
+            'blank reason' => ['reason' => ''],
+            'whitespace reason' => ['reason' => '   '],
+            'short reason' => ['reason' => 'four'],
+            'long reason' => ['reason' => str_repeat('x', 201)],
+            'invalid token' => ['adjustment_id' => 'predictable'],
+        ];
+
+        foreach ($invalid as $changes) {
+            $payload = array_replace($valid, $changes, ['adjustment_id' => $changes['adjustment_id'] ?? (string) Str::uuid()]);
+            $this->actingAs($admin)->post(route('admin.users.credits', $target), $payload)->assertSessionHasErrors();
+        }
+
+        self::assertSame(20, $target->fresh()->credit_balance);
+        self::assertSame(0, CreditTransaction::query()->count());
+        self::assertSame(0, AuditLog::query()->where('action', 'credit.manual_adjustment')->count());
+    }
+
+    public function test_duplicate_token_applies_once_and_different_token_applies_again(): void
+    {
+        $admin = $this->user('admin', 'Owner Admin', true, true);
+        $target = $this->user('user', 'Target User', true, true, 20);
+        $payload = [
+            'adjustment_id' => (string) Str::uuid(), 'action' => 'add', 'amount' => 5, 'reason' => 'Owner correction',
+        ];
+
+        $this->actingAs($admin)->post(route('admin.users.credits', $target), $payload)->assertSessionHas('success', 'Credits adjusted.');
+        $this->actingAs($admin)->post(route('admin.users.credits', $target), $payload)->assertSessionHas('success', 'This credit adjustment was already applied.');
+        self::assertSame(25, $target->fresh()->credit_balance);
+        self::assertSame(1, CreditTransaction::query()->count());
+        self::assertSame(1, AuditLog::query()->where('action', 'credit.manual_adjustment')->count());
+        self::assertSame(1, AuditLog::query()->count());
+
+        $payload['adjustment_id'] = (string) Str::uuid();
+        $this->actingAs($admin)->post(route('admin.users.credits', $target), $payload)->assertSessionHasNoErrors();
+        self::assertSame(30, $target->fresh()->credit_balance);
+        self::assertSame(2, CreditTransaction::query()->count());
+        self::assertSame(2, AuditLog::query()->where('action', 'credit.manual_adjustment')->count());
+        self::assertSame(2, AuditLog::query()->count());
+    }
+
+    public function test_non_admin_and_inactive_admin_cannot_adjust_credits(): void
+    {
+        $target = $this->user('user', 'Target User', true, true, 20);
+        $payload = [
+            'adjustment_id' => (string) Str::uuid(), 'action' => 'add', 'amount' => 5, 'reason' => 'Owner correction',
+        ];
+
+        $this->actingAs($this->user('user', 'Non Admin', true, true))->post(route('admin.users.credits', $target), $payload)->assertForbidden();
+        $this->actingAs($this->user('admin', 'Inactive Admin', false, true))->post(route('admin.users.credits', $target), $payload)->assertRedirect();
+        self::assertSame(20, $target->fresh()->credit_balance);
+        self::assertSame(0, CreditTransaction::query()->count());
+    }
+
+    public function test_financial_operation_rolls_back_when_audit_persistence_fails(): void
+    {
+        $admin = $this->user('admin', 'Owner Admin', true, true);
+        $target = $this->user('user', 'Target User', true, true, 20);
+        Schema::drop('audit_logs');
+
+        try {
+            app(CreditService::class)->manualAdminAdjust(
+                $target, 'add', 5, 'Owner correction', $admin->id, (string) Str::uuid()
+            );
+            self::fail('Missing audit persistence did not fail the transaction.');
+        } catch (\Throwable) {
+            self::assertSame(20, $target->fresh()->credit_balance);
+            self::assertSame(0, CreditTransaction::query()->count());
+        }
+    }
+
+    public function test_manual_adjustment_history_renders_bounded_complete_evidence(): void
+    {
+        $admin = $this->user('admin', 'Owner Admin', true, true);
+        $target = $this->user('user', 'Target User', true, true, 20);
+        app(CreditService::class)->manualAdminAdjust(
+            $target, 'deduct', 5, 'Owner correction', $admin->id, (string) Str::uuid()
+        );
+
+        $response = $this->actingAs($admin)->get(route('admin.users.show', $target));
+        $response->assertOk()
+            ->assertSee('name="adjustment_id"', false)
+            ->assertSeeText('Add credits')
+            ->assertSeeText('Deduct credits')
+            ->assertSeeText('Owner correction')
+            ->assertSeeText('20 → 15')
+            ->assertSeeText('Owner Admin')
+            ->assertSee('confirmCreditAdjustment', false);
+        self::assertCount(1, $response->viewData('creditTransactions'));
     }
 
     private function createSchema(): void

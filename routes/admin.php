@@ -21,7 +21,9 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin', 'audit'])->
     Route::get('/users', [UserController::class, 'index'])->name('users.index');
     Route::get('/users/{user}', [UserController::class, 'show'])->name('users.show');
     Route::post('/users/{user}/ban', [UserController::class, 'toggleBan'])->name('users.ban');
-    Route::post('/users/{user}/credits', [UserController::class, 'adjustCredits'])->name('users.credits');
+    Route::post('/users/{user}/credits', [UserController::class, 'adjustCredits'])
+        ->withoutMiddleware('audit')
+        ->name('users.credits');
 
     Route::get('/clips', [ClipController::class, 'index'])->name('clips.index');
 

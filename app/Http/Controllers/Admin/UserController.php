@@ -14,6 +14,7 @@ use App\Services\CreditService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -79,6 +80,7 @@ class UserController extends Controller
             ->get();
         $creditTransactions = CreditTransaction::query()
             ->where('user_id', $user->id)
+            ->with('manualAdjustmentAudit.actor')
             ->latest('created_at')
             ->limit(10)
             ->get(['id', 'payment_order_id', 'type', 'amount', 'reason', 'reference_id', 'created_at']);
@@ -93,6 +95,8 @@ class UserController extends Controller
             ->limit(10)
             ->get(['id', 'amount_cents', 'currency', 'status', 'refund_status', 'created_at']);
 
+        $creditAdjustmentId = (string) Str::uuid();
+
         return view('pages.admin.users.show', compact(
             'user',
             'balance',
@@ -102,6 +106,7 @@ class UserController extends Controller
             'creditTransactions',
             'creditReservations',
             'payments',
+            'creditAdjustmentId',
         ));
     }
 
@@ -116,17 +121,23 @@ class UserController extends Controller
     public function adjustCredits(Request $request, User $user): RedirectResponse
     {
         $validated = $request->validate([
-            'amount' => ['required', 'integer', 'between:-10000,10000'],
-            'reason' => ['required', 'string', 'max:200'],
+            'adjustment_id' => ['required', 'uuid'],
+            'action' => ['required', Rule::in(['add', 'deduct'])],
+            'amount' => ['required', 'integer', 'between:1,10000'],
+            'reason' => ['required', 'string', 'min:5', 'max:200'],
         ]);
-        $this->creditService->manualAdjust(
+        $applied = $this->creditService->manualAdminAdjust(
             $user,
+            $validated['action'],
             $validated['amount'],
-            $validated['reason'],
-            $request->user()->id
+            trim($validated['reason']),
+            $request->user()->id,
+            $validated['adjustment_id'],
+            $request->ip(),
+            $request->userAgent(),
         );
 
         return redirect()->route('admin.users.show', $user)
-            ->with('success', 'Credits adjusted.');
+            ->with('success', $applied ? 'Credits adjusted.' : 'This credit adjustment was already applied.');
     }
 }

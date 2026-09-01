@@ -78,15 +78,23 @@
         <div class="sh-card">
             <div class="sh-card__header">Adjust Credits</div>
             <div class="sh-card__body">
-                <form method="POST" action="{{ route('admin.users.credits', $user) }}">
+                <form method="POST" action="{{ route('admin.users.credits', $user) }}" onsubmit="return confirmCreditAdjustment(this);">
                     @csrf
+                    <input type="hidden" name="adjustment_id" value="{{ $creditAdjustmentId }}">
                     <div class="sh-field">
-                        <label class="sh-label">Amount (use negative to deduct)</label>
-                        <input type="number" name="amount" class="sh-input" placeholder="e.g. 100 or -50" required>
+                        <label class="sh-label">Action</label>
+                        <select name="action" class="sh-input" required>
+                            <option value="add">Add credits</option>
+                            <option value="deduct">Deduct credits</option>
+                        </select>
+                    </div>
+                    <div class="sh-field">
+                        <label class="sh-label">Amount</label>
+                        <input type="number" name="amount" class="sh-input" min="1" max="10000" placeholder="e.g. 20" required>
                     </div>
                     <div class="sh-field">
                         <label class="sh-label">Reason</label>
-                        <input type="text" name="reason" class="sh-input" placeholder="e.g. Bonus credits" required>
+                        <input type="text" name="reason" class="sh-input" minlength="5" maxlength="200" placeholder="e.g. Owner-approved correction" required>
                     </div>
                     <button type="submit" class="sh-btn sh-btn--primary">Apply Credit Adjustment</button>
                 </form>
@@ -178,18 +186,21 @@
         <div class="sh-card__header">Recent Credit Transactions</div>
         <div class="sh-card__body" style="padding:0;overflow-x:auto;">
             <table class="admin-table">
-                <thead><tr><th>Type</th><th>Amount</th><th>Reason</th><th>Reference</th><th>Created</th></tr></thead>
+                <thead><tr><th>Type</th><th>Amount</th><th>Reason</th><th>Balance</th><th>Acting Admin</th><th>Reference</th><th>Created</th></tr></thead>
                 <tbody>
                     @forelse($creditTransactions as $transaction)
                         <tr>
-                            <td>{{ ucfirst(str_replace('_', ' ', $transaction->type)) }}</td>
-                            <td>{{ number_format($transaction->amount) }}</td>
+                            @php($manualAudit = $transaction->manualAdjustmentAudit)
+                            <td>{{ $transaction->type === 'manual_adjust' ? ($transaction->amount >= 0 ? 'Add' : 'Deduct') : ucfirst(str_replace('_', ' ', $transaction->type)) }}</td>
+                            <td>{{ number_format(abs($transaction->amount)) }}</td>
                             <td>{{ $transaction->reason }}</td>
+                            <td>{{ $manualAudit ? number_format($manualAudit->before['balance']).' → '.number_format($manualAudit->after['balance']) : '—' }}</td>
+                            <td>{{ $manualAudit?->actor?->name ?? '—' }}</td>
                             <td>{{ $transaction->reference_id ? substr($transaction->reference_id, 0, 8).'…' : '—' }}</td>
                             <td>{{ $transaction->created_at?->format('d M Y H:i') }}</td>
                         </tr>
                     @empty
-                        <tr><td colspan="5" style="text-align:center;color:var(--sh-text-muted);padding:1rem;">No credit transactions yet.</td></tr>
+                    <tr><td colspan="7" style="text-align:center;color:var(--sh-text-muted);padding:1rem;">No credit transactions yet.</td></tr>
                     @endforelse
                 </tbody>
             </table>
@@ -249,4 +260,12 @@
     </div>
 </div>
 
+<script>
+function confirmCreditAdjustment(form) {
+    const action = form.querySelector('[name="action"]').value === 'deduct' ? 'Deduct' : 'Add';
+    const amount = form.querySelector('[name="amount"]').value;
+    const reason = form.querySelector('[name="reason"]').value.trim();
+    return window.confirm(`${action} ${amount} credits ${action === 'Add' ? 'to' : 'from'} this user?\nReason: ${reason}`);
+}
+</script>
 @endsection
