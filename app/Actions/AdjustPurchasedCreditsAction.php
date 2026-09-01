@@ -98,7 +98,15 @@ final class AdjustPurchasedCreditsAction
             ->where('type', 'refund')->where('reason', 'stripe_dispute_loss')->lockForUpdate()->first();
         $restored = CreditTransaction::query()->where('payment_order_id', $order->id)
             ->where('type', 'credit')->where('reason', 'stripe_dispute_restored')->lockForUpdate()->exists();
-        if ($reversal && ! $restored) {
+        if (! $reversal) {
+            $order->update([
+                'refund_status' => 'manual_review',
+                'refund_reason' => 'Dispute win has no traceable Shrang dispute reversal.',
+            ]);
+
+            return;
+        }
+        if (! $restored) {
             $user = User::query()->whereKey($order->user_id)->lockForUpdate()->firstOrFail();
             $user->increment('credit_balance', $reversal->amount);
             CreditTransaction::create([
@@ -112,9 +120,18 @@ final class AdjustPurchasedCreditsAction
     private function reverseGrant(PaymentOrder $order, WebhookEvent $event, string $reason): bool
     {
         $existing = CreditTransaction::query()->where('payment_order_id', $order->id)
-            ->where('type', 'refund')->lockForUpdate()->exists();
+            ->where('type', 'refund')->lockForUpdate()->first();
         if ($existing) {
-            return true;
+            if ($existing->reason === $reason) {
+                return true;
+            }
+
+            $order->update([
+                'refund_status' => 'manual_review',
+                'refund_reason' => 'Conflicting refund and dispute history requires manual review.',
+            ]);
+
+            return false;
         }
         $grant = CreditTransaction::query()->where('payment_order_id', $order->id)
             ->where('type', 'credit')->where('reason', 'stripe_payment')->lockForUpdate()->first();

@@ -151,6 +151,77 @@ final class RefundDisputeCreditTest extends TestCase
         self::assertSame(1, DB::table('credit_transactions')->where('reason', 'stripe_dispute_restored')->count());
     }
 
+    public function test_dispute_win_without_prior_shrang_reversal_fails_closed(): void
+    {
+        [$user, $order] = $this->paidFixture();
+
+        $this->process($this->event('charge.dispute.closed', [
+            'id' => 'dp_won_without_reversal',
+            'payment_intent' => $order->stripe_payment_intent_id,
+            'status' => 'won',
+        ]));
+
+        $this->assertBalanceAndLedger($user, 25, 1, 0);
+        self::assertSame(0, DB::table('credit_transactions')->where('reason', 'stripe_dispute_restored')->count());
+        self::assertSame('manual_review', PaymentOrder::find($order->id)->refund_status);
+    }
+
+    public function test_refund_after_dispute_loss_fails_closed_without_second_reversal(): void
+    {
+        [$user, $order] = $this->paidFixture();
+        $this->process($this->event('charge.dispute.closed', [
+            'id' => 'dp_lost_before_refund',
+            'payment_intent' => $order->stripe_payment_intent_id,
+            'status' => 'lost',
+        ]));
+
+        $this->process($this->event('charge.refunded', [
+            'id' => 're_after_dispute',
+            'payment_intent' => $order->stripe_payment_intent_id,
+            'amount_refunded' => 500,
+        ]));
+
+        $this->assertBalanceAndLedger($user, 0, 1, 1);
+        self::assertSame('manual_review', PaymentOrder::find($order->id)->refund_status);
+    }
+
+    public function test_dispute_loss_after_refund_fails_closed_without_second_reversal(): void
+    {
+        [$user, $order] = $this->paidFixture();
+        $this->process($this->event('charge.refunded', [
+            'id' => 're_before_dispute',
+            'payment_intent' => $order->stripe_payment_intent_id,
+            'amount_refunded' => 500,
+        ]));
+
+        $this->process($this->event('charge.dispute.closed', [
+            'id' => 'dp_lost_after_refund',
+            'payment_intent' => $order->stripe_payment_intent_id,
+            'status' => 'lost',
+        ]));
+
+        $this->assertBalanceAndLedger($user, 0, 1, 1);
+        self::assertSame('manual_review', PaymentOrder::find($order->id)->refund_status);
+    }
+
+    public function test_refund_and_dispute_never_modify_unrelated_financial_records(): void
+    {
+        [$affectedUser, $affectedOrder] = $this->paidFixture();
+        [$otherUser, $otherOrder] = $this->paidFixture();
+        $otherStatus = $otherOrder->fresh()->status;
+
+        $this->process($this->event('charge.refunded', [
+            'id' => 're_scoped_order',
+            'payment_intent' => $affectedOrder->stripe_payment_intent_id,
+            'amount_refunded' => 500,
+        ]));
+
+        self::assertSame(0, (int) DB::table('users')->where('id', $affectedUser->id)->value('credit_balance'));
+        self::assertSame(25, (int) DB::table('users')->where('id', $otherUser->id)->value('credit_balance'));
+        self::assertSame($otherStatus, PaymentOrder::find($otherOrder->id)->status);
+        self::assertSame(0, DB::table('credit_transactions')->where('payment_order_id', $otherOrder->id)->where('type', 'refund')->count());
+    }
+
     public function test_pending_failed_and_unverified_events_do_nothing(): void
     {
         [$user, $order] = $this->fixture();
