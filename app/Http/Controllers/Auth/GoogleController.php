@@ -24,9 +24,9 @@ class GoogleController extends Controller
         } catch (\Exception $e) {
             return redirect()->route('login')->withErrors(['email' => 'Google login failed. Please try again.']);
         }
-        $bonus = 20;
+        $bonus = (int) config('credits.free_tier.registration_bonus', 20);
         try {
-            $bonus = app(AdminSettingsService::class)->get('free_tier_bonus', 20);
+            $bonus = app(AdminSettingsService::class)->get('free_tier_bonus', config('credits.free_tier.registration_bonus', 20));
         } catch (\Exception $e) {
         }
         $user = User::firstOrCreate(

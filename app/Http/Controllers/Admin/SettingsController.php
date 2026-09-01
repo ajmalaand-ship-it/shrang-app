@@ -14,12 +14,39 @@ use Illuminate\View\View;
 
 class SettingsController extends Controller
 {
+    private const GENERAL_SETTING_KEYS = [
+        'free_tier_bonus',
+        'credit_cost_song',
+        'credit_cost_bed',
+        'credit_cost_cover',
+        'credit_cost_reel',
+        'credit_cost_upload',
+        'daily_spend_cap_usd',
+        'lyrics_max_chars',
+        'upload_video_enabled',
+        'upload_video_formats',
+        'upload_video_max_mb',
+    ];
+
+    private const FINANCIAL_INTEGER_KEYS = [
+        'free_tier_bonus',
+        'credit_cost_song',
+        'credit_cost_bed',
+        'credit_cost_cover',
+        'credit_cost_reel',
+        'credit_cost_upload',
+    ];
+
+    private const UPLOAD_FORMATS = ['mp4', 'mov', 'webm'];
+
     public function __construct(private readonly AdminSettingsService $settings) {}
 
     public function index(): View
     {
-        $verificationKeys = EmailVerificationPolicy::settingKeys();
-        $settings = AdminSetting::whereNotIn('key', ['lyria_song_mode', 'lyria_bed_mode', 'ai_music_provider', 'song_duration_seconds', 'bed_duration_seconds', ...$verificationKeys])->orderBy('group')->orderBy('key')->get();
+        $settings = AdminSetting::whereIn('key', self::GENERAL_SETTING_KEYS)
+            ->orderBy('group')
+            ->orderBy('key')
+            ->get();
         $verificationSettings = [
             EmailVerificationPolicy::MASTER => (bool) $this->settings->get(EmailVerificationPolicy::MASTER, false),
             EmailVerificationPolicy::RESTRICT => (bool) $this->settings->get(EmailVerificationPolicy::RESTRICT, true),
@@ -27,23 +54,48 @@ class SettingsController extends Controller
             EmailVerificationPolicy::EXISTING_LOGIN => (bool) $this->settings->get(EmailVerificationPolicy::EXISTING_LOGIN, true),
         ];
 
-        return view('pages.admin.settings.index', compact('settings', 'verificationSettings'));
+        return view('pages.admin.settings.index', [
+            'settings' => $settings,
+            'verificationSettings' => $verificationSettings,
+            'uploadFormats' => self::UPLOAD_FORMATS,
+        ]);
     }
 
     public function update(Request $request): RedirectResponse
     {
-        $validated = $request->validate([
-            'key' => ['required', 'string', 'max:100', Rule::notIn(EmailVerificationPolicy::settingKeys())],
-            'value' => ['required', 'string', 'max:1000',
-                Rule::when(
-                    in_array($request->input('key'), ['lyria_song_mode', 'lyria_bed_mode']),
-                    ['in:dev_clip_30,dev_pro_60,dev_pro_180,vertex_002_30']
-                )],
-        ]);
-        $this->settings->set($validated['key'], $validated['value'], $request->user()->id);
+        $key = $request->validate([
+            'key' => ['required', 'string', Rule::in(self::GENERAL_SETTING_KEYS), Rule::exists('admin_settings', 'key')],
+        ])['key'];
+
+        $rules = match (true) {
+            in_array($key, self::FINANCIAL_INTEGER_KEYS, true) => ['required', 'integer', 'min:0'],
+            $key === 'daily_spend_cap_usd' => ['required', 'integer', 'min:0'],
+            $key === 'lyrics_max_chars' => ['required', 'integer', 'min:1'],
+            $key === 'upload_video_max_mb' => ['required', 'integer', 'min:1'],
+            $key === 'upload_video_enabled' => ['required', 'boolean'],
+            $key === 'upload_video_formats' => ['required', 'array', 'min:1'],
+            default => ['prohibited'],
+        };
+
+        $validated = $request->validate(['value' => $rules]);
+        $value = $validated['value'];
+        if ($key === 'upload_video_formats') {
+            $request->validate(['value.*' => ['required', 'string', Rule::in(self::UPLOAD_FORMATS)]]);
+            $value = implode(',', self::orderedFormats($value));
+        }
+
+        $this->settings->set($key, $value, $request->user()->id);
 
         return redirect()->route('admin.settings.index')
             ->with('success', 'Setting updated.');
+    }
+
+    private static function orderedFormats(array $formats): array
+    {
+        return array_values(array_filter(
+            self::UPLOAD_FORMATS,
+            fn (string $format): bool => in_array($format, $formats, true),
+        ));
     }
 
     public function updateEmailVerification(Request $request): RedirectResponse

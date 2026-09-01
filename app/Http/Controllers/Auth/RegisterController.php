@@ -29,9 +29,9 @@ class RegisterController extends Controller
             'password' => ['required', 'string', 'min:8', 'confirmed'],
             'language' => ['nullable', 'in:ps,fa,ur,ar,hi,en'],
         ]);
-        $bonus = 20;
+        $bonus = (int) config('credits.free_tier.registration_bonus', 20);
         try {
-            $bonus = app(AdminSettingsService::class)->get('free_tier_bonus', 20);
+            $bonus = app(AdminSettingsService::class)->get('free_tier_bonus', config('credits.free_tier.registration_bonus', 20));
         } catch (\Exception $e) {
         }
         $user = User::create([

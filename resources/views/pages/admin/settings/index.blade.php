@@ -11,20 +11,25 @@
     <div class="sh-card" style="margin-bottom:1.5rem;">
         <div class="sh-card__body">
             <h2 class="sh-heading" style="font-size:1.25rem;">Email Verification</h2>
-            <form method="POST" action="{{ route('admin.settings.email-verification.update') }}">
+            <p class="sh-text" style="margin:0.5rem 0 0;">
+                Email verification is currently <strong>{{ $verificationSettings[\App\Services\EmailVerificationPolicy::MASTER] ? 'ACTIVE' : 'INACTIVE' }}</strong>.
+                These controls affect account access and cost-bearing generation.
+            </p>
+            <form method="POST" action="{{ route('admin.settings.email-verification.update') }}"
+                  onsubmit="return confirmChangedSettings(this, 'Change email verification policy? This can change protected access, generation access, and whether existing unverified users can sign in to verify.');">
                 @csrf
                 @foreach ([
-                    \App\Services\EmailVerificationPolicy::MASTER => ['Email Verification', 'Master switch. Keep OFF until the owner-controlled live email and link test passes.'],
+                    \App\Services\EmailVerificationPolicy::MASTER => ['Email Verification', 'Master switch for verification enforcement. Turning it OFF stops the verification access policy; turning it ON applies the dependent controls below.'],
                     \App\Services\EmailVerificationPolicy::RESTRICT => ['Restrict Unverified Users', 'When verification is active, unverified users can use only verification and logout.'],
                     \App\Services\EmailVerificationPolicy::GENERATION => ['Require Verification for AI Generation', 'Blocks Song, Bed, Cover, Reel, and regeneration before any job, credit reservation, or provider dispatch.'],
-                    \App\Services\EmailVerificationPolicy::EXISTING_LOGIN => ['Allow Existing Unverified Users to Sign In for Verification', 'Lets existing users sign in to the restricted verification page.'],
+                    \App\Services\EmailVerificationPolicy::EXISTING_LOGIN => ['Allow Existing Unverified Users to Sign In for Verification', 'When ON, older unverified users can still sign in and reach the restricted verification page. Turning it OFF can prevent that sign-in path.'],
                 ] as $key => [$label, $description])
                     <div style="display:grid;grid-template-columns:minmax(260px,1fr) 140px;gap:1rem;align-items:center;margin-top:1rem;">
                         <div>
                             <div class="sh-label">{{ $label }}</div>
                             <p class="sh-text" style="margin:0.25rem 0 0;">{{ $description }}</p>
                         </div>
-                        <select name="{{ $key }}" class="sh-input" aria-label="{{ $label }}">
+                        <select name="{{ $key }}" class="sh-input" aria-label="{{ $label }}" data-original="{{ $verificationSettings[$key] ? '1' : '0' }}">
                             <option value="1" @selected($verificationSettings[$key])>ON</option>
                             <option value="0" @selected(! $verificationSettings[$key])>OFF</option>
                         </select>
@@ -36,28 +41,68 @@
     </div>
     <div class="sh-card">
         <div class="sh-card__body">
+            @php
+                $settingUi = [
+                    'free_tier_bonus' => ['unit' => 'credits', 'min' => 0, 'confirmation' => 'Change the registration bonus? This changes how many credits future new accounts receive.'],
+                    'credit_cost_song' => ['unit' => 'credits', 'min' => 0, 'confirmation' => 'Change the Song credit cost? Future Song reservations and charges will use the new amount.'],
+                    'credit_cost_bed' => ['unit' => 'credits', 'min' => 0, 'confirmation' => 'Change the Background Music credit cost? Future reservations and charges will use the new amount.'],
+                    'credit_cost_cover' => ['unit' => 'credits', 'min' => 0, 'confirmation' => 'Change the Cover credit cost? Future Cover reservations and charges will use the new amount.'],
+                    'credit_cost_reel' => ['unit' => 'credits', 'min' => 0, 'confirmation' => 'Change the Reel credit cost? Future Reel reservations and charges will use the new amount.'],
+                    'credit_cost_upload' => ['unit' => 'credits', 'min' => 0, 'confirmation' => 'Change the Upload credit cost? Future upload-related credit accounting will use the new amount.'],
+                    'daily_spend_cap_usd' => ['unit' => 'USD/day', 'min' => 0, 'confirmation' => 'Change the daily AI spend cap? A value of 0 disables this cap; a positive whole-dollar amount pauses generation when recorded daily provider spend reaches it.'],
+                    'lyrics_max_chars' => ['unit' => 'characters', 'min' => 1, 'confirmation' => null],
+                    'upload_video_max_mb' => ['unit' => 'MB', 'min' => 1, 'confirmation' => 'Change the uploaded-video size limit? This changes the maximum accepted file size for future uploads.'],
+                ];
+            @endphp
             <table class="admin-page__table">
                 <thead>
                     <tr><th>Group</th><th>Key</th><th>Label</th><th>Value</th><th></th></tr>
                 </thead>
                 <tbody>
                     @foreach ($settings as $setting)
+                        @php
+                            $ui = $settingUi[$setting->key] ?? null;
+                            $selectedFormats = $setting->key === 'upload_video_formats'
+                                ? array_values(array_filter(array_map('trim', explode(',', (string) $setting->value))))
+                                : [];
+                            $confirmation = match ($setting->key) {
+                                'upload_video_enabled' => 'Change video upload availability? This changes whether owners can upload video for future Reels.',
+                                'upload_video_formats' => 'Change supported uploaded-video formats? Future uploads will accept only the selected formats.',
+                                default => $ui['confirmation'] ?? null,
+                            };
+                        @endphp
                         <tr>
                             <td><span class="sh-badge">{{ $setting->group }}</span></td>
                             <td><code>{{ $setting->key }}</code></td>
                             <td>{{ $setting->label }}</td>
                             <td>
-                                <form method="POST" action="{{ route("admin.settings.update") }}" style="display:flex;gap:0.5rem;">
+                                <form method="POST" action="{{ route("admin.settings.update") }}" style="display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap;"
+                                      @if($confirmation) onsubmit='return confirmChangedSettings(this, @js($confirmation));' @endif>
                                     @csrf
                                     <input type="hidden" name="key" value="{{ $setting->key }}">
-                                    @if (in_array($setting->key, ["lyria_song_mode", "lyria_bed_mode"]))
-                                        <select name="value" class="sh-input" style="max-width:180px;">
-                                            @foreach (["dev_clip_30" => "Developer Lyria Clip — 30s", "dev_pro_60" => "Developer Lyria Pro — about 60s", "dev_pro_180" => "Developer Lyria Pro — up to 3 min", "vertex_002_30" => "Vertex Lyria 002 — 30s test mode"] as $val => $label)
-                                                <option value="{{ $val }}" @selected($setting->value === $val)>{{ $label }}</option>
-                                            @endforeach
+                                    @if ($ui)
+                                        <input type="number" name="value" class="sh-input" value="{{ $setting->value }}"
+                                               min="{{ $ui['min'] }}" step="1" inputmode="numeric" data-original="{{ $setting->value }}" style="max-width:160px;">
+                                        <span class="sh-text">{{ $ui['unit'] }}</span>
+                                        @if ($setting->key === 'daily_spend_cap_usd')
+                                            <small class="sh-text" style="width:100%;">0 disables the daily spend cap. Positive values are whole USD per day.</small>
+                                        @endif
+                                    @elseif ($setting->key === 'upload_video_enabled')
+                                        <select name="value" class="sh-input" data-original="{{ filter_var($setting->value, FILTER_VALIDATE_BOOLEAN) ? '1' : '0' }}" style="max-width:160px;">
+                                            <option value="1" @selected(filter_var($setting->value, FILTER_VALIDATE_BOOLEAN))>ON</option>
+                                            <option value="0" @selected(! filter_var($setting->value, FILTER_VALIDATE_BOOLEAN))>OFF</option>
                                         </select>
+                                    @elseif ($setting->key === 'upload_video_formats')
+                                        @foreach ($uploadFormats as $format)
+                                            <label class="sh-text" style="display:inline-flex;align-items:center;gap:0.35rem;">
+                                                <input type="checkbox" name="value[]" value="{{ $format }}"
+                                                       data-original="{{ in_array($format, $selectedFormats, true) ? '1' : '0' }}"
+                                                       @checked(in_array($format, $selectedFormats, true))>
+                                                {{ strtoupper($format) }}
+                                            </label>
+                                        @endforeach
                                     @else
-                                        <input type="text" name="value" class="sh-input" value="{{ $setting->value }}" style="max-width:160px;">
+                                        <span class="sh-text">This setting is not editable here.</span>
                                     @endif
                                     <button type="submit" class="sh-btn sh-btn--sm sh-btn--primary">Save</button>
                                 </form>
@@ -69,4 +114,15 @@
         </div>
     </div>
 </div>
+<script>
+function confirmChangedSettings(form, message) {
+    const controls = Array.from(form.querySelectorAll('[data-original]'));
+    const changed = controls.some((control) => {
+        const current = control.type === 'checkbox' ? (control.checked ? '1' : '0') : control.value;
+        return current !== control.dataset.original;
+    });
+
+    return !changed || window.confirm(message);
+}
+</script>
 @endsection

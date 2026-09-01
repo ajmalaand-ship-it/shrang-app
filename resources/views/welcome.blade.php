@@ -16,7 +16,7 @@
         ->first(['clips.*', 'clip_stats.like_count']);
     $heroCover = $heroClip?->mediaAssets()->where('type','cover_image')->where('is_primary',true)->where('lifecycle_status','ready')->first();
     $heroReel  = $heroClip?->mediaAssets()->where('type','reel_video')->where('is_primary',true)->where('lifecycle_status','ready')->first();
-    $freeBonus = app(\App\Services\AdminSettingsService::class)->get('free_tier_bonus', 28);
+    $freeBonus = app(\App\Services\AdminSettingsService::class)->get('free_tier_bonus', config('credits.free_tier.registration_bonus', 20));
     $heroLangNames = ["ps"=>"Pashto","fa_af"=>"Dari","fa_ir"=>"Farsi","fa"=>"Dari","ur"=>"Urdu","ar"=>"Arabic","hi"=>"Hindi","en"=>"English"];
 @endphp
 <section class="home-hero {{ $heroClip ? 'home-hero--split' : '' }}">
