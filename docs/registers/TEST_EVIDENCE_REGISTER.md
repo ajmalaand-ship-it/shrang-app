@@ -1,5 +1,13 @@
 # Test Evidence Register
 
+## 2026-09-01 — Diagnostic source-prevention evidence
+
+- Exact commit: `e0c294fbe2b6839c3a56ab8eb6e8cb63c90a9c15`.
+- Isolation proof: `APP_ENV=testing`, `SHRANG_TEST_ENVIRONMENT=isolated`, `DB_CONNECTION=sqlite`, `DB_DATABASE=:memory:`; no LIVE database test connection.
+- Focused/affected validation: PASS — 33 tests / 190 assertions covering private prompt/provider-body/token/path/support/exception sentinels, bounded GenerationJob/AI Usage/Webhook error persistence, allowlisted provider metadata, provider and support logging, AIUsageTracker fallback, webhook signature/idempotency, Lyria classifications, generation lifecycle, and preserved Admin/Studio failure presentation.
+- Deployment health: worker active after one required long-lived-code restart; queues `0/0/0`; homepage `200`; protected Create `302`; clean worktree.
+- Side-effect boundary: no migration, LIVE DB write, historical-row change, log deletion, provider call, payment/credit action, user/media/verification effect, configuration/cache operation, or user-visible behavior change. Webhook payload persistence and historical retention/cleanup remain unchanged and POSTPONED.
+
 ## 2026-08-31 — Gate 0 governance source reconciliation evidence
 
 - Preflight: exact clean `main` HEAD `145c1ccc020d67dc2cc4db1f3024a9253a85ec35`.

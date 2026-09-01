@@ -1,5 +1,13 @@
 # Decision Register
 
+## 2026-09-01 — Diagnostic source-prevention closure boundary
+
+| Decision | Gate | Status | Rule |
+|---|---|---|---|
+| New unsafe diagnostic sources | Gates 1, 2 | FIXED / DEPLOYED / CLOSED | Protect commit `e0c294fbe2b6839c3a56ab8eb6e8cb63c90a9c15`: affected logs retain only bounded operational evidence, new GenerationJob/AI Usage errors use safe categories, and new GenerationJob provider responses use allowlisted metadata. Preserve existing payment semantics and Admin/Studio failure presentation. |
+| Historical data and retention | Gates 1, 2 | POSTPONED / separate future package | This closure performs and authorizes no historical-row or log cleanup, retention automation, or full `webhook_events.payload` redesign. Those risks remain recorded but are not current work absent new evidence of an immediate serious blocker. |
+| Behavior boundary | Gates 1, 2, 5 | DECIDED — preserve | No payment/credit/provider/model, verification, user/media, configuration, or user-visible behavior change belongs to this source-prevention closure. The owner-accepted Stripe transcript exposure remains POSTPONED; no rotation occurred. |
+
 ## 2026-08-31 — Authoritative governance source reconciled
 
 | Decision | Gate | Status | Rule |

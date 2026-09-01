@@ -1,5 +1,13 @@
 # Operations Register
 
+## 2026-09-01 — Diagnostic source-prevention LIVE deployment closure
+
+| Operation | Evidence | Result / boundary |
+|---|---|---|
+| Exact tested deployment | Fast-forwarded `main` from `1e32a782cff28dbfee9e366f4da23763858081fe` to source-prevention commit `e0c294fbe2b6839c3a56ab8eb6e8cb63c90a9c15`; no migration, configuration/cache operation, LIVE DB write, historical-row change, log deletion, or provider/payment/credit/user/media/verification action occurred. | FIXED / DEPLOYED / CLOSED |
+| Runtime activation and health | Long-lived worker restarted once only to load job code; worker active/running, Redis queues default/ai-generation/notifications `0/0/0`, homepage HTTP `200`, protected Create HTTP `302`, and final worktree clean. | PASS |
+| Retention boundary | New unsafe diagnostic sources are blocked. Historical raw rows/logs were not altered; full `webhook_events.payload` persistence and historical retention/cleanup architecture are unchanged. | POSTPONED / separate future package; no payment semantics or user-visible behavior changed |
+
 ## 2026-08-31 — Deployment credential-source drift closure
 
 | Operation / area | Evidence | Status / constraint | Required next action |

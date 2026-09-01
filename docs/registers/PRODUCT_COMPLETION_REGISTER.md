@@ -1,5 +1,11 @@
 # Product Completion Register
 
+## 2026-09-01 — Diagnostic source-prevention deployed and closed
+
+| Area | Gate | Classification | Evidence | Status | Next action |
+|---|---|---|---|---|---|
+| Sensitive diagnostic logging and new provider/error persistence | Gates 1, 2 | HIGH RISK CONFIRMED / EXISTS BUT BROKEN/RISKY → NEW UNSAFE SOURCE PREVENTION FIXED / CLOSED | Exact commit `e0c294fbe2b6839c3a56ab8eb6e8cb63c90a9c15` removes raw support content, provider bodies/errors, private paths, subprocess output, and raw payment/webhook exception text from affected logs; normalizes new GenerationJob and AI Usage errors; and allowlists new GenerationJob provider metadata. Focused isolated validation passed 33 tests / 190 assertions with SQLite `:memory:`. The exact package was deployed; worker, queues, homepage, and protected-route health passed. | FIXED / DEPLOYED / CLOSED | Protect source prevention. Historical rows/logs, full `webhook_events.payload`, and retention/cleanup policy remain unchanged and POSTPONED as a separate future package. No payment semantics or user-visible behavior changed. |
+
 ## 2026-08-31 — LIVE email-verification rollout activated and closed
 
 | Area | Gate | Classification | Evidence | Status | Next action |

@@ -1,5 +1,11 @@
 # Defect and Risk Register
 
+## 2026-09-01 — New unsafe diagnostic source prevention closed
+
+| Status | Severity | Gate | Classification | Evidence | Remaining boundary |
+|---|---|---|---|---|---|
+| CLOSED for new unsafe sources | High | Gates 1, 2 | HIGH RISK CONFIRMED / EXISTS BUT BROKEN/RISKY → NEW UNSAFE SOURCE PREVENTION FIXED / CLOSED | Commit `e0c294fbe2b6839c3a56ab8eb6e8cb63c90a9c15` applies bounded source controls to the proven active support, provider, generation, AI Usage, Reel/subprocess, payment, and webhook diagnostic sinks. New normal writes retain safe failure categories and allowlisted provider metadata; Admin Jobs/AI Usage and Studio failure presentation remain useful. Isolated evidence: 33 tests / 190 assertions PASS; LIVE health PASS after one worker restart. | No historical cleanup occurred. Historical raw DB rows and legacy logs, full `webhook_events.payload` retention, unbounded historical diagnostic retention, retention policy, and the owner-accepted Stripe transcript exposure remain separate POSTPONED risks. No payment semantics, user-visible behavior, provider/model, verification, user, media, or credential state changed. |
+
 ## 2026-08-31 — Governance source-of-truth defect closed
 
 | Status | Severity | Gate | Classification | Evidence | Remaining boundary |
