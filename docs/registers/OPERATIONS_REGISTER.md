@@ -1,5 +1,12 @@
 # Operations Register
 
+## 2026-08-31 — LIVE email-verification activation governance closure
+
+| Operation / area | Evidence | Status / constraint | Required next action |
+|---|---|---|---|
+| Verification-policy activation | Successfully completed at `2026-08-31T03:51:30+00:00`: master `1`, restrict-unverified `1`, require-generation `1`, allow-existing-login `1`; verified Admin healthy, unverified restrictions validated, and public access preserved. No rollback and no bulk email. | LIVE ACTIVE / SUCCESSFUL / CLOSED | Monitor and protect the accepted policy; do not repeat activation or change settings through governance work. |
+| Final read-only confirmation | Exact clean application HEAD before closure: `ea0dbf66aed58a8304f581c7f42ad8204a40dffc`. Read-only policy/Admin audit returned the same four effective values and activation timestamp; exactly one Admin exists and is active and verified. | PASS — zero corrective action required. No application/code/UI/settings/user/email/provider/payment/media action was performed. | Commit only these five living-register updates, then inspect the registers and stop before the separately selected next package. |
+
 ## 2026-08-30 — Verification success-confirmation closure boundary
 
 | Operation / area | Evidence | Status / constraint | Required next action |

@@ -1,5 +1,11 @@
 # Product Completion Register
 
+## 2026-08-31 — LIVE email-verification rollout activated and closed
+
+| Area | Gate | Classification | Evidence | Status | Next action |
+|---|---|---|---|---|---|
+| Existing account email-verification policy | Gates 1, 2, 5, 9 | EXISTS BUT INCOMPLETE → COMPLETE / KEEP / PROTECT | Owner-authorized LIVE activation completed successfully at `2026-08-31T03:51:30+00:00`: master enforcement ON, unverified restriction ON, generation restriction ON, and existing-unverified login allowed. Verified Admin health, unverified restrictions, and preserved public access passed; no rollback or bulk email occurred. Governance-closure read-only confirmation at exact application HEAD `ea0dbf66aed58a8304f581c7f42ad8204a40dffc` found the same policy values and the sole Admin active and verified. | LIVE ACTIVE / SUCCESSFUL / GOVERNANCE CLOSED | Protect the activated policy and accepted access semantics. Do not reactivate, change settings, roll back, or send bulk email from this closure. Select the next package separately from remaining register evidence. |
+
 ## 2026-08-30 — Post-verification success confirmation corrected
 
 | Area | Gate | Classification | Evidence | Status | Next action |

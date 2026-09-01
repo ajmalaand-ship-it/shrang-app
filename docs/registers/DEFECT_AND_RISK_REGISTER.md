@@ -1,5 +1,11 @@
 # Defect and Risk Register
 
+## 2026-08-31 — LIVE verification rollout risk closed
+
+| Status | Severity | Gates | Classification | Evidence | Remaining boundary |
+|---|---|---|---|---|---|
+| CLOSED / LIVE ACTIVE | Critical | Gates 1, 2, 5, 9 | EXISTS BUT INCOMPLETE → COMPLETE / KEEP / PROTECT | The previously accepted verification mechanics, access-isolation fix, and success-confirmation fix were activated successfully. Effective LIVE policy is master ON, restrict-unverified ON, require-verification-for-generation ON, allow-existing-unverified-login ON, activated at `2026-08-31T03:51:30+00:00`. Verified Admin health, unverified restrictions, and public access passed. Final governance read-only confirmation at exact HEAD `ea0dbf66aed58a8304f581c7f42ad8204a40dffc` matched the policy and sole verified active Admin invariant. | No rollback, bulk email, policy change, application change, or corrective action belongs to this closure. Existing unverified users may still log in by explicit policy but remain restricted; future policy changes require separate owner approval. |
+
 ## 2026-08-30 — Verification success-confirmation issue closed
 
 | Status | Severity | Gates | Classification | Evidence | Remaining boundary |

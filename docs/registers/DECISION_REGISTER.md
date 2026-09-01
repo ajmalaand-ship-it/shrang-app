@@ -1,5 +1,13 @@
 # Decision Register
 
+## 2026-08-31 — LIVE email-verification activation governance closure
+
+| Decision | Gate | Status | Rule |
+|---|---|---|---|
+| Activation outcome | Gates 1, 2, 5, 9 | LIVE ACTIVE / SUCCESSFUL / CLOSED | Record the completed owner-authorized activation at `2026-08-31T03:51:30+00:00`: verification master ON, strict unverified restriction ON, generation restriction ON, and existing-unverified login allowed. The rollout required no rollback and sent no bulk email. |
+| Protected policy | Gates 1, 2, 5 | DECIDED — KEEP / PROTECT | Preserve existing-user login while applying the existing verification-only restriction and generation gate. Preserve verified Admin access and legitimate public access. Any later policy or setting change requires a separate explicit owner decision. |
+| Closure boundary | Gates 0, 9 | GOVERNANCE ONLY / CLOSED | Read-only confirmation at exact clean HEAD `ea0dbf66aed58a8304f581c7f42ad8204a40dffc` matched all policy values and the sole active verified Admin invariant. This closure authorizes only the five living-register updates and their documentation commit; it does not authorize reactivation, rollback, settings/user/email/provider/payment/media/application work, or the next package. |
+
 ## 2026-08-30 — Verification success-confirmation closure
 
 | Decision | Gate | Status | Rule |

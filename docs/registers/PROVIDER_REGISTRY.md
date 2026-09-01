@@ -1,5 +1,9 @@
 # Provider Registry
 
+## 2026-08-31 — Verification rollout provider boundary
+
+The successful LIVE email-verification activation and this governance closure made no provider call, model/configuration change, quota/cost action, retry/fallback change, or provider-registry status change. Existing Gemini and Lyria classifications below remain authoritative and open controls remain unchanged.
+
 Date: 2026-08-17
 Source of truth: `/home/shrang/laravel-app`
 
