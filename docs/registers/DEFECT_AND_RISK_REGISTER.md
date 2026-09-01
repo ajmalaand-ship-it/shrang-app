@@ -1,5 +1,11 @@
 # Defect and Risk Register
 
+## 2026-08-31 — Deployment credential-source drift re-audited and closed
+
+| Status | Severity | Gate | Classification | Evidence | Remaining boundary |
+|---|---|---|---|---|---|
+| CLOSED — historical register item stale | High at historical checkpoint; no current defect | Gate 9 | NO CURRENT DRIFT / REGISTER ITEM STALE / CLOSED | The preserved 2026-08-23 finding recorded a real checkpoint where cached Laravel database configuration authenticated but raw `.env` database credentials did not. A current secret-safe read-only re-audit at exact clean HEAD `0ed427f900fe9bb58dfd64b197a15b152a0582c5` found every explicitly supplied affected `.env` database key matches cached Laravel configuration; both sources independently passed authentication using only `SELECT 1`; and no process, worker systemd `EnvironmentFile`, literal worker-unit, or identified Apache DB override exists. CLI, web, and worker effective sourcing is consistent; the worker is active with zero observed DB-authentication failures, LIVE homepage returned 200, and Redis queues were 0/0/0. A normal future config-cache rebuild would not change the effective database configuration on current evidence. | No credential/configuration correction, credential rotation, config-cache rebuild, or worker restart is required. Preserve the historical finding as valid for its date; current evidence closes it and it must not remain an active Gate 9 blocker. |
+
 ## 2026-08-31 — LIVE verification rollout risk closed
 
 | Status | Severity | Gates | Classification | Evidence | Remaining boundary |

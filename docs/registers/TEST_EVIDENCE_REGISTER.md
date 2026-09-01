@@ -1,5 +1,15 @@
 # Test Evidence Register
 
+## 2026-08-31 — Deployment credential-source drift read-only re-audit
+
+- Historical trigger preserved: the 2026-08-23 Gate 4 LIVE checkpoint recorded that cached Laravel database configuration authenticated while raw `.env` database credentials did not. This was valid evidence at that checkpoint and was not rewritten.
+- Current source comparison: PASS — every explicitly supplied affected `.env` database key matched the current cached Laravel database configuration. No secret value, secret-derived hash/fingerprint, prefix, suffix, or length was emitted.
+- Independent authentication: PASS — current cached configuration and current `.env`-derived configuration each authenticated using only `SELECT 1`; LIVE database writes were zero.
+- Source/precedence: `config/database.php` uses normal Laravel environment-to-config mapping; no direct runtime database `env()` use outside configuration code, DB process-environment override, worker systemd `EnvironmentFile`, literal worker-unit DB override, or identified Apache DB override was found.
+- Runtime/health: CLI/current cache MATCH; LIVE homepage HTTP 200; active long-lived worker started after the current cache was created and had zero observed DB-authentication failures; Redis `default`, `ai-generation`, and `notifications` queues were 0/0/0. A future normal config-cache rebuild would not change effective database configuration on current evidence.
+- Side effects: no `.env`, credential, configuration, cache, code, infrastructure, service, database, provider, payment/credit, queue, email, user, or media mutation; no restart and no credential rotation.
+- Final classification: **D — NO CURRENT DRIFT / HISTORICAL REGISTER ITEM STALE / CLOSED**. No credential/configuration correction, rotation, config-cache rebuild, or worker restart is required.
+
 ## 2026-08-30 — Post-verification success-confirmation correction evidence
 
 - Correction commit: `a4c60297f031bc683dc4c790201e0c56954fc77b` (`auth: confirm successful email verification`). Root cause was the authenticated Login→Dashboard intermediate redirect consuming the transient success flash.

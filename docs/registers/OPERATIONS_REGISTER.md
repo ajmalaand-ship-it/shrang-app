@@ -1,5 +1,11 @@
 # Operations Register
 
+## 2026-08-31 — Deployment credential-source drift closure
+
+| Operation / area | Evidence | Status / constraint | Required next action |
+|---|---|---|---|
+| Laravel MySQL credential/config source | Secret-safe read-only comparison found current `.env` and `bootstrap/cache/config.php` MATCH for every explicitly supplied affected database key. Each source independently authenticated with `SELECT 1`; no DB process override, worker systemd `EnvironmentFile`, literal worker-unit override, or identified Apache override exists. CLI/current cache MATCH; LIVE web returned HTTP 200; the active long-lived worker started after the current cache was created and has zero observed DB-authentication failures; Redis queues were 0/0/0. | PASS — NO CURRENT DRIFT / HISTORICAL REGISTER ITEM STALE / CLOSED. A normal supported future config-cache rebuild would resolve the same effective database configuration on current evidence. | No credential/configuration correction, rotation, cache rebuild, service operation, or restart is required. Preserve the 2026-08-23 `Config source drift` row as historical checkpoint evidence; do not treat it as a current blocker. |
+
 ## 2026-08-31 — LIVE email-verification activation governance closure
 
 | Operation / area | Evidence | Status / constraint | Required next action |
