@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\FailurePresentationService;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -25,6 +26,22 @@ class GenerationJob extends Model
         'started_at' => 'datetime',
         'completed_at' => 'datetime',
     ];
+
+    public function setErrorMessageAttribute(mixed $value): void
+    {
+        $this->attributes['error_message'] = $value === null
+            ? null
+            : FailurePresentationService::safeFailureCode((string) $value);
+    }
+
+    public function setProviderResponseAttribute(mixed $value): void
+    {
+        $metadata = is_array($value) ? $value : [];
+        $this->attributes['provider_response'] = json_encode(
+            FailurePresentationService::allowlistedProviderMetadata($metadata),
+            JSON_THROW_ON_ERROR,
+        );
+    }
 
     public function clip(): BelongsTo
     {

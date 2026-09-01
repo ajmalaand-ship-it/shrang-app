@@ -107,7 +107,8 @@ class GenerateReelJob implements ShouldQueue
                 if ($titleCode !== 0 || ! file_exists($titleOverlayPath)) {
                     Log::warning('GenerateReelJob: title overlay creation failed', [
                         'clip_id' => $this->clipId,
-                        'title_output' => implode("\n", $titleOut ?? []),
+                        'failure_code' => 'title_overlay_failure',
+                        'exit_code' => $titleCode,
                     ]);
                     $titleOverlayPath = null;
                 }
@@ -145,8 +146,9 @@ class GenerateReelJob implements ShouldQueue
                 if (($roundCode ?? 1) !== 0 || ($glowCode ?? 1) !== 0 || ! file_exists($coverArtPath)) {
                     Log::warning('GenerateReelJob: cover art creation failed', [
                         'clip_id' => $this->clipId,
-                        'round_output' => implode("\n", $roundOut ?? []),
-                        'glow_output' => implode("\n", $glowOut ?? []),
+                        'failure_code' => 'cover_art_processing_failure',
+                        'round_exit_code' => $roundCode ?? null,
+                        'glow_exit_code' => $glowCode ?? null,
                     ]);
                     $coverArtPath = null;
                 }
@@ -277,10 +279,8 @@ class GenerateReelJob implements ShouldQueue
 
             Log::info('GenerateReelJob: running FFmpeg', [
                 'clip_id' => $this->clipId,
-                'image_path' => $imagePath,
-                'audio_path' => $audioPath,
                 'duration' => $dur,
-                'output' => $outputPath,
+                'template' => $template,
             ]);
             $ffmpegOutput = shell_exec($cmd);
 
@@ -288,7 +288,7 @@ class GenerateReelJob implements ShouldQueue
             if (! file_exists($outputPath)) {
                 Log::error('GenerateReelJob: FFmpeg did not create output file', [
                     'clip_id' => $this->clipId,
-                    'output' => $ffmpegOutput,
+                    'failure_code' => 'reel_render_failure',
                 ]);
                 throw new \RuntimeException('FFmpeg did not create output file.');
             }

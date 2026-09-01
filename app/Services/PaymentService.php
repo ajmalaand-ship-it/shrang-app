@@ -72,7 +72,10 @@ class PaymentService
                 "currency"      => $package->currency ?? "USD",
             ];
         } catch (\Exception $e) {
-            Log::error("PaymentService createIntent failed", ["error" => $e->getMessage()]);
+            Log::error("PaymentService createIntent failed", [
+                "exception" => $e::class,
+                "failure_code" => "payment_provider_failure",
+            ]);
             throw $e;
         }
     }

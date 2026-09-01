@@ -59,7 +59,8 @@ class ProcessWebhookJob implements ShouldQueue
             ]);
             Log::error('ProcessWebhookJob failed', [
                 'webhook_event_id' => $this->webhookEventId,
-                'error' => $e->getMessage(),
+                'exception' => $e::class,
+                'failure_code' => 'webhook_processing_failure',
             ]);
             throw $e;
         }

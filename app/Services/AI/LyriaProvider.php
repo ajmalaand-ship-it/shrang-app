@@ -78,9 +78,9 @@ class LyriaProvider implements AIProviderInterface
                 default => $this->callDeveloper($model, $prompt, $durationSeconds),
             };
         } catch (\Exception $e) {
-            Log::error('LyriaProvider exception', ['message' => $e->getMessage()]);
+            Log::error('LyriaProvider exception', ['exception' => $e::class]);
 
-            return ['status' => 'error', 'error' => $e->getMessage(), 'provider' => $this->providerName()];
+            return ['status' => 'error', 'error' => 'unknown_failure', 'provider' => $this->providerName()];
         }
     }
 
@@ -225,7 +225,7 @@ class LyriaProvider implements AIProviderInterface
                 'RECITATION' => 'copyright', 'OTHER' => 'other',
                 default => str_contains(strtolower((string) $finishMessage), 'copyright') ? 'copyright' : 'no_audio',
             };
-            Log::warning('LyriaProvider developer: no audio', ['category' => $category, 'block_reason' => $blockReason ?: null, 'finish_reason' => $finishReason ?: null]);
+            Log::warning('LyriaProvider developer: no audio', ['category' => $category]);
 
             return ['status' => 'error', 'error' => "Provider returned no audio ({$category}).", 'error_category' => $category, 'provider_block_reason' => $blockReason ?: null, 'provider_finish_reason' => $finishReason ?: null, 'retryable' => false, 'provider' => $this->providerName()];
         }
@@ -242,7 +242,7 @@ class LyriaProvider implements AIProviderInterface
         $audioData = $prediction['audioContent'] ?? $prediction['bytesBase64Encoded'] ?? null;
 
         if ($audioData === null) {
-            Log::warning('LyriaProvider: no audio in vertex response', ['prediction_keys' => array_keys($prediction)]);
+            Log::warning('LyriaProvider: no audio in vertex response', ['category' => 'no_audio']);
 
             return ['status' => 'error', 'error' => 'No audio returned from Vertex Lyria.', 'provider' => $this->providerName()];
         }
@@ -271,7 +271,7 @@ class LyriaProvider implements AIProviderInterface
         }
 
         if ($audioData === null) {
-            Log::warning('LyriaProvider: no audio in interactions response', ['status' => $data['status'] ?? 'unknown']);
+            Log::warning('LyriaProvider: no audio in interactions response', ['category' => 'no_audio']);
 
             return ['status' => 'error', 'error' => 'No audio returned from Vertex Lyria 3.', 'provider' => $this->providerName()];
         }

@@ -115,14 +115,14 @@ class GeminiProvider implements AIProviderInterface
                 Log::error("Imagen4: no image data in response", ["clip_id" => $params["clip_id"] ?? "unknown"]);
                 return ["status" => "error", "error" => "No image data returned from Imagen 4", "provider" => "imagen4"];
             }
-            Log::error("Imagen4 cover error", ["http_status" => $response->status(), "body" => substr($response->body(), 0, 300)]);
+            Log::error("Imagen4 cover error", ["http_status" => $response->status()]);
             if ($response->status() === 429) {
                 return ["status" => "rate_limited", "error" => "Imagen 4 rate limit hit (429)", "provider" => "imagen4"];
             }
             return ["status" => "error", "error" => "Imagen 4 HTTP error: " . $response->status(), "provider" => "imagen4"];
         } catch (\Exception $e) {
             $msg = $e->getMessage();
-            Log::error("Imagen4 cover exception", ["message" => $msg]);
+            Log::error("Imagen4 cover exception", ["exception" => $e::class]);
             // A cURL timeout (error 28 / "Operation timed out") on Imagen is, in practice, the same
             // capacity/throttling condition as a 429 (Vertex Imagen uses Dynamic Shared Quota and
             // sometimes stalls the connection instead of returning 429). Treat it as rate_limited so
@@ -132,9 +132,9 @@ class GeminiProvider implements AIProviderInterface
                 || stripos($msg, "Operation timed out") !== false
                 || stripos($msg, "timed out") !== false
             ) {
-                return ["status" => "rate_limited", "error" => $msg, "provider" => "imagen4"];
+                return ["status" => "rate_limited", "error" => "provider_unavailable", "provider" => "imagen4"];
             }
-            return ["status" => "error", "error" => $msg, "provider" => "imagen4"];
+            return ["status" => "error", "error" => "unknown_failure", "provider" => "imagen4"];
         }
     }
 
@@ -275,11 +275,11 @@ class GeminiProvider implements AIProviderInterface
             }
 
             Log::error("GeminiProvider error", ["status" => $response->status()]);
-            return ["status" => "error", "error" => $response->body(), "provider" => $this->providerName()];
+            return ["status" => "error", "error" => "provider_unavailable", "provider" => $this->providerName()];
 
         } catch (\Exception $e) {
-            Log::error("GeminiProvider exception", ["message" => $e->getMessage()]);
-            return ["status" => "error", "error" => $e->getMessage(), "provider" => $this->providerName()];
+            Log::error("GeminiProvider exception", ["exception" => $e::class]);
+            return ["status" => "error", "error" => "unknown_failure", "provider" => $this->providerName()];
         }
     }
 }

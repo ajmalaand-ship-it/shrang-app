@@ -27,8 +27,8 @@ class AIUsageTracker
             ]);
         } catch (\Exception $e) {
             Log::error("AIUsageTracker failed to write log", [
-                "message" => $e->getMessage(),
-                "data"    => $data,
+                "exception" => $e::class,
+                "failure_code" => "usage_persistence_failure",
             ]);
         }
     }

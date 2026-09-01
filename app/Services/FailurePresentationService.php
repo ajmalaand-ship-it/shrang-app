@@ -13,6 +13,98 @@ final class FailurePresentationService
 {
     private const LIFECYCLE_HARDENING_AT = '2026-08-23 06:47:51';
 
+    private const SAFE_FAILURE_CODES = [
+        'timeout',
+        'provider_rejected',
+        'provider_unavailable',
+        'no_audio',
+        'generation_lifecycle_failure',
+        'storage_failure',
+        'validation_failure',
+        'media_processing_failure',
+        'unknown_failure',
+    ];
+
+    private const PROVIDER_METADATA_KEYS = [
+        'status',
+        'provider',
+        'duration_seconds',
+        'engine',
+        'model',
+        'error_category',
+        'retryable',
+        'http_status',
+    ];
+
+    public static function safeFailureCode(?string $evidence, ?string $status = null): string
+    {
+        $value = strtolower(trim((string) $evidence));
+
+        if (in_array($value, self::SAFE_FAILURE_CODES, true)) {
+            return $value;
+        }
+        if ($status === 'timeout' || str_contains($value, 'timeout') || str_contains($value, 'timed out')
+            || str_contains($value, 'curl error 28')) {
+            return 'timeout';
+        }
+        if (str_contains($value, 'prohibited_content') || str_contains($value, 'prohibited content')
+            || str_contains($value, 'safety') || str_contains($value, 'blocklist')
+            || str_contains($value, 'copyright') || str_contains($value, 'rejected')) {
+            return 'provider_rejected';
+        }
+        if (str_contains($value, '429') || str_contains($value, 'rate limit')
+            || str_contains($value, 'resource_exhausted') || str_contains($value, 'quota')
+            || str_contains($value, 'capacity') || str_contains($value, 'internal_error')
+            || preg_match('/\b5\d\d\b/', $value)) {
+            return 'provider_unavailable';
+        }
+        if (str_contains($value, 'no audio') || str_contains($value, 'no_audio')
+            || str_contains($value, 'audio data missing') || str_contains($value, 'missing_or_invalid_audio')) {
+            return 'no_audio';
+        }
+        if (str_contains($value, 'generation ended before durable output')
+            || str_contains($value, 'queue_attempts_exhausted')
+            || str_contains($value, 'terminal_provider_or_output_failure')) {
+            return 'generation_lifecycle_failure';
+        }
+        if (str_contains($value, 'storage') || str_contains($value, 'file not found')
+            || str_contains($value, 'disk') || str_contains($value, 'filesystem')) {
+            return 'storage_failure';
+        }
+        if (str_contains($value, 'validation') || str_contains($value, 'invalid input')
+            || str_contains($value, 'unprocessable')) {
+            return 'validation_failure';
+        }
+        if (str_contains($value, 'audio') || str_contains($value, 'media')
+            || str_contains($value, 'output') || str_contains($value, 'decode')
+            || str_contains($value, 'ffprobe') || str_contains($value, 'ffmpeg')) {
+            return 'media_processing_failure';
+        }
+
+        return 'unknown_failure';
+    }
+
+    /** @return array<string, string|int|float|bool|null> */
+    public static function allowlistedProviderMetadata(?array $metadata): array
+    {
+        $safe = [];
+        foreach (self::PROVIDER_METADATA_KEYS as $key) {
+            $value = $metadata[$key] ?? null;
+            if (is_int($value) || is_float($value) || is_bool($value) || $value === null) {
+                if (array_key_exists($key, $metadata ?? [])) {
+                    $safe[$key] = $value;
+                }
+
+                continue;
+            }
+            if (is_string($value) && strlen($value) <= 80 && preg_match('/\A[a-zA-Z0-9._:-]+\z/', $value)) {
+                $safe[$key] = $value;
+            }
+        }
+
+        return $safe;
+    }
+
     /**
      * Return presentation keys only. Stored provider and technical text is never returned.
      *
@@ -57,39 +149,27 @@ final class FailurePresentationService
             return '—';
         }
 
-        $value = strtolower(trim((string) $evidence));
+        $value = self::safeFailureCode($evidence, $status);
 
-        if ($status === 'timeout' || str_contains($value, 'timeout') || str_contains($value, 'timed out')
-            || str_contains($value, 'curl error 28')) {
+        if ($value === 'timeout') {
             return 'Timeout';
         }
-        if (str_contains($value, 'prohibited_content') || str_contains($value, 'prohibited content')
-            || str_contains($value, 'safety') || str_contains($value, 'blocklist')
-            || str_contains($value, 'copyright') || str_contains($value, 'rejected')) {
+        if ($value === 'provider_rejected') {
             return 'Provider rejected request';
         }
-        if (str_contains($value, '429') || str_contains($value, 'rate limit')
-            || str_contains($value, 'resource_exhausted') || str_contains($value, 'quota')
-            || str_contains($value, 'capacity') || str_contains($value, 'internal_error')
-            || preg_match('/\b5\d\d\b/', $value)) {
+        if ($value === 'provider_unavailable') {
             return 'Provider unavailable / rate limited';
         }
-        if (str_contains($value, 'generation ended before durable output')
-            || str_contains($value, 'queue_attempts_exhausted')
-            || str_contains($value, 'terminal_provider_or_output_failure')) {
+        if ($value === 'generation_lifecycle_failure') {
             return 'Generation lifecycle failure';
         }
-        if (str_contains($value, 'storage') || str_contains($value, 'file not found')
-            || str_contains($value, 'disk') || str_contains($value, 'filesystem')) {
+        if ($value === 'storage_failure') {
             return 'Storage/media unavailable';
         }
-        if (str_contains($value, 'validation') || str_contains($value, 'invalid input')
-            || str_contains($value, 'unprocessable')) {
+        if ($value === 'validation_failure') {
             return 'Validation/input failure';
         }
-        if (str_contains($value, 'audio') || str_contains($value, 'media')
-            || str_contains($value, 'output') || str_contains($value, 'decode')
-            || str_contains($value, 'ffprobe')) {
+        if (in_array($value, ['no_audio', 'media_processing_failure'], true)) {
             return 'Media/output processing failed';
         }
 
@@ -112,34 +192,18 @@ final class FailurePresentationService
 
     private function category(string $evidence): ?string
     {
-        $value = strtolower(trim($evidence));
-        if ($value === '') {
+        if (trim($evidence) === '') {
             return null;
         }
-        if (str_contains($value, 'generation ended before durable output')) {
-            return 'incomplete';
-        }
-        if (str_contains($value, 'prohibited_content') || str_contains($value, 'prohibited content')
-            || str_contains($value, 'safety') || str_contains($value, 'blocklist')
-            || str_contains($value, 'copyright')) {
-            return 'provider_blocked';
-        }
-        if (str_contains($value, 'timeout') || str_contains($value, 'timed out')
-            || str_contains($value, 'curl error 28')) {
-            return 'timeout';
-        }
-        if (str_contains($value, '429') || str_contains($value, 'rate limit')
-            || str_contains($value, 'quota') || str_contains($value, 'capacity')
-            || str_contains($value, 'internal_error') || preg_match('/\b5\d\d\b/', $value)) {
-            return 'provider_unavailable';
-        }
-        if (str_contains($value, 'no audio') || str_contains($value, 'no_audio')
-            || str_contains($value, 'audio data missing') || str_contains($value, 'missing_or_invalid_audio')
-            || str_contains($value, 'invalid audio') || str_contains($value, 'invalid_audio')) {
-            return 'no_audio';
-        }
 
-        return null;
+        return match (self::safeFailureCode($evidence)) {
+            'generation_lifecycle_failure' => 'incomplete',
+            'provider_rejected' => 'provider_blocked',
+            'timeout' => 'timeout',
+            'provider_unavailable' => 'provider_unavailable',
+            'no_audio' => 'no_audio',
+            default => null,
+        };
     }
 
     private function releaseIsProven(GenerationJob $job): bool

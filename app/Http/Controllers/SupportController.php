@@ -13,12 +13,7 @@ class SupportController extends Controller
             'subject' => ['required', 'string'],
             'message' => ['required', 'string', 'min:10', 'max:2000'],
         ]);
-        Log::info('Support request received', [
-            'name'    => $validated['name'],
-            'email'   => $validated['email'],
-            'subject' => $validated['subject'],
-            'message' => $validated['message'],
-        ]);
+        Log::info('Support request received');
         return redirect()->route('support')->with('support_sent', true);
     }
 }

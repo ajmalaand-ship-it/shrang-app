@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\FailurePresentationService;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -20,6 +21,13 @@ class AiUsageLog extends Model
         'duration_seconds', 'provider_cost_usd',
         'latency_ms', 'status', 'error_code', 'created_at',
     ];
+
+    public function setErrorCodeAttribute(mixed $value): void
+    {
+        $this->attributes['error_code'] = $value === null
+            ? null
+            : FailurePresentationService::safeFailureCode((string) $value, $this->attributes['status'] ?? null);
+    }
 
     protected $casts = [
         'provider_cost_usd' => 'decimal:6',

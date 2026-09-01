@@ -57,7 +57,7 @@ class GenerateCoverImageJob implements ShouldQueue
                     $coverParams['visual_theme'] = $theme;
                 }
             } catch (\Throwable $themeErr) {
-                Log::warning('Cover theme extraction failed', ['clip_id' => $this->clipId, 'error' => $themeErr->getMessage()]);
+                Log::warning('Cover theme extraction failed', ['clip_id' => $this->clipId, 'exception' => $themeErr::class]);
             }
             $prompt = $promptService->buildCoverPrompt($coverParams);
             $result = $gemini->generateCover(array_merge($coverParams, ['prompt' => $prompt]));
@@ -102,7 +102,7 @@ class GenerateCoverImageJob implements ShouldQueue
                             }
                         }
                     } catch (\Throwable $cropErr) {
-                        Log::warning('Cover border crop failed', ['clip_id' => $this->clipId, 'error' => $cropErr->getMessage()]);
+                        Log::warning('Cover border crop failed', ['clip_id' => $this->clipId, 'exception' => $cropErr::class]);
                     }
                 }
 

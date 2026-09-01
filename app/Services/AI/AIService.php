@@ -1,5 +1,6 @@
 <?php
 namespace App\Services\AI;
+use App\Services\FailurePresentationService;
 use Illuminate\Support\Facades\Log;
 class AIService
 {
@@ -52,7 +53,9 @@ class AIService
             "duration_seconds"  => $result["duration_seconds"] ?? null,
             "latency_ms"        => (int) ((microtime(true) - $start) * 1000),
             "status"            => $result["status"] === "done" ? "success" : "error",
-            "error_code"        => $result["error"] ?? null,
+            "error_code"        => isset($result["error"])
+                ? FailurePresentationService::safeFailureCode((string) $result["error"], $result["status"] ?? null)
+                : null,
         ]);
     }
 }

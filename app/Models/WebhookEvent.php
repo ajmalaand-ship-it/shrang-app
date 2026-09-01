@@ -1,5 +1,6 @@
 <?php
 namespace App\Models;
+use App\Services\FailurePresentationService;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 class WebhookEvent extends Model
@@ -18,4 +19,10 @@ class WebhookEvent extends Model
         "processed_at"       => "datetime",
         "created_at"         => "datetime",
     ];
+    public function setErrorMessageAttribute(mixed $value): void
+    {
+        $this->attributes['error_message'] = $value === null
+            ? null
+            : FailurePresentationService::safeFailureCode((string) $value);
+    }
 }
