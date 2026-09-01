@@ -1,5 +1,14 @@
 # Test Evidence Register
 
+## 2026-09-01 — Refund/dispute accounting reconciliation evidence
+
+- Exact commit: `3cdeccadea3e7f4374ae0c641f82c85dc323ce9b` (`payments: reconcile refund and dispute accounting`).
+- Isolation proof: `APP_ENV=testing`, `SHRANG_TEST_ENVIRONMENT=isolated`, `DB_CONNECTION=sqlite`, `DB_DATABASE=:memory:`; no LIVE MySQL test connection and no Stripe network call.
+- Focused/affected validation: PASS — 32 tests / 139 assertions covering purchased-credit success, full refund, dispute open/loss/win, exact restoration, duplicate/equivalent-event idempotency, missing-linkage refusal, conflicting refund/dispute sequences, unrelated user/order isolation, signed webhook authenticity, existing payment success, and reserve→generate→charge/release regression behavior.
+- Partial-refund policy: unsupported partial/indeterminate refunds remain manual review with no invented proportional-credit mutation.
+- LIVE non-mutating validation: worker active after one required long-lived-code restart; queues `0/0/0`; webhook route present; homepage/login `200`; `payment_orders` 12→12, `credit_transactions` 33→33, `credit_reservations` 83→83, and `webhook_events` 7→7.
+- Side-effect boundary: no migration, real refund/dispute/payment, webhook replay, LIVE credit or database write, historical financial repair, provider call, user/media/verification effect, or configuration change. No remaining Critical payment-lifecycle blocker was identified within this package.
+
 ## 2026-09-01 — Diagnostic source-prevention evidence
 
 - Exact commit: `e0c294fbe2b6839c3a56ab8eb6e8cb63c90a9c15`.

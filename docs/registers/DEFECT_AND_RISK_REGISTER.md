@@ -1,5 +1,11 @@
 # Defect and Risk Register
 
+## 2026-09-01 — Refund/dispute accounting risk closed
+
+| Status | Severity | Gate | Classification | Evidence | Remaining boundary |
+|---|---|---|---|---|---|
+| CLOSED | Critical | Gate 2 | EXISTS BUT INCOMPLETE → COMPLETE / DEPLOYED / CLOSED | Commit `3cdeccadea3e7f4374ae0c641f82c85dc323ce9b` is deployed against current HEAD. Confirmed full refunds and final dispute losses reverse only the linked purchased-credit grant exactly once; dispute wins restore only an existing proven Shrang dispute reversal; duplicates remain idempotent; missing/ambiguous linkage and conflicting refund/dispute sequences fail closed with no additional balance mutation; unrelated users/orders remain protected. Isolated evidence: 32 tests / 139 assertions PASS. | No remaining Critical payment-lifecycle blocker was identified within this package. Partial refunds remain manual review. No real refund, dispute, payment, LIVE credit mutation, migration, or historical financial repair occurred during validation. Preserve older staging-only and historical-uncertainty entries as evidence for their checkpoints. |
+
 ## 2026-09-01 — New unsafe diagnostic source prevention closed
 
 | Status | Severity | Gate | Classification | Evidence | Remaining boundary |

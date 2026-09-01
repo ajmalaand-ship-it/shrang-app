@@ -1,5 +1,14 @@
 # Decision Register
 
+## 2026-09-01 — Refund/dispute accounting closure boundary
+
+| Decision | Gate | Status | Rule |
+|---|---|---|---|
+| Refund/dispute purchased-credit lifecycle | Gate 2 | COMPLETE / DEPLOYED / CLOSED | Protect commit `3cdeccadea3e7f4374ae0c641f82c85dc323ce9b`: confirmed full refunds and final dispute losses reverse only traceable purchased-credit grants exactly once, and dispute wins restore only the amount of a proven prior Shrang dispute reversal exactly once. |
+| Missing or conflicting evidence | Gate 2 | DECIDED — FAIL CLOSED | Missing grant/reversal linkage, refund-after-dispute-loss, and dispute-loss-after-refund must not create an additional balance mutation. Preserve manual-review evidence rather than inventing financial history. |
+| Partial refunds and history | Gate 2 | POSTPONED / separate owner decision | Keep partial or indeterminate refunds in manual review; no proportional-credit rule was invented. Historical financial repair remains excluded and requires authoritative case-specific evidence and separate approval. |
+| Validation boundary | Gate 2 | CLOSED — NO FINANCIAL MUTATION | Closure evidence used fixtures/fakes and read-only LIVE validation only. No real refund, dispute, payment, Stripe call, webhook replay, LIVE credit mutation, migration, or historical repair occurred; no remaining Critical blocker was identified within this bounded package. |
+
 ## 2026-09-01 — Diagnostic source-prevention closure boundary
 
 | Decision | Gate | Status | Rule |

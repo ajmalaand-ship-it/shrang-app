@@ -1,5 +1,11 @@
 # Product Completion Register
 
+## 2026-09-01 — Refund/dispute accounting reconciled LIVE and closed
+
+| Area | Gate | Classification | Evidence | Status | Next action |
+|---|---|---|---|---|---|
+| Existing refund/dispute purchased-credit accounting | Gate 2 | EXISTS BUT INCOMPLETE → COMPLETE / KEEP / PROTECT | Exact current-HEAD reconciliation commit `3cdeccadea3e7f4374ae0c641f82c85dc323ce9b` preserves traceable exactly-once full-refund and final-dispute-loss reversals, restores only a proven prior Shrang dispute reversal, and fails closed on missing or conflicting linkage. Partial refunds remain manual review without invented proportional credit rules. Focused isolated validation passed 32 tests / 139 assertions on SQLite `:memory:`. The exact package was deployed; worker, queues, homepage/login, route, and unchanged LIVE financial counts passed. | COMPLETE / DEPLOYED / CLOSED | Protect the reconciled lifecycle. No remaining Critical payment-lifecycle blocker was identified within this package. Historical financial repair remains excluded and requires separate authoritative evidence and approval. |
+
 ## 2026-09-01 — Diagnostic source-prevention deployed and closed
 
 | Area | Gate | Classification | Evidence | Status | Next action |

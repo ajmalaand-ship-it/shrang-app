@@ -1,5 +1,14 @@
 # Operations Register
 
+## 2026-09-01 — Refund/dispute accounting LIVE deployment closure
+
+| Operation | Evidence | Result / boundary |
+|---|---|---|
+| Exact tested deployment | Fast-forwarded `main` from `bd53cd8b28a6812b0d0b1bcb0a9e06cf3d8b114e` to reconciliation commit `3cdeccadea3e7f4374ae0c641f82c85dc323ce9b`; no migration or historical financial repair occurred. | COMPLETE / DEPLOYED / CLOSED |
+| Non-mutating financial validation | LIVE counts remained `payment_orders` 12→12, `credit_transactions` 33→33, `credit_reservations` 83→83, and `webhook_events` 7→7. No real refund, dispute, payment, Stripe call, webhook replay, or LIVE credit mutation occurred. | PASS — financial state unchanged |
+| Runtime activation and health | Long-lived worker restarted once only to load payment job code; worker active, queues `0/0/0`, Stripe webhook route present, homepage/login HTTP `200`, and final application worktree clean. | PASS; no provider, user, media, verification, or configuration effect |
+| Policy boundary | Full refund/dispute accounting is traceable and idempotent; missing/conflicting linkage fails closed. Partial refunds retain the established manual-review policy without proportional automation. | KEEP / PROTECT; historical financial repair remains separate and unauthorized |
+
 ## 2026-09-01 — Diagnostic source-prevention LIVE deployment closure
 
 | Operation | Evidence | Result / boundary |
