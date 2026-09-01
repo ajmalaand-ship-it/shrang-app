@@ -29,42 +29,8 @@
         </div>
     </div>
 
-    <div class="sh-card">
-        <div class="sh-card__header">Record Refund / Correction</div>
-        <div class="sh-card__body">
-            @if($errors->any())
-                <div class="sh-notice sh-notice--danger" style="margin-bottom:1rem;">
-                    @foreach($errors->all() as $error)<div>{{ $error }}</div>@endforeach
-                </div>
-            @endif
-            <form method="POST" action="{{ route('admin.payments.refund', $payment) }}">
-                @csrf
-                <div class="sh-field">
-                    <label class="sh-label">Type</label>
-                    <select name="refund_status" class="sh-input" required>
-                        <option value="">— Select —</option>
-                        <option value="refunded">Refunded</option>
-                        <option value="partially_refunded">Partially Refunded</option>
-                        <option value="disputed">Disputed</option>
-                        <option value="manually_corrected">Manually Corrected</option>
-                    </select>
-                </div>
-                <div class="sh-field">
-                    <label class="sh-label">Refund Amount in cents (e.g. 299 = $2.99) — optional</label>
-                    <input type="number" name="refund_amount_cents" class="sh-input" min="0" placeholder="Leave blank if not applicable">
-                </div>
-                <div class="sh-field">
-                    <label class="sh-label">Credits Adjustment — optional (negative to remove, positive to add)</label>
-                    <input type="number" name="credits_adjustment" class="sh-input" placeholder="e.g. -50 to remove 50 credits">
-                </div>
-                <div class="sh-field">
-                    <label class="sh-label">Reason / Note <span style="color:var(--sh-orange);">*required</span></label>
-                    <textarea name="refund_reason" class="sh-input" rows="3" required minlength="5" placeholder="Explain why this refund or correction is being made..."></textarea>
-                </div>
-                <button type="submit" class="sh-btn sh-btn--primary" onclick="return confirm('Record this refund/correction? This cannot be undone.')">Record Refund / Correction</button>
-                <a href="{{ route('admin.payments.index') }}" class="sh-btn sh-btn--ghost" style="margin-left:0.5rem;">Cancel</a>
-            </form>
-        </div>
+    <div class="sh-notice" role="status">
+        Payment review remains available. Manual payment mutation is currently disabled; refund and dispute financial truth is handled through verified provider/webhook accounting.
     </div>
 </div>
 @endsection
