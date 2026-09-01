@@ -2,6 +2,8 @@
 
 namespace App\Services;
 
+use App\Services\AI\LyriaModeResolver;
+
 class PromptService
 {
     private PronunciationService $pronunciation;
@@ -19,11 +21,10 @@ class PromptService
      */
     private function songDurationSeconds(): int
     {
-        return match ($this->settings->get('lyria_song_mode', 'dev_pro_60')) {
-            'dev_clip_30', 'vertex_002_30' => 30,
-            'dev_pro_180', 'vertex_lyria3_pro' => 180,
-            default => 60,
-        };
+        return LyriaModeResolver::resolve(
+            $this->settings->get('lyria_song_mode'),
+            'dev_pro_60'
+        )['duration_seconds'];
     }
 
     private array $languageLabels = [

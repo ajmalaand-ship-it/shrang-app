@@ -5,6 +5,7 @@ namespace Tests\Unit;
 use App\Services\AdminSettingsService;
 use App\Services\AI\LyriaProvider;
 use Illuminate\Support\Facades\Http;
+use InvalidArgumentException;
 use Tests\TestCase;
 
 class LyriaProviderTest extends TestCase
@@ -62,11 +63,73 @@ class LyriaProviderTest extends TestCase
         }
     }
 
+    public function test_song_and_bed_modes_are_read_independently(): void
+    {
+        Http::fake(['*' => Http::response([
+            'candidates' => [['content' => ['parts' => [['inlineData' => ['data' => base64_encode('audio')]]]]]],
+        ])]);
+        $settings = $this->mock(AdminSettingsService::class);
+        $settings->shouldReceive('get')->with('lyria_song_mode')->once()->andReturn('dev_clip_30');
+        $settings->shouldReceive('get')->with('lyria_bed_mode')->once()->andReturn('dev_pro_180');
+        $provider = new LyriaProvider($settings);
+
+        self::assertSame(30, $provider->generateMusic(['prompt' => 'synthetic'])['duration_seconds']);
+        self::assertSame(180, $provider->generateBed(['prompt' => 'synthetic'])['duration_seconds']);
+        Http::assertSentCount(2);
+    }
+
+    public function test_missing_song_and_bed_settings_preserve_current_defaults(): void
+    {
+        Http::fake(['*' => Http::response([
+            'candidates' => [['content' => ['parts' => [['inlineData' => ['data' => base64_encode('audio')]]]]]],
+        ])]);
+        $settings = $this->mock(AdminSettingsService::class);
+        $settings->shouldReceive('get')->with('lyria_song_mode')->once()->andReturn(null);
+        $settings->shouldReceive('get')->with('lyria_bed_mode')->once()->andReturn(null);
+        $provider = new LyriaProvider($settings);
+
+        self::assertSame(60, $provider->generateMusic(['prompt' => 'synthetic'])['duration_seconds']);
+        self::assertSame(180, $provider->generateBed(['prompt' => 'synthetic'])['duration_seconds']);
+        Http::assertSentCount(2);
+    }
+
+    public function test_unsupported_song_mode_fails_before_provider_dispatch(): void
+    {
+        Http::fake();
+        $settings = $this->mock(AdminSettingsService::class);
+        $settings->shouldReceive('get')->with('lyria_song_mode')->once()->andReturn('unsupported_mode');
+
+        try {
+            (new LyriaProvider($settings))->generateMusic(['prompt' => 'synthetic']);
+            self::fail('Unsupported mode did not fail closed.');
+        } catch (InvalidArgumentException $exception) {
+            self::assertSame('Unsupported AI generation mode.', $exception->getMessage());
+        }
+
+        Http::assertNothingSent();
+    }
+
+    public function test_unsupported_bed_mode_fails_before_provider_dispatch(): void
+    {
+        Http::fake();
+        $settings = $this->mock(AdminSettingsService::class);
+        $settings->shouldReceive('get')->with('lyria_bed_mode')->once()->andReturn('unsupported_mode');
+
+        try {
+            (new LyriaProvider($settings))->generateBed(['prompt' => 'synthetic']);
+            self::fail('Unsupported mode did not fail closed.');
+        } catch (InvalidArgumentException $exception) {
+            self::assertSame('Unsupported AI generation mode.', $exception->getMessage());
+        }
+
+        Http::assertNothingSent();
+    }
+
     private function provider(): LyriaProvider
     {
         config(['ai.gemini.api_key' => 'synthetic-test-key']);
         $settings = $this->mock(AdminSettingsService::class);
-        $settings->shouldReceive('get')->andReturn('dev_pro_60');
+        $settings->shouldReceive('get')->with('lyria_song_mode')->andReturn('dev_pro_60');
 
         return new LyriaProvider($settings);
     }

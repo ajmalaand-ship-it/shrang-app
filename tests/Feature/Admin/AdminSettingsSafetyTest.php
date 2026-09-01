@@ -222,6 +222,26 @@ final class AdminSettingsSafetyTest extends TestCase
         self::assertSame(20, $fallback);
     }
 
+    public function test_every_supported_ai_mode_can_be_saved_for_song_and_bed_independently(): void
+    {
+        $modes = ['dev_clip_30', 'dev_pro_60', 'dev_pro_180', 'vertex_002_30', 'vertex_lyria3_pro'];
+
+        foreach (['lyria_song_mode', 'lyria_bed_mode'] as $key) {
+            foreach ($modes as $mode) {
+                $otherKey = $key === 'lyria_song_mode' ? 'lyria_bed_mode' : 'lyria_song_mode';
+                $otherValue = AdminSetting::where('key', $otherKey)->value('value');
+
+                $this->actingAs($this->admin)->post(route('admin.ai.update'), [
+                    'key' => $key,
+                    'value' => $mode,
+                ])->assertSessionHasNoErrors()->assertRedirect(route('admin.ai.index'));
+
+                self::assertSame($mode, AdminSetting::where('key', $key)->value('value'));
+                self::assertSame($otherValue, AdminSetting::where('key', $otherKey)->value('value'));
+            }
+        }
+    }
+
     private function settings(): array
     {
         $rows = [

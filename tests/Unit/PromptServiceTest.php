@@ -5,6 +5,7 @@ namespace Tests\Unit;
 use App\Services\AdminSettingsService;
 use App\Services\PromptService;
 use App\Services\PronunciationService;
+use InvalidArgumentException;
 use Mockery;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -17,7 +18,7 @@ class PromptServiceTest extends TestCase
         $pronunciation = Mockery::mock(PronunciationService::class);
         $pronunciation->shouldReceive('injectHints')->once()->andReturn('');
         $settings = Mockery::mock(AdminSettingsService::class);
-        $settings->shouldReceive('get')->with('lyria_song_mode', 'dev_pro_60')->andReturn('dev_pro_60');
+        $settings->shouldReceive('get')->with('lyria_song_mode')->andReturn('dev_pro_60');
 
         $lyrics = "First lyric line\nLanguage: this remains a lyric\nLast lyric line";
         $prompt = (new PromptService($pronunciation, $settings))->buildSongPrompt([
@@ -33,6 +34,55 @@ class PromptServiceTest extends TestCase
         } else {
             self::assertStringContainsString("Creative direction: {$expected}\nLyrics:", $prompt);
         }
+    }
+
+    #[DataProvider('songDurations')]
+    public function test_supported_song_modes_preserve_prompt_duration(string $mode, string $expected): void
+    {
+        $pronunciation = Mockery::mock(PronunciationService::class);
+        $pronunciation->shouldReceive('injectHints')->once()->andReturn('');
+        $settings = Mockery::mock(AdminSettingsService::class);
+        $settings->shouldReceive('get')->with('lyria_song_mode')->once()->andReturn($mode);
+
+        $prompt = (new PromptService($pronunciation, $settings))->buildSongPrompt(['lyrics' => 'Synthetic', 'language' => 'en']);
+
+        self::assertStringContainsString($expected, $prompt);
+    }
+
+    public function test_unsupported_stored_song_mode_fails_closed(): void
+    {
+        $pronunciation = Mockery::mock(PronunciationService::class);
+        $pronunciation->shouldReceive('injectHints')->once()->andReturn('');
+        $settings = Mockery::mock(AdminSettingsService::class);
+        $settings->shouldReceive('get')->with('lyria_song_mode')->once()->andReturn('unsupported_mode');
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('Unsupported AI generation mode.');
+
+        (new PromptService($pronunciation, $settings))->buildSongPrompt(['lyrics' => 'Synthetic', 'language' => 'en']);
+    }
+
+    public function test_missing_song_setting_preserves_default_prompt_duration(): void
+    {
+        $pronunciation = Mockery::mock(PronunciationService::class);
+        $pronunciation->shouldReceive('injectHints')->once()->andReturn('');
+        $settings = Mockery::mock(AdminSettingsService::class);
+        $settings->shouldReceive('get')->with('lyria_song_mode')->once()->andReturn(null);
+
+        $prompt = (new PromptService($pronunciation, $settings))->buildSongPrompt(['lyrics' => 'Synthetic', 'language' => 'en']);
+
+        self::assertStringContainsString('about 60 seconds', $prompt);
+    }
+
+    public static function songDurations(): array
+    {
+        return [
+            'Developer Clip 30' => ['dev_clip_30', 'about 30 seconds'],
+            'Developer Pro 60' => ['dev_pro_60', 'about 60 seconds'],
+            'Developer Pro 180' => ['dev_pro_180', 'about 3 minutes (around 180 seconds)'],
+            'Vertex 002 30' => ['vertex_002_30', 'about 30 seconds'],
+            'Vertex Lyria 3 Pro' => ['vertex_lyria3_pro', 'about 3 minutes (around 180 seconds)'],
+        ];
     }
 
     public static function directions(): array
