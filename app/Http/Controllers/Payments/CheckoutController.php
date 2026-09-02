@@ -26,7 +26,10 @@ class CheckoutController extends Controller
         $validated = $request->validate([
             "package_id" => ["required", "uuid", "exists:credit_packages,id"],
         ]);
-        $package = \App\Models\CreditPackage::findOrFail($validated["package_id"]);
+        $package = CreditPackage::findOrFail($validated["package_id"]);
+        if (! $package->is_active) {
+            return back()->withErrors(["package" => "Package not available"]);
+        }
         $url = $this->paymentService->createCheckoutSession($request->user(), $package);
         return redirect()->away($url);
     }

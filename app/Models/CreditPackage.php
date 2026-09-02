@@ -1,15 +1,34 @@
 <?php
+
 namespace App\Models;
+
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
+
 class CreditPackage extends Model
 {
     use HasUuids;
+
+    public const TECHNICAL_INT_MAX = 2147483647;
+
     protected $fillable = [
-        "name", "credits", "price_cents",
-        "currency", "is_active", "sort_order",
+        'name', 'credits', 'price_cents',
+        'currency', 'is_active', 'sort_order',
     ];
+
     protected $casts = [
-        "is_active" => "boolean",
+        'is_active' => 'boolean',
     ];
+
+    public function auditState(): array
+    {
+        return [
+            'name' => (string) $this->name,
+            'credits' => (int) $this->credits,
+            'price_cents' => (int) $this->price_cents,
+            'currency' => (string) $this->currency,
+            'is_active' => (bool) $this->is_active,
+            'sort_order' => (int) $this->sort_order,
+        ];
+    }
 }

@@ -56,7 +56,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin', 'audit'])->
     Route::get('/packages', [CreditPackageController::class, 'index'])->name('packages.index');
     Route::post('/packages', [CreditPackageController::class, 'store'])->name('packages.store');
     Route::patch('/packages/{package}', [CreditPackageController::class, 'update'])->name('packages.update');
-    Route::patch('/packages/{package}/toggle', [CreditPackageController::class, 'toggle'])->name('packages.toggle');
+    Route::patch('/packages/{package}/state', [CreditPackageController::class, 'setState'])->name('packages.state');
     Route::delete('/packages/{package}', [CreditPackageController::class, 'destroy'])->name('packages.destroy');
     Route::get('/discover', [DiscoverController::class, 'index'])->name('discover.index');
     Route::post('/discover/{clip}/feature', [DiscoverController::class, 'feature'])->name('discover.feature');

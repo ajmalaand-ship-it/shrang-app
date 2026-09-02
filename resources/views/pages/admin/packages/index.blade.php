@@ -7,8 +7,10 @@
     @if(session('success'))
         <div class="sh-notice sh-notice--success" style="margin-bottom:1.5rem;">{{ session('success') }}</div>
     @endif
-    @if($errors->has('delete'))
-        <div class="sh-notice sh-notice--danger" style="margin-bottom:1.5rem;">{{ $errors->first('delete') }}</div>
+    @if($errors->any())
+        <div class="sh-notice sh-notice--danger" style="margin-bottom:1.5rem;">
+            @foreach($errors->all() as $error)<div>{{ $error }}</div>@endforeach
+        </div>
     @endif
 
     <div style="display:flex;flex-direction:column;gap:1.5rem;">
@@ -46,14 +48,22 @@
                             <td><div class="admin-packages-actions">
                                 <button type="button"
                                     class="sh-btn sh-btn--sm sh-btn--ghost"
-                                    onclick="openEdit({{ $package->id }}, '{{ addslashes($package->name) }}', {{ $package->credits }}, {{ $package->price_cents / 100 }}, {{ $package->sort_order }}, '{{ $package->stripe_price_id ?? '' }}')">
+                                    onclick="openEdit({{ Illuminate\Support\Js::from([
+                                        'id' => $package->id,
+                                        'name' => $package->name,
+                                        'credits' => $package->credits,
+                                        'price' => number_format($package->price_cents / 100, 2, '.', ''),
+                                        'sort_order' => $package->sort_order,
+                                    ]) }})">
                                     Edit
                                 </button>
-                                <form method="POST" action="{{ route('admin.packages.toggle', $package) }}" style="display:inline;">
+                                <form method="POST" action="{{ route('admin.packages.state', $package) }}" style="display:inline;"
+                                    onsubmit="return confirm('{{ $package->is_active ? 'Deactivate this package? It will no longer be available for new purchases.' : 'Activate this package? It will become available for new purchases.' }}')">
                                     @csrf
                                     @method('PATCH')
+                                    <input type="hidden" name="state" value="{{ $package->is_active ? 'deactivate' : 'activate' }}">
                                     <button type="submit" class="sh-btn sh-btn--sm sh-btn--ghost">
-                                        {{ $package->is_active ? 'Disable' : 'Enable' }}
+                                        {{ $package->is_active ? 'Deactivate' : 'Activate' }}
                                     </button>
                                 </form>
                                 <form method="POST" action="{{ route('admin.packages.destroy', $package) }}"
@@ -78,7 +88,7 @@
             <div class="sh-card__body">
 
                 {{-- Edit form (hidden by default) --}}
-                <form method="POST" id="edit-form" style="display:none;">
+                <form method="POST" id="edit-form" style="display:none;" onsubmit="return confirmMaterialEdit(this);">
                     @csrf
                     @method('PATCH')
                     <div class="sh-field">
@@ -87,20 +97,17 @@
                     </div>
                     <div class="sh-field">
                         <label class="sh-label">Credits</label>
-                        <input type="number" name="credits" id="edit-credits" class="sh-input" min="1" required>
+                        <input type="number" name="credits" id="edit-credits" class="sh-input" min="1" max="2147483647" required>
                     </div>
                     <div class="sh-field">
                         <label class="sh-label">Price (USD)</label>
-                        <input type="number" name="price_dollars" id="edit-price" class="sh-input" min="0.01" step="0.01" placeholder="e.g. 4.99" required>
+                        <input type="text" name="price_dollars" id="edit-price" class="sh-input" inputmode="decimal" pattern="(?:0|[1-9][0-9]*)(?:\.[0-9]{1,2})?" placeholder="e.g. 4.99" required>
                     </div>
                     <div class="sh-field">
                         <label class="sh-label">Sort order (1 = first)</label>
                         <input type="number" name="sort_order" id="edit-sort" class="sh-input" required>
                     </div>
-                    <div class="sh-field">
-                        <label class="sh-label">Stripe Price ID <span style="color:var(--sh-text-muted);font-size:0.8rem;">(optional)</span></label>
-                        <input type="text" name="stripe_price_id" id="edit-stripe" class="sh-input" placeholder="price_1ABC...">
-                    </div>
+                    <input type="hidden" name="currency" value="USD">
                     <div style="display:flex;gap:0.75rem;">
                         <button type="submit" class="sh-btn sh-btn--primary">Save Changes</button>
                         <button type="button" class="sh-btn sh-btn--ghost" onclick="cancelEdit()">Cancel</button>
@@ -108,31 +115,29 @@
                 </form>
 
                 {{-- Create form --}}
-                <form method="POST" action="{{ route('admin.packages.store') }}" id="create-form">
+                <form method="POST" action="{{ route('admin.packages.store') }}" id="create-form" onsubmit="return confirmCreate(this);">
                     @csrf
+                    <input type="hidden" name="create_token" value="{{ $createToken }}">
                     <div class="sh-field">
                         <label class="sh-label">Package name</label>
                         <input type="text" name="name" class="sh-input" placeholder="e.g. Starter" required>
                     </div>
                     <div class="sh-field">
                         <label class="sh-label">Credits</label>
-                        <input type="number" name="credits" class="sh-input" placeholder="e.g. 50" min="1" required>
+                        <input type="number" name="credits" class="sh-input" placeholder="e.g. 50" min="1" max="2147483647" required>
                     </div>
                     <div class="sh-field">
                         <label class="sh-label">Price (USD)</label>
-                        <input type="number" name="price_dollars" class="sh-input" placeholder="e.g. 4.99" min="0.01" step="0.01" required>
+                        <input type="text" name="price_dollars" class="sh-input" inputmode="decimal" pattern="(?:0|[1-9][0-9]*)(?:\.[0-9]{1,2})?" placeholder="e.g. 4.99" required>
                     </div>
                     <div class="sh-field">
                         <label class="sh-label">Currency</label>
-                        <input type="text" name="currency" class="sh-input" value="USD" maxlength="3" required>
+                        <div class="sh-input" aria-label="Currency">USD</div>
+                        <input type="hidden" name="currency" value="USD">
                     </div>
                     <div class="sh-field">
                         <label class="sh-label">Sort order (1 = first)</label>
                         <input type="number" name="sort_order" class="sh-input" value="{{ $packages->count() + 1 }}" required>
-                    </div>
-                    <div class="sh-field">
-                        <label class="sh-label">Stripe Price ID <span style="color:var(--sh-text-muted);font-size:0.8rem;">(optional)</span></label>
-                        <input type="text" name="stripe_price_id" class="sh-input" placeholder="price_1ABC...">
                     </div>
                     <button type="submit" class="sh-btn sh-btn--primary">Create Package</button>
                 </form>
@@ -144,22 +149,38 @@
 </div>
 
 <script>
-function openEdit(id, name, credits, price, sort, stripeId) {
+let editingPackage = null;
+function openEdit(packageData) {
+    editingPackage = packageData;
     document.getElementById('create-form').style.display = 'none';
     document.getElementById('edit-form').style.display = 'block';
     document.getElementById('package-form-title').textContent = 'Edit Package';
-    document.getElementById('edit-form').action = '/admin/packages/' + id;
-    document.getElementById('edit-name').value = name;
-    document.getElementById('edit-credits').value = credits;
-    document.getElementById('edit-price').value = price;
-    document.getElementById('edit-sort').value = sort;
-    document.getElementById('edit-stripe').value = stripeId;
+    document.getElementById('edit-form').action = '/admin/packages/' + packageData.id;
+    document.getElementById('edit-name').value = packageData.name;
+    document.getElementById('edit-credits').value = packageData.credits;
+    document.getElementById('edit-price').value = packageData.price;
+    document.getElementById('edit-sort').value = packageData.sort_order;
     document.getElementById('package-form-card').scrollIntoView({behavior: 'smooth'});
 }
 function cancelEdit() {
+    editingPackage = null;
     document.getElementById('edit-form').style.display = 'none';
     document.getElementById('create-form').style.display = 'block';
     document.getElementById('package-form-title').textContent = 'Add New Package';
+}
+function confirmCreate(form) {
+    return confirm('Create and activate ' + form.elements.name.value + ' with ' + form.elements.credits.value + ' credits for $' + form.elements.price_dollars.value + ' USD?');
+}
+function confirmMaterialEdit(form) {
+    if (!editingPackage) return false;
+    const changes = [];
+    if (String(form.elements.credits.value) !== String(editingPackage.credits)) {
+        changes.push('Credits: ' + editingPackage.credits + ' → ' + form.elements.credits.value);
+    }
+    if (String(form.elements.price_dollars.value) !== String(editingPackage.price)) {
+        changes.push('Price: $' + editingPackage.price + ' → $' + form.elements.price_dollars.value);
+    }
+    return changes.length === 0 || confirm('Confirm package financial changes:\n\n' + changes.join('\n'));
 }
 </script>
 @endsection
