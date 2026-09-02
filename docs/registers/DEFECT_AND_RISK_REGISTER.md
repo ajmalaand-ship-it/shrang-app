@@ -1,5 +1,11 @@
 # Defect and Risk Register
 
+## 2026-09-01 — ADMIN-FIN-2 unsafe Admin refund mutation risk closed
+
+| Status | Severity | Gate | Classification | Evidence | Remaining boundary |
+|---|---|---|---|---|---|
+| CLOSED / OWNER ACCEPTED | Critical | Gates 1, 2, 6, 9 | EXISTS BUT BROKEN/RISKY → COMPLETE / OWNER ACCEPTED / CLOSED | `15dba618f76628376078d2ac6574aa7260f7fa9f` leaves exactly one executable Full Refund initiation route and one authoritative Admin Stripe dispatch. Server eligibility, a non-editable amount, a trimmed 5–1000-character reason, deterministic Stripe idempotency, safe acting-Admin audit evidence, and webhook-only final financial truth replace the former partial amount, manual refund/dispute/status rewrite, generic correction, payment-route credit adjustment, `manualAdjust()` coupling, and parallel form/path. Evidence: 34 tests / 277 assertions PASS under guarded SQLite `:memory:`; no migration, real Stripe call, or LIVE refund/payment/credit mutation. Ajmal decided “ADMIN-FIN-2 approved.” | Admin supports safe Full Refund only. Partial refunds are POSTPONED until an explicit proportional-credit/refund policy is approved; this is policy scope, not an ADMIN-FIN-2 defect. Preserve all historical containment/pending evidence. `ADMIN-FIN-3 — Credit Package safety` is NOT STARTED. |
+
 ## 2026-09-01 — ADMIN-FIN-1 manual credit-adjustment risks closed
 
 | Status | Severity | Gate | Classification | Evidence | Remaining boundary |

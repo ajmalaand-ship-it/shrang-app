@@ -1,5 +1,13 @@
 # Operations Register
 
+## 2026-09-01 — ADMIN-FIN-2 deployment and owner-acceptance closure
+
+| Operation | Evidence | Result / boundary |
+|---|---|---|
+| Exact tested deployment | Commit `15dba618f76628376078d2ac6574aa7260f7fa9f`; 34 affected tests / 277 assertions PASS with guarded SQLite `:memory:` and mocked Stripe behavior. Exactly one Admin Full Refund route and one Stripe dispatch are deployed; no migration or service restart was required. | COMPLETE / OWNER ACCEPTED / CLOSED — Ajmal: “ADMIN-FIN-2 approved.” |
+| Non-mutating LIVE validation | Payment review and historical refund evidence rendered; Admin authorization, one protected POST route, homepage/login, and old-control removal passed. LIVE had zero currently paid/eligible orders, so no refund control was exercised. Aggregates remained payment orders `12→12`, credit transactions `33→33`, total user-credit balance `20,062→20,062`, webhook events `7→7`, refunded `2→2`, with partial/manual-review/dispute aggregates `0→0`; mutating SQL was zero. | PASS — no real Stripe call, refund POST, payment/credit mutation, ledger write, or other LIVE financial write |
+| Policy and continuation boundary | Admin supports safe Full Refund only; verified Stripe webhooks remain final refund and purchased-credit accounting authority. Partial refunds are POSTPONED pending explicit proportional policy and are not an ADMIN-FIN-2 defect. | Protect accepted ADMIN-FIN-2. Next is `ADMIN-FIN-3 — Credit Package safety`, NOT STARTED. |
+
 ## 2026-09-01 — ADMIN-FIN-1 deployment and owner-acceptance closure
 
 | Operation | Evidence | Result / boundary |

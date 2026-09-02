@@ -1,5 +1,11 @@
 # Product Completion Register
 
+## 2026-09-01 — ADMIN-FIN-2 safe Admin Full Refund owner accepted and closed
+
+| Area | Gate | Classification | Evidence | Status | Next action |
+|---|---|---|---|---|---|
+| Existing Admin payment/refund mutation control | Gates 1, 2, 6, 9 | EXISTS BUT BROKEN/RISKY → COMPLETE / KEEP / PROTECT | Commit `15dba618f76628376078d2ac6574aa7260f7fa9f` replaces the disabled containment state with exactly one safe Admin initiation path and one Stripe dispatch for Full Refund only. Eligibility fails closed; the amount is not owner-editable; reason is trimmed and required at 5–1000 characters; deterministic server key `shrang-admin-full-refund-v1:{payment UUID}` provides Stripe idempotency; acting Admin and safe request evidence are audited; and only the verified Stripe webhook confirms refund truth and performs existing Gate 2 purchased-credit reconciliation. Former partial/status/dispute/correction/manual-credit mutation structure is absent. Focused/affected isolated validation passed 34 tests / 277 assertions on SQLite `:memory:` with no real Stripe call, migration, or LIVE financial write. | COMPLETE / OWNER ACCEPTED / CLOSED — Ajmal: “ADMIN-FIN-2 approved.” | Protect ADMIN-FIN-2 and its immutable historical evidence. Partial refunds remain POSTPONED pending an explicit proportional-credit/refund policy. Next is `ADMIN-FIN-3 — Credit Package safety`; it is NOT STARTED. |
+
 ## 2026-09-01 — ADMIN-FIN-1 manual user credit adjustment safety owner accepted and closed
 
 | Area | Gate | Classification | Evidence | Status | Next action |

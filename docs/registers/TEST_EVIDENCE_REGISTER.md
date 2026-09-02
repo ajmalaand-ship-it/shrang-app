@@ -1,5 +1,16 @@
 # Test Evidence Register
 
+## 2026-09-01 — ADMIN-FIN-2 safe Admin Full Refund evidence
+
+- Exact implementation commit: `15dba618f76628376078d2ac6574aa7260f7fa9f`.
+- Isolation proof: `APP_ENV=testing`, `SHRANG_TEST_ENVIRONMENT=isolated`, `DB_CONNECTION=sqlite`, `DB_DATABASE=:memory:`; Stripe credentials blank, Admin dispatch mocked, and no provider network call.
+- Focused/affected validation: PASS — 34 tests / 277 assertions covering Admin/non-Admin access; exactly one eligible Full Refund control; reason trimming and 5–1000 bounds; strict paid/linkage/refund/dispute eligibility; no owner amount input; one server-controlled deterministic Stripe idempotency key; repeated, double-submit, timeout/retry, and concurrent-equivalent duplicate safety at the mocked provider boundary; truthful requested/failed Admin audits; zero direct payment, dispute, balance, credit-ledger, or `manualAdjust()` mutation; legacy payload refusal; signed-webhook authenticity; confirmed full-refund reversal exactly once; duplicate webhook idempotency; partial manual review; and dispute regressions.
+- Legacy-removal proof: one Admin refund POST route and one `Refund::create` dispatch; no executable partial amount, manual refund/dispute/status correction, payment credit-adjustment field, `CreditService::manualAdjust()` coupling, direct Admin payment truth update, duplicate route, or parallel legacy form.
+- Protected accounting: `AdjustPurchasedCreditsAction` and `ProcessWebhookJob` were unchanged; the verified Stripe webhook remains final refund/dispute truth and Gate 2 purchased-credit reconciliation authority.
+- LIVE invariants: payment orders `12→12`; credit transactions `33→33`; total user-credit balance `20,062→20,062`; webhook events `7→7`; refunded `2→2`; manual-review, partial-refund, and dispute aggregates `0→0`. Homepage/login returned `200`, guest Admin access remained protected, historical refund detail rendered, and mutating SQL was zero. LIVE had no currently paid/eligible order; no refund POST was submitted.
+- Side-effect boundary: no migration, real Stripe call, LIVE refund/payment/credit/balance/ledger write, service restart, application change during governance closure, or historical evidence rewrite.
+- Owner decision: Ajmal stated “ADMIN-FIN-2 approved.” Final status: **COMPLETE / OWNER ACCEPTED / CLOSED**. Full Refund only is accepted; partial refunds remain POSTPONED pending an explicit proportional-credit/refund policy. `ADMIN-FIN-3 — Credit Package safety` is NOT STARTED.
+
 ## 2026-09-01 — ADMIN-FIN-1 manual user credit adjustment evidence
 
 - Exact implementation commit: `76654f493a508cc0e3a7e1f1737c0fdddc5394f8`.

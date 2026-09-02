@@ -1,5 +1,14 @@
 # Decision Register
 
+## 2026-09-01 — ADMIN-FIN-2 final owner acceptance
+
+| Decision | Gate | Status | Rule |
+|---|---|---|---|
+| ADMIN-FIN-2 acceptance | Gates 1, 2, 6, 9 | COMPLETE / OWNER ACCEPTED / CLOSED | Ajmal decided: “ADMIN-FIN-2 approved.” Protect `15dba618f76628376078d2ac6574aa7260f7fa9f`: exactly one Admin Full Refund initiation path and one Stripe dispatch; strict eligibility; no owner-editable amount; trimmed required 5–1000-character reason; server-controlled `shrang-admin-full-refund-v1:{payment UUID}` idempotency; safe acting-Admin request audit; no direct final payment/credit/ledger truth; and verified-webhook-only confirmation and Gate 2 reconciliation. |
+| Full Refund-only policy | Gate 2 | DECIDED — KEEP / PROTECT | Admin supports safe Full Refund only. Partial refunds remain POSTPONED until an explicit proportional-credit/refund policy is approved. This postponed scope is not an ADMIN-FIN-2 defect. |
+| Historical and closure boundary | Gates 0, 2, 9 | GOVERNANCE ONLY / CLOSED | Preserve all historical ADMIN-FIN-2 audit, pending, and disabled-containment entries as checkpoint evidence. This closure changes no application, database, Stripe/payment state, credit, balance, package, user, setting, provider, test, configuration, or service state and performs no financial write. |
+| Continuation boundary | Gates 0, 2, 9 | DECIDED — NOT STARTED | Next is `ADMIN-FIN-3 — Credit Package safety`. It requires separate authorization; this closure does not start it. |
+
 ## 2026-09-01 — ADMIN-FIN-1 final owner acceptance
 
 | Decision | Gate | Status | Rule |
