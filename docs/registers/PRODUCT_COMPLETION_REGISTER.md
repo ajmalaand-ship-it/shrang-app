@@ -1,5 +1,12 @@
 # Product Completion Register
 
+## 2026-09-02 — ADMIN-FIN-3B and final ADMIN-FIN phase owner accepted and closed
+
+| Area | Gate | Classification | Evidence | Status | Next action |
+|---|---|---|---|---|---|
+| Immutable new-purchase package snapshots | Gates 1, 2, 6, 9 | EXISTS BUT BROKEN/RISKY → COMPLETE / KEEP / PROTECT | Commit `5dfb623b07e7fb3541048918e0eb81e355ae3a32` adds one forward-only PaymentOrder migration with nullable `purchased_credits` and `package_name_snapshot`; snapshots both checkout paths before Stripe dispatch; grants from immutable order credits; presents the name snapshot for new orders; and fails closed on unprovable legacy initial fulfillment. No backfill occurred and all 12 pre-existing orders remained NULL. Later package credit, name, status, and price changes cannot alter purchased entitlement/history. Isolated validation passed 53 tests / 574 assertions on SQLite `:memory:`. LIVE migration and health passed with payment orders `12→12`, credit transactions `33→33`, aggregate user credits `20,090→20,090`, webhooks `7→7`, refunded `2→2`, and unchanged package digest. | ADMIN-FIN-3B: COMPLETE / OWNER ACCEPTED / CLOSED — Ajmal: “ADMIN-FIN-3B approved” | Protect ADMIN-FIN-3B and all prior accepted financial controls. |
+| ADMIN-FIN — Financial-control safety | Gates 1, 2, 6, 9 | ADMIN-FIN-1 + ADMIN-FIN-2 + ADMIN-FIN-3A + ADMIN-FIN-3B → COMPLETE / KEEP / PROTECT | Manual user-credit adjustment safety, safe Admin Full Refund, Credit Package control safety, and immutable new-purchase snapshots are all owner accepted and closed. | COMPLETE / OWNER ACCEPTED / CLOSED — FINAL ADMIN-FIN PACKAGE | Do not open ADMIN-FIN-4 or another financial package. Next constitutional phase: `ADMIN-MOD — Moderation/reporting`, NOT STARTED. |
+
 ## 2026-09-02 — ADMIN-FIN-3A Credit Package control safety owner accepted and closed
 
 | Area | Gate | Classification | Evidence | Status | Next action |

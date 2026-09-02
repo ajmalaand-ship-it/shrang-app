@@ -1,5 +1,16 @@
 # Test Evidence Register
 
+## 2026-09-02 — ADMIN-FIN-3B acceptance and final ADMIN-FIN closure evidence
+
+- Accepted implementation: `5dfb623b07e7fb3541048918e0eb81e355ae3a32` (`payments: snapshot purchased package terms`).
+- Schema/deployment: exactly one forward-only PaymentOrder migration added nullable `purchased_credits` and `package_name_snapshot`; LIVE migration PASS; no backfill; all 12 pre-existing orders remained NULL; worker restart and queue/HTTP/Admin health PASS.
+- Behavior: Checkout Session and Payment Intent persist authoritative server-side package credits/name before Stripe dispatch; webhook grants from `PaymentOrder.purchased_credits`; later package credit/name/deactivation/price changes do not alter purchased entitlement or new-order history; legacy NULL-snapshot initial fulfillment fails closed with zero guessed grants.
+- Isolated validation: PASS — 53 tests / 574 assertions with `APP_ENV=testing`, `SHRANG_TEST_ENVIRONMENT=isolated`, SQLite `:memory:`, and mocked/fake provider behavior. ADMIN-FIN-2 Full Refund and Gate 2 refund/dispute regressions remained passing.
+- LIVE invariants: payment orders `12→12`; credit transactions `33→33`; aggregate user credits `20,090→20,090`; webhooks `7→7`; refunded `2→2`; package digest unchanged. ADMIN-FIN-1, ADMIN-FIN-2, and Gate 2 refund/dispute behavior were unchanged.
+- Owner decision: Ajmal stated “ADMIN-FIN-3B approved”. ADMIN-FIN-3B final status: **COMPLETE / OWNER ACCEPTED / CLOSED**.
+- Parent phase: ADMIN-FIN-1, ADMIN-FIN-2, ADMIN-FIN-3A, and ADMIN-FIN-3B are closed. `ADMIN-FIN — Financial-control safety`: **COMPLETE / OWNER ACCEPTED / CLOSED**. No ADMIN-FIN-4 or other financial package is opened.
+- Continuation: `ADMIN-MOD — Moderation/reporting` is **NOT STARTED**.
+
 ## 2026-09-02 — ADMIN-FIN-3A final acceptance evidence
 
 - Accepted implementation: `37be6226757109ca20e561c36f282b632c365a77` (`admin: harden credit package controls`).

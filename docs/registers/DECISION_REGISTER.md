@@ -1,5 +1,15 @@
 # Decision Register
 
+## 2026-09-02 — ADMIN-FIN-3B and final ADMIN-FIN owner acceptance
+
+| Decision | Gate | Status | Rule |
+|---|---|---|---|
+| ADMIN-FIN-3B acceptance | Gates 1, 2, 6, 9 | COMPLETE / OWNER ACCEPTED / CLOSED | Ajmal stated: “ADMIN-FIN-3B approved”. Protect `5dfb623b07e7fb3541048918e0eb81e355ae3a32`: new PaymentOrders snapshot purchased credits and package name before provider dispatch; immutable order credits govern initial grant; later package edits cannot alter entitlement/history; ambiguous legacy NULL-snapshot fulfillment fails closed; and historical rows remain unbackfilled. |
+| ADMIN-FIN phase closure | Gates 1, 2, 6, 9 | COMPLETE / OWNER ACCEPTED / CLOSED | ADMIN-FIN-1 manual user-credit adjustment safety, ADMIN-FIN-2 safe Admin Full Refund, ADMIN-FIN-3A Credit Package control safety, and ADMIN-FIN-3B immutable new-purchase snapshots are all closed. This is the FINAL ADMIN-FIN package. Do not open ADMIN-FIN-4 or another financial package. |
+| Postponed financial boundary | Gate 2 | POSTPONED / NOT CURRENT BLOCKERS | Do not reopen partial refunds, new currencies, subscriptions, coupons/discounts, historical financial reconstruction, package/order snapshot backfill, restrictive package→order foreign-key hardening, new payment products, Stripe/provider redesign, or additional financial features under this closure. |
+| Governance-only boundary | Gates 0, 2, 9 | CLOSED / NO RUNTIME CHANGE | Preserve all historical ADMIN-FIN evidence. This closure changes no application, database, schema, payment, refund, Stripe, credit, balance, package, webhook, user, setting, test, or configuration state and performs no financial/schema write. |
+| Continuation boundary | Gates 0, 6, 9 | NOT STARTED | Next constitutional phase: `ADMIN-MOD — Moderation/reporting`. This closure does not start ADMIN-MOD. |
+
 ## 2026-09-02 — ADMIN-FIN-3A final owner acceptance
 
 | Decision | Gate | Status | Rule |

@@ -1,5 +1,13 @@
 # Operations Register
 
+## 2026-09-02 — ADMIN-FIN-3B deployment acceptance and final ADMIN-FIN closure
+
+| Operation | Evidence | Result / boundary |
+|---|---|---|
+| Exact accepted deployment | Commit `5dfb623b07e7fb3541048918e0eb81e355ae3a32`; one forward-only PaymentOrder migration added nullable `purchased_credits` and `package_name_snapshot`; no backfill. All 12 historical orders remained NULL. Worker restarted and active; queues healthy. | ADMIN-FIN-3B COMPLETE / OWNER ACCEPTED / CLOSED — Ajmal: “ADMIN-FIN-3B approved” |
+| Financial invariants | Payment orders `12→12`; credit transactions `33→33`; aggregate user credits `20,090→20,090`; webhooks `7→7`; refunded `2→2`; package commercial-state digest unchanged. ADMIN-FIN-1/2 and Gate 2 refund/dispute behavior remained unchanged. | PASS — no financial write beyond the authorized schema migration |
+| Parent phase and continuation | ADMIN-FIN-1, ADMIN-FIN-2, ADMIN-FIN-3A, and ADMIN-FIN-3B are all closed. Postponed financial additions remain deferred and are not blockers. | `ADMIN-FIN — Financial-control safety`: COMPLETE / OWNER ACCEPTED / CLOSED. No further ADMIN-FIN package opened. Next: `ADMIN-MOD — Moderation/reporting`, NOT STARTED. |
+
 ## 2026-09-02 — ADMIN-FIN-3A owner-acceptance closure
 
 | Operation | Evidence | Result / boundary |

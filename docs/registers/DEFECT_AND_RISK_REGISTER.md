@@ -1,5 +1,11 @@
 # Defect and Risk Register
 
+## 2026-09-02 — ADMIN-FIN-3B risk and parent ADMIN-FIN phase closed
+
+| Status | Severity | Gate | Classification | Evidence | Remaining boundary |
+|---|---|---|---|---|---|
+| CLOSED / OWNER ACCEPTED | High | Gates 1, 2, 6, 9 | EXISTS BUT BROKEN/RISKY → COMPLETE / OWNER ACCEPTED / CLOSED | `5dfb623b07e7fb3541048918e0eb81e355ae3a32` ensures new orders persist nullable purchased-credit and package-name snapshots before provider dispatch and grant only from the immutable credit snapshot. Later mutable package changes cannot rewrite entitlement/history. Legacy NULL-snapshot initial fulfillment fails closed with zero guessed grants; no historical backfill occurred and 12/12 pre-existing orders remained NULL. Evidence: 53 tests / 574 assertions PASS under guarded SQLite `:memory:`; LIVE migration/health and unchanged financial aggregates passed. Ajmal stated “ADMIN-FIN-3B approved”. | ADMIN-FIN-3B is closed. ADMIN-FIN-1, ADMIN-FIN-2, ADMIN-FIN-3A, and ADMIN-FIN-3B together close `ADMIN-FIN — Financial-control safety`: COMPLETE / OWNER ACCEPTED / CLOSED. Do not open ADMIN-FIN-4. Partial refunds, new currencies, subscriptions, coupons/discounts, historical reconstruction/backfill, restrictive package→order foreign-key hardening, new payment products, provider redesign, and additional financial features remain POSTPONED, not current blockers. Next is `ADMIN-MOD — Moderation/reporting`, NOT STARTED. |
+
 ## 2026-09-02 — ADMIN-FIN-3A Credit Package control risks closed
 
 | Status | Severity | Gate | Classification | Evidence | Remaining boundary |
