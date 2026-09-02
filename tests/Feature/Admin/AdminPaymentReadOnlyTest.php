@@ -2,13 +2,16 @@
 
 namespace Tests\Feature\Admin;
 
+use App\Models\AuditLog;
 use App\Models\PaymentOrder;
 use App\Models\User;
+use App\Services\PaymentService;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
+use Mockery;
+use RuntimeException;
 use Tests\TestCase;
 
 final class AdminPaymentReadOnlyTest extends TestCase
@@ -16,180 +19,319 @@ final class AdminPaymentReadOnlyTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-
         $this->assertIsolatedTestDatabase();
         self::assertSame('testing', app()->environment());
         self::assertSame('isolated', env('SHRANG_TEST_ENVIRONMENT'));
         self::assertSame('sqlite', config('database.default'));
         self::assertSame(':memory:', config('database.connections.sqlite.database'));
-
         Schema::dropAllTables();
         $this->createSchema();
     }
 
-    public function test_authorized_admin_can_review_payment_index_and_historical_detail(): void
+    public function test_admin_reviews_history_and_eligible_payment_has_one_full_refund_control_only(): void
     {
         $admin = $this->user('admin', 'Owner');
         $customer = $this->user('user', 'Customer');
-        $payment = $this->payment($customer);
+        $eligible = $this->payment($customer);
+        $historical = $this->payment($customer, [
+            'refund_status' => 'manual_review', 'refund_amount_cents' => 200,
+            'stripe_refund_id' => 're_historical_test', 'refund_reason' => 'Historical provider evidence',
+            'refunded_at' => now()->subDay(),
+        ]);
 
-        $this->actingAs($admin)->get(route('admin.payments.index'))
-            ->assertOk()
-            ->assertSee('All Payments')
-            ->assertSee($customer->email)
-            ->assertSee(route('admin.payments.show', $payment), false);
+        $this->actingAs($admin)->get(route('admin.payments.index'))->assertOk()
+            ->assertSee('All Payments')->assertSee($customer->email)
+            ->assertSee(route('admin.payments.show', $eligible), false);
 
-        $this->actingAs($admin)->get(route('admin.payments.show', $payment))
-            ->assertOk()
-            ->assertSee('Payment Detail')
-            ->assertSee('Manual review')
-            ->assertSee('Historical provider evidence')
-            ->assertSee('Payment review remains available.')
-            ->assertSee('Manual payment mutation is currently disabled')
-            ->assertSee('verified provider/webhook accounting')
-            ->assertDontSee('Record Refund / Correction')
-            ->assertDontSee('name="refund_status"', false)
-            ->assertDontSee('name="refund_amount_cents"', false)
-            ->assertDontSee('name="credits_adjustment"', false)
-            ->assertDontSee('name="refund_reason"', false)
-            ->assertDontSee(route('admin.payments.refund', $payment), false);
+        $response = $this->actingAs($admin)->get(route('admin.payments.show', $eligible))->assertOk()
+            ->assertSee('Payment Detail')->assertSee('Full Refund')->assertSee('name="reason"', false)
+            ->assertSee('minlength="5"', false)->assertSee('maxlength="1000"', false)
+            ->assertSee('Refund the full payment of $5.00?', false)
+            ->assertSee('verified Stripe webhook confirms the refund')
+            ->assertDontSee('name="refund_status"', false)->assertDontSee('name="refund_amount_cents"', false)
+            ->assertDontSee('name="credits_adjustment"', false)->assertDontSee('Record Refund / Correction');
+        self::assertSame(1, substr_count($response->getContent(), '<form method="POST" action="'.route('admin.payments.refund', $eligible).'"'));
+        self::assertSame(1, substr_count($response->getContent(), '>Full Refund</button>'));
+
+        $this->actingAs($admin)->get(route('admin.payments.show', $historical))->assertOk()
+            ->assertSee('Manual review')->assertSee('Historical provider evidence')
+            ->assertSee('Partial refunds and ambiguous cases require review')
+            ->assertDontSee('>Full Refund</button>', false);
     }
 
-    public function test_non_admin_cannot_access_payment_review(): void
+    public function test_non_admin_cannot_access_or_initiate_payment_refund(): void
     {
         $customer = $this->user('user', 'Customer');
         $payment = $this->payment($customer);
-
         $this->actingAs($customer)->get(route('admin.payments.index'))->assertForbidden();
         $this->actingAs($customer)->get(route('admin.payments.show', $payment))->assertForbidden();
+        $this->actingAs($customer)->post(route('admin.payments.refund', $payment), ['reason' => 'Not allowed'])->assertForbidden();
     }
 
-    public function test_legacy_mutation_requests_fail_closed_before_every_financial_side_effect(): void
+    public function test_reason_is_trimmed_required_and_bounded_before_provider_dispatch(): void
     {
-        Http::fake();
-        Http::preventStrayRequests();
+        $admin = $this->user('admin', 'Owner');
+        $payment = $this->payment($this->user('user', 'Customer'));
+        $service = Mockery::mock(PaymentService::class);
+        $service->shouldNotReceive('requestAdminFullRefund');
+        $this->app->instance(PaymentService::class, $service);
+        foreach (['', '    ', ' four ', str_repeat('x', 1001)] as $reason) {
+            $this->actingAs($admin)->post(route('admin.payments.refund', $payment), ['reason' => $reason])
+                ->assertSessionHasErrors('reason');
+        }
+        self::assertSame(0, AuditLog::query()->where('action', 'like', 'payment.full_refund_request%')->count());
+    }
 
-        $controllerSource = file_get_contents(app_path('Http/Controllers/Admin/PaymentController.php'));
-        self::assertIsString($controllerSource);
-        self::assertStringNotContainsString('Stripe\\', $controllerSource);
-        self::assertStringNotContainsString('CreditService', $controllerSource);
-        self::assertStringNotContainsString('->update(', $controllerSource);
-        self::assertStringNotContainsString('AuditLog::create', $controllerSource);
-
+    public function test_success_requests_full_refund_without_changing_local_financial_truth(): void
+    {
         $admin = $this->user('admin', 'Owner');
         $customer = $this->user('user', 'Customer', 700);
         $payment = $this->payment($customer);
-        $originalPayment = $payment->fresh()->getRawOriginal();
+        $original = $this->financialState($payment);
+        $key = PaymentService::ADMIN_FULL_REFUND_KEY_PREFIX.$payment->id;
+        $service = Mockery::mock(PaymentService::class);
+        $service->shouldReceive('requestAdminFullRefund')->once()
+            ->withArgs(fn (PaymentOrder $target, string $received): bool => $target->is($payment) && $received === $key)
+            ->andReturn(['refund_id' => 're_requested_test', 'status' => 'pending']);
+        $this->app->instance(PaymentService::class, $service);
 
-        $attempts = [
-            ['refund_status' => 'refunded', 'refund_amount_cents' => null, 'refund_reason' => 'Blocked full refund'],
-            ['refund_status' => 'partially_refunded', 'refund_amount_cents' => 200, 'refund_reason' => 'Blocked partial refund'],
-            ['refund_status' => 'manually_corrected', 'refund_amount_cents' => 300, 'refund_reason' => 'Blocked correction'],
-            ['refund_status' => 'disputed', 'refund_amount_cents' => 400, 'refund_reason' => 'Blocked dispute'],
-            ['refund_status' => 'refunded', 'refund_amount_cents' => 500, 'refund_reason' => 'Blocked credit adjustment', 'credits_adjustment' => -250],
-        ];
+        $this->actingAs($admin)->post(route('admin.payments.refund', $payment), [
+            'reason' => '  Owner approved full refund  ',
+        ])->assertRedirect(route('admin.payments.show', $payment))
+            ->assertSessionHas('success', 'Full refund request was sent to Stripe. Final Shrang refund and credit status will update after verified Stripe confirmation.');
 
-        foreach ($attempts as $attempt) {
-            $this->actingAs($admin)->post(route('admin.payments.refund', $payment), $attempt)
-                ->assertStatus(409)
-                ->assertSeeText('Manual payment mutations are disabled. Payment refund and dispute state is managed through verified provider/webhook accounting.');
+        self::assertSame($original, $this->financialState($payment->fresh()));
+        self::assertSame(700, $customer->fresh()->credit_balance);
+        self::assertSame(0, DB::table('credit_transactions')->count());
+        $audit = AuditLog::query()->where('action', 'payment.full_refund_requested')->firstOrFail();
+        self::assertSame($admin->id, $audit->actor_id);
+        self::assertSame($payment->id, $audit->target_id);
+        self::assertSame($key, $audit->after['request_id']);
+        self::assertSame('full_refund', $audit->after['request_type']);
+        self::assertSame('Owner approved full refund', $audit->after['reason']);
+        self::assertSame('re_requested_test', $audit->after['provider_refund_id']);
+        self::assertFalse($audit->after['final_financial_truth']);
+        self::assertArrayNotHasKey('refund_amount_cents', $audit->after);
+        self::assertArrayNotHasKey('credits_adjustment', $audit->after);
+    }
 
-            self::assertSame($originalPayment, $payment->fresh()->getRawOriginal());
-            self::assertSame(700, $customer->fresh()->credit_balance);
-            self::assertSame(0, DB::table('credit_transactions')->count());
-            self::assertSame(0, DB::table('audit_logs')->where('action', 'payment.refund_correction')->count());
+    public function test_double_submit_uses_one_server_key_and_one_provider_refund_identity(): void
+    {
+        $admin = $this->user('admin', 'Owner');
+        $payment = $this->payment($this->user('user', 'Customer'));
+        $keys = [];
+        $providerRefunds = [];
+        $service = Mockery::mock(PaymentService::class);
+        $service->shouldReceive('requestAdminFullRefund')->twice()->andReturnUsing(
+            function (PaymentOrder $target, string $key) use (&$keys, &$providerRefunds): array {
+                $keys[] = $key;
+                $providerRefunds[$key] ??= 're_provider_created_once';
+
+                return ['refund_id' => $providerRefunds[$key], 'status' => 'pending'];
+            }
+        );
+        $this->app->instance(PaymentService::class, $service);
+        for ($attempt = 0; $attempt < 2; $attempt++) {
+            $this->actingAs($admin)->post(route('admin.payments.refund', $payment), ['reason' => 'Duplicate-safe full refund'])
+                ->assertSessionHasNoErrors();
         }
+        self::assertSame([PaymentService::ADMIN_FULL_REFUND_KEY_PREFIX.$payment->id], array_values(array_unique($keys)));
+        self::assertCount(1, $providerRefunds);
+        self::assertSame(0, DB::table('credit_transactions')->count());
+        self::assertNull($payment->fresh()->refund_status);
+    }
 
-        Http::assertNothingSent();
+    public function test_timeout_then_retry_reuses_key_and_never_changes_local_truth(): void
+    {
+        $admin = $this->user('admin', 'Owner');
+        $customer = $this->user('user', 'Customer', 400);
+        $payment = $this->payment($customer);
+        $keys = [];
+        $service = Mockery::mock(PaymentService::class);
+        $service->shouldReceive('requestAdminFullRefund')->twice()->andReturnUsing(
+            function (PaymentOrder $target, string $key) use (&$keys): array {
+                $keys[] = $key;
+                if (count($keys) === 1) {
+                    throw new RuntimeException('raw provider body must not escape');
+                }
+
+                return ['refund_id' => 're_same_operation', 'status' => 'pending'];
+            }
+        );
+        $this->app->instance(PaymentService::class, $service);
+        $failed = $this->actingAs($admin)->post(route('admin.payments.refund', $payment), ['reason' => 'Retry safe request'])
+            ->assertSessionHasErrors('refund');
+        self::assertStringNotContainsString('raw provider body must not escape', implode(' ', $failed->getSession()->get('errors')->all()));
+        $this->actingAs($admin)->post(route('admin.payments.refund', $payment), ['reason' => 'Retry safe request'])
+            ->assertSessionHasNoErrors();
+        self::assertCount(1, array_unique($keys));
+        self::assertSame(PaymentService::ADMIN_FULL_REFUND_KEY_PREFIX.$payment->id, $keys[0]);
+        self::assertSame(400, $customer->fresh()->credit_balance);
+        self::assertNull($payment->fresh()->refund_status);
+        self::assertSame(0, DB::table('credit_transactions')->count());
+        self::assertSame(1, AuditLog::query()->where('action', 'payment.full_refund_request_failed')->count());
+        self::assertSame('provider_request_failed', AuditLog::query()->where('action', 'payment.full_refund_request_failed')->firstOrFail()->after['result']);
+    }
+
+    public function test_every_ambiguous_or_ineligible_state_fails_closed(): void
+    {
+        $admin = $this->user('admin', 'Owner');
+        $customer = $this->user('user', 'Customer');
+        $service = Mockery::mock(PaymentService::class);
+        $service->shouldNotReceive('requestAdminFullRefund');
+        $this->app->instance(PaymentService::class, $service);
+        $states = [
+            ['status' => 'pending'], ['status' => 'refunded'], ['stripe_payment_intent_id' => null],
+            ['paid_at' => null],
+            ['stripe_payment_intent_id' => 'cs_not_a_payment_intent'], ['refund_status' => 'refunded'],
+            ['refund_status' => 'partially_refunded', 'refund_amount_cents' => 100], ['refund_status' => 'manual_review'],
+            ['refund_status' => 'disputed'], ['refund_status' => 'dispute_lost'], ['refund_status' => 'dispute_won'],
+            ['stripe_refund_id' => 're_existing'], ['refunded_at' => now()], ['amount_cents' => 0],
+        ];
+        foreach ($states as $state) {
+            $payment = $this->payment($customer, $state);
+            $this->actingAs($admin)->get(route('admin.payments.show', $payment))->assertOk()
+                ->assertDontSee('>Full Refund</button>', false);
+            $this->actingAs($admin)->post(route('admin.payments.refund', $payment), ['reason' => 'Must fail closed'])
+                ->assertSessionHasErrors('refund');
+        }
+        self::assertSame(0, AuditLog::query()->where('action', 'like', 'payment.full_refund_request%')->count());
+    }
+
+    public function test_legacy_payloads_cannot_reach_provider_or_mutate_financial_state(): void
+    {
+        $admin = $this->user('admin', 'Owner');
+        $customer = $this->user('user', 'Customer', 700);
+        $payment = $this->payment($customer);
+        $original = $this->financialState($payment);
+        $service = Mockery::mock(PaymentService::class);
+        $service->shouldNotReceive('requestAdminFullRefund');
+        $this->app->instance(PaymentService::class, $service);
+        foreach ([
+            ['reason' => 'Legacy full refund', 'refund_status' => 'refunded', 'refund_amount_cents' => 500, 'refund_reason' => 'Legacy full refund'],
+            ['reason' => 'Legacy partial refund', 'refund_status' => 'partially_refunded', 'refund_amount_cents' => 200, 'refund_reason' => 'Legacy partial refund'],
+            ['reason' => 'Legacy dispute rewrite', 'refund_status' => 'disputed', 'refund_reason' => 'Legacy dispute rewrite'],
+            ['reason' => 'Legacy credit correction', 'refund_status' => 'manually_corrected', 'credits_adjustment' => -250, 'refund_reason' => 'Legacy credit correction'],
+        ] as $payload) {
+            $this->actingAs($admin)->post(route('admin.payments.refund', $payment), $payload)->assertSessionHasErrors('refund');
+        }
+        self::assertSame($original, $this->financialState($payment->fresh()));
+        self::assertSame(700, $customer->fresh()->credit_balance);
+        self::assertSame(0, DB::table('credit_transactions')->count());
+        self::assertSame(0, AuditLog::query()->where('action', 'like', 'payment.full_refund_request%')->count());
+    }
+
+    public function test_source_has_one_route_one_dispatch_and_no_legacy_mutation_structure(): void
+    {
+        $routes = file_get_contents(base_path('routes/admin.php'));
+        $controller = file_get_contents(app_path('Http/Controllers/Admin/PaymentController.php'));
+        $service = file_get_contents(app_path('Services/PaymentService.php'));
+        $view = file_get_contents(resource_path('views/pages/admin/payments/show.blade.php'));
+        self::assertIsString($routes);
+        self::assertIsString($controller);
+        self::assertIsString($service);
+        self::assertIsString($view);
+        self::assertSame(1, substr_count($routes, "Route::post('/payments/{payment}/refund'"));
+        self::assertSame(1, substr_count($service, 'Refund::create('));
+        self::assertSame(1, substr_count($controller, 'requestAdminFullRefund('));
+        self::assertStringContainsString("['idempotency_key' => \$idempotencyKey]", $service);
+        self::assertStringNotContainsString('CreditService', $controller);
+        self::assertStringNotContainsString('manualAdjust(', $controller);
+        self::assertStringNotContainsString('name="refund_amount_cents"', $view);
+        self::assertStringNotContainsString('credits_adjustment', $view);
+        self::assertStringNotContainsString('name="refund_status"', $view);
+        self::assertStringNotContainsString('Record Refund / Correction', $view);
+        self::assertStringNotContainsString('payment.refund_correction', $controller);
+        self::assertStringNotContainsString('$payment->update(', $controller);
+        self::assertStringNotContainsString('AdjustPurchasedCreditsAction', $controller);
     }
 
     private function user(string $role, string $name, int $credits = 0): User
     {
-        return User::query()->create([
-            'id' => (string) Str::uuid(),
-            'name' => $name,
-            'email' => Str::uuid().'@example.test',
-            'password' => 'not-used',
-            'role' => $role,
-            'is_active' => true,
-            'credit_balance' => $credits,
-        ]);
+        return User::query()->create(['id' => (string) Str::uuid(), 'name' => $name,
+            'email' => Str::uuid().'@example.test', 'password' => 'not-used', 'role' => $role,
+            'is_active' => true, 'credit_balance' => $credits]);
     }
 
-    private function payment(User $user): PaymentOrder
+    private function payment(User $user, array $overrides = []): PaymentOrder
     {
-        return PaymentOrder::query()->create([
-            'id' => (string) Str::uuid(),
-            'user_id' => $user->id,
-            'stripe_payment_intent_id' => 'pi_historical_test',
-            'amount_cents' => 500,
-            'currency' => 'usd',
-            'status' => 'paid',
-            'refund_status' => 'manual_review',
-            'refund_amount_cents' => 200,
-            'stripe_refund_id' => 're_historical_test',
-            'refund_reason' => 'Historical provider evidence',
-            'refunded_at' => now()->subDay(),
-            'paid_at' => now()->subDays(2),
-        ]);
+        return PaymentOrder::query()->create(array_merge([
+            'id' => (string) Str::uuid(), 'user_id' => $user->id,
+            'stripe_payment_intent_id' => 'pi_'.Str::lower(Str::random(16)), 'amount_cents' => 500,
+            'currency' => 'usd', 'status' => 'paid', 'refund_status' => null,
+            'refund_amount_cents' => null, 'stripe_refund_id' => null, 'refund_reason' => null,
+            'refunded_at' => null, 'paid_at' => now()->subDays(2),
+        ], $overrides));
+    }
+
+    private function financialState(PaymentOrder $payment): array
+    {
+        return [
+            'status' => $payment->status,
+            'refund_status' => $payment->refund_status,
+            'refund_amount_cents' => $payment->refund_amount_cents,
+            'stripe_refund_id' => $payment->stripe_refund_id,
+            'refund_reason' => $payment->refund_reason,
+            'refunded_at' => $payment->refunded_at?->toISOString(),
+        ];
     }
 
     private function createSchema(): void
     {
-        Schema::create('users', function (Blueprint $table): void {
-            $table->uuid('id')->primary();
-            $table->string('name');
-            $table->string('email')->unique();
-            $table->string('password');
-            $table->string('role');
-            $table->boolean('is_active')->default(true);
-            $table->integer('credit_balance')->default(0);
-            $table->timestamps();
+        Schema::create('users', function (Blueprint $t): void {
+            $t->uuid('id')->primary();
+            $t->string('name');
+            $t->string('email')->unique();
+            $t->string('password');
+            $t->string('role');
+            $t->boolean('is_active')->default(true);
+            $t->integer('credit_balance')->default(0);
+            $t->timestamps();
         });
-        Schema::create('credit_packages', function (Blueprint $table): void {
-            $table->id();
-            $table->string('name');
-            $table->timestamps();
+        Schema::create('credit_packages', function (Blueprint $t): void {
+            $t->id();
+            $t->string('name');
+            $t->timestamps();
         });
-        Schema::create('payment_orders', function (Blueprint $table): void {
-            $table->uuid('id')->primary();
-            $table->uuid('user_id');
-            $table->unsignedBigInteger('credit_package_id')->nullable();
-            $table->string('stripe_payment_intent_id')->nullable();
-            $table->integer('amount_cents');
-            $table->string('currency');
-            $table->string('status');
-            $table->json('stripe_response')->nullable();
-            $table->timestamp('paid_at')->nullable();
-            $table->string('refund_status')->nullable();
-            $table->integer('refund_amount_cents')->nullable();
-            $table->string('stripe_refund_id')->nullable();
-            $table->text('refund_reason')->nullable();
-            $table->timestamp('refunded_at')->nullable();
-            $table->timestamps();
+        Schema::create('payment_orders', function (Blueprint $t): void {
+            $t->uuid('id')->primary();
+            $t->uuid('user_id');
+            $t->unsignedBigInteger('credit_package_id')->nullable();
+            $t->string('stripe_payment_intent_id')->nullable();
+            $t->integer('amount_cents');
+            $t->string('currency');
+            $t->string('status');
+            $t->json('stripe_response')->nullable();
+            $t->timestamp('paid_at')->nullable();
+            $t->string('refund_status')->nullable();
+            $t->integer('refund_amount_cents')->nullable();
+            $t->string('stripe_refund_id')->nullable();
+            $t->text('refund_reason')->nullable();
+            $t->timestamp('refunded_at')->nullable();
+            $t->timestamps();
         });
-        Schema::create('credit_transactions', function (Blueprint $table): void {
-            $table->uuid('id')->primary();
-            $table->uuid('user_id');
-            $table->uuid('payment_order_id')->nullable();
-            $table->string('type');
-            $table->integer('amount');
-            $table->text('reason')->nullable();
-            $table->string('reference_id')->nullable();
-            $table->timestamp('created_at')->nullable();
+        Schema::create('credit_transactions', function (Blueprint $t): void {
+            $t->uuid('id')->primary();
+            $t->uuid('user_id');
+            $t->uuid('payment_order_id')->nullable();
+            $t->string('type');
+            $t->integer('amount');
+            $t->text('reason')->nullable();
+            $t->string('reference_id')->nullable();
+            $t->timestamp('created_at')->nullable();
         });
-        Schema::create('audit_logs', function (Blueprint $table): void {
-            $table->id();
-            $table->uuid('actor_id')->nullable();
-            $table->string('actor_type');
-            $table->string('action');
-            $table->string('target_type')->nullable();
-            $table->string('target_id')->nullable();
-            $table->json('before')->nullable();
-            $table->json('after')->nullable();
-            $table->string('ip_address')->nullable();
-            $table->text('user_agent')->nullable();
-            $table->timestamp('created_at')->nullable();
+        Schema::create('audit_logs', function (Blueprint $t): void {
+            $t->id();
+            $t->uuid('actor_id')->nullable();
+            $t->string('actor_type');
+            $t->string('action');
+            $t->string('target_type')->nullable();
+            $t->string('target_id')->nullable();
+            $t->json('before')->nullable();
+            $t->json('after')->nullable();
+            $t->string('ip_address')->nullable();
+            $t->text('user_agent')->nullable();
+            $t->timestamp('created_at')->nullable();
         });
     }
 }

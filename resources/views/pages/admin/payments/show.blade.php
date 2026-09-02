@@ -6,6 +6,11 @@
     @if(session('success'))
         <div class="sh-notice sh-notice--success" style="margin-bottom:1.5rem;">{{ session('success') }}</div>
     @endif
+    @if($errors->any())
+        <div class="sh-notice sh-notice--danger" style="margin-bottom:1.5rem;">
+            @foreach($errors->all() as $error)<div>{{ $error }}</div>@endforeach
+        </div>
+    @endif
 
     <div class="sh-card" style="margin-bottom:1.5rem;">
         <div class="sh-card__header">Payment Detail</div>
@@ -29,8 +34,29 @@
         </div>
     </div>
 
+    @if($canRequestFullRefund)
+    <div class="sh-card" style="margin-bottom:1.5rem;">
+        <div class="sh-card__header">Full Refund</div>
+        <div class="sh-card__body">
+            <p style="margin-top:0;">This sends a full refund request to Stripe. Shrang will update final refund and purchased-credit status only after the verified Stripe webhook confirms the refund.</p>
+            <form method="POST" action="{{ route('admin.payments.refund', $payment) }}" onsubmit="return confirm('Refund the full payment of ${{ number_format($payment->amount_cents / 100, 2) }}?\n\nThis sends a full refund request to Stripe.\nShrang will update final refund and purchased-credit status only after the verified Stripe webhook confirms the refund.\n\nReason: ' + this.elements.reason.value);">
+                @csrf
+                <div class="sh-field">
+                    <label class="sh-label" for="full-refund-reason">Reason <span style="color:var(--sh-orange);">*required</span></label>
+                    <textarea id="full-refund-reason" name="reason" class="sh-input" rows="3" required minlength="5" maxlength="1000">{{ old('reason') }}</textarea>
+                </div>
+                <button type="submit" class="sh-btn sh-btn--primary">Full Refund</button>
+            </form>
+        </div>
+    </div>
+    @else
     <div class="sh-notice" role="status">
-        Payment review remains available. Manual payment mutation is currently disabled; refund and dispute financial truth is handled through verified provider/webhook accounting.
+        This payment is not currently eligible for a full refund. Review its payment, refund, and dispute history. Partial refunds and ambiguous cases require review and cannot be initiated here.
+    </div>
+    @endif
+
+    <div class="sh-notice" role="status" style="margin-top:1rem;">
+        Payment review remains available. Admin can initiate eligible full refunds only; verified provider/webhook accounting remains the authority for final refund, dispute, and purchased-credit status.
     </div>
 </div>
 @endsection

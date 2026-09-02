@@ -6,9 +6,12 @@ use App\Models\User;
 use Illuminate\Support\Facades\Log;
 use Stripe\Stripe;
 use Stripe\PaymentIntent;
+use Stripe\Refund;
 use Stripe\Checkout\Session;
 class PaymentService
 {
+    public const ADMIN_FULL_REFUND_KEY_PREFIX = 'shrang-admin-full-refund-v1:';
+
     public function __construct()
     {
         Stripe::setApiKey(config("services.stripe.secret"));
@@ -78,5 +81,18 @@ class PaymentService
             ]);
             throw $e;
         }
+    }
+
+    public function requestAdminFullRefund(PaymentOrder $payment, string $idempotencyKey): array
+    {
+        $refund = Refund::create(
+            ['payment_intent' => $payment->stripe_payment_intent_id],
+            ['idempotency_key' => $idempotencyKey],
+        );
+
+        return [
+            'refund_id' => (string) $refund->id,
+            'status' => (string) $refund->status,
+        ];
     }
 }
