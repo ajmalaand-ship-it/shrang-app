@@ -4,7 +4,7 @@
 @section('content')
 <div class="sh-page-wrap admin-page">
     <header class="sh-section"><h1 class="sh-heading">AI Usage</h1></header>
-    <div class="admin-page__stats" style="margin-bottom:1.5rem;">
+    <div class="admin-stats" style="margin-bottom:1.5rem;">
         @foreach([
             ['Total AI Calls', number_format($stats['total_calls']), 'All time'],
             ['Failed / Timed-out Calls', number_format($stats['total_errors']), 'All time'],
@@ -13,7 +13,7 @@
             ["Today's Usage", number_format($stats['today_calls']).' AI calls', 'Cost: '.($stats['today_cost_records'] ? '$'.number_format($stats['today_cost_usd'], 2) : 'Not recorded')],
             ["This Week's Usage", number_format($stats['week_calls']).' AI calls', 'Cost: '.($stats['week_cost_records'] ? '$'.number_format($stats['week_cost_usd'], 2) : 'Not recorded')],
         ] as [$label, $value, $note])
-            <div class="sh-card admin-page__stat" data-admin-stat="{{ Str::slug($label) }}"><div class="sh-card__body"><p class="admin-page__stat-label">{{ $label }}</p><p class="admin-page__stat-number">{{ $value }}</p>@if($note)<p class="sh-text-muted" style="font-size:0.75rem;">{{ $note }}</p>@endif</div></div>
+            <div class="sh-card admin-stat" data-admin-stat="{{ Str::slug($label) }}"><div class="sh-card__body"><p class="admin-stat__label">{{ $label }}</p><p class="admin-stat__number">{{ $value }}</p>@if($note)<p class="sh-text-muted" style="font-size:0.75rem;">{{ $note }}</p>@endif</div></div>
         @endforeach
     </div>
     <div class="sh-card" data-admin-summary="provider-telemetry-7d" style="margin-bottom:1.5rem;"><div class="sh-card__header">Provider Activity — Last 7 Days</div><div class="sh-card__body" style="display:flex;gap:1rem;flex-wrap:wrap;"><span class="sh-badge">Successful: {{ (int) $health->successes }}</span><span class="sh-badge">Errors: {{ (int) $health->errors }}</span><span class="sh-badge">Timeouts: {{ (int) $health->timeouts }}</span><span class="sh-badge">Rate Limits (429): {{ (int) $health->rate_limits }}</span></div></div>

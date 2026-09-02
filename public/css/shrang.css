@@ -481,6 +481,8 @@ img { max-width: 100%; display: block; }
 .admin-table td { padding: 0.875rem 1rem; border-bottom: 1px solid var(--sh-border); vertical-align: middle; }
 .admin-table tr:last-child td { border-bottom: none; }
 .admin-table tr:hover td { background: var(--sh-dark-4); }
+.admin-audit-table th:nth-child(3), .admin-audit-table td:nth-child(3) { min-width: 180px; padding-right: 1.5rem; }
+.admin-audit-table th:nth-child(4), .admin-audit-table td:nth-child(4) { min-width: 220px; padding-left: 1.5rem; border-left: 1px solid var(--sh-border); }
 .admin-section-title { font-size: 1rem; font-weight: 600; margin-bottom: 1rem; color: var(--sh-text); }
 .admin-attention-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; margin-bottom: 2rem; }
 .admin-attention-row { display: flex; justify-content: space-between; gap: 1rem; padding: 0.45rem 0; border-bottom: 1px solid var(--sh-border); font-size: 0.825rem; }

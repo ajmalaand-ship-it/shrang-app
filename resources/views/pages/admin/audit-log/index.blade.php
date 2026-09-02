@@ -8,7 +8,7 @@
     </header>
     <div class="sh-card">
         <div class="sh-card__body">
-            <table class="admin-page__table">
+            <table class="admin-page__table admin-audit-table">
                 <thead>
                     <tr><th>Actor</th><th>Action</th><th>Target / Context</th><th>Change</th><th>IP</th><th>Time</th></tr>
                 </thead>

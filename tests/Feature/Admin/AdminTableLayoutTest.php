@@ -61,4 +61,22 @@ final class AdminTableLayoutTest extends TestCase
             self::assertStringNotContainsString('admin-content--table-list', file_get_contents($view));
         }
     }
+
+    public function test_ai_usage_reuses_informational_summary_cards_and_audit_columns_are_separated(): void
+    {
+        $usage = file_get_contents(resource_path('views/pages/admin/ai-usage/index.blade.php'));
+        self::assertStringContainsString('<div class="admin-stats"', $usage);
+        self::assertSame(1, substr_count($usage, 'class="sh-card admin-stat"'));
+        self::assertStringNotContainsString('role="button"', $usage);
+        self::assertStringNotContainsString('onclick=', $usage);
+
+        $audit = file_get_contents(resource_path('views/pages/admin/audit-log/index.blade.php'));
+        self::assertStringContainsString('admin-page__table admin-audit-table', $audit);
+
+        foreach ([resource_path('css/shrang.css'), public_path('css/shrang.css')] as $stylesheet) {
+            $css = file_get_contents($stylesheet);
+            self::assertStringContainsString('.admin-audit-table th:nth-child(3)', $css);
+            self::assertStringContainsString('.admin-audit-table th:nth-child(4)', $css);
+        }
+    }
 }

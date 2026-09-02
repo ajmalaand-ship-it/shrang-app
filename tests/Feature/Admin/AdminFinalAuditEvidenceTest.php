@@ -64,6 +64,7 @@ final class AdminFinalAuditEvidenceTest extends TestCase
         $response = $this->actingAs($admin)->get(route('admin.audit-log.index'));
 
         $response->assertOk()
+            ->assertSeeInOrder(['Actor', 'Action', 'Target / Context', 'Change', 'IP', 'Time'])
             ->assertSee($admin->email)
             ->assertSee('ordinary.action.1')
             ->assertSee('127.0.0.1')
