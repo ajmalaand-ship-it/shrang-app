@@ -1,5 +1,13 @@
 # Decision Register
 
+## 2026-09-02 — Final ADMIN-FINAL acceptance and Admin Improvement closure
+
+| Decision | Gate | Status | Rule |
+|---|---|---|---|
+| Truthful acceptance sequence | Gates 0, 6, 9 | DECIDED — SUPERSEDING CLARIFICATION | ADMIN-FINAL technical correction `5bb5bee23de2ec1084667bbe8968b473de66eba4` completed, followed by owner-UI density correction `565821e3322680ab4d2bf30dfd7ad24363dc98f4`; owner acceptance remained pending at both completion checkpoints. Ajmal subsequently stated: “ADMIN-FINAL approved.” Only after that statement did ADMIN-FINAL become COMPLETE / OWNER ACCEPTED / CLOSED. Preserve all earlier entries as historical checkpoint evidence. |
+| Overall Admin Improvement program | Gates 1–7, 9 | COMPLETE / OWNER ACCEPTED / CLOSED | Protect the closed sequence: ADMIN-1, ADMIN-2, ADMIN-3, ADMIN-4, ADMIN-5, ADMIN-FIN, ADMIN-MOD, and ADMIN-FINAL. Do not create ADMIN-FINAL-2, ADMIN-6, a new ADMIN-FIN, or a new ADMIN-MOD for further polish. Only a genuinely new Critical regression discovered during final product QA may reopen the specifically affected package under the Constitution. |
+| Continuation boundary | Gate 9 | NOT STARTED | Exact next phase: Final end-to-end product QA. This closure does not start it and authorizes no application, LIVE, database, schema, content, financial, configuration, cache, test, or worker change. |
+
 ## 2026-09-02 — ADMIN-FINAL owner-UI density correction
 
 | Decision | Gate | Status | Rule |

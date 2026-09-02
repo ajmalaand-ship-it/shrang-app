@@ -1,5 +1,12 @@
 # Test Evidence Register
 
+## 2026-09-02 — ADMIN-FINAL accepted evidence and final Admin program status
+
+- Technical ADMIN-FINAL evidence accepted: commit `5bb5bee23de2ec1084667bbe8968b473de66eba4`; distinct safe future `provider_rate_limited`; ambiguous failures remain `provider_unavailable`; no historical row reclassification or raw diagnostic restoration; shared truthful Dashboard/AI Usage Rate Limits (429) definition with reviewed LIVE value `0`; bounded allowlisted Audit target/context and change evidence without raw JSON, private prompts/lyrics, provider responses, or secrets; bounded/N+1-safe rendering; 135 tests / 1,466 assertions PASS; all 15 major Admin pages rendered; technical blockers `0`.
+- Final owner-UI evidence accepted: commit `565821e3322680ab4d2bf30dfd7ad24363dc98f4`; six existing AI Usage metrics use compact informational cards; no new metric or clickable action; Audit Target / Context and Change are visually separated; no controller/query/business logic, migration, or LIVE write; 15 focused tests / 211 assertions PASS.
+- Sequence: both technical packages completed while owner acceptance remained pending. Ajmal subsequently stated: “ADMIN-FINAL approved.” ADMIN-FINAL and the overall Admin Improvement program are now **COMPLETE / OWNER ACCEPTED / CLOSED**.
+- No test was rerun for this documentation-only acceptance record. No application/LIVE change or DB/schema/content/financial write occurred. Final end-to-end product QA is **NOT STARTED**.
+
 ## 2026-09-02 — ADMIN-FINAL owner-UI density correction evidence
 
 - Exact application commit: `565821e`.

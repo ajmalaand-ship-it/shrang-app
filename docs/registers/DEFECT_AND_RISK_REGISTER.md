@@ -1,5 +1,11 @@
 # Defect and Risk Register
 
+## 2026-09-02 — ADMIN-FINAL acceptance and Admin Improvement program closure
+
+| Status | Severity | Gate | Classification | Evidence | Remaining boundary |
+|---|---|---|---|---|---|
+| CLOSED / OWNER ACCEPTED | Low | Gates 1, 6, 9 | TECHNICALLY COMPLETE → COMPLETE / OWNER ACCEPTED / CLOSED | `5bb5bee23de2ec1084667bbe8968b473de66eba4` completed the bounded ADMIN-FINAL technical correction; `565821e3322680ab4d2bf30dfd7ad24363dc98f4` completed the final owner-UI density correction. Owner acceptance was still pending at those checkpoints. Ajmal subsequently stated: “ADMIN-FINAL approved.” This newer evidence supersedes any ambiguous reading of the prior phrase `owner final desktop acceptance YES`. | ADMIN-FINAL blockers: 0. The overall Admin Improvement program is COMPLETE / OWNER ACCEPTED / CLOSED. Only a genuinely new Critical regression found during final product QA may reopen its specifically affected package. Final end-to-end product QA is NOT STARTED. |
+
 ## 2026-09-02 — ADMIN-FINAL owner-UI density correction technically closed
 
 | Status | Severity | Gate | Classification | Evidence | Remaining boundary |
