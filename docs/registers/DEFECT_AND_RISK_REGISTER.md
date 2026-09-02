@@ -1,5 +1,11 @@
 # Defect and Risk Register
 
+## 2026-09-02 — ADMIN-MOD moderation/reporting gap closed
+
+| Status | Severity | Gate | Classification | Evidence | Remaining boundary |
+|---|---|---|---|---|---|
+| CLOSED / OWNER ACCEPTED | High | Gates 1, 4, 6, 9 | MISSING → COMPLETE / OWNER ACCEPTED / CLOSED | `147e087c0fe441481816a9aba149976cd20c8172` closes missing report persistence/intake, Admin moderation queue, moderation-specific hide/restore enforcement, durable decisions, and action-specific atomic actor/before/after/reason evidence. Authenticated intake is eligibility-, allowlist-, size-, duplicate-, and throttle-bounded. Hidden content fails closed publicly without altering owner visibility or destroying content; owner republishing cannot bypass the restriction; preserved UUID-value evidence survives missing/deleted clips or reporters. Evidence: 61 tests / 578 assertions PASS under guarded SQLite `:memory:`; LIVE migration/health passed with unchanged existing clip/Discover state and zero real moderation actions. After desktop review of the deployed Moderation page, Ajmal stated: “its ok, go ahead”. | ADMIN-MOD is COMPLETE / OWNER ACCEPTED / CLOSED. No ADMIN-MOD-2 or additional moderation package is opened. Automated bans, strikes, AI moderation, Admin hard-delete moderation, appeals, analytics, and other expanded policy systems remain outside this closed package. Next: `ADMIN-FINAL — final Admin performance / owner acceptance`, NOT STARTED. |
+
 ## 2026-09-02 — ADMIN-FIN-3B risk and parent ADMIN-FIN phase closed
 
 | Status | Severity | Gate | Classification | Evidence | Remaining boundary |

@@ -1,5 +1,14 @@
 # Test Evidence Register
 
+## 2026-09-02 — ADMIN-MOD moderation/reporting evidence and owner acceptance
+
+- Exact application commit: `147e087c0fe441481816a9aba149976cd20c8172`.
+- Isolation proof: `APP_ENV=testing`, `SHRANG_TEST_ENVIRONMENT=isolated`, `DB_CONNECTION=sqlite`, `DB_DATABASE=:memory:` with array cache/session, sync queue, and null logging; no LIVE MySQL test connection, provider call, email, payment/credit action, or LIVE media write.
+- Focused and affected regression result: PASS — 61 tests / 578 assertions. Coverage includes the one migration; authenticated eligible intake; self/private/non-ready/hidden/nonexistent refusal; server-derived reporter identity; exact reason allowlist and bounded Other details; unique open-report dedupe; 10/hour throttle; Admin authorization/navigation/queue; missing target/reporter rendering; idempotent review/dismiss/hide/restore; atomic rollback on audit failure; public Player/play/like/unlike/download refusal; owner republish refusal; original visibility and resolution evidence preservation; active-account enforcement; Admin Clips/User investigation; private-media delivery/download authorization; and media storage lifecycle.
+- LIVE evidence: migration recorded; all 530 existing clips remained present with zero moderation-hidden rows; public/private/public-ready and Discover counts were unchanged; clip-state digest matched exactly; report count remained zero; Admin Moderation and eligible report UI rendered; homepage/login passed; worker active and queues empty.
+- Real moderation actions during deployment: zero. No real report, hide, restore, content deletion, ban/unban, payment/credit mutation, provider call, or other content write occurred.
+- Owner decision: after desktop review of the deployed Moderation page, Ajmal stated “its ok, go ahead”. Final status: **ADMIN-MOD COMPLETE / OWNER ACCEPTED / CLOSED**.
+
 ## 2026-09-02 — ADMIN-FIN-3B acceptance and final ADMIN-FIN closure evidence
 
 - Accepted implementation: `5dfb623b07e7fb3541048918e0eb81e355ae3a32` (`payments: snapshot purchased package terms`).

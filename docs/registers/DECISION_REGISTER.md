@@ -1,5 +1,14 @@
 # Decision Register
 
+## 2026-09-02 — ADMIN-MOD final owner acceptance
+
+| Decision | Gate | Status | Rule |
+|---|---|---|---|
+| ADMIN-MOD acceptance | Gates 1, 4, 6, 9 | COMPLETE / OWNER ACCEPTED / CLOSED | After desktop review of the deployed Moderation page, Ajmal stated: “its ok, go ahead”. Protect commit `147e087c0fe441481816a9aba149976cd20c8172` and its authenticated bounded reporting, single governed Admin queue, durable review/dismiss/hide/restore decisions, structured atomic moderator evidence, separate moderation state, public fail-closed enforcement, preserved owner management/visibility, republish refusal while hidden, and durable report history. |
+| Expansion boundary | Gate 6 | DECIDED — KEEP / PROTECT | Do not open ADMIN-MOD-2 or another moderation package under this closure. No automated bans, strike system, AI moderation, Admin hard-delete moderation, or expanded moderation system was authorized or added. Existing ADMIN-3 ban/unban, payments/credits, providers, settings, media lifecycle, and owner deletion remain unchanged. |
+| Governance-only boundary | Gates 0, 6, 9 | CLOSED / NO RUNTIME CHANGE | Preserve all historical ADMIN-MOD audit and pending evidence. This closure changes only living-register documentation and performs no application, database/schema, report, clip, moderation-state, user, payment/credit, provider, setting, test, or configuration change and no moderation/content write. |
+| Continuation boundary | Gates 0, 6, 9 | NOT STARTED | Next constitutional phase: `ADMIN-FINAL — final Admin performance / owner acceptance`. After ADMIN-FINAL comes final end-to-end product QA. This closure does not start either phase. |
+
 ## 2026-09-02 — ADMIN-FIN-3B and final ADMIN-FIN owner acceptance
 
 | Decision | Gate | Status | Rule |

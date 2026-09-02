@@ -1,5 +1,14 @@
 # Operations Register
 
+## 2026-09-02 — ADMIN-MOD LIVE deployment accepted and closed
+
+- Exact implementation commit: `147e087c0fe441481816a9aba149976cd20c8172` (`admin: add moderation and reporting workflow`).
+- Pre-migration safety: fresh database/media backup verification PASS; MariaDB ROW binlogging, 72-hour retention, and `sync_binlog=1` healthy; worker active; relevant queues empty.
+- Deployment: the single authorized migration `2026_09_02_010000_create_clip_reports_and_add_clip_moderation` completed successfully; only the production route cache was rebuilt; no service restart was required because no long-lived worker code changed.
+- LIVE read-only result: homepage/login `200`; Admin Moderation and eligible report UI render PASS; Admin authorization preserved; clips `530→530`, public `123→123`, private `407→407`, public-ready `68→68`, moderation-hidden `0`; Discover features `30→30`, blocked `0→0`; report count `0`; clip-state digest remained `7d1b1b17d0dbf37aed389deb42a80c82d01c8362694182a875a3816c2b965644`; worker active and queues `0/0/0`.
+- Side-effect boundary: no real report, review, dismiss, hide, restore, ban/unban, delete, media/content mutation, payment/credit action, provider action, setting change, or LIVE write occurred beyond the authorized schema migration and route-cache rebuild.
+- Owner acceptance: after desktop review of the deployed Moderation page, Ajmal stated “its ok, go ahead”. ADMIN-MOD is **COMPLETE / OWNER ACCEPTED / CLOSED**. `ADMIN-FINAL — final Admin performance / owner acceptance` remains NOT STARTED; final end-to-end product QA follows ADMIN-FINAL.
+
 ## 2026-09-02 — ADMIN-FIN-3B deployment acceptance and final ADMIN-FIN closure
 
 | Operation | Evidence | Result / boundary |

@@ -1,5 +1,11 @@
 # Product Completion Register
 
+## 2026-09-02 — ADMIN-MOD Moderation / Reporting owner accepted and closed
+
+| Area | Gate | Classification | Evidence | Status | Next action |
+|---|---|---|---|---|---|
+| Moderation / Reporting | Gates 1, 4, 6, 9 | MISSING → COMPLETE / KEEP / PROTECT | Commit `147e087c0fe441481816a9aba149976cd20c8172` adds authenticated report intake for eligible public/ready clips, self/ineligible-target refusal, the four approved reasons, bounded details, database-enforced open-report deduplication, a 10/hour authenticated throttle, one Admin Moderation queue, pending/in-review/resolved/dismissed workflow, and atomic structured Start Review, Dismiss, Resolve and Hide, and Restore evidence. Moderation remains separate from owner Public/Private state; hidden clips fail closed across public access; owner management remains available but republishing is blocked; restoration preserves owner visibility; and report evidence survives missing targets/reporters. Isolated validation passed 61 tests / 578 assertions on SQLite `:memory:`. The one migration deployed successfully, existing clip and Discover state/digest remained unchanged, the LIVE report count remained zero, and no real report/hide/restore action occurred. | ADMIN-MOD: COMPLETE / OWNER ACCEPTED / CLOSED — after desktop review of the deployed Moderation page, Ajmal stated: “its ok, go ahead” | Protect ADMIN-MOD. Next constitutional phase: `ADMIN-FINAL — final Admin performance / owner acceptance`, NOT STARTED. After ADMIN-FINAL: final end-to-end product QA. |
+
 ## 2026-09-02 — ADMIN-FIN-3B and final ADMIN-FIN phase owner accepted and closed
 
 | Area | Gate | Classification | Evidence | Status | Next action |
