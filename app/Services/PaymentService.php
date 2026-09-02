@@ -1,86 +1,106 @@
 <?php
+
 namespace App\Services;
+
 use App\Models\CreditPackage;
 use App\Models\PaymentOrder;
 use App\Models\User;
 use Illuminate\Support\Facades\Log;
-use Stripe\Stripe;
+use Stripe\Checkout\Session;
 use Stripe\PaymentIntent;
 use Stripe\Refund;
-use Stripe\Checkout\Session;
+use Stripe\Stripe;
+
 class PaymentService
 {
     public const ADMIN_FULL_REFUND_KEY_PREFIX = 'shrang-admin-full-refund-v1:';
 
     public function __construct()
     {
-        Stripe::setApiKey(config("services.stripe.secret"));
+        Stripe::setApiKey(config('services.stripe.secret'));
     }
+
     public function createCheckoutSession(User $user, CreditPackage $package): string
     {
-        $session = Session::create([
-            "payment_method_types" => ["card"],
-            "line_items" => [[
-                "price_data" => [
-                    "currency"     => strtolower($package->currency ?? "usd"),
-                    "unit_amount"  => $package->price_cents,
-                    "product_data" => [
-                        "name"        => $package->name . " — " . number_format($package->credits) . " Credits",
-                        "description" => "Shrang AI Music Credits",
+        $order = $this->createPendingOrder($user, $package);
+        $session = $this->createCheckoutSessionAtProvider([
+            'payment_method_types' => ['card'],
+            'line_items' => [[
+                'price_data' => [
+                    'currency' => strtolower($package->currency ?? 'usd'),
+                    'unit_amount' => $package->price_cents,
+                    'product_data' => [
+                        'name' => $package->name.' — '.number_format($package->credits).' Credits',
+                        'description' => 'Shrang AI Music Credits',
                     ],
                 ],
-                "quantity" => 1,
+                'quantity' => 1,
             ]],
-            "mode"        => "payment",
-            "success_url" => route("credits") . "?success=1",
-            "cancel_url"  => route("credits") . "?cancelled=1",
-            "metadata"    => [
-                "user_id"           => $user->id,
-                "credit_package_id" => $package->id,
+            'mode' => 'payment',
+            'success_url' => route('credits').'?success=1',
+            'cancel_url' => route('credits').'?cancelled=1',
+            'metadata' => [
+                'user_id' => $user->id,
+                'credit_package_id' => $package->id,
+                'payment_order_id' => $order->id,
             ],
         ]);
-        PaymentOrder::create([
-            "user_id"                  => $user->id,
-            "credit_package_id"        => $package->id,
-            "stripe_payment_intent_id" => $session->payment_intent ?? $session->id,
-            "amount_cents"             => $package->price_cents,
-            "currency"                 => $package->currency ?? "USD",
-            "status"                   => "pending",
-        ]);
+        $order->update(['stripe_payment_intent_id' => $session->payment_intent ?? $session->id]);
+
         return $session->url;
     }
+
     public function createIntent(User $user, CreditPackage $package): array
     {
         try {
-            $intent = PaymentIntent::create([
-                "amount"   => $package->price_cents,
-                "currency" => strtolower($package->currency ?? "usd"),
-                "metadata" => [
-                    "user_id"           => $user->id,
-                    "credit_package_id" => $package->id,
+            $order = $this->createPendingOrder($user, $package);
+            $intent = $this->createPaymentIntentAtProvider([
+                'amount' => $package->price_cents,
+                'currency' => strtolower($package->currency ?? 'usd'),
+                'metadata' => [
+                    'user_id' => $user->id,
+                    'credit_package_id' => $package->id,
+                    'payment_order_id' => $order->id,
                 ],
             ]);
-            $order = PaymentOrder::create([
-                "user_id"                  => $user->id,
-                "credit_package_id"        => $package->id,
-                "stripe_payment_intent_id" => $intent->id,
-                "amount_cents"             => $package->price_cents,
-                "currency"                 => $package->currency ?? "USD",
-                "status"                   => "pending",
-            ]);
+            $order->update(['stripe_payment_intent_id' => $intent->id]);
+
             return [
-                "client_secret" => $intent->client_secret,
-                "order_id"      => $order->id,
-                "amount_cents"  => $package->price_cents,
-                "currency"      => $package->currency ?? "USD",
+                'client_secret' => $intent->client_secret,
+                'order_id' => $order->id,
+                'amount_cents' => $package->price_cents,
+                'currency' => $package->currency ?? 'USD',
             ];
         } catch (\Exception $e) {
-            Log::error("PaymentService createIntent failed", [
-                "exception" => $e::class,
-                "failure_code" => "payment_provider_failure",
+            Log::error('PaymentService createIntent failed', [
+                'exception' => $e::class,
+                'failure_code' => 'payment_provider_failure',
             ]);
             throw $e;
         }
+    }
+
+    protected function createCheckoutSessionAtProvider(array $parameters): object
+    {
+        return Session::create($parameters);
+    }
+
+    protected function createPaymentIntentAtProvider(array $parameters): object
+    {
+        return PaymentIntent::create($parameters);
+    }
+
+    private function createPendingOrder(User $user, CreditPackage $package): PaymentOrder
+    {
+        return PaymentOrder::create([
+            'user_id' => $user->id,
+            'credit_package_id' => $package->id,
+            'amount_cents' => $package->price_cents,
+            'currency' => $package->currency ?? 'USD',
+            'purchased_credits' => $package->credits,
+            'package_name_snapshot' => $package->name,
+            'status' => 'pending',
+        ]);
     }
 
     public function requestAdminFullRefund(PaymentOrder $payment, string $idempotencyKey): array

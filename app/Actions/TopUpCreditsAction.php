@@ -44,11 +44,11 @@ class TopUpCreditsAction
                 return;
             }
 
-            $package = $order->creditPackage;
-            if (! $package || ! $package->is_active
-                || (int) $order->amount_cents !== (int) $package->price_cents
-                || strtoupper((string) $order->currency) !== strtoupper((string) $package->currency)) {
-                Log::error('TopUpCreditsAction: package/order validation failed', ['order_id' => $order->id]);
+            $purchasedCredits = $order->purchased_credits;
+            if (! is_int($purchasedCredits) || $purchasedCredits < 1
+                || (int) $order->amount_cents < 1
+                || strtoupper((string) $order->currency) !== 'USD') {
+                Log::error('TopUpCreditsAction: immutable order terms unavailable', ['order_id' => $order->id]);
 
                 return;
             }
@@ -58,13 +58,13 @@ class TopUpCreditsAction
                 return;
             }
 
-            $user->increment('credit_balance', $package->credits);
+            $user->increment('credit_balance', $purchasedCredits);
 
             CreditTransaction::create([
                 'user_id' => $user->id,
                 'payment_order_id' => $order->id,
                 'type' => 'credit',
-                'amount' => $package->credits,
+                'amount' => $purchasedCredits,
                 'reason' => 'stripe_payment',
                 'reference_id' => $order->id,
             ]);
@@ -77,7 +77,7 @@ class TopUpCreditsAction
 
             Log::info('TopUpCreditsAction: credits added', [
                 'user_id' => $user->id,
-                'credits' => $package->credits,
+                'credits' => $purchasedCredits,
             ]);
         });
     }

@@ -11,17 +11,19 @@ class PaymentOrder extends Model
     use HasUuids;
 
     protected $fillable = [
-        "user_id", "credit_package_id",
-        "stripe_payment_intent_id", "amount_cents",
-        "currency", "status", "stripe_response", "paid_at",
-        "refund_status", "refund_amount_cents", "stripe_refund_id",
-        "refund_reason", "refunded_at",
+        'user_id', 'credit_package_id',
+        'stripe_payment_intent_id', 'amount_cents',
+        'currency', 'purchased_credits', 'package_name_snapshot',
+        'status', 'stripe_response', 'paid_at',
+        'refund_status', 'refund_amount_cents', 'stripe_refund_id',
+        'refund_reason', 'refunded_at',
     ];
 
     protected $casts = [
-        "stripe_response" => "array",
-        "paid_at"         => "datetime",
-        "refunded_at"     => "datetime",
+        'purchased_credits' => 'integer',
+        'stripe_response' => 'array',
+        'paid_at' => 'datetime',
+        'refunded_at' => 'datetime',
     ];
 
     public function user(): BelongsTo

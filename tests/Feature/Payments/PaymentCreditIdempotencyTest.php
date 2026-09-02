@@ -44,6 +44,8 @@ class PaymentCreditIdempotencyTest extends TestCase
             $t->string('stripe_payment_intent_id')->nullable()->unique();
             $t->integer('amount_cents');
             $t->string('currency');
+            $t->integer('purchased_credits')->nullable();
+            $t->string('package_name_snapshot')->nullable();
             $t->string('status');
             $t->timestamp('paid_at')->nullable();
             $t->timestamps();
@@ -99,10 +101,10 @@ class PaymentCreditIdempotencyTest extends TestCase
         self::assertSame(1, DB::table('credit_transactions')->where('payment_order_id', $order->id)->count());
     }
 
-    public function test_completed_event_does_not_grant_when_package_order_terms_do_not_match(): void
+    public function test_completed_event_does_not_grant_when_immutable_order_amount_is_invalid(): void
     {
         [$user, $order] = $this->purchaseFixture();
-        DB::table('payment_orders')->where('id', $order->id)->update(['amount_cents' => 999]);
+        DB::table('payment_orders')->where('id', $order->id)->update(['amount_cents' => 0]);
         $event = $this->event('evt_invalid_terms', 'payment_intent.succeeded', $order->stripe_payment_intent_id);
         (new ProcessWebhookJob($event->id))->handle(new TopUpCreditsAction);
         self::assertSame(0, (int) DB::table('users')->where('id', $user->id)->value('credit_balance'));
@@ -130,7 +132,7 @@ class PaymentCreditIdempotencyTest extends TestCase
     {
         $user = User::create(['id' => (string) Str::uuid(), 'credit_balance' => 0]);
         $package = CreditPackage::create(['name' => 'Test package', 'credits' => 25, 'price_cents' => 500, 'currency' => 'USD', 'is_active' => true]);
-        $order = PaymentOrder::create(['user_id' => $user->id, 'credit_package_id' => $package->id, 'stripe_payment_intent_id' => 'pi_'.Str::lower(Str::random(12)), 'amount_cents' => 500, 'currency' => 'USD', 'status' => 'pending']);
+        $order = PaymentOrder::create(['user_id' => $user->id, 'credit_package_id' => $package->id, 'stripe_payment_intent_id' => 'pi_'.Str::lower(Str::random(12)), 'amount_cents' => 500, 'currency' => 'USD', 'purchased_credits' => 25, 'package_name_snapshot' => 'Test package', 'status' => 'pending']);
 
         return [$user, $order];
     }

@@ -18,7 +18,7 @@
             <table class="admin-table">
                 <tr><td style="color:var(--sh-text-muted);width:180px;">Order ID</td><td>{{ $payment->id }}</td></tr>
                 <tr><td style="color:var(--sh-text-muted);">User</td><td>{{ $payment->user->name }} — {{ $payment->user->email }}</td></tr>
-                <tr><td style="color:var(--sh-text-muted);">Package</td><td>{{ $payment->creditPackage->name ?? '—' }}</td></tr>
+                <tr><td style="color:var(--sh-text-muted);">Package</td><td>{{ $payment->package_name_snapshot ?? $payment->creditPackage->name ?? '—' }}</td></tr>
                 <tr><td style="color:var(--sh-text-muted);">Amount</td><td>${{ number_format($payment->amount_cents / 100, 2) }} {{ $payment->currency }}</td></tr>
                 <tr><td style="color:var(--sh-text-muted);">Status</td><td><span class="sh-badge sh-badge--status-{{ $payment->status === 'paid' ? 'ready' : 'processing' }}">{{ ucfirst($payment->status) }}</span></td></tr>
                 <tr><td style="color:var(--sh-text-muted);">Paid At</td><td>{{ $payment->paid_at ? $payment->paid_at->format('d M Y H:i') : '—' }}</td></tr>

@@ -44,6 +44,8 @@ final class RefundDisputeCreditTest extends TestCase
             $t->string('stripe_payment_intent_id')->nullable()->unique();
             $t->integer('amount_cents');
             $t->string('currency');
+            $t->integer('purchased_credits')->nullable();
+            $t->string('package_name_snapshot')->nullable();
             $t->string('status');
             $t->timestamp('paid_at')->nullable();
             $t->string('refund_status')->nullable();
@@ -238,7 +240,7 @@ final class RefundDisputeCreditTest extends TestCase
         $user = User::create(['id' => (string) Str::uuid(), 'credit_balance' => 0]);
         $package = CreditPackage::create(['name' => 'Test', 'credits' => 25, 'price_cents' => 500, 'currency' => 'USD', 'is_active' => true]);
 
-        return [$user, PaymentOrder::create(['user_id' => $user->id, 'credit_package_id' => $package->id, 'stripe_payment_intent_id' => 'pi_'.Str::lower(Str::random(12)), 'amount_cents' => 500, 'currency' => 'USD', 'status' => 'pending'])];
+        return [$user, PaymentOrder::create(['user_id' => $user->id, 'credit_package_id' => $package->id, 'stripe_payment_intent_id' => 'pi_'.Str::lower(Str::random(12)), 'amount_cents' => 500, 'currency' => 'USD', 'purchased_credits' => 25, 'package_name_snapshot' => 'Test', 'status' => 'pending'])];
     }
 
     private function paidFixture(): array

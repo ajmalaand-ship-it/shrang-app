@@ -59,6 +59,39 @@ final class AdminPaymentReadOnlyTest extends TestCase
             ->assertDontSee('>Full Refund</button>', false);
     }
 
+    public function test_new_order_uses_package_name_snapshot_and_legacy_display_fallback_is_read_only(): void
+    {
+        $admin = $this->user('admin', 'Owner');
+        $customer = $this->user('user', 'Customer');
+        $packageId = DB::table('credit_packages')->insertGetId([
+            'name' => 'Current mutable name',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        $snapshotted = $this->payment($customer, [
+            'credit_package_id' => $packageId,
+            'package_name_snapshot' => 'Purchased Creator',
+            'purchased_credits' => 150,
+        ]);
+        $legacy = $this->payment($customer, [
+            'credit_package_id' => $packageId,
+            'package_name_snapshot' => null,
+            'purchased_credits' => null,
+        ]);
+
+        $this->actingAs($admin)->get(route('admin.payments.index'))->assertOk()
+            ->assertSee('Purchased Creator')
+            ->assertSee('Current mutable name');
+        $this->actingAs($admin)->get(route('admin.payments.show', $snapshotted))->assertOk()
+            ->assertSee('Purchased Creator')
+            ->assertDontSee('Current mutable name');
+        $this->actingAs($admin)->get(route('admin.payments.show', $legacy))->assertOk()
+            ->assertSee('Current mutable name');
+
+        self::assertSame('Purchased Creator', $snapshotted->fresh()->package_name_snapshot);
+        self::assertNull($legacy->fresh()->package_name_snapshot);
+    }
+
     public function test_non_admin_cannot_access_or_initiate_payment_refund(): void
     {
         $customer = $this->user('user', 'Customer');
@@ -300,6 +333,8 @@ final class AdminPaymentReadOnlyTest extends TestCase
             $t->string('stripe_payment_intent_id')->nullable();
             $t->integer('amount_cents');
             $t->string('currency');
+            $t->integer('purchased_credits')->nullable();
+            $t->string('package_name_snapshot')->nullable();
             $t->string('status');
             $t->json('stripe_response')->nullable();
             $t->timestamp('paid_at')->nullable();

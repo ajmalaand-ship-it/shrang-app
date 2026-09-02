@@ -31,7 +31,7 @@
                         </a>
                         <div style="font-size:0.75rem;color:var(--sh-text-muted);">{{ $payment->user->email }}</div>
                     </td>
-                    <td>{{ $payment->creditPackage->name ?? '—' }}</td>
+                    <td>{{ $payment->package_name_snapshot ?? $payment->creditPackage->name ?? '—' }}</td>
                     <td>${{ number_format($payment->amount_cents / 100, 2) }} {{ $payment->currency }}</td>
                     <td>
                         <span class="sh-badge sh-badge--status-{{ $payment->status === 'paid' ? 'ready' : ($payment->status === 'failed' ? 'failed' : 'processing') }}">
