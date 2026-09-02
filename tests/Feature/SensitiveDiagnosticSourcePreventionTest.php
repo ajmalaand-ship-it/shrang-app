@@ -12,6 +12,7 @@ use App\Services\FailurePresentationService;
 use Illuminate\Database\QueryException;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
@@ -111,6 +112,38 @@ final class SensitiveDiagnosticSourcePreventionTest extends TestCase
         self::assertSame('provider_unavailable', $usage->error_code);
         self::assertSame('media_processing_failure', $event->error_message);
         self::assertSame(['preserved' => true], $event->payload);
+    }
+
+    public function test_definite_rate_limit_usage_persists_only_the_new_safe_category(): void
+    {
+        $usage = AiUsageLog::query()->create([
+            'id' => (string) Str::uuid(),
+            'provider' => 'synthetic',
+            'capability' => 'song',
+            'status' => 'error',
+            'error_code' => 'HTTP 429 '.self::PRIVATE_TEXT,
+            'created_at' => now(),
+        ])->fresh();
+        AiUsageLog::query()->create([
+            'id' => (string) Str::uuid(), 'provider' => 'synthetic', 'capability' => 'song',
+            'status' => 'success', 'error_code' => 'HTTP 429 stale value', 'created_at' => now(),
+        ]);
+        AiUsageLog::query()->create([
+            'id' => (string) Str::uuid(), 'provider' => 'synthetic', 'capability' => 'song',
+            'status' => 'error', 'error_code' => 'provider_unavailable', 'created_at' => now(),
+        ]);
+        AiUsageLog::query()->create([
+            'id' => (string) Str::uuid(), 'provider' => 'synthetic', 'capability' => 'song',
+            'status' => 'timeout', 'error_code' => 'timeout', 'created_at' => now(),
+        ]);
+        DB::table('ai_usage_logs')->insert([
+            ['id' => (string) Str::uuid(), 'provider' => 'legacy', 'capability' => 'song', 'status' => 'error', 'error_code' => 'HTTP 429 legacy-safe-marker', 'created_at' => now()],
+            ['id' => (string) Str::uuid(), 'provider' => 'legacy', 'capability' => 'song', 'status' => 'error', 'error_code' => 'unrelated legacy text', 'created_at' => now()],
+        ]);
+
+        self::assertSame('provider_rate_limited', $usage->error_code);
+        self::assertSame(2, AiUsageLog::query()->rateLimited()->count());
+        self::assertStringNotContainsString(self::PRIVATE_TEXT, json_encode($usage->getAttributes(), JSON_THROW_ON_ERROR));
     }
 
     public function test_support_logging_records_event_only_without_submitted_content(): void

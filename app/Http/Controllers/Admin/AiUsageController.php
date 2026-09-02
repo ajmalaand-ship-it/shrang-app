@@ -52,11 +52,9 @@ class AiUsageController extends Controller
         ];
 
         $health = AiUsageLog::query()->where('created_at', '>=', now()->subDays(7))->selectRaw(
-            'SUM(status = ?) successes,
-             SUM(status = ?) errors,
-             SUM(status = ?) timeouts,
-             SUM(status IN (?, ?) AND (error_code LIKE ? OR error_code LIKE ? OR error_code LIKE ?)) rate_limits',
-            ['success', 'error', 'timeout', 'error', 'timeout', '%429%', '%rate%limit%', '%RESOURCE_EXHAUSTED%']
+            'SUM(status = ?) successes, SUM(status = ?) errors, SUM(status = ?) timeouts,
+             SUM(CASE WHEN '.AiUsageLog::rateLimitSql().' THEN 1 ELSE 0 END) rate_limits',
+            ['success', 'error', 'timeout']
         )->first();
 
         $usage = AiUsageLog::query()

@@ -1,5 +1,7 @@
 <?php
+
 namespace App\Http\Controllers\Admin;
+
 use App\Http\Controllers\Controller;
 use App\Models\AiUsageLog;
 use App\Models\Clip;
@@ -9,6 +11,7 @@ use App\Models\User;
 use App\Services\AdminSettingsService;
 use Illuminate\Support\Carbon;
 use Illuminate\View\View;
+
 class DashboardController extends Controller
 {
     public function index(AdminSettingsService $settings): View
@@ -27,30 +30,29 @@ class DashboardController extends Controller
         $providerAttention = AiUsageLog::query()->selectRaw(
             'MAX(CASE WHEN provider = ? AND status = ? THEN created_at END) as last_lyria_success_at,
              SUM(CASE WHEN status IN (?, ?) AND created_at >= ? THEN 1 ELSE 0 END) as recent_errors,
-             SUM(CASE WHEN status IN (?, ?) AND created_at >= ? AND (error_code LIKE ? OR error_code LIKE ? OR error_code LIKE ?) THEN 1 ELSE 0 END) as recent_rate_limits,
+             SUM(CASE WHEN created_at >= ? AND '.AiUsageLog::rateLimitSql().' THEN 1 ELSE 0 END) as recent_rate_limits,
              SUM(CASE WHEN status = ? AND created_at >= ? THEN 1 ELSE 0 END) as errors_today,
              SUM(CASE WHEN created_at >= ? THEN provider_cost_usd ELSE 0 END) as spend_today',
             [
                 'lyria', 'success',
                 'error', 'timeout', $attentionSince,
-                'error', 'timeout', $attentionSince,
-                '%429%', '%rate%limit%', '%RESOURCE_EXHAUSTED%',
+                $attentionSince,
                 'error', today(), today(),
             ]
         )->first();
 
         $stats = [
-            "total_users"         => User::count(),
-            "total_clips"         => (int) $clipCounts->sum(),
-            "ready_clips"         => (int) ($clipCounts['ready'] ?? 0),
-            "failed_clips"        => (int) ($clipCounts['failed'] ?? 0),
-            "processing_clips"    => (int) ($clipCounts['processing'] ?? 0),
-            "pending_jobs"        => (int) ($jobCounts['pending'] ?? 0),
-            "running_jobs"        => (int) ($jobCounts['running'] ?? 0),
-            "failed_jobs"         => (int) ($jobCounts['failed'] ?? 0),
-            "ai_errors_today"     => (int) ($providerAttention?->errors_today ?? 0),
-            "today_spend_usd"     => (float) ($providerAttention?->spend_today ?? 0),
-            "daily_spend_cap_usd" => $settings->dailySpendCap(),
+            'total_users' => User::count(),
+            'total_clips' => (int) $clipCounts->sum(),
+            'ready_clips' => (int) ($clipCounts['ready'] ?? 0),
+            'failed_clips' => (int) ($clipCounts['failed'] ?? 0),
+            'processing_clips' => (int) ($clipCounts['processing'] ?? 0),
+            'pending_jobs' => (int) ($jobCounts['pending'] ?? 0),
+            'running_jobs' => (int) ($jobCounts['running'] ?? 0),
+            'failed_jobs' => (int) ($jobCounts['failed'] ?? 0),
+            'ai_errors_today' => (int) ($providerAttention?->errors_today ?? 0),
+            'today_spend_usd' => (float) ($providerAttention?->spend_today ?? 0),
+            'daily_spend_cap_usd' => $settings->dailySpendCap(),
         ];
 
         $attention = [
@@ -69,6 +71,6 @@ class DashboardController extends Controller
                 ->count(),
         ];
 
-        return view("pages.admin.dashboard", compact("stats", "attention"));
+        return view('pages.admin.dashboard', compact('stats', 'attention'));
     }
 }

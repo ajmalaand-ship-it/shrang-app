@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Services\FailurePresentationService;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -42,5 +43,15 @@ class AiUsageLog extends Model
     public function generationJob(): BelongsTo
     {
         return $this->belongsTo(GenerationJob::class);
+    }
+
+    public function scopeRateLimited(Builder $query): Builder
+    {
+        return $query->whereRaw(self::rateLimitSql());
+    }
+
+    public static function rateLimitSql(string $errorColumn = 'error_code', string $statusColumn = 'status'): string
+    {
+        return "({$statusColumn} IN ('error', 'timeout') AND ({$errorColumn} = 'provider_rate_limited' OR {$errorColumn} LIKE '%429%' OR {$errorColumn} LIKE '%rate limit%' OR {$errorColumn} LIKE '%RESOURCE_EXHAUSTED%'))";
     }
 }

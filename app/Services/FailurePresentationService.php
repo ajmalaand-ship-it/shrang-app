@@ -17,6 +17,7 @@ final class FailurePresentationService
         'timeout',
         'provider_rejected',
         'provider_unavailable',
+        'provider_rate_limited',
         'no_audio',
         'generation_lifecycle_failure',
         'storage_failure',
@@ -47,14 +48,20 @@ final class FailurePresentationService
             || str_contains($value, 'curl error 28')) {
             return 'timeout';
         }
+        if ($status === 'rate_limited') {
+            return 'provider_rate_limited';
+        }
         if (str_contains($value, 'prohibited_content') || str_contains($value, 'prohibited content')
             || str_contains($value, 'safety') || str_contains($value, 'blocklist')
             || str_contains($value, 'copyright') || str_contains($value, 'rejected')) {
             return 'provider_rejected';
         }
-        if (str_contains($value, '429') || str_contains($value, 'rate limit')
-            || str_contains($value, 'resource_exhausted') || str_contains($value, 'quota')
-            || str_contains($value, 'capacity') || str_contains($value, 'internal_error')
+        if (preg_match('/\b429\b/', $value) || str_contains($value, 'rate limit')
+            || str_contains($value, 'resource_exhausted')) {
+            return 'provider_rate_limited';
+        }
+        if (str_contains($value, 'quota') || str_contains($value, 'capacity')
+            || str_contains($value, 'internal_error')
             || preg_match('/\b5\d\d\b/', $value)) {
             return 'provider_unavailable';
         }
@@ -125,7 +132,7 @@ final class FailurePresentationService
         }
 
         $reasonKey = match ($this->category($evidence)) {
-            'provider_unavailable' => 'ui.failure.reason_provider_unavailable',
+            'provider_unavailable', 'provider_rate_limited' => 'ui.failure.reason_provider_unavailable',
             'timeout' => 'ui.failure.reason_timeout',
             'provider_blocked' => 'ui.failure.reason_provider_blocked',
             'no_audio' => 'ui.failure.reason_no_audio',
@@ -157,7 +164,7 @@ final class FailurePresentationService
         if ($value === 'provider_rejected') {
             return 'Provider rejected request';
         }
-        if ($value === 'provider_unavailable') {
+        if (in_array($value, ['provider_unavailable', 'provider_rate_limited'], true)) {
             return 'Provider unavailable / rate limited';
         }
         if ($value === 'generation_lifecycle_failure') {
@@ -200,7 +207,7 @@ final class FailurePresentationService
             'generation_lifecycle_failure' => 'incomplete',
             'provider_rejected' => 'provider_blocked',
             'timeout' => 'timeout',
-            'provider_unavailable' => 'provider_unavailable',
+            'provider_unavailable', 'provider_rate_limited' => 'provider_unavailable',
             'no_audio' => 'no_audio',
             default => null,
         };

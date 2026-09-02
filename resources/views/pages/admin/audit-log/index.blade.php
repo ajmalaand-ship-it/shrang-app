@@ -10,13 +10,21 @@
         <div class="sh-card__body">
             <table class="admin-page__table">
                 <thead>
-                    <tr><th>Actor</th><th>Action</th><th>IP</th><th>Time</th></tr>
+                    <tr><th>Actor</th><th>Action</th><th>Target / Context</th><th>Change</th><th>IP</th><th>Time</th></tr>
                 </thead>
                 <tbody>
                     @foreach ($logs as $log)
                         <tr>
                             <td>{{ $log->actor?->email ?? "system" }}</td>
                             <td>{{ $log->action }}</td>
+                            <td>{{ $log->presentation['target'] ?? '—' }}</td>
+                            <td>
+                                @forelse($log->presentation['changes'] ?? [] as $change)
+                                    <div>{{ $change }}</div>
+                                @empty
+                                    —
+                                @endforelse
+                            </td>
                             <td>{{ $log->ip_address }}</td>
                             <td>{{ $log->created_at->format("Y-m-d H:i:s") }}</td>
                         </tr>
