@@ -1,5 +1,11 @@
 # Defect and Risk Register
 
+## 2026-09-02 — ADMIN-FINAL owner-UI density correction technically closed
+
+| Status | Severity | Gate | Classification | Evidence | Remaining boundary |
+|---|---|---|---|---|---|
+| TECHNICALLY CLOSED / OWNER FINAL UI ACCEPTANCE PENDING | Low | Gates 6, 9 | EXISTS BUT INCOMPLETE → COMPLETE | Commit `565821e` reuses existing compact informational cards for the six AI Usage metrics and separates Audit Log Target / Context from Change with scoped presentation only. Focused isolated tests passed 15/211; LIVE render/health passed with zero mutating SQL. No data, query, presenter, authorization, action, or business logic changed. | ADMIN-FINAL technical blockers: 0. Ajmal final desktop acceptance is required. Final end-to-end product QA remains NOT STARTED. |
+
 ## 2026-09-02 — ADMIN-MOD moderation/reporting gap closed
 
 | Status | Severity | Gate | Classification | Evidence | Remaining boundary |

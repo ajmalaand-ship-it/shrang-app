@@ -1,5 +1,13 @@
 # Operations Register
 
+## 2026-09-02 — ADMIN-FINAL owner-UI density correction deployment
+
+- Exact tested implementation commit: `565821e` (`admin: compact summary information layout`), fast-forwarded from `5bb5bee23de2ec1084667bbe8968b473de66eba4` with no migration or worker restart.
+- Focused isolation: 15 tests / 211 assertions PASS with `APP_ENV=testing`, `SHRANG_TEST_ENVIRONMENT=isolated`, SQLite `:memory:`, temporary Laravel caches, and provider/payment credentials blank.
+- Deployment: only the Blade view cache was rebuilt. LIVE read-only rendering confirmed six compact AI Usage cards, all existing metric labels, Provider Activity, usage records, Audit headings, structured evidence, pagination, and the scoped spacing hook; mutating SQL was zero.
+- HTTP health: homepage/login `200`; guest AI Usage/Audit Log redirected `302` to protected authentication. No Admin form/action was submitted and no database, finance, credit, moderation, settings, provider, generation, user, content, or queue write occurred.
+- Status: ADMIN-FINAL technical blockers `0`; owner final desktop acceptance `YES`; final end-to-end product QA `NOT STARTED`.
+
 ## 2026-09-02 — ADMIN-MOD LIVE deployment accepted and closed
 
 - Exact implementation commit: `147e087c0fe441481816a9aba149976cd20c8172` (`admin: add moderation and reporting workflow`).

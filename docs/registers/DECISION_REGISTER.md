@@ -1,5 +1,13 @@
 # Decision Register
 
+## 2026-09-02 — ADMIN-FINAL owner-UI density correction
+
+| Decision | Gate | Status | Rule |
+|---|---|---|---|
+| Existing summary-density presentation | Gates 6, 9 | DECIDED — IMPLEMENTED / TECHNICALLY COMPLETE | Reuse the established compact informational-card presentation only where multiple existing small top-level metrics waste full-width rows. Inspection found AI Usage qualified; Dashboard already used compact cards, and Jobs, Users, Clips, Payments, Credit Packages, Moderation, Settings, Discover, and Language Hints did not qualify. No new statistic, query, action, or workflow is authorized. |
+| Audit Log spacing | Gates 1, 6, 9 | DECIDED — IMPLEMENTED / PRESERVE EVIDENCE | Apply only scoped width, padding, and a subtle divider between Target / Context and Change. Preserve Actor, Action, Target / Context, Change, IP, Time, pagination, safe structured evidence, and presenter logic. |
+| Continuation boundary | Gate 9 | OWNER ACCEPTANCE PENDING | ADMIN-FINAL has zero technical blockers and awaits final owner desktop acceptance. Final end-to-end product QA remains NOT STARTED and is not authorized by this correction. |
+
 ## 2026-09-02 — ADMIN-MOD final owner acceptance
 
 | Decision | Gate | Status | Rule |

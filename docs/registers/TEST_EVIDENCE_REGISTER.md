@@ -1,5 +1,15 @@
 # Test Evidence Register
 
+## 2026-09-02 — ADMIN-FINAL owner-UI density correction evidence
+
+- Exact application commit: `565821e`.
+- Inspection: Dashboard already used compact informational cards. AI Usage alone had multiple existing top-level metrics rendered through classes absent from the served Admin stylesheet. Jobs, Users, Clips, Payments, Credit Packages, Moderation, Settings, Discover, and Language Hints had no matching oversized multi-metric block and were unchanged.
+- Isolated validation: PASS — 15 tests / 211 assertions across `AdminOperationsTest`, `AdminFinalAuditEvidenceTest`, and `AdminTableLayoutTest`, with `APP_ENV=testing`, `SHRANG_TEST_ENVIRONMENT=isolated`, `DB_CONNECTION=sqlite`, and `DB_DATABASE=:memory:`. External provider/payment credentials were blank and temporary cache paths were used.
+- Preserved AI Usage evidence: all six existing metric labels/values, Provider Activity — Last 7 Days, usage-record table, filters, links, pagination, safe failures, and bounded queries remain. Six informational cards render; none has button semantics, click handlers, or invented navigation.
+- Preserved Audit evidence: Actor, Action, Target / Context, Change, IP, Time, safe structured evidence, 50-row bound/query behavior, and pagination remain. Presenter/controller/data logic is unchanged.
+- LIVE read-only validation: both changed pages rendered; six metrics and six compact cards were present; Provider Activity and usage records remained; Audit spacing hook, headings, evidence, and pagination were present; mutating SQL `0`. Homepage/login returned `200`; guest Admin checks returned protected `302` redirects.
+- Side effects: no migration, database/LIVE write, controller/query/business-logic change, financial/moderation/settings/provider/generation action, view-config cache clear, or worker restart. Blade view cache only was rebuilt.
+
 ## 2026-09-02 — ADMIN-MOD moderation/reporting evidence and owner acceptance
 
 - Exact application commit: `147e087c0fe441481816a9aba149976cd20c8172`.
