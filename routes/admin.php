@@ -9,6 +9,7 @@ use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\DiscoverController;
 use App\Http\Controllers\Admin\JobMonitorController;
 use App\Http\Controllers\Admin\LanguageHintController;
+use App\Http\Controllers\Admin\ModerationController;
 use App\Http\Controllers\Admin\PaymentController;
 use App\Http\Controllers\Admin\SettingsController;
 use App\Http\Controllers\Admin\UserController;
@@ -26,6 +27,11 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin', 'audit'])->
         ->name('users.credits');
 
     Route::get('/clips', [ClipController::class, 'index'])->name('clips.index');
+    Route::get('/moderation', [ModerationController::class, 'index'])->name('moderation.index');
+    Route::post('/moderation/{report}/review', [ModerationController::class, 'startReview'])->withoutMiddleware('audit')->name('moderation.review');
+    Route::post('/moderation/{report}/dismiss', [ModerationController::class, 'dismiss'])->withoutMiddleware('audit')->name('moderation.dismiss');
+    Route::post('/moderation/{report}/hide', [ModerationController::class, 'hide'])->withoutMiddleware('audit')->name('moderation.hide');
+    Route::post('/moderation/{report}/restore', [ModerationController::class, 'restore'])->withoutMiddleware('audit')->name('moderation.restore');
 
     Route::get('/jobs', [JobMonitorController::class, 'index'])->name('jobs.index');
     Route::post('/jobs/{job}/retry', [JobMonitorController::class, 'retry'])->name('jobs.retry');

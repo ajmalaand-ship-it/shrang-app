@@ -20,7 +20,7 @@ class DownloadController extends Controller
         }
         abort_unless($asset->lifecycle_status === 'ready' && ! $asset->is_temp, 404);
         $isOwner = $request->user() && $request->user()->id === $clip->user_id;
-        $isPublic = $clip->visibility === 'public';
+        $isPublic = $clip->visibility === 'public' && $clip->status === 'ready' && $clip->moderation_status === 'active';
         if (! $clip->allow_download || (! $isOwner && ! $isPublic)) {
             abort(403);
         }

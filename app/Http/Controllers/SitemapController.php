@@ -11,6 +11,7 @@ class SitemapController extends Controller
     {
         $clips = Clip::where('visibility', 'public')
             ->where('status', 'ready')
+            ->where('moderation_status', 'active')
             ->whereNotNull('slug')
             ->orderByDesc('updated_at')
             ->get(['slug', 'updated_at']);

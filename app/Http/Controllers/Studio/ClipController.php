@@ -72,6 +72,9 @@ class ClipController extends Controller
         $validated = $request->validate([
             'visibility' => ['required', 'in:public,private'],
         ]);
+        if ($validated['visibility'] === 'public' && $clip->moderation_status === 'hidden') {
+            return back()->with('error', 'This clip is currently restricted by moderation and cannot be published.');
+        }
         try {
             $this->mediaStorage->transitionVisibility($clip, $validated['visibility']);
         } catch (\Throwable) {

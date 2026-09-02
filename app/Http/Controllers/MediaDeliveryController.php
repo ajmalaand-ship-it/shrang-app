@@ -19,7 +19,7 @@ class MediaDeliveryController extends Controller
         $storageKey = $this->normalizedStorageKey($path);
 
         $asset = MediaAsset::query()
-            ->with('clip:id,user_id,status,visibility,allow_download')
+            ->with('clip:id,user_id,status,visibility,allow_download,moderation_status')
             ->where('storage_key', $storageKey)
             ->whereIn('storage_disk', [config('media.public_disk'), config('media.private_disk')])
             ->where('is_temp', false)
@@ -27,13 +27,15 @@ class MediaDeliveryController extends Controller
             ->firstOrFail();
 
         $clip = $asset->clip;
-        $isReadyPublic = $clip?->visibility === 'public' && $clip->status === 'ready';
+        $isReadyPublic = $clip?->visibility === 'public' && $clip->status === 'ready' && $clip->moderation_status === 'active';
         $isPrivateOwner = $clip?->visibility === 'private'
             && $request->user()?->getAuthIdentifier() === $clip->user_id;
+        $isModeratedOwner = $clip?->moderation_status === 'hidden'
+            && $request->user()?->getAuthIdentifier() === $clip->user_id;
 
-        abort_unless($isReadyPublic || $isPrivateOwner, 404);
+        abort_unless($isReadyPublic || $isPrivateOwner || $isModeratedOwner, 404);
 
-        if ($isPrivateOwner && $restriction = $this->verificationAccess->restrictionResponse($request)) {
+        if (($isPrivateOwner || $isModeratedOwner) && $restriction = $this->verificationAccess->restrictionResponse($request)) {
             return $restriction;
         }
 

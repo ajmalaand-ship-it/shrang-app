@@ -207,6 +207,7 @@ final class AdminClipIndexTest extends TestCase
             $table->string('title')->nullable();
             $table->string('status');
             $table->string('visibility');
+            $table->string('moderation_status')->default('active');
             $table->string('slug')->nullable();
             $table->timestamps();
         });

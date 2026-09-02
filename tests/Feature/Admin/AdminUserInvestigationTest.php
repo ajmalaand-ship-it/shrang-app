@@ -379,6 +379,7 @@ final class AdminUserInvestigationTest extends TestCase
             $table->string('language')->default('en');
             $table->string('status');
             $table->string('visibility');
+            $table->string('moderation_status')->default('active');
             $table->string('slug')->nullable();
             $table->timestamps();
         });

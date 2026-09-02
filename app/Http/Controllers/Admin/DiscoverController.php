@@ -17,7 +17,7 @@ class DiscoverController extends Controller
     }
     public function feature(Request $request, Clip $clip)
     {
-        if ($clip->visibility !== 'public' || $clip->status !== 'ready') {
+        if ($clip->visibility !== 'public' || $clip->status !== 'ready' || $clip->moderation_status !== 'active') {
             return back()->with('error', 'Only public ready clips can be featured.');
         }
         ClipFeature::firstOrCreate(['clip_id' => $clip->id], [

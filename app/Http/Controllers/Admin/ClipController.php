@@ -25,7 +25,7 @@ final class ClipController extends Controller
         ]);
 
         $clips = Clip::query()
-            ->select(['id', 'user_id', 'title', 'status', 'visibility', 'slug', 'created_at'])
+            ->select(['id', 'user_id', 'title', 'status', 'visibility', 'moderation_status', 'slug', 'created_at'])
             ->whereIn('status', ['ready', 'failed', 'processing'])
             ->addSelect([
                 'audio_job_class' => GenerationJob::query()

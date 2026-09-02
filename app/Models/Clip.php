@@ -19,11 +19,14 @@ class Clip extends Model
         'slug',
         'allow_download',
         'lyrics_public',
+        'moderation_status', 'moderation_report_id', 'moderated_by_admin_id',
+        'moderation_reason', 'moderated_at',
     ];
 
     protected $casts = [
         'ai_metadata' => 'array',
         'allow_download' => 'boolean',
+        'moderated_at' => 'datetime',
     ];
 
     public function user(): BelongsTo
@@ -79,5 +82,15 @@ class Clip extends Model
     public function reels(): HasMany
     {
         return $this->hasMany(MediaAsset::class)->where('type', 'reel_video');
+    }
+
+    public function reports(): HasMany
+    {
+        return $this->hasMany(ClipReport::class, 'reported_clip_id');
+    }
+
+    public function scopePubliclyAvailable($query)
+    {
+        return $query->where('visibility', 'public')->where('status', 'ready')->where('moderation_status', 'active');
     }
 }

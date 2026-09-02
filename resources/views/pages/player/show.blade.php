@@ -160,6 +160,32 @@
                 </div>
             </details>
 
+            @auth
+                @if(auth()->id() !== $clip->user_id)
+                    <details class="player-share-box player-share-box--collapsible">
+                        <summary class="player-share-box__summary">Report</summary>
+                        <form method="POST" action="{{ route('clips.report', $clip->slug) }}" style="margin-top:0.75rem;">
+                            @csrf
+                            <div class="sh-field">
+                                <label class="sh-label" for="report-reason">Reason</label>
+                                <select id="report-reason" name="reason" class="sh-input" required>
+                                    <option value="">Select a reason</option>
+                                    <option value="spam">Spam</option>
+                                    <option value="abuse_harmful">Abuse or harmful content</option>
+                                    <option value="copyright_ownership">Copyright or ownership</option>
+                                    <option value="other">Other</option>
+                                </select>
+                            </div>
+                            <div class="sh-field">
+                                <label class="sh-label" for="report-details">Details</label>
+                                <textarea id="report-details" name="details" class="sh-input" maxlength="1000" rows="3"></textarea>
+                            </div>
+                            <button type="submit" class="sh-btn sh-btn--ghost sh-btn--sm">Submit report</button>
+                        </form>
+                    </details>
+                @endif
+            @endauth
+
             {{-- Shrang brand mark --}}
             <div class="player-brand-mark">
                 <span class="player-brand-mark__label">{{ __('ui.player.made_with') }}</span>

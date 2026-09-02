@@ -57,6 +57,7 @@ final class AdminNavigationDashboardTest extends TestCase
             'admin.dashboard',
             'admin.users.index',
             'admin.clips.index',
+            'admin.moderation.index',
             'admin.discover.index',
             'admin.jobs.index',
             'admin.packages.index',

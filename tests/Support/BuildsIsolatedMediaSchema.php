@@ -56,6 +56,7 @@ trait BuildsIsolatedMediaSchema
             $table->string('script_direction')->default('ltr');
             $table->string('status')->default('draft');
             $table->string('visibility')->default('private');
+            $table->string('moderation_status')->default('active');
             $table->json('ai_metadata')->nullable();
             $table->string('cover_image_key')->nullable();
             $table->string('slug')->nullable()->unique();

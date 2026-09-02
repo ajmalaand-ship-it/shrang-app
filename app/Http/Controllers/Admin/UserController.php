@@ -60,7 +60,7 @@ class UserController extends Controller
         $balance = $this->creditService->spendableBalance($user);
         $clipCount = $user->clips()->count();
         $clips = $user->clips()
-            ->select(['id', 'user_id', 'title', 'language', 'status', 'visibility', 'slug', 'created_at'])
+            ->select(['id', 'user_id', 'title', 'language', 'status', 'visibility', 'moderation_status', 'slug', 'created_at'])
             ->addSelect([
                 'audio_job_class' => GenerationJob::query()
                     ->select('job_class')

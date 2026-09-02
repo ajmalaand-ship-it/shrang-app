@@ -329,7 +329,7 @@ $displayTitle = $clip->display_title;
                     @endif
                 @endif
 
-                @if($clip->visibility === 'public' && $clip->slug)
+                @if($clip->visibility === 'public' && $clip->moderation_status === 'active' && $clip->slug)
                     <button type="button" class="sh-btn sh-btn--ghost studio-hero__action-secondary" onclick="studioShare(this)" data-url="{{ route('player.show', $clip->slug) }}">{{ __('ui.studio.copy_link') }}</button>
                     <a href="{{ route('player.show', $clip->slug) }}" target="_blank" class="sh-btn sh-btn--ghost studio-hero__action-secondary">{{ __('ui.studio.open_public_player') }}</a>
                 @endif
@@ -374,7 +374,7 @@ $displayTitle = $clip->display_title;
                     <span>{{ __('ui.studio.private') }}</span>
                 </label>
                 <label class="sh-radio">
-                    <input type="radio" name="visibility" value="public" {{ $clip->visibility === 'public' ? 'checked' : '' }} onchange="this.form.submit()">
+                    <input type="radio" name="visibility" value="public" {{ $clip->visibility === 'public' ? 'checked' : '' }} @disabled($clip->moderation_status === 'hidden') onchange="this.form.submit()">
                     <span>{{ __('ui.studio.public') }}</span>
                 </label>
             </div>

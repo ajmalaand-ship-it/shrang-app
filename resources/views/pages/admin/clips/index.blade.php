@@ -111,7 +111,7 @@
                                 @can('view', $clip)
                                     <a href="{{ route('studio.show', $clip) }}" class="sh-btn sh-btn--sm sh-btn--ghost">Studio</a>
                                 @endcan
-                                @if($clip->visibility === 'public' && $clip->status === 'ready' && $clip->slug)
+                                @if($clip->visibility === 'public' && $clip->status === 'ready' && $clip->moderation_status === 'active' && $clip->slug)
                                     <a href="{{ route('player.show', $clip->slug) }}" class="sh-btn sh-btn--sm sh-btn--ghost" target="_blank" rel="noopener">Player</a>
                                 @elseif(auth()->user()?->cannot('view', $clip))
                                     <span class="sh-text-muted">—</span>

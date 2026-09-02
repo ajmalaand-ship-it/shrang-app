@@ -15,6 +15,7 @@ class DiscoverService
             ->leftJoin('clip_stats', 'clips.id', '=', 'clip_stats.clip_id')
             ->where('clips.visibility', 'public')
             ->where('clips.status', 'ready')
+            ->where('clips.moderation_status', 'active')
             ->where('clip_features.is_blocked', false)
             ->select(
                 'clips.*',
@@ -55,6 +56,7 @@ class DiscoverService
     {
         return Clip::where('visibility', 'public')
             ->where('status', 'ready')
+            ->where('moderation_status', 'active')
             ->whereDoesntHave('feature')
             ->when($search, fn ($q) => $q->where('title', 'like', '%'.$search.'%'))
             ->with(['mediaAssets' => fn ($q) => $q->where('type', 'cover_image')->where('is_primary', true)->where('lifecycle_status', 'ready')])

@@ -19,8 +19,7 @@ class PlayerController extends Controller
     public function show(Request $request, string $slug): View
     {
         $clip = Clip::where('slug', $slug)
-            ->where('visibility', 'public')
-            ->where('status', 'ready')
+            ->publiclyAvailable()
             ->firstOrFail();
         $audioAsset = $this->mediaService->primaryAssetForClip($clip->id, 'song_audio')
             ?? $this->mediaService->primaryAssetForClip($clip->id, 'bed_audio')
