@@ -1,5 +1,11 @@
 # Product Completion Register
 
+## 2026-09-02 — ADMIN-FIN-3A Credit Package control safety owner accepted and closed
+
+| Area | Gate | Classification | Evidence | Status | Next action |
+|---|---|---|---|---|---|
+| Existing Admin Credit Package controls | Gates 1, 2, 6, 9 | EXISTS BUT BROKEN/RISKY / EXISTS BUT INCOMPLETE → COMPLETE / KEEP / PROTECT | Commit `37be6226757109ca20e561c36f282b632c365a77` uses exact string/integer USD-to-cents conversion without float rounding; signed-INT technical bounds without invented business ceilings; USD-only validation; fail-closed inactive-package checkout in both paths; explicit idempotent Activate/Deactivate actions; same-render Create replay protection while preserving intentionally similar packages from separate forms; package-specific acting-Admin and before/after audit evidence; and atomic package/audit mutation. Material price, credit, and status changes require confirmation; obsolete Stripe Price ID editing is removed while existing IDs remain preserved; used-package delete protection remains. Isolated validation passed 30 tests / 310 assertions on SQLite `:memory:` with no real Stripe calls or LIVE package/financial writes. | COMPLETE / OWNER ACCEPTED / CLOSED — Ajmal: “ADMIN-FIN-3A approved” | Protect ADMIN-FIN-3A, ADMIN-FIN-1/2, and unchanged Gate 2 webhook/refund accounting. Next candidate is `ADMIN-FIN-3B — immutable purchase snapshots`: NOT STARTED / MIGRATION NOT AUTHORIZED. |
+
 ## 2026-09-01 — ADMIN-FIN-2 safe Admin Full Refund owner accepted and closed
 
 | Area | Gate | Classification | Evidence | Status | Next action |

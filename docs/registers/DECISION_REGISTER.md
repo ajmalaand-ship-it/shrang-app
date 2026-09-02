@@ -1,5 +1,14 @@
 # Decision Register
 
+## 2026-09-02 — ADMIN-FIN-3A final owner acceptance
+
+| Decision | Gate | Status | Rule |
+|---|---|---|---|
+| ADMIN-FIN-3A acceptance | Gates 1, 2, 6, 9 | COMPLETE / OWNER ACCEPTED / CLOSED | Ajmal stated: “ADMIN-FIN-3A approved”. Protect commit `37be6226757109ca20e561c36f282b632c365a77` and its exact integer USD pricing, signed-INT technical bounds, USD-only policy, inactive-package checkout refusal, explicit idempotent status actions, Create replay protection, package-specific acting-Admin before/after audit evidence, atomic mutation/audit behavior, material-change confirmations, preserved existing Stripe Price IDs, and used-package delete protection. |
+| Preserved financial boundary | Gates 0, 2, 9 | DECIDED — KEEP / PROTECT | ADMIN-FIN-1, ADMIN-FIN-2, and Gate 2 webhook/refund accounting remain unchanged. Do not perform historical financial reconstruction or infer package/order snapshot backfills. Foreign-key package deletion hardening remains POSTPONED. Add no currencies, subscriptions, coupons, or package types under this closure. |
+| Closure boundary | Gates 0, 2, 9 | GOVERNANCE ONLY / CLOSED | Preserve all historical ADMIN-FIN-3/3A audit and pending entries. This closure changes no application, database, package, payment order, credit, Stripe, webhook, user, setting, test, or configuration state and performs no LIVE or financial write. |
+| Continuation boundary | Gates 0, 2, 9 | NOT STARTED / MIGRATION NOT AUTHORIZED | Next candidate is `ADMIN-FIN-3B — immutable forward-only purchase snapshots for new payment orders`. It requires a separate migration decision. This closure does not authorize or start ADMIN-FIN-3B or ADMIN-MOD. |
+
 ## 2026-09-01 — ADMIN-FIN-2 final owner acceptance
 
 | Decision | Gate | Status | Rule |

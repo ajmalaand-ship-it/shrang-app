@@ -1,5 +1,11 @@
 # Defect and Risk Register
 
+## 2026-09-02 — ADMIN-FIN-3A Credit Package control risks closed
+
+| Status | Severity | Gate | Classification | Evidence | Remaining boundary |
+|---|---|---|---|---|---|
+| CLOSED / OWNER ACCEPTED | High | Gates 1, 2, 6, 9 | EXISTS BUT BROKEN/RISKY / EXISTS BUT INCOMPLETE → COMPLETE / OWNER ACCEPTED / CLOSED | `37be6226757109ca20e561c36f282b632c365a77` closes float price rounding, unsafe technical bounds, unsupported currency acceptance, inactive-package checkout, blind status toggles, same-form duplicate Create submission, insufficient package-specific audit evidence, non-atomic package/audit mutation, and unconfirmed material changes. Explicit status requests are idempotent; separate forms may intentionally create similar packages; obsolete Stripe Price ID editing is removed while existing IDs and used-package delete protection are preserved. Evidence: 30 tests / 310 assertions PASS under guarded SQLite `:memory:`; no real Stripe calls, migration, or LIVE package/financial writes. Ajmal stated “ADMIN-FIN-3A approved”. | Purchase snapshots were not implemented. `ADMIN-FIN-3B — immutable purchase snapshots` remains NOT STARTED / MIGRATION NOT AUTHORIZED. No historical financial reconstruction or inferred package/order backfill; foreign-key package deletion hardening is POSTPONED; no new currencies, subscriptions, coupons, or package types. |
+
 ## 2026-09-01 — ADMIN-FIN-2 unsafe Admin refund mutation risk closed
 
 | Status | Severity | Gate | Classification | Evidence | Remaining boundary |

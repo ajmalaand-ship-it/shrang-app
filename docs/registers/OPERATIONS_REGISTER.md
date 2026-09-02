@@ -1,5 +1,13 @@
 # Operations Register
 
+## 2026-09-02 — ADMIN-FIN-3A owner-acceptance closure
+
+| Operation | Evidence | Result / boundary |
+|---|---|---|
+| Exact accepted package | Commit `37be6226757109ca20e561c36f282b632c365a77`; 30 tests / 310 assertions PASS with guarded SQLite `:memory:` and no real Stripe calls. Owner desktop review passed. | COMPLETE / OWNER ACCEPTED / CLOSED — Ajmal: “ADMIN-FIN-3A approved” |
+| Financial and LIVE boundary | Closure is documentation-only. No application, database, package, payment-order, credit, Stripe, webhook, user, setting, test, or configuration mutation occurred; ADMIN-FIN-1, ADMIN-FIN-2, and Gate 2 webhook/refund accounting remain unchanged. | PASS — no LIVE package or financial writes |
+| Continuation boundary | Purchase snapshots and package/order backfill were not implemented; no historical financial reconstruction or foreign-key migration is authorized. Foreign-key deletion hardening remains postponed; currencies remain USD-only; no subscriptions, coupons, or new package types. | Next candidate: `ADMIN-FIN-3B — immutable purchase snapshots`; NOT STARTED / MIGRATION NOT AUTHORIZED |
+
 ## 2026-09-01 — ADMIN-FIN-2 deployment and owner-acceptance closure
 
 | Operation | Evidence | Result / boundary |

@@ -1,5 +1,14 @@
 # Test Evidence Register
 
+## 2026-09-02 — ADMIN-FIN-3A final acceptance evidence
+
+- Accepted implementation: `37be6226757109ca20e561c36f282b632c365a77` (`admin: harden credit package controls`).
+- Isolated validation: PASS — 30 tests / 310 assertions with `SHRANG_TEST_ENVIRONMENT=isolated` and SQLite `:memory:`; no real Stripe calls and no LIVE package or financial writes.
+- Covered behavior: exact string/integer USD cents conversion; signed-INT price/credit technical bounds; USD-only packages; inactive-package refusal in both checkout paths; explicit idempotent Activate/Deactivate; same-render Create replay protection with intentionally similar packages allowed from separate forms; package-specific acting-Admin and before/after audit evidence; atomic package/audit writes; material-change confirmations; non-editable obsolete Stripe Price ID; preserved existing Stripe Price IDs; and used-package delete protection.
+- Protected boundaries: no foreign-key migration; ADMIN-FIN-1, ADMIN-FIN-2, and Gate 2 webhook/refund accounting unchanged; purchase snapshots not implemented; no historical reconstruction or inferred backfill.
+- Owner decision: Ajmal stated “ADMIN-FIN-3A approved”. Final status: **COMPLETE / OWNER ACCEPTED / CLOSED**.
+- Continuation: `ADMIN-FIN-3B — immutable purchase snapshots` is **NOT STARTED / MIGRATION NOT AUTHORIZED**.
+
 ## 2026-09-01 — ADMIN-FIN-2 safe Admin Full Refund evidence
 
 - Exact implementation commit: `15dba618f76628376078d2ac6574aa7260f7fa9f`.
