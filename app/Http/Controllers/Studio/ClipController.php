@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Studio;
 use App\Http\Controllers\Controller;
 use App\Models\Clip;
 use App\Services\AdminSettingsService;
+use App\Services\CreditService;
 use App\Services\FailurePresentationService;
 use App\Services\MediaStorageService;
 use Illuminate\Http\RedirectResponse;
@@ -16,9 +17,11 @@ class ClipController extends Controller
     public function __construct(
         private readonly MediaStorageService $mediaStorage,
         private readonly FailurePresentationService $failurePresenter,
+        private readonly AdminSettingsService $settings,
+        private readonly CreditService $credits,
     ) {}
 
-    public function show(Clip $clip): View
+    public function show(Request $request, Clip $clip): View
     {
         $this->authorize('view', $clip);
         $latestJob = $clip->generationJobs()->latest()->first();
@@ -40,7 +43,14 @@ class ClipController extends Controller
             ->where('is_primary', true)
             ->where('lifecycle_status', 'ready')
             ->first();
-        $uploadedVideoEnabled = app(AdminSettingsService::class)->get('upload_video_enabled', true);
+        $uploadedVideoEnabled = $this->settings->get('upload_video_enabled', true);
+        $regenerationCost = null;
+        $regenerationSpendable = null;
+        if ($audioAsset && $audioAsset->type !== 'uploaded_audio') {
+            $regenerationType = $audioAsset->type === 'bed_audio' ? 'bed' : 'song';
+            $regenerationCost = $this->settings->creditCost($regenerationType);
+            $regenerationSpendable = $this->credits->spendableBalance($request->user());
+        }
         $reel = $clip->mediaAssets()
             ->where('type', 'reel_video')
             ->where('is_primary', true)
@@ -63,7 +73,7 @@ class ClipController extends Controller
             ->latest()
             ->first();
 
-        return view('pages.studio.index', compact('clip', 'latestJob', 'failurePresentation', 'audioAsset', 'coverAsset', 'uploadedVideo', 'uploadedVideoEnabled', 'reel', 'reelJob', 'coverJob', 'audioJob'));
+        return view('pages.studio.index', compact('clip', 'latestJob', 'failurePresentation', 'audioAsset', 'coverAsset', 'uploadedVideo', 'uploadedVideoEnabled', 'reel', 'reelJob', 'coverJob', 'audioJob', 'regenerationCost', 'regenerationSpendable'));
     }
 
     public function updateVisibility(Request $request, Clip $clip): RedirectResponse

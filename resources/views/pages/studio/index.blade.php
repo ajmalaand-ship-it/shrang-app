@@ -46,9 +46,28 @@ $displayTitle = $clip->display_title;
     @if(session('info'))
         <div class="sh-notice sh-notice--info studio-notice">{{ session('info') }}</div>
     @endif
+    @if($errors->has('credits'))
+        <div class="sh-notice sh-notice--danger studio-notice">{{ $errors->first('credits') }}</div>
+    @endif
+    <div id="audio-regeneration-ready" class="sh-notice sh-notice--success studio-notice" style="display:none;">Your regenerated audio is ready.</div>
+    <div id="audio-regeneration-failed" class="sh-notice sh-notice--danger studio-notice" style="display:none;">Audio regeneration could not be completed. Your existing audio is still available.</div>
     {{-- cover generation error (shown by polling JS) lives here so errors are not buried --}}
     <div id="cover-gen-error" class="sh-notice sh-notice--danger studio-notice" style="display:none;">{{ __('ui.studio.cover_gen_error') }}</div>
 </div>
+<script>
+(function(){
+    var key = 'shrang.audio-regeneration-result.{{ $clip->id }}';
+    var result = null;
+    try {
+        result = window.sessionStorage.getItem(key);
+        window.sessionStorage.removeItem(key);
+    } catch (e) {}
+    var notice = result === 'done'
+        ? document.getElementById('audio-regeneration-ready')
+        : (result === 'failed' ? document.getElementById('audio-regeneration-failed') : null);
+    if (notice) notice.style.display = '';
+})();
+</script>
 
 {{-- ═══════════════════ PROCESSING ═══════════════════ --}}
 @if($clip->status === 'processing')
@@ -202,6 +221,7 @@ $displayTitle = $clip->display_title;
 <script>
 (function(){
     var jobId = '{{ $audioJob->id }}';
+    var resultKey = 'shrang.audio-regeneration-result.{{ $clip->id }}';
     var csrf  = document.querySelector('meta[name=csrf-token]') ? document.querySelector('meta[name=csrf-token]').content : '';
     var tries = 0;
 
@@ -215,6 +235,7 @@ $displayTitle = $clip->display_title;
         .then(function(r) { return r.json(); })
         .then(function(d) {
             if (d.status === 'done' || d.status === 'failed') {
+                try { window.sessionStorage.setItem(resultKey, d.status); } catch (e) {}
                 setTimeout(function() { location.reload(); }, 700);
             } else {
                 setTimeout(pollAudioJob, 3000);
@@ -414,7 +435,10 @@ $displayTitle = $clip->display_title;
                 $currentStyleOptions = $styleOptions[$clip->language] ?? $styleOptions['en'];
             @endphp
 
-            <form method="POST" action="{{ route('studio.audio.regenerate', $clip) }}" onsubmit="return confirm('Regenerate this audio? This will use credits and create a new audio result for this clip.');">
+            <form method="POST" action="{{ route('studio.audio.regenerate', $clip) }}"
+                  data-regeneration-cost="{{ $regenerationCost }}"
+                  data-spendable-balance="{{ $regenerationSpendable }}"
+                  onsubmit="return confirmAudioRegeneration(this);">
                 @csrf
 
                 <div class="sh-field" style="margin-bottom:0.75rem;">
@@ -485,6 +509,17 @@ $displayTitle = $clip->display_title;
                 <p class="studio-video-help" style="margin-top:0.5rem;font-size:0.8rem;">{{ __('ui.studio.regen_reel_warn') }}</p>
                 @endif
             </form>
+            <script>
+            function confirmAudioRegeneration(form) {
+                var cost = Number(form.dataset.regenerationCost);
+                var spendable = Number(form.dataset.spendableBalance);
+                if (spendable < cost) {
+                    window.alert("You don't have enough credits to regenerate this audio. You need " + cost + " credits and have " + spendable + ".");
+                    return false;
+                }
+                return window.confirm('Regenerate this audio? This will use ' + cost + ' credits and create a new audio result for this clip.');
+            }
+            </script>
         @endif
     </div>
 </div>
