@@ -435,10 +435,9 @@ $displayTitle = $clip->display_title;
                 $currentStyleOptions = $styleOptions[$clip->language] ?? $styleOptions['en'];
             @endphp
 
-            <form method="POST" action="{{ route('studio.audio.regenerate', $clip) }}"
+            <form id="audio-regeneration-form" method="POST" action="{{ route('studio.audio.regenerate', $clip) }}"
                   data-regeneration-cost="{{ $regenerationCost }}"
-                  data-spendable-balance="{{ $regenerationSpendable }}"
-                  onsubmit="return confirmAudioRegeneration(this);">
+                  data-spendable-balance="{{ $regenerationSpendable }}">
                 @csrf
 
                 <div class="sh-field" style="margin-bottom:0.75rem;">
@@ -503,23 +502,39 @@ $displayTitle = $clip->display_title;
                 </div>
 
                 <div style="margin-top:0.85rem;">
-                    <button type="submit" class="sh-btn sh-btn--primary sh-btn--sm">{{ __('ui.studio.start_regen') }}</button>
+                    <button id="audio-regeneration-open" type="button" class="sh-btn sh-btn--primary sh-btn--sm" onclick="studioOpenRegenerationDialog()">{{ __('ui.studio.start_regen') }}</button>
                 </div>
                 @if($reel)
                 <p class="studio-video-help" style="margin-top:0.5rem;font-size:0.8rem;">{{ __('ui.studio.regen_reel_warn') }}</p>
                 @endif
             </form>
-            <script>
-            function confirmAudioRegeneration(form) {
-                var cost = Number(form.dataset.regenerationCost);
-                var spendable = Number(form.dataset.spendableBalance);
-                if (spendable < cost) {
-                    window.alert("You don't have enough credits to regenerate this audio. You need " + cost + " credits and have " + spendable + ".");
-                    return false;
-                }
-                return window.confirm('Regenerate this audio? This will use ' + cost + ' credits and create a new audio result for this clip.');
-            }
-            </script>
+
+            <div id="audio-regeneration-dialog-backdrop" class="studio-dialog-backdrop" hidden>
+                <section id="audio-regeneration-dialog" class="studio-dialog" role="dialog" aria-modal="true" aria-labelledby="audio-regeneration-dialog-title" aria-describedby="audio-regeneration-dialog-description" tabindex="-1">
+                    @if($regenerationSpendable >= $regenerationCost)
+                        <h2 id="audio-regeneration-dialog-title" class="studio-dialog__title">Regenerate Audio</h2>
+                        <p id="audio-regeneration-dialog-description" class="studio-dialog__text">This will create a new audio version of this song.</p>
+                    @else
+                        <h2 id="audio-regeneration-dialog-title" class="studio-dialog__title">You need more credits</h2>
+                        <p id="audio-regeneration-dialog-description" class="studio-dialog__text">Regenerating this audio requires {{ $regenerationCost }} credits. You currently have {{ $regenerationSpendable }} credits.</p>
+                        <p class="studio-dialog__text">Add credits to continue creating music.</p>
+                    @endif
+
+                    <dl class="studio-dialog__credit-summary">
+                        <div><dt>Cost</dt><dd>{{ $regenerationCost }} credits</dd></div>
+                        <div><dt>Your balance</dt><dd>{{ $regenerationSpendable }} credits</dd></div>
+                    </dl>
+
+                    <div class="studio-dialog__actions">
+                        @if($regenerationSpendable >= $regenerationCost)
+                            <button type="submit" form="audio-regeneration-form" class="sh-btn sh-btn--primary">Regenerate Audio</button>
+                        @else
+                            <a href="{{ route('credits') }}" class="sh-btn sh-btn--primary">Get More Credits</a>
+                        @endif
+                        <button type="button" class="sh-btn sh-btn--ghost" onclick="studioCloseRegenerationDialog()">Cancel</button>
+                    </div>
+                </section>
+            </div>
         @endif
     </div>
 </div>
@@ -1412,5 +1427,48 @@ function studioHideDeleteConfirm() {
     document.getElementById('studio-delete-confirm').style.display = 'none';
     document.getElementById('studio-delete-wrap').style.display = '';
 }
+
+var studioRegenerationDialogReturnFocus = null;
+function studioOpenRegenerationDialog() {
+    var backdrop = document.getElementById('audio-regeneration-dialog-backdrop');
+    var dialog = document.getElementById('audio-regeneration-dialog');
+    if (!backdrop || !dialog) return;
+    studioRegenerationDialogReturnFocus = document.activeElement;
+    backdrop.hidden = false;
+    document.body.classList.add('studio-dialog-open');
+    var firstAction = dialog.querySelector('button[type="submit"], a.sh-btn--primary, button');
+    (firstAction || dialog).focus();
+}
+function studioCloseRegenerationDialog() {
+    var backdrop = document.getElementById('audio-regeneration-dialog-backdrop');
+    if (!backdrop) return;
+    backdrop.hidden = true;
+    document.body.classList.remove('studio-dialog-open');
+    if (studioRegenerationDialogReturnFocus) studioRegenerationDialogReturnFocus.focus();
+}
+document.getElementById('audio-regeneration-dialog-backdrop')?.addEventListener('click', function(event) {
+    if (event.target === this) studioCloseRegenerationDialog();
+});
+document.addEventListener('keydown', function(event) {
+    var backdrop = document.getElementById('audio-regeneration-dialog-backdrop');
+    if (!backdrop || backdrop.hidden) return;
+    if (event.key === 'Escape') {
+        event.preventDefault();
+        studioCloseRegenerationDialog();
+        return;
+    }
+    if (event.key !== 'Tab') return;
+    var controls = Array.from(backdrop.querySelectorAll('button:not([disabled]), a[href]'));
+    if (!controls.length) return;
+    var first = controls[0];
+    var last = controls[controls.length - 1];
+    if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+    }
+});
 </script>
 @endsection

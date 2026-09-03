@@ -61,15 +61,71 @@ class AudioRegenerationFeedbackTest extends TestCase
     {
         [$user, $clip] = $this->readySong(20);
 
-        $this->actingAs($user)->get(route('studio.show', $clip))
+        $studioResponse = $this->actingAs($user)->get(route('studio.show', $clip));
+        $studioResponse
             ->assertOk()
             ->assertViewHas('regenerationCost', 13)
             ->assertViewHas('regenerationSpendable', 20)
             ->assertSee('data-regeneration-cost="13"', false)
             ->assertSee('data-spendable-balance="20"', false)
-            ->assertSee("return window.confirm('Regenerate this audio? This will use ' + cost + ' credits", false)
-            ->assertSee("You don't have enough credits to regenerate this audio. You need", false)
-            ->assertSee('return false;', false);
+            ->assertSee('role="dialog"', false)
+            ->assertSee('aria-modal="true"', false)
+            ->assertSeeText('This will create a new audio version of this song.')
+            ->assertSeeText('Cost')
+            ->assertSeeText('13 credits')
+            ->assertSeeText('Your balance')
+            ->assertSeeText('20 credits')
+            ->assertSee('type="submit" form="audio-regeneration-form"', false)
+            ->assertSeeText('Cancel')
+            ->assertDontSee('confirmAudioRegeneration', false)
+            ->assertDontSee('window.confirm', false)
+            ->assertDontSee('window.alert', false);
+    }
+
+    public function test_insufficient_dialog_uses_existing_credit_page_without_starting_work(): void
+    {
+        Bus::fake();
+        [$user, $clip, $audio] = $this->readySong(4);
+
+        $studioResponse = $this->actingAs($user)->get(route('studio.show', $clip));
+        $studioResponse
+            ->assertOk()
+            ->assertSeeText('You need more credits')
+            ->assertSeeText('Regenerating this audio requires 13 credits. You currently have 4 credits.')
+            ->assertSeeText('Add credits to continue creating music.')
+            ->assertSee('href="'.route('credits').'"', false)
+            ->assertSeeText('Get More Credits')
+            ->assertSeeText('Cancel')
+            ->assertDontSee('type="submit" form="audio-regeneration-form"', false)
+            ->assertDontSee('name="package_id"', false);
+        self::assertSame(1, substr_count($studioResponse->getContent(), 'id="audio-regeneration-dialog"'));
+
+        $this->get(route('credits'))->assertOk()->assertSeeText('Buy Credits');
+
+        $this->assertDatabaseCount('generation_jobs', 0);
+        $this->assertDatabaseCount('credit_reservations', 0);
+        $this->assertDatabaseCount('credit_transactions', 0);
+        $this->assertDatabaseHas('media_assets', ['id' => $audio->id, 'is_primary' => 1, 'lifecycle_status' => 'ready']);
+        Bus::assertNothingDispatched();
+    }
+
+    public function test_regeneration_dialog_is_hidden_dismissible_and_mobile_bounded(): void
+    {
+        [$user, $clip] = $this->readySong(20);
+
+        $this->actingAs($user)->get(route('studio.show', $clip))
+            ->assertOk()
+            ->assertSee('id="audio-regeneration-dialog-backdrop" class="studio-dialog-backdrop" hidden', false)
+            ->assertSee('onclick="studioOpenRegenerationDialog()"', false)
+            ->assertSee('onclick="studioCloseRegenerationDialog()"', false)
+            ->assertSee("event.key === 'Escape'", false)
+            ->assertSee("event.key !== 'Tab'", false);
+
+        $css = file_get_contents(public_path('css/studio.css'));
+        self::assertIsString($css);
+        self::assertStringContainsString('.studio-dialog-backdrop[hidden]', $css);
+        self::assertStringContainsString('width: min(100%, 480px)', $css);
+        self::assertStringContainsString('@media (max-width: 480px)', $css);
     }
 
     public function test_bed_regeneration_uses_the_bed_cost_without_hardcoding_policy(): void

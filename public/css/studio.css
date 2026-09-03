@@ -1551,3 +1551,110 @@
     }
 }
 /* === End Studio Cover Tabs Mobile Fix === */
+
+/* === Studio regeneration credit dialog === */
+body.studio-dialog-open {
+    overflow: hidden;
+}
+
+.studio-dialog-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 1200;
+    display: grid;
+    place-items: center;
+    padding: 1rem;
+    background: rgba(5, 3, 2, 0.78);
+    backdrop-filter: blur(3px);
+}
+
+.studio-dialog-backdrop[hidden] {
+    display: none;
+}
+
+.studio-dialog {
+    width: min(100%, 480px);
+    max-height: min(86vh, 620px);
+    overflow-y: auto;
+    padding: clamp(1.25rem, 4vw, 1.75rem);
+    border: 1px solid var(--sh-border);
+    border-radius: 18px;
+    background: var(--sh-surface, #17110d);
+    box-shadow: 0 24px 70px rgba(0, 0, 0, 0.5);
+    color: var(--sh-text, #f7eee8);
+}
+
+.studio-dialog:focus {
+    outline: 2px solid var(--sh-orange);
+    outline-offset: 3px;
+}
+
+.studio-dialog__title {
+    margin: 0 0 0.65rem;
+    font-size: clamp(1.25rem, 5vw, 1.55rem);
+    line-height: 1.25;
+}
+
+.studio-dialog__text {
+    margin: 0.45rem 0;
+    color: var(--sh-text-muted);
+    line-height: 1.55;
+}
+
+.studio-dialog__credit-summary {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.65rem;
+    margin: 1.25rem 0;
+}
+
+.studio-dialog__credit-summary > div {
+    padding: 0.8rem;
+    border: 1px solid var(--sh-border);
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.035);
+}
+
+.studio-dialog__credit-summary dt {
+    color: var(--sh-text-muted);
+    font-size: 0.78rem;
+}
+
+.studio-dialog__credit-summary dd {
+    margin: 0.2rem 0 0;
+    color: var(--sh-text);
+    font-weight: 700;
+}
+
+.studio-dialog__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.65rem;
+    justify-content: flex-end;
+}
+
+@media (max-width: 480px) {
+    .studio-dialog-backdrop {
+        align-items: end;
+        padding: 0.75rem;
+    }
+
+    .studio-dialog {
+        width: 100%;
+        border-radius: 18px 18px 14px 14px;
+    }
+
+    .studio-dialog__credit-summary {
+        grid-template-columns: 1fr;
+    }
+
+    .studio-dialog__actions {
+        flex-direction: column;
+    }
+
+    .studio-dialog__actions .sh-btn {
+        width: 100%;
+        justify-content: center;
+    }
+}
+/* === End Studio regeneration credit dialog === */
