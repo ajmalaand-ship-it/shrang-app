@@ -54,6 +54,10 @@
                     data-mode-label="{{ __('ui.create.song') }}"
                     data-mode-intent="{{ __('ui.create.intent_song') }}"
                     data-mode-credit="{{ $songCost }} {{ __('ui.create.credits_unit') }}"
+                    data-action-cost="{{ $songCost }}"
+                    data-spendable-balance="{{ $songSpendable }}"
+                    data-credit-eligible="{{ $songSpendable >= $songCost ? 'true' : 'false' }}"
+                    data-insufficient-description="Creating a song requires {{ $songCost }} credits. You currently have {{ $songSpendable }} credits."
                     onclick="selectCreateModeFromCard(this)">
                 <span class="create-mode-card__icon">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" width="24" height="24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
@@ -75,6 +79,10 @@
                     data-mode-label="{{ __('ui.create.bed') }}"
                     data-mode-intent="{{ __('ui.create.intent_bed') }}"
                     data-mode-credit="{{ $bedCost }} {{ __('ui.create.credits_unit') }}"
+                    data-action-cost="{{ $bedCost }}"
+                    data-spendable-balance="{{ $songSpendable }}"
+                    data-credit-eligible="{{ $songSpendable >= $bedCost ? 'true' : 'false' }}"
+                    data-insufficient-description="Creating background music requires {{ $bedCost }} credits. You currently have {{ $songSpendable }} credits."
                     onclick="selectCreateModeFromCard(this)">
                 <span class="create-mode-card__icon">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" width="24" height="24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
@@ -124,6 +132,8 @@
         {{-- CREATE SONG FORM --}}
         <div class="create-form-card create-form-card--active" id="song-form" data-create-form="song">
             <form id="create-song-form" method="POST" action="{{ route('create.song') }}" class="create-form"
+                  data-action-type="song"
+                  data-action-cost="{{ $songCost }}"
                   data-song-cost="{{ $songCost }}"
                   data-spendable-balance="{{ $songSpendable }}">
                 @csrf
@@ -246,30 +256,14 @@
                 </button>
             </form>
 
-            @if($songSpendable < $songCost)
-                <div id="create-song-credit-dialog-backdrop" class="studio-dialog-backdrop" hidden>
-                    <section id="create-song-credit-dialog" class="studio-dialog" role="dialog" aria-modal="true" aria-labelledby="create-song-credit-dialog-title" aria-describedby="create-song-credit-dialog-description" tabindex="-1">
-                        <h2 id="create-song-credit-dialog-title" class="studio-dialog__title">You need more credits</h2>
-                        <p id="create-song-credit-dialog-description" class="studio-dialog__text">Creating this song requires {{ $songCost }} credits. You currently have {{ $songSpendable }} credits.</p>
-                        <p class="studio-dialog__text">Add credits to continue creating music.</p>
-
-                        <dl class="studio-dialog__credit-summary">
-                            <div><dt>Cost</dt><dd>{{ $songCost }} credits</dd></div>
-                            <div><dt>Your balance</dt><dd>{{ $songSpendable }} credits</dd></div>
-                        </dl>
-
-                        <div class="studio-dialog__actions">
-                            <a href="{{ route('credits') }}" class="sh-btn sh-btn--primary">Get More Credits</a>
-                            <button type="button" class="sh-btn sh-btn--ghost" onclick="closeCreateSongCreditDialog()">Cancel</button>
-                        </div>
-                    </section>
-                </div>
-            @endif
         </div>
 
         {{-- BACKGROUND MUSIC FORM --}}
         <div class="create-form-card" id="bed-form" data-create-form="bed" style="display:none;">
-            <form method="POST" action="{{ route('create.bed') }}" class="create-form">
+            <form method="POST" action="{{ route('create.bed') }}" class="create-form"
+                  data-action-type="bed"
+                  data-action-cost="{{ $bedCost }}"
+                  data-spendable-balance="{{ $songSpendable }}">
                 @csrf
 
                 <div class="sh-field">
@@ -403,6 +397,24 @@
         </div>
     </section>
 
+    <div id="create-credit-dialog-backdrop" class="studio-dialog-backdrop" hidden>
+        <section id="create-credit-dialog" class="studio-dialog" role="dialog" aria-modal="true" aria-labelledby="create-credit-dialog-title" aria-describedby="create-credit-dialog-description" tabindex="-1">
+            <h2 id="create-credit-dialog-title" class="studio-dialog__title">You need more credits</h2>
+            <p id="create-credit-dialog-description" class="studio-dialog__text"></p>
+            <p class="studio-dialog__text">Add credits to continue creating music.</p>
+
+            <dl class="studio-dialog__credit-summary">
+                <div><dt>Cost</dt><dd id="create-credit-dialog-cost"></dd></div>
+                <div><dt>Your balance</dt><dd>{{ $songSpendable }} credits</dd></div>
+            </dl>
+
+            <div class="studio-dialog__actions">
+                <a href="{{ route('credits') }}" class="sh-btn sh-btn--primary">Get More Credits</a>
+                <button type="button" class="sh-btn sh-btn--ghost" onclick="closeCreateCreditDialog()">Cancel</button>
+            </div>
+        </section>
+    </div>
+
 </div>
 
 <script>
@@ -491,6 +503,15 @@ function setCreateStep(step) {
 }
 
 function selectCreateModeFromCard(card) {
+    var cost = Number(card.getAttribute('data-action-cost') || 0);
+    if (card.getAttribute('data-credit-eligible') !== 'true') {
+        openCreateCreditDialog(
+            card.getAttribute('data-insufficient-description') || '',
+            cost
+        );
+        return;
+    }
+
     selectCreateMode(
         card.getAttribute('data-mode'),
         card.getAttribute('data-mode-label'),
@@ -628,51 +649,57 @@ function formatFileSize(bytes) {
         input.addEventListener('change', updateVisibilityHints);
     });
 
-    var createSongDialogReturnFocus = null;
-    function openCreateSongCreditDialog() {
-        var backdrop = document.getElementById('create-song-credit-dialog-backdrop');
-        var dialog = document.getElementById('create-song-credit-dialog');
+    var createCreditDialogReturnFocus = null;
+    function openCreateCreditDialog(description, cost) {
+        var backdrop = document.getElementById('create-credit-dialog-backdrop');
+        var dialog = document.getElementById('create-credit-dialog');
         if (!backdrop || !dialog) return;
-        createSongDialogReturnFocus = document.activeElement;
+        var descriptionElement = document.getElementById('create-credit-dialog-description');
+        var costElement = document.getElementById('create-credit-dialog-cost');
+        if (descriptionElement) descriptionElement.textContent = description;
+        if (costElement) costElement.textContent = cost + ' credits';
+        createCreditDialogReturnFocus = document.activeElement;
         backdrop.hidden = false;
         document.body.classList.add('studio-dialog-open');
         var firstAction = dialog.querySelector('a.sh-btn--primary, button');
         (firstAction || dialog).focus();
     }
-    window.closeCreateSongCreditDialog = function() {
-        var backdrop = document.getElementById('create-song-credit-dialog-backdrop');
+    window.closeCreateCreditDialog = function() {
+        var backdrop = document.getElementById('create-credit-dialog-backdrop');
         if (!backdrop) return;
         backdrop.hidden = true;
         document.body.classList.remove('studio-dialog-open');
-        if (createSongDialogReturnFocus) createSongDialogReturnFocus.focus();
+        if (createCreditDialogReturnFocus) createCreditDialogReturnFocus.focus();
     };
 
-    var songForm = document.getElementById('create-song-form');
-    if (songForm) {
-        songForm.addEventListener('submit', function(event) {
-            var cost = Number(songForm.dataset.songCost || 0);
-            var spendable = Number(songForm.dataset.spendableBalance || 0);
+    document.querySelectorAll('.create-form[data-action-cost]').forEach(function(form) {
+        form.addEventListener('submit', function(event) {
+            var cost = Number(form.dataset.actionCost || 0);
+            var spendable = Number(form.dataset.spendableBalance || 0);
             if (spendable < cost) {
                 event.preventDefault();
-                openCreateSongCreditDialog();
+                var description = form.dataset.actionType === 'bed'
+                    ? 'Creating background music requires ' + cost + ' credits. You currently have ' + spendable + ' credits.'
+                    : 'Creating a song requires ' + cost + ' credits. You currently have ' + spendable + ' credits.';
+                openCreateCreditDialog(description, cost);
             }
         });
-    }
+    });
 
-    var songDialogBackdrop = document.getElementById('create-song-credit-dialog-backdrop');
-    if (songDialogBackdrop) {
-        songDialogBackdrop.addEventListener('click', function(event) {
-            if (event.target === this) window.closeCreateSongCreditDialog();
+    var creditDialogBackdrop = document.getElementById('create-credit-dialog-backdrop');
+    if (creditDialogBackdrop) {
+        creditDialogBackdrop.addEventListener('click', function(event) {
+            if (event.target === this) window.closeCreateCreditDialog();
         });
         document.addEventListener('keydown', function(event) {
-            if (songDialogBackdrop.hidden) return;
+            if (creditDialogBackdrop.hidden) return;
             if (event.key === 'Escape') {
                 event.preventDefault();
-                window.closeCreateSongCreditDialog();
+                window.closeCreateCreditDialog();
                 return;
             }
             if (event.key !== 'Tab') return;
-            var controls = Array.from(songDialogBackdrop.querySelectorAll('button:not([disabled]), a[href]'));
+            var controls = Array.from(creditDialogBackdrop.querySelectorAll('button:not([disabled]), a[href]'));
             if (!controls.length) return;
             var first = controls[0];
             var last = controls[controls.length - 1];
@@ -688,7 +715,8 @@ function formatFileSize(bytes) {
 
     document.querySelectorAll('.create-form').forEach(function(form) {
         form.addEventListener('submit', function() {
-            if (form === songForm && Number(form.dataset.spendableBalance || 0) < Number(form.dataset.songCost || 0)) return;
+            var actionCost = Number(form.dataset.actionCost || 0);
+            if (actionCost > 0 && Number(form.dataset.spendableBalance || 0) < actionCost) return;
             setCreateStep(3);
             form.classList.add('create-form--submitting');
         });

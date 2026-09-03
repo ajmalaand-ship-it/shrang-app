@@ -289,10 +289,16 @@ class AudioRegenerationFeedbackTest extends TestCase
             ->assertOk()
             ->assertViewHas('songCost', 13)
             ->assertViewHas('songSpendable', 0)
+            ->assertSee('data-mode="song"', false)
+            ->assertSee('data-action-cost="13"', false)
+            ->assertSee('data-credit-eligible="false"', false)
+            ->assertSee('data-mode="bed"', false)
+            ->assertSee('data-action-cost="5"', false)
             ->assertSee('data-song-cost="13"', false)
             ->assertSee('data-spendable-balance="0"', false)
             ->assertSeeText('You need more credits')
-            ->assertSeeText('Creating this song requires 13 credits. You currently have 0 credits.')
+            ->assertSee('data-insufficient-description="Creating a song requires 13 credits. You currently have 0 credits."', false)
+            ->assertSee('data-insufficient-description="Creating background music requires 5 credits. You currently have 0 credits."', false)
             ->assertSee('href="'.route('credits').'"', false)
             ->assertSeeText('Get More Credits')
             ->assertSeeText('Cancel')
@@ -311,7 +317,60 @@ class AudioRegenerationFeedbackTest extends TestCase
             ->assertViewHas('songSpendable', 20)
             ->assertSeeText('Your balance: 20 credits')
             ->assertSee('type="submit" class="sh-btn sh-btn--primary sh-btn--full create-submit-btn"', false)
-            ->assertDontSee('id="create-song-credit-dialog"', false);
+            ->assertSee('id="create-credit-dialog-backdrop" class="studio-dialog-backdrop" hidden', false);
+    }
+
+    public function test_create_entry_compares_each_action_cost_against_the_same_spendable_balance(): void
+    {
+        AdminSetting::create([
+            'key' => 'credit_cost_bed',
+            'value' => '7',
+            'cast' => 'int',
+            'group' => 'credits',
+        ]);
+        $user = User::factory()->create(['credit_balance' => 10, 'is_active' => true]);
+
+        $response = $this->actingAs($user)->get(route('create'));
+
+        $response
+            ->assertOk()
+            ->assertViewHas('songCost', 13)
+            ->assertViewHas('bedCost', 7)
+            ->assertViewHas('songSpendable', 10)
+            ->assertSee('data-mode="song"', false)
+            ->assertSee('data-action-cost="13"', false)
+            ->assertSee('data-credit-eligible="false"', false)
+            ->assertSee('data-insufficient-description="Creating a song requires 13 credits. You currently have 10 credits."', false)
+            ->assertSee('data-mode="bed"', false)
+            ->assertSee('data-action-cost="7"', false)
+            ->assertSee('data-credit-eligible="true"', false)
+            ->assertSee("card.getAttribute('data-credit-eligible') !== 'true'", false)
+            ->assertSee('selectCreateMode(', false);
+    }
+
+    public function test_exact_action_cost_is_eligible_for_song_and_bed(): void
+    {
+        AdminSetting::create([
+            'key' => 'credit_cost_bed',
+            'value' => '13',
+            'cast' => 'int',
+            'group' => 'credits',
+        ]);
+        $user = User::factory()->create(['credit_balance' => 13, 'is_active' => true]);
+
+        $response = $this->actingAs($user)->get(route('create'));
+
+        $response->assertOk();
+        self::assertSame(2, substr_count($response->getContent(), 'data-credit-eligible="true"'));
+    }
+
+    public function test_create_has_no_separate_direct_get_form_routes(): void
+    {
+        $user = User::factory()->create(['credit_balance' => 20, 'is_active' => true]);
+
+        $this->actingAs($user)->get('/create')->assertOk();
+        $this->actingAs($user)->get('/create/song')->assertStatus(405);
+        $this->actingAs($user)->get('/create/bed')->assertStatus(405);
     }
 
     private function readySong(int $credits): array
