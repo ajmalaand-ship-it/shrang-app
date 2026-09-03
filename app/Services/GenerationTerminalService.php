@@ -13,10 +13,10 @@ final class GenerationTerminalService
 
     public function fail(string $generationJobId, string $reasonCode, ?CreditService $credits = null): bool
     {
-        return DB::transaction(function () use ($generationJobId, $reasonCode, $credits): bool {
+        $failureContext = DB::transaction(function () use ($generationJobId, $reasonCode, $credits): ?array {
             $job = GenerationJob::query()->whereKey($generationJobId)->lockForUpdate()->first();
             if (! $job || ! in_array($job->status, ['pending', 'running'], true)) {
-                return false;
+                return null;
             }
 
             $job->update([
@@ -28,13 +28,26 @@ final class GenerationTerminalService
                 Clip::query()->whereKey($job->clip_id)->where('status', 'processing')->update(['status' => 'failed']);
             }
             ($credits ?? $this->credits)->releaseReservation($generationJobId);
-            Log::warning('Generation terminal failure recorded', [
+
+            return [
                 'generation_job_id' => $generationJobId,
                 'job_type' => class_basename((string) $job->job_class),
                 'reason_code' => $reasonCode,
-            ]);
-
-            return true;
+            ];
         });
+
+        if ($failureContext === null) {
+            return false;
+        }
+
+        try {
+            Log::warning('Generation terminal failure recorded', [
+                ...$failureContext,
+            ]);
+        } catch (\Throwable) {
+            // Diagnostic logging must not overturn the committed terminal lifecycle.
+        }
+
+        return true;
     }
 }

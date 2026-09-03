@@ -7,11 +7,16 @@ use App\Models\AdminSetting;
 use App\Models\Clip;
 use App\Models\MediaAsset;
 use App\Models\User;
+use App\Services\GenerationTerminalService;
+use Illuminate\Database\QueryException;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Bus;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
 use Tests\Support\BuildsIsolatedMediaSchema;
 use Tests\TestCase;
+use UnexpectedValueException;
 
 class AudioRegenerationFeedbackTest extends TestCase
 {
@@ -121,7 +126,7 @@ class AudioRegenerationFeedbackTest extends TestCase
             ->assertSee("event.key === 'Escape'", false)
             ->assertSee("event.key !== 'Tab'", false);
 
-        $css = file_get_contents(public_path('css/studio.css'));
+        $css = file_get_contents(public_path('css/shrang.css'));
         self::assertIsString($css);
         self::assertStringContainsString('.studio-dialog-backdrop[hidden]', $css);
         self::assertStringContainsString('width: min(100%, 480px)', $css);
@@ -163,7 +168,7 @@ class AudioRegenerationFeedbackTest extends TestCase
             ->assertOk()
             ->assertSeeText('Your regenerated audio is ready.')
             ->assertSeeText('Audio regeneration could not be completed. Your existing audio is still available.')
-            ->assertSee("window.sessionStorage.setItem(resultKey, d.status)", false)
+            ->assertSee('window.sessionStorage.setItem(resultKey, d.status)', false)
             ->assertSee("result === 'done'", false)
             ->assertSee("result === 'failed'", false)
             ->assertSee('window.sessionStorage.removeItem(key)', false)
@@ -217,7 +222,7 @@ class AudioRegenerationFeedbackTest extends TestCase
     public function test_create_keeps_the_shared_insufficient_credit_message_and_does_not_dispatch(): void
     {
         Bus::fake();
-        $user = User::factory()->create(['credit_balance' => 4, 'is_active' => true]);
+        $user = User::factory()->create(['credit_balance' => 0, 'is_active' => true]);
 
         $response = $this->actingAs($user)->followingRedirects()->post(route('create.song'), [
             'title' => 'Synthetic title',
@@ -230,10 +235,83 @@ class AudioRegenerationFeedbackTest extends TestCase
 
         $response
             ->assertOk()
-            ->assertSeeText('Insufficient credits. You need 13 credits but have 4.');
+            ->assertSeeText('Insufficient credits. You need 13 credits but have 0.');
+        $this->assertDatabaseHas('generation_jobs', ['status' => 'failed']);
+        $this->assertDatabaseHas('clips', ['status' => 'failed']);
+        $this->assertDatabaseMissing('generation_jobs', ['status' => 'pending']);
+        $this->assertDatabaseMissing('clips', ['status' => 'processing']);
         $this->assertDatabaseCount('credit_reservations', 0);
         $this->assertDatabaseCount('credit_transactions', 0);
         Bus::assertNothingDispatched();
+    }
+
+    public function test_create_insufficient_credit_lifecycle_survives_diagnostic_logger_failure(): void
+    {
+        Bus::fake();
+        Log::shouldReceive('warning')->once()->andThrow(new UnexpectedValueException('Synthetic logger failure'));
+        $user = User::factory()->create(['credit_balance' => 0, 'is_active' => true]);
+
+        $response = $this->actingAs($user)->post(route('create.song'), [
+            'title' => 'Synthetic title',
+            'lyrics' => 'Synthetic lyrics',
+            'language' => 'en',
+            'voice' => 'no_preference',
+            'visibility' => 'private',
+            'legal' => '1',
+        ]);
+
+        $response
+            ->assertRedirect(route('create'))
+            ->assertSessionHasErrors(['credits' => 'Insufficient credits. You need 13 credits but have 0.']);
+        $this->assertDatabaseHas('generation_jobs', ['status' => 'failed']);
+        $this->assertDatabaseHas('clips', ['status' => 'failed']);
+        $this->assertDatabaseCount('credit_reservations', 0);
+        $this->assertDatabaseCount('credit_transactions', 0);
+        Bus::assertNothingDispatched();
+    }
+
+    public function test_terminal_lifecycle_does_not_swallow_database_failures(): void
+    {
+        Schema::drop('generation_jobs');
+
+        $this->expectException(QueryException::class);
+
+        app(GenerationTerminalService::class)->fail('synthetic-missing-job', 'synthetic_database_failure');
+    }
+
+    public function test_create_page_uses_existing_credit_purchase_flow_for_zero_balance(): void
+    {
+        $user = User::factory()->create(['credit_balance' => 0, 'is_active' => true]);
+
+        $response = $this->actingAs($user)->get(route('create'));
+
+        $response
+            ->assertOk()
+            ->assertViewHas('songCost', 13)
+            ->assertViewHas('songSpendable', 0)
+            ->assertSee('data-song-cost="13"', false)
+            ->assertSee('data-spendable-balance="0"', false)
+            ->assertSeeText('You need more credits')
+            ->assertSeeText('Creating this song requires 13 credits. You currently have 0 credits.')
+            ->assertSee('href="'.route('credits').'"', false)
+            ->assertSeeText('Get More Credits')
+            ->assertSeeText('Cancel')
+            ->assertDontSee('name="package_id"', false)
+            ->assertDontSee('window.confirm', false)
+            ->assertDontSee('window.alert', false);
+    }
+
+    public function test_create_page_keeps_sufficient_credit_submission_usable_and_transparent(): void
+    {
+        $user = User::factory()->create(['credit_balance' => 20, 'is_active' => true]);
+
+        $this->actingAs($user)->get(route('create'))
+            ->assertOk()
+            ->assertViewHas('songCost', 13)
+            ->assertViewHas('songSpendable', 20)
+            ->assertSeeText('Your balance: 20 credits')
+            ->assertSee('type="submit" class="sh-btn sh-btn--primary sh-btn--full create-submit-btn"', false)
+            ->assertDontSee('id="create-song-credit-dialog"', false);
     }
 
     private function readySong(int $credits): array
@@ -247,7 +325,7 @@ class AudioRegenerationFeedbackTest extends TestCase
             'script_direction' => 'ltr',
             'status' => 'ready',
             'visibility' => 'private',
-            'slug' => 'synthetic-ready-'.strtolower((string) \Illuminate\Support\Str::ulid()),
+            'slug' => 'synthetic-ready-'.strtolower((string) Str::ulid()),
         ]);
         $audio = MediaAsset::create([
             'clip_id' => $clip->id,
