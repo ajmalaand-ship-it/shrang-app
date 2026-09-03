@@ -1,5 +1,16 @@
 # Decision Register
 
+## 2026-09-03 — Final Product QA closure and acceptance boundary
+
+| Decision | Gate | Status | Rule |
+|---|---|---|---|
+| Final end-to-end Product QA | Gates 0–9 | COMPLETE / PASSED | Protect the completed technical/read-only/isolated evidence, the exact stale-Reel reconciliation, the read-only Stripe classification, and Ajmal's real Song generation/listening evidence. Technical blockers are 0 and remaining owner manual QA checks are 0. |
+| Historical Pending payments | Gates 2, 9 | POSTPONED / MAINTENANCE | All 10 configured-LIVE-Stripe objects were found and authoritatively unpaid/expired; paid 0, ambiguous 0, customer-money blockers 0. Do not reopen them as Final QA blockers or mutate them without a separate cleanup decision. |
+| Postponed scope | Gates 0–9 | NON-BLOCKING / PRESERVE | Keep the obsolete Retry wording assertion, Pashto pronunciation/dictionary refinement, historical provider/log retention cleanup, partial refunds, off-server backup decision, provider monitoring/quota maturity, and other constitutionally postponed expansion outside final acceptance blockers. |
+| Overall Shrang product acceptance | Gate 9 | NOT YET RECORDED | Completing Final Product QA and owner manual Song QA does not itself record overall final product owner acceptance. A separate explicit owner statement approving/accepting/completing the whole product is required. |
+| Exact next decision | Gate 9 | READY | Final owner product acceptance. Do not begin another development phase under this documentation closure. |
+| Closure boundary | Gates 0, 9 | DOCUMENTATION ONLY | This closure changes only the five living registers. No application, LIVE database/schema, content, job/reservation, credit, payment/Stripe/refund, package, moderation, setting, provider, email, test, configuration/cache, or worker action is authorized or performed. |
+
 ## 2026-09-02 — Final ADMIN-FINAL acceptance and Admin Improvement closure
 
 | Decision | Gate | Status | Rule |

@@ -1,5 +1,15 @@
 # Operations Register
 
+## 2026-09-03 — Final Product QA operational closure
+
+- Final-QA operational foundation PASS: MariaDB, Apache, Shrang worker, cron/scheduler, configured Redis queues, storage capacity, HTTPS, six-hour verified backup, and PITR were healthy. Binlogging remained ON in ROW format with 259,200-second retention and `sync_binlog=1`.
+- Unique stale-Reel reconciliation: safe job `01a06292…6393` changed running→failed and safe expired reservation `01a06292…6df6` changed held→released at `2026-09-03T01:43:20Z`. The owning clip remained ready/public; no Reel output existed or was attached. Stored/spendable balance stayed 0→0; credit transactions stayed 36; no provider/AI call, FFmpeg generation, retry, dispatch, debit, credit, payment, package, setting, moderation, email, clip, media, or other-record mutation occurred.
+- Expected aggregates passed: running Reels 1→0; stale Reels 1→0; held reservations 1→0; released reservations 50→51; total reservations 87→87; credit transactions 36→36; aggregate balances remained 20,230. Queues remained empty and services/routes remained healthy.
+- Recovery evidence: verified pre-change backup timestamp `2026-09-03T01:20:31Z`; owner-only checkpoint `/home/shrang/backups/current/pre_stale_reel_reconciliation_20260903T012031Z/` preserves verified database and media artifacts. Verified post-change backup timestamp `2026-09-03T01:44:53Z`. Both sets passed checksum, gzip integrity, core/catastrophic-loss guard, isolated restore, manifest, and media verification; the pre-change checkpoint remained valid afterward.
+- Payment evidence: read-only LIVE Stripe retrieval checked the exact 10 local Pending orders through two PaymentIntent and eight Checkout Session retrievals. All objects were found; no Stripe or LIVE database write occurred. Both intents were unpaid with zero received, and all sessions were expired/unpaid. Customer-money blockers: 0; rows remain historical cleanup only.
+- Ajmal then completed the one required owner-controlled real LIVE Song check and reported successful generation, correct credit behavior, successful playback, acceptable audible output, and correct expected flow/result behavior.
+- Final end-to-end Product QA is **COMPLETE / PASSED** with technical blockers 0 and remaining owner manual QA checks 0. Overall Shrang final product owner acceptance remains **NOT YET RECORDED**. Exact next decision: final owner product acceptance.
+
 ## 2026-09-02 — ADMIN-FINAL final owner acceptance and Admin program closure
 
 - Truthful sequence: technical correction `5bb5bee23de2ec1084667bbe8968b473de66eba4` completed first; UI-density correction `565821e3322680ab4d2bf30dfd7ad24363dc98f4` completed next; owner acceptance remained pending after both deployments.

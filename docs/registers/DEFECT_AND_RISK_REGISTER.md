@@ -1,5 +1,15 @@
 # Defect and Risk Register
 
+## 2026-09-03 — Final Product QA blocker closure and non-blocking maintenance boundary
+
+| Status | Severity | Gate | Classification | Evidence | Impact | Resolution / boundary |
+|---|---|---|---|---|---|---|
+| CLOSED | High | Gates 2, 3, 5, 9 | Final-QA stale Reel blocker — reconciled | Exactly one running 0% Reel job with two attempts had no queued/reserved Redis work, no FFmpeg process, no linked/managed Reel output, no debit, and one expired held five-credit reservation. Atomic reconciliation set the job failed and reservation released; balance/spendable remained 0, ledger count remained 36, and clip/media remained unchanged. | Indefinitely running Reel state removed without inventing or destroying credit truth. | CLOSED. Verified pre/post database+media backups passed and the owner-only pre-change rollback checkpoint remains valid. |
+| POSTPONED | Low | Gates 2, 9 | Historical stale Pending rows — cleanup only | LIVE Stripe read-only verification found 10/10 objects: two PaymentIntents `requires_payment_method` with amount received 0 and eight Checkout Sessions expired/unpaid. Successful 0; ambiguous 0; customer-money blockers 0. | No customer paid without a Shrang grant; local Pending presentation is historical only. | Preserve rows until a separately authorized cleanup decision. Not a Final Product QA blocker. |
+| POSTPONED | Low | Gate 9 | Obsolete Retry wording assertion | Final bounded regression: 280 tests / 2,266 assertions, 279 passed; one test expects obsolete wording while accepted disabled Retry presentation and authoritative safety tests pass. | Test wording drift only; no unsafe retry or user-function defect. | Correct only in a later maintenance task. Not a product blocker. |
+
+Final Product QA technical blocker count: **0**. Pashto pronunciation/dictionary refinement, historical provider/log retention cleanup, partial refunds, off-server backup, provider monitoring/quota maturity, and other constitutionally postponed expansion remain non-blocking maintenance.
+
 ## 2026-09-02 — ADMIN-FINAL acceptance and Admin Improvement program closure
 
 | Status | Severity | Gate | Classification | Evidence | Remaining boundary |

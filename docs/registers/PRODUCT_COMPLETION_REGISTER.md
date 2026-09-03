@@ -1,5 +1,14 @@
 # Product Completion Register
 
+## 2026-09-03 — Final end-to-end Product QA complete and passed
+
+| Area | Gate | Classification | Evidence | Status | Next action |
+|---|---|---|---|---|---|
+| Final end-to-end Product QA | Gates 0–9 | COMPLETE / PASSED — KEEP / PROTECT | Read-only LIVE validation found backup/PITR, services, queues, account/authentication, active verification, credits, payment/package/refund/dispute accounting, AI-mode routing, Create→generation→job→Studio, Cover, Reel, Player/media authorization, downloads/share, My Clips/Discover, Pashto/Dari/RTL, transactional email, public/SEO, responsive usability, and closed Admin regression protected. The bounded isolated selection ran 280 tests / 2,266 assertions: 279 passed and one obsolete Retry wording assertion was classified as a TEST DEFECT; authoritative Retry safety tests passed. | COMPLETE / PASSED; technical blockers: 0; remaining owner manual QA checks: 0 | Exact next decision: final owner product acceptance. Overall Shrang final product owner acceptance is NOT YET RECORDED. |
+| Final-QA stale Reel blocker | Gates 2, 3, 5, 9 | EXISTS BUT BROKEN/RISKY → RECONCILED / CLOSED | The unique stale Reel job changed running→failed and its expired five-credit reservation changed held→released through existing terminal semantics. Stored/spendable balance remained 0→0; credit transactions remained 36; no credit, debit, retry, provider call, clip, or media mutation occurred. Running/stale Reels became 0 and verified pre/post backups passed; the pre-change rollback checkpoint remains preserved. | CLOSED / NO REMAINING TECHNICAL BLOCKER | Protect the factual no-output/no-charge result. |
+| Ten historical Pending payment rows | Gates 2, 9 | POSTPONE / MAINTENANCE | Read-only retrieval from the configured LIVE Stripe account found all 10 objects: two PaymentIntents were unpaid with amount received 0, and eight Checkout Sessions were expired/unpaid. Paid 0; ambiguous 0; missing grants 0; customer-money blockers 0. | NON-BLOCKING HISTORICAL CLEANUP ONLY | Do not infer payment or alter these rows without a separate cleanup decision. |
+| Final real owner Song acceptance | Gates 2, 5, 7, 9 | OWNER MANUAL QA — COMPLETE | Ajmal reported that one owner-controlled real LIVE Song generation succeeded, credits behaved correctly before/after, playback succeeded, the audible result was acceptable, and expected user flow/result behavior was correct. This establishes current LIVE provider availability, actual audio production/playback, and owner-audible acceptance only to the extent stated. | PASS / OWNER MANUAL QA COMPLETE | No remaining manual QA check. Await the separate overall final owner product acceptance decision. |
+
 ## 2026-09-02 — ADMIN-FINAL and Admin Improvement program owner accepted and closed
 
 | Area | Gate | Classification | Evidence | Status | Next action |

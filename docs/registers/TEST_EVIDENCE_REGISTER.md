@@ -1,5 +1,16 @@
 # Test Evidence Register
 
+## 2026-09-03 — Final end-to-end Product QA evidence
+
+- Bounded isolated product regression: 280 tests / 2,266 assertions; 279 passed; one failure. Isolation used `APP_ENV=testing`, `SHRANG_TEST_ENVIRONMENT=isolated`, SQLite `:memory:`, empty `DB_URL`, temporary disabled config cache, fake/local side-effect boundaries, and no LIVE MySQL test connection.
+- The sole failure was classified TEST DEFECT: an obsolete assertion expects `Retry unavailable`, while the accepted disabled Admin control says `Retry not available`. Authoritative retry-safety tests passed; no unsafe retry capability was exposed.
+- Covered/protected evidence included authentication and active accounts; verification and protected APIs/media; reservations, grants, package snapshots, webhook/refund/dispute idempotency, and insufficient credits; AI mode routing, generation lifecycle/status/failure; public/private/moderation media and downloads/range delivery; Studio, Cover, Reel, My Clips, Player, Pashto/RTL, and lightweight accepted Admin regression.
+- LIVE read-only evidence passed for public/protected route health, public Player metadata, audio/reel Range delivery, cover delivery, operational services/queues, backup/PITR, and aggregate integrity. No unintended LIVE write occurred during Final QA validation.
+- Exact stale-Reel post-reconciliation evidence passed: job terminal failed; completed timestamp present; reservation released; balance/spendable 0→0; no ledger entry, debit, credit, retry, provider call, or Reel output; global aggregates changed only as expected. Verified pre/post recovery points passed.
+- Exact pending-payment evidence passed: configured LIVE Stripe account retrieval found 10/10 objects; two PaymentIntents unpaid/zero received; eight Checkout Sessions expired/unpaid; successful 0; ambiguous 0; missing grants 0; customer-money blockers 0; Stripe writes and LIVE DB writes 0.
+- Owner manual evidence: Ajmal reported one real LIVE Song generation succeeded, credits behaved correctly before/after, playback succeeded, audible output was acceptable, and expected user flow/result behavior was correct. This completes the provider/audio/listening evidence not honestly provable with fakes.
+- Final result: **Final end-to-end Product QA COMPLETE / PASSED; technical blockers 0; remaining owner manual QA checks 0.** Overall final product owner acceptance is not recorded by this evidence entry.
+
 ## 2026-09-02 — ADMIN-FINAL accepted evidence and final Admin program status
 
 - Technical ADMIN-FINAL evidence accepted: commit `5bb5bee23de2ec1084667bbe8968b473de66eba4`; distinct safe future `provider_rate_limited`; ambiguous failures remain `provider_unavailable`; no historical row reclassification or raw diagnostic restoration; shared truthful Dashboard/AI Usage Rate Limits (429) definition with reviewed LIVE value `0`; bounded allowlisted Audit target/context and change evidence without raw JSON, private prompts/lyrics, provider responses, or secrets; bounded/N+1-safe rendering; 135 tests / 1,466 assertions PASS; all 15 major Admin pages rendered; technical blockers `0`.
