@@ -270,6 +270,28 @@ class AudioRegenerationFeedbackTest extends TestCase
         Bus::assertNothingDispatched();
     }
 
+    public function test_create_bed_keeps_insufficient_credit_submission_fail_closed(): void
+    {
+        Bus::fake();
+        $user = User::factory()->create(['credit_balance' => 0, 'is_active' => true]);
+
+        $response = $this->actingAs($user)->post(route('create.bed'), [
+            'title' => 'Synthetic background music',
+            'description' => 'Synthetic instrumental direction',
+            'language' => 'en',
+            'visibility' => 'private',
+        ]);
+
+        $response
+            ->assertRedirect(route('create'))
+            ->assertSessionHasErrors(['credits' => 'Insufficient credits. You need 5 credits but have 0.']);
+        $this->assertDatabaseHas('generation_jobs', ['status' => 'failed']);
+        $this->assertDatabaseHas('clips', ['status' => 'failed']);
+        $this->assertDatabaseCount('credit_reservations', 0);
+        $this->assertDatabaseCount('credit_transactions', 0);
+        Bus::assertNothingDispatched();
+    }
+
     public function test_terminal_lifecycle_does_not_swallow_database_failures(): void
     {
         Schema::drop('generation_jobs');
@@ -302,9 +324,14 @@ class AudioRegenerationFeedbackTest extends TestCase
             ->assertSee('href="'.route('credits').'"', false)
             ->assertSeeText('Get More Credits')
             ->assertSeeText('Cancel')
+            ->assertSee('window.openCreateCreditDialog(', false)
+            ->assertSee('window.openCreateCreditDialog = function(description, cost)', false)
             ->assertDontSee('name="package_id"', false)
             ->assertDontSee('window.confirm', false)
             ->assertDontSee('window.alert', false);
+
+        self::assertSame(1, substr_count($response->getContent(), 'function selectCreateModeFromCard(card)'));
+        self::assertSame(1, substr_count($response->getContent(), 'window.openCreateCreditDialog = function(description, cost)'));
     }
 
     public function test_create_page_keeps_sufficient_credit_submission_usable_and_transparent(): void

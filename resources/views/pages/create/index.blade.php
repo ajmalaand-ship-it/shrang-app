@@ -505,7 +505,7 @@ function setCreateStep(step) {
 function selectCreateModeFromCard(card) {
     var cost = Number(card.getAttribute('data-action-cost') || 0);
     if (card.getAttribute('data-credit-eligible') !== 'true') {
-        openCreateCreditDialog(
+        window.openCreateCreditDialog(
             card.getAttribute('data-insufficient-description') || '',
             cost
         );
@@ -650,7 +650,7 @@ function formatFileSize(bytes) {
     });
 
     var createCreditDialogReturnFocus = null;
-    function openCreateCreditDialog(description, cost) {
+    window.openCreateCreditDialog = function(description, cost) {
         var backdrop = document.getElementById('create-credit-dialog-backdrop');
         var dialog = document.getElementById('create-credit-dialog');
         if (!backdrop || !dialog) return;
@@ -663,7 +663,7 @@ function formatFileSize(bytes) {
         document.body.classList.add('studio-dialog-open');
         var firstAction = dialog.querySelector('a.sh-btn--primary, button');
         (firstAction || dialog).focus();
-    }
+    };
     window.closeCreateCreditDialog = function() {
         var backdrop = document.getElementById('create-credit-dialog-backdrop');
         if (!backdrop) return;
@@ -681,7 +681,7 @@ function formatFileSize(bytes) {
                 var description = form.dataset.actionType === 'bed'
                     ? 'Creating background music requires ' + cost + ' credits. You currently have ' + spendable + ' credits.'
                     : 'Creating a song requires ' + cost + ' credits. You currently have ' + spendable + ' credits.';
-                openCreateCreditDialog(description, cost);
+                window.openCreateCreditDialog(description, cost);
             }
         });
     });
