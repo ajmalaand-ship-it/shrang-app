@@ -1,5 +1,19 @@
 # Product Completion Register
 
+## 2026-09-04 — v3.0 truthful Gate reconciliation supersedes current-readiness conclusion
+
+The 2026-09-03 Final Product QA entry remains historical evidence of that bounded review. Later owner real-user testing found genuine Create/Studio interaction and runtime defects, and the owner adopted strict requirement-level Gate closure. Therefore its Final-QA/current-readiness conclusion is superseded as **CURRENT STATUS**; its underlying completed evidence remains protected.
+
+| Area | Gate | Classification | Evidence | Current status | Next action |
+|---|---|---|---|---|---|
+| Product Gates 0–9 | Gates 0–9 | RECONCILED / requirement-level evidence required | Development Constitution v3.0 maps the original and newly approved completion requirements. A Gate cannot close on package progress, postponed work, or general QA wording. | **ALL OPEN**; no Gate is closed by governance adoption | Separately authorize and complete the Gate 0 factual LIVE baseline and requirement traceability. Do not start Gate 1. |
+| Final Product QA / final product acceptance | Gate 9 | HISTORICAL QA CONCLUSION SUPERSEDED AS CURRENT STATUS | Later owner use found defects after the 2026-09-03 conclusion; the recorded automated run also contained one failure. | Final Product QA not currently closed under v3; final owner product acceptance **NOT RECORDED** | Re-run only after Gates 0–8 close. |
+| Post-QA Studio corrections | Gate 5 | DONE / PROTECTED technically; bounded owner acceptance evidence varies | Commits `2e3b7a5` and `c64c053` clarify regeneration credit/completion feedback and improve the existing regeneration credit dialog. | PROTECTED; include exact behavior in the Gate 5 acceptance matrix | Do not rebuild the accepted Studio flow. |
+| Post-QA Create insufficient-credit/runtime corrections | Gate 5 | DONE / PROTECTED technically | Commits `590f2f0` and `96aa3f0` add safe insufficient-credit handling and gate Song/Bed form entry on available credits while preserving server authority. | PROTECTED; bounded owner correction history | Preserve sufficient-credit form entry and fail-closed backend behavior. |
+| Create-entry Correction 1A scope fix | Gate 5 | TECHNICALLY COMPLETE / OWNER BROWSER ACCEPTANCE REQUIRED | Commit `9cece45` exposes the one existing credit-dialog opener to the existing global Create eligibility handler; no duplicate dialog/checker/route/flow was introduced. | **OPEN for owner real-browser acceptance** | Step T: Ajmal tests insufficient and sufficient Song/Bed behavior. |
+| Correction 1B — previous retained audio preview/selection | Gate 5 | NOT STARTED | No implementation is recorded at this baseline. | **NOT STARTED** | Wait for Gate 5 eligibility; do not begin during Step 0. |
+| Admin Improvement program and completed safeguards | Related Gates | COMPLETE / OWNER ACCEPTED / DONE / PROTECTED | Later register/Git/owner evidence closes ADMIN-3, ADMIN-4, ADMIN-5, ADMIN-FIN, ADMIN-MOD, ADMIN-FINAL, email verification, finance/refund/package safeguards, and moderation/reporting. | **PROTECTED; NOT REOPENED** | Product Gate closure still requires all non-Admin Gate requirements. |
+
 ## 2026-09-03 — Final end-to-end Product QA complete and passed
 
 | Area | Gate | Classification | Evidence | Status | Next action |

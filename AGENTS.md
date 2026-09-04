@@ -11,15 +11,20 @@ All assistants, Codex sessions, Claude sessions, and manual development must fol
 Before selecting or performing work, read:
 
 1. `docs/GOVERNANCE_INDEX.md`
-2. `docs/SHRANG_DEVELOPMENT_CONSTITUTION.md`
-3. For Admin work, `docs/SHRANG_ADMIN_IMPROVEMENT_SUB_CONSTITUTION.md`
-4. The newest applicable entries in `docs/registers/`
-5. The current task prompt from Ajmal
-6. The relevant files for the specific task
+2. `docs/SHRANG_DEVELOPMENT_CONSTITUTION_V3.md`
+3. `docs/SHRANG_DEVELOPMENT_CONSTITUTION.md` for preserved v2.2 incident/safety history
+4. For Admin work, `docs/SHRANG_ADMIN_IMPROVEMENT_SUB_CONSTITUTION.md`
+5. The newest applicable entries in `docs/registers/`
+6. The current task prompt from Ajmal
+7. The relevant files for the specific task
 
 Historical WordPress Shrang documents are context only. They do not override the current Laravel repo.
 
+`docs/SHRANG_DEVELOPMENT_CONSTITUTION_V3_DRAFT.md` is retained owner-supplied draft/audit input. It is not canonical and must not override the adopted v3.0 Constitution.
+
 Current verified LIVE/Git evidence and the newest applicable living-register entries control current project status. Do not use historical checkpoint prose inside a Constitution or older register row to regress later verified state.
+
+Product work follows the v3.0 Gate order, one Gate/package at a time. Do not jump Gates except for the Constitution's emergency conditions. A Product Gate closes only when every requirement is evidenced DONE / PROTECTED or explicitly OWNER-AMENDED; package completion and POSTPONED status do not close a Gate.
 
 The centralized test-safety barrier must remain enforced: tests require `SHRANG_TEST_ENVIRONMENT=isolated` and SQLite `:memory:`; MySQL and `shrang_staging` are denied. Never clear production config cache as a testing shortcut.
 

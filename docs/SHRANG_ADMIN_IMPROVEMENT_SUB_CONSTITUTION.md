@@ -2,9 +2,9 @@
 
 # Admin Improvement FDP / Sub-Constitution v1.3
 
-Subordinate to the [Shrang Development Constitution v2.2](SHRANG_DEVELOPMENT_CONSTITUTION.md).
+Subordinate to the current [Shrang Development Constitution v3.0](SHRANG_DEVELOPMENT_CONSTITUTION_V3.md). Development Constitution v2.2 remains preserved historical incident and safety evidence.
 
-> Repository note: Status statements in this document describe the v1.3 handover checkpoint. Current Admin and product status comes from the newest applicable living-register entries and verified LIVE/Git evidence. Historical pending states must not overwrite later acceptance or closure evidence.
+> Repository note: Status statements in this document describe the v1.3 handover checkpoint. Later evidence establishes ADMIN-3, ADMIN-4, ADMIN-5, ADMIN-FIN, ADMIN-MOD, ADMIN-FINAL, and the overall Admin Improvement program as COMPLETE / OWNER ACCEPTED / DONE / PROTECTED. Historical pending states must not reopen that accepted work. Completed Admin packages do not automatically close Product Gates.
 
 ## 1. Purpose
 
@@ -12,7 +12,7 @@ Shrang Admin exists to provide a safer, clearer owner operating system, not mere
 
 ## 2. Authority
 
-- The Development Constitution v2.2 is authoritative.
+- The Development Constitution v3.0 is authoritative; v2.2 remains historical incident/safety evidence.
 - Ajmal's current explicit instruction overrides older governance status prose.
 - Current verified LIVE evidence and code outrank stale Admin checkpoint prose.
 - This Sub-Constitution cannot weaken payment, credit, provider, account, privacy, media, backup, recovery, or test-safety rules.

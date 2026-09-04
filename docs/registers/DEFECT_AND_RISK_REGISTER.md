@@ -1,5 +1,24 @@
 # Defect and Risk Register
 
+## 2026-09-04 — v3.0 current open-risk reconciliation
+
+This dated entry supersedes the 2026-09-03 “technical blocker count 0” conclusion as current status without deleting it. Later owner real-user defects and the strict Gate-by-Gate requirement audit prove that Product Gates remain OPEN. Completed bounded work remains protected.
+
+| Status | Severity | Gate | Risk / unfinished requirement | Evidence / truth boundary | Required disposition |
+|---|---|---:|---|---|---|
+| OPEN | Critical | 0, 9 | Premature Final-QA/current-readiness conclusion | Prior QA recorded 279/280 passing and later owner testing found real Create/Studio defects. | Preserve historical evidence; use v3 requirement-level closure and final acceptance only after Gates 0–8. |
+| OPEN | Critical | 1 | Account/login/runtime security closure incomplete | Login throttling, active-session enforcement proof, Google identity/linking, deletion semantics, upload safety, runtime paths, secure cookies/proxies, and server-access proof remain incomplete or unproven. | Resolve in Gate 1; do not infer current server state. |
+| OPEN | Critical | 2 | Payment/cost/capacity closure incomplete | Multiple payment entry paths require unified-flow reconciliation; cost completeness, effective caps, quotas, capacity, concurrency, repeated clicks, timezone, monitoring, and abandoned-order lifecycle remain open. | Resolve or explicitly owner-amend applicable original requirements. |
+| OPEN | Critical | 3 | Automatic stale recovery and monitoring incomplete | Existing monitor foundations do not prove bounded/indexed Redis-aware reconciliation or alarms at scale. Typed Retry, cancellation/recovery, and failed-job retention remain unresolved. | No manual per-user cleanup architecture. Prior report of three incident jobs is **NEEDS FACTUAL VALIDATION**. |
+| OPEN | Critical | 4 | Media lifecycle/cleanup incomplete | Orphan/superseded/dangling/account-deletion reconciliation, retention, mappings, incident media, old-URL revocation, and object-storage/CDN decisions remain open. | Read-only inventory and dry-run before any bounded deletion. |
+| OPEN | High | 5 | Owner correction acceptance and state matrix incomplete | Commits `2e3b7a5`, `c64c053`, `590f2f0`, `96aa3f0`, and `9cece45` are post-QA correction evidence. Exact `9cece45` browser acceptance remains outstanding. | Protect corrections; Correction 1B remains NOT STARTED. |
+| OPEN | High | 6 | Moderation release policy incomplete | Reporting/hide/restore/audit are DONE / PROTECTED. Original audited delete and publishing/blocked-content policy need proof or amendment. | Prompt-abuse filtering is PENDING OWNER DECISION, not proven original v1.0 scope. |
+| OPEN | Critical | 7 | Full localization and RTL incomplete | Exposed interface choices exceed proven `en`/`ps`/`fa` interface support and some fall back to English; hard-coded strings and cross-surface RTL remain. | Decide launch locales; reconcile selectors, translations, email/overlay RTL, and provenance amendment. |
+| OPEN | High | 8 | Completion-feature scope unresolved | Outage/status, receipts, My Clips search/sort, unified media/dashboard proof, Reel thumbnails, and expansion decisions remain. | Bed Music is delivered/protected; pending decisions are not amendments. |
+| OPEN | Critical | 9 | Zero-failure/browser/launch closure incomplete | Required zero-failure regression, browser JS/runtime-user coverage, SEO, responsive/RTL, rollback, storage, monitoring, backups, email, and owner acceptance remain. | Gate 9 runs last. |
+
+Current Product Gate blocker count is not represented as zero. All Gates 0–9 are OPEN until their closure packets satisfy v3.0.
+
 ## 2026-09-03 — Final Product QA blocker closure and non-blocking maintenance boundary
 
 | Status | Severity | Gate | Classification | Evidence | Impact | Resolution / boundary |

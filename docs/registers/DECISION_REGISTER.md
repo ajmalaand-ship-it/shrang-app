@@ -1,5 +1,32 @@
 # Decision Register
 
+## 2026-09-04 — Owner adopts strict v3.0 Gate-by-Gate completion governance
+
+| Decision | Gate | Status | Current rule |
+|---|---:|---|---|
+| Development Constitution v3.0 | 0 | ADOPTED by this committed governance package | v3.0 is canonical. v2.2 remains historical incident/safety evidence; the owner-supplied V3_DRAFT remains draft/audit input. |
+| Product Gate closure | 0–9 | BINDING | One Gate/package at a time; no jumping except genuine emergency. Every requirement must be DONE / PROTECTED or explicitly OWNER-AMENDED. POSTPONED and package-level completion do not close a Gate. |
+| Current Gate truth | 0–9 | ALL OPEN | Step 0B does not close Gate 0. Final product acceptance is NOT RECORDED. |
+| Historical 2026-09-03 Final QA conclusion | 9 | SUPERSEDED AS CURRENT STATUS / PRESERVED HISTORICALLY | Preserve its evidence, but later owner defects and strict closure requirements control current readiness. |
+| Admin Improvement program | Related Gates | COMPLETE / OWNER ACCEPTED / DONE / PROTECTED | ADMIN-3, ADMIN-4, ADMIN-5, ADMIN-FIN, ADMIN-MOD, and ADMIN-FINAL remain closed as bounded Admin packages; they do not automatically close Product Gates. |
+| Email verification, finance safeguards, moderation/reporting | Related Gates | DONE / PROTECTED within evidenced scope | Protect later completed work; do not regress to older pending checkpoint prose. |
+| Correction 1A | 5 | TECHNICAL IMPLEMENTATION PROTECTED / OWNER BROWSER ACCEPTANCE PENDING | Record post-QA correction commits separately. Current exact Create-entry scope fix is `9cece45`; Correction 1B is NOT STARTED. |
+
+### Pending owner decisions — not amendments
+
+- Launch interface locales.
+- Typed Retry implementation versus OWNER-AMENDED unavailable status.
+- Moderation hard-delete versus OWNER-AMENDED hide/restore-only status.
+- Whether prompt-abuse/banned-word filtering is a current-release requirement.
+- Retired-media, log, provider-metadata, and account-evidence retention.
+- Off-server backup requirement.
+- Object-storage/CDN strategy and timing.
+- Gate 8 expansion scope.
+- Timezone for daily/time-based caps.
+- Any amendment required for the unified Stripe/payment-flow requirement.
+
+None of these PENDING items is approved or OWNER-AMENDED by this entry.
+
 ## 2026-09-03 — Final Product QA closure and acceptance boundary
 
 | Decision | Gate | Status | Rule |

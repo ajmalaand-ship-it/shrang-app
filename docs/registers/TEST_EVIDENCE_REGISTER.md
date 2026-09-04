@@ -1,5 +1,15 @@
 # Test Evidence Register
 
+## 2026-09-04 — v3.0 governance reconciliation and post-QA correction evidence
+
+- This Step 0B package changed governance only. No application test was run because application/runtime testing was prohibited; no database or LIVE runtime was accessed.
+- The 2026-09-03 result remains exact historical evidence: 280 tests / 2,266 assertions, 279 passed and one failure. Under v3.0 it is not a zero-failure Gate 9 closure result.
+- Later owner real-user testing exposed real defects after that QA entry. Therefore the earlier COMPLETE / PASSED conclusion is superseded as current readiness, while its passing evidence remains protected.
+- Post-QA technical correction commits are `2e3b7a5` (Studio regeneration credit/completion feedback), `c64c053` (Studio regeneration credit dialog), `590f2f0` (Create insufficient-credit safety), `96aa3f0` (Create form eligibility gating), and `9cece45` (Create credit-dialog scope interaction).
+- The supplied Correction 1A technical report for `9cece45` recorded 43 focused tests / 328 assertions with isolated SQLite `:memory:` conditions. This governance entry records that prior evidence; it does not rerun or broaden it. Ajmal's real-browser acceptance of the exact Create interaction remains required.
+- Existing markup/contract coverage did not prevent a real JavaScript scope defect. Gate 9 therefore requires browser-level critical-JavaScript coverage and runtime-user permission smoke in addition to zero required automated failures.
+- Completed Admin, verification, finance/refund/package, and moderation/reporting test evidence remains DONE / PROTECTED. Product Gates 0–9 remain OPEN.
+
 ## 2026-09-03 — Final end-to-end Product QA evidence
 
 - Bounded isolated product regression: 280 tests / 2,266 assertions; 279 passed; one failure. Isolation used `APP_ENV=testing`, `SHRANG_TEST_ENVIRONMENT=isolated`, SQLite `:memory:`, empty `DB_URL`, temporary disabled config cache, fake/local side-effect boundaries, and no LIVE MySQL test connection.

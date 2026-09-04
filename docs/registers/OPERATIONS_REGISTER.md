@@ -1,5 +1,14 @@
 # Operations Register
 
+## 2026-09-04 — v3.0 governance-only adoption boundary
+
+- Starting repository evidence: `main` at `9cece45fc36987b2a8c2eda637dcd37a12a915d6`; the owner-supplied `docs/SHRANG_DEVELOPMENT_CONSTITUTION_V3_DRAFT.md` was the only untracked item.
+- Scope: governance files only. No application code, runtime configuration, migration, database read/write, LIVE data/content/credit/job/media action, provider/Stripe call, queue/worker/scheduler/cache operation, cleanup, or application test.
+- The corrected `docs/SHRANG_DEVELOPMENT_CONSTITUTION_V3.md` is the canonical completion authority after this package commit. v2.2 and all historical register entries remain preserved.
+- Current truth after adoption: Product Gates 0–9 OPEN; Admin Improvement COMPLETE / OWNER ACCEPTED / DONE / PROTECTED; final product owner acceptance NOT RECORDED.
+- Post-register correction sequence now recorded: `2e3b7a5`, `c64c053`, `590f2f0`, `96aa3f0`, `9cece45`. The exact Create-entry `9cece45` correction still requires owner real-browser acceptance. Correction 1B is NOT STARTED.
+- Gate 0 remains OPEN. Exact next operation requires separate authorization: factual LIVE baseline verification and complete requirement traceability. No LIVE baseline verification occurred in this package.
+
 ## 2026-09-03 — Final Product QA operational closure
 
 - Final-QA operational foundation PASS: MariaDB, Apache, Shrang worker, cron/scheduler, configured Redis queues, storage capacity, HTTPS, six-hour verified backup, and PITR were healthy. Binlogging remained ON in ROW format with 259,200-second retention and `sync_binlog=1`.
