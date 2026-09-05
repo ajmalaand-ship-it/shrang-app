@@ -79,8 +79,8 @@ Route::middleware('guest')->group(function () {
     Route::post('/forgot-password', [ForgotPasswordController::class, 'store'])->name('password.email');
     Route::get('/reset-password/{token}', [ResetPasswordController::class, 'show'])->name('password.reset');
     Route::post('/reset-password', [ResetPasswordController::class, 'store'])->name('password.update');
-    Route::get('/auth/google', [GoogleController::class, 'redirect'])->name('auth.google');
-    Route::get('/auth/google/callback', [GoogleController::class, 'callback'])->name('auth.google.callback');
+    Route::get('/auth/google', [GoogleController::class, 'redirect'])->middleware('throttle:10,1,google-redirect:')->name('auth.google');
+    Route::get('/auth/google/callback', [GoogleController::class, 'callback'])->middleware('throttle:10,1,google-callback:')->name('auth.google.callback');
 });
 
 // Logout
