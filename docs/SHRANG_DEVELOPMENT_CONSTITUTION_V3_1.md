@@ -1,0 +1,513 @@
+# SHRANG
+## Development Constitution v3.1 — Owner Master Completion & Issue Tracking Plan
+
+**Prepared:** 4 September 2026
+
+**Active application:** Laravel
+
+**Repository:** `/home/shrang/laravel-app`
+
+**Status:** Current canonical completion authority upon the atomic Gate 0D adoption commit, authorized by Ajmal on 5 September 2026. v3.0 is the unchanged historical predecessor; V3_1_DRAFT remains unchanged owner input, not canonical.
+
+Product: **active/finalizing product**. Gate 0: **CLOSED WITH EVIDENCE** upon this commit; Gates 1–9: **OPEN**; final owner acceptance: **NOT RECORDED**.
+
+---
+
+## 1. Why this document exists
+
+Shrang was repeatedly described as nearly complete because important work inside several gates had been finished. The original Constitution, however, requires each Gate to close only when all required conditions are satisfied with evidence. Later real-user testing also found defects after a Final-QA closure had already been recorded.
+
+This v3.1 owner master restores strict gate discipline and adds permanent issue tracking. It does **not** discard completed work. It protects completed work, identifies what is still genuinely unfinished, and defines one binding execution order so work cannot jump randomly between Gates. The main document itself must stay current as new issues are discovered.
+
+### Core correction
+
+- 'Largely hardened', 'major cleanup completed', 'treat as working', and similar phrases are not Gate closure statuses.
+- A Gate is either **OPEN** or **CLOSED WITH EVIDENCE**.
+- A required item may be removed from the current release only by an explicit **OWNER-AMENDED** decision.
+- **POSTPONED** by itself does not satisfy a required Gate item unless the owner explicitly amends that requirement out of the current release.
+- A previous QA/closure record remains historical evidence, but newer owner-discovered defects supersede any claim that final acceptance has already been reached.
+- Every newly discovered unfinished issue must receive a persistent ID and be added to this main document and to the appropriate living register(s).
+- A Gate cannot close while a required issue ID assigned to that Gate remains OPEN, unless Ajmal explicitly OWNER-AMENDS that requirement.
+
+## 2. Authority and source of truth
+
+1. Ajmal's explicit current owner decision.
+2. Current verified LIVE evidence.
+3. Current Laravel code, migrations, schema, routes and runtime behavior.
+4. Committed Git history.
+5. The current repository canonical Constitution and current living registers; after adoption, this v3.1 owner master becomes the canonical completion authority.
+6. Development Constitution v1.0 requirements, except where a newer explicit owner amendment changes them.
+7. v2.2 incident/handover material as historical evidence and safety guidance, not as proof that a Gate is closed.
+8. Historical WordPress materials are context only.
+
+## 3. Non-negotiable working rules
+
+- **Existing-first:** inspect current routes/controllers/models/services/schema/views/tests before proposing changes.
+- **Working means protect:** do not rebuild a working feature because a cleaner design is possible.
+- **One current package:** only one gate/package may be active at a time.
+- **No jumping:** a newly discovered non-critical issue is logged under its correct Gate and waits for that Gate's turn.
+- **Main document stays current:** every newly discovered issue must be added to the canonical main completion document, not left only in chat, an audit, or a register.
+- **Persistent issue IDs:** each issue must carry Gate, priority, status, evidence/source, required action, owner decision if needed, and closure evidence/commit.
+- **Emergency exception only:** active data loss, privacy leak, security exploit, customer-money loss, or material outage may interrupt the current Gate. After the emergency closes, return to the interrupted Gate.
+- **Read-only before write:** every new package starts with evidence inspection.
+- **Owner-visible approval:** explain WHAT, WHERE, WHY, EFFECT and protected behavior before visible changes.
+- **Dangerous LIVE actions:** backup/recovery gate first; exact target only; no inference.
+- **Test safety:** no test may touch LIVE MySQL; `SHRANG_TEST_ENVIRONMENT=isolated` and SQLite `:memory:` are mandatory; MySQL and `shrang_staging` are denied. Never clear production config cache as a testing shortcut.
+- **No broad cleanup:** media/data deletion begins with dry-run and bounded batches.
+- **No `git add .` / `git add -A`:** stage explicit files only.
+- **No 'finished/ready' claim:** do not call Shrang complete until all Gates are closed or owner-amended with evidence and final owner acceptance is recorded.
+
+## 4. Before/after every Codex prompt
+
+### Before the prompt — required plain-language briefing
+1. Current Gate and package.
+2. What we are checking, fixing, improving, adding, creating or editing.
+3. Why it is needed.
+4. What must not change.
+5. Which canonical v3.1 persistent requirement authorizes it, with environment/isolation and side-effect boundary.
+6. Stop conditions.
+
+### After the result — required plain-language report
+1. What actually happened.
+2. What changed and what did not.
+3. Tests/evidence and side effects.
+4. Whether the issue/package is closed.
+5. Current Gate status.
+6. Exact next step — no jumping.
+
+## 5. Gate closure rule
+
+A Gate may be marked CLOSED only when every original and current approved requirement is one of:
+- **DONE / PROTECTED** — implemented, tested, accepted where required, and evidenced.
+- **OWNER-AMENDED** — Ajmal explicitly changed or removed the requirement for the current release.
+
+A Gate stays OPEN when an original required item is merely incomplete, unproven, or only POSTPONED without an explicit release-scope amendment.
+
+Closure also requires the canonical main document and applicable living registers to be updated and committed. No required OPEN issue ID may remain hidden outside the main document.
+
+## 6. Current truthful Gate status
+
+### Gate 0 — Source of Truth and State
+**Status:** CLOSED WITH EVIDENCE upon this atomic Gate 0D commit.
+
+G0-01 through G0-04 are DONE / PROTECTED with the closure packet in section 17. The owner-confirmed Gate 0C baseline is recorded with inspection-date limits and unknowns preserved; no LIVE inspection is repeated here.
+
+### Gate 1 — Security and Production Safety
+**Status:** OPEN — major completed protections preserved; new factual gaps verified
+
+**Current truth:** HTTPS, verification, private media, active-account enforcement and several runtime safeguards are working. Gate 0C verified missing login throttling, incomplete Google provider identity/safe-linking policy, secure-cookie/trusted-proxy gaps, a runtime ownership mismatch, and a possible `lyrics_public` publication/privacy issue that requires high-priority verification.
+
+**To close:** Resolve the verified account/runtime/security gaps, prove account-deletion related-record semantics, and complete the privacy/security acceptance matrix without reopening completed Admin work.
+
+### Gate 2 — Payments, Credits, and Cost Control
+**Status:** OPEN — major finance protections preserved; cost control not yet truthful
+
+**Current truth:** Credit lifecycle, refunds/disputes, packages, full refund, purchase snapshots and idempotency are substantially complete. Gate 0C verified that all 273 AI usage rows lack provider cost, so the current $50 daily spend cap resolves recorded spend to zero and does not yet protect actual provider spend. Provider quota/capacity/concurrency and payment monitoring also remain incomplete.
+
+**To close:** Make provider cost/cap/quota/capacity controls truthful and effective, reconcile payment paths/monitoring, and complete the all-paid-path lifecycle matrix.
+
+### Gate 3 — Queue, Job, and Stale-State Reliability
+**Status:** OPEN — high priority
+
+**Current truth:** Gate 0C verified exactly 3 pending Song jobs and 3 processing Clips at the time of inspection. Their HTTP-500 attribution remains UNKNOWN. The existing stale monitor runs every five minutes but only reports/logs; it does not reconcile jobs/Clips, release reservations, use Redis state, batch records, or prove scalability.
+
+**To close:** Implement/prove bounded Redis-aware automatic reconciliation at scale, resolve typed Retry by implementation or explicit owner amendment, define failed-job/cancellation policy, and add actionable monitoring.
+
+### Gate 4 — Media Privacy, Storage, and Cleanup
+**Status:** OPEN — factual cleanup inconsistencies verified
+
+**Current truth:** Private delivery and durable-output foundations are strong, but Gate 0C found 3 database media rows missing files, 24 managed files without rows, 1 privacy/storage mismatch, `media_temp` owned root:root mode 0700 while runtime is shrang:shrang, and `public/storage` still targeting a historical staging path. Retention and object-storage/CDN policy also remain unresolved.
+
+**To close:** Dry-run first, then reconcile orphan/missing/privacy/storage issues, correct runtime mappings/ownership safely, prove account-deletion media behavior, define retention, and complete bounded cleanup with rollback evidence.
+
+### Gate 5 — Core Product Flow Completion
+**Status:** OPEN - owner corrections active
+
+**Current truth:** Core flow works broadly, but owner testing found real Create/regeneration UX/runtime defects. Correction 1A is deployed but still needs final acceptance; previous audio version selection is not started.
+
+**To close:** Finish owner corrections, then close the full end-to-end user-state matrix with real owner acceptance.
+
+### Gate 6 — Public Safety and Moderation
+**Status:** OPEN — moderation workflow implemented/protected; policy closure incomplete
+
+**Current truth:** Reporting, moderation queue, duplicate protection, throttling, hide/restore and audit are implemented and protected. The original audited-delete requirement needs implementation or explicit owner amendment. Blocked-content/public-publishing policy needs proof. Prompt-abuse/banned-word filtering is a PENDING OWNER DECISION unless the governing source proves it is an original release requirement.
+
+**To close:** Resolve the delete-policy requirement, verify blocked/public publishing behavior, and record any prompt-abuse scope decision explicitly.
+
+### Gate 7 — Language, Pashto Quality, RTL and App Translation
+**Status:** OPEN — major unfinished domain
+
+**Current truth:** Translation resources exist, but Gate 0C verified that the public selector exposes Urdu, Arabic and Hindi even though those interface selections fall back to English. Many strings remain hard-coded, transactional emails are English-only, and full RTL acceptance is absent. Pashto/Dari Afghanistan/Farsi Iran generation separation and the pronunciation foundation are protected.
+
+**To close:** Complete localization architecture/string extraction, choose launch locales, remove or complete unsupported selectors, localize transactional emails, complete RTL/email/overlay acceptance, reconcile legacy locale codes, and continue Pashto quality under the owner-approved provenance rule.
+
+### Gate 8 — Product Completion Features
+**Status:** OPEN / scope decisions required
+
+**Current truth:** Some items exist, some are intentionally postponed. Provider outage/status notices and generation receipts remain unclosed; several future features need explicit current-release amendments.
+
+**To close:** Complete required current-scope items and formally owner-amend/postpone non-blocking expansions.
+
+### Gate 9 — Tests, QA, SEO and Launch Operations
+**Status:** OPEN — must be last
+
+**Current truth:** Test isolation, backup/PITR, HTTPS, workers and scheduler are strong foundations. Gate 0C verified that actionable worker/Redis/provider/payment/storage/database/scheduler alarms are mostly absent, no complete deployment/rollback runbook exists, browser interaction coverage is incomplete, and SEO/privacy publication gaps remain for final review.
+
+**To close:** After Gates 0-8 close, achieve zero required test failures, browser/runtime coverage, dedicated SEO/publication audit, responsive/RTL acceptance, operational alarms, deployment/rollback closure, backup decision, localized email acceptance, and final owner product acceptance.
+
+## 7. Admin Improvement status
+
+The Admin Improvement roadmap is a separate sub-program. In the current chat it was later implemented, tested and owner-accepted through ADMIN-FINAL. It is therefore **COMPLETE / OWNER ACCEPTED / DONE / PROTECTED** as an Admin program.
+
+That Admin closure does **not** automatically close Product Gates 1-9. If a later product Gate discovers a real regression in Admin, reopen only the affected bounded package.
+
+## 8. Strict execution order — binding
+
+### Step 0 — Finish Gate 0 baseline synchronization and closure
+Gate 0D adopts canonical v3.1 and closes Gate 0 with evidence in this commit. No application work is part of this package.
+
+### Step T — Transition: finish already-deployed Correction 1A owner acceptance
+Correction 1A acceptance remains required under G5-02; no acceptance is invented. Ajmal’s Gate 0D instruction explicitly selects Gate 1 read-only verification as the next package due to potential privacy exposure, superseding Step T as the immediate next action only. Correction 1B remains NOT STARTED under G5-03.
+
+### Step 1 — Close Gate 1 - Security/account/runtime safety
+Finish every Gate-1 item or record explicit owner amendment.
+
+### Step 2 — Close Gate 2 - Payments/credits/provider cost controls
+Protect completed finance work; finish cost/quota/capacity and paid-path evidence.
+
+### Step 3 — Close Gate 3 - Queue/job/stale reliability
+Automatic recovery and monitoring must work at scale; resolve typed Retry requirement.
+
+### Step 4 — Close Gate 4 - Media lifecycle/cleanup
+Dry-run first; no broad deletion; settle retention before deleting retired audio.
+
+### Step 5 — Close Gate 5 - Core user flow
+Resume Correction 1B and remaining owner-flow states; finish owner acceptance matrix.
+
+### Step 6 — Close Gate 6 - Public safety/moderation
+Resolve audited-delete policy, blocked/public publishing proof, and any explicitly approved prompt-abuse requirement.
+
+### Step 7 — Close Gate 7 - Localization/Pashto/RTL
+Full app translation/localization and RTL matrix. This is a required completion domain, not optional polish.
+
+### Step 8 — Close Gate 8 - Current-release completion scope
+Finish outage/status + receipt; explicitly owner-amend/postpone non-blocking expansion items.
+
+### Step 9 — Close Gate 9 - Tests/SEO/launch
+Zero-failure regression, browser/mobile, SEO, launch/rollback, monitoring, backup, final emails.
+
+### Step F — Final owner product acceptance
+Only after all prior rows are closed with evidence. No 'ready' language before this point.
+
+### No-jump rule for new owner findings
+
+Ajmal may continue using the app as a real user. New findings are logged immediately, but they do not automatically become the next coding task. Each finding receives a Gate ID and waits for the current Gate to finish unless it qualifies for the emergency exception.
+
+## 9. Master Remaining Work Register
+
+Draft-derived action proposals (including future-feature scope and provenance policy) are not owner decisions; the preserved requirement and explicit PENDING owner-decision field control.
+
+Source keys: S0: v3.0, 2026-09-04; S1: owner Gate 0C record, 2026-09-04; S2: Gate 0D owner instruction, 2026-09-05. S1 is owner-supplied prior inspection evidence, not a new Gate 0D LIVE audit. Original v3.0 requirement text is retained verbatim in the action column; G0 adoption/baseline wording and G3-07 count wording are historical requirements whose current disposition is explicit in the adjacent evidence column. All other Gate requirements remain OPEN/VERIFY. Priority is conservative triage, not a new owner scope decision. Maintenance status does not amend any required Gate item.
+
+| ID | Gate | Priority | Status | Factual problem / evidence detail | Required action / preserved requirement | Source | Owner decision | Closure evidence / commit |
+|---|---:|---|---|---|---|---|---|---|
+| G0-01 | 0 | Critical | DONE / PROTECTED | 2026-09-04 superseding entries at 157274047e906ab4b892390eb273da5762834e2d preserve the earlier QA evidence and supersede readiness; reaffirmed by this packet. | Supersede premature Gate/Final-QA conclusions append-only. | S0 + S1 + S2 | None newly decided; seek a decision if required by evidence | This atomic Gate 0D commit; see closure packet |
+| G0-02 | 0 | High | DONE / PROTECTED | Canonical v3.1, GOVERNANCE_INDEX and AGENTS adopted in this atomic Gate 0D commit; v3.0 and both drafts preserved. | Adopt this corrected canonical v3 and update governance authority references. | S0 + S1 + S2 | None newly decided; seek a decision if required by evidence | This atomic Gate 0D commit; see closure packet |
+| G0-03 | 0 | High | DONE / PROTECTED | Owner confirms Gate 0C factual LIVE baseline COMPLETE; September 4 owner draft sections 6, 9 and 15 preserve findings and unknowns. Starting Git baseline rechecked in Gate 0D; no new LIVE inspection. | Separately verify a current factual baseline: HEAD, schema/counts, settings, provider registry, services, and open corrections. Governance adoption does not authorize LIVE reads. | S0 + S1 + S2 | None newly decided; seek a decision if required by evidence | This atomic Gate 0D commit; see closure packet |
+| G0-04 | 0 | High | DONE / PROTECTED | All 75 v3.0 requirements retain original IDs/text; all draft rows mapped; all 92 final persistent IDs have main-document and register records. Original v1.0 Gate requirements at f32c217 checked against retained Gate requirements/protected scope. | Produce complete v1.0-to-v3 requirement traceability across all living registers. | S0 + S1 + S2 | None newly decided; seek a decision if required by evidence | This atomic Gate 0D commit; see closure packet |
+| G1-01 | 1 | Critical | OPEN | Prove login throttling and active/banned enforcement across password login, Google login and active sessions. Login throttling is factually absent on the current login path. | Prove login throttling and active/banned enforcement across password login, Google login, and active sessions. | S0 + S1 + S2 | None newly decided; seek a decision if required by evidence | NOT RECORDED |
+| G1-02 | 1 | High | OPEN | Complete or prove Google provider identity storage and safe account-linking policy. Google authentication has no stored provider ID and uses email-based linking; formal safe-linking policy is absent. | Complete or prove Google provider identity storage and safe account-linking policy. | S0 + S1 + S2 | PENDING in assigned Gate; no amendment inferred | NOT RECORDED |
+| G1-03 | 1 | Critical | OPEN | Complete account deletion semantics, including physical media and privacy-safe handling of related records/evidence. | Complete account-deletion semantics, physical media cleanup, and privacy-safe retention of financial/audit evidence. | S0 + S1 + S2 | PENDING in assigned Gate; no amendment inferred | NOT RECORDED |
+| G1-04 | 1 | High | OPEN | Formalize Laravel runtime ownership/permission deployment standard and verify request/worker write paths under real runtime identities. Gate 0C media_temp runtime mismatch is also tracked in G4-11; earlier bounded ownership repairs remain protected. | Formalize Laravel request/worker runtime identities, ownership/permissions, and every required write path. | S0 + S1 + S2 | None newly decided; seek a decision if required by evidence | NOT RECORDED |
+| G1-05 | 1 | High | OPEN | Secure-session cookie is not explicitly true and no dedicated TrustProxies configuration was found; verify production proxy/cookie safety. | Prove secure-cookie, trusted-proxy, HTTPS, and session/cookie runtime configuration. | S0 + S1 + S2 | None newly decided; seek a decision if required by evidence | NOT RECORDED |
+| G1-06 | 1 | High | OPEN | Verify safety of any currently enabled upload path (type/MIME/size/storage/authorization/moderation); keep unapproved audio/browser recording disabled. | Classify every enabled upload path for type, MIME, size, storage, authorization, moderation, and failure safety. | S0 + S1 + S2 | None newly decided; seek a decision if required by evidence | NOT RECORDED |
+| G1-07 | 1 | High | OPEN | Review server access hardening after repeated failed root SSH login attempts: root policy, key-based access, firewall/cPHulk/fail2ban-equivalent controls, logging. Fail2ban unit is installed/enabled but inactive; effective SSH/root/password policy remains UNKNOWN pending separately authorized server inspection. | Record operational server-access evidence—root policy, key access, firewall/cPHulk/fail2ban-equivalent controls, and logging—without assuming present configuration. | S0 + S1 + S2 | None newly decided; seek a decision if required by evidence | NOT RECORDED |
+| G1-08 | 1 | High | OPEN | Original requirement remains unclosed; no later closure evidence is recorded. | Re-prove production debug disabled, sanitized error/log handling, secret non-disclosure, active webhook enforcement, private-storage policy, and upload-safety requirements before Gate closure; preserve already completed safeguards rather than rebuilding them. | S0 + S1 + S2 | None newly decided; seek a decision if required by evidence | NOT RECORDED |
+| G1-09 | 1 | Critical | VERIFY | Player lyric rendering and OG description may not honor `lyrics_public`; treat as a high-priority privacy/publication verification, not a proven leak until tested. | Verify the recorded finding and resolve safely in its assigned Gate; supply closure evidence before closure. | S0 + S1 + S2 | None newly decided; seek a decision if required by evidence | NOT RECORDED |
+| G2-01 | 2 | High | OPEN | Both `/credits/buy` and `/credits/checkout` remain executable purchase paths and require later unified payment-flow reconciliation. | Reconcile current `/credits/checkout` and `/credits/buy` behavior with the original unified Stripe/payment-flow requirement; consolidate or obtain an explicit amendment. | S0 + S1 + S2 | PENDING in assigned Gate; no amendment inferred | NOT RECORDED |
+| G2-02 | 2 | Critical | OPEN | Record trustworthy provider cost/estimate metadata per call where available; Admin currently shows 'Not recorded'. All 273 AI usage rows lack provider cost; the current $50 daily spend cap therefore records spend as zero and is not effectively protecting actual provider spend. | Record trustworthy provider cost/estimate metadata per call; unknown remains Not recorded/Unknown. | S0 + S1 + S2 | None newly decided; seek a decision if required by evidence | NOT RECORDED |
+| G2-03 | 2 | High | OPEN | Verify spend caps/daily cost controls and repeated-click protection across all paid entry points. Gate 0C: the recorded $50 daily spend cap is ineffective for actual provider spend while provider cost is NULL in all 273 usage rows; unknown cost is not zero actual spend. | Prove spend caps remain effective when cost metadata is unavailable; cover user, daily, global, and provider controls as required. | S0 + S1 + S2 | None newly decided; seek a decision if required by evidence | NOT RECORDED |
+| G2-04 | 2 | Critical | OPEN | Complete provider quota/capacity/concurrency/rate-limit controls and operational thresholds; do not invent external quota values. | Establish evidence-based provider quota, capacity, concurrency, 429, and operational thresholds without inventing external values. | S0 + S1 + S2 | PENDING in assigned Gate; no amendment inferred | NOT RECORDED |
+| G2-05 | 2 | High | OPEN | Produce one formal closure matrix proving reserve -> generate -> durable output -> charge/release for Song, Bed, Cover, Reel, Upload and Regeneration. | Produce one reserve → generate → durable output → charge/release matrix for Song, Bed, Cover, Reel, Upload if enabled, and regeneration. | S0 + S1 + S2 | None newly decided; seek a decision if required by evidence | NOT RECORDED |
+| G2-06 | 2 | High | OPEN | Original requirement remains unclosed; no later closure evidence is recorded. | Prove repeated-click/idempotency protection across every paid entry point. | S0 + S1 + S2 | None newly decided; seek a decision if required by evidence | NOT RECORDED |
+| G2-07 | 2 | High | OPEN | Original requirement remains unclosed; no later closure evidence is recorded. | Record the owner-approved timezone for time-based caps. | S0 + S1 + S2 | PENDING in assigned Gate; no amendment inferred | NOT RECORDED |
+| G2-08 | 2 | High | OPEN | Define/automate safe lifecycle for future abandoned/expired pending payment orders; the 10 historical unpaid rows are maintenance only. | Define safe automated lifecycle for future abandoned/expired payment orders; historical unpaid rows remain protected evidence pending separate cleanup authority. | S0 + S1 + S2 | PENDING in assigned Gate; no amendment inferred | NOT RECORDED |
+| G2-09 | 2 | High | OPEN | Stripe webhook lifecycle/monitoring needs interpretation: verified received rows exist without complete processed-state monitoring; do not infer payment loss from aggregate state alone. | Provide payment/webhook/refund/dispute monitoring and actionable alarms. | S0 + S1 + S2 | None newly decided; seek a decision if required by evidence | NOT RECORDED |
+| G3-01 | 3 | Critical | OPEN | Automatic stale-job/processing-clip reconciliation at scale: scheduled, Redis-aware, bounded/indexed, type-aware, idempotent, no manual per-user cleanup. | Implement scheduled, Redis-aware, bounded/indexed, type-aware, idempotent automatic stale-job and processing-clip reconciliation; no manual per-user cleanup architecture. | S0 + S1 + S2 | None newly decided; seek a decision if required by evidence | NOT RECORDED |
+| G3-02 | 3 | Critical | OPEN | Resolve original typed Retry requirement: implement safe type-aware retry preserving original parameters/billing, or record explicit owner amendment that Retry remains unavailable. | Implement safe typed Retry preserving original parameters, type, billing, and idempotency, or obtain explicit OWNER-AMENDED status. | S0 + S1 + S2 | PENDING in assigned Gate; no amendment inferred | NOT RECORDED |
+| G3-03 | 3 | Critical | OPEN | Queue/worker/scheduler monitoring and alarms from real Redis/backend state, including stale reconciliation and failed-job attention. Gate 0C: actionable stale/queue alarms absent. | Monitor and alarm on Redis, queues, workers, scheduler, stale jobs, and failed jobs using real backend evidence. | S0 + S1 + S2 | None newly decided; seek a decision if required by evidence | NOT RECORDED |
+| G3-04 | 3 | High | OPEN | Ensure truthful user-visible job states across pending, processing, ready, failed, retrying/canceled if supported, and stale. | Define cancellation/recovery policy and truthful user-visible pending, processing, ready, failed, stale, retrying, or canceled states where supported. | S0 + S1 + S2 | PENDING in assigned Gate; no amendment inferred | NOT RECORDED |
+| G3-05 | 3 | High | OPEN | Original requirement remains unclosed; no later closure evidence is recorded. | Define failed-job retention, correlation, sanitized evidence, and attention policy. | S0 + S1 + S2 | PENDING in assigned Gate; no amendment inferred | NOT RECORDED |
+| G3-06 | 3 | High | OPEN | Prove queue/stale monitoring queries and cleanup batches remain scalable for very large user/job volumes (target thinking: 300,000 users). | Prove reconciliation and monitoring scale through bounded queries/batches for large user/job populations. | S0 + S1 + S2 | None newly decided; seek a decision if required by evidence | NOT RECORDED |
+| G3-07 | 3 | High | OPEN | Gate 0C: exactly 3 pending Song jobs + 3 processing Clips at inspection; HTTP-500 attribution UNKNOWN. This supersedes the historical NEEDS FACTUAL VALIDATION count wording and does not establish causation. Resolve through general automatic reconciliation only. | Prior owner/audit evidence reported three 500-created pending Song jobs with processing Clips. Treat the count and current state as **NEEDS FACTUAL VALIDATION**; after scalable automation exists, reconcile verified records through that mechanism rather than special-casing users. | S0 + S1 + S2 | None newly decided; seek a decision if required by evidence | NOT RECORDED |
+| G3-08 | 3 | Critical | OPEN | Existing `generation:monitor-stale` reports/logs attention/stale candidates but performs no automatic job/Clip reconciliation and no reservation release. | Verify the recorded finding and resolve safely in its assigned Gate; supply closure evidence before closure. | S0 + S1 + S2 | None newly decided; seek a decision if required by evidence | NOT RECORDED |
+| G3-09 | 3 | Critical | OPEN | Stale monitoring is not Redis-aware, loads active jobs with unbounded `get()`, is not batched/indexed for scale, and is not proven safe for very large usage. | Verify the recorded finding and resolve safely in its assigned Gate; supply closure evidence before closure. | S0 + S1 + S2 | None newly decided; seek a decision if required by evidence | NOT RECORDED |
+| G4-01 | 4 | Critical | OPEN | Run dry-run media reconciliation for orphan, superseded, dangling and database-missing files before any deletion. | Dry-run reconcile orphan, superseded, dangling, database-missing, and account-deletion media before deletion. | S0 + S1 + S2 | None newly decided; seek a decision if required by evidence | NOT RECORDED |
+| G4-02 | 4 | High | OPEN | Define retention policy for retired/superseded audio, covers and reels; coordinate with previous-audio version feature before deleting retained audio. | Decide retention for retired/superseded audio, covers, reels, logs, and provider metadata; coordinate audio retention with Correction 1B. | S0 + S1 + S2 | PENDING in assigned Gate; no amendment inferred | NOT RECORDED |
+| G4-03 | 4 | Critical | OPEN | Integrate account deletion with physical media cleanup while preserving required financial/audit evidence. | Integrate account deletion with physical media cleanup while preserving required financial/audit evidence. | S0 + S1 + S2 | PENDING in assigned Gate; no amendment inferred | NOT RECORDED |
+| G4-04 | 4 | High | OPEN | Verify storage write/durable output before DB success and credit charge for every generated/uploaded asset type. | Prove durable storage before ready/success and charge for every generated or enabled uploaded asset. | S0 + S1 + S2 | None newly decided; seek a decision if required by evidence | NOT RECORDED |
+| G4-05 | 4 | High | OPEN | Revalidate public/private transitions and old-URL revocation for all asset types, downloads and embeds. | Revalidate public/private transitions and old-URL revocation across playback, downloads, shares, and embeds. | S0 + S1 + S2 | None newly decided; seek a decision if required by evidence | NOT RECORDED |
+| G4-06 | 4 | High | OPEN | Decide disposition of incident-era durable media/partial-evidence files that were intentionally not reattached. | Decide incident-era durable or partial-evidence media disposition without inferred deletion. | S0 + S1 + S2 | PENDING in assigned Gate; no amendment inferred | NOT RECORDED |
+| G4-07 | 4 | High | OPEN | Implement bounded cleanup/retention operations with dry-run, counts, rollback evidence and no broad destructive scan. | Implement bounded cleanup/reconciliation with dry-run counts, exact targets, recovery/rollback evidence, and no broad scan. | S0 + S1 + S2 | None newly decided; seek a decision if required by evidence | NOT RECORDED |
+| G4-08 | 4 | High | OPEN | Original requirement remains unclosed; no later closure evidence is recorded. | Verify application/runtime storage mappings for every asset type. | S0 + S1 + S2 | None newly decided; seek a decision if required by evidence | NOT RECORDED |
+| G4-09 | 4 | High | OPEN | Original requirement remains unclosed; no later closure evidence is recorded. | Decide object-storage/CDN strategy and timing for scale; mark unknown facts OPEN. | S0 + S1 + S2 | PENDING in assigned Gate; no amendment inferred | NOT RECORDED |
+| G4-10 | 4 | Critical | OPEN | Read-only media audit found 3 database rows missing files, 24 managed files without database rows, and 1 privacy/storage mismatch. | Verify the recorded finding and resolve safely in its assigned Gate; supply closure evidence before closure. | S0 + S1 + S2 | None newly decided; seek a decision if required by evidence | NOT RECORDED |
+| G4-11 | 4 | Critical | OPEN | `storage/app/media/temp` is root:root mode 0700 while request/worker runtime identity is shrang:shrang. | Verify the recorded finding and resolve safely in its assigned Gate; supply closure evidence before closure. | S0 + S1 + S2 | None newly decided; seek a decision if required by evidence | NOT RECORDED |
+| G4-12 | 4 | Critical | OPEN | `public/storage` points to the historical staging storage path and requires dedicated safe validation/correction. | Verify the recorded finding and resolve safely in its assigned Gate; supply closure evidence before closure. | S0 + S1 + S2 | None newly decided; seek a decision if required by evidence | NOT RECORDED |
+| G4-13 | 4 | High | OPEN | `storage/app/public` and main public subdirectories are owned by nobody:nobody rather than the documented runtime identity; validate before correction. | Verify the recorded finding and resolve safely in its assigned Gate; supply closure evidence before closure. | S0 + S1 + S2 | None newly decided; seek a decision if required by evidence | NOT RECORDED |
+| G5-01 | 5 | High | OPEN | Original requirement remains unclosed; no later closure evidence is recorded. | Record each post-Final-QA owner correction as a separate package with exact commit, scope, tests, deployment, and acceptance state; do not bundle unrelated fixes under one label. | S0 + S1 + S2 | None newly decided; seek a decision if required by evidence | NOT RECORDED |
+| G5-02 | 5 | Critical | OPEN | Finish owner acceptance of Correction 1A across Song and Bed: pre-form credit guidance, no 500, real Get More Credits flow, sufficient-credit form entry, regeneration success/failure notices. | Obtain owner real-browser acceptance for current Correction 1A at `9cece45`: the existing Create handler calls the existing credit dialog for insufficient Song/Bed while sufficient users enter existing forms. | S0 + S1 + S2 | None newly decided; seek a decision if required by evidence | NOT RECORDED |
+| G5-03 | 5 | High | OPEN | Correction 1B: expose already-retained previous audio versions for owner preview and safe selection; keep exactly one primary, no regeneration charge for selecting an existing version. | Correction 1B—previous retained audio preview and safe selection—is **NOT STARTED**. Preserve one primary asset and do not charge regeneration credits for selecting an existing version. | S0 + S1 + S2 | None newly decided; seek a decision if required by evidence | NOT RECORDED |
+| G5-04 | 5 | High | OPEN | Formal acceptance matrix for result guidance, Studio media protection during regeneration, My Clips audio/cover/reel/public state accuracy, download/share availability. | Complete the Song/Bed/Cover/Reel/Studio/My Clips/Player matrix for sufficient/insufficient credits, success, failure, stale state, media protection, download/share, visibility, and result guidance. | S0 + S1 + S2 | None newly decided; seek a decision if required by evidence | NOT RECORDED |
+| G5-05 | 5 | High | OPEN | Complete user-facing provider outage, quota/capacity, insufficient-credit, failed and stale-state messages across Create/Studio/My Clips/Player. | Complete truthful user-facing failed, stale, quota, and capacity presentation. Gate 8 owns provider-wide outage/status and receipt completion; Gate 5 consumes that behavior. | S0 + S1 + S2 | None newly decided; seek a decision if required by evidence | NOT RECORDED |
+| G5-06 | 5 | High | OPEN | Repeat one owner end-to-end walkthrough only after all Gate-5 corrections are complete; record acceptance evidence. | Perform and record the final Gate-5 owner walkthrough only after all Gate-5 corrections close. | S0 + S1 + S2 | None newly decided; seek a decision if required by evidence | NOT RECORDED |
+| G6-01 | 6 | High | OPEN | Owner decision/amendment: original requirement says audited hide/restore/delete; current moderation intentionally has hide/restore but no Admin hard-delete. Record the final release rule explicitly. | Implement original audited delete behavior or record an explicit OWNER-AMENDED hide/restore-only release policy. | S0 + S1 + S2 | PENDING in assigned Gate; no amendment inferred | NOT RECORDED |
+| G6-02 | 6 | Medium | OPEN | Protect completed reporting queue, duplicate protection, throttling, hide/restore and moderator evidence; do not rebuild. | Verify blocked/hidden content is excluded from Discover and all public delivery/share surfaces. | S0 + S1 + S2 | None newly decided; seek a decision if required by evidence | NOT RECORDED |
+| G6-03 | 6 | High | OPEN | Original requirement remains unclosed; no later closure evidence is recorded. | Verify and record the public self-publishing limitation/policy until moderation requirements are satisfied. | S0 + S1 + S2 | PENDING in assigned Gate; no amendment inferred | NOT RECORDED |
+| G6-04 | 6 | Decision | OPEN | Prompt-abuse/banned-word filtering is a PENDING OWNER DECISION unless governing source evidence proves it is a current-release requirement. Do not invent the requirement. | Prompt-abuse/banned-word filtering is **PENDING OWNER DECISION** as a possible current-release requirement. It is not classified as an original v1.0 requirement without source evidence. | S0 + S1 + S2 | PENDING in assigned Gate; no amendment inferred | NOT RECORDED |
+| G7-01 | 7 | Critical | OPEN | Build/complete one Laravel localization architecture for the app; move hard-coded user-facing strings into translation files instead of page-by-page duplication. Gate 0C: hard-coded strings remain. | Complete one Laravel localization architecture and extract hard-coded user-facing strings. | S0 + S1 + S2 | None newly decided; seek a decision if required by evidence | NOT RECORDED |
+| G7-02 | 7 | Critical | OPEN | Owner decision: exact launch interface locales. At minimum complete all currently exposed locales; never show a locale selector for an incomplete translation. | Obtain owner decision on launch interface locales; complete every exposed locale and never offer an incomplete selector choice. | S0 + S1 + S2 | PENDING in assigned Gate; no amendment inferred | NOT RECORDED |
+| G7-03 | 7 | Critical | OPEN | Public Urdu, Arabic and Hindi interface selections currently fall back to English because the actual interface allowlist is only en/ps/fa. | Correct the current mismatch where public selectors expose languages beyond proven `en`/`ps`/`fa` interface support and some selections fall back to English. | S0 + S1 + S2 | None newly decided; seek a decision if required by evidence | NOT RECORDED |
+| G7-04 | 7 | Critical | OPEN | Complete full app translation for launch locales across Home, Create, Song/Bed forms, Studio, My Clips, Player, Discover, Credits/Pricing, Account/Auth, verification/reset, Support/FAQ, system notices, errors and dialogs. | Translate Home, Create/Song/Bed, Studio, My Clips, Player, Discover, Credits/Pricing, Account/Auth, verification/reset, Support/FAQ, notices, errors, dialogs, and approved legal-page surfaces. | S0 + S1 + S2 | None newly decided; seek a decision if required by evidence | NOT RECORDED |
+| G7-05 | 7 | High | OPEN | Keep interface locale separate from content-generation language; preserve Pashto, Dari Afghanistan and Farsi Iran as distinct generation choices. | Keep interface locale separate from generation language and preserve distinct Pashto, Dari Afghanistan, and Farsi Iran generation choices. | S0 + S1 + S2 | None newly decided; seek a decision if required by evidence | NOT RECORDED |
+| G7-06 | 7 | Critical | OPEN | Localize transactional emails and ensure RTL email rendering for supported RTL interface locales. Transactional email templates/classes are currently English/hard-coded and are not localized. | Localize transactional emails and validate RTL email rendering. | S0 + S1 + S2 | None newly decided; seek a decision if required by evidence | NOT RECORDED |
+| G7-07 | 7 | Critical | OPEN | RTL acceptance matrix across Create, Studio, My Clips, Player, Discover, emails, notices/dialogs, Admin content/messages and reel overlays. Gate 0C: full RTL acceptance matrix absent. | Complete RTL acceptance across pages, dialogs, errors, emails, Admin content/messages, and Reel/title/lyric overlays. | S0 + S1 + S2 | None newly decided; seek a decision if required by evidence | NOT RECORDED |
+| G7-08 | 7 | High | OPEN | Reel/title/lyric overlays must use proper RTL shaping/rendering; do not rely on broken direct FFmpeg text for Pashto/Dari/Urdu. | Use proper RTL shaping/rendering for overlays; do not rely on broken direct FFmpeg text rendering. | S0 + S1 + S2 | None newly decided; seek a decision if required by evidence | NOT RECORDED |
+| G7-09 | 7 | High | OPEN | Audit legacy locale codes/selectors (fa, fa_af, fa_ir and any Urdu/Arabic/Hindi interface options) and either complete or remove them from public interface choices. | Reconcile legacy `fa`, `fa_af`, and `fa_ir` codes and any Urdu/Arabic/Hindi interface choices. | S0 + S1 + S2 | PENDING in assigned Gate; no amendment inferred | NOT RECORDED |
+| G7-10 | 7 | High | OPEN | Pashto pronunciation/dictionary remains an active quality package; define the final owner-approved provenance/dialect/native-review rule or formally amend the older requirement. | Protect the simplified pronunciation workflow: manual Admin save is owner approval and source/dialect are optional in normal workflow. Formally record the departure from older provenance/native-review wording as OWNER-AMENDED before Gate closure. | S0 + S1 + S2 | PENDING in assigned Gate; no amendment inferred | NOT RECORDED |
+| G7-11 | 7 | High | OPEN | Original requirement remains unclosed; no later closure evidence is recorded. | Continue Pashto pronunciation/dictionary refinement as active quality work without rewriting canonical original lyrics. | S0 + S1 + S2 | None newly decided; seek a decision if required by evidence | NOT RECORDED |
+| G8-01 | 8 | High | OPEN | Provider outage/status notices driven by truthful internal/provider evidence; no invented health or quota meters. | Complete truthful provider outage/status notices driven by verified evidence; do not invent health, quota, or availability. | S0 + S1 + S2 | None newly decided; seek a decision if required by evidence | NOT RECORDED |
+| G8-02 | 8 | High | OPEN | Generation receipt/history showing credits reserved/charged/released and safe provider/model metadata after telemetry is trustworthy. | Complete generation receipts/history for credits reserved, charged, or released plus safe provider/model metadata after telemetry is trustworthy. | S0 + S1 + S2 | None newly decided; seek a decision if required by evidence | NOT RECORDED |
+| G8-03 | 8 | Medium | OPEN | Verify whether existing Studio/media cards satisfy the original unified media/dashboard requirement; improve existing structure only if incomplete. | Verify whether existing Studio/media cards satisfy the original unified media/dashboard requirement; improve existing structure only if evidence shows a gap. | S0 + S1 + S2 | None newly decided; seek a decision if required by evidence | NOT RECORDED |
+| G8-04 | 8 | High | OPEN | Original requirement remains unclosed; no later closure evidence is recorded. | Complete My Clips search and selectable sorting while protecting existing filters and pagination. | S0 + S1 + S2 | None newly decided; seek a decision if required by evidence | NOT RECORDED |
+| G8-05 | 8 | Decision | OPEN | Reel thumbnail extraction is not implemented; current Player OG uses cover art. Classify whether a separate Reel-thumbnail requirement is needed for the current release. | Classify and complete or explicitly amend the original Reel-thumbnail requirement. | S0 + S1 + S2 | PENDING in assigned Gate; no amendment inferred | NOT RECORDED |
+| G8-06 | 8 | Decision | OPEN | Explicitly owner-amend/postpone user audio upload activation and browser recording until safety/storage/credit/moderation dependencies are ready. | Obtain explicit owner amendments if user audio upload and browser recording remain disabled/outside the current release. | S0 + S1 + S2 | PENDING in assigned Gate; no amendment inferred | NOT RECORDED |
+| G8-07 | 8 | Decision | OPEN | Explicitly keep subscriptions, automatic provider failover, longer/high-volume generation, public API/mobile clients, automated social publishing, and premium/full AI video out of the current release unless owner reopens them. | Record PENDING owner decisions for subscriptions, automatic provider failover, longer/high-volume generation, public API/mobile clients, automated social publishing, and premium/full AI video. | S0 + S1 + S2 | PENDING in assigned Gate; no amendment inferred | NOT RECORDED |
+| G8-08 | 8 | High | OPEN | Current default cover-provider label says Stability while active cover engine is Gemini 3.1; reconcile provider registry/config labeling without inventing runtime facts. | Verify the recorded finding and resolve safely in its assigned Gate; supply closure evidence before closure. | S0 + S1 + S2 | None newly decided; seek a decision if required by evidence | NOT RECORDED |
+| G9-01 | 9 | Critical | OPEN | Required automated regression suite must finish with zero required failures; fix the obsolete Retry wording assertion instead of shipping a known red test. | Required automated regression must finish with zero required failures; correct the prior obsolete Retry wording assertion. | S0 + S1 + S2 | None newly decided; seek a decision if required by evidence | NOT RECORDED |
+| G9-02 | 9 | Critical | OPEN | Add/define browser-level interaction coverage for critical JS flows and runtime-user permission smoke; owner testing found defects markup-only tests missed. Gate 0C: browser interaction coverage gap remains. | Add browser-level coverage for critical JavaScript interactions and runtime-user permission smoke/coverage. | S0 + S1 + S2 | None newly decided; seek a decision if required by evidence | NOT RECORDED |
+| G9-03 | 9 | Critical | OPEN | Run final end-to-end automated + manual matrix only after Gates 0-8 close; previous Final-QA closure is superseded by later owner-discovered defects. | Run the final automated/manual matrix only after Gates 0–8 close; later owner defects supersede the earlier current-readiness conclusion. | S0 + S1 + S2 | None newly decided; seek a decision if required by evidence | NOT RECORDED |
+| G9-04 | 9 | High | OPEN | Dedicated SEO closure: titles, descriptions, canonicals, robots, sitemap, index/noindex, duplicate/stale URLs, OG/Twitter previews, public/private/moderated clip behavior. Gate 0C: SEO/publication gaps remain; possible lyrics_public behavior is VERIFY under G1-09, not a proven leak. | Audit titles, descriptions, canonicals, robots, sitemap, index/noindex, duplicate/stale URLs, OG/Twitter metadata, and public/private/moderated clip behavior. | S0 + S1 + S2 | None newly decided; seek a decision if required by evidence | NOT RECORDED |
+| G9-05 | 9 | High | OPEN | Final responsive/mobile/desktop usability pass on real browser widths, including RTL and primary actions; avoid aesthetic redesign. | Complete real-browser responsive/mobile/desktop and RTL acceptance for primary actions. | S0 + S1 + S2 | None newly decided; seek a decision if required by evidence | NOT RECORDED |
+| G9-06 | 9 | Critical | OPEN | Complete deployment/rollback runbook: preflight, migration review, cache plan, runtime ownership, queue restart rule, scheduler, storage mapping, health checks and rollback steps. Gate 0C: complete deployment/rollback runbook missing. | Complete deployment/rollback runbook covering preflight, migration review, cache plan, runtime ownership, worker-restart rule, scheduler, storage mapping, health checks, and rollback. | S0 + S1 + S2 | None newly decided; seek a decision if required by evidence | NOT RECORDED |
+| G9-07 | 9 | Critical | OPEN | Final operational monitoring/alarm closure: backup failure, worker/Redis, stale jobs, failed jobs, provider 429/quota, disk/storage, database, scheduler. | Close monitoring/alarms for backup, payment/webhooks, workers, Redis, queues, stale/failed jobs, provider 429/quota/capacity, disk/storage, database, and scheduler. | S0 + S1 + S2 | None newly decided; seek a decision if required by evidence | NOT RECORDED |
+| G9-08 | 9 | High | OPEN | Final verified backup/PITR restoration test and explicit owner decision on off-server backup layer. | Prove storage mappings and complete final backup/PITR restoration evidence; obtain owner decision on off-server backup. | S0 + S1 + S2 | PENDING in assigned Gate; no amendment inferred | NOT RECORDED |
+| G9-09 | 9 | High | OPEN | Final real transactional-email acceptance for verification/reset and any launch-critical email after localization changes. | Complete final real transactional-email acceptance after localization changes. | S0 + S1 + S2 | None newly decided; seek a decision if required by evidence | NOT RECORDED |
+| G9-10 | 9 | Critical | OPEN | Final owner product acceptance only after every Gate requirement is DONE or explicitly OWNER-AMENDED for the current release and registers are committed. | Record final owner product acceptance only after every requirement is DONE or OWNER-AMENDED and closure registers are committed. | S0 + S1 + S2 | PENDING in assigned Gate; no amendment inferred | NOT RECORDED |
+| G9-11 | 9 | Critical | OPEN | Actionable alarms are largely absent for worker/Redis, stale/failed jobs, provider limits/outages, payment/webhooks, disk/storage, database and scheduler. | Verify the recorded finding and resolve safely in its assigned Gate; supply closure evidence before closure. | S0 + S1 + S2 | None newly decided; seek a decision if required by evidence | NOT RECORDED |
+| G9-12 | 9 | High | OPEN | Authenticated `/dashboard` route is declared twice; record and correct later as a bounded route-quality issue. | Verify the recorded finding and resolve safely in its assigned Gate; supply closure evidence before closure. | S0 + S1 + S2 | None newly decided; seek a decision if required by evidence | NOT RECORDED |
+| G9-13 | 9 | High | OPEN | Current backup/restore is healthy, but the latest verified manifest recorded an earlier Git HEAD than the current app HEAD; final launch backup evidence must be refreshed at closure time. Final backup evidence must correspond to the final launch HEAD; this governance commit does not refresh backup evidence. | Verify the recorded finding and resolve safely in its assigned Gate; supply closure evidence before closure. | S0 + S1 + S2 | None newly decided; seek a decision if required by evidence | NOT RECORDED |
+| M-01 | 2 | Maintenance | POSTPONE | Historical 10 unpaid/expired Pending payment rows: Historical cleanup only; Stripe proved no money received. Do not treat as customer-money blocker. | Retain separate bounded maintenance/decision scope; no cleanup or expansion authorization. | S1 + preserved register history | PENDING if action/policy needed; no new owner decision | NOT RECORDED |
+| M-02 | 4 | Maintenance | POSTPONE | Historical sensitive logs/provider-response retention: Unsafe new writes were prevented; historical cleanup/retention architecture remains a separate bounded maintenance package. | Retain separate bounded maintenance/decision scope; no cleanup or expansion authorization. | S1 + preserved register history | PENDING if action/policy needed; no new owner decision | NOT RECORDED |
+| M-03 | 2 | Maintenance | POSTPONE | Partial refunds: Postponed until explicit proportional-credit policy exists. | Retain separate bounded maintenance/decision scope; no cleanup or expansion authorization. | S1 + preserved register history | PENDING if action/policy needed; no new owner decision | NOT RECORDED |
+| M-04 | 9 | Maintenance | POSTPONE | Off-server backup layer: Separate owner decision; local verified backup/PITR is protected. | Retain separate bounded maintenance/decision scope; no cleanup or expansion authorization. | S1 + preserved register history | PENDING if action/policy needed; no new owner decision | NOT RECORDED |
+| M-05 | 2 | Maintenance | POSTPONE | Provider-preview maturity / future provider modes: Do not expand without owner approval and provider registry evidence. | Retain separate bounded maintenance/decision scope; no cleanup or expansion authorization. | S1 + preserved register history | PENDING if action/policy needed; no new owner decision | NOT RECORDED |
+| M-06 | 7 | Maintenance | POSTPONE | Ongoing Pashto pronunciation refinement: Continue after Gate-7 structural localization/RTL work; not a substitute for translation closure. | Retain separate bounded maintenance/decision scope; no cleanup or expansion authorization. | S1 + preserved register history | PENDING if action/policy needed; no new owner decision | NOT RECORDED |
+
+## 10. Permanent Issue Tracking Protocol
+
+This main document is the owner-readable master work list. It must be updated continuously as development discovers new unfinished work.
+
+### Required rule for every new issue
+Every issue discovered by owner testing, Codex audit, automated tests, logs, LIVE baseline, security review, payment review, queue review, media audit, localization review, SEO review or launch review must be recorded with:
+
+- Persistent issue ID.
+- Gate.
+- Priority.
+- Status: OPEN / VERIFY / DONE / PROTECTED / OWNER DECISION / OWNER-AMENDED.
+- Exact factual problem.
+- Evidence/source and date.
+- Required action.
+- Dependencies and what must not change.
+- Closure evidence and commit when finished.
+
+### Two-place recording rule
+The issue must be recorded in:
+1. this canonical main Constitution/completion document; and
+2. the appropriate living register(s).
+
+An issue is not considered safely tracked if it exists only in chat history, a pasted audit, Codex transcript, or one register.
+
+### No-jump handling
+New issues are recorded immediately, but are worked only when their Gate is active unless they meet the emergency exception.
+
+### Gate closure check
+Before any Gate closes, Codex/assistant must search this main document and the living registers for every OPEN/VERIFY issue ID assigned to that Gate. The Gate cannot close while a required issue remains OPEN unless Ajmal explicitly OWNER-AMENDS the requirement.
+
+## 11. Gate 7 localization / translation package — required detail
+
+This domain is explicitly unfinished and must not be treated as visual polish.
+
+### Localization architecture
+- Move user-facing hard-coded strings into one Laravel translation structure instead of continuing page-by-page English text.
+- Locale preference must persist safely and must remain separate from content-generation language.
+- Do not expose an interface locale until its translation is complete enough for the current release.
+- English remains the canonical source text for translation review unless Ajmal decides otherwise.
+
+### Required public-app surfaces
+- Home / Discover / How It Works / Pricing / FAQ / Support.
+- Create entry, Song form, Bed Music form and all credit/error dialogs.
+- Studio, regeneration, asset cards, notices, failures, stale states and download/share guidance.
+- My Clips / media library.
+- Public Player / share metadata where user-facing copy is localized.
+- Credits / packages / checkout-facing Shrang copy.
+- Account, Login, Register, Verification, Forgot/Reset Password.
+- Transactional emails.
+- Validation errors and system notices.
+- Terms / Privacy translation policy must be explicitly decided before exposing localized legal-page links.
+
+### RTL and language correctness
+- Interface locale and generation language remain separate.
+- Pashto, Dari Afghanistan and Farsi Iran remain distinct.
+- RTL must be tested across Create, Studio, My Clips, Player, Discover, emails, dialogs/notices, Admin content/messages and reel overlays.
+- Reel overlays must use proper shaping/rendering for Pashto/Dari/Urdu; do not rely on broken direct FFmpeg text rendering.
+- Urdu/Arabic/Hindi full interface launch is not approved by this document. Gate 0C found exposed choices falling back to English; G7-02/G7-03/G7-09 require an owner locale decision and completion or removal of unsupported choices. Do not mistake policy intent for currently disabled selectors.
+
+### Pashto quality
+- Continue pronunciation/dictionary refinement as a controlled Gate-7 package.
+- Record the owner-approved rule for provenance/dialect/native review. If the older provenance requirement is intentionally simplified, record that as OWNER-AMENDED rather than silently treating it as completed.
+
+## 12. Maintenance / non-blocking backlog
+
+- **M-01 — Historical 10 unpaid/expired Pending payment rows:** Historical cleanup only; Stripe proved no money received. Do not treat as customer-money blocker.
+- **M-02 — Historical sensitive logs/provider-response retention:** Unsafe new writes were prevented; historical cleanup/retention architecture remains a separate bounded maintenance package.
+- **M-03 — Partial refunds:** Postponed until explicit proportional-credit policy exists.
+- **M-04 — Off-server backup layer:** Separate owner decision; local verified backup/PITR is protected.
+- **M-05 — Provider-preview maturity / future provider modes:** Do not expand without owner approval and provider registry evidence.
+- **M-06 — Ongoing Pashto pronunciation refinement:** Continue after Gate-7 structural localization/RTL work; not a substitute for translation closure.
+
+## 13. Required current-release owner decisions
+
+These decisions must be recorded when their Gate is active; they must not be guessed:
+
+1. Final interface launch locales (for example: English + Pashto only, or English + Pashto + Dari).
+2. Whether original typed Admin Retry is required for this release or the Gate-3 requirement is OWNER-AMENDED to truthful 'Retry unavailable'.
+3. Whether moderation hard-delete is required or the current release is explicitly hide/restore-only.
+4. Final retention periods for retired audio/media, logs, provider metadata and account deletion.
+5. Whether off-server backup is required for this release or explicitly deferred.
+6. Which Gate-8 expansions are formally outside the current release.
+7. Whether a separate Reel-thumbnail feature is required for the current release.
+8. Object-storage/CDN scale strategy for the current release.
+9. Whether prompt-abuse/banned-word filtering is a current-release requirement.
+
+## 14. Gate closure packet — required evidence
+
+Before closing any Gate, produce one closure packet containing:
+
+- Requirement-by-requirement table: DONE / OWNER-AMENDED / still OPEN.
+- Exact files/areas changed.
+- Test counts and isolation proof.
+- Real owner/browser acceptance where user-facing.
+- Performance/query evidence where scale matters.
+- Migration YES/NO and backup evidence for risky LIVE writes.
+- Provider/payment/credit/media/data side effects expected vs actual.
+- LIVE health and exact final HEAD.
+- Updated living registers and closure commit.
+
+## 15. Current transition state after Gate 0C
+
+- Repository canonical v3.0 was adopted in governance commit `157274047e906ab4b892390eb273da5762834e2d`.
+- Gate 0C read-only factual LIVE baseline is COMPLETE.
+- Gate 0 is CLOSED WITH EVIDENCE by this atomic Gate 0D commit; G0-01 through G0-04 are DONE / PROTECTED.
+- Gates 1–9 remain OPEN.
+- Admin Improvement remains COMPLETE / OWNER ACCEPTED / DONE / PROTECTED.
+- Final Product QA from the earlier period remains historical evidence but is superseded as current readiness status.
+- Final Product Owner Acceptance is NOT RECORDED.
+- Exactly 3 pending Song jobs + 3 processing Clips existed at Gate 0C inspection; their HTTP-500 attribution remains UNKNOWN.
+- Current stale monitor reports/logs only and does not automatically reconcile.
+- All 273 AI usage rows lacked provider cost at Gate 0C inspection; recorded spend cap effectiveness is therefore OPEN.
+- Current media audit found 3 missing files, 24 orphan managed files, and 1 privacy/storage mismatch.
+- Gate 1 contains a high-priority VERIFY item for possible `lyrics_public` publication/privacy behavior.
+- Correction 1A is deployed but still requires owner browser acceptance of the exact current correction boundary.
+- Correction 1B remains NOT STARTED and belongs to Gate 5.
+- Every future newly discovered issue must be added to this main document and the appropriate living register(s).
+
+## 16. Adoption rule
+
+Ajmal’s 5 September 2026 Gate 0D instruction authorizes preservation-corrected v3.1 adoption and one atomic governance commit. That commit adopts this file with the index, AGENTS and six synchronized registers. v3.0 and V3_1_DRAFT remain unchanged historical predecessor and owner input respectively. No product-scope owner amendment or final acceptance is inferred.
+
+After adoption, no assistant/Codex session may declare a Gate or the product complete based only on phrases such as 'working', 'major cleanup done', 'tests mostly pass', or 'owner QA looked good'. Closure requires the evidence defined here.
+
+---
+
+### Source basis
+
+- Shrang Development Constitution v1.0 — Finalization Governance.
+- Shrang Development Constitution v2.2 — incident/handover governance and safety rules.
+- Shrang Admin Improvement Sub-Constitution v1.0-v1.3.
+- September 2026 gate-status reconciliation audit supplied by Ajmal.
+- Current September 2026 owner-testing conversation and Codex evidence, including the Create 500/runtime permission defect, credit-dialog interaction regression, stale job artifacts, completed Admin/finance/moderation work, and Final-QA findings.
+- Gate 0C read-only factual LIVE baseline dated 4 September 2026, including queue/stale, provider cost, media consistency, runtime ownership, localization, privacy-publication and monitoring findings.
+## 17. Gate 0D preservation and closure packet — 2026-09-05
+
+Starting baseline: branch `main`, HEAD `157274047e906ab4b892390eb273da5762834e2d`; only expected untracked V3_1_DRAFT, no application/unrelated changes. This packet records prior owner-supplied Gate 0C evidence, not new runtime/database observations. No fresh schema/count/settings/service values beyond the supplied record are invented.
+
+Historical v3.0 and owner v3.1 draft remain byte-for-byte unchanged. Detailed preservation audit and complete draft-to-canonical ID crosswalk: [Gate 0D audit](GATE_0D_V3_1_PRESERVATION_AUDIT.md).
+
+- **G0-01: DONE / PROTECTED** — 2026-09-04 superseding entries at 157274047e906ab4b892390eb273da5762834e2d preserve the earlier QA evidence and supersede readiness; reaffirmed by this packet.
+- **G0-02: DONE / PROTECTED** — Canonical v3.1, GOVERNANCE_INDEX and AGENTS adopted in this atomic Gate 0D commit; v3.0 and both drafts preserved.
+- **G0-03: DONE / PROTECTED** — Owner confirms Gate 0C factual LIVE baseline COMPLETE; September 4 owner draft sections 6, 9 and 15 preserve findings and unknowns. Starting Git baseline rechecked in Gate 0D; no new LIVE inspection.
+- **G0-04: DONE / PROTECTED** — All 75 v3.0 requirements retain original IDs/text; all draft rows mapped; all 92 final persistent IDs have main-document and register records. Original v1.0 Gate requirements at f32c217 checked against retained Gate requirements/protected scope.
+
+Gate 0: **CLOSED WITH EVIDENCE** upon this atomic commit. Gates 1–9: **OPEN**. Admin: **COMPLETE / OWNER ACCEPTED / DONE / PROTECTED**, reopened **NO**. Final Product Owner Acceptance: **NOT RECORDED**. This closes source-of-truth synchronization, not later security, payment, queue, media or launch requirements.
+
+Validation: document-only ID/text preservation, draft-row coverage, register parity, append-only history, authority links and Git allowlist checks; no application tests. No application code, DB writes, LIVE data changes, provider/Stripe calls, queue/worker/cache/scheduler/server changes, migrations or cleanup. Closure commit means the Git commit containing this packet (self-reference avoids an impossible embedded self-hash); obtain its exact hash with Git history.
+
+Next Gate = **Gate 1**. First package: G1-RO-01 — read-only privacy/account/runtime verification: lyrics_public in Player visible lyrics and OG/meta description; login throttling; Google provider-ID/safe-linking structure; session/cookie/HTTPS/trusted-proxy safety; runtime ownership/write paths and effective server-security evidence. NOT STARTED; requires its own bounded read-only execution package. No Gate-1 verification occurs in Gate 0D.
+
+### Retained v3.0 safeguards and protected scope
+
+The following predecessor clauses remain binding; they close omissions in the owner draft rather than reopening completed work. Admin Sub-Constitution remains subordinate; its historical v3.0 links do not override the current authority index. Original v1.0 requirements are preserved in Git at `f32c217`. Material source conflicts require STOP and inspection. Historical register entries remain append-only. Before/after briefings must include environment, isolation, side effects, Git/deployment state and the exact next step.
+
+#### Non-negotiable working rules
+
+- **Existing-first:** inspect current routes, controllers, models, services, schema, views, tests, registers, and verified evidence before proposing work.
+- **Working means protect:** do not rebuild working behavior merely because another architecture is possible.
+- **One current package:** one Gate/package at a time.
+- **No jumping:** log non-emergency findings under the correct Gate and finish the current package first.
+- **Emergency exception only:** active data loss, privacy leak, security exploit, customer-money loss, or material outage may interrupt the current Gate. Return to the interrupted Gate after the emergency closes.
+- **Read-only before write:** every package begins with evidence inspection.
+- **Owner-visible approval:** explain WHAT, WHERE, WHY, EFFECT, and protected behavior before visible changes.
+- **Dangerous LIVE actions:** require explicit bounded approval, exact targets, recovery evidence, and no inference.
+- **Central test safety:** `SHRANG_TEST_ENVIRONMENT=isolated` and SQLite `:memory:` are mandatory. MySQL and `shrang_staging` are denied. Never clear production config cache as a test shortcut.
+- **Dry-run before destructive cleanup:** cleanup must be bounded, counted, auditable, and recoverable.
+- **Explicit Git staging:** never use `git add .` or `git add -A`.
+- **No premature completion claim:** do not call Shrang finished, ready, or accepted before every Gate is closed and final owner acceptance is recorded.
+- Protect secrets, private content, provider bodies, prompts, lyrics, credentials, and private media.
+- Provider, payment, credit, queue, database, media, migration, or destructive operations require their own explicit authorization.
+
+#### Protected completed work
+
+The following bounded work is DONE / PROTECTED according to later Git, register, test, LIVE, and owner evidence:
+
+- ADMIN-3, ADMIN-4, ADMIN-5, ADMIN-FIN, ADMIN-MOD, and ADMIN-FINAL.
+- The overall Admin Improvement program: **COMPLETE / OWNER ACCEPTED / DONE / PROTECTED**.
+- Email-verification mechanics, enforcement rollout, and acceptance evidence.
+- Finance, full-refund, dispute, credit-package, purchase-snapshot, reservation, debit/release, and webhook safeguards within their evidenced scopes.
+- Reporting, moderation queue, duplicate/throttle safeguards, hide/restore, and audit evidence.
+- Existing private-media, backup/PITR, test-safety, Create, Studio, credit, generation, and operational corrections within their evidenced scopes.
+
+Completed Admin packages do not automatically close Product Gates. Reopen only a directly proven bounded regression, not the accepted Admin program.
+
+
+#### Preserved Gate-specific completed foundations
+
+Gate 0 — Protected: current Laravel repository, Git history, v2.2 safety/incident evidence, living registers, and centralized test barrier.
+
+Gate 1 — Protected: HTTPS foundations, verification, private-media safeguards, log-source prevention, active-account controls, and the corrected runtime ownership incident.
+
+Gate 2 — Protected: verified webhook, package snapshot, refund/dispute, reservation, idempotency, charge/release, and completed ADMIN-FIN safeguards.
+
+Gate 3 — Protected: completed bounded backlog work, scheduled stale monitoring foundations, terminal-state hardening, and fail-closed unavailable Retry.
+
+Gate 4 — Protected: private delivery, public/private foundations, durable-output lifecycle, dry-run tooling, and backup/PITR evidence.
+
+Gate 5 — Protected: existing Create/Studio/credit flows, server-authoritative billing failure, Studio regeneration notices/media protection, and completed correction commits within their exact scopes.
+
+Gate 6 — Protected: reporting intake, moderation queue, deduplication/throttling, hide/restore, public fail-closed behavior, and audit evidence are **DONE / PROTECTED**.
+
+Gate 7 — Protected: interface/content-language separation foundations, distinct Pashto/Dari Afghanistan/Farsi Iran generation choices, partial RTL, and accepted pronunciation Admin workflow.
+
+Gate 8 — Protected: Bed Music is **DELIVERED / DONE / PROTECTED** within its evidenced current flow; Studio/media and My Clips foundations also exist.
+
+Gate 9 — Protected: central test safety, extensive automated suites, backup/PITR, existing SEO primitives, and accepted Admin regression evidence.
