@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\EmailVerificationPolicy;
 use App\Services\MediaStorageService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -26,7 +27,24 @@ class AccountController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', 'unique:users,email,'.$user->id],
         ]);
-        $user->update($validated);
+        $user->fill($validated);
+        $emailChanged = $user->isDirty('email');
+        if ($emailChanged) {
+            $user->email_verified_at = null;
+        }
+        $user->save();
+
+        if ($emailChanged && app(EmailVerificationPolicy::class)->enabled()) {
+            try {
+                $user->sendEmailVerificationNotification();
+            } catch (\Exception $e) {
+                return redirect()->route('verification.notice')->with('error',
+                    'Your email was updated, but the verification message could not be requested. Please try resending it.');
+            }
+
+            return redirect()->route('verification.notice')->with('success',
+                'Profile updated. Please verify your new email address.');
+        }
 
         return redirect()->route('account')->with('success', 'Profile updated.');
     }
