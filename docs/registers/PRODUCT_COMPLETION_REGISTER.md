@@ -486,3 +486,15 @@ No application code/tests, DB writes, LIVE data changes, provider/Stripe calls, 
 | M-06 | 7 | Maintenance | POSTPONE | Ongoing Pashto pronunciation refinement: Continue after Gate-7 structural localization/RTL work; not a substitute for translation closure. | Retain separate bounded maintenance/decision scope; no cleanup or expansion authorization. | S1 + preserved register history | PENDING if action/policy needed; no new owner decision | NOT RECORDED |
 
 Next: G1-RO-01 — read-only privacy/account/runtime verification: lyrics_public in Player visible lyrics and OG/meta description; login throttling; Google provider-ID/safe-linking structure; session/cookie/HTTPS/trusted-proxy safety; runtime ownership/write paths and effective server-security evidence. NOT STARTED; requires its own bounded read-only execution package. No Gate-1 verification occurs in Gate 0D.
+
+
+## 2026-09-05 — G1-FIX-01 / G1-09 closure and G1-10 intake
+
+Superseding current entry; historical entries and VERIFY evidence above remain unchanged. Authority/evidence: canonical v3.1 section 18, G1-RO-01, owner G1-FIX-01 instruction, and this atomic G1-FIX-01 commit from `6b1dbaddb4c2e78d2de19392b422bd74c15c85a3`.
+
+| ID / Gate / Priority | Status | Problem and evidence | Required action / decision / closure |
+|---|---|---|---|
+| G1-09 / 1 / Critical | DONE / PROTECTED | VERIFY at Gate 0D → VERIFIED DEFECT at G1-RO-01: hidden lyrics could appear in Player HTML/social descriptions and lyric-derived public titles. G1-FIX-01 also covers the same title fallback on home. No actual private-lyric access by a particular person is established. | Fixed public title/body/metadata rules; explicit titles and owner/internal behavior preserved. PublicLyricsPrivacyTest 8 tests / 92 assertions; selected media/moderation regression 33 tests / 253 assertions, all passing in isolation. Closure: this atomic G1-FIX-01 commit; no owner amendment required. |
+| G1-10 / 1 / High | OPEN / UNFINISHED | AccountController::updateProfile changes email while retaining email_verified_at; G1-RO-01 read-only inspection. Verification can apply to a replacement address without proving control of it. | Future bounded fix: safely invalidate/re-establish verification after email changes and prove current-address binding while preserving auth/account protections. No policy decision inferred. Closure evidence/commit: NOT RECORDED. Recorded only, not fixed here. |
+
+G1-01–G1-08 remain unchanged/OPEN. Gate 0 CLOSED WITH EVIDENCE; Gates 1–9 OPEN. Admin COMPLETE / OWNER ACCEPTED / DONE / PROTECTED; final owner product acceptance NOT RECORDED. No LIVE DB/data, provider/Stripe, queue/worker/server changes. No migration. Next recommendation only: G1-01 / G1-FIX-02 bounded login throttle and active-session regression proof; NOT STARTED.

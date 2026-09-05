@@ -83,7 +83,7 @@
                 {{-- Cover --}}
                 <div class="discover-card__cover">
                     @if($cover)
-                        <img src="{{ $cover->delivery_url }}" alt="{{ $clip->display_title }}" class="discover-card__cover-img">
+                        <img src="{{ $cover->delivery_url }}" alt="{{ $clip->public_display_title }}" class="discover-card__cover-img">
                     @endif
 
                     @if($reel)
@@ -104,7 +104,7 @@
                 {{-- Info --}}
                 <div class="discover-card__body">
                     @php $langNames = ["ps"=>"Pashto","fa_af"=>"Dari","fa_ir"=>"Farsi","fa"=>"Dari","ur"=>"Urdu","ar"=>"Arabic","hi"=>"Hindi","en"=>"English"]; @endphp
-                    <div class="discover-card__title" dir="{{ $clip->script_direction ?? 'auto' }}">{{ $clip->display_title }}</div>
+                    <div class="discover-card__title" dir="{{ $clip->script_direction ?? 'auto' }}">{{ $clip->public_display_title }}</div>
                     <div class="discover-card__meta-tags">
                         <span>{{ $langNames[$clip->language] ?? strtoupper($clip->language) }}</span>
                         <span>{{ $type }}</span>

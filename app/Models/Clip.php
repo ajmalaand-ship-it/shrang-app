@@ -51,10 +51,20 @@ class Clip extends Model
 
     public function getDisplayTitleAttribute(): string
     {
+        return $this->resolveDisplayTitle(true);
+    }
+
+    public function getPublicDisplayTitleAttribute(): string
+    {
+        return $this->resolveDisplayTitle((bool) $this->lyrics_public);
+    }
+
+    private function resolveDisplayTitle(bool $allowLyrics): string
+    {
         if (! empty($this->title)) {
             return $this->title;
         }
-        if (! empty($this->lyrics_input)) {
+        if ($allowLyrics && ! empty($this->lyrics_input)) {
             $firstLine = trim(strtok($this->lyrics_input, "\n"));
             if ($firstLine !== '') {
                 return mb_substr($firstLine, 0, 50);

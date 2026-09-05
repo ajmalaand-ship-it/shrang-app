@@ -52,7 +52,7 @@
                         <span class="sh-badge sh-badge--reel home-hero__card-badge">{{ __('ui.home.badge_reel') }}</span>
                         <button type="button" class="home-hero__sound" id="hero-sound" onclick="event.preventDefault();event.stopPropagation();toggleHeroSound(this);" aria-label="Toggle sound">🔇</button>
                     @elseif($heroCover)
-                        <img src="{{ $heroCover->delivery_url }}" alt="{{ $heroClip->display_title }}" class="home-hero__card-video">
+                        <img src="{{ $heroCover->delivery_url }}" alt="{{ $heroClip->public_display_title }}" class="home-hero__card-video">
                         <span class="sh-badge sh-badge--lang home-hero__card-badge">{{ $heroLangNames[$heroClip->language] ?? strtoupper($heroClip->language) }}</span>
                     @else
                         <div class="home-featured__placeholder"><span>♪</span><small>Shrang</small></div>
@@ -92,10 +92,10 @@
                 $type  = $audio?->type === 'bed_audio' ? __('ui.home.type_background') : __('ui.home.type_song');
                 $langNames = ["ps"=>"Pashto","fa_af"=>"Dari","fa_ir"=>"Farsi","fa"=>"Dari","ur"=>"Urdu","ar"=>"Arabic","hi"=>"Hindi","en"=>"English"];
             @endphp
-            <a href="{{ route('player.show', $clip->slug) }}" class="home-featured__card" aria-label="{{ __('ui.home.open_clip', ['title' => $clip->display_title]) }}">
+            <a href="{{ route('player.show', $clip->slug) }}" class="home-featured__card" aria-label="{{ __('ui.home.open_clip', ['title' => $clip->public_display_title]) }}">
                 <div class="home-featured__cover">
                     @if($cover)
-                        <img src="{{ $cover->delivery_url }}" alt="{{ $clip->display_title }}" class="home-featured__img">
+                        <img src="{{ $cover->delivery_url }}" alt="{{ $clip->public_display_title }}" class="home-featured__img">
                     @else
                         <div class="home-featured__placeholder">
                             <span>♪</span>
@@ -104,7 +104,7 @@
                     @endif
                 </div>
                 <div class="home-featured__info">
-                    <div class="home-featured__title" dir="{{ $clip->script_direction ?? 'auto' }}">{{ $clip->display_title }}</div>
+                    <div class="home-featured__title" dir="{{ $clip->script_direction ?? 'auto' }}">{{ $clip->public_display_title }}</div>
                     <div class="home-featured__meta">
                         <span class="sh-badge sh-badge--lang">{{ $langNames[$clip->language] ?? strtoupper($clip->language) }}</span>
                         @if($reel)

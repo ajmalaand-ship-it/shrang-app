@@ -1,0 +1,170 @@
+<?php
+
+namespace Tests\Feature\Media;
+
+use App\Models\Clip;
+use App\Models\MediaAsset;
+use App\Models\User;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Tests\Support\BuildsIsolatedMediaSchema;
+use Tests\TestCase;
+
+class PublicLyricsPrivacyTest extends TestCase
+{
+    use BuildsIsolatedMediaSchema;
+
+    private const FIRST_LINE = 'SyntheticHiddenLyricFirstLine';
+
+    private const SECOND_LINE = 'SyntheticHiddenLyricSecondLine';
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->assertIsolatedTestDatabase();
+        Http::preventStrayRequests();
+        Queue::fake();
+        $this->rebuildIsolatedMediaSchema();
+        $this->useIsolatedMediaDisks();
+        Schema::table('clip_features', function (Blueprint $table): void {
+            $table->integer('sort_order')->default(0);
+        });
+    }
+
+    public function test_hidden_lyrics_preserve_explicit_public_title_and_audio(): void
+    {
+        [$clip, , $audio] = $this->clip('Explicit public title');
+        $response = $this->get(route('player.show', $clip->slug))->assertOk()
+            ->assertSee('Explicit public title')->assertSee($audio->delivery_url, false);
+        $this->assertHidden($response->getContent());
+        $response->assertSee('<meta property="og:title" content="Explicit public title — Shrang">', false)
+            ->assertSee('<meta property="og:description" content="">', false)
+            ->assertSee('<meta name="twitter:description" content="">', false);
+        $this->get($audio->delivery_url)->assertOk()->assertHeader('content-type', 'audio/mpeg');
+        Queue::assertNothingPushed();
+    }
+
+    public function test_hidden_lyrics_with_blank_title_use_neutral_public_fallback(): void
+    {
+        [$clip] = $this->clip();
+        $response = $this->get(route('player.show', $clip->slug))->assertOk()
+            ->assertSee('<title>Untitled Clip — Shrang</title>', false)
+            ->assertSee('<meta property="og:title" content="Untitled Clip — Shrang">', false)
+            ->assertSee('<meta name="twitter:title" content="Untitled Clip — Shrang">', false);
+        $this->assertHidden($response->getContent());
+        $this->assertSame(self::FIRST_LINE, $clip->display_title);
+    }
+
+    public function test_hidden_metadata_stays_private_without_audio_too(): void
+    {
+        [$clip] = $this->clip(withAudio: false);
+        $response = $this->get(route('player.show', $clip->slug))->assertOk()->assertSee('Untitled Clip');
+        $this->assertHidden($response->getContent());
+    }
+
+    public function test_opted_in_lyrics_keep_public_body_metadata_and_title_fallback(): void
+    {
+        [$clip] = $this->clip(publicLyrics: true);
+        $this->get(route('player.show', $clip->slug))->assertOk()
+            ->assertSee(self::SECOND_LINE)
+            ->assertSee('player-lyrics-card')
+            ->assertSee('<title>'.self::FIRST_LINE.' — Shrang</title>', false)
+            ->assertSee('<meta property="og:description" content="'.self::FIRST_LINE.' '.self::SECOND_LINE.'">', false)
+            ->assertSee('<meta name="twitter:description" content="'.self::FIRST_LINE.' '.self::SECOND_LINE.'">', false);
+        $this->get('/discover')->assertOk()->assertSee(self::FIRST_LINE)->assertSee(self::SECOND_LINE);
+        $this->get('/')->assertOk()->assertSee(self::FIRST_LINE);
+    }
+
+    public function test_discover_and_home_hide_lyric_fallbacks_including_image_and_link_labels(): void
+    {
+        [$clip, $owner] = $this->clip();
+        MediaAsset::create([
+            'clip_id' => $clip->id, 'user_id' => $owner->id, 'type' => 'cover_image',
+            'storage_disk' => 'public', 'storage_key' => 'covers/synthetic.jpg',
+            'is_primary' => true, 'is_temp' => false, 'lifecycle_status' => 'ready',
+        ]);
+        foreach (['/discover', '/'] as $url) {
+            $response = $this->get($url)->assertOk()->assertSee('Untitled Clip');
+            $this->assertHidden($response->getContent());
+        }
+        $clip->update(['title' => 'Explicit discovery title']);
+        foreach (['/discover', '/'] as $url) {
+            $response = $this->get($url)->assertOk()->assertSee('Explicit discovery title');
+            $this->assertHidden($response->getContent());
+        }
+    }
+
+    public function test_private_and_moderation_hidden_clips_stay_off_public_surfaces(): void
+    {
+        foreach ([['visibility' => 'private'], ['moderation_status' => 'hidden']] as $attributes) {
+            [$clip, , $audio] = $this->clip(publicLyrics: true);
+            $clip->update($attributes);
+            $this->get(route('player.show', $clip->slug))->assertNotFound();
+            $this->get($audio->delivery_url)->assertNotFound();
+            foreach (['/discover', '/', '/sitemap.xml'] as $url) {
+                $response = $this->get($url)->assertOk()->assertDontSee($clip->slug);
+                $this->assertHidden($response->getContent());
+            }
+        }
+    }
+
+    public function test_owner_studio_and_my_clips_keep_internal_title_and_lyric_access(): void
+    {
+        [$clip, $owner] = $this->clip(withAudio: false);
+        $this->actingAs($owner)->get(route('studio.show', $clip))->assertOk()
+            ->assertSee(self::FIRST_LINE)->assertSee(self::SECOND_LINE);
+        $this->get('/dashboard')->assertOk()->assertSee(self::FIRST_LINE);
+        $this->actingAs(User::factory()->create(['is_active' => true]))->get(route('studio.show', $clip))->assertForbidden();
+        $this->get('/dashboard')->assertOk()->assertDontSee(self::FIRST_LINE);
+    }
+
+    public function test_status_json_remains_owner_only_and_contains_no_lyrics(): void
+    {
+        [$clip, $owner] = $this->clip();
+        $url = route('studio.clip.status', $clip);
+        $this->get($url)->assertRedirect(route('login'));
+        $response = $this->actingAs($owner)->getJson($url)->assertOk();
+        $this->assertHidden($response->getContent());
+        $this->actingAs(User::factory()->create(['is_active' => true]))->getJson($url)->assertForbidden();
+    }
+
+    private function assertHidden(string $html): void
+    {
+        foreach ([self::FIRST_LINE, self::SECOND_LINE] as $secret) {
+            $this->assertStringNotContainsString($secret, $html);
+        }
+    }
+
+    private function clip(string $title = '', bool $publicLyrics = false, bool $withAudio = true): array
+    {
+        $owner = User::factory()->create(['is_active' => true]);
+        $clip = Clip::create([
+            'user_id' => $owner->id, 'title' => $title,
+            'lyrics_input' => self::FIRST_LINE."\n".self::SECOND_LINE,
+            'lyrics_public' => $publicLyrics, 'language' => 'en', 'script_direction' => 'ltr',
+            'status' => 'ready', 'visibility' => 'public', 'moderation_status' => 'active',
+            'slug' => 'synthetic-'.Str::uuid(), 'allow_download' => true,
+        ]);
+        DB::table('clip_features')->insert([
+            'id' => (string) Str::uuid(), 'clip_id' => $clip->id,
+            'is_blocked' => false, 'featured_at' => now(),
+        ]);
+        $audio = null;
+        if ($withAudio) {
+            $key = 'audio/'.$clip->id.'.mp3';
+            Storage::disk('public')->put($key, 'synthetic-audio');
+            $audio = MediaAsset::create([
+                'clip_id' => $clip->id, 'user_id' => $owner->id, 'type' => 'song_audio',
+                'storage_disk' => 'public', 'storage_key' => $key, 'mime_type' => 'audio/mpeg',
+                'is_primary' => true, 'is_temp' => false, 'lifecycle_status' => 'ready',
+            ]);
+        }
+
+        return [$clip, $owner, $audio];
+    }
+}

@@ -783,3 +783,18 @@ Application tests: NOT RUN (explicitly prohibited). Prior 279/280 QA result is n
 Next: G1-RO-01 — read-only privacy/account/runtime verification: lyrics_public in Player visible lyrics and OG/meta description; login throttling; Google provider-ID/safe-linking structure; session/cookie/HTTPS/trusted-proxy safety; runtime ownership/write paths and effective server-security evidence. NOT STARTED; requires its own bounded read-only execution package. No Gate-1 verification occurs in Gate 0D.
 
 Whitespace review: the unchanged owner draft retains exactly three intentional Markdown hard-break lines (4–6). Default Git whitespace check reports those source-preservation exceptions; authored files pass. No draft whitespace was rewritten.
+
+
+## 2026-09-05 — G1-FIX-01 isolated privacy regression evidence
+
+G1-09 progression: historical VERIFY → G1-RO-01 VERIFIED DEFECT → G1-FIX-01 DONE / PROTECTED. Closure commit: this atomic G1-FIX-01 commit, based on `6b1dbaddb4c2e78d2de19392b422bd74c15c85a3`; canonical v3.1 section 18 describes scope and evidence limits. Earlier evidence remains unchanged.
+
+- New `tests/Feature/Media/PublicLyricsPrivacyTest.php`: **8 tests / 92 assertions passed**. Hidden lyrics absent from complete Player, Discover and home HTML, including title/alt/share labels and OG/Twitter metadata; explicit/blank titles; no-audio case; opt-in lyrics; public playback; private/moderated exclusion and sitemap; owner Studio/My Clips; owner-only status JSON.
+- Selected suite: PublicLyricsPrivacyTest + MediaDeliveryAuthorizationTest + MediaPrivacyDownloadTest + ModerationWorkflowTest: **33 tests / 253 assertions passed**, zero failures/errors.
+- `php vendor/bin/pint --test app/Models/Clip.php tests/Feature/Media/PublicLyricsPrivacyTest.php`: passed.
+- Pre-fix regression attempt reproduced four privacy failures. Two fixture errors were corrected by explicitly setting synthetic users active; no application auth changes.
+- Isolation: `/tmp/shrang-g1-fix-01`, copied dependencies only, no .env/config cache from LIVE. `env -i`, APP_ENV=testing, SHRANG_TEST_ENVIRONMENT=isolated, DB_CONNECTION=sqlite, DB_DATABASE=:memory:, DB_URL empty, APP_CONFIG_CACHE=/tmp/shrang-phpunit-config-cache-disabled.php (nonexistent), synthetic APP_KEY, array session/cache/mail, temporary isolated media disks. Existing central bootstrap/application/connection safety guards enforced; new suite calls assertIsolatedTestDatabase, prohibits stray HTTP and fakes queues. No provider/Stripe credentials or LIVE DB access.
+- No application code outside Clip/public templates changed. No billing/jobs/providers/media-storage/Admin changes, migrations, real-content reads/writes, queue/worker/cache/server operations or ownership changes. Test cache/view files are confined to isolation.
+- G1-10 is **High / OPEN / UNFINISHED**, recorded in canonical v3.1 and Product/Defect registers from G1-RO-01 profile-email inspection. No G1-10 implementation or regression closure is claimed.
+
+Gate 1 remains OPEN; G1-01–G1-08 unchanged/OPEN, Admin protected, final product owner acceptance NOT RECORDED. Full product QA and external social-cache invalidation are not claimed. Next recommendation only: G1-01 / G1-FIX-02; NOT STARTED.
