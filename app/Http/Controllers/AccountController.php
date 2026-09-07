@@ -17,6 +17,7 @@ class AccountController extends Controller
     {
         return view('pages.account.index', [
             'user' => auth()->user(),
+            'googleConnected' => auth()->user()->socialIdentities()->where('provider', 'google')->exists(),
         ]);
     }
 

@@ -69,9 +69,9 @@ class ActiveAccountEnforcementTest extends TestCase
     public function test_google_callback_rejects_existing_inactive_user_without_external_oauth(): void
     {
         $user = $this->createUser(false);
-        $googleUser = Mockery::mock();
-        $googleUser->shouldReceive('getEmail')->once()->andReturn($user->email);
-        $googleUser->shouldReceive('getName')->once()->andReturn('Synthetic Test User');
+        $googleUser = (new \Laravel\Socialite\Two\User)->setRaw(['email_verified' => true])
+            ->map(['id' => 'synthetic-inactive-id', 'email' => $user->email, 'name' => 'Synthetic Test User']);
+        $user->socialIdentities()->create(['provider' => 'google', 'provider_subject' => 'synthetic-inactive-id', 'linked_at' => now()]);
         $provider = Mockery::mock();
         $provider->shouldReceive('user')->once()->andReturn($googleUser);
         Socialite::shouldReceive('driver')->once()->with('google')->andReturn($provider);

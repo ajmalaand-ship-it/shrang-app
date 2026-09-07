@@ -3,12 +3,17 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Models\SocialIdentity;
 use App\Models\User;
 use App\Services\AdminSettingsService;
 use App\Services\EmailVerificationPolicy;
+use App\Services\GoogleIdentityService;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Laravel\Socialite\Facades\Socialite;
+use RuntimeException;
 
 class GoogleController extends Controller
 {
@@ -17,35 +22,52 @@ class GoogleController extends Controller
         return Socialite::driver('google')->redirect();
     }
 
-    public function callback(): RedirectResponse
+    public function callback(Request $request, GoogleIdentityService $identities): RedirectResponse
     {
         try {
             $googleUser = Socialite::driver('google')->user();
+            [$subject, $email] = $identities->evidence($googleUser);
+            $user = DB::transaction(function () use ($googleUser, $subject, $email, $identities) {
+                $identity = SocialIdentity::where('provider', 'google')->where('provider_subject', $subject)->first();
+                if ($identity) {
+                    return $identity->user;
+                }
+                if (User::where('email', $email)->exists()) {
+                    throw new RuntimeException('Independent account access required.');
+                }
+                $bonus = (int) config('credits.free_tier.registration_bonus', 20);
+                try {
+                    $bonus = app(AdminSettingsService::class)->get('free_tier_bonus', $bonus);
+                } catch (\Exception $e) {
+                }
+                $user = User::create([
+                    'email' => $email,
+                    'name' => is_string($googleUser->getName()) && $googleUser->getName() !== ''
+                        ? mb_substr($googleUser->getName(), 0, 255) : 'Shrang User',
+                    'password' => str()->random(32),
+                    'preferred_language' => 'en', 'credit_balance' => $bonus,
+                    'role' => 'user', 'is_active' => true,
+                ]);
+                $identities->connect($user, $subject);
+
+                return $user;
+            });
         } catch (\Exception $e) {
-            return redirect()->route('login')->withErrors(['email' => 'Google login failed. Please try again.']);
+            // Identical guidance for collisions, malformed evidence and provider failures.
+            return redirect()->route('login')->withErrors(['email' => 'Unable to sign in with Google. Sign in to Shrang normally, or reset your password, then connect Google from Account.']);
         }
-        $bonus = (int) config('credits.free_tier.registration_bonus', 20);
-        try {
-            $bonus = app(AdminSettingsService::class)->get('free_tier_bonus', config('credits.free_tier.registration_bonus', 20));
-        } catch (\Exception $e) {
-        }
-        $user = User::firstOrCreate(
-            ['email' => $googleUser->getEmail()],
-            [
-                'name' => $googleUser->getName(),
-                'password' => str()->random(32),
-                'preferred_language' => 'en',
-                'credit_balance' => $bonus,
-                'role' => 'user',
-                'is_active' => true,
-            ]
-        );
-        if (! $user->is_active) {
-            return redirect()->route('login')->withErrors(['email' => 'Your account has been suspended.']);
+        if (! $user || ! $user->is_active || ! app(EmailVerificationPolicy::class)->maySignIn($user)) {
+            return redirect()->route('login')->withErrors(['email' => 'Unable to sign in with this account.']);
         }
         Auth::login($user, true);
+        $request->session()->regenerate();
         if ($user->wasRecentlyCreated && app(EmailVerificationPolicy::class)->enabled()) {
-            $user->sendEmailVerificationNotification();
+            try {
+                $user->sendEmailVerificationNotification();
+            } catch (\Exception $e) {
+                return redirect()->route('verification.notice')->with('error',
+                    'Please request a verification email to continue.');
+            }
 
             return redirect()->route('verification.notice')->with('success',
                 'Your account was created. Check your email and verify your address before using Shrang.');

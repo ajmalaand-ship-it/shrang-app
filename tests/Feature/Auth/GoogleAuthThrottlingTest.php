@@ -42,7 +42,7 @@ class GoogleAuthThrottlingTest extends TestCase
                 return ['access_token' => 'synthetic-test-token'];
             });
             $provider->shouldReceive('getUserByToken')->andReturnUsing(fn () => [
-                'sub' => 'synthetic-id', 'email' => $this->email, 'name' => 'Synthetic User',
+                'sub' => 'synthetic-id', 'email_verified' => true, 'email' => $this->email, 'name' => 'Synthetic User',
             ]);
             // Socialite uses Guzzle directly, so independently deny any unmocked HTTP path.
             $provider->shouldReceive('getHttpClient')->never();
@@ -141,7 +141,10 @@ class GoogleAuthThrottlingTest extends TestCase
 
     private function user(bool $active = true): User
     {
-        return User::factory()->create(['email' => $this->email, 'is_active' => $active]);
+        $user = User::factory()->create(['email' => $this->email, 'is_active' => $active]);
+        $user->socialIdentities()->create(['provider' => 'google', 'provider_subject' => 'synthetic-id', 'linked_at' => now()]);
+
+        return $user;
     }
 
     private function beginLogin(): string

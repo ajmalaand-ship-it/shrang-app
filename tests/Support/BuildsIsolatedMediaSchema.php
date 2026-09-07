@@ -147,5 +147,6 @@ trait BuildsIsolatedMediaSchema
             $table->integer('sort_order')->default(0);
             $table->timestamps();
         });
+        (require base_path('database/migrations/2026_09_05_120000_create_social_identities_table.php'))->up();
     }
 }

@@ -11,6 +11,28 @@
     <x-notice />
 
     <div class="sh-card" style="margin-bottom:1.5rem;">
+        <div class="sh-card__header">Google sign-in</div>
+        <div class="sh-card__body">
+            @error('google')<div class="sh-notice sh-notice--danger">{{ $message }}</div>@enderror
+            @if($googleConnected)
+                <p>Google is connected to your Shrang account.</p>
+            @else
+                <p>Confirm your current Shrang password to connect Google. Your Shrang email will stay the same.</p>
+                <form method="POST" action="{{ route('account.google.connect') }}">
+                    @csrf
+                    <div class="sh-field">
+                        <label class="sh-label" for="google-current-password">Current password</label>
+                        <input class="sh-input" id="google-current-password" name="current_password" type="password" autocomplete="current-password" required>
+                        @error('current_password')<span class="sh-field-error">{{ $message }}</span>@enderror
+                    </div>
+                    <button class="sh-btn sh-btn--primary" type="submit">Connect Google</button>
+                </form>
+                <p>Don’t know your Shrang password? Sign out, then choose Forgot password on the sign-in page.</p>
+            @endif
+        </div>
+    </div>
+
+    <div class="sh-card" style="margin-bottom:1.5rem;">
         <div class="sh-card__body" style="display:flex;align-items:center;gap:1.5rem;flex-wrap:wrap;">
             <div style="width:64px;height:64px;border-radius:50%;background:var(--sh-orange);display:flex;align-items:center;justify-content:center;font-size:1.5rem;font-weight:700;color:#fff;flex-shrink:0;">{{ strtoupper(substr($user->name, 0, 1)) }}</div>
             <div style="flex:1;">

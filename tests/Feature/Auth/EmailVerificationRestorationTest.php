@@ -123,6 +123,7 @@ class EmailVerificationRestorationTest extends TestCase
             $table->string('user_agent')->nullable();
             $table->timestamp('created_at')->nullable();
         });
+        (require base_path('database/migrations/2026_09_05_120000_create_social_identities_table.php'))->up();
     }
 
     public function test_master_off_preserves_registration_welcome_credits_and_access(): void
