@@ -79,3 +79,13 @@ Stop and ask Ajmal if:
 - assumptions conflict with current code
 - a task cannot be mapped to the Constitution gates
 - unrelated dirty files are present
+
+## Permanent Shrang worktree policy — TMP-CAPACITY-01
+
+- No new Shrang Git worktree may be created under `/tmp`. Use `/home/shrang/worktrees/<package-id>` (private root, shrang:shrang, 0700).
+- Record each worktree's purpose, branch, starting commit, and protection state in the package evidence.
+- After successful merge/deployment/package closure, preserve needed evidence privately under `/home/shrang/worktree-evidence`, then use proper `git worktree remove <exact-path>`.
+- Never force-remove a dirty worktree or treat age alone as proof of disposability. Inspect ignored/untracked evidence and active-process references before retirement; stop for unknown or potentially credential-bearing items.
+- Retained historical worktrees and the G1-02 candidate remain protected until separately released. Exact retained paths are recorded in the 2026-09-07 TMP-CAPACITY-01 Operations entry and `/etc/tmpfiles.d/shrang-protect.conf`.
+- Keep OS automatic cleanup enabled; preserve the global 10-day `/tmp` rule. No blanket deletion, competing tmpwatch cron, or aggressive worktree aging policy.
+- Capacity detection exists, but actionable notification delivery/cadence and 80/90/emergency monitoring remain OPEN under G9-07/G9-11. This policy does not close monitoring or authorize deployment.

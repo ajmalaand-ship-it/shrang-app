@@ -688,3 +688,59 @@ No application code/tests, DB writes, LIVE data changes, provider/Stripe calls, 
 | M-04 | 9 | Maintenance | POSTPONE | Off-server backup layer: Separate owner decision; local verified backup/PITR is protected. | Retain separate bounded maintenance/decision scope; no cleanup or expansion authorization. | S1 + preserved register history | PENDING if action/policy needed; no new owner decision | NOT RECORDED |
 
 Next: G1-RO-01 — read-only privacy/account/runtime verification: lyrics_public in Player visible lyrics and OG/meta description; login throttling; Google provider-ID/safe-linking structure; session/cookie/HTTPS/trusted-proxy safety; runtime ownership/write paths and effective server-security evidence. NOT STARTED; requires its own bounded read-only execution package. No Gate-1 verification occurs in Gate 0D.
+
+
+## 2026-09-07 — TMP-CAPACITY-01 permanent policy and exact recovery evidence
+
+HIGH / Gate 1 G1-02 deployment-capacity blocker; monitoring linked to G9-07/G9-11. Owner authorized exact writes/removals and this atomic governance commit. Infrastructure, permanent worktree policy, exact tmpfiles protection and bounded recovery DONE / PROTECTED; monitoring OPEN, so overall issue not fully closed.
+
+Starting main: clean `main`, `999bcf69dd7ea73a238dc8d4db91fff72e6e2a13`. Protected G1-02 clean at `e4ac3b684a516587f6369da7f609d6ff0422b673`. Host baseline process scan found no candidate references; clean worktree commits retained as main ancestors. Rechecked status/process references immediately before each removal. No blocked or skipped candidate.
+
+Created `/home/shrang/worktrees` and `/home/shrang/worktree-evidence`, both shrang:shrang 0700 on the large root/home filesystem. Outside inspected Apache/cPanel document roots/aliases; no web mapping found. Existing `/home/shrang` ownership/mode unchanged; host Git metadata owned shrang:shrang. No new Shrang Git worktree under /tmp: use `/home/shrang/worktrees/<package-id>`. Record purpose, branch, starting commit and protection state; preserve required evidence and remove using Git only after successful merge/deployment/closure. Never force a dirty tree or infer disposability from age.
+
+Evidence base: `/home/shrang/worktree-evidence/TMP-CAPACITY-01/`. Private `baseline.json` records initial protected HEAD/status digests and capacity/global-rule hash; private `recovery.json` records exact removals, bytes, source/destination and evidence SHA-256. Package subdirectories 0700; evidence files 0600, shrang:shrang. Log contents never printed. Classified 19 logs (962,719 bytes); credential-signature scan found no matches and copies verified before removal and afterward. This bounded scan is not a universal secret-detection guarantee. No vendor/test caches/compiled views copied; unknown or potentially credential-bearing evidence would have blocked that worktree.
+
+| Retired exact worktree | Allocated bytes reclaimed | Preserved evidence |
+|---|---:|---|
+| `/tmp/shrang-admin-fin-2.gtOaEj` | 105,762,816 | error_log and storage/logs/laravel.log |
+| `/tmp/shrang-admin-fin-3b` | 105,893,888 | error_log and storage/logs/laravel.log |
+| `/tmp/shrang-admin-fin3a` | 105,627,648 | error_log and storage/logs/laravel.log |
+| `/tmp/shrang-admin-final` | 106,135,552 | error_log and storage/logs/laravel.log |
+| `/tmp/shrang-admin-mod` | 105,840,640 | error_log |
+| `/tmp/shrang-admin4-20260829` | 105,717,760 | error_log and storage/logs/laravel.log |
+| `/tmp/shrang-admin4-ai-usage` | 5,808,128 | error_log and storage/logs/laravel.log |
+| `/tmp/shrang-create-credit-fix` | 6,307,840 | error_log |
+| `/tmp/shrang-g1-fix-01` | 106,422,272 | error_log and storage/logs/laravel.log |
+| `/tmp/shrang-preform-credit-gate` | 6,303,744 | error_log |
+| `/tmp/shrang-verification-access` | 105,549,824 | error_log and storage/logs/laravel.log |
+
+Each log destination is `<evidence-base>/<worktree-basename>/error_log` or `storage__logs__laravel.log` respectively. All eleven removals used `git -C /home/shrang/laravel-app worktree remove <exact-path>`, no force and no raw deletion. Worktree bytes total 865,370,112; Git inventory afterward contains main plus nine retained trees. Branches/commits were not deleted or pruned.
+
+| Non-Git exact directory | Allocated bytes reclaimed | Verification/removal |
+|---|---:|---|
+| `/tmp/dnf-ajmalaand-xo8iv_rg` | 178,245,632 | Regenerable repository metadata; no active/Git reference; purpose rechecked |
+| `/tmp/shrang-gate4-tests` | 46,071,808 | Synthetic test output namespace confirmed by current test helper; no active/Git reference; numeric process directories |
+
+Both exact directories passed non-symlink, same-/tmp-device, no nested mount, no nested Git metadata and fresh process checks. fd-based symlink-resistant directory deletion used; no extra paths selected. The test helper still references its output namespace; application code was not changed.
+
+Installed `/etc/tmpfiles.d/shrang-protect.conf`, root-owned 0644, containing exactly these nine recursive age-cleanup exclusions (lowercase x, no glob):
+
+- `/tmp/shrang-admin-fin1`
+- `/tmp/shrang-admin3-verification-column`
+- `/tmp/shrang-g1-fix-02`
+- `/tmp/shrang-g1-fix-03`
+- `/tmp/shrang-g1-fix-04`
+- `/tmp/shrang-g1-fix-05`
+- `/tmp/shrang-verification-success-17bfc96`
+- `/tmp/shrang-g1-02-implement-a`
+- `/tmp/shrang-correction-1a-96aa3f0`
+
+Installed tmpfiles documentation verifies lowercase x protects directory contents, unlike uppercase X. `systemd-tmpfiles --create /etc/tmpfiles.d/shrang-protect.conf` parsed only the exclusion-only file, which contains no creation/removal actions; exit 0. Effective `--cat-config` inspection includes all nine rules. No --clean/--remove invoked. Global `/usr/lib/tmpfiles.d/tmp.conf` checksum unchanged (10-day /tmp, 30-day /var/tmp); daily timer active. No timer change, competing tmpwatch cron, mount change, shortened retention or three-day test policy.
+
+Capacity: used 4,002,435,072 → 2,912,747,520 bytes; exact net reclaimed 1,089,687,552 bytes. Available 1,024,573,440 bytes (df 978M); size 3.9G, used 2.8G, usage 100% → 74%. Inodes 211,146 → 99,481 used of 262,144; 162,663 free, 81% → 38%. Target approximately 1 GB decimal free achieved; less than 1 GiB, with no extra cleanup authorized or performed.
+
+All nine retained trees' HEAD/status digests match baseline. Seven historical dirty trees remain dirty and protected; G1-02 remains clean at its protected commit; Correction 1A untouched. Protected non-Git paths untouched.
+
+Monitoring evidence carried from this package's read-only audit: cPanel system thresholds 82.55% warning / 92.55% critical; /tmp not excluded. September 7 02:03:07 -0400 log detected /tmp 100% and recorded sent disk notifications; subsequent entries suppressed as too soon. Recipient delivery/cadence and deeper 80/90/emergency behavior remain OPEN under G9-07/G9-11. No alert/dashboard implementation; no monitoring closure.
+
+Server actions above are separate from Git evidence: this atomic commit contains only AGENTS, canonical v3.1 and five applicable living registers. Application code, DB writes, user changes, deployment/migration, provider/Google/Stripe calls and worker changes NONE. G1-02 remains IMPLEMENTED / TESTED / AWAITING LIVE DEPLOYMENT. Gate 0 CLOSED WITH EVIDENCE; Gate 1 OPEN; Gate 2 NOT STARTED. Next: separately authorized repeat G1-02 deployment preflight against final governance HEAD; no feature integration or deployment here.
