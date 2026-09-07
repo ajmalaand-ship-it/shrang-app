@@ -7,6 +7,7 @@ use App\Models\SocialIdentity;
 use App\Models\User;
 use App\Services\AdminSettingsService;
 use App\Services\EmailVerificationPolicy;
+use App\Services\GoogleAccountConfirmation;
 use App\Services\GoogleIdentityService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -27,6 +28,12 @@ class GoogleController extends Controller
         try {
             $googleUser = Socialite::driver('google')->user();
             [$subject, $email] = $identities->evidence($googleUser);
+            if (! SocialIdentity::where('provider', 'google')->where('provider_subject', $subject)->exists()
+                && ($existing = User::where('email', $email)->first())) {
+                app(GoogleAccountConfirmation::class)->start($request, $existing, $subject);
+
+                return redirect()->route('auth.google.confirm');
+            }
             $user = DB::transaction(function () use ($googleUser, $subject, $email, $identities) {
                 $identity = SocialIdentity::where('provider', 'google')->where('provider_subject', $subject)->first();
                 if ($identity) {
@@ -54,10 +61,10 @@ class GoogleController extends Controller
             });
         } catch (\Exception $e) {
             // Identical guidance for collisions, malformed evidence and provider failures.
-            return redirect()->route('login')->withErrors(['email' => 'Unable to sign in with Google. Sign in to Shrang normally, or reset your password, then connect Google from Account.']);
+            return redirect()->route('login')->withErrors(['google' => 'Unable to complete Google Login. Try again, or use password recovery if needed.']);
         }
         if (! $user || ! $user->is_active || ! app(EmailVerificationPolicy::class)->maySignIn($user)) {
-            return redirect()->route('login')->withErrors(['email' => 'Unable to sign in with this account.']);
+            return redirect()->route('login')->withErrors(['google' => 'Unable to sign in with this account.']);
         }
         Auth::login($user, true);
         $request->session()->regenerate();

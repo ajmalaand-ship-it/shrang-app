@@ -79,7 +79,7 @@ class ActiveAccountEnforcementTest extends TestCase
         $response = $this->get(route('auth.google.callback'));
 
         $response->assertRedirect(route('login'));
-        $response->assertSessionHasErrors('email');
+        $response->assertSessionHasErrors('google');
         $this->assertGuest();
     }
 

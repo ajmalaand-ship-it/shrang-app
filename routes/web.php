@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\JobStatusController;
 use App\Http\Controllers\Auth\EmailVerificationController;
 use App\Http\Controllers\Auth\ForgotPasswordController;
 use App\Http\Controllers\Auth\GoogleController;
+use App\Http\Controllers\Auth\GoogleConfirmationController;
 use App\Http\Controllers\Auth\GoogleLinkController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\LogoutController;
@@ -80,6 +81,9 @@ Route::middleware('guest')->group(function () {
     Route::post('/forgot-password', [ForgotPasswordController::class, 'store'])->name('password.email');
     Route::get('/reset-password/{token}', [ResetPasswordController::class, 'show'])->name('password.reset');
     Route::post('/reset-password', [ResetPasswordController::class, 'store'])->name('password.update');
+    Route::get('/auth/google/confirm', [GoogleConfirmationController::class, 'show'])->middleware('throttle:30,1,google-confirm-page:')->name('auth.google.confirm');
+    Route::post('/auth/google/confirm', [GoogleConfirmationController::class, 'verify'])->middleware('throttle:10,1,google-confirm-code:')->name('auth.google.confirm.verify');
+    Route::post('/auth/google/confirm/resend', [GoogleConfirmationController::class, 'resend'])->middleware('throttle:5,1,google-confirm-resend:')->name('auth.google.confirm.resend');
     Route::get('/auth/google', [GoogleController::class, 'redirect'])->middleware('throttle:10,1,google-redirect:')->name('auth.google');
     Route::get('/auth/google/callback', [GoogleController::class, 'callback'])->middleware('throttle:10,1,google-callback:')->name('auth.google.callback');
 });

@@ -56,11 +56,11 @@ class GoogleLinkController extends Controller
             return $this->failed();
         }
 
-        return redirect()->route('account')->with('success', 'Google connected.');
+        return redirect()->route('account')->with('success', 'Google Login added.');
     }
 
     private function failed(): RedirectResponse
     {
-        return redirect()->route('account')->withErrors(['google' => 'Unable to connect Google. Sign in to Shrang and try again from Account.']);
+        return redirect()->route('account')->withErrors(['google' => 'Unable to add Google Login. Sign in to Shrang and try again from Account.']);
     }
 }

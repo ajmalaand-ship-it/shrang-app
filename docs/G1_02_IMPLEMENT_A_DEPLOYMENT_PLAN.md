@@ -130,3 +130,12 @@ After successful deployment, bounded validation and owner acceptance, append clo
 - `docs/registers/OPERATIONS_REGISTER.md`
 - `docs/registers/PRODUCT_COMPLETION_REGISTER.md`
 - `docs/registers/TEST_EVIDENCE_REGISTER.md`
+
+
+## 2026-09-07 — G1-12 correction deployment supplement
+
+This supplement governs ONLY the owner-authorized legacy email-confirmation correction from main e2c1b9b0bcfd4bc509497d470be1602ad84c5888 in protected durable worktree /home/shrang/worktrees/g1-02-legacy-google-confirmation. The earlier additive migration was already deployed; **no migration is needed or authorized for this correction**. Preserve the existing social_identities schema/data/ledger. Canonical section 27 records the owner policy amendment and 133 tests / 1829 assertions passing on the integrated correction.
+
+Before deployment verify clean tested candidate and unchanged main/schema/services; run existing /usr/local/sbin/shrang-backup once and require manifest PASS with exact current pre-deployment main HEAD, DB/media checksum verification, disposable restore/guards and media extraction PASS. Protect the recovery checkpoint. Use a brief bounded maintenance window for ff-only code plus required route/view cache rebuild as shrang with PHP 8.5. Verify actual Shrang FPM OPcache timestamp behavior/code freshness; no reload if unnecessary, no worker restart or config/global cache clear. Reopen only after technical checks; verify normal TLS homepage/login, protected confirmation/Account routes, metadata/middleware, unchanged identity/schema/user counts and runtime/Redis/scheduler health without real OAuth or mail. If checks fail, stay fail-closed for correction; no unsafe email-only login rollback, identity backfill or routine DB restore/migration rollback.
+
+After technical deployment append actual evidence and set both G1-12/G1-02 DEPLOYED / TECHNICALLY VERIFIED / OWNER BROWSER ACCEPTANCE REQUIRED. Owner must test the legacy account: Google Login, code delivered to current Shrang email, code confirmation returns the same account, subsequent subject login, single error display and Add Google Login wording. No DONE / PROTECTED until acceptance; Gate 1 OPEN, Gate 2 NOT STARTED. No worktree release in this package.

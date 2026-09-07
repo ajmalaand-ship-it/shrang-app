@@ -5,6 +5,7 @@ namespace Tests\Feature\Auth;
 use App\Models\AdminSetting;
 use App\Models\SocialIdentity;
 use App\Models\User;
+use App\Notifications\ConfirmGoogleLogin;
 use App\Notifications\VerifyEmail;
 use App\Services\EmailVerificationPolicy;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -102,7 +103,7 @@ class GoogleIdentityLinkingTest extends TestCase
         } else {
             $this->evidence[$field] = $value;
         }
-        $this->googleLogin()->assertRedirect(route('login'))->assertSessionHasErrors('email');
+        $this->googleLogin()->assertRedirect(route('login'))->assertSessionHasErrors('google');
         $this->assertGuest();
         $this->assertDatabaseCount('users', 0);
         $this->assertDatabaseCount('social_identities', 0);
@@ -113,13 +114,13 @@ class GoogleIdentityLinkingTest extends TestCase
     {
         $user = $this->user('google@example.test');
         $password = $user->password;
-        $this->googleLogin()->assertRedirect(route('login'))->assertSessionHasErrors('email');
-        $this->assertStringContainsString('connect Google from Account', session('errors')->first('email'));
+        $this->googleLogin()->assertRedirect(route('auth.google.confirm'));
+        $this->assertNotNull(session('google_confirmation'));
         $this->assertGuest();
         $this->assertDatabaseCount('users', 1);
         $this->assertDatabaseCount('social_identities', 0);
         $this->assertSame($password, $user->fresh()->password);
-        Notification::assertNothingSent();
+        Notification::assertSentToTimes($user, ConfirmGoogleLogin::class, 1);
     }
 
     public function test_linked_subject_wins_even_when_provider_email_matches_another_local_user(): void
@@ -165,7 +166,7 @@ class GoogleIdentityLinkingTest extends TestCase
         $state = $this->startLink();
         $this->assertNotSame($before, session()->getId());
         $this->assertArrayNotHasKey('current_password', session('google_link_intent'));
-        $this->finishLink($state)->assertRedirect(route('account'))->assertSessionHas('success', 'Google connected.');
+        $this->finishLink($state)->assertRedirect(route('account'))->assertSessionHas('success', 'Google Login added.');
         $this->assertSame($user->id, SocialIdentity::sole()->user_id);
         $this->assertSame('local@example.test', $user->fresh()->email);
         $this->assertTrue($stamp->equalTo($user->fresh()->email_verified_at));
@@ -274,10 +275,10 @@ class GoogleIdentityLinkingTest extends TestCase
     public function test_account_ui_has_password_proof_connected_status_and_no_unlink_route(): void
     {
         $user = $this->user();
-        $this->actingAs($user)->get(route('account'))->assertOk()->assertSee('Connect Google')
+        $this->actingAs($user)->get(route('account'))->assertOk()->assertSee('Add Google Login')
             ->assertSee('name="current_password"', false)->assertSee('Sign out, then choose Forgot password');
         $this->identity($user);
-        $this->get(route('account'))->assertOk()->assertSee('Google is connected')->assertDontSee('Connect Google');
+        $this->get(route('account'))->assertOk()->assertSee('Google Login is added')->assertDontSee('Add Google Login');
         foreach (app('router')->getRoutes() as $route) {
             $this->assertFalse(str_contains($route->uri(), 'unlink') || str_contains($route->uri(), 'disconnect'));
         }
@@ -313,7 +314,7 @@ class GoogleIdentityLinkingTest extends TestCase
         SocialIdentity::creating(function () {
             throw new UniqueConstraintViolationException('sqlite', 'synthetic conflict', [], new \RuntimeException('Synthetic race'));
         });
-        $this->googleLogin()->assertRedirect(route('login'))->assertSessionHasErrors('email');
+        $this->googleLogin()->assertRedirect(route('login'))->assertSessionHasErrors('google');
         $this->assertGuest();
         $this->assertDatabaseCount('users', 0);
         $this->assertDatabaseCount('social_identities', 0);
@@ -325,7 +326,7 @@ class GoogleIdentityLinkingTest extends TestCase
         User::creating(function () {
             throw new UniqueConstraintViolationException('sqlite', 'synthetic conflict', [], new \RuntimeException('Synthetic race'));
         });
-        $this->googleLogin()->assertRedirect(route('login'))->assertSessionHasErrors('email');
+        $this->googleLogin()->assertRedirect(route('login'))->assertSessionHasErrors('google');
         $this->assertGuest();
         $this->assertDatabaseCount('users', 0);
         $this->assertDatabaseCount('social_identities', 0);

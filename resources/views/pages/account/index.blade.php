@@ -11,13 +11,13 @@
     <x-notice />
 
     <div class="sh-card" style="margin-bottom:1.5rem;">
-        <div class="sh-card__header">Google sign-in</div>
+        <div class="sh-card__header">Google Login</div>
         <div class="sh-card__body">
             @error('google')<div class="sh-notice sh-notice--danger">{{ $message }}</div>@enderror
             @if($googleConnected)
-                <p>Google is connected to your Shrang account.</p>
+                <p>Google Login is added to your Shrang account.</p>
             @else
-                <p>Confirm your current Shrang password to connect Google. Your Shrang email will stay the same.</p>
+                <p>Confirm your current Shrang password to add Google Login. Your Shrang email will stay the same.</p>
                 <form method="POST" action="{{ route('account.google.connect') }}">
                     @csrf
                     <div class="sh-field">
@@ -25,7 +25,7 @@
                         <input class="sh-input" id="google-current-password" name="current_password" type="password" autocomplete="current-password" required>
                         @error('current_password')<span class="sh-field-error">{{ $message }}</span>@enderror
                     </div>
-                    <button class="sh-btn sh-btn--primary" type="submit">Connect Google</button>
+                    <button class="sh-btn sh-btn--primary" type="submit">Add Google Login</button>
                 </form>
                 <p>Don’t know your Shrang password? Sign out, then choose Forgot password on the sign-in page.</p>
             @endif

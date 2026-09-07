@@ -80,7 +80,7 @@ class GoogleAuthThrottlingTest extends TestCase
         $this->assertGuest();
         $this->travel(61)->seconds();
         $state = $this->beginLogin();
-        $this->finishLogin($state)->assertRedirect(route('login'))->assertSessionHasErrors('email');
+        $this->finishLogin($state)->assertRedirect(route('login'))->assertSessionHasErrors('google');
         $this->assertSame(1, $this->exchanges);
         $this->assertGuest();
     }
@@ -97,7 +97,7 @@ class GoogleAuthThrottlingTest extends TestCase
         $this->assertSame(1, $this->exchanges);
         $this->assertNull(session('state'));
         $this->post(route('logout'));
-        $this->finishLogin($state)->assertRedirect(route('login'))->assertSessionHasErrors('email');
+        $this->finishLogin($state)->assertRedirect(route('login'))->assertSessionHasErrors('google');
         $this->assertSame(1, $this->exchanges);
         $this->assertGuest();
     }
@@ -106,10 +106,10 @@ class GoogleAuthThrottlingTest extends TestCase
     {
         $this->user();
         $this->beginLogin();
-        $this->get(route('auth.google.callback'))->assertRedirect(route('login'))->assertSessionHasErrors('email');
+        $this->get(route('auth.google.callback'))->assertRedirect(route('login'))->assertSessionHasErrors('google');
         $this->beginLogin();
-        $this->finishLogin('mismatched')->assertRedirect(route('login'))->assertSessionHasErrors('email');
-        $this->finishLogin('no-session-state')->assertRedirect(route('login'))->assertSessionHasErrors('email');
+        $this->finishLogin('mismatched')->assertRedirect(route('login'))->assertSessionHasErrors('google');
+        $this->finishLogin('no-session-state')->assertRedirect(route('login'))->assertSessionHasErrors('google');
         $this->assertSame(0, $this->exchanges);
         $this->assertGuest();
     }
@@ -117,7 +117,7 @@ class GoogleAuthThrottlingTest extends TestCase
     public function test_inactive_account_with_valid_state_remains_rejected(): void
     {
         $user = $this->user(false);
-        $this->finishLogin($this->beginLogin())->assertRedirect(route('login'))->assertSessionHasErrors('email');
+        $this->finishLogin($this->beginLogin())->assertRedirect(route('login'))->assertSessionHasErrors('google');
         $this->assertGuest();
         $this->assertFalse($user->fresh()->is_active);
         $this->assertSame(1, $this->exchanges);
