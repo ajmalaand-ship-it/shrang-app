@@ -72,6 +72,32 @@ class AccountDeletionTest extends TestCase
         }
     }
 
+    public function test_account_page_renders_shrang_deletion_confirmation(): void
+    {
+        $response = $this->actingAs($this->user())->get('/account')->assertOk();
+        foreach (['Delete your account?', 'Your account, clips and personal media will be permanently deleted.',
+            'Necessary financial and security records may remain in minimized form.', 'This cannot be undone.',
+            'Delete My Account', 'Cancel', 'role="dialog"', 'aria-modal="true"', 'id="account-delete-form"',
+            'id="account-delete-password" autocomplete="current-password" required', 'name="_method" value="DELETE"',
+            'name="_token"', 'HTMLFormElement.prototype.submit.call(form)'] as $text) {
+            $response->assertSee($text, false);
+        }
+        $this->assertDoesNotMatchRegularExpression('/\\b(?:confirm|alert)\\s*\\(/', $response->getContent());
+        $this->assertDatabaseCount('account_deletions', 0);
+        // Synthetic isolated fixture for the companion browser interaction test.
+        $directory = storage_path('framework/testing');
+        if (! is_dir($directory)) mkdir($directory, 0700, true);
+        file_put_contents($directory.'/account-confirmation.html', $response->getContent());
+    }
+
+    public function test_missing_deletion_password_does_not_start_deletion(): void
+    {
+        $user = $this->user();
+        $this->actingAs($user)->delete('/account', [])->assertSessionHasErrors('password');
+        $this->assertNotNull($user->fresh());
+        $this->assertDatabaseCount('account_deletions', 0);
+    }
+
     private function baselineSchema(): void
     {
         Schema::disableForeignKeyConstraints();
