@@ -13,10 +13,11 @@ class AccountController extends Controller
 {
     public function __construct(private readonly MediaStorageService $mediaStorage) {}
 
-    public function show(): View
+    public function show(Request $request): View
     {
         return view('pages.account.index', [
             'user' => auth()->user(),
+            'googleDeletionVerified' => app(\App\Services\GoogleDeletionReauthentication::class)->valid($request),
             'googleConnected' => auth()->user()->socialIdentities()->where('provider', 'google')->exists(),
         ]);
     }
@@ -78,9 +79,11 @@ class AccountController extends Controller
 
     public function destroy(Request $request): RedirectResponse
     {
-        $request->validate([
-            'password' => ['required', 'current_password'],
-        ]);
+        if (! app(\App\Services\GoogleDeletionReauthentication::class)->valid($request)) {
+            $request->validate([
+                'password' => ['required', 'current_password'],
+            ]);
+        }
         $user = auth()->user();
         try {
             $result = app(\App\Services\AccountDeletionService::class)->delete($user);
@@ -90,6 +93,7 @@ class AccountController extends Controller
         if ($result === 'recovery_required' && $user->fresh()?->is_active) {
             return redirect()->route('account')->with('error', 'Account deletion could not finish. Your account has been restored; please try again later.');
         }
+        $request->session()->forget(\App\Services\GoogleDeletionReauthentication::KEY);
         auth()->logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();

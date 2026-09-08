@@ -126,6 +126,7 @@ Route::middleware(['auth'])->group(function () {
     Route::post('/credits/checkout', [CheckoutController::class, 'createIntent'])->name('credits.checkout');
     Route::post('/credits/buy', [CheckoutController::class, 'checkout'])->name('credits.buy');
     Route::post('/account/google/connect', [GoogleLinkController::class, 'start'])->middleware('throttle:5,1,google-link-start:')->name('account.google.connect');
+    Route::post('/account/google/verify-deletion', [GoogleLinkController::class, 'startDeletion'])->middleware('throttle:5,1,google-delete-start:')->name('account.google.verify-deletion');
     Route::get('/account/google/callback', [GoogleLinkController::class, 'callback'])->middleware('throttle:10,1,google-link-callback:')->name('account.google.callback');
     Route::get('/account', [AccountController::class, 'show'])->name('account');
     Route::patch('/account/profile', [AccountController::class, 'updateProfile'])->name('account.profile');

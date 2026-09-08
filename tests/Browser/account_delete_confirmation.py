@@ -20,7 +20,9 @@ async def main():
     for key, value in {'APP_ENV': 'testing', 'SHRANG_TEST_ENVIRONMENT': 'isolated',
                        'DB_CONNECTION': 'sqlite', 'DB_DATABASE': ':memory:'}.items():
         check(os.environ.get(key) == value, 'Isolation: '+key)
-    html = (ROOT/'storage/framework/testing/account-confirmation.html').read_text()
+    google = os.environ.get('GOOGLE_DELETE_VERIFIED') == '1'
+    filename = 'account-google-confirmation.html' if google else 'account-confirmation.html'
+    html = (ROOT/'storage/framework/testing'/filename).read_text()
     css = (ROOT/'public/css/shrang.css').read_text()
     async with async_playwright() as p:
         browser = await p.chromium.launch(headless=True, args=['--no-sandbox'])
@@ -30,7 +32,7 @@ async def main():
             async def intercept(route):
                 req = route.request
                 if req.url == 'https://confirmation.example.test/account' and req.method == 'POST':
-                    requests.append(parse_qs(req.post_data))
+                    requests.append(parse_qs(req.post_data, keep_blank_values=True))
                     await route.fulfill(status=200, content_type='text/html', body='Synthetic submission received')
                 elif req.resource_type == 'stylesheet':
                     await route.fulfill(status=200, content_type='text/css', body='')
@@ -44,7 +46,7 @@ async def main():
             await page.add_style_tag(content=css)
             await page.evaluate('(dir) => document.documentElement.dir = dir', direction)
             check(not await page.locator('#account-delete-backdrop').is_visible(), 'Initially hidden')
-            check(await page.locator('#account-delete-password').get_attribute('required') is not None, 'Required password')
+            check((await page.locator('#account-delete-password').get_attribute('required') is not None) == (not google), 'Password requirement matches authentication proof')
             check(await page.locator('#account-delete-password').evaluate("e => !e.closest('[role=dialog]')"), 'Password stays on page')
             action = await page.locator('#account-delete-form').get_attribute('action')
             check(urlparse(action).path == '/account', 'Existing account action')
@@ -55,9 +57,12 @@ async def main():
                 const form = document.getElementById('account-delete-form');
                 form.action = 'https://confirmation.example.test/account'; form.target = frame.name;
             }''')
-            await page.locator('#account-delete-open').click()
-            check(not await page.locator('#account-delete-backdrop').is_visible(), 'Empty password prevents opening')
-            await page.locator('#account-delete-password').fill('synthetic-password')
+            if not google:
+                await page.locator('#account-delete-open').click()
+                check(not await page.locator('#account-delete-backdrop').is_visible(), 'Empty password prevents opening')
+                await page.locator('#account-delete-password').fill('synthetic-password')
+            else:
+                check(await page.locator('button:has-text("Verify with Google Login")').count() == 1, 'Google verification option present')
             if activation == 'enter':
                 await page.locator('#account-delete-password').press('Enter')
             else:
@@ -97,7 +102,7 @@ async def main():
             await page.wait_for_timeout(150)
             check(len(requests) == 1, 'Exactly one native form request')
             check(requests[0].get('_method') == ['DELETE'], 'DELETE override preserved')
-            check(requests[0].get('password') == ['synthetic-password'], 'Password preserved')
+            check(requests[0].get('password') == ([''] if google else ['synthetic-password']), 'Password or Google-only submission preserved')
             check(bool(requests[0].get('_token')), 'CSRF preserved')
             for element in ['open', 'cancel', 'confirm']:
                 check(await page.locator('#account-delete-'+element).is_disabled(), 'Submission lock '+element)
@@ -105,6 +110,6 @@ async def main():
             check(not errors, 'No JavaScript errors')
             await context.close()
         await browser.close()
-    print(json.dumps({'scenarios': 3, 'assertions': checks, 'result': 'PASS', 'real_network_requests': 0}))
+    print(json.dumps({'scenarios': 3, 'assertions': checks, 'result': 'PASS', 'google_verified': google, 'real_network_requests': 0}))
 
 asyncio.run(main())

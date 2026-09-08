@@ -135,12 +135,23 @@
         <div class="sh-card__header" style="color:var(--sh-danger);">{{ __('ui.account.delete_heading') }}</div>
         <div class="sh-card__body">
             <p class="sh-text-muted" style="margin-bottom:1rem;">{{ __('ui.account.delete_warning') }} Your account, content and personal media will be permanently removed. Necessary financial and security records may remain in minimized form. Deletion cannot proceed while work or a payment is still processing.</p>
+            @if($googleConnected)
+                @if($googleDeletionVerified)
+                    <p role="status">Google Login verified. You can now delete your account. Verification lasts five minutes.</p>
+                @else
+                    <p>Verify with your linked Google Login, or confirm your current Shrang password below.</p>
+                @endif
+                <form method="POST" action="{{ route('account.google.verify-deletion') }}">
+                    @csrf
+                    <button type="submit" class="sh-btn sh-btn--ghost">Verify with Google Login</button>
+                </form>
+            @endif
             <form id="account-delete-form" method="POST" action="{{ route('account.destroy') }}">
                 @csrf
                 @method('DELETE')
                 <div class="sh-field">
-                    <label class="sh-label" for="account-delete-password">{{ __('ui.account.delete_pass_label') }}</label>
-                    <input type="password" name="password" id="account-delete-password" autocomplete="current-password" required class="sh-input @error('password') sh-input--error @enderror">
+                    <label class="sh-label" for="account-delete-password">@if($googleDeletionVerified)Current password (optional after Google verification)@else{{ __('ui.account.delete_pass_label') }}@endif</label>
+                    <input type="password" name="password" id="account-delete-password" autocomplete="current-password" @if(!$googleDeletionVerified)required @endif class="sh-input @error('password') sh-input--error @enderror">
                     @error('password')<span class="sh-field-error">{{ $message }}</span>@enderror
                 </div>
                 <button type="submit" id="account-delete-open" class="sh-btn sh-btn--danger" aria-haspopup="dialog" aria-controls="account-delete-dialog" disabled>{{ __('ui.account.delete_btn') }}</button>

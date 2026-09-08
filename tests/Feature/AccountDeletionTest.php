@@ -98,6 +98,18 @@ class AccountDeletionTest extends TestCase
         $this->assertDatabaseCount('account_deletions', 0);
     }
 
+    public function test_google_proof_deletes_through_real_backend_without_password(): void
+    {
+        $user=$this->user();$identity=$user->socialIdentities()->create(['provider'=>'google','provider_subject'=>'synthetic-sub','linked_at'=>now()]);
+        $this->actingAs($user)->get('/account');
+        $this->withCookie(config('session.cookie'), session()->getId());
+        $this->withSession([\App\Services\GoogleDeletionReauthentication::KEY=>['user_id'=>$user->id,'identity_id'=>$identity->id,'session'=>hash('sha256',session()->getId()),'expires_at'=>now()->addMinutes(5)->timestamp]]);
+        $response=$this->get('/account')->assertOk()->assertSee('Google Login verified.')->assertSee('Current password (optional after Google verification)');
+        file_put_contents(storage_path('framework/testing/account-google-confirmation.html'),$response->getContent());
+        $this->delete('/account')->assertRedirect('/')->assertSessionMissing(\App\Services\GoogleDeletionReauthentication::KEY);
+        $this->assertNull($user->fresh());$this->assertDatabaseCount('social_identities',0);$this->assertDatabaseCount('account_deletions',1);$this->assertGuest();
+    }
+
     private function baselineSchema(): void
     {
         Schema::disableForeignKeyConstraints();
@@ -221,6 +233,51 @@ class AccountDeletionTest extends TestCase
             $this->fail('Deletion should block');
         } catch (ValidationException) {
         }
+        $this->assertNotNull($user->fresh());
+        $this->assertTrue($user->fresh()->is_active);
+        $this->assertNull($user->fresh()->deletion_started_at);
+        $this->assertSame('public', $clip->fresh()->visibility);
+        Storage::disk('public')->assertExists($asset->storage_key);
+        $this->assertDatabaseCount('account_deletions', 0);
+    }
+
+    #[DataProvider('blockers')]
+    public function test_google_authorization_preserves_every_active_operation_blocker(string $kind, string $state): void
+    {
+        $user = $this->user();
+        $clip = $this->clip($user);
+        $asset = $this->media($user, $clip);
+        if ($kind === 'job') {
+            GenerationJob::create(['user_id' => $user->id, 'clip_id' => $clip->id, 'job_class' => 'SyntheticJob', 'status' => $state]);
+        }
+        if ($kind === 'clip') {
+            $clip->update(['status' => $state]);
+        }
+        if ($kind === 'reservation') {
+            CreditReservation::create(['user_id' => $user->id, 'generation_job_id' => (string) Str::uuid(), 'amount' => 1, 'status' => $state, 'expires_at' => now()->subHour()]);
+        }
+        if ($kind === 'order') {
+            $this->order($user, $state);
+        }
+        if ($kind === 'refund') {
+            $this->order($user, 'paid', $state);
+        }
+        if ($kind === 'refund_intent') {
+            $order = $this->order($user);
+            DB::table('audit_logs')->insert(['actor_type' => 'system', 'action' => 'payment.full_refund_request_started', 'target_type' => 'payment_order', 'target_id' => $order->id, 'created_at' => now()]);
+        }
+        if ($kind === 'webhook') {
+            $order = $this->order($user);
+            WebhookEvent::forceCreate(['created_at' => now(), 'source' => 'stripe', 'event_type' => 'refund.updated', 'idempotency_key' => 'evt_pending', 'payload' => ['type' => 'refund.updated', 'data' => ['object' => ['payment_intent' => $order->stripe_payment_intent_id]]], 'signature_verified' => true, 'status' => 'received']);
+        }
+        if ($kind === 'reel') {
+            DB::table('reels')->insert(['id' => (string) Str::uuid(), 'clip_id' => $clip->id, 'status' => $state, 'created_at' => now(), 'updated_at' => now()]);
+        }
+        $identity=$user->socialIdentities()->create(['provider'=>'google','provider_subject'=>'synthetic-sub','linked_at'=>now()]);
+        $this->actingAs($user)->get('/account');
+        $this->withCookie(config('session.cookie'),session()->getId());
+        $this->withSession([\App\Services\GoogleDeletionReauthentication::KEY=>['user_id'=>$user->id,'identity_id'=>$identity->id,'session'=>hash('sha256',session()->getId()),'expires_at'=>now()->addMinutes(5)->timestamp]]);
+        $this->delete('/account')->assertSessionHasErrors('account');
         $this->assertNotNull($user->fresh());
         $this->assertTrue($user->fresh()->is_active);
         $this->assertNull($user->fresh()->deletion_started_at);
