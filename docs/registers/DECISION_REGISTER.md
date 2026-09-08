@@ -634,3 +634,16 @@ Owner policy APPROVED: remove account access, social identity, clips/content/per
 Focused38 tests/238 assertions and combined350 tests/3103 assertions PASS, zero failures/errors, final serialized UTC08:36:46/08:37:03 after final code corrections. Private timestamped logs and source hashes retained. SQLite :memory:, mandatory sentinel, clean environment and network namespace isolation. Only previously documented obsolete Admin wording exclusion; protected tests unchanged. No claim of concurrent MariaDB stress or LIVE migration verification.
 
 See [G1-03 implementation, retention matrix, exact evidence and deployment/recovery plan](../G1_03_ACCOUNT_DELETION_EVIDENCE.md). G1-04/05/06 (Gate1 scope)/08/14 remain DONE / PROTECTED; G1-02/12/13 remain owner accepted/protected. Admin protected. Gate1 OPEN; G1-03 awaits bounded owner-approved deployment and acceptance. Gate2 NOT STARTED. No new persistent issue required; findings belong to existing G1-03. Historical entries preserved.
+
+
+## 2026-09-08 — G1-03 deployed; owner acceptance remains required
+
+**G1-03 DEPLOYED / TECHNICALLY VERIFIED / OWNER ACCEPTANCE REQUIRED — NOT DONE / PROTECTED.** Authorized application `39f088c08c66a77a68db6c149623142dfb618691` deployed ff-only from clean main `ef79acc9f5aa65ca05eef31bd998a55258146346`. Fresh backup PASS, manifest exact baseline, DB/media checksums PASS, catastrophic guard PASS, disposable restore11s PASS, media PASS; checkpoint `/home/shrang/backups/current/pre_g1_03_deploy_20260908T085045Z` retained.
+
+Only migration2026_09_08_080000_support_safe_account_deletion applied (batch15) after22-statement bounded preview. Intended nullable financial user FKs/SET NULL, indexed pseudonymous references and recovery journal verified. No data deletion/backfill. Users838, orders13, credit transactions51, reservations101, identities11, clips543, media assets362, jobs779 and features30 unchanged by counts and original-row fingerprints;413 media-file metadata entries unchanged; account_deletions0. No final Delete Account request submitted.
+
+Temporary Shrang-only Account mutation guard 2026-09-08T08:54:20.477567+00:00→2026-09-08T09:16:51.316233+00:00; homepage remained available. Apache syntax/graceful activation and removal PASS, global vhost config unchanged. View cache rebuilt as shrang; config/route caches unchanged. FPM14 class freshness checks PASS; necessary graceful worker refresh PASS;18 GET checks,7 route registrations,8 services, Redis and natural scheduler evidence PASS. Existing isolated38/238 and350/3103 passing sources verified by hashes; no implementation rerun or code change.
+
+**G1-07 OWNER-AMENDED / DEFERRED DURING ACTIVE DEVELOPMENT, NOT DONE**, unchanged owner requirement for current SSH/root password access. All owner-accepted Google/title and other completed Gate1/Admin protections preserved. Gate1 remains OPEN. Gate2 NOT STARTED.
+
+See [full deployment evidence, row matrix, safety and owner browser steps](../G1_03_ACCOUNT_DELETION_EVIDENCE.md). No real account, financial, content, media or identity mutation; only authorized DDL/ledger and deployment/runtime/evidence effects. Owner acceptance not inferred; any end-to-end LIVE deletion requires an explicitly designated disposable synthetic account, never a real customer. History preserved; no new persistent issue.

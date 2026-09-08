@@ -94,3 +94,60 @@ Migration forward preservation, FK rejection/SET NULL and rollback refusal are t
 Feature source includes deletion service/media/evidence/queue/write helpers, recovery command/journal model/migration/test; bounded hooks in existing Account, session, media, generation/social/payment models, credits/refund handling, media:audit, and Account warning. No provider protocol/product pricing/title/Google linking/upload policy redesign. Exact staged file list and commit are Git evidence.
 
 LIVE DB/user/financial/media writes NONE; real account deletion NONE; LIVE migration NONE; deployment NONE; cache/server/SSH/firewall changes NONE; provider/Google/Stripe/email calls NONE. Isolated SQLite rows, synthetic fake-disk fixtures, feature files and private test evidence are expected implementation writes. Main remains clean at baseline. Stop for owner-approved bounded G1-03 deployment; do not begin Gate 2.
+
+
+## 2026-09-08 — authorized LIVE deployment, acceptance pending
+
+**G1-03 DEPLOYED / TECHNICALLY VERIFIED / OWNER ACCEPTANCE REQUIRED. NOT DONE / PROTECTED. Gate 1 remains OPEN.** Owner authorized this bounded deployment of exact application commit `39f088c08c66a77a68db6c149623142dfb618691`. G1-07 remains OWNER-AMENDED / DEFERRED DURING ACTIVE DEVELOPMENT, not DONE. All previously accepted Google/title and protected security/upload/Admin work remains protected. Gate 2 not started. This deployment entry supersedes the candidate-only status above without removing history.
+
+### Baseline and backup
+
+Main branch main, clean at `ef79acc9f5aa65ca05eef31bd998a55258146346`; feature branch/worktree g1-03-account-deletion clean at `39f088c08c66a77a68db6c149623142dfb618691`. Direct ancestry verified; 34-file diff limited to approved deletion/retention/locking/recovery/schema/tests/governance. Final retained passing-run source hashes matched candidate and later deployed bytes. No implementation test rerun needed. Six initial critical services active; final eight services active. Root/home 4% used, /tmp 75% used with968MiB free and39% inode usage; no cleanup.
+
+Fresh `/usr/local/sbin/shrang-backup` ran ONCE and passed. Manifest `2026-09-08T08:50:44Z`, HEAD `ef79acc9f5aa65ca05eef31bd998a55258146346` equals actual predeployment main. Independent DB checksum PASS, media checksum PASS, disposable restore PASS (11 seconds), catastrophic-loss guard PASS and media verification PASS. Dated hardlink checkpoint `/home/shrang/backups/current/pre_g1_03_deploy_20260908T085045Z` preserved through deployment. No LIVE restore or PITR.
+
+### Exact migration and business-data preservation
+
+Only `database/migrations/2026_09_08_080000_support_safe_account_deletion.php` was previewed via main Artisan with `migrate --pretend --force --no-interaction --realpath --path=/home/shrang/worktrees/g1-03-account-deletion/database/migrations/2026_09_08_080000_support_safe_account_deletion.php`, run as shrang/PHP8.5.9. Reviewed22 SQL statements: intended column/FK/index changes and account_deletions creation only; no DELETE, TRUNCATE, DROP TABLE/COLUMN, content UPDATE or backfill. The helper initially expected24 statements and stopped before any migration execution; corrected to the actual reviewed22 without any candidate code change.
+
+The identical command without `--pretend` succeeded; migration ledger batch15, verified at `2026-09-08T09:05:03.105645+00:00`. users.deletion_started_at nullable; payment_orders/credit_transactions/credit_reservations user_id nullable with SET NULL, indexed nullable deleted_account_reference; clip_features.featured_by nullable SET NULL; account_deletions primary UUID, nullable unique user FK SET NULL, state/manifest/failure/timestamps verified. No unrelated migration ran. These are controlled schema/FK changes, not destructive historical row changes.
+
+| Table | Before | After migration / final | Original-row SHA-256 fingerprint |
+|---|---:|---:|---|
+| users | 838 | 838 | UNCHANGED |
+| payment_orders | 13 | 13 | UNCHANGED |
+| credit_transactions | 51 | 51 | UNCHANGED |
+| credit_reservations | 101 | 101 | UNCHANGED |
+| social_identities | 11 | 11 | UNCHANGED |
+| clips | 543 | 543 | UNCHANGED |
+| media_assets | 362 | 362 | UNCHANGED |
+| generation_jobs | 779 | 779 | UNCHANGED |
+| clip_features | 30 | 30 | UNCHANGED |
+
+Fingerprints compare all original columns through SQL-generated row hashes without emitting personal rows, prompts/lyrics, emails or financial payloads. Final repeat at `2026-09-08T09:18:39.964119+00:00` matched. All413 monitored public/private/temp media files had unchanged path/inode/size/mtime/mode metadata. No personal file was read into output or deleted. Journal count0: **no account-deletion operation was performed**. Authorized schema DDL and one migration-ledger record are the only intentional LIVE database writes by this deployment; business rows remained unchanged.
+
+### Cutover and runtime
+
+Temporary Shrang-only cPanel userdata includes `g1-03-cutover.conf` in existing HTTP/HTTPS Shrang include directories returned native503 for non-GET/HEAD/OPTIONS requests under `/account`. This covered profile/preferences/password and POST method override as well as deletion; no DELETE request was submitted. Guard start `2026-09-08T08:54:20.477567+00:00`, removal `2026-09-08T09:16:51.316233+00:00` (about22m31s). Homepage remained200 and Account GET remained guest-protected302. Prior Apache children were allowed to exit naturally before migration; one long-lived pre-reload child delayed the drain check. No forced process termination.
+
+Both installation and removal passed `httpd -t` and used supported cPanel `restartsrv_httpd --graceful`. Exact temporary files removed after validation. Global Apache/vhost configuration SHA-256 remained unchanged; no permanent Apache or unrelated-site rule change. No claim of exhaustive browser testing of other sites.
+
+Main fast-forwarded only to approved application commit `39f088c08c66a77a68db6c149623142dfb618691`; deployment verification timestamp `2026-09-08T09:07:57.804684+00:00`. `view:cache` rebuilt as1006:1007. Config cache unchanged byte-for-byte; no config clearing/rebuild. Route definitions/cache unchanged; seven relevant routes verified through read-only route:list, including DELETE account→AccountController@destroy. New session middleware/classes resolve through existing autoload/bootstrap.
+
+Private existing FastCGI auto-prepend/exit method verified PHP8.5.9/fpm-fcgi UID1006/GID1007 and matching source/opcode timestamps for14 checked deletion/session/media/financial/model classes, without booting Laravel or invoking DB/actions. Debugfalse and Secure cookie true preserved. No FPM restart was required.
+
+Worker-loaded GenerationJob/CreditService/MediaStorageService/webhook classes require freshness: issued Laravel `queue:restart` as shrang/PHP8.3, allowing current work to finish and existing systemd Restart=always to replace PID2543571 with PID3968366, UID1006/GID1007. No queue job submitted, removed or forced; restart timestamp is the expected Redis cache write. No MariaDB/Redis restart. Runtime roots retain1006:1007 and existing safe modes. Natural cron CMD/CMDEND at host05:18:01 confirms unchanged scheduler entry executes Artisan through runuser shrang; no manual scheduler execution.
+
+### Non-destructive LIVE validation
+
+18 GET checks PASS: homepage/login200; Account, create, credits, Studio, verification notice and Google confirmation/callback guest boundaries302; forgot/reset pages200; Discover200; nonexistent Player and valid-media URLs404; prohibited media suffix403. Login response preserves Secure/HttpOnly/SameSite=Lax, with cookie values suppressed. Route metadata confirms generation/payment/Google/cover/video/deletion endpoints remain registered. No outbound Google redirect followed, callback exchange, payment action, generation, upload or final Delete Account request.
+
+All8 services active (Apache, PHP82/83/85 FPM, worker, Redis, MariaDB, cron); Redis PONG. Source hashes match the passing38/238 focused and350/3103 combined tests. LIVE checks prove route/health boundaries, not actual user deletion or owner browser acceptance. Private timestamped evidence under `/home/shrang/worktree-evidence/G1-03-DEPLOY`; candidate/test evidence remains separately protected.
+
+### Recovery and owner acceptance boundary
+
+Retain financial schema on application failure; never routinely restore destructive cascades. Candidate migration down refuses once retained/deletion evidence exists. Prefer bounded forward fix with Account mutation guard if needed. Full backup/PITR remains separately authorized emergency recovery. No recovery mutation performed.
+
+Owner browser steps now: (1) log in normally and open Account; (2) confirm the existing Delete Account location and permanent-content/minimized-financial/active-work warning; (3) stop before submitting deletion on any real account. (4) If an end-to-end LIVE test is wanted, explicitly designate/authorize a disposable synthetic account first; then verify successful deletion removes its login/Google identity/content/media, preserves only minimized financial evidence, and old sessions/reset links cannot revive it. No existing real account is selected or authorized by this deployment. Owner may report browser observations before deciding whether to authorize that disposable test.
+
+Safety: real account/user/payment/refund/credit/clip/media/social changes NONE, provider/Google/Stripe/email calls NONE, SSH/firewall changes NONE, unrelated migrations/Gate2 work NONE. Expected writes: authorized schema/ledger, Git/governance, view cache, temporary Apache guard, graceful worker restart signal, private evidence, disposable backup verification and ordinary anonymous HTTP session/log/rate-limit effects. Main application content remains exact tested source; subsequent commit is governance-only deployment evidence. G1-03 NOT DONE, owner acceptance required, Gate1 OPEN. STOP.
