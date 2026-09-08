@@ -8,6 +8,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class PaymentOrder extends Model
 {
+    use \App\Models\Concerns\GuardsAccountCreation;
+
     use HasUuids;
 
     protected $fillable = [

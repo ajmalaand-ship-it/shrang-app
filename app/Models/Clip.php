@@ -10,6 +10,8 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Clip extends Model
 {
+    use \App\Models\Concerns\GuardsAccountCreation;
+
     use HasUuids;
 
     protected $fillable = [

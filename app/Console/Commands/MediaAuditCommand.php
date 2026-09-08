@@ -53,6 +53,9 @@ class MediaAuditCommand extends Command
                 }
             }
         }
+        if (\Illuminate\Support\Facades\Schema::hasTable('account_deletions')) {
+            $counts['account_deletion_pending'] = \App\Models\AccountDeletion::whereNotIn('state', ['complete', 'aborted'])->count();
+        }
         $this->line('mode=READ-ONLY');
         foreach ($counts as $category => $count) {
             $this->line($category.'='.$count);

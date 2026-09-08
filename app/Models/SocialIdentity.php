@@ -8,6 +8,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class SocialIdentity extends Model
 {
+    use \App\Models\Concerns\GuardsAccountCreation;
+
     use HasUuids;
 
     protected $fillable = ['user_id', 'provider', 'provider_subject', 'linked_at'];

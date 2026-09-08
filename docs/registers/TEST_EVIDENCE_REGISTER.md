@@ -1066,3 +1066,16 @@ Next consolidated Gate-1 package, not started: Package B exact runtime/temp/sche
 Final focused63/372 PASS; combined271/2500 PASS; isolated Apache151 PASS. Only known obsolete Admin wording assertion excluded (2026-09-03 record); expanded initial run reproduced it, Admin untouched. Two overlapping isolated fixture runs discarded and final runs serialized. SQLite :memory:, mandatory sentinel, clean env/no LIVE config and unshare --net; no outbound calls. Deterministic lock contention, two replacements, rollback/failed-delete audit detection, pixel/size/throttle checks and all protected auth/privacy suites covered. LIVE26 safe checks,8 services/Redis and natural scheduler1006:1007 PASS. Backup restore/checksums/media PASS.
 
 See [complete package evidence](../G1_PACKAGE_B_EVIDENCE.md), [runtime standard](../SHRANG_RUNTIME_STANDARD.md) and the latest canonical v3.1 Package B entry. G1-04/G1-05/G1-06/G1-08 DONE / PROTECTED; Gate1 OPEN; G1-03/G1-07 Package C decisions only remain. G1-02/G1-12/G1-13 owner accepted and G1-14 protected. No LIVE application DB/content writes, migration, external provider action, SSH change or Gate2 work. History preserved.
+
+
+## 2026-09-08 — G1-03 owner-approved deletion/financial retention candidate
+
+Owner policy APPROVED: remove account access, social identity, clips/content/personal media; retain only minimized financial/refund/dispute/credit and necessary security/operational truth; block unfinished operations; recover safely; preserve current-password authentication. No reversible email/name substitute. Core behavior changes require plain-language explanation and explicit owner approval.
+
+**G1-03 IMPLEMENTED / TESTED / AWAITING LIVE DEPLOYMENT — NOT DONE.** Durable protected branch/worktree g1-03-account-deletion starts at ef79acc9f5aa65ca05eef31bd998a55258146346. Controlled nullable financial FKs and random historical reference preserve accounting; transactional blockers, reversible private staging, minimized evidence, session invalidation and explicit recovery are implemented/tested only. No LIVE deployment/migration/account/financial/media action.
+
+**G1-07 OWNER-AMENDED / DEFERRED DURING ACTIVE DEVELOPMENT; NOT DONE.** Owner requires current SSH/root password access for development. No SSH change or inferred permanent security closure. This newer explicit decision supersedes prior policy-pending status without rewriting history.
+
+Focused38 tests/238 assertions and combined350 tests/3103 assertions PASS, zero failures/errors, final serialized UTC08:36:46/08:37:03 after final code corrections. Private timestamped logs and source hashes retained. SQLite :memory:, mandatory sentinel, clean environment and network namespace isolation. Only previously documented obsolete Admin wording exclusion; protected tests unchanged. No claim of concurrent MariaDB stress or LIVE migration verification.
+
+See [G1-03 implementation, retention matrix, exact evidence and deployment/recovery plan](../G1_03_ACCOUNT_DELETION_EVIDENCE.md). G1-04/05/06 (Gate1 scope)/08/14 remain DONE / PROTECTED; G1-02/12/13 remain owner accepted/protected. Admin protected. Gate1 OPEN; G1-03 awaits bounded owner-approved deployment and acceptance. Gate2 NOT STARTED. No new persistent issue required; findings belong to existing G1-03. Historical entries preserved.

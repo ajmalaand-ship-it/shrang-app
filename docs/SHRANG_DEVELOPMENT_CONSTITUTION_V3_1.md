@@ -1073,3 +1073,16 @@ Owner rule preserved: core/established Shrang behavior must not change as a side
 Safety: LIVE application DB/user/content writes by implementation/probes NONE; migrations NONE; provider/Google/Stripe calls NONE; no real uploads, forced scheduler execution, jobs, account actions or media cleanup. Approved backup uses its disposable restore DB; isolated tests use synthetic SQLite/files; ordinary HTTP session/log/cache effects and normal pre-existing cron activity are distinct. Private evidence root `/home/shrang/worktree-evidence/G1-PACKAGE-B` retained. Candidate `/home/shrang/worktrees/g1-package-b`, branchg1-package-b, baseline2315796 remains PROTECTED: clean tracked state/no active process references, but ignored diagnostic logs and test artifacts retained pending private retirement review. No force removal or unrelated worktree cleanup.
 
 STOP: next boundary is Package C owner decisions only—G1-03 financial/audit/media retention and deletion/in-flight handling; G1-07 root/password/key-access and recovery policy. Do not begin either or Gate2 in this package.
+
+
+## 2026-09-08 — G1-03 owner-approved deletion/financial retention candidate
+
+Owner policy APPROVED: remove account access, social identity, clips/content/personal media; retain only minimized financial/refund/dispute/credit and necessary security/operational truth; block unfinished operations; recover safely; preserve current-password authentication. No reversible email/name substitute. Core behavior changes require plain-language explanation and explicit owner approval.
+
+**G1-03 IMPLEMENTED / TESTED / AWAITING LIVE DEPLOYMENT — NOT DONE.** Durable protected branch/worktree g1-03-account-deletion starts at ef79acc9f5aa65ca05eef31bd998a55258146346. Controlled nullable financial FKs and random historical reference preserve accounting; transactional blockers, reversible private staging, minimized evidence, session invalidation and explicit recovery are implemented/tested only. No LIVE deployment/migration/account/financial/media action.
+
+**G1-07 OWNER-AMENDED / DEFERRED DURING ACTIVE DEVELOPMENT; NOT DONE.** Owner requires current SSH/root password access for development. No SSH change or inferred permanent security closure. This newer explicit decision supersedes prior policy-pending status without rewriting history.
+
+Focused38 tests/238 assertions and combined350 tests/3103 assertions PASS, zero failures/errors, final serialized UTC08:36:46/08:37:03 after final code corrections. Private timestamped logs and source hashes retained. SQLite :memory:, mandatory sentinel, clean environment and network namespace isolation. Only previously documented obsolete Admin wording exclusion; protected tests unchanged. No claim of concurrent MariaDB stress or LIVE migration verification.
+
+See [G1-03 implementation, retention matrix, exact evidence and deployment/recovery plan](G1_03_ACCOUNT_DELETION_EVIDENCE.md). G1-04/05/06 (Gate1 scope)/08/14 remain DONE / PROTECTED; G1-02/12/13 remain owner accepted/protected. Admin protected. Gate1 OPEN; G1-03 awaits bounded owner-approved deployment and acceptance. Gate2 NOT STARTED. No new persistent issue required; findings belong to existing G1-03. Historical entries preserved.

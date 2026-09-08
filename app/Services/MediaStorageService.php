@@ -68,6 +68,14 @@ final class MediaStorageService
 
     public function transitionVisibility(Clip $clip, string $visibility): void
     {
+        DB::transaction(function () use ($clip, $visibility) {
+            AccountWriteGuard::lock((string) $clip->user_id);
+            return $this->transitionVisibilityWhileAvailable($clip, $visibility);
+        });
+    }
+
+    private function transitionVisibilityWhileAvailable(Clip $clip, string $visibility): void
+    {
         if ($clip->visibility === $visibility) {
             return;
         }
@@ -178,6 +186,14 @@ final class MediaStorageService
     }
 
     public function deleteAsset(MediaAsset $asset): bool
+    {
+        return DB::transaction(function () use ($asset) {
+            AccountWriteGuard::lock((string) $asset->user_id);
+            return $this->deleteAssetWhileAvailable($asset);
+        });
+    }
+
+    private function deleteAssetWhileAvailable(MediaAsset $asset): bool
     {
         $storage = Storage::disk($asset->storage_disk);
         $sharedReference = MediaAsset::query()

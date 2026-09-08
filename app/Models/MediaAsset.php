@@ -9,6 +9,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class MediaAsset extends Model
 {
+    use \App\Models\Concerns\GuardsAccountCreation;
+
     use HasUuids;
 
     protected $fillable = [

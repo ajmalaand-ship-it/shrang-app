@@ -134,7 +134,7 @@
     <div class="sh-card" style="border-color:rgba(224,92,92,0.3);margin-bottom:1.5rem;">
         <div class="sh-card__header" style="color:var(--sh-danger);">{{ __('ui.account.delete_heading') }}</div>
         <div class="sh-card__body">
-            <p class="sh-text-muted" style="margin-bottom:1rem;">{{ __('ui.account.delete_warning') }}</p>
+            <p class="sh-text-muted" style="margin-bottom:1rem;">{{ __('ui.account.delete_warning') }} Your account, content and personal media will be permanently removed. Necessary financial and security records may remain in minimized form. Deletion cannot proceed while work or a payment is still processing.</p>
             <form method="POST" action="{{ route('account.destroy') }}">
                 @csrf
                 @method('DELETE')

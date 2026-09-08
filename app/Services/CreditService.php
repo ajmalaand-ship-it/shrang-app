@@ -29,7 +29,7 @@ class CreditService
         $cost = $this->settings->creditCost($jobType);
 
         return DB::transaction(function () use ($user, $cost, $generationJobId) {
-            $freshUser = User::where('id', $user->id)->lockForUpdate()->first();
+            $freshUser = AccountWriteGuard::lock((string) $user->id);
             $existing = CreditReservation::where('generation_job_id', $generationJobId)
                 ->lockForUpdate()
                 ->first();
@@ -136,6 +136,7 @@ class CreditService
     public function manualAdjust(User $user, int $amount, string $reason, string $adminId): void
     {
         DB::transaction(function () use ($user, $amount, $reason) {
+            $user = AccountWriteGuard::lock((string) $user->id);
             $user->increment('credit_balance', $amount);
             CreditTransaction::create([
                 'user_id' => $user->id,
@@ -162,7 +163,7 @@ class CreditService
                     return false;
                 }
 
-                $target = User::query()->whereKey($user->id)->lockForUpdate()->firstOrFail();
+                $target = AccountWriteGuard::lock((string) $user->id);
                 $beforeBalance = (int) $target->credit_balance;
                 $signedAmount = $action === 'add' ? $amount : -$amount;
                 $afterBalance = $beforeBalance + $signedAmount;

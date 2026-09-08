@@ -107,10 +107,11 @@ final class AdjustPurchasedCreditsAction
             return;
         }
         if (! $restored) {
-            $user = User::query()->whereKey($order->user_id)->lockForUpdate()->firstOrFail();
-            $user->increment('credit_balance', $reversal->amount);
+            $user = $order->user_id === null && $order->deleted_account_reference !== null
+                ? null : User::query()->whereKey($order->user_id)->lockForUpdate()->firstOrFail();
+            $user?->increment('credit_balance', $reversal->amount);
             CreditTransaction::create([
-                'user_id' => $user->id, 'payment_order_id' => $order->id, 'type' => 'credit',
+                'user_id' => $user?->id, ...($order->deleted_account_reference !== null ? ['deleted_account_reference' => $order->deleted_account_reference] : []), 'payment_order_id' => $order->id, 'type' => 'credit',
                 'amount' => $reversal->amount, 'reason' => 'stripe_dispute_restored', 'reference_id' => $event->id,
             ]);
         }
@@ -140,10 +141,11 @@ final class AdjustPurchasedCreditsAction
 
             return false;
         }
-        $user = User::query()->whereKey($order->user_id)->lockForUpdate()->firstOrFail();
-        $user->decrement('credit_balance', $grant->amount);
+        $user = $order->user_id === null && $order->deleted_account_reference !== null
+                ? null : User::query()->whereKey($order->user_id)->lockForUpdate()->firstOrFail();
+        $user?->decrement('credit_balance', $grant->amount);
         CreditTransaction::create([
-            'user_id' => $user->id, 'payment_order_id' => $order->id, 'type' => 'refund',
+            'user_id' => $user?->id, ...($order->deleted_account_reference !== null ? ['deleted_account_reference' => $order->deleted_account_reference] : []), 'payment_order_id' => $order->id, 'type' => 'refund',
             'amount' => $grant->amount, 'reason' => $reason, 'reference_id' => $event->id,
         ]);
 

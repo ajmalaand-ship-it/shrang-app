@@ -103,9 +103,23 @@ class PaymentService
         ]);
     }
 
+    protected function createRefundAtProvider(array $parameters, array $options): object
+    {
+        return Refund::create($parameters, $options);
+    }
+
     public function requestAdminFullRefund(PaymentOrder $payment, string $idempotencyKey): array
     {
-        $refund = Refund::create(
+        \Illuminate\Support\Facades\DB::transaction(function () use ($payment, $idempotencyKey): void {
+            $current = PaymentOrder::whereKey($payment->id)->lockForUpdate()->firstOrFail();
+            if ($current->user_id !== null) AccountWriteGuard::lock((string) $current->user_id);
+            \App\Models\AuditLog::create([
+                'actor_type' => 'system', 'action' => 'payment.full_refund_request_started',
+                'target_type' => 'payment_order', 'target_id' => $current->id,
+                'after' => ['request_id' => $idempotencyKey], 'created_at' => now(),
+            ]);
+        });
+        $refund = $this->createRefundAtProvider(
             ['payment_intent' => $payment->stripe_payment_intent_id],
             ['idempotency_key' => $idempotencyKey],
         );

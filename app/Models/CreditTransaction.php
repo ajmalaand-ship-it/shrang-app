@@ -15,7 +15,7 @@ class CreditTransaction extends Model
     const CREATED_AT = 'created_at';
 
     protected $fillable = [
-        'user_id', 'payment_order_id', 'type',
+        'user_id', 'deleted_account_reference', 'payment_order_id', 'type',
         'amount', 'reason', 'reference_id',
     ];
 

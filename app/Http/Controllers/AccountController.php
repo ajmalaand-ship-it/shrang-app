@@ -82,17 +82,19 @@ class AccountController extends Controller
             'password' => ['required', 'current_password'],
         ]);
         $user = auth()->user();
-        foreach ($user->clips()->get() as $clip) {
-            if (! $this->mediaStorage->deleteClipAssets($clip)) {
-                return redirect()->route('account')
-                    ->with('error', 'Account deletion was stopped because private media cleanup requires review.');
-            }
+        try {
+            $result = app(\App\Services\AccountDeletionService::class)->delete($user);
+        } catch (\Illuminate\Validation\ValidationException $error) { throw $error; } catch (\Throwable) {
+            return redirect()->route('account')->with('error', 'Account deletion could not start safely. Please try again later or contact support.');
+        }
+        if ($result === 'recovery_required' && $user->fresh()?->is_active) {
+            return redirect()->route('account')->with('error', 'Account deletion could not finish. Your account has been restored; please try again later.');
         }
         auth()->logout();
-        $user->delete();
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        return redirect('/')->with('success', 'Your account has been deleted.');
+        if ($result === 'complete') return redirect('/')->with('success', 'Your account has been deleted.');
+        return redirect('/')->with('error', 'Account access is unavailable. If deletion is awaiting recovery, please contact support.');
     }
 }

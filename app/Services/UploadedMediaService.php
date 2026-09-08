@@ -83,6 +83,7 @@ class UploadedMediaService
         try {
             DB::transaction(function () use ($clip, $file, $type, $cover, $key, $mime, $metadata, &$disk): void {
                 // Serialize competing uploads and resolve current visibility after acquiring the lock.
+                AccountWriteGuard::lock((string) $clip->user_id);
                 $current = Clip::query()->lockForUpdate()->findOrFail($clip->id);
                 $disk = $this->storage->diskForVisibility($current->visibility);
                 if (! Storage::disk($disk)->putFileAs(dirname($key), $file, basename($key))) {
