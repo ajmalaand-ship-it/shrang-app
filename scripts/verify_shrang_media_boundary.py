@@ -26,7 +26,9 @@ with tempfile.TemporaryDirectory(prefix="shrang-media-boundary-") as scratch:
     (public / "index.html").write_text("inert front page")
     for suffix in ["jpg", "jpeg", "png", "webp", "mp4", "mov", "webm", "php6", "php", "phtml"]:
         (public / ("storage/covers/harmless." + suffix)).write_text("inert media fixture")
-    modules = ["mpm_prefork", "authz_core", "authz_host", "unixd", "alias"]
+    # Mirror the LIVE GET/HEAD front-controller rewrite: early denial must win.
+    (public / ".htaccess").write_text("RewriteEngine On\nRewriteCond %{REQUEST_METHOD} ^(?:GET|HEAD)$\nRewriteRule ^storage/(audio|covers|reels|uploaded-videos)/.+$ /index.html [L]\n")
+    modules = ["mpm_prefork", "authz_core", "authz_host", "unixd", "alias", "rewrite"]
     config = 'ServerRoot "/etc/apache2"\n'
     for module in modules:
         config += f'LoadModule {module}_module modules/mod_{module}.so\n'
@@ -40,6 +42,7 @@ DocumentRoot "{public}"
 Alias /direct-media "{public}/storage"
 <Directory "{public}">
 Require all granted
+AllowOverride FileInfo
 </Directory>
 """
     config += (repo / "ops/apache/shrang-media-security.conf").read_text().replace("/home/shrang/laravel-app/storage/app/public", str(public / "storage"))
