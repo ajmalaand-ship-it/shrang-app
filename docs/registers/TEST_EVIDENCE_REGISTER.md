@@ -1017,3 +1017,45 @@ The serving source now adds early Shrang-vhost RewriteRule denial before front-c
 ### Package A native denial response — serving evidence completion
 
 After early-denial deployment, active include graph confirms both std/ssl Shrang files and syntax PASS. Normal and direct TLS-origin probes still returned404; cPanel global ErrorDocument403 points to an internal shared error page. Add Shrang-vhost native ErrorDocument403 response to prevent error-document/front-controller handling from masking denial. This changes Apache rejection presentation only, not Laravel success/private authorization or other vhosts. The Apache harness includes a simulated inherited cPanel error-document setting; candidate overrides it and passes151 harmless assertions. No PHP application change, executable content or LIVE upload. Final denial/health verification remains required before G1-14 closure.
+
+
+## 2026-09-08 — Package A final deployment / G1-14 DONE / PROTECTED
+
+**G1-14: DONE / PROTECTED — direct executable-upload risk corrected, tested and deployed. G1-06: PARTIAL / OPEN.** This is the latest controlling status, superseding prior OPEN/awaiting-deployment entries without deleting history. Owner normal cover/video browser acceptance remains afterward; no new OWNER ACCEPTED claim is invented. Accepted G1-02/G1-12/G1-13 remain DONE / OWNER ACCEPTED / PROTECTED. Gate 1 OPEN, Gate 0 CLOSED WITH EVIDENCE, Admin COMPLETE / PROTECTED, Gate 2 NOT STARTED.
+
+| ID | Current status | Closure / exact remainder |
+|---|---|---|
+| G1-14 | DONE / PROTECTED | Application safe extensions/pre-storage validation plus Shrang-only all-method URL/physical storage denial deployed; harmless negative control, isolated151 Apache checks and live58 denials PASS. |
+| G1-06 | PARTIAL / OPEN | Completed filename/type/structure, cleanup and upload replacement safeguards. Still open: video size-limit/UI/server policy consistency; upload abuse/resource budgets; durable recovery if storage cleanup fails; broader generation/visibility/delete races and concurrency proof. |
+
+Final tested deployment commit **1e36c8f7f4452d5a5ef0944f5ae2ce572447dddf**. Application PHP remains exactly the tested a3a142511c1fd56f40ec481a8edbcbc306906e46 code; subsequent 113d353 and 1e36c8f changed only the serving configuration/harness/governance to address real rewrite/error-document observations. Each fast-forward was to an exact clean tested direct-child candidate on unchanged current main; no migration, merge commit or individual application-file copying. The original package baseline was53f523d. Final serving activation/check interval2026-09-08T05:55:57.253953+00:00–05:55:58.622768+00:00. Earlier probes returning404 are preserved above, not misreported as passing403 checks.
+
+### Final layered serving protection
+
+Installed byte-for-byte tracked `ops/apache/shrang-media-security.conf` into exactly:
+- `/etc/apache2/conf.d/userdata/std/2_4/shrang/shrang.com/shrang-media-security.conf`
+- `/etc/apache2/conf.d/userdata/ssl/2_4/shrang/shrang.com/shrang-media-security.conf`
+
+Supported cPanel `ensure_vhost_includes --domain=shrang.com --no-restart` enabled persistent includes; active `httpd -t -D DUMP_INCLUDES` confirms both. Configuration syntax PASS before each activation. Early vhost RewriteRule rejects non-GET/HEAD or non-approved media suffix/directory before Laravel rewrites; Location Require layer repeats method/suffix restrictions; actual public-media Directory disables CGI/SSI and local overrides and FilesMatch denies non-media filenames even through another alias. Shrang-vhost `ErrorDocument 403 "Forbidden"` avoids cPanel's shared error-page handling masking the denial. Laravel normal GET/HEAD media authorization remains intact. No global PHP-FPM policy, other-vhost rule, private path mapping or storage content change.
+
+Initial two activations used systemctl reload httpd, whose configured cPanel action is a soft restart; final activation explicitly used `/usr/local/cpanel/scripts/restartsrv_httpd --graceful`. No hard/server reboot, FPM/worker/MariaDB/Redis restart. No route/view changes or required caches; bootstrap PHP cache hashes unchanged and no config/global cache clearing. Final private direct FPM probe PHP8.5.9/fpm-fcgi confirms new controllers/rule/service cached timestamps match source, and SafeMediaFilename rejects harmless.php6 using the committed non-executable WebP fixture. Probe does not boot Laravel or access DB.
+
+LIVE HTTPS checks: homepage/login/Discover200; Account, no-intent Google confirmation, unauthenticated Account Google callback and synthetic Studio URL302; nonexistent valid media jpg/mp4 URLs404 through normal delivery; fileless unauthenticated cover/video POSTs419 CSRF rejection. **58 explicit403 checks PASS** for dangerous suffixes across GET/HEAD/POST/PUT/DELETE/OPTIONS and disallowed methods on a harmless media suffix. All paths nonexistent, no payload/user content uploaded or modified. Private/public content authorization is proven by the combined isolated media suite; no private real media was inspected. Normal valid uploads are proven by isolated real-image/video paths and remain owner browser acceptance, not a LIVE synthetic-account mutation.
+
+All eight checked services active: MariaDB, Redis, Apache, PHP82/PHP83/PHP85 FPM, Shrang worker and cron; Redis PONG. All22 non-Shrang vhost block hashes unchanged from initial pre-deployment config; one other site's existing static favicon remained200. No claim of exhaustive browser acceptance of other sites. Main clean at exact tested commit before this governance-only closure commit; application/config source unchanged by closure.
+
+### Final test and recovery evidence
+
+Focused **56 tests / 304 assertions PASS**; combined Auth + all Media + central safety **231 tests / 2338 assertions PASS**; negative control **1 test / 1 assertion / 1 expected failure** using harmless JPEG bytes with .php6 filename. Final rewrite/error-document-aware isolated Apache harness **151 assertions PASS**, no PHP/script interpreter payload. Mandatory sentinel, APP_ENV=testing, SQLite :memory:, no LIVE .env/config, clean env, synthetic key, fake queues/HTTP denial and isolated network namespace retained. No production application tests or real Google/provider/Stripe calls.
+
+Three approved backup runs were performed because each serving refinement advanced main and the owner required manifest HEAD equal each actual pre-deployment main. All database/media checksums independently PASS, all media verification PASS, all27-table disposable restores PASS; protected hardlink checkpoints retained. Exact manifests:
+1. 2026-09-08T05:25:01Z —53f523d6da7ed35e0a4b8eb38d7bb79540358af7, restore10s.
+2. 2026-09-08T05:49:22Z —a3a142511c1fd56f40ec481a8edbcbc306906e46, restore10s.
+3. 2026-09-08T05:55:41Z —113d353c1d718d8669fad2c6215ec5b65d23b74f, restore11s.
+Final protected checkpoint `/home/shrang/backups/current/pre_g1_upload_native_20260908T055541Z/`; earlier two checkpoints retained. No LIVE restore. Private evidence `/home/shrang/worktree-evidence/G1-UPLOAD-SECURITY/`: three backup summaries/logs, original Apache config, prior serving includes, validation/activation logs, synthetic FPM before/after/final output and deployment-final.json. No secret values or real user content in public evidence.
+
+### Safety and next boundary
+
+LIVE application DB/user/content writes by package: NONE. Migration NONE; real executable upload NONE; real Google/provider/Stripe NONE; account-deletion/SSH/title/auth/billing/job/provider/Admin/moderation/translation behavior changes NONE. Authorized disposable backup verification databases and isolated SQLite test records are separate expected writes; generated test fixtures/Git/private evidence/cPanel Shrang include generation and normal HTTP session/log effects occurred. No existing user media cleanup/backfill or worktree retirement. Durable candidate remains PROTECTED for owner browser follow-up/evidence retention.
+
+Next consolidated Gate-1 package, not started: Package B exact runtime/temp/scheduler/deploy standard, cookie/proxy evidence and only owner-approved SSH policy, with Package C deletion/financial-retention and access/recovery decisions before full G1-03 closure; residual G1-06 remains explicitly open for bounded follow-up. No Gate-2 work. STOP after governance-only evidence commit.
