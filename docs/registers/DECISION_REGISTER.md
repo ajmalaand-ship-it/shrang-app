@@ -614,3 +614,10 @@ Final protected checkpoint `/home/shrang/backups/current/pre_g1_upload_native_20
 LIVE application DB/user/content writes by package: NONE. Migration NONE; real executable upload NONE; real Google/provider/Stripe NONE; account-deletion/SSH/title/auth/billing/job/provider/Admin/moderation/translation behavior changes NONE. Authorized disposable backup verification databases and isolated SQLite test records are separate expected writes; generated test fixtures/Git/private evidence/cPanel Shrang include generation and normal HTTP session/log effects occurred. No existing user media cleanup/backfill or worktree retirement. Durable candidate remains PROTECTED for owner browser follow-up/evidence retention.
 
 Next consolidated Gate-1 package, not started: Package B exact runtime/temp/scheduler/deploy standard, cookie/proxy evidence and only owner-approved SSH policy, with Package C deletion/financial-retention and access/recovery decisions before full G1-03 closure; residual G1-06 remains explicitly open for bounded follow-up. No Gate-2 work. STOP after governance-only evidence commit.
+
+
+## 2026-09-08 — Gate 1 Package B technical closure
+
+Applied owner-authorized Package B grouping without guessing Package C policy. Preserve configured200MiB video limit and existing translated wording; scoped PHP200M/201M corrects factual mismatch.40MP cover ceiling bounds image resource exposure. Keep direct-TLS proxy architecture and existing scheduler frequency/PHP version, change only scheduler user. Existing Gate4 reconciliation owns automatic orphan/lifecycle repair; no duplicate system. Core-behavior owner-approval rule remains binding. No owner acceptance invented.
+
+See [complete package evidence](../G1_PACKAGE_B_EVIDENCE.md), [runtime standard](../SHRANG_RUNTIME_STANDARD.md) and the latest canonical v3.1 Package B entry. G1-04/G1-05/G1-06/G1-08 DONE / PROTECTED; Gate1 OPEN; G1-03/G1-07 Package C decisions only remain. G1-02/G1-12/G1-13 owner accepted and G1-14 protected. No LIVE application DB/content writes, migration, external provider action, SSH change or Gate2 work. History preserved.

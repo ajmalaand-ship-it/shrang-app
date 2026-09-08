@@ -818,3 +818,10 @@ Final protected checkpoint `/home/shrang/backups/current/pre_g1_upload_native_20
 LIVE application DB/user/content writes by package: NONE. Migration NONE; real executable upload NONE; real Google/provider/Stripe NONE; account-deletion/SSH/title/auth/billing/job/provider/Admin/moderation/translation behavior changes NONE. Authorized disposable backup verification databases and isolated SQLite test records are separate expected writes; generated test fixtures/Git/private evidence/cPanel Shrang include generation and normal HTTP session/log effects occurred. No existing user media cleanup/backfill or worktree retirement. Durable candidate remains PROTECTED for owner browser follow-up/evidence retention.
 
 Next consolidated Gate-1 package, not started: Package B exact runtime/temp/scheduler/deploy standard, cookie/proxy evidence and only owner-approved SSH policy, with Package C deletion/financial-retention and access/recovery decisions before full G1-03 closure; residual G1-06 remains explicitly open for bounded follow-up. No Gate-2 work. STOP after governance-only evidence commit.
+
+
+## 2026-09-08 — Gate 1 Package B technical closure
+
+Exact temp-root/scheduler, implicit session Secure, mismatched video limits and upload resource/contention gaps corrected and deployed. G1-06 automatic orphan recovery and broader lifecycle races explicitly map to existing G4-01/G4-04/G4-05/G4-07. G4-11 physical temp mismatch corrected through G1-04 evidence. No new persistent issue; no historical ID lost. G1-03/G1-07 remain OPEN.
+
+See [complete package evidence](../G1_PACKAGE_B_EVIDENCE.md), [runtime standard](../SHRANG_RUNTIME_STANDARD.md) and the latest canonical v3.1 Package B entry. G1-04/G1-05/G1-06/G1-08 DONE / PROTECTED; Gate1 OPEN; G1-03/G1-07 Package C decisions only remain. G1-02/G1-12/G1-13 owner accepted and G1-14 protected. No LIVE application DB/content writes, migration, external provider action, SSH change or Gate2 work. History preserved.
