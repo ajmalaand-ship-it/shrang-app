@@ -25,3 +25,16 @@ PHP isolation: APP_ENV=testing, SHRANG_TEST_ENVIRONMENT=isolated, DB_CONNECTION=
 Recovery: bounded forward UI correction or explicitly reviewed reversal of this single view; retain all G1-03 backend/schema/financial safety. Existing verified G1-03 backup/recovery evidence protected. Current owner explicitly authorizes this no-schema/no-DB/no-server-config UI package without another ordinary preflight loop or backup redesign. Rebuild only views as shrang; verify compiled Account template via private FPM probe, no Laravel boot or DB access in probe. Config/route caches and worker PID must remain unchanged.
 
 Deployment: pending exact tested candidate commit and final unchanged-main check. Follow-up below records actual results. G1-15 technical closure only after those results. G1-03 owner accepted NO; Gate 1 remains OPEN; G1-07 OWNER-AMENDED / DEFERRED; Gate 2 NOT STARTED. Next: one disposable-account end-to-end owner deletion test. STOP.
+
+
+## 2026-09-08 — G1-15 deployed / technically DONE / PROTECTED
+
+**G1-15 HIGH / OWNER-ACCEPTANCE UI CORRECTION: DONE / PROTECTED technically.** Application `0a095740456cc82963ed1cd60959d6b764875dc4` deployed ff-only from verified clean main `4016b8b7748e4a71985d4ce44f31caa9e49cd46f`; exact candidate source hashes match passing focused40/258, combined352/3123 and Chromium3/106 evidence. This following closure commit changes governance only. No application/backend/route/schema/server-config drift.
+
+Views rebuilt as shrang1006:1007; exact compiled Account template opcode refreshed and timestamp/source hash verified through private PHP8.5.9 FPM probe that exits before Laravel/DB. Dialog markup, policy wording and absence of browser confirm/alert verified in deployed template. All bootstrap/config/route PHP cache hashes unchanged; no config clearing, asset build, service/worker restart. Worker PID3968366 remains from05:07:57 AST.
+
+Final live validation UTC2026-09-08T20:08:25Z: home/login/forgot-password/Discover200; Account guest boundary302; Google start/confirmation/no-code callback and Account Google callback302; zero redirects followed. Nine checks PASS, eight services active, Redis PONG. Authenticated Account rendering and dialog interactions are proven on exact-source isolated synthetic HTML, not a LIVE customer session; no real account selected. First curl pass followed the Account login redirect through local curl defaults; final checks use `-q`, and no Google destination was followed.
+
+**G1-03 remains DEPLOYED / TECHNICALLY VERIFIED / OWNER ACCEPTANCE REQUIRED; owner accepted NO. G1-07 OWNER-AMENDED / DEFERRED. Gate 1 remains OPEN; Gate 0 CLOSED WITH EVIDENCE; Gate 2 NOT STARTED.** Exact next step: one disposable-account end-to-end owner deletion test. This technical UI closure does not accept G1-03 or close Gate1. No next issue begun.
+
+LIVE application DB/user/content writes NONE; real deletion NONE; migration NONE; provider/Google/Stripe calls NONE; unrelated changes NONE. Expected writes only Git/governance, private synthetic evidence, view/opcode cache and ordinary anonymous HTTP session/log/rate-limit effects. Private evidence `/home/shrang/worktree-evidence/G1-15-DELETE-CONFIRMATION`; all history preserved.
