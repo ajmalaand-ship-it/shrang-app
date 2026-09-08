@@ -34,6 +34,7 @@ with tempfile.TemporaryDirectory(prefix="shrang-media-boundary-") as scratch:
         config += f'LoadModule {module}_module modules/mod_{module}.so\n'
     config += f"""Listen 127.0.0.1:18914
 ServerName localhost
+ErrorDocument 403 /cpanel-error-pages/403.shtml
 PidFile "{root}/httpd.pid"
 ErrorLog "{root}/error.log"
 User nobody
