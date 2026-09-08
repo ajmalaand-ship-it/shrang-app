@@ -5,13 +5,14 @@ namespace App\Http\Controllers\Studio;
 use App\Http\Controllers\Controller;
 use App\Models\Clip;
 use App\Models\MediaAsset;
+use App\Rules\SafeMediaFilename;
 use App\Services\AdminSettingsService;
 use App\Services\MediaStorageService;
+use App\Services\UploadedMediaService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
-use Symfony\Component\Process\Process;
+use Illuminate\Validation\ValidationException;
+use Throwable;
 
 class UploadedVideoController extends Controller
 {
@@ -42,66 +43,27 @@ class UploadedVideoController extends Controller
         if (empty($formats)) {
             $formats = ['mp4', 'mov', 'webm'];
         }
+        $formats = array_values(array_intersect($formats, ['mp4', 'mov', 'webm']));
         $mimes = implode(',', $formats);
 
         $request->validate([
             'video_file' => [
                 'required',
                 'file',
+                new SafeMediaFilename($formats),
                 "mimes:{$mimes}",
                 "max:{$maxKb}",
             ],
         ]);
 
-        $file = $request->file('video_file');
-        $ext = strtolower($file->getClientOriginalExtension());
-        $filename = 'uploaded-videos/'.$clip->id.'-'.Str::random(8).'.'.$ext;
-
-        $storageDisk = $this->mediaStorage->diskForVisibility($clip->visibility);
-        Storage::disk($storageDisk)->putFileAs(
-            'uploaded-videos',
-            $file,
-            basename($filename)
-        );
-
-        if (! Storage::disk($storageDisk)->exists($filename)) {
+        try {
+            app(UploadedMediaService::class)->store($clip, $request->file('video_file'), 'uploaded_video');
+        } catch (ValidationException $e) {
+            throw $e;
+        } catch (Throwable) {
             return redirect()->route('studio.show', $clip)
-                ->with('error', 'Video upload failed. File could not be saved. Please try again.');
+                ->with('error', 'Video upload failed. Please try again.');
         }
-        $storedPath = Storage::disk($storageDisk)->path($filename);
-        $probe = new Process([
-            '/usr/bin/ffprobe', '-v', 'error', '-select_streams', 'v:0',
-            '-show_entries', 'stream=width,height:format=duration', '-of', 'json', $storedPath,
-        ]);
-        $probe->setTimeout(15);
-        $probe->run();
-        $probeData = $probe->isSuccessful() ? json_decode($probe->getOutput(), true) : null;
-        $width = (int) ($probeData['streams'][0]['width'] ?? 0);
-        $height = (int) ($probeData['streams'][0]['height'] ?? 0);
-        $duration = (float) ($probeData['format']['duration'] ?? 0);
-        if ($width <= 0 || $height <= 0 || $duration <= 0) {
-            Storage::disk($storageDisk)->delete($filename);
-
-            return redirect()->route('studio.show', $clip)->with('error', 'Video upload failed media validation.');
-        }
-
-        // Only one active uploaded video per clip.
-        MediaAsset::where('clip_id', $clip->id)
-            ->where('type', 'uploaded_video')
-            ->update(['is_primary' => false, 'lifecycle_status' => 'retired']);
-
-        MediaAsset::create([
-            'clip_id' => $clip->id,
-            'user_id' => $request->user()->id,
-            'type' => 'uploaded_video',
-            ...$this->mediaStorage->canonicalAssetAttributes($clip, $filename),
-            'mime_type' => $file->getMimeType(),
-            'width' => $width,
-            'height' => $height,
-            'duration_seconds' => (int) round($duration),
-            'is_primary' => true,
-            'is_temp' => false,
-        ]);
 
         return redirect()->route('studio.show', $clip)
             ->with('success', 'Video uploaded successfully.');

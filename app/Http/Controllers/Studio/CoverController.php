@@ -7,12 +7,14 @@ use App\Jobs\GenerateCoverImageJob;
 use App\Models\Clip;
 use App\Models\GenerationJob;
 use App\Models\MediaAsset;
+use App\Rules\SafeMediaFilename;
 use App\Services\GenerationBillingService;
 use App\Services\MediaStorageService;
+use App\Services\UploadedMediaService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
+use Throwable;
 
 class CoverController extends Controller
 {
@@ -28,47 +30,19 @@ class CoverController extends Controller
             'cover_file' => [
                 'required',
                 'file',
+                new SafeMediaFilename(['jpg', 'jpeg', 'png', 'webp']),
                 'mimes:jpg,jpeg,png,webp',
                 'max:5120',
             ],
         ]);
-        $file = $request->file('cover_file');
-        $ext = $file->getClientOriginalExtension();
-        $filename = 'covers/'.$clip->id.'-'.Str::random(8).'.'.strtolower($ext);
-        $storageDisk = $this->mediaStorage->diskForVisibility($clip->visibility);
-        Storage::disk($storageDisk)->putFileAs(
-            'covers',
-            $file,
-            basename($filename)
-        );
-        if (! Storage::disk($storageDisk)->exists($filename)) {
+        try {
+            app(UploadedMediaService::class)->store($clip, $request->file('cover_file'), 'cover_image');
+        } catch (ValidationException $e) {
+            throw $e;
+        } catch (Throwable) {
             return redirect()->route('studio.show', $clip)
-                ->with('error', 'Cover upload failed. File could not be saved. Please try again.');
+                ->with('error', 'Cover upload failed. Please try again.');
         }
-        $dimensions = getimagesize(Storage::disk($storageDisk)->path($filename));
-        if (! is_array($dimensions)) {
-            Storage::disk($storageDisk)->delete($filename);
-
-            return redirect()->route('studio.show', $clip)->with('error', 'Cover upload failed media validation.');
-        }
-        MediaAsset::where('clip_id', $clip->id)
-            ->where('type', 'cover_image')
-            ->update(['is_primary' => false, 'lifecycle_status' => 'retired']);
-        MediaAsset::create([
-            'clip_id' => $clip->id,
-            'user_id' => $request->user()->id,
-            'type' => 'cover_image',
-            ...$this->mediaStorage->canonicalAssetAttributes($clip, $filename),
-            'mime_type' => $file->getMimeType(),
-            'width' => (int) $dimensions[0],
-            'height' => (int) $dimensions[1],
-            'is_primary' => true,
-            'is_temp' => false,
-            'metadata' => [
-                'source' => 'upload',
-            ],
-        ]);
-        $clip->update(['cover_image_key' => $filename]);
 
         return redirect()->route('studio.show', $clip)
             ->with('success', 'Cover image uploaded successfully.');
