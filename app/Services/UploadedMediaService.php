@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Clip;
 use App\Models\MediaAsset;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
@@ -33,6 +34,23 @@ class UploadedMediaService
 
     public function store(Clip $clip, UploadedFile $file, string $type): void
     {
+        // Shared production Redis lock bounds duplicate expensive work across requests.
+        // The transaction's row lock remains the authority for final primary-asset consistency.
+        $lock = Cache::lock('media-upload:user:'.$clip->user_id, 120);
+        if (! $lock->get()) {
+            throw ValidationException::withMessages([
+                $type === 'cover_image' ? 'cover_file' : 'video_file' => 'An upload is already in progress. Please try again shortly.',
+            ]);
+        }
+        try {
+            $this->storeValidated($clip, $file, $type);
+        } finally {
+            $lock->release();
+        }
+    }
+
+    private function storeValidated(Clip $clip, UploadedFile $file, string $type): void
+    {
         $cover = $type === 'cover_image';
         $field = $cover ? 'cover_file' : 'video_file';
         $mime = $file->getMimeType();
@@ -45,7 +63,8 @@ class UploadedMediaService
         if ($cover) {
             $size = @getimagesize($file->getPathname());
             $metadata = ['width' => (int) ($size[0] ?? 0), 'height' => (int) ($size[1] ?? 0)];
-            if (($size['mime'] ?? null) !== $mime) {
+            // Bound decoded-image memory to about 153 MiB RGBA within the 256 MiB web budget.
+            if (($size['mime'] ?? null) !== $mime || $metadata['width'] * $metadata['height'] > 40_000_000) {
                 throw ValidationException::withMessages([$field => 'Media upload failed validation.']);
             }
         } else {

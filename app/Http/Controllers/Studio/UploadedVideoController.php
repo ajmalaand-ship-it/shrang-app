@@ -32,11 +32,7 @@ class UploadedVideoController extends Controller
                 ->with('error', 'Video upload is currently disabled.');
         }
 
-        $maxMb = (int) $this->settings->get('upload_video_max_mb', 100);
-        if ($maxMb < 1) {
-            $maxMb = 100;
-        }
-        $maxKb = $maxMb * 1024;
+        $maxKb = app(\App\Services\UploadPolicy::class)->videoMaxMb() * 1024;
 
         $formatsRaw = (string) $this->settings->get('upload_video_formats', 'mp4,mov,webm');
         $formats = array_filter(array_map(fn ($x) => strtolower(trim($x)), explode(',', $formatsRaw)));

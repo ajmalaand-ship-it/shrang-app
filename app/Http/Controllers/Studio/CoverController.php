@@ -32,7 +32,7 @@ class CoverController extends Controller
                 'file',
                 new SafeMediaFilename(['jpg', 'jpeg', 'png', 'webp']),
                 'mimes:jpg,jpeg,png,webp',
-                'max:5120',
+                'max:'.\App\Services\UploadPolicy::COVER_MAX_KB,
             ],
         ]);
         try {

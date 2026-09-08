@@ -271,6 +271,118 @@ class UploadSecurityTest extends TestCase
         Queue::assertNothingPushed();
     }
 
+    public function test_contended_upload_does_not_probe_or_replace_and_recovers_after_release(): void
+    {
+        [$clip, $owner] = $this->clip();
+        $prior = $this->prior($clip, 'uploaded_video');
+        $lock = \Illuminate\Support\Facades\Cache::lock('media-upload:user:'.$owner->id, 120);
+        $this->assertTrue($lock->get());
+        $service = Mockery::mock(UploadedMediaService::class, [app(MediaStorageService::class)])->makePartial();
+        $service->shouldNotReceive('videoMetadata');
+        $this->app->instance(UploadedMediaService::class, $service);
+        $this->actingAs($owner)->post(route('studio.video.upload', $clip), ['video_file' => $this->video('mp4')])
+            ->assertSessionHasErrors('video_file');
+        $this->assertTrue($prior->fresh()->is_primary);
+        $this->assertSame(1, MediaAsset::count());
+        $this->assertSame([$prior->storage_key], Storage::disk('public')->allFiles());
+        $lock->release();
+        $this->app->forgetInstance(UploadedMediaService::class);
+        $this->actingAs($owner)->post(route('studio.video.upload', $clip), ['video_file' => $this->video('mp4')])
+            ->assertSessionHas('success');
+        $this->assertSame(1, MediaAsset::where('is_primary', true)->count());
+        $this->assertFalse($prior->fresh()->is_primary);
+    }
+
+    public function test_two_replacements_keep_one_primary_and_both_retired_files(): void
+    {
+        [$clip, $owner] = $this->clip();
+        $prior = $this->prior($clip, 'cover_image');
+        foreach (['png', 'jpg'] as $extension) {
+            $this->actingAs($owner)->post(route('studio.cover.upload', $clip), [
+                'cover_file' => $this->image('safe.'.$extension, 16, 16),
+            ])->assertSessionHas('success');
+            $this->assertSame(1, MediaAsset::where('is_primary', true)->count());
+        }
+        $this->assertSame(2, MediaAsset::where('lifecycle_status', 'retired')->count());
+        $primary = MediaAsset::where('is_primary', true)->firstOrFail();
+        $this->assertSame($primary->storage_key, $clip->fresh()->cover_image_key);
+        $this->assertCount(3, Storage::disk('public')->allFiles());
+    }
+
+    public function test_configured_video_limit_rejects_before_probe_and_hint_matches(): void
+    {
+        [$clip, $owner] = $this->clip();
+        app(\App\Services\AdminSettingsService::class)->set('upload_video_max_mb', 1);
+        $service = Mockery::mock(UploadedMediaService::class, [app(MediaStorageService::class)])->makePartial();
+        $service->shouldNotReceive('videoMetadata');
+        $this->app->instance(UploadedMediaService::class, $service);
+        $bytes = $this->video('mp4')->getContent().str_repeat('x', 1024 * 1024);
+        $this->actingAs($owner)->post(route('studio.video.upload', $clip), ['video_file' => $this->upload('safe.mp4', $bytes)])
+            ->assertSessionHasErrors('video_file');
+        $this->assertSame([], Storage::disk('public')->allFiles());
+        $policy = app(\App\Services\UploadPolicy::class);
+        $this->assertSame(1, $policy->videoMaxMb());
+        app()->setLocale('en');
+        $this->assertStringContainsString('1MB', $policy->videoHint());
+        app()->setLocale('ps');
+        $this->assertStringContainsString('۱اېم', $policy->videoHint());
+    }
+
+    public function test_upload_throttle_rejects_excess_before_processing(): void
+    {
+        [$clip, $owner] = $this->clip();
+        $this->actingAs($owner);
+        for ($i = 0; $i < 10; $i++) {
+            $this->post(route('studio.cover.upload', $clip))->assertSessionHasErrors('cover_file');
+        }
+        $this->post(route('studio.video.upload', $clip))->assertStatus(429);
+        \Illuminate\Support\Facades\Route::post('/isolated-unrelated-throttle', fn () => response('', 204))
+            ->middleware(['web', 'auth', 'throttle:10,1']);
+        $this->post('/isolated-unrelated-throttle')->assertNoContent();
+        $this->assertSame(0, MediaAsset::count());
+    }
+
+    public function test_failed_cleanup_is_logged_and_visible_to_existing_read_only_audit(): void
+    {
+        [$clip, $owner] = $this->clip();
+        $disk = Storage::disk('public');
+        $privateDisk = Storage::disk('media_private');
+        $failed = Mockery::mock($disk);
+        $failed->shouldReceive('delete')->once()->andReturn(false);
+        Storage::shouldReceive('disk')->with('public')->andReturn($failed);
+        Storage::shouldReceive('disk')->with('media_private')->andReturn($privateDisk);
+        \Illuminate\Support\Facades\Log::shouldReceive('error')->once()->with('Upload cleanup requires review', [
+            'clip_id' => $clip->id, 'failure_code' => 'upload_cleanup_failed',
+        ]);
+        MediaAsset::creating(fn () => throw new RuntimeException('Synthetic database failure'));
+        try {
+            $this->actingAs($owner)->post(route('studio.cover.upload', $clip), ['cover_file' => $this->image('safe.jpg', 16, 16)])
+                ->assertSessionHas('error');
+        } finally {
+            MediaAsset::flushEventListeners();
+        }
+        $this->assertSame(0, MediaAsset::count());
+        $this->assertCount(1, $disk->allFiles());
+        $this->artisan('media:audit')->expectsOutput('mode=READ-ONLY')->expectsOutput('file_without_row=1')->assertSuccessful();
+        $lock = \Illuminate\Support\Facades\Cache::lock('media-upload:user:'.$owner->id, 120);
+        $this->assertTrue($lock->get());
+        $lock->release();
+    }
+
+    public function test_excessive_image_pixel_budget_rejects_before_storage(): void
+    {
+        [$clip, $owner] = $this->clip();
+        $prior = $this->prior($clip, 'cover_image');
+        // Harmless PNG header advertises 64MP; no large bitmap is allocated.
+        $bytes = $this->image('safe.png', 16, 16)->getContent();
+        $bytes = substr_replace($bytes, pack('NN', 8000, 8000), 16, 8);
+        $bytes = substr_replace($bytes, pack('N', crc32(substr($bytes, 12, 17))), 29, 4);
+        $this->actingAs($owner)->post(route('studio.cover.upload', $clip), ['cover_file' => $this->upload('safe.png', $bytes)])
+            ->assertSessionHasErrors('cover_file');
+        $this->assertTrue($prior->fresh()->is_primary);
+        $this->assertSame([$prior->storage_key], Storage::disk('public')->allFiles());
+    }
+
     private function clip(string $visibility = 'public'): array
     {
         $owner = User::factory()->create(['is_active' => true]);

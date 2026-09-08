@@ -696,7 +696,7 @@ $displayTitle = $clip->display_title;
                             <label for="video_file_replace" class="studio-video-upload-zone studio-video-upload-zone--compact">
                                 <span class="studio-video-upload-icon">↑</span>
                                 <span class="studio-video-upload-title">{{ __('ui.studio.choose_replace_video') }}</span>
-                                <span class="studio-video-upload-sub" id="video-file-name-replace">{{ __('ui.studio.video_format_hint') }}</span>
+                                <span class="studio-video-upload-sub" id="video-file-name-replace">{{ app(\App\Services\UploadPolicy::class)->videoHint() }}</span>
                             </label>
 
                             <button type="submit" class="sh-btn sh-btn--primary sh-btn--sm studio-video-upload-submit" disabled>
@@ -724,7 +724,7 @@ $displayTitle = $clip->display_title;
                     <span class="studio-video-upload-icon">↑</span>
                     <span class="studio-video-upload-title">{{ __('ui.studio.video_drop_title') }}</span>
                     <span class="studio-video-upload-sub">
-                        {{ __('ui.studio.video_format_hint') }} · <span id="video-file-name">{{ __('ui.studio.video_browse_hint') }}</span>
+                        {{ app(\App\Services\UploadPolicy::class)->videoHint() }} · <span id="video-file-name">{{ __('ui.studio.video_browse_hint') }}</span>
                     </span>
                 </label>
 
