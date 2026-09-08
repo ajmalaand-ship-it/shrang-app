@@ -49,22 +49,25 @@ class PublicLyricsPrivacyTest extends TestCase
         Queue::assertNothingPushed();
     }
 
-    public function test_hidden_lyrics_with_blank_title_use_neutral_public_fallback(): void
+    public function test_hidden_lyrics_with_blank_title_keep_first_line_title_fallback(): void
     {
         [$clip] = $this->clip();
         $response = $this->get(route('player.show', $clip->slug))->assertOk()
-            ->assertSee('<title>Untitled Clip — Shrang</title>', false)
-            ->assertSee('<meta property="og:title" content="Untitled Clip — Shrang">', false)
-            ->assertSee('<meta name="twitter:title" content="Untitled Clip — Shrang">', false);
-        $this->assertHidden($response->getContent());
+            ->assertSee('<title>'.self::FIRST_LINE.' — Shrang</title>', false)
+            ->assertSee('<meta property="og:title" content="'.self::FIRST_LINE.' — Shrang">', false)
+            ->assertSee('<meta name="twitter:title" content="'.self::FIRST_LINE.' — Shrang">', false);
+        $this->assertHiddenBody($response->getContent());
+        $response->assertSee('data-title="'.self::FIRST_LINE.'"', false);
         $this->assertSame(self::FIRST_LINE, $clip->display_title);
+        $this->assertSame(self::FIRST_LINE, $clip->fresh()->public_display_title);
+        $this->assertSame('', $clip->fresh()->title);
     }
 
     public function test_hidden_metadata_stays_private_without_audio_too(): void
     {
         [$clip] = $this->clip(withAudio: false);
-        $response = $this->get(route('player.show', $clip->slug))->assertOk()->assertSee('Untitled Clip');
-        $this->assertHidden($response->getContent());
+        $response = $this->get(route('player.show', $clip->slug))->assertOk()->assertSee(self::FIRST_LINE);
+        $this->assertHiddenBody($response->getContent());
     }
 
     public function test_opted_in_lyrics_keep_public_body_metadata_and_title_fallback(): void
@@ -80,7 +83,7 @@ class PublicLyricsPrivacyTest extends TestCase
         $this->get('/')->assertOk()->assertSee(self::FIRST_LINE);
     }
 
-    public function test_discover_and_home_hide_lyric_fallbacks_including_image_and_link_labels(): void
+    public function test_discover_and_home_keep_title_and_alt_fallback_but_hide_excerpts(): void
     {
         [$clip, $owner] = $this->clip();
         MediaAsset::create([
@@ -89,8 +92,9 @@ class PublicLyricsPrivacyTest extends TestCase
             'is_primary' => true, 'is_temp' => false, 'lifecycle_status' => 'ready',
         ]);
         foreach (['/discover', '/'] as $url) {
-            $response = $this->get($url)->assertOk()->assertSee('Untitled Clip');
-            $this->assertHidden($response->getContent());
+            $response = $this->get($url)->assertOk()->assertSee(self::FIRST_LINE)
+                ->assertSee('alt="'.self::FIRST_LINE.'"', false);
+            $this->assertHiddenBody($response->getContent());
         }
         $clip->update(['title' => 'Explicit discovery title']);
         foreach (['/discover', '/'] as $url) {
@@ -131,6 +135,43 @@ class PublicLyricsPrivacyTest extends TestCase
         $response = $this->actingAs($owner)->getJson($url)->assertOk();
         $this->assertHidden($response->getContent());
         $this->actingAs(User::factory()->create(['is_active' => true]))->getJson($url)->assertForbidden();
+    }
+
+    private function assertHiddenBody(string $html): void
+    {
+        // The first line is allowed as a title only, not as a body or description.
+        $this->assertStringNotContainsString(self::SECOND_LINE, $html);
+        $this->assertStringNotContainsString('player-lyrics-card', $html);
+        $this->assertStringNotContainsString('discover-card__excerpt', $html);
+        foreach (['og:description', 'twitter:description'] as $name) {
+            if (preg_match('/<meta (?:property|name)="'.preg_quote($name, '/').'" content="([^"]*)">/', $html, $match)) {
+                $this->assertStringNotContainsString(self::FIRST_LINE, $match[1]);
+            }
+        }
+    }
+
+    public function test_title_matrix_and_empty_fallback_do_not_change_stored_content(): void
+    {
+        foreach ([true, false] as $publicLyrics) {
+            foreach (['Explicit matrix title', ''] as $title) {
+                [$clip, $owner] = $this->clip(title: $title, publicLyrics: $publicLyrics, withAudio: false);
+                $expected = $title ?: self::FIRST_LINE;
+                $before = $clip->fresh()->getRawOriginal();
+                $this->assertSame($expected, $clip->display_title);
+                $this->assertSame($expected, $clip->public_display_title);
+                $this->get(route('player.show', $clip->slug))->assertOk()
+                    ->assertSee('<meta property="og:title" content="'.$expected.' — Shrang">', false)
+                    ->assertSee('<meta name="twitter:title" content="'.$expected.' — Shrang">', false);
+                $this->actingAs($owner)->get(route('studio.show', $clip))->assertOk()->assertSee($expected);
+                $this->get('/dashboard')->assertOk()->assertSee($expected);
+                $this->assertSame($before, $clip->fresh()->getRawOriginal());
+            }
+            $clip = new Clip(['title' => '', 'lyrics_input' => '', 'lyrics_public' => $publicLyrics]);
+            $this->assertSame('Untitled Clip', $clip->display_title);
+            $this->assertSame('Untitled Clip', $clip->public_display_title);
+            $clip->lyrics_input = "  Synthetic trimmed title  \r\nSynthetic second line";
+            $this->assertSame('Synthetic trimmed title', $clip->public_display_title);
+        }
     }
 
     private function assertHidden(string $html): void
