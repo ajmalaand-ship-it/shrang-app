@@ -31,7 +31,7 @@ Product Gates must be handled in v3.1 order, one Gate/package at a time. A Gate 
 
 Therefore older statements such as verification master OFF, Admin acceptance pending, backup closure pending, or credential drift open remain valid only for their historical checkpoint when newer evidence closes or supersedes them.
 
-v3.0 is the unchanged historical predecessor, including its adoption-time authority wording. The Admin Sub-Constitution remains subordinate and COMPLETE / OWNER ACCEPTED / DONE / PROTECTED; its historical references do not override this index. Gate 0 is CLOSED WITH EVIDENCE by Gate 0D; Gates 1–9 remain OPEN; final product owner acceptance is NOT RECORDED.
+v3.0 is the unchanged historical predecessor, including its adoption-time authority wording. The Admin Sub-Constitution remains subordinate and COMPLETE / OWNER ACCEPTED / DONE / PROTECTED; its historical references do not override this index. Gate 0 is CLOSED WITH EVIDENCE by Gate 0D; Gate 1 is CLOSED WITH EVIDENCE by the 2026-09-09 final G1-03 owner-acceptance entry. G1-07 remains OWNER-AMENDED / DEFERRED DURING ACTIVE DEVELOPMENT. Gates 2–9 remain OPEN; Gate 2 has not been started in this closure package; final product owner acceptance is NOT RECORDED.
 
 ## Canonical documents
 
