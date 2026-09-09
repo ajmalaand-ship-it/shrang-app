@@ -79,19 +79,38 @@ class AccountController extends Controller
 
     public function destroy(Request $request): RedirectResponse
     {
-        if (! app(\App\Services\GoogleDeletionReauthentication::class)->valid($request)) {
-            $request->validate([
-                'password' => ['required', 'current_password'],
-            ]);
-        }
-        $user = auth()->user();
+        $user = $request->user();
         try {
+            if (! app(\App\Services\GoogleDeletionReauthentication::class)->valid($request)) {
+                $linked = $user->socialIdentities()->where('provider', 'google')->exists();
+                $request->validate(['password' => ['required', 'string', 'current_password']], [
+                    'password.required' => $linked ? 'Verify with Google Login again.' : 'Enter your current password.',
+                    'password.string' => 'Incorrect password.',
+                    'password.current_password' => 'Incorrect password.',
+                ]);
+            }
             $result = app(\App\Services\AccountDeletionService::class)->delete($user);
-        } catch (\Illuminate\Validation\ValidationException $error) { throw $error; } catch (\Throwable) {
-            return redirect()->route('account')->with('error', 'Account deletion could not start safely. Please try again later or contact support.');
+        } catch (\Illuminate\Validation\ValidationException $error) {
+            // Only fixed, known user-facing reasons may leave the deletion boundary.
+            $reason = $error->errors()['password'][0] ?? $error->errors()['account'][0] ?? '';
+            $messages = [
+                'Verify with Google Login again.' => 'Verify with Google Login again.',
+                'Enter your current password.' => 'Enter your current password.',
+                'Incorrect password.' => 'Incorrect password.',
+                'Account deletion cannot proceed while work or a payment is still processing. Please try again after it is resolved.' => 'Work or a payment is still processing. Please try again later.',
+            ];
+            $message = $messages[$reason] ?? "We couldn't delete your account right now. Please try again.";
+            $key = isset($error->errors()['password']) ? 'password' : 'account';
+
+            return redirect()->to(route('account').'#delete-account')
+                ->withErrors([$key => $message])->with('deletion_error', $message);
+        } catch (\Throwable) {
+            return redirect()->to(route('account').'#delete-account')
+                ->with('deletion_error', "We couldn't delete your account right now. Please try again.");
         }
         if ($result === 'recovery_required' && $user->fresh()?->is_active) {
-            return redirect()->route('account')->with('error', 'Account deletion could not finish. Your account has been restored; please try again later.');
+            return redirect()->to(route('account').'#delete-account')
+                ->with('deletion_error', "We couldn't delete your account right now. Please try again.");
         }
         $request->session()->forget(\App\Services\GoogleDeletionReauthentication::KEY);
         auth()->logout();

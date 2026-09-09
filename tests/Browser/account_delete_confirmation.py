@@ -70,7 +70,7 @@ async def main():
             check(await page.locator('#account-delete-dialog').is_visible(), 'Opens on submission')
             check(await page.locator('#account-delete-cancel').evaluate('e => e === document.activeElement'), 'Cancel initial focus '+str(await page.evaluate('document.activeElement.id')))
             check(len(requests) == 0, 'Opening never submits')
-            for text in ['Delete your account?', 'permanently deleted.', 'financial and security records may remain in minimized form.', 'This cannot be undone.', 'Delete My Account', 'Cancel']:
+            for text in ['Delete your account?', 'permanently deleted.', 'This cannot be undone.', 'Delete My Account', 'Cancel']:
                 check(text in await page.locator('#account-delete-dialog').inner_text(), 'Wording: '+text)
             box = await page.locator('#account-delete-dialog').bounding_box()
             check(box['x'] >= 0 and box['x']+box['width'] <= width+1, 'Dialog fits viewport')
@@ -108,6 +108,12 @@ async def main():
                 check(await page.locator('#account-delete-'+element).is_disabled(), 'Submission lock '+element)
             check(not popups, 'No browser confirm or alert')
             check(not errors, 'No JavaScript errors')
+            await page.set_content((ROOT/'storage/framework/testing/account-deletion-error.html').read_text(), wait_until='domcontentloaded')
+            await page.add_style_tag(content=css)
+            check(await page.locator('#delete-account #account-delete-error').is_visible(), 'Deletion error visible in section')
+            check(await page.locator('#account-delete-error').evaluate('e => e === document.activeElement'), 'Error receives focus after redirect')
+            check(await page.locator('#account-delete-error').get_attribute('role') == 'alert', 'Error announced accessibly')
+            check('Permanently delete your account and clips. This cannot be undone.' in await page.locator('#delete-account').inner_text(), 'Concise page copy')
             await context.close()
         await browser.close()
     print(json.dumps({'scenarios': 3, 'assertions': checks, 'result': 'PASS', 'google_verified': google, 'real_network_requests': 0}))

@@ -131,15 +131,24 @@
         </div>
     </div>
 
-    <div class="sh-card" style="border-color:rgba(224,92,92,0.3);margin-bottom:1.5rem;">
+    <div id="delete-account" class="sh-card" style="border-color:rgba(224,92,92,0.3);margin-bottom:1.5rem;">
         <div class="sh-card__header" style="color:var(--sh-danger);">{{ __('ui.account.delete_heading') }}</div>
         <div class="sh-card__body">
-            <p class="sh-text-muted" style="margin-bottom:1rem;">{{ __('ui.account.delete_warning') }} Your account, content and personal media will be permanently removed. Necessary financial and security records may remain in minimized form. Deletion cannot proceed while work or a payment is still processing.</p>
+            <p class="sh-text-muted" style="margin-bottom:1rem;">Permanently delete your account and clips. This cannot be undone.</p>
+            <p class="sh-text-muted">Some records may be retained where required for payment or security history.</p>
+            @if(session('deletion_error'))
+                <div id="account-delete-error" class="sh-notice sh-notice--danger" role="alert" tabindex="-1">{{ session('deletion_error') }}</div>
+            @elseif($errors->has('account'))
+                <div id="account-delete-error" class="sh-notice sh-notice--danger" role="alert" tabindex="-1">{{ $errors->first('account') }}</div>
+            @endif
+            @if($googleConnected && $errors->has('google'))
+                <div class="sh-notice sh-notice--danger" role="alert">{{ $errors->first('google') }}</div>
+            @endif
             @if($googleConnected)
                 @if($googleDeletionVerified)
-                    <p role="status">Google Login verified. You can now delete your account. Verification lasts five minutes.</p>
+                    <p role="status">Google Login verified. Valid for five minutes.</p>
                 @else
-                    <p>Verify with your linked Google Login, or confirm your current Shrang password below.</p>
+                    <p>Verify with Google Login or use your password.</p>
                 @endif
                 <form method="POST" action="{{ route('account.google.verify-deletion') }}">
                     @csrf
@@ -152,7 +161,9 @@
                 <div class="sh-field">
                     <label class="sh-label" for="account-delete-password">@if($googleDeletionVerified)Current password (optional after Google verification)@else{{ __('ui.account.delete_pass_label') }}@endif</label>
                     <input type="password" name="password" id="account-delete-password" autocomplete="current-password" @if(!$googleDeletionVerified)required @endif class="sh-input @error('password') sh-input--error @enderror">
-                    @error('password')<span class="sh-field-error">{{ $message }}</span>@enderror
+                    @if(!session('deletion_error'))
+                        @error('password')<span class="sh-field-error">{{ $message }}</span>@enderror
+                    @endif
                 </div>
                 <button type="submit" id="account-delete-open" class="sh-btn sh-btn--danger" aria-haspopup="dialog" aria-controls="account-delete-dialog" disabled>{{ __('ui.account.delete_btn') }}</button>
             </form>
@@ -163,7 +174,6 @@
         <section id="account-delete-dialog" class="studio-dialog" role="dialog" aria-modal="true" aria-labelledby="account-delete-title" aria-describedby="account-delete-description" tabindex="-1">
             <h2 id="account-delete-title" class="studio-dialog__title">Delete your account?</h2>
             <p id="account-delete-description" class="studio-dialog__text">Your account, clips and personal media will be permanently deleted.
-                Necessary financial and security records may remain in minimized form.
                 This cannot be undone.</p>
             <div class="studio-dialog__actions">
                 <button id="account-delete-cancel" type="button" class="sh-btn sh-btn--ghost">Cancel</button>
@@ -184,6 +194,8 @@
     const cancelButton = document.getElementById('account-delete-cancel');
     const confirmButton = document.getElementById('account-delete-confirm');
     let submitting = false;
+    const deletionError = document.getElementById('account-delete-error');
+    if (deletionError) deletionError.focus();
 
     function closeDialog() {
         if (submitting) return;
