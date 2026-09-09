@@ -153,6 +153,9 @@ class GenerateCoverImageJob implements ShouldQueue
                 Log::error('GenerateCoverImageJob: no image data returned', ['clip_id' => $this->clipId, 'reason_code' => 'terminal_provider_or_output_failure']);
             }
         } catch (\Exception $e) {
+            if (! AccountWriteGuard::generationOutput($genJob->id, static function () {})) {
+                return;
+            }
             Log::warning('GenerateCoverImageJob attempt failed', ['clip_id' => $this->clipId, 'exception' => class_basename($e)]);
             throw $e;
         }

@@ -163,6 +163,9 @@ class GenerateSongJob implements ShouldQueue
                 ]);
             });
         } catch (\Exception $e) {
+            if (! AccountWriteGuard::generationOutput($job->id, static function () {})) {
+                return;
+            }
             Log::warning('GenerateSongJob attempt failed', [
                 'generation_job_id' => $this->generationJobId,
                 'exception' => class_basename($e),

@@ -279,7 +279,12 @@ class GenerateReelJob implements ShouldQueue
                 'duration' => $dur,
                 'template' => $template,
             ]);
-            $ffmpegOutput = shell_exec($cmd);
+            $render = Process::fromShellCommandline($cmd);
+            $render->setTimeout(270);
+            $render->run();
+            if (! $render->isSuccessful()) {
+                throw new \RuntimeException('Reel rendering did not finish.');
+            }
 
             // Verify output file
             if (! file_exists($outputPath)) {
@@ -345,6 +350,9 @@ class GenerateReelJob implements ShouldQueue
                 ]);
             });
         } catch (\Exception $e) {
+            if (! AccountWriteGuard::generationOutput($genJob->id, static function () {})) {
+                return;
+            }
             Log::warning('GenerateReelJob attempt failed', [
                 'clip_id' => $this->clipId,
                 'exception' => class_basename($e),

@@ -388,7 +388,7 @@ class AccountDeletionTest extends TestCase
         $job = GenerationJob::create(['user_id' => $user->id, 'clip_id' => $clip->id, 'job_class' => GenerateSongJob::class, 'status' => 'pending']);
         $ai = Mockery::mock(AIService::class);
         $ai->shouldReceive('generateMusic')->once()->andReturnUsing(function () use ($user) {
-            $this->assertSame('complete', $this->service()->delete($user));
+            $this->assertSame('accepted', $this->service()->delete($user));
 
             return ['status' => 'done', 'audio_data' => 'synthetic'];
         });
@@ -400,6 +400,9 @@ class AccountDeletionTest extends TestCase
         $audio = Mockery::mock(AudioValidationService::class);
         $audio->shouldReceive('decode')->once()->andReturn(str_repeat('x', 1200));
         (new GenerateSongJob($job->id, ['user_id' => $user->id]))->handle($ai, $prompt, $pronunciation, app(CreditService::class), $audio);
+        $this->assertFalse($user->fresh()->is_active);
+        $this->travel(631)->seconds();
+        $this->artisan('account:deletion-recover', ['--resume' => true])->assertSuccessful();
         $this->assertNull($user->fresh());
         $this->assertDatabaseCount('media_assets', 0);
         $this->assertDatabaseCount('credit_transactions', 0);
@@ -479,6 +482,27 @@ class AccountDeletionTest extends TestCase
         app(AdjustPurchasedCreditsAction::class)->execute(WebhookEvent::firstOrFail());
         $this->assertSame('dispute_lost', $order->fresh()->refund_status);
         $this->assertDatabaseCount('users', 0);
+    }
+
+    public function test_expired_redis_reservation_does_not_imply_running_worker_has_finished(): void
+    {
+        $user = $this->user();
+        $clip = $this->clip($user);
+        $this->media($user, $clip);
+        $job = GenerationJob::create(['user_id' => $user->id, 'clip_id' => $clip->id, 'job_class' => GenerateSongJob::class, 'status' => 'running', 'started_at' => now()]);
+        $guard = Mockery::mock(AccountQueueGuard::class);
+        $guard->shouldReceive('quiesce')->times(3)->andReturn(true);
+        $this->app->instance(AccountQueueGuard::class, $guard);
+        $this->assertSame('accepted', $this->service()->delete($user));
+        $this->travel(91)->seconds();
+        $this->artisan('account:deletion-recover', ['--resume' => true])->assertSuccessful();
+        $this->assertNotNull($user->fresh());
+        $this->assertFalse($user->fresh()->is_active);
+        $this->assertSame([], Storage::disk('public')->allFiles());
+        $this->travel(540)->seconds();
+        $this->artisan('account:deletion-recover', ['--resume' => true])->assertSuccessful();
+        $this->assertNull($user->fresh());
+        $this->assertSame('complete', AccountDeletion::firstOrFail()->state);
     }
 
     private function baselineSchema(): void
@@ -574,7 +598,7 @@ class AccountDeletionTest extends TestCase
         $clip = $this->clip($user);
         $asset = $this->media($user, $clip);
         if ($kind === 'job') {
-            GenerationJob::create(['user_id' => $user->id, 'clip_id' => $clip->id, 'job_class' => 'SyntheticJob', 'status' => $state]);
+            GenerationJob::create(['user_id' => $user->id, 'clip_id' => $clip->id, 'job_class' => 'SyntheticJob', 'status' => $state, 'created_at' => now()->subDay(), 'started_at' => now()->subDay()]);
         }
         if ($kind === 'clip') {
             $clip->update(['status' => $state]);
@@ -628,7 +652,7 @@ class AccountDeletionTest extends TestCase
         $clip = $this->clip($user);
         $asset = $this->media($user, $clip);
         if ($kind === 'job') {
-            GenerationJob::create(['user_id' => $user->id, 'clip_id' => $clip->id, 'job_class' => 'SyntheticJob', 'status' => $state]);
+            GenerationJob::create(['user_id' => $user->id, 'clip_id' => $clip->id, 'job_class' => 'SyntheticJob', 'status' => $state, 'created_at' => now()->subDay(), 'started_at' => now()->subDay()]);
         }
         if ($kind === 'clip') {
             $clip->update(['status' => $state]);
@@ -1115,7 +1139,7 @@ class AccountDeletionTest extends TestCase
             $this->assertSame('unsafe_media_path', $e->getMessage());
         }
         $this->assertTrue($user->fresh()->is_active);
-        $this->assertDatabaseCount('account_deletions',0);
+        $this->assertDatabaseCount('account_deletions', 0);
     }
 
     public function test_foreign_key_rejects_nonexistent_financial_owner(): void

@@ -28,13 +28,23 @@ class AccountDeletionService
                 return $existing;
             }
             $this->blockers($user);
+            // Redis reservation expiry can precede the worker's hard timeout.
+            $notBefore = 0;
+            foreach (GenerationJob::where('user_id', $user->id)->where('status', 'running')->get() as $running) {
+                $timeout = match (class_basename($running->job_class)) {
+                    'GenerateCoverImageJob' => 180,
+                    'GenerateReelJob' => 300,
+                    default => 600,
+                };
+                $notBefore = max($notBefore, ($running->started_at ?? $running->created_at)->timestamp + $timeout + 30);
+            }
             $this->reconcileInternalWork($user);
             $clips = Clip::where('user_id', $user->id)->get();
             $jobs = GenerationJob::where('user_id', $user->id)->pluck('id')->all();
             $id = (string) Str::uuid();
             $manifest = ['files' => $this->media->manifest($id, $user->id, $clips->pluck('id')->all(), $jobs),
                 'clips' => $clips->pluck('visibility', 'id')->all(), 'jobs' => $jobs,
-                'was_active' => $user->is_active, 'closing_credit_balance' => $user->credit_balance];
+                'was_active' => $user->is_active, 'closing_credit_balance' => $user->credit_balance, 'not_before' => $notBefore];
             $operation = AccountDeletion::create(['id' => $id, 'user_id' => $user->id, 'state' => 'waiting', 'manifest' => $manifest]);
             $user->forceFill(['deletion_started_at' => now(), 'is_active' => false])->save();
             // Deny public delivery while staging/recovery is in progress.
@@ -58,7 +68,8 @@ class AccountDeletionService
                 if (! $user) {
                     return 'accepted';
                 }
-                if (! $this->queue->quiesce([$user->id, $user->email, ...$operation->manifest['jobs']])) {
+                $idle = $this->queue->quiesce([$user->id, $user->email, ...$operation->manifest['jobs']]);
+                if (! $idle || now()->timestamp < ($operation->manifest['not_before'] ?? 0)) {
                     $manifest = $operation->manifest;
                     try {
                         $this->media->stage(array_values(array_filter($manifest['files'], fn ($file) => $file['disk'] === config('media.public_disk'))));

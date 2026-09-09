@@ -95,6 +95,9 @@ class GenerateBedMusicJob implements ShouldQueue
                 $this->handleFailure($job, $result['error'] ?? 'Unknown error', $creditService);
             }
         } catch (\Exception $e) {
+            if (! AccountWriteGuard::generationOutput($job->id, static function () {})) {
+                return;
+            }
             Log::warning('GenerateBedMusicJob attempt failed', ['generation_job_id' => $this->generationJobId, 'exception' => class_basename($e)]);
             throw $e;
         }
