@@ -5,18 +5,28 @@ namespace Tests\Unit;
 use App\Services\AdminSettingsService;
 use App\Services\AI\LyriaProvider;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Str;
 use InvalidArgumentException;
+use Tests\Support\BuildsProviderExposureSchema;
 use Tests\TestCase;
 
 class LyriaProviderTest extends TestCase
 {
+    use BuildsProviderExposureSchema;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->buildProviderExposureSchema();
+    }
+
     public function test_accepts_inline_data_variants(): void
     {
         foreach (['inlineData', 'inline_data'] as $key) {
             Http::fake(['*' => Http::response([
                 'candidates' => [['content' => ['parts' => [[$key => ['data' => base64_encode('audio'), 'mimeType' => 'audio/mpeg']]]], 'finishReason' => 'STOP']],
             ])]);
-            $result = $this->provider()->generateMusic(['prompt' => 'synthetic']);
+            $result = $this->provider()->generateMusic(['prompt' => 'synthetic', 'generation_job_id' => (string) Str::uuid()]);
             self::assertSame('done', $result['status']);
         }
     }
@@ -35,7 +45,7 @@ class LyriaProviderTest extends TestCase
         }
         $provider = $this->provider();
         foreach ($cases as $reason => $category) {
-            $result = $provider->generateMusic(['prompt' => 'synthetic']);
+            $result = $provider->generateMusic(['prompt' => 'synthetic', 'generation_job_id' => (string) Str::uuid()]);
             self::assertSame('error', $result['status']);
             self::assertSame($category, $result['error_category']);
             self::assertSame($reason, $result['provider_block_reason']);
@@ -49,15 +59,15 @@ class LyriaProviderTest extends TestCase
             ->push(['candidates' => [['finishReason' => 'RECITATION']]])
             ->push(['candidates' => []]);
 
-        self::assertSame('copyright', $this->provider()->generateMusic(['prompt' => 'synthetic'])['error_category']);
-        self::assertSame('no_audio', $this->provider()->generateMusic(['prompt' => 'synthetic'])['error_category']);
+        self::assertSame('copyright', $this->provider()->generateMusic(['prompt' => 'synthetic', 'generation_job_id' => (string) Str::uuid()])['error_category']);
+        self::assertSame('no_audio', $this->provider()->generateMusic(['prompt' => 'synthetic', 'generation_job_id' => (string) Str::uuid()])['error_category']);
     }
 
     public function test_rejects_empty_and_malformed_base64_at_provider_boundary(): void
     {
         foreach (['', '%%%not-base64%%%'] as $audio) {
             Http::fake(['*' => Http::response(['candidates' => [['content' => ['parts' => [['inlineData' => ['data' => $audio]]]]]]])]);
-            $result = $this->provider()->generateMusic(['prompt' => 'synthetic']);
+            $result = $this->provider()->generateMusic(['prompt' => 'synthetic', 'generation_job_id' => (string) Str::uuid()]);
             self::assertSame('error', $result['status']);
             self::assertSame('invalid_audio_encoding', $result['error_category']);
         }
@@ -73,8 +83,8 @@ class LyriaProviderTest extends TestCase
         $settings->shouldReceive('get')->with('lyria_bed_mode')->once()->andReturn('dev_pro_180');
         $provider = new LyriaProvider($settings);
 
-        self::assertSame(30, $provider->generateMusic(['prompt' => 'synthetic'])['duration_seconds']);
-        self::assertSame(180, $provider->generateBed(['prompt' => 'synthetic'])['duration_seconds']);
+        self::assertSame(30, $provider->generateMusic(['prompt' => 'synthetic', 'generation_job_id' => (string) Str::uuid()])['duration_seconds']);
+        self::assertSame(180, $provider->generateBed(['prompt' => 'synthetic', 'generation_job_id' => (string) Str::uuid()])['duration_seconds']);
         Http::assertSentCount(2);
     }
 
@@ -88,8 +98,8 @@ class LyriaProviderTest extends TestCase
         $settings->shouldReceive('get')->with('lyria_bed_mode')->once()->andReturn(null);
         $provider = new LyriaProvider($settings);
 
-        self::assertSame(60, $provider->generateMusic(['prompt' => 'synthetic'])['duration_seconds']);
-        self::assertSame(180, $provider->generateBed(['prompt' => 'synthetic'])['duration_seconds']);
+        self::assertSame(60, $provider->generateMusic(['prompt' => 'synthetic', 'generation_job_id' => (string) Str::uuid()])['duration_seconds']);
+        self::assertSame(180, $provider->generateBed(['prompt' => 'synthetic', 'generation_job_id' => (string) Str::uuid()])['duration_seconds']);
         Http::assertSentCount(2);
     }
 
@@ -100,7 +110,7 @@ class LyriaProviderTest extends TestCase
         $settings->shouldReceive('get')->with('lyria_song_mode')->once()->andReturn('unsupported_mode');
 
         try {
-            (new LyriaProvider($settings))->generateMusic(['prompt' => 'synthetic']);
+            (new LyriaProvider($settings))->generateMusic(['prompt' => 'synthetic', 'generation_job_id' => (string) Str::uuid()]);
             self::fail('Unsupported mode did not fail closed.');
         } catch (InvalidArgumentException $exception) {
             self::assertSame('Unsupported AI generation mode.', $exception->getMessage());
@@ -116,7 +126,7 @@ class LyriaProviderTest extends TestCase
         $settings->shouldReceive('get')->with('lyria_bed_mode')->once()->andReturn('unsupported_mode');
 
         try {
-            (new LyriaProvider($settings))->generateBed(['prompt' => 'synthetic']);
+            (new LyriaProvider($settings))->generateBed(['prompt' => 'synthetic', 'generation_job_id' => (string) Str::uuid()]);
             self::fail('Unsupported mode did not fail closed.');
         } catch (InvalidArgumentException $exception) {
             self::assertSame('Unsupported AI generation mode.', $exception->getMessage());

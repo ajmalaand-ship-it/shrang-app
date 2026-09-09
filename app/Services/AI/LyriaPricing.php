@@ -1,0 +1,26 @@
+<?php
+
+namespace App\Services\AI;
+
+use RuntimeException;
+
+final class LyriaPricing
+{
+    public const SOURCE = 'https://ai.google.dev/gemini-api/docs/pricing#lyria-3';
+
+    public const VERIFIED = '2026-09-09';
+
+    public function quote(string $provider, string $model, int $count): array
+    {
+        $unit = match ($provider.':'.$model) {
+            'developer:lyria-3-clip-preview' => 40000,
+            'developer:lyria-3-pro-preview' => 80000,
+            default => throw new RuntimeException('Provider pricing is unavailable.'),
+        };
+        if ($count < 1 || $count > 1000) {
+            throw new RuntimeException('Billable count is unavailable.');
+        }
+
+        return ['micro_usd' => $unit * $count, 'reference' => self::SOURCE.';verified='.self::VERIFIED.';unit_micro_usd='.$unit];
+    }
+}

@@ -19,7 +19,7 @@ class AiUsageLog extends Model
     protected $fillable = [
         'user_id', 'generation_job_id', 'provider',
         'capability', 'prompt_tokens', 'output_tokens',
-        'duration_seconds', 'provider_cost_usd',
+        'duration_seconds', 'provider_cost_usd', 'provider_exposure_key',
         'latency_ms', 'status', 'error_code', 'created_at',
     ];
 

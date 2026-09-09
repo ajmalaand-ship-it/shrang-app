@@ -21,7 +21,7 @@ class LyriaProvider implements AIProviderInterface
         $mode = $this->resolveMode('lyria_song_mode', 'dev_pro_60');
         $prompt = ($params['prompt'] ?? '').$mode['hint'];
 
-        return $this->callApi($mode['provider'], $mode['model'], $prompt, $mode['duration_seconds']);
+        return $this->callApi($mode['provider'], $mode['model'], $prompt, $mode['duration_seconds'], (string) ($params['generation_job_id'] ?? ''), 'song');
     }
 
     public function generateBed(array $params): array
@@ -29,7 +29,7 @@ class LyriaProvider implements AIProviderInterface
         $mode = $this->resolveMode('lyria_bed_mode', 'dev_pro_180');
         $prompt = ($params['prompt'] ?? '').' Instrumental only, no vocals.'.$mode['hint'];
 
-        return $this->callApi($mode['provider'], $mode['model'], $prompt, $mode['duration_seconds']);
+        return $this->callApi($mode['provider'], $mode['model'], $prompt, $mode['duration_seconds'], (string) ($params['generation_job_id'] ?? ''), 'bed');
     }
 
     /**
@@ -62,18 +62,25 @@ class LyriaProvider implements AIProviderInterface
     /**
      * Routes to the correct provider implementation.
      */
-    private function callApi(string $provider, string $model, string $prompt, int $durationSeconds): array
+    private function callApi(string $provider, string $model, string $prompt, int $durationSeconds, string $jobId, string $capability): array
     {
         try {
-            return match ($provider) {
-                'vertex' => $this->callVertex($model, $prompt, $durationSeconds),
-                'vertex_interactions' => $this->callVertexInteractions($model, $prompt, $durationSeconds),
-                default => $this->callDeveloper($model, $prompt, $durationSeconds),
+            if ($jobId === '') {
+                throw new \RuntimeException('Provider request identity is required.');
+            }
+            app(LyriaPricing::class)->quote($provider, $model, 1);
+            $key = hash('sha256', 'lyria:'.$capability.':'.$jobId);
+            $result = match ($provider) {
+                'vertex' => $this->callVertex($model, $prompt, $durationSeconds, $key),
+                'vertex_interactions' => $this->callVertexInteractions($model, $prompt, $durationSeconds, $key),
+                default => $this->callDeveloper($model, $prompt, $durationSeconds, $key),
             };
+
+            return [...$result, 'provider_exposure_key' => $key];
         } catch (\Exception $e) {
             Log::error('LyriaProvider exception', ['exception' => $e::class]);
 
-            return ['status' => 'error', 'error' => 'unknown_failure', 'provider' => $this->providerName()];
+            return ['status' => 'error', 'error' => 'unknown_failure', 'provider' => $this->providerName(), 'provider_exposure_key' => $key ?? null, 'provider_request_blocked' => true];
         }
     }
 
@@ -81,7 +88,7 @@ class LyriaProvider implements AIProviderInterface
      * Developer API (generativelanguage.googleapis.com) — API key auth, generateContent.
      * Uses the Developer API path and its own quota limits.
      */
-    private function callDeveloper(string $model, string $prompt, int $durationSeconds): array
+    private function callDeveloper(string $model, string $prompt, int $durationSeconds, string $key): array
     {
         $url = "https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent?key={$this->apiKey}";
 
@@ -90,9 +97,8 @@ class LyriaProvider implements AIProviderInterface
             'generationConfig' => ['responseModalities' => ['AUDIO']],
         ];
 
-        $response = Http::withHeaders(['Content-Type' => 'application/json'])
-            ->timeout(120)
-            ->post($url, $payload);
+        $response = app(ProviderExposure::class)->invoke($key, 'developer', $model, (int) ($payload['generationConfig']['candidateCount'] ?? 1),
+            fn () => fn () => Http::withHeaders(['Content-Type' => 'application/json'])->timeout(120)->post($url, $payload));
 
         if ($response->successful()) {
             return $this->parseDeveloperResponse($response->json(), $durationSeconds);
@@ -107,7 +113,7 @@ class LyriaProvider implements AIProviderInterface
      * Vertex AI :predict (lyria-002) — Service Account Bearer token.
      * English-only, instrumental, ~30s. Kept as a scalable test mode.
      */
-    private function callVertex(string $model, string $prompt, int $durationSeconds): array
+    private function callVertex(string $model, string $prompt, int $durationSeconds, string $key): array
     {
         $project = config('ai.vertex.project');
         $region = config('ai.vertex.region', 'us-central1');
@@ -120,10 +126,8 @@ class LyriaProvider implements AIProviderInterface
             'parameters' => ['sample_count' => 1],
         ];
 
-        $response = Http::withHeaders([
-            'Authorization' => "Bearer {$token}",
-            'Content-Type' => 'application/json',
-        ])->timeout(120)->post($url, $payload);
+        $response = app(ProviderExposure::class)->invoke($key, 'vertex', $model, count($payload['instances']) * $payload['parameters']['sample_count'],
+            fn () => fn () => Http::withHeaders(['Authorization' => "Bearer {$token}", 'Content-Type' => 'application/json'])->timeout(120)->post($url, $payload));
 
         Log::info('LyriaProvider vertex response', ['status' => $response->status()]);
 
@@ -142,7 +146,7 @@ class LyriaProvider implements AIProviderInterface
      * Location is always "global" for this preview model. Generation takes 60-90s.
      * NOTE: model is in public preview ("not for production use" per Google's card).
      */
-    private function callVertexInteractions(string $model, string $prompt, int $durationSeconds): array
+    private function callVertexInteractions(string $model, string $prompt, int $durationSeconds, string $key): array
     {
         $project = config('ai.vertex.project');
         $token = $this->vertexToken();
@@ -154,10 +158,8 @@ class LyriaProvider implements AIProviderInterface
             'input' => [['type' => 'text', 'text' => $prompt]],
         ];
 
-        $response = Http::withHeaders([
-            'Authorization' => "Bearer {$token}",
-            'Content-Type' => 'application/json',
-        ])->timeout(180)->post($url, $payload);
+        $response = app(ProviderExposure::class)->invoke($key, 'vertex_interactions', $model, 1,
+            fn () => fn () => Http::withHeaders(['Authorization' => "Bearer {$token}", 'Content-Type' => 'application/json'])->timeout(180)->post($url, $payload));
 
         // Do NOT log the full body — it contains multi-MB base64 audio.
         Log::info('LyriaProvider vertex interactions response', ['status' => $response->status()]);
