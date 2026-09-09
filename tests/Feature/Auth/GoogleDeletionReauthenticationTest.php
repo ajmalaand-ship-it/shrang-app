@@ -68,7 +68,7 @@ class GoogleDeletionReauthenticationTest extends TestCase
         $this->assertSame(now()->addMinutes(5)->timestamp, $proof['expires_at']);
         $this->assertSame($identity->id, $proof['identity_id']);
         $this->assertSame(['user_id', 'identity_id', 'session', 'expires_at'], array_keys($proof));
-        $this->get('/account')->assertOk()->assertSee('Verify with Google Login')->assertSee('Current password (optional after Google verification)')
+        $this->get('/account')->assertOk()->assertSee('Verify with Google Login')->assertSee('Use password instead')
             ->assertDontSee('autocomplete="current-password" required class="sh-input', false);
         $this->assertSame('local@example.test', $user->fresh()->email);
     }

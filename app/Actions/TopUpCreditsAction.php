@@ -54,14 +54,14 @@ class TopUpCreditsAction
             }
 
             $user = User::where('id', $order->user_id)->lockForUpdate()->first();
-            if (! $user) {
+            if (! $user && $order->deleted_account_reference === null) {
                 return;
             }
 
-            $user->increment('credit_balance', $purchasedCredits);
+            $user?->increment('credit_balance', $purchasedCredits);
 
             CreditTransaction::create([
-                'user_id' => $user->id,
+                'user_id' => $user?->id, ...($order->deleted_account_reference !== null ? ['deleted_account_reference' => $order->deleted_account_reference] : []),
                 'payment_order_id' => $order->id,
                 'type' => 'credit',
                 'amount' => $purchasedCredits,
@@ -76,7 +76,7 @@ class TopUpCreditsAction
             ]);
 
             Log::info('TopUpCreditsAction: credits added', [
-                'user_id' => $user->id,
+                'user_id' => $user?->id, ...($order->deleted_account_reference !== null ? ['deleted_account_reference' => $order->deleted_account_reference] : []),
                 'credits' => $purchasedCredits,
             ]);
         });

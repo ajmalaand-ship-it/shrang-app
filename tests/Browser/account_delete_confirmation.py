@@ -47,6 +47,14 @@ async def main():
             await page.evaluate('(dir) => document.documentElement.dir = dir', direction)
             check(not await page.locator('#account-delete-backdrop').is_visible(), 'Initially hidden')
             check((await page.locator('#account-delete-password').get_attribute('required') is not None) == (not google), 'Password requirement matches authentication proof')
+            if google:
+                check(not await page.locator('#account-delete-password').is_visible(), 'Linked Google password hidden by default')
+                check(await page.locator('#account-delete-password').is_disabled(), 'Hidden password not submitted')
+                await page.locator('#account-delete-password-option summary').click()
+                await page.wait_for_function("() => !document.getElementById('account-delete-password').disabled")
+                check(await page.locator('#account-delete-password').is_visible(), 'Optional password opens')
+                await page.locator('#account-delete-password-option summary').click()
+                await page.wait_for_function("() => document.getElementById('account-delete-password').disabled")
             check(await page.locator('#account-delete-password').evaluate("e => !e.closest('[role=dialog]')"), 'Password stays on page')
             action = await page.locator('#account-delete-form').get_attribute('action')
             check(urlparse(action).path == '/account', 'Existing account action')
@@ -64,13 +72,13 @@ async def main():
             else:
                 check(await page.locator('button:has-text("Verify with Google Login")').count() == 1, 'Google verification option present')
             if activation == 'enter':
-                await page.locator('#account-delete-password').press('Enter')
+                await page.locator('#account-delete-open' if google else '#account-delete-password').press('Enter')
             else:
                 await page.locator('#account-delete-open').click()
             check(await page.locator('#account-delete-dialog').is_visible(), 'Opens on submission')
             check(await page.locator('#account-delete-cancel').evaluate('e => e === document.activeElement'), 'Cancel initial focus '+str(await page.evaluate('document.activeElement.id')))
             check(len(requests) == 0, 'Opening never submits')
-            for text in ['Delete your account?', 'permanently deleted.', 'This cannot be undone.', 'Delete My Account', 'Cancel']:
+            for text in ['Delete your account?', 'This cannot be undone.', 'Delete My Account', 'Cancel']:
                 check(text in await page.locator('#account-delete-dialog').inner_text(), 'Wording: '+text)
             box = await page.locator('#account-delete-dialog').bounding_box()
             check(box['x'] >= 0 and box['x']+box['width'] <= width+1, 'Dialog fits viewport')
@@ -78,7 +86,7 @@ async def main():
             check(await page.locator('#account-delete-confirm').evaluate('e => e === document.activeElement'), 'Reverse tab contained')
             await page.keyboard.press('Tab')
             check(await page.locator('#account-delete-cancel').evaluate('e => e === document.activeElement'), 'Forward tab contained')
-            await page.locator('#account-delete-password').evaluate('e => e.focus()')
+            await page.locator('#account-delete-open').evaluate('e => e.focus()')
             check(await page.locator('#account-delete-cancel').evaluate('e => e === document.activeElement'), 'Background focus contained')
             await page.locator('#account-delete-cancel').click()
             check(not await page.locator('#account-delete-backdrop').is_visible(), 'Cancel closes')
@@ -102,7 +110,7 @@ async def main():
             await page.wait_for_timeout(150)
             check(len(requests) == 1, 'Exactly one native form request')
             check(requests[0].get('_method') == ['DELETE'], 'DELETE override preserved')
-            check(requests[0].get('password') == ([''] if google else ['synthetic-password']), 'Password or Google-only submission preserved')
+            check(requests[0].get('password') == (None if google else ['synthetic-password']), 'Password or Google-only submission preserved')
             check(bool(requests[0].get('_token')), 'CSRF preserved')
             for element in ['open', 'cancel', 'confirm']:
                 check(await page.locator('#account-delete-'+element).is_disabled(), 'Submission lock '+element)

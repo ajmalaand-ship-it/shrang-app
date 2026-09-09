@@ -3,8 +3,11 @@
 namespace Tests\Feature;
 
 use App\Actions\AdjustPurchasedCreditsAction;
+use App\Actions\TopUpCreditsAction;
 use App\Http\Controllers\BaselineAccountController;
+use App\Http\Controllers\G118BaselineController;
 use App\Http\Middleware\DeletionAwareSession;
+use App\Jobs\GenerateSongJob;
 use App\Models\AccountDeletion;
 use App\Models\Clip;
 use App\Models\CreditReservation;
@@ -18,11 +21,18 @@ use App\Models\WebhookEvent;
 use App\Services\AccountDeletionMedia;
 use App\Services\AccountDeletionService;
 use App\Services\AccountQueueGuard;
+use App\Services\AccountWriteGuard;
+use App\Services\AI\AIService;
+use App\Services\AudioValidationService;
 use App\Services\BaselineMediaStorageService;
 use App\Services\CreditService;
 use App\Services\DeletedAccountEvidence;
+use App\Services\G119BaselineDeletionService;
+use App\Services\GoogleDeletionReauthentication;
 use App\Services\GoogleIdentityService;
 use App\Services\PaymentService;
+use App\Services\PromptService;
+use App\Services\PronunciationService;
 use App\Services\UploadedMediaService;
 use Illuminate\Database\QueryException;
 use Illuminate\Database\Schema\Blueprint;
@@ -42,6 +52,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Laravel\Socialite\Facades\Socialite;
 use Mockery;
 use PHPUnit\Framework\Attributes\DataProvider;
 use RuntimeException;
@@ -75,10 +86,9 @@ class AccountDeletionTest extends TestCase
     public function test_account_page_renders_shrang_deletion_confirmation(): void
     {
         $response = $this->actingAs($this->user())->get('/account')->assertOk();
-        foreach (['Delete your account?', 'Your account, clips and personal media will be permanently deleted.',
-            'Some records may be retained where required for payment or security history.', 'This cannot be undone.',
+        foreach (['Delete your account?', 'Permanently delete your account and clips. This cannot be undone.', 'This cannot be undone.',
             'Delete My Account', 'Cancel', 'role="dialog"', 'aria-modal="true"', 'id="account-delete-form"',
-            'id="account-delete-password" autocomplete="current-password" required', 'name="_method" value="DELETE"',
+            'id="account-delete-password" autocomplete="current-password"', 'name="_method" value="DELETE"',
             'name="_token"', 'HTMLFormElement.prototype.submit.call(form)'] as $text) {
             $response->assertSee($text, false);
         }
@@ -86,7 +96,9 @@ class AccountDeletionTest extends TestCase
         $this->assertDatabaseCount('account_deletions', 0);
         // Synthetic isolated fixture for the companion browser interaction test.
         $directory = storage_path('framework/testing');
-        if (! is_dir($directory)) mkdir($directory, 0700, true);
+        if (! is_dir($directory)) {
+            mkdir($directory, 0700, true);
+        }
         file_put_contents($directory.'/account-confirmation.html', $response->getContent());
     }
 
@@ -100,21 +112,24 @@ class AccountDeletionTest extends TestCase
 
     public function test_google_proof_deletes_through_real_backend_without_password(): void
     {
-        $user=$this->user();$identity=$user->socialIdentities()->create(['provider'=>'google','provider_subject'=>'synthetic-sub','linked_at'=>now()]);
+        $user = $this->user();
+        $identity = $user->socialIdentities()->create(['provider' => 'google', 'provider_subject' => 'synthetic-sub', 'linked_at' => now()]);
         $this->actingAs($user)->get('/account');
         $this->withCookie(config('session.cookie'), session()->getId());
-        $this->withSession([\App\Services\GoogleDeletionReauthentication::KEY=>['user_id'=>$user->id,'identity_id'=>$identity->id,'session'=>hash('sha256',session()->getId()),'expires_at'=>now()->addMinutes(5)->timestamp]]);
-        $response=$this->get('/account')->assertOk()->assertSee('Google Login verified.')->assertSee('Current password (optional after Google verification)');
-        file_put_contents(storage_path('framework/testing/account-google-confirmation.html'),$response->getContent());
-        $this->delete('/account')->assertRedirect('/')->assertSessionMissing(\App\Services\GoogleDeletionReauthentication::KEY);
-        $this->assertNull($user->fresh());$this->assertDatabaseCount('social_identities',0);$this->assertDatabaseCount('account_deletions',1);$this->assertGuest();
+        $this->withSession([GoogleDeletionReauthentication::KEY => ['user_id' => $user->id, 'identity_id' => $identity->id, 'session' => hash('sha256', session()->getId()), 'expires_at' => now()->addMinutes(5)->timestamp]]);
+        $response = $this->get('/account')->assertOk()->assertSee('Google Login verified.')->assertSee('Use password instead');
+        file_put_contents(storage_path('framework/testing/account-google-confirmation.html'), $response->getContent());
+        $this->delete('/account')->assertRedirect('/')->assertSessionMissing(GoogleDeletionReauthentication::KEY);
+        $this->assertNull($user->fresh());
+        $this->assertDatabaseCount('social_identities', 0);
+        $this->assertDatabaseCount('account_deletions', 1);
+        $this->assertGuest();
     }
-
 
     private function assertDeletionReason(string $message): void
     {
         $response = $this->get('/account')->assertOk();
-        $dom = new \DOMDocument();
+        $dom = new \DOMDocument;
         @$dom->loadHTML($response->getContent());
         $xpath = new \DOMXPath($dom);
         $nodes = $xpath->query('//*[@id="delete-account"]//*[@id="account-delete-error" and @role="alert"]');
@@ -125,102 +140,345 @@ class AccountDeletionTest extends TestCase
 
     public function test_baseline_blocker_validation_is_rendered_in_deletion_section(): void
     {
-        $user=$this->user();$clip=$this->clip($user);
-        GenerationJob::create(['user_id'=>$user->id,'clip_id'=>$clip->id,'job_class'=>'SyntheticJob','status'=>'pending']);
-        if (!class_exists('App\\Http\\Controllers\\G118BaselineController')) {
-            $source=(new Process(['git','show','df8a594bf0ce2355ab48f6d1f72a7a177ba98bbb:app/Http/Controllers/AccountController.php'],base_path()))->mustRun()->getOutput();
-            eval(str_replace(['<?php','class AccountController'],['','class G118BaselineController'],$source));
+        $user = $this->user();
+        $clip = $this->clip($user);
+        GenerationJob::create(['user_id' => $user->id, 'clip_id' => $clip->id, 'job_class' => 'SyntheticJob', 'status' => 'pending']);
+        if (! class_exists('App\\Http\\Controllers\\G118BaselineController')) {
+            $source = (new Process(['git', 'show', 'df8a594bf0ce2355ab48f6d1f72a7a177ba98bbb:app/Http/Controllers/AccountController.php'], base_path()))->mustRun()->getOutput();
+            eval(str_replace(['<?php', 'class AccountController'], ['', 'class G118BaselineController'], $source));
         }
-        Route::delete('/isolated-baseline-feedback',[\App\Http\Controllers\G118BaselineController::class,'destroy'])->middleware(['web','auth']);
+        if (! class_exists('App\\Services\\G119BaselineDeletionService')) {
+            $source = (new Process(['git', 'show', '152d5e46a7a5bebfa7831c563c9856e9c24ba80c:app/Services/AccountDeletionService.php'], base_path()))->mustRun()->getOutput();
+            eval(str_replace(['<?php', 'class AccountDeletionService'], ['', 'class G119BaselineDeletionService'], $source));
+        }
+        $this->app->instance(AccountDeletionService::class, new G119BaselineDeletionService(app(AccountDeletionMedia::class), app(AccountQueueGuard::class), app(DeletedAccountEvidence::class)));
+        Route::delete('/isolated-baseline-feedback', [G118BaselineController::class, 'destroy'])->middleware(['web', 'auth']);
         $this->actingAs($user)->get('/account');
         $this->withCookie(config('session.cookie'), session()->getId());
-        $this->from('/account')->delete('/isolated-baseline-feedback',['password'=>'synthetic-password'])->assertRedirect('/account')->assertSessionHasErrors('account');
+        $this->from('/account')->delete('/isolated-baseline-feedback', ['password' => 'synthetic-password'])->assertRedirect('/account')->assertSessionHasErrors('account');
         $this->assertDeletionReason('Account deletion cannot proceed while work or a payment is still processing. Please try again after it is resolved.');
     }
 
     public function test_linked_missing_and_expired_proof_render_reverification_reason(): void
     {
-        $user=$this->user();$identity=$user->socialIdentities()->create(['provider'=>'google','provider_subject'=>'synthetic-sub','linked_at'=>now()]);
+        $user = $this->user();
+        $identity = $user->socialIdentities()->create(['provider' => 'google', 'provider_subject' => 'synthetic-sub', 'linked_at' => now()]);
         $this->actingAs($user)->get('/account');
-        $this->withCookie(config('session.cookie'),session()->getId());
+        $this->withCookie(config('session.cookie'), session()->getId());
         foreach ([null, now()->timestamp] as $expiry) {
-            if ($expiry !== null) $this->withSession([\App\Services\GoogleDeletionReauthentication::KEY => [
-                'user_id'=>$user->id,'identity_id'=>$identity->id,'session'=>hash('sha256',session()->getId()),'expires_at'=>$expiry]]);
-            $this->post('/account', ['_method'=>'DELETE','password'=>''])->assertRedirect(route('account').'#delete-account');
+            if ($expiry !== null) {
+                $this->withSession([GoogleDeletionReauthentication::KEY => [
+                    'user_id' => $user->id, 'identity_id' => $identity->id, 'session' => hash('sha256', session()->getId()), 'expires_at' => $expiry]]);
+            }
+            $this->post('/account', ['_method' => 'DELETE', 'password' => ''])->assertRedirect(route('account').'#delete-account');
             $this->assertDeletionReason('Verify with Google Login again.');
-            $this->assertNotNull($user->fresh());$this->assertDatabaseCount('account_deletions',0);
+            $this->assertNotNull($user->fresh());
+            $this->assertDatabaseCount('account_deletions', 0);
         }
     }
 
     public function test_wrong_password_is_visible_and_correct_password_deletes_and_revokes_login(): void
     {
-        $user=$this->user();$email=$user->email;
-        $this->actingAs($user)->post('/account',['_method'=>'DELETE','password'=>'incorrect'])->assertRedirect(route('account').'#delete-account');
+        $user = $this->user();
+        $email = $user->email;
+        $this->actingAs($user)->post('/account', ['_method' => 'DELETE', 'password' => 'incorrect'])->assertRedirect(route('account').'#delete-account');
         $this->assertDeletionReason('Incorrect password.');
-        $this->assertDatabaseCount('account_deletions',0);
-        $this->post('/account',['_method'=>'DELETE','password'=>'synthetic-password'])->assertRedirect('/');
-        $this->assertGuest();$this->assertNull($user->fresh());
-        $this->assertFalse(Auth::attempt(['email'=>$email,'password'=>'synthetic-password']));
+        $this->assertDatabaseCount('account_deletions', 0);
+        $this->post('/account', ['_method' => 'DELETE', 'password' => 'synthetic-password'])->assertRedirect('/');
+        $this->assertGuest();
+        $this->assertNull($user->fresh());
+        $this->assertFalse(Auth::attempt(['email' => $email, 'password' => 'synthetic-password']));
     }
 
     public function test_google_callback_proof_survives_account_get_and_real_final_post(): void
     {
-        $user=$this->user();$user->socialIdentities()->create(['provider'=>'google','provider_subject'=>'synthetic-sub','linked_at'=>now()]);
+        $user = $this->user();
+        $user->socialIdentities()->create(['provider' => 'google', 'provider_subject' => 'synthetic-sub', 'linked_at' => now()]);
         $this->actingAs($user);
-        $provider=Mockery::mock();
-        \Laravel\Socialite\Facades\Socialite::shouldReceive('driver')->with('google')->andReturn($provider);
-        $provider->shouldReceive('redirectUrl')->andReturnSelf();$provider->shouldReceive('with')->andReturnSelf();
-        $provider->shouldReceive('redirect')->once()->andReturnUsing(function(){session()->put('state','synthetic-state');return redirect('https://google.example.test');});
-        $provider->shouldReceive('user')->once()->andReturn((new \Laravel\Socialite\Two\User)->map(['id'=>'synthetic-sub']));
+        $provider = Mockery::mock();
+        Socialite::shouldReceive('driver')->with('google')->andReturn($provider);
+        $provider->shouldReceive('redirectUrl')->andReturnSelf();
+        $provider->shouldReceive('with')->andReturnSelf();
+        $provider->shouldReceive('redirect')->once()->andReturnUsing(function () {
+            session()->put('state', 'synthetic-state');
+
+            return redirect('https://google.example.test');
+        });
+        $provider->shouldReceive('user')->once()->andReturn((new \Laravel\Socialite\Two\User)->map(['id' => 'synthetic-sub']));
         $this->post(route('account.google.verify-deletion'))->assertRedirect('https://google.example.test');
-        $this->withCookie(config('session.cookie'),session()->getId());
-        $this->get(route('account.google.callback',['state'=>'synthetic-state','code'=>'synthetic']))->assertRedirect(route('account'));
-        $proof=session(\App\Services\GoogleDeletionReauthentication::KEY);
+        $this->withCookie(config('session.cookie'), session()->getId());
+        $this->get(route('account.google.callback', ['state' => 'synthetic-state', 'code' => 'synthetic']))->assertRedirect(route('account'));
+        $proof = session(GoogleDeletionReauthentication::KEY);
         $this->get('/account')->assertOk()->assertSee('Google Login verified.');
-        $this->assertSame($proof,session(\App\Services\GoogleDeletionReauthentication::KEY));
-        $this->post('/account',['_method'=>'DELETE','password'=>''])->assertRedirect('/')->assertSessionMissing(\App\Services\GoogleDeletionReauthentication::KEY);
-        $this->assertGuest();$this->assertNull($user->fresh());
-        $this->assertFalse(Auth::attempt(['email'=>$user->email,'password'=>'synthetic-password']));
+        $this->assertSame($proof, session(GoogleDeletionReauthentication::KEY));
+        $this->post('/account', ['_method' => 'DELETE', 'password' => ''])->assertRedirect('/')->assertSessionMissing(GoogleDeletionReauthentication::KEY);
+        $this->assertGuest();
+        $this->assertNull($user->fresh());
+        $this->assertFalse(Auth::attempt(['email' => $user->email, 'password' => 'synthetic-password']));
     }
 
     public function test_media_failure_restores_account_and_renders_safe_failure(): void
     {
-        $user=$this->user();$clip=$this->clip($user);$a=$this->media($user,$clip);$b=$this->media($user,$clip,'two');
-        $media=new class extends AccountDeletionMedia {
-            private int $moves=0;
-            protected function move(string $from,string $to): void {
-                if (++$this->moves===2) throw new RuntimeException('Synthetic private failure');
-                parent::move($from,$to);
+        $user = $this->user();
+        $clip = $this->clip($user);
+        $a = $this->media($user, $clip);
+        $b = $this->media($user, $clip, 'two');
+        $media = new class extends AccountDeletionMedia
+        {
+            private int $moves = 0;
+
+            protected function move(string $from, string $to): void
+            {
+                if (++$this->moves === 2) {
+                    throw new RuntimeException('Synthetic private failure');
+                }
+                parent::move($from, $to);
             }
         };
-        $this->app->instance(AccountDeletionMedia::class,$media);
-        $this->actingAs($user)->post('/account',['_method'=>'DELETE','password'=>'synthetic-password'])->assertRedirect(route('account').'#delete-account');
+        $this->app->instance(AccountDeletionMedia::class, $media);
+        $this->actingAs($user)->post('/account', ['_method' => 'DELETE', 'password' => 'synthetic-password'])->assertRedirect(route('account').'#delete-account');
         $this->assertDeletionReason("We couldn't delete your account right now. Please try again.");
-        $this->assertTrue($user->fresh()->is_active);$this->assertSame('public',$clip->fresh()->visibility);
-        Storage::disk('public')->assertExists([$a->storage_key,$b->storage_key]);
-        $this->assertSame('aborted',AccountDeletion::firstOrFail()->state);
+        $this->assertTrue($user->fresh()->is_active);
+        $this->assertSame('public', $clip->fresh()->visibility);
+        Storage::disk('public')->assertExists([$a->storage_key, $b->storage_key]);
+        $this->assertSame('aborted', AccountDeletion::firstOrFail()->state);
     }
 
     public function test_preflight_and_unrecognized_validation_failures_render_no_internal_details(): void
     {
-        $user=$this->user();$this->actingAs($user);
+        $user = $this->user();
+        $this->actingAs($user);
         $this->mock(AccountDeletionService::class)->shouldReceive('delete')->twice()->andReturnUsing(
-            function(){throw new RuntimeException('Synthetic private preflight detail');},
-            function(){throw ValidationException::withMessages(['internal'=>'Synthetic private detail']);});
-        for($i=0;$i<2;$i++){
-            $this->post('/account',['_method'=>'DELETE','password'=>'synthetic-password'])->assertRedirect(route('account').'#delete-account');
+            function () {
+                throw new RuntimeException('Synthetic private preflight detail');
+            },
+            function () {
+                throw ValidationException::withMessages(['internal' => 'Synthetic private detail']);
+            });
+        for ($i = 0; $i < 2; $i++) {
+            $this->post('/account', ['_method' => 'DELETE', 'password' => 'synthetic-password'])->assertRedirect(route('account').'#delete-account');
             $this->assertDeletionReason("We couldn't delete your account right now. Please try again.");
-            $this->assertTrue($user->fresh()->is_active);$this->assertDatabaseCount('account_deletions',0);
+            $this->assertTrue($user->fresh()->is_active);
+            $this->assertDatabaseCount('account_deletions', 0);
         }
     }
 
-    public function test_unavailable_queue_check_renders_safe_failure_without_claiming_processing(): void
+    public function test_unavailable_queue_check_accepts_deletion_and_keeps_private_journal(): void
     {
-        $user=$this->user();config(['queue.default'=>'redis']);
+        $user = $this->user();
+        config(['queue.default' => 'redis']);
         Redis::shouldReceive('connection')->andThrow(new RuntimeException('Synthetic unavailable backend'));
-        $this->actingAs($user)->post('/account',['_method'=>'DELETE','password'=>'synthetic-password'])->assertRedirect(route('account').'#delete-account');
-        $this->assertDeletionReason("We couldn't delete your account right now. Please try again.");
-        $this->assertDatabaseCount('account_deletions',0);$this->assertNotNull($user->fresh());
+        $this->actingAs($user)->post('/account', ['_method' => 'DELETE', 'password' => 'synthetic-password'])->assertRedirect('/')->assertSessionHas('success', 'Your account has been deleted.');
+        $this->assertGuest();
+        $this->assertFalse($user->fresh()->is_active);
+        $this->assertNotNull($user->fresh()->deletion_started_at);
+        $this->assertSame('waiting', AccountDeletion::firstOrFail()->state);
+
+    }
+
+    public function test_google_deletion_ui_hides_password_and_uses_concise_dialog(): void
+    {
+        $user = $this->user();
+        $user->socialIdentities()->create(['provider' => 'google', 'provider_subject' => 'synthetic-sub', 'linked_at' => now()]);
+        $response = $this->actingAs($user)->get('/account')->assertOk();
+        $dom = new \DOMDocument;
+        @$dom->loadHTML($response->getContent());
+        $xpath = new \DOMXPath($dom);
+        $this->assertSame(1, $xpath->query('//*[@id="account-delete-password-option" and not(@open)]//input[@name="password" and @disabled and not(@required)]')->length);
+        $this->assertSame('This cannot be undone.', trim($xpath->query('//*[@id="account-delete-description"]')->item(0)->textContent));
+        $section = $xpath->query('//*[@id="delete-account"]')->item(0)->textContent;
+        $this->assertStringContainsString('Verify with Google Login', $section);
+        $this->assertStringContainsString('Use password instead', $section);
+        $this->assertStringNotContainsString('Some records may be retained', $section);
+        file_put_contents(storage_path('framework/testing/account-google-simplified.html'), $response->getContent());
+    }
+
+    public function test_password_only_deletion_ui_keeps_required_password(): void
+    {
+        $response = $this->actingAs($this->user())->get('/account')->assertOk();
+        $dom = new \DOMDocument;
+        @$dom->loadHTML($response->getContent());
+        $xpath = new \DOMXPath($dom);
+        $this->assertSame(1, $xpath->query('//*[@id="account-delete-password" and @required and not(@disabled)]')->length);
+        $this->assertSame(0, $xpath->query('//*[@id="account-delete-password-option"]')->length);
+    }
+
+    public function test_waiting_journal_finishes_after_worker_exits_without_reactivating_account(): void
+    {
+        $user = $this->user();
+        $clip = $this->clip($user);
+        $this->media($user, $clip);
+        $guard = Mockery::mock(AccountQueueGuard::class);
+        $guard->shouldReceive('quiesce')->twice()->andReturn(false, true);
+        $this->app->instance(AccountQueueGuard::class, $guard);
+        $this->actingAs($user)->delete('/account', ['password' => 'synthetic-password'])->assertRedirect('/')->assertSessionHas('success', 'Your account has been deleted.');
+        $this->assertGuest();
+        $this->assertFalse($user->fresh()->is_active);
+        $this->assertSame('private', $clip->fresh()->visibility);
+        $this->assertSame('waiting', AccountDeletion::firstOrFail()->state);
+        $this->assertSame([], Storage::disk('public')->allFiles());
+        $this->artisan('account:deletion-recover', ['--resume' => true])->assertSuccessful();
+        $this->assertNull($user->fresh());
+        $this->assertSame('complete', AccountDeletion::firstOrFail()->state);
+        $this->assertSame([], Storage::disk('public')->allFiles());
+    }
+
+    public function test_account_deletion_releases_only_uncommitted_reservations(): void
+    {
+        $user = $this->user();
+        $job = GenerationJob::create(['user_id' => $user->id, 'job_class' => 'SyntheticJob', 'status' => 'pending']);
+        CreditReservation::create(['user_id' => $user->id, 'generation_job_id' => $job->id, 'status' => 'held', 'amount' => 5, 'expires_at' => now()->subDay()]);
+        $guard = Mockery::mock(AccountQueueGuard::class);
+        $guard->shouldReceive('quiesce')->once()->andReturn(false);
+        $this->app->instance(AccountQueueGuard::class, $guard);
+        $this->assertSame('accepted', $this->service()->delete($user));
+        $this->assertSame('failed', $job->fresh()->status);
+        $this->assertDatabaseHas('credit_reservations', ['generation_job_id' => $job->id, 'status' => 'released']);
+        $this->assertSame(17, $user->fresh()->credit_balance);
+        $this->assertDatabaseCount('credit_transactions', 0);
+        $this->assertNull(AccountWriteGuard::startGeneration($job->id));
+        $written = false;
+        AccountWriteGuard::generationOutput($job->id, function () use (&$written) {
+            $written = true;
+        });
+        $this->assertFalse($written);
+    }
+
+    public function test_conflicting_held_debit_is_not_silently_released(): void
+    {
+        $user = $this->user();
+        $id = (string) Str::uuid();
+        CreditReservation::create(['user_id' => $user->id, 'generation_job_id' => $id, 'status' => 'held', 'amount' => 5, 'expires_at' => now()->addHour()]);
+        CreditTransaction::create(['user_id' => $user->id, 'reference_id' => $id, 'type' => 'debit', 'amount' => 5, 'reason' => 'song_generation']);
+        $this->actingAs($user)->delete('/account', ['password' => 'synthetic-password'])->assertRedirect(route('account').'#delete-account');
+        $this->assertDeletionReason('A credit charge needs review before this account can be deleted.');
+        $this->assertDatabaseHas('credit_reservations', ['generation_job_id' => $id, 'status' => 'held']);
+        $this->assertDatabaseCount('account_deletions', 0);
+    }
+
+    public function test_late_payment_success_preserves_retained_receipt_without_recreating_user(): void
+    {
+        $user = $this->user();
+        $order = $this->order($user, 'pending');
+        $intent = $order->stripe_payment_intent_id;
+        $this->assertSame('complete', $this->service()->delete($user));
+        app(TopUpCreditsAction::class)->execute($intent);
+        app(TopUpCreditsAction::class)->execute($intent);
+        $this->assertSame('paid', $order->fresh()->status);
+        $this->assertNull($order->fresh()->user_id);
+        $this->assertDatabaseCount('users', 0);
+        $this->assertDatabaseCount('credit_transactions', 1);
+        $this->assertDatabaseHas('credit_transactions', ['payment_order_id' => $order->id, 'amount' => 100, 'user_id' => null, 'deleted_account_reference' => $order->fresh()->deleted_account_reference]);
+    }
+
+    public function test_database_queue_residue_is_removed_but_reserved_work_waits(): void
+    {
+        $user = $this->user();
+        config(['queue.default' => 'database']);
+        DB::table('jobs')->insert(['queue' => 'default', 'payload' => json_encode(['synthetic' => $user->id]), 'attempts' => 0, 'reserved_at' => null, 'available_at' => time() - 3600, 'created_at' => time() - 3600]);
+        DB::table('jobs')->insert(['queue' => 'default', 'payload' => json_encode(['synthetic' => 'unrelated']), 'attempts' => 0, 'reserved_at' => null, 'available_at' => time(), 'created_at' => time()]);
+        $this->assertSame('complete', $this->service()->delete($user));
+        $this->assertDatabaseCount('jobs', 1);
+    }
+
+    public function test_inflight_song_result_cannot_write_or_charge_after_deletion(): void
+    {
+        $user = $this->user();
+        $clip = $this->clip($user);
+        $job = GenerationJob::create(['user_id' => $user->id, 'clip_id' => $clip->id, 'job_class' => GenerateSongJob::class, 'status' => 'pending']);
+        $ai = Mockery::mock(AIService::class);
+        $ai->shouldReceive('generateMusic')->once()->andReturnUsing(function () use ($user) {
+            $this->assertSame('complete', $this->service()->delete($user));
+
+            return ['status' => 'done', 'audio_data' => 'synthetic'];
+        });
+        $prompt = Mockery::mock(PromptService::class);
+        $prompt->shouldReceive('buildSongPrompt')->once()->andReturn('Synthetic');
+        $pronunciation = Mockery::mock(PronunciationService::class);
+        $pronunciation->shouldReceive('prepare')->once()->andReturn(['provider_lyrics' => 'Synthetic', 'original_lyrics' => 'Synthetic', 'mode' => 'original', 'manual_override' => false, 'processing_version' => 'synthetic', 'matched_rule_ids' => []]);
+        $pronunciation->shouldReceive('injectHints')->once()->andReturn('');
+        $audio = Mockery::mock(AudioValidationService::class);
+        $audio->shouldReceive('decode')->once()->andReturn(str_repeat('x', 1200));
+        (new GenerateSongJob($job->id, ['user_id' => $user->id]))->handle($ai, $prompt, $pronunciation, app(CreditService::class), $audio);
+        $this->assertNull($user->fresh());
+        $this->assertDatabaseCount('media_assets', 0);
+        $this->assertDatabaseCount('credit_transactions', 0);
+        $this->assertSame([], Storage::disk('public')->allFiles());
+        $this->assertSame([], Storage::disk('media_private')->allFiles());
+    }
+
+    public function test_deferred_media_recovery_does_not_reactivate_or_republish(): void
+    {
+        $user = $this->user();
+        $clip = $this->clip($user);
+        $a = $this->media($user, $clip);
+        $b = $this->media($user, $clip, 'two');
+        $guard = Mockery::mock(AccountQueueGuard::class);
+        $guard->shouldReceive('quiesce')->times(3)->andReturn(false, true, true);
+        $this->app->instance(AccountQueueGuard::class, $guard);
+        $media = new class extends AccountDeletionMedia
+        {
+            private int $moves = 0;
+
+            protected function move(string $from, string $to): void
+            {
+                if (++$this->moves === 3) {
+                    throw new RuntimeException('Synthetic deferred media failure');
+                }
+                parent::move($from, $to);
+            }
+        };
+        $privateKey = 'audio/'.$clip->id.'-private.mp3';
+        Storage::disk('media_private')->put($privateKey, 'synthetic private output');
+        MediaAsset::create(['user_id' => $user->id, 'clip_id' => $clip->id, 'type' => 'song_audio', 'storage_disk' => 'media_private', 'storage_key' => $privateKey, 'is_primary' => true, 'is_temp' => false, 'lifecycle_status' => 'ready']);
+        $this->app->instance(AccountDeletionMedia::class, $media);
+        $this->assertSame('accepted', $this->service()->delete($user));
+        $this->artisan('account:deletion-recover', ['--resume' => true])->assertSuccessful();
+        $this->assertFalse($user->fresh()->is_active);
+        $this->assertNotNull($user->fresh()->deletion_started_at);
+        $this->assertSame('private', $clip->fresh()->visibility);
+        $this->assertSame('waiting', AccountDeletion::firstOrFail()->state);
+        Storage::disk('public')->assertMissing([$a->storage_key, $b->storage_key]);
+        $this->artisan('account:deletion-recover', ['--resume' => true])->assertSuccessful();
+        $this->assertNull($user->fresh());
+        $this->assertSame('complete', AccountDeletion::firstOrFail()->state);
+    }
+
+    public function test_generation_start_and_output_are_serialized_with_deletion_marker(): void
+    {
+        $user = $this->user();
+        $clip = $this->clip($user);
+        $job = GenerationJob::create(['user_id' => $user->id, 'clip_id' => $clip->id, 'job_class' => 'SyntheticJob', 'status' => 'pending']);
+        $this->assertNotNull(AccountWriteGuard::startGeneration($job->id));
+        $this->assertTrue(AccountWriteGuard::generationOutput($job->id, function () {
+            $this->assertGreaterThan(0, DB::transactionLevel());
+        }));
+        $user->forceFill(['deletion_started_at' => now(), 'is_active' => false])->save();
+        $this->assertNull(AccountWriteGuard::startGeneration($job->id));
+        $this->assertFalse(AccountWriteGuard::generationOutput($job->id, function () {
+            $this->fail('Output reached after deletion marker');
+        }));
+        try {
+            app(CreditService::class)->checkAndReserve($user, 'song', (string) Str::uuid());
+            $this->fail('New reservation permitted');
+        } catch (ValidationException) {
+        }
+        $this->assertDatabaseCount('credit_reservations', 0);
+    }
+
+    public function test_traceable_dispute_and_webhook_survive_in_minimized_history(): void
+    {
+        $user = $this->user();
+        $order = $this->order($user, 'paid', 'disputed');
+        CreditTransaction::create(['user_id' => $user->id, 'payment_order_id' => $order->id, 'type' => 'credit', 'amount' => 100, 'reason' => 'stripe_payment', 'reference_id' => $order->id]);
+        WebhookEvent::forceCreate(['created_at' => now(), 'source' => 'stripe', 'event_type' => 'charge.dispute.closed', 'idempotency_key' => 'evt_synthetic_retained', 'payload' => ['type' => 'charge.dispute.closed', 'data' => ['object' => ['payment_intent' => $order->stripe_payment_intent_id, 'status' => 'lost']]], 'signature_verified' => true, 'status' => 'received']);
+        $this->assertSame('complete', $this->service()->delete($user));
+        $this->assertNull($user->fresh());
+        $this->assertNull($order->fresh()->user_id);
+        $this->assertSame('disputed', $order->fresh()->refund_status);
+        app(AdjustPurchasedCreditsAction::class)->execute(WebhookEvent::firstOrFail());
+        $this->assertSame('dispute_lost', $order->fresh()->refund_status);
+        $this->assertDatabaseCount('users', 0);
     }
 
     private function baselineSchema(): void
@@ -310,7 +568,7 @@ class AccountDeletionTest extends TestCase
     }
 
     #[DataProvider('blockers')]
-    public function test_active_operation_blocks_before_any_media_change(string $kind, string $state): void
+    public function test_internal_work_and_unpaid_orders_complete_but_unresolved_finance_blocks(string $kind, string $state): void
     {
         $user = $this->user();
         $clip = $this->clip($user);
@@ -340,6 +598,15 @@ class AccountDeletionTest extends TestCase
         }
         if ($kind === 'reel') {
             DB::table('reels')->insert(['id' => (string) Str::uuid(), 'clip_id' => $clip->id, 'status' => $state, 'created_at' => now(), 'updated_at' => now()]);
+        }
+        if (in_array($kind, ['job', 'clip', 'reservation', 'order', 'reel'], true)) {
+            $this->assertSame('complete', $this->service()->delete($user));
+            $this->assertNull($user->fresh());
+            $this->assertNull($clip->fresh());
+            Storage::disk('public')->assertMissing($asset->storage_key);
+            $this->assertDatabaseMissing('credit_reservations', ['status' => 'held']);
+
+            return;
         }
         try {
             $this->service()->delete($user);
@@ -355,7 +622,7 @@ class AccountDeletionTest extends TestCase
     }
 
     #[DataProvider('blockers')]
-    public function test_google_authorization_preserves_every_active_operation_blocker(string $kind, string $state): void
+    public function test_google_deletion_reconciles_internal_work_and_displays_exact_financial_reasons(string $kind, string $state): void
     {
         $user = $this->user();
         $clip = $this->clip($user);
@@ -386,15 +653,25 @@ class AccountDeletionTest extends TestCase
         if ($kind === 'reel') {
             DB::table('reels')->insert(['id' => (string) Str::uuid(), 'clip_id' => $clip->id, 'status' => $state, 'created_at' => now(), 'updated_at' => now()]);
         }
-        $identity=$user->socialIdentities()->create(['provider'=>'google','provider_subject'=>'synthetic-sub','linked_at'=>now()]);
+        $identity = $user->socialIdentities()->create(['provider' => 'google', 'provider_subject' => 'synthetic-sub', 'linked_at' => now()]);
         $this->actingAs($user)->get('/account');
-        $this->withCookie(config('session.cookie'),session()->getId());
-        $this->withSession([\App\Services\GoogleDeletionReauthentication::KEY=>['user_id'=>$user->id,'identity_id'=>$identity->id,'session'=>hash('sha256',session()->getId()),'expires_at'=>now()->addMinutes(5)->timestamp]]);
-        $proof = session(\App\Services\GoogleDeletionReauthentication::KEY);
+        $this->withCookie(config('session.cookie'), session()->getId());
+        $this->withSession([GoogleDeletionReauthentication::KEY => ['user_id' => $user->id, 'identity_id' => $identity->id, 'session' => hash('sha256', session()->getId()), 'expires_at' => now()->addMinutes(5)->timestamp]]);
+        if (in_array($kind, ['job', 'clip', 'reservation', 'order', 'reel'], true)) {
+            $this->post('/account', ['_method' => 'DELETE', 'password' => ''])->assertRedirect('/')->assertSessionHas('success', 'Your account has been deleted.');
+            $this->assertGuest();
+            $this->assertNull($user->fresh());
+            $this->assertNull($clip->fresh());
+            $this->assertDatabaseCount('social_identities', 0);
+            $this->assertDatabaseMissing('credit_reservations', ['status' => 'held']);
+
+            return;
+        }
+        $proof = session(GoogleDeletionReauthentication::KEY);
         $this->delete('/account', ['password' => ''])->assertSessionHasErrors('account')
             ->assertRedirect(route('account').'#delete-account');
-        $this->assertSame($proof, session(\App\Services\GoogleDeletionReauthentication::KEY));
-        $this->assertDeletionReason('Work or a payment is still processing. Please try again later.');
+        $this->assertSame($proof, session(GoogleDeletionReauthentication::KEY));
+        $this->assertDeletionReason($kind === 'webhook' ? 'A payment update needs review before this account can be deleted.' : ($state === 'disputed' ? 'A payment dispute is still open. Please try again after it is resolved.' : ($state === 'manual_review' ? 'A payment needs review before this account can be deleted.' : 'A refund is still being processed. Please try again after it finishes.')));
         $this->assertNotNull($user->fresh());
         $this->assertTrue($user->fresh()->is_active);
         $this->assertNull($user->fresh()->deletion_started_at);
@@ -684,12 +961,12 @@ class AccountDeletionTest extends TestCase
         $connection->shouldReceive('eval')->once()->andReturn(1);
         Redis::shouldReceive('connection')->andReturn($connection);
         try {
-            $this->service()->delete($user);
-            $this->fail('Queued work must block');
+            $this->assertSame('accepted', $this->service()->delete($user));
         } catch (ValidationException) {
         }
         $this->assertNotNull($user->fresh());
-        $this->assertDatabaseCount('account_deletions', 0);
+        $this->assertDatabaseCount('account_deletions', 1);
+        $this->assertFalse($user->fresh()->is_active);
     }
 
     public function test_owned_file_sessions_and_confirmation_cache_are_removed(): void
@@ -835,7 +1112,7 @@ class AccountDeletionTest extends TestCase
             $this->service()->delete($user);
             $this->fail('Unsafe path allowed');
         } catch (RuntimeException $e) {
-            $this->assertSame('unsafe_media_path',$e->getMessage());
+            $this->assertSame('unsafe_media_path', $e->getMessage());
         }
         $this->assertTrue($user->fresh()->is_active);
         $this->assertDatabaseCount('account_deletions',0);

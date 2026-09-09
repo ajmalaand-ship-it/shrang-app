@@ -2,11 +2,14 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\AccountDeletionService;
 use App\Services\EmailVerificationPolicy;
+use App\Services\GoogleDeletionReauthentication;
 use App\Services\MediaStorageService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rules\Password;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class AccountController extends Controller
@@ -17,7 +20,7 @@ class AccountController extends Controller
     {
         return view('pages.account.index', [
             'user' => auth()->user(),
-            'googleDeletionVerified' => app(\App\Services\GoogleDeletionReauthentication::class)->valid($request),
+            'googleDeletionVerified' => app(GoogleDeletionReauthentication::class)->valid($request),
             'googleConnected' => auth()->user()->socialIdentities()->where('provider', 'google')->exists(),
         ]);
     }
@@ -81,7 +84,7 @@ class AccountController extends Controller
     {
         $user = $request->user();
         try {
-            if (! app(\App\Services\GoogleDeletionReauthentication::class)->valid($request)) {
+            if (! app(GoogleDeletionReauthentication::class)->valid($request)) {
                 $linked = $user->socialIdentities()->where('provider', 'google')->exists();
                 $request->validate(['password' => ['required', 'string', 'current_password']], [
                     'password.required' => $linked ? 'Verify with Google Login again.' : 'Enter your current password.',
@@ -89,15 +92,19 @@ class AccountController extends Controller
                     'password.current_password' => 'Incorrect password.',
                 ]);
             }
-            $result = app(\App\Services\AccountDeletionService::class)->delete($user);
-        } catch (\Illuminate\Validation\ValidationException $error) {
+            $result = app(AccountDeletionService::class)->delete($user);
+        } catch (ValidationException $error) {
             // Only fixed, known user-facing reasons may leave the deletion boundary.
             $reason = $error->errors()['password'][0] ?? $error->errors()['account'][0] ?? '';
             $messages = [
+                'A payment needs review before this account can be deleted.' => 'A payment needs review before this account can be deleted.',
+                'A credit charge needs review before this account can be deleted.' => 'A credit charge needs review before this account can be deleted.',
                 'Verify with Google Login again.' => 'Verify with Google Login again.',
                 'Enter your current password.' => 'Enter your current password.',
                 'Incorrect password.' => 'Incorrect password.',
-                'Account deletion cannot proceed while work or a payment is still processing. Please try again after it is resolved.' => 'Work or a payment is still processing. Please try again later.',
+                'A payment dispute is still open. Please try again after it is resolved.' => 'A payment dispute is still open. Please try again after it is resolved.',
+                'A refund is still being processed. Please try again after it finishes.' => 'A refund is still being processed. Please try again after it finishes.',
+                'A payment update needs review before this account can be deleted.' => 'A payment update needs review before this account can be deleted.',
             ];
             $message = $messages[$reason] ?? "We couldn't delete your account right now. Please try again.";
             $key = isset($error->errors()['password']) ? 'password' : 'account';
@@ -112,12 +119,15 @@ class AccountController extends Controller
             return redirect()->to(route('account').'#delete-account')
                 ->with('deletion_error', "We couldn't delete your account right now. Please try again.");
         }
-        $request->session()->forget(\App\Services\GoogleDeletionReauthentication::KEY);
+        $request->session()->forget(GoogleDeletionReauthentication::KEY);
         auth()->logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        if ($result === 'complete') return redirect('/')->with('success', 'Your account has been deleted.');
+        if (in_array($result, ['complete', 'accepted'], true) || ! $user->fresh()) {
+            return redirect('/')->with('success', 'Your account has been deleted.');
+        }
+
         return redirect('/')->with('error', 'Account access is unavailable. If deletion is awaiting recovery, please contact support.');
     }
 }

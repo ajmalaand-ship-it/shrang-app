@@ -3,8 +3,8 @@
 namespace App\Jobs;
 
 use App\Models\Clip;
-use App\Models\GenerationJob;
 use App\Models\MediaAsset;
+use App\Services\AccountWriteGuard;
 use App\Services\GenerationBillingService;
 use App\Services\GenerationTerminalService;
 use App\Services\MediaStorageService;
@@ -38,12 +38,9 @@ class GenerateReelJob implements ShouldQueue
 
     public function handle(GenerationBillingService $billing, ?MediaStorageService $mediaStorage = null): void
     {
-        $genJob = GenerationJob::find($this->generationJobId);
-        if ($genJob) {
-            if ($genJob->status === 'done') {
-                return;
-            }
-            $genJob->update(['status' => 'running', 'started_at' => now(), 'attempts' => $genJob->attempts + 1]);
+        $genJob = AccountWriteGuard::startGeneration($this->generationJobId);
+        if (! $genJob) {
+            return;
         }
 
         $template = $this->params['template'] ?? 'cover_glow';
@@ -72,7 +69,7 @@ class GenerateReelJob implements ShouldQueue
             }
             // Output path
             $outputFilename = 'reels/'.$this->clipId.'-'.$this->generationJobId.'.mp4';
-            $storageDisk = $mediaStorage->diskForVisibility($clip->visibility);
+            $storageDisk = config('media.temp_disk'); // In-flight render stays private until guarded publication.
             Storage::disk($storageDisk)->makeDirectory('reels');
             $outputPath = Storage::disk($storageDisk)->path($outputFilename);
             // Build FFmpeg command
@@ -305,31 +302,48 @@ class GenerateReelJob implements ShouldQueue
                 Storage::disk($storageDisk)->delete($outputFilename);
                 throw new \RuntimeException('Reel output failed media validation.');
             }
-            // Mark old reels not primary
-            MediaAsset::where('clip_id', $clip->id)
-                ->where('type', 'reel_video')
-                ->update(['is_primary' => false, 'lifecycle_status' => 'retired']);
-            // Create new reel media asset
-            MediaAsset::updateOrCreate([
-                'generation_job_id' => $this->generationJobId,
-                'type' => 'reel_video',
-            ], [
-                'clip_id' => $clip->id,
-                'user_id' => $this->params['user_id'],
-                ...$mediaStorage->canonicalAssetAttributes($clip, $outputFilename),
-                'mime_type' => 'video/mp4',
-                'duration_seconds' => (int) round((float) $probeResult['format']['duration']),
-                'is_primary' => true,
-                'is_temp' => false,
-            ]);
-            if ($genJob) {
-                $billing->completeAfterDurableOutput($genJob->id, 'reel_video');
-            }
-            Log::info('Reel generated', [
-                'clip_id' => $this->clipId,
-                'storage_key' => $outputFilename,
-                'file_size_bytes' => $fileSize,
-            ]);
+            AccountWriteGuard::generationOutput($genJob->id, function () use ($genJob, $clip, $outputPath, $outputFilename, $probeResult, $fileSize, $billing, $mediaStorage) {
+                $clip->refresh();
+                $destination = $mediaStorage->diskForVisibility($clip->fresh()->visibility);
+                $stream = fopen($outputPath, 'rb');
+                try {
+                    if (! $stream || ! Storage::disk($destination)->put($outputFilename, $stream)) {
+                        throw new \RuntimeException('Reel publication failed.');
+                    }
+                } finally {
+                    if (is_resource($stream)) {
+                        fclose($stream);
+                    }
+                }
+                if (Storage::disk($destination)->size($outputFilename) !== $fileSize) {
+                    throw new \RuntimeException('Reel publication verification failed.');
+                }
+                // Mark old reels not primary
+                MediaAsset::where('clip_id', $clip->id)
+                    ->where('type', 'reel_video')
+                    ->update(['is_primary' => false, 'lifecycle_status' => 'retired']);
+                // Create new reel media asset
+                MediaAsset::updateOrCreate([
+                    'generation_job_id' => $this->generationJobId,
+                    'type' => 'reel_video',
+                ], [
+                    'clip_id' => $clip->id,
+                    'user_id' => $this->params['user_id'],
+                    ...$mediaStorage->canonicalAssetAttributes($clip, $outputFilename),
+                    'mime_type' => 'video/mp4',
+                    'duration_seconds' => (int) round((float) $probeResult['format']['duration']),
+                    'is_primary' => true,
+                    'is_temp' => false,
+                ]);
+                if ($genJob) {
+                    $billing->completeAfterDurableOutput($genJob->id, 'reel_video');
+                }
+                Log::info('Reel generated', [
+                    'clip_id' => $this->clipId,
+                    'storage_key' => $outputFilename,
+                    'file_size_bytes' => $fileSize,
+                ]);
+            });
         } catch (\Exception $e) {
             Log::warning('GenerateReelJob attempt failed', [
                 'clip_id' => $this->clipId,
@@ -337,6 +351,9 @@ class GenerateReelJob implements ShouldQueue
             ]);
             throw $e;
         } finally {
+            if (isset($outputPath) && is_file($outputPath)) {
+                @unlink($outputPath);
+            }
             foreach ($titleTempPaths as $tempPath) {
                 if ($tempPath && file_exists($tempPath)) {
                     @unlink($tempPath);

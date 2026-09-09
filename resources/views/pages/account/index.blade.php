@@ -135,7 +135,6 @@
         <div class="sh-card__header" style="color:var(--sh-danger);">{{ __('ui.account.delete_heading') }}</div>
         <div class="sh-card__body">
             <p class="sh-text-muted" style="margin-bottom:1rem;">Permanently delete your account and clips. This cannot be undone.</p>
-            <p class="sh-text-muted">Some records may be retained where required for payment or security history.</p>
             @if(session('deletion_error'))
                 <div id="account-delete-error" class="sh-notice sh-notice--danger" role="alert" tabindex="-1">{{ session('deletion_error') }}</div>
             @elseif($errors->has('account'))
@@ -146,9 +145,7 @@
             @endif
             @if($googleConnected)
                 @if($googleDeletionVerified)
-                    <p role="status">Google Login verified. Valid for five minutes.</p>
-                @else
-                    <p>Verify with Google Login or use your password.</p>
+                    <p role="status">Google Login verified.</p>
                 @endif
                 <form method="POST" action="{{ route('account.google.verify-deletion') }}">
                     @csrf
@@ -158,13 +155,17 @@
             <form id="account-delete-form" method="POST" action="{{ route('account.destroy') }}">
                 @csrf
                 @method('DELETE')
+                @if($googleConnected)
+                    <details id="account-delete-password-option">
+                        <summary>Use password instead</summary>
+                @endif
                 <div class="sh-field">
-                    <label class="sh-label" for="account-delete-password">@if($googleDeletionVerified)Current password (optional after Google verification)@else{{ __('ui.account.delete_pass_label') }}@endif</label>
-                    <input type="password" name="password" id="account-delete-password" autocomplete="current-password" @if(!$googleDeletionVerified)required @endif class="sh-input @error('password') sh-input--error @enderror">
-                    @if(!session('deletion_error'))
-                        @error('password')<span class="sh-field-error">{{ $message }}</span>@enderror
-                    @endif
+                    <label class="sh-label" for="account-delete-password">Current password</label>
+                    <input type="password" name="password" id="account-delete-password" autocomplete="current-password" @if($googleConnected)disabled @else required @endif class="sh-input">
                 </div>
+                @if($googleConnected)
+                    </details>
+                @endif
                 <button type="submit" id="account-delete-open" class="sh-btn sh-btn--danger" aria-haspopup="dialog" aria-controls="account-delete-dialog" disabled>{{ __('ui.account.delete_btn') }}</button>
             </form>
         </div>
@@ -173,8 +174,7 @@
     <div id="account-delete-backdrop" class="studio-dialog-backdrop" hidden>
         <section id="account-delete-dialog" class="studio-dialog" role="dialog" aria-modal="true" aria-labelledby="account-delete-title" aria-describedby="account-delete-description" tabindex="-1">
             <h2 id="account-delete-title" class="studio-dialog__title">Delete your account?</h2>
-            <p id="account-delete-description" class="studio-dialog__text">Your account, clips and personal media will be permanently deleted.
-                This cannot be undone.</p>
+            <p id="account-delete-description" class="studio-dialog__text">This cannot be undone.</p>
             <div class="studio-dialog__actions">
                 <button id="account-delete-cancel" type="button" class="sh-btn sh-btn--ghost">Cancel</button>
                 <button id="account-delete-confirm" type="button" class="sh-btn sh-btn--danger">Delete My Account</button>
@@ -194,6 +194,13 @@
     const cancelButton = document.getElementById('account-delete-cancel');
     const confirmButton = document.getElementById('account-delete-confirm');
     let submitting = false;
+    const passwordOption = document.getElementById('account-delete-password-option');
+    const passwordInput = document.getElementById('account-delete-password');
+    if (passwordOption) passwordOption.addEventListener('toggle', function () {
+        passwordInput.disabled = !passwordOption.open;
+        passwordInput.required = passwordOption.open;
+        if (!passwordOption.open) passwordInput.value = '';
+    });
     const deletionError = document.getElementById('account-delete-error');
     if (deletionError) deletionError.focus();
 

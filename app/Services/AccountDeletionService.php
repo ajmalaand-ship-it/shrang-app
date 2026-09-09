@@ -28,13 +28,14 @@ class AccountDeletionService
                 return $existing;
             }
             $this->blockers($user);
+            $this->reconcileInternalWork($user);
             $clips = Clip::where('user_id', $user->id)->get();
             $jobs = GenerationJob::where('user_id', $user->id)->pluck('id')->all();
             $id = (string) Str::uuid();
             $manifest = ['files' => $this->media->manifest($id, $user->id, $clips->pluck('id')->all(), $jobs),
                 'clips' => $clips->pluck('visibility', 'id')->all(), 'jobs' => $jobs,
                 'was_active' => $user->is_active, 'closing_credit_balance' => $user->credit_balance];
-            $operation = AccountDeletion::create(['id' => $id, 'user_id' => $user->id, 'state' => 'staging', 'manifest' => $manifest]);
+            $operation = AccountDeletion::create(['id' => $id, 'user_id' => $user->id, 'state' => 'waiting', 'manifest' => $manifest]);
             $user->forceFill(['deletion_started_at' => now(), 'is_active' => false])->save();
             // Deny public delivery while staging/recovery is in progress.
             DB::table('clips')->where('user_id', $user->id)->update(['visibility' => 'private']);
@@ -46,6 +47,69 @@ class AccountDeletionService
         }
         if (in_array($operation->state, ['db_committed', 'purge_required', 'complete'], true)) {
             return $this->finish($operation->id);
+        }
+        if ($operation->state === 'waiting') {
+            $preparation = DB::transaction(function () use ($operation) {
+                $user = User::whereKey($operation->user_id)->lockForUpdate()->first();
+                $operation = AccountDeletion::whereKey($operation->id)->lockForUpdate()->firstOrFail();
+                if ($operation->state !== 'waiting') {
+                    return null;
+                }
+                if (! $user) {
+                    return 'accepted';
+                }
+                if (! $this->queue->quiesce([$user->id, $user->email, ...$operation->manifest['jobs']])) {
+                    $manifest = $operation->manifest;
+                    try {
+                        $this->media->stage(array_values(array_filter($manifest['files'], fn ($file) => $file['disk'] === config('media.public_disk'))));
+                    } catch (Throwable) {
+                        if ($manifest['accepted'] ?? false) {
+                            return 'accepted';
+                        }
+                        try {
+                            $this->restore($operation->id);
+                        } catch (Throwable) {
+                            $operation->update(['state' => 'restore_required', 'failure_code' => 'account_restore_failed']);
+                        }
+
+                        return 'recovery_required';
+                    }
+                    $manifest['accepted'] = true;
+                    $operation->update(['manifest' => $manifest]);
+
+                    return 'accepted';
+                }
+                try {
+                    DB::transaction(function () use ($operation, $user) {
+                        User::whereKey($user->id)->lockForUpdate()->firstOrFail();
+                        $current = AccountDeletion::whereKey($operation->id)->lockForUpdate()->firstOrFail();
+                        if ($current->state !== 'waiting') {
+                            return;
+                        }
+                        $manifest = $current->manifest;
+                        $fresh = $this->media->manifest($current->id, $user->id, array_keys($manifest['clips']), $manifest['jobs']);
+                        $files = [];
+                        foreach (array_merge($manifest['files'], $fresh) as $file) {
+                            $files[$file['disk'].':'.$file['key']] = $file;
+                        }
+                        $manifest['files'] = array_values($files);
+                        $current->update(['state' => 'staging', 'manifest' => $manifest, 'failure_code' => null]);
+                    });
+                } catch (Throwable) {
+                    if ($operation->fresh()->manifest['accepted'] ?? false) {
+                        return 'accepted';
+                    }
+                    $this->restore($operation->id);
+
+                    return 'recovery_required';
+                }
+
+                return null;
+            });
+            if ($preparation !== null) {
+                return $preparation;
+            }
+            $operation->refresh();
         }
         if ($operation->state === 'restore_required') {
             return 'recovery_required';
@@ -74,6 +138,11 @@ class AccountDeletionService
         } catch (Throwable $error) {
             if (in_array($operation->fresh()->state, ['db_committed', 'purge_required', 'complete'], true)) {
                 return $this->finish($operation->id);
+            }
+            if ($operation->fresh()->manifest['accepted'] ?? false) {
+                $operation->update(['state' => 'waiting', 'failure_code' => 'account_deletion_retry']);
+
+                return 'accepted';
             }
             try {
                 $this->restore($operation->id);
@@ -122,49 +191,72 @@ class AccountDeletionService
             if ($operation->state === 'aborted') {
                 return;
             }
-            if (! in_array($operation->state, ['staging', 'staged', 'restore_required'], true)) {
+            if (! in_array($operation->state, ['waiting', 'staging', 'staged', 'restore_required'], true)) {
                 throw new \RuntimeException('Committed deletion cannot restore personal data.');
             }
             $manifest = $operation->manifest;
+            if ($manifest['accepted'] ?? false) {
+                throw new \RuntimeException('Accepted account deletion must finish; restoration is unavailable.');
+            }
             $this->media->restore($manifest['files']);
             foreach ($manifest['clips'] as $clip => $visibility) {
-                DB::table('clips')->where('id', $clip)->update(['visibility' => $visibility]);
+                DB::table('clips')->where('id', $clip)->update(['visibility' => ($manifest['accepted'] ?? false) ? 'private' : $visibility]);
             }
             DB::table('users')->where('id', $operation->user_id)->update(['deletion_started_at' => null, 'is_active' => $manifest['was_active']]);
             $operation->update(['state' => 'aborted', 'user_id' => null, 'manifest' => null, 'failure_code' => 'account_deletion_aborted']);
         });
     }
 
+    private function reconcileInternalWork(User $user): void
+    {
+        $held = DB::table('credit_reservations')->where('user_id', $user->id)->where('status', 'held')->pluck('generation_job_id');
+        if (DB::table('credit_transactions')->where('user_id', $user->id)->where('type', 'debit')->whereIn('reference_id', $held)->exists()) {
+            $this->blocked('A credit charge needs review before this account can be deleted.');
+        }
+        foreach (GenerationJob::where('user_id', $user->id)->whereIn('status', ['pending', 'running'])->get() as $job) {
+            app(GenerationTerminalService::class)->fail($job->id, 'account_deletion_requested');
+        }
+        foreach (DB::table('credit_reservations')->where('user_id', $user->id)->where('status', 'held')->get() as $reservation) {
+            app(CreditService::class)->releaseReservation($reservation->generation_job_id);
+        }
+        Clip::where('user_id', $user->id)->where('status', 'processing')->update(['status' => 'failed']);
+        DB::table('reels')->whereIn('clip_id', Clip::where('user_id', $user->id)->select('id'))
+            ->whereIn('status', ['pending', 'processing'])->update(['status' => 'failed']);
+    }
+
     private function blockers(User $user): void
     {
-        if (GenerationJob::where('user_id', $user->id)->whereNotIn('status', ['done', 'failed', 'cancelled'])->exists()
-            || Clip::where('user_id', $user->id)->whereNotIn('status', ['draft', 'ready', 'failed'])->exists()
-            || DB::table('credit_reservations')->where('user_id', $user->id)->whereNotIn('status', ['committed', 'released', 'expired'])->exists()
-            || DB::table('reels')->whereIn('clip_id', Clip::where('user_id', $user->id)->select('id'))->whereIn('status', ['pending', 'processing'])->exists()) {
-            $this->blocked();
-        }
         $orders = DB::table('payment_orders')->where('user_id', $user->id)->lockForUpdate()->get();
         foreach ($orders as $order) {
-            if (! in_array($order->status, ['paid', 'failed', 'refunded'], true)
-                || ($order->refund_status !== null && ! in_array($order->refund_status, ['refunded', 'dispute_lost', 'dispute_won'], true))) {
-                $this->blocked();
+            $traceable = DB::table('credit_transactions')->where('payment_order_id', $order->id)->where('reason', 'stripe_payment')->where('type', 'credit')->count() === 1;
+            if ($order->refund_status === 'disputed' && ! $traceable) {
+                $this->blocked('A payment dispute is still open. Please try again after it is resolved.');
+            }
+            if ($order->refund_status !== null && ! in_array($order->refund_status, ['refunded', 'dispute_lost', 'dispute_won', 'disputed'], true)) {
+                $this->blocked('A payment needs review before this account can be deleted.');
             }
             if ($order->refund_status === null && DB::table('audit_logs')->where('target_type', 'payment_order')->where('target_id', $order->id)
                 ->whereIn('action', ['payment.full_refund_request_started', 'payment.full_refund_requested', 'payment.full_refund_request_failed'])->exists()) {
-                $this->blocked();
+                $this->blocked('A refund is still being processed. Please try again after it finishes.');
             }
         }
         $ids = array_values(array_filter([$user->id, $user->email, ...$orders->pluck('id')->all(), ...$orders->pluck('stripe_payment_intent_id')->all()]));
         foreach (DB::table('webhook_events')->where('status', '!=', 'processed')->cursor() as $event) {
-            if ($this->evidence->relatedPayload($event->payload, $ids)) {
-                $this->blocked();
+            if ($event->source === 'stripe' && $this->evidence->relatedPayload($event->payload, $ids)
+                && in_array($event->event_type, ['payment_intent.succeeded', 'charge.refunded', 'refund.updated', 'charge.dispute.created', 'charge.dispute.closed'], true)) {
+                $payload = is_string($event->payload) ? json_decode($event->payload, true) : (array) $event->payload;
+                $relatedOrder = DeletedAccountEvidence::orderForPayload($payload ?? []);
+                $traceable = $relatedOrder && DB::table('credit_transactions')->where('payment_order_id', $relatedOrder->id)->where('reason', 'stripe_payment')->where('type', 'credit')->count() === 1;
+                if (! $traceable) {
+                    $this->blocked('A payment update needs review before this account can be deleted.');
+                }
             }
         }
-        $this->queue->assertIdle([$user->id, $user->email, ...GenerationJob::where('user_id', $user->id)->pluck('id')->all()]);
+
     }
 
-    private function blocked(): never
+    private function blocked(string $message): never
     {
-        throw ValidationException::withMessages(['account' => 'Account deletion cannot proceed while work or a payment is still processing. Please try again after it is resolved.']);
+        throw ValidationException::withMessages(['account' => $message]);
     }
 }

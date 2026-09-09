@@ -19,3 +19,6 @@ Schedule::command('queue:prune-failed')->daily();
 
 // Read-only operational signal; never retries jobs or changes billing/application state.
 Schedule::command('generation:monitor-stale')->everyFiveMinutes();
+
+// Resume only the existing account-deletion journal after in-flight work ends.
+Schedule::command('account:deletion-recover --resume')->everyMinute()->withoutOverlapping();
