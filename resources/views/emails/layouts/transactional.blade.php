@@ -33,7 +33,11 @@
 
                         @yield('after_action')
 
+                        @hasSection('signature')
+                            @yield('signature')
+                        @else
                         <p style="margin:28px 0 0;color:#5b4b42;line-height:1.6;">Regards,<br>The Shrang Team</p>
+                        @endif
                     </td>
                 </tr>
                 <tr>

@@ -2,12 +2,14 @@
 
 namespace App\Services;
 
+use App\Mail\AccountDeletedMail;
 use App\Models\AccountDeletion;
 use App\Models\Clip;
 use App\Models\GenerationJob;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Throwable;
@@ -143,8 +145,19 @@ class AccountDeletionService
                 $this->blockers($user);
                 $manifest = $current->manifest;
                 $this->evidence->minimize($user, $current->id, array_keys($manifest['clips']), $manifest['jobs']);
+                $recipient = $user->email;
                 $user->delete();
                 $current->update(['user_id' => null, 'state' => 'db_committed', 'failure_code' => null]);
+                // Registered once by the locked staged -> committed transition.
+                // Capture only the address; queued mail must never depend on the deleted model.
+                DB::afterCommit(static function () use ($recipient): void {
+                    try {
+                        Mail::to($recipient)->queue(new AccountDeletedMail);
+                    } catch (Throwable) {
+                        // Queue failure cannot reverse committed deletion or expose the address.
+                        Log::warning('Account deletion confirmation could not be queued.');
+                    }
+                });
             }, 3);
         } catch (Throwable $error) {
             if (in_array($operation->fresh()->state, ['db_committed', 'purge_required', 'complete'], true)) {

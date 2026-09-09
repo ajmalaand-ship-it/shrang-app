@@ -8,6 +8,7 @@ use App\Http\Controllers\BaselineAccountController;
 use App\Http\Controllers\G118BaselineController;
 use App\Http\Middleware\DeletionAwareSession;
 use App\Jobs\GenerateSongJob;
+use App\Mail\AccountDeletedMail;
 use App\Models\AccountDeletion;
 use App\Models\Clip;
 use App\Models\CreditReservation;
@@ -34,14 +35,18 @@ use App\Services\PaymentService;
 use App\Services\PromptService;
 use App\Services\PronunciationService;
 use App\Services\UploadedMediaService;
+use Illuminate\Contracts\Mail\Factory;
 use Illuminate\Database\QueryException;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Mail\MailManager;
+use Illuminate\Mail\SendQueuedMailable;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\Queue;
@@ -69,6 +74,7 @@ class AccountDeletionTest extends TestCase
         $this->assertIsolatedTestDatabase();
         Http::preventStrayRequests();
         Notification::fake();
+        Mail::fake();
         Queue::fake();
         config(['queue.default' => 'sync', 'logging.default' => 'null']);
         $this->baselineSchema();
@@ -534,6 +540,121 @@ class AccountDeletionTest extends TestCase
         $this->get('/')->assertOk()->assertDontSee('Your account has been deleted.');
         $this->assertNotNull($user->fresh());
         $this->assertAuthenticatedAs($user);
+    }
+
+    public function test_deletion_email_is_queued_once_after_commit_to_current_address(): void
+    {
+        $user = $this->user();
+        $user->update(['email' => 'current-recipient@example.test']);
+        $this->actingAs($user)->delete('/account', ['password' => 'synthetic-password'])->assertRedirect('/');
+        $this->assertGuest();
+        $this->assertNull($user->fresh());
+        Mail::assertQueued(AccountDeletedMail::class, function ($mail) {
+            $this->assertSame(0, DB::transactionLevel());
+            $this->assertSame('Your Shrang account has been deleted', $mail->envelope()->subject);
+            foreach (['Hello,', 'Your Shrang account has been deleted successfully.', 'If you would like to use Shrang again in the future, you can create a new account at any time.', 'Thank you for using Shrang.', 'Shrang'] as $text) {
+                $this->assertStringContainsString($text, $mail->render());
+            }
+            $this->assertStringNotContainsString('Regards,', $mail->render());
+            $this->assertSame([], $mail->templateData);
+            $this->assertStringNotContainsString('App\\Models\\User', serialize($mail));
+
+            return $mail->hasTo('current-recipient@example.test');
+        });
+        $this->service()->finish(AccountDeletion::firstOrFail()->id);
+        $this->assertSame('absent', $this->service()->delete($user));
+        Mail::assertQueuedCount(1);
+        $this->get('/')->assertOk()->assertSee('Your account has been deleted.');
+        $this->get('/')->assertOk()->assertDontSee('Your account has been deleted.');
+        $this->assertFalse(Auth::attempt(['email' => 'current-recipient@example.test', 'password' => 'synthetic-password']));
+    }
+
+    public function test_deletion_email_is_not_queued_until_outer_commit_and_is_discarded_on_rollback(): void
+    {
+        $user = $this->user();
+        DB::beginTransaction();
+        $this->service()->delete($user);
+        Mail::assertNothingOutgoing();
+        DB::rollBack();
+        $this->assertNotNull($user->fresh());
+        Mail::assertNothingOutgoing();
+        DB::beginTransaction();
+        $this->service()->delete($user);
+        Mail::assertNothingOutgoing();
+        DB::commit();
+        Mail::assertQueuedCount(1);
+    }
+
+    public function test_deletion_email_is_absent_when_cancelled_blocked_or_failed(): void
+    {
+        $user = $this->user();
+        $this->actingAs($user)->get('/account')->assertOk();
+        Mail::assertNothingOutgoing();
+        $this->delete('/account', ['password' => 'wrong'])->assertRedirect(route('account').'#delete-account');
+        Mail::assertNothingOutgoing();
+        $this->mock(AccountDeletionService::class)->shouldReceive('delete')->once()->andThrow(new RuntimeException('Synthetic failure'));
+        $this->delete('/account', ['password' => 'synthetic-password'])->assertRedirect(route('account').'#delete-account');
+        Mail::assertNothingOutgoing();
+        $this->assertNotNull($user->fresh());
+    }
+
+    public function test_deletion_email_queue_failure_does_not_reverse_deletion(): void
+    {
+        $user = $this->user();
+        Mail::shouldReceive('to')->once()->andThrow(new RuntimeException('Synthetic queue outage'));
+        $this->actingAs($user)->delete('/account', ['password' => 'synthetic-password'])->assertRedirect('/');
+        $this->assertGuest();
+        $this->assertNull($user->fresh());
+        $this->get('/')->assertOk()->assertSee('Your account has been deleted.');
+    }
+
+    public function test_deletion_email_waits_for_deferred_commit_and_financial_blocker_sends_none(): void
+    {
+        $blocked = $this->user();
+        $blocked->update(['email' => 'blocked@example.test']);
+        $this->order($blocked, 'paid', 'manual_review');
+        $this->actingAs($blocked)->delete('/account', ['password' => 'synthetic-password'])->assertRedirect(route('account').'#delete-account');
+        Mail::assertNothingOutgoing();
+        $user = $this->user();
+        $guard = Mockery::mock(AccountQueueGuard::class);
+        $guard->shouldReceive('quiesce')->twice()->andReturn(false, true);
+        $this->app->instance(AccountQueueGuard::class, $guard);
+        $this->assertSame('accepted', $this->service()->delete($user));
+        Mail::assertNothingOutgoing();
+        $this->assertSame('complete', $this->service()->delete($user));
+        $this->assertSame('absent', $this->service()->delete($user));
+        Mail::assertQueuedCount(1);
+    }
+
+    public function test_deletion_email_queued_payload_can_retry_without_deleted_user(): void
+    {
+        $user = $this->user();
+        $recipient = $user->email;
+        $this->service()->delete($user);
+        $mail = Mail::queued(AccountDeletedMail::class)->first();
+        $payload = serialize(new SendQueuedMailable($mail));
+        $this->assertStringContainsString($recipient, $payload);
+        $this->assertStringNotContainsString($user->id, $payload);
+        $job = unserialize($payload);
+        $this->assertSame(5, $job->tries);
+        $this->assertSame(30, $job->timeout);
+        $this->assertSame([60, 300, 900], $job->backoff());
+        $factory = Mockery::mock(Factory::class);
+        $factory->shouldReceive('mailer')->once()->andThrow(new RuntimeException('Synthetic temporary transport failure'));
+        try {
+            $job->handle($factory);
+            $this->fail('Transport failure must propagate to the existing worker retry mechanism.');
+        } catch (RuntimeException $error) {
+            $this->assertSame('Synthetic temporary transport failure', $error->getMessage());
+        }
+        $this->assertNull($user->fresh());
+        config(['mail.default' => 'array']);
+        $manager = new MailManager($this->app);
+        unserialize($payload)->handle($manager);
+        $messages = $manager->mailer()->getSymfonyTransport()->messages();
+        $this->assertCount(1, $messages);
+        $this->assertSame($recipient, $messages->first()->getOriginalMessage()->getTo()[0]->getAddress());
+        $this->assertNull($user->fresh());
     }
 
     private function baselineSchema(): void
