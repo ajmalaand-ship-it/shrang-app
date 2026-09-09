@@ -505,6 +505,37 @@ class AccountDeletionTest extends TestCase
         $this->assertSame('complete', AccountDeletion::firstOrFail()->state);
     }
 
+    public function test_deletion_success_feedback_on_homepage_is_visible_once(): void
+    {
+        $user = $this->user();
+        $email = $user->email;
+        $this->actingAs($user)->delete('/account', ['password' => 'synthetic-password'])->assertRedirect('/');
+        $this->assertGuest();
+        $this->assertNull($user->fresh());
+        $this->get('/')->assertOk()->assertSee('Your account has been deleted.')->assertSee('role="status"', false);
+        $this->get('/')->assertOk()->assertDontSee('Your account has been deleted.');
+        $this->assertFalse(Auth::attempt(['email' => $email, 'password' => 'synthetic-password']));
+    }
+
+    public function test_deletion_success_feedback_is_absent_after_ordinary_logout(): void
+    {
+        $user = $this->user();
+        $this->actingAs($user)->post('/logout')->assertRedirect('/');
+        $this->get('/')->assertOk()->assertDontSee('Your account has been deleted.');
+        $this->assertNotNull($user->fresh());
+    }
+
+    public function test_deletion_success_feedback_is_absent_after_failure_or_no_submission(): void
+    {
+        $user = $this->user();
+        $this->actingAs($user)->get('/account')->assertOk();
+        $this->get('/')->assertOk()->assertDontSee('Your account has been deleted.');
+        $this->delete('/account', ['password' => 'incorrect'])->assertRedirect(route('account').'#delete-account');
+        $this->get('/')->assertOk()->assertDontSee('Your account has been deleted.');
+        $this->assertNotNull($user->fresh());
+        $this->assertAuthenticatedAs($user);
+    }
+
     private function baselineSchema(): void
     {
         Schema::disableForeignKeyConstraints();

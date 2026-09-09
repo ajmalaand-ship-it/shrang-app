@@ -4,6 +4,12 @@
 
 @section('content')
 
+@if(session('success') === 'Your account has been deleted.')
+    <div style="max-width: 1200px; margin: 24px auto 0; padding: 0 24px;">
+        <div class="sh-notice sh-notice--success" role="status">{{ session('success') }}</div>
+    </div>
+@endif
+
 {{-- HERO --}}
 @php
     $heroClip = App\Models\Clip::join('clip_features', 'clips.id', '=', 'clip_features.clip_id')
