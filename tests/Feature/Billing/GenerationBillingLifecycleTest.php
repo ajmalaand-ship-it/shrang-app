@@ -98,6 +98,17 @@ class GenerationBillingLifecycleTest extends TestCase
         $this->useIsolatedMediaDisks();
     }
 
+    public function test_credit_reservation_needs_no_provider_spend_query_or_cap(): void
+    {
+        [$credits, $billing, $user, $job] = $this->fixture(GenerateSongJob::class, 'song', 10);
+        // This isolated schema intentionally has no provider usage/cap tables.
+        $result = $billing->checkAndReserve($user, 'song', $job->id);
+        self::assertTrue($result['ok']);
+        self::assertSame(10, $result['cost']);
+        self::assertSame(1, DB::table('credit_reservations')->count());
+        self::assertSame(0, DB::table('credit_transactions')->count());
+    }
+
     #[DataProvider('generationTypes')]
     public function test_each_generation_type_charges_once_only_after_durable_output(string $jobClass, string $billingType, string $mediaType, int $cost): void
     {

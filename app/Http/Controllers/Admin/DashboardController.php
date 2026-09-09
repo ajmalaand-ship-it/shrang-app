@@ -8,13 +8,12 @@ use App\Models\Clip;
 use App\Models\GenerationJob;
 use App\Models\PaymentOrder;
 use App\Models\User;
-use App\Services\AdminSettingsService;
 use Illuminate\Support\Carbon;
 use Illuminate\View\View;
 
 class DashboardController extends Controller
 {
-    public function index(AdminSettingsService $settings): View
+    public function index(): View
     {
         $clipCounts = Clip::query()
             ->selectRaw('status, COUNT(*) as aggregate')
@@ -52,7 +51,6 @@ class DashboardController extends Controller
             'failed_jobs' => (int) ($jobCounts['failed'] ?? 0),
             'ai_errors_today' => (int) ($providerAttention?->errors_today ?? 0),
             'today_spend_usd' => (float) ($providerAttention?->spend_today ?? 0),
-            'daily_spend_cap_usd' => $settings->dailySpendCap(),
         ];
 
         $attention = [

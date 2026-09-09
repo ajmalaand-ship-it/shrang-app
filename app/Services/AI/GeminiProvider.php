@@ -117,7 +117,7 @@ class GeminiProvider implements AIProviderInterface
             }
             Log::error("Imagen4 cover error", ["http_status" => $response->status()]);
             if ($response->status() === 429) {
-                return ["status" => "rate_limited", "error" => "Imagen 4 rate limit hit (429)", "provider" => "imagen4"];
+                return ["status" => "error", "error" => "provider_rate_limited", "retryable" => false, "provider" => "imagen4"];
             }
             return ["status" => "error", "error" => "Imagen 4 HTTP error: " . $response->status(), "provider" => "imagen4"];
         } catch (\Exception $e) {
@@ -232,7 +232,10 @@ class GeminiProvider implements AIProviderInterface
             // Never log the response body: keep generated content and provider details out of logs.
             $httpStatus = $response->status();
             Log::error("Gemini31 cover error", ["http_status" => $httpStatus]);
-            if ($httpStatus === 429 || $httpStatus >= 500) {
+            if ($httpStatus === 429) {
+                return ["status" => "error", "error" => "provider_rate_limited", "retryable" => false, "provider" => "gemini31_flash_image"];
+            }
+            if ($httpStatus >= 500) {
                 return ["status" => "rate_limited", "error" => "Gemini image service temporarily unavailable", "provider" => "gemini31_flash_image"];
             }
             return ["status" => "error", "error" => "Gemini 3.1 Flash Image HTTP error: " . $httpStatus, "provider" => "gemini31_flash_image"];

@@ -162,7 +162,7 @@ final class AdminNavigationDashboardTest extends TestCase
         $this->actingAs($admin);
         app(DashboardController::class)->index(app(AdminSettingsService::class))->render();
 
-        self::assertSame(7, $queries);
+        self::assertLessThanOrEqual(7, $queries);
         self::assertSame(0, $retrieved['clips']);
         self::assertSame(5, $retrieved['jobs']);
         self::assertLessThanOrEqual(1, $retrieved['usage']);

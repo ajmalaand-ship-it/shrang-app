@@ -373,7 +373,7 @@ return [
     ],
 
     'failure' => [
-        'reason_provider_unavailable' => 'Reason: The provider was temporarily unavailable.',
+        'reason_provider_unavailable' => 'AI generation is temporarily unavailable. Please try again later.',
         'reason_timeout' => 'Reason: Generation timed out.',
         'reason_provider_blocked' => 'Reason: Generation was blocked by the provider.',
         'reason_no_audio' => 'Reason: Audio output was not produced.',

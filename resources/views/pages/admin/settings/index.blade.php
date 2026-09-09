@@ -49,7 +49,6 @@
                     'credit_cost_cover' => ['unit' => 'credits', 'min' => 0, 'confirmation' => 'Change the Cover credit cost? Future Cover reservations and charges will use the new amount.'],
                     'credit_cost_reel' => ['unit' => 'credits', 'min' => 0, 'confirmation' => 'Change the Reel credit cost? Future Reel reservations and charges will use the new amount.'],
                     'credit_cost_upload' => ['unit' => 'credits', 'min' => 0, 'confirmation' => 'Change the Upload credit cost? Future upload-related credit accounting will use the new amount.'],
-                    'daily_spend_cap_usd' => ['unit' => 'USD/day', 'min' => 0, 'confirmation' => 'Change the daily AI spend cap? A value of 0 disables this cap; a positive whole-dollar amount pauses generation when recorded daily provider spend reaches it.'],
                     'lyrics_max_chars' => ['unit' => 'characters', 'min' => 1, 'confirmation' => null],
                     'upload_video_max_mb' => ['unit' => 'MB', 'min' => 1, 'confirmation' => 'Change the uploaded-video size limit? This changes the maximum accepted file size for future uploads.'],
                 ];
@@ -84,9 +83,6 @@
                                         <input type="number" name="value" class="sh-input" value="{{ $setting->value }}"
                                                min="{{ $ui['min'] }}" step="1" inputmode="numeric" data-original="{{ $setting->value }}" style="max-width:160px;">
                                         <span class="sh-text">{{ $ui['unit'] }}</span>
-                                        @if ($setting->key === 'daily_spend_cap_usd')
-                                            <small class="sh-text" style="width:100%;">0 disables the daily spend cap. Positive values are whole USD per day.</small>
-                                        @endif
                                     @elseif ($setting->key === 'upload_video_enabled')
                                         <select name="value" class="sh-input" data-original="{{ filter_var($setting->value, FILTER_VALIDATE_BOOLEAN) ? '1' : '0' }}" style="max-width:160px;">
                                             <option value="1" @selected(filter_var($setting->value, FILTER_VALIDATE_BOOLEAN))>ON</option>

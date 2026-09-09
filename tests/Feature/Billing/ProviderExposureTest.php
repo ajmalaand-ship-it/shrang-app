@@ -2,15 +2,18 @@
 
 namespace Tests\Feature\Billing;
 
+use App\Models\User;
 use App\Services\AdminSettingsService;
 use App\Services\AI\AIService;
 use App\Services\AI\AIUsageTracker;
 use App\Services\AI\LyriaPricing;
 use App\Services\AI\LyriaProvider;
 use App\Services\AI\ProviderExposure;
+use App\Services\RateLimiterService;
 use Carbon\Carbon;
 use Illuminate\Database\Schema\Grammars\MySqlGrammar;
 use Illuminate\Database\SQLiteConnection;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
@@ -90,27 +93,26 @@ class ProviderExposureTest extends TestCase
             };
         });
         $this->assertNull(DB::table('provider_exposures')->value('settled_cost_usd'));
-        $this->denied(fn () => $this->invoke());
-        $this->assertDatabaseCount('provider_exposures', 1);
+        $this->assertTrue($this->invoke());
+        $this->assertDatabaseCount('provider_exposures', 2);
     }
 
-    public function test_inflight_interleaving_cannot_take_same_remaining_budget(): void
+    public function test_distinct_inflight_requests_are_not_subject_to_money_cap(): void
     {
         $this->cap('0.04');
         $this->invoke(null, function () {
-            $this->denied(fn () => $this->invoke(null, fn () => $this->fail('second provider cannot start')));
+            $this->assertTrue($this->invoke());
 
             return fn () => true;
         });
-        $this->assertDatabaseCount('provider_exposures', 1);
+        $this->assertDatabaseCount('provider_exposures', 2);
     }
 
     public function test_larger_billable_count_is_reserved_in_full(): void
     {
         $this->cap('0.08');
-        $this->denied(fn () => $this->invoke(null, fn () => $this->fail('over cap'), 3));
-        $this->invoke(null, null, 2);
-        $this->assertSame(80000, (int) DB::table('provider_exposures')->value('authorized_micro_usd'));
+        $this->invoke(null, null, 3);
+        $this->assertSame(120000, (int) DB::table('provider_exposures')->value('authorized_micro_usd'));
     }
 
     public function test_pre_provider_failure_releases_but_transport_or_downstream_failure_does_not(): void
@@ -120,7 +122,7 @@ class ProviderExposureTest extends TestCase
         $this->assertSame('released', DB::table('provider_exposures')->value('state'));
         $this->denied(fn () => $this->invoke(null, fn () => fn () => throw new RuntimeException('timeout or downstream failure')));
         $this->assertSame(1, DB::table('provider_exposures')->where('state', 'chargeable')->count());
-        $this->denied(fn () => $this->invoke());
+        $this->assertTrue($this->invoke());
     }
 
     public function test_duplicate_does_not_make_second_paid_request_even_after_rollover(): void
@@ -138,10 +140,10 @@ class ProviderExposureTest extends TestCase
         $this->travelTo(Carbon::parse('2026-09-10 23:59:59', 'UTC'));
         $this->cap('0.04');
         $this->invoke();
-        $this->denied(fn () => $this->invoke());
+        $this->assertTrue($this->invoke());
         $this->travel(2)->seconds();
         $this->invoke();
-        $this->assertSame(['2026-09-10', '2026-09-11'], DB::table('provider_exposures')->orderBy('utc_day')->pluck('utc_day')->all());
+        $this->assertSame(['2026-09-10', '2026-09-10', '2026-09-11'], DB::table('provider_exposures')->orderBy('utc_day')->pluck('utc_day')->all());
     }
 
     public function test_reservation_crossing_midnight_rechecks_and_counts_in_new_day(): void
@@ -150,14 +152,14 @@ class ProviderExposureTest extends TestCase
         $this->cap('0.04');
         $this->invoke(null, function () {
             $this->travel(2)->seconds();
-            $this->denied(fn () => $this->invoke());
+            $this->assertTrue($this->invoke());
 
             return fn () => true;
         });
         $this->assertSame('2026-09-11', DB::table('provider_exposures')->value('utc_day'));
     }
 
-    public function test_historical_unknown_is_preserved_and_today_unknown_denies(): void
+    public function test_historical_and_current_unknown_costs_are_preserved_without_blocking(): void
     {
         $this->travelTo(Carbon::parse('2026-09-10 12:00:00', 'UTC'));
         $row = ['id' => (string) Str::uuid(), 'provider' => 'lyria', 'capability' => 'song', 'status' => 'success', 'created_at' => '2026-09-09 12:00:00'];
@@ -165,16 +167,16 @@ class ProviderExposureTest extends TestCase
         $this->invoke();
         $this->assertNull(DB::table('ai_usage_logs')->value('provider_cost_usd'));
         DB::table('ai_usage_logs')->insert([...$row, 'id' => (string) Str::uuid(), 'created_at' => '2026-09-10 11:00:00']);
-        $this->denied(fn () => $this->invoke());
+        $this->assertTrue($this->invoke());
         $this->assertDatabaseCount('ai_usage_logs', 2);
     }
 
-    public function test_settled_cost_above_authorization_is_counted_conservatively(): void
+    public function test_settled_cost_does_not_block_dispatch(): void
     {
         $this->cap('0.12');
         $this->invoke();
         DB::table('provider_exposures')->update(['settled_cost_usd' => '0.10']);
-        $this->denied(fn () => $this->invoke());
+        $this->assertTrue($this->invoke());
     }
 
     public function test_outer_transaction_cannot_allow_uncommitted_authorization(): void
@@ -195,8 +197,8 @@ class ProviderExposureTest extends TestCase
         DB::table('ai_usage_logs')->insert([...$row, 'provider_exposure_key' => $key]);
         $this->assertTrue($this->invoke());
         DB::table('ai_usage_logs')->insert([...$row, 'id' => (string) Str::uuid(), 'provider_cost_usd' => '0.02']);
-        $this->denied(fn () => $this->invoke());
-        $this->assertSame(2, DB::table('provider_exposures')->count());
+        $this->assertTrue($this->invoke());
+        $this->assertSame(3, DB::table('provider_exposures')->count());
     }
 
     public function test_additive_mysql_migration_sql_and_existing_rows_are_preserved(): void
@@ -245,7 +247,63 @@ class ProviderExposureTest extends TestCase
         });
         $this->assertSame('done', $provider->generateMusic(['generation_job_id' => $id])['status']);
         $this->assertSame('error', $provider->generateMusic(['generation_job_id' => $id])['status']);
-        $this->assertSame('error', $provider->generateMusic(['generation_job_id' => (string) Str::uuid()])['status']);
+        $this->assertSame('done', $provider->generateMusic(['generation_job_id' => (string) Str::uuid()])['status']);
+        Http::assertSentCount(2);
+    }
+
+    public function test_above_fifty_and_one_hundred_dollars_never_blocks_real_adapter(): void
+    {
+        $settings = \Mockery::mock(AdminSettingsService::class);
+        $settings->shouldReceive('get')->andReturn('dev_clip_30');
+        $provider = new LyriaProvider($settings);
+        Http::fake(['*' => Http::response(['candidates' => [['content' => ['parts' => [['inlineData' => ['data' => base64_encode('synthetic')]]]]]]])]);
+        $this->invoke();
+        foreach (['50.01', '100.01', '999999.99'] as $amount) {
+            DB::table('provider_exposures')->update(['authorized_micro_usd' => ProviderExposure::microUsd($amount), 'settled_cost_usd' => $amount]);
+            foreach (['0', '1', '50', 'invalid'] as $obsoleteSetting) {
+                $this->cap($obsoleteSetting);
+                $this->assertSame('done', $provider->generateMusic(['generation_job_id' => (string) Str::uuid()])['status']);
+            }
+        }
+        Http::assertSentCount(12);
+        $this->assertDatabaseCount('provider_exposures', 13);
+    }
+
+    public function test_provider_quota_failure_is_safe_terminal_and_duplicate_never_dispatches_again(): void
+    {
+        $settings = \Mockery::mock(AdminSettingsService::class);
+        $settings->shouldReceive('get')->andReturn('dev_clip_30');
+        $provider = new LyriaProvider($settings);
+        Http::fake(['*' => Http::response(['error' => ['message' => 'private provider detail']], 429)]);
+        $id = (string) Str::uuid();
+        $result = $provider->generateMusic(['generation_job_id' => $id]);
+        $this->assertSame('error', $result['status']);
+        $this->assertFalse($result['retryable']);
+        $this->assertSame('provider_rate_limited', $result['error_category']);
+        $this->assertSame('AI generation is temporarily unavailable. Please try again later.', $result['error']);
+        $this->assertStringNotContainsString('private provider detail', json_encode($result));
+        $provider->generateMusic(['generation_job_id' => $id]);
         Http::assertSentCount(1);
+        $this->assertSame('chargeable', DB::table('provider_exposures')->value('state'));
+    }
+
+    public function test_guest_user_and_abuse_limits_remain_independent_of_money(): void
+    {
+        $limits = app(RateLimiterService::class);
+        foreach ([null, (new User)->forceFill(['id' => (string) Str::uuid()])] as $user) {
+            $request = Request::create('/generate');
+            $request->setUserResolver(fn () => $user);
+            $maximum = $user ? 20 : 3;
+            for ($i = 0; $i < $maximum; $i++) {
+                $this->assertFalse($limits->tooManyGenerationAttempts($request));
+                $limits->hitGenerationLimit($request);
+            }
+            $this->assertTrue($limits->tooManyGenerationAttempts($request));
+            for ($i = 0; $i < 10; $i++) {
+                $this->assertFalse($limits->tooManyLikeAttempts($request));
+                $limits->hitLikeLimit($request);
+            }
+            $this->assertTrue($limits->tooManyLikeAttempts($request));
+        }
     }
 }

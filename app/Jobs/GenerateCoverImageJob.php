@@ -141,7 +141,7 @@ class GenerateCoverImageJob implements ShouldQueue
                     Log::info('Cover image generated', ['clip_id' => $this->clipId, 'generation_job_id' => $genJob->id]);
                 });
             } else {
-                if (($result['status'] ?? '') === 'rate_limited' && $this->attempts() < $this->tries) {
+                if (($result['status'] ?? '') === 'rate_limited' && ($result['retryable'] ?? true) && $this->attempts() < $this->tries) {
                     // Add a few seconds of random jitter so multiple failed cover jobs do not all
                     // retry at the same instant and collide again on Vertex capacity limits.
                     $delay = ($this->backoff()[$this->attempts() - 1] ?? 60) + random_int(2, 10);

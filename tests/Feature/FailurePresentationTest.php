@@ -73,7 +73,7 @@ final class FailurePresentationTest extends TestCase
         $message = __($presentation['reason_key']);
 
         self::assertSame('ui.failure.reason_provider_unavailable', $presentation['reason_key']);
-        self::assertSame('Reason: The provider was temporarily unavailable.', $message);
+        self::assertSame('AI generation is temporarily unavailable. Please try again later.', $message);
         self::assertStringNotContainsString('/home/', $message);
         self::assertStringNotContainsString('lyrics-marker', $message);
         self::assertStringNotContainsString('500', $message);

@@ -21,7 +21,6 @@ class SettingsController extends Controller
         'credit_cost_cover',
         'credit_cost_reel',
         'credit_cost_upload',
-        'daily_spend_cap_usd',
         'lyrics_max_chars',
         'upload_video_enabled',
         'upload_video_formats',
@@ -69,7 +68,6 @@ class SettingsController extends Controller
 
         $rules = match (true) {
             in_array($key, self::FINANCIAL_INTEGER_KEYS, true) => ['required', 'integer', 'min:0'],
-            $key === 'daily_spend_cap_usd' => ['required', 'integer', 'min:0'],
             $key === 'lyrics_max_chars' => ['required', 'integer', 'min:1'],
             $key === 'upload_video_max_mb' => ['required', 'integer', 'min:1'],
             $key === 'upload_video_enabled' => ['required', 'boolean'],

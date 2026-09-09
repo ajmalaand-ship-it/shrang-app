@@ -82,7 +82,7 @@ final class AdminSettingsSafetyTest extends TestCase
         $response->assertOk()
             ->assertSee('Email verification is currently')
             ->assertSee('ACTIVE')
-            ->assertSee('USD/day')
+            ->assertDontSee('USD/day')
             ->assertSee('characters')
             ->assertSee('MB')
             ->assertSee('name="value[]"', false)
@@ -129,20 +129,13 @@ final class AdminSettingsSafetyTest extends TestCase
         }
     }
 
-    public function test_daily_spend_cap_preserves_zero_disable_semantics_and_rejects_invalid_values(): void
+    public function test_superseded_spend_cap_is_not_editable_or_displayed(): void
     {
-        foreach (['-1', 'not-money', '1.5'] as $value) {
-            $this->actingAs($this->admin)->post(route('admin.settings.update'), [
-                'key' => 'daily_spend_cap_usd',
-                'value' => $value,
-            ])->assertSessionHasErrors('value');
-        }
-
+        $this->actingAs($this->admin)->get(route('admin.settings.index'))
+            ->assertOk()->assertDontSee('daily_spend_cap_usd');
         $this->actingAs($this->admin)->post(route('admin.settings.update'), [
-            'key' => 'daily_spend_cap_usd',
-            'value' => '0',
-        ])->assertSessionHasNoErrors();
-        self::assertSame(0.0, app(AdminSettingsService::class)->dailySpendCap());
+            'key' => 'daily_spend_cap_usd', 'value' => '50',
+        ])->assertSessionHasErrors('key');
     }
 
     public function test_lyrics_and_upload_size_require_positive_integers(): void

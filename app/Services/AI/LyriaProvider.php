@@ -106,7 +106,7 @@ class LyriaProvider implements AIProviderInterface
 
         Log::error('LyriaProvider developer error', ['status' => $response->status()]);
 
-        return ['status' => 'error', 'error' => "Provider HTTP error {$response->status()}.", 'error_category' => 'http_error', 'provider' => $this->providerName()];
+        return ['status' => 'error', 'error' => 'AI generation is temporarily unavailable. Please try again later.', 'http_status' => $response->status(), 'retryable' => false, 'error_category' => $response->status() === 429 ? 'provider_rate_limited' : 'provider_unavailable', 'provider' => $this->providerName()];
     }
 
     /**
