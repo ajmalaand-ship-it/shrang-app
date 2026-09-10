@@ -2,7 +2,7 @@
 return [
     "default_music_provider" => env("AI_MUSIC_PROVIDER", "lyria"),
     "default_lyrics_provider" => env("AI_LYRICS_PROVIDER", "gemini"),
-    "default_cover_provider" => env("AI_COVER_PROVIDER", "stability"),
+    "default_cover_provider" => env("AI_COVER_PROVIDER", "gemini"),
     "lyria" => [
         "api_key"  => env("LYRIA_API_KEY", ""),
         "base_url" => env("LYRIA_BASE_URL", "https://aiplatform.googleapis.com"),
