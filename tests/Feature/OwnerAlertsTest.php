@@ -290,6 +290,11 @@ final class OwnerAlertsTest extends TestCase
         file_put_contents($path, str_repeat($line."\n", 5));
         $this->assertContains('provider', $this->monitor()['areas']);
         Mail::assertSentCount(2);
+        $this->travel(6)->hours();
+        $line = '['.now()->format('Y-m-d H:i:s').'] production.ERROR: LyriaProvider exception '.json_encode(['exception' => 'Illuminate\\Http\\Client\\ConnectionException']);
+        file_put_contents($path, str_repeat($line."\n", 5));
+        $this->assertContains('provider', $this->monitor()['areas']);
+        Mail::assertSentCount(3);
     }
 
     public function test_provider_log_ordinary_errors_and_old_entries_do_not_alert(): void

@@ -26,7 +26,7 @@ final class OwnerProviderLogSignal
             }
             foreach (explode("\n", (string) $tail) as $line) {
                 // Exact existing log messages only; context is inspected locally and never returned.
-                if (! preg_match('/^\[([0-9-]{10} [0-9:]{8})\] [a-zA-Z0-9_.-]+\.ERROR: (LyriaProvider developer error|Gemini31 cover error|GeminiProvider error|Gemini31 cover exception|GeminiProvider exception) (\{[^\r\n]*\})\s*$/D', $line, $match)) {
+                if (! preg_match('/^\[([0-9-]{10} [0-9:]{8})\] [a-zA-Z0-9_.-]+\.ERROR: (LyriaProvider developer error|LyriaProvider exception|Gemini31 cover error|GeminiProvider error|Gemini31 cover exception|GeminiProvider exception) (\{[^\r\n]*\})\s*$/D', $line, $match)) {
                     continue;
                 }
                 try {
