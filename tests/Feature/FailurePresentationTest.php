@@ -171,7 +171,7 @@ final class FailurePresentationTest extends TestCase
     {
         $template = file_get_contents(resource_path('views/pages/admin/jobs/index.blade.php'));
 
-        self::assertStringContainsString('Retry unavailable', $template);
+        self::assertStringContainsString('Retry not available', $template);
         self::assertStringContainsString('disabled', $template);
         self::assertStringNotContainsString("route('admin.jobs.retry', \$job)", $template);
     }
