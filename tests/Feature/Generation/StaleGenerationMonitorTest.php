@@ -22,6 +22,7 @@ class StaleGenerationMonitorTest extends TestCase
         Schema::dropAllTables();
         Schema::create('generation_jobs', function (Blueprint $t): void {
             $t->uuid('id')->primary();
+            $t->uuid('user_id')->nullable();
             $t->string('job_class');
             $t->string('status');
             $t->timestamp('started_at')->nullable();
@@ -43,7 +44,7 @@ class StaleGenerationMonitorTest extends TestCase
         });
         Log::spy();
 
-        self::assertSame(0, Artisan::call('generation:monitor-stale', ['--json' => true]));
+        self::assertSame(0, Artisan::call('generation:monitor-stale', ['--json' => true, '--report-only' => true]));
         $report = json_decode(Artisan::output(), true);
         self::assertSame(7, $report['stale_policy_days']);
         self::assertSame(1, $report['stale_total']);

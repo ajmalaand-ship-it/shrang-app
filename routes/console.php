@@ -17,8 +17,8 @@ Schedule::command('media:cleanup-temp --apply')->dailyAt('01:30')->withoutOverla
 // Prune failed jobs daily
 Schedule::command('queue:prune-failed')->daily();
 
-// Read-only operational signal; never retries jobs or changes billing/application state.
-Schedule::command('generation:monitor-stale')->everyFiveMinutes();
+// Bounded abandonment checks; reuse terminal failure/release, never retry providers.
+Schedule::command('generation:monitor-stale')->everyFiveMinutes()->withoutOverlapping();
 
 // Resume only the existing account-deletion journal after in-flight work ends.
 Schedule::command('account:deletion-recover --resume')->everyMinute()->withoutOverlapping();
