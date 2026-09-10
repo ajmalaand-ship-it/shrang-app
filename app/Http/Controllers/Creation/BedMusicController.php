@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Jobs\GenerateBedMusicJob;
 use App\Services\GenerationBillingService;
 use App\Services\GenerationTerminalService;
+use App\Services\PaidSubmissionService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
@@ -30,15 +31,25 @@ class BedMusicController extends Controller
 
         $user = $request->user();
 
-        $result = $this->createClip->execute([
-            'user_id' => $user->id,
-            'title' => $validated['title'] ?? 'Background Music',
-            'lyrics' => $validated['description'] ?? '',
-            'language' => $validated['language'],
-            'job_class' => GenerateBedMusicJob::class,
-            'ai_provider' => 'lyria',
-            'credits_reserved' => 0,
-        ]);
+        $job = app(PaidSubmissionService::class)->claim(
+            $request, $validated, GenerateBedMusicJob::class,
+            create: function (string $id) use ($user, $validated) {
+                return $this->createClip->execute([
+                    'job_id' => $id,
+                    'user_id' => $user->id,
+                    'title' => $validated['title'] ?? 'Background Music',
+                    'lyrics' => $validated['description'] ?? '',
+                    'language' => $validated['language'],
+                    'job_class' => GenerateBedMusicJob::class,
+                    'ai_provider' => 'lyria',
+                    'credits_reserved' => 0,
+                ])['job'];
+            },
+        );
+        if (! $job->wasRecentlyCreated) {
+            return redirect()->route('studio.show', $job->clip_id);
+        }
+        $result = ['job' => $job, 'clip' => $job->clip];
 
         $billing = $this->billing->checkAndReserve($user, 'bed', $result['job']->id);
 

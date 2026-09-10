@@ -137,6 +137,7 @@
                   data-song-cost="{{ $songCost }}"
                   data-spendable-balance="{{ $songSpendable }}">
                 @csrf
+                <input type="hidden" name="submission_token" value="{{ (string) \Illuminate\Support\Str::uuid() }}">
 
                 <div class="sh-field sh-field--row">
                     <div>
@@ -265,6 +266,7 @@
                   data-action-cost="{{ $bedCost }}"
                   data-spendable-balance="{{ $songSpendable }}">
                 @csrf
+                <input type="hidden" name="submission_token" value="{{ (string) \Illuminate\Support\Str::uuid() }}">
 
                 <div class="sh-field">
                     <label class="sh-label">{{ __('ui.create.purpose_label') }}</label>

@@ -6,9 +6,9 @@ use App\Http\Controllers\Controller;
 use App\Jobs\GenerateBedMusicJob;
 use App\Jobs\GenerateSongJob;
 use App\Models\Clip;
-use App\Models\GenerationJob;
 use App\Services\GenerationBillingService;
 use App\Services\GenerationTerminalService;
+use App\Services\PaidSubmissionService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
@@ -73,15 +73,13 @@ class AudioController extends Controller
         $jobClass = $isBedMusic ? GenerateBedMusicJob::class : GenerateSongJob::class;
         $billingType = $isBedMusic ? 'bed' : 'song';
 
-        $genJob = GenerationJob::create([
-            'user_id' => $user->id,
-            'clip_id' => $clip->id,
-            'job_class' => $jobClass,
-            'ai_provider' => 'lyria',
-            'status' => 'pending',
-            'progress_pct' => 0,
-            'credits_reserved' => 0,
-        ]);
+        $genJob = app(PaidSubmissionService::class)->claim(
+            $request, $validated, $jobClass, $clip, [GenerateSongJob::class, GenerateBedMusicJob::class],
+        );
+        if (! $genJob->wasRecentlyCreated) {
+            return redirect()->route('studio.show', $clip)
+                ->with('info', 'Your generation has already been submitted.');
+        }
 
         $billing = $this->billing->checkAndReserve($user, $billingType, $genJob->id);
 

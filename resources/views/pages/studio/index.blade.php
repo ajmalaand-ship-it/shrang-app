@@ -439,6 +439,7 @@ $displayTitle = $clip->display_title;
                   data-regeneration-cost="{{ $regenerationCost }}"
                   data-spendable-balance="{{ $regenerationSpendable }}">
                 @csrf
+                <input type="hidden" name="submission_token" value="{{ (string) \Illuminate\Support\Str::uuid() }}">
 
                 <div class="sh-field" style="margin-bottom:0.75rem;">
                     <label class="sh-label studio-regen-lyrics-label">{{ __('ui.studio.regen_lyrics_label') }}</label>
@@ -617,6 +618,7 @@ $displayTitle = $clip->display_title;
         <div class="studio-cover-tabpane" data-cover-pane="ai">
             <form method="POST" action="{{ route('studio.cover', $clip) }}">
                 @csrf
+                <input type="hidden" name="submission_token" value="{{ (string) \Illuminate\Support\Str::uuid() }}">
                 <input type="hidden" name="text_on_cover" value="none">
                 <div class="studio-cover-grid studio-cover-grid--ai">
                     <div class="sh-field">
@@ -763,6 +765,7 @@ $displayTitle = $clip->display_title;
             @if($coverAsset)
                 <form method="POST" action="{{ route('studio.reel', $clip) }}" class="studio-hero__reel-form studio-reel-form-v2">
                     @csrf
+                    <input type="hidden" name="submission_token" value="{{ (string) \Illuminate\Support\Str::uuid() }}">
 
                     <span class="studio-reel-style__label">{{ __('ui.studio.reel_from_cover') }}</span>
 
@@ -842,6 +845,7 @@ $displayTitle = $clip->display_title;
             @if($uploadedVideoEnabled && $uploadedVideo)
                 <form method="POST" action="{{ route('studio.reel', $clip) }}" class="studio-video-reel-form studio-reel-video-form-v2">
                     @csrf
+                    <input type="hidden" name="submission_token" value="{{ (string) \Illuminate\Support\Str::uuid() }}">
                     <input type="hidden" name="source" value="uploaded_video">
 
                     <span class="studio-reel-style__label">{{ __('ui.studio.reel_from_video') }}</span>
@@ -856,6 +860,7 @@ $displayTitle = $clip->display_title;
             @if(!$coverAsset)
                 <form method="POST" action="{{ route('studio.reel', $clip) }}" class="studio-hero__reel-form studio-reel-simple-form">
                     @csrf
+                    <input type="hidden" name="submission_token" value="{{ (string) \Illuminate\Support\Str::uuid() }}">
 
                     <span class="studio-reel-style__label">{{ __('ui.studio.simple_fallback') }}</span>
                     <p class="studio-video-help studio-reel-small-help">{{ __('ui.studio.simple_reel_help') }}</p>

@@ -1,0 +1,64 @@
+<?php
+
+namespace App\Services;
+
+use App\Jobs\GenerateCoverImageJob;
+use App\Jobs\GenerateReelJob;
+use App\Models\Clip;
+use App\Models\GenerationJob;
+use App\Models\User;
+use Closure;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Ramsey\Uuid\Uuid;
+
+class PaidSubmissionService
+{
+    /** Claim a submitted action before any reservation or queue dispatch. */
+    public function claim(Request $request, array $input, string $jobClass, ?Clip $clip = null, array $activeClasses = [], ?Closure $create = null): GenerationJob
+    {
+        $token = $request->validate(
+            ['submission_token' => ['required', 'uuid']],
+            ['submission_token.required' => 'Please refresh the page and try again.', 'submission_token.uuid' => 'Please refresh the page and try again.'],
+        )['submission_token'];
+        ksort($input);
+        $id = Uuid::uuid5(Uuid::NAMESPACE_URL, json_encode([
+            (string) $request->user()->id, $request->path(), strtolower($token), $input,
+        ], JSON_THROW_ON_ERROR))->toString();
+
+        return DB::transaction(function () use ($request, $id, $jobClass, $clip, $activeClasses, $create): GenerationJob {
+            // Serialize creation only; this does not limit the user's active jobs.
+            User::query()->whereKey($request->user()->id)->lockForUpdate()->firstOrFail();
+            // A current locking read sees the winner even under MySQL REPEATABLE READ.
+            $existing = GenerationJob::query()->whereKey($id)->lockForUpdate()->first();
+            if ($existing) {
+                return $existing;
+            }
+            if ($clip && $activeClasses !== []) {
+                $active = GenerationJob::query()->where('clip_id', $clip->id)
+                    ->whereIn('job_class', $activeClasses)
+                    ->whereIn('status', ['pending', 'running'])->lockForUpdate()->first();
+                if ($active) {
+                    return $active;
+                }
+            }
+            if ($create) {
+                return $create($id);
+            }
+            $job = new GenerationJob([
+                'user_id' => $request->user()->id, 'clip_id' => $clip->id,
+                'job_class' => $jobClass,
+                'ai_provider' => match ($jobClass) {
+                    GenerateCoverImageJob::class => 'gemini',
+                    GenerateReelJob::class => 'ffmpeg',
+                    default => 'lyria',
+                },
+                'status' => 'pending', 'progress_pct' => 0, 'credits_reserved' => 0,
+            ]);
+            $job->id = $id;
+            $job->save();
+
+            return $job;
+        });
+    }
+}

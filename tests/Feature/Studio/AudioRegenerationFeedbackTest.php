@@ -43,6 +43,7 @@ class AudioRegenerationFeedbackTest extends TestCase
         [$user, $clip, $audio] = $this->readySong(4);
 
         $response = $this->actingAs($user)->followingRedirects()->post(route('studio.audio.regenerate', $clip), [
+            'submission_token' => (string) Str::uuid(),
             'lyrics' => 'Synthetic lyrics',
             'voice' => 'no_preference',
         ]);
@@ -225,6 +226,7 @@ class AudioRegenerationFeedbackTest extends TestCase
         $user = User::factory()->create(['credit_balance' => 0, 'is_active' => true]);
 
         $response = $this->actingAs($user)->followingRedirects()->post(route('create.song'), [
+            'submission_token' => (string) Str::uuid(),
             'title' => 'Synthetic title',
             'lyrics' => 'Synthetic lyrics',
             'language' => 'en',
@@ -252,6 +254,7 @@ class AudioRegenerationFeedbackTest extends TestCase
         $user = User::factory()->create(['credit_balance' => 0, 'is_active' => true]);
 
         $response = $this->actingAs($user)->post(route('create.song'), [
+            'submission_token' => (string) Str::uuid(),
             'title' => 'Synthetic title',
             'lyrics' => 'Synthetic lyrics',
             'language' => 'en',
@@ -276,6 +279,7 @@ class AudioRegenerationFeedbackTest extends TestCase
         $user = User::factory()->create(['credit_balance' => 0, 'is_active' => true]);
 
         $response = $this->actingAs($user)->post(route('create.bed'), [
+            'submission_token' => (string) Str::uuid(),
             'title' => 'Synthetic background music',
             'description' => 'Synthetic instrumental direction',
             'language' => 'en',

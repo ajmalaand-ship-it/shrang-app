@@ -10,6 +10,7 @@ use App\Models\MediaAsset;
 use App\Services\GenerationBillingService;
 use App\Services\GenerationTerminalService;
 use App\Services\MediaStorageService;
+use App\Services\PaidSubmissionService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -89,14 +90,13 @@ class ReelController extends Controller
         }
 
         // Create generation job record
-        $genJob = GenerationJob::create([
-            'clip_id' => $clip->id,
-            'user_id' => $request->user()->id,
-            'job_class' => GenerateReelJob::class,
-            'ai_provider' => 'ffmpeg',
-            'status' => 'pending',
-            'credits_reserved' => 0,
-        ]);
+        $genJob = app(PaidSubmissionService::class)->claim(
+            $request, ['template' => $template, 'source' => $source], GenerateReelJob::class, $clip, [GenerateReelJob::class],
+        );
+        if (! $genJob->wasRecentlyCreated) {
+            return redirect()->route('studio.show', $clip)
+                ->with('info', 'Your generation has already been submitted.');
+        }
         $billing = $this->billing->checkAndReserve($request->user(), 'reel', $genJob->id);
         if (! $billing['ok']) {
             app(GenerationTerminalService::class)->fail($genJob->id, 'billing_reservation_failed');

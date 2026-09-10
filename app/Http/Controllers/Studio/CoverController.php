@@ -10,7 +10,9 @@ use App\Models\MediaAsset;
 use App\Rules\SafeMediaFilename;
 use App\Services\GenerationBillingService;
 use App\Services\MediaStorageService;
+use App\Services\PaidSubmissionService;
 use App\Services\UploadedMediaService;
+use App\Services\UploadPolicy;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -32,7 +34,7 @@ class CoverController extends Controller
                 'file',
                 new SafeMediaFilename(['jpg', 'jpeg', 'png', 'webp']),
                 'mimes:jpg,jpeg,png,webp',
-                'max:'.\App\Services\UploadPolicy::COVER_MAX_KB,
+                'max:'.UploadPolicy::COVER_MAX_KB,
             ],
         ]);
         try {
@@ -69,14 +71,13 @@ class CoverController extends Controller
                 ->with('success', 'Cover generation is already in progress. Please wait for it to finish.');
         }
 
-        $generationJob = GenerationJob::create([
-            'clip_id' => $clip->id,
-            'user_id' => $request->user()->id,
-            'job_class' => GenerateCoverImageJob::class,
-            'ai_provider' => 'gemini',
-            'status' => 'pending',
-            'credits_reserved' => 0,
-        ]);
+        $generationJob = app(PaidSubmissionService::class)->claim(
+            $request, $validated, GenerateCoverImageJob::class, $clip, [GenerateCoverImageJob::class],
+        );
+        if (! $generationJob->wasRecentlyCreated) {
+            return redirect()->route('studio.show', $clip)
+                ->with('info', 'Your generation has already been submitted.');
+        }
 
         $billing = $this->billing->checkAndReserve($request->user(), 'cover', $generationJob->id);
 

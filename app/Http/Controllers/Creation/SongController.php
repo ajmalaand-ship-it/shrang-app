@@ -8,6 +8,7 @@ use App\Jobs\GenerateSongJob;
 use App\Services\AdminSettingsService;
 use App\Services\GenerationBillingService;
 use App\Services\GenerationTerminalService;
+use App\Services\PaidSubmissionService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
@@ -37,16 +38,26 @@ class SongController extends Controller
         $pronunciationMode = $validated['language'] === 'ps' ? ($validated['pronunciation_mode'] ?? 'original') : 'original';
         $singingVersion = $pronunciationMode === 'manual' ? ($validated['singing_version'] ?? null) : null;
 
-        $result = $this->createClip->execute([
-            'user_id' => $user->id,
-            'title' => $validated['title'] ?? '',
-            'lyrics' => $validated['lyrics'],
-            'language' => $validated['language'],
-            'visibility' => $validated['visibility'] ?? 'private',
-            'job_class' => GenerateSongJob::class,
-            'ai_provider' => 'lyria',
-            'credits_reserved' => 0,
-        ]);
+        $job = app(PaidSubmissionService::class)->claim(
+            $request, $validated, GenerateSongJob::class,
+            create: function (string $id) use ($user, $validated) {
+                return $this->createClip->execute([
+                    'job_id' => $id,
+                    'user_id' => $user->id,
+                    'title' => $validated['title'] ?? '',
+                    'lyrics' => $validated['lyrics'],
+                    'language' => $validated['language'],
+                    'visibility' => $validated['visibility'] ?? 'private',
+                    'job_class' => GenerateSongJob::class,
+                    'ai_provider' => 'lyria',
+                    'credits_reserved' => 0,
+                ])['job'];
+            },
+        );
+        if (! $job->wasRecentlyCreated) {
+            return redirect()->route('studio.show', $job->clip_id);
+        }
+        $result = ['job' => $job, 'clip' => $job->clip];
 
         $billing = $this->billing->checkAndReserve($user, 'song', $result['job']->id);
 
