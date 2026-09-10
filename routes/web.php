@@ -102,7 +102,6 @@ Route::middleware('auth')->group(function () {
 // Authenticated
 Route::middleware(['auth'])->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
-    Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
     Route::get('/create', [CreateController::class, 'index'])->name('create');
     Route::post('/create/song', [SongController::class, 'store'])->middleware('verified.generation')->name('create.song');
     Route::post('/create/pronunciation-preview', PronunciationPreviewController::class)->name('create.pronunciation-preview');
