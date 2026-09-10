@@ -1,0 +1,312 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Mail\ShrangTransactionalMail;
+use App\Models\User;
+use App\Services\OwnerAlertMonitor;
+use App\Services\OwnerAlertRecipient;
+use App\Services\OwnerAlertState;
+use App\Services\OwnerFailureSignals;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
+use Tests\Support\BuildsIsolatedMediaSchema;
+use Tests\TestCase;
+
+final class OwnerAlertsTest extends TestCase
+{
+    use BuildsIsolatedMediaSchema;
+
+    private User $admin;
+
+    private string $stateDirectory;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->rebuildIsolatedMediaSchema();
+        Schema::table('generation_jobs', fn (Blueprint $t) => $t->timestamp('started_at')->nullable());
+        (require base_path('database/migrations/2026_05_24_134033_create_ai_usage_logs_table.php'))->up();
+        $this->stateDirectory = storage_path('framework/testing/owner-alerts-'.Str::uuid());
+        $this->app->instance(OwnerAlertState::class, new OwnerAlertState($this->stateDirectory));
+        foreach (['public', 'media_private', 'media_temp'] as $disk) {
+            config(['filesystems.disks.'.$disk.'.root' => storage_path()]);
+        }
+        config(['logging.default' => 'null']);
+        Mail::fake();
+        $this->admin = User::factory()->create(['role' => 'admin', 'is_active' => true, 'email' => 'owner@example.test']);
+    }
+
+    private function healthy(): array
+    {
+        return ['checked_at' => time(), 'worker' => true, 'redis' => true, 'backup' => 'ok', 'site' => true];
+    }
+
+    private function monitor(array $changes = []): array
+    {
+        return app(OwnerAlertMonitor::class)->run(array_replace($this->healthy(), $changes));
+    }
+
+    private function usage(string $status, string $code = '', string $provider = 'gemini'): void
+    {
+        DB::table('ai_usage_logs')->insert(['id' => (string) Str::uuid(), 'provider' => $provider, 'capability' => 'cover', 'status' => $status, 'error_code' => $code, 'created_at' => now()]);
+    }
+
+    public function test_healthy_operation_sends_nothing(): void
+    {
+        $this->assertSame([], $this->monitor()['areas']);
+        Mail::assertNothingSent();
+    }
+
+    public function test_worker_failure_sends_one_simple_owner_alert_and_cools_down(): void
+    {
+        $this->assertTrue($this->monitor(['worker' => false])['sent']);
+        $this->assertFalse($this->monitor(['worker' => false])['sent']);
+        Mail::assertSentCount(1);
+        Mail::assertSent(ShrangTransactionalMail::class, function ($mail) {
+            $this->assertTrue($mail->hasTo('owner@example.test'));
+            $this->assertSame('Shrang needs attention', $mail->subjectLine);
+            $html = $mail->render();
+            $this->assertStringContainsString('generation worker', $html);
+            $this->assertStringContainsString('UTC', $html);
+
+            return true;
+        });
+        $this->travel(6)->hours();
+        $this->assertTrue($this->monitor(['worker' => false])['sent']);
+        Mail::assertSentCount(2);
+    }
+
+    public function test_multiple_areas_are_bundled_and_new_area_is_not_suppressed(): void
+    {
+        $this->monitor(['worker' => false, 'backup' => 'failed']);
+        Mail::assertSentCount(1);
+        $this->monitor(['worker' => false, 'backup' => 'failed', 'site' => false]);
+        Mail::assertSentCount(2);
+        $this->monitor(['worker' => false, 'backup' => 'failed', 'site' => false]);
+        Mail::assertSentCount(2);
+    }
+
+    public function test_simulated_backup_failure_alerts_and_recovery_does_not_spam(): void
+    {
+        $this->assertContains('backup', $this->monitor(['backup' => 'failed'])['areas']);
+        $this->monitor();
+        $this->monitor(['backup' => 'failed']);
+        Mail::assertSentCount(1);
+    }
+
+    public function test_single_failure_and_ordinary_rejections_do_not_alert(): void
+    {
+        $this->usage('timeout', 'timeout');
+        for ($i = 0; $i < 5; $i++) {
+            $this->usage('error', 'provider_rejected');
+        }
+        $this->monitor();
+        Mail::assertNothingSent();
+    }
+
+    public function test_repeated_provider_unavailability_alerts_without_raw_content(): void
+    {
+        for ($i = 0; $i < 3; $i++) {
+            $this->usage('error', 'provider_unavailable');
+        }
+        $this->usage('error', 'SECRET-TOKEN private lyrics raw response');
+        $this->usage('error', 'timeout', 'PRIVATE-PROVIDER-NAME');
+        $this->assertContains('provider', $this->monitor()['areas']);
+        $this->monitor();
+        Mail::assertSentCount(1);
+        Mail::assertSent(ShrangTransactionalMail::class, function ($mail) {
+            $html = $mail->render();
+            foreach (['SECRET-TOKEN', 'private lyrics', 'raw response', 'PRIVATE-PROVIDER-NAME'] as $secret) {
+                $this->assertStringNotContainsString($secret, $html);
+            }
+
+            return true;
+        });
+    }
+
+    public function test_low_failure_ratio_and_old_incidents_do_not_alert(): void
+    {
+        for ($i = 0; $i < 3; $i++) {
+            $this->usage('timeout');
+        }
+        for ($i = 0; $i < 4; $i++) {
+            $this->usage('success');
+        }
+        $this->monitor();
+        Mail::assertNothingSent();
+        $this->travel(16)->minutes();
+        $this->monitor();
+        Mail::assertNothingSent();
+    }
+
+    public function test_pending_attention_threshold_is_reused_without_changing_job(): void
+    {
+        $id = (string) Str::uuid();
+        DB::table('generation_jobs')->insert(['id' => $id, 'user_id' => $this->admin->id, 'status' => 'pending', 'created_at' => now()->subMinutes(29), 'updated_at' => now()]);
+        $this->monitor();
+        Mail::assertNothingSent();
+        $this->travel(1)->minutes();
+        $this->assertContains('queue', $this->monitor()['areas']);
+        $this->assertDatabaseHas('generation_jobs', ['id' => $id, 'status' => 'pending']);
+    }
+
+    public function test_storage_and_unavailable_database_are_reported_using_last_known_email(): void
+    {
+        app(OwnerAlertRecipient::class)->save('saved-owner@example.test');
+        config(['filesystems.disks.media_private.root' => '/nonexistent-synthetic-owner-alert-disk']);
+        Schema::drop('admin_settings');
+        Schema::drop('generation_jobs');
+        $result = $this->monitor();
+        $this->assertContains('storage', $result['areas']);
+        $this->assertContains('runtime', $result['areas']);
+        Mail::assertSent(ShrangTransactionalMail::class, fn ($mail) => $mail->hasTo('saved-owner@example.test'));
+    }
+
+    public function test_cache_outage_does_not_disable_local_cooldown(): void
+    {
+        Cache::shouldReceive('put')->andThrow(new \RuntimeException('PRIVATE-CACHE-SECRET'));
+        $this->monitor();
+        $this->monitor();
+        Mail::assertSentCount(1);
+    }
+
+    public function test_stale_os_snapshot_reports_monitoring_uncertainty(): void
+    {
+        $result = $this->monitor(['checked_at' => time() - 601]);
+        $this->assertSame(['runtime'], $result['areas']);
+        Mail::assertSentCount(1);
+    }
+
+    public function test_report_only_and_safe_test_message(): void
+    {
+        $result = app(OwnerAlertMonitor::class)->run(array_replace($this->healthy(), ['backup' => 'failed']), true);
+        $this->assertContains('backup', $result['areas']);
+        Mail::assertNothingSent();
+        app(OwnerAlertMonitor::class)->run([], false, true);
+        app(OwnerAlertMonitor::class)->run([], false, true);
+        Mail::assertSentCount(1);
+    }
+
+    public function test_overlapping_monitor_cannot_send_twice(): void
+    {
+        $state = app(OwnerAlertState::class);
+        $state->locked(function () {
+            $other = new OwnerAlertState($this->stateDirectory);
+            $monitor = new OwnerAlertMonitor($other, app(OwnerAlertRecipient::class), app(OwnerFailureSignals::class));
+            $this->assertTrue($monitor->run(array_replace($this->healthy(), ['worker' => false]))['busy']);
+        });
+        Mail::assertNothingSent();
+        $this->monitor(['worker' => false]);
+        Mail::assertSentCount(1);
+    }
+
+    public function test_mail_failure_retains_cooldown_and_does_not_expose_exception(): void
+    {
+        Mail::swap(\Mockery::mock()->shouldReceive('send')->once()->andThrow(new \RuntimeException('SECRET-TRANSPORT'))->getMock());
+        try {
+            $this->monitor(['worker' => false]);
+            $this->fail('Expected delivery failure');
+        } catch (\RuntimeException $e) {
+            $this->assertStringNotContainsString('SECRET-TRANSPORT', $e->getMessage());
+        }
+        $this->assertFalse($this->monitor(['worker' => false])['sent']);
+    }
+
+    public function test_admin_setting_defaults_updates_and_rejects_invalid_email(): void
+    {
+        $this->actingAs($this->admin)->get(route('admin.settings.index'))->assertOk()->assertSee('Owner Alert Email')->assertSee('owner@example.test');
+        $this->actingAs($this->admin)->post(route('admin.settings.update'), ['key' => 'owner_alert_email', 'value' => 'new-owner@example.test'])->assertRedirect(route('admin.settings.index'));
+        $this->assertDatabaseHas('admin_settings', ['key' => 'owner_alert_email', 'value' => 'new-owner@example.test', 'is_public' => false]);
+        $this->monitor(['worker' => false]);
+        Mail::assertSent(ShrangTransactionalMail::class, fn ($mail) => $mail->hasTo('new-owner@example.test'));
+        $this->actingAs($this->admin)->post(route('admin.settings.update'), ['key' => 'owner_alert_email', 'value' => "bad\r\nBcc:other@example.test"])->assertSessionHasErrors('value');
+        $this->assertDatabaseHas('admin_settings', ['key' => 'owner_alert_email', 'value' => 'new-owner@example.test']);
+    }
+
+    public function test_non_admin_cannot_change_email_and_multiple_admins_are_not_guessed(): void
+    {
+        $user = User::factory()->create(['role' => 'user', 'is_active' => true]);
+        $response = $this->actingAs($user)->post(route('admin.settings.update'), ['key' => 'owner_alert_email', 'value' => 'other@example.test']);
+        $this->assertSame(403, $response->getStatusCode());
+        $this->assertDatabaseMissing('admin_settings', ['key' => 'owner_alert_email']);
+        User::factory()->create(['role' => 'admin', 'is_active' => true]);
+        $this->assertNull(app(OwnerAlertRecipient::class)->current());
+        $this->artisan('owner:monitor --initialize')->assertFailed();
+        Mail::assertNothingSent();
+    }
+
+    public function test_running_threshold_and_repeated_rate_limits_are_observations_only(): void
+    {
+        $id = (string) Str::uuid();
+        DB::table('generation_jobs')->insert(['id' => $id, 'user_id' => $this->admin->id, 'status' => 'running', 'job_class' => 'App\\Jobs\\GenerateSongJob', 'started_at' => now()->subMinutes(34), 'created_at' => now()->subMinutes(34), 'updated_at' => now()]);
+        $this->monitor();
+        Mail::assertNothingSent();
+        $this->travel(1)->minutes();
+        for ($i = 0; $i < 3; $i++) {
+            $this->usage('error', 'provider_rate_limited');
+        }
+        $result = $this->monitor();
+        $this->assertContains('queue', $result['areas']);
+        $this->assertContains('provider', $result['areas']);
+        $this->assertDatabaseHas('generation_jobs', ['id' => $id, 'status' => 'running']);
+        Mail::assertSentCount(1);
+    }
+
+    public function test_provider_evidence_read_is_bounded(): void
+    {
+        for ($i = 0; $i < 501; $i++) {
+            $this->usage('success');
+        }
+        DB::enableQueryLog();
+        $this->monitor();
+        $queries = array_filter(DB::getQueryLog(), fn ($query) => str_contains($query['query'], 'ai_usage_logs'));
+        $this->assertCount(1, $queries);
+        $this->assertStringContainsString('limit 500', array_values($queries)[0]['query']);
+        Mail::assertNothingSent();
+    }
+
+    public function test_actual_provider_log_signals_cover_lyria_and_gemini_without_private_content(): void
+    {
+        $path = storage_path('framework/testing/synthetic-provider-'.Str::uuid().'.log');
+        config(['logging.default' => 'single', 'logging.channels.single.path' => $path]);
+        $line = '['.now()->format('Y-m-d H:i:s').'] production.ERROR: Gemini31 cover error {"http_status":503,"ignored":"SECRET LYRICS TOKEN"}';
+        file_put_contents($path, str_repeat($line."\n", 3));
+        $this->monitor();
+        Mail::assertNothingSent();
+        file_put_contents($path, str_repeat($line."\n", 5));
+        $this->assertContains('provider', $this->monitor()['areas']);
+        Mail::assertSent(ShrangTransactionalMail::class, function ($mail) {
+            $this->assertStringNotContainsString('SECRET LYRICS TOKEN', $mail->render());
+
+            return true;
+        });
+        $this->travel(6)->hours();
+        $line = '['.now()->format('Y-m-d H:i:s').'] production.ERROR: LyriaProvider developer error {"status":429}';
+        file_put_contents($path, str_repeat($line."\n", 5));
+        $this->assertContains('provider', $this->monitor()['areas']);
+        Mail::assertSentCount(2);
+    }
+
+    public function test_provider_log_ordinary_errors_and_old_entries_do_not_alert(): void
+    {
+        $path = storage_path('framework/testing/synthetic-provider-'.Str::uuid().'.log');
+        config(['logging.default' => 'single', 'logging.channels.single.path' => $path]);
+        $line = '['.now()->format('Y-m-d H:i:s').'] production.ERROR: Gemini31 cover error {"http_status":400}';
+        $old = '['.now()->subMinutes(16)->format('Y-m-d H:i:s').'] production.ERROR: LyriaProvider developer error {"status":503}';
+        file_put_contents($path, str_repeat($line."\n".$old."\n", 6));
+        $this->monitor();
+        Mail::assertNothingSent();
+    }
+
+    public function test_initialization_saves_unique_admin_without_sending(): void
+    {
+        $this->artisan('owner:monitor --initialize')->assertSuccessful();
+        $this->assertDatabaseHas('admin_settings', ['key' => 'owner_alert_email', 'value' => 'owner@example.test']);
+        Mail::assertNothingSent();
+    }
+}

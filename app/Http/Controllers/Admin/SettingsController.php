@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\AdminSetting;
 use App\Services\AdminSettingsService;
 use App\Services\EmailVerificationPolicy;
+use App\Services\OwnerAlertRecipient;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -57,11 +58,22 @@ class SettingsController extends Controller
             'settings' => $settings,
             'verificationSettings' => $verificationSettings,
             'uploadFormats' => self::UPLOAD_FORMATS,
+            'ownerAlertEmail' => app(OwnerAlertRecipient::class)->current(),
         ]);
     }
 
     public function update(Request $request): RedirectResponse
     {
+        if ($request->input('key') === OwnerAlertRecipient::KEY) {
+            $value = $request->validate(['value' => ['required', 'string', 'email:rfc', 'max:254']])['value'];
+            try {
+                app(OwnerAlertRecipient::class)->save($value, (string) $request->user()->id);
+            } catch (\Throwable) {
+                return back()->withErrors(['value' => 'The alert email could not be saved. Please try again.']);
+            }
+
+            return redirect()->route('admin.settings.index')->with('success', 'Owner Alert Email updated.');
+        }
         $key = $request->validate([
             'key' => ['required', 'string', Rule::in(self::GENERAL_SETTING_KEYS), Rule::exists('admin_settings', 'key')],
         ])['key'];

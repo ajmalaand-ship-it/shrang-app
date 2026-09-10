@@ -10,6 +10,20 @@
     @endif
     <div class="sh-card" style="margin-bottom:1.5rem;">
         <div class="sh-card__body">
+            <form method="POST" action="{{ route('admin.settings.update') }}">
+                @csrf
+                <input type="hidden" name="key" value="owner_alert_email">
+                <label class="sh-label" for="owner-alert-email">Owner Alert Email</label>
+                <p class="sh-text">Important service and backup problems will be sent here.</p>
+                <input id="owner-alert-email" type="email" name="value" required maxlength="254" class="sh-input"
+                       value="{{ $ownerAlertEmail }}" style="max-width:420px;">
+                <button type="submit" class="sh-btn sh-btn--primary">Save</button>
+                @if ($errors->has('value'))<p class="sh-notice">{{ $errors->first('value') }}</p>@endif
+            </form>
+        </div>
+    </div>
+    <div class="sh-card" style="margin-bottom:1.5rem;">
+        <div class="sh-card__body">
             <h2 class="sh-heading" style="font-size:1.25rem;">Email Verification</h2>
             <p class="sh-text" style="margin:0.5rem 0 0;">
                 Email verification is currently <strong>{{ $verificationSettings[\App\Services\EmailVerificationPolicy::MASTER] ? 'ACTIVE' : 'INACTIVE' }}</strong>.
