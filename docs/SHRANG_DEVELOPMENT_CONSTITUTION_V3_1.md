@@ -1,5 +1,7 @@
 # SHRANG
 
+> **HISTORICAL STATUS / SUPPORTING GOVERNANCE — 2026-09-10:** Start with [SHRANG_MASTER_RECORD.md](SHRANG_MASTER_RECORD.md) for current Shrang facts and owner decisions. The dated status snapshots and OPEN rows below preserve history; they do not override newer DONE evidence or independently authorize work. Existing safety rules and owner-approved Gate discipline remain in force. Maintain the same Master Record whenever current truth changes.
+
 > **Current Gate status — 2026-09-09:** Gate 1 CLOSED WITH EVIDENCE; G1-03 OWNER ACCEPTED / DONE / PROTECTED; G1-07 OWNER-AMENDED / DEFERRED DURING ACTIVE DEVELOPMENT. See the final dated closure entry and requirement matrix below. Earlier snapshots remain historical. Gate 2 NOT STARTED.
 ## Development Constitution v3.1 — Owner Master Completion & Issue Tracking Plan
 

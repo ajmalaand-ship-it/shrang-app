@@ -1,5 +1,7 @@
 # SHRANG
 
+> **HISTORICAL STATUS / SUPPORTING SAFETY EVIDENCE — 2026-09-10:** Read [SHRANG_MASTER_RECORD.md](SHRANG_MASTER_RECORD.md) first for current Shrang facts and owner decisions. Preserve this Constitution's incident, backup, recovery and test-safety history. Older OPEN or pending statements do not override newer DONE evidence and cannot alone create work.
+
 # Development Constitution v2.2
 
 Authoritative Governance, New-Chatroom Handover, LIVE Safety, Recovery, Lost-Work Rebuild, and Product Completion

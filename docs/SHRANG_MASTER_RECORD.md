@@ -1,0 +1,334 @@
+# SHRANG MASTER RECORD
+
+**Purpose:** The current factual record of Shrang development and operation.
+
+**Last updated:** 2026-09-10
+
+**Verified through Git commit:** `2196d31ade1635b122c3c9d828f2b86c0f5fcbe6` (main, clean before this documentation package)
+
+**Current LIVE status:** Active/finalizing product. Latest committed deployment evidence confirms the owner-alert application at `048b403`; subsequent `2196d31` records verification. Owner confirms successful test-alert receipt in the instruction creating this record. This documentation job does not perform a fresh whole-server health check or deployment. Final overall launch acceptance is not claimed.
+
+**Current work:** Master Record documentation completed in this package. No next development item is selected or authorized.
+
+**Repository:** `/home/shrang/laravel-app`
+
+**Website:** https://shrang.com
+
+This document describes Shrang as it exists now. It is the permanent living factual record, not another temporary Constitution or a replacement roadmap. Update this same file throughout future development.
+
+Older Constitutions, registers and evidence files remain historical and supporting evidence, but they do not override newer facts recorded here. Ajmal's explicit current decisions and newer verified evidence control; this file must be corrected when those change. Existing test safety, privacy, backup and authorization rules continue to apply. A historical OPEN row or an assistant recommendation is not permission to start work.
+
+The verified hash identifies the repository evidence reviewed before this record-only commit. The commit introducing/updating this file is discoverable with `git log -1 -- docs/SHRANG_MASTER_RECORD.md`; do not invent a self-referential commit hash. Review any intervening commits, including documentation and owner decisions, before relying on this checkpoint.
+
+## 1. Evidence and reconciliation boundary
+
+Sources are current code, Git history, the newest applicable entries in the six [registers](registers/), deployment evidence, and the owner's current instructions. Earlier completion evidence remains protected; later fixes and owner decisions supersede stale status, not the underlying history.
+
+The separately named **previous full project-history reconciliation and its exact HEAD**, and the **current Word plan**, were not identifiable in the available repository/session sources at creation. They are not silently equated with an older Constitution. The available committed baseline is the August 31 governance reconciliation, `1e32a78`, plus the September 2/3 completion records, September 4/5 reconciliation and September 9 Gate-1 acceptance. The complete chronological commit list from `1e32a78..2196d31` was reviewed, with current source and later package records used for the facts below. That range includes all recent packages named by the owner. Missing source documents remain a provenance limitation, not a new development task.
+
+Evidence types are distinguished throughout:
+
+- **DONE / PROTECTED:** implemented/completed behavior to preserve; this does not assert every possible extension or a whole-product launch closure.
+- **DEPLOYED / TECHNICALLY VERIFIED:** source, focused validation and deployment evidence exist. Where a package record still asks for browser acceptance, do not invent that acceptance or rebuild the package.
+- **OWNER DECISION / OWNER CONFIRMATION:** the current instruction is authoritative, including decisions not previously committed.
+- **Historical observation:** counts, modes and operational checks have dates; they are not continuously measured facts.
+
+**Interrupted-job continuation:** On resumption, HEAD was still `2196d31`; all 18 sections already existed in this untracked file, with only `AGENTS.md` and `docs/GOVERNANCE_INDEX.md` modified. Nothing was staged; no historical-status notices had yet been added and no unrelated changes were present. The existing reconciliation draft was preserved and reviewed, recent committed evidence and selected source facts were checked, and the two planned historical-status notices were completed. The full history investigation was not repeated. Earlier session-only observations below are inherited draft evidence, not newly performed LIVE checks.
+
+## 2. What Shrang is
+
+Shrang lets people create AI music and related artwork/video, manage their clips, listen, download and share. User credits pay for generation actions; provider costs are a separate matter controlled through provider websites. Public publication and Discover selection are separate choices.
+
+| Area | Status | What it does / important current rule | Evidence |
+|---|---|---|---|
+| Create Song | Working / PROTECTED | Creates vocal music from user input and selected language/style. Checks available credits, reserves once, then runs asynchronously. Repeated copies of the same submission reuse one job. | Creation controllers; `51a40e5`, `3a7a163` |
+| Bed Music | Working / PROTECTED | Creates instrumental background music. Separate Bed mode and credit price remain; it is not an unfinished duplicate of Song. | `LyriaProvider::generateBed`; `51a40e5` |
+| Cover | Working / PROTECTED | Creates artwork through Google Gemini; supports approved cover uploads. The old Stability label was corrected without changing the generation engine. | `6b7b11b`, `37041b9` |
+| Reel | Working / PROTECTED | Builds downloadable video from clip audio, artwork/templates or an uploaded video. FFmpeg renders locally; uploaded video uses clip audio. Existing RTL title rendering remains. | `GenerateReelJob`; `05924a8`; later deletion/output safeguards `f8b0ca4` |
+| Studio | Working / PROTECTED | Manages audio, cover, reel, title, visibility, regeneration and deletion. Previous ready output is protected during subsequent attempts. Retained older audio is not proof of an implemented version-selection UI. | Studio controllers; `2e3b7a5`, `c64c053`, `51a40e5` |
+| Player | Working / PROTECTED | Plays eligible public clips or authorized private media. Lyric-body publication respects `lyrics_public`; the accepted title fallback remains independent. | `9a66273`, `9202c5f`, `53f523d` |
+| Download / Share | Working / PROTECTED | Shares eligible public pages and delivers media subject to visibility, moderation and download permission. Knowing a private URL does not grant access. | `bb0e87a`, `9b12ce3`, `05924a8`; current media routes/policies |
+| My Clips | Working / PROTECTED | Gives an owner access to their clips and Studio/media state. Existing filters/pagination stay protected; old requests for additions are not automatically active work. | Dashboard/clip views and authenticated routes; `496b6a4` |
+| Discover | Working / PROTECTED | Shows eligible public, ready, moderation-active clips selected by Admin, with pin/order/filter controls. Public publication alone does not add a clip to Discover. | `DiscoverService`, Admin Discover routes |
+| Accounts | DONE / PROTECTED | Registration, password login, profile/preferences, active-account enforcement and sessions. | `2e542dd`, `5d5508e`, `ed5ea3d` |
+| Google Login | DONE / OWNER ACCEPTED / PROTECTED | Uses stable Google identity; legacy collisions need Shrang email proof, never email-only automatic linking. | `499bc54`, `3d99105`, acceptance `53f523d` |
+| Email verification | DONE / PROTECTED | Existing verification/access policy is active in accepted deployment evidence. Changing an email invalidates prior verification. | `c934c57`, `9dcb9a7`, `ed5ea3d` |
+| Password reset | DONE / PROTECTED | Uses recipient-bound reset mail and account-neutral request responses. | `999bcf6`, `27bdf6d`, `ed5ea3d` |
+| Account deletion | DONE / OWNER ACCEPTED / PROTECTED | Reauthenticates, removes personal/media data through recoverable steps, safely settles internal work, retains minimized necessary financial evidence, and queues final confirmation after commit. | `39f088c`, `f8b0ca4`, `e5ba2bc`, `0db5ade`; final acceptance `ed5ea3d` |
+| Credits / payments | DONE / PROTECTED | Protected generation accounting and Stripe purchases, fulfillment, refunds/disputes and Admin finance controls. No new payment project without a real problem. | Section 7 |
+| Admin / moderation | DONE / OWNER ACCEPTED / PROTECTED | Existing operational pages, reports, hide/restore, financial safeguards and settings. | `147e087`, `6584182`, `fc88a44` |
+| Owner alerts | DEPLOYED / TEST EMAIL RECEIVED | Sends important service alerts to the configured private Owner Alert Email through Resend. Owner confirms receipt of the one safe acceptance-test email. | `9f9d2bc`, `048b403`, `2196d31`; current owner instruction |
+| Languages | Foundations working / PROTECTED; interface completion LATER | Pashto pronunciation, Dari/Farsi separation and RTL foundations exist. Full non-English interface completion waits for stable wording before launch. | `66968ff`, `403876a`, `8568610`; current owner decision |
+
+## 3. Current technical structure
+
+- **Application:** Laravel 13 (`composer.json` requires `^13.8`), PHP 8.5 runtime in deployment records, at `/home/shrang/laravel-app`. This is the Laravel product, not the historical WordPress system.
+- **Folders:** `app/Http/Controllers` handles requests; `app/Services` coordinates providers, billing, media and operations; `app/Actions` contains bounded business actions; `app/Jobs` runs background work; `app/Models` maps data; `app/Policies` and middleware enforce access. `resources/views`, `resources/js`, `resources/css` and `resources/lang` hold interface assets. `database/migrations` records schema evolution. `tests` holds isolated tests; `scripts`, `ops` and `docs` hold operational sources/evidence.
+- **Routes:** `routes/web.php` serves public and authenticated product pages; `routes/admin.php` protects Admin with authentication/Admin/audit middleware; `routes/api.php` includes job/clip status; `routes/webhooks.php` accepts signed Stripe notifications; `routes/console.php` defines scheduled commands.
+- **Web/runtime:** cPanel/Apache serving and PHP 8.5-FPM, with Shrang runtime user/group `shrang:shrang`, documented in Gate-1 and later deployments. Public entrypoint is under `/home/shrang/public_html`. Eight supporting services were reported active at the latest alert deployment; this file does not certify uninterrupted current health.
+- **Data:** MariaDB/MySQL-compatible LIVE database named `shrang_staging`. Despite that historical name, it is production and must never be used for tests. Persistent staging was decommissioned.
+- **Queue:** Redis and Laravel workers. Song/Bed/audio regeneration/Cover use `ai-generation`; Reel uses `default`; webhook processing uses `notifications`. Deletion confirmation uses queued mail. Worker execution limits and queue visibility are safety inputs, not permission to retry uncertain paid work.
+- **Scheduler:** ordinary Laravel schedule runner, with the cadence listed in section 6. The owner-alert observer has a separate five-minute cron helper so it does not depend on generation workers.
+- **Storage:** local public/private/temp disks and authorized application delivery; section 8 records paths. S3 configuration existing in source is not evidence of an active object-storage deployment.
+- **Email:** existing Laravel mail path uses Resend. Verification, reset, account mail and owner alerts reuse transactional delivery. Never record recipient addresses or delivery credentials here.
+- **AI:** Google Lyria music, Google Gemini cover/theme processing; locally rendered FFmpeg Reels. Active versus alternate modes are distinguished below.
+
+## 4. Database structure and migration reference
+
+This is a functional schema map from current migrations/models, not a dump or a fresh LIVE schema audit. No user records, financial records or database values were read for this documentation package.
+
+| Group | Important tables | Purpose |
+|---|---|---|
+| Users/accounts | `users`, `sessions` | Identity, account state, verification, preferences, balance and sessions. Password reset uses the configured Laravel broker/token store; do not infer a dedicated token table solely from an old diagram. |
+| Clips/media | `clips`, `media_assets`, `reels` | Creative content and ownership, visibility/moderation, audio/artwork/video file references, primary/retired lifecycle and render state. |
+| Generation | `generation_jobs` | Request identity, job type, parameters, processing/terminal status and charged-credit evidence. |
+| Credits | `credit_packages`, `credit_reservations`, `credit_transactions` | Offered packages, held/released/committed generation credits and traceable credits/debits. |
+| Payments/refunds | `payment_orders`, `webhook_events` | Pending/paid orders, immutable purchased terms, Stripe correlation, verified events and refund/dispute state. Refund evidence also uses audit records; a separate refunds table is not presumed. |
+| Google identity | `social_identities` | Provider subject linked to a local account. Proof flows also use existing session/cache mechanisms; no email-only automatic linking. |
+| Moderation | `clip_reports`, moderation fields on `clips` | User reports, deduplication, review and hide/restore decisions separate from owner visibility. |
+| Discover | `clip_features`, `clip_likes`, `clip_stats` | Admin curation, pin/block/order and engagement counts. |
+| Admin | `admin_settings`, `audit_logs` | Validated private/public settings and structured operational evidence. Owner Alert Email is a private existing setting, not a new schema. |
+| Provider reporting | `ai_usage_logs`, `provider_exposures`, `provider_spend_days` | Usage and known/estimated exposure history; day rows provide transaction coordination. These are not a monetary permission system. Unknown actual cost remains unknown. |
+| Language | `language_hints` | Existing pronunciation/hint knowledge and its governance metadata. |
+| Deletion/recovery | `account_deletions`, minimized references in retained financial/audit records | Recovery journal, safe progress through deletion and traceable retained evidence without retaining an ordinary active account. |
+| Framework infrastructure | `jobs`, `job_batches`, `failed_jobs`, `cache`, `cache_locks`, migration ledger | Framework bookkeeping/schema support. Their existence does not mean the active queue transport is the database. |
+
+**Latest migration in source and latest documented applied migration:** `2026_09_09_120000_add_provider_exposure_accounting`, application `040b8a6`, deployment evidence `068e22b`. Evidence records execution once and preservation of earlier usage data. Its tables remain after cap removal; no reverse migration or historical backfill occurred. Earlier major additions: purchase snapshots and moderation on September 2, social identities on September 5, deletion/recovery on September 8. Subsequent packages through `2196d31` recorded no migration. Current LIVE migration-ledger parity was not queried in this job.
+
+## 5. AI providers and models
+
+**Provider websites control provider spending limits. Shrang has no hidden/local provider monetary cap. Existing cost/usage records may remain for reporting/history but are not a second spending-control system.** Do not add another local cap, unknown-spend blocker or provider-budget synchronization system.
+
+| Active use | Provider/model | Current status / evidence | Operational rule |
+|---|---|---|---|
+| Song and Song regeneration | Google Developer API, `lyria-3-pro-preview`, `dev_pro_60` | LIVE selection read on September 9 in Provider Registry; current resolver/code agrees. | Up-to-60-second mode hint, not guaranteed exact duration; reserve credits and preserve same-job provider duplicate protection. |
+| Bed and Bed regeneration | Google Developer API, `lyria-3-pro-preview`, `dev_pro_180` | Same September 9 LIVE mode evidence. | Instrumental/no vocals; up-to-180-second mode hint. Do not silently change provider/model. |
+| Cover images | Google Vertex AI, `gemini-3.1-flash-image`, engine `gemini31`, global location | Correctly routed before label correction; runtime/default label verified at `6b7b11b` / `37041b9`. | Stable label is Gemini. Provider 429 failures are terminal rather than automatic duplicate cover dispatch. |
+| Cover-theme text | Google Gemini Developer API, `gemini-flash-latest` alias | Current `GeminiProvider::describePoemTheme` and cover-job call path. Alias's underlying provider revision is not pinned/proven here. | Describes imagery; failures permit existing fallback. Do not log full user text or raw provider bodies. |
+| Reel | Local FFmpeg with existing ImageMagick/Pango title rendering | Current Reel job; no external AI model for rendering itself. | Protect source audio/media and private scratch output; rendering costs are host resources, not a new provider cap. |
+
+These model names describe Shrang's configuration/code and dated deployment evidence, not a fresh assertion about Google's current availability, prices, quota or release maturity. No provider call or external pricing research was required for this record. Actual settled costs must not be invented from estimates.
+
+**Historical / alternate / deferred:** Developer `lyria-3-clip-preview` (`dev_clip_30`), Vertex `lyria-002`, Vertex Lyria Pro interactions, and Imagen 4 (`imagen-4.0-generate-001`) have source/history but are not the latest evidenced active selections. Vertex music modes still require known model pricing in existing validation and are not assumed usable simply because a mode name exists. Stability/ElevenLabs adapters are not evidence of active production use. Gemini's generic lyrics-processing method/config label does not prove that the active Lyria Song path calls it. Future modes/fallbacks and historical Lyria Pashto false-positive investigation remain separately deferred, not an automatic provider migration.
+
+Removal evidence: `7757793`, `7d1f5a4`; [Provider Registry](registers/PROVIDER_REGISTRY.md), September 9 owner amendment. Existing request identity, pricing integrity, provider rate-limit handling, user-credit rules and abuse controls remain operational safeguards, not accumulated-dollar ceilings.
+
+## 6. Jobs, queues and workers
+
+1. A validated authenticated request identifies one submitted action, creates/reuses its generation job, reserves available credits and dispatches background work.
+2. A Redis-backed worker runs Song, Bed, Cover or Reel processing. Existing deadlines, terminal handling and bounded provider error behavior apply.
+3. Expected durable output must exist before completion and credit charge. Failure releases the held reservation through the existing terminal service; it does not mint a refund credit or erase successful prior output.
+
+**Accidental duplicate paid submissions — DONE / technically verified:** `PaidSubmissionService`, `51a40e5`, deployment `3a7a163`. Hidden per-form identity, transaction/row locking and existing job identity select one submission. Replays reuse the same job; fresh/different actions remain allowed. This covers generation submission, not a claim of new Stripe checkout request deduplication. Focused evidence: 78 tests / 670 assertions. Separate owner double-click acceptance was pending in that deployment record; current owner lists the implementation as completed.
+
+**Future proven abandoned generation resolution — DONE / technically verified:** `05e217f`, deployment `ad75b11`; 74 tests / 1140 assertions plus 23 isolated Redis assertions. The existing five-minute monitor reads at most 25 indexed job snapshots per run. Only the unchanged seven-day stale candidates can resolve, after locked rechecks, execution deadline plus completion margin, bounded Redis ready/delayed/reserved inspection and output/billing checks. Unknown, queued, still-running, conflicting or provider-owned work is deferred. Failure to inspect safely resolves nothing. Proven abandonment uses the same failure/release service, with no provider retry. Full scans can span many runs; large-scale instantaneous resolution is not claimed. LIVE forced abandonment was not part of deployment or this record.
+
+**Failed work and Retry:** Failed jobs retain normal framework evidence subject to existing pruning. Admin Retry remains safely unavailable when exact reconstruction is unsafe; no new Retry system is needed now. Correcting the outdated wording test (`fdf1909`, `a9f2d72`) did not enable Retry. No retry/requeue is authorized by reading an old failed-job row.
+
+**Old stale-job cleanup is DONE and must not be repeated.** Historical bounded cleanup/reconciliation evidence includes `ba45c01`, `4912d18`, `f109015` and the final-QA Reel reconciliation recorded with `3072f60`. These were exact historical operations, not a standing instruction to clean current rows. No backlog cleanup happened in the future-monitor package.
+
+Current schedule from `routes/console.php`: expired reservation release every five minutes; stale monitor every five minutes without overlap; account-deletion journal recovery every minute without overlap; application-owned temporary-media cleanup at 01:30 daily; normal failed-job pruning daily. The independent owner-alert observer runs every five minutes. None was manually executed here.
+
+## 7. Credits and payments
+
+**These systems are DONE / PROTECTED unless a new real bug appears.** The owner's current instruction protects working credit/payment accounting, reservation/release, Stripe webhook protections, refunds/disputes, package safeguards and payment fulfillment idempotency. Do not turn old Gate-2 OPEN labels into a new finance project.
+
+- **Generation:** available balance excludes held reservations. Reserve before work; charge once after expected durable output; release an unconsumed reservation on failure. `CreditService`, `GenerationBillingService` and `GenerationTerminalService` coordinate the existing transactions.
+- **Buying credits:** current Credits package buttons POST to **`/credits/buy`**. `CheckoutController::checkout` calls `PaymentService::createCheckoutSession`, stores a pending order and purchased terms, and redirects to Stripe's hosted card-payment page.
+- **Fulfillment:** a verified Stripe payment-success webhook enters `ProcessWebhookJob` and `TopUpCreditsAction`. Duplicate event handling plus locked order/account checks prevent granting the same order twice. The grant creates linked credit history and marks the order paid. A browser success URL does not grant credits.
+- **Failure/cancellation:** unsuccessful or abandoned payments do not grant credits; pending history may remain. Historical unpaid orders are not assumed lost customer money.
+- **Purchase terms:** server-side active-package checks and immutable purchased price/currency/credits/name protect existing orders against later package edits (`37be622`, `5dfb623`, acceptance `6584182`).
+- **Refunds/disputes:** shared traceable adjustment logic and protected Admin full-refund workflow remain (`7d0c551`, `3cdecca`, `15dba61`, `97d9663`, `2dd095f`). Do not add partial-refund policy or manual paid/unpaid switching.
+- **Admin finance:** audited manual credit adjustments, exact integer pricing, used-package protection and bounded read-only payment investigation remain protected (`76654f4`, `edca08c`, `37be622`).
+
+**Legacy `/credits/checkout`: LATER cleanup; not current launch work.** `createIntent` prepares a Stripe PaymentIntent and returns payment data; it has no current UI/JavaScript/form caller. It was introduced May 24 (`2ee9fed`); hosted `/credits/buy` replaced its unfinished UI on May 25 (`ec23ae2`). Both still share order snapshots and protected fulfillment. September hardening intentionally covered both implementations, but did not establish a continuing UI need for the legacy route.
+
+Read-only review at `2196d31` confirmed this relationship. `e6e231d` is an ancestor three commits earlier, not a later main. The interrupted draft reported a short access-log sample with no requests to either endpoint; its underlying session evidence was not independently available on resumption, and it cannot prove no older clients. Retirement is separately approved later work, not implemented here. Merely keeping two routes does not cause duplicate charging/grants. Separate completed purchase attempts can be separate purchases; creation does not reuse a purchase-request idempotency key. This is a preserved distinction, not a newly authorized audit or redesign.
+
+## 8. Files and media
+
+Current disk roots from `config/filesystems.php` / `config/media.php`:
+
+- Public media: `/home/shrang/laravel-app/storage/app/public`.
+- Private managed media: `/home/shrang/laravel-app/storage/app/media/private`.
+- Private application scratch: `/home/shrang/laravel-app/storage/app/media/temp`.
+- General private application storage: `/home/shrang/laravel-app/storage/app/private`.
+- Managed keys include `audio/`, `covers/` and `reels/`; `media_assets` records disk/key/type/primary/lifecycle. Do not infer privacy from a filename alone.
+
+Public delivery requires eligible visibility/moderation and applicable download permission. Private media is served through authorization, not public links. Visibility changes and retirement preserve lifecycle rules. Hidden lyric bodies stay private while the accepted explicit-title/first-line fallback remains (`9a66273`, `9202c5f`).
+
+Cover and video uploads require account/clip authorization, approved types, structural/MIME checks, server-generated names, size/resource/rate safeguards and correct visibility disks. Cover policy is 5 MiB; video uses the existing Admin-configured limit (100 MiB fallback). Audio/browser-recording upload remains disabled unless separately approved. Serving-boundary and upload/runtime fixes were completed in `a3a1425`, `113d353`, `1e36c8f`, `5d5508e`, with closure `ef79acc` / `ed5ea3d`.
+
+Account deletion stages public files privately, waits safely for in-flight work and resumes via the existing recovery journal before final purge. Minimized financial evidence survives; deleted personal/media data is not recreated by late jobs. Evidence: section 2 and `ed5ea3d`.
+
+**Completed historical cleanup/migration:** durable lifecycle architecture `05924a8`; 105 explicitly approved private migrations (`a4bba12`); 12 deterministic exception corrections (`aa0704a`, `2429f86`); private ownership repair `f52db88`. Do not repeat those operations or broaden their old manifests. Historical missing-file/orphan exceptions excluded from those packages remain protected evidence, not newly verified current defects or deletion authority. The older September 4 count snapshot is not a current inventory.
+
+**Current `public/storage` link:** `/home/shrang/laravel-app/public/storage` points to `/home/shrang/laravel-app/storage/app/public`, corrected September 10 and recorded in `e6e231d`. The old staging link was removed as a reference correction only: no media move/delete, no permission change, no new storage system. Latest evidence also records the already-correct public web link. This documentation package does not run cleanup or inventory user files.
+
+**Current media problem:** none newly demonstrated by this documentation review. This is not a fresh all-media consistency certification. Unknown historical exceptions cannot be silently marked repaired or promoted to current work.
+
+## 9. Admin
+
+**Admin Improvement program: DONE / OWNER ACCEPTED / DO NOT REOPEN without a new regression.** Final acceptance `fc88a44`; finance acceptance `6584182`; moderation acceptance `c0c27ce`.
+
+Existing Admin includes dashboard summaries; users and account/job/credit context; clip listings; jobs with safe failure information and Retry refusal; AI usage with truthful missing-cost presentation; audited credit adjustments; payment/order investigation and safe full refunds; package price/credit/activation controls; reports and moderation hide/restore; Discover feature/unfeature/pin/block; audit log; AI mode controls; language hints; and Admin Settings.
+
+General Settings expose the existing free-tier bonus, per-action credit costs, lyric-length and video upload enablement/formats/size. Verification settings control the accepted verification policy. AI settings retain validated modes; invalid modes fail closed. The old local daily provider spend setting is no longer an active control.
+
+**Owner Alert Email:** private destination in existing Admin Settings with email validation and a private last-known local mirror for database-outage delivery. Never print the address. Alerts use existing Resend synchronously, with local locking and a six-hour cooldown per incident area. The independent observer detects important worker/Redis/site/backup trouble; application checks include bounded generation/provider evidence, database/cache/storage availability and high disk usage. Ordinary single provider failures do not generate incident mail.
+
+Alert evidence: `048b403`, `2196d31`; 32 focused PHP tests / 259 assertions and 7 synthetic helper tests. One separately authorized email with subject **Shrang alert test** stated that no problem had been detected, was accepted by Resend, and is now confirmed received by the owner. It used the production mail path without incident creation, monitor-state writes or changing real cooldowns. Total host/cron/mail failure still cannot be reported reliably by this in-host observer; external monitoring is not implicitly implemented.
+
+## 10. Security, backup and recovery
+
+**Protected implemented safeguards:** HTTPS; secure session/runtime configuration; active-account enforcement; login/Google throttling; verified-email access policy; recipient-bound verification/reset; stable Google identity and explicit legacy proof; private-media authorization; hidden lyric privacy; upload/serving restrictions; minimized recoverable account deletion; sanitized new diagnostic output. Gate-1 acceptance and protected matrix: `ed5ea3d`, with `5d5508e` / `ef79acc` for runtime/session/upload closure. This is protection of evidenced scope, not an assertion that no future vulnerability can exist.
+
+**Tests:** central barrier `e9d56c5` requires `APP_ENV=testing`, `SHRANG_TEST_ENVIRONMENT=isolated`, `DB_CONNECTION=sqlite`, `DB_DATABASE=:memory:`. MySQL and LIVE `shrang_staging` are denied. Use isolated configuration/cache/provider substitutes; never clear production config cache as a test shortcut. No tests were needed or run for this record.
+
+**Local backup/PITR — DONE / PROTECTED:** `bccae2d` and [backup/recovery runbook](SHRANG_BACKUP_RECOVERY_RUNBOOK.md). The existing backup runs at minute 17 every six hours, keeps verified current database/media archives under `/home/shrang/backups/current`, and preserves the previous good set until candidate checksums, disposable restore/count/structure validation and media verification pass. Catastrophic-loss checks refuse implausible replacement. MariaDB ROW binlogs retain 72 hours for point-in-time recovery; documented `sync_binlog=1` and bounded binlog sizes apply. Recovery first proves an exact isolated target; never casually restore over LIVE. The last routine backup is not rerun just to recreate historical evidence.
+
+The August 29 LIVE database-loss incident remains historical safety evidence. Lost-window reconstruction is closed without new authoritative evidence; do not fabricate missing users, payments or media relationships. Off-server backups are a separate later decision, not a missing local-backup implementation.
+
+**Runtime/worktrees:** `TMP-CAPACITY-01`, `f63c5b5`: no new Shrang worktree under `/tmp`; use private `/home/shrang/worktrees/<package-id>`, record branch/start/purpose/protection, preserve needed evidence under `/home/shrang/worktree-evidence`, and retire only with proper exact-path Git worktree removal after inspection. Retained historical worktrees/G1-02 candidate remain protected. Keep normal OS cleanup and global ten-day `/tmp` policy; no blanket deletion. Owner alerts now cover important high-disk conditions; a full external 80/90/emergency notification program is not implied by that bounded package.
+
+**SSH/root-password decision:** owner requires current access during active development. **SSH hardening is LATER, when active development is ending.** It is deferred, not DONE or permanently waived. Existing CSF/LFD/cPHulk evidence does not authorize changes or installation of competing controls; do not revive old fail2ban observations as an automatic task. Evidence: September 8/9 owner amendment and `ed5ea3d`, reaffirmed in this record's owner instruction.
+
+## 11. Languages
+
+Pashto input/pronunciation foundations, script-safe processing, hint validation and RTL rendering foundations exist. Dari Afghanistan and Farsi Iran remain distinct generation choices; interface locale is not generation language. Original user lyrics remain canonical. The existing Admin Language Hints workflow is the one knowledge system; manual owner/Admin save is approval in the simplified workflow, with source/dialect optional in normal use (`403876a`, `8568610`, superseding older mandatory provenance workflow).
+
+English and existing `en`/`ps`/`fa` resources and RTL layouts are foundations, not proof that all exposed non-English interfaces/emails are complete. Historical selector/fallback inconsistencies and hard-coded wording are final-language review context, not an instruction to translate during active development.
+
+**Owner decision:** Do not finish non-English interface translation during active development. All non-English interface translation and final RTL acceptance happen at the final pre-launch stage, after wording/features are stable. This includes user-facing pages, dialogs, errors and emails; do not create page-by-page translation tasks prematurely. Native quality/pronunciation refinement and the historical provider false-positive investigation remain distinct from interface translation.
+
+## 12. DONE — DO NOT REOPEN
+
+DONE items may only reopen if **Ajmal reports a new problem** or **newer current evidence proves a regression**. An old OPEN document is not enough. Preserve the completed behavior and evidence; do not infer blanket launch acceptance from this list.
+
+| Protected group | Completed scope / verification references |
+|---|---|
+| Core creative product | Existing Song/Bed, Studio, Cover, Reel, Player, sharing/download, My Clips and Discover; bounded final-QA evidence `3072f60`, subsequent Create/Studio fixes `2e3b7a5`, `c64c053`, `590f2f0`, `96aa3f0`, `9cece45`. The old global QA conclusion was superseded; its successful checks were not erased. |
+| Credit/payment accounting | Existing billing, terminal release, grant idempotency, refund/dispute corrections `7d0c551`, `3cdecca`, `97d9663`; Admin credits/refunds/packages/snapshots `76654f4`, `15dba61`, `37be622`, `5dfb623`, acceptance `6584182`. Current owner explicitly protects this system. |
+| Admin and moderation | All accepted Admin phases, safe settings/AI modes, reporting and curation; `de17273`, `4d9489f`, `147e087`, `565821e`, `c0c27ce`, `fc88a44`. No ADMIN-FINAL-2 invented. |
+| Account/security | Login throttling, Google identity/proof, verification/reset, privacy/title, serving/upload/session/runtime and recoverable deletion through final email; `2e542dd`, `580ed58`, `9dcb9a7`, `999bcf6`, `3d99105`, `9202c5f`, `5d5508e`, `f8b0ca4`, `0db5ade`; final acceptance `ed5ea3d`. SSH deferral is excluded from DONE. |
+| Backup and recovery | Verified local DB/media backup/PITR and restore barrier `bccae2d`; central test barrier `e9d56c5`; lost-window/credential-drift closure `145c1cc`, `1e32a78`; worktree capacity recovery/policy `f63c5b5`. |
+| Historical generation/media cleanup | Exact stale cleanup `ba45c01`, `4912d18`, `f109015`, final-QA Reel evidence `3072f60`; durable migration and deterministic repairs `05924a8`, `a4bba12`, `aa0704a`, `2429f86`; ownership repair `f52db88`. No repeat cleanup. |
+| Language foundations | Pashto processing/rule safety and simplified owner hints `66968ff`, `db4639f`, `403876a`, `8568610`; accepted Dari/Farsi and RTL foundations. Full translated interfaces are excluded from DONE. |
+| Spending-rule removal | Hidden/local accumulated-dollar limits and unknown-historical-cost blocking removed; `7757793`, `7d1f5a4`. No reintroduction under a different name. |
+| Recent reliability | Accidental duplicate generation submissions `51a40e5` / `3a7a163`; future proven-abandonment resolution `05e217f` / `ad75b11`. Implementation/deployment protected; package-specific unrecorded browser acceptance is not invented. |
+| Recent corrections | Gemini cover label `6b7b11b` / `37041b9`; duplicate Dashboard route `496b6a4` / `ff33839`; obsolete Retry test wording `fdf1909` / `a9f2d72`; ignored storage-link correction `e6e231d`. |
+| Owner alerts and acceptance email | Implemented/deployed `9f9d2bc`, `048b403`, `2196d31`; one safe production-path message accepted by Resend and owner-confirmed received in the current instruction. No fake incident or cooldown change. |
+
+## 13. Current work
+
+**This Master Record documentation package is complete with its documentation commit. No development item is selected or authorized.** Do not invent the next task from the Word plan, a historical Gate priority, a recommendation or an old OPEN row.
+
+The original Word-plan file/progress checklist is not independently available here. Recent named packages are reflected above; no unchecked Word item is inferred. This record does not reopen finance, Admin, old cleanup, provider caps or translation. Historical Gate labels remain traceability context; they do not select work or prove final launch acceptance.
+
+## 14. LATER — not current work
+
+| Item | Controlling boundary |
+|---|---|
+| Legacy `/credits/checkout` retirement | Current owner decision following read-only route review. Preserve `/credits/buy`; consider older consumers before a separately approved removal. Not current launch work. |
+| Non-English interfaces and final RTL acceptance | Final pre-launch stage after product wording/features stabilize; current owner instruction. |
+| SSH hardening | End of active development; preserve required current root/password access until owner-authorized transition. |
+| Historical unpaid pending payment rows | M-01: prior Stripe classification found ten unpaid/expired objects, no paid/ambiguous missing grants. Maintenance only; no reclassification or cleanup here. |
+| Historical sensitive log retention/cleanup | M-02: safe new-write prevention is DONE; retained old material needs separately bounded policy/action. Never print or broadly delete it. |
+| Partial refunds | M-03: needs explicit proportional-credit policy. Full-refund/dispute protections are DONE. |
+| Off-server backup | M-04: separate owner decision; local backup/PITR is DONE. |
+| Future provider modes/preview maturity, quota/monitoring expansion | M-05 and preserved provider decisions: only owner-selected operational work, no hidden spending limits. Existing owner alerts are DONE, not a task to rebuild. |
+| Pashto pronunciation refinement / historical provider false positives | Existing foundation is DONE; further linguistic/content investigation is separate, owner-directed work. Preserve original lyrics and existing hints system. |
+| Historical unknown media exceptions/retention | Previously excluded ambiguous files/rows remain protected pending evidence and explicit disposition. Counts are historical, not a current cleanup list. |
+| True synchronized Reel lyrics | Historical June decision deferred this until real timing/alignment evidence; title-only rendering is intentional. Do not recreate fake evenly timed lyrics. |
+
+Other old proposals (such as previous-audio selection, object storage/CDN or additional dashboards) are not automatically approved current or launch requirements. Their prior documents explain context; the owner must select scope. No new priority order is invented here.
+
+## 15. DROPPED / SUPERSEDED
+
+| Old approach | Why it no longer controls |
+|---|---|
+| Local Shrang provider spending caps, including old editable daily cap | Owner chose provider websites as spending authority; duplicate ceilings conflicted with that policy and could block paid generation unexpectedly. Removed `7757793`. Retained stored setting rows are not active controls. |
+| `$50/day` and UTC spending-permission/reset rule | Explicitly superseded September 9. UTC may label reporting; it does not grant/deny generation permission. |
+| Gemini local-cap expansion | Owner canceled it before implementation. It is not pending follow-up work. |
+| Unnecessary Unknown-cost blocking/system | Unknown historical spend is not a reason to block generation or build another spending system. Unknown actual cost stays unknown for reporting; existing model/identity validation remains. |
+| Stability as the current cover-provider label; older Imagen-default status | Current cover engine is Gemini 3.1 Flash Image. September 10 correction fixed stale labeling; it was not a new cover-provider migration. |
+| Unfinished browser PaymentIntent purchasing UI | Hosted Stripe `/credits/buy` replaced it in May. Backend legacy retirement is later, not done. |
+| Rebuilding unsafe Admin Retry now | Owner says keep safe refusal where reconstruction is unsafe; no new Retry system now. Test-wording correction is complete. |
+| Admin pre-approval for ordinary public publishing | Current owner decision and visibility code allow owner publication subject to safety/moderation. Discover is separately Admin-curated. |
+| Finishing translations during active development | Owner schedules non-English completion/final RTL after wording stabilizes before launch. |
+| Treating old current-status/OPEN prose as a new task list | This permanent record, current owner decisions and newer evidence replace stale status as the work-selection basis. Completed work remains protected. |
+| Mandatory source/dialect fields as the normal hints workflow | Simplified owner-save approval in `403876a` / `8568610` supersedes the earlier mandatory workflow; the single existing knowledge base remains. |
+
+## 16. Current owner decisions
+
+1. Provider websites control provider spending limits. Do not create another hidden/local Shrang monetary cap. Retain reporting and ordinary operational/user-credit safeguards. September 9 amendment, reaffirmed now.
+2. Public songs/clips do not require Admin pre-approval; ordinary visibility remains subject to moderation and access rules. Discover remains Admin-curated. Current owner instruction and existing code agree.
+3. Admin Retry remains safe/unavailable where reconstruction is unsafe; no new Retry system now. Current owner instruction and accepted Admin behavior agree.
+4. Current working credits/payments, reservations/releases, fulfillment, refunds/disputes and finance/package protections are DONE / PROTECTED unless a real new problem appears. Current instruction is the controlling scope decision.
+5. `/credits/buy` is the active UI purchase flow. Legacy `/credits/checkout` retirement is later cleanup, not current launch work or permission to change routes now.
+6. All non-English interface completion and final RTL acceptance are final pre-launch work after stable wording/features. This timing is explicitly recorded from the current owner instruction; no older committed timing confirmation is invented.
+7. SSH/root-password hardening waits until active development is ending. Existing access remains required meanwhile, not permanently accepted as the final policy.
+8. Admin Improvement is DONE / OWNER ACCEPTED. Reopen only a newly demonstrated regression, not the whole program.
+9. Keep one pronunciation knowledge base; normal owner/Admin save approves a hint. Preserve canonical lyrics and distinct Pashto/Dari/Farsi semantics.
+10. Keep the verified local DB/media backup/PITR system and central isolated-test barrier. No production-data tests, speculative recovery, repeated old cleanup or unapproved destructive action.
+11. Preserve the accepted title fallback independently of hidden lyric-body publication. Do not alter working core behavior through an incidental privacy/polish change.
+12. The safe owner test alert was received successfully (owner confirmation in this creation request). This does not assert every possible incident or total-host-loss delivery scenario was tested.
+13. Maintain this same Master Record in every package that changes current truth; recommendations are not requirements without owner approval. No next development task is authorized by this documentation job.
+
+Superseded monetary/UTC, translation timing and other approaches are in section 15, not current decisions.
+
+## 17. Recent development history
+
+Readable index only; exact package scope and evidence remain in Git and registers. Dates below follow Git commit dates except explicitly dated register/owner events.
+
+| Date | Item | Status | Commit / evidence |
+|---|---|---|---|
+| 2026-08-23–27 | Durable media migration/repairs and bounded stale cleanup | DONE / PROTECTED | `05924a8`, `a4bba12`, `2429f86`, `4912d18`, `f109015` |
+| 2026-08-26 | Simplified pronunciation workflow / staging retirement | DONE / PROTECTED | `403876a`, `8568610` |
+| 2026-08-29–31 | Backup/PITR, verification, Admin-3/4 and governance reconciliation | DONE / PROTECTED | `bccae2d`, `f46c182`, `32981a2`, `1e32a78` |
+| 2026-09-01–02 | Diagnostic prevention, refunds/disputes and Admin finance/package snapshots | DONE / OWNER ACCEPTED | `e0c294f`, `97d9663`, `6584182` |
+| 2026-09-02 | Moderation and final Admin acceptance | DONE / OWNER ACCEPTED | `c0c27ce`, `fc88a44` |
+| 2026-09-02/03 | Bounded final-QA record and historical Reel reconciliation | Evidence PROTECTED; global readiness later superseded | `3072f60`; September 3 register entry |
+| 2026-09-03–05 | Create/Studio feedback and credit dialog; governance preservation | Implemented / PROTECTED | `2e3b7a5`, `c64c053`, `9cece45`, `6b1dbad` |
+| 2026-09-05 | Login/Google throttling, email-change verification and neutral reset | DONE / PROTECTED | `2e542dd`, `580ed58`, `9dcb9a7`, `999bcf6` |
+| 2026-09-07–08 | Google legacy proof, title fallback and worktree policy | DONE / accepted where recorded | `3d99105`, `9202c5f`, `53f523d`, `f63c5b5` |
+| 2026-09-08–09 | Upload/runtime/security and recoverable account deletion through final mail | DONE / OWNER ACCEPTED | `5d5508e`, `f8b0ca4`, `0db5ade`, `ed5ea3d` |
+| 2026-09-09 | Provider exposure schema/tracking introduced | Tracking retained; monetary guard later superseded | `040b8a6`, `068e22b` |
+| 2026-09-09 | Local provider monetary limits removed under owner policy | DONE / DEPLOYED / PROTECTED | `7757793`, `7d1f5a4` |
+| 2026-09-10 | Accidental duplicate paid generation submission protection | DEPLOYED / TECHNICALLY VERIFIED | `51a40e5`, `3a7a163` |
+| 2026-09-10 | Future proven-abandoned generation resolution | DEPLOYED / TECHNICALLY VERIFIED | `05e217f`, `ad75b11` |
+| 2026-09-10 | Stability-to-Gemini label correction | DONE / DEPLOYED | `6b7b11b`, `37041b9` |
+| 2026-09-10 | Duplicate Dashboard route removed | DONE / DEPLOYED | `496b6a4`, `ff33839` |
+| 2026-09-10 | Obsolete Retry assertion corrected | DONE; no application deployment | `fdf1909`, `a9f2d72` |
+| 2026-09-10 | Historical internal public/storage link corrected | DONE; ignored link, no media move | `e6e231d` |
+| 2026-09-10 | Owner alerts implemented and deployment verified | DONE / DEPLOYED | `9f9d2bc`, `048b403`, `2196d31` |
+| 2026-09-10 | One safe alert sent; owner confirms receipt | RECEIVED; safe-test details preserved from interrupted draft | Prior session at `2196d31` as recorded in draft; receipt reaffirmed by current owner instruction |
+| 2026-09-10 | Purchase-route read-only review and current-main confirmation | COMPLETE / no payment work | Current source at `2196d31`; owner defers legacy retirement |
+| 2026-09-10 | Permanent Master Record and current owner decisions adopted | DOCUMENTATION ONLY | This file's introducing commit; product evidence through `2196d31` |
+
+## 18. How this file must be maintained
+
+### BEFORE EVERY SHRANG JOB
+
+1. Read this Master Record.
+2. Compare its **Verified through Git commit** with current HEAD.
+3. If current HEAD is newer, inspect the commits since the recorded commit before deciding current status. If histories diverge or HEAD is older, investigate rather than assuming chronology from a supplied hash. Record-only commits still need inspection for changed decisions/status.
+4. Never create work from an old OPEN entry alone. Recommendations are not requirements unless owner approved.
+
+### AFTER EVERY SHRANG JOB
+
+If the job changes functionality, status, provider/model, database/schema, infrastructure, owner decision, or current/later/dropped status, update this Master Record in the **SAME completion package**.
+
+Update the relevant section, current status, latest evidence/commit, recent development history, and **Verified through Git commit**. Distinguish implementation, deployment, observed behavior and owner acceptance. Preserve important historical evidence; remove stale claims from current sections or explicitly move them to historical/superseded context. Do not create another replacement master file.
+
+For a record-only commit, identify the exact reviewed input HEAD and make clear that the recording commit changes documentation/decisions only. Its own hash is obtained from Git after commit; a file cannot contain its own final commit hash. A subsequent substantive package must reconcile from the last recorded evidence HEAD, including this record's changes.
+
+If a job truly does not change any current Shrang fact, its final report must say:
+
+> Master Record update not required because current product status did not change.
+
+### Verification limits and protected scope
+
+The separately referenced full reconciliation/Word plan were not located; the existing reconciled draft was preserved. Prior session-only access-log sampling and safe-test transport/cooldown details were not independently reverified on resumption. Fresh LIVE schema parity, a new provider-mode query, all-file media inventory, external provider quotas/prices and continuous host health were not checked here. Dated deployment/schema/provider evidence is identified above. These limitations are not newly authorized work. Owner alert receipt and newly stated owner policies are explicitly owner evidence, not fabricated older commits.
+
+This creation package changes documentation only: this record, AGENTS reading/maintenance rules, the governance entrypoint and short notices on the two obvious old status authorities. No application code, migration/schema/data, user/credit/payment/job/media/provider/service/server configuration changes; no deployment, tests or external provider calls; no historical evidence deleted.

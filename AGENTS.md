@@ -2,6 +2,16 @@
 
 This repository is the active Shrang Laravel application.
 
+## Permanent current record — read first
+
+Before planning or changing Shrang, read `docs/SHRANG_MASTER_RECORD.md` and compare its verified commit with current HEAD. Inspect newer commits before deciding status.
+
+- Do not reopen DONE work without a new owner-reported problem or verified regression.
+- Do not use an old OPEN row alone to create work; later evidence wins over stale status.
+- Recommendations are not requirements unless owner approved.
+- Update the Master Record in the same completion package whenever current Shrang truth changes, including owner decisions and current/later/dropped status.
+- If no current fact changes, report: "Master Record update not required because current product status did not change."
+
 All assistants, Codex sessions, Claude sessions, and manual development must follow the repository governance indexed at:
 
 `docs/GOVERNANCE_INDEX.md`
@@ -10,9 +20,9 @@ All assistants, Codex sessions, Claude sessions, and manual development must fol
 
 Before selecting or performing work, read:
 
-1. `docs/GOVERNANCE_INDEX.md`
-2. `docs/SHRANG_DEVELOPMENT_CONSTITUTION_V3_1.md`
-3. `docs/SHRANG_DEVELOPMENT_CONSTITUTION.md` for preserved v2.2 incident/safety history
+1. `docs/SHRANG_MASTER_RECORD.md`
+2. `docs/GOVERNANCE_INDEX.md`
+3. `docs/SHRANG_DEVELOPMENT_CONSTITUTION_V3_1.md` and `docs/SHRANG_DEVELOPMENT_CONSTITUTION.md` for supporting governance and incident/safety history
 4. For Admin work, `docs/SHRANG_ADMIN_IMPROVEMENT_SUB_CONSTITUTION.md`
 5. The newest applicable entries in `docs/registers/`
 6. The current task prompt from Ajmal
@@ -24,7 +34,7 @@ Historical WordPress Shrang documents are context only. They do not override the
 
 `docs/SHRANG_DEVELOPMENT_CONSTITUTION_V3.md` is the historical v3.0 predecessor. `docs/SHRANG_DEVELOPMENT_CONSTITUTION_V3_1_DRAFT.md` is retained owner input, not canonical. Admin Improvement remains subordinate and COMPLETE / OWNER ACCEPTED / DONE / PROTECTED.
 
-Current verified LIVE/Git evidence and the newest applicable living-register entries control current project status. Do not use historical checkpoint prose inside a Constitution or older register row to regress later verified state.
+The Master Record, current owner decisions and newer verified LIVE/Git evidence control current project status. Supporting Constitutions/registers must not override newer facts or create work from stale OPEN labels.
 
 Product work follows the v3.1 Gate order, one Gate/package at a time. Do not jump Gates except for the Constitution's emergency conditions. A Product Gate closes only when every requirement is evidenced DONE / PROTECTED or explicitly OWNER-AMENDED; package completion and POSTPONED status do not close a Gate.
 
@@ -88,4 +98,4 @@ Stop and ask Ajmal if:
 - Never force-remove a dirty worktree or treat age alone as proof of disposability. Inspect ignored/untracked evidence and active-process references before retirement; stop for unknown or potentially credential-bearing items.
 - Retained historical worktrees and the G1-02 candidate remain protected until separately released. Exact retained paths are recorded in the 2026-09-07 TMP-CAPACITY-01 Operations entry and `/etc/tmpfiles.d/shrang-protect.conf`.
 - Keep OS automatic cleanup enabled; preserve the global 10-day `/tmp` rule. No blanket deletion, competing tmpwatch cron, or aggressive worktree aging policy.
-- Capacity detection exists, but actionable notification delivery/cadence and 80/90/emergency monitoring remain OPEN under G9-07/G9-11. This policy does not close monitoring or authorize deployment.
+- Capacity recovery/worktree policy is protected. The later deployed owner-alert system covers important high-disk conditions; consult the Master Record for its scope and remaining limits. This policy does not authorize deployment or a new monitoring project.
