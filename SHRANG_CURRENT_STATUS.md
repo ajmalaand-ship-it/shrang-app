@@ -1,3 +1,17 @@
+# HISTORICAL / SUPERSEDED RECORD
+
+This file is kept for historical reference only.
+
+Do not use this file to decide current Shrang work.
+
+The current factual record of Shrang is:
+
+`docs/SHRANG_MASTER_RECORD.md`
+
+If anything in this old file says OPEN, NEXT, broken, unfinished, or
+"single source of truth," it must not override newer information in the
+Master Record.
+
 # Shrang — Current Status & Roadmap to Launch
 
 **This file is the single source of truth.** It is both the live status and the plan. Update it after every confirmed task: move finished items into "DONE LOG" and tick them off the steps below.
