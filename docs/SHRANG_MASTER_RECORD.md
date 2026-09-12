@@ -2,13 +2,13 @@
 
 **Purpose:** The current factual record of Shrang development and operation.
 
-**Last updated:** 2026-09-10
+**Last updated:** 2026-09-11
 
-**Verified through Git commit:** `2196d31ade1635b122c3c9d828f2b86c0f5fcbe6` (main, clean before this documentation package)
+**Verified through Git commit:** `861b3cdc80bdbd61927a631e6e1b1d5d008ebab5` (clean baseline before G3-LYRIA-DIAG-01; intervening commits are documentation only)
 
-**Current LIVE status:** Active/finalizing product. Latest committed deployment evidence confirms the owner-alert application at `048b403`; subsequent `2196d31` records verification. Owner confirms successful test-alert receipt in the instruction creating this record. This documentation job does not perform a fresh whole-server health check or deployment. Final overall launch acceptance is not claimed.
+**Current LIVE status:** Active/finalizing product. G3-LYRIA-DIAG-01 diagnostic capability deployed and technically verified on 2026-09-11 as uncommitted changes over `861b3cd`; queue worker gracefully replaced, source hashes/autoload and home/login HTTP200 verified. The diagnostic deployment itself made no real provider call; later owner-authorized bounded Farsi investigation calls are recorded below and are now closed. Latest committed deployment evidence confirms the owner-alert application at `048b403`; subsequent `2196d31` records verification. Owner confirms successful test-alert receipt in the instruction creating this record. The earlier Master Record creation did not perform a whole-server health check or deployment; the present diagnostic package checks only its bounded deployment. Final overall launch acceptance is not claimed.
 
-**Current work:** Master Record documentation completed in this package. No next development item is selected or authorized.
+**Current work:** No current action. The owner closed the bounded Farsi investigation with no further investigation or provider call authorized.
 
 **Repository:** `/home/shrang/laravel-app`
 
@@ -112,6 +112,14 @@ These model names describe Shrang's configuration/code and dated deployment evid
 **Historical / alternate / deferred:** Developer `lyria-3-clip-preview` (`dev_clip_30`), Vertex `lyria-002`, Vertex Lyria Pro interactions, and Imagen 4 (`imagen-4.0-generate-001`) have source/history but are not the latest evidenced active selections. Vertex music modes still require known model pricing in existing validation and are not assumed usable simply because a mode name exists. Stability/ElevenLabs adapters are not evidence of active production use. Gemini's generic lyrics-processing method/config label does not prove that the active Lyria Song path calls it. Future modes/fallbacks and historical Lyria Pashto false-positive investigation remain separately deferred, not an automatic provider migration.
 
 Removal evidence: `7757793`, `7d1f5a4`; [Provider Registry](registers/PROVIDER_REGISTRY.md), September 9 owner amendment. Existing request identity, pricing integrity, provider rate-limit handling, user-credit rules and abuse controls remain operational safeguards, not accumulated-dollar ceilings.
+
+### Safe Lyria failure diagnostics — G3-LYRIA-DIAG-01 (2026-09-11)
+
+Existing Developer API Song/Bed failure logs now have a bounded, job-correlated diagnostic summary: separate candidate finish reasons and prompt block reason, allowlisted finish messages, safety ratings, validated response/model IDs, HTTP status/time, counts, known part types, audio MIME/inline-data presence. Free-form finish messages are replaced with `[redacted]` unless they exactly normalize to a known content-free sentence. No raw body, lyrics, prompt, generated text, media, user email or credentials are copied. Up to 4 candidates/32 parts/16 safety ratings; counts and part/candidate truncation flags disclose limits. No migration or database diagnostic write.
+
+Existing request/model/timeout/retry/safety, generation, credit and failure behavior and user-facing wording remain unchanged. **28 isolated mock tests / 283 assertions PASS**; no real provider calls or LIVE database tests occurred during implementation testing. DEPLOYED / TECHNICALLY VERIFIED: exact tested source hashes/autoload verified, worker gracefully replaced and active, home/login HTTP200. Baseline HEAD before this package was `861b3cd`. Detailed evidence: newest Provider, Test Evidence and Operations register entries.
+
+**Farsi investigation CLOSED by owner decision:** The investigated Farsi request was blocked by Google with prompt block reason `OTHER`. The safe evidence did not prove the exact deeper cause. It does not prove copyright, recitation or lyrics as the cause. The owner chose no further investigation or action now; no further provider call is authorized.
 
 ## 6. Jobs, queues and workers
 
@@ -221,7 +229,7 @@ DONE items may only reopen if **Ajmal reports a new problem** or **newer current
 
 ## 13. Current work
 
-**This Master Record documentation package is complete with its documentation commit. No development item is selected or authorized.** Do not invent the next task from the Word plan, a historical Gate priority, a recommendation or an old OPEN row.
+**No current action. G3-LYRIA-DIAG-01 safe failure diagnostics are deployed and technically verified. The bounded Farsi investigation is CLOSED by owner decision; its exact deeper cause remains unproven and no further action is authorized.** Do not invent the next task from the Word plan, a historical Gate priority, a recommendation or an old OPEN row.
 
 The original Word-plan file/progress checklist is not independently available here. Recent named packages are reflected above; no unchecked Word item is inferred. This record does not reopen finance, Admin, old cleanup, provider caps or translation. Historical Gate labels remain traceability context; they do not select work or prove final launch acceptance.
 
@@ -305,6 +313,7 @@ Readable index only; exact package scope and evidence remain in Git and register
 | 2026-09-10 | One safe alert sent; owner confirms receipt | RECEIVED; safe-test details preserved from interrupted draft | Prior session at `2196d31` as recorded in draft; receipt reaffirmed by current owner instruction |
 | 2026-09-10 | Purchase-route read-only review and current-main confirmation | COMPLETE / no payment work | Current source at `2196d31`; owner defers legacy retirement |
 | 2026-09-10 | Permanent Master Record and current owner decisions adopted | DOCUMENTATION ONLY | This file's introducing commit; product evidence through `2196d31` |
+| 2026-09-11 | Safe Developer API Lyria failure diagnostics | DEPLOYED / 28 tests, 283 assertions PASS | G3-LYRIA-DIAG-01; baseline `861b3cd`, uncommitted |
 
 ## 18. How this file must be maintained
 

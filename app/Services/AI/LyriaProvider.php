@@ -73,7 +73,7 @@ class LyriaProvider implements AIProviderInterface
             $result = match ($provider) {
                 'vertex' => $this->callVertex($model, $prompt, $durationSeconds, $key),
                 'vertex_interactions' => $this->callVertexInteractions($model, $prompt, $durationSeconds, $key),
-                default => $this->callDeveloper($model, $prompt, $durationSeconds, $key),
+                default => $this->callDeveloper($model, $prompt, $durationSeconds, $key, $jobId),
             };
 
             return [...$result, 'provider_exposure_key' => $key];
@@ -88,7 +88,7 @@ class LyriaProvider implements AIProviderInterface
      * Developer API (generativelanguage.googleapis.com) — API key auth, generateContent.
      * Uses the Developer API path and its own quota limits.
      */
-    private function callDeveloper(string $model, string $prompt, int $durationSeconds, string $key): array
+    private function callDeveloper(string $model, string $prompt, int $durationSeconds, string $key, string $jobId): array
     {
         $url = "https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent?key={$this->apiKey}";
 
@@ -97,12 +97,23 @@ class LyriaProvider implements AIProviderInterface
             'generationConfig' => ['responseModalities' => ['AUDIO']],
         ];
 
+        $started = hrtime(true);
         $response = app(ProviderExposure::class)->invoke($key, 'developer', $model, (int) ($payload['generationConfig']['candidateCount'] ?? 1),
             fn () => fn () => Http::withHeaders(['Content-Type' => 'application/json'])->timeout(120)->post($url, $payload));
 
         if ($response->successful()) {
-            return $this->parseDeveloperResponse($response->json(), $durationSeconds);
+            $data = $response->json();
+            $result = null;
+            try {
+                return $result = $this->parseDeveloperResponse($data, $durationSeconds);
+            } finally {
+                if (($result['status'] ?? null) !== 'done') {
+                    LyriaFailureDiagnostics::record($data, $model, $jobId, $response->status(), $started);
+                }
+            }
         }
+
+        LyriaFailureDiagnostics::record($response->json(), $model, $jobId, $response->status(), $started);
 
         Log::error('LyriaProvider developer error', ['status' => $response->status()]);
 
