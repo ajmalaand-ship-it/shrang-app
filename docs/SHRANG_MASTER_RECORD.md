@@ -2,13 +2,13 @@
 
 **Purpose:** The current factual record of Shrang development and operation.
 
-**Last updated:** 2026-09-11
+**Last updated:** 2026-09-14 (verification completed 2026-09-15 UTC)
 
-**Verified through Git commit:** `861b3cdc80bdbd61927a631e6e1b1d5d008ebab5` (clean baseline before G3-LYRIA-DIAG-01; intervening commits are documentation only)
+**Verified through Git commit:** `dcde7dc4076c2e741b5a2f54a7bce14780dc3a9a` (clean LIVE/main baseline for ADMIN-NOTES-01; the newer diagnostics commit reconciles the previously uncommitted diagnostic deployment)
 
-**Current LIVE status:** Active/finalizing product. G3-LYRIA-DIAG-01 diagnostic capability deployed and technically verified on 2026-09-11 as uncommitted changes over `861b3cd`; queue worker gracefully replaced, source hashes/autoload and home/login HTTP200 verified. The diagnostic deployment itself made no real provider call; later owner-authorized bounded Farsi investigation calls are recorded below and are now closed. Latest committed deployment evidence confirms the owner-alert application at `048b403`; subsequent `2196d31` records verification. Owner confirms successful test-alert receipt in the instruction creating this record. The earlier Master Record creation did not perform a whole-server health check or deployment; the present diagnostic package checks only its bounded deployment. Final overall launch acceptance is not claimed.
+**Current LIVE status:** Active/finalizing product. G3-LYRIA-DIAG-01 diagnostic capability deployed and technically verified on 2026-09-11 initially as uncommitted changes over `861b3cd` (subsequently committed in `dcde7dc`); queue worker gracefully replaced, source hashes/autoload and home/login HTTP200 verified. The diagnostic deployment itself made no real provider call; later owner-authorized bounded Farsi investigation calls are recorded below and are now closed. Latest committed deployment evidence confirms the owner-alert application at `048b403`; subsequent `2196d31` records verification. Owner confirms successful test-alert receipt in the instruction creating this record. The earlier Master Record creation did not perform a whole-server health check or deployment; the present diagnostic package checks only its bounded deployment. Final overall launch acceptance is not claimed.
 
-**Current work:** No current action. The owner closed the bounded Farsi investigation with no further investigation or provider call authorized.
+**Current work:** ADMIN-NOTES-01 — owner-requested private Admin Notes implemented and tested in the protected worktree; commit approval and deployment pending. The bounded Farsi investigation remains closed.
 
 **Repository:** `/home/shrang/laravel-app`
 
@@ -187,6 +187,18 @@ General Settings expose the existing free-tier bonus, per-action credit costs, l
 
 Alert evidence: `048b403`, `2196d31`; 32 focused PHP tests / 259 assertions and 7 synthetic helper tests. One separately authorized email with subject **Shrang alert test** stated that no problem had been detected, was accepted by Resend, and is now confirmed received by the owner. It used the production mail path without incident creation, monitor-state writes or changing real cooldowns. Total host/cron/mail failure still cannot be reported reliably by this in-host observer; external monitoring is not implicitly implemented.
 
+### Private Admin Notes — ADMIN-NOTES-01 (2026-09-14)
+
+**MISSING → IMPLEMENTED / FOCUSED TESTS PASS / NOT YET DEPLOYED.** Owner explicitly authorizes this single bounded Admin addition, mapped to Gate 8 product completion as a current owner-selected scope amendment; no broader Gate closure or reopening of the completed Admin Improvement program.
+
+One new navigation item, **Admin → Operations → Notes**, at `/admin/notes`. Uses existing Admin layout, `web`/`auth`/`admin`/`audit` middleware and CSRF. Optional title (255 characters), required plain-text body (10,000 characters), Open/Done status, created/updated timestamps; no creator relationship or unrelated table changes. Add, edit, explicitly mark Done/reopen, and delete with the existing Shrang-styled confirmation pattern. Open notes above Done notes, independently paginated at 20 each; escaped text with preserved line breaks and automatic text direction. Audit metadata excludes note content.
+
+Additive migration `2026_09_14_120000_create_admin_notes_table` creates only `admin_notes`; isolated up/down checks preserve unrelated tables. **LIVE migration NOT RUN.** Existing verified backup routine completed 2026-09-15 00:54:47 UTC with database restore and media verification PASS; independent database/media checksums PASS, manifest HEAD `dcde7dc`. Refresh backup protection before schema deployment if this evidence is no longer current.
+
+**29 focused isolated PHP tests / 273 assertions PASS**, covering every Notes endpoint's guest/non-admin rejection, Admin CRUD/status/reopen, required/type/length validation, CSRF rejection, escaping, timestamps, independent bounded pagination, isolated migration rollback and existing Admin navigation/dashboard/table layout. **12 synthetic Chromium dialog checks PASS** (cancel, Escape, focus trap/return, correct target, CSRF/method preservation, submission guard); external requests blocked. No LIVE database tests or production note writes.
+
+Implementation is in `/home/shrang/worktrees/admin-notes`, branch `admin-notes`, starting commit `dcde7dc4076c2e741b5a2f54a7bce14780dc3a9a`, purpose only ADMIN-NOTES-01; root `shrang:shrang`, 0700, protected while uncommitted/pending deployment. Private evidence: `/home/shrang/worktree-evidence/ADMIN-NOTES-01`. Main remains clean at the baseline. Repository AGENTS requires explicit approval before committing; the request authorizes deployment, but a new commit has not yet been approved. Next step is approval of the tested package commit, then exact-commit deployment, only this migration once, required route/view cache refresh and PHP-FPM freshness, and Notes load verification. No unrelated service restart or next feature. Owner browser acceptance not claimed.
+
 ## 10. Security, backup and recovery
 
 **Protected implemented safeguards:** HTTPS; secure session/runtime configuration; active-account enforcement; login/Google throttling; verified-email access policy; recipient-bound verification/reset; stable Google identity and explicit legacy proof; private-media authorization; hidden lyric privacy; upload/serving restrictions; minimized recoverable account deletion; sanitized new diagnostic output. Gate-1 acceptance and protected matrix: `ed5ea3d`, with `5d5508e` / `ef79acc` for runtime/session/upload closure. This is protection of evidenced scope, not an assertion that no future vulnerability can exist.
@@ -229,7 +241,7 @@ DONE items may only reopen if **Ajmal reports a new problem** or **newer current
 
 ## 13. Current work
 
-**No current action. G3-LYRIA-DIAG-01 safe failure diagnostics are deployed and technically verified. The bounded Farsi investigation is CLOSED by owner decision; its exact deeper cause remains unproven and no further action is authorized.** Do not invent the next task from the Word plan, a historical Gate priority, a recommendation or an old OPEN row.
+**ADMIN-NOTES-01 is the only current package: implemented and tested in its protected worktree; awaiting explicit commit approval and then the already-requested bounded deployment. G3-LYRIA-DIAG-01 is deployed and committed as `dcde7dc`; the bounded Farsi investigation remains CLOSED.** Do not invent the next task from the Word plan, a historical Gate priority, a recommendation or an old OPEN row.
 
 The original Word-plan file/progress checklist is not independently available here. Recent named packages are reflected above; no unchecked Word item is inferred. This record does not reopen finance, Admin, old cleanup, provider caps or translation. Historical Gate labels remain traceability context; they do not select work or prove final launch acceptance.
 
@@ -283,6 +295,8 @@ Other old proposals (such as previous-audio selection, object storage/CDN or add
 12. The safe owner test alert was received successfully (owner confirmation in this creation request). This does not assert every possible incident or total-host-loss delivery scenario was tested.
 13. Maintain this same Master Record in every package that changes current truth; recommendations are not requirements without owner approval. No next development task is authorized by this documentation job.
 
+14. On 2026-09-14, owner requests only simple private Admin Notes, with one additive notes table, focused isolated tests, verified backup protection and exact tested deployment. No other feature is authorized.
+
 Superseded monetary/UTC, translation timing and other approaches are in section 15, not current decisions.
 
 ## 17. Recent development history
@@ -313,7 +327,8 @@ Readable index only; exact package scope and evidence remain in Git and register
 | 2026-09-10 | One safe alert sent; owner confirms receipt | RECEIVED; safe-test details preserved from interrupted draft | Prior session at `2196d31` as recorded in draft; receipt reaffirmed by current owner instruction |
 | 2026-09-10 | Purchase-route read-only review and current-main confirmation | COMPLETE / no payment work | Current source at `2196d31`; owner defers legacy retirement |
 | 2026-09-10 | Permanent Master Record and current owner decisions adopted | DOCUMENTATION ONLY | This file's introducing commit; product evidence through `2196d31` |
-| 2026-09-11 | Safe Developer API Lyria failure diagnostics | DEPLOYED / 28 tests, 283 assertions PASS | G3-LYRIA-DIAG-01; baseline `861b3cd`, uncommitted |
+| 2026-09-11 | Safe Developer API Lyria failure diagnostics | DEPLOYED / 28 tests, 283 assertions PASS | G3-LYRIA-DIAG-01; subsequently committed `dcde7dc` |
+| 2026-09-14 | Private Admin Notes | IMPLEMENTED / 29 tests, 273 assertions and 12 Chromium checks PASS; commit/deployment pending | ADMIN-NOTES-01; protected worktree from `dcde7dc` |
 
 ## 18. How this file must be maintained
 

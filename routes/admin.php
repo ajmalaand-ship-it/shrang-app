@@ -10,6 +10,7 @@ use App\Http\Controllers\Admin\DiscoverController;
 use App\Http\Controllers\Admin\JobMonitorController;
 use App\Http\Controllers\Admin\LanguageHintController;
 use App\Http\Controllers\Admin\ModerationController;
+use App\Http\Controllers\Admin\NoteController;
 use App\Http\Controllers\Admin\PaymentController;
 use App\Http\Controllers\Admin\SettingsController;
 use App\Http\Controllers\Admin\UserController;
@@ -18,6 +19,9 @@ use Illuminate\Support\Facades\Route;
 Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin', 'audit'])->group(function () {
 
     Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
+
+    Route::resource('notes', NoteController::class)->except(['create', 'show']);
+    Route::patch('/notes/{note}/status', [NoteController::class, 'status'])->name('notes.status');
 
     Route::get('/users', [UserController::class, 'index'])->name('users.index');
     Route::get('/users/{user}', [UserController::class, 'show'])->name('users.show');

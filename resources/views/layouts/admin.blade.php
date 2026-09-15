@@ -71,6 +71,7 @@
 
             <div class="admin-sidebar__section">
                 <div class="admin-sidebar__section-label">Operations</div>
+                <a href="{{ route('admin.notes.index') }}" class="admin-sidebar__link {{ request()->routeIs('admin.notes.*') ? 'active' : '' }}">📝 Notes</a>
                 <a href="{{ route('admin.audit-log.index') }}" class="admin-sidebar__link {{ request()->routeIs('admin.audit-log.*') ? 'active' : '' }}">📋 Audit Log</a>
             </div>
 

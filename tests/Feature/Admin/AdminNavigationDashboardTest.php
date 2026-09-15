@@ -65,6 +65,7 @@ final class AdminNavigationDashboardTest extends TestCase
             'admin.ai-usage.index',
             'admin.ai.index',
             'admin.language-hints.index',
+            'admin.notes.index',
             'admin.audit-log.index',
             'admin.settings.index',
         ];
