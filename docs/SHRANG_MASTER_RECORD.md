@@ -373,6 +373,8 @@ Superseded monetary/UTC, translation timing and other approaches are in section 
 
 ## 17. Recent development history
 
+**ANALYTICS-READABILITY-01 (2026-09-15):** Owner confirms Admin Analytics works with real data. Analytics-only spacing, consistent summary cards, readable table columns with narrow-screen horizontal scrolling, and list/funnel spacing polished. All wording, data, PostHog queries/configuration/cache, navigation and other pages unchanged. 24 focused tests /216 assertions and 8 Chromium layouts (7/30 days × 1440/768/390/320px) PASS; exact displayed values compared with baseline. Prepared for owner-authorized same-package deployment; no migration.
+
 Readable index only; exact package scope and evidence remain in Git and registers. Dates below follow Git commit dates except explicitly dated register/owner events.
 
 | Date | Item | Status | Commit / evidence |
