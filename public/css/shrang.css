@@ -481,6 +481,14 @@ img { max-width: 100%; display: block; }
 .admin-table td { padding: 0.875rem 1rem; border-bottom: 1px solid var(--sh-border); vertical-align: middle; }
 .admin-table tr:last-child td { border-bottom: none; }
 .admin-table tr:hover td { background: var(--sh-dark-4); }
+
+/* Legacy Admin table markup shares the existing table spacing and scroll behavior. */
+.admin-body .admin-page__table { width: 100%; border-collapse: collapse; table-layout: auto; }
+.admin-body .admin-page__table th,
+.admin-body .admin-page__table td { padding: .875rem 1rem; text-align: left; vertical-align: middle; font-variant-numeric: tabular-nums; }
+.admin-body .admin-page__table th { white-space: nowrap; }
+.admin-body .admin-page__table td { overflow-wrap: normal; }
+.admin-body .sh-card__body:has(> .admin-page__table) { max-width: 100%; overflow-x: auto; }
 .admin-audit-table th:nth-child(3), .admin-audit-table td:nth-child(3) { min-width: 180px; padding-right: 1.5rem; }
 .admin-audit-table th:nth-child(4), .admin-audit-table td:nth-child(4) { min-width: 220px; padding-left: 1.5rem; border-left: 1px solid var(--sh-border); }
 .admin-section-title { font-size: 1rem; font-weight: 600; margin-bottom: 1rem; color: var(--sh-text); }

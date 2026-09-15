@@ -4,7 +4,7 @@
 
 **Last updated:** 2026-09-15 UTC
 
-**Verified through Git commit:** `123ef02b040a863cc183e763cbe93e8634d99fe2` (background snapshots deployed; real 7/30-day traffic and cache-only Admin rendering verified)
+**Verified through Git commit:** `caafccb5594fea6d9e9aebcf523c3139e1b47982` (baseline for ADMIN-TABLE-READABILITY-01)
 
 **Current LIVE status:** Active/finalizing product. Admin → Operations → Analytics restored with ADMIN-ANALYTICS-SNAPSHOT-01 at `123ef02b`: PostHog refreshes in the background every five minutes; Admin reads last successful Redis snapshots immediately. Real 7/30-day traffic, timestamps and authenticated HTTP200 rendering verified with outbound HTTP blocked. POSTHOG-SERVER-01 server outcome analytics active at `59c856a5395416f64ac1307b36e45de2fdaf71c2`; worker adopted code and a harmless server event was accepted by PostHog. POSTHOG-WEB-01 deployed on 2026-09-15 UTC; rebuilt assets match the tested hashes, LIVE home/login HTTP200, real anonymous login pageview accepted by PostHog. Owner now confirms working Web Analytics, autocapture and Session Replay.  ADMIN-NOTES-01 deployed and technically verified on 2026-09-15 UTC at `e37c682d5f34b1405b36279d56a4fd9117100bfb`; the single notes migration ran once and the authenticated LIVE Notes page/menu loaded successfully. G3-LYRIA-DIAG-01 diagnostic capability deployed and technically verified on 2026-09-11 initially as uncommitted changes over `861b3cd` (subsequently committed in `dcde7dc`); queue worker gracefully replaced, source hashes/autoload and home/login HTTP200 verified. The diagnostic deployment itself made no real provider call; later owner-authorized bounded Farsi investigation calls are recorded below and are now closed. Latest committed deployment evidence confirms the owner-alert application at `048b403`; subsequent `2196d31` records verification. Owner confirms successful test-alert receipt in the instruction creating this record. The earlier Master Record creation did not perform a whole-server health check or deployment; the present diagnostic package checks only its bounded deployment. Final overall launch acceptance is not claimed.
 
@@ -376,6 +376,16 @@ Other old proposals (such as previous-audio selection, object storage/CDN or add
 Superseded monetary/UTC, translation timing and other approaches are in section 15, not current decisions.
 
 ## 17. Recent development history
+
+### ADMIN-TABLE-READABILITY-01 (2026-09-15)
+
+Owner-reported existing Users spacing defect; bounded Gate 9 readability correction, not an Admin redesign. Baseline caafccb5594fea6d9e9aebcf523c3139e1b47982; main clean. Users, AI Usage, Audit Log, AI / Models and Settings use `admin-page__table`, whose separate stylesheet is not loaded by the Admin layout. Chromium confirmed zero horizontal header padding (apart from the existing targeted Audit separator). The loaded shared stylesheet now supplies Admin-scoped 16px horizontal /14px vertical cell padding, natural full-width automatic table sizing, nowrap headers, normal body wrapping, tabular numerals and horizontal overflow on each existing table card. No arbitrary large fixed table width. Existing Audit separation retained.
+
+Inspected 12 existing Admin table pages. Clips, Jobs, Payments, Credit Packages, Moderation, Discover and Language Hints use other existing classes and receive no CSS change. No Blade markup/content, columns, filters/actions, data/calculations, navigation, fonts/colors, Analytics logic or public pages changed. Source CSS and tracked served CSS updated together; actual served CSS resolves to the same Laravel public file.
+
+**9 existing focused tests /137 assertions PASS**, isolated SQLite :memory: and SHRANG_TEST_ENVIRONMENT=isolated: shared layout contract, Users search/status/verification/counts/pagination/View links, AI Usage filters/links, Settings read controls. **48 Chromium layout checks PASS**: 12 pages at 1440/1024/768/390px; affected headers separated/single-line, cells fit, horizontal overflow scrollable, no document overflow, exact fixture text unchanged; other seven table paddings unchanged. Browser fixtures retain real rendered table structures but replace private row content with synthetic examples; all network intercepted. Visual Users screenshots reviewed. Live preflight returned authenticated HTTP200 on all 12 routes using a read-only transaction and process-local authentication/session; no database/session writes.
+
+Private worktree /home/shrang/worktrees/admin-table-readability, branch admin-table-readability, start caafccb5594fea6d9e9aebcf523c3139e1b47982, shrang:shrang/0700; protected until verification. Evidence and baseline CSS retained privately under /home/shrang/worktree-evidence/ADMIN-TABLE-READABILITY-01. Existing recovery protection unchanged; rollback is baseline CSS. CSS-only deployment needs no application cache clear, migration, view rebuild or service restart. Authorized tested commit/deployment follows; no next task or broader Gate closure.
 
 ### ADMIN-ANALYTICS-SNAPSHOT-01 — LIVE restored and technically verified (2026-09-15)
 
