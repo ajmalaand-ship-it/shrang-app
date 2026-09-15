@@ -22,3 +22,6 @@ Schedule::command('generation:monitor-stale')->everyFiveMinutes()->withoutOverla
 
 // Resume only the existing account-deletion journal after in-flight work ends.
 Schedule::command('account:deletion-recover --resume')->everyMinute()->withoutOverlapping();
+
+// Analytics never blocks Admin requests or the scheduler's other tasks.
+Schedule::command('analytics:refresh')->everyFiveMinutes()->withoutOverlapping(15)->runInBackground();

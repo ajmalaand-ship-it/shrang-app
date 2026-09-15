@@ -44,9 +44,10 @@
         <div class="sh-card"><div class="sh-card__body" role="status">Analytics is temporarily unavailable.</div></div>
     @else
         @if($analytics['refresh_delayed'] ?? false)
-            <p role="status">Showing the latest available analytics data. Live refresh is temporarily delayed. Last successful refresh: {{ $analytics['refreshed_at'] }}.</p>
+            <p role="status">Showing the latest available analytics data. Live refresh is temporarily delayed.</p>
         @endif
-        <p>Last {{ $days }} days ending {{ $analytics['as_of'] }}. Previous = the preceding {{ $days }} days. Results refresh about every five minutes.</p>
+        <p>Last updated: {{ $analytics['refreshed_at'] }}</p>
+        <p>Last {{ $days }} days ending {{ $analytics['as_of'] }}. Previous = the preceding {{ $days }} days. Analytics refreshes in the background about every five minutes.</p>
         @php
             $event = fn($name,$period='current',$index=0) => $analytics['events'][$period][$name][$index] ?? 0;
             $cards = [
