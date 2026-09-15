@@ -18,6 +18,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700&family=Amiri:wght@400;700&display=swap" rel="stylesheet">
     @endif
     <link rel="stylesheet" href="{{ asset('css/shrang.css') }}?v={{ filemtime(public_path('css/shrang.css')) }}">
+    @include('components.analytics')
 </head>
 <body class="sh-auth-body">
     <div class="sh-auth-wrap">

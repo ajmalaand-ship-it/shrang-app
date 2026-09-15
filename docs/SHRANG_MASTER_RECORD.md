@@ -4,11 +4,11 @@
 
 **Last updated:** 2026-09-15 UTC
 
-**Verified through Git commit:** `e37c682d5f34b1405b36279d56a4fd9117100bfb` (exact tested Admin Notes application deployed; this follow-up records deployment only)
+**Verified through Git commit:** `c58e771154fe789f244ed0abcfbc1f01082c85b4` (clean LIVE/main baseline for POSTHOG-WEB-01; the Admin Notes deployment follow-up was reviewed)
 
 **Current LIVE status:** Active/finalizing product. ADMIN-NOTES-01 deployed and technically verified on 2026-09-15 UTC at `e37c682d5f34b1405b36279d56a4fd9117100bfb`; the single notes migration ran once and the authenticated LIVE Notes page/menu loaded successfully. G3-LYRIA-DIAG-01 diagnostic capability deployed and technically verified on 2026-09-11 initially as uncommitted changes over `861b3cd` (subsequently committed in `dcde7dc`); queue worker gracefully replaced, source hashes/autoload and home/login HTTP200 verified. The diagnostic deployment itself made no real provider call; later owner-authorized bounded Farsi investigation calls are recorded below and are now closed. Latest committed deployment evidence confirms the owner-alert application at `048b403`; subsequent `2196d31` records verification. Owner confirms successful test-alert receipt in the instruction creating this record. The earlier Master Record creation did not perform a whole-server health check or deployment; the present diagnostic package checks only its bounded deployment. Final overall launch acceptance is not claimed.
 
-**Current work:** None. ADMIN-NOTES-01 deployment is complete; owner instructed STOP. The bounded Farsi investigation remains closed.
+**Current work:** POSTHOG-WEB-01 — owner-requested web analytics implemented and tested in an isolated worktree; explicit commit approval and deployment pending. PostHog project session replay is currently OFF; owner asked to enable it. Admin Notes is complete and the Farsi investigation remains closed.
 
 **Repository:** `/home/shrang/laravel-app`
 
@@ -73,6 +73,22 @@ Shrang lets people create AI music and related artwork/video, manage their clips
 - **Storage:** local public/private/temp disks and authorized application delivery; section 8 records paths. S3 configuration existing in source is not evidence of an active object-storage deployment.
 - **Email:** existing Laravel mail path uses Resend. Verification, reset, account mail and owner alerts reuse transactional delivery. Never record recipient addresses or delivery credentials here.
 - **AI:** Google Lyria music, Google Gemini cover/theme processing; locally rendered FFmpeg Reels. Active versus alternate modes are distinguished below.
+
+### PostHog web analytics — POSTHOG-WEB-01 (2026-09-15 UTC)
+
+**MISSING → IMPLEMENTED / FOCUSED CHECKS PASS / NOT DEPLOYED.** Owner-selected bounded Gate 9 analytics integration; no broader Gate closure or Admin Analytics page. The existing Vite `resources/js/app.js` was empty and unused by layouts. It now initializes the official npm `posthog-js` package, version **1.433.3**, once through `resources/js/analytics.js`; a shared Blade partial loads only that JS entry on public, app and auth layouts. Existing CSS/page scripts stay intact. Admin layout is not instrumented. No backend generation, financial, provider, queue, media, account-rule, Admin-action or schema changes.
+
+Uses the owner-supplied public PostHog project token at build time and US Cloud ingestion host `https://us.i.posthog.com`; no personal/administrative PostHog API key is stored in source. `.env.example` documents the two public Vite variables. Public SDK tokens are necessarily present in the browser bundle; server/provider credentials are not supplied to it. Defaults snapshot **2026-08-30**, automatic history-aware pageviews/pageleaves, autocapture, heatmaps, replay enabled on the client, surveys and web experiments available, normal feature-flag evaluation retained. Funnels/retention can use collected events later; no dashboards, surveys, flags or experiments were created.
+
+Identity uses only the stable internal Shrang user ID, supplied by an escaped metadata element; no email/profile details are sent by identification. It identifies before the automatic initial pageview. Logout observes the existing form without canceling/delaying submission and resets identity; guest return or a changed signed-in ID also clears a previous identified identity before capture. Every event carries `platform=web`, ready for future Android/iOS SDKs to use the same project with their own platform values. No mobile integration was built.
+
+Privacy: replay masks form inputs and lyric text, blocks hidden/password/card fields, CSRF metadata, embedded payment frames and credential-bearing links. Network headers/bodies, console recordings and JSON-LD capture are off. Event/person acquisition properties, URL fragments/query secrets, serialized autocapture links, replay URL metadata and the separate flag-referrer cache are sanitized; ordinary UTM campaign attribution remains. Token-bearing password-reset and signed-email-verification paths are narrowly excluded from initialization. No global masking of ordinary page text or broad disabling of useful replay. Missing SDK/import, network or reset failures cannot block normal page scripts or logout; a missing build manifest also cannot break Blade rendering.
+
+**Build PASS** using existing Node22 and Vite8; npm install audit reported **0 vulnerabilities**. New lockfile pins dependencies. **11 focused JavaScript tests PASS; 4 isolated PHP tests /20 assertions PASS; 19 Chromium checks PASS** against the exact production bundle with all network traffic intercepted. Includes single automatic pageview per document, stable ID/reset, actual autocapture/heatmaps/replay, full decompression of DOM snapshots/mutations to check sensitive sentinels/card values, and normal page/logout behavior with PostHog blocked or the SDK unavailable. No LIVE database tests, real provider actions or synthetic analytics sent to the owner project. PHP formatting and diff check PASS.
+
+Public PostHog SDK configuration returned HTTP200: **autocapture allowed; session replay OFF**. Heatmaps are explicitly enabled by client config. Surveys/flags are available through the SDK but none were configured in the returned project settings. Replay requires the owner to enable Session Replay in project settings; the public token cannot administer that switch. **Real safe event receipt NOT YET VERIFIED** because LIVE deployment has not occurred. Official references reviewed: [JavaScript setup](https://posthog.com/docs/libraries/js), [configuration](https://posthog.com/docs/libraries/js/config), [replay privacy](https://posthog.com/docs/session-replay/privacy); installed SDK source and intercepted browser traffic provided implementation evidence.
+
+Protected worktree `/home/shrang/worktrees/posthog-web`, branch `posthog-web`, baseline `c58e771154fe789f244ed0abcfbc1f01082c85b4`, purpose POSTHOG-WEB-01 only, shrang:shrang/0700. Private evidence `/home/shrang/worktree-evidence/POSTHOG-WEB-01` holds the tested build archive/hash manifest and safe verification summaries. LIVE/main remains clean at the baseline; no commit, asset deployment or services/cache changes. Existing verified DB/media backup checksums PASS; no migration is needed. Next: explicit package commit approval under AGENTS, deploy the exact tested source/assets to the Laravel public build path and actual public_html build path, preserve public Vite build configuration, refresh only required views/FPM freshness, then open a safe public page and verify ingestion acceptance. Do not equate ingestion HTTP success with independently viewing the event in the private PostHog dashboard. STOP after deployment/record; no Admin Analytics page.
 
 ## 4. Database structure and migration reference
 
@@ -248,7 +264,7 @@ DONE items may only reopen if **Ajmal reports a new problem** or **newer current
 
 ## 13. Current work
 
-**No current action. ADMIN-NOTES-01 is committed, deployed and technically verified; owner instructed STOP after deployment. G3-LYRIA-DIAG-01 is deployed and committed as `dcde7dc`; the bounded Farsi investigation remains CLOSED.** Do not invent the next task from the Word plan, a historical Gate priority, a recommendation or an old OPEN row.
+**POSTHOG-WEB-01 is the only current package: implemented/tested in its private worktree, awaiting explicit commit approval, deployment and safe real ingestion verification. Session replay is currently off in the PostHog project. Admin Notes is complete; the bounded Farsi investigation remains CLOSED.** Do not invent the next task from the Word plan, a historical Gate priority, a recommendation or an old OPEN row.
 
 The original Word-plan file/progress checklist is not independently available here. Recent named packages are reflected above; no unchecked Word item is inferred. This record does not reopen finance, Admin, old cleanup, provider caps or translation. Historical Gate labels remain traceability context; they do not select work or prove final launch acceptance.
 
@@ -304,6 +320,8 @@ Other old proposals (such as previous-audio selection, object storage/CDN or add
 
 14. On 2026-09-14, owner requests only simple private Admin Notes, with one additive notes table, focused isolated tests, verified backup protection and exact tested deployment. Owner subsequently explicitly approved the exact tested package commit and deployment, completed 2026-09-15 UTC. No other feature is authorized.
 
+15. Owner requests PostHog web analytics in the supplied existing US Cloud project, stable internal-ID identification, reset on logout, platform=web, useful standard features with sensitive-field protection and failure isolation. Future mobile apps will use the same project. Admin Analytics page is not authorized.
+
 Superseded monetary/UTC, translation timing and other approaches are in section 15, not current decisions.
 
 ## 17. Recent development history
@@ -336,6 +354,7 @@ Readable index only; exact package scope and evidence remain in Git and register
 | 2026-09-10 | Permanent Master Record and current owner decisions adopted | DOCUMENTATION ONLY | This file's introducing commit; product evidence through `2196d31` |
 | 2026-09-11 | Safe Developer API Lyria failure diagnostics | DEPLOYED / 28 tests, 283 assertions PASS | G3-LYRIA-DIAG-01; subsequently committed `dcde7dc` |
 | 2026-09-14–15 | Private Admin Notes | DEPLOYED / 29 tests, 273 assertions and 12 Chromium checks PASS; migration once, LIVE menu/page verified | ADMIN-NOTES-01; application `e37c682`; deployment record in this follow-up |
+| 2026-09-15 | PostHog web analytics | IMPLEMENTED / build, 11 JS tests, 4 PHP tests/20 assertions, 19 Chromium checks PASS; commit/deployment pending; project replay OFF | POSTHOG-WEB-01, baseline `c58e771` |
 
 ## 18. How this file must be maintained
 

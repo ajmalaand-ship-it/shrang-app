@@ -21,6 +21,7 @@
     @endif
     <link rel="stylesheet" href="{{ asset('css/shrang.css') }}?v={{ filemtime(public_path('css/shrang.css')) }}">
     @yield('head_extra')
+    @include('components.analytics')
 </head>
 <body>
     @include('components.nav')
