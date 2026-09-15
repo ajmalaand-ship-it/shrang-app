@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Services\AdminAnalyticsQueries;
 use App\Services\AdminAnalyticsService;
 use Carbon\Carbon;
+use GuzzleHttp\Psr7\Uri;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Factory;
@@ -87,7 +88,7 @@ final class AdminAnalyticsTest extends TestCase
         foreach (['Last '.$days.' days', '75.0%', '10.01 USD', '2.99 USD', 'Pashto: 5', 'web: 20', 'android: 0', 'ios: 0', 'Account created: 10', 'First successful Song after signup: 5', 'Credit purchase after that Song: 2', 'Pageviews: 100', 'Visitors: 15', 'Home: 70', 'Open PostHog'] as $text) {
             $response->assertSee($text);
         }
-        $response->assertDontSee('SYNTHETIC_PRIVATE_KEY');
+        $response->assertDontSee('SYNTHETIC_PRIVATE_KEY')->assertDontSee('Live refresh is temporarily delayed.');
         Http::assertSentCount(5);
         Http::assertSent(fn ($q) => $q->url() === 'https://us.posthog.com/api/projects/609911/query/' && $q->hasHeader('Authorization', 'Bearer SYNTHETIC_PRIVATE_KEY') && $q['query']['kind'] === 'HogQLQuery');
     }
@@ -211,6 +212,141 @@ final class AdminAnalyticsTest extends TestCase
         $this->fake(fn ($section, $rows) => $section === 'funnel' ? [['account', 10]] : $rows);
         self::assertNull(app(AdminAnalyticsService::class)->dashboard(7));
         self::assertNull(Cache::get('admin-posthog:v1:609911:7'));
+    }
+
+    #[DataProvider('periods')]
+    public function test_timeout_preserves_metrics_and_shows_dated_notice(int $days): void
+    {
+        $service = app(AdminAnalyticsService::class);
+        $good = $service->dashboard($days);
+        $this->travel(301)->seconds();
+        Http::swap(new Factory);
+        Http::fake(fn () => throw new ConnectionException('SYNTHETIC_PRIVATE_KEY RAW_PRIVATE_ERROR'));
+        Log::spy();
+        $stale = $service->dashboard($days);
+        self::assertTrue($stale['refresh_delayed']);
+        unset($stale['refresh_delayed']);
+        self::assertSame($good, $stale);
+        $this->actingAs($this->user())->get('/admin/analytics?days='.$days)->assertOk()
+            ->assertSee('Showing the latest available analytics data. Live refresh is temporarily delayed.')
+            ->assertSee($good['refreshed_at'])->assertSee('75.0%')->assertSee('10.01 USD')
+            ->assertDontSee('SYNTHETIC_PRIVATE_KEY')->assertDontSee('RAW_PRIVATE_ERROR');
+        Log::shouldNotHaveReceived('error');
+        Log::shouldNotHaveReceived('warning');
+        Log::shouldNotHaveReceived('notice');
+        self::assertNull(Cache::get('admin-posthog:v1:609911:'.$days));
+        self::assertSame($good, Cache::get('admin-posthog:v1:609911:'.$days.':last-success'));
+        self::assertNull($service->dashboard($days === 7 ? 30 : 7));
+        $this->fake();
+        self::assertArrayNotHasKey('refresh_delayed', $service->dashboard($days));
+    }
+
+    public function test_failed_queries_use_last_success_and_invalid_configuration_is_refused(): void
+    {
+        $service = app(AdminAnalyticsService::class);
+        $service->dashboard(7);
+        $this->travel(301)->seconds();
+        foreach ([408, 429, 500, 502, 503, 504, 400, 401, 403, 404] as $status) {
+            Http::swap(new Factory);
+            Http::fake(fn () => Http::response(['detail' => 'SYNTHETIC_PRIVATE_KEY'], $status));
+            $data = $service->dashboard(7);
+            self::assertTrue($data['refresh_delayed']);
+            self::assertSame('10.01 USD', $data['money']['current']);
+        }
+        foreach (['personal_api_key' => null, 'app_host' => 'https://invalid.test', 'project_id' => 'invalid'] as $name => $value) {
+            $old = config('analytics.'.$name);
+            config(['analytics.'.$name => $value]);
+            self::assertNull($service->dashboard(7));
+            config(['analytics.'.$name => $old]);
+        }
+    }
+
+    public function test_last_success_survives_prolonged_outage_without_being_overwritten(): void
+    {
+        $service = app(AdminAnalyticsService::class);
+        $service->dashboard(7);
+        $this->travel(301)->seconds();
+        Http::swap(new Factory);
+        Http::fake(fn () => throw new ConnectionException('timeout'));
+        self::assertTrue($service->dashboard(7)['refresh_delayed']);
+        $this->travel(86400)->seconds();
+        $last = Cache::get('admin-posthog:v1:609911:7:last-success');
+        self::assertTrue($service->dashboard(7)['refresh_delayed']);
+        self::assertSame($last, Cache::get('admin-posthog:v1:609911:7:last-success'));
+        $this->fake(fn ($section, $rows) => $section === 'funnel' ? [] : $rows);
+        self::assertTrue($service->dashboard(7)['refresh_delayed']);
+        self::assertSame($last, Cache::get('admin-posthog:v1:609911:7:last-success'));
+    }
+
+    public function test_partial_refresh_does_not_replace_last_success(): void
+    {
+        $service = app(AdminAnalyticsService::class);
+        $good = $service->dashboard(7);
+        $this->travel(301)->seconds();
+        $this->fake(function ($section, $rows) {
+            if ($section === 'funnel') {
+                throw new ConnectionException('timeout');
+            }
+
+            return $section === 'metrics' ? [] : $rows;
+        });
+        $fallback = $service->dashboard(7);
+        self::assertSame($good['events'], $fallback['events']);
+        self::assertSame($good, Cache::get('admin-posthog:v1:609911:7:last-success'));
+    }
+
+    public function test_real_transport_accepts_six_second_response_with_fifteen_second_timeout(): void
+    {
+        $socket = stream_socket_server('tcp://127.0.0.1:0', $errno, $error);
+        self::assertNotFalse($socket);
+        $address = stream_socket_get_name($socket, false);
+        fclose($socket);
+        $router = tempnam(sys_get_temp_dir(), 'analytics-router-');
+        $fixtures = [];
+        foreach (['metrics', 'audience', 'breakdown', 'pages', 'funnel'] as $section) {
+            $fixtures[$section] = $this->rows($section);
+        }
+        file_put_contents($router, '<?php $q=json_decode(file_get_contents("php://input"),true)["query"]["query"];'
+            .'$s=str_contains($q,"WITH bounded")?"funnel":(str_contains($q,"AS cents")?"metrics":(str_contains($q,"AS active_users")?"audience":(str_contains($q,"AS kind")?"breakdown":"pages")));'
+            .'if($s==="metrics")usleep(6000000);header("Content-Type: application/json");'
+            .'$rows='.var_export($fixtures, true).';echo json_encode(["results"=>$rows[$s]]);');
+        $process = proc_open([PHP_BINARY, '-S', $address, $router], [0 => ['file', '/dev/null', 'r'], 1 => ['file', '/dev/null', 'w'], 2 => ['file', '/dev/null', 'w']], $pipes);
+        try {
+            for ($i = 0; $i < 100; $i++) {
+                $ready = @stream_socket_client('tcp://'.$address, $errno, $error, 0.05);
+                if ($ready) {
+                    fclose($ready);
+                    break;
+                }
+                usleep(10000);
+            }
+            self::assertIsResource($process);
+            Http::swap(new Factory);
+            Http::globalMiddleware(function ($handler) use ($address) {
+                return function ($request, $options) use ($handler, $address) {
+                    self::assertSame(15, $options['timeout']);
+                    self::assertSame(2, $options['connect_timeout']);
+                    self::assertFalse($options['allow_redirects']);
+                    self::assertSame('us.posthog.com', $request->getUri()->getHost());
+
+                    return $handler($request->withUri(new Uri('http://'.$address)), $options);
+                };
+            });
+            $started = microtime(true);
+            $data = app(AdminAnalyticsService::class)->dashboard(7);
+            $elapsed = microtime(true) - $started;
+            self::assertGreaterThan(5, $elapsed);
+            self::assertLessThan(15, $elapsed);
+            self::assertNotNull($data);
+            self::assertSame('75.0%', $data['rate']['current']);
+            self::assertArrayNotHasKey('refresh_delayed', $data);
+        } finally {
+            if (is_resource($process)) {
+                proc_terminate($process);
+                proc_close($process);
+            }
+            unlink($router);
+        }
     }
 
     public function test_cache_outage_is_contained(): void

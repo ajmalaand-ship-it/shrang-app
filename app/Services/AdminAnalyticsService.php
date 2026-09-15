@@ -21,11 +21,11 @@ final class AdminAnalyticsService
             // Do not place the key or its hash in cache identifiers, values or logs.
             $cacheKey = 'admin-posthog:v1:'.$project.':'.$days;
 
-            return Cache::remember($cacheKey, 300, function () use ($days, $host, $project, $key) {
+            return Cache::remember($cacheKey, 300, function () use ($days, $host, $project, $key, $cacheKey) {
                 $end = now()->utc()->startOfMinute();
                 $data = ['as_of' => $end->format('Y-m-d H:i').' UTC', 'days' => $days, 'events' => ['current' => [], 'previous' => []], 'audience' => ['current' => [0, 0, 0], 'previous' => [0, 0, 0]], 'languages' => [], 'platforms' => ['web' => 0, 'android' => 0, 'ios' => 0, 'other' => 0], 'pages' => [], 'funnel' => ['account' => 0, 'song' => 0, 'purchase' => 0]];
                 foreach ((new AdminAnalyticsQueries)->build($days, $end->toISOString()) as $section => $sql) {
-                    $response = Http::withToken($key)->acceptJson()->connectTimeout(2)->timeout(5)->withoutRedirecting()->post($host.'/api/projects/'.$project.'/query/', ['query' => ['kind' => 'HogQLQuery', 'query' => $sql], 'refresh' => 'blocking']);
+                    $response = Http::withToken($key)->acceptJson()->connectTimeout(2)->timeout(15)->withoutRedirecting()->post($host.'/api/projects/'.$project.'/query/', ['query' => ['kind' => 'HogQLQuery', 'query' => $sql], 'refresh' => 'blocking']);
                     if (! $response->successful() || $response->json('error') || $response->json('query_status.complete') === false) {
                         throw new RuntimeException('Unavailable');
                     }
@@ -62,11 +62,24 @@ final class AdminAnalyticsService
                     $data['money'][$period] = number_format(intdiv($cents, 100), 0, '.', ',').'.'.str_pad((string) ($cents % 100), 2, '0', STR_PAD_LEFT).' USD';
                 }
 
+                $data['refreshed_at'] = now()->utc()->format('Y-m-d H:i:s').' UTC';
+                // Retain the last complete, validated result until another refresh succeeds.
+                Cache::forever($cacheKey.':last-success', $data);
+
                 return $data;
             });
         } catch (Throwable) {
-            // Never log query exceptions: request headers and provider error bodies may contain secrets.
-            return null;
+            // Never log query exceptions: headers and provider bodies may contain secrets.
+            if (! isset($cacheKey)) {
+                return null;
+            }
+            try {
+                $last = Cache::get($cacheKey.':last-success');
+
+                return is_array($last) ? array_merge($last, ['refresh_delayed' => true]) : null;
+            } catch (Throwable) {
+                return null;
+            }
         }
     }
 
