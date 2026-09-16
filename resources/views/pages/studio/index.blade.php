@@ -450,7 +450,7 @@ $displayTitle = $clip->display_title;
                 @if($clip->language === 'ps' && $audioAsset->type === 'song_audio')
                 <div class="sh-field">
                     <label class="sh-label">Pashto Singing Version</label>
-                    <select name="pronunciation_mode" data-show-selected-label class="sh-select">
+                    <select data-shrang-select hidden tabindex="-1" aria-hidden="true" name="pronunciation_mode" class="sh-select">
                         <option value="original">Use original lyrics</option>
                         <option value="automatic">Build from approved pronunciation rules</option>
                         <option value="manual">Use the edited version below</option>

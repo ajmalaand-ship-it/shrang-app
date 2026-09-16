@@ -26,19 +26,19 @@
 
         <form method="GET" action="{{ route('discover') }}" class="discover-filters" id="discoverFilters">
         <div class="discover-filters__row">
-            <select name="sort" class="sh-select discover-filters__select" onchange="this.form.submit()">
+            <select data-shrang-select hidden tabindex="-1" aria-hidden="true" name="sort" class="sh-select discover-filters__select" onchange="this.form.submit()">
                 <option value="featured" {{ ($filters['sort'] ?? '') === 'featured' ? 'selected' : '' }}>{{ __('ui.discover.sort_featured') }}</option>
                 <option value="latest" {{ ($filters['sort'] ?? '') === 'latest' ? 'selected' : '' }}>{{ __('ui.discover.sort_latest') }}</option>
                 <option value="liked" {{ ($filters['sort'] ?? '') === 'liked' ? 'selected' : '' }}>{{ __('ui.discover.sort_liked') }}</option>
                 <option value="played" {{ ($filters['sort'] ?? '') === 'played' ? 'selected' : '' }}>{{ __('ui.discover.sort_played') }}</option>
                 <option value="downloaded" {{ ($filters['sort'] ?? '') === 'downloaded' ? 'selected' : '' }}>{{ __('ui.discover.sort_downloaded') }}</option>
             </select>
-            <select name="type" class="sh-select discover-filters__select" onchange="this.form.submit()">
+            <select data-shrang-select hidden tabindex="-1" aria-hidden="true" name="type" class="sh-select discover-filters__select" onchange="this.form.submit()">
                 <option value="" {{ empty($filters['type']) ? 'selected' : '' }}>{{ __('ui.discover.type_all') }}</option>
                 <option value="song" {{ ($filters['type'] ?? '') === 'song' ? 'selected' : '' }}>{{ __('ui.discover.type_songs') }}</option>
                 <option value="bed" {{ ($filters['type'] ?? '') === 'bed' ? 'selected' : '' }}>{{ __('ui.discover.type_bed') }}</option>
             </select>
-            <select name="language" class="sh-select discover-filters__select" onchange="this.form.submit()">
+            <select data-shrang-select hidden tabindex="-1" aria-hidden="true" name="language" class="sh-select discover-filters__select" onchange="this.form.submit()">
                 <option value="" {{ empty($filters['language']) ? 'selected' : '' }}>{{ __('ui.discover.lang_all') }}</option>
                 <option value="ps" {{ ($filters['language'] ?? '') === 'ps' ? 'selected' : '' }}>{{ __('ui.discover.lang_pashto') }}</option>
                 <option value="fa_af" {{ ($filters['language'] ?? '') === 'fa_af' ? 'selected' : '' }}>{{ __('ui.discover.lang_dari') }}</option>

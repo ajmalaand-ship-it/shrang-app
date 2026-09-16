@@ -34,7 +34,7 @@ class SharedInteractionTest extends TestCase
                 'isRtl' => $locale !== 'en', 'songCost' => 10, 'bedCost' => 10, 'songSpendable' => 28, 'lyricsMax' => 3000])->render();
             $this->assertStringContainsString('aria-controls="sh-lang-drop"', $html);
             $this->assertStringContainsString('aria-controls="sh-avatar-drop"', $html);
-            $this->assertStringContainsString('data-show-selected-label', $html);
+            $this->assertStringContainsString('data-shrang-select', $html);
             $this->assertSame(1, substr_count($html, 'id="sh-action-dialog"'));
             $this->save('create-'.$locale, $html);
         }

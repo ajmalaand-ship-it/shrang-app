@@ -76,5 +76,6 @@ document.addEventListener('DOMContentLoaded', function() {
 </script>
     @yield('page_js')
     @include('components.dialogs')
+    <script src="{{ asset('js/shrang-select.js') }}?v={{ filemtime(public_path('js/shrang-select.js')) }}" defer></script>
 </body>
 </html>

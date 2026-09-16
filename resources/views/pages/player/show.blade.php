@@ -168,7 +168,7 @@
                             @csrf
                             <div class="sh-field">
                                 <label class="sh-label" for="report-reason">Reason</label>
-                                <select id="report-reason" name="reason" class="sh-input" required>
+                                <select data-shrang-select hidden tabindex="-1" aria-hidden="true" id="report-reason" name="reason" class="sh-input" required>
                                     <option value="">Select a reason</option>
                                     <option value="spam">Spam</option>
                                     <option value="abuse_harmful">Abuse or harmful content</option>

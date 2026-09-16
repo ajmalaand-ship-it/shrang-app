@@ -3303,3 +3303,37 @@ select.sh-input, select.sh-select, .sh-select-wrap select.sh-select {
 .sh-action-dialog .studio-dialog__actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.75rem; margin-top: 1.25rem; }
 .sh-action-dialog [hidden] { display: none; }
 .sh-action-dialog #sh-copy-select { margin-top: 0.5rem; }
+
+/* PRODUCT-SELECT-01: native elements carry values only; never open an OS picker. */
+select[data-shrang-select] { display: none !important; pointer-events: none !important; }
+.sh-product-select { min-width: 0; width: 100%; }
+.sh-product-select__button.sh-select {
+    display: flex; align-items: center; justify-content: space-between; gap: 0.75rem;
+    width: 100%; min-width: 0; min-height: 44px; text-align: start;
+    white-space: normal; cursor: pointer; padding: 0.75rem 1rem;
+}
+.sh-product-select__value { min-width: 0; overflow-wrap: anywhere; }
+.sh-product-select__arrow { flex: 0 0 auto; width: 8px; height: 8px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg); margin-top: -4px; }
+.sh-product-select__button:focus-visible { outline: 2px solid var(--sh-orange); outline-offset: 2px; }
+.sh-product-select__button:disabled { opacity: 0.55; cursor: default; }
+.sh-product-select__button[aria-invalid="true"] { border-color: var(--sh-danger); }
+.sh-product-select__list {
+    position: fixed; z-index: 1000; box-sizing: border-box;
+    margin: 0; padding: 0.35rem; overflow-y: auto; overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch; touch-action: pan-y;
+    color: var(--sh-text); background: #211a14; border: 1px solid #a08060;
+    border-radius: var(--sh-radius); box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+    font-family: inherit; font-size: 0.9375rem;
+}
+.sh-product-select__list[hidden] { display: none; }
+.sh-product-select__option {
+    display: flex; align-items: center; gap: 0.75rem;
+    min-height: 44px; box-sizing: border-box; padding: 0.65rem 0.75rem;
+    border-radius: 6px; white-space: normal; overflow-wrap: anywhere;
+    text-align: start; line-height: 1.5; cursor: pointer;
+}
+.sh-product-select__option::after { content: ''; width: 1rem; flex: 0 0 1rem; margin-inline-start: auto; }
+.sh-product-select__option[aria-selected="true"] { color: var(--sh-orange); font-weight: 600; }
+.sh-product-select__option[aria-selected="true"]::after { content: '✓'; }
+.sh-product-select__option.is-active { background: #493020; outline: 1px solid var(--sh-orange); outline-offset: -1px; }
+.sh-product-select__option[aria-disabled="true"] { opacity: 0.5; cursor: default; }

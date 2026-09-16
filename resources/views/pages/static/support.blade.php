@@ -42,7 +42,7 @@
 </div>
 <div class="sh-field">
 <label class="sh-label">Subject</label>
-<select name="subject" class="sh-select">
+<select data-shrang-select hidden tabindex="-1" aria-hidden="true" name="subject" class="sh-select">
 <option>I have a question about credits</option>
 <option>My song generation failed</option>
 <option>Payment issue</option>

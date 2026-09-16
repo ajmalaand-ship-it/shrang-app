@@ -81,7 +81,7 @@
                 @method('PATCH')
                 <div class="sh-field">
                     <label class="sh-label">App language</label>
-                    <select name="preferred_language" class="sh-select">
+                    <select data-shrang-select hidden tabindex="-1" aria-hidden="true" name="preferred_language" class="sh-select">
                         <option value="en" {{ $user->preferred_language === 'en' ? 'selected' : '' }}>English</option>
                         <option value="ps" {{ $user->preferred_language === 'ps' ? 'selected' : '' }}>پښتو — Pashto</option>
                         <option value="fa" {{ in_array($user->preferred_language, ['fa','fa_af','fa_ir'], true) ? 'selected' : '' }}>دری — Dari</option>
@@ -90,7 +90,7 @@
                 </div>
                 <div class="sh-field">
                     <label class="sh-label">Default language for new songs</label>
-                    <select name="locale" class="sh-select">
+                    <select data-shrang-select hidden tabindex="-1" aria-hidden="true" name="locale" class="sh-select">
                         <option value="ps" {{ $user->locale === 'ps' ? 'selected' : '' }}>پښتو — Pashto</option>
                         <option value="fa_af" {{ in_array($user->locale, ['fa','fa_af'], true) ? 'selected' : '' }}>دری — Dari</option>
                         <option value="fa_ir" {{ $user->locale === 'fa_ir' ? 'selected' : '' }}>فارسی — Farsi</option>

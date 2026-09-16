@@ -149,7 +149,7 @@
                                 if (!in_array($userDefaultLang, ['ps','fa_af','fa_ir','ur','ar','hi','en'], true)) { $userDefaultLang = 'en'; }
                                 $songLang = old('language', $userDefaultLang);
                             @endphp
-                            <select id="song-language" name="language" class="sh-select"
+                            <select data-shrang-select hidden tabindex="-1" aria-hidden="true" id="song-language" name="language" class="sh-select"
                                     onchange="detectDir('song-lyrics', this.value); updateStyles(this.value)">
                                 <option value="ps" @selected($songLang === 'ps')>پښتو — Pashto</option>
                                 <option value="fa_af" @selected(in_array($songLang, ['fa', 'fa_af'], true))>دری — Dari</option>
@@ -164,7 +164,7 @@
                     <div>
                         <label class="sh-label" for="song-style">{{ __('ui.create.music_style_label') }}</label>
                         <div class="sh-select-wrap">
-                            <select id="song-style" name="style" class="sh-select"></select>
+                            <select data-shrang-select hidden tabindex="-1" aria-hidden="true" id="song-style" name="style" class="sh-select"></select>
                         </div>
                     </div>
                 </div>
@@ -182,7 +182,7 @@
 
                 <div class="sh-field" id="pashto-singing-options">
                     <label class="sh-label" for="pronunciation-mode">Pashto Singing Version</label>
-                    <select id="pronunciation-mode" name="pronunciation_mode" data-show-selected-label class="sh-select">
+                    <select data-shrang-select hidden tabindex="-1" aria-hidden="true" id="pronunciation-mode" name="pronunciation_mode" class="sh-select">
                         <option value="original">Use original lyrics</option>
                         <option value="automatic">Build from approved pronunciation rules</option>
                         <option value="manual">Use my edited Singing Version</option>
@@ -294,7 +294,7 @@
                 <div class="sh-field">
                     <label class="sh-label" for="bed-language">{{ __('ui.create.cultural_label') }}</label>
                     <div class="sh-select-wrap">
-                        <select id="bed-language" name="language" class="sh-select">
+                        <select data-shrang-select hidden tabindex="-1" aria-hidden="true" id="bed-language" name="language" class="sh-select">
                             <option value="ps">Pashto</option>
                             <option value="fa_af">Dari</option>
                             <option value="fa_ir">Farsi</option>
@@ -641,6 +641,7 @@ function formatFileSize(bytes) {
               .then(function(data) {
                   derived.value = data.singing_version;
                   document.getElementById('pronunciation-mode').value = 'manual';
+                  document.getElementById('pronunciation-mode').dispatchEvent(new Event('change', {bubbles: true}));
               });
         });
     }

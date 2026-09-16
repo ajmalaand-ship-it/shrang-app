@@ -17,7 +17,7 @@ with sync_playwright() as p:
         path = urlparse(r.request.url).path
         if r.request.method != 'GET':
             raise AssertionError('Unexpected outbound action')
-        if path in ['/css/shrang.css', '/js/shrang-ui.js'] or path.startswith('/favicons/'):
+        if path in ['/css/shrang.css', '/js/shrang-ui.js', '/js/shrang-select.js'] or path.startswith('/favicons/'):
             f = ROOT / 'public' / path.lstrip('/')
             if f.is_file():
                 r.fulfill(path=str(f)); return
@@ -56,18 +56,16 @@ with sync_playwright() as p:
             assert page.locator('#sh-avatar-drop').is_visible()
             page.keyboard.press('Escape')
             page.locator('[data-mode="song"]').click()
-            page.locator('#song-language').select_option('ps')
-            page.locator('#pronunciation-mode').select_option('automatic')
-            for select in page.locator('select:visible').all():
-                assert fitted(select)
-                css = select.evaluate('e=>{let s=getComputedStyle(e);return {image:s.backgroundImage,pos:s.backgroundPosition,pad:s.paddingInlineEnd}}')
-                assert 'svg' in css['image'] and float(css['pad'].replace('px','')) >= 40
-                assert ('100%' in css['pos']) == (locale == 'en'), css
-            label = page.locator('.sh-selected-label')
-            if width <= 480:
-                assert label.is_visible() and fitted(label)
-                assert label.inner_text() == 'Build from approved pronunciation rules'
-                assert label.evaluate('e=>e.scrollWidth<=e.clientWidth+1')
+            for target, value in [('#song-language', 'ps'), ('#pronunciation-mode', 'automatic')]:
+                select = page.locator(target)
+                btn = page.locator('#'+select.get_attribute('data-shrang-trigger'))
+                btn.click()
+                index = select.evaluate('(e,v)=>Array.from(e.options).findIndex(o=>o.value===v)', value)
+                page.locator('#'+btn.get_attribute('aria-controls')).get_by_role('option').nth(index).click()
+                assert select.input_value() == value
+                assert fitted(btn)
+            assert btn.inner_text() == 'Build from approved pronunciation rules'
+            assert btn.evaluate('e=>e.scrollWidth<=e.clientWidth+1')
             if width in [1440,390,320] and locale in ['en','ps']:
                 page.screenshot(path='/tmp/interactions-'+locale+'-'+str(width)+'.png', full_page=True)
             counts['header_layouts'] += 1
