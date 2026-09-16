@@ -7,11 +7,13 @@ use App\Mail\WelcomeMail;
 use App\Models\User;
 use App\Services\AdminSettingsService;
 use App\Services\EmailVerificationPolicy;
+use App\Services\TurnstileVerifier;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class RegisterController extends Controller
@@ -29,6 +31,12 @@ class RegisterController extends Controller
             'password' => ['required', 'string', 'min:8', 'confirmed'],
             'language' => ['nullable', 'in:ps,fa,ur,ar,hi,en'],
         ]);
+        if (! app(TurnstileVerifier::class)->passes($request->input('cf-turnstile-response'), $request->ip())) {
+            throw ValidationException::withMessages([
+                'cf-turnstile-response' => "We couldn't verify this signup. Please try again.",
+            ]);
+        }
+
         $bonus = (int) config('credits.free_tier.registration_bonus', 20);
         try {
             $bonus = app(AdminSettingsService::class)->get('free_tier_bonus', config('credits.free_tier.registration_bonus', 20));

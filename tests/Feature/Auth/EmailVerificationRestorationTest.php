@@ -25,6 +25,11 @@ class EmailVerificationRestorationTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        config(['turnstile.secret_key' => 'synthetic-turnstile-secret']);
+        Http::preventStrayRequests();
+        Http::fake(['https://challenges.cloudflare.com/turnstile/v0/siteverify' => Http::response([
+            'success' => true, 'hostname' => 'shrang.com', 'action' => 'register',
+        ])]);
 
         Schema::create('users', function (Blueprint $table): void {
             $table->uuid('id')->primary();
@@ -494,6 +499,7 @@ class EmailVerificationRestorationTest extends TestCase
     {
         return [
             'name' => 'Verification Test',
+            'cf-turnstile-response' => 'synthetic-token',
             'email' => 'verify-test@example.com',
             'password' => 'password123',
             'password_confirmation' => 'password123',

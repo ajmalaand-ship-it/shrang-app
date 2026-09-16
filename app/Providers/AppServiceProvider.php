@@ -1,5 +1,8 @@
 <?php
 namespace App\Providers;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\RateLimiter;
 use App\Models\Clip;
 use App\Policies\ClipPolicy;
 use App\Services\AI\AIProviderInterface;
@@ -36,5 +39,9 @@ class AppServiceProvider extends ServiceProvider
         \Illuminate\Pagination\Paginator::useBootstrap();
         $this->app->useLangPath(resource_path("lang"));
         Gate::policy(Clip::class, ClipPolicy::class);
+        RateLimiter::for('registration', fn (Request $request) => [
+            Limit::perMinute(5)->by('minute:'.$request->ip()),
+            Limit::perHour(20)->by('hour:'.$request->ip()),
+        ]);
     }
 }

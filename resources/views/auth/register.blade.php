@@ -44,6 +44,10 @@
         <input id="password_confirmation" type="password" name="password_confirmation"
                class="sh-input" required>
     </div>
+    <div class="sh-field">
+        <div class="cf-turnstile" data-sitekey="{{ config('turnstile.site_key') }}" data-action="{{ config('turnstile.action') }}" data-size="flexible"></div>
+    </div>
+    <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
     <button type="submit" class="sh-btn sh-btn--primary sh-btn--full" style="margin-top:0.5rem;">{{ __('ui.auth.create_account_btn') }}</button>
 </form>
 <p class="sh-auth-footer">{{ __('ui.auth.already_account') }} <a href="{{ route('login') }}">{{ __('ui.nav.login') }}</a></p>
