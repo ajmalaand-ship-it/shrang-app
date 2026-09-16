@@ -1,4 +1,4 @@
-<nav class="sh-nav" id="sh-nav">
+<nav class="sh-nav @auth sh-nav--authenticated @endauth" id="sh-nav">
     <div class="sh-nav__inner">
         <a href="/" class="sh-nav__logo">
             <img src="/favicons/shrang-mark-flat.png" alt="Shrang" class="sh-nav__logo-icon" width="32" height="32">
@@ -20,6 +20,19 @@
             @endauth
         </ul>
         <div class="sh-nav__right">
+            @auth
+                @php
+                    // Reuse the page's authoritative available balance when already loaded.
+                    $headerCreditBalance = $songSpendable ?? $regenerationSpendable
+                        ?? (request()->routeIs('credits') && isset($balance)
+                            ? $balance
+                            : app(\App\Services\CreditService::class)->spendableBalance(auth()->user()));
+                @endphp
+                <a href="{{ route('credits') }}" class="sh-nav__credits-pill">
+                    <span class="sh-nav__credits-label">{{ __('ui.nav.credits') }}:</span>
+                    <strong><bdi>{{ number_format($headerCreditBalance) }}</bdi></strong>
+                </a>
+            @endauth
             <div class="sh-nav__lang" id="sh-lang-wrap">
                 <button class="sh-nav__lang-btn" id="sh-lang-btn" aria-label="Language">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
@@ -42,10 +55,6 @@
                 </div>
             </div>
             @auth
-                <a href="{{ route('credits') }}" class="sh-nav__credits-pill">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-                    <strong>{{ auth()->user()->credit_balance }}</strong>
-                </a>
                 <div class="sh-nav__avatar-wrap" id="sh-avatar-wrap">
                     <button class="sh-nav__avatar-btn" id="sh-avatar-btn" aria-label="Account">
                         {{ strtoupper(substr(auth()->user()->name, 0, 1)) }}

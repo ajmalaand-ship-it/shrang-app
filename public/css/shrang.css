@@ -1063,7 +1063,8 @@ img { max-width: 100%; display: block; }
 .sh-nav__lang-drop a.active { color:var(--sh-orange); }
 /* Credits pill */
 .sh-nav__credits-pill {
-    display:none; align-items:center; gap:0.3rem;
+    display:flex; align-items:center; gap:0.3rem;
+    white-space:nowrap; font-variant-numeric:tabular-nums;
     background:var(--sh-dark-3); border:1px solid var(--sh-border);
     border-radius:var(--sh-radius-pill);
     padding:0.3rem 0.75rem;
@@ -1077,6 +1078,23 @@ img { max-width: 100%; display: block; }
 }
 .sh-nav__credits-pill strong { color:var(--sh-orange); font-weight:600; }
 .sh-nav__credits-pill:hover { border-color:var(--sh-orange); }
+/* Keep the available balance readable beside the existing language/account controls. */
+@media(max-width:767px){
+    .sh-nav--authenticated { padding:0; }
+    .sh-nav--authenticated .sh-nav__inner { gap:0.5rem; padding-inline:0.75rem; }
+    .sh-nav--authenticated .sh-nav__right { gap:0.375rem; }
+    .sh-nav--authenticated .sh-nav__credits-pill { padding:0.25rem 0.5rem; }
+    .sh-nav--authenticated .sh-nav__lang-btn span {
+        max-width:4rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+    }
+}
+@media(max-width:480px){
+    .sh-nav--authenticated .sh-nav__credits-pill { flex-direction:column; gap:0; line-height:1.25; }
+    .sh-nav--authenticated .sh-nav__credits-label { font-size:0.65rem; }
+}
+@media(max-width:359px){
+    .sh-nav--authenticated .sh-nav__logo-text { display:none; }
+}
 /* Avatar */
 .sh-nav__avatar-wrap { position:relative; }
 .sh-nav__avatar-btn {
