@@ -58,7 +58,7 @@
                                     Edit
                                 </button>
                                 <form method="POST" action="{{ route('admin.packages.state', $package) }}" style="display:inline;"
-                                    onsubmit="return confirm('{{ $package->is_active ? 'Deactivate this package? It will no longer be available for new purchases.' : 'Activate this package? It will become available for new purchases.' }}')">
+                                    onsubmit="return !!window.ShrangDialog && ShrangDialog.confirmForm(this, '{{ $package->is_active ? 'Deactivate this package? It will no longer be available for new purchases.' : 'Activate this package? It will become available for new purchases.' }}')">
                                     @csrf
                                     @method('PATCH')
                                     <input type="hidden" name="state" value="{{ $package->is_active ? 'deactivate' : 'activate' }}">
@@ -67,7 +67,7 @@
                                     </button>
                                 </form>
                                 <form method="POST" action="{{ route('admin.packages.destroy', $package) }}"
-                                    onsubmit="return confirm('Delete {{ addslashes($package->name) }}? This cannot be undone.')">
+                                    data-confirm-message="{{ 'Delete '.$package->name.'? This cannot be undone.' }}" onsubmit="return !!window.ShrangDialog && ShrangDialog.confirmForm(this, this.dataset.confirmMessage)">
                                     @csrf
                                     @method('DELETE')
                                     <button type="submit" class="sh-btn sh-btn--sm sh-btn--danger">Delete</button>
@@ -88,7 +88,7 @@
             <div class="sh-card__body">
 
                 {{-- Edit form (hidden by default) --}}
-                <form method="POST" id="edit-form" style="display:none;" onsubmit="return confirmMaterialEdit(this);">
+                <form method="POST" id="edit-form" style="display:none;" onsubmit="return !!window.ShrangDialog && confirmMaterialEdit(this);">
                     @csrf
                     @method('PATCH')
                     <div class="sh-field">
@@ -115,7 +115,7 @@
                 </form>
 
                 {{-- Create form --}}
-                <form method="POST" action="{{ route('admin.packages.store') }}" id="create-form" onsubmit="return confirmCreate(this);">
+                <form method="POST" action="{{ route('admin.packages.store') }}" id="create-form" onsubmit="return !!window.ShrangDialog && confirmCreate(this);">
                     @csrf
                     <input type="hidden" name="create_token" value="{{ $createToken }}">
                     <div class="sh-field">
@@ -169,7 +169,7 @@ function cancelEdit() {
     document.getElementById('package-form-title').textContent = 'Add New Package';
 }
 function confirmCreate(form) {
-    return confirm('Create and activate ' + form.elements.name.value + ' with ' + form.elements.credits.value + ' credits for $' + form.elements.price_dollars.value + ' USD?');
+    return ShrangDialog.confirmForm(form, 'Create and activate ' + form.elements.name.value + ' with ' + form.elements.credits.value + ' credits for $' + form.elements.price_dollars.value + ' USD?');
 }
 function confirmMaterialEdit(form) {
     if (!editingPackage) return false;
@@ -180,7 +180,7 @@ function confirmMaterialEdit(form) {
     if (String(form.elements.price_dollars.value) !== String(editingPackage.price)) {
         changes.push('Price: $' + editingPackage.price + ' → $' + form.elements.price_dollars.value);
     }
-    return changes.length === 0 || confirm('Confirm package financial changes:\n\n' + changes.join('\n'));
+    return changes.length === 0 || ShrangDialog.confirmForm(form, 'Confirm package financial changes:\n\n' + changes.join('\n'));
 }
 </script>
 @endsection

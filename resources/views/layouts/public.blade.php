@@ -112,5 +112,6 @@ document.addEventListener('DOMContentLoaded', function() {
 });
 </script>
 @yield('page_js')
+    @include('components.dialogs')
 </body>
 </html>

@@ -115,5 +115,6 @@
 
 </div>
 
+    @include('components.dialogs')
 </body>
 </html>

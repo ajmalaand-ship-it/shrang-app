@@ -115,7 +115,7 @@ $displayTitle = $clip->display_title;
         <p class="studio-failed__suggestion">{{ __('ui.studio.failed_suggestion') }}</p>
         <div class="studio-failed__actions">
             <a href="{{ route('create') }}" class="sh-btn sh-btn--primary">{{ __('ui.studio.failed_create_new') }}</a>
-            <form method="POST" action="{{ route('studio.delete', $clip) }}" onsubmit="return confirm('{{ __('ui.studio.delete_clip_confirm') }}')">
+            <form method="POST" action="{{ route('studio.delete', $clip) }}" onsubmit="return !!window.ShrangDialog && ShrangDialog.confirmForm(this, '{{ __('ui.studio.delete_clip_confirm') }}')">
                 @csrf
                 @method('DELETE')
                 <button type="submit" class="sh-btn sh-btn--ghost">{{ __('ui.studio.failed_delete') }}</button>
@@ -450,7 +450,7 @@ $displayTitle = $clip->display_title;
                 @if($clip->language === 'ps' && $audioAsset->type === 'song_audio')
                 <div class="sh-field">
                     <label class="sh-label">Pashto Singing Version</label>
-                    <select name="pronunciation_mode" class="sh-select">
+                    <select name="pronunciation_mode" data-show-selected-label class="sh-select">
                         <option value="original">Use original lyrics</option>
                         <option value="automatic">Build from approved pronunciation rules</option>
                         <option value="manual">Use the edited version below</option>
@@ -575,7 +575,7 @@ $displayTitle = $clip->display_title;
                         <span class="studio-cover-upload-name" id="cover-replace-name"></span>
                         <button type="submit" class="sh-btn sh-btn--primary sh-btn--sm studio-cover-replace-submit">{{ __('ui.studio.upload_cover_btn') }}</button>
                     </form>
-                    <form method="POST" action="{{ route('studio.cover.delete', $clip) }}" class="studio-cover-delete-form" onsubmit="return confirm('{{ __('ui.studio.delete_cover_confirm') }}');">
+                    <form method="POST" action="{{ route('studio.cover.delete', $clip) }}" class="studio-cover-delete-form" onsubmit="return !!window.ShrangDialog && ShrangDialog.confirmForm(this, '{{ __('ui.studio.delete_cover_confirm') }}');">
                         @csrf
                         @method('DELETE')
                         <button type="submit" class="studio-cover-delete-text">
@@ -706,7 +706,7 @@ $displayTitle = $clip->display_title;
                             </button>
                         </form>
 
-                        <form method="POST" action="{{ route('studio.video.delete', $clip) }}" onsubmit="return confirm('{{ __('ui.studio.remove_video_confirm') }}');">
+                        <form method="POST" action="{{ route('studio.video.delete', $clip) }}" onsubmit="return !!window.ShrangDialog && ShrangDialog.confirmForm(this, '{{ __('ui.studio.remove_video_confirm') }}');">
                             @csrf
                             @method('DELETE')
                             <button type="submit" class="sh-btn sh-btn--ghost sh-btn--sm studio-cover-delete-btn">
@@ -875,7 +875,7 @@ $displayTitle = $clip->display_title;
                 <div class="studio-reel-manage-panel">
                     <span class="studio-reel-style__label">{{ __('ui.studio.manage_reel_label') }}</span>
 
-                    <form method="POST" action="{{ route('studio.reel.delete', $clip) }}" onsubmit="return confirm('{{ __('ui.studio.delete_reel_confirm') }}');">
+                    <form method="POST" action="{{ route('studio.reel.delete', $clip) }}" onsubmit="return !!window.ShrangDialog && ShrangDialog.confirmForm(this, '{{ __('ui.studio.delete_reel_confirm') }}');">
                         @csrf
                         @method('DELETE')
                         <button type="submit" class="sh-btn sh-btn--ghost sh-btn--sm studio-cover-delete-btn">
@@ -982,7 +982,7 @@ function studioShare(btn) {
             setTimeout(function() { btn.textContent = orig; }, 2000);
         });
     } else {
-        window.prompt('Copy this link:', url);
+        ShrangDialog.copyLink(url, btn);
     }
 }
 

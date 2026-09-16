@@ -34,7 +34,7 @@
                 </a>
             @endauth
             <div class="sh-nav__lang" id="sh-lang-wrap">
-                <button class="sh-nav__lang-btn" id="sh-lang-btn" aria-label="Language">
+                <button class="sh-nav__lang-btn" id="sh-lang-btn" aria-expanded="false" aria-controls="sh-lang-drop" aria-label="Language">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
                     <span>@switch($locale ?? 'en')
 @case('ps') پښتو @break
@@ -56,7 +56,7 @@
             </div>
             @auth
                 <div class="sh-nav__avatar-wrap" id="sh-avatar-wrap">
-                    <button class="sh-nav__avatar-btn" id="sh-avatar-btn" aria-label="Account">
+                    <button class="sh-nav__avatar-btn" id="sh-avatar-btn" aria-expanded="false" aria-controls="sh-avatar-drop" aria-label="Account">
                         {{ strtoupper(substr(auth()->user()->name, 0, 1)) }}
                     </button>
                     <div class="sh-nav__avatar-drop" id="sh-avatar-drop">
@@ -170,7 +170,9 @@
     var avatarDrop=document.getElementById('sh-avatar-drop');
     function closeAll(){
         if(langDrop) langDrop.classList.remove('open');
+        if(langBtn) langBtn.setAttribute('aria-expanded', 'false');
         if(avatarDrop) avatarDrop.classList.remove('open');
+        if(avatarBtn) avatarBtn.setAttribute('aria-expanded', 'false');
     }
     function closeDrawer(){
         if(drawer) drawer.classList.remove('open');
@@ -186,14 +188,24 @@
     if(overlay) overlay.addEventListener('click', closeDrawer);
     if(langBtn) langBtn.addEventListener('click',function(e){
         e.stopPropagation();
+        var wasOpen = langDrop.classList.contains('open');
         closeAll();
-        langDrop.classList.toggle('open');
+        if (!wasOpen) { langDrop.classList.add('open'); langBtn.setAttribute('aria-expanded', 'true'); }
     });
     if(avatarBtn) avatarBtn.addEventListener('click',function(e){
         e.stopPropagation();
+        var wasOpen = avatarDrop.classList.contains('open');
         closeAll();
-        avatarDrop.classList.toggle('open');
+        if (!wasOpen) { avatarDrop.classList.add('open'); avatarBtn.setAttribute('aria-expanded', 'true'); }
     });
-    document.addEventListener('click', closeAll);
+    document.addEventListener('click', function(e) {
+        if (!e.target.closest('#sh-lang-wrap, #sh-avatar-wrap')) closeAll();
+    });
+    document.addEventListener('keydown', function(e) {
+        if (e.key !== 'Escape') return;
+        var button = langDrop && langDrop.classList.contains('open') ? langBtn
+            : avatarDrop && avatarDrop.classList.contains('open') ? avatarBtn : null;
+        if (button) { closeAll(); button.focus(); e.preventDefault(); }
+    });
 })();
 </script>

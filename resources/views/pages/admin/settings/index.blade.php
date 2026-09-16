@@ -30,7 +30,7 @@
                 These controls affect account access and cost-bearing generation.
             </p>
             <form method="POST" action="{{ route('admin.settings.email-verification.update') }}"
-                  onsubmit="return confirmChangedSettings(this, 'Change email verification policy? This can change protected access, generation access, and whether existing unverified users can sign in to verify.');">
+                  onsubmit="return !!window.ShrangDialog && confirmChangedSettings(this, 'Change email verification policy? This can change protected access, generation access, and whether existing unverified users can sign in to verify.');">
                 @csrf
                 @foreach ([
                     \App\Services\EmailVerificationPolicy::MASTER => ['Email Verification', 'Master switch for verification enforcement. Turning it OFF stops the verification access policy; turning it ON applies the dependent controls below.'],
@@ -90,7 +90,7 @@
                             <td>{{ $setting->label }}</td>
                             <td>
                                 <form method="POST" action="{{ route("admin.settings.update") }}" style="display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap;"
-                                      @if($confirmation) onsubmit='return confirmChangedSettings(this, @js($confirmation));' @endif>
+                                      @if($confirmation) data-confirm-message="{{ $confirmation }}" onsubmit="return !!window.ShrangDialog && confirmChangedSettings(this, this.dataset.confirmMessage);" @endif>
                                     @csrf
                                     <input type="hidden" name="key" value="{{ $setting->key }}">
                                     @if ($ui)
@@ -132,7 +132,7 @@ function confirmChangedSettings(form, message) {
         return current !== control.dataset.original;
     });
 
-    return !changed || window.confirm(message);
+    return !changed || ShrangDialog.confirmForm(form, message);
 }
 </script>
 @endsection

@@ -39,7 +39,7 @@
         <div class="sh-card__header">Full Refund</div>
         <div class="sh-card__body">
             <p style="margin-top:0;">This sends a full refund request to Stripe. Shrang will update final refund and purchased-credit status only after the verified Stripe webhook confirms the refund.</p>
-            <form method="POST" action="{{ route('admin.payments.refund', $payment) }}" onsubmit="return confirm('Refund the full payment of ${{ number_format($payment->amount_cents / 100, 2) }}?\n\nThis sends a full refund request to Stripe.\nShrang will update final refund and purchased-credit status only after the verified Stripe webhook confirms the refund.\n\nReason: ' + this.elements.reason.value);">
+            <form method="POST" action="{{ route('admin.payments.refund', $payment) }}" onsubmit="return !!window.ShrangDialog && ShrangDialog.confirmForm(this, 'Refund the full payment of ${{ number_format($payment->amount_cents / 100, 2) }}?\n\nThis sends a full refund request to Stripe.\nShrang will update final refund and purchased-credit status only after the verified Stripe webhook confirms the refund.\n\nReason: ' + this.elements.reason.value);">
                 @csrf
                 <div class="sh-field">
                     <label class="sh-label" for="full-refund-reason">Reason <span style="color:var(--sh-orange);">*required</span></label>

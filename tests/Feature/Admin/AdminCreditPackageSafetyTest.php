@@ -247,7 +247,7 @@ final class AdminCreditPackageSafetyTest extends TestCase
         self::assertStringContainsString('Credits: ', $html);
         self::assertStringContainsString('Price: $', $html);
         self::assertStringContainsString('Deactivate this package?', $html);
-        self::assertStringContainsString('changes.length === 0 || confirm', $html);
+        self::assertStringContainsString('changes.length === 0 || ShrangDialog.confirmForm', $html);
         self::assertStringNotContainsString('name="stripe_price_id"', $html);
 
         $this->actingAs($admin)->patch(route('admin.packages.update', $package), $this->payload('', ['name' => 'Renamed']))

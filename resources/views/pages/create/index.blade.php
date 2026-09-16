@@ -182,7 +182,7 @@
 
                 <div class="sh-field" id="pashto-singing-options">
                     <label class="sh-label" for="pronunciation-mode">Pashto Singing Version</label>
-                    <select id="pronunciation-mode" name="pronunciation_mode" class="sh-select">
+                    <select id="pronunciation-mode" name="pronunciation_mode" data-show-selected-label class="sh-select">
                         <option value="original">Use original lyrics</option>
                         <option value="automatic">Build from approved pronunciation rules</option>
                         <option value="manual">Use my edited Singing Version</option>

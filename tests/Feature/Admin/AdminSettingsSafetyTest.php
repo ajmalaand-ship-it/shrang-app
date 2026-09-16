@@ -183,7 +183,7 @@ final class AdminSettingsSafetyTest extends TestCase
         $response->assertOk()
             ->assertSee('Master switch for verification enforcement')
             ->assertSee('data-original="1"', false)
-            ->assertSee('return !changed || window.confirm(message);', false)
+            ->assertSee('return !changed || ShrangDialog.confirmForm(form, message);', false)
             ->assertDontSee('Keep OFF');
     }
 

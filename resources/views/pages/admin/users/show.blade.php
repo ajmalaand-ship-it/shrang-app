@@ -78,7 +78,7 @@
         <div class="sh-card">
             <div class="sh-card__header">Adjust Credits</div>
             <div class="sh-card__body">
-                <form method="POST" action="{{ route('admin.users.credits', $user) }}" onsubmit="return confirmCreditAdjustment(this);">
+                <form method="POST" action="{{ route('admin.users.credits', $user) }}" onsubmit="return !!window.ShrangDialog && confirmCreditAdjustment(this);">
                     @csrf
                     <input type="hidden" name="adjustment_id" value="{{ $creditAdjustmentId }}">
                     <div class="sh-field">
@@ -265,7 +265,7 @@ function confirmCreditAdjustment(form) {
     const action = form.querySelector('[name="action"]').value === 'deduct' ? 'Deduct' : 'Add';
     const amount = form.querySelector('[name="amount"]').value;
     const reason = form.querySelector('[name="reason"]').value.trim();
-    return window.confirm(`${action} ${amount} credits ${action === 'Add' ? 'to' : 'from'} this user?\nReason: ${reason}`);
+    return ShrangDialog.confirmForm(form, `${action} ${amount} credits ${action === 'Add' ? 'to' : 'from'} this user?\nReason: ${reason}`);
 }
 </script>
 @endsection

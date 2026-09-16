@@ -50,9 +50,9 @@
                                     @csrf @method('PATCH')
                                     <button class="sh-btn sh-btn--sm sh-btn--ghost">{{ $feature->is_blocked ? 'Unblock' : 'Block' }}</button>
                                 </form>
-                                <form method="POST" action="{{ route('admin.discover.unfeature', $clip) }}" style="display:inline;">
+                                <form method="POST" action="{{ route('admin.discover.unfeature', $clip) }}" onsubmit="return !!window.ShrangDialog && ShrangDialog.confirmForm(this, 'Remove from Discover?')" style="display:inline;">
                                     @csrf @method('DELETE')
-                                    <button class="sh-btn sh-btn--sm sh-btn--danger" onclick="return confirm('Remove from Discover?')">Remove</button>
+                                    <button class="sh-btn sh-btn--sm sh-btn--danger">Remove</button>
                                 </form>
                             </div>
                         </td>

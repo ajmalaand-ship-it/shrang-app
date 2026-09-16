@@ -26,7 +26,7 @@
                         <td>Song music mode</td>
                         <td>
                             <form method="POST" action="{{ route('admin.ai.update') }}" style="display:flex;gap:0.5rem;"
-                                  onsubmit="return confirmChangedAiMode(this);">
+                                  onsubmit="return !!window.ShrangDialog && confirmChangedAiMode(this);">
                                 @csrf
                                 <input type="hidden" name="key" value="lyria_song_mode">
                                 <select name="value" class="sh-input" data-original="{{ $songMode }}" style="max-width:260px;">
@@ -44,7 +44,7 @@
                         <td>Background music mode</td>
                         <td>
                             <form method="POST" action="{{ route('admin.ai.update') }}" style="display:flex;gap:0.5rem;"
-                                  onsubmit="return confirmChangedAiMode(this);">
+                                  onsubmit="return !!window.ShrangDialog && confirmChangedAiMode(this);">
                                 @csrf
                                 <input type="hidden" name="key" value="lyria_bed_mode">
                                 <select name="value" class="sh-input" data-original="{{ $bedMode }}" style="max-width:260px;">
@@ -70,7 +70,7 @@ function confirmChangedAiMode(form) {
         return true;
     }
 
-    return window.confirm('Change this AI mode? The selection can affect the provider generation path, output duration, and quota/cost behavior.');
+    return ShrangDialog.confirmForm(form, 'Change this AI mode? The selection can affect the provider generation path, output duration, and quota/cost behavior.');
 }
 </script>
 @endsection

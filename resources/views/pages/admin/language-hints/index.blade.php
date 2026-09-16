@@ -65,7 +65,7 @@
                         <a class="sh-btn sh-btn--ghost sh-btn--sm" href="{{ route('admin.language-hints.edit', $hint) }}">Edit</a>
                         <form method="POST" action="{{ route('admin.language-hints.toggle', $hint) }}" style="display:inline">@csrf @method('PATCH')<button class="sh-btn sh-btn--ghost sh-btn--sm">{{ $hint->is_active ? 'Deactivate' : 'Activate' }}</button></form>
                         <form method="POST" action="{{ route('admin.language-hints.retire', $hint) }}" style="display:inline">@csrf @method('PATCH')<button class="sh-btn sh-btn--ghost sh-btn--sm">Retire</button></form>
-                        <form method="POST" action="{{ route('admin.language-hints.destroy', $hint) }}" style="display:inline" onsubmit="return confirm('Delete this hint?')">@csrf @method('DELETE')<button class="sh-btn sh-btn--danger sh-btn--sm">Delete</button></form>
+                        <form method="POST" action="{{ route('admin.language-hints.destroy', $hint) }}" style="display:inline" onsubmit="return !!window.ShrangDialog && ShrangDialog.confirmForm(this, 'Delete this hint?')">@csrf @method('DELETE')<button class="sh-btn sh-btn--danger sh-btn--sm">Delete</button></form>
                     </td></tr>
                 @endforeach
                 </tbody></table>
