@@ -456,6 +456,8 @@ img { max-width: 100%; display: block; }
 .admin-sidebar__logo-arabic { font-size: 1.25rem; color: var(--sh-orange); font-family: var(--sh-font-rtl); }
 .admin-sidebar__logo-latin { font-size: 0.875rem; font-weight: 600; color: var(--sh-text-muted); }
 .admin-sidebar__nav { flex: 1; padding: 1rem 0; display: flex; flex-direction: column; gap: 0.25rem; }
+.admin-sidebar__section { display: flex; flex-direction: column; }
+.admin-sidebar__section-label { padding: 0.8rem 1.5rem 0.2rem; color: var(--sh-text-muted); font-size: 0.65rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
 .admin-sidebar__link { display: block; padding: 0.625rem 1.5rem; font-size: 0.875rem; color: var(--sh-text-muted); text-decoration: none; transition: all var(--sh-transition); border-left: 3px solid transparent; }
 .admin-sidebar__link:hover { color: var(--sh-text); background: var(--sh-dark-3); }
 .admin-sidebar__link.active { color: var(--sh-orange); background: rgba(232,115,42,0.08); border-left-color: var(--sh-orange); }
@@ -490,7 +492,23 @@ img { max-width: 100%; display: block; }
 .admin-audit-table th:nth-child(3), .admin-audit-table td:nth-child(3) { min-width: 180px; padding-right: 1.5rem; }
 .admin-audit-table th:nth-child(4), .admin-audit-table td:nth-child(4) { min-width: 220px; padding-left: 1.5rem; border-left: 1px solid var(--sh-border); }
 .admin-section-title { font-size: 1rem; font-weight: 600; margin-bottom: 1rem; color: var(--sh-text); }
-@media (max-width: 768px) { .admin-layout { grid-template-columns: 1fr; } .admin-sidebar { position: relative; height: auto; } }
+.admin-attention-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; margin-bottom: 2rem; }
+.admin-attention-row { display: flex; justify-content: space-between; gap: 1rem; padding: 0.45rem 0; border-bottom: 1px solid var(--sh-border); font-size: 0.825rem; }
+.admin-attention-row:last-child { border-bottom: 0; }
+.admin-attention-row time, .admin-attention-row > :last-child { color: var(--sh-text-muted); text-align: right; }
+.admin-attention-summary, .admin-attention-empty { margin: 0 0 0.5rem; font-size: 0.8rem; }
+@media (max-width: 768px) {
+    .admin-layout { grid-template-columns: 1fr; }
+    .admin-sidebar { position: relative; height: auto; }
+    .admin-sidebar__nav { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0; }
+    .admin-sidebar__dashboard-link { grid-column: 1 / -1; }
+    .admin-sidebar__section-label { padding-left: 1rem; padding-right: 1rem; }
+    .admin-sidebar__section .admin-sidebar__link { padding-left: 1rem; padding-right: 1rem; }
+    .admin-attention-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 420px) {
+    .admin-sidebar__nav { grid-template-columns: 1fr; }
+}
 
 .admin-table-row { display: flex; justify-content: space-between; align-items: center; padding: 0.5rem 0; border-bottom: 1px solid var(--sh-border); }
 .admin-table-row:last-child { border-bottom: none; }
@@ -677,6 +695,7 @@ img { max-width: 100%; display: block; }
     .home-hero__actions .sh-btn,
     .home-hero__actions .home-hero__ghost { width:100%; text-align:center; justify-content:center; }
     .home-hero__ghost { white-space:normal; line-height:1.35; padding:0.85rem 1rem; }
+    .home-hero__cta { white-space:normal; }
     .home-section { padding:2.25rem 1.25rem; }
     .home-section__sub { font-size:0.95rem; line-height:1.55; margin-bottom:1.5rem; }
     .home-featured { grid-template-columns:1fr; gap:1rem; }
@@ -2302,6 +2321,113 @@ input[type="password"] {
     padding-left: 1rem; padding-right: 1rem; line-height: 1.3;
 }
 .create-submit-btn .sh-btn-badge { margin-left: 0; flex-shrink: 0; }
+
+.create-credit-balance {
+    margin: 0 0 0.65rem;
+    text-align: center;
+}
+
+.create-credit-balance strong {
+    color: var(--sh-text);
+}
+
+/* Shared Shrang credit-action dialog, established by Studio regeneration. */
+body.studio-dialog-open {
+    overflow: hidden;
+}
+
+.studio-dialog-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 1200;
+    display: grid;
+    place-items: center;
+    padding: 1rem;
+    background: rgba(5, 3, 2, 0.78);
+    backdrop-filter: blur(3px);
+}
+
+.studio-dialog-backdrop[hidden] { display: none; }
+
+.studio-dialog {
+    width: min(100%, 480px);
+    max-height: min(86vh, 620px);
+    overflow-y: auto;
+    padding: clamp(1.25rem, 4vw, 1.75rem);
+    border: 1px solid var(--sh-border);
+    border-radius: 18px;
+    background: var(--sh-surface, #17110d);
+    box-shadow: 0 24px 70px rgba(0, 0, 0, 0.5);
+    color: var(--sh-text, #f7eee8);
+}
+
+.studio-dialog:focus {
+    outline: 2px solid var(--sh-orange);
+    outline-offset: 3px;
+}
+
+.studio-dialog__title {
+    margin: 0 0 0.65rem;
+    font-size: clamp(1.25rem, 5vw, 1.55rem);
+    line-height: 1.25;
+}
+
+.studio-dialog__text {
+    margin: 0.45rem 0;
+    color: var(--sh-text-muted);
+    line-height: 1.55;
+}
+
+.studio-dialog__credit-summary {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.65rem;
+    margin: 1.25rem 0;
+}
+
+.studio-dialog__credit-summary > div {
+    padding: 0.8rem;
+    border: 1px solid var(--sh-border);
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.035);
+}
+
+.studio-dialog__credit-summary dt {
+    color: var(--sh-text-muted);
+    font-size: 0.78rem;
+}
+
+.studio-dialog__credit-summary dd {
+    margin: 0.2rem 0 0;
+    color: var(--sh-text);
+    font-weight: 700;
+}
+
+.studio-dialog__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.65rem;
+    justify-content: flex-end;
+}
+
+@media (max-width: 480px) {
+    .studio-dialog-backdrop {
+        align-items: end;
+        padding: 0.75rem;
+    }
+
+    .studio-dialog {
+        width: 100%;
+        border-radius: 18px 18px 14px 14px;
+    }
+
+    .studio-dialog__credit-summary { grid-template-columns: 1fr; }
+    .studio-dialog__actions { flex-direction: column; }
+    .studio-dialog__actions .sh-btn {
+        width: 100%;
+        justify-content: center;
+    }
+}
 
 @media (max-width: 600px) {
     .sh-field--row { grid-template-columns: 1fr; }

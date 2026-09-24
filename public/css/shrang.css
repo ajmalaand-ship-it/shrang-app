@@ -695,6 +695,7 @@ img { max-width: 100%; display: block; }
     .home-hero__actions .sh-btn,
     .home-hero__actions .home-hero__ghost { width:100%; text-align:center; justify-content:center; }
     .home-hero__ghost { white-space:normal; line-height:1.35; padding:0.85rem 1rem; }
+    .home-hero__cta { white-space:normal; }
     .home-section { padding:2.25rem 1.25rem; }
     .home-section__sub { font-size:0.95rem; line-height:1.55; margin-bottom:1.5rem; }
     .home-featured { grid-template-columns:1fr; gap:1rem; }
