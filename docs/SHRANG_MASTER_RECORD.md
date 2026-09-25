@@ -405,6 +405,8 @@ Other old proposals (such as previous-audio selection, object storage/CDN or add
 16. Owner authorizes background Analytics snapshots, truthful query-level zero aggregates, unchanged metrics/events/credentials, and exact tested commit/deployment plus one bootstrap refresh; completed and LIVE verified in ADMIN-ANALYTICS-SNAPSHOT-01.
 
 17. **AdSense — OWNER DECISION / FUTURE WORK AFTER APPROVAL:** Wait for AdSense approval before building Admin → Ads, banner/display ad placements, rewarded-ad generation walls or other actual ad-serving integration. This avoids building around assumptions before the advertising products/options approved and available for Shrang are known. Preserve the planned direction: light/non-crowded display ads for free users on suitable high-traffic pages; rewarded ads before free-credit generation where supported; a cleaner/ad-free experience for paying users; and future Android/iOS advertising through the appropriate mobile Google advertising system. These are future plans, not implemented features or authorization to begin development now.
+18. **GitHub — OWNER DECISION (2026-09-24):** Do not push to GitHub; GitHub is not used as a backup.
+19. **Android signing key / release bundle / Play Console — POSTPONED BY OWNER (2026-09-24):** Not started.
 
 Superseded monetary/UTC, translation timing and other approaches are in section 15, not current decisions.
 
