@@ -2,9 +2,10 @@
 
 ## 0. READ THIS FIRST, EVERY SESSION
 At the start of EVERY session, before doing anything else:
-1. Read SHRANG_CURRENT_STATUS.md in this directory, FULLY.
+1. Read docs/SHRANG_MASTER_RECORD.md, FULLY.
 2. It is the single source of truth — where we are, what's done, what's left.
-3. Continue from its section 11 (Current Exact Task). Do not invent a task.
+   (SHRANG_CURRENT_STATUS.md is historical only; never use it to decide work.)
+3. Continue from its "Current work" line and open incidents. Do not invent a task.
 4. If anything conflicts with this file, STOP and ask the human (Ajmal).
 
 ## 1. PRODUCTION — NO SAFETY NET
