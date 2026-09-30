@@ -19,6 +19,11 @@ final class DashboardCompactRegressionTest extends TestCase
         self::assertSame('sqlite', config('database.default'));
         self::assertSame(':memory:', config('database.connections.sqlite.database'));
         Schema::dropAllTables();
+        // Account-owned inserts lock the owning user; every clip has one in the real schema.
+        Schema::create('users', function (Blueprint $table): void {
+            $table->uuid('id')->primary();
+            $table->timestamp('deletion_started_at')->nullable();
+        });
         Schema::create('clips', function (Blueprint $table): void {
             $table->uuid('id')->primary();
             $table->uuid('user_id');
@@ -65,6 +70,7 @@ final class DashboardCompactRegressionTest extends TestCase
     public function test_my_clips_does_not_load_or_query_failure_diagnostics_per_card(): void
     {
         $userId = (string) Str::uuid();
+        DB::table('users')->insert(['id' => $userId]);
         foreach (range(1, 3) as $number) {
             $clip = Clip::query()->create([
                 'user_id' => $userId, 'title' => "Synthetic {$number}",

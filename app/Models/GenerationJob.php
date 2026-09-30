@@ -11,7 +11,7 @@ class GenerationJob extends Model
 {
     protected function performUpdate(\Illuminate\Database\Eloquent\Builder $query)
     {
-        if (\Illuminate\Support\Facades\Schema::hasColumn('users', 'deletion_started_at') && $this->isDirty('status') && in_array($this->status, ['pending', 'running'], true)) {
+        if ($this->isDirty('status') && in_array($this->status, ['pending', 'running'], true)) {
             return \Illuminate\Support\Facades\DB::transaction(function () use ($query) {
                 \App\Services\AccountWriteGuard::lock((string) $this->user_id);
                 return parent::performUpdate($query);

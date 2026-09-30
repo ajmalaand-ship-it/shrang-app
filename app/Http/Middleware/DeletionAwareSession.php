@@ -6,7 +6,6 @@ use App\Models\User;
 use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 
 class DeletionAwareSession extends StartSession
 {
@@ -29,7 +28,7 @@ class DeletionAwareSession extends StartSession
                 return parent::saveSession($request);
             }
         }
-        if (! is_string($id) || ! Schema::hasColumn('users', 'deletion_started_at')) {
+        if (! is_string($id)) {
             return parent::saveSession($request);
         }
 

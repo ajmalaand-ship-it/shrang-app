@@ -29,6 +29,11 @@ final class SensitiveDiagnosticSourcePreventionTest extends TestCase
         $this->assertIsolatedTestDatabase();
         Schema::dropAllTables();
 
+        // Generation job inserts lock the owning user; every job has one in the real schema.
+        Schema::create('users', function (Blueprint $table): void {
+            $table->uuid('id')->primary();
+            $table->timestamp('deletion_started_at')->nullable();
+        });
         Schema::create('generation_jobs', function (Blueprint $table): void {
             $table->uuid('id')->primary();
             $table->uuid('user_id');
@@ -61,9 +66,11 @@ final class SensitiveDiagnosticSourcePreventionTest extends TestCase
 
     public function test_new_generation_diagnostics_are_allowlisted_before_persistence(): void
     {
+        $userId = (string) Str::uuid();
+        DB::table('users')->insert(['id' => $userId]);
         $job = GenerationJob::query()->create([
             'id' => (string) Str::uuid(),
-            'user_id' => (string) Str::uuid(),
+            'user_id' => $userId,
             'job_class' => 'SyntheticJob',
             'status' => 'failed',
             'error_message' => 'FFmpeg failed at '.self::PRIVATE_TEXT,

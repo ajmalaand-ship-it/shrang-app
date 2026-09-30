@@ -20,6 +20,11 @@ final class FailurePresentationTest extends TestCase
         self::assertSame('sqlite', config('database.default'));
         self::assertSame(':memory:', config('database.connections.sqlite.database'));
         Schema::dropAllTables();
+        // Account-owned inserts lock the owning user; every clip and job has one in the real schema.
+        Schema::create('users', function (Blueprint $table): void {
+            $table->uuid('id')->primary();
+            $table->timestamp('deletion_started_at')->nullable();
+        });
         Schema::create('clips', function (Blueprint $table): void {
             $table->uuid('id')->primary();
             $table->uuid('user_id');
@@ -180,6 +185,7 @@ final class FailurePresentationTest extends TestCase
     private function fixture(?string $error, string $createdAt = '2026-08-27 12:00:00'): array
     {
         $userId = (string) Str::uuid();
+        DB::table('users')->insert(['id' => $userId]);
         $clip = Clip::query()->create([
             'id' => (string) Str::uuid(), 'user_id' => $userId, 'title' => 'Synthetic',
             'status' => 'failed',

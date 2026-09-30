@@ -5,7 +5,6 @@ namespace App\Services;
 use App\Models\GenerationJob;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
 
 class AccountWriteGuard
@@ -27,11 +26,9 @@ class AccountWriteGuard
             if (! $job) {
                 return null;
             }
-            if (Schema::hasColumn('users', 'deletion_started_at')) {
-                $user = User::whereKey($job->user_id)->lockForUpdate()->first();
-                if (! $user || $user->deletion_started_at !== null) {
-                    return null;
-                }
+            $user = User::whereKey($job->user_id)->lockForUpdate()->first();
+            if (! $user || $user->deletion_started_at !== null) {
+                return null;
             }
             $job = GenerationJob::whereKey($id)->lockForUpdate()->first();
             if (! $job || ! in_array($job->status, ['pending', 'running'], true)) {
@@ -50,11 +47,9 @@ class AccountWriteGuard
             if (! $job) {
                 return false;
             }
-            if (Schema::hasColumn('users', 'deletion_started_at')) {
-                $user = User::whereKey($job->user_id)->lockForUpdate()->first();
-                if (! $user || $user->deletion_started_at !== null) {
-                    return false;
-                }
+            $user = User::whereKey($job->user_id)->lockForUpdate()->first();
+            if (! $user || $user->deletion_started_at !== null) {
+                return false;
             }
             $job = GenerationJob::whereKey($id)->lockForUpdate()->first();
             if (! $job || ! in_array($job->status, ['pending', 'running'], true)) {

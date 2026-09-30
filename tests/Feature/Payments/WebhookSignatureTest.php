@@ -37,6 +37,13 @@ class WebhookSignatureTest extends TestCase
             $table->timestamp('processed_at')->nullable();
             $table->timestamp('created_at')->useCurrent();
         });
+        // Webhook inserts look up the related order; the table always exists in the real schema.
+        Schema::dropIfExists('payment_orders');
+        Schema::create('payment_orders', function (Blueprint $table): void {
+            $table->uuid('id')->primary();
+            $table->string('stripe_payment_intent_id')->nullable();
+            $table->string('deleted_account_reference')->nullable();
+        });
         Queue::fake();
     }
 

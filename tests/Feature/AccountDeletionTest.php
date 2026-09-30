@@ -1173,6 +1173,39 @@ class AccountDeletionTest extends TestCase
         }
     }
 
+    public function test_deletion_guards_on_hot_paths_do_not_inspect_the_schema(): void
+    {
+        $user = $this->user();
+        $order = $this->order($user);
+        $queries = [];
+        DB::listen(function ($query) use (&$queries) {
+            $queries[] = $query->sql;
+        });
+
+        $clip = $this->clip($user);
+        $job = GenerationJob::create(['user_id' => $user->id, 'clip_id' => $clip->id, 'job_class' => 'SyntheticJob', 'status' => 'pending']);
+        $this->assertSame('running', AccountWriteGuard::startGeneration($job->id)?->status);
+        $this->assertTrue(AccountWriteGuard::generationOutput($job->id, fn () => null));
+        WebhookEvent::forceCreate(['created_at' => now(), 'source' => 'stripe', 'event_type' => 'payment_intent.succeeded', 'idempotency_key' => 'evt_synthetic_hot_path', 'payload' => ['type' => 'payment_intent.succeeded', 'data' => ['object' => ['payment_intent' => $order->stripe_payment_intent_id]]], 'signature_verified' => true, 'status' => 'received']);
+        $middleware = new class(app('session')) extends DeletionAwareSession
+        {
+            public function persist($request)
+            {
+                return $this->saveSession($request);
+            }
+        };
+        $request = Request::create('/synthetic-session');
+        $session = app('session')->driver();
+        $session->start();
+        $session->put(['login_web_synthetic' => $user->id]);
+        $request->setLaravelSession($session);
+        $middleware->persist($request);
+
+        $this->assertSame($user->id, $session->get('login_web_synthetic'));
+        $this->assertNotEmpty(array_filter($queries, fn ($sql) => str_contains($sql, 'from "users"')));
+        $this->assertSame([], array_values(array_filter($queries, fn ($sql) => preg_match('/sqlite_master|pragma_|information_schema/i', $sql) === 1)));
+    }
+
     public function test_session_persistence_cannot_recreate_deleted_user_personal_data(): void
     {
         $user = $this->user();

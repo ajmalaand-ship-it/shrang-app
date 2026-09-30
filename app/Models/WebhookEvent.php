@@ -7,11 +7,9 @@ class WebhookEvent extends Model
 {
     protected function performInsert(\Illuminate\Database\Eloquent\Builder $query)
     {
-        if (! \Illuminate\Support\Facades\Schema::hasColumn('payment_orders', 'deleted_account_reference')
-            || ! \App\Services\DeletedAccountEvidence::orderForPayload((array) $this->payload)) return parent::performInsert($query);
+        if (! \App\Services\DeletedAccountEvidence::orderForPayload((array) $this->payload)) return parent::performInsert($query);
         return \Illuminate\Support\Facades\DB::transaction(function () use ($query) {
-            $order = \Illuminate\Support\Facades\Schema::hasColumn('payment_orders', 'deleted_account_reference')
-                ? \App\Services\DeletedAccountEvidence::orderForPayload((array) $this->payload, true) : null;
+            $order = \App\Services\DeletedAccountEvidence::orderForPayload((array) $this->payload, true);
             if ($order && $order->deleted_account_reference !== null) {
                 $this->payload = \App\Services\DeletedAccountEvidence::paymentPayload((array) $this->payload);
             }
