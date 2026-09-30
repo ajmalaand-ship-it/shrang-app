@@ -149,7 +149,7 @@ class GenerateCoverImageJob implements ShouldQueue
 
                     return;
                 }
-                app(GenerationTerminalService::class)->fail($genJob->id, 'terminal_provider_or_output_failure');
+                app(GenerationTerminalService::class)->failOrDefer($genJob->id, 'terminal_provider_or_output_failure', null, (int) $genJob->attempts);
                 Log::error('GenerateCoverImageJob: no image data returned', ['clip_id' => $this->clipId, 'reason_code' => 'terminal_provider_or_output_failure']);
             }
         } catch (\Exception $e) {
@@ -164,7 +164,7 @@ class GenerateCoverImageJob implements ShouldQueue
     public function failed(?\Throwable $exception): void
     {
         if (isset($this->params['generation_job_id'])) {
-            app(GenerationTerminalService::class)->fail($this->params['generation_job_id'], 'queue_attempts_exhausted');
+            app(GenerationTerminalService::class)->failOrDefer($this->params['generation_job_id'], 'queue_attempts_exhausted');
         }
     }
 }

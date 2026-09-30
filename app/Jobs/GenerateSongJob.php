@@ -176,7 +176,7 @@ class GenerateSongJob implements ShouldQueue
 
     private function handleFailure(GenerationJob $job, string $error, CreditService $creditService): void
     {
-        app(GenerationTerminalService::class)->fail($this->generationJobId, 'terminal_provider_or_output_failure', $creditService);
+        app(GenerationTerminalService::class)->failOrDefer($this->generationJobId, 'terminal_provider_or_output_failure', $creditService, (int) $job->attempts);
         Log::error('GenerateSongJob failed', [
             'generation_job_id' => $this->generationJobId,
             'clip_id' => $job->clip_id,
@@ -186,6 +186,6 @@ class GenerateSongJob implements ShouldQueue
 
     public function failed(?\Throwable $exception): void
     {
-        app(GenerationTerminalService::class)->fail($this->generationJobId, 'queue_attempts_exhausted');
+        app(GenerationTerminalService::class)->failOrDefer($this->generationJobId, 'queue_attempts_exhausted');
     }
 }

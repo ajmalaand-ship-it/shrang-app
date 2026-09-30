@@ -18,6 +18,8 @@ use ReflectionClass;
 
 final class StaleGenerationResolver
 {
+    private const JOB_CLASSES = [GenerateSongJob::class, GenerateBedMusicJob::class, GenerateCoverImageJob::class, GenerateReelJob::class];
+
     public function __construct(
         private readonly GenerationAttentionState $attention,
         private readonly AccountQueueGuard $queue,
@@ -40,24 +42,20 @@ final class StaleGenerationResolver
                 return 'account_state_uncertain';
             }
             $job = GenerationJob::query()->whereKey($candidate->id)->lockForUpdate()->first();
-            if (! $job || $this->attention->forJob($job) !== 'stale') {
+            $reason = $job ? $this->reasonFor($job) : null;
+            if ($reason === null) {
                 return 'no_longer_stale';
             }
-            if (! in_array($job->job_class, [GenerateSongJob::class, GenerateBedMusicJob::class, GenerateCoverImageJob::class, GenerateReelJob::class], true)
-                || $job->provider_job_id !== null) {
+            if (! in_array($job->job_class, self::JOB_CLASSES, true) || $job->provider_job_id !== null) {
                 return 'provider_state_uncertain';
             }
-            $timeout = (new ReflectionClass($job->job_class))->getDefaultProperties()['timeout'];
+            $timeout = $this->timeoutFor($job);
             // Reuse job execution deadlines + the existing 30-second completion
             // margin from AccountDeletionService; never use Redis retry_after as a deadline.
             if (! $job->updated_at || ($job->status === 'running' && ! $job->started_at)) {
                 return 'execution_state_uncertain';
             }
-            $lastActivity = $job->updated_at;
-            if ($job->started_at && $job->started_at->gt($lastActivity)) {
-                $lastActivity = $job->started_at;
-            }
-            if ($lastActivity->copy()->addSeconds($timeout + 30)->gte(now())) {
+            if ($this->lastActivity($job)->addSeconds($timeout + 30)->gte(now())) {
                 return 'execution_still_possible';
             }
             $clip = Clip::query()->whereKey($job->clip_id)->lockForUpdate()->first();
@@ -94,7 +92,55 @@ final class StaleGenerationResolver
                 return 'queued_or_queue_state_uncertain';
             }
 
-            return $this->terminal->fail($job->id, 'stale_generation_abandoned') ? 'resolved' : 'no_longer_stale';
+            return $this->terminal->fail($job->id, $reason) ? 'resolved' : 'no_longer_stale';
         });
+    }
+
+    /**
+     * Why an active job may be resolved once every proof in resolve() holds, or null.
+     * Seven-day stale work (unchanged), running work well past its execution deadline,
+     * or pending work that never reached a worker.
+     */
+    public function reasonFor(GenerationJob $job): ?string
+    {
+        if ($this->attention->forJob($job) === 'stale') {
+            return 'stale_generation_abandoned';
+        }
+        if ($job->status === 'running') {
+            $timeout = $this->timeoutFor($job);
+            if ($timeout === null || ! $job->started_at || ! $job->updated_at) {
+                return null;
+            }
+            $grace = (int) config('generation.monitor.abandoned_grace_minutes', 60);
+
+            return $this->lastActivity($job)->addSeconds($timeout + 30)->addMinutes($grace)->lte(now())
+                ? 'overdue_generation_abandoned' : null;
+        }
+        if ($job->status === 'pending' && $job->created_at) {
+            $minutes = (int) config('generation.monitor.lost_pending_minutes', 120);
+
+            return $job->created_at->lte(now()->subMinutes($minutes)) ? 'lost_pending_generation' : null;
+        }
+
+        return null;
+    }
+
+    private function timeoutFor(GenerationJob $job): ?int
+    {
+        if (! in_array($job->job_class, self::JOB_CLASSES, true)) {
+            return null;
+        }
+
+        return (int) (new ReflectionClass($job->job_class))->getDefaultProperties()['timeout'];
+    }
+
+    private function lastActivity(GenerationJob $job): \Carbon\CarbonInterface
+    {
+        $lastActivity = $job->updated_at->copy();
+        if ($job->started_at && $job->started_at->gt($lastActivity)) {
+            $lastActivity = $job->started_at->copy();
+        }
+
+        return $lastActivity;
     }
 }

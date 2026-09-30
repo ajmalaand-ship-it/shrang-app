@@ -372,7 +372,7 @@ class GenerateReelJob implements ShouldQueue
 
     public function failed(?\Throwable $exception): void
     {
-        app(GenerationTerminalService::class)->fail($this->generationJobId, 'queue_attempts_exhausted');
+        app(GenerationTerminalService::class)->failOrDefer($this->generationJobId, 'queue_attempts_exhausted');
     }
 
     /** Build the FFmpeg command for the MINIMAL DARK template (cover hero on warm charcoal). */

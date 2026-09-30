@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Jobs\RecordGenerationFailureJob;
 use App\Models\Clip;
 use App\Models\GenerationJob;
 use Illuminate\Support\Facades\DB;
@@ -49,5 +50,40 @@ final class GenerationTerminalService
         }
 
         return true;
+    }
+
+    /**
+     * Record a terminal failure now or, if that write fails (for example the database is
+     * unavailable), retry it later from the Redis queue instead of leaving the job active.
+     * Never rethrows, so a provider is not called again because the failure was unsaved.
+     * $attempt, when given, lets the retry stand down if a newer attempt has started.
+     */
+    public function failOrDefer(string $generationJobId, string $reasonCode, ?CreditService $credits = null, ?int $attempt = null): void
+    {
+        try {
+            $this->fail($generationJobId, $reasonCode, $credits);
+
+            return;
+        } catch (\Throwable) {
+            // Fall through to a durable retry; the unsaved failure must not keep the job running.
+        }
+        $context = ['generation_job_id' => $generationJobId, 'reason_code' => $reasonCode];
+        try {
+            RecordGenerationFailureJob::dispatch($generationJobId, $reasonCode, $attempt)
+                ->delay(now()->addSeconds(RecordGenerationFailureJob::BACKOFF[0]));
+        } catch (\Throwable) {
+            try {
+                Log::error('Generation terminal failure could not be recorded or deferred', $context);
+            } catch (\Throwable) {
+                // The stale monitor still resolves proven-abandoned work later.
+            }
+
+            return;
+        }
+        try {
+            Log::warning('Generation terminal failure deferred', $context);
+        } catch (\Throwable) {
+            // Diagnostic logging must not undo the queued retry.
+        }
     }
 }

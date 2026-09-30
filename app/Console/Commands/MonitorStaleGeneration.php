@@ -37,6 +37,17 @@ final class MonitorStaleGeneration extends Command
                     throw new \RuntimeException('Monitor cursor unavailable.');
                 }
             }
+            // Younger active work past the abandonment windows is selected directly, so it is
+            // found within one run instead of waiting for the cursor to reach it.
+            $overdue = (clone $query)->reorder('created_at')
+                ->where('created_at', '>', now()->subDays($staleDays))
+                ->where(fn ($query) => $query
+                    ->where(fn ($query) => $query->where('status', 'running')
+                        ->where('started_at', '<=', now()->subMinutes((int) config('generation.monitor.abandoned_grace_minutes', 60))))
+                    ->orWhere(fn ($query) => $query->where('status', 'pending')
+                        ->where('created_at', '<=', now()->subMinutes((int) config('generation.monitor.lost_pending_minutes', 120)))))
+                ->limit(25)->get()
+                ->filter(fn (GenerationJob $job): bool => in_array($resolver->reasonFor($job), ['overdue_generation_abandoned', 'lost_pending_generation'], true));
         } catch (\Throwable) {
             $this->error('Generation monitoring is unavailable; no records were resolved.');
 
@@ -61,11 +72,17 @@ final class MonitorStaleGeneration extends Command
         $report['scope'] = 'current_batch';
         $report['batch_limit'] = 25;
         $report['inspected_total'] = $jobs->count();
+        $overdueRunning = $overdue->where('status', 'running');
+        $lostPending = $overdue->where('status', 'pending');
+        $report['overdue_total'] = $overdueRunning->count();
+        $report['overdue_groups'] = $group($overdueRunning);
+        $report['lost_pending_total'] = $lostPending->count();
+        $report['lost_pending_groups'] = $group($lostPending);
         $report['report_only'] = $reportOnly;
         $report['resolved_total'] = 0;
         $report['deferred_groups'] = [];
         if (! $reportOnly) {
-            foreach ($stale as $job) {
+            foreach ($stale->concat($overdue)->unique('id') as $job) {
                 try {
                     $result = $resolver->resolve($job);
                 } catch (\Throwable) {
@@ -79,7 +96,7 @@ final class MonitorStaleGeneration extends Command
                 }
             }
         }
-        if ($report['stale_total'] > 0) {
+        if ($report['stale_total'] + $report['overdue_total'] + $report['lost_pending_total'] > 0) {
             Log::warning('Stale generation states detected', $report);
         }
         if ($this->option('json')) {
@@ -89,6 +106,7 @@ final class MonitorStaleGeneration extends Command
             $this->table(['Job type', 'Status', 'Count'], array_map(fn (array $g): array => [$g['job_type'], $g['status'], $g['count']], $report['stale_groups']));
             $this->info('Current batch: attention-threshold active generation jobs: '.$report['attention_total']);
             $this->table(['Job type', 'Status', 'Count'], array_map(fn (array $g): array => [$g['job_type'], $g['status'], $g['count']], $report['attention_groups']));
+            $this->info('Running jobs past their deadline plus grace: '.$report['overdue_total'].'; pending jobs past the lost window: '.$report['lost_pending_total']);
         }
 
         if (! $this->option('json')) {
