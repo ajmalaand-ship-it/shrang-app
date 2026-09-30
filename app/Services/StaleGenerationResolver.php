@@ -125,6 +125,29 @@ final class StaleGenerationResolver
         return null;
     }
 
+    /**
+     * When the abandonment windows in reasonFor() first apply to an active job, or null
+     * when resolve() would not act on it. Read-only; the proofs in resolve() still decide.
+     */
+    public function resolvableAt(GenerationJob $job): ?\Carbon\CarbonInterface
+    {
+        $timeout = $this->timeoutFor($job);
+        if ($timeout === null || $job->provider_job_id !== null || ! $job->updated_at) {
+            return null;
+        }
+        $deadline = $this->lastActivity($job)->addSeconds($timeout + 30);
+        if ($job->status === 'running') {
+            return $job->started_at ? $deadline->addMinutes((int) config('generation.monitor.abandoned_grace_minutes', 60)) : null;
+        }
+        if ($job->status === 'pending' && $job->created_at) {
+            $lost = $job->created_at->copy()->addMinutes((int) config('generation.monitor.lost_pending_minutes', 120));
+
+            return $lost->gt($deadline) ? $lost : $deadline;
+        }
+
+        return null;
+    }
+
     private function timeoutFor(GenerationJob $job): ?int
     {
         if (! in_array($job->job_class, self::JOB_CLASSES, true)) {

@@ -3,7 +3,6 @@
 namespace App\Services;
 
 use App\Models\AiUsageLog;
-use App\Models\GenerationJob;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
@@ -12,11 +11,20 @@ class OwnerFailureSignals
     public function collect(array $system): array
     {
         $issues = [];
-        if (! isset($system['checked_at']) || ! is_int($system['checked_at']) || abs(time() - $system['checked_at']) > 600) {
+        $queue = [];
+        $fresh = isset($system['checked_at']) && is_int($system['checked_at']) && abs(time() - $system['checked_at']) <= 600;
+        if (! $fresh) {
             $issues['runtime'] = 'Monitoring could not confirm the current server status.';
         } else {
-            if (($system['worker'] ?? null) !== true || ($system['redis'] ?? null) !== true) {
-                $issues['queue'] = 'The generation worker or its queue service is unavailable.';
+            $worker = ($system['worker'] ?? null) === true;
+            $redis = ($system['redis'] ?? null) === true;
+            if (! $worker || ! $redis) {
+                $queue[] = match (true) {
+                    ! $worker && ! $redis => 'The generation worker and the queue service (Redis) are not running.',
+                    ! $worker => 'The generation worker is not running.',
+                    default => 'The queue service (Redis) is not running.',
+                };
+                $issues['queue'] = $queue[0];
             }
             if (($system['backup'] ?? null) !== 'ok') {
                 $issues['backup'] = ($system['backup'] ?? null) === 'failed'
@@ -29,16 +37,12 @@ class OwnerFailureSignals
         }
         try {
             DB::connection()->getPdo();
-            if (GenerationJob::where('status', 'pending')->where('created_at', '<=', now()->subMinutes((int) config('generation.monitor.pending_minutes', 30)))->exists()) {
-                $issues['queue'] = 'Generation is waiting longer than the existing attention threshold.';
+            $stuck = app(OwnerQueueSignal::class)->collect();
+            if ($stuck['queue'] !== []) {
+                $issues['queue'] = implode("\n", [...$queue, ...$stuck['queue']]);
             }
-            // Existing attention thresholds only; observing these records never changes them.
-            $running = GenerationJob::where('status', 'running')->select(['job_class', 'status', 'started_at', 'created_at'])->orderBy('created_at')->limit(100)->get();
-            foreach ($running as $job) {
-                if (app(GenerationAttentionState::class)->forJob($job) !== null) {
-                    $issues['queue'] = 'Generation is taking longer than the existing attention threshold.';
-                    break;
-                }
+            if ($stuck['queue_unresolved'] !== []) {
+                $issues['queue_unresolved'] = implode("\n", $stuck['queue_unresolved']);
             }
             // Bounded recent evidence, fixed provider names and safe categories; no raw error text is read.
             $usage = AiUsageLog::where('created_at', '>=', now()->subMinutes(15))
@@ -69,17 +73,18 @@ class OwnerFailureSignals
         } catch (\Throwable) {
             $issues['runtime'] = 'The application cache is unavailable.';
         }
+        // A stale observer snapshot is not trusted for disk levels either.
+        $storage = app(OwnerStorageSignal::class)->collect($fresh ? ($system['disks'] ?? null) : null);
         foreach (['public', 'media_private', 'media_temp'] as $disk) {
             $root = config('filesystems.disks.'.$disk.'.root');
             if (! is_string($root) || ! is_dir($root) || ! is_readable($root) || ! is_writable($root)) {
-                $issues['storage'] = 'An application media directory is unavailable or cannot be written.';
+                array_unshift($storage['storage'], 'An application media directory is unavailable or cannot be written.');
+                break;
             }
         }
-        foreach ([storage_path(), sys_get_temp_dir()] as $root) {
-            $total = @disk_total_space($root);
-            $free = @disk_free_space($root);
-            if ($total !== false && $free !== false && $total > 0 && $free / $total <= 0.10) {
-                $issues['storage'] = 'A filesystem used by the application is at least 90% full.';
+        foreach ($storage as $area => $lines) {
+            if ($lines !== []) {
+                $issues[$area] = implode("\n", $lines);
             }
         }
 

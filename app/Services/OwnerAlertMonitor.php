@@ -8,6 +8,9 @@ use Illuminate\Support\Facades\Mail;
 
 final class OwnerAlertMonitor
 {
+    // Areas with their own cooldown so an escalation is not silenced by the earlier, milder alert.
+    private const LABELS = ['storage_critical' => 'Storage (critical)', 'queue_unresolved' => 'Queue (not auto-resolved)'];
+
     public function __construct(private OwnerAlertState $state, private OwnerAlertRecipient $recipient, private OwnerFailureSignals $signals) {}
 
     public function run(array $system, bool $reportOnly = false, bool $test = false): array
@@ -37,9 +40,15 @@ final class OwnerAlertMonitor
                 $history[$area] = $now;
             }
             $this->state->write('cooldown.json', $history);
+            // The first line of a reason is its summary; further lines are its details.
+            $sections = [];
+            foreach ($due as $area => $reason) {
+                $lines = explode("\n", $reason);
+                $sections[] = ['label' => self::LABELS[$area] ?? ucfirst($area), 'summary' => array_shift($lines), 'lines' => $lines];
+            }
             try {
                 Mail::send((new ShrangTransactionalMail('Shrang needs attention', 'emails.owner-alert', [
-                    'issues' => $due, 'occurredAt' => now()->utc()->format('Y-m-d H:i:s').' UTC',
+                    'sections' => $sections, 'occurredAt' => now()->utc()->format('Y-m-d H:i:s').' UTC',
                     'adminUrl' => url('/admin'),
                 ]))->to($email));
             } catch (\Throwable) {

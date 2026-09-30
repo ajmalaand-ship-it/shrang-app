@@ -29,7 +29,10 @@ final class OwnerAlertsTest extends TestCase
     {
         parent::setUp();
         $this->rebuildIsolatedMediaSchema();
-        Schema::table('generation_jobs', fn (Blueprint $t) => $t->timestamp('started_at')->nullable());
+        Schema::table('generation_jobs', function (Blueprint $t) {
+            $t->timestamp('started_at')->nullable();
+            $t->string('provider_job_id')->nullable();
+        });
         (require base_path('database/migrations/2026_05_24_134033_create_ai_usage_logs_table.php'))->up();
         $this->stateDirectory = storage_path('framework/testing/owner-alerts-'.Str::uuid());
         $this->app->instance(OwnerAlertState::class, new OwnerAlertState($this->stateDirectory));
