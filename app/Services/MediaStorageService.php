@@ -275,6 +275,95 @@ final class MediaStorageService
         return 'moved';
     }
 
+    /**
+     * An old version that was never marked retired: ready, not primary, not temporary, and a ready primary
+     * of the same clip and type exists. (Rows from before the 2026-08-23 lifecycle migration look like this.)
+     * A clip's only version is never superseded.
+     */
+    public function isSuperseded(MediaAsset $asset): bool
+    {
+        return $asset->lifecycle_status === 'ready' && ! $asset->is_primary && ! $asset->is_temp
+            && MediaAsset::query()->where('clip_id', $asset->clip_id)->where('type', $asset->type)->where('id', '!=', $asset->id)
+                ->where('is_primary', true)->where('lifecycle_status', 'ready')->where('is_temp', false)->exists();
+    }
+
+    /**
+     * Retire one superseded public-disk row and move its file to the private disk, unless the file is
+     * shared with a row that stays live (a cover regenerated in place): then only the row is retired.
+     * Returns retired_and_moved | retired_file_kept_shared (would_* when not applying) | not_applicable.
+     * A failed move puts the row back to 'ready' so nothing is half-done.
+     */
+    public function retireSuperseded(MediaAsset $asset, bool $apply = true): string
+    {
+        $asset->refresh();
+        $public = (string) config('media.public_disk', 'public');
+        if ($asset->storage_disk !== $public || ! $this->isSuperseded($asset)) {
+            return 'not_applicable';
+        }
+        $stays = MediaAsset::query()->where('storage_disk', $public)->where('storage_key', $asset->storage_key)
+            ->where('id', '!=', $asset->id)->where('lifecycle_status', '!=', 'retired')->get()
+            ->contains(fn (MediaAsset $other): bool => ! $this->isSuperseded($other));
+        if (! $apply) {
+            return $stays ? 'would_retire_file_kept_shared' : 'would_retire_and_move';
+        }
+        $asset->update(['lifecycle_status' => 'retired']);
+        try {
+            $moved = $this->moveRetiredOffPublicDisk($asset);
+        } catch (\Throwable $e) {
+            if ($asset->fresh()->storage_disk === $public) {
+                $asset->update(['lifecycle_status' => 'ready']);
+            }
+            throw $e;
+        }
+
+        return $moved === 'moved' ? 'retired_and_moved' : 'retired_file_kept_shared';
+    }
+
+    /**
+     * Undo one manifest entry written by media:retire-public: move the file back if it was moved, then restore
+     * the previous lifecycle. Returns restored | already_restored | would_restore | not_applicable.
+     */
+    public function restoreFromManifest(array $entry, bool $apply = true): string
+    {
+        $asset = MediaAsset::query()->find($entry['asset_id'] ?? null);
+        $public = (string) config('media.public_disk', 'public');
+        $private = (string) config('media.private_disk', 'media_private');
+        if (! $asset || $asset->storage_key !== ($entry['key'] ?? null)) {
+            return 'not_applicable';
+        }
+        $moved = ($entry['file_moved'] ?? false) === true;
+        $previous = (string) ($entry['previous_lifecycle'] ?? 'ready');
+        if ($asset->lifecycle_status === $previous && $asset->storage_disk === ($moved ? $public : $asset->storage_disk)) {
+            return 'already_restored';
+        }
+        if (! $apply) {
+            return 'would_restore';
+        }
+        if ($moved && $asset->storage_disk === $private) {
+            $plan = $this->copyVerified($asset, $public);
+            try {
+                DB::transaction(function () use ($asset, $public, $previous): void {
+                    MediaAsset::query()->where('storage_disk', $asset->storage_disk)->where('storage_key', $asset->storage_key)
+                        ->where('lifecycle_status', 'retired')->update(['storage_disk' => $public]);
+                    $asset->update(['lifecycle_status' => $previous]);
+                });
+            } catch (\Throwable $e) {
+                if ($plan['created']) {
+                    Storage::disk($public)->delete($asset->storage_key);
+                }
+                throw $e;
+            }
+            if (! Storage::disk($private)->delete($asset->storage_key) && Storage::disk($private)->exists($asset->storage_key)) {
+                throw new RuntimeException('Media restored, but the private copy could not be removed.');
+            }
+
+            return 'restored';
+        }
+        $asset->update(['lifecycle_status' => $previous]);
+
+        return 'restored';
+    }
+
     public function reconcile(MediaAsset $asset, bool $apply): string
     {
         if (! $asset->clip) {
