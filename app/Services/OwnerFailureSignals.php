@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\AiUsageLog;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 class OwnerFailureSignals
 {
@@ -72,6 +73,15 @@ class OwnerFailureSignals
             }
         } catch (\Throwable) {
             $issues['runtime'] = 'The application cache is unavailable.';
+        }
+        try {
+            $exposure = app(OwnerMediaExposureSignal::class)->collect();
+            if ($exposure['media_exposure'] !== []) {
+                $issues['media_exposure'] = implode("\n", $exposure['media_exposure']);
+            }
+        } catch (\Throwable) {
+            Log::warning('Media exposure check could not run.');
+            $issues['media_exposure'] = 'The public media exposure check could not run. Check the application log.';
         }
         // A stale observer snapshot is not trusted for disk levels either.
         $storage = app(OwnerStorageSignal::class)->collect($fresh ? ($system['disks'] ?? null) : null);

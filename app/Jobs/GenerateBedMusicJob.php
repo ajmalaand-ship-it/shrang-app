@@ -57,7 +57,7 @@ class GenerateBedMusicJob implements ShouldQueue
                     $filename = 'audio/'.$this->generationJobId.'.mp3';
                     $clip = Clip::findOrFail($job->clip_id);
                     $mediaStorage ??= app(MediaStorageService::class);
-                    $storageDisk = $mediaStorage->diskForVisibility($clip->visibility);
+                    $storageDisk = $mediaStorage->diskForClip($clip);
                     if (! Storage::disk($storageDisk)->put($filename, $audioBytes)) {
                         $this->handleFailure($job, 'storage_write_failed', $creditService);
 
@@ -72,7 +72,7 @@ class GenerateBedMusicJob implements ShouldQueue
                         return;
                     }
                     $fileSize = filesize($path);
-                    MediaAsset::where('clip_id', $job->clip_id)->whereIn('type', ['song_audio', 'bed_audio', 'uploaded_audio'])->update(['is_primary' => false, 'lifecycle_status' => 'retired']);
+                    $mediaStorage->retireClipAssets((string) $job->clip_id, ['song_audio', 'bed_audio', 'uploaded_audio'], $filename);
                     MediaAsset::updateOrCreate([
                         'generation_job_id' => $this->generationJobId,
                         'type' => 'bed_audio',

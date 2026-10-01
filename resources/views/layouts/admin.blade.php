@@ -108,6 +108,9 @@
             @if(session('error'))
                 <div class="sh-notice sh-notice--danger">{{ session('error') }}</div>
             @endif
+            @if(session('warning'))
+                <div class="sh-notice sh-notice--warning">{{ session('warning') }}</div>
+            @endif
 
             @yield('content')
         </div>

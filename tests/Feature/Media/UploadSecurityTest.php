@@ -251,7 +251,10 @@ class UploadSecurityTest extends TestCase
         $this->assertFalse($prior->fresh()->is_primary);
         $this->assertSame('retired', $prior->fresh()->lifecycle_status);
         $this->assertSame(1, MediaAsset::where('is_primary', true)->count());
-        Storage::disk('public')->assertExists($prior->storage_key);
+        // The retired file is kept, but off the public disk (Apache serves that disk directly).
+        Storage::disk('public')->assertMissing($prior->storage_key);
+        Storage::disk('media_private')->assertExists($prior->storage_key);
+        $this->assertSame('media_private', $prior->fresh()->storage_disk);
     }
 
     public function test_upload_authorization_and_disabled_audio_remain(): void
@@ -306,7 +309,8 @@ class UploadSecurityTest extends TestCase
         $this->assertSame(2, MediaAsset::where('lifecycle_status', 'retired')->count());
         $primary = MediaAsset::where('is_primary', true)->firstOrFail();
         $this->assertSame($primary->storage_key, $clip->fresh()->cover_image_key);
-        $this->assertCount(3, Storage::disk('public')->allFiles());
+        $this->assertCount(1, Storage::disk('public')->allFiles());
+        $this->assertCount(2, Storage::disk('media_private')->allFiles());
     }
 
     public function test_configured_video_limit_rejects_before_probe_and_hint_matches(): void

@@ -85,13 +85,12 @@ class UploadedMediaService
                 // Serialize competing uploads and resolve current visibility after acquiring the lock.
                 AccountWriteGuard::lock((string) $clip->user_id);
                 $current = Clip::query()->lockForUpdate()->findOrFail($clip->id);
-                $disk = $this->storage->diskForVisibility($current->visibility);
+                $disk = $this->storage->diskForClip($current);
                 if (! Storage::disk($disk)->putFileAs(dirname($key), $file, basename($key))) {
                     throw new RuntimeException('Media upload storage failed.');
                 }
                 $attributes = $this->storage->canonicalAssetAttributes($current, $key);
-                MediaAsset::where('clip_id', $current->id)->where('type', $type)
-                    ->update(['is_primary' => false, 'lifecycle_status' => 'retired']);
+                $this->storage->retireClipAssets((string) $current->id, [$type], $key);
                 MediaAsset::create([
                     'clip_id' => $current->id, 'user_id' => $current->user_id, 'type' => $type,
                     ...$attributes, ...$metadata, 'mime_type' => $mime,

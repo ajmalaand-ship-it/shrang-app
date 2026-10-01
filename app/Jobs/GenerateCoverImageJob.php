@@ -77,7 +77,7 @@ class GenerateCoverImageJob implements ShouldQueue
                         throw new \RuntimeException('Cover provider returned invalid image data');
                     }
                     $filename = 'covers/'.$this->clipId.'.'.$ext;
-                    $storageDisk = $mediaStorage->diskForVisibility($clip->visibility);
+                    $storageDisk = $mediaStorage->diskForClip($clip);
                     if (! Storage::disk($storageDisk)->put($filename, $decodedImage)) {
                         throw new \RuntimeException('Generated cover image could not be stored');
                     }
@@ -115,9 +115,7 @@ class GenerateCoverImageJob implements ShouldQueue
                         Storage::disk($storageDisk)->delete($filename);
                         throw new \RuntimeException('Generated cover image failed final dimension validation');
                     }
-                    MediaAsset::where('clip_id', $clip->id)
-                        ->where('type', 'cover_image')
-                        ->update(['is_primary' => false, 'lifecycle_status' => 'retired']);
+                    $mediaStorage->retireClipAssets((string) $clip->id, ['cover_image'], $filename);
                     MediaAsset::updateOrCreate([
                         'generation_job_id' => $genJob->id,
                         'type' => 'cover_image',

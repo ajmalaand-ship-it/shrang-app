@@ -309,7 +309,7 @@ class GenerateReelJob implements ShouldQueue
             }
             AccountWriteGuard::generationOutput($genJob->id, function () use ($genJob, $clip, $outputPath, $outputFilename, $probeResult, $fileSize, $billing, $mediaStorage) {
                 $clip->refresh();
-                $destination = $mediaStorage->diskForVisibility($clip->fresh()->visibility);
+                $destination = $mediaStorage->diskForClip($clip->fresh());
                 $stream = fopen($outputPath, 'rb');
                 try {
                     if (! $stream || ! Storage::disk($destination)->put($outputFilename, $stream)) {
@@ -324,9 +324,7 @@ class GenerateReelJob implements ShouldQueue
                     throw new \RuntimeException('Reel publication verification failed.');
                 }
                 // Mark old reels not primary
-                MediaAsset::where('clip_id', $clip->id)
-                    ->where('type', 'reel_video')
-                    ->update(['is_primary' => false, 'lifecycle_status' => 'retired']);
+                $mediaStorage->retireClipAssets((string) $clip->id, ['reel_video'], $outputFilename);
                 // Create new reel media asset
                 MediaAsset::updateOrCreate([
                     'generation_job_id' => $this->generationJobId,

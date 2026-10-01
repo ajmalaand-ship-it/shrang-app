@@ -12,11 +12,11 @@ final class MediaExceptionRepairService
 
     public function separateSharedKey(MediaAsset $asset, string $targetKey, bool $apply): string
     {
-        $asset->loadMissing('clip:id,visibility');
+        $asset->loadMissing('clip:id,visibility,moderation_status');
         if (! $asset->clip || $asset->is_temp || $asset->lifecycle_status !== 'ready') {
             throw new RuntimeException('ambiguous_asset_state');
         }
-        $targetDisk = $this->storage->diskForVisibility($asset->clip->visibility);
+        $targetDisk = $this->storage->diskForClip($asset->clip);
         if ($asset->storage_disk === $targetDisk && $asset->storage_key === $targetKey) {
             return 'already_repaired';
         }
@@ -77,9 +77,9 @@ final class MediaExceptionRepairService
 
     public function refreshMetadata(MediaAsset $asset, bool $apply): string
     {
-        $asset->loadMissing('clip:id,visibility');
+        $asset->loadMissing('clip:id,visibility,moderation_status');
         if (! $asset->clip || $asset->is_temp || $asset->lifecycle_status !== 'ready'
-            || $asset->storage_disk !== $this->storage->diskForVisibility($asset->clip->visibility)) {
+            || $asset->storage_disk !== $this->storage->diskForClip($asset->clip)) {
             throw new RuntimeException('ambiguous_asset_state');
         }
         $verified = $this->storage->verifiedAttributes($asset->storage_disk, $asset->storage_key);
@@ -97,11 +97,11 @@ final class MediaExceptionRepairService
 
     public function restoreFromAsset(MediaAsset $missing, MediaAsset $sourceAsset, bool $apply): string
     {
-        $missing->loadMissing('clip:id,visibility');
+        $missing->loadMissing('clip:id,visibility,moderation_status');
         if (! $missing->clip || $missing->is_temp || $missing->lifecycle_status !== 'ready') {
             throw new RuntimeException('ambiguous_asset_state');
         }
-        $targetDisk = $this->storage->diskForVisibility($missing->clip->visibility);
+        $targetDisk = $this->storage->diskForClip($missing->clip);
         $target = Storage::disk($targetDisk);
         $source = Storage::disk($sourceAsset->storage_disk);
         if (! $source->exists($sourceAsset->storage_key)) throw new RuntimeException('alternate_copy_missing');

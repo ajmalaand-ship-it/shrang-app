@@ -93,7 +93,7 @@ class GenerateSongJob implements ShouldQueue
             AccountWriteGuard::generationOutput($job->id, function () use ($job, $audioBytes, $prepared, $result, $mediaStorage, $billing, $audioValidation, $creditService) {
                 $clip = Clip::findOrFail($job->clip_id);
                 $mediaStorage ??= app(MediaStorageService::class);
-                $storageDisk = $mediaStorage->diskForVisibility($clip->visibility);
+                $storageDisk = $mediaStorage->diskForClip($clip);
                 $filename = 'audio/'.$this->generationJobId.'.mp3';
                 $written = Storage::disk($storageDisk)->put($filename, $audioBytes);
                 if ($written === false) {
@@ -125,9 +125,7 @@ class GenerateSongJob implements ShouldQueue
                 }
                 // File is confirmed saved — now update DB
                 // Make this regenerated audio the active primary audio
-                MediaAsset::where('clip_id', $job->clip_id)
-                    ->whereIn('type', ['song_audio', 'bed_audio', 'uploaded_audio'])
-                    ->update(['is_primary' => false, 'lifecycle_status' => 'retired']);
+                $mediaStorage->retireClipAssets((string) $job->clip_id, ['song_audio', 'bed_audio', 'uploaded_audio'], $filename);
 
                 // Create media asset
                 MediaAsset::updateOrCreate([

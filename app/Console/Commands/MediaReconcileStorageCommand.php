@@ -16,7 +16,7 @@ class MediaReconcileStorageCommand extends Command
     {
         $limit = max(1, min(1000, (int) $this->option('limit')));
         $ids = array_values(array_filter((array) $this->option('id')));
-        $query = MediaAsset::query()->with('clip:id,visibility');
+        $query = MediaAsset::query()->with('clip:id,visibility,moderation_status');
         if ($ids !== []) {
             $query->whereIn('id', $ids);
         }

@@ -5,16 +5,21 @@ namespace Tests\Feature\Admin;
 use App\Models\AuditLog;
 use App\Models\Clip;
 use App\Models\ClipReport;
+use App\Models\MediaAsset;
 use App\Models\User;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use RuntimeException;
+use Tests\Support\BuildsIsolatedMediaSchema;
 use Tests\TestCase;
 
 final class ModerationWorkflowTest extends TestCase
 {
+    use BuildsIsolatedMediaSchema;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -25,6 +30,7 @@ final class ModerationWorkflowTest extends TestCase
         self::assertSame(':memory:', config('database.connections.sqlite.database'));
         Schema::dropAllTables();
         $this->schema();
+        $this->useIsolatedMediaDisks();
     }
 
     public function test_report_intake_is_authenticated_eligible_validated_and_duplicate_safe(): void
@@ -170,6 +176,145 @@ final class ModerationWorkflowTest extends TestCase
         self::assertSame(0, AuditLog::count());
     }
 
+    // FPM-POOL-01 Plan B (T2-T4): hiding a clip takes its files off the public disk.
+
+    public function test_hide_moves_every_file_to_private_and_restore_brings_live_files_back(): void
+    {
+        [$admin, $owner, $clip, $report] = $this->hideFixture();
+        $audio = $this->mediaFor($clip, 'public', 'audio/h1.mp3', 'song_audio');
+        $cover = $this->mediaFor($clip, 'public', 'covers/h1.png', 'cover_image');
+        $retired = $this->mediaFor($clip, 'media_private', 'covers/h1-old.png', 'cover_image', 'retired');
+
+        $this->actingAs($admin)->post(route('admin.moderation.hide', $report), ['moderator_note' => 'confirmed violation'])->assertSessionHasNoErrors();
+
+        foreach ([$audio, $cover] as $asset) {
+            self::assertSame('media_private', $asset->fresh()->storage_disk);
+            self::assertSame('ready', $asset->fresh()->lifecycle_status);
+            Storage::disk('public')->assertMissing($asset->storage_key);
+            Storage::disk('media_private')->assertExists($asset->storage_key);
+            self::assertSame(hash('sha256', 'synthetic-media-content'), $asset->fresh()->checksum_sha256);
+        }
+        self::assertSame('retired', $retired->fresh()->lifecycle_status);
+        self::assertSame('hidden', $clip->fresh()->moderation_status);
+        self::assertSame([], Storage::disk('public')->allFiles());
+
+        $this->actingAs($admin)->post(route('admin.moderation.restore', $report), ['restore_reason' => 'restriction removed'])->assertSessionHasNoErrors();
+
+        foreach ([$audio, $cover] as $asset) {
+            self::assertSame('public', $asset->fresh()->storage_disk);
+            Storage::disk('public')->assertExists($asset->storage_key);
+            Storage::disk('media_private')->assertMissing($asset->storage_key);
+        }
+        self::assertSame('media_private', $retired->fresh()->storage_disk, 'a retired version never returns to the public disk');
+        self::assertSame('retired', $retired->fresh()->lifecycle_status);
+        self::assertSame('active', $clip->fresh()->moderation_status);
+    }
+
+    public function test_restore_leaves_a_clip_that_is_private_by_the_owners_choice_private(): void
+    {
+        [$admin, $owner, $clip, $report] = $this->hideFixture();
+        $asset = $this->mediaFor($clip, 'public', 'audio/h2.mp3', 'song_audio');
+        $this->actingAs($admin)->post(route('admin.moderation.hide', $report), ['moderator_note' => 'confirmed violation'])->assertSessionHasNoErrors();
+        $clip->forceFill(['visibility' => 'private'])->save();
+
+        $this->actingAs($admin)->post(route('admin.moderation.restore', $report), ['restore_reason' => 'restriction removed'])->assertSessionHasNoErrors();
+
+        self::assertSame('active', $clip->fresh()->moderation_status);
+        self::assertSame('media_private', $asset->fresh()->storage_disk);
+        Storage::disk('public')->assertMissing('audio/h2.mp3');
+        Storage::disk('media_private')->assertExists('audio/h2.mp3');
+    }
+
+    public function test_a_failed_file_move_rolls_the_hide_back_and_shows_an_error(): void
+    {
+        [$admin, $owner, $clip, $report] = $this->hideFixture();
+        $first = $this->mediaFor($clip, 'public', 'audio/h3-a.mp3', 'song_audio');
+        $second = $this->mediaFor($clip, 'public', 'covers/h3-b.png', 'cover_image');
+        // A different file already sits at the second destination, so that move cannot be verified.
+        Storage::disk('media_private')->put('covers/h3-b.png', 'a different file');
+
+        $this->actingAs($admin)->post(route('admin.moderation.hide', $report), ['moderator_note' => 'confirmed violation'])
+            ->assertSessionHas('error');
+
+        self::assertSame('active', $clip->fresh()->moderation_status);
+        self::assertSame('pending', $report->fresh()->status);
+        self::assertSame(0, AuditLog::count());
+        foreach ([$first, $second] as $asset) {
+            self::assertSame('public', $asset->fresh()->storage_disk);
+            Storage::disk('public')->assertExists($asset->storage_key);
+        }
+        Storage::disk('media_private')->assertMissing('audio/h3-a.mp3', 'the copy made before the failure is removed');
+        self::assertSame('a different file', Storage::disk('media_private')->get('covers/h3-b.png'));
+    }
+
+    public function test_a_clip_whose_file_is_already_missing_can_still_be_hidden(): void
+    {
+        [$admin, $owner, $clip, $report] = $this->hideFixture();
+        $present = $this->mediaFor($clip, 'public', 'audio/h4-a.mp3', 'song_audio');
+        $gone = $this->mediaFor($clip, 'public', 'covers/h4-gone.png', 'cover_image');
+        Storage::disk('public')->delete('covers/h4-gone.png');
+
+        $this->actingAs($admin)->post(route('admin.moderation.hide', $report), ['moderator_note' => 'confirmed violation'])->assertSessionHasNoErrors();
+
+        self::assertSame('hidden', $clip->fresh()->moderation_status);
+        self::assertSame('media_private', $present->fresh()->storage_disk);
+        self::assertSame('public', $gone->fresh()->storage_disk, 'nothing exists to serve or move');
+    }
+
+    public function test_a_private_clip_can_be_hidden_without_touching_its_files(): void
+    {
+        $admin = $this->user(['role' => 'admin']);
+        $clip = $this->clip($this->user(), ['visibility' => 'private']);
+        $report = $this->report($this->user(), $clip);
+        $asset = $this->mediaFor($clip, 'media_private', 'audio/h5.mp3', 'song_audio');
+
+        $this->actingAs($admin)->post(route('admin.moderation.hide', $report), ['moderator_note' => 'confirmed violation'])->assertSessionHasNoErrors();
+
+        self::assertSame('hidden', $clip->fresh()->moderation_status);
+        self::assertSame('media_private', $asset->fresh()->storage_disk);
+    }
+
+    public function test_a_failed_cleanup_of_the_old_public_copy_keeps_the_hide_and_warns_the_admin(): void
+    {
+        [$admin, $owner, $clip, $report] = $this->hideFixture();
+        $asset = $this->mediaFor($clip, 'public', 'audio/h6.mp3', 'song_audio');
+        // A read-only folder: the verified private copy is made, but the old public copy cannot be removed.
+        $folder = dirname(Storage::disk('public')->path('audio/h6.mp3'));
+        chmod($folder, 0555);
+        try {
+            $response = $this->actingAs($admin)->post(route('admin.moderation.hide', $report), ['moderator_note' => 'confirmed violation']);
+        } finally {
+            chmod($folder, 0755);
+        }
+
+        $response->assertSessionHas('success')->assertSessionHas('warning');
+        self::assertStringContainsString('do not treat the clip as fully hidden', session('warning'));
+        self::assertSame('hidden', $clip->fresh()->moderation_status);
+        self::assertSame('media_private', $asset->fresh()->storage_disk);
+        Storage::disk('public')->assertExists('audio/h6.mp3');
+        $this->get(route('admin.moderation.index'))->assertOk()->assertSee('do not treat the clip as fully hidden');
+    }
+
+    /** @return array{0: User, 1: User, 2: Clip, 3: ClipReport} */
+    private function hideFixture(): array
+    {
+        $admin = $this->user(['role' => 'admin']);
+        $owner = $this->user();
+        $clip = $this->clip($owner);
+
+        return [$admin, $owner, $clip, $this->report($this->user(), $clip)];
+    }
+
+    private function mediaFor(Clip $clip, string $disk, string $key, string $type, string $lifecycle = 'ready'): MediaAsset
+    {
+        Storage::disk($disk)->put($key, 'synthetic-media-content');
+
+        return MediaAsset::create([
+            'clip_id' => $clip->id, 'user_id' => $clip->user_id, 'type' => $type, 'storage_disk' => $disk, 'storage_key' => $key,
+            'lifecycle_status' => $lifecycle, 'is_primary' => $lifecycle === 'ready', 'is_temp' => false,
+        ]);
+    }
+
     private function user(array $overrides = []): User
     {
         return User::create($overrides + ['name' => 'User '.Str::random(5), 'email' => Str::uuid().'@example.test', 'password' => 'secret-password', 'role' => 'user', 'is_active' => true]);
@@ -190,6 +335,23 @@ final class ModerationWorkflowTest extends TestCase
         Schema::create('users', fn (Blueprint $t) => $this->userSchema($t));
         Schema::create('clips', fn (Blueprint $t) => $this->clipSchema($t));
         Schema::create('clip_reports', fn (Blueprint $t) => $this->reportSchema($t));
+        // Hide/restore now re-places a clip's media files, so the real media_assets table must exist.
+        Schema::create('media_assets', function (Blueprint $t) {
+            $t->uuid('id')->primary();
+            $t->uuid('clip_id');
+            $t->uuid('user_id')->nullable();
+            $t->string('type')->default('cover_image');
+            $t->string('storage_disk')->default('public');
+            $t->string('storage_key');
+            $t->string('cdn_url')->nullable();
+            $t->string('lifecycle_status')->default('ready');
+            $t->string('deletion_error')->nullable();
+            $t->unsignedBigInteger('file_size_bytes')->default(0);
+            $t->string('checksum_sha256', 64)->nullable();
+            $t->boolean('is_primary')->default(false);
+            $t->boolean('is_temp')->default(false);
+            $t->timestamps();
+        });
         Schema::create('audit_logs', function (Blueprint $t) {
             $t->id();
             $t->uuid('actor_id')->nullable();

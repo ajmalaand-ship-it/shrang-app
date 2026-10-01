@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Mail;
 final class OwnerAlertMonitor
 {
     // Areas with their own cooldown so an escalation is not silenced by the earlier, milder alert.
-    private const LABELS = ['storage_critical' => 'Storage (critical)', 'queue_unresolved' => 'Queue (not auto-resolved)'];
+    private const LABELS = ['storage_critical' => 'Storage (critical)', 'queue_unresolved' => 'Queue (not auto-resolved)', 'media_exposure' => 'Media exposure'];
 
     public function __construct(private OwnerAlertState $state, private OwnerAlertRecipient $recipient, private OwnerFailureSignals $signals) {}
 

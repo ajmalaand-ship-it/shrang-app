@@ -5,16 +5,41 @@ namespace App\Services;
 use App\Models\Clip;
 use App\Models\MediaAsset;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use RuntimeException;
 
 final class MediaStorageService
 {
-    public function diskForVisibility(?string $visibility): string
+    /**
+     * The one rule for where a clip's files live: the public disk only when the clip
+     * is public AND not hidden by moderation. Apache may serve that disk directly, so
+     * anything else must be on the private disk, which only Laravel can serve.
+     */
+    public function diskFor(?string $visibility, ?string $moderationStatus): string
     {
-        return $visibility === 'public'
+        return $visibility === 'public' && $moderationStatus === 'active'
             ? (string) config('media.public_disk', 'public')
             : (string) config('media.private_disk', 'media_private');
+    }
+
+    public function diskForClip(Clip $clip): string
+    {
+        return $this->diskFor($clip->visibility, $this->moderationOf($clip));
+    }
+
+    /** The clip's moderation status, read from the database when the model was loaded without it. */
+    private function moderationOf(Clip $clip): ?string
+    {
+        return $clip->moderation_status ?? Clip::query()->whereKey($clip->getKey())->value('moderation_status');
+    }
+
+    /** Where an existing asset belongs: retired versions are never public. */
+    public function expectedDiskForAsset(MediaAsset $asset): string
+    {
+        return $asset->lifecycle_status === 'retired'
+            ? (string) config('media.private_disk', 'media_private')
+            : $this->diskForClip($asset->clip);
     }
 
     public function deliveryUrl(MediaAsset $asset, bool $download = false): string
@@ -55,7 +80,7 @@ final class MediaStorageService
 
     public function canonicalAssetAttributes(Clip $clip, string $key): array
     {
-        $disk = $this->diskForVisibility($clip->visibility);
+        $disk = $this->diskForClip($clip);
 
         return array_merge([
             'storage_disk' => $disk,
@@ -70,53 +95,103 @@ final class MediaStorageService
     {
         DB::transaction(function () use ($clip, $visibility) {
             AccountWriteGuard::lock((string) $clip->user_id);
-            return $this->transitionVisibilityWhileAvailable($clip, $visibility);
+            if ($clip->visibility === $visibility) {
+                return;
+            }
+            $this->applyClipStorage($clip, ['visibility' => $visibility]);
         });
     }
 
-    private function transitionVisibilityWhileAvailable(Clip $clip, string $visibility): void
+    /**
+     * Move every non-temporary asset to the disk the clip's new state requires, apply the
+     * clip changes with the asset rows in one transaction, then remove the source files.
+     */
+    public function applyClipStorage(Clip $clip, array $clipChanges = []): void
     {
-        if ($clip->visibility === $visibility) {
-            return;
+        $move = $this->prepareClipMove($clip, $clipChanges);
+        try {
+            $this->commitPreparedMove($move, $clip, $clipChanges);
+        } catch (\Throwable $e) {
+            $this->discardPreparedMove($move);
+            throw $e;
         }
+        $this->finishPreparedMove($move);
+    }
 
-        $targetDisk = $this->diskForVisibility($visibility);
+    /**
+     * Phase 1: copy and verify every file that must change disk. Nothing is changed in the
+     * database and no source is removed; on failure the copies made so far are removed.
+     *
+     * With $skipMissingSource, an asset whose file does not exist is left alone instead of failing.
+     *
+     * @return array{target: string, plans: list<array>, created: list<array{0: string, 1: string}>}
+     */
+    public function prepareClipMove(Clip $clip, array $clipChanges = [], bool $skipMissingSource = false): array
+    {
+        $targetDisk = $this->diskFor(
+            $clipChanges['visibility'] ?? $clip->visibility,
+            $clipChanges['moderation_status'] ?? $this->moderationOf($clip),
+        );
         $plans = [];
         $created = [];
 
         try {
             foreach ($clip->mediaAssets()->where('is_temp', false)->get() as $asset) {
-                if ($asset->storage_disk === $targetDisk) {
+                // Retired versions always stay private, whatever the clip's state.
+                $assetTarget = $asset->lifecycle_status === 'retired' ? (string) config('media.private_disk', 'media_private') : $targetDisk;
+                if ($asset->storage_disk === $assetTarget) {
                     continue;
                 }
-                $plan = $this->copyVerified($asset, $targetDisk);
+                // Moderation must still be able to hide a clip whose file is already gone: nothing to serve.
+                if ($skipMissingSource && ! Storage::disk($asset->storage_disk)->exists($asset->storage_key)) {
+                    continue;
+                }
+                $plan = $this->copyVerified($asset, $assetTarget);
                 $plans[] = $plan;
                 if ($plan['created']) {
-                    $created[] = [$targetDisk, $asset->storage_key];
+                    $created[] = [$assetTarget, $asset->storage_key];
                 }
             }
-
-            DB::transaction(function () use ($clip, $visibility, $targetDisk, $plans): void {
-                foreach ($plans as $plan) {
-                    $plan['asset']->update([
-                        'storage_disk' => $targetDisk,
-                        'cdn_url' => '/storage/'.$plan['asset']->storage_key,
-                        'file_size_bytes' => $plan['size'],
-                        'checksum_sha256' => $plan['checksum'],
-                        'lifecycle_status' => 'ready',
-                        'deletion_error' => null,
-                    ]);
-                }
-                $clip->update(['visibility' => $visibility]);
-            });
         } catch (\Throwable $e) {
-            foreach ($created as [$disk, $key]) {
-                Storage::disk($disk)->delete($key);
-            }
+            $this->discardPreparedMove(['created' => $created]);
             throw $e;
         }
 
-        foreach ($plans as $plan) {
+        return ['target' => $targetDisk, 'plans' => $plans, 'created' => $created];
+    }
+
+    /** Phase 2: point the asset rows (and optionally the clip) at the new disk, atomically. */
+    public function commitPreparedMove(array $move, ?Clip $clip = null, array $clipChanges = []): void
+    {
+        DB::transaction(function () use ($move, $clip, $clipChanges): void {
+            foreach ($move['plans'] as $plan) {
+                $plan['asset']->update([
+                    'storage_disk' => $plan['target'],
+                    'cdn_url' => '/storage/'.$plan['asset']->storage_key,
+                    'file_size_bytes' => $plan['size'],
+                    'checksum_sha256' => $plan['checksum'],
+                    'lifecycle_status' => $plan['asset']->lifecycle_status === 'retired' ? 'retired' : 'ready',
+                    'deletion_error' => null,
+                ]);
+            }
+            if ($clip !== null && $clipChanges !== []) {
+                $clip->update($clipChanges);
+            }
+        });
+    }
+
+    /** Remove the copies made by prepareClipMove when the database change did not happen. */
+    public function discardPreparedMove(?array $move): void
+    {
+        foreach ($move['created'] ?? [] as [$disk, $key]) {
+            Storage::disk($disk)->delete($key);
+        }
+    }
+
+    /** Phase 3 (after the database change is final): remove the source files. */
+    public function finishPreparedMove(array $move): void
+    {
+        foreach ($move['plans'] as $plan) {
             $sharedReference = MediaAsset::query()
                 ->where('storage_disk', $plan['source_disk'])
                 ->where('storage_key', $plan['asset']->storage_key)
@@ -133,12 +208,79 @@ final class MediaStorageService
         }
     }
 
+    /**
+     * Retire a clip's assets of these types (same bulk update the jobs always made) and,
+     * once the surrounding transaction commits, take the retired files off the public disk.
+     * $keepKey is the key of the file just written by the caller, which must stay put.
+     */
+    public function retireClipAssets(string $clipId, array $types, ?string $keepKey = null): void
+    {
+        $query = MediaAsset::query()->where('clip_id', $clipId)->whereIn('type', $types);
+        $ids = (clone $query)->pluck('id')->all();
+        $query->update(['is_primary' => false, 'lifecycle_status' => 'retired']);
+        DB::afterCommit(function () use ($ids, $keepKey, $clipId): void {
+            foreach (MediaAsset::query()->whereIn('id', $ids)->get() as $asset) {
+                try {
+                    $this->moveRetiredOffPublicDisk($asset, $keepKey);
+                } catch (\Throwable) {
+                    // The generation already succeeded; the file stays flagged by the media exposure audit.
+                    Log::error('Retired media could not be moved off the public disk', ['clip_id' => $clipId, 'failure_code' => 'retired_move_failed']);
+                }
+            }
+        });
+    }
+
+    /**
+     * Move one retired file from the public disk to the private disk (never deleted).
+     * Returns moved | already_private | kept_shared_with_live_file | not_applicable.
+     */
+    public function moveRetiredOffPublicDisk(MediaAsset $asset, ?string $keepKey = null, bool $apply = true): string
+    {
+        $asset->refresh();
+        $public = (string) config('media.public_disk', 'public');
+        $private = (string) config('media.private_disk', 'media_private');
+        if ($asset->lifecycle_status !== 'retired' || $asset->is_temp) {
+            return 'not_applicable';
+        }
+        if ($asset->storage_disk !== $public) {
+            return 'already_private';
+        }
+        // A regenerated cover keeps the same key, so a retired row can share its file with the live one.
+        $liveShare = MediaAsset::query()->where('storage_disk', $public)->where('storage_key', $asset->storage_key)
+            ->where('id', '!=', $asset->id)->where('lifecycle_status', '!=', 'retired')->exists();
+        if ($liveShare || ($keepKey !== null && $asset->storage_key === $keepKey)) {
+            return 'kept_shared_with_live_file';
+        }
+        if (! $apply) {
+            return 'would_move';
+        }
+        $plan = $this->copyVerified($asset, $private);
+        try {
+            DB::transaction(function () use ($asset, $public, $private, $plan): void {
+                MediaAsset::query()->where('storage_disk', $public)->where('storage_key', $asset->storage_key)
+                    ->where('lifecycle_status', 'retired')->update(['storage_disk' => $private]);
+                $asset->update(['file_size_bytes' => $plan['size'], 'checksum_sha256' => $plan['checksum']]);
+            });
+        } catch (\Throwable $e) {
+            if ($plan['created']) {
+                Storage::disk($private)->delete($asset->storage_key);
+            }
+            throw $e;
+        }
+        if (! Storage::disk($public)->delete($asset->storage_key) && Storage::disk($public)->exists($asset->storage_key)) {
+            $asset->update(['deletion_error' => 'source_cleanup_pending']);
+            throw new RuntimeException('Media moved, but source cleanup requires manual review.');
+        }
+
+        return 'moved';
+    }
+
     public function reconcile(MediaAsset $asset, bool $apply): string
     {
         if (! $asset->clip) {
             return 'manual_review';
         }
-        $expectedDisk = $this->diskForVisibility($asset->clip->visibility);
+        $expectedDisk = $this->expectedDiskForAsset($asset);
         $source = Storage::disk($asset->storage_disk);
         if (! $source->exists($asset->storage_key)) {
             return 'missing_file';
@@ -156,9 +298,13 @@ final class MediaStorageService
 
             return 'already_correct';
         }
-        $category = $asset->clip->visibility === 'private'
+        $category = $expectedDisk === config('media.private_disk', 'media_private')
             ? 'needs_public_to_private_move'
             : 'needs_private_to_public_move';
+        if ($asset->lifecycle_status === 'retired' && MediaAsset::query()->where('storage_disk', $asset->storage_disk)
+            ->where('storage_key', $asset->storage_key)->where('id', '!=', $asset->id)->where('lifecycle_status', '!=', 'retired')->exists()) {
+            return 'manual_review';
+        }
         if (! $apply) {
             return $category;
         }
@@ -168,7 +314,7 @@ final class MediaStorageService
             'cdn_url' => '/storage/'.$asset->storage_key,
             'file_size_bytes' => $plan['size'],
             'checksum_sha256' => $plan['checksum'],
-            'lifecycle_status' => 'ready',
+            'lifecycle_status' => $asset->lifecycle_status === 'retired' ? 'retired' : 'ready',
             'deletion_error' => null,
         ]);
         $sharedReference = MediaAsset::query()
@@ -265,6 +411,7 @@ final class MediaStorageService
         return [
             'asset' => $asset,
             'source_disk' => $asset->storage_disk,
+            'target' => $targetDisk,
             'size' => $sourceSize,
             'checksum' => $sourceChecksum,
             'created' => $created,
