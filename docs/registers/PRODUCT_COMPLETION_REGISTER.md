@@ -1184,3 +1184,15 @@ Final application uses the existing six-hour cooldown and current attention thre
 | Alternative engines |7 / historical research| ACE/MiniMax REJECTED; Suno/others POSTPONED INDEFINITELY | No further alternative-provider research authorized. |
 
 This bounded phase acceptance does not close broader Gate7, unrelated product requirements or final product acceptance. Earlier rows remain historical and cannot override this current strategic decision. No next research/development task opened.
+
+
+## 2026-11-28 UTC — MUSIC-QUALITY-01 deployed / implementation CLOSED; permanent priority retained
+
+| Area | Gate | Final current status | Evidence / retained boundary |
+|---|---|---|---|
+| Intelligent Pashto Singing Version / exact vocal block |7 supporting5/9| DEPLOYED / TECHNICALLY VERIFIED / OWNER ACCEPTED / CLOSED / PROTECTED | Application `b06d808905b86f0f69f87206d92c23278cad7cbc`, verified checkpoint,318 isolated tests/2923 assertions, accepted6 browser layouts, deployed source/prompt hashes and authenticated read-only/mocked workflow PASS. No paid deployment tests. |
+| Pashto pronunciation improvement |7 / strategic ongoing| PERMANENT STRATEGIC DEVELOPMENT PRIORITY | Preserve original lyrics/manual review/contextual approved dictionary/native-sound distinctions and successful Refined C evidence. Feature closure does not remove this priority; no next task or research/spending authorization inferred. |
+| Linguistic and verification limits |7| ACCURATELY RETAINED | فرعون unresolved; arbitrary-poem acoustic/semantic/native-accent/onset performance unproven; conservative edits/manual choice, cache-expiry explicit re-preparation and pre-existing320px Studio20px overflow remain. No universal quality claim. |
+| Other engines |7 / historical| ACE/MiniMax REJECTED; Suno/others POSTPONED INDEFINITELY | No further alternative-provider research. Existing Lyria engine/aliases/model settings and all other languages/Bed protected. |
+
+Implementation phase closed with owner acceptance and controlled production evidence. Broader Gate7 and final-product acceptance remain separate. Recovery ready; no unrelated feature, investigation or new task opened.
