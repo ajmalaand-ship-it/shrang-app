@@ -185,10 +185,12 @@
                     </div>
                 </div>
 
+                @if(app(\App\Services\AdminSettingsService::class)->pashtoPreparationEnabled())
                 @include('partials.pashto-singing-controls', [
                     'panelId' => 'pashto-singing-options', 'modeId' => 'pronunciation-mode', 'singingId' => 'singing-version',
                     'selectedMode' => old('pronunciation_mode', 'automatic'), 'selectedSinging' => old('singing_version', ''), 'maximumLyrics' => $lyricsMax,
                 ])
+                @endif
 
                 <div class="create-form-divider"></div>
 

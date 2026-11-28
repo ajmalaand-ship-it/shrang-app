@@ -13,6 +13,9 @@ final class PronunciationPreviewController extends Controller
 {
     public function __invoke(Request $request, PashtoPreparationService $preparation): JsonResponse
     {
+        if (! app(AdminSettingsService::class)->pashtoPreparationEnabled()) {
+            return response()->json(['message' => 'Pashto pronunciation preparation is disabled.'], 403)->header('Cache-Control', 'no-store');
+        }
         PreservePashtoLyrics::restore($request);
 
         $validated = $request->validate([

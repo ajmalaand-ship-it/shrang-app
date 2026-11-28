@@ -2,9 +2,26 @@
 
 **Purpose:** The current factual record of Shrang development and operation.
 
-**Last updated:** 2026-11-28 UTC (MUSIC-QUALITY-03 Pashto Clip30 DEPLOYED / TECHNICALLY VERIFIED; owner listening pending, no paid implementation calls).
+**Last updated:** 2026-11-28 UTC (MUSIC-QUALITY-04 original-lyrics Pashto/default-OFF preparation candidate verified; controlled deployment authorized).
 
-**Verified through Git commit:** `0a1b60f04f6f7ef7b696e5756750cc1a2ebac5b0` (deployed application). This documentation-only closure records production verification; its own identifier is obtained from Git after commit. Prior accepted `744b7182c4fc66235fb6c92c297363a65f794815` retained for rollback.
+**Verified through Git commit:** `4d315530f03c52aae80108a264f5b0e782a5aa31` production baseline. Candidate starts at this exact HEAD; deployment commit will be recorded from Git after commit. Previous Clip30 application remains protected until controlled adoption.
+
+## 2026-11-28 UTC — MUSIC-QUALITY-04: original-lyrics Pashto flow / VERIFIED CANDIDATE, deployment authorized
+
+**Free check first / owner decision:** saved T1-Take1/2 and T2-Take1/2 all send the exact original poem text, not prepared lyrics. T1/T2 differ in the music instructions. This finding is reported without changing the owner's plan. Owner rates T1 Clip30/original Good and states preparation has not been shown to help; simplify the default Pashto flow while retaining the optional implementation/data. Earlier Refined-C evaluations and all recordings remain protected historical evidence, not overwritten or re-evaluated.
+
+**Default OFF / application:** missing `pashto_preparation_enabled` means OFF. Create/regeneration force Original and ignore stale Singing Version fields; the worker independently enforces Original for retained queue/retry payloads. Canonical originals remain untouched, including spacing/diacritics/line endings. Only the existing five invisible-character removals are applied to provider lyrics; approved PronunciationService/language_hints notes remain. Pashto still uses Clip30, both approved instruction blocks exactly once and unchanged hashes. No preparation AI, preparation cost, preparation identity/cache lookup or review requirement while OFF. Normal admin-setting/dictionary cache reads remain as before; no cache purge.
+
+**Re-enable / retention:** one dedicated Admin Settings OFF/ON switch, admin-authorized existing route, strict boolean validation, existing admin_settings row created only on an owner's save and normal key invalidation. No migration or deploy-time setting/data writes; production has no existing row. ON restores the prior Automatic/preview/review/manual/Advanced workflow and its cost/reuse/no-repeat guards. Public prepare/review entry points fail before preparation-cache/AI access while OFF; preview returns403. Existing preparation instructions/code/cache/data remain. Studio shows saved historical Manual/Automatic Singing Versions read-only while OFF; old clips regenerate from original canonical lyrics without relying on old cache. No old rows overwritten.
+
+**UI / protection:** Pashto Create has no Automatic text, Singing Version editor, preview/replace/review/Advanced controls or preparation submit handler while OFF; fixed30s notice retained. ON restores previous controls. Other content languages keep the same visible flow and byte-identical protected prompts; other models/durations, Bed/covers/reels, credits/payments/provider cost/duplicate controls unchanged. Current song key `credit_cost_song=17` unchanged. This is owner-authorized limited Admin scope, not reopening the accepted Admin program.
+
+**Verification / isolation:**292 SQLite-memory tests/2796 assertions PASS, sentinel and network namespace disabled for provider networking, all transport mocked. OFF exact original/cleaning/notes/Clip30/two blocks, zero preparation calls/cache access, stale queued modes, retained read-only history/regeneration, Admin default/save/toggle/validation, ON preparation/review/cache/cost guards and existing lifecycle tests covered.35 non-Pashto mode/prompt snapshots, seven actual mocked before/after language payloads and existing protected Song/Bed snapshots unchanged. Six desktop/mobile layouts (`en`/`ps`/`fa`×1440/390), each testing OFF and ON, PASS; zero form/provider requests. No new acoustic quality claim or paid generation; long poems/Clip approximate30s and pronunciation/فرعون limits remain. Permanent Pashto pronunciation priority retained.
+
+**Package / deployment:** isolated `/home/shrang/worktrees/pashto-original-flow`, branch `pashto-original-flow`, exact start `4d315530f03c52aae80108a264f5b0e782a5aa31`. Private evidence `/home/shrang/experiments/pashto-original-flow-20261128/` includes saved-payload free check, source/test/browser/hash, recovery/rollback and live verification records. Owner explicitly authorizes commit and controlled deployment after verified fresh database/media/code checkpoint and empty queues. No broader Gate/final acceptance inferred; Gate7 supporting5/9. Stop after deployment report, no new research.
+
+
+**Recovery verified:** fresh `/home/shrang/backups/current/pre_pashto_original_20261128T083545Z` contains checksummed database/media and a verified previous-code archive;31-table disposable restore, complete media extraction and ROW PITR PASS. Code-only rollback restores the prior Automatic workflow; no schema/database rollback is required.
 
 ## 2026-11-28 UTC — MUSIC-QUALITY-03 DEPLOYED / TECHNICALLY VERIFIED / owner listening pending
 

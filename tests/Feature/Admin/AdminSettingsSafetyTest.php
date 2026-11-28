@@ -75,6 +75,20 @@ final class AdminSettingsSafetyTest extends TestCase
         }
     }
 
+    public function test_pashto_preparation_defaults_off_and_admin_can_enable_without_a_seed_or_deploy(): void
+    {
+        $settings = app(AdminSettingsService::class);
+        self::assertFalse($settings->pashtoPreparationEnabled());
+        $this->actingAs($this->admin)->get(route('admin.settings.index'))->assertOk()->assertSee('pashto_preparation_enabled', false);
+        $before = AdminSetting::where('key', 'credit_cost_song')->value('value');
+        $this->post(route('admin.settings.update'), ['key' => 'pashto_preparation_enabled', 'value' => '1'])->assertSessionHasNoErrors()->assertRedirect();
+        self::assertTrue($settings->pashtoPreparationEnabled());
+        $this->post(route('admin.settings.update'), ['key' => 'pashto_preparation_enabled', 'value' => '0'])->assertSessionHasNoErrors()->assertRedirect();
+        self::assertFalse($settings->pashtoPreparationEnabled());
+        self::assertSame($before, AdminSetting::where('key', 'credit_cost_song')->value('value'));
+        $this->post(route('admin.settings.update'), ['key' => 'pashto_preparation_enabled', 'value' => 'invalid'])->assertSessionHasErrors('value');
+    }
+
     public function test_settings_page_renders_only_active_controls_with_units_and_current_values(): void
     {
         $response = $this->actingAs($this->admin)->get(route('admin.settings.index'));

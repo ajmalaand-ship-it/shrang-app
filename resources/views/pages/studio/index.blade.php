@@ -451,6 +451,7 @@ $displayTitle = $clip->display_title;
                 </div>
 
                 @if($clip->language === 'ps' && $audioAsset->type === 'song_audio')
+                @if(app(\App\Services\AdminSettingsService::class)->pashtoPreparationEnabled())
                 @php
                     $retainedSinging = old('singing_version', $previousPronunciation['singing_version'] ?? '');
                     $retainedMode = old('pronunciation_mode', !empty($retainedSinging) && ($previousPronunciation['pronunciation_mode'] ?? 'automatic') !== 'original' ? 'manual' : ($previousPronunciation['pronunciation_mode'] ?? 'automatic'));
@@ -459,6 +460,20 @@ $displayTitle = $clip->display_title;
                     'panelId' => 'studio-pashto-singing-options', 'modeId' => 'studio-pronunciation-mode', 'singingId' => 'studio-singing-version',
                     'selectedMode' => $retainedMode, 'selectedSinging' => $retainedSinging, 'maximumLyrics' => 5000,
                 ])
+                @else
+                @php
+                    $savedSinging = $clip->generationJobs()->where('job_class', 'LIKE', '%GenerateSongJob%')
+                        ->whereIn('request_metadata->pronunciation_mode', ['manual', 'automatic'])
+                        ->whereNotNull('request_metadata->singing_version')->latest()->first()?->request_metadata['singing_version'] ?? '';
+                @endphp
+                @if($savedSinging !== '')
+                <details class="sh-field" data-retained-singing-version>
+                    <summary>Saved Singing Version (historical)</summary>
+                    <p class="sh-text-muted">Kept for reference. Regeneration uses the original lyrics above.</p>
+                    <pre dir="rtl" style="white-space:pre-wrap;overflow-wrap:anywhere;">{{ $savedSinging }}</pre>
+                </details>
+                @endif
+                @endif
                 @endif
 
                 <div class="studio-cover-grid">

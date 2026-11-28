@@ -59,11 +59,24 @@ class SettingsController extends Controller
             'verificationSettings' => $verificationSettings,
             'uploadFormats' => self::UPLOAD_FORMATS,
             'ownerAlertEmail' => app(OwnerAlertRecipient::class)->current(),
+            'pashtoPreparationEnabled' => $this->settings->pashtoPreparationEnabled(),
         ]);
     }
 
     public function update(Request $request): RedirectResponse
     {
+        if ($request->input('key') === AdminSettingsService::PASHTO_PREPARATION_KEY) {
+            $value = $request->validate(['value' => ['required', 'boolean']])['value'];
+            AdminSetting::updateOrCreate(['key' => AdminSettingsService::PASHTO_PREPARATION_KEY], [
+                'value' => $value ? '1' : '0', 'cast' => 'bool', 'group' => 'generation',
+                'label' => 'Pashto pronunciation preparation',
+                'description' => 'OFF uses original lyrics. ON restores the reviewed Singing Version workflow and its possible preparation provider cost.',
+                'is_public' => false, 'updated_by' => $request->user()->id,
+            ]);
+            $this->settings->flush(AdminSettingsService::PASHTO_PREPARATION_KEY);
+
+            return redirect()->route('admin.settings.index')->with('success', 'Pashto preparation setting updated.');
+        }
         if ($request->input('key') === OwnerAlertRecipient::KEY) {
             $value = $request->validate(['value' => ['required', 'string', 'email:rfc', 'max:254']])['value'];
             try {

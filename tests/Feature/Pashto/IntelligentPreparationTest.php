@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Pashto;
 
+use App\Services\AdminSettingsService;
 use App\Services\AI\AIUsageTracker;
 use App\Services\AI\GeminiProvider;
 use App\Services\PashtoPreparationService;
@@ -20,6 +21,7 @@ class IntelligentPreparationTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        $this->mock(AdminSettingsService::class)->shouldReceive('pashtoPreparationEnabled')->andReturn(true);
         config(['ai.gemini.api_key' => 'synthetic-only', 'ai.default_lyrics_provider' => 'gemini']);
         Http::preventStrayRequests();
         $this->mock(PronunciationService::class)->shouldReceive('preparationGuidance')->andReturn([]);

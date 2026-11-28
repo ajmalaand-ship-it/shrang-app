@@ -1,3 +1,4 @@
+@if(app(\App\Services\AdminSettingsService::class)->pashtoPreparationEnabled())
 <script>
 document.addEventListener('DOMContentLoaded', function () {
     document.querySelectorAll('[data-pashto-preparation]').forEach(function (panel) {
@@ -87,3 +88,5 @@ document.addEventListener('DOMContentLoaded', function () {
     });
 });
 </script>
+
+@endif

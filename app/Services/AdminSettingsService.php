@@ -6,6 +6,13 @@ use Illuminate\Support\Facades\Log;
 class AdminSettingsService
 {
     private const CACHE_TTL = 300;
+    public const PASHTO_PREPARATION_KEY = 'pashto_preparation_enabled';
+
+    public function pashtoPreparationEnabled(): bool
+    {
+        return filter_var($this->get(self::PASHTO_PREPARATION_KEY, false), FILTER_VALIDATE_BOOLEAN);
+    }
+
     public function get(string $key, mixed $default = null): mixed
     {
         return Cache::remember("admin_setting:{$key}", self::CACHE_TTL, function () use ($key, $default) {

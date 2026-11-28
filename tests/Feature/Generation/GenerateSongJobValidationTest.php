@@ -152,7 +152,7 @@ class GenerateSongJobValidationTest extends TestCase
         }))->andReturn(['status' => 'done', 'audio_data' => $audio]);
         $prompt = $this->mock(PromptService::class);
         $prompt->shouldReceive('buildSongPrompt')->once()->andReturn('synthetic');
-        $credit = new CreditService($this->mock(AdminSettingsService::class));
+        $credit = new CreditService($this->settingsWithPreparationEnabled());
         (new GenerateSongJob($jobId, ['user_id' => $userId, 'lyrics' => "untouched\nlyrics", 'language' => $language, 'pronunciation_mode' => $mode, 'singing_version' => $singing]))->handle($ai, $prompt, $pronunciation, $credit, new AudioValidationService);
         self::assertSame('failed', DB::table('generation_jobs')->where('id', $jobId)->value('status'));
         self::assertSame('failed', DB::table('clips')->where('id', $clipId)->value('status'));
@@ -172,6 +172,14 @@ class GenerateSongJobValidationTest extends TestCase
             self::assertArrayNotHasKey('original_lyrics', $metadata);
         }
         Storage::disk('public')->assertMissing("audio/{$jobId}.mp3");
+    }
+
+    private function settingsWithPreparationEnabled(): AdminSettingsService
+    {
+        $settings = $this->mock(AdminSettingsService::class);
+        $settings->shouldReceive('pashtoPreparationEnabled')->andReturn(true);
+
+        return $settings;
     }
 
     public static function invalidAudio(): array

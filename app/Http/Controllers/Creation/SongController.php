@@ -28,6 +28,11 @@ class SongController extends Controller
             PreservePashtoLyrics::restore($request);
         }
 
+        if ($request->input('language') === 'ps' && ! app(AdminSettingsService::class)->pashtoPreparationEnabled()) {
+            // Ignore stale preparation controls while the owner has disabled this workflow.
+            $request->merge(['pronunciation_mode' => 'original', 'singing_version' => null]);
+        }
+
         $validated = $request->validate([
             'title' => ['nullable', 'string', 'max:200'],
             'lyrics' => ['required', 'string', 'max:'.app(AdminSettingsService::class)->lyricsMaxChars()],

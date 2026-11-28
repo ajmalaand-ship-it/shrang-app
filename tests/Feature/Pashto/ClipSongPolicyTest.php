@@ -5,6 +5,7 @@ namespace Tests\Feature\Pashto;
 use App\Jobs\GenerateSongJob;
 use App\Models\Clip;
 use App\Models\GenerationJob;
+use App\Models\MediaAsset;
 use App\Models\User;
 use App\Services\AdminSettingsService;
 use App\Services\AI\AIService;
@@ -17,6 +18,7 @@ use App\Services\PromptService;
 use App\Services\PronunciationService;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Bus;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Schema;
@@ -73,12 +75,13 @@ class ClipSongPolicyTest extends TestCase
         DB::table('admin_settings')->insert([
             ['key' => 'lyria_song_mode', 'value' => 'dev_pro_180', 'cast' => 'string'],
             ['key' => 'credit_cost_song', 'value' => '17', 'cast' => 'int'],
+            ['key' => 'pashto_preparation_enabled', 'value' => '1', 'cast' => 'bool'], // Existing ON-flow tests.
         ]);
         config(['app.key' => 'base64:'.base64_encode(str_repeat('s', 32)), 'ai.gemini.api_key' => 'synthetic-only', 'logging.default' => 'null']);
         Bus::fake();
         Http::preventStrayRequests();
         $dictionary = Mockery::mock(PronunciationService::class, [app(PashtoTextNormalizer::class)])->makePartial();
-        $dictionary->shouldReceive('injectHints')->andReturn('');
+        $dictionary->shouldReceive('injectHints')->andReturn('')->byDefault();
         $dictionary->shouldReceive('preparationGuidance')->andReturn([]);
         $this->app->instance(PronunciationService::class, $dictionary);
     }
@@ -217,6 +220,115 @@ class ClipSongPolicyTest extends TestCase
             self::assertStringNotContainsString('name="duration"', $html); // There was no longer-duration picker before this package.
             if ($directory = getenv('SHRANG_BROWSER_EVIDENCE_DIR')) {
                 file_put_contents($directory.'/create-'.$locale.'.html', $html);
+            }
+        }
+    }
+
+    public function test_default_off_uses_only_original_with_invisible_cleaning_hints_and_one_clip_call(): void
+    {
+        DB::table('admin_settings')->where('key', 'pashto_preparation_enabled')->delete();
+        app(AdminSettingsService::class)->flush('pashto_preparation_enabled');
+        self::assertFalse(app(AdminSettingsService::class)->pashtoPreparationEnabled());
+        $original = "  مِينه\u{200B}\r\nزړه\u{200C}  ";
+        $sent = "  مِينه\r\nزړه  ";
+        $dictionary = app(PronunciationService::class);
+        $dictionary->shouldReceive('injectHints')->with($sent, 'ps')->andReturn('Synthetic approved pronunciation note.');
+        $user = User::factory()->create(['credit_balance' => 200, 'is_active' => true]);
+        // A stale/forged Singing Version cannot activate preparation or replace original text.
+        $this->actingAs($user)->post(route('create.song'), ['submission_token' => (string) Str::uuid(), 'lyrics' => $original, 'language' => 'ps', 'legal' => '1', 'pronunciation_mode' => 'automatic', 'singing_version' => 'DIFFERENT PREPARED TEXT'])->assertRedirect()->assertSessionHasNoErrors();
+        Http::fake(['*' => Http::response(['modelVersion' => 'lyria-3-clip-preview', 'candidates' => [['content' => ['parts' => [['inlineData' => ['data' => base64_encode($this->syntheticAudio())]]]]]]])]);
+        $queued = Bus::dispatched(GenerateSongJob::class)->last();
+        $params = (new \ReflectionProperty($queued, 'params'))->getValue($queued);
+        $id = (new \ReflectionProperty($queued, 'generationJobId'))->getValue($queued);
+        self::assertSame('original', $params['pronunciation_mode']);
+        // Even a retained queue payload from the previous architecture is forced to original while OFF.
+        $this->runJob(new GenerateSongJob($id, array_merge($params, ['pronunciation_mode' => 'manual', 'singing_version' => 'DIFFERENT PREPARED TEXT'])));
+        $job = GenerationJob::firstOrFail();
+        self::assertSame('done', $job->status);
+        self::assertSame('original', $job->request_metadata['pronunciation_mode']);
+        self::assertSame('preparation_disabled_original', $job->request_metadata['preparation_evidence']['source']);
+        self::assertSame($original, Clip::firstOrFail()->lyrics_input);
+        self::assertSame(17, $job->credits_charged);
+        self::assertSame(0, DB::table('ai_usage_logs')->where('capability', 'transcribe')->count());
+        $this->assertTrace($job);
+        Http::assertSentCount(1);
+        Http::assertSent(function ($request) use ($sent) {
+            $text = $request['contents'][0]['parts'][0]['text'];
+            self::assertStringContainsString('/models/lyria-3-clip-preview:generateContent', $request->url());
+            self::assertStringContainsString("Lyrics:\n{$sent}\n", $text);
+            self::assertStringNotContainsString('DIFFERENT PREPARED TEXT', $text);
+            self::assertStringContainsString('Synthetic approved pronunciation note.', $text);
+            foreach (['pashto-music-pronunciation.txt', 'pashto-music-consistency.txt'] as $name) {
+                self::assertSame(1, substr_count($text, rtrim(file_get_contents(resource_path('prompts/'.$name)), "\r\n")));
+            }
+
+            return true;
+        });
+    }
+
+    public function test_disabled_preparation_preview_and_service_do_not_read_preparation_cache_or_send(): void
+    {
+        $this->mock(AdminSettingsService::class)->shouldReceive('pashtoPreparationEnabled')->andReturn(false);
+        Cache::shouldReceive('get')->never();
+        Cache::shouldReceive('lock')->never();
+        Cache::shouldReceive('put')->never();
+        $service = app(PashtoPreparationService::class);
+        foreach (['prepare', 'reviewedVersion', 'reviewedEvidence'] as $method) {
+            try {
+                $service->$method('مينه', 'synthetic-user', 'مينه');
+                self::fail('Disabled service accepted preparation');
+            } catch (\RuntimeException $error) {
+                self::assertSame('Pashto pronunciation preparation is disabled.', $error->getMessage());
+            }
+        }
+        $user = User::factory()->create(['credit_balance' => 200, 'is_active' => true]);
+        $this->actingAs($user)->postJson(route('create.pronunciation-preview'), ['language' => 'ps', 'lyrics' => 'مينه'])->assertStatus(403);
+        Http::assertNothingSent();
+        self::assertSame(0, DB::table('ai_usage_logs')->count());
+    }
+
+    public function test_old_manual_singing_version_stays_readable_and_regenerates_original_when_off(): void
+    {
+        DB::table('admin_settings')->where('key', 'pashto_preparation_enabled')->delete();
+        $user = User::factory()->create(['credit_balance' => 200, 'is_active' => true]);
+        $clip = Clip::create(['user_id' => $user->id, 'title' => 'Synthetic old clip', 'lyrics_input' => 'مينه', 'language' => 'ps', 'status' => 'ready', 'visibility' => 'private', 'slug' => (string) Str::uuid()]);
+        Storage::disk('media_private')->put('old.mp3', $this->syntheticAudio());
+        MediaAsset::create(['user_id' => $user->id, 'clip_id' => $clip->id, 'type' => 'song_audio', 'storage_disk' => 'media_private', 'storage_key' => 'old.mp3', 'is_primary' => true, 'lifecycle_status' => 'ready']);
+        $old = GenerationJob::create(['user_id' => $user->id, 'clip_id' => $clip->id, 'job_class' => GenerateSongJob::class, 'status' => 'done', 'request_metadata' => ['pronunciation_mode' => 'manual', 'original_lyrics' => 'مينه', 'singing_version' => 'مِينه']]);
+        $this->actingAs($user)->get(route('studio.show', $clip))->assertOk()->assertSee('data-retained-singing-version', false)->assertSee('مِينه')->assertDontSee('data-pashto-preparation', false)->assertDontSee('data-prepare', false);
+        $this->post(route('studio.audio.regenerate', $clip), ['submission_token' => (string) Str::uuid()])->assertSessionHasNoErrors()->assertRedirect();
+        $queued = Bus::dispatched(GenerateSongJob::class)->last();
+        $params = (new \ReflectionProperty($queued, 'params'))->getValue($queued);
+        self::assertSame('original', $params['pronunciation_mode']);
+        self::assertNull($params['singing_version']);
+        Http::fake(['*' => Http::response(['modelVersion' => 'lyria-3-clip-preview', 'candidates' => [['content' => ['parts' => [['inlineData' => ['data' => base64_encode($this->syntheticAudio())]]]]]]])]);
+        $this->runJob($queued);
+        self::assertSame('مِينه', $old->fresh()->request_metadata['singing_version']);
+        $this->get(route('studio.show', $clip))->assertOk()->assertSee('data-retained-singing-version', false)->assertSee('مِينه');
+        Http::assertSentCount(1);
+    }
+
+    public function test_on_off_pages_preserve_fixed_duration_and_emit_browser_fixtures(): void
+    {
+        view()->share('errors', new ViewErrorBag);
+        foreach ([false, true] as $enabled) {
+            DB::table('admin_settings')->where('key', 'pashto_preparation_enabled')->update(['value' => $enabled ? '1' : '0']);
+            app(AdminSettingsService::class)->flush('pashto_preparation_enabled');
+            foreach (['en', 'ps', 'fa'] as $locale) {
+                $this->actingAs(new User(['name' => 'Synthetic check', 'credit_balance' => 100, 'locale' => 'ps']));
+                app()->setLocale($locale);
+                $html = view('pages.create.index', ['direction' => $locale === 'en' ? 'ltr' : 'rtl', 'isRtl' => $locale !== 'en', 'songCost' => 17, 'bedCost' => 5, 'songSpendable' => 100, 'lyricsMax' => 3000])->render();
+                self::assertStringContainsString('data-duration-seconds="30"', $html);
+                if ($enabled) {
+                    self::assertStringContainsString('data-pashto-preparation', $html);
+                } else {
+                    foreach (['data-pashto-preparation', 'data-prepare', 'data-replace-draft', 'data-original-bypass', 'Automatic Pashto pronunciation'] as $marker) {
+                        self::assertStringNotContainsString($marker, $html);
+                    }
+                }
+                if ($directory = getenv('SHRANG_BROWSER_EVIDENCE_DIR')) {
+                    file_put_contents($directory.'/create-'.($enabled ? 'on' : 'off').'-'.$locale.'.html', $html);
+                }
             }
         }
     }

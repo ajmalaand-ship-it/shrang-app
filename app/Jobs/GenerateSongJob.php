@@ -6,12 +6,14 @@ use App\Models\Clip;
 use App\Models\GenerationJob;
 use App\Models\MediaAsset;
 use App\Services\AccountWriteGuard;
+use App\Services\AdminSettingsService;
 use App\Services\AI\AIService;
 use App\Services\AudioValidationService;
 use App\Services\CreditService;
 use App\Services\GenerationBillingService;
 use App\Services\GenerationTerminalService;
 use App\Services\MediaStorageService;
+use App\Services\PashtoTextNormalizer;
 use App\Services\PromptService;
 use App\Services\PronunciationService;
 use Illuminate\Bus\Queueable;
@@ -44,12 +46,16 @@ class GenerateSongJob implements ShouldQueue
             return;
         }
         try {
+            $originalOnly = ($this->params['language'] ?? '') === 'ps' && ! app(AdminSettingsService::class)->pashtoPreparationEnabled();
             $prepared = $pronunciation->prepareForGeneration(
                 (string) ($this->params['lyrics'] ?? ''),
                 (string) ($this->params['language'] ?? 'en'),
-                (string) ($this->params['pronunciation_mode'] ?? 'original'),
+                $originalOnly ? 'original' : (string) ($this->params['pronunciation_mode'] ?? 'original'),
                 isset($this->params['singing_version']) ? (string) $this->params['singing_version'] : null,
             );
+            if ($originalOnly) {
+                $prepared['provider_lyrics'] = app(PashtoTextNormalizer::class)->removeInvisibleCharacters($prepared['original_lyrics']);
+            }
             $providerParams = array_merge($this->params, [
                 'lyrics' => $prepared['provider_lyrics'],
                 'original_lyrics' => $prepared['original_lyrics'],
@@ -66,7 +72,7 @@ class GenerateSongJob implements ShouldQueue
                 'original_sha256' => hash('sha256', $prepared['original_lyrics']),
                 'provider_sha256' => hash('sha256', $prepared['provider_lyrics']),
                 'matched_rule_ids' => $prepared['matched_rule_ids'],
-                ...(($this->params['language'] ?? '') === 'ps' ? ['singing_version' => $prepared['provider_lyrics'], 'original_lyrics' => $prepared['original_lyrics'], 'preparation_evidence' => $this->params['preparation_evidence'] ?? ['source' => $prepared['mode'] === 'original' ? 'original_bypass' : 'historical_selection']] : []),
+                ...(($this->params['language'] ?? '') === 'ps' ? ['singing_version' => $prepared['provider_lyrics'], 'original_lyrics' => $prepared['original_lyrics'], 'preparation_evidence' => $originalOnly ? ['source' => 'preparation_disabled_original'] : ($this->params['preparation_evidence'] ?? ['source' => $prepared['mode'] === 'original' ? 'original_bypass' : 'historical_selection'])] : []),
             ]]);
             $prompt = $promptService->buildSongPrompt($providerParams);
             $result = $aiService->generateMusic(array_merge($providerParams, ['prompt' => $prompt]));

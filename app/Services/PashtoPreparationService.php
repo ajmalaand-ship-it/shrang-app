@@ -17,6 +17,13 @@ final class PashtoPreparationService
 
     public function __construct(private readonly PronunciationService $dictionary, private readonly GeminiProvider $gemini, private readonly AIUsageTracker $usage) {}
 
+    private function requireEnabled(): void
+    {
+        if (! app(AdminSettingsService::class)->pashtoPreparationEnabled()) {
+            throw new RuntimeException('Pashto pronunciation preparation is disabled.');
+        }
+    }
+
     private function identity(string $original, string $userId): array
     {
         $guidance = $this->dictionary->preparationGuidance($original);
@@ -28,6 +35,7 @@ final class PashtoPreparationService
 
     public function prepare(string $original, string $userId): string
     {
+        $this->requireEnabled();
         try {
             [$key, $guidance, $instructions] = $this->identity($original, $userId);
 
@@ -72,6 +80,7 @@ final class PashtoPreparationService
 
     public function reviewedVersion(string $original, string $userId, ?string $reviewed): string
     {
+        $this->requireEnabled();
         try {
             [$key] = $this->identity($original, $userId);
             $cached = Cache::get($key);

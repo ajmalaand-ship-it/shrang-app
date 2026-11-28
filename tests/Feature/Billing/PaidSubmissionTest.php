@@ -37,6 +37,7 @@ class PaidSubmissionTest extends TestCase
         $this->rebuildIsolatedMediaSchema();
         $this->useIsolatedMediaDisks();
         $this->addBillingSchema();
+        DB::table('admin_settings')->insert(['key' => 'pashto_preparation_enabled', 'value' => '1', 'cast' => 'bool']); // Retained ON workflow.
         Bus::fake();
         Http::preventStrayRequests();
     }

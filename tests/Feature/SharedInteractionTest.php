@@ -15,6 +15,7 @@ class SharedInteractionTest extends TestCase
         parent::setUp();
         $this->assertIsolatedTestDatabase();
         Http::preventStrayRequests();
+        $this->mock(\App\Services\AdminSettingsService::class)->shouldReceive('pashtoPreparationEnabled')->andReturn(false);
         view()->share('errors', new ViewErrorBag());
         $this->actingAs(new User(['name' => 'Synthetic User', 'credit_balance' => 28, 'locale' => 'en']));
     }

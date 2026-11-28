@@ -7,6 +7,7 @@ use App\Http\Middleware\PreservePashtoLyrics;
 use App\Jobs\GenerateBedMusicJob;
 use App\Jobs\GenerateSongJob;
 use App\Models\Clip;
+use App\Services\AdminSettingsService;
 use App\Services\GenerationBillingService;
 use App\Services\GenerationTerminalService;
 use App\Services\PaidSubmissionService;
@@ -33,6 +34,11 @@ class AudioController extends Controller
             'pronunciation_mode' => ['nullable', 'in:original,automatic,manual'],
             'singing_version' => ['nullable', 'required_if:pronunciation_mode,manual', 'string', 'max:5000'],
         ];
+        $preparationDisabled = $clip->language === 'ps' && ! app(AdminSettingsService::class)->pashtoPreparationEnabled()
+            && $clip->mediaAssets()->where('type', 'song_audio')->where('is_primary', true)->where('lifecycle_status', 'ready')->exists();
+        if ($preparationDisabled) {
+            $request->merge(['pronunciation_mode' => 'original', 'singing_version' => null]);
+        }
         $validated = $request->validate($rules);
 
         $runningAudioJob = $clip->generationJobs()
@@ -70,12 +76,15 @@ class AudioController extends Controller
 
         if ($clip->language === 'ps' && $audioAsset->type === 'song_audio') {
             PreservePashtoLyrics::restore($request);
+            if ($preparationDisabled) {
+                $request->merge(['pronunciation_mode' => 'original', 'singing_version' => null]);
+            }
             $validated = $request->validate($rules);
         }
 
         $user = $request->user();
         $isPashtoSong = $clip->language === 'ps' && $audioAsset->type === 'song_audio';
-        $previous = $isPashtoSong ? ($clip->generationJobs()->whereNotNull('request_metadata')->where('job_class', 'LIKE', '%GenerateSongJob%')->latest()->first()?->request_metadata ?? []) : [];
+        $previous = $isPashtoSong && ! $preparationDisabled ? ($clip->generationJobs()->whereNotNull('request_metadata')->where('job_class', 'LIKE', '%GenerateSongJob%')->latest()->first()?->request_metadata ?? []) : [];
         $lyricsForRegeneration = $validated['lyrics'] ?? ($isPashtoSong ? ($previous['original_lyrics'] ?? $clip->lyrics_input ?? '') : ($clip->lyrics_input ?? ''));
         if ($isPashtoSong && ! isset($validated['pronunciation_mode']) && $lyricsForRegeneration === ($previous['original_lyrics'] ?? $clip->lyrics_input)) {
             $validated['pronunciation_mode'] = $previous['pronunciation_mode'] ?? 'automatic';
