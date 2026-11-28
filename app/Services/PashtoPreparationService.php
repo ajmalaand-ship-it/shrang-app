@@ -13,7 +13,7 @@ use Throwable;
 /** Reviewed preparation only. Never invoked by a paid music worker. */
 final class PashtoPreparationService
 {
-    public const VERSION = 'refined-c-context-v2';
+    public const VERSION = 'refined-c-full-poem-v3';
 
     public function __construct(private readonly PronunciationService $dictionary, private readonly GeminiProvider $gemini, private readonly AIUsageTracker $usage) {}
 
@@ -94,6 +94,21 @@ final class PashtoPreparationService
         return Crypt::decryptString($cached['text']);
     }
 
+    public static function reviewLineIndices(string $original): array
+    {
+        return array_keys(array_filter(preg_split('/\R/u', $original), fn ($line) => trim($line) !== ''));
+    }
+
+    public function reviewedEvidence(string $original, string $userId, string $reviewed): array
+    {
+        $this->reviewedVersion($original, $userId, $reviewed);
+
+        return ['source' => 'reviewed_ai_preparation', 'version' => self::VERSION,
+            'reviewed_nonempty_lines' => count(self::reviewLineIndices($original)),
+            'full_poem_review_attested' => true, 'original_sha256' => hash('sha256', $original),
+            'singing_sha256' => hash('sha256', $reviewed)];
+    }
+
     /** Apply only aligned, conservative pronunciation edits; whitespace/punctuation never leave the server. */
     public function applyEdits(string $original, string $json): string
     {
@@ -103,6 +118,10 @@ final class PashtoPreparationService
         }
         preg_match_all('/\p{L}[\p{L}\p{M}]*/u', $original, $matches, PREG_OFFSET_CAPTURE);
         $words = $matches[0];
+        $expectedLines = self::reviewLineIndices($original);
+        if (($data['final_review_complete'] ?? null) !== true || ($data['reviewed_lines'] ?? null) !== $expectedLines) {
+            throw new RuntimeException('The complete poem was not reviewed.');
+        }
         $edits = [];
         foreach ($data['edits'] as $edit) {
             $index = $edit['index'] ?? null;

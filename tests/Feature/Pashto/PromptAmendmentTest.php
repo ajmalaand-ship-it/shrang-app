@@ -59,8 +59,27 @@ Follow the supplied Pashto Singing Version faithfully. Do not translate, replace
 The singer must sound like a native Pashto speaker, not a foreign singer attempting to sing in Pashto.
 BLOCK;
         self::assertSame($block, rtrim(file_get_contents(resource_path('prompts/pashto-music-pronunciation.txt')), "\r\n"));
+        $consistency = <<<'CONSISTENCY'
+PRONUNCIATION CONSISTENCY THROUGHOUT THE SONG:
+
+Maintain the same authentic native Afghan Pashto accent, pronunciation, articulation, and phonetic accuracy from the first sung word to the final sung word.
+
+Do not gradually shift toward Persian, Dari, Urdu, Arabic, Hindi, English, or other foreign accents as the song progresses.
+
+Apply the same pronunciation standards to every line, verse, chorus, repeated phrase, and final passage.
+
+Maintain consistent pronunciation even when the melody, tempo, vocal intensity, pitch, or musical arrangement changes.
+
+Do not sacrifice correct Pashto pronunciation for melody, rhythm, rhyme, or musical expression.
+
+Keep every sung word clear, natural, and intelligible throughout the entire recording, particularly during the second half and ending.
+
+Follow the complete supplied Pashto Singing Version faithfully from beginning to end.
+CONSISTENCY;
+        self::assertSame($consistency, rtrim(file_get_contents(resource_path('prompts/pashto-music-consistency.txt')), "\r\n"));
+        $lyrics = "مِينه\r\nزړه\r\nمُوسا"; // Synthetic first/middle/final tokens; no owner poem.
         $prompt = (new PromptService($dictionary, $settings))->buildSongPrompt([
-            'lyrics' => '[USER-REVIEWED PASHTO SINGING VERSION]', 'language' => 'ps',
+            'lyrics' => $lyrics, 'language' => 'ps',
             'style' => 'modern_emotional', 'voice' => 'male',
         ]);
         Http::preventStrayRequests();
@@ -68,21 +87,25 @@ BLOCK;
         $result = (new LyriaProvider($settings))->generateMusic(['prompt' => $prompt, 'generation_job_id' => (string) Str::uuid()]);
         self::assertSame('done', $result['status']);
         Http::assertSentCount(1);
-        Http::assertSent(function ($request) use ($prompt, $block) {
+        Http::assertSent(function ($request) use ($prompt, $block, $consistency, $lyrics) {
             $sent = $request['contents'][0]['parts'][0]['text'];
             self::assertSame($prompt.' Up to 1 minute.', $sent);
             self::assertSame(1, substr_count($sent, $block));
+            self::assertSame(1, substr_count($sent, $consistency));
             self::assertStringContainsString('Music style: Modern emotional', $sent);
             self::assertStringContainsString('male singer only', $sent);
             self::assertStringContainsString('Target duration: about 60 seconds.', $sent);
             self::assertStringContainsString('within approximately two seconds', $sent);
             self::assertStringContainsString('never undo the user\'s manual spelling', $sent);
-            self::assertStringContainsString("Lyrics:\n[USER-REVIEWED PASHTO SINGING VERSION]\n", $sent);
+            self::assertStringContainsString("Lyrics:\n{$lyrics}\n", $sent);
             self::assertStringNotContainsString('Use authentic native Afghan Pashto singing.', $sent);
             self::assertStringNotContainsString('Do not add English vocals, spoken explanations', $sent);
             self::assertStringNotContainsString('Sing the lyrics exactly as written. Do not translate or rewrite them.', $sent);
             self::assertSame(['AUDIO'], $request['generationConfig']['responseModalities']);
             if ($directory = getenv('SHRANG_BROWSER_EVIDENCE_DIR')) {
+                if (! is_dir($directory.'/owner-prompt-amendment')) {
+                    mkdir($directory.'/owner-prompt-amendment', 0700, true);
+                }
                 file_put_contents($directory.'/owner-prompt-amendment/Final-Assembled-Pashto-Prompt.txt', $sent."\n");
                 file_put_contents($directory.'/owner-prompt-amendment/Mocked-Lyria-Payload.json', json_encode($request->data(), JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE)."\n");
             }
@@ -90,6 +113,7 @@ BLOCK;
             return true;
         });
     }
+
     public function test_missing_owner_instruction_resource_fails_before_a_provider_request(): void
     {
         Http::preventStrayRequests();
@@ -107,5 +131,4 @@ BLOCK;
         }
         Http::assertNothingSent();
     }
-
 }

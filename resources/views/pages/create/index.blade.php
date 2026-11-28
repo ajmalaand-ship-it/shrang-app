@@ -180,19 +180,10 @@
                     </div>
                 </div>
 
-                <div class="sh-field" id="pashto-singing-options" data-pashto-preparation>
-                    <label class="sh-label" for="pronunciation-mode">Pashto Singing Version</label>
-                    <select data-shrang-select hidden tabindex="-1" aria-hidden="true" id="pronunciation-mode" name="pronunciation_mode" class="sh-select">
-                        <option value="original" @selected(old('pronunciation_mode', 'original') === 'original')>Use original lyrics</option>
-                        <option value="automatic" @selected(old('pronunciation_mode') === 'automatic')>Use reviewed AI Singing Version</option>
-                        <option value="manual" @selected(old('pronunciation_mode') === 'manual')>Use my edited Singing Version</option>
-                    </select>
-                    <p class="sh-text-muted">Your original lyrics remain canonical. A Singing Version is derived and used only for this generation.</p>
-                    <textarea id="singing-version" name="singing_version" class="sh-textarea sh-textarea--rtl" dir="rtl" rows="5" maxlength="{{ $lyricsMax }}" placeholder="Optional manual Singing Version">{{ old('singing_version') }}</textarea>
-                    <label class="sh-check-label" data-replace-label hidden><input type="checkbox" data-replace-draft> Replace current Singing Version</label>
-                    <button type="button" class="sh-btn sh-btn--ghost" id="build-singing-version" data-prepare>Prepare for review</button>
-                    <p class="sh-text-muted" role="status" aria-live="polite" data-preparation-status>Prepare, review, and edit before generation. Manual edits stay separate from your original.</p>
-                </div>
+                @include('partials.pashto-singing-controls', [
+                    'panelId' => 'pashto-singing-options', 'modeId' => 'pronunciation-mode', 'singingId' => 'singing-version',
+                    'selectedMode' => old('pronunciation_mode', 'automatic'), 'selectedSinging' => old('singing_version', ''), 'maximumLyrics' => $lyricsMax,
+                ])
 
                 <div class="create-form-divider"></div>
 

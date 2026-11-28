@@ -453,21 +453,12 @@ $displayTitle = $clip->display_title;
                 @if($clip->language === 'ps' && $audioAsset->type === 'song_audio')
                 @php
                     $retainedSinging = old('singing_version', $previousPronunciation['singing_version'] ?? '');
-                    $retainedMode = old('pronunciation_mode', !empty($retainedSinging) && ($previousPronunciation['pronunciation_mode'] ?? 'original') !== 'original' ? 'manual' : 'original');
+                    $retainedMode = old('pronunciation_mode', !empty($retainedSinging) && ($previousPronunciation['pronunciation_mode'] ?? 'automatic') !== 'original' ? 'manual' : ($previousPronunciation['pronunciation_mode'] ?? 'automatic'));
                 @endphp
-                <div class="sh-field" data-pashto-preparation>
-                    <label class="sh-label" for="studio-pronunciation-mode">Pashto Singing Version</label>
-                    <select data-shrang-select hidden tabindex="-1" aria-hidden="true" id="studio-pronunciation-mode" name="pronunciation_mode" class="sh-select">
-                        <option value="original" @selected(($retainedMode ?? 'original') === 'original')>Use original lyrics</option>
-                        <option value="automatic" @selected(($retainedMode ?? 'original') === 'automatic')>Use reviewed AI Singing Version</option>
-                        <option value="manual" @selected(($retainedMode ?? 'original') === 'manual')>Use my edited Singing Version</option>
-                    </select>
-                    <label class="sh-label" for="studio-singing-version">Review or edit Singing Version</label>
-                    <textarea id="studio-singing-version" name="singing_version" class="sh-textarea sh-textarea--rtl" dir="rtl" rows="5" maxlength="5000">{{ $retainedSinging }}</textarea>
-                    <label class="sh-check-label" data-replace-label hidden><input type="checkbox" data-replace-draft> Replace current Singing Version</label>
-                    <button type="button" class="sh-btn sh-btn--ghost" data-prepare>Prepare for review</button>
-                    <p class="sh-text-muted" role="status" aria-live="polite" data-preparation-status>Your previous selected text is kept for review. Manual edits are never automatically rebuilt.</p>
-                </div>
+                @include('partials.pashto-singing-controls', [
+                    'panelId' => 'studio-pashto-singing-options', 'modeId' => 'studio-pronunciation-mode', 'singingId' => 'studio-singing-version',
+                    'selectedMode' => $retainedMode, 'selectedSinging' => $retainedSinging, 'maximumLyrics' => 5000,
+                ])
                 @endif
 
                 <div class="studio-cover-grid">

@@ -148,6 +148,11 @@ class PromptService
                 throw new \RuntimeException('Pashto vocal pronunciation instructions are unavailable.');
             }
             $prompt .= rtrim($instructions, "\r\n")."\n\n";
+            $consistencyPath = resource_path('prompts/pashto-music-consistency.txt');
+            if (! is_readable($consistencyPath) || ($consistency = file_get_contents($consistencyPath)) === false || trim($consistency) === '') {
+                throw new \RuntimeException('Pashto pronunciation consistency instructions are unavailable.');
+            }
+            $prompt .= rtrim($consistency, "\r\n")."\n\n";
             $prompt .= "Retain the supplied words' native dialect, including retroflex consonant distinctions and natural consonant clusters.\n";
             $prompt .= "Begin singing the first supplied line immediately, within approximately two seconds; no long instrumental lead-in. Keep vocals prominent, clear and intelligible throughout the selected musical style, voice and duration.\n";
             $prompt .= "Diacritics and phonetic spellings guide pronunciation; do not normalize them away. Do not add spoken explanations. Interpret pronunciation notes only where consistent with these exact lyrics and context; never undo the user's manual spelling.\n";

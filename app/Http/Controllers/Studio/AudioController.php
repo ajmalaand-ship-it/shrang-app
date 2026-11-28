@@ -78,18 +78,20 @@ class AudioController extends Controller
         $previous = $isPashtoSong ? ($clip->generationJobs()->whereNotNull('request_metadata')->where('job_class', 'LIKE', '%GenerateSongJob%')->latest()->first()?->request_metadata ?? []) : [];
         $lyricsForRegeneration = $validated['lyrics'] ?? ($isPashtoSong ? ($previous['original_lyrics'] ?? $clip->lyrics_input ?? '') : ($clip->lyrics_input ?? ''));
         if ($isPashtoSong && ! isset($validated['pronunciation_mode']) && $lyricsForRegeneration === ($previous['original_lyrics'] ?? $clip->lyrics_input)) {
-            $validated['pronunciation_mode'] = $previous['pronunciation_mode'] ?? 'original';
+            $validated['pronunciation_mode'] = $previous['pronunciation_mode'] ?? 'automatic';
             $validated['singing_version'] = $previous['singing_version'] ?? null;
             // An already reviewed historical snapshot is a manual selection when its cache expires.
             if ($validated['pronunciation_mode'] === 'automatic' && $validated['singing_version']) {
                 $validated['pronunciation_mode'] = 'manual';
             }
         }
-        $pronunciationMode = $isPashtoSong ? ($validated['pronunciation_mode'] ?? 'original') : 'original';
+        $pronunciationMode = $isPashtoSong ? ($validated['pronunciation_mode'] ?? 'automatic') : 'original';
         $singingVersion = $pronunciationMode === 'manual' ? ($validated['singing_version'] ?? null) : null;
+        $preparationEvidence = ['source' => $pronunciationMode === 'original' ? 'original_bypass' : 'manual_selection'];
         if ($pronunciationMode === 'automatic') {
             try {
                 $singingVersion = app(PashtoPreparationService::class)->reviewedVersion($lyricsForRegeneration, (string) $user->id, $validated['singing_version'] ?? null);
+                $preparationEvidence = app(PashtoPreparationService::class)->reviewedEvidence($lyricsForRegeneration, (string) $user->id, $singingVersion);
             } catch (\RuntimeException) {
                 throw ValidationException::withMessages(['singing_version' => 'Prepare and review the Singing Version for these lyrics, or choose Original or Manual.']);
             }
@@ -121,7 +123,7 @@ class AudioController extends Controller
 
         try {
             if ($isPashtoSong) {
-                $genJob->update(['request_metadata' => ['pronunciation_mode' => $pronunciationMode, 'singing_version' => $singingVersion, 'original_lyrics' => $lyricsForRegeneration]]);
+                $genJob->update(['request_metadata' => ['pronunciation_mode' => $pronunciationMode, 'singing_version' => $singingVersion, 'original_lyrics' => $lyricsForRegeneration, 'preparation_evidence' => $preparationEvidence]]);
             }
 
             if ($isBedMusic) {
@@ -148,6 +150,7 @@ class AudioController extends Controller
                     'is_regeneration' => true,
                     'pronunciation_mode' => $pronunciationMode,
                     'singing_version' => $singingVersion,
+                    ...($isPashtoSong ? ['preparation_evidence' => $preparationEvidence] : []),
                 ])->onQueue('ai-generation');
             }
         } catch (\Throwable) {

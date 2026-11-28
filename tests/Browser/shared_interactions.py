@@ -56,7 +56,7 @@ with sync_playwright() as p:
             assert page.locator('#sh-avatar-drop').is_visible()
             page.keyboard.press('Escape')
             page.locator('[data-mode="song"]').click()
-            for target, value in [('#song-language', 'ps'), ('#pronunciation-mode', 'automatic')]:
+            for target, value in [('#song-language', 'ps')]:
                 select = page.locator(target)
                 btn = page.locator('#'+select.get_attribute('data-shrang-trigger'))
                 btn.click()
@@ -64,7 +64,7 @@ with sync_playwright() as p:
                 page.locator('#'+btn.get_attribute('aria-controls')).get_by_role('option').nth(index).click()
                 assert select.input_value() == value
                 assert fitted(btn)
-            assert btn.inner_text() == 'Build from approved pronunciation rules'
+            assert page.locator('#pronunciation-mode').input_value() == 'automatic'
             assert btn.evaluate('e=>e.scrollWidth<=e.clientWidth+1')
             if width in [1440,390,320] and locale in ['en','ps']:
                 page.screenshot(path='/tmp/interactions-'+locale+'-'+str(width)+'.png', full_page=True)

@@ -42,11 +42,13 @@ class SongController extends Controller
         ]);
 
         $user = $request->user();
-        $pronunciationMode = $validated['language'] === 'ps' ? ($validated['pronunciation_mode'] ?? 'original') : 'original';
+        $pronunciationMode = $validated['language'] === 'ps' ? ($validated['pronunciation_mode'] ?? 'automatic') : 'original';
         $singingVersion = $pronunciationMode === 'manual' ? ($validated['singing_version'] ?? null) : null;
+        $preparationEvidence = ['source' => $pronunciationMode === 'original' ? 'original_bypass' : 'manual_selection'];
         if ($pronunciationMode === 'automatic') {
             try {
                 $singingVersion = app(PashtoPreparationService::class)->reviewedVersion($validated['lyrics'], (string) $user->id, $validated['singing_version'] ?? null);
+                $preparationEvidence = app(PashtoPreparationService::class)->reviewedEvidence($validated['lyrics'], (string) $user->id, $singingVersion);
             } catch (\RuntimeException) {
                 throw ValidationException::withMessages(['singing_version' => 'Prepare and review the Singing Version for these lyrics, or choose Original or Manual.']);
             }
@@ -84,7 +86,7 @@ class SongController extends Controller
 
         try {
             if ($validated['language'] === 'ps') {
-                $result['job']->update(['request_metadata' => ['pronunciation_mode' => $pronunciationMode, 'singing_version' => $singingVersion, 'original_lyrics' => $validated['lyrics']]]);
+                $result['job']->update(['request_metadata' => ['pronunciation_mode' => $pronunciationMode, 'singing_version' => $singingVersion, 'original_lyrics' => $validated['lyrics'], 'preparation_evidence' => $preparationEvidence]]);
             }
 
             GenerateSongJob::dispatch($result['job']->id, [
@@ -92,6 +94,7 @@ class SongController extends Controller
                 'language' => $validated['language'], 'title' => $validated['title'] ?? '', 'style' => $validated['style'] ?? '',
                 'voice' => $validated['voice'] ?? 'no_preference', 'creative_direction' => $validated['creative_direction'] ?? '',
                 'pronunciation_mode' => $pronunciationMode, 'singing_version' => $singingVersion,
+                ...($validated['language'] === 'ps' ? ['preparation_evidence' => $preparationEvidence] : []),
             ])->onQueue('ai-generation');
         } catch (\Throwable) {
             app(GenerationTerminalService::class)->fail($result['job']->id, 'queue_dispatch_failed');

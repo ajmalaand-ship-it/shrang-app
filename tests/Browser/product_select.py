@@ -56,21 +56,19 @@ with sync_playwright() as p:
    assert payload['language']=='fa_ir' and payload['style']=='iranian_pop'
    # Language changes still drive the original style table and pronunciation visibility.
    choose(language,'ps');assert style.input_value()==page.evaluate('Object.keys(styles.ps)[0]')
-   choose(pron,'automatic');assert button(pron).inner_text()=='Build from approved pronunciation rules'
-   assert button(pron).evaluate('e=>e.scrollWidth<=e.clientWidth+1')
+   assert pron.get_attribute('type')=='hidden' and pron.input_value()=='automatic'
    payload=page.locator('#create-song-form').evaluate('e=>Object.fromEntries(new FormData(e))')
    assert payload['language']=='ps' and payload['pronunciation_mode']=='automatic'
    assert payload['style']==page.evaluate('Object.keys(styles.ps)[0]')
    assert page.locator('input[type="radio"][name="voice"]').count()>0
-   button(pron).click();fits(menu(button(pron)))
-   for opt in menu(button(pron)).get_by_role('option').all():assert opt.evaluate('e=>e.scrollWidth<=e.clientWidth+1&&e.getBoundingClientRect().height>=44')
    if width in [390,320] and locale in ['en','ps']:page.screenshot(path='/tmp/product-select-'+locale+'-'+str(width)+'.png')
    page.keyboard.press('Escape')
    page.locator('#song-lyrics').fill('Synthetic pronunciation input')
    page.evaluate("() => { window.fetch=async (url,options)=>{window.previewRequest=JSON.parse(options.body);return {ok:true,json:async()=>({singing_version:'Synthetic derived version'})}}; }")
-   page.locator('#build-singing-version').click()
-   expect(button(pron)).to_have_text('Use my edited Singing Version')
-   assert pron.input_value()=='manual' and page.locator('#singing-version').input_value()=='Synthetic derived version'
+   page.locator('[data-review]').evaluate('e=>e.open=true')
+   page.locator('[data-prepare]').click()
+   expect(page.locator('[data-preparation-status]')).to_contain_text('ready')
+   assert pron.input_value()=='automatic' and page.locator('#singing-version').input_value()=='Synthetic derived version'
    assert page.evaluate('previewRequest.lyrics')=='Synthetic pronunciation input'
    counts['create_layouts']+=1
   for direction in ['ltr','rtl']:

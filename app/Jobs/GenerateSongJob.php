@@ -65,7 +65,7 @@ class GenerateSongJob implements ShouldQueue
                 'original_sha256' => hash('sha256', $prepared['original_lyrics']),
                 'provider_sha256' => hash('sha256', $prepared['provider_lyrics']),
                 'matched_rule_ids' => $prepared['matched_rule_ids'],
-                ...(($this->params['language'] ?? '') === 'ps' ? ['singing_version' => $prepared['provider_lyrics'], 'original_lyrics' => $prepared['original_lyrics']] : []),
+                ...(($this->params['language'] ?? '') === 'ps' ? ['singing_version' => $prepared['provider_lyrics'], 'original_lyrics' => $prepared['original_lyrics'], 'preparation_evidence' => $this->params['preparation_evidence'] ?? ['source' => $prepared['mode'] === 'original' ? 'original_bypass' : 'historical_selection']] : []),
             ]]);
             $prompt = $promptService->buildSongPrompt($providerParams);
             $result = $aiService->generateMusic(array_merge($providerParams, ['prompt' => $prompt]));
