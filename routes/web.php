@@ -104,7 +104,7 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
     Route::get('/create', [CreateController::class, 'index'])->name('create');
     Route::post('/create/song', [SongController::class, 'store'])->middleware('verified.generation')->name('create.song');
-    Route::post('/create/pronunciation-preview', PronunciationPreviewController::class)->name('create.pronunciation-preview');
+    Route::post('/create/pronunciation-preview', PronunciationPreviewController::class)->middleware(['verified.generation', 'throttle:20,60,pashto-preparation:'])->name('create.pronunciation-preview');
     Route::post('/create/bed', [BedMusicController::class, 'store'])->middleware('verified.generation')->name('create.bed');
     Route::post('/create/upload', [UploadController::class, 'store'])->name('create.upload');
 

@@ -8,6 +8,7 @@ use App\Services\AI\AIService;
 use App\Services\AI\AIUsageTracker;
 use App\Services\AudioValidationService;
 use App\Services\CreditService;
+use App\Services\PashtoTextNormalizer;
 use App\Services\PromptService;
 use App\Services\PronunciationService;
 use Illuminate\Database\Schema\Blueprint;
@@ -125,7 +126,7 @@ class GenerateSongJobValidationTest extends TestCase
     }
 
     #[DataProvider('invalidAudio')]
-    public function test_invalid_audio_never_succeeds_or_debits_and_releases_reservation(string $audio): void
+    public function test_invalid_audio_never_succeeds_or_debits_and_releases_reservation(string $audio, string $language = 'en', string $mode = 'original', ?string $singing = null): void
     {
         $userId = (string) Str::uuid();
         $clipId = (string) Str::uuid();
@@ -135,9 +136,15 @@ class GenerateSongJobValidationTest extends TestCase
         DB::table('clips')->insert(['id' => $clipId, 'user_id' => $userId, 'lyrics_input' => "untouched\nlyrics", 'status' => 'processing', 'created_at' => $now, 'updated_at' => $now]);
         DB::table('generation_jobs')->insert(['id' => $jobId, 'user_id' => $userId, 'clip_id' => $clipId, 'job_class' => GenerateSongJob::class, 'status' => 'pending', 'credits_reserved' => 17, 'created_at' => $now, 'updated_at' => $now]);
         DB::table('credit_reservations')->insert(['id' => (string) Str::uuid(), 'user_id' => $userId, 'generation_job_id' => $jobId, 'amount' => 17, 'status' => 'held', 'expires_at' => now()->addHour(), 'created_at' => $now, 'updated_at' => $now]);
+        $expected = $mode === 'original' ? "untouched\nlyrics" : $singing;
+        $pronunciation = app(PronunciationService::class);
+        if ($language === 'ps') {
+            $pronunciation = Mockery::mock(PronunciationService::class, [app(PashtoTextNormalizer::class)])->makePartial();
+            $pronunciation->shouldReceive('injectHints')->once()->with($expected, 'ps')->andReturn('');
+        }
         $ai = $this->mock(AIService::class);
-        $ai->shouldReceive('generateMusic')->once()->with(Mockery::on(function (array $params): bool {
-            self::assertSame("untouched\nlyrics", $params['lyrics']);
+        $ai->shouldReceive('generateMusic')->once()->with(Mockery::on(function (array $params) use ($expected): bool {
+            self::assertSame($expected, $params['lyrics']);
             self::assertSame("untouched\nlyrics", $params['original_lyrics']);
             self::assertArrayNotHasKey('singing_version', $params);
 
@@ -146,7 +153,7 @@ class GenerateSongJobValidationTest extends TestCase
         $prompt = $this->mock(PromptService::class);
         $prompt->shouldReceive('buildSongPrompt')->once()->andReturn('synthetic');
         $credit = new CreditService($this->mock(AdminSettingsService::class));
-        (new GenerateSongJob($jobId, ['user_id' => $userId, 'lyrics' => "untouched\nlyrics", 'language' => 'en']))->handle($ai, $prompt, app(PronunciationService::class), $credit, new AudioValidationService);
+        (new GenerateSongJob($jobId, ['user_id' => $userId, 'lyrics' => "untouched\nlyrics", 'language' => $language, 'pronunciation_mode' => $mode, 'singing_version' => $singing]))->handle($ai, $prompt, $pronunciation, $credit, new AudioValidationService);
         self::assertSame('failed', DB::table('generation_jobs')->where('id', $jobId)->value('status'));
         self::assertSame('failed', DB::table('clips')->where('id', $clipId)->value('status'));
         self::assertSame("untouched\nlyrics", DB::table('clips')->where('id', $clipId)->value('lyrics_input'));
@@ -155,13 +162,20 @@ class GenerateSongJobValidationTest extends TestCase
         self::assertSame('released', DB::table('credit_reservations')->where('generation_job_id', $jobId)->value('status'));
         self::assertSame(100, DB::table('users')->where('id', $userId)->value('credit_balance'));
         $metadata = json_decode((string) DB::table('generation_jobs')->where('id', $jobId)->value('request_metadata'), true);
-        self::assertSame('original', $metadata['pronunciation_mode']);
-        self::assertArrayNotHasKey('original_lyrics', $metadata);
+        self::assertSame($mode, $metadata['pronunciation_mode']);
+        if ($language === 'ps') {
+            self::assertSame($expected, $metadata['singing_version']);
+        }
+        if ($language === 'ps') {
+            self::assertSame("untouched\nlyrics", $metadata['original_lyrics']);
+        } else {
+            self::assertArrayNotHasKey('original_lyrics', $metadata);
+        }
         Storage::disk('public')->assertMissing("audio/{$jobId}.mp3");
     }
 
     public static function invalidAudio(): array
     {
-        return ['empty' => [''], 'malformed' => ['%%%'], 'non-audio garbage' => [base64_encode(str_repeat('x', 2000))]];
+        return ['empty' => [''], 'malformed' => ['%%%'], 'non-audio garbage' => [base64_encode(str_repeat('x', 2000))], 'Pashto original' => ['', 'ps', 'original'], 'Pashto manual' => ['', 'ps', 'manual', " مِينه\r\nزړه "], 'Pashto automatic' => ['', 'ps', 'automatic', " مِينه\r\nزړه "]];
     }
 }

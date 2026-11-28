@@ -102,4 +102,22 @@ class PromptServiceTest extends TestCase
     {
         Mockery::close();
     }
+
+    public function test_pashto_native_delivery_keeps_selected_style_voice_duration_and_exact_singing_text(): void
+    {
+        $pronunciation = Mockery::mock(PronunciationService::class);
+        $pronunciation->shouldReceive('injectHints')->once()->andReturn('');
+        $settings = Mockery::mock(AdminSettingsService::class);
+        $settings->shouldReceive('get')->with('lyria_song_mode')->once()->andReturn('dev_pro_180');
+        $singing = "مِينه\nزړه";
+        $prompt = (new PromptService($pronunciation, $settings))->buildSongPrompt(['lyrics' => $singing, 'language' => 'ps', 'style' => 'modern_emotional', 'voice' => 'female']);
+        self::assertStringContainsString('Modern emotional', $prompt);
+        self::assertStringContainsString('female singer only', $prompt);
+        self::assertStringContainsString('180 seconds', $prompt);
+        self::assertStringContainsString('within approximately two seconds', $prompt);
+        self::assertStringContainsString('authentic Afghan Pashto', $prompt);
+        self::assertStringContainsString("Lyrics:\n{$singing}\n", $prompt);
+        self::assertStringNotContainsString('Music style: Pashto folk', $prompt);
+        self::assertStringNotContainsString('فرعون', $prompt);
+    }
 }

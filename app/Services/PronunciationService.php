@@ -39,6 +39,35 @@ class PronunciationService
         return $this->result($original, $normalized, $normalized, 'original', [], false);
     }
 
+    /** Trusted, already reviewed request snapshot. Workers never make preparation API calls. */
+    public function prepareForGeneration(string $original, string $language, string $mode = 'original', ?string $singing = null): array
+    {
+        if ($language !== 'ps') {
+            return $this->prepare($original, $language, $mode, $singing);
+        }
+        if (! in_array($mode, ['original', 'automatic', 'manual'], true) || ($mode !== 'original' && trim((string) $singing) === '')) {
+            throw new InvalidArgumentException('A reviewed Singing Version is required.');
+        }
+
+        return array_replace($this->result($original, $original, $mode === 'original' ? $original : $singing, $mode, [], $mode === 'manual'), ['processing_version' => PashtoPreparationService::VERSION]);
+    }
+
+    /** Approved entries are contextual suggestions, never global replacements in intelligent preparation. */
+    public function preparationGuidance(string $original): array
+    {
+        $audit = $this->auditRules('ps');
+
+        return $this->effectiveRules('ps')
+            ->filter(fn ($rule) => in_array($rule->provider, [null, '', 'all', 'lyria'], true))
+            ->reject(fn ($rule) => in_array($this->ruleKey($rule), $audit['conflict_keys'], true))
+            ->filter(fn ($rule) => $this->matches($rule, $this->normalizer->normalize($original)))
+            ->sortBy('id')->map(fn ($rule) => [
+                'id' => $rule->id, 'word' => $rule->word, 'instruction' => $rule->prompt_injection,
+                'suggested_spelling' => $rule->replacement_text, 'phoneme_hint' => $rule->phoneme_hint,
+                'source_reference' => $rule->source_reference,
+            ])->values()->all();
+    }
+
     public function transform(string $text, string $languageCode): array
     {
         $normalized = $languageCode === 'ps' ? $this->normalizer->normalize($text) : $text;

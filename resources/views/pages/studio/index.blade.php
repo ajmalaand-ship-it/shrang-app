@@ -435,6 +435,9 @@ $displayTitle = $clip->display_title;
                 $currentStyleOptions = $styleOptions[$clip->language] ?? $styleOptions['en'];
             @endphp
 
+            @php
+                $previousPronunciation = ($clip->language === 'ps' && $audioAsset->type === 'song_audio') ? ($clip->generationJobs()->whereNotNull('request_metadata')->where('job_class', 'LIKE', '%GenerateSongJob%')->latest()->first()?->request_metadata ?? []) : [];
+            @endphp
             <form id="audio-regeneration-form" method="POST" action="{{ route('studio.audio.regenerate', $clip) }}"
                   data-regeneration-cost="{{ $regenerationCost }}"
                   data-spendable-balance="{{ $regenerationSpendable }}">
@@ -443,19 +446,27 @@ $displayTitle = $clip->display_title;
 
                 <div class="sh-field" style="margin-bottom:0.75rem;">
                     <label class="sh-label studio-regen-lyrics-label">{{ __('ui.studio.regen_lyrics_label') }}</label>
-                    <textarea name="lyrics" class="sh-textarea {{ $isRtl ? 'sh-textarea--rtl' : 'sh-textarea--ltr' }}" dir="{{ $isRtl ? 'rtl' : 'ltr' }}" rows="6">{{ $clip->lyrics_input }}</textarea>
+                    <textarea name="lyrics" class="sh-textarea {{ $isRtl ? 'sh-textarea--rtl' : 'sh-textarea--ltr' }}" dir="{{ $isRtl ? 'rtl' : 'ltr' }}" rows="6">{{ old('lyrics', $previousPronunciation['original_lyrics'] ?? $clip->lyrics_input) }}</textarea>
                     <small class="sh-text-muted">Original lyrics (canonical). Pronunciation processing never overwrites this with a derived version.</small>
                 </div>
 
                 @if($clip->language === 'ps' && $audioAsset->type === 'song_audio')
-                <div class="sh-field">
-                    <label class="sh-label">Pashto Singing Version</label>
-                    <select data-shrang-select hidden tabindex="-1" aria-hidden="true" name="pronunciation_mode" class="sh-select">
-                        <option value="original">Use original lyrics</option>
-                        <option value="automatic">Build from approved pronunciation rules</option>
-                        <option value="manual">Use the edited version below</option>
+                @php
+                    $retainedSinging = old('singing_version', $previousPronunciation['singing_version'] ?? '');
+                    $retainedMode = old('pronunciation_mode', !empty($retainedSinging) && ($previousPronunciation['pronunciation_mode'] ?? 'original') !== 'original' ? 'manual' : 'original');
+                @endphp
+                <div class="sh-field" data-pashto-preparation>
+                    <label class="sh-label" for="studio-pronunciation-mode">Pashto Singing Version</label>
+                    <select data-shrang-select hidden tabindex="-1" aria-hidden="true" id="studio-pronunciation-mode" name="pronunciation_mode" class="sh-select">
+                        <option value="original" @selected(($retainedMode ?? 'original') === 'original')>Use original lyrics</option>
+                        <option value="automatic" @selected(($retainedMode ?? 'original') === 'automatic')>Use reviewed AI Singing Version</option>
+                        <option value="manual" @selected(($retainedMode ?? 'original') === 'manual')>Use my edited Singing Version</option>
                     </select>
-                    <textarea name="singing_version" class="sh-textarea sh-textarea--rtl" dir="rtl" rows="5" placeholder="Optional manual Singing Version"></textarea>
+                    <label class="sh-label" for="studio-singing-version">Review or edit Singing Version</label>
+                    <textarea id="studio-singing-version" name="singing_version" class="sh-textarea sh-textarea--rtl" dir="rtl" rows="5" maxlength="5000">{{ $retainedSinging }}</textarea>
+                    <label class="sh-check-label" data-replace-label hidden><input type="checkbox" data-replace-draft> Replace current Singing Version</label>
+                    <button type="button" class="sh-btn sh-btn--ghost" data-prepare>Prepare for review</button>
+                    <p class="sh-text-muted" role="status" aria-live="polite" data-preparation-status>Your previous selected text is kept for review. Manual edits are never automatically rebuilt.</p>
                 </div>
                 @endif
 
@@ -1476,4 +1487,8 @@ document.addEventListener('keydown', function(event) {
     }
 });
 </script>
+
+@if($clip->language === 'ps')
+@include('partials.pashto-singing-script')
+@endif
 @endsection

@@ -180,16 +180,18 @@
                     </div>
                 </div>
 
-                <div class="sh-field" id="pashto-singing-options">
+                <div class="sh-field" id="pashto-singing-options" data-pashto-preparation>
                     <label class="sh-label" for="pronunciation-mode">Pashto Singing Version</label>
                     <select data-shrang-select hidden tabindex="-1" aria-hidden="true" id="pronunciation-mode" name="pronunciation_mode" class="sh-select">
-                        <option value="original">Use original lyrics</option>
-                        <option value="automatic">Build from approved pronunciation rules</option>
-                        <option value="manual">Use my edited Singing Version</option>
+                        <option value="original" @selected(old('pronunciation_mode', 'original') === 'original')>Use original lyrics</option>
+                        <option value="automatic" @selected(old('pronunciation_mode') === 'automatic')>Use reviewed AI Singing Version</option>
+                        <option value="manual" @selected(old('pronunciation_mode') === 'manual')>Use my edited Singing Version</option>
                     </select>
                     <p class="sh-text-muted">Your original lyrics remain canonical. A Singing Version is derived and used only for this generation.</p>
-                    <textarea id="singing-version" name="singing_version" class="sh-textarea sh-textarea--rtl" dir="rtl" rows="5" maxlength="{{ $lyricsMax }}" placeholder="Optional manual Singing Version"></textarea>
-                    <button type="button" class="sh-btn sh-btn--ghost" id="build-singing-version">Build/reset from original</button>
+                    <textarea id="singing-version" name="singing_version" class="sh-textarea sh-textarea--rtl" dir="rtl" rows="5" maxlength="{{ $lyricsMax }}" placeholder="Optional manual Singing Version">{{ old('singing_version') }}</textarea>
+                    <label class="sh-check-label" data-replace-label hidden><input type="checkbox" data-replace-draft> Replace current Singing Version</label>
+                    <button type="button" class="sh-btn sh-btn--ghost" id="build-singing-version" data-prepare>Prepare for review</button>
+                    <p class="sh-text-muted" role="status" aria-live="polite" data-preparation-status>Prepare, review, and edit before generation. Manual edits stay separate from your original.</p>
                 </div>
 
                 <div class="create-form-divider"></div>
@@ -627,25 +629,6 @@ function formatFileSize(bytes) {
         syncSingingVisibility();
     }
 
-    var buildSinging = document.getElementById('build-singing-version');
-    if (buildSinging) {
-        buildSinging.addEventListener('click', function() {
-            var original = document.getElementById('song-lyrics');
-            var derived = document.getElementById('singing-version');
-            if (!original || !derived || !original.value) return;
-            fetch(@json(route('create.pronunciation-preview')), {
-                method: 'POST',
-                headers: {'Content-Type': 'application/json', 'X-CSRF-TOKEN': @json(csrf_token()), 'Accept': 'application/json'},
-                body: JSON.stringify({lyrics: original.value})
-            }).then(function(response) { return response.ok ? response.json() : Promise.reject(); })
-              .then(function(data) {
-                  derived.value = data.singing_version;
-                  document.getElementById('pronunciation-mode').value = 'manual';
-                  document.getElementById('pronunciation-mode').dispatchEvent(new Event('change', {bubbles: true}));
-              });
-        });
-    }
-
     updateVisibilityHints();
 
     document.querySelectorAll('.create-visibility-group input[type="radio"]').forEach(function(input) {
@@ -778,4 +761,6 @@ function formatFileSize(bytes) {
     @endif
 })();
 </script>
+
+@include('partials.pashto-singing-script')
 @endsection

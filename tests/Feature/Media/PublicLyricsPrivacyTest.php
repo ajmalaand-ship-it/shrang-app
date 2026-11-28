@@ -31,6 +31,8 @@ class PublicLyricsPrivacyTest extends TestCase
         Queue::fake();
         $this->rebuildIsolatedMediaSchema();
         $this->useIsolatedMediaDisks();
+        // This privacy fixture has no financial tables; isolate the existing Studio balance dependency.
+        $this->mock(\App\Services\CreditService::class)->shouldReceive('spendableBalance')->andReturn(100);
         Schema::table('clip_features', function (Blueprint $table): void {
             $table->integer('sort_order')->default(0);
         });

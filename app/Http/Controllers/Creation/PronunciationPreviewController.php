@@ -3,25 +3,31 @@
 namespace App\Http\Controllers\Creation;
 
 use App\Http\Controllers\Controller;
+use App\Http\Middleware\PreservePashtoLyrics;
 use App\Services\AdminSettingsService;
-use App\Services\PronunciationService;
+use App\Services\PashtoPreparationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 final class PronunciationPreviewController extends Controller
 {
-    public function __invoke(Request $request, PronunciationService $pronunciation): JsonResponse
+    public function __invoke(Request $request, PashtoPreparationService $preparation): JsonResponse
     {
+        PreservePashtoLyrics::restore($request);
+
         $validated = $request->validate([
             'lyrics' => ['required', 'string', 'max:'.app(AdminSettingsService::class)->lyricsMaxChars()],
         ]);
-        $prepared = $pronunciation->prepare($validated['lyrics'], 'ps', 'automatic');
+        try {
+            $singing = $preparation->prepare($validated['lyrics'], (string) $request->user()->id);
+        } catch (\RuntimeException $error) {
+            return response()->json(['message' => $error->getMessage()], 503)->header('Cache-Control', 'no-store');
+        }
 
         return response()->json([
-            'singing_version' => $prepared['singing_version'],
-            'matched_rule_count' => count($prepared['matched_rule_ids']),
-            'warnings' => $prepared['warnings'],
-            'processing_version' => $prepared['processing_version'],
-        ]);
+            'singing_version' => $singing,
+            'warnings' => [],
+            'processing_version' => PashtoPreparationService::VERSION,
+        ])->header('Cache-Control', 'no-store');
     }
 }

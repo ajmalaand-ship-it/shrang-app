@@ -3,14 +3,17 @@
 namespace App\Http\Controllers\Studio;
 
 use App\Http\Controllers\Controller;
+use App\Http\Middleware\PreservePashtoLyrics;
 use App\Jobs\GenerateBedMusicJob;
 use App\Jobs\GenerateSongJob;
 use App\Models\Clip;
 use App\Services\GenerationBillingService;
 use App\Services\GenerationTerminalService;
 use App\Services\PaidSubmissionService;
+use App\Services\PashtoPreparationService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 
 class AudioController extends Controller
 {
@@ -22,14 +25,15 @@ class AudioController extends Controller
     {
         $this->authorize('update', $clip);
 
-        $validated = $request->validate([
+        $rules = [
             'lyrics' => ['nullable', 'string', 'max:5000'],
             'style' => ['nullable', 'string', 'max:100'],
             'voice' => ['nullable', 'in:male,female,no_preference'],
             'creative_direction' => ['nullable', 'string', 'max:500'],
             'pronunciation_mode' => ['nullable', 'in:original,automatic,manual'],
             'singing_version' => ['nullable', 'required_if:pronunciation_mode,manual', 'string', 'max:5000'],
-        ]);
+        ];
+        $validated = $request->validate($rules);
 
         $runningAudioJob = $clip->generationJobs()
             ->where(function ($query) {
@@ -64,10 +68,32 @@ class AudioController extends Controller
                 ->with('error', 'Uploaded audio cannot be regenerated. You can upload a new audio file from Create.');
         }
 
+        if ($clip->language === 'ps' && $audioAsset->type === 'song_audio') {
+            PreservePashtoLyrics::restore($request);
+            $validated = $request->validate($rules);
+        }
+
         $user = $request->user();
-        $lyricsForRegeneration = $validated['lyrics'] ?? $clip->lyrics_input ?? '';
-        $pronunciationMode = $clip->language === 'ps' ? ($validated['pronunciation_mode'] ?? 'original') : 'original';
+        $isPashtoSong = $clip->language === 'ps' && $audioAsset->type === 'song_audio';
+        $previous = $isPashtoSong ? ($clip->generationJobs()->whereNotNull('request_metadata')->where('job_class', 'LIKE', '%GenerateSongJob%')->latest()->first()?->request_metadata ?? []) : [];
+        $lyricsForRegeneration = $validated['lyrics'] ?? ($isPashtoSong ? ($previous['original_lyrics'] ?? $clip->lyrics_input ?? '') : ($clip->lyrics_input ?? ''));
+        if ($isPashtoSong && ! isset($validated['pronunciation_mode']) && $lyricsForRegeneration === ($previous['original_lyrics'] ?? $clip->lyrics_input)) {
+            $validated['pronunciation_mode'] = $previous['pronunciation_mode'] ?? 'original';
+            $validated['singing_version'] = $previous['singing_version'] ?? null;
+            // An already reviewed historical snapshot is a manual selection when its cache expires.
+            if ($validated['pronunciation_mode'] === 'automatic' && $validated['singing_version']) {
+                $validated['pronunciation_mode'] = 'manual';
+            }
+        }
+        $pronunciationMode = $isPashtoSong ? ($validated['pronunciation_mode'] ?? 'original') : 'original';
         $singingVersion = $pronunciationMode === 'manual' ? ($validated['singing_version'] ?? null) : null;
+        if ($pronunciationMode === 'automatic') {
+            try {
+                $singingVersion = app(PashtoPreparationService::class)->reviewedVersion($lyricsForRegeneration, (string) $user->id, $validated['singing_version'] ?? null);
+            } catch (\RuntimeException) {
+                throw ValidationException::withMessages(['singing_version' => 'Prepare and review the Singing Version for these lyrics, or choose Original or Manual.']);
+            }
+        }
 
         $isBedMusic = $audioAsset->type === 'bed_audio';
         $jobClass = $isBedMusic ? GenerateBedMusicJob::class : GenerateSongJob::class;
@@ -94,6 +120,10 @@ class AudioController extends Controller
         // Keep the current audio playable while regeneration runs.
 
         try {
+            if ($isPashtoSong) {
+                $genJob->update(['request_metadata' => ['pronunciation_mode' => $pronunciationMode, 'singing_version' => $singingVersion, 'original_lyrics' => $lyricsForRegeneration]]);
+            }
+
             if ($isBedMusic) {
                 GenerateBedMusicJob::dispatch($genJob->id, [
                     'user_id' => $user->id,

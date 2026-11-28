@@ -44,7 +44,7 @@ class GenerateSongJob implements ShouldQueue
             return;
         }
         try {
-            $prepared = $pronunciation->prepare(
+            $prepared = $pronunciation->prepareForGeneration(
                 (string) ($this->params['lyrics'] ?? ''),
                 (string) ($this->params['language'] ?? 'en'),
                 (string) ($this->params['pronunciation_mode'] ?? 'original'),
@@ -53,7 +53,7 @@ class GenerateSongJob implements ShouldQueue
             $providerParams = array_merge($this->params, [
                 'lyrics' => $prepared['provider_lyrics'],
                 'original_lyrics' => $prepared['original_lyrics'],
-                'pronunciation_notes' => $pronunciation->injectHints($prepared['original_lyrics'], (string) ($this->params['language'] ?? 'en')),
+                'pronunciation_notes' => $pronunciation->injectHints($prepared['provider_lyrics'], (string) ($this->params['language'] ?? 'en')),
             ]);
             unset($providerParams['singing_version']);
             $job->update(['request_metadata' => [
@@ -65,6 +65,7 @@ class GenerateSongJob implements ShouldQueue
                 'original_sha256' => hash('sha256', $prepared['original_lyrics']),
                 'provider_sha256' => hash('sha256', $prepared['provider_lyrics']),
                 'matched_rule_ids' => $prepared['matched_rule_ids'],
+                ...(($this->params['language'] ?? '') === 'ps' ? ['singing_version' => $prepared['provider_lyrics'], 'original_lyrics' => $prepared['original_lyrics']] : []),
             ]]);
             $prompt = $promptService->buildSongPrompt($providerParams);
             $result = $aiService->generateMusic(array_merge($providerParams, ['prompt' => $prompt]));

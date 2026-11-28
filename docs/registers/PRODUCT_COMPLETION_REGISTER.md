@@ -1172,3 +1172,15 @@ Deployment commit: this tested package commit; exact deployed hash follows. Work
 Verified the single private Owner Alert Email row and private local mirror match the unique active Admin account; address not printed or hard-coded. Existing Resend mailer retained. Root-owned `/usr/local/sbin/shrang-owner-alerts` and `/etc/cron.d/shrang-owner-alerts` enable the five-minute observer independently of generation workers. Initial/final report-only LIVE runs found no alert conditions and sent nothing. View cache rebuilt as shrang and PHP8.5-FPM refreshed for the Admin field; worker unchanged. Existing config/route caches, environment, backup executable and backup schedule hashes unchanged; no migration. Home/login200, guest Admin Settings/Account302, eight services active. Real inbox delivery remains owner acceptance, not claimed by fake-mail tests. Total host/cron/PHP or mail/local-state loss remains outside this in-host monitor's delivery guarantee.
 
 Final application uses the existing six-hour cooldown and current attention thresholds; no ordinary-generation emails, retries, financial/provider settings or unrelated Admin/account changes. Worktree/private evidence protected pending owner acceptance. Owner test: confirm Owner Alert Email in Admin Settings, request one safe test alert, and verify receipt of “Shrang needs attention”. This follow-up records exact deployment evidence only; broader Gate9 remains OPEN. STOP; no next plan item.
+
+
+## 2026-11-28 UTC — MUSIC-QUALITY-01 owner accepted implementation / permanent strategic priority
+
+| Area | Gate | Status | Owner decision / boundary |
+|---|---|---|---|
+| Intelligent Pashto Singing Version and exact vocal instruction block |7 supporting5/9| OWNER ACCEPTED / CONTROLLED DEPLOYMENT AUTHORIZED; verification follows | Commit/deploy accepted candidate after verified recovery; no paid calls, other-language/model/financial changes or new research. Close this implementation phase after successful LIVE verification. |
+| Pashto pronunciation improvement |7 / strategic ongoing| PERMANENT STRATEGIC DEVELOPMENT PRIORITY | Keep original lyrics canonical, contextual approved dictionary/native distinctions, manual review and Refined C evidence protected. This remains a priority after implementation closure, not a new task or automatic experimental-spend authority. |
+| Remaining linguistic limits |7 / accurately retained| UNRESOLVED / NOT NEW IMPLEMENTATION WORK | فرعون unresolved; arbitrary-poem acoustics/actual onset not proven by mocked tests, conservative edits may require Manual, cache expiry can require explicit preparation; no universal native-pronunciation guarantee. |
+| Alternative engines |7 / historical research| ACE/MiniMax REJECTED; Suno/others POSTPONED INDEFINITELY | No further alternative-provider research authorized. |
+
+This bounded phase acceptance does not close broader Gate7, unrelated product requirements or final product acceptance. Earlier rows remain historical and cannot override this current strategic decision. No next research/development task opened.

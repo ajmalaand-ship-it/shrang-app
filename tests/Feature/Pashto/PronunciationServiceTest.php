@@ -223,4 +223,21 @@ class PronunciationServiceTest extends TestCase
             ->expectsOutputToContain('input_sha256')->doesntExpectOutput('مينه')->assertSuccessful();
         $this->assertSame($before, LanguageHint::count());
     }
+
+    public function test_intelligent_dictionary_guidance_keeps_only_approved_unambiguous_contextual_entries(): void
+    {
+        $good = $this->rule('مينه', 'مِينه');
+        $good->update(['prompt_injection' => 'Interpret the word in context.']);
+        $this->rule('زړه', 'زَړه');
+        $this->rule('زړه', 'زِړه');
+        $draft = $this->rule('بل', 'بَل');
+        $draft->update(['review_status' => 'draft']);
+        $this->rule('پردی', 'پَردی')->update(['provider' => 'other']);
+        $guidance = $this->service->preparationGuidance('مينه زړه بل پردی');
+        $this->assertCount(1, $guidance);
+        $this->assertSame($good->id, $guidance[0]['id']);
+        $this->assertSame('مِينه', $guidance[0]['suggested_spelling']);
+        $this->assertSame('Interpret the word in context.', $guidance[0]['instruction']);
+        $this->assertSame('draft', $draft->fresh()->review_status);
+    }
 }

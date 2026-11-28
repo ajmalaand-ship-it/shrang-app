@@ -4,13 +4,16 @@ namespace App\Http\Controllers\Creation;
 
 use App\Actions\CreateClipAction;
 use App\Http\Controllers\Controller;
+use App\Http\Middleware\PreservePashtoLyrics;
 use App\Jobs\GenerateSongJob;
 use App\Services\AdminSettingsService;
 use App\Services\GenerationBillingService;
 use App\Services\GenerationTerminalService;
 use App\Services\PaidSubmissionService;
+use App\Services\PashtoPreparationService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 
 class SongController extends Controller
 {
@@ -21,6 +24,10 @@ class SongController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
+        if ($request->input('language') === 'ps') {
+            PreservePashtoLyrics::restore($request);
+        }
+
         $validated = $request->validate([
             'title' => ['nullable', 'string', 'max:200'],
             'lyrics' => ['required', 'string', 'max:'.app(AdminSettingsService::class)->lyricsMaxChars()],
@@ -37,6 +44,13 @@ class SongController extends Controller
         $user = $request->user();
         $pronunciationMode = $validated['language'] === 'ps' ? ($validated['pronunciation_mode'] ?? 'original') : 'original';
         $singingVersion = $pronunciationMode === 'manual' ? ($validated['singing_version'] ?? null) : null;
+        if ($pronunciationMode === 'automatic') {
+            try {
+                $singingVersion = app(PashtoPreparationService::class)->reviewedVersion($validated['lyrics'], (string) $user->id, $validated['singing_version'] ?? null);
+            } catch (\RuntimeException) {
+                throw ValidationException::withMessages(['singing_version' => 'Prepare and review the Singing Version for these lyrics, or choose Original or Manual.']);
+            }
+        }
 
         $job = app(PaidSubmissionService::class)->claim(
             $request, $validated, GenerateSongJob::class,
@@ -69,6 +83,10 @@ class SongController extends Controller
         }
 
         try {
+            if ($validated['language'] === 'ps') {
+                $result['job']->update(['request_metadata' => ['pronunciation_mode' => $pronunciationMode, 'singing_version' => $singingVersion, 'original_lyrics' => $validated['lyrics']]]);
+            }
+
             GenerateSongJob::dispatch($result['job']->id, [
                 'user_id' => $user->id, 'generation_job_id' => $result['job']->id, 'lyrics' => $validated['lyrics'],
                 'language' => $validated['language'], 'title' => $validated['title'] ?? '', 'style' => $validated['style'] ?? '',

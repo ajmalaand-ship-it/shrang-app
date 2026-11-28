@@ -24,6 +24,7 @@ class SharedInteractionTest extends TestCase
         $directory = sys_get_temp_dir().'/shrang-interaction-fixtures';
         if (!is_dir($directory)) mkdir($directory, 0700, true);
         file_put_contents($directory.'/'.$name.'.html', $html);
+        if ($evidence = getenv('SHRANG_BROWSER_EVIDENCE_DIR')) file_put_contents($evidence.'/'.$name.'.html', $html);
     }
 
     public function test_shared_layouts_and_create_provide_accessible_ui_for_browser_checks(): void

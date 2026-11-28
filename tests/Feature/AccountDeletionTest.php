@@ -401,7 +401,7 @@ class AccountDeletionTest extends TestCase
         $prompt = Mockery::mock(PromptService::class);
         $prompt->shouldReceive('buildSongPrompt')->once()->andReturn('Synthetic');
         $pronunciation = Mockery::mock(PronunciationService::class);
-        $pronunciation->shouldReceive('prepare')->once()->andReturn(['provider_lyrics' => 'Synthetic', 'original_lyrics' => 'Synthetic', 'mode' => 'original', 'manual_override' => false, 'processing_version' => 'synthetic', 'matched_rule_ids' => []]);
+        $pronunciation->shouldReceive('prepareForGeneration')->once()->andReturn(['provider_lyrics' => 'Synthetic', 'original_lyrics' => 'Synthetic', 'mode' => 'original', 'manual_override' => false, 'processing_version' => 'synthetic', 'matched_rule_ids' => []]);
         $pronunciation->shouldReceive('injectHints')->once()->andReturn('');
         $audio = Mockery::mock(AudioValidationService::class);
         $audio->shouldReceive('decode')->once()->andReturn(str_repeat('x', 1200));
