@@ -96,6 +96,8 @@ return [
 
     // ─── Create ──────────────────────────────────────────────────────────────
     'create' => [
+        'pashto_duration_label' => '30 seconds (fixed)',
+        'pashto_duration_hint' => 'Pashto songs use 30 seconds for better pronunciation.',
         // Keep existing keys
         'heading'            => 'Create New',
         'song'               => 'Create Song',

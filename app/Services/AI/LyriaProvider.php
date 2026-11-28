@@ -18,7 +18,7 @@ class LyriaProvider implements AIProviderInterface
 
     public function generateMusic(array $params): array
     {
-        $mode = $this->resolveMode('lyria_song_mode', 'dev_pro_60');
+        $mode = LyriaModeResolver::song($this->settings->get('lyria_song_mode'), (string) ($params['language'] ?? 'en'));
         $prompt = ($params['prompt'] ?? '').$mode['hint'];
 
         return $this->callApi($mode['provider'], $mode['model'], $prompt, $mode['duration_seconds'], (string) ($params['generation_job_id'] ?? ''), 'song');
@@ -64,6 +64,18 @@ class LyriaProvider implements AIProviderInterface
      */
     private function callApi(string $provider, string $model, string $prompt, int $durationSeconds, string $jobId, string $capability): array
     {
+        $trace = $capability === 'song' ? ['generation_trace' => [
+            'requested_model_id' => $model,
+            'reported_model_identity' => null,
+            'api_route' => match ($provider) {
+                'vertex' => 'vertex_predict',
+                'vertex_interactions' => 'vertex_global_interactions',
+                default => 'gemini_api_generate_content',
+            },
+            'duration_requested_seconds' => $durationSeconds,
+            'duration_measured_seconds' => null,
+            'final_prompt_sha256' => hash('sha256', $prompt),
+        ]] : [];
         try {
             if ($jobId === '') {
                 throw new \RuntimeException('Provider request identity is required.');
@@ -76,11 +88,15 @@ class LyriaProvider implements AIProviderInterface
                 default => $this->callDeveloper($model, $prompt, $durationSeconds, $key, $jobId),
             };
 
-            return [...$result, 'provider_exposure_key' => $key];
+            if ($trace !== []) {
+                $trace['generation_trace']['reported_model_identity'] = $result['reported_model_identity'] ?? null;
+            }
+
+            return [...$result, ...$trace, 'provider_exposure_key' => $key];
         } catch (\Exception $e) {
             Log::error('LyriaProvider exception', ['exception' => $e::class]);
 
-            return ['status' => 'error', 'error' => 'unknown_failure', 'provider' => $this->providerName(), 'provider_exposure_key' => $key ?? null, 'provider_request_blocked' => true];
+            return [...$trace, 'status' => 'error', 'error' => 'unknown_failure', 'provider' => $this->providerName(), 'provider_exposure_key' => $key ?? null, 'provider_request_blocked' => true];
         }
     }
 
@@ -105,7 +121,7 @@ class LyriaProvider implements AIProviderInterface
             $data = $response->json();
             $result = null;
             try {
-                return $result = $this->parseDeveloperResponse($data, $durationSeconds);
+                return $result = [...$this->parseDeveloperResponse($data, $durationSeconds), 'reported_model_identity' => $data['modelVersion'] ?? null];
             } finally {
                 if (($result['status'] ?? null) !== 'done') {
                     LyriaFailureDiagnostics::record($data, $model, $jobId, $response->status(), $started);
@@ -143,7 +159,9 @@ class LyriaProvider implements AIProviderInterface
         Log::info('LyriaProvider vertex response', ['status' => $response->status()]);
 
         if ($response->successful()) {
-            return $this->parseVertexResponse($response->json(), $durationSeconds);
+            $data = $response->json();
+
+            return [...$this->parseVertexResponse($data, $durationSeconds), 'reported_model_identity' => $data['modelVersion'] ?? $data['model'] ?? null];
         }
 
         Log::error('LyriaProvider vertex error', ['status' => $response->status()]);
@@ -176,7 +194,9 @@ class LyriaProvider implements AIProviderInterface
         Log::info('LyriaProvider vertex interactions response', ['status' => $response->status()]);
 
         if ($response->successful()) {
-            return $this->parseInteractionsResponse($response->json(), $durationSeconds);
+            $data = $response->json();
+
+            return [...$this->parseInteractionsResponse($data, $durationSeconds), 'reported_model_identity' => $data['model_version'] ?? $data['modelVersion'] ?? $data['model'] ?? null];
         }
 
         Log::error('LyriaProvider vertex interactions error', ['status' => $response->status()]);

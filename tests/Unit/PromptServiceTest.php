@@ -113,7 +113,8 @@ class PromptServiceTest extends TestCase
         $prompt = (new PromptService($pronunciation, $settings))->buildSongPrompt(['lyrics' => $singing, 'language' => 'ps', 'style' => 'modern_emotional', 'voice' => 'female']);
         self::assertStringContainsString('Modern emotional', $prompt);
         self::assertStringContainsString('female singer only', $prompt);
-        self::assertStringContainsString('180 seconds', $prompt);
+        self::assertStringContainsString('about 30 seconds', $prompt);
+        self::assertStringNotContainsString('180 seconds', $prompt);
         self::assertStringContainsString('within approximately two seconds', $prompt);
         self::assertStringContainsString('authentic Afghan Pashto', $prompt);
         self::assertStringContainsString("Lyrics:\n{$singing}\n", $prompt);

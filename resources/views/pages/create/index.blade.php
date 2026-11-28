@@ -169,6 +169,11 @@
                     </div>
                 </div>
 
+                <div id="song-duration-info" class="sh-field" @if($songLang !== 'ps') style="display:none;" @endif data-duration-seconds="30" role="status">
+                    <strong>{{ __('ui.create.pashto_duration_label') }}</strong>
+                    <p class="sh-field-hint">{{ __('ui.create.pashto_duration_hint') }}</p>
+                </div>
+
                 <div class="sh-field">
                     <label class="sh-label" for="song-lyrics">{{ __('ui.create.lyrics_label') }}</label>
                     <textarea id="song-lyrics" name="lyrics" class="sh-textarea sh-textarea--ltr create-lyrics-textarea" maxlength="{{ $lyricsMax }}"
@@ -425,6 +430,8 @@ var styles = {
 };
 
 function updateStyles(lang) {
+    var durationInfo = document.getElementById('song-duration-info');
+    if (durationInfo) durationInfo.style.display = lang === 'ps' ? '' : 'none';
     var sel = document.getElementById('song-style');
     if (!sel) return;
 

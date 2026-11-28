@@ -29,6 +29,8 @@ return [
     ],
 
     'create' => [
+        'pashto_duration_label' => '۳۰ ثانیه (ثابت)',
+        'pashto_duration_hint' => 'برای تلفظ بهتر، آهنگ‌های پشتو ۳۰ ثانیه هستند.',
         'heading'        => 'ایجاد جدید',
         'song'           => 'ساخت آهنگ',
         'bed'            => 'موسیقی پس‌زمینه',

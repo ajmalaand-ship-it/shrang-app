@@ -57,6 +57,7 @@ class GenerateSongJob implements ShouldQueue
             ]);
             unset($providerParams['singing_version']);
             $job->update(['request_metadata' => [
+                ...(! empty($job->request_metadata['music_generation_attempts']) ? ['music_generation_attempts' => $job->request_metadata['music_generation_attempts']] : []),
                 'language' => $this->params['language'] ?? 'en',
                 'pronunciation_mode' => $prepared['mode'],
                 'automatic_singing_version' => $prepared['mode'] === 'automatic',
@@ -69,6 +70,7 @@ class GenerateSongJob implements ShouldQueue
             ]]);
             $prompt = $promptService->buildSongPrompt($providerParams);
             $result = $aiService->generateMusic(array_merge($providerParams, ['prompt' => $prompt]));
+            $this->recordMusicTrace($job, $result['generation_trace'] ?? null);
             if ($result['status'] !== 'done') {
                 if (($result['retryable'] ?? false) === true) {
                     throw new \RuntimeException('Retryable music provider failure.');
@@ -124,6 +126,7 @@ class GenerateSongJob implements ShouldQueue
 
                     return;
                 }
+                $this->recordMeasuredDuration($job, (float) $probe['duration_seconds']);
                 // File is confirmed saved — now update DB
                 // Make this regenerated audio the active primary audio
                 $mediaStorage->retireClipAssets((string) $job->clip_id, ['song_audio', 'bed_audio', 'uploaded_audio'], $filename);
@@ -171,6 +174,36 @@ class GenerateSongJob implements ShouldQueue
             ]);
             throw $e;
         }
+    }
+
+    /** Store bounded, credential-free transport evidence in the existing private job JSON. */
+    private function recordMusicTrace(GenerationJob $job, mixed $trace): void
+    {
+        if (! is_array($trace)) {
+            return;
+        }
+        $safe = [];
+        foreach (['requested_model_id', 'reported_model_identity', 'api_route', 'final_prompt_sha256'] as $key) {
+            $value = $trace[$key] ?? null;
+            $safe[$key] = is_string($value) && strlen($value) <= 80 && preg_match('/\A[a-zA-Z0-9._:-]+\z/', $value) ? $value : null;
+        }
+        $duration = $trace['duration_requested_seconds'] ?? null;
+        $safe['duration_requested_seconds'] = is_int($duration) && $duration > 0 ? $duration : null;
+        $safe['duration_measured_seconds'] = null;
+        $metadata = $job->request_metadata ?? [];
+        $metadata['music_generation_attempts'][] = $safe;
+        $job->update(['request_metadata' => $metadata]);
+    }
+
+    private function recordMeasuredDuration(GenerationJob $job, float $seconds): void
+    {
+        $metadata = $job->request_metadata ?? [];
+        if (empty($metadata['music_generation_attempts'])) {
+            return;
+        }
+        $last = array_key_last($metadata['music_generation_attempts']);
+        $metadata['music_generation_attempts'][$last]['duration_measured_seconds'] = $seconds;
+        $job->update(['request_metadata' => $metadata]);
     }
 
     private function handleFailure(GenerationJob $job, string $error, CreditService $creditService): void

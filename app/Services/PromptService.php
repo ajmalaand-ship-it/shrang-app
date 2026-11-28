@@ -17,13 +17,13 @@ class PromptService
     }
 
     /**
-     * Resolves the admin-selected song mode to a target duration in seconds.
+     * Resolves the language-aware song policy to a target duration in seconds.
      */
-    private function songDurationSeconds(): int
+    private function songDurationSeconds(string $language): int
     {
-        return LyriaModeResolver::resolve(
+        return LyriaModeResolver::song(
             $this->settings->get('lyria_song_mode'),
-            'dev_pro_60'
+            $language
         )['duration_seconds'];
     }
 
@@ -124,7 +124,7 @@ class PromptService
         $langLabel = $this->languageLabels[$language] ?? $language;
         $styleLabel = $this->stylesByLanguage[$language][$style] ?? $style;
         $hints = $params['pronunciation_notes'] ?? $this->pronunciation->injectHints((string) ($params['original_lyrics'] ?? $lyrics), $language);
-        $seconds = $this->songDurationSeconds();
+        $seconds = $this->songDurationSeconds($language);
         $lengthPhrase = $seconds >= 180 ? 'about 3 minutes (around 180 seconds), a full-length song with intro, verses, chorus, and a bridge' : ($seconds >= 60 ? "about {$seconds} seconds" : 'about 30 seconds');
         $prompt = "Create an original song of {$lengthPhrase}.\n";
         $prompt .= "Language: {$langLabel}\n";

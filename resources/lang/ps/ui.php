@@ -96,6 +96,8 @@ return [
 
     // ─── Create ──────────────────────────────────────────────────────────────
     'create' => [
+        'pashto_duration_label' => '۳۰ ثانیې (ثابتې)',
+        'pashto_duration_hint' => 'د ښه تلفظ لپاره پښتو سندرې ۳۰ ثانیې دي.',
         // Keep existing keys
         'heading' => 'نوې جوړونه',
         'song' => 'موسیقي جوړه کړئ',
