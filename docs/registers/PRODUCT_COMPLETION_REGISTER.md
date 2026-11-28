@@ -1196,3 +1196,13 @@ This bounded phase acceptance does not close broader Gate7, unrelated product re
 | Other engines |7 / historical| ACE/MiniMax REJECTED; Suno/others POSTPONED INDEFINITELY | No further alternative-provider research. Existing Lyria engine/aliases/model settings and all other languages/Bed protected. |
 
 Implementation phase closed with owner acceptance and controlled production evidence. Broader Gate7 and final-product acceptance remain separate. Recovery ready; no unrelated feature, investigation or new task opened.
+
+## 2026-11-28 UTC — MUSIC-QUALITY-02 normal automatic Pashto workflow / owner-accepted deployment closure
+
+| Area | Gate | Current status | Evidence / retained limit |
+|---|---|---|---|
+| Automatic Pashto preparation, full-poem review and exact consistency supplement |7 supporting5/9| DEPLOYED / VERIFIED / OWNER ACCEPTED / CLOSED / PROTECTED | Application `2dc28f514f78abd52cc7ffacc4a735a9c4bb55b5`; verified recovery,326 isolated tests/2957 assertions,6 accepted layouts and deployed authenticated/no-paid mocked-transport checks PASS. Both complete blocks verbatim. |
+| Review/manual/original/regeneration/cost behavior |5/7| PROTECTED | Optional manual review/correction and canonical originals retained; bypass Advanced-only; historical selections preserved; visible provider-cost notice/reuse, rate/failure/duplicate guards verified. Credits/payments and other languages/Lyria settings unchanged. |
+| Pashto pronunciation quality |7 / strategic| PERMANENT STRATEGIC DEVELOPMENT PRIORITY | Whole-poem review attestation is not native-accent proof; late-song drift can remain, فرعون unresolved. No additional task, research or paid experiment inferred. |
+
+Implementation phase closed; broader Gate7 and final-product acceptance remain separate. All previous evidence and accepted functionality protected.
