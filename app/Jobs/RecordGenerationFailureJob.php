@@ -29,6 +29,7 @@ class RecordGenerationFailureJob implements ShouldQueue
         public readonly string $generationJobId,
         public readonly string $reasonCode,
         public readonly ?int $attempt = null,
+        public readonly ?array $diagnostics = null,
     ) {
         $this->onQueue('default');
     }
@@ -51,7 +52,7 @@ class RecordGenerationFailureJob implements ShouldQueue
             if (! $job || ($this->attempt !== null && (int) $job->attempts !== $this->attempt)) {
                 return;
             }
-            $terminal->fail($this->generationJobId, $this->reasonCode);
+            $terminal->fail($this->generationJobId, $this->reasonCode, null, $this->diagnostics);
         });
     }
 

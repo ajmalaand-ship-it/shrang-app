@@ -1,5 +1,12 @@
 # Test Evidence Register
 
+## 2026-11-28 — GENERATION-DIAGNOSTICS-02 evidence
+
+- All changed PHP files pass `php -l`; Urdu translation file parses while the owner-deferred Urdu interface request falls back to English and Pashto remains RTL. Urdu remains a supported RTL song-generation language. Final focused affected result: 97 tests / 1,223 assertions PASS under the mandatory SQLite `:memory:` isolation barrier.
+- Full isolated runs reported 246 tests / 2,261 assertions PASS, then emitted a runner-level premature-child message naming different Admin tests between runs. Both named tests pass independently; the anomaly is recorded rather than hidden.
+- Diagnostic mapping covers provider 5xx/rejection/prohibited/OTHER/recitation/no-audio/timeout/rate-limit/Redis/worker/storage/unknown and billing distinctions, bounded redaction, private terminal persistence and safe provider metadata. Song and Bed metadata plus restricted-content presentation are covered.
+- Redis PONG and active worker/Redis services verified. CLI EA-PHP83 loads Redis once without duplicate warning. No provider, payment, production job or database-write verification was executed.
+
 ## 2026-09-04 — v3.0 governance reconciliation and post-QA correction evidence
 
 - This Step 0B package changed governance only. No application test was run because application/runtime testing was prohibited; no database or LIVE runtime was accessed.

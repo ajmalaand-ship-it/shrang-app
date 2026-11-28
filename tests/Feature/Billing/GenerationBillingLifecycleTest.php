@@ -55,6 +55,8 @@ class GenerationBillingLifecycleTest extends TestCase
             $t->integer('progress_pct')->default(0);
             $t->integer('credits_reserved')->default(0);
             $t->integer('credits_charged')->nullable();
+            $t->json('provider_response')->nullable();
+            $t->json('request_metadata')->nullable();
             $t->text('error_message')->nullable();
             $t->timestamp('completed_at')->nullable();
             $t->timestamps();

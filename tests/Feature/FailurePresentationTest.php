@@ -94,9 +94,22 @@ final class FailurePresentationTest extends TestCase
         ]);
 
         self::assertSame(
-            'ui.failure.reason_provider_blocked',
+            'ui.failure.reason_restricted_content',
             app(FailurePresentationService::class)->forClip($clip, $job)['reason_key'],
         );
+    }
+
+    public function test_recitation_and_prohibited_content_show_the_specific_safe_hint(): void
+    {
+        foreach (['recitation_copyright', 'prohibited_content', 'provider_rejected'] as $code) {
+            [$clip, $job] = $this->fixture($code);
+            $presentation = app(FailurePresentationService::class)->forClip($clip, $job);
+            self::assertSame('ui.failure.reason_restricted_content', $presentation['reason_key']);
+            self::assertSame(
+                'The lyrics may resemble an existing song / contain restricted content — please edit and try again.',
+                __($presentation['reason_key']),
+            );
+        }
     }
 
     public function test_generic_terminal_failure_stays_truthful(): void

@@ -6,10 +6,13 @@ use App\Models\Clip;
 use App\Models\GenerationJob;
 use App\Models\MediaAsset;
 use App\Services\AccountWriteGuard;
+use App\Services\AdminSettingsService;
 use App\Services\AI\AIService;
+use App\Services\AI\LyriaModeResolver;
 use App\Services\AudioValidationService;
 use App\Services\CreditService;
 use App\Services\GenerationBillingService;
+use App\Services\GenerationFailureDiagnostics;
 use App\Services\GenerationTerminalService;
 use App\Services\MediaStorageService;
 use App\Services\PromptService;
@@ -42,6 +45,17 @@ class GenerateBedMusicJob implements ShouldQueue
         if (! $job) {
             return;
         }
+        $effectiveMode = app(AdminSettingsService::class)->get('lyria_bed_mode') ?: 'dev_pro_180';
+        $mode = LyriaModeResolver::resolve($effectiveMode, 'dev_pro_180');
+        $metadata = $job->request_metadata ?? [];
+        $job->update(['request_metadata' => [...$metadata,
+            'language' => (string) ($this->params['language'] ?? 'en'),
+            'style' => (string) ($this->params['mood'] ?? ''),
+            'voice' => (string) ($this->params['voice'] ?? 'no_preference'),
+            'creative_direction' => mb_substr((string) ($this->params['purpose'] ?? ''), 0, 200),
+            'effective_model' => $mode['model'], 'mode' => $effectiveMode,
+            'requested_duration' => $mode['duration_seconds'], 'attempt' => (int) $job->attempts,
+        ]]);
         try {
             $prompt = $promptService->buildBedPrompt($this->params);
             $result = $aiService->generateBed(array_merge($this->params, ['prompt' => $prompt]));
@@ -92,7 +106,7 @@ class GenerateBedMusicJob implements ShouldQueue
                 if (($result['retryable'] ?? false) === true) {
                     throw new \RuntimeException('Retryable bed music provider failure.');
                 }
-                $this->handleFailure($job, $result['error'] ?? 'Unknown error', $creditService);
+                $this->handleFailure($job, $result['error'] ?? 'Unknown error', $creditService, $result);
             }
         } catch (\Exception $e) {
             if (! AccountWriteGuard::generationOutput($job->id, static function () {})) {
@@ -103,14 +117,16 @@ class GenerateBedMusicJob implements ShouldQueue
         }
     }
 
-    private function handleFailure(GenerationJob $job, string $error, CreditService $creditService): void
+    private function handleFailure(GenerationJob $job, string $error, CreditService $creditService, array $result = []): void
     {
-        app(GenerationTerminalService::class)->failOrDefer($this->generationJobId, 'terminal_provider_or_output_failure', $creditService, (int) $job->attempts);
+        $diagnostics = GenerationFailureDiagnostics::fromResult($result, $error, (int) $job->attempts);
+        app(GenerationTerminalService::class)->failOrDefer($this->generationJobId, 'terminal_provider_or_output_failure', $creditService, (int) $job->attempts, $diagnostics);
         Log::error('GenerateBedMusicJob failed', ['generation_job_id' => $this->generationJobId, 'reason_code' => 'terminal_provider_or_output_failure']);
     }
 
     public function failed(?\Throwable $exception): void
     {
-        app(GenerationTerminalService::class)->failOrDefer($this->generationJobId, 'queue_attempts_exhausted');
+        $diagnostics = GenerationFailureDiagnostics::fromResult([], 'Queue execution failed before durable output.', $this->attempts(), $exception);
+        app(GenerationTerminalService::class)->failOrDefer($this->generationJobId, 'queue_attempts_exhausted', null, null, $diagnostics);
     }
 }

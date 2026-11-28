@@ -31,15 +31,25 @@ class GenerationBillingService
             return [
                 'ok' => false,
                 'message' => "Insufficient credits. You need {$cost} credits but have {$spendable}.",
+                'error_code' => 'billing_insufficient_credits',
             ];
         }
 
-        $reserved = $this->credits->checkAndReserve($user, $jobType, $generationJobId);
+        try {
+            $reserved = $this->credits->checkAndReserve($user, $jobType, $generationJobId);
+        } catch (\Throwable) {
+            return [
+                'ok' => false,
+                'message' => 'Could not reserve credits. Please try again.',
+                'error_code' => 'billing_reservation_error',
+            ];
+        }
 
         if (! $reserved) {
             return [
                 'ok' => false,
                 'message' => 'Could not reserve credits. Please try again.',
+                'error_code' => 'billing_reservation_error',
             ];
         }
 

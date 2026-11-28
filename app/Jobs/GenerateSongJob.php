@@ -8,9 +8,11 @@ use App\Models\MediaAsset;
 use App\Services\AccountWriteGuard;
 use App\Services\AdminSettingsService;
 use App\Services\AI\AIService;
+use App\Services\AI\LyriaModeResolver;
 use App\Services\AudioValidationService;
 use App\Services\CreditService;
 use App\Services\GenerationBillingService;
+use App\Services\GenerationFailureDiagnostics;
 use App\Services\GenerationTerminalService;
 use App\Services\MediaStorageService;
 use App\Services\PashtoTextNormalizer;
@@ -45,6 +47,10 @@ class GenerateSongJob implements ShouldQueue
         if (! $job) {
             return;
         }
+        $storedMode = app(AdminSettingsService::class)->get('lyria_song_mode');
+        $effectiveMode = ($this->params['language'] ?? 'en') === 'ps' ? 'dev_clip_30' : ($storedMode ?: 'dev_pro_60');
+        $mode = LyriaModeResolver::song($storedMode, (string) ($this->params['language'] ?? 'en'));
+        $this->recordRequestMetadata($job, $mode, $effectiveMode);
         try {
             $originalOnly = ($this->params['language'] ?? '') === 'ps' && ! app(AdminSettingsService::class)->pashtoPreparationEnabled();
             $prepared = $pronunciation->prepareForGeneration(
@@ -63,6 +69,7 @@ class GenerateSongJob implements ShouldQueue
             ]);
             unset($providerParams['singing_version']);
             $job->update(['request_metadata' => [
+                ...($job->request_metadata ?? []),
                 ...(! empty($job->request_metadata['music_generation_attempts']) ? ['music_generation_attempts' => $job->request_metadata['music_generation_attempts']] : []),
                 'language' => $this->params['language'] ?? 'en',
                 'pronunciation_mode' => $prepared['mode'],
@@ -81,7 +88,7 @@ class GenerateSongJob implements ShouldQueue
                 if (($result['retryable'] ?? false) === true) {
                     throw new \RuntimeException('Retryable music provider failure.');
                 }
-                $this->handleFailure($job, $result['error'] ?? 'AI provider returned non-done status', $creditService);
+                $this->handleFailure($job, $result['error'] ?? 'AI provider returned non-done status', $creditService, $result);
 
                 return;
             }
@@ -212,9 +219,10 @@ class GenerateSongJob implements ShouldQueue
         $job->update(['request_metadata' => $metadata]);
     }
 
-    private function handleFailure(GenerationJob $job, string $error, CreditService $creditService): void
+    private function handleFailure(GenerationJob $job, string $error, CreditService $creditService, array $result = []): void
     {
-        app(GenerationTerminalService::class)->failOrDefer($this->generationJobId, 'terminal_provider_or_output_failure', $creditService, (int) $job->attempts);
+        $diagnostics = GenerationFailureDiagnostics::fromResult($result, $error, (int) $job->attempts);
+        app(GenerationTerminalService::class)->failOrDefer($this->generationJobId, 'terminal_provider_or_output_failure', $creditService, (int) $job->attempts, $diagnostics);
         Log::error('GenerateSongJob failed', [
             'generation_job_id' => $this->generationJobId,
             'clip_id' => $job->clip_id,
@@ -224,6 +232,20 @@ class GenerateSongJob implements ShouldQueue
 
     public function failed(?\Throwable $exception): void
     {
-        app(GenerationTerminalService::class)->failOrDefer($this->generationJobId, 'queue_attempts_exhausted');
+        $diagnostics = GenerationFailureDiagnostics::fromResult([], 'Queue execution failed before durable output.', $this->attempts(), $exception);
+        app(GenerationTerminalService::class)->failOrDefer($this->generationJobId, 'queue_attempts_exhausted', null, null, $diagnostics);
+    }
+
+    private function recordRequestMetadata(GenerationJob $job, array $mode, string $effectiveMode): void
+    {
+        $metadata = $job->request_metadata ?? [];
+        $job->update(['request_metadata' => [...$metadata,
+            'language' => (string) ($this->params['language'] ?? 'en'),
+            'style' => (string) ($this->params['style'] ?? ''),
+            'voice' => (string) ($this->params['voice'] ?? 'no_preference'),
+            'creative_direction' => mb_substr((string) ($this->params['creative_direction'] ?? ''), 0, 200),
+            'effective_model' => $mode['model'], 'mode' => $effectiveMode,
+            'requested_duration' => $mode['duration_seconds'], 'attempt' => (int) $job->attempts,
+        ]]);
     }
 }

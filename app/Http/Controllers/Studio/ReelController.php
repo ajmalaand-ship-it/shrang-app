@@ -8,6 +8,7 @@ use App\Models\Clip;
 use App\Models\GenerationJob;
 use App\Models\MediaAsset;
 use App\Services\GenerationBillingService;
+use App\Services\GenerationFailureDiagnostics;
 use App\Services\GenerationTerminalService;
 use App\Services\MediaStorageService;
 use App\Services\PaidSubmissionService;
@@ -99,7 +100,9 @@ class ReelController extends Controller
         }
         $billing = $this->billing->checkAndReserve($request->user(), 'reel', $genJob->id);
         if (! $billing['ok']) {
-            app(GenerationTerminalService::class)->fail($genJob->id, 'billing_reservation_failed');
+            $code = $billing['error_code'] ?? 'billing_reservation_error';
+            app(GenerationTerminalService::class)->fail($genJob->id, 'billing_reservation_failed', null,
+                GenerationFailureDiagnostics::make($code, $code, 0));
 
             return redirect()->route('studio.show', $clip)->withErrors(['credits' => $billing['message']]);
         }

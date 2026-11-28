@@ -6,6 +6,7 @@ use App\Models\Clip;
 use App\Models\MediaAsset;
 use App\Services\AccountWriteGuard;
 use App\Services\GenerationBillingService;
+use App\Services\GenerationFailureDiagnostics;
 use App\Services\GenerationTerminalService;
 use App\Services\MediaStorageService;
 use Illuminate\Bus\Queueable;
@@ -370,7 +371,8 @@ class GenerateReelJob implements ShouldQueue
 
     public function failed(?\Throwable $exception): void
     {
-        app(GenerationTerminalService::class)->failOrDefer($this->generationJobId, 'queue_attempts_exhausted');
+        $diagnostics = GenerationFailureDiagnostics::fromResult([], 'Queue execution failed before durable output.', $this->attempts(), $exception);
+        app(GenerationTerminalService::class)->failOrDefer($this->generationJobId, 'queue_attempts_exhausted', null, null, $diagnostics);
     }
 
     /** Build the FFmpeg command for the MINIMAL DARK template (cover hero on warm charcoal). */

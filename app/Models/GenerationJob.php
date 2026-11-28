@@ -2,26 +2,32 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\GuardsAccountCreation;
+use App\Services\AccountWriteGuard;
 use App\Services\FailurePresentationService;
+use App\Services\GenerationFailureDiagnostics;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Facades\DB;
 
 class GenerationJob extends Model
 {
-    protected function performUpdate(\Illuminate\Database\Eloquent\Builder $query)
+    protected function performUpdate(Builder $query)
     {
         if ($this->isDirty('status') && in_array($this->status, ['pending', 'running'], true)) {
-            return \Illuminate\Support\Facades\DB::transaction(function () use ($query) {
-                \App\Services\AccountWriteGuard::lock((string) $this->user_id);
+            return DB::transaction(function () use ($query) {
+                AccountWriteGuard::lock((string) $this->user_id);
+
                 return parent::performUpdate($query);
             });
         }
+
         return parent::performUpdate($query);
     }
 
-    use \App\Models\Concerns\GuardsAccountCreation;
-
+    use GuardsAccountCreation;
     use HasUuids;
 
     protected $fillable = [
@@ -42,6 +48,11 @@ class GenerationJob extends Model
 
     public function setErrorMessageAttribute(mixed $value): void
     {
+        if (is_string($value) && in_array($value, GenerationFailureDiagnostics::CODES, true)) {
+            $this->attributes['error_message'] = $value;
+
+            return;
+        }
         $this->attributes['error_message'] = $value === null
             ? null
             : FailurePresentationService::safeFailureCode((string) $value);

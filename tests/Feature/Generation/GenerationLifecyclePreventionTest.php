@@ -133,14 +133,23 @@ class GenerationLifecyclePreventionTest extends TestCase
         $prompt = $this->mock(PromptService::class);
         $prompt->shouldReceive('buildBedPrompt')->once()->andReturn('synthetic');
 
+        $settings = $this->mock(AdminSettingsService::class);
+        $settings->shouldReceive('get')->with('lyria_bed_mode')->andReturn('dev_pro_180');
         (new GenerateBedMusicJob($job, ['user_id' => DB::table('generation_jobs')->where('id', $job)->value('user_id')]))
-            ->handle($ai, $prompt, new CreditService($this->mock(AdminSettingsService::class)), new AudioValidationService);
+            ->handle($ai, $prompt, new CreditService($settings), new AudioValidationService);
 
         self::assertSame('failed', DB::table('generation_jobs')->where('id', $job)->value('status'));
         self::assertSame('failed', DB::table('clips')->where('id', $clip)->value('status'));
         self::assertNull(DB::table('generation_jobs')->where('id', $job)->value('credits_charged'));
         self::assertSame(0, DB::table('media_assets')->count());
         self::assertSame(0, DB::table('credit_transactions')->count());
+        $metadata = json_decode((string) DB::table('generation_jobs')->where('id', $job)->value('request_metadata'), true);
+        self::assertSame('en', $metadata['language']);
+        self::assertSame('no_preference', $metadata['voice']);
+        self::assertSame('lyria-3-pro-preview', $metadata['effective_model']);
+        self::assertSame('dev_pro_180', $metadata['mode']);
+        self::assertSame(180, $metadata['requested_duration']);
+        self::assertSame(1, $metadata['attempt']);
     }
 
     public function test_retryable_provider_failure_stays_active_until_final_queue_failure(): void
@@ -151,9 +160,12 @@ class GenerationLifecyclePreventionTest extends TestCase
         $prompt = $this->mock(PromptService::class);
         $prompt->shouldReceive('buildSongPrompt')->once()->andReturn('synthetic');
         $instance = new GenerateSongJob($job, ['user_id' => DB::table('generation_jobs')->where('id', $job)->value('user_id')]);
+        $settings = $this->mock(AdminSettingsService::class);
+        $settings->shouldReceive('get')->with('lyria_song_mode')->andReturn('dev_pro_60');
+        $settings->shouldReceive('pashtoPreparationEnabled')->andReturn(true);
 
         try {
-            $instance->handle($ai, $prompt, app(PronunciationService::class), new CreditService($this->mock(AdminSettingsService::class)), new AudioValidationService);
+            $instance->handle($ai, $prompt, app(PronunciationService::class), new CreditService($settings), new AudioValidationService);
             self::fail('Retryable provider result must throw for the queue retry policy.');
         } catch (RuntimeException) {
             self::assertSame('running', DB::table('generation_jobs')->where('id', $job)->value('status'));

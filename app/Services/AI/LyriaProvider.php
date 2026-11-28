@@ -96,7 +96,7 @@ class LyriaProvider implements AIProviderInterface
         } catch (\Exception $e) {
             Log::error('LyriaProvider exception', ['exception' => $e::class]);
 
-            return [...$trace, 'status' => 'error', 'error' => 'unknown_failure', 'provider' => $this->providerName(), 'provider_exposure_key' => $key ?? null, 'provider_request_blocked' => true];
+            return [...$trace, 'status' => 'error', 'error' => 'unknown_failure', 'exception_class' => $e::class, 'provider' => $this->providerName(), 'provider_exposure_key' => $key ?? null, 'provider_request_blocked' => true];
         }
     }
 
@@ -166,7 +166,7 @@ class LyriaProvider implements AIProviderInterface
 
         Log::error('LyriaProvider vertex error', ['status' => $response->status()]);
 
-        return ['status' => 'error', 'error' => 'Vertex music request failed.', 'provider' => $this->providerName()];
+        return ['status' => 'error', 'error' => 'Vertex music request failed.', 'http_status' => $response->status(), 'provider' => $this->providerName()];
     }
 
     /**
@@ -201,7 +201,7 @@ class LyriaProvider implements AIProviderInterface
 
         Log::error('LyriaProvider vertex interactions error', ['status' => $response->status()]);
 
-        return ['status' => 'error', 'error' => 'Vertex music interaction failed.', 'provider' => $this->providerName()];
+        return ['status' => 'error', 'error' => 'Vertex music interaction failed.', 'http_status' => $response->status(), 'provider' => $this->providerName()];
     }
 
     /**

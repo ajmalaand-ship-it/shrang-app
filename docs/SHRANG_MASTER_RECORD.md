@@ -2,9 +2,17 @@
 
 **Purpose:** The current factual record of Shrang development and operation.
 
-**Last updated:** 2026-11-28 UTC (MUSIC-QUALITY-04 original-lyrics Pashto/default-OFF preparation DEPLOYED / TECHNICALLY VERIFIED; no paid calls, owner listening pending).
+**Last updated:** 2026-11-28 UTC (GENERATION-DIAGNOSTICS-02 DEPLOYED / TECHNICALLY VERIFIED; owner production Song test reported passed).
 
-**Verified through Git commit:** `68730ff00784d1e001539340b89530dfe07f52e6` (deployed application). This documentation-only closure records live verification; its own identifier follows from Git. Previous accepted `4d315530f03c52aae80108a264f5b0e782a5aa31` retained for rollback.
+**Verified through Git commit:** `648eb5903a43d82265cf4abff65123f44eab607a` reviewed baseline. GENERATION-DIAGNOSTICS-02 is the current application/records commit being created by this completion package; its identifier follows from Git and will be reported after push.
+
+## 2026-11-28 UTC — GENERATION-DIAGNOSTICS-02 DEPLOYED / TECHNICALLY VERIFIED
+
+Owner-authorized generation reliability correction preserves generic public failure handling while recording a private bounded `error_code`, sanitized detail (maximum 500 characters), provider HTTP/finish/block fields, exception class and attempt. Song, Bed, Cover and Reel terminal paths use the same structure; failure-side provider metadata is retained. Restricted/prohibited/recitation failures receive one translated English/Pashto editing hint. Billing now distinguishes insufficient credits from reservation errors. Song/Bed request metadata records language, style, voice, bounded creative direction, effective model/mode, duration and attempt. No migration, database backfill, paid provider call or production generation occurred.
+
+Urdu translation syntax is repaired, but owner explicitly defers interface translation to the last stage: interface locales remain exactly English/Pashto/Farsi and `?lang=ur` safely falls back to English. Urdu remains an RTL song-generation language. The deploy script warns without changing ownership when the current daily Laravel log is absent, not `shrang:shrang`, or not writable by `shrang`. Host operation completed separately by root: the worker has a systemd drop-in with `Requires=redis.service` and `After=network-online.target redis.service`; worker and Redis are active and Redis answers PONG. Three duplicate EA-PHP83 Redis declarations were removed from `zzzzzzz-pecl.ini`, with root backup retained; CLI loads Redis once without warnings. PHP-FPM restart was not required for functionality; corrected configuration applies on its next normal restart, while direct FPM config-test access was unavailable to the unprivileged application user.
+
+Verification: all changed PHP files lint; final focused affected suite **97 tests / 1,223 assertions PASS**. Full isolated SQLite-memory runs reported **246 tests / 2,261 assertions PASS**, followed by a runner-level premature-child message naming different Admin tests on repeated runs; each named Admin test passed independently. This runner anomaly is retained as a verification limit, not represented as an application-test failure. Live English fallback and Pashto RTL render HTTP200. Owner reports one Pashto and one non-Pashto production Song generation passed; current database inspection shows the two newest Song rows are both completed Pashto jobs, with the newest non-Pashto completed English row older, so no contradictory language identity is invented. Live application files and the restarted worker use this package; commit/push completes the deployment record. No broader Gate or owner acceptance is inferred.
 
 ## 2026-11-28 UTC — MUSIC-QUALITY-04 DEPLOYED / TECHNICALLY VERIFIED / owner listening pending
 

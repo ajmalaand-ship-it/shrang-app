@@ -163,6 +163,14 @@ class GenerateSongJobValidationTest extends TestCase
         self::assertSame(100, DB::table('users')->where('id', $userId)->value('credit_balance'));
         $metadata = json_decode((string) DB::table('generation_jobs')->where('id', $jobId)->value('request_metadata'), true);
         self::assertSame($mode, $metadata['pronunciation_mode']);
+        self::assertSame($language, $metadata['language']);
+        self::assertSame('', $metadata['style']);
+        self::assertSame('no_preference', $metadata['voice']);
+        self::assertSame('', $metadata['creative_direction']);
+        self::assertSame($language === 'ps' ? 'lyria-3-clip-preview' : 'lyria-3-pro-preview', $metadata['effective_model']);
+        self::assertSame($language === 'ps' ? 'dev_clip_30' : 'dev_pro_60', $metadata['mode']);
+        self::assertSame($language === 'ps' ? 30 : 60, $metadata['requested_duration']);
+        self::assertSame(1, $metadata['attempt']);
         if ($language === 'ps') {
             self::assertSame($expected, $metadata['singing_version']);
         }
@@ -178,6 +186,7 @@ class GenerateSongJobValidationTest extends TestCase
     {
         $settings = $this->mock(AdminSettingsService::class);
         $settings->shouldReceive('pashtoPreparationEnabled')->andReturn(true);
+        $settings->shouldReceive('get')->with('lyria_song_mode')->andReturn('dev_pro_60');
 
         return $settings;
     }

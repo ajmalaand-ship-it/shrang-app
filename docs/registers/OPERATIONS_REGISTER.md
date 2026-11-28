@@ -1,5 +1,12 @@
 # Operations Register
 
+## 2026-11-28 — GENERATION-DIAGNOSTICS-02 host reliability operation
+
+- Root applied `/etc/systemd/system/shrang-worker.service.d/redis.conf` with `Requires=redis.service` and `After=network-online.target redis.service`, then restarted the worker. Worker and Redis are active; Redis returns PONG.
+- Root removed three duplicate Redis extension declarations from EA-PHP83 `zzzzzzz-pecl.ini`; backup is `/root/zzzzzzz-pecl.ini.bak`. Package-managed `50-redis.ini` remains. CLI loads Redis exactly once without startup warnings.
+- No Redis host/port Laravel change was made: effective application configuration remains correct at `127.0.0.1:6379`. No BindsTo, worker memory limit, migration, database write, paid generation, PHP-FPM restart or commit occurred.
+- Application package adds private failure diagnostics and a non-mutating deploy warning for daily-log ownership/writability. Live files are active, the worker adopted them through Laravel's graceful queue restart, and commit/push is owner-authorized in this completion package.
+
 ## 2026-09-04 — v3.0 governance-only adoption boundary
 
 - Starting repository evidence: `main` at `9cece45fc36987b2a8c2eda637dcd37a12a915d6`; the owner-supplied `docs/SHRANG_DEVELOPMENT_CONSTITUTION_V3_DRAFT.md` was the only untracked item.

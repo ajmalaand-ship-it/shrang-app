@@ -24,6 +24,17 @@ final class FailurePresentationService
         'validation_failure',
         'media_processing_failure',
         'unknown_failure',
+        'provider_500',
+        'prohibited_content',
+        'provider_blocked_other',
+        'recitation_copyright',
+        'rate_limited',
+        'redis_unavailable',
+        'worker_killed',
+        'storage_error',
+        'billing_insufficient_credits',
+        'billing_reservation_error',
+        'unknown',
     ];
 
     private const PROVIDER_METADATA_KEYS = [
@@ -35,6 +46,8 @@ final class FailurePresentationService
         'error_category',
         'retryable',
         'http_status',
+        'finish_reason',
+        'block_reason',
     ];
 
     public static function safeFailureCode(?string $evidence, ?string $status = null): string
@@ -134,7 +147,7 @@ final class FailurePresentationService
         $reasonKey = match ($this->category($evidence)) {
             'provider_unavailable', 'provider_rate_limited' => 'ui.failure.reason_provider_unavailable',
             'timeout' => 'ui.failure.reason_timeout',
-            'provider_blocked' => 'ui.failure.reason_provider_blocked',
+            'provider_blocked' => 'ui.failure.reason_restricted_content',
             'no_audio' => 'ui.failure.reason_no_audio',
             'incomplete' => 'ui.failure.reason_incomplete',
             default => $clip->created_at && $clip->created_at->lt(CarbonImmutable::parse(self::LIFECYCLE_HARDENING_AT))
@@ -205,9 +218,10 @@ final class FailurePresentationService
 
         return match (self::safeFailureCode($evidence)) {
             'generation_lifecycle_failure' => 'incomplete',
-            'provider_rejected' => 'provider_blocked',
+            'provider_rejected', 'prohibited_content', 'recitation_copyright' => 'provider_blocked',
+            'provider_blocked_other' => 'incomplete',
             'timeout' => 'timeout',
-            'provider_unavailable', 'provider_rate_limited' => 'provider_unavailable',
+            'provider_unavailable', 'provider_rate_limited', 'provider_500', 'rate_limited', 'redis_unavailable' => 'provider_unavailable',
             'no_audio' => 'no_audio',
             default => null,
         };

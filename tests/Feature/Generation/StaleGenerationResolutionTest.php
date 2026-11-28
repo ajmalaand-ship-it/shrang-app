@@ -13,8 +13,11 @@ use App\Models\MediaAsset;
 use App\Models\User;
 use App\Services\CreditService;
 use App\Services\GenerationBillingService;
+use App\Services\GenerationFailureDiagnostics;
 use App\Services\GenerationTerminalService;
 use App\Services\StaleGenerationResolver;
+use Illuminate\Contracts\Bus\Dispatcher;
+use Illuminate\Database\QueryException;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Bus;
@@ -430,6 +433,25 @@ class StaleGenerationResolutionTest extends TestCase
         Log::shouldHaveReceived('warning')->with('Generation terminal failure deferred', \Mockery::type('array'))->twice();
     }
 
+    public function test_terminal_failure_persists_private_structured_diagnostics_and_safe_provider_metadata(): void
+    {
+        [$job] = $this->fixture(GenerateSongJob::class, 'song');
+        DB::table('generation_jobs')->where('id', $job->id)->update(['status' => 'running', 'attempts' => 2]);
+        $diagnostics = GenerationFailureDiagnostics::fromResult([
+            'http_status' => 200,
+            'provider_finish_reason' => 'RECITATION',
+        ], 'Provider returned no audio (copyright).', 2);
+
+        app(GenerationTerminalService::class)->fail($job->id, 'terminal_provider_or_output_failure', null, $diagnostics);
+
+        $job = $job->fresh();
+        self::assertSame('recitation_copyright', $job->error_message);
+        self::assertSame($diagnostics, $job->request_metadata['failure']);
+        self::assertSame(200, $job->provider_response['http_status']);
+        self::assertSame('RECITATION', $job->provider_response['finish_reason']);
+        self::assertArrayNotHasKey('internal_error_detail', $job->provider_response);
+    }
+
     public function test_deferred_failure_releases_credits_once_the_database_accepts_writes(): void
     {
         [$job, $clip] = $this->fixture();
@@ -440,7 +462,7 @@ class StaleGenerationResolutionTest extends TestCase
         try {
             $retry->handle(app(GenerationTerminalService::class));
             self::fail('A rejected write must surface so the queue retries it.');
-        } catch (\Illuminate\Database\QueryException) {
+        } catch (QueryException) {
         }
         self::assertSame('running', $job->fresh()->status);
         $this->assertDatabaseHas('credit_reservations', ['generation_job_id' => $job->id, 'status' => 'held']);
@@ -484,9 +506,9 @@ class StaleGenerationResolutionTest extends TestCase
         [$job] = $this->fixture();
         DB::table('generation_jobs')->where('id', $job->id)->update(['status' => 'running', 'started_at' => now()]);
         $this->rejectFailureWrites();
-        $dispatcher = \Mockery::mock(\Illuminate\Contracts\Bus\Dispatcher::class);
+        $dispatcher = \Mockery::mock(Dispatcher::class);
         $dispatcher->shouldReceive('dispatch')->andThrow(new \RuntimeException('Synthetic Redis unavailable'));
-        $this->app->instance(\Illuminate\Contracts\Bus\Dispatcher::class, $dispatcher);
+        $this->app->instance(Dispatcher::class, $dispatcher);
         Log::spy();
         app(GenerationTerminalService::class)->failOrDefer($job->id, 'queue_attempts_exhausted');
         self::assertSame('running', $job->fresh()->status);

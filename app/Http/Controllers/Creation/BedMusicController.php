@@ -6,6 +6,7 @@ use App\Actions\CreateClipAction;
 use App\Http\Controllers\Controller;
 use App\Jobs\GenerateBedMusicJob;
 use App\Services\GenerationBillingService;
+use App\Services\GenerationFailureDiagnostics;
 use App\Services\GenerationTerminalService;
 use App\Services\PaidSubmissionService;
 use Illuminate\Http\RedirectResponse;
@@ -54,7 +55,9 @@ class BedMusicController extends Controller
         $billing = $this->billing->checkAndReserve($user, 'bed', $result['job']->id);
 
         if (! $billing['ok']) {
-            app(GenerationTerminalService::class)->fail($result['job']->id, 'billing_reservation_failed');
+            $code = $billing['error_code'] ?? 'billing_reservation_error';
+            app(GenerationTerminalService::class)->fail($result['job']->id, 'billing_reservation_failed', null,
+                GenerationFailureDiagnostics::make($code, $code, 0));
 
             return redirect()->route('create')
                 ->withErrors(['credits' => $billing['message']]);

@@ -53,7 +53,7 @@ return [
     // ─── Home / Landing ──────────────────────────────────────────────────────
     'home' => [
         'meta_title' => 'شرنګ — هر ډول متن په اصلي موسیقۍ واړوئ',
-        'badge_reel'       => 'REEL',
+        'badge_reel' => 'REEL',
         'hero_headline' => 'متن په موسیقۍ او ریلونو واړوئ',
         'type_song' => 'موسیقي',
         'type_background' => 'بګراوند موسیقي',
@@ -61,7 +61,7 @@ return [
         'credits_word' => 'کریډېټونه',
         'hero_sub' => 'شعر، سندره، یا څو کرښې ولیکئ یا یې پیسټ کړئ. شرنګ ستاسو متن په موسیقۍ، د پوښ انځور، او د ټولنیزو خپرونو لپاره په ډاونلوډ کېدونکو ریلونو بدلوي — په پښتو، دري، اردو، عربي، هندي، یا انګلیسي.',
         'hero_cta_auth' => 'نوې جوړونه',
-        'hero_cta_guest'   => 'Start Free — Get :count Free Credits',
+        'hero_cta_guest' => 'Start Free — Get :count Free Credits',
         'hero_see_how' => 'وګورئ چې څنګه کار کوي',
         'hero_my_clips' => 'زما کلیپونه',
         'hero_login_prompt' => 'اکاونټ لرئ؟',
@@ -378,6 +378,7 @@ return [
         'reason_provider_unavailable' => 'لامل: وړاندې کوونکی په لنډمهالي ډول شتون نه درلود.',
         'reason_timeout' => 'لامل: د جوړولو وخت پای ته ورسېد.',
         'reason_provider_blocked' => 'لامل: جوړونه د وړاندې کوونکي لخوا بنده شوه.',
+        'reason_restricted_content' => 'کېدای شي شعرونه له یوې موجودې سندرې سره ورته وي یا محدود مواد ولري — مهرباني وکړئ سمون ورکړئ او بیا هڅه وکړئ.',
         'reason_no_audio' => 'لامل: غږیزه پایله جوړه نه شوه.',
         'reason_incomplete' => 'لامل: جوړونه د غږ له بشپړېدو مخکې پای ته ورسېده.',
         'reason_unavailable_older' => 'د دې پخوانۍ ناکامۍ لامل شتون نه لري.',

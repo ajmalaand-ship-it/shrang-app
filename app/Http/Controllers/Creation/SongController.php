@@ -8,6 +8,7 @@ use App\Http\Middleware\PreservePashtoLyrics;
 use App\Jobs\GenerateSongJob;
 use App\Services\AdminSettingsService;
 use App\Services\GenerationBillingService;
+use App\Services\GenerationFailureDiagnostics;
 use App\Services\GenerationTerminalService;
 use App\Services\PaidSubmissionService;
 use App\Services\PashtoPreparationService;
@@ -83,7 +84,9 @@ class SongController extends Controller
         $billing = $this->billing->checkAndReserve($user, 'song', $result['job']->id);
 
         if (! $billing['ok']) {
-            app(GenerationTerminalService::class)->fail($result['job']->id, 'billing_reservation_failed');
+            $code = $billing['error_code'] ?? 'billing_reservation_error';
+            app(GenerationTerminalService::class)->fail($result['job']->id, 'billing_reservation_failed', null,
+                GenerationFailureDiagnostics::make($code, $code, 0));
 
             return redirect()->route('create')
                 ->withErrors(['credits' => $billing['message']]);

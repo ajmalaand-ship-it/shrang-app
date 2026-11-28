@@ -12,18 +12,29 @@ final class GenerationTerminalService
 {
     public function __construct(private readonly CreditService $credits) {}
 
-    public function fail(string $generationJobId, string $reasonCode, ?CreditService $credits = null): bool
+    public function fail(string $generationJobId, string $reasonCode, ?CreditService $credits = null, ?array $diagnostics = null): bool
     {
-        $failureContext = DB::transaction(function () use ($generationJobId, $reasonCode, $credits): ?array {
+        $failureContext = DB::transaction(function () use ($generationJobId, $reasonCode, $credits, $diagnostics): ?array {
             $job = GenerationJob::query()->whereKey($generationJobId)->lockForUpdate()->first();
             if (! $job || ! in_array($job->status, ['pending', 'running'], true)) {
                 return null;
             }
 
+            $diagnostics ??= GenerationFailureDiagnostics::make('unknown', $reasonCode, (int) $job->attempts);
+            $metadata = $job->request_metadata ?? [];
+            $metadata['failure'] = $diagnostics;
+            $providerResponse = $job->provider_response ?? [];
+            foreach (['provider_http_status' => 'http_status', 'finish_reason' => 'finish_reason', 'block_reason' => 'block_reason'] as $source => $target) {
+                if (($diagnostics[$source] ?? null) !== null) {
+                    $providerResponse[$target] = $diagnostics[$source];
+                }
+            }
             $job->update([
                 'status' => 'failed',
                 'completed_at' => now(),
-                'error_message' => 'Generation ended before durable output was completed.',
+                'error_message' => $diagnostics['error_code'],
+                'request_metadata' => $metadata,
+                'provider_response' => $providerResponse,
             ]);
             if ($job->clip_id) {
                 Clip::query()->whereKey($job->clip_id)->where('status', 'processing')->update(['status' => 'failed']);
@@ -58,10 +69,10 @@ final class GenerationTerminalService
      * Never rethrows, so a provider is not called again because the failure was unsaved.
      * $attempt, when given, lets the retry stand down if a newer attempt has started.
      */
-    public function failOrDefer(string $generationJobId, string $reasonCode, ?CreditService $credits = null, ?int $attempt = null): void
+    public function failOrDefer(string $generationJobId, string $reasonCode, ?CreditService $credits = null, ?int $attempt = null, ?array $diagnostics = null): void
     {
         try {
-            $this->fail($generationJobId, $reasonCode, $credits);
+            $this->fail($generationJobId, $reasonCode, $credits, $diagnostics);
 
             return;
         } catch (\Throwable) {
@@ -69,7 +80,7 @@ final class GenerationTerminalService
         }
         $context = ['generation_job_id' => $generationJobId, 'reason_code' => $reasonCode];
         try {
-            RecordGenerationFailureJob::dispatch($generationJobId, $reasonCode, $attempt)
+            RecordGenerationFailureJob::dispatch($generationJobId, $reasonCode, $attempt, $diagnostics)
                 ->delay(now()->addSeconds(RecordGenerationFailureJob::BACKOFF[0]));
         } catch (\Throwable) {
             try {
