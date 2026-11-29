@@ -2,9 +2,38 @@
 
 **Purpose:** The current factual record of Shrang development and operation.
 
-**Last updated:** 2026-11-29 UTC (STEP-8B-LANGUAGE-01 selected-language card/list correction OWNER CONFIRMED / DONE; owner-authorized commit; normal-user flag remains OFF).
+**Last updated:** 2026-11-29 UTC (STEP-8C Create v2 enabled for all authenticated users, audited and live-verified; seven-day before baseline and OFF rollback recorded).
 
-**Verified through Git commit:** `4219e82c1bcf350b0c293d22a16ec26f4331ab46` reviewed baseline. This owner-authorized completion commit records the previously implemented/tested Language-step correction and final owner acceptance. No push is authorized.
+**Verified through Git commit:** `ba03cb351844f73619aa9f03171c1be7c2890481` reviewed application baseline. This operations completion changes only this Master Record; existing application source remains unchanged. No push is authorized.
+
+## 2026-11-29 UTC — STEP-8C CREATE V2 ENABLED / AUDITED / LIVE VERIFIED
+
+**Current operational mode / owner decision / Gate5:** `create_v2_enabled` is **ON**, effective for every authenticated user who passes existing account/verification controls. Admins continue to see v2. This explicitly supersedes the normal-user flag-OFF status in the historical8B/8A entries below; it does not alter their protected application behavior. Owner authorized the setting operation, controlled live verification, baseline recording and this Master-Record-only commit. Gate5 stays OPEN; no broader product acceptance or Step8D work is inferred.
+
+**Activation:** **2026-11-29 19:07:12 UTC**, using the normal `AdminSettingsService::set('create_v2_enabled', '1', operatorId)` with the sole active Admin as the authorized operator and before/after **audit record140**, action `ops.enable_create_v2`. The setting and detailed audit/baseline were committed in one database transaction, followed by invalidation of only this setting's cache key. The setting was previously absent/default OFF. The first attempt rolled back without changing that state because Service::set alone cannot create a row missing required label metadata. Within the successful transaction, the existing Admin Settings handler initialized its normal private/bool/generation metadata at OFF, then AdminSettingsService set ON; no application patch or migration was needed. Stored/effective/cached ON and audit false→true were independently verified in a fresh process. No global cache/config clear, deployment or queue restart.
+
+**Actual LIVE browser verification:** existing, explicitly test-marked, active, verified **non-admin role=user** account; no new account created, no arbitrary customer selected and no account role/credits changed. Before activation: authenticated `/create` HTTP200 showed v1, no v2; Admin HTTP200 showed v2. After activation: both non-admin390px and Admin1440px authenticated `/create` HTTP200 show the six-step v2 wizard, no v1 markup. In each role, Make background music instead opens the existing Bed fields/endpoint and Back to your song returns to the Song wizard/endpoint. No form was submitted; generation/preparation requests were blocked by the smoke harness and **zero were attempted**. Zero browser JS errors, no paid generation/provider/payment call. Controlled test-account song-job count and credit balance unchanged. Temporary operator-created smoke sessions were revoked after checks; account data/roles were not modified. Verification used normal LIVE routes/account middleware and the effective production flag, not an isolated HTML fixture. Normal session/browser bookkeeping and existing page analytics may occur as with an ordinary page view.
+
+### Frozen before baseline — seven days immediately before activation
+
+Window is **[2026-11-22 19:07:12 UTC, 2026-11-29 19:07:12 UTC)**. Captured before the flag write in the same activation transaction and preserved in audit140 plus private evidence.
+
+| Metric | Before count |
+|---|---:|
+| Song jobs submitted | 39 |
+| Done | 34 |
+| Failed | 5 |
+| Unique users submitting | 19 |
+
+**Exact cohort definition:** rows in `generation_jobs` with `job_class = App\Jobs\GenerateSongJob`, `created_at >= window_start` and `created_at < window_end`. Submitted counts all such rows, including normal-user/Admin activity and Studio song regenerations. Done/failed are the current statuses of that submitted cohort at snapshot time, rather than all completions/failures occurring in the window; no other statuses remained in this cohort. Unique users is `COUNT(DISTINCT user_id)` for those same rows. Bed, cover, reel, upload jobs and requests rejected before a job row exists are excluded. Only aggregate counts are published; no user identities, lyrics or prompts are included. Application timezone is UTC; the baseline uses application-written `created_at` values and explicit UTC boundary strings, not database `NOW()`. A read-only clock check reports database session SYSTEM / UTC−04:00; no server timezone setting was changed. Use the same application timestamp convention for the follow-up.
+
+**Seven-day comparison due:** **2026-12-06 19:07:12 UTC**. Use the identical cohort definition over **[2026-11-29 19:07:12 UTC, 2026-12-06 19:07:12 UTC)** and compare submitted/done/failed/unique-user totals with the frozen39/34/5/19 baseline. Preserve status-at-snapshot semantics. This records a comparison point; no scheduled automation was requested or created.
+
+### Rollback — flag OFF, retain v1
+
+Set **Create Song v2 OFF** through Admin Settings, retaining the existing audited Admin path. The equivalent authorized operational path is `AdminSettingsService::set('create_v2_enabled', '0', operatorId)`, with a before/after AuditLog record in the same transaction and this key flushed after commit. Verify stored/effective OFF: normal users return to v1, while Admins still see v2 by the existing preview rule. **Do not remove v1 source** (`resources/views/pages/create/index.blade.php` still contains its protected fallback), revert code, migrate, clear production config cache or restart workers for this rollback. The actual pre-enable non-admin check proves that fallback exists and works on this exact source baseline. Rollback was documented, not executed after activation.
+
+**Completion / limits:** source files, routes, tests and assets unchanged; only the authorized setting/private metadata, audit record and temporary verification sessions were written operationally. No production song jobs, generation/credit/payment mutations, migrations, application deployment, queue jobs/restart or code changes. Private evidence `/home/shrang/experiments/create-v2-enable-step8c-20261129/` (`enabled.json`, `baseline.json`, `before-live-verification.json`, `after-live-verification.json`). STEP-8C ENABLED / AUDITED / LIVE VERIFIED. Commit only this Master Record as `ops: enable Create v2 for all users`; do not push. Existing excluded resources/css/backups remains untouched.
 
 ## 2026-11-29 UTC — STEP-8B-LANGUAGE-01 OWNER CONFIRMED / DONE / COMMIT AUTHORIZED
 
