@@ -1,5 +1,13 @@
 # Operations Register
 
+## 2026-11-29 — STEP-8B-LANGUAGE-01 owner acceptance / commit authorization
+
+Ajmal confirms the Language-step change and authorizes `fix: Create v2 language step shows selected language once`. STEP-8B-LANGUAGE-01 OWNER CONFIRMED / DONE / PROTECTED; earlier pending-review entries below are historical and superseded. Existing132 isolated-test /2,090-assertion and390/1440 browser/lint/source evidence retained; no source/test changes in this commit-only action. Explicit paths only; .claude/ and resources/css/backups/ excluded/untouched. Flag remains OFF, Gate5 OPEN. No deployment, migration, production business-data/setting write, cache clear, queue restart, paid provider/generation/payment action or push.
+
+## 2026-11-29 — STEP-8B-LANGUAGE-01 scoped asset refresh
+
+Removed duplicated suggested cards and their recent-history read; one selected card plus the other12 searchable choices. Published scoped CSS through existing helper, preserving its CSS backups and normal view/application cache refresh; production config cache untouched. Source/public/LIVE CSS+JS identity PASS. Stored/cached create_v2_enabled both absent/default OFF; Admin preview policy unchanged. Worker1005603 remains active, no new restart/separate queue command. No migration, production business-data/setting write, paid generation/provider/payment action, real test job dispatch, staging, commit or push. HEAD4219e82, resources/css/backups untouched.132 isolated tests and390/1440 browser checks pass; owner confirmation pending. Evidence `/home/shrang/experiments/create-v2-language-card-20261129/`.
+
 ## 2026-11-29 — STEP-8B final owner acceptance / commit authorization
 
 Ajmal confirms the complete Create v2 wizard including Describe the sound/chips on Style, and authorizes `feat: card-by-card Create song wizard (v2, behind flag)`. STEP-8B OWNER CONFIRMED / DONE / PROTECTED; Gate5 stays OPEN and normal-user flag remains OFF. Earlier pending-review statuses below describe implementation checkpoints and are superseded by this acceptance. Existing isolated/browser/lint evidence retained; application/test source unchanged in this commit-only action. Explicit wizard/record paths only; .claude/ and resources/css/backups/ excluded/untouched. No new deployment, generation/provider/payment action, production business-data/setting write, migration, cache clear, queue restart or push.

@@ -10,7 +10,6 @@
     uasort($v2Languages, fn ($a, $b) => strcmp($a['english'], $b['english']));
     $lengthLanguage = old('language', $defaultSongLanguage);
     if (! is_string($lengthLanguage) || ! isset($v2Languages[$lengthLanguage])) $lengthLanguage = $defaultSongLanguage;
-    $suggestedLanguages = $suggestedLanguages ?? array_slice(array_unique([$defaultSongLanguage, 'ps', 'fa_af', 'ur', 'en']), 0, 4);
     $songLengthCosts = $songLengthCosts ?? [30 => 17, 60 => 17, 180 => 34];
     $initialLength = (int) old('song_length', old('pashto_mode') ? array_search(old('pashto_mode'), \App\Services\AI\LyriaModeResolver::SONG_LENGTH_MODES, true) : ($lengthLanguage === 'ps' ? 30 : 60));
     if (! isset($songLengthCosts[$initialLength])) $initialLength = $lengthLanguage === 'ps' ? 30 : 60;
@@ -50,12 +49,16 @@
             <input type="hidden" name="mismatch_decision" id="create-v2-mismatch-decision" value="{{ $safeOld('mismatch_decision') }}">
             <section class="create-v2__step create-v2__language-section" data-step="1" aria-labelledby="create-v2-heading-1">
                 <h2 id="create-v2-heading-1" tabindex="-1">Which language is your song in?</h2><p class="create-v2__subtitle">This helps Shrang sing every word in the right language.</p>
+                <div class="create-v2__selected-language" id="create-v2-selected-language" data-language="{{ $lengthLanguage }}" role="status" aria-live="polite" aria-atomic="true">
+                    <span class="create-v2__selected-caption">Your song language</span>
+                    <span class="create-v2__language-native" id="create-v2-selected-native" dir="auto">{{ $v2Languages[$lengthLanguage]['native'] }}</span>
+                    <span class="create-v2__language-english" id="create-v2-selected-english">{{ $v2Languages[$lengthLanguage]['english'] }}</span>
+                    <span class="create-v2__check" aria-hidden="true">✓</span>
+                </div>
+                <h3 class="create-v2__choose-heading">Choose another language</h3>
                 <label class="create-v2__search"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><input type="search" id="create-v2-language-search" placeholder="Search languages" aria-label="Search languages" autocomplete="off"></label>
-                <div id="create-v2-suggestions"><h3 class="create-v2__eyebrow">Suggested for you</h3><div class="create-v2__language-grid">
-                    @foreach($suggestedLanguages as $code)<button type="button" class="create-v2__language-card" data-language-choice="{{ $code }}" data-search="{{ $v2Languages[$code]['native'].' '.$v2Languages[$code]['english'] }}" aria-pressed="{{ $lengthLanguage === $code ? 'true' : 'false' }}"><span class="create-v2__language-native" dir="auto">{{ $v2Languages[$code]['native'] }}</span><span class="create-v2__language-english">{{ $v2Languages[$code]['english'] }}</span><span class="create-v2__check" aria-hidden="true">✓</span></button>@endforeach
-                </div></div>
-                <h3 class="create-v2__eyebrow">All languages</h3><div class="create-v2__language-list">
-                    @foreach($v2Languages as $code => $names)<label class="create-v2__language-row" data-search="{{ $names['native'].' '.$names['english'] }}"><input type="radio" name="language" value="{{ $code }}" @checked($lengthLanguage === $code)><span class="create-v2__language-native" dir="auto">{{ $names['native'] }}</span><span class="create-v2__language-english">{{ $names['english'] }}</span><span class="create-v2__check" aria-hidden="true">✓</span></label>@endforeach
+                <div class="create-v2__language-list">
+                    @foreach($v2Languages as $code => $names)<label class="create-v2__language-row" @if($lengthLanguage === $code) hidden @endif data-search="{{ $names['native'].' '.$names['english'] }}"><input type="radio" name="language" value="{{ $code }}" @checked($lengthLanguage === $code)><span class="create-v2__language-native" dir="auto">{{ $names['native'] }}</span><span class="create-v2__language-english">{{ $names['english'] }}</span><span class="create-v2__check" aria-hidden="true">✓</span></label>@endforeach
                 </div><p id="create-v2-language-empty" class="create-v2__empty" role="status" hidden>No language found. Try its English name.</p>
                 <button type="button" class="sh-btn sh-btn--ghost create-v2__bed-link" id="create-v2-open-bed">Make background music instead <span aria-hidden="true">→</span></button>
             </section>

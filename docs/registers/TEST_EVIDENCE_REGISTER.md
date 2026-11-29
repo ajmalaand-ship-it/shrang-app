@@ -1,5 +1,15 @@
 # Test Evidence Register
 
+## 2026-11-29 — STEP-8B-LANGUAGE-01 owner acceptance / commit authorization
+
+Ajmal confirms the Language-step change and authorizes `fix: Create v2 language step shows selected language once`. STEP-8B-LANGUAGE-01 OWNER CONFIRMED / DONE / PROTECTED; earlier pending-review entries below are historical and superseded. Existing132 isolated-test /2,090-assertion and390/1440 browser/lint/source evidence retained; no source/test changes in this commit-only action. Explicit paths only; .claude/ and resources/css/backups/ excluded/untouched. Flag remains OFF, Gate5 OPEN. No deployment, migration, production business-data/setting write, cache clear, queue restart, paid provider/generation/payment action or push.
+
+## 2026-11-29 — STEP-8B-LANGUAGE-01 selected card and other-language list
+
+132 affected isolated SQLite-memory tests /2,090 assertions PASS; recent-history test removed. New assertions cover one selected card,12 other choices in English A–Z order, suggestion removal and default selection/card/list exclusion across seven interface/role cases. Existing controller language/length/reservation/paid-submission/prompt/script tests retained.3 PHP/Blade/test lint checks, JS syntax,48 standalone parity cases and diff checks PASS.
+
+Chromium390/1440 PASS with zero JS errors: one selected card, current selection excluded from list/search, former selection returns after changing, native/English search, empty-state wording, auto-advance/current-default Next, session restoration and warning refresh on re-entering Lyrics. Existing six-step flow,48 script cases/39 length-language cases/eight error mappings/13 sound-chip lists per width, credit sheets, Song/Bed and pronunciation ON auto/manual/Bed independence PASS. All requests intercepted; no provider calls. Screenshots inspected. Controller exactly restored to pre-suggestion4a1191a version; other backend/v1 hashes protected, LIVE/source/public CSS+JS match. Owner review pending; no commit. Evidence `/home/shrang/experiments/create-v2-language-card-20261129/`.
+
 ## 2026-11-29 — STEP-8B final owner acceptance / commit authorization
 
 Ajmal confirms the complete Create v2 wizard including Describe the sound/chips on Style, and authorizes `feat: card-by-card Create song wizard (v2, behind flag)`. STEP-8B OWNER CONFIRMED / DONE / PROTECTED; Gate5 stays OPEN and normal-user flag remains OFF. Earlier pending-review statuses below describe implementation checkpoints and are superseded by this acceptance. Existing isolated/browser/lint evidence retained; application/test source unchanged in this commit-only action. Explicit wizard/record paths only; .claude/ and resources/css/backups/ excluded/untouched. No new deployment, generation/provider/payment action, production business-data/setting write, migration, cache clear, queue restart or push.

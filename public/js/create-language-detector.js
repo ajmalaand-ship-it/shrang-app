@@ -116,7 +116,9 @@ function initCreateV2(root) {
         root.querySelector('#create-v2-step-count').textContent = `Step ${currentStep} of 6`;
         root.querySelector('#create-v2-step-actions').hidden = currentStep === 6;
         root.querySelector('#create-v2-prev').hidden = currentStep === 1;
-        updateReview(); persist();
+        updateReview();
+        if (currentStep === 2) evaluateMismatch(false);
+        persist();
         if (focus) {
             root.querySelector(`#create-v2-heading-${currentStep}`).focus({preventScroll: true});
             root.scrollIntoView({behavior: 'instant', block: 'start'});
@@ -168,7 +170,11 @@ function initCreateV2(root) {
         style.dataset.selected = '';
         syncStyleCards(); updateDirectionChips();
         root.querySelector('#create-v2-style-subtitle').textContent = `Styles for ${languages[selectedLanguage()].english} songs`;
-        root.querySelectorAll('[data-language-choice]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.languageChoice === selectedLanguage())));
+        const selectedCard = root.querySelector('#create-v2-selected-language');
+        selectedCard.dataset.language = selectedLanguage();
+        root.querySelector('#create-v2-selected-native').textContent = languages[selectedLanguage()].native;
+        root.querySelector('#create-v2-selected-english').textContent = languages[selectedLanguage()].english;
+        filterLanguages();
         const pronunciation = root.querySelector('[data-pashto-preparation]'); if (pronunciation) pronunciation.hidden = selectedLanguage() !== 'ps';
         updateLength();
     }
@@ -227,14 +233,15 @@ function initCreateV2(root) {
         restoreRadio('language', code);
         wizard.querySelector('[name="language"]:checked').dispatchEvent(new Event('change', {bubbles: true}));
     }
-    root.querySelectorAll('[data-language-choice]').forEach(button => button.addEventListener('click', () => selectLanguage(button.dataset.languageChoice)));
-    search.addEventListener('input', () => {
+    function filterLanguages() {
         const normalize = value => value.normalize('NFKD').replace(/\p{M}/gu, '').toLocaleLowerCase().trim();
         const query = normalize(search.value);
-        root.querySelectorAll('[data-search]').forEach(row => { row.hidden = !normalize(row.dataset.search).includes(query); });
+        root.querySelectorAll('.create-v2__language-row').forEach(row => {
+            row.hidden = row.querySelector('input').checked || !normalize(row.dataset.search).includes(query);
+        });
         root.querySelector('#create-v2-language-empty').hidden = [...root.querySelectorAll('.create-v2__language-row')].some(row => !row.hidden);
-        root.querySelector('#create-v2-suggestions').hidden = ![...root.querySelectorAll('[data-language-choice]')].some(row => !row.hidden);
-    });
+    }
+    search.addEventListener('input', filterLanguages);
     search.addEventListener('keydown', event => {
         if (event.key !== 'Enter') return;
         event.preventDefault();

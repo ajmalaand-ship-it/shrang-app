@@ -56,8 +56,13 @@ with sync_playwright() as p:
             expect(page.locator(f'#create-v2-wizard > [data-step="{number}"]')).to_be_visible()
             assert page.locator('#create-v2-wizard > [data-step]:visible').count() == 1
         def language(code):
-            page.locator(f'.create-v2__language-row:has([value="{code}"])').click()
+            if page.locator(f'.create-v2__language-row [value="{code}"]').is_checked():
+                page.locator('#create-v2-next').click()
+            else:
+                page.locator(f'.create-v2__language-row:has([value="{code}"])').click()
             step(2)
+            expect(page.locator('#create-v2-selected-language')).to_have_attribute('data-language', code)
+            assert page.locator(f'.create-v2__language-row:has([value="{code}"])').evaluate('(row)=>row.hidden')
         def go(number):
             page.locator(f'[data-step-target="{number}"]').click()
             step(number)
@@ -78,7 +83,17 @@ with sync_playwright() as p:
             page.locator('#create-v2-next').click(); step(6)
         page.goto('https://wizard.test/create'); step(1)
         expect(page.locator('#create-v2 form')).to_have_count(1)
-        expect(page.locator('[data-language-choice]')).to_have_count(4)
+        expect(page.locator('[data-language-choice]')).to_have_count(0)
+        expect(page.locator('#create-v2-selected-language')).to_have_count(1)
+        expect(page.locator('#create-v2-selected-language')).to_have_attribute('data-language', 'en')
+        expect(page.locator('#create-v2-selected-english')).to_have_text('English')
+        expect(page.locator('.create-v2__language-row:visible')).to_have_count(12)
+        expect(page.locator('.create-v2__language-row:has([value="en"])')).to_be_hidden()
+        # Searching for the selected language does not hide its card or duplicate it in the list.
+        page.locator('#create-v2-language-search').fill('English')
+        expect(page.locator('#create-v2-selected-language')).to_be_visible()
+        expect(page.locator('#create-v2-language-empty')).to_be_visible()
+        page.locator('#create-v2-language-search').fill('')
         expect(page.locator('[data-step-target="2"]')).to_be_disabled()
         expect(page.locator('#create-v2-prev')).to_be_hidden()
         for query, expected in [('Deutsch', 'de'), ('日本語', 'ja'), ('Spanish', 'es')]:
@@ -92,7 +107,10 @@ with sync_playwright() as p:
         expect(page.locator('[name="language"][value="de"]')).to_be_checked()
         page.locator('#create-v2-top-back').click(); step(1)
         page.locator('#create-v2-language-search').fill('')
-        expect(page.locator('.create-v2__language-row:visible')).to_have_count(13)
+        expect(page.locator('.create-v2__language-row:visible')).to_have_count(12)
+        expect(page.locator('#create-v2-selected-english')).to_have_text('German')
+        expect(page.locator('.create-v2__language-row:has([value="de"])')).to_be_hidden()
+        expect(page.locator('.create-v2__language-row:has([value="en"])')).to_be_visible()
         language('ps')
         page.locator('#create-v2-lyrics').fill('زما د زړه سندره ده د مینې ښکلی ژوند')
         expect(page.locator('#create-v2-lyrics')).to_have_attribute('dir', 'auto')
@@ -132,6 +150,8 @@ with sync_playwright() as p:
         expect(page.locator('[name="voice"][value="female"]')).to_be_checked()
         expect(page.locator('[name="song_length"][value="180"]')).to_be_checked()
         expect(page.locator('#create-v2-style')).to_have_value('pashto_folk')
+        expect(page.locator('#create-v2-selected-language')).to_have_attribute('data-language', 'ps')
+        assert page.locator('.create-v2__language-row:has([value="ps"])').evaluate('(row)=>row.hidden')
         expect(page.locator('#create-v2-title')).to_have_value('A synthetic title')
         expect(page.locator('#create-v2-direction')).to_have_value('Warm acoustic arrangement, Rubab, Tabla')
         expect(page.locator('[data-review-value="style"]')).to_have_text('Pashto folk · Warm acoustic arrangement, Rubab, Tabla')
@@ -232,7 +252,7 @@ with sync_playwright() as p:
         assert submissions[-1]['path'] == '/create/bed'
         # Existing pronunciation preparation stays explicit and cannot run for Bed mode.
         before_preview = len(previews)
-        reset('/pronunciation-on'); page.locator('[data-language-choice="ps"]').click(); step(2)
+        reset('/pronunciation-on'); language('ps')
         page.locator('#create-v2-lyrics').fill('زما د زړه سندره ده د مینې ښکلی ژوند')
         page.locator('#create-v2-next').click(); page.locator('[data-style-choice=""]').click()
         page.locator('#create-v2-next').click(); step(4)
@@ -267,7 +287,7 @@ with sync_playwright() as p:
         assert len(previews) == before_preview
         assert submissions[-1]['fields']['pronunciation_mode'] == ['manual']
         assert submissions[-1]['fields']['singing_version'] == ['Synthetic manual singing version']
-        results.append({'width': width, 'steps': 6, 'script_cases': count, 'language_length_cases': 39, 'errors_restore_steps': 8, 'session_restore': 'PASS', 'bed_mode': 'PASS', 'pronunciation_on_manual_and_bed': 'PASS', 'direction_chips_languages': 13, 'style_waits_for_next': 'PASS'})
+        results.append({'width': width, 'steps': 6, 'script_cases': count, 'language_length_cases': 39, 'errors_restore_steps': 8, 'session_restore': 'PASS', 'bed_mode': 'PASS', 'pronunciation_on_manual_and_bed': 'PASS', 'direction_chips_languages': 13, 'one_selected_card_and_twelve_other_languages': 'PASS', 'style_waits_for_next': 'PASS'})
         context.close(); browser.close()
 assert not errors, errors
 assert {'language_mismatch_warning_shown','mismatch_switched','mismatch_continued','song_language_selected','pashto_option_selected'} <= {event['event'] for event in events}

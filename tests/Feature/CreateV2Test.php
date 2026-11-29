@@ -42,7 +42,8 @@ final class CreateV2Test extends TestCase
         self::assertSame(1, $xpath->query('//*[@id="create-v2"]//form')->length);
         self::assertSame(6, $xpath->query('//*[@id="create-v2-wizard"]/section[@data-step]')->length);
         self::assertSame(5, $xpath->query('//*[@data-edit-step]')->length);
-        self::assertSame(4, $xpath->query('//*[@data-language-choice]')->length);
+        self::assertSame(0, $xpath->query('//*[@data-language-choice]')->length);
+        self::assertSame(1, $xpath->query('//*[@id="create-v2-selected-language"]')->length);
         self::assertSame(3, $xpath->query('//input[@name="voice"]')->length);
         self::assertSame(1, $xpath->query('//*[@id="create-v2-bed" and @disabled]')->length);
         foreach (['Write for me', 'name="legal"', 'name="visibility"'] as $absent) $response->assertDontSee($absent, false);
@@ -79,20 +80,19 @@ final class CreateV2Test extends TestCase
         if ($directory = getenv('SHRANG_WIZARD_BROWSER_DIR')) file_put_contents($directory.'/pronunciation-on.html', $response->getContent());
     }
 
-    public function test_suggested_languages_use_only_this_users_recent_completed_songs(): void
+    public function test_language_step_shows_one_selected_card_and_twelve_other_languages(): void
     {
-        $user = User::factory()->create(['credit_balance' => 200, 'is_active' => true, 'role' => 'admin']);
-        $other = User::factory()->create(['is_active' => true]);
-        foreach ([['de', 8, $user, true], ['es', 4, $user, true], ['fa', 2, $user, true], ['ja', 12, $other, true], ['ko', 8, $user, false]] as [$language, $count, $owner, $song]) {
-            for ($i = 0; $i < $count; $i++) {
-                $id = (string) Str::uuid();
-                \Illuminate\Support\Facades\DB::table('clips')->insert(['id'=>$id,'user_id'=>$owner->id,'title'=>'Synthetic','language'=>$language,'status'=>'ready','created_at'=>now(),'updated_at'=>now()]);
-                \Illuminate\Support\Facades\DB::table('generation_jobs')->insert(['id'=>(string) Str::uuid(),'user_id'=>$owner->id,'clip_id'=>$id,'job_class'=>$song ? \App\Jobs\GenerateSongJob::class : \App\Jobs\GenerateBedMusicJob::class,'status'=>'done','created_at'=>now(),'updated_at'=>now()]);
-            }
-        }
+        $user = User::factory()->create(['credit_balance'=>200,'is_active'=>true,'role'=>'admin']);
         $response = $this->actingAs($user)->get(route('create', ['lang'=>'ps']))->assertOk();
-        $dom = new \DOMDocument(); @$dom->loadHTML($response->getContent()); $xpath = new \DOMXPath($dom);
-        self::assertSame(['ps','de','es','fa_af'], array_map(fn ($node) => $node->getAttribute('data-language-choice'), iterator_to_array($xpath->query('//*[@data-language-choice]'))));
+        $dom = new \DOMDocument(); @$dom->loadHTML('<?xml encoding="UTF-8">'.$response->getContent()); $xpath = new \DOMXPath($dom);
+        self::assertSame(1, $xpath->query('//*[@id="create-v2-selected-language" and @data-language="ps"]')->length);
+        self::assertSame(1, $xpath->query('//input[@name="language" and @value="ps" and @checked]/parent::label[@hidden]')->length);
+        $rows = $xpath->query('//*[@class="create-v2__language-row" and not(@hidden)]');
+        self::assertSame(12, $rows->length);
+        $codes = array_map(fn ($row) => $row->getElementsByTagName('input')->item(0)->getAttribute('value'), iterator_to_array($rows));
+        self::assertNotContains('ps', $codes);
+        self::assertSame(['ar','fa_af','en','fa_ir','fr','de','hi','ja','ko','pt','es','ur'], $codes);
+        $response->assertSee('Your song language')->assertSee('Choose another language')->assertDontSee('Suggested for you')->assertDontSee('data-language-choice', false);
     }
 
     public function test_server_validation_maps_fields_back_to_their_wizard_step(): void
@@ -189,6 +189,9 @@ final class CreateV2Test extends TestCase
         $checked = (new \DOMXPath($dom))->query('//form[@id="create-v2-song-form"]//input[@name="language" and @checked]');
         self::assertSame(1, $checked->length);
         self::assertSame($expected, $checked->item(0)->getAttribute('value'));
+        $xpath = new \DOMXPath($dom);
+        self::assertSame($expected, $xpath->query('//*[@id="create-v2-selected-language"]')->item(0)->getAttribute('data-language'));
+        self::assertSame(12, $xpath->query('//*[@class="create-v2__language-row" and not(@hidden)]')->length);
         self::assertSame($saved, $user->fresh()->locale);
     }
 
