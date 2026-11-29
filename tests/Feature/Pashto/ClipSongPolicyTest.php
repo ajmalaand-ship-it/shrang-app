@@ -133,6 +133,21 @@ class ClipSongPolicyTest extends TestCase
         }
     }
 
+    public function test_server_recomputes_script_without_blocking_a_mismatched_song(): void
+    {
+        $admin = User::factory()->create(['credit_balance' => 200, 'is_active' => true, 'role' => 'admin']);
+        $this->actingAs($admin)->post(route('create.song'), [
+            'submission_token' => (string) Str::uuid(), 'language' => 'en', 'lyrics' => str_repeat('ټ ', 12), 'legal' => '1',
+            'detected_script' => 'latin', 'detected_language' => 'ps',
+        ])->assertRedirect()->assertSessionHasNoErrors();
+        Bus::assertDispatchedTimes(GenerateSongJob::class, 1);
+        $queued = Bus::dispatched(GenerateSongJob::class)->last();
+        $params = (new \ReflectionProperty($queued, 'params'))->getValue($queued);
+        self::assertSame('arabic', $params['detected_script']);
+        self::assertArrayNotHasKey('detected_language', $params);
+        self::assertSame('en', $params['language']);
+    }
+
     public function test_all_non_pashto_prompts_match_the_pre_change_snapshot_in_every_admin_mode(): void
     {
         $expected = json_decode(file_get_contents(base_path('tests/Fixtures/clip-non-pashto-prompt-hashes.json')), true);

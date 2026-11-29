@@ -1,20 +1,40 @@
 <?php
+
 namespace Tests\Unit;
+
 use App\Services\LyricsLanguageDetector;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+
 final class LyricsLanguageDetectorTest extends TestCase
 {
     #[DataProvider('cases')]
-    public function test_detects_clear_scripts(string $lyrics, string $expected): void
-    { self::assertSame($expected, (new LyricsLanguageDetector)->detect($lyrics)['language'] ?? null); }
-    public static function cases(): array
-    { return [['Love is here tonight','en'],['मेरा दिल गाता है','hi'],['زما زړه ټپه وایي','ps'],['میرا دل ٹوٹ گیا ہے','ur'],['هذه أغنية جميلة','ar'],['دل من پر از عشق است','fa']]; }
-    public function test_uncertain_text_is_silent_and_persian_family_is_compatible(): void
+    public function test_checks_only_dominant_letter_script(string $text, string $selected, ?string $script, bool $warn): void
     {
-        $d = new LyricsLanguageDetector;
-        self::assertNull($d->detect('من تو دل عشق')); self::assertNull($d->detect('hello زړه'));
-        $found = $d->detect('دل من پر از عشق است');
-        self::assertFalse($d->mismatches($found, 'fa_af')); self::assertFalse($d->mismatches($found, 'fa_ir')); self::assertTrue($d->mismatches($found, 'ps'));
+        $detector = new LyricsLanguageDetector;
+        $detected = $detector->detect($text);
+        self::assertSame($script, $detected['script'] ?? null);
+        self::assertSame($warn, $detector->mismatches($detected, $selected));
+        if ($detected !== null) {
+            self::assertArrayNotHasKey('language', $detected);
+        }
+    }
+
+    public static function cases(): array
+    {
+        $cases = [];
+        foreach (json_decode(file_get_contents(__DIR__.'/../Fixtures/lyrics-script-cases.json'), true) as $row) {
+            $cases[$row['name']] = [$row['text'], $row['selected'], $row['script'], $row['warn']];
+        }
+
+        return $cases;
+    }
+
+    public function test_config_contains_only_script_policy(): void
+    {
+        $config = (new LyricsLanguageDetector)->clientConfig();
+        self::assertSame(10, $config['minimumLetters']);
+        self::assertSame(0.6, $config['dominance']);
+        self::assertSame(['minimumLetters', 'dominance', 'labels', 'languageScripts'], array_keys($config));
     }
 }

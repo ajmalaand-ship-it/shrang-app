@@ -1,0 +1,219 @@
+[
+  {
+    "name": "latin selected en",
+    "text": "This is a synthetic test sentence",
+    "selected": "en",
+    "script": "latin",
+    "warn": false
+  },
+  {
+    "name": "latin selected ps",
+    "text": "This is a synthetic test sentence",
+    "selected": "ps",
+    "script": "latin",
+    "warn": true
+  },
+  {
+    "name": "latin selected fa_af",
+    "text": "This is a synthetic test sentence",
+    "selected": "fa_af",
+    "script": "latin",
+    "warn": true
+  },
+  {
+    "name": "latin selected fa_ir",
+    "text": "This is a synthetic test sentence",
+    "selected": "fa_ir",
+    "script": "latin",
+    "warn": true
+  },
+  {
+    "name": "latin selected ur",
+    "text": "This is a synthetic test sentence",
+    "selected": "ur",
+    "script": "latin",
+    "warn": true
+  },
+  {
+    "name": "latin selected ar",
+    "text": "This is a synthetic test sentence",
+    "selected": "ar",
+    "script": "latin",
+    "warn": true
+  },
+  {
+    "name": "latin selected hi",
+    "text": "This is a synthetic test sentence",
+    "selected": "hi",
+    "script": "latin",
+    "warn": true
+  },
+  {
+    "name": "arabic selected en",
+    "text": "این متن به زبان دری نوشته شده است",
+    "selected": "en",
+    "script": "arabic",
+    "warn": true
+  },
+  {
+    "name": "arabic selected ps",
+    "text": "این متن به زبان دری نوشته شده است",
+    "selected": "ps",
+    "script": "arabic",
+    "warn": false
+  },
+  {
+    "name": "arabic selected fa_af",
+    "text": "این متن به زبان دری نوشته شده است",
+    "selected": "fa_af",
+    "script": "arabic",
+    "warn": false
+  },
+  {
+    "name": "arabic selected fa_ir",
+    "text": "این متن به زبان دری نوشته شده است",
+    "selected": "fa_ir",
+    "script": "arabic",
+    "warn": false
+  },
+  {
+    "name": "arabic selected ur",
+    "text": "این متن به زبان دری نوشته شده است",
+    "selected": "ur",
+    "script": "arabic",
+    "warn": false
+  },
+  {
+    "name": "arabic selected ar",
+    "text": "این متن به زبان دری نوشته شده است",
+    "selected": "ar",
+    "script": "arabic",
+    "warn": false
+  },
+  {
+    "name": "arabic selected hi",
+    "text": "این متن به زبان دری نوشته شده است",
+    "selected": "hi",
+    "script": "arabic",
+    "warn": true
+  },
+  {
+    "name": "devanagari selected en",
+    "text": "यह परीक्षण के लिए लिखा गया पाठ है",
+    "selected": "en",
+    "script": "devanagari",
+    "warn": true
+  },
+  {
+    "name": "devanagari selected ps",
+    "text": "यह परीक्षण के लिए लिखा गया पाठ है",
+    "selected": "ps",
+    "script": "devanagari",
+    "warn": true
+  },
+  {
+    "name": "devanagari selected fa_af",
+    "text": "यह परीक्षण के लिए लिखा गया पाठ है",
+    "selected": "fa_af",
+    "script": "devanagari",
+    "warn": true
+  },
+  {
+    "name": "devanagari selected fa_ir",
+    "text": "यह परीक्षण के लिए लिखा गया पाठ है",
+    "selected": "fa_ir",
+    "script": "devanagari",
+    "warn": true
+  },
+  {
+    "name": "devanagari selected ur",
+    "text": "यह परीक्षण के लिए लिखा गया पाठ है",
+    "selected": "ur",
+    "script": "devanagari",
+    "warn": true
+  },
+  {
+    "name": "devanagari selected ar",
+    "text": "यह परीक्षण के लिए लिखा गया पाठ है",
+    "selected": "ar",
+    "script": "devanagari",
+    "warn": true
+  },
+  {
+    "name": "devanagari selected hi",
+    "text": "यह परीक्षण के लिए लिखा गया पाठ है",
+    "selected": "hi",
+    "script": "devanagari",
+    "warn": false
+  },
+  {
+    "name": "Pashto with Arabic stays silent",
+    "text": "ټ ډ ړ ږ ښ ګ ځ څ ڼ ۍ ې ټ",
+    "selected": "ar",
+    "script": "arabic",
+    "warn": false
+  },
+  {
+    "name": "Pashto with English warns",
+    "text": "ټ ډ ړ ږ ښ ګ ځ څ ڼ ۍ ې ټ",
+    "selected": "en",
+    "script": "arabic",
+    "warn": true
+  },
+  {
+    "name": "nine letters stay silent",
+    "text": "abcdefghi 1234567890 !?",
+    "selected": "ps",
+    "script": null,
+    "warn": false
+  },
+  {
+    "name": "only digits punctuation and spaces",
+    "text": "۱۲۳۴۵۶۷۸۹۰ 12345 !? ، ۔",
+    "selected": "en",
+    "script": null,
+    "warn": false
+  },
+  {
+    "name": "exact sixty percent stays silent",
+    "text": "abcdef ابتث",
+    "selected": "ps",
+    "script": null,
+    "warn": false
+  },
+  {
+    "name": "over sixty percent warns",
+    "text": "abcdefg ابت",
+    "selected": "ps",
+    "script": "latin",
+    "warn": true
+  },
+  {
+    "name": "other script letters count in denominator",
+    "text": "abcdef абвг",
+    "selected": "ps",
+    "script": null,
+    "warn": false
+  },
+  {
+    "name": "other dominant script stays silent",
+    "text": "абвгдежзийклмн",
+    "selected": "en",
+    "script": null,
+    "warn": false
+  },
+  {
+    "name": "digits and marks do not dilute ten letters",
+    "text": "abcdefghij ۱۲۳ १२३ !? ََ́́",
+    "selected": "ps",
+    "script": "latin",
+    "warn": true
+  },
+  {
+    "name": "Arabic combining marks are not letters",
+    "text": "اَ بَ تَ ثَ جَ حَ خَ دَ ذَ",
+    "selected": "en",
+    "script": null,
+    "warn": false
+  }
+]

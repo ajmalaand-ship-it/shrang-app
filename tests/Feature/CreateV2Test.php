@@ -129,6 +129,25 @@ final class CreateV2Test extends TestCase
         $this->post(route('create.song'),[...$base,'submission_token'=>(string)Str::uuid(),'language'=>'en','lyrics'=>'Original English words','pashto_mode'=>'dev_pro_60'])->assertSessionHasErrors('pashto_mode');
         $this->post(route('create.song'),[...$base,'submission_token'=>(string)Str::uuid(),'pashto_mode'=>'unsupported'])->assertSessionHasErrors('pashto_mode');
     }
+    public function test_script_warning_events_keep_names_and_only_forward_script_metadata(): void
+    {
+        $user = User::factory()->create(['is_active' => true, 'role' => 'admin']);
+        foreach (['language_mismatch_warning_shown', 'mismatch_switched', 'mismatch_continued'] as $event) {
+            $this->actingAs($user)->postJson(route('create.product-event'), [
+                'event' => $event, 'event_id' => (string) Str::uuid(),
+                'detected_script' => 'arabic', 'selected_language' => 'en', 'detected_language' => 'ar', 'lyrics' => 'PRIVATE',
+            ])->assertOk();
+            Http::assertSent(fn ($request) => $request['event'] === $event
+                && ($request['properties']['detected_script'] ?? null) === 'arabic'
+                && ($request['properties']['selected_language'] ?? null) === 'en'
+                && ! array_key_exists('detected_language', $request['properties'])
+                && ! array_key_exists('lyrics', $request['properties']));
+        }
+        $this->postJson(route('create.product-event'), [
+            'event' => 'language_mismatch_warning_shown', 'event_id' => (string) Str::uuid(), 'detected_script' => 'ps',
+        ])->assertUnprocessable()->assertJsonValidationErrors('detected_script');
+    }
+
     public function test_product_event_never_forwards_lyrics(): void
     {
         $user=User::factory()->create(['is_active'=>true,'role'=>'admin']);

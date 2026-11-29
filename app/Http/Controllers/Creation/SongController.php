@@ -63,7 +63,7 @@ class SongController extends Controller
             throw ValidationException::withMessages(['pashto_mode' => __('ui.create_v2.option_unavailable')]);
         }
 
-        $detectedLanguage = app(LyricsLanguageDetector::class)->detect($validated['lyrics']);
+        $detectedScript = app(LyricsLanguageDetector::class)->detect($validated['lyrics']);
 
         $user = $request->user();
         $pronunciationMode = $validated['language'] === 'ps' ? ($validated['pronunciation_mode'] ?? 'automatic') : 'original';
@@ -120,7 +120,7 @@ class SongController extends Controller
                 'language' => $validated['language'], 'title' => $validated['title'] ?? '', 'style' => $validated['style'] ?? '',
                 'voice' => $validated['voice'] ?? 'no_preference', 'creative_direction' => $validated['creative_direction'] ?? '',
                 'generation_mode' => $validated['language'] === 'ps' ? ($validated['pashto_mode'] ?? 'dev_clip_30') : null,
-                'detected_language' => $detectedLanguage['language'] ?? null,
+                'detected_script' => $detectedScript['script'] ?? null,
                 'pronunciation_mode' => $pronunciationMode, 'singing_version' => $singingVersion,
                 ...($validated['language'] === 'ps' ? ['preparation_evidence' => $preparationEvidence] : []),
             ])->onQueue('ai-generation');
@@ -133,7 +133,7 @@ class SongController extends Controller
         app(ProductAnalytics::class)->capture('song_submitted', (string) $user->id, 'song-submitted:'.$result['job']->id, now()->toIso8601String(), [
             'generation_type' => 'song', 'language' => $validated['language'],
             'selected_language' => $validated['language'],
-            'detected_language' => $detectedLanguage['language'] ?? null,
+            'detected_script' => $detectedScript['script'] ?? null,
             'pashto_option' => $validated['language'] === 'ps' ? ($validated['pashto_mode'] ?? 'dev_clip_30') : null,
         ]);
 

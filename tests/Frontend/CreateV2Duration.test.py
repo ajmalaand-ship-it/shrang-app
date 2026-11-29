@@ -16,7 +16,7 @@ parser.add_argument('fixture', type=Path)
 parser.add_argument('--js', type=Path, help='Optional previous module for regression reproduction')
 args = parser.parse_args()
 root = Path(__file__).resolve().parents[2]
-submissions, errors = [], []
+submissions, errors, events, submitted_languages = [], [], [], []
 with sync_playwright() as p:
     executable = os.environ.get('SHRANG_BROWSER_EXECUTABLE', '/root/.cache/ms-playwright/chromium_headless_shell-1223/chrome-headless-shell-linux64/chrome-headless-shell')
     for width in [1440, 390]:
@@ -28,7 +28,11 @@ with sync_playwright() as p:
             u = urlsplit(r.request.url)
             if r.request.method == 'POST':
                 if u.path == '/create/song':
-                    submissions.append(parse_qs(r.request.post_data or '').get('pashto_mode'))
+                    values = parse_qs(r.request.post_data or '')
+                    submissions.append(values.get('pashto_mode'))
+                    submitted_languages.append(values.get('language'))
+                if u.path == '/create/product-event':
+                    events.append(json.loads(r.request.post_data or '{}'))
                 r.fulfill(status=200, content_type='application/json', body='{}')
                 return
             if u.path in ['/create', '/create-old-30']:
@@ -44,6 +48,21 @@ with sync_playwright() as p:
             r.fulfill(status=200, content_type='text/css' if 'fonts' in (u.hostname or '') else 'text/plain', body='')
         page.route('**/*', route)
         page.goto('http://duration.test/create')
+        # Exercise the same script matrix as PHP and the standalone JS test.
+        for case in json.loads((root / 'tests/Fixtures/lyrics-script-cases.json').read_text()):
+            page.locator(f'[name="language"][value="{case["selected"]}"]').check()
+            page.locator('#create-v2-lyrics').fill(case['text'])
+            warning = page.locator('#create-v2-mismatch')
+            if case['warn']:
+                expect(warning).to_be_visible()
+                labels = {'latin': 'Latin', 'arabic': 'Arabic-script', 'devanagari': 'Devanagari'}
+                selected = page.locator('[name="language"]:checked').evaluate('(n)=>n.closest("label").querySelector(".create-v2__language-english").textContent.trim()')
+                expect(page.locator('#create-v2-mismatch-text')).to_have_text(f'Your lyrics are written in {labels[case["script"]]} letters, but you selected {selected}.')
+                expect(page.locator('#create-v2-switch')).to_have_text('Change language')
+                expect(page.locator('#create-v2-continue')).to_have_text('Continue anyway')
+            else:
+                expect(warning).to_be_hidden()
+        page.locator('[name="language"][value="ps"]').check()
         short = page.locator('[name="pashto_mode"][value="dev_clip_30"]')
         long = page.locator('[name="pashto_mode"][value="dev_pro_60"]')
         expect(page.locator('#create-v2-pashto')).to_have_count(1)
@@ -52,9 +71,13 @@ with sync_playwright() as p:
         long.check()
         assert page.locator('#create-v2-song-form').evaluate('(f)=>new FormData(f).getAll("pashto_mode")') == ['dev_pro_60']
         # Language/mismatch actions preserve the choice without changing their policy.
-        page.locator('#create-v2-lyrics').fill('ټ ټ ټ')
+        page.locator('#create-v2-lyrics').fill('ټ ' * 12)
         page.locator('[name="language"][value="en"]').check()
         page.locator('#create-v2-switch').click()
+        # Change language returns focus without guessing a replacement language.
+        expect(page.locator('[name="language"][value="en"]')).to_be_focused()
+        expect(page.locator('[name="language"][value="en"]')).to_be_checked()
+        page.locator('[name="language"][value="ps"]').check()
         expect(long).to_be_checked()
         page.locator('[name="language"][value="en"]').check()
         page.locator('#create-v2-continue').click()
@@ -68,7 +91,7 @@ with sync_playwright() as p:
         page.goto('http://duration.test/create')
         expect(long).to_be_checked()
         # A mismatch-blocked submission must retain the duration for another attempt.
-        page.locator('#create-v2-lyrics').fill('ټ ټ ټ')
+        page.locator('#create-v2-lyrics').fill('ټ ' * 12)
         page.locator('[name="language"][value="en"]').check()
         page.locator('[name="legal"]').check()
         before = len(submissions)
@@ -76,14 +99,26 @@ with sync_playwright() as p:
         assert len(submissions) == before
         page.reload()
         expect(long).to_be_checked()
-        page.locator('#create-v2-lyrics').fill('ټ ټ ټ')
+        page.locator('#create-v2-lyrics').fill('ټ ' * 12)
         page.locator('[name="legal"]').check()
         page.locator('#create-v2-song-form button[type="submit"]').click()
         page.wait_for_url('**/create/song')
         assert submissions[-1] == ['dev_pro_60']
         page.goto('http://duration.test/create')
         expect(short).to_be_checked()  # A new song retains the protected 30s default.
+        # Continue anyway preserves the selected language and permits native submission.
+        page.locator('[name="language"][value="en"]').check()
+        page.locator('#create-v2-lyrics').fill('ټ ' * 12)
+        page.locator('[name="legal"]').check()
+        page.locator('#create-v2-continue').click()
+        expect(page.locator('[name="language"][value="en"]')).to_be_checked()
+        page.locator('#create-v2-song-form button[type="submit"]').click()
+        page.wait_for_url('**/create/song')
+        assert submitted_languages[-1] == ['en']
+        assert submissions[-1] is None
         context.close()
         browser.close()
 assert not errors, 'Unexpected browser JavaScript error'
-print(json.dumps({'result': 'PASS', 'widths': [1440, 390], 'submitted_modes': submissions, 'js_errors': len(errors), 'real_provider_requests': 0}))
+assert {'language_mismatch_warning_shown', 'mismatch_switched', 'mismatch_continued'} <= {e['event'] for e in events}
+assert all('detected_language' not in e and 'lyrics' not in e for e in events)
+print(json.dumps({'result': 'PASS', 'widths': [1440, 390], 'submitted_modes': [m for m in submissions if m is not None], 'js_errors': len(errors), 'real_provider_requests': 0, 'script_cases_per_width': 31, 'warning_analytics_preserved': True, 'mismatch_continue_submission_allowed': True}))

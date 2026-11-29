@@ -2,9 +2,21 @@
 
 **Purpose:** The current factual record of Shrang development and operation.
 
-**Last updated:** 2026-11-29 UTC (CREATE-V2-REVIEW-02 owner-confirmed FIXED / DONE; Step5 commit authorized; issue01 remains DONE).
+**Last updated:** 2026-11-29 UTC (CREATE-V2-REVIEW-03 script-only warning owner-confirmed FIXED / DONE; Step6 commit authorized; issues01/02 remain DONE).
 
-**Verified through Git commit:** `a0538e2f0853d7a89abc5e525ea17f4a02d85d47` (`fix: honor Pashto 60s option in Create v2`) reviewed baseline; Step4 is committed and not pushed. Ajmal confirms Pashto/Dari/English defaults and Account preference saving work, and authorizes the Step5 commit. Its hash follows from Git; no push authorized.
+**Verified through Git commit:** `6e231bda516d76ed898d825d4d828daed1b8d82d` (`fix: Create v2 song language follows interface language`) reviewed baseline. Step5 is owner-confirmed and committed without push. Ajmal confirms all script-check cases and both buttons work and authorizes the Step6 commit. Its hash follows from Git; no push authorized.
+
+## 2026-11-29 UTC — CREATE-V2-REVIEW-03 SCRIPT-ONLY LANGUAGE CHECK / OWNER CONFIRMED / FIXED / DONE
+
+**Owner-approved policy / Gate5, supporting Gate7:** replace Arabic-family language guessing with a script-only advisory. Count Unicode letters only, excluding numbers, punctuation, whitespace and combining marks. Fewer than10 letters means no warning. Latin, Arabic-script or Devanagari must account for strictly more than60% of all letters (including other scripts in the denominator); mixed/unclear/other-dominant text is silent. English expects Latin, Hindi expects Devanagari, and Pashto/Dari/Farsi/Urdu/Arabic all expect Arabic-script. Never identify a language from Arabic-script letters. One PHP LyricsLanguageDetector owns the thresholds/script mapping and supplies configuration to the one existing JS module; all letter-hint lists and their guessing tests are removed.
+
+**Advisory interaction:** exact new English warning is `Your lyrics are written in <script name> letters, but you selected <language>.` Buttons are `Change language` and `Continue anyway`. Change language scrolls/focuses the existing language choices without automatically selecting any language. Continue anyway preserves the chosen language and permits submission. Existing presentation/layout/CSS is unchanged. Existing event names `language_mismatch_warning_shown`, `mismatch_switched` and `mismatch_continued` remain; bounded `detected_script` replaces guessed `detected_language` in new analytics/queued metadata. No historical rows/events changed, no lyrics forwarded. Server independently computes the script from submitted text, ignores forged client detection and never rejects a script mismatch.
+
+**Protected scope:** duration implementation, provider/model/prompt recipes, pronunciation, default song-language rule, Account preferences, legal/visibility, UI design and v1 behavior are unchanged. Normal-user flag stored/effective values rechecked OFF. This does not enable Create v2 or authorize a generation/setting write. Issues01/02 remain FIXED / DONE / OWNER CONFIRMED; issue04 remains pending separately.
+
+**Verification:** **103 affected isolated SQLite-memory tests /899 assertions PASS**, plus **10 focused analytics tests /77 assertions PASS**, no risky flags. PHP lint passes for all affected service/controller/translation/test files. **31 shared PHP/JS cases** cover the approved warning matrix, Dari/Dari and Pashto/Arabic compatibility, all Arabic-family selections, Hindi, short text, numbers/punctuation/marks, exact60% versus greater-than60%, and unknown-script denominator/dominance. Standalone JS syntax/parity tests and source/served identity pass. Browser tests at1440/390 use synthetic rendered HTML and fully intercepted requests, exercise all31 script cases, exact warning/button text, unchanged selection/focus on Change language, continued submission, preserved analytics, and protected60s selection/submission. No browser JS errors or real provider requests. Private evidence: `/home/shrang/experiments/create-v2-script-20261129/`.
+
+**Status:** Ajmal confirms all script-check cases and both buttons work. CREATE-V2-REVIEW-03 is FIXED / DONE / OWNER CONFIRMED; Gate5 stays OPEN. No production database/setting write, migration, paid provider/generation/payment call, queue job/restart, config-cache clear, commit or push in Step6. Owner now authorizes the explicit-path commit `fix: script-only lyrics language check in Create v2`, including the shared fixture; no push.
 
 ## 2026-11-29 UTC — CREATE-V2-REVIEW-02 DEFAULT SONG LANGUAGE / OWNER CONFIRMED / FIXED / DONE
 
@@ -42,7 +54,7 @@ Owner-reported findings and decisions (Gate 5; language issues also support Gate
 
 1. **CREATE-V2-REVIEW-01 — FIXED / DONE / OWNER CONFIRMED:** Step4 preserves the explicit60 choice across fresh Create renders and refreshes the stale worker. Ajmal confirms Experimental60 produced a longer Pashto song; see the duration-only evidence above.
 2. **CREATE-V2-REVIEW-02 — FIXED / DONE / OWNER CONFIRMED:** Ajmal confirms Pashto/Dari/English defaults and Account preference saving. Step5 follows interface language after flashed input; Account song-default field hidden and saved data retained.
-3. **CREATE-V2-REVIEW-03 — OPEN / High / EXISTS BUT BROKEN:** letter-hint detection misreads Dari as Arabic. Correct detection in a separate step.
+3. **CREATE-V2-REVIEW-03 — FIXED / DONE / OWNER CONFIRMED:** Ajmal confirms all script-check cases and both buttons. Step6 replaces letter-hint language guessing with the approved script-only advisory.
 4. **CREATE-V2-REVIEW-04 — OPEN / owner-directed change:** remove the legal checkbox and public/private choice in a separate step. The existing controls remain in this as-is commit; implementation and its scope must be handled later.
 
 `create_v2_enabled` remains OFF: read-only verification found the stored setting OFF/absent and the effective cached setting OFF. Normal users keep the existing Create page; Admin preview remains as implemented. Only package files are explicitly staged; `.claude/` and `resources/css/backups/` are excluded. This task performs no production setting/database write, migration, generation, payment, queue job, deployment, or push. Earlier technical test evidence is retained as historical evidence; tests are not rerun for this commit-only task. No broader Gate or package acceptance is inferred. Stop after reporting the commit hash; fixes wait for their separate steps.

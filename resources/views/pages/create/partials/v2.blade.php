@@ -13,8 +13,8 @@
      data-detector='@json($languageDetectorConfig)'
      data-styles='@json($v2Styles)'
      data-event-url="{{ route('create.product-event') }}"
-     data-switch-template="{{ __('ui.create_v2.switch_to', ['language' => '__LANGUAGE__']) }}"
-     data-continue-template="{{ __('ui.create_v2.continue_with', ['language' => '__LANGUAGE__']) }}"
+     data-switch-template="{{ __('ui.create_v2.switch_to') }}"
+     data-continue-template="{{ __('ui.create_v2.continue_with') }}"
      data-mismatch-template="{{ __('ui.create_v2.mismatch', ['detected' => '__DETECTED__', 'selected' => '__SELECTED__']) }}">
     <header class="create-v2__header">
         <h1 class="sh-heading">{{ __('ui.create_v2.heading') }}</h1>

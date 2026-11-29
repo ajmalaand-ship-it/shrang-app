@@ -1,5 +1,12 @@
 # Test Evidence Register
 
+## 2026-11-29 — CREATE-V2-REVIEW-03 script-only advisory evidence
+
+- **103 tests /899 assertions PASS**, plus **10 focused analytics tests /77 assertions PASS**, no risky flags. Mandatory `SHRANG_TEST_ENVIRONMENT=isolated`, SQLite `:memory:` and disabled production config-cache path retained; no LIVE database tests.
+- PHP and JS share31 fixture cases and PHP-owned configuration: Unicode letters only, minimum10, strict dominance>60%, all supported selected-language/script pairs, Dari/Dari and Pashto/Arabic silent, mismatches warn, Hindi compatible, short/mixed/other scripts silent, digits/punctuation/marks ignored. All hint lists/guessing tests removed. Server feature test proves forged detection ignored and mismatch still queues the selected language. Analytics tests retain the three warning event names with bounded script metadata and no lyrics/guessed language.
+- Desktop1440/mobile390 synthetic browser checks run31 cases each, exact warning/buttons, Change language focus without automatic selection, Continue anyway native submission, duration regression protection and event preservation. Every request intercepted; zero JS errors or real provider calls. Standalone JS test, PHP lint, Blade rendering, source/served JS identity and diff checks pass.
+- Flag stored/effective OFF confirmed read-only. No duration/default/legal/visibility/design/pronunciation implementation changes, production data/settings writes, migration, queue restart, generation/payment/provider calls, Step6 commit or push. Ajmal confirms all script-check cases and both buttons work; issue03 FIXED / DONE / OWNER CONFIRMED and Step6 commit authorized, no push. Private evidence `/home/shrang/experiments/create-v2-script-20261129/`.
+
 ## 2026-11-29 — CREATE-V2-REVIEW-02 interface default / Account preference evidence
 
 - **69 tests /794 assertions PASS**, no risky flags, under mandatory `SHRANG_TEST_ENVIRONMENT=isolated`, SQLite `:memory:` and disabled production config-cache path. Affected scope: CreateV2Test, ProductSelectTest, HeaderCreditBalanceTest, PaidSubmissionTest and ClipSongPolicyTest.

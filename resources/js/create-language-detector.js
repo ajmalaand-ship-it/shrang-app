@@ -1,30 +1,19 @@
-const scriptCount = (text, expression) => (text.match(expression) || []).length;
-
-export function detectLyricsLanguage(text, config) {
-    const latin = scriptCount(text, /\p{Script=Latin}/gu);
-    const devanagari = scriptCount(text, /\p{Script=Devanagari}/gu);
-    const arabic = scriptCount(text, /\p{Script=Arabic}/gu);
-    const total = latin + devanagari + arabic;
-    const minimum = config.minimumLetters ?? 3;
-    const dominance = config.dominance ?? 0.7;
-    if (total < minimum) return null;
-    if (devanagari >= minimum && devanagari / total >= dominance) return result('hi', config);
-    if (latin >= minimum && latin / total >= dominance) return result('en', config);
-    if (arabic < minimum || arabic / total < dominance) return null;
-    for (const language of ['ps', 'ur', 'ar', 'fa']) {
-        if ([...config.hints[language]].some(letter => text.includes(letter))) return result(language, config);
+export function detectLyricsScript(text, config) {
+    const letters = text.match(/\p{L}/gu) || [];
+    if (letters.length < config.minimumLetters) return null;
+    for (const [script, expression] of [
+        ['latin', /\p{Script=Latin}/u], ['arabic', /\p{Script=Arabic}/u], ['devanagari', /\p{Script=Devanagari}/u],
+    ]) {
+        if (letters.filter(letter => expression.test(letter)).length / letters.length > config.dominance) {
+            return {script, label: config.labels[script]};
+        }
     }
     return null;
 }
 
 export function isMismatch(detected, selected, config) {
-    if (!detected) return false;
-    if (detected.language === 'fa') return !config.persianFamily.includes(selected);
-    return detected.language !== selected;
-}
-
-function result(language, config) {
-    return { language, label: config.labels[language] };
+    const expected = config.languageScripts[selected];
+    return !!detected && !!expected && detected.script !== expected;
 }
 
 function eventId() {
@@ -78,21 +67,21 @@ function initCreateV2(root) {
     }
 
     function evaluateMismatch(track = true) {
-        const detected = detectLyricsLanguage(lyrics.value, config);
+        const detected = detectLyricsScript(lyrics.value, config);
         const selected = selectedLanguage();
-        const pair = detected ? `${detected.language}:${selected}` : null;
+        const pair = detected ? `${detected.script}:${selected}` : null;
         if (!isMismatch(detected, selected, config) || acknowledgedPair === pair) {
             mismatch.hidden = true;
             return null;
         }
         mismatchText.textContent = root.dataset.mismatchTemplate.replace('__DETECTED__', detected.label).replace('__SELECTED__', selectedLabel());
-        switchButton.textContent = root.dataset.switchTemplate.replace('__LANGUAGE__', detected.label);
-        continueButton.textContent = root.dataset.continueTemplate.replace('__LANGUAGE__', selectedLabel());
+        switchButton.textContent = root.dataset.switchTemplate;
+        continueButton.textContent = root.dataset.continueTemplate;
         mismatch.hidden = false;
-        mismatch.dataset.detected = detected.language;
+        mismatch.dataset.detected = detected.script;
         if (track && warnedPair !== pair) {
             warnedPair = pair;
-            capture('language_mismatch_warning_shown', {detected_language: detected.language, selected_language: selected});
+            capture('language_mismatch_warning_shown', {detected_script: detected.script, selected_language: selected});
         }
         return {detected, selected, pair};
     }
@@ -112,15 +101,16 @@ function initCreateV2(root) {
         acknowledgedPair = null; decision.value = ''; evaluateMismatch();
     });
     switchButton.addEventListener('click', () => {
-        const detected = mismatch.dataset.detected;
-        const target = detected === 'fa' ? 'fa_af' : detected;
-        const input = form.querySelector(`input[name="language"][value="${target}"]`);
-        if (input) { capture('mismatch_switched', {detected_language: detected, selected_language: selectedLanguage()}); input.checked = true; input.dispatchEvent(new Event('change', {bubbles: true})); }
+        capture('mismatch_switched', {detected_script: mismatch.dataset.detected, selected_language: selectedLanguage()});
+        decision.value = 'switched';
+        mismatch.hidden = true;
+        form.querySelector('.create-v2__language-section').scrollIntoView({behavior: 'smooth', block: 'center'});
+        form.querySelector('input[name="language"]:checked')?.focus({preventScroll: true});
     });
     continueButton.addEventListener('click', () => {
         const state = evaluateMismatch(false); if (!state) return;
         acknowledgedPair = state.pair; decision.value = 'continued'; mismatch.hidden = true;
-        capture('mismatch_continued', {detected_language: state.detected.language, selected_language: state.selected});
+        capture('mismatch_continued', {detected_script: state.detected.script, selected_language: state.selected});
     });
     form.addEventListener('submit', event => {
         if (evaluateMismatch(false)) { event.preventDefault(); mismatch.scrollIntoView({behavior: 'smooth', block: 'center'}); return; }

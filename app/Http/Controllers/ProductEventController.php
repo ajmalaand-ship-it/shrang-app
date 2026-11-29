@@ -22,7 +22,7 @@ final class ProductEventController extends Controller
             'event' => ['required', 'string', Rule::in(self::EVENTS)],
             'event_id' => ['required', 'uuid'],
             'language' => ['nullable', 'string', Rule::in(['ps', 'fa_af', 'fa_ir', 'ur', 'ar', 'hi', 'en', 'fa'])],
-            'detected_language' => ['nullable', 'string', Rule::in(['ps', 'ur', 'ar', 'hi', 'en', 'fa'])],
+            'detected_script' => ['nullable', 'string', Rule::in(['latin', 'arabic', 'devanagari'])],
             'selected_language' => ['nullable', 'string', Rule::in(['ps', 'fa_af', 'fa_ir', 'ur', 'ar', 'hi', 'en'])],
             'pashto_option' => ['nullable', 'string', Rule::in(['dev_clip_30', 'dev_pro_60'])],
         ]);
@@ -31,7 +31,7 @@ final class ProductEventController extends Controller
         $allowed = match ($event) {
             'song_language_selected' => ['language'],
             'pashto_option_selected' => ['language', 'pashto_option'],
-            default => ['detected_language', 'selected_language'],
+            default => ['detected_script', 'selected_language'],
         };
         $properties = array_intersect_key($validated, array_flip($allowed));
         $analytics->capture($event, (string) $request->user()->id, 'create-interaction:'.$validated['event_id'], now()->toIso8601String(), $properties);
