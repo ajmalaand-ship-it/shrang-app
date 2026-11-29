@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Middleware\PreservePashtoLyrics;
 use App\Jobs\GenerateSongJob;
 use App\Services\AdminSettingsService;
+use App\Services\AI\LyriaModeResolver;
 use App\Services\GenerationBillingService;
 use App\Services\GenerationFailureDiagnostics;
 use App\Services\GenerationTerminalService;
@@ -49,19 +50,35 @@ class SongController extends Controller
             'creative_direction' => ['nullable', 'string', 'max:500'],
             'pronunciation_mode' => ['nullable', 'in:original,automatic,manual'],
             'singing_version' => ['nullable', 'required_if:pronunciation_mode,manual', 'string', 'max:'.app(AdminSettingsService::class)->lyricsMaxChars()],
-            'pashto_mode' => ['nullable', 'in:dev_clip_30,dev_pro_60'],
+            'song_length' => ['nullable', 'integer', Rule::in(array_keys(LyriaModeResolver::SONG_LENGTH_MODES))],
+            'pashto_mode' => ['nullable', Rule::in(array_values(LyriaModeResolver::SONG_LENGTH_MODES))],
             'mismatch_decision' => ['nullable', 'in:continued,switched'],
         ]);
 
-        if ($validated['language'] === 'ps' && $createV2 && empty($validated['pashto_mode'])) {
-            throw ValidationException::withMessages(['pashto_mode' => __('ui.create_v2.pashto_option_required')]);
-        }
         if ($validated['language'] !== 'ps' && ! empty($validated['pashto_mode'])) {
             throw ValidationException::withMessages(['pashto_mode' => __('ui.create_v2.pashto_option_pashto_only')]);
         }
         if (! $createV2 && ! empty($validated['pashto_mode'])) {
             throw ValidationException::withMessages(['pashto_mode' => __('ui.create_v2.option_unavailable')]);
         }
+
+        if (! $createV2 && isset($validated['song_length'])) {
+            throw ValidationException::withMessages(['song_length' => __('ui.create_v2.option_unavailable')]);
+        }
+        if (isset($validated['song_length'], $validated['pashto_mode'])) {
+            throw ValidationException::withMessages(['song_length' => 'Choose one song length.']);
+        }
+        $songLength = $createV2
+            ? (int) ($validated['song_length'] ?? (isset($validated['pashto_mode'])
+                ? array_search($validated['pashto_mode'], LyriaModeResolver::SONG_LENGTH_MODES, true)
+                : ($validated['language'] === 'ps' ? 30 : 60)))
+            : null;
+        if ($createV2 && isset($validated['song_length'])) {
+            // Canonicalize new controls; retain historical receipt inputs for stale forms/replays.
+            // Client cost/model fields are excluded by validation.
+            $validated['song_length'] = $songLength;
+        }
+        $generationMode = $songLength !== null ? LyriaModeResolver::SONG_LENGTH_MODES[$songLength] : ($validated['language'] === 'ps' ? 'dev_clip_30' : null);
 
         $detectedScript = app(LyricsLanguageDetector::class)->detect($validated['lyrics'], $validated['language']);
 
@@ -98,7 +115,7 @@ class SongController extends Controller
         }
         $result = ['job' => $job, 'clip' => $job->clip];
 
-        $billing = $this->billing->checkAndReserve($user, 'song', $result['job']->id);
+        $billing = $this->billing->checkAndReserve($user, 'song', $result['job']->id, $songLength);
 
         if (! $billing['ok']) {
             $code = $billing['error_code'] ?? 'billing_reservation_error';
@@ -118,7 +135,7 @@ class SongController extends Controller
                 'user_id' => $user->id, 'generation_job_id' => $result['job']->id, 'lyrics' => $validated['lyrics'],
                 'language' => $validated['language'], 'title' => $validated['title'] ?? '', 'style' => $validated['style'] ?? '',
                 'voice' => $validated['voice'] ?? 'no_preference', 'creative_direction' => $validated['creative_direction'] ?? '',
-                'generation_mode' => $validated['language'] === 'ps' ? ($validated['pashto_mode'] ?? 'dev_clip_30') : null,
+                'generation_mode' => $generationMode,
                 'detected_script' => $detectedScript['script'] ?? null,
                 'pronunciation_mode' => $pronunciationMode, 'singing_version' => $singingVersion,
                 ...($validated['language'] === 'ps' ? ['preparation_evidence' => $preparationEvidence] : []),
@@ -133,7 +150,7 @@ class SongController extends Controller
             'generation_type' => 'song', 'language' => $validated['language'],
             'selected_language' => $validated['language'],
             'detected_script' => $detectedScript['script'] ?? null,
-            'pashto_option' => $validated['language'] === 'ps' ? ($validated['pashto_mode'] ?? 'dev_clip_30') : null,
+            'pashto_option' => $validated['language'] === 'ps' ? ($generationMode ?? 'dev_clip_30') : null,
         ]);
 
         return redirect()->route('studio.show', $result['clip']->id);

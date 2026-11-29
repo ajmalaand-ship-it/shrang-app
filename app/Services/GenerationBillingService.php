@@ -22,9 +22,11 @@ class GenerationBillingService
      * Returns ['ok' => true, 'cost' => int] on success.
      * Returns ['ok' => false, 'message' => string] on failure.
      */
-    public function checkAndReserve(User $user, string $jobType, string $generationJobId): array
+    public function checkAndReserve(User $user, string $jobType, string $generationJobId, ?int $songLength = null): array
     {
-        $cost = $this->settings->creditCost($jobType);
+        $cost = $jobType === 'song' && $songLength !== null
+            ? $this->settings->songCreditCost($songLength)
+            : $this->settings->creditCost($jobType);
         $spendable = $this->credits->spendableBalance($user);
 
         if ($spendable < $cost) {
@@ -36,7 +38,7 @@ class GenerationBillingService
         }
 
         try {
-            $reserved = $this->credits->checkAndReserve($user, $jobType, $generationJobId);
+            $reserved = $this->credits->checkAndReserve($user, $jobType, $generationJobId, $songLength !== null ? $cost : null);
         } catch (\Throwable) {
             return [
                 'ok' => false,

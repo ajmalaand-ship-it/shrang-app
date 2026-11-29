@@ -1,5 +1,16 @@
 # Test Evidence Register
 
+## 2026-11-29 — Three separate commits / owner confirms new-language and 3-minute songs
+
+Step7 `25ec2e2` and Step8A `1ed14d7` recorded separately, then Step8A-2 in this completion. Exact intermediate source versions verified against saved historical hashes; index-only partial patches reviewed per commit, original final code preserved. Owner confirms new-language and real3-minute generation success; no new provider call or acoustic measurement by the agent. No push or runtime/database operation during this commit package. Owner requests affected tests after the three commits; report final result separately.
+
+## 2026-11-29 — STEP-8A-2 v2 length/pricing evidence
+
+189 affected isolated SQLite-memory tests /2,720 assertions PASS, no risky warnings.42 accepted-language×length controller/worker/provider-mock cases prove30/60/180 mapping and server-selected custom/default prices, exact reservation/debit/charge amounts, duplicate behavior, immutable reservations through Admin edits, quote freezing across a simulated intervening price edit, validation/defaults, historical receipt identity, enabled-user v2 and v1 duration/legacy-price protection. Companion billing/credit/Admin/provider/generation/Studio/prompt/detector regressions pass. Final malformed-flashed-input view hardening:18 overlapping view tests /125 assertions PASS, including one added regression. PHP lint14 files, JS syntax/parity48 cases, served/source identity and diff checks PASS.
+
+Synthetic Chromium1440/390:48 script cases each,13 visible languages×3 lengths, exact labels/costs/balances/Pashto warnings, credit dialog per length, duration persistence/flashed precedence, native180 form submission and Continue anyway PASS. All requests intercepted; zero browser errors/real provider calls. Synthetic1s test audio proves request routing/durable billing only, not real acoustic180s. V1 source preserved. Evidence `/home/shrang/experiments/song-lengths-step8a2-20261129/`. Ajmal now confirms the real3-minute song works; the commit condition is satisfied.
+
+
 ## 2026-11-29 — Step 8A owner confirmation and separate commit authorization
 
 Owner confirms a real new-language song works and authorizes recording the language/card/script package separately. Earlier evidence remains retained below; length/pricing work belongs to Step 8A-2. No provider call, production mutation, queue restart or push in this recording action.

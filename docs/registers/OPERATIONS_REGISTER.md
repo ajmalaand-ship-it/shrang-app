@@ -1,5 +1,14 @@
 # Operations Register
 
+## 2026-11-29 — Three separate commits / owner confirms new-language and 3-minute songs
+
+Step7 `25ec2e2` and Step8A `1ed14d7` recorded separately, then Step8A-2 in this completion. Exact intermediate source versions verified against saved historical hashes; index-only partial patches reviewed per commit, original final code preserved. Owner confirms new-language and real3-minute generation success; no new provider call or acoustic measurement by the agent. No push or runtime/database operation during this commit package. Owner requests affected tests after the three commits; report final result separately.
+
+## 2026-11-29 — STEP-8A-2 owner-authorized queue restart / no setting seed
+
+V2 length/pricing package implemented with defaults17/17/34. New Admin credit settings render defaults without GET writes and persist only when owner saves; no migration/seed/LIVE setting write performed. Legacy v1/Studio pricing unchanged. Owner-authorized `php artisan queue:restart` broadcast; worker987271 replaced by994222 active at2026-11-29 17:29:55UTC after changed application PHP files. Only restart cache signal changed runtime state. No service/server configuration change, config-cache clear, paid provider/generation/payment action, production business-data write, real test job dispatch, commit or push.189 isolated affected tests pass; final view suite18 tests pass; browser/limits in Test Evidence/Master Record. Ajmal subsequently confirms a real3-minute song works and explicitly authorizes the separate Step8A-2 commit. Evidence `/home/shrang/experiments/song-lengths-step8a2-20261129/`.
+
+
 ## 2026-11-29 — Step 8A owner confirmation and separate commit authorization
 
 Owner confirms a real new-language song works and authorizes recording the language/card/script package separately. Earlier evidence remains retained below; length/pricing work belongs to Step 8A-2. No provider call, production mutation, queue restart or push in this recording action.

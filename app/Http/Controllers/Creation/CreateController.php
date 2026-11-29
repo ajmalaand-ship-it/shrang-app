@@ -27,6 +27,7 @@ class CreateController extends Controller
 
         return view('pages.create.index', [
             'songCost' => $settings->creditCost('song'),
+            'songLengthCosts' => array_combine(array_keys(AdminSettingsService::SONG_LENGTH_COSTS), array_map(fn ($seconds) => $settings->songCreditCost($seconds), array_keys(AdminSettingsService::SONG_LENGTH_COSTS))),
             'bedCost' => $settings->creditCost('bed'),
             'songSpendable' => $credits->spendableBalance($request->user()),
             'lyricsMax' => $settings->lyricsMaxChars(),

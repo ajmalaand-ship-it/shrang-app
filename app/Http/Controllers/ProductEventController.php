@@ -26,7 +26,7 @@ final class ProductEventController extends Controller
             'language' => ['nullable', 'string', Rule::in(LanguageService::SUPPORTED)],
             'detected_script' => ['nullable', 'string', Rule::in(array_keys((new LyricsLanguageDetector)->clientConfig()['labels']))],
             'selected_language' => ['nullable', 'string', Rule::in(LanguageService::SUPPORTED)],
-            'pashto_option' => ['nullable', 'string', Rule::in(['dev_clip_30', 'dev_pro_60'])],
+            'pashto_option' => ['nullable', 'string', Rule::in(['dev_clip_30', 'dev_pro_60', 'dev_pro_180'])],
         ]);
 
         $event = $validated['event'];

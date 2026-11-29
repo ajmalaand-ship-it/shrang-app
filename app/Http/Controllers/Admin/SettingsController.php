@@ -18,6 +18,9 @@ class SettingsController extends Controller
     private const GENERAL_SETTING_KEYS = [
         'free_tier_bonus',
         'credit_cost_song',
+        'credit_cost_song_30',
+        'credit_cost_song_60',
+        'credit_cost_song_180',
         'credit_cost_bed',
         'credit_cost_cover',
         'credit_cost_reel',
@@ -31,6 +34,9 @@ class SettingsController extends Controller
     private const FINANCIAL_INTEGER_KEYS = [
         'free_tier_bonus',
         'credit_cost_song',
+        'credit_cost_song_30',
+        'credit_cost_song_60',
+        'credit_cost_song_180',
         'credit_cost_bed',
         'credit_cost_cover',
         'credit_cost_reel',
@@ -47,6 +53,16 @@ class SettingsController extends Controller
             ->orderBy('group')
             ->orderBy('key')
             ->get();
+        // Show defaults without writing settings during a GET.
+        foreach (AdminSettingsService::SONG_LENGTH_COSTS as $seconds => $default) {
+            $key = 'credit_cost_song_'.$seconds;
+            if (! $settings->contains('key', $key)) {
+                $settings->push(new AdminSetting([
+                    'key' => $key, 'value' => (string) $default, 'cast' => 'int', 'group' => 'credits',
+                    'label' => 'Credits per '.$seconds.'-second song (Create v2)', 'is_public' => false,
+                ]));
+            }
+        }
         $verificationSettings = [
             EmailVerificationPolicy::MASTER => (bool) $this->settings->get(EmailVerificationPolicy::MASTER, false),
             EmailVerificationPolicy::RESTRICT => (bool) $this->settings->get(EmailVerificationPolicy::RESTRICT, true),
@@ -91,7 +107,7 @@ class SettingsController extends Controller
             return redirect()->route('admin.settings.index')->with('success', 'Owner Alert Email updated.');
         }
         $key = $request->validate([
-            'key' => ['required', 'string', Rule::in(self::GENERAL_SETTING_KEYS), Rule::exists('admin_settings', 'key')],
+            'key' => ['required', 'string', Rule::in(self::GENERAL_SETTING_KEYS), Rule::when(! in_array($request->input('key'), ['credit_cost_song_30', 'credit_cost_song_60', 'credit_cost_song_180'], true), Rule::exists('admin_settings', 'key'))],
         ])['key'];
 
         $rules = match (true) {
@@ -110,7 +126,16 @@ class SettingsController extends Controller
             $value = implode(',', self::orderedFormats($value));
         }
 
-        $this->settings->set($key, $value, $request->user()->id);
+        if (in_array($key, ['credit_cost_song_30', 'credit_cost_song_60', 'credit_cost_song_180'], true)) {
+            AdminSetting::updateOrCreate(['key' => $key], [
+                'value' => (string) $value, 'cast' => 'int', 'group' => 'credits',
+                'label' => 'Credits per '.substr($key, strlen('credit_cost_song_')).'-second song (Create v2)',
+                'is_public' => false, 'updated_by' => $request->user()->id,
+            ]);
+            $this->settings->flush($key);
+        } else {
+            $this->settings->set($key, $value, $request->user()->id);
+        }
 
         return redirect()->route('admin.settings.index')
             ->with('success', 'Setting updated.');

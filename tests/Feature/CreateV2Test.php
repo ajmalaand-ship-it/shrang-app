@@ -59,7 +59,7 @@ final class CreateV2Test extends TestCase
         }
     }
 
-    public function test_v2_has_exactly_one_pashto_mode_group(): void
+    public function test_v2_has_exactly_one_song_length_group(): void
     {
         $admin = User::factory()->create(['credit_balance' => 200, 'is_active' => true, 'role' => 'admin', 'locale' => 'ps', 'preferred_language' => 'ps']);
         $response = $this->actingAs($admin)->get(route('create'))->assertOk();
@@ -67,14 +67,14 @@ final class CreateV2Test extends TestCase
         @$dom->loadHTML($response->getContent());
         $xpath = new \DOMXPath($dom);
         self::assertSame(1, $xpath->query('//*[@id="create-v2-pashto"]')->length);
-        self::assertSame(2, $xpath->query('//input[@name="pashto_mode"]')->length);
-        self::assertSame(2, $xpath->query('//form[@id="create-v2-song-form"]//*[@id="create-v2-pashto"]//input[@name="pashto_mode" and @type="radio"]')->length);
-        self::assertSame(1, $xpath->query('//input[@name="pashto_mode" and @value="dev_pro_60"]')->length);
+        self::assertSame(3, $xpath->query('//input[@name="song_length"]')->length);
+        self::assertSame(3, $xpath->query('//form[@id="create-v2-song-form"]//*[@id="create-v2-pashto"]//input[@name="song_length" and @type="radio"]')->length);
+        self::assertSame(1, $xpath->query('//input[@name="song_length" and @value="60"]')->length);
         self::assertSame(0, $xpath->query('//input[@name="generation_mode"] | //*[@id="create-song-form"]')->length);
         if ($fixture = getenv('SHRANG_DURATION_BROWSER_FIXTURE')) {
             file_put_contents($fixture, $response->getContent());
             chmod($fixture, 0600);
-            $old = $this->withSession(['_old_input' => ['pashto_mode' => 'dev_clip_30', 'language' => 'ps']])
+            $old = $this->withSession(['_old_input' => ['song_length' => '30', 'language' => 'ps']])
                 ->get(route('create'))->assertOk();
             file_put_contents($fixture.'.old-30.html', $old->getContent());
             chmod($fixture.'.old-30.html', 0600);
@@ -146,11 +146,19 @@ final class CreateV2Test extends TestCase
         self::assertSame('fa_ir', $user->fresh()->locale);
     }
 
+    public function test_v2_recovers_from_invalid_flashed_length_input(): void
+    {
+        $admin = User::factory()->create(['credit_balance' => 200, 'is_active' => true, 'role' => 'admin']);
+        $this->actingAs($admin)->withSession(['_old_input' => ['language' => 'en', 'song_length' => [30]]])
+            ->get(route('create', ['lang' => 'en']))->assertOk()
+            ->assertSee('name="song_length" value="60" checked', false);
+    }
+
     public function test_v2_validates_pashto_option_server_side(): void
     {
         $admin=User::factory()->create(['credit_balance'=>20,'is_active'=>true,'role'=>'admin']);
         $base=['submission_token'=>(string)Str::uuid(),'lyrics'=>'زما زړه ټپه وایي','language'=>'ps','legal'=>'1'];
-        $this->actingAs($admin)->post(route('create.song'),$base)->assertSessionHasErrors('pashto_mode');
+        $this->actingAs($admin)->post(route('create.song'),[...$base,'song_length'=>'31'])->assertSessionHasErrors('song_length');
         $this->post(route('create.song'),[...$base,'submission_token'=>(string)Str::uuid(),'language'=>'en','lyrics'=>'Original English words','pashto_mode'=>'dev_pro_60'])->assertSessionHasErrors('pashto_mode');
         $this->post(route('create.song'),[...$base,'submission_token'=>(string)Str::uuid(),'pashto_mode'=>'unsupported'])->assertSessionHasErrors('pashto_mode');
     }

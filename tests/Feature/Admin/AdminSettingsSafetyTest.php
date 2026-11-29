@@ -75,6 +75,27 @@ final class AdminSettingsSafetyTest extends TestCase
         }
     }
 
+    public function test_song_length_prices_render_defaults_without_writes_and_can_be_saved_safely(): void
+    {
+        $before = AdminSetting::count();
+        $page = $this->actingAs($this->admin)->get(route('admin.settings.index'))->assertOk();
+        self::assertSame($before, AdminSetting::count());
+        $service = app(AdminSettingsService::class);
+        foreach ([30 => 17, 60 => 17, 180 => 34] as $seconds => $default) {
+            $key = 'credit_cost_song_'.$seconds;
+            $page->assertSee($key);
+            self::assertSame($default, $service->songCreditCost($seconds));
+            foreach (['-1', '1.5', 'invalid'] as $value) {
+                $this->post(route('admin.settings.update'), compact('key', 'value'))->assertSessionHasErrors('value');
+            }
+            self::assertFalse(AdminSetting::where('key', $key)->exists());
+            $this->post(route('admin.settings.update'), ['key' => $key, 'value' => 29])->assertSessionHasNoErrors()->assertRedirect();
+            self::assertSame(29, $service->songCreditCost($seconds));
+            self::assertSame('int', AdminSetting::where('key', $key)->value('cast'));
+        }
+        self::assertSame('10', AdminSetting::where('key', 'credit_cost_song')->value('value'));
+    }
+
     public function test_pashto_preparation_defaults_off_and_admin_can_enable_without_a_seed_or_deploy(): void
     {
         $settings = app(AdminSettingsService::class);

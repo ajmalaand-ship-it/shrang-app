@@ -89,6 +89,9 @@
                 $settingUi = [
                     'free_tier_bonus' => ['unit' => 'credits', 'min' => 0, 'confirmation' => 'Change the registration bonus? This changes how many credits future new accounts receive.'],
                     'credit_cost_song' => ['unit' => 'credits', 'min' => 0, 'confirmation' => 'Change the Song credit cost? Future Song reservations and charges will use the new amount.'],
+                    'credit_cost_song_30' => ['unit' => 'credits', 'min' => 0, 'confirmation' => 'Change the 30-second song credit cost? Future Create v2 reservations will use this amount.'],
+                    'credit_cost_song_60' => ['unit' => 'credits', 'min' => 0, 'confirmation' => 'Change the 60-second song credit cost? Future Create v2 reservations will use this amount.'],
+                    'credit_cost_song_180' => ['unit' => 'credits', 'min' => 0, 'confirmation' => 'Change the 3-minute song credit cost? Future Create v2 reservations will use this amount.'],
                     'credit_cost_bed' => ['unit' => 'credits', 'min' => 0, 'confirmation' => 'Change the Background Music credit cost? Future reservations and charges will use the new amount.'],
                     'credit_cost_cover' => ['unit' => 'credits', 'min' => 0, 'confirmation' => 'Change the Cover credit cost? Future Cover reservations and charges will use the new amount.'],
                     'credit_cost_reel' => ['unit' => 'credits', 'min' => 0, 'confirmation' => 'Change the Reel credit cost? Future Reel reservations and charges will use the new amount.'],

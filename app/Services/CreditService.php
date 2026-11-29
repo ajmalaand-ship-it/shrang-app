@@ -24,9 +24,16 @@ class CreditService
         return max(0, $user->credit_balance - $held);
     }
 
-    public function checkAndReserve(User $user, string $jobType, string $generationJobId): bool
+    public function checkAndReserve(User $user, string $jobType, string $generationJobId, ?int $songCost = null): bool
     {
-        $cost = $this->settings->creditCost($jobType);
+        // The billing service supplies a server-calculated quote for v2 songs.
+        // Freeze it across the balance check and reservation even if Admin edits the setting.
+        $cost = $jobType === 'song' && $songCost !== null
+            ? $songCost
+            : $this->settings->creditCost($jobType);
+        if ($cost < 0) {
+            throw new \InvalidArgumentException('Credit cost must be non-negative.');
+        }
 
         return DB::transaction(function () use ($user, $cost, $generationJobId) {
             $freshUser = AccountWriteGuard::lock((string) $user->id);

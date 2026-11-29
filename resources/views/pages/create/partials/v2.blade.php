@@ -11,8 +11,18 @@
     foreach (['de', 'es', 'fr', 'pt', 'ja', 'ko'] as $language) {
         $v2Styles[$language] = app(\App\Services\PromptService::class)->getStylesForLanguage($language);
     }
+    $songLengthCosts = $songLengthCosts ?? [30 => 17, 60 => 17, 180 => 34];
+    $lengthLanguage = old('language', $defaultSongLanguage);
+    $initialLength = (int) old('song_length', old('pashto_mode') ? array_search(old('pashto_mode'), \App\Services\AI\LyriaModeResolver::SONG_LENGTH_MODES, true) : ($lengthLanguage === 'ps' ? 30 : 60));
+    if (! isset($songLengthCosts[$initialLength])) $initialLength = $lengthLanguage === 'ps' ? 30 : 60;
+    $initialSongCost = $songLengthCosts[$initialLength];
+    $oldLength = old('song_length', old('pashto_mode') ? $initialLength : '');
+    $oldLength = is_scalar($oldLength) && in_array((string) $oldLength, ['30', '60', '180'], true) ? (int) $oldLength : '';
 @endphp
 <div class="sh-page-wrap create-v2" id="create-v2"
+     data-length-costs='@json($songLengthCosts)'
+     data-uses-template="{{ __('ui.create_v2.uses_balance', ['credits' => '__CREDITS__', 'balance' => '__BALANCE__']) }}"
+     data-submit-template="{{ __('ui.create_v2.create_for_credits', ['credits' => '__CREDITS__']) }}"
      data-detector='@json($languageDetectorConfig)'
      data-styles='@json($v2Styles)'
      data-event-url="{{ route('create.product-event') }}"
@@ -29,7 +39,7 @@
     @endif
 
     <form id="create-v2-song-form" method="POST" action="{{ route('create.song') }}" class="create-v2__form"
-          data-action-cost="{{ $songCost }}" data-spendable-balance="{{ $songSpendable }}">
+          data-action-cost="{{ $initialSongCost }}" data-spendable-balance="{{ $songSpendable }}">
         @csrf
         <input type="hidden" name="submission_token" value="{{ (string) \Illuminate\Support\Str::uuid() }}">
         <input type="hidden" name="mismatch_decision" id="create-v2-mismatch-decision" value="{{ old('mismatch_decision') }}">
@@ -47,18 +57,19 @@
             </div>
         </fieldset>
 
-        <section class="create-v2__pashto" id="create-v2-pashto" data-old-mode="{{ old('pashto_mode') }}" hidden>
-            <div class="sh-notice">{{ __('ui.create_v2.pashto_notice') }}</div>
+        <section class="create-v2__pashto" id="create-v2-pashto" data-old-length="{{ $oldLength }}">
+            <div class="sh-notice" id="create-v2-pashto-notice" @if($lengthLanguage !== 'ps') hidden @endif>{{ __('ui.create_v2.pashto_notice') }}</div>
             <div class="create-v2__option-grid">
-                <label class="create-v2__option-card">
-                    <input type="radio" name="pashto_mode" value="dev_clip_30" @checked(old('pashto_mode', 'dev_clip_30') === 'dev_clip_30')>
-                    <strong>{{ __('ui.create_v2.pashto_recommended') }}</strong>
-                </label>
-                <label class="create-v2__option-card">
-                    <input type="radio" name="pashto_mode" value="dev_pro_60" @checked(old('pashto_mode') === 'dev_pro_60')>
-                    <strong>{{ __('ui.create_v2.pashto_experimental') }}</strong>
-                    <span>{{ __('ui.create_v2.pashto_experimental_warning') }}</span>
-                </label>
+                @foreach([30, 60, 180] as $seconds)
+                    <label class="create-v2__option-card">
+                        <input type="radio" name="song_length" value="{{ $seconds }}" @checked($initialLength === $seconds)>
+                        <strong data-length-label data-pashto="{{ __('ui.create_v2.length_'.$seconds.'_pashto') }}" data-other="{{ __('ui.create_v2.length_'.$seconds.'_other') }}">{{ __('ui.create_v2.length_'.$seconds.'_'.($lengthLanguage === 'ps' ? 'pashto' : 'other')) }}</strong>
+                        <span>{{ __('ui.create_v2.length_credits', ['credits' => $songLengthCosts[$seconds]]) }}</span>
+                        @if($seconds > 30)
+                            <span data-length-warning @if($lengthLanguage !== 'ps') hidden @endif>{{ __($seconds === 60 ? 'ui.create_v2.pashto_experimental_warning' : 'ui.create_v2.length_180_warning') }}</span>
+                        @endif
+                    </label>
+                @endforeach
             </div>
         </section>
 
@@ -109,8 +120,8 @@
             </div>
         </details>
 
-        <button type="submit" class="sh-btn sh-btn--primary sh-btn--full">{{ __('ui.create_v2.create_for_credits', ['credits' => $songCost]) }}</button>
-        <p class="create-v2__balance-after">{{ __('ui.create_v2.balance_after', ['credits' => max(0, $songSpendable - $songCost)]) }}</p>
+        <button type="submit" id="create-v2-song-submit" class="sh-btn sh-btn--primary sh-btn--full">{{ __('ui.create_v2.create_for_credits', ['credits' => $initialSongCost]) }}</button>
+        <p class="create-v2__balance-after" id="create-v2-uses-balance">{{ __('ui.create_v2.uses_balance', ['credits' => $initialSongCost, 'balance' => max(0, $songSpendable - $initialSongCost)]) }}</p>
     </form>
 
     <details class="create-v2__other">

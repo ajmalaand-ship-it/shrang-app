@@ -6,6 +6,17 @@ use Illuminate\Support\Facades\Log;
 class AdminSettingsService
 {
     private const CACHE_TTL = 300;
+    public const SONG_LENGTH_COSTS = [30 => 17, 60 => 17, 180 => 34];
+
+    public function songCreditCost(int $seconds): int
+    {
+        if (! array_key_exists($seconds, self::SONG_LENGTH_COSTS)) {
+            throw new \InvalidArgumentException('Unsupported song length.');
+        }
+
+        return (int) $this->get('credit_cost_song_'.$seconds, self::SONG_LENGTH_COSTS[$seconds]);
+    }
+
     public const PASHTO_PREPARATION_KEY = 'pashto_preparation_enabled';
     public const CREATE_V2_KEY = 'create_v2_enabled';
 

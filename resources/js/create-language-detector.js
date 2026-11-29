@@ -34,15 +34,17 @@ function initCreateV2(root) {
     const continueButton = root.querySelector('#create-v2-continue');
     const decision = root.querySelector('#create-v2-mismatch-decision');
     const pashto = root.querySelector('#create-v2-pashto');
-    // Keep an explicit duration choice when this tab reloads/reopens Create.
-    // Server-flashed input wins after validation; fresh forms still default to 30s.
-    const modeStorageKey = 'shrang.createV2.pashtoMode';
-    try {
-        const savedMode = sessionStorage.getItem(modeStorageKey);
-        if (!pashto.dataset.oldMode && ['dev_clip_30', 'dev_pro_60'].includes(savedMode)) {
-            form.querySelector(`input[name="pashto_mode"][value="${savedMode}"]`).checked = true;
-        }
-    } catch { /* The native radios still work when browser storage is unavailable. */ }
+    const lengthCosts = JSON.parse(root.dataset.lengthCosts);
+    const lengthInputs = [...form.querySelectorAll('input[name="song_length"]')];
+    const lengthStorageKey = 'shrang.createV2.songLengths';
+    let lengths = {};
+    try { lengths = JSON.parse(sessionStorage.getItem(lengthStorageKey) || '{}'); } catch { /* Optional tab memory. */ }
+    if (!lengths || typeof lengths !== 'object' || Array.isArray(lengths)) lengths = {};
+    const defaultLength = language => language === 'ps' ? '30' : '60';
+    const initialLanguage = form.querySelector('input[name="language"]:checked')?.value || 'en';
+    const initialLength = String(pashto.dataset.oldLength || lengths[initialLanguage] || defaultLength(initialLanguage));
+    (lengthInputs.find(input => input.value === initialLength) || lengthInputs.find(input => input.value === defaultLength(initialLanguage))).checked = true;
+    if (pashto.dataset.oldLength) lengths[initialLanguage] = String(pashto.dataset.oldLength);
     let acknowledgedPair = null;
     let warnedPair = null;
 
@@ -63,9 +65,20 @@ function initCreateV2(root) {
             style.append(option);
         }
         style.dataset.selected = '';
-        pashto.hidden = language !== 'ps';
-        root.querySelectorAll('input[name="pashto_mode"]').forEach(input => { input.disabled = language !== 'ps'; });
+        updateLength();
         lyrics.dir = ['ps', 'fa_af', 'fa_ir', 'ur', 'ar'].includes(language) ? 'rtl' : 'ltr';
+    }
+
+    function updateLength() {
+        const isPashto = selectedLanguage() === 'ps';
+        root.querySelector('#create-v2-pashto-notice').hidden = !isPashto;
+        root.querySelectorAll('[data-length-label]').forEach(label => { label.textContent = isPashto ? label.dataset.pashto : label.dataset.other; });
+        root.querySelectorAll('[data-length-warning]').forEach(warning => { warning.hidden = !isPashto; });
+        const seconds = form.querySelector('input[name="song_length"]:checked')?.value || defaultLength(selectedLanguage());
+        const cost = Number(lengthCosts[seconds]);
+        form.dataset.actionCost = String(cost);
+        root.querySelector('#create-v2-song-submit').textContent = root.dataset.submitTemplate.replace('__CREDITS__', cost);
+        root.querySelector('#create-v2-uses-balance').textContent = root.dataset.usesTemplate.replace('__CREDITS__', cost).replace('__BALANCE__', Math.max(0, Number(form.dataset.spendableBalance) - cost));
     }
 
     function evaluateMismatch(track = true) {
@@ -89,13 +102,20 @@ function initCreateV2(root) {
     }
 
     form.querySelectorAll('input[name="language"]').forEach(input => input.addEventListener('change', () => {
+        const nextLength = String(lengths[selectedLanguage()] || defaultLength(selectedLanguage()));
+        (lengthInputs.find(input => input.value === nextLength) || lengthInputs.find(input => input.value === defaultLength(selectedLanguage()))).checked = true;
         acknowledgedPair = null; decision.value = ''; updateStyles(); evaluateMismatch();
         capture('song_language_selected', {language: selectedLanguage()});
     }));
-    root.querySelectorAll('input[name="pashto_mode"]').forEach(input => input.addEventListener('change', () => {
+    lengthInputs.forEach(input => input.addEventListener('change', () => {
         if (input.checked) {
-            try { sessionStorage.setItem(modeStorageKey, input.value); } catch { /* Optional tab memory. */ }
-            capture('pashto_option_selected', {language: 'ps', pashto_option: input.value});
+            lengths[selectedLanguage()] = input.value;
+            try { sessionStorage.setItem(lengthStorageKey, JSON.stringify(lengths)); } catch { /* Optional tab memory. */ }
+            updateLength();
+            if (selectedLanguage() === 'ps') {
+                const mode = {'30': 'dev_clip_30', '60': 'dev_pro_60', '180': 'dev_pro_180'}[input.value];
+                capture('pashto_option_selected', {language: 'ps', pashto_option: mode});
+            }
         }
     }));
     lyrics.addEventListener('input', () => {
@@ -118,7 +138,8 @@ function initCreateV2(root) {
         if (evaluateMismatch(false)) { event.preventDefault(); mismatch.scrollIntoView({behavior: 'smooth', block: 'center'}); return; }
         enforceCredits(event, form);
         if (!event.defaultPrevented) {
-            try { sessionStorage.removeItem(modeStorageKey); } catch { /* Optional tab memory. */ }
+            delete lengths[selectedLanguage()];
+            try { sessionStorage.setItem(lengthStorageKey, JSON.stringify(lengths)); } catch { /* Optional tab memory. */ }
         }
     });
 

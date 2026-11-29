@@ -29,7 +29,7 @@ with sync_playwright() as p:
             if r.request.method == 'POST':
                 if u.path == '/create/song':
                     values = parse_qs(r.request.post_data or '')
-                    submissions.append(values.get('pashto_mode'))
+                    submissions.append(values.get('song_length'))
                     submitted_languages.append(values.get('language'))
                 if u.path == '/create/product-event':
                     events.append(json.loads(r.request.post_data or '{}'))
@@ -71,13 +71,13 @@ with sync_playwright() as p:
             else:
                 expect(warning).to_be_hidden()
         page.locator('[name="language"][value="ps"]').check()
-        short = page.locator('[name="pashto_mode"][value="dev_clip_30"]')
-        long = page.locator('[name="pashto_mode"][value="dev_pro_60"]')
+        short = page.locator('[name="song_length"][value="30"]')
+        long = page.locator('[name="song_length"][value="60"]')
         expect(page.locator('#create-v2-pashto')).to_have_count(1)
-        expect(page.locator('[name="pashto_mode"]')).to_have_count(2)
+        expect(page.locator('[name="song_length"]')).to_have_count(3)
         expect(short).to_be_checked()
         long.check()
-        assert page.locator('#create-v2-song-form').evaluate('(f)=>new FormData(f).getAll("pashto_mode")') == ['dev_pro_60']
+        assert page.locator('#create-v2-song-form').evaluate('(f)=>new FormData(f).getAll("song_length")') == ['60']
         # Language/mismatch actions preserve the choice without changing their policy.
         page.locator('#create-v2-lyrics').fill('ټ ' * 12)
         page.locator('[name="language"][value="en"]').check()
@@ -109,7 +109,7 @@ with sync_playwright() as p:
         page.locator('#create-v2-lyrics').fill('ټ ' * 12)
         page.locator('#create-v2-song-form button[type="submit"]').click()
         page.wait_for_url('**/create/song')
-        assert submissions[-1] == ['dev_pro_60']
+        assert submissions[-1] == ['60']
         page.goto('http://duration.test/create')
         expect(short).to_be_checked()  # A new song retains the protected 30s default.
         # Continue anyway preserves the selected language and permits native submission.
@@ -120,7 +120,39 @@ with sync_playwright() as p:
         page.locator('#create-v2-song-form button[type="submit"]').click()
         page.wait_for_url('**/create/song')
         assert submitted_languages[-1] == ['en']
-        assert submissions[-1] is None
+        assert submissions[-1] == ['60']
+        page.goto('http://duration.test/create')
+        # Every visible language exposes all three lengths with live server-provided prices.
+        language_codes = page.locator('[name="language"]').evaluate_all('(nodes)=>nodes.map(n=>n.value)')
+        for language in language_codes:
+            page.locator(f'[name="language"][value="{language}"]').check()
+            for seconds, cost, suffix in [(30, 17, 'Short'), (60, 17, 'Recommended'), (180, 34, 'Full song')]:
+                option = page.locator(f'[name="song_length"][value="{seconds}"]')
+                option.check()
+                label = option.locator('..')
+                length_text = '3 minutes' if seconds == 180 else f'{seconds} seconds'
+                expected_suffix = ('Recommended' if seconds == 30 else 'Experimental') if language == 'ps' else suffix
+                expect(label.locator('[data-length-label]')).to_have_text(f'{length_text} — {expected_suffix}')
+                expect(label).to_contain_text(f'{cost} credits')
+                expect(page.locator('#create-v2-song-submit')).to_contain_text(f'{cost} credits')
+                expect(page.locator('#create-v2-uses-balance')).to_have_text(f'Uses {cost} credits · Balance after: {200-cost} credits')
+                expect(page.locator('#create-v2-pashto-notice')).to_be_visible() if language == 'ps' else expect(page.locator('#create-v2-pashto-notice')).to_be_hidden()
+                if seconds > 30:
+                    expect(label.locator('[data-length-warning]')).to_be_visible() if language == 'ps' else expect(label.locator('[data-length-warning]')).to_be_hidden()
+        # Insufficient-credit dialog follows the selected length, including 180s.
+        page.locator('[name="language"][value="en"]').check()
+        page.locator('#create-v2-lyrics').fill('Synthetic browser lyrics')
+        for seconds, cost in [(30, 17), (60, 17), (180, 34)]:
+            page.locator(f'[name="song_length"][value="{seconds}"]').check()
+            page.locator('#create-v2-song-form').evaluate('(form)=>form.dataset.spendableBalance="0"')
+            page.locator('#create-v2-song-submit').click()
+            expect(page.locator('#create-v2-credit-backdrop')).to_be_visible()
+            expect(page.locator('#create-v2-credit-required')).to_have_text(f'{cost} credits')
+            page.locator('#create-v2-credit-cancel').click()
+        page.locator('#create-v2-song-form').evaluate('(form)=>form.dataset.spendableBalance="200"')
+        page.locator('#create-v2-song-submit').click()
+        page.wait_for_url('**/create/song')
+        assert submissions[-1] == ['180']
         context.close()
         browser.close()
 assert not errors, 'Unexpected browser JavaScript error'

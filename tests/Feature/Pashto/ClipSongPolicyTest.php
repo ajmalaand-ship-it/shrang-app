@@ -86,6 +86,150 @@ class ClipSongPolicyTest extends TestCase
         $this->app->instance(PronunciationService::class, $dictionary);
     }
 
+    public function test_all_languages_and_lengths_reserve_selected_cost_and_reach_provider_with_correct_duration(): void
+    {
+        config(['analytics.posthog_token' => null]);
+        DB::table('admin_settings')->where('key', 'pashto_preparation_enabled')->update(['value' => '0']);
+        app(AdminSettingsService::class)->flush('pashto_preparation_enabled');
+        $settings = app(AdminSettingsService::class);
+        foreach ([30 => 17, 60 => 17, 180 => 34] as $seconds => $default) {
+            self::assertSame($default, $settings->songCreditCost($seconds));
+        }
+        $costs = [30 => 11, 60 => 23, 180 => 47];
+        foreach ($costs as $seconds => $cost) {
+            $settings->set('credit_cost_song_'.$seconds, $cost);
+        }
+        $audio = $this->syntheticAudio();
+        $user = User::factory()->create(['credit_balance' => 10000, 'is_active' => true, 'role' => 'admin']);
+        foreach (\App\Services\LanguageService::SUPPORTED as $language) {
+            foreach (LyriaModeResolver::SONG_LENGTH_MODES as $seconds => $mode) {
+                $model = $seconds === 30 ? 'lyria-3-clip-preview' : 'lyria-3-pro-preview';
+                Http::fake(fn () => Http::response(['modelVersion' => $model, 'candidates' => [['content' => ['parts' => [['inlineData' => ['data' => base64_encode($audio), 'mimeType' => 'audio/mpeg']]]]]]]));
+                $input = ['submission_token' => (string) Str::uuid(), 'lyrics' => 'Synthetic routing lyrics', 'language' => $language,
+                    'song_length' => $seconds, 'cost' => 0, 'credits' => 0, 'generation_mode' => 'vertex_002_30'];
+                $response = $this->actingAs($user)->post(route('create.song'), $input)->assertRedirect()->assertSessionHasNoErrors();
+                $queued = Bus::dispatched(GenerateSongJob::class)->last();
+                $id = (new \ReflectionProperty($queued, 'generationJobId'))->getValue($queued);
+                $params = (new \ReflectionProperty($queued, 'params'))->getValue($queued);
+                self::assertSame($mode, $params['generation_mode']);
+                $job = GenerationJob::findOrFail($id);
+                self::assertSame($costs[$seconds], (int) $job->credits_reserved);
+                $reservation = DB::table('credit_reservations')->where('generation_job_id', $id)->first();
+                self::assertSame($costs[$seconds], (int) $reservation->amount);
+                self::assertSame('held', $reservation->status);
+                $before = (int) $user->fresh()->credit_balance;
+                // Settings edits cannot change an already reserved/queued price.
+                $settings->set('credit_cost_song_'.$seconds, 999);
+                $this->post(route('create.song'), $input)->assertRedirect($response->headers->get('Location'));
+                $this->runJob($queued);
+                $job->refresh();
+                self::assertSame('done', $job->status);
+                self::assertSame($mode, $job->request_metadata['mode']);
+                self::assertSame($seconds, $job->request_metadata['requested_duration']);
+                self::assertSame($model, $job->request_metadata['effective_model']);
+                self::assertSame($costs[$seconds], (int) $job->credits_charged);
+                self::assertSame($before - $costs[$seconds], (int) $user->fresh()->credit_balance);
+                self::assertSame($costs[$seconds], (int) DB::table('credit_transactions')->where('reference_id', $id)->where('type', 'debit')->value('amount'));
+                $durationText = $seconds === 180 ? 'about 3 minutes (around 180 seconds)' : 'about '.$seconds.' seconds';
+                Http::assertSent(fn ($request) => str_contains($request->url(), '/models/'.$model.':generateContent')
+                    && str_contains($request['contents'][0]['parts'][0]['text'], $durationText));
+                Http::assertSentCount(1);
+                $settings->set('credit_cost_song_'.$seconds, $costs[$seconds]);
+            }
+        }
+        Bus::assertDispatchedTimes(GenerateSongJob::class, 42);
+        self::assertSame(42, DB::table('credit_transactions')->where('type', 'debit')->count());
+    }
+
+    public function test_v2_defaults_insufficient_balance_and_v1_duration_pricing_are_preserved(): void
+    {
+        config(['analytics.posthog_token' => null]);
+        DB::table('admin_settings')->where('key', 'pashto_preparation_enabled')->update(['value' => '0']);
+        app(AdminSettingsService::class)->flush('pashto_preparation_enabled');
+        foreach (['ps' => 'dev_clip_30', 'en' => 'dev_pro_60', 'ja' => 'dev_pro_60'] as $language => $mode) {
+            $user = User::factory()->create(['credit_balance' => 200, 'is_active' => true, 'role' => 'admin']);
+            $this->actingAs($user)->post(route('create.song'), ['submission_token' => (string) Str::uuid(), 'language' => $language, 'lyrics' => 'Synthetic default'])->assertSessionHasNoErrors();
+            $queued = Bus::dispatched(GenerateSongJob::class)->last();
+            self::assertSame($mode, (new \ReflectionProperty($queued, 'params'))->getValue($queued)['generation_mode']);
+        }
+        $poor = User::factory()->create(['credit_balance' => 33, 'is_active' => true, 'role' => 'admin']);
+        $count = Bus::dispatched(GenerateSongJob::class)->count();
+        $this->actingAs($poor)->post(route('create.song'), ['submission_token' => (string) Str::uuid(), 'language' => 'en', 'lyrics' => 'Synthetic', 'song_length' => 180, 'cost' => 0])->assertSessionHasErrors('credits');
+        self::assertSame($count, Bus::dispatched(GenerateSongJob::class)->count());
+        self::assertSame(33, (int) $poor->fresh()->credit_balance);
+        self::assertSame(0, DB::table('credit_reservations')->where('user_id', $poor->id)->count());
+        $v1 = User::factory()->create(['credit_balance' => 200, 'is_active' => true, 'role' => 'user']);
+        foreach (['ps', 'en'] as $language) {
+            $this->actingAs($v1)->post(route('create.song'), ['submission_token' => (string) Str::uuid(), 'language' => $language, 'lyrics' => 'Synthetic v1'])->assertSessionHasNoErrors();
+            $queued = Bus::dispatched(GenerateSongJob::class)->last();
+            $params = (new \ReflectionProperty($queued, 'params'))->getValue($queued);
+            $resolved = LyriaModeResolver::song('dev_pro_180', $language, $params['generation_mode']);
+            self::assertSame($language === 'ps' ? 30 : 180, $resolved['duration_seconds']);
+            $id = (new \ReflectionProperty($queued, 'generationJobId'))->getValue($queued);
+            self::assertSame(17, (int) GenerationJob::findOrFail($id)->credits_reserved);
+        }
+        $this->post(route('create.song'), ['submission_token' => (string) Str::uuid(), 'language' => 'en', 'lyrics' => 'Synthetic', 'song_length' => 180])->assertSessionHasErrors('song_length');
+    }
+
+    public function test_v2_price_is_frozen_between_balance_check_and_reservation(): void
+    {
+        $settings = app(AdminSettingsService::class);
+        $user = User::factory()->create(['credit_balance' => 100, 'is_active' => true]);
+        $created = app(\App\Actions\CreateClipAction::class)->execute([
+            'user_id' => $user->id, 'language' => 'en', 'lyrics' => 'Synthetic quote test',
+            'job_class' => GenerateSongJob::class, 'ai_provider' => 'lyria', 'credits_reserved' => 0,
+        ]);
+        $credits = Mockery::mock(CreditService::class, [$settings])->makePartial();
+        $credits->shouldReceive('spendableBalance')->once()->andReturnUsing(function () use ($settings) {
+            $settings->set('credit_cost_song_180', 99);
+            return 100;
+        });
+        $billing = new \App\Services\GenerationBillingService($settings, $credits);
+        $result = $billing->checkAndReserve($user, 'song', $created['job']->id, 180);
+        self::assertTrue($result['ok']);
+        self::assertSame(34, $result['cost']);
+        self::assertSame(34, (int) DB::table('credit_reservations')->where('generation_job_id', $created['job']->id)->value('amount'));
+    }
+
+    public function test_length_validation_defaults_and_historical_receipt_identity(): void
+    {
+        config(['analytics.posthog_token' => null]);
+        DB::table('admin_settings')->where('key', 'pashto_preparation_enabled')->update(['value' => '0']);
+        app(AdminSettingsService::class)->flush('pashto_preparation_enabled');
+        $user = User::factory()->create(['credit_balance' => 10000, 'is_active' => true, 'role' => 'admin']);
+        foreach (\App\Services\LanguageService::SUPPORTED as $language) {
+            $base = ['submission_token' => (string) Str::uuid(), 'language' => $language, 'lyrics' => 'Synthetic validation'];
+            foreach ([0, 31, 181, '60x', [30]] as $invalid) {
+                $this->actingAs($user)->post(route('create.song'), [...$base, 'song_length' => $invalid])->assertSessionHasErrors('song_length');
+            }
+            // No explicit length: Pashto30; every other language60, irrespective of admin mode180.
+            $this->actingAs($user)->post(route('create.song'), $base)->assertSessionHasNoErrors();
+            $queued = Bus::dispatched(GenerateSongJob::class)->last();
+            self::assertSame($language === 'ps' ? 'dev_clip_30' : 'dev_pro_60', (new \ReflectionProperty($queued, 'params'))->getValue($queued)['generation_mode']);
+        }
+        $this->post(route('create.song'), ['submission_token' => (string) Str::uuid(), 'language' => 'ps', 'lyrics' => 'Synthetic', 'song_length' => 30, 'pashto_mode' => 'dev_pro_180'])->assertSessionHasErrors('song_length');
+        foreach (['en', 'ps'] as $language) {
+            $input = ['submission_token' => (string) Str::uuid(), 'language' => $language, 'lyrics' => 'Historical receipt'];
+            if ($language === 'ps') $input['pashto_mode'] = 'dev_pro_60';
+            $validated = $input;
+            unset($validated['submission_token']);
+            if ($language === 'ps') $validated += ['pronunciation_mode' => 'original', 'singing_version' => null];
+            ksort($validated);
+            $expected = \Ramsey\Uuid\Uuid::uuid5(\Ramsey\Uuid\Uuid::NAMESPACE_URL, json_encode([
+                (string) $user->id, trim(parse_url(route('create.song'), PHP_URL_PATH), '/'), strtolower($input['submission_token']), $validated,
+            ], JSON_THROW_ON_ERROR))->toString();
+            $this->actingAs($user)->post(route('create.song'), $input)->assertSessionHasNoErrors();
+            self::assertTrue(GenerationJob::whereKey($expected)->exists());
+        }
+        app(AdminSettingsService::class)->set(AdminSettingsService::CREATE_V2_KEY, true);
+        $normal = User::factory()->create(['credit_balance' => 200, 'is_active' => true, 'role' => 'user']);
+        $this->actingAs($normal)->post(route('create.song'), ['submission_token' => (string) Str::uuid(), 'language' => 'ko', 'lyrics' => 'Synthetic enabled user', 'song_length' => 180])->assertSessionHasNoErrors();
+        $queued = Bus::dispatched(GenerateSongJob::class)->last();
+        self::assertSame('dev_pro_180', (new \ReflectionProperty($queued, 'params'))->getValue($queued)['generation_mode']);
+        $id = (new \ReflectionProperty($queued, 'generationJobId'))->getValue($queued);
+        self::assertSame(34, (int) GenerationJob::findOrFail($id)->credits_reserved);
+    }
+
     public function test_step8a_languages_validate_queue_and_build_correct_sixty_second_prompts(): void
     {
         config(['analytics.posthog_token' => null]);
