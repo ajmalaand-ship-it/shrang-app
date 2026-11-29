@@ -2,9 +2,21 @@
 
 **Purpose:** The current factual record of Shrang development and operation.
 
-**Last updated:** 2026-11-29 UTC (CREATE-V2-REVIEW-01 duration correction owner-confirmed FIXED / DONE; Step 4 commit authorized; other review issues remain OPEN).
+**Last updated:** 2026-11-29 UTC (CREATE-V2-REVIEW-02 owner-confirmed FIXED / DONE; Step5 commit authorized; issue01 remains DONE).
 
-**Verified through Git commit:** `3d1e9ff44ad2b99ad76418444065374c7b5a0fcb` (`feat: Create v2 work-in-progress behind disabled flag`) reviewed baseline, including the owner-review record. Ajmal confirms the Experimental60 option produced a longer Pashto song and authorizes the Step4 correction commit; its final hash is reported after commit. No push authorized.
+**Verified through Git commit:** `a0538e2f0853d7a89abc5e525ea17f4a02d85d47` (`fix: honor Pashto 60s option in Create v2`) reviewed baseline; Step4 is committed and not pushed. Ajmal confirms Pashto/Dari/English defaults and Account preference saving work, and authorizes the Step5 commit. Its hash follows from Git; no push authorized.
+
+## 2026-11-29 UTC — CREATE-V2-REVIEW-02 DEFAULT SONG LANGUAGE / OWNER CONFIRMED / FIXED / DONE
+
+**Owner-approved rule / Gate5:** Create v2 preserves flashed old song-language input after validation; otherwise it follows the current interface: `ps → ps`, `fa → fa_af`, `en → en`, unsupported → English. `users.locale` no longer controls v2. The existing v2 view already applies old input ahead of the controller default, so only the controller default calculation changed. Owner approval explicitly includes removing Account → Preferences → Default language for new songs and stopping validation/updates of its former `locale` field. The separate App language preference remains available. No migration, column removal, backfill or production data/setting change; existing `users.locale` values remain retained, including when a stale preferences request contains `locale`.
+
+**Cause / prior read-only evidence:** owner admin had `users.locale=en`, `preferred_language=en`, and the latest matching authenticated session locale was `en` (2026-11-29 04:46:24UTC); these current readings do not establish the interface locale at the earlier reported moment. Previous CreateController:20–24 always preferred a valid stored song default, so stored English won even with a Pashto interface. LanguageController changes interface preference/session, not the saved song default. That split is the confirmed code cause; the newly approved interface-first policy replaces it for v2 only.
+
+**Protected scope:** v1 view still reads the retained saved song default exactly as before. Step4 duration choices and queue/provider behavior, detection/hints, pronunciation, legal/visibility and design are unchanged. No CSS/JS or worker change. Create v2 remains behind its existing default-OFF normal-user flag; this task does not enable it. Issue01 remains FIXED / DONE / OWNER CONFIRMED; issue03/04 remain pending.
+
+**Verification:** **69 affected isolated SQLite `:memory:` tests /794 assertions PASS**, no risky-test flags. Tests cover Pashto/Dari/English current interfaces over conflicting saved defaults for Admin preview and enabled-user v2, English fallback, an actual validation-error redirect preserving the chosen Farsi song language, retained v1 saved-language selection, Account field absence and preference saves without `locale`, stale field ignored without changing saved data, existing product controls, header languages, paid-submission and protected Pashto duration paths. Both affected controllers and changed PHP tests lint; Blade rendering and diff checks pass. Existing product-select count updated from10 to9 solely for the removed Account field. Private isolated result/JUnit evidence: `/home/shrang/experiments/create-v2-language-20261129/`.
+
+**Status:** Ajmal confirms Pashto/Dari/English defaults and Account preference saving all work. CREATE-V2-REVIEW-02 is FIXED / DONE / OWNER CONFIRMED; Gate5 remains OPEN. No production database writes, migration, paid provider/generation/payment call, queue job/restart, config-cache clear, commit or push. Owner now authorizes the explicit-path commit `fix: Create v2 song language follows interface language`; no push.
 
 ## 2026-11-29 UTC — CREATE-V2-REVIEW-01 DURATION ONLY / OWNER CONFIRMED / FIXED / DONE
 
@@ -29,7 +41,7 @@ Ajmal reviewed Create v2 and authorized committing the current package exactly a
 Owner-reported findings and decisions (Gate 5; language issues also support Gate 7), each reserved for its own later step:
 
 1. **CREATE-V2-REVIEW-01 — FIXED / DONE / OWNER CONFIRMED:** Step4 preserves the explicit60 choice across fresh Create renders and refreshes the stale worker. Ajmal confirms Experimental60 produced a longer Pashto song; see the duration-only evidence above.
-2. **CREATE-V2-REVIEW-02 — OPEN / High / EXISTS BUT BROKEN:** default song language does not follow interface language. Correct the default in a separate step.
+2. **CREATE-V2-REVIEW-02 — FIXED / DONE / OWNER CONFIRMED:** Ajmal confirms Pashto/Dari/English defaults and Account preference saving. Step5 follows interface language after flashed input; Account song-default field hidden and saved data retained.
 3. **CREATE-V2-REVIEW-03 — OPEN / High / EXISTS BUT BROKEN:** letter-hint detection misreads Dari as Arabic. Correct detection in a separate step.
 4. **CREATE-V2-REVIEW-04 — OPEN / owner-directed change:** remove the legal checkbox and public/private choice in a separate step. The existing controls remain in this as-is commit; implementation and its scope must be handled later.
 

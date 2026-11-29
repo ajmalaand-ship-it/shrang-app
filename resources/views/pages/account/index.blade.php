@@ -88,19 +88,6 @@
                     </select>
                     <span class="sh-field-help">The language used for the Shrang interface (menus, buttons, labels).</span>
                 </div>
-                <div class="sh-field">
-                    <label class="sh-label">Default language for new songs</label>
-                    <select data-shrang-select hidden tabindex="-1" aria-hidden="true" name="locale" class="sh-select">
-                        <option value="ps" {{ $user->locale === 'ps' ? 'selected' : '' }}>پښتو — Pashto</option>
-                        <option value="fa_af" {{ in_array($user->locale, ['fa','fa_af'], true) ? 'selected' : '' }}>دری — Dari</option>
-                        <option value="fa_ir" {{ $user->locale === 'fa_ir' ? 'selected' : '' }}>فارسی — Farsi</option>
-                        <option value="ur" {{ $user->locale === 'ur' ? 'selected' : '' }}>اردو — Urdu</option>
-                        <option value="ar" {{ $user->locale === 'ar' ? 'selected' : '' }}>العربية — Arabic</option>
-                        <option value="hi" {{ $user->locale === 'hi' ? 'selected' : '' }}>हिन्दी — Hindi</option>
-                        <option value="en" {{ $user->locale === 'en' ? 'selected' : '' }}>English</option>
-                    </select>
-                    <span class="sh-field-help">Pre-selected when you create a new song. You can still change it each time.</span>
-                </div>
                 <button type="submit" class="sh-btn sh-btn--primary">{{ __('ui.account.save_prefs_btn') }}</button>
             </form>
         </div>

@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Tests\Support\BuildsIsolatedMediaSchema;
 use Tests\TestCase;
+use PHPUnit\Framework\Attributes\DataProvider;
 final class CreateV2Test extends TestCase
 {
     use BuildsIsolatedMediaSchema;
@@ -35,7 +36,7 @@ final class CreateV2Test extends TestCase
     }
     public function test_v2_has_exactly_one_pashto_mode_group(): void
     {
-        $admin = User::factory()->create(['credit_balance' => 200, 'is_active' => true, 'role' => 'admin', 'locale' => 'ps']);
+        $admin = User::factory()->create(['credit_balance' => 200, 'is_active' => true, 'role' => 'admin', 'locale' => 'ps', 'preferred_language' => 'ps']);
         $response = $this->actingAs($admin)->get(route('create'))->assertOk();
         $dom = new \DOMDocument();
         @$dom->loadHTML($response->getContent());
@@ -55,12 +56,71 @@ final class CreateV2Test extends TestCase
         }
     }
 
-    public function test_enabled_flag_uses_saved_language_and_balance_after(): void
+    public function test_enabled_flag_uses_interface_language_and_balance_after(): void
     {
         AdminSetting::create(['key'=>AdminSettingsService::CREATE_V2_KEY,'value'=>'1','cast'=>'bool','group'=>'generation']); app(AdminSettingsService::class)->flush(AdminSettingsService::CREATE_V2_KEY);
-        $user=User::factory()->create(['credit_balance'=>20,'is_active'=>true,'role'=>'user','locale'=>'ps']);
+        $user=User::factory()->create(['credit_balance'=>20,'is_active'=>true,'role'=>'user','locale'=>'en','preferred_language'=>'ps']);
         $this->actingAs($user)->get(route('create'))->assertOk()->assertSee('id="create-v2"',false)->assertSee('name="language" value="ps" checked',false)->assertSeeText('Balance after:');
     }
+    public static function interfaceDefaults(): array
+    {
+        return [
+            'admin Pashto' => ['admin', 'ps', 'en', 'ps'],
+            'admin Dari' => ['admin', 'fa', 'en', 'fa_af'],
+            'admin English' => ['admin', 'en', 'ps', 'en'],
+            'enabled user Pashto' => ['user', 'ps', 'en', 'ps'],
+            'enabled user Dari' => ['user', 'fa', 'en', 'fa_af'],
+            'enabled user English' => ['user', 'en', 'ps', 'en'],
+            'unsupported interface fallback' => ['admin', 'unsupported', 'ps', 'en'],
+        ];
+    }
+
+    #[DataProvider('interfaceDefaults')]
+    public function test_v2_defaults_to_current_interface_not_saved_song_language(string $role, string $interface, string $saved, string $expected): void
+    {
+        if ($role === 'user') {
+            AdminSetting::create(['key' => AdminSettingsService::CREATE_V2_KEY, 'value' => '1', 'cast' => 'bool', 'group' => 'generation']);
+        }
+        $user = User::factory()->create(['credit_balance' => 20, 'is_active' => true, 'role' => $role, 'locale' => $saved, 'preferred_language' => 'en']);
+        $response = $this->actingAs($user)->get(route('create', ['lang' => $interface]))->assertOk();
+        $dom = new \DOMDocument();
+        @$dom->loadHTML($response->getContent());
+        $checked = (new \DOMXPath($dom))->query('//form[@id="create-v2-song-form"]//input[@name="language" and @checked]');
+        self::assertSame(1, $checked->length);
+        self::assertSame($expected, $checked->item(0)->getAttribute('value'));
+        self::assertSame($saved, $user->fresh()->locale);
+    }
+
+    public function test_v2_validation_error_keeps_chosen_language_over_interface_default(): void
+    {
+        $admin = User::factory()->create(['credit_balance' => 20, 'is_active' => true, 'role' => 'admin', 'locale' => 'en', 'preferred_language' => 'ps']);
+        $this->actingAs($admin)->from(route('create'))->post(route('create.song'), [
+            'submission_token' => (string) Str::uuid(), 'language' => 'fa_ir', 'legal' => '1',
+        ])->assertRedirect(route('create'))->assertSessionHasErrors('lyrics');
+        $this->get(route('create'))->assertOk()->assertSee('name="language" value="fa_ir" checked', false);
+    }
+
+    public function test_v1_still_uses_saved_song_language_when_interface_differs(): void
+    {
+        $user = User::factory()->create(['credit_balance' => 20, 'is_active' => true, 'role' => 'user', 'locale' => 'en', 'preferred_language' => 'ps']);
+        $this->actingAs($user)->get(route('create'))->assertOk()->assertSee('create-flow-page', false)
+            ->assertSee('<option value="en" selected>', false)->assertDontSee('id="create-v2"', false);
+    }
+
+    public function test_account_hides_song_default_and_saves_interface_without_changing_stored_locale(): void
+    {
+        $user = User::factory()->create(['credit_balance' => 20, 'is_active' => true, 'locale' => 'fa_ir', 'preferred_language' => 'en']);
+        $this->actingAs($user)->get(route('account'))->assertOk()->assertSee('name="preferred_language"', false)
+            ->assertDontSee('name="locale"', false)->assertDontSee('Default language for new songs');
+        $this->patch(route('account.preferences'), ['preferred_language' => 'ps'])->assertRedirect(route('account'))->assertSessionHasNoErrors();
+        self::assertSame('ps', $user->fresh()->preferred_language);
+        self::assertSame('fa_ir', $user->fresh()->locale);
+        // A stale form cannot overwrite the retained song-default data either.
+        $this->patch(route('account.preferences'), ['preferred_language' => 'fa', 'locale' => 'en'])->assertSessionHasNoErrors();
+        self::assertSame('fa', $user->fresh()->preferred_language);
+        self::assertSame('fa_ir', $user->fresh()->locale);
+    }
+
     public function test_v2_validates_pashto_option_server_side(): void
     {
         $admin=User::factory()->create(['credit_balance'=>20,'is_active'=>true,'role'=>'admin']);

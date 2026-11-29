@@ -1,5 +1,12 @@
 # Test Evidence Register
 
+## 2026-11-29 — CREATE-V2-REVIEW-02 interface default / Account preference evidence
+
+- **69 tests /794 assertions PASS**, no risky flags, under mandatory `SHRANG_TEST_ENVIRONMENT=isolated`, SQLite `:memory:` and disabled production config-cache path. Affected scope: CreateV2Test, ProductSelectTest, HeaderCreditBalanceTest, PaidSubmissionTest and ClipSongPolicyTest.
+- Admin/enabled-user v2 defaults follow current Pashto→ps, Dari→fa_af, English→en despite conflicting saved song defaults; unsupported interface falls back to English. Actual invalid Song submission/redirect retains selected fa_ir over Pashto interface. V1 still selects retained saved default. Account page omits `locale`; saving only interface preference succeeds and preserves stored locale; stale submitted locale is ignored. Product control count decreases by exactly the removed field.
+- Both modified controllers and PHP tests pass `php -l`; affected Blade rendering and diff checks pass. No duration/detection/pronunciation/legal/visibility/design/JS changes, migration or production data/setting writes; no generation/provider/payment calls, queue work/restart, commit or push.
+- Ajmal confirms Pashto/Dari/English defaults and Account save all work; issue02 FIXED / DONE / OWNER CONFIRMED and Step5 commit authorized, no push. Private result/JUnit evidence: `/home/shrang/experiments/create-v2-language-20261129/`.
+
 ## 2026-11-29 — CREATE-V2-REVIEW-01 duration-only evidence
 
 - Mandatory `SHRANG_TEST_ENVIRONMENT=isolated`, SQLite `:memory:` barrier retained; no LIVE database tests. Focused CreateV2/ClipSongPolicy scope: **16 tests /293 assertions PASS**, including rendered group uniqueness and selected60 → queued `dev_pro_60` → worker metadata/requested `lyria-3-pro-preview` /60 → mocked provider request. V2/default and v1 remain Clip30; no acoustic duration claim from synthetic audio.

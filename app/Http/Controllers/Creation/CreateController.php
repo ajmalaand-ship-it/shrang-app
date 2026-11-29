@@ -16,12 +16,11 @@ class CreateController extends Controller
     {
         $user = $request->user();
         $createV2 = $user->isAdmin() || $settings->createV2Enabled();
-        $generationLanguages = ['ps', 'fa_af', 'fa_ir', 'ur', 'ar', 'hi', 'en'];
-        $savedLanguage = $user->locale === 'fa' ? 'fa_af' : $user->locale;
-        $interfaceLanguage = app()->getLocale() === 'fa' ? 'fa_af' : app()->getLocale();
-        $defaultSongLanguage = in_array($savedLanguage, $generationLanguages, true)
-            ? $savedLanguage
-            : (in_array($interfaceLanguage, $generationLanguages, true) ? $interfaceLanguage : 'en');
+        $defaultSongLanguage = match (app()->getLocale()) {
+            'ps' => 'ps',
+            'fa' => 'fa_af',
+            default => 'en',
+        };
         if ($createV2) {
             $analytics->capture('create_page_opened', (string) $user->id, 'create-page:'.(string) $request->session()->getId().':'.now()->format('Y-m-d-H'), now()->toIso8601String());
         }

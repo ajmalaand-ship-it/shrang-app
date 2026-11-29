@@ -59,8 +59,6 @@ class AccountController extends Controller
         $validated = $request->validate([
             // Interface language (drives the app UI) — only en/ps/fa are real interface locales.
             'preferred_language' => ['required', 'in:en,ps,fa'],
-            // Default language for new songs — full song-generation language list.
-            'locale' => ['required', 'in:ps,fa_af,fa_ir,ur,ar,hi,en,fa'],
         ]);
         auth()->user()->update($validated);
 

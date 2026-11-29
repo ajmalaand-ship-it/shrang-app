@@ -25,7 +25,7 @@ class ProductSelectTest extends TestCase
                 $forms .= '<form data-page="'.$path.'" id="other-'.($count-5).'" action="/never-send" method="post"><label>Product field</label>'.$html.'<button type="submit">Submit</button><button type="reset">Reset</button></form>';
             }
         }
-        $this->assertSame(10, $count);
+        $this->assertSame(9, $count);
         foreach (glob(resource_path('views/pages/admin/*/*.blade.php')) as $path) {
             $this->assertStringNotContainsString('data-shrang-select', file_get_contents($path));
         }
