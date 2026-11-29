@@ -14,7 +14,7 @@ class LanguageService
      * fa_ir = Iranian Farsi as used for Farsi song generation.
      * fa    = interface Farsi + legacy value for older clips/users.
      */
-    public const SUPPORTED = ['ps', 'fa_af', 'fa_ir', 'ur', 'ar', 'hi', 'en', 'fa'];
+    public const SUPPORTED = ['ps', 'fa_af', 'fa_ir', 'ur', 'ar', 'hi', 'en', 'fa', 'de', 'es', 'fr', 'pt', 'ja', 'ko'];
 
     /*
      * Interface languages stay separate from music-generation languages.

@@ -14,10 +14,22 @@ final class LyriaModeResolver
         'vertex_lyria3_pro' => ['provider' => 'vertex_interactions', 'model' => 'lyria-3-pro-preview', 'hint' => '', 'duration_seconds' => 180],
     ];
 
-    /** Pashto songs use the owner-approved Clip recipe regardless of the admin song mode. */
+    /** Preserve existing language policies; Step 8A languages use Pro 60s. */
+    public static function songMode(?string $storedMode, string $language = 'en', ?string $pashtoMode = null): string
+    {
+        if ($language === 'ps') {
+            return $pashtoMode ?? 'dev_clip_30';
+        }
+        if (in_array($language, ['de', 'es', 'fr', 'pt', 'ja', 'ko'], true)) {
+            return 'dev_pro_60';
+        }
+
+        return $storedMode ?? 'dev_pro_60';
+    }
+
     public static function song(?string $storedMode, string $language = 'en', ?string $pashtoMode = null): array
     {
-        return self::resolve($language === 'ps' ? ($pashtoMode ?? 'dev_clip_30') : $storedMode, 'dev_pro_60');
+        return self::resolve(self::songMode($storedMode, $language, $pashtoMode), 'dev_pro_60');
     }
 
     public static function resolve(?string $storedMode, string $missingDefault): array

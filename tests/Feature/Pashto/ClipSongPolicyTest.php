@@ -86,6 +86,64 @@ class ClipSongPolicyTest extends TestCase
         $this->app->instance(PronunciationService::class, $dictionary);
     }
 
+    public function test_step8a_languages_validate_queue_and_build_correct_sixty_second_prompts(): void
+    {
+        config(['analytics.posthog_token' => null]);
+        $user = User::factory()->create(['credit_balance' => 1000, 'is_active' => true, 'role' => 'admin']);
+        $audio = $this->syntheticAudio();
+        $languages = ['de' => 'German', 'es' => 'Spanish', 'fr' => 'French', 'pt' => 'Portuguese', 'ja' => 'Japanese', 'ko' => 'Korean'];
+        foreach ($languages as $code => $name) {
+            Http::fake(fn () => Http::response(['modelVersion' => 'lyria-3-pro-preview', 'candidates' => [['content' => ['parts' => [['inlineData' => ['data' => base64_encode($audio), 'mimeType' => 'audio/mpeg']]]]]]]));
+            $service = app(\App\Services\LanguageService::class);
+            self::assertSame($code, $service->resolve($code));
+            self::assertFalse($service->isRtl($code));
+            self::assertSame(\App\Enums\ScriptDirection::Ltr, \App\Enums\Language::fromCode($code)->direction());
+            self::assertArrayHasKey($code, $service->supportedLanguages());
+            self::assertSame('en', $service->resolveInterface($code));
+            $this->actingAs($user)->post(route('create.song'), [
+                'submission_token' => (string) Str::uuid(), 'language' => $code,
+                'lyrics' => 'Synthetic lyrics for language routing', 'style' => 'ballad',
+            ])->assertRedirect()->assertSessionHasNoErrors();
+            $queued = Bus::dispatched(GenerateSongJob::class)->last();
+            $params = (new \ReflectionProperty($queued, 'params'))->getValue($queued);
+            self::assertSame($code, $params['language']);
+            $jobId = (new \ReflectionProperty($queued, 'generationJobId'))->getValue($queued);
+            self::assertSame($code, GenerationJob::findOrFail($jobId)->clip->language);
+            foreach ([null, 'dev_clip_30', 'dev_pro_60', 'dev_pro_180'] as $stored) {
+                self::assertSame(LyriaModeResolver::resolve('dev_pro_60', 'dev_pro_60'), LyriaModeResolver::song($stored, $code));
+            }
+            $prompt = app(PromptService::class)->buildSongPrompt($params);
+            self::assertStringContainsString("Language: {$name}\n", $prompt);
+            self::assertStringContainsString('about 60 seconds', $prompt);
+            $styles = app(PromptService::class)->getStylesForLanguage($code);
+            self::assertSame(['pop', 'ballad', 'acoustic', 'rnb', 'rock'], array_keys($styles));
+            foreach ($styles as $key => $label) {
+                self::assertStringContainsString("Music style: {$label}\n", app(PromptService::class)->buildSongPrompt([...$params, 'style' => $key]));
+            }
+            $this->runJob($queued);
+            $completed = GenerationJob::findOrFail($jobId);
+            self::assertSame('done', $completed->status);
+            self::assertSame('dev_pro_60', $completed->request_metadata['mode']);
+            self::assertSame(60, $completed->request_metadata['requested_duration']);
+            self::assertSame('lyria-3-pro-preview', $completed->request_metadata['effective_model']);
+            Http::assertSent(fn ($request) => str_contains($request->url(), '/models/lyria-3-pro-preview:generateContent')
+                && str_contains($request['contents'][0]['parts'][0]['text'], "Language: {$name}\n")
+                && str_contains($request['contents'][0]['parts'][0]['text'], 'about 60 seconds'));
+            Http::assertSentCount(1);
+            $this->post(route('create.bed'), [
+                'submission_token' => (string) Str::uuid(), 'language' => $code, 'description' => 'Synthetic background music',
+            ])->assertRedirect()->assertSessionHasNoErrors();
+            $bed = Bus::dispatched(\App\Jobs\GenerateBedMusicJob::class)->last();
+            self::assertSame($code, (new \ReflectionProperty($bed, 'params'))->getValue($bed)['language']);
+            $this->postJson(route('create.product-event'), [
+                'event' => 'language_mismatch_warning_shown', 'event_id' => (string) Str::uuid(),
+                'selected_language' => $code, 'detected_script' => $code === 'ko' ? 'hangul' : 'japanese',
+            ])->assertOk();
+        }
+        Bus::assertDispatchedTimes(GenerateSongJob::class, 6);
+        Bus::assertDispatchedTimes(\App\Jobs\GenerateBedMusicJob::class, 6);
+    }
+
     public function test_pashto_always_overrides_modes_and_all_other_languages_keep_every_mode(): void
     {
         foreach (['dev_clip_30', 'dev_pro_60', 'dev_pro_180', 'vertex_002_30', 'vertex_lyria3_pro', null, 'invalid'] as $mode) {

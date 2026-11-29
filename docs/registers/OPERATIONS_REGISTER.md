@@ -1,5 +1,14 @@
 # Operations Register
 
+## 2026-11-29 — Step 8A owner confirmation and separate commit authorization
+
+Owner confirms a real new-language song works and authorizes recording the language/card/script package separately. Earlier evidence remains retained below; length/pricing work belongs to Step 8A-2. No provider call, production mutation, queue restart or push in this recording action.
+
+## 2026-11-29 — STEP-8A owner-authorized graceful queue restart
+
+Backend-only six-language package implemented under owner Step8A (Gate7 supporting Gate5); no Create design/choice change. `php artisan queue:restart` broadcast successfully. Previous worker819896 exited; replacement987271 started2026-11-29 17:08:12UTC, active, after changed application PHP files. No systemd/server configuration change, migration, production business-data/setting write, paid provider call, test job dispatch to production, config-cache clear, commit or push. Only the authorized queue restart cache signal changed runtime state. Prior dirty privacy/legal package preserved; owner review required before commit. Isolated/mocked evidence in `/home/shrang/experiments/song-languages-step8a-20261129/`; see Master Record and Test Evidence entry.
+
+
 ## 2026-11-29 — CREATE-V2-REVIEW-04 additive share-token column / owner review pending
 
 Owner-approved `2026_11_29_060000_add_share_token_to_clips` only: nullable varchar32 unique `clips.share_token`, no backfill. Fresh `/usr/local/sbin/shrang-backup` database restore/media verification PASS, hashes independently matched and checkpoint preserved at `/home/shrang/backups/current/pre_create_privacy_20261129T061112Z` with baseline3f3f1f7 code archive. Post-migration all198 existing public IDs/slugs/visibility match the pre-migration aggregate hash; non-null share tokens0. Owner Copy/Open will lazily create tokens later. Existing clip/media business rows unchanged. Route/view caches rebuilt, config cache untouched. No job files changed or queue restart. Safe recovery restores previous code while retaining nullable column/token data; no destructive column rollback executed. HTTP home200/Create302/invalid share404/existing public player200. Package uncommitted pending owner testing. Evidence `/home/shrang/experiments/create-privacy-20261129/`.

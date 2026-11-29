@@ -10,6 +10,12 @@ enum Language: string
     case Arabic  = 'ar';
     case Hindi   = 'hi';
     case English = 'en';
+    case German = 'de';
+    case Spanish = 'es';
+    case French = 'fr';
+    case Portuguese = 'pt';
+    case Japanese = 'ja';
+    case Korean = 'ko';
 
     public function label(): string
     {
@@ -20,6 +26,12 @@ enum Language: string
             self::Arabic  => 'العربية',
             self::Hindi   => 'हिन्दी',
             self::English => 'English',
+            self::German => 'Deutsch',
+            self::Spanish => 'Español',
+            self::French => 'Français',
+            self::Portuguese => 'Português',
+            self::Japanese => '日本語',
+            self::Korean => '한국어',
         };
     }
 

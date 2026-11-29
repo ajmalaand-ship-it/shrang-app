@@ -9,6 +9,8 @@ use App\Services\GenerationBillingService;
 use App\Services\GenerationFailureDiagnostics;
 use App\Services\GenerationTerminalService;
 use App\Services\PaidSubmissionService;
+use App\Services\LanguageService;
+use Illuminate\Validation\Rule;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
@@ -24,7 +26,7 @@ class BedMusicController extends Controller
         $validated = $request->validate([
             'title' => ['nullable', 'string', 'max:200'],
             'description' => ['nullable', 'string', 'max:5000'],
-            'language' => ['required', 'in:ps,fa_af,fa_ir,ur,ar,hi,en,fa'],
+            'language' => ['required', Rule::in(LanguageService::SUPPORTED)],
             'mood' => ['nullable', 'string', 'max:100'],
             'purpose' => ['nullable', 'string', 'max:100'],
         ]);

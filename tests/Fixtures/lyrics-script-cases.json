@@ -215,5 +215,124 @@
     "selected": "en",
     "script": null,
     "warn": false
+  },
+  {
+    "name": "Korean warns English",
+    "text": "사랑하는우리들의아름다운노래입니다",
+    "selected": "en",
+    "script": "hangul",
+    "warn": true
+  },
+  {
+    "name": "Korean matches Korean",
+    "text": "사랑하는우리들의아름다운노래입니다",
+    "selected": "ko",
+    "script": "hangul",
+    "warn": false
+  },
+  {
+    "name": "Japanese matches Japanese",
+    "text": "私たちは美しい世界で歌を歌います",
+    "selected": "ja",
+    "script": "japanese",
+    "warn": false
+  },
+  {
+    "name": "Japanese warns English",
+    "text": "私たちは美しい世界で歌を歌います",
+    "selected": "en",
+    "script": "japanese",
+    "warn": true
+  },
+  {
+    "name": "Katakana warns English",
+    "text": "アイウエオカキクケコサシスセソ",
+    "selected": "en",
+    "script": "japanese",
+    "warn": true
+  },
+  {
+    "name": "Kanji selected Japanese",
+    "text": "天地玄黄宇宙洪荒日月盈昃辰宿列張",
+    "selected": "ja",
+    "script": "japanese",
+    "warn": false
+  },
+  {
+    "name": "Kanji English unclear",
+    "text": "天地玄黄宇宙洪荒日月盈昃辰宿列張",
+    "selected": "en",
+    "script": null,
+    "warn": false
+  },
+  {
+    "name": "Kanji Korean unclear",
+    "text": "天地玄黄宇宙洪荒日月盈昃辰宿列張",
+    "selected": "ko",
+    "script": null,
+    "warn": false
+  },
+  {
+    "name": "Spanish English same script",
+    "text": "Esta es una hermosa canción para todos",
+    "selected": "en",
+    "script": "latin",
+    "warn": false
+  },
+  {
+    "name": "Hangul exactly sixty unclear",
+    "text": "가가가가가가가가가가가가AAAAAAAA",
+    "selected": "en",
+    "script": null,
+    "warn": false
+  },
+  {
+    "name": "Hangul over sixty",
+    "text": "가가가가가가가가가가가가가AAAAAAA",
+    "selected": "en",
+    "script": "hangul",
+    "warn": true
+  },
+  {
+    "name": "Japanese fewer ten",
+    "text": "あいうえおかきくけ",
+    "selected": "en",
+    "script": null,
+    "warn": false
+  },
+  {
+    "name": "Hangul fewer ten",
+    "text": "가나다라마바사아자",
+    "selected": "en",
+    "script": null,
+    "warn": false
+  },
+  {
+    "name": "de Latin compatible",
+    "text": "Bonjour canción schöne coração",
+    "selected": "de",
+    "script": "latin",
+    "warn": false
+  },
+  {
+    "name": "es Latin compatible",
+    "text": "Bonjour canción schöne coração",
+    "selected": "es",
+    "script": "latin",
+    "warn": false
+  },
+  {
+    "name": "fr Latin compatible",
+    "text": "Bonjour canción schöne coração",
+    "selected": "fr",
+    "script": "latin",
+    "warn": false
+  },
+  {
+    "name": "pt Latin compatible",
+    "text": "Bonjour canción schöne coração",
+    "selected": "pt",
+    "script": "latin",
+    "warn": false
   }
 ]

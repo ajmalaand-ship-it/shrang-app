@@ -8,6 +8,9 @@
         'hi' => ['bollywood'=>'Bollywood','classical'=>'Hindustani classical','folk'=>'Indian folk','romantic'=>'Romantic','sad'=>'Sad and emotional','devotional'=>'Devotional'],
         'en' => ['pop'=>'Pop','folk'=>'Folk','rnb'=>'R&B / Soul','cinematic'=>'Cinematic','acoustic'=>'Acoustic','sad'=>'Sad and emotional'],
     ];
+    foreach (['de', 'es', 'fr', 'pt', 'ja', 'ko'] as $language) {
+        $v2Styles[$language] = app(\App\Services\PromptService::class)->getStylesForLanguage($language);
+    }
 @endphp
 <div class="sh-page-wrap create-v2" id="create-v2"
      data-detector='@json($languageDetectorConfig)'
@@ -34,7 +37,7 @@
         <fieldset class="create-v2__section create-v2__language-section">
             <legend class="create-v2__legend">{{ __('ui.create_v2.language_question') }}</legend>
             <div class="create-v2__language-grid">
-                @foreach(['ps', 'en', 'fa_af', 'fa_ir', 'ur', 'ar', 'hi'] as $code)
+                @foreach(['ps', 'en', 'fa_af', 'fa_ir', 'ur', 'ar', 'hi', 'de', 'es', 'fr', 'pt', 'ja', 'ko'] as $code)
                     <label class="create-v2__language-card">
                         <input type="radio" name="language" value="{{ $code }}" @checked(old('language', $defaultSongLanguage) === $code)>
                         <span class="create-v2__language-native">{{ __('ui.create_v2.languages.'.$code.'_native') }}</span>

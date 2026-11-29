@@ -12,6 +12,8 @@ use App\Services\GenerationFailureDiagnostics;
 use App\Services\GenerationTerminalService;
 use App\Services\LyricsLanguageDetector;
 use App\Services\PaidSubmissionService;
+use App\Services\LanguageService;
+use Illuminate\Validation\Rule;
 use App\Services\PashtoPreparationService;
 use App\Services\ProductAnalytics;
 use Illuminate\Http\RedirectResponse;
@@ -41,7 +43,7 @@ class SongController extends Controller
         $validated = $request->validate([
             'title' => ['nullable', 'string', 'max:200'],
             'lyrics' => ['required', 'string', 'max:'.app(AdminSettingsService::class)->lyricsMaxChars()],
-            'language' => ['required', 'in:ps,fa_af,fa_ir,ur,ar,hi,en,fa'],
+            'language' => ['required', Rule::in(LanguageService::SUPPORTED)],
             'style' => ['nullable', 'string', 'max:100'],
             'voice' => ['nullable', 'in:male,female,no_preference'],
             'creative_direction' => ['nullable', 'string', 'max:500'],
@@ -61,7 +63,7 @@ class SongController extends Controller
             throw ValidationException::withMessages(['pashto_mode' => __('ui.create_v2.option_unavailable')]);
         }
 
-        $detectedScript = app(LyricsLanguageDetector::class)->detect($validated['lyrics']);
+        $detectedScript = app(LyricsLanguageDetector::class)->detect($validated['lyrics'], $validated['language']);
 
         $user = $request->user();
         $pronunciationMode = $validated['language'] === 'ps' ? ($validated['pronunciation_mode'] ?? 'automatic') : 'original';

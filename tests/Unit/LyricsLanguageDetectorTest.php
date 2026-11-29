@@ -12,7 +12,7 @@ final class LyricsLanguageDetectorTest extends TestCase
     public function test_checks_only_dominant_letter_script(string $text, string $selected, ?string $script, bool $warn): void
     {
         $detector = new LyricsLanguageDetector;
-        $detected = $detector->detect($text);
+        $detected = $detector->detect($text, $selected);
         self::assertSame($script, $detected['script'] ?? null);
         self::assertSame($warn, $detector->mismatches($detected, $selected));
         if ($detected !== null) {

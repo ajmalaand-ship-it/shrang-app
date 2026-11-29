@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Services\ProductAnalytics;
+use App\Services\LanguageService;
+use App\Services\LyricsLanguageDetector;
 use App\Services\AdminSettingsService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -21,9 +23,9 @@ final class ProductEventController extends Controller
         $validated = $request->validate([
             'event' => ['required', 'string', Rule::in(self::EVENTS)],
             'event_id' => ['required', 'uuid'],
-            'language' => ['nullable', 'string', Rule::in(['ps', 'fa_af', 'fa_ir', 'ur', 'ar', 'hi', 'en', 'fa'])],
-            'detected_script' => ['nullable', 'string', Rule::in(['latin', 'arabic', 'devanagari'])],
-            'selected_language' => ['nullable', 'string', Rule::in(['ps', 'fa_af', 'fa_ir', 'ur', 'ar', 'hi', 'en'])],
+            'language' => ['nullable', 'string', Rule::in(LanguageService::SUPPORTED)],
+            'detected_script' => ['nullable', 'string', Rule::in(array_keys((new LyricsLanguageDetector)->clientConfig()['labels']))],
+            'selected_language' => ['nullable', 'string', Rule::in(LanguageService::SUPPORTED)],
             'pashto_option' => ['nullable', 'string', Rule::in(['dev_clip_30', 'dev_pro_60'])],
         ]);
 

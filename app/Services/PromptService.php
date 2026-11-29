@@ -37,6 +37,12 @@ class PromptService
         'ar' => 'Arabic',
         'hi' => 'Hindi',
         'en' => 'English',
+        'de' => 'German',
+        'es' => 'Spanish',
+        'fr' => 'French',
+        'pt' => 'Portuguese',
+        'ja' => 'Japanese',
+        'ko' => 'Korean',
     ];
 
     private array $stylesByLanguage = [
@@ -111,6 +117,10 @@ class PromptService
 
     public function getStylesForLanguage(string $language): array
     {
+        if (in_array($language, ['de', 'es', 'fr', 'pt', 'ja', 'ko'], true)) {
+            return ['pop' => 'Pop', 'ballad' => 'Ballad', 'acoustic' => 'Acoustic', 'rnb' => 'R&B', 'rock' => 'Rock'];
+        }
+
         return $this->stylesByLanguage[$language] ?? $this->stylesByLanguage['en'];
     }
 
@@ -123,7 +133,7 @@ class PromptService
         $voice = $params['voice'] ?? '';
         $direction = $this->normalizeCreativeDirection((string) ($params['creative_direction'] ?? ''));
         $langLabel = $this->languageLabels[$language] ?? $language;
-        $styleLabel = $this->stylesByLanguage[$language][$style] ?? $style;
+        $styleLabel = $this->getStylesForLanguage($language)[$style] ?? $style;
         $hints = $params['pronunciation_notes'] ?? $this->pronunciation->injectHints((string) ($params['original_lyrics'] ?? $lyrics), $language);
         $seconds = $this->songDurationSeconds($language, $params['generation_mode'] ?? null);
         $lengthPhrase = $seconds >= 180 ? 'about 3 minutes (around 180 seconds), a full-length song with intro, verses, chorus, and a bridge' : ($seconds >= 60 ? "about {$seconds} seconds" : 'about 30 seconds');
@@ -219,6 +229,12 @@ class PromptService
             'ar' => 'Arabic',
             'hi' => 'Hindi',
             'en' => 'English',
+            'de' => 'German',
+            'es' => 'Spanish',
+            'fr' => 'French',
+            'pt' => 'Portuguese',
+            'ja' => 'Japanese',
+            'ko' => 'Korean',
         ];
 
         $langLabel = $langNames[$language] ?? 'English';

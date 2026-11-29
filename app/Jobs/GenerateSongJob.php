@@ -48,7 +48,7 @@ class GenerateSongJob implements ShouldQueue
             return;
         }
         $storedMode = app(AdminSettingsService::class)->get('lyria_song_mode');
-        $effectiveMode = ($this->params['language'] ?? 'en') === 'ps' ? (string) ($this->params['generation_mode'] ?? 'dev_clip_30') : ($storedMode ?: 'dev_pro_60');
+        $effectiveMode = LyriaModeResolver::songMode($storedMode, (string) ($this->params['language'] ?? 'en'), $this->params['generation_mode'] ?? null);
         $mode = LyriaModeResolver::song($storedMode, (string) ($this->params['language'] ?? 'en'), $this->params['generation_mode'] ?? null);
         $this->recordRequestMetadata($job, $mode, $effectiveMode);
         try {

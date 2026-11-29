@@ -1,5 +1,20 @@
 # Test Evidence Register
 
+## 2026-11-29 — Step 8A owner confirmation and separate commit authorization
+
+Owner confirms a real new-language song works and authorizes recording the language/card/script package separately. Earlier evidence remains retained below; length/pricing work belongs to Step 8A-2. No provider call, production mutation, queue restart or push in this recording action.
+
+## 2026-11-29 — STEP-8A existing v2 cards exposed for owner testing
+
+87 affected isolated SQLite `:memory:` tests /733 assertions PASS; mandatory isolated sentinel/config safety retained. New rendered-view checks verify all13 cards, six native/English names and style maps, old-input restoration and exclusion from v1. PHP lint affected Blade/test PASS. Synthetic Chromium1440/390 passes48 shared script cases each, six new language style options/LTR, duration persistence and warning/continue analytics; no JS errors/provider calls. Only existing v2 card-list/style-map additions, test updates and current-record evidence in this follow-up. V1 preserved. Owner testing pending; no commit, generation or queue restart. Evidence `/home/shrang/experiments/song-languages-step8a-20261129/cards-browser-result.json`, `cards-tests.txt`.
+
+## 2026-11-29 — STEP-8A backend generation-language evidence
+
+Mandatory isolated SQLite `:memory:` barrier retained. 89 affected tests /719 assertions PASS across LyricsLanguageDetector, LyriaModeResolver, CreateV2, ClipSongPolicy and PromptAmendment scopes. Six new Song/Bed language submissions validate/queue; six mocked worker/provider executions verify Pro60 model, duration, recorded mode and prompt names. New generic style keys/labels, enum LTR directions and interface separation verified. Existing language/prompt snapshots remain passing. Separate PromptService suite15 tests /38 assertions pass with15 previously documented retained-handler risky warnings. Initial integration test counted analytics HTTP requests alongside provider requests; disabling analytics within that test isolated the intended provider assertion; final scope passes. No real provider request.
+
+48 shared PHP/JS cases PASS, covering Hangul warning against English, Japanese compatibility, Kanji-only selected-ja versus unclear elsewhere, Latin compatibility and strict thresholds. PHP lint13 files, JS syntax, served/source byte identity and diff checks PASS. Create v1/v2 view hashes unchanged from task start; prior uncommitted package preserved. Synthetic browser checks at1440/390 pass40 existing-choice cases per width, duration persistence, warning analytics and Continue anyway; zero JS errors/provider requests. Browser harness updated to skip new backend-only choices and count exercised cases accurately. One additional isolated fixture-export test /7 assertions passes. Evidence `/home/shrang/experiments/song-languages-step8a-20261129/`. Owner review pending; no commit.
+
+
 ## 2026-11-29 — CREATE-V2-REVIEW-04 privacy/legal/share evidence
 
 - **122 tests /1,386 assertions PASS**, no risky flags, with mandatory `SHRANG_TEST_ENVIRONMENT=isolated` and SQLite `:memory:`. Focus: new ClipSharingPrivacyTest; existing media delivery/download/lyrics/storage invariants, Admin Clips, CreateV2, paid submission/Pashto policy/shared interactions/product selects. Isolated test route-cache path added so tests do not inherit LIVE route definitions. No production config-cache clear.

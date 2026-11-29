@@ -11,7 +11,7 @@ assert.equal(config.minimumLetters, 10);
 assert.equal(config.dominance, 0.6);
 assert.deepEqual(Object.keys(config), ['minimumLetters', 'dominance', 'labels', 'languageScripts']);
 for (const row of cases) {
-    const detected = detectLyricsScript(row.text, config);
+    const detected = detectLyricsScript(row.text, config, row.selected);
     assert.equal(detected?.script ?? null, row.script, row.name);
     assert.equal(isMismatch(detected, row.selected, config), row.warn, row.name);
     if (detected) assert.equal('language' in detected, false);

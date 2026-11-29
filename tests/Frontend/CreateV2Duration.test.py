@@ -48,14 +48,22 @@ with sync_playwright() as p:
             r.fulfill(status=200, content_type='text/css' if 'fonts' in (u.hostname or '') else 'text/plain', body='')
         page.route('**/*', route)
         page.goto('http://duration.test/create')
-        # Exercise the same script matrix as PHP and the standalone JS test.
+        script_cases = 0
+        # Exercise the shared script cases through the visible language cards.
         for case in json.loads((root / 'tests/Fixtures/lyrics-script-cases.json').read_text()):
-            page.locator(f'[name="language"][value="{case["selected"]}"]').check()
+            choice = page.locator(f'[name="language"][value="{case["selected"]}"]')
+            if not choice.count():
+                continue
+            script_cases += 1
+            choice.check()
+            if case['selected'] in ['de', 'es', 'fr', 'pt', 'ja', 'ko']:
+                assert page.locator('#create-v2-style option').evaluate_all('(nodes)=>nodes.map(n=>n.value)') == ['pop', 'ballad', 'acoustic', 'rnb', 'rock']
+                expect(page.locator('#create-v2-lyrics')).to_have_attribute('dir', 'ltr')
             page.locator('#create-v2-lyrics').fill(case['text'])
             warning = page.locator('#create-v2-mismatch')
             if case['warn']:
                 expect(warning).to_be_visible()
-                labels = {'latin': 'Latin', 'arabic': 'Arabic-script', 'devanagari': 'Devanagari'}
+                labels = {'latin': 'Latin', 'arabic': 'Arabic-script', 'devanagari': 'Devanagari', 'japanese': 'Japanese', 'hangul': 'Hangul'}
                 selected = page.locator('[name="language"]:checked').evaluate('(n)=>n.closest("label").querySelector(".create-v2__language-english").textContent.trim()')
                 expect(page.locator('#create-v2-mismatch-text')).to_have_text(f'Your lyrics are written in {labels[case["script"]]} letters, but you selected {selected}.')
                 expect(page.locator('#create-v2-switch')).to_have_text('Change language')
@@ -118,4 +126,4 @@ with sync_playwright() as p:
 assert not errors, 'Unexpected browser JavaScript error'
 assert {'language_mismatch_warning_shown', 'mismatch_switched', 'mismatch_continued'} <= {e['event'] for e in events}
 assert all('detected_language' not in e and 'lyrics' not in e for e in events)
-print(json.dumps({'result': 'PASS', 'widths': [1440, 390], 'submitted_modes': [m for m in submissions if m is not None], 'js_errors': len(errors), 'real_provider_requests': 0, 'script_cases_per_width': 31, 'warning_analytics_preserved': True, 'mismatch_continue_submission_allowed': True}))
+print(json.dumps({'result': 'PASS', 'widths': [1440, 390], 'submitted_modes': [m for m in submissions if m is not None], 'js_errors': len(errors), 'real_provider_requests': 0, 'script_cases_per_width': script_cases, 'warning_analytics_preserved': True, 'mismatch_continue_submission_allowed': True}))

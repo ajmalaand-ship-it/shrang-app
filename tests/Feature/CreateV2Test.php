@@ -34,6 +34,31 @@ final class CreateV2Test extends TestCase
         $this->actingAs($user)->get(route('create'))->assertOk()->assertSee('create-flow-page',false)->assertDontSee('id="create-v2"',false);
         $this->actingAs($admin)->get(route('create'))->assertOk()->assertSee('id="create-v2"',false)->assertDontSee('data-mode="upload"',false)->assertDontSee('lyria-3',false);
     }
+    public function test_v2_exposes_all_thirteen_language_cards_and_new_language_styles(): void
+    {
+        $admin = User::factory()->create(['credit_balance' => 200, 'is_active' => true, 'role' => 'admin']);
+        $response = $this->actingAs($admin)->get(route('create', ['lang' => 'en']))->assertOk();
+        $dom = new \DOMDocument();
+        @$dom->loadHTML('<?xml encoding="UTF-8">'.$response->getContent());
+        $xpath = new \DOMXPath($dom);
+        $cards = $xpath->query('//form[@id="create-v2-song-form"]//input[@name="language"]');
+        self::assertSame(['ps', 'en', 'fa_af', 'fa_ir', 'ur', 'ar', 'hi', 'de', 'es', 'fr', 'pt', 'ja', 'ko'], array_map(fn ($node) => $node->getAttribute('value'), iterator_to_array($cards)));
+        $styles = json_decode($xpath->query('//*[@id="create-v2"]')->item(0)->getAttribute('data-styles'), true, flags: JSON_THROW_ON_ERROR);
+        foreach (['de' => ['Deutsch', 'German'], 'es' => ['Español', 'Spanish'], 'fr' => ['Français', 'French'], 'pt' => ['Português', 'Portuguese'], 'ja' => ['日本語', 'Japanese'], 'ko' => ['한국어', 'Korean']] as $code => [$native, $english]) {
+            $label = $xpath->query('//input[@name="language" and @value="'.$code.'"]/parent::label')->item(0);
+            self::assertStringContainsString($native, $label->textContent);
+            self::assertStringContainsString($english, $label->textContent);
+            self::assertSame(['pop' => 'Pop', 'ballad' => 'Ballad', 'acoustic' => 'Acoustic', 'rnb' => 'R&B', 'rock' => 'Rock'], $styles[$code]);
+            $old = $this->withSession(['_old_input' => ['language' => $code]])->get(route('create', ['lang' => 'en']))->assertOk();
+            $old->assertSee('name="language" value="'.$code.'" checked', false);
+        }
+        $user = User::factory()->create(['credit_balance' => 20, 'is_active' => true, 'role' => 'user']);
+        $v1 = $this->actingAs($user)->get(route('create', ['lang' => 'en']))->assertOk();
+        foreach (['de', 'es', 'fr', 'pt', 'ja', 'ko'] as $code) {
+            $v1->assertDontSee('value="'.$code.'"', false);
+        }
+    }
+
     public function test_v2_has_exactly_one_pashto_mode_group(): void
     {
         $admin = User::factory()->create(['credit_balance' => 200, 'is_active' => true, 'role' => 'admin', 'locale' => 'ps', 'preferred_language' => 'ps']);

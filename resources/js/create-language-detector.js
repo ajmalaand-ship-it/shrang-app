@@ -1,9 +1,11 @@
-export function detectLyricsScript(text, config) {
+export function detectLyricsScript(text, config, selected = null) {
     const letters = text.match(/\p{L}/gu) || [];
     if (letters.length < config.minimumLetters) return null;
     for (const [script, expression] of [
         ['latin', /\p{Script=Latin}/u], ['arabic', /\p{Script=Arabic}/u], ['devanagari', /\p{Script=Devanagari}/u],
+        ['japanese', /[\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Han}]/u], ['hangul', /\p{Script=Hangul}/u],
     ]) {
+        if (script === 'japanese' && selected !== 'ja' && !letters.some(letter => /[\p{Script=Hiragana}\p{Script=Katakana}]/u.test(letter))) continue;
         if (letters.filter(letter => expression.test(letter)).length / letters.length > config.dominance) {
             return {script, label: config.labels[script]};
         }
@@ -67,8 +69,8 @@ function initCreateV2(root) {
     }
 
     function evaluateMismatch(track = true) {
-        const detected = detectLyricsScript(lyrics.value, config);
         const selected = selectedLanguage();
+        const detected = detectLyricsScript(lyrics.value, config, selected);
         const pair = detected ? `${detected.script}:${selected}` : null;
         if (!isMismatch(detected, selected, config) || acknowledgedPair === pair) {
             mismatch.hidden = true;
