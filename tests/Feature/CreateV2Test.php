@@ -34,6 +34,82 @@ final class CreateV2Test extends TestCase
         $this->actingAs($user)->get(route('create'))->assertOk()->assertSee('create-flow-page',false)->assertDontSee('id="create-v2"',false);
         $this->actingAs($admin)->get(route('create'))->assertOk()->assertSee('id="create-v2"',false)->assertDontSee('data-mode="upload"',false)->assertDontSee('lyria-3',false);
     }
+    public function test_wizard_renders_one_form_six_steps_and_no_unapproved_controls(): void
+    {
+        $user = User::factory()->create(['credit_balance' => 200, 'is_active' => true, 'role' => 'admin']);
+        $response = $this->actingAs($user)->get(route('create', ['lang' => 'en']))->assertOk();
+        $dom = new \DOMDocument(); @$dom->loadHTML($response->getContent()); $xpath = new \DOMXPath($dom);
+        self::assertSame(1, $xpath->query('//*[@id="create-v2"]//form')->length);
+        self::assertSame(6, $xpath->query('//*[@id="create-v2-wizard"]/section[@data-step]')->length);
+        self::assertSame(5, $xpath->query('//*[@data-edit-step]')->length);
+        self::assertSame(4, $xpath->query('//*[@data-language-choice]')->length);
+        self::assertSame(3, $xpath->query('//input[@name="voice"]')->length);
+        self::assertSame(1, $xpath->query('//*[@id="create-v2-bed" and @disabled]')->length);
+        foreach (['Write for me', 'name="legal"', 'name="visibility"'] as $absent) $response->assertDontSee($absent, false);
+        if ($directory = getenv('SHRANG_WIZARD_BROWSER_DIR')) {
+            file_put_contents($directory.'/wizard.html', $response->getContent());
+            $user->forceFill(['credit_balance' => 10])->save();
+            $poor = $this->get(route('create', ['lang'=>'en']))->assertOk();
+            file_put_contents($directory.'/poor.html', $poor->getContent());
+        }
+    }
+
+    public function test_sound_description_is_in_style_only_and_keeps_the_existing_field_contract(): void
+    {
+        $user = User::factory()->create(['credit_balance'=>200,'is_active'=>true,'role'=>'admin']);
+        $response = $this->actingAs($user)->withSession(['_old_input'=>['creative_direction'=>'Soft rubab, slow and emotional']])->get(route('create', ['lang'=>'en']))->assertOk();
+        $dom = new \DOMDocument(); @$dom->loadHTML($response->getContent()); $xpath = new \DOMXPath($dom);
+        self::assertSame(1, $xpath->query('//*[@data-step="3"]//input[@name="creative_direction" and @maxlength="500"]')->length);
+        self::assertSame(1, $xpath->query('//input[@name="creative_direction"]')->length);
+        self::assertSame(0, $xpath->query('//*[@id="create-v2-more-options"]//*[@name="creative_direction"]')->length);
+        self::assertSame(1, $xpath->query('//*[@data-review-value="style" and @data-ph-sensitive]')->length);
+        $response->assertSee('Describe the sound')->assertSee('Optional — instruments, mood, tempo')
+            ->assertSee('e.g. soft rubab, slow and emotional')->assertSee('value="Soft rubab, slow and emotional"', false);
+    }
+
+    public function test_wizard_retains_enabled_pronunciation_controls_inside_the_single_form(): void
+    {
+        AdminSetting::create(['key'=>AdminSettingsService::PASHTO_PREPARATION_KEY,'value'=>'1','cast'=>'bool','group'=>'generation']);
+        app(AdminSettingsService::class)->flush(AdminSettingsService::PASHTO_PREPARATION_KEY);
+        $user = User::factory()->create(['credit_balance'=>200,'is_active'=>true,'role'=>'admin']);
+        $response = $this->actingAs($user)->get(route('create', ['lang'=>'en']))->assertOk()->assertSee('data-pashto-preparation', false);
+        $dom = new \DOMDocument(); @$dom->loadHTML($response->getContent()); $xpath = new \DOMXPath($dom);
+        self::assertSame(1, $xpath->query('//*[@data-step="6"]//*[@data-pashto-preparation]')->length);
+        self::assertSame(1, $xpath->query('//*[@id="create-v2"]//form')->length);
+        if ($directory = getenv('SHRANG_WIZARD_BROWSER_DIR')) file_put_contents($directory.'/pronunciation-on.html', $response->getContent());
+    }
+
+    public function test_suggested_languages_use_only_this_users_recent_completed_songs(): void
+    {
+        $user = User::factory()->create(['credit_balance' => 200, 'is_active' => true, 'role' => 'admin']);
+        $other = User::factory()->create(['is_active' => true]);
+        foreach ([['de', 8, $user, true], ['es', 4, $user, true], ['fa', 2, $user, true], ['ja', 12, $other, true], ['ko', 8, $user, false]] as [$language, $count, $owner, $song]) {
+            for ($i = 0; $i < $count; $i++) {
+                $id = (string) Str::uuid();
+                \Illuminate\Support\Facades\DB::table('clips')->insert(['id'=>$id,'user_id'=>$owner->id,'title'=>'Synthetic','language'=>$language,'status'=>'ready','created_at'=>now(),'updated_at'=>now()]);
+                \Illuminate\Support\Facades\DB::table('generation_jobs')->insert(['id'=>(string) Str::uuid(),'user_id'=>$owner->id,'clip_id'=>$id,'job_class'=>$song ? \App\Jobs\GenerateSongJob::class : \App\Jobs\GenerateBedMusicJob::class,'status'=>'done','created_at'=>now(),'updated_at'=>now()]);
+            }
+        }
+        $response = $this->actingAs($user)->get(route('create', ['lang'=>'ps']))->assertOk();
+        $dom = new \DOMDocument(); @$dom->loadHTML($response->getContent()); $xpath = new \DOMXPath($dom);
+        self::assertSame(['ps','de','es','fa_af'], array_map(fn ($node) => $node->getAttribute('data-language-choice'), iterator_to_array($xpath->query('//*[@data-language-choice]'))));
+    }
+
+    public function test_server_validation_maps_fields_back_to_their_wizard_step(): void
+    {
+        $user = User::factory()->create(['credit_balance' => 200, 'is_active' => true, 'role' => 'admin']);
+        foreach (['language'=>1,'lyrics'=>2,'style'=>3,'creative_direction'=>3,'voice'=>4,'song_length'=>5,'title'=>6,'singing_version'=>6] as $field => $step) {
+            $input = ['submission_token'=>(string) Str::uuid(),'language'=>'en','lyrics'=>'Synthetic old lyrics','song_length'=>'180','title'=>'Retained title'];
+            $input[$field] = match ($field) { 'lyrics', 'singing_version' => '', 'style' => ['invalid'], 'song_length' => 31, 'title' => str_repeat('x', 201), 'creative_direction' => str_repeat('x', 501), default => 'invalid' };
+            if ($field === 'singing_version') $input['pronunciation_mode'] = 'manual';
+            $this->actingAs($user)->from(route('create'))->post(route('create.song'), $input)->assertSessionHasErrors($field);
+            $this->withCookie(config('session.cookie'), session()->getId());
+            $response = $this->get(route('create', ['lang'=>'en']))->assertOk();
+            $response->assertSee('data-error-step="'.$step.'"', false);
+            if ($directory = getenv('SHRANG_WIZARD_BROWSER_DIR')) file_put_contents($directory.'/error-'.$field.'.html', $response->getContent());
+        }
+    }
+
     public function test_v2_exposes_all_thirteen_language_cards_and_new_language_styles(): void
     {
         $admin = User::factory()->create(['credit_balance' => 200, 'is_active' => true, 'role' => 'admin']);
@@ -42,7 +118,7 @@ final class CreateV2Test extends TestCase
         @$dom->loadHTML('<?xml encoding="UTF-8">'.$response->getContent());
         $xpath = new \DOMXPath($dom);
         $cards = $xpath->query('//form[@id="create-v2-song-form"]//input[@name="language"]');
-        self::assertSame(['ps', 'en', 'fa_af', 'fa_ir', 'ur', 'ar', 'hi', 'de', 'es', 'fr', 'pt', 'ja', 'ko'], array_map(fn ($node) => $node->getAttribute('value'), iterator_to_array($cards)));
+        self::assertSame(['ar', 'fa_af', 'en', 'fa_ir', 'fr', 'de', 'hi', 'ja', 'ko', 'ps', 'pt', 'es', 'ur'], array_map(fn ($node) => $node->getAttribute('value'), iterator_to_array($cards)));
         $styles = json_decode($xpath->query('//*[@id="create-v2"]')->item(0)->getAttribute('data-styles'), true, flags: JSON_THROW_ON_ERROR);
         foreach (['de' => ['Deutsch', 'German'], 'es' => ['Español', 'Spanish'], 'fr' => ['Français', 'French'], 'pt' => ['Português', 'Portuguese'], 'ja' => ['日本語', 'Japanese'], 'ko' => ['한국어', 'Korean']] as $code => [$native, $english]) {
             $label = $xpath->query('//input[@name="language" and @value="'.$code.'"]/parent::label')->item(0);

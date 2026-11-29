@@ -1,5 +1,19 @@
 # Operations Register
 
+## 2026-11-29 — STEP-8B final owner acceptance / commit authorization
+
+Ajmal confirms the complete Create v2 wizard including Describe the sound/chips on Style, and authorizes `feat: card-by-card Create song wizard (v2, behind flag)`. STEP-8B OWNER CONFIRMED / DONE / PROTECTED; Gate5 stays OPEN and normal-user flag remains OFF. Earlier pending-review statuses below describe implementation checkpoints and are superseded by this acceptance. Existing isolated/browser/lint evidence retained; application/test source unchanged in this commit-only action. Explicit wizard/record paths only; .claude/ and resources/css/backups/ excluded/untouched. No new deployment, generation/provider/payment action, production business-data/setting write, migration, cache clear, queue restart or push.
+
+## 2026-11-29 — STEP-8B sound description scoped CSS refresh
+
+Moved existing direction field into Style and published five scoped token-based rules using established CSS helper; its normal CSS backups/view/application cache refresh retained, production config cache untouched. Live versioned CSS and JS match source/public. Worker1005603 remains active with its existing2026-11-29 17:57:08UTC start; no new worker restart/separate queue command observed. No backend/app PHP or v1 change, migration, production business-data/setting write, paid generation/provider/payment call, real test job dispatch, staging, commit or push. Prior8B changes/excluded backups preserved, HEAD4a1191a.132 affected tests and390/1440 browser checks pass. Owner confirms base8B works; this follow-up still awaits final confirmation. Evidence `/home/shrang/experiments/create-v2-step8b-direction-20261129/`.
+
+## 2026-11-29 — STEP-8B scoped CSS publication / owner review pending
+
+Published only scoped Create v2 CSS via existing `scripts/deploy-shrang-css.sh`; source/public global CSS outside the v2 block unchanged, normal CSS backups preserved. Helper refreshes view/application caches; production config cache untouched. Versioned LIVE CSS and JS match their source bytes; home200 and guest Create302. No new worktree, migration, production business-data/setting write, paid provider/generation/payment action, real test job dispatch, commit or push. Read-only stored/cached create_v2_enabled both absent/default OFF; Admin preview unchanged.
+
+Worker observed994222→1005603 active since2026-11-29 17:57:08UTC after helper application-cache clearing, consistent with the queue restart sentinel being cleared; no separate queue:restart command run. Existing excluded resources/css/backups untouched.207 isolated affected tests and22 overlapping fixture view tests pass; desktop/mobile intercepted browser checks pass with no JS errors/provider calls. Current HEAD4a1191a, Step8B uncommitted pending Ajmal's visual/flow confirmation. Evidence `/home/shrang/experiments/create-v2-step8b-20261129/`.
+
 ## 2026-11-29 — Three separate commits / owner confirms new-language and 3-minute songs
 
 Step7 `25ec2e2` and Step8A `1ed14d7` recorded separately, then Step8A-2 in this completion. Exact intermediate source versions verified against saved historical hashes; index-only partial patches reviewed per commit, original final code preserved. Owner confirms new-language and real3-minute generation success; no new provider call or acoustic measurement by the agent. No push or runtime/database operation during this commit package. Owner requests affected tests after the three commits; report final result separately.
