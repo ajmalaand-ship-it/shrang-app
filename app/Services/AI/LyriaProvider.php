@@ -18,7 +18,7 @@ class LyriaProvider implements AIProviderInterface
 
     public function generateMusic(array $params): array
     {
-        $mode = LyriaModeResolver::song($this->settings->get('lyria_song_mode'), (string) ($params['language'] ?? 'en'));
+        $mode = LyriaModeResolver::song($this->settings->get('lyria_song_mode'), (string) ($params['language'] ?? 'en'), $params['generation_mode'] ?? null);
         $prompt = ($params['prompt'] ?? '').$mode['hint'];
 
         return $this->callApi($mode['provider'], $mode['model'], $prompt, $mode['duration_seconds'], (string) ($params['generation_job_id'] ?? ''), 'song');

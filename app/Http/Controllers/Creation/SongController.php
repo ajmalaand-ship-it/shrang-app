@@ -10,8 +10,10 @@ use App\Services\AdminSettingsService;
 use App\Services\GenerationBillingService;
 use App\Services\GenerationFailureDiagnostics;
 use App\Services\GenerationTerminalService;
+use App\Services\LyricsLanguageDetector;
 use App\Services\PaidSubmissionService;
 use App\Services\PashtoPreparationService;
+use App\Services\ProductAnalytics;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -25,6 +27,8 @@ class SongController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
+        $settings = app(AdminSettingsService::class);
+        $createV2 = $request->user()->isAdmin() || $settings->createV2Enabled();
         if ($request->input('language') === 'ps') {
             PreservePashtoLyrics::restore($request);
         }
@@ -45,7 +49,21 @@ class SongController extends Controller
             'pronunciation_mode' => ['nullable', 'in:original,automatic,manual'],
             'singing_version' => ['nullable', 'required_if:pronunciation_mode,manual', 'string', 'max:'.app(AdminSettingsService::class)->lyricsMaxChars()],
             'legal' => ['required', 'accepted'],
+            'pashto_mode' => ['nullable', 'in:dev_clip_30,dev_pro_60'],
+            'mismatch_decision' => ['nullable', 'in:continued,switched'],
         ]);
+
+        if ($validated['language'] === 'ps' && $createV2 && empty($validated['pashto_mode'])) {
+            throw ValidationException::withMessages(['pashto_mode' => __('ui.create_v2.pashto_option_required')]);
+        }
+        if ($validated['language'] !== 'ps' && ! empty($validated['pashto_mode'])) {
+            throw ValidationException::withMessages(['pashto_mode' => __('ui.create_v2.pashto_option_pashto_only')]);
+        }
+        if (! $createV2 && ! empty($validated['pashto_mode'])) {
+            throw ValidationException::withMessages(['pashto_mode' => __('ui.create_v2.option_unavailable')]);
+        }
+
+        $detectedLanguage = app(LyricsLanguageDetector::class)->detect($validated['lyrics']);
 
         $user = $request->user();
         $pronunciationMode = $validated['language'] === 'ps' ? ($validated['pronunciation_mode'] ?? 'automatic') : 'original';
@@ -101,6 +119,8 @@ class SongController extends Controller
                 'user_id' => $user->id, 'generation_job_id' => $result['job']->id, 'lyrics' => $validated['lyrics'],
                 'language' => $validated['language'], 'title' => $validated['title'] ?? '', 'style' => $validated['style'] ?? '',
                 'voice' => $validated['voice'] ?? 'no_preference', 'creative_direction' => $validated['creative_direction'] ?? '',
+                'generation_mode' => $validated['language'] === 'ps' ? ($validated['pashto_mode'] ?? 'dev_clip_30') : null,
+                'detected_language' => $detectedLanguage['language'] ?? null,
                 'pronunciation_mode' => $pronunciationMode, 'singing_version' => $singingVersion,
                 ...($validated['language'] === 'ps' ? ['preparation_evidence' => $preparationEvidence] : []),
             ])->onQueue('ai-generation');
@@ -109,6 +129,13 @@ class SongController extends Controller
 
             return redirect()->route('create')->with('error', 'Generation could not be queued. Please try again.');
         }
+
+        app(ProductAnalytics::class)->capture('song_submitted', (string) $user->id, 'song-submitted:'.$result['job']->id, now()->toIso8601String(), [
+            'generation_type' => 'song', 'language' => $validated['language'],
+            'selected_language' => $validated['language'],
+            'detected_language' => $detectedLanguage['language'] ?? null,
+            'pashto_option' => $validated['language'] === 'ps' ? ($validated['pashto_mode'] ?? 'dev_clip_30') : null,
+        ]);
 
         return redirect()->route('studio.show', $result['clip']->id);
     }

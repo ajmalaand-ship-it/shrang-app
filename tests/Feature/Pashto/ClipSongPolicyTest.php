@@ -152,7 +152,7 @@ class ClipSongPolicyTest extends TestCase
         self::assertSame([40000, 40000], DB::table('provider_exposures')->pluck('authorized_micro_usd')->all());
         Http::assertSentCount(3); // One existing preparation workflow plus two music requests, all mocked.
         Http::assertSent(function ($request) use ($manual) {
-            if (! str_contains($request->url(), 'lyria-3-clip-preview:generateContent')) {
+            if (! str_contains($request->url(), 'lyria-3-clip-preview:generateContent') || ! isset($request['contents'])) {
                 return false;
             }
 
@@ -185,7 +185,7 @@ class ClipSongPolicyTest extends TestCase
         }
         self::assertSame('lyria-3-clip-preview', $traces[0]['reported_model_identity']);
         self::assertNull($traces[1]['reported_model_identity']); // Duplicate blocked before a second dispatch.
-        Http::assertSentCount(1);
+        self::assertSame(1, Http::recorded()->filter(fn ($pair) => str_contains($pair[0]->url(), 'lyria-3-clip-preview:generateContent'))->count());
         self::assertSame(1, DB::table('provider_exposures')->count());
         self::assertSame(0, DB::table('credit_transactions')->count());
         self::assertSame(200, $user->fresh()->credit_balance);
@@ -205,7 +205,7 @@ class ClipSongPolicyTest extends TestCase
         self::assertSame(30, $trace['duration_requested_seconds']);
         self::assertNull($trace['duration_measured_seconds']);
         self::assertNull($trace['reported_model_identity']);
-        Http::assertSentCount(1);
+        self::assertSame(1, Http::recorded()->filter(fn ($pair) => str_contains($pair[0]->url(), 'lyria-3-clip-preview:generateContent'))->count());
     }
 
     public function test_fixed_duration_notice_is_translated_and_rendered_for_browser_checks(): void
@@ -251,9 +251,13 @@ class ClipSongPolicyTest extends TestCase
         self::assertSame(17, $job->credits_charged);
         self::assertSame(0, DB::table('ai_usage_logs')->where('capability', 'transcribe')->count());
         $this->assertTrace($job);
-        Http::assertSentCount(1);
+        self::assertSame(1, Http::recorded()->filter(fn ($pair) => str_contains($pair[0]->url(), 'lyria-3-clip-preview:generateContent'))->count());
         Http::assertSent(function ($request) use ($sent) {
-            $text = $request['contents'][0]['parts'][0]['text'];
+            $data = $request->data();
+            if (! str_contains($request->url(), 'lyria-3-clip-preview:generateContent') || ! isset($data['contents'][0]['parts'][0]['text'])) {
+                return false;
+            }
+            $text = $data['contents'][0]['parts'][0]['text'];
             self::assertStringContainsString('/models/lyria-3-clip-preview:generateContent', $request->url());
             self::assertStringContainsString("Lyrics:\n{$sent}\n", $text);
             self::assertStringNotContainsString('DIFFERENT PREPARED TEXT', $text);
@@ -305,7 +309,7 @@ class ClipSongPolicyTest extends TestCase
         $this->runJob($queued);
         self::assertSame('مِينه', $old->fresh()->request_metadata['singing_version']);
         $this->get(route('studio.show', $clip))->assertOk()->assertSee('data-retained-singing-version', false)->assertSee('مِينه');
-        Http::assertSentCount(1);
+        self::assertSame(1, Http::recorded()->filter(fn ($pair) => str_contains($pair[0]->url(), 'lyria-3-clip-preview:generateContent'))->count());
     }
 
     public function test_on_off_pages_preserve_fixed_duration_and_emit_browser_fixtures(): void
@@ -359,6 +363,10 @@ class ClipSongPolicyTest extends TestCase
         self::assertGreaterThan(0, $trace['duration_measured_seconds']);
         self::assertLessThan(2, $trace['duration_measured_seconds']); // Measured synthetic audio, not copied requested duration.
         self::assertMatchesRegularExpression('/^[a-f0-9]{64}$/', $trace['final_prompt_sha256']);
-        Http::assertSent(fn ($request) => hash('sha256', $request['contents'][0]['parts'][0]['text']) === $trace['final_prompt_sha256']);
+        Http::assertSent(function ($request) use ($trace): bool {
+            $text = $request->data()['contents'][0]['parts'][0]['text'] ?? null;
+
+            return is_string($text) && hash('sha256', $text) === $trace['final_prompt_sha256'];
+        });
     }
 }

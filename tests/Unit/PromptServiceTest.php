@@ -8,7 +8,7 @@ use App\Services\PronunciationService;
 use InvalidArgumentException;
 use Mockery;
 use PHPUnit\Framework\Attributes\DataProvider;
-use PHPUnit\Framework\TestCase;
+use Tests\TestCase;
 
 class PromptServiceTest extends TestCase
 {

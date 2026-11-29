@@ -2,9 +2,30 @@
 
 **Purpose:** The current factual record of Shrang development and operation.
 
-**Last updated:** 2026-11-28 UTC (GENERATION-DIAGNOSTICS-02 DEPLOYED / TECHNICALLY VERIFIED; owner production Song test reported passed).
+**Last updated:** 2026-11-29 UTC (CREATE-SONG-V2 owner-reviewed work in progress; disabled for normal users; four separate follow-up steps recorded).
 
-**Verified through Git commit:** `648eb5903a43d82265cf4abff65123f44eab607a` reviewed baseline. GENERATION-DIAGNOSTICS-02 is the current application/records commit being created by this completion package; its identifier follows from Git and will be reported after push.
+**Verified through Git commit:** `28ca57074ab5c98292907b4e37a44e66e05677a9` (`GENERATION-DIAGNOSTICS-02`) reviewed baseline. Create Song v2 is preserved as-is in this owner-authorized work-in-progress commit; its final hash is reported after commit. Owner review found issues; acceptance and enablement remain pending. No push is authorized.
+
+## 2026-11-29 UTC — CREATE-SONG-V2 OWNER REVIEW / WORK IN PROGRESS / FLAG OFF
+
+Ajmal reviewed Create v2 and authorized committing the current package exactly as it is with message `feat: Create v2 work-in-progress behind disabled flag`, without pushing. This entry supersedes the earlier pending-review status and any implication that technical tests establish owner acceptance. Existing implementation is preserved; no application fix is included. Gate 5 remains OPEN; Create v2 is EXISTS BUT INCOMPLETE, not accepted or ready for normal-user enablement.
+
+Owner-reported findings and decisions (Gate 5; language issues also support Gate 7), each reserved for its own later step:
+
+1. **CREATE-V2-REVIEW-01 — OPEN / High / EXISTS BUT BROKEN:** selecting Pashto 60 seconds generates 30 seconds. Fix the selected-duration behavior in a separate step; no real generation was performed to reproduce it in this commit-only task.
+2. **CREATE-V2-REVIEW-02 — OPEN / High / EXISTS BUT BROKEN:** default song language does not follow interface language. Correct the default in a separate step.
+3. **CREATE-V2-REVIEW-03 — OPEN / High / EXISTS BUT BROKEN:** letter-hint detection misreads Dari as Arabic. Correct detection in a separate step.
+4. **CREATE-V2-REVIEW-04 — OPEN / owner-directed change:** remove the legal checkbox and public/private choice in a separate step. The existing controls remain in this as-is commit; implementation and its scope must be handled later.
+
+`create_v2_enabled` remains OFF: read-only verification found the stored setting OFF/absent and the effective cached setting OFF. Normal users keep the existing Create page; Admin preview remains as implemented. Only package files are explicitly staged; `.claude/` and `resources/css/backups/` are excluded. This task performs no production setting/database write, migration, generation, payment, queue job, deployment, or push. Earlier technical test evidence is retained as historical evidence; tests are not rerun for this commit-only task. No broader Gate or package acceptance is inferred. Stop after reporting the commit hash; fixes wait for their separate steps.
+
+## 2026-11-28 UTC — CREATE-SONG-V2 TECHNICALLY IMPLEMENTED / DEFAULT OFF / OWNER ADMIN REVIEW PENDING
+
+Owner-approved Gate 5 Create simplification is implemented behind private Admin setting `create_v2_enabled`, missing/default OFF. Normal users therefore retain the protected existing Create page; Admins always receive v2 at `/create` for review. V2 is mobile-first and orders Language → Lyrics/live soft mismatch warning → Music style → collapsed More options → Visibility/legal → server-priced Create button/balance-after. It hides the disabled Upload card but retains the full Bed Music path under Other ways. Sufficient credits do not open a dialog; insufficient credits show Required, Current balance, Buy credits and Cancel. All new public text is in English keys only; no other locale file changed.
+
+One PHP detector owns the script/hint policy and supplies its configuration to one small browser module. Clear Latin, Devanagari, Pashto, Urdu, Arabic and Persian-family evidence is detected; ambiguous Arabic-script text is silent and Dari/Farsi are compatible. Warnings never reject lyrics. Server submission independently detects script, validates Pashto mode and never trusts the client. Pashto offers only Recommended 30 seconds (`dev_clip_30`) or Experimental 60 seconds (`dev_pro_60`) in v2; v1 remains 30 seconds, non-Pashto routing remains admin-controlled, and both Pashto choices use the existing `credit_cost_song`. Model names are not displayed.
+
+Existing PostHog/ProductAnalytics receives bounded events `create_page_opened`, `song_language_selected`, `language_mismatch_warning_shown`, `mismatch_switched`, `mismatch_continued`, `pashto_option_selected`, and `song_submitted`; request properties are allowlisted and exclude lyrics. Source/served Create CSS and detector JS match exactly. Route and Blade caches were rebuilt; public home is HTTP 200 and guest Create redirects 302. Focused isolated test evidence is recorded in the Test Evidence Register. No migration, database setting write, generation, payment, credit mutation, provider call, service restart or commit occurred. Owner Admin browser review remains required before enabling v2 for normal users.
 
 ## 2026-11-28 UTC — GENERATION-DIAGNOSTICS-02 DEPLOYED / TECHNICALLY VERIFIED
 

@@ -9,6 +9,7 @@ document.addEventListener('DOMContentLoaded', function () {
         var build = panel.querySelector('[data-prepare]');
         var status = panel.querySelector('[data-preparation-status]');
         var language = form.querySelector('[name="language"]');
+        var languageControls = form.querySelectorAll('[name="language"]');
         var replace = panel.querySelector('[data-replace-draft]');
         var replaceLabel = panel.querySelector('[data-replace-label]');
         var bypass = panel.querySelector('[data-original-bypass]');
@@ -16,7 +17,11 @@ document.addEventListener('DOMContentLoaded', function () {
         var revision = 0, busy = false, submitted = false;
         var validOriginal = null, validSinging = null;
         var savedMode = mode.value === 'manual' ? 'manual' : 'automatic';
-        var isPashto = function () { return !language || language.value === 'ps'; };
+        var isPashto = function () {
+            if (!language) return true;
+            var selected = language.type === 'radio' ? form.querySelector('[name="language"]:checked') : language;
+            return selected && selected.value === 'ps';
+        };
         function sync() {
             mode.disabled = !isPashto(); singing.disabled = !isPashto();
             replaceLabel.hidden = !singing.value;
@@ -33,7 +38,7 @@ document.addEventListener('DOMContentLoaded', function () {
             revision++;
             if (mode.value === 'automatic') status.textContent = 'The complete updated poem will be prepared when you generate or prepare a preview.';
         });
-        if (language) language.addEventListener('change', function () { revision++; sync(); });
+        languageControls.forEach(function (control) { control.addEventListener('change', function () { revision++; sync(); }); });
         bypass.addEventListener('change', function () {
             revision++;
             if (bypass.checked) { savedMode = mode.value === 'manual' ? 'manual' : 'automatic'; setMode('original'); }

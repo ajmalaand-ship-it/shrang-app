@@ -1,5 +1,13 @@
 # Test Evidence Register
 
+## 2026-11-28 — CREATE-SONG-V2 technical evidence
+
+- PHP/translation syntax, JavaScript syntax, Blade compilation, route registration, CSS/JS source-to-served identity and `git diff --check` pass. The standalone detector browser-module test passes.
+- Core isolated SQLite `:memory:` scope: 76 tests / 640 assertions PASS for v2 flag/admin preview, server Pashto validation, detector parity, old Create/Billing behavior, Pashto generation policy and prompt behavior. Companion Admin/Studio/job/provider scope: 48 tests / 567 assertions PASS. Focused ProductAnalytics allowlist/terminal scope: 5 tests / 19 assertions PASS.
+- The broader ProductGenerationAnalytics file retains two unrelated registration/Turnstile failures (`We couldn't verify this signup`) under the current test environment; focused generation analytics tests pass. This is recorded and not represented as a Create-v2 regression.
+- `npm run build` cannot run under the host Node 16 runtime because current Vite requires Node 20.19+; the new independent module is therefore served through the established versioned static-asset pattern, with exact source/public identity. No package or lockfile changed.
+- LIVE-safe runtime checks: route cache and Blade cache rebuilt; `create.product-event` is registered; homepage HTTP 200; unauthenticated Create HTTP 302. Database inspection confirms no `create_v2_enabled` row, so normal-user default remains OFF. No provider/payment/generation/database write was used for verification.
+
 ## 2026-11-28 — GENERATION-DIAGNOSTICS-02 evidence
 
 - All changed PHP files pass `php -l`; Urdu translation file parses while the owner-deferred Urdu interface request falls back to English and Pashto remains RTL. Urdu remains a supported RTL song-generation language. Final focused affected result: 97 tests / 1,223 assertions PASS under the mandatory SQLite `:memory:` isolation barrier.

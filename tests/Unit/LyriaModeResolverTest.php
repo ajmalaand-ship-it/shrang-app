@@ -31,6 +31,12 @@ final class LyriaModeResolverTest extends TestCase
         self::assertSame(180, LyriaModeResolver::resolve(null, 'dev_pro_180')['duration_seconds']);
     }
 
+    public function test_pashto_uses_default_clip_or_validated_experimental_mode(): void
+    {
+        self::assertSame(30, LyriaModeResolver::song('dev_pro_180', 'ps')['duration_seconds']);
+        self::assertSame(60, LyriaModeResolver::song('dev_pro_180', 'ps', 'dev_pro_60')['duration_seconds']);
+    }
+
     public function test_unsupported_stored_mode_fails_closed(): void
     {
         $this->expectException(InvalidArgumentException::class);

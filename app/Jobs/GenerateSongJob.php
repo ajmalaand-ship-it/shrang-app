@@ -48,8 +48,8 @@ class GenerateSongJob implements ShouldQueue
             return;
         }
         $storedMode = app(AdminSettingsService::class)->get('lyria_song_mode');
-        $effectiveMode = ($this->params['language'] ?? 'en') === 'ps' ? 'dev_clip_30' : ($storedMode ?: 'dev_pro_60');
-        $mode = LyriaModeResolver::song($storedMode, (string) ($this->params['language'] ?? 'en'));
+        $effectiveMode = ($this->params['language'] ?? 'en') === 'ps' ? (string) ($this->params['generation_mode'] ?? 'dev_clip_30') : ($storedMode ?: 'dev_pro_60');
+        $mode = LyriaModeResolver::song($storedMode, (string) ($this->params['language'] ?? 'en'), $this->params['generation_mode'] ?? null);
         $this->recordRequestMetadata($job, $mode, $effectiveMode);
         try {
             $originalOnly = ($this->params['language'] ?? '') === 'ps' && ! app(AdminSettingsService::class)->pashtoPreparationEnabled();

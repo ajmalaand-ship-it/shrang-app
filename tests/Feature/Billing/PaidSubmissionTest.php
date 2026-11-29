@@ -243,7 +243,7 @@ class PaidSubmissionTest extends TestCase
 
             return $p['pronunciation_mode'] === 'automatic' && $p['singing_version'] === $source;
         });
-        Http::assertSentCount(1);
+        self::assertSame(3, Http::recorded()->filter(fn ($pair) => ($pair[0]['event'] ?? null) === 'song_submitted')->count());
     }
 
     public function test_unreviewed_or_stale_automatic_submission_is_rejected_before_credits_or_dispatch(): void

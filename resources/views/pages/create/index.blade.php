@@ -2,6 +2,9 @@
 @section('title', 'Create New — Shrang')
 
 @section('content')
+@if($createV2 ?? false)
+    @include('pages.create.partials.v2')
+@else
 <div class="sh-page-wrap create-flow-page">
 
     <div class="create-page__header">
@@ -418,7 +421,9 @@
     </div>
 
 </div>
+@endif
 
+@unless($createV2 ?? false)
 <script>
 var styles = {
     ps: {"pashto_folk":"Pashto folk","attan_wedding":"Attan / wedding","rubab_tabla":"Rubab and tabla","slow_ghazal":"Slow Pashto ghazal","sad_migration":"Sad migration song","romantic":"Romantic","patriotic":"Patriotic","modern_emotional":"Modern emotional"},
@@ -762,5 +767,6 @@ function formatFileSize(bytes) {
 })();
 </script>
 
+@endunless
 @include('partials.pashto-singing-script')
 @endsection

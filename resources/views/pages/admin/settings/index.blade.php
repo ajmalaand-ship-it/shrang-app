@@ -55,6 +55,21 @@
     </div>
     <div class="sh-card">
         <div class="sh-card__body">
+            <h2 class="sh-heading-sm">Create Song v2</h2>
+            <p class="sh-text-muted">OFF keeps the existing Create page for normal users. Admins always see v2 for review.</p>
+            <form method="POST" action="{{ route('admin.settings.update') }}">
+                @csrf
+                <input type="hidden" name="key" value="{{ \App\Services\AdminSettingsService::CREATE_V2_KEY }}">
+                <select name="value" class="sh-input" aria-label="Create Song v2">
+                    <option value="0" @selected(!($createV2Enabled ?? false))>OFF — existing page</option>
+                    <option value="1" @selected($createV2Enabled ?? false)>ON — new language-first page</option>
+                </select>
+                <button type="submit" class="sh-btn sh-btn--sm sh-btn--primary">Save</button>
+            </form>
+        </div>
+    </div>
+    <div class="sh-card">
+        <div class="sh-card__body">
             <h2 class="sh-heading-sm">Pashto pronunciation preparation</h2>
             <p class="sh-text-muted">OFF by default: Pashto songs use original lyrics. ON restores the Singing Version workflow and may incur preparation AI costs. Existing saved versions are retained.</p>
             <form method="POST" action="{{ route('admin.settings.update') }}">

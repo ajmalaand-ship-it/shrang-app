@@ -21,6 +21,7 @@ final class ProductAnalytics
                 'generation_type', 'provider', 'language', 'credits_reserved', 'credits_used',
                 'result', 'failure_category', 'visibility', 'credits_purchased', 'amount_cents',
                 'currency', 'package_id',
+                'detected_language', 'selected_language', 'pashto_option',
             ]));
             $response = Http::connectTimeout(0.5)->timeout(1)->withoutRedirecting()->post(
                 rtrim((string) config('analytics.posthog_host'), '/').'/capture/',
