@@ -70,6 +70,8 @@ Route::post('/discover/{slug}/play', [DiscoverController::class, 'trackPlay'])->
 Route::post('/discover/{slug}/like', [DiscoverController::class, 'like'])->name('discover.like');
 Route::post('/discover/{slug}/unlike', [DiscoverController::class, 'unlike'])->name('discover.unlike');
 Route::post('/discover/{slug}/download', [DiscoverController::class, 'download'])->name('discover.download');
+Route::get('/s/{share_token}/media/{asset}', [MediaDeliveryController::class, 'shared'])->name('media.shared');
+Route::get('/s/{share_token}', [PlayerController::class, 'share'])->name('player.share');
 Route::get('/player/{slug}', [PlayerController::class, 'show'])->name('player.show');
 
 // Auth — guests only
@@ -111,7 +113,7 @@ Route::middleware(['auth'])->group(function () {
     Route::post('/create/upload', [UploadController::class, 'store'])->name('create.upload');
 
     Route::get('/studio/{clip}', [ClipController::class, 'show'])->name('studio.show');
-    Route::patch('/studio/{clip}/visibility', [ClipController::class, 'updateVisibility'])->name('studio.visibility');
+    Route::post('/studio/{clip}/share-link', [ClipController::class, 'shareLink'])->middleware('throttle:30,1')->name('studio.share');
     Route::patch('/studio/{clip}/rename', [ClipController::class, 'rename'])->name('studio.rename');
     Route::post('/studio/{clip}/audio/regenerate', [AudioController::class, 'regenerate'])->middleware('verified.generation')->name('studio.audio.regenerate');
     Route::delete('/studio/{clip}', [ClipController::class, 'destroy'])->name('studio.delete');

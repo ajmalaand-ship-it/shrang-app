@@ -45,10 +45,8 @@ class SongController extends Controller
             'style' => ['nullable', 'string', 'max:100'],
             'voice' => ['nullable', 'in:male,female,no_preference'],
             'creative_direction' => ['nullable', 'string', 'max:500'],
-            'visibility' => ['nullable', 'in:public,private'],
             'pronunciation_mode' => ['nullable', 'in:original,automatic,manual'],
             'singing_version' => ['nullable', 'required_if:pronunciation_mode,manual', 'string', 'max:'.app(AdminSettingsService::class)->lyricsMaxChars()],
-            'legal' => ['required', 'accepted'],
             'pashto_mode' => ['nullable', 'in:dev_clip_30,dev_pro_60'],
             'mismatch_decision' => ['nullable', 'in:continued,switched'],
         ]);
@@ -87,7 +85,6 @@ class SongController extends Controller
                     'title' => $validated['title'] ?? '',
                     'lyrics' => $validated['lyrics'],
                     'language' => $validated['language'],
-                    'visibility' => $validated['visibility'] ?? 'private',
                     'job_class' => GenerateSongJob::class,
                     'ai_provider' => 'lyria',
                     'credits_reserved' => 0,

@@ -1,5 +1,10 @@
 # Operations Register
 
+## 2026-11-29 — CREATE-V2-REVIEW-04 additive share-token column / owner review pending
+
+Owner-approved `2026_11_29_060000_add_share_token_to_clips` only: nullable varchar32 unique `clips.share_token`, no backfill. Fresh `/usr/local/sbin/shrang-backup` database restore/media verification PASS, hashes independently matched and checkpoint preserved at `/home/shrang/backups/current/pre_create_privacy_20261129T061112Z` with baseline3f3f1f7 code archive. Post-migration all198 existing public IDs/slugs/visibility match the pre-migration aggregate hash; non-null share tokens0. Owner Copy/Open will lazily create tokens later. Existing clip/media business rows unchanged. Route/view caches rebuilt, config cache untouched. No job files changed or queue restart. Safe recovery restores previous code while retaining nullable column/token data; no destructive column rollback executed. HTTP home200/Create302/invalid share404/existing public player200. Package uncommitted pending owner testing. Evidence `/home/shrang/experiments/create-privacy-20261129/`.
+
+
 ## 2026-11-28 — GENERATION-DIAGNOSTICS-02 host reliability operation
 
 - Root applied `/etc/systemd/system/shrang-worker.service.d/redis.conf` with `Requires=redis.service` and `After=network-online.target redis.service`, then restarted the worker. Worker and Redis are active; Redis returns PONG.

@@ -350,15 +350,16 @@ $displayTitle = $clip->display_title;
                     @endif
                 @endif
 
-                @if($clip->visibility === 'public' && $clip->moderation_status === 'active' && $clip->slug)
-                    <button type="button" class="sh-btn sh-btn--ghost studio-hero__action-secondary" onclick="studioShare(this)" data-url="{{ route('player.show', $clip->slug) }}">{{ __('ui.studio.copy_link') }}</button>
-                    <a href="{{ route('player.show', $clip->slug) }}" target="_blank" class="sh-btn sh-btn--ghost studio-hero__action-secondary">{{ __('ui.studio.open_public_player') }}</a>
+                @if($clip->status === 'ready')
+                    <form method="POST" action="{{ route('studio.share', $clip) }}" class="studio-share-form" style="display:contents" target="_blank">
+                        @csrf
+                        <button type="button" class="sh-btn sh-btn--ghost studio-hero__action-secondary" onclick="studioShare(this)" @disabled($clip->moderation_status !== 'active')>{{ __('ui.studio.copy_link') }}</button>
+                        <button type="submit" class="sh-btn sh-btn--ghost studio-hero__action-secondary" @disabled($clip->moderation_status !== 'active')>Open Player</button>
+                    </form>
                 @endif
             </div>
 
-            @if($clip->visibility !== 'public')
-                <p class="studio-hero__action-hint">{{ __('ui.studio.set_public_hint') }}</p>
-            @endif
+
         </div>
 
     </div>
@@ -383,29 +384,6 @@ $displayTitle = $clip->display_title;
         </button>
     </form>
 
-    <form method="POST" action="{{ route('studio.visibility', $clip) }}" class="studio-settings-form studio-settings-form--visibility" id="studio-visibility-form">
-        @csrf
-        @method('PATCH')
-
-        <div class="studio-settings-field">
-            <label class="sh-label">{{ __('ui.studio.visibility') }}</label>
-            <div class="sh-radio-group sh-radio-group--pills">
-                <label class="sh-radio">
-                    <input type="radio" name="visibility" value="private" {{ $clip->visibility === 'private' ? 'checked' : '' }} onchange="this.form.submit()">
-                    <span>{{ __('ui.studio.private') }}</span>
-                </label>
-                <label class="sh-radio">
-                    <input type="radio" name="visibility" value="public" {{ $clip->visibility === 'public' ? 'checked' : '' }} @disabled($clip->moderation_status === 'hidden') onchange="this.form.submit()">
-                    <span>{{ __('ui.studio.public') }}</span>
-                </label>
-            </div>
-        </div>
-
-    </form>
-
-    <p class="studio-settings-warning" id="studio-public-warning" @if($clip->visibility !== 'public') hidden @endif>
-        {{ __('ui.studio.visibility_hint') }}
-    </p>
 </div>
 
 @if($audioAsset && $audioAsset->type !== 'uploaded_audio')
@@ -990,17 +968,24 @@ document.getElementById("cover_file") && document.getElementById("cover_file").a
 });
 
 // ── Share button ─────────────────────────────────────────────────
-function studioShare(btn) {
-    var url = btn.getAttribute('data-url');
-    if (navigator.clipboard) {
-        navigator.clipboard.writeText(url).then(function() {
+async function studioShare(btn) {
+    var form = btn.closest('form');
+    btn.disabled = true;
+    try {
+        var response = await fetch(form.action, {method: 'POST', body: new FormData(form), headers: {'Accept': 'application/json'}});
+        if (!response.ok) return;
+        var data = await response.json();
+        if (navigator.clipboard) {
+            try { await navigator.clipboard.writeText(data.url); }
+            catch { ShrangDialog.copyLink(data.url, btn); return; }
             var orig = btn.textContent;
             btn.textContent = 'Copied!';
             setTimeout(function() { btn.textContent = orig; }, 2000);
-        });
-    } else {
-        ShrangDialog.copyLink(url, btn);
-    }
+        } else {
+            ShrangDialog.copyLink(data.url, btn);
+        }
+    } catch { /* A failed link request must never copy an invalid URL. */ }
+    finally { btn.disabled = false; }
 }
 
 // ── Custom audio player ──────────────────────────────────────────

@@ -27,7 +27,6 @@ class BedMusicController extends Controller
             'language' => ['required', 'in:ps,fa_af,fa_ir,ur,ar,hi,en,fa'],
             'mood' => ['nullable', 'string', 'max:100'],
             'purpose' => ['nullable', 'string', 'max:100'],
-            'visibility' => ['nullable', 'in:public,private'],
         ]);
 
         $user = $request->user();

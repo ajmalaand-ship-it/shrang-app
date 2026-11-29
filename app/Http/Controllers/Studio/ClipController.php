@@ -76,23 +76,13 @@ class ClipController extends Controller
         return view('pages.studio.index', compact('clip', 'latestJob', 'failurePresentation', 'audioAsset', 'coverAsset', 'uploadedVideo', 'uploadedVideoEnabled', 'reel', 'reelJob', 'coverJob', 'audioJob', 'regenerationCost', 'regenerationSpendable'));
     }
 
-    public function updateVisibility(Request $request, Clip $clip): RedirectResponse
+    public function shareLink(Request $request, Clip $clip, \App\Services\ClipShareService $shares)
     {
-        $this->authorize('update', $clip);
-        $validated = $request->validate([
-            'visibility' => ['required', 'in:public,private'],
-        ]);
-        if ($validated['visibility'] === 'public' && $clip->moderation_status === 'hidden') {
-            return back()->with('error', 'This clip is currently restricted by moderation and cannot be published.');
-        }
-        try {
-            $this->mediaStorage->transitionVisibility($clip, $validated['visibility']);
-        } catch (\Throwable) {
-            return redirect()->route('studio.show', $clip)
-                ->with('error', 'Visibility was not fully changed. Existing media remains preserved for review.');
-        }
+        $this->authorize('view', $clip);
+        $url = $shares->ownerUrl($clip);
+        $response = $request->expectsJson() ? response()->json(['url' => $url]) : redirect()->to($url);
 
-        return redirect()->route('studio.show', $clip)->with('success', 'Visibility updated.');
+        return $response->header('Cache-Control', 'private, no-store')->header('Referrer-Policy', 'no-referrer');
     }
 
     public function rename(Request $request, Clip $clip): RedirectResponse

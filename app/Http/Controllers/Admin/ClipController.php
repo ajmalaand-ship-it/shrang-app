@@ -81,4 +81,34 @@ final class ClipController extends Controller
 
         return view('pages.admin.clips.index', compact('clips', 'filters'));
     }
+    public function publish(Request $request, Clip $clip, \App\Services\MediaStorageService $storage): \Illuminate\Http\RedirectResponse
+    {
+        return $this->setVisibility($clip, 'public', $storage);
+    }
+
+    public function unpublish(Request $request, Clip $clip, \App\Services\MediaStorageService $storage): \Illuminate\Http\RedirectResponse
+    {
+        return $this->setVisibility($clip, 'private', $storage);
+    }
+
+    private function setVisibility(Clip $clip, string $visibility, \App\Services\MediaStorageService $storage): \Illuminate\Http\RedirectResponse
+    {
+        try {
+            \Illuminate\Support\Facades\DB::transaction(function () use ($clip, $visibility, $storage): void {
+                \App\Services\AccountWriteGuard::lock((string) $clip->user_id);
+                $clip = Clip::whereKey($clip->id)->lockForUpdate()->firstOrFail();
+                if ($visibility === 'public') {
+                    abort_unless($clip->status === 'ready' && $clip->moderation_status === 'active', 422);
+                }
+                $storage->transitionVisibility($clip, $visibility);
+            });
+        } catch (\Symfony\Component\HttpKernel\Exception\HttpExceptionInterface $e) {
+            throw $e;
+        } catch (\Throwable) {
+            return back()->with('error', 'Visibility was not fully changed. Existing media remains preserved for review.');
+        }
+
+        return back()->with('success', $visibility === 'public' ? 'Clip published.' : 'Clip unpublished.');
+    }
+
 }

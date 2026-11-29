@@ -34,6 +34,8 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin', 'audit'])->
         ->name('users.credits');
 
     Route::get('/clips', [ClipController::class, 'index'])->name('clips.index');
+    Route::post('/clips/{clip}/publish', [ClipController::class, 'publish'])->name('clips.publish');
+    Route::post('/clips/{clip}/unpublish', [ClipController::class, 'unpublish'])->name('clips.unpublish');
     Route::get('/moderation', [ModerationController::class, 'index'])->name('moderation.index');
     Route::post('/moderation/{report}/review', [ModerationController::class, 'startReview'])->withoutMiddleware('audit')->name('moderation.review');
     Route::post('/moderation/{report}/dismiss', [ModerationController::class, 'dismiss'])->withoutMiddleware('audit')->name('moderation.dismiss');

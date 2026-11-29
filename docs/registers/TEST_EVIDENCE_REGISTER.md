@@ -1,5 +1,13 @@
 # Test Evidence Register
 
+## 2026-11-29 — CREATE-V2-REVIEW-04 privacy/legal/share evidence
+
+- **122 tests /1,386 assertions PASS**, no risky flags, with mandatory `SHRANG_TEST_ENVIRONMENT=isolated` and SQLite `:memory:`. Focus: new ClipSharingPrivacyTest; existing media delivery/download/lyrics/storage invariants, Admin Clips, CreateV2, paid submission/Pashto policy/shared interactions/product selects. Isolated test route-cache path added so tests do not inherit LIVE route definitions. No production config-cache clear.
+- Token migration nullable/unique/no-backfill and public slug retention; lazy owner-only random/stable/hidden tokens; JSON Copy/native Open redirect; guest player/cover/Range/download; ordinary private URL and forged query-token denial; invalid/cross-clip/lifecycle/moderation/status/inactive-owner denial; audited Admin publication/storage changes and unpublish exclusion with retained share access; absent controls/legal requirement and forced-private creation tested.
+-15 PHP files lint;31-case standalone JS policy test and diff checks pass. Synthetic browser fixtures at1440/390 verify Copy clipboard/native Open POST (stubbed browser endpoint; redirect verified in PHP), zero JS errors/real requests. Existing script/duration browser checks pass without legal checkbox. Evidence `/home/shrang/experiments/create-privacy-20261129/`.
+- Owner-approved additive LIVE migration applied after fresh verified database/media/code recovery checkpoint.198 existing public IDs/slugs/visibility unchanged;0 tokens backfilled, unique index verified. Anonymous home200/Create302/invalid share404/one existing public player200. No real private capability created by the agent. Route/view caches rebuilt, no job changes/restart, generation/provider/payment action, commit or push. Owner acceptance pending.
+
+
 ## 2026-11-29 — CREATE-V2-REVIEW-03 script-only advisory evidence
 
 - **103 tests /899 assertions PASS**, plus **10 focused analytics tests /77 assertions PASS**, no risky flags. Mandatory `SHRANG_TEST_ENVIRONMENT=isolated`, SQLite `:memory:` and disabled production config-cache path retained; no LIVE database tests.

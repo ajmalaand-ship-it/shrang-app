@@ -29,7 +29,7 @@ class CreateClipAction
             'script_direction' => $direction,
             'slug' => $slug,
             'status' => 'processing',
-            'visibility' => $data['visibility'] ?? 'private',
+            'visibility' => 'private',
         ]);
         $job = new GenerationJob([
             'user_id' => $data['user_id'],

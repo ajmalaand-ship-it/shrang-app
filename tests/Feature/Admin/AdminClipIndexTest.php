@@ -29,7 +29,7 @@ final class AdminClipIndexTest extends TestCase
         $this->createSchema();
     }
 
-    public function test_route_is_admin_only_read_only_and_sidebar_contains_clips_link(): void
+    public function test_index_is_admin_only_read_only_and_publication_routes_are_admin_only(): void
     {
         $admin = $this->user('admin', 'Owner Admin');
         $user = $this->user('user', 'Normal User');
@@ -37,7 +37,10 @@ final class AdminClipIndexTest extends TestCase
         self::assertTrue(Route::has('admin.clips.index'));
         $clipRoutes = collect(Route::getRoutes()->getRoutes())
             ->filter(fn ($route) => str_starts_with((string) $route->getName(), 'admin.clips.'));
-        self::assertCount(1, $clipRoutes);
+        self::assertCount(3, $clipRoutes);
+        foreach ($clipRoutes as $route) {
+            self::assertContains('admin', $route->gatherMiddleware());
+        }
         self::assertSame(['GET', 'HEAD'], $clipRoutes->first()->methods());
 
         $this->actingAs($admin)->get(route('admin.clips.index'))

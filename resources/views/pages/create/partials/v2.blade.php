@@ -106,17 +106,6 @@
             </div>
         </details>
 
-        <div class="create-v2__section">
-            <div class="sh-field">
-                <label class="sh-label">{{ __('ui.create.visibility_label') }}</label>
-                <div class="sh-radio-group sh-radio-group--pills">
-                    <label class="sh-radio"><input type="radio" name="visibility" value="private" @checked(old('visibility', 'private') === 'private')><span>{{ __('ui.create.private') }}</span></label>
-                    <label class="sh-radio"><input type="radio" name="visibility" value="public" @checked(old('visibility') === 'public')><span>{{ __('ui.create.public') }}</span></label>
-                </div>
-            </div>
-            <label class="sh-checkbox"><input type="checkbox" name="legal" value="1" required @checked(old('legal'))><span>{{ __('ui.create.legal_text') }}</span></label>
-        </div>
-
         <button type="submit" class="sh-btn sh-btn--primary sh-btn--full">{{ __('ui.create_v2.create_for_credits', ['credits' => $songCost]) }}</button>
         <p class="create-v2__balance-after">{{ __('ui.create_v2.balance_after', ['credits' => max(0, $songSpendable - $songCost)]) }}</p>
     </form>
@@ -134,7 +123,6 @@
                 <div class="sh-field"><label class="sh-label" for="create-v2-bed-language">{{ __('ui.create.cultural_label') }}</label><select id="create-v2-bed-language" name="language" class="sh-input"><option value="ps">Pashto</option><option value="fa_af">Dari</option><option value="fa_ir">Farsi</option><option value="ur">Urdu</option><option value="ar">Arabic</option><option value="hi">Hindi</option><option value="en" selected>English / International</option></select></div>
                 <div class="sh-field"><label class="sh-label" for="create-v2-bed-description">{{ __('ui.create.creative_dir_label') }}</label><textarea id="create-v2-bed-description" name="description" class="sh-textarea" rows="4"></textarea></div>
                 <div class="sh-field"><label class="sh-label" for="create-v2-bed-title">{{ __('ui.create.music_name_label') }}</label><input id="create-v2-bed-title" name="title" class="sh-input"></div>
-                <div class="sh-field"><label class="sh-label">{{ __('ui.create.visibility_label') }}</label><div class="sh-radio-group sh-radio-group--pills"><label class="sh-radio"><input type="radio" name="visibility" value="private" checked><span>{{ __('ui.create.private') }}</span></label><label class="sh-radio"><input type="radio" name="visibility" value="public"><span>{{ __('ui.create.public') }}</span></label></div></div>
                 <button type="submit" class="sh-btn sh-btn--primary sh-btn--full">{{ __('ui.create_v2.create_bed_for_credits', ['credits' => $bedCost]) }}</button>
             </form>
         </div>

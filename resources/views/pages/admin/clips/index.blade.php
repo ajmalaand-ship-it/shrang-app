@@ -108,6 +108,12 @@
                             </td>
                             <td>{{ $clip->created_at?->format('d M Y') }}</td>
                             <td>
+                                @if($clip->visibility === 'public' || ($clip->status === 'ready' && $clip->moderation_status === 'active'))
+                                    <form method="POST" action="{{ route($clip->visibility === 'public' ? 'admin.clips.unpublish' : 'admin.clips.publish', $clip) }}">
+                                        @csrf
+                                        <button type="submit" class="sh-btn sh-btn--sm sh-btn--ghost">{{ $clip->visibility === 'public' ? 'Unpublish' : 'Publish' }}</button>
+                                    </form>
+                                @endif
                                 @can('view', $clip)
                                     <a href="{{ route('studio.show', $clip) }}" class="sh-btn sh-btn--sm sh-btn--ghost">Studio</a>
                                 @endcan

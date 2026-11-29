@@ -14,6 +14,8 @@ class Clip extends Model
 
     use HasUuids;
 
+    protected $hidden = ['share_token'];
+
     protected $fillable = [
         'user_id', 'title', 'lyrics_input', 'language',
         'script_direction', 'status', 'visibility',

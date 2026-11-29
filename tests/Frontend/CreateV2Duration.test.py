@@ -93,14 +93,12 @@ with sync_playwright() as p:
         # A mismatch-blocked submission must retain the duration for another attempt.
         page.locator('#create-v2-lyrics').fill('ټ ' * 12)
         page.locator('[name="language"][value="en"]').check()
-        page.locator('[name="legal"]').check()
         before = len(submissions)
         page.locator('#create-v2-song-form button[type="submit"]').click()
         assert len(submissions) == before
         page.reload()
         expect(long).to_be_checked()
         page.locator('#create-v2-lyrics').fill('ټ ' * 12)
-        page.locator('[name="legal"]').check()
         page.locator('#create-v2-song-form button[type="submit"]').click()
         page.wait_for_url('**/create/song')
         assert submissions[-1] == ['dev_pro_60']
@@ -109,7 +107,6 @@ with sync_playwright() as p:
         # Continue anyway preserves the selected language and permits native submission.
         page.locator('[name="language"][value="en"]').check()
         page.locator('#create-v2-lyrics').fill('ټ ' * 12)
-        page.locator('[name="legal"]').check()
         page.locator('#create-v2-continue').click()
         expect(page.locator('[name="language"][value="en"]')).to_be_checked()
         page.locator('#create-v2-song-form button[type="submit"]').click()

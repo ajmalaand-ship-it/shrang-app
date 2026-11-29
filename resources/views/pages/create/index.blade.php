@@ -18,9 +18,7 @@
     @if($errors->has('credits'))
         <div class="sh-notice sh-notice--danger">{{ $errors->first('credits') }}</div>
     @endif
-    @if($errors->has('legal'))
-        <div class="sh-notice sh-notice--danger">{{ __('ui.create.legal_error') }}</div>
-    @endif
+
 
     {{-- Step progress --}}
     <div class="create-stepper create-stepper--step-1" id="create-stepper" aria-label="Create progress">
@@ -231,28 +229,9 @@
 
                 <div class="create-form-divider"></div>
 
-                <div class="sh-field">
-                    <label class="sh-label">{{ __('ui.create.visibility_label') }}</label>
-                    <div class="sh-radio-group sh-radio-group--pills create-visibility-group">
-                        <label class="sh-radio">
-                            <input type="radio" name="visibility" value="private" @checked(old('visibility', 'private') === 'private')>
-                            <span>{{ __('ui.create.private') }}</span>
-                        </label>
-                        <label class="sh-radio">
-                            <input type="radio" name="visibility" value="public" @checked(old('visibility') === 'public')>
-                            <span>{{ __('ui.create.public') }}</span>
-                        </label>
-                    </div>
-                    <p class="sh-field-hint create-public-hint" style="display:none;">{{ __('ui.create.visibility_hint') }}</p>
-                </div>
 
-                <div class="sh-field">
-                    <label class="sh-checkbox">
-                        <input type="checkbox" name="legal" value="1" required @checked(old('legal'))>
-                        <span>{{ __('ui.create.legal_text') }}</span>
-                    </label>
-                    @error('legal') <span class="sh-field-error">{{ $message }}</span> @enderror
-                </div>
+
+
 
                 <p class="sh-text-muted create-credit-balance">Your balance: <strong>{{ $songSpendable }} credits</strong></p>
                 <button type="submit" class="sh-btn sh-btn--primary sh-btn--full create-submit-btn">
@@ -324,20 +303,7 @@
 
                 <div class="create-form-divider"></div>
 
-                <div class="sh-field">
-                    <label class="sh-label">{{ __('ui.create.visibility_label') }}</label>
-                    <div class="sh-radio-group sh-radio-group--pills create-visibility-group">
-                        <label class="sh-radio">
-                            <input type="radio" name="visibility" value="private" @checked(old('visibility', 'private') === 'private')>
-                            <span>{{ __('ui.create.private') }}</span>
-                        </label>
-                        <label class="sh-radio">
-                            <input type="radio" name="visibility" value="public" @checked(old('visibility') === 'public')>
-                            <span>{{ __('ui.create.public') }}</span>
-                        </label>
-                    </div>
-                    <p class="sh-field-hint create-public-hint" style="display:none;">{{ __('ui.create.visibility_hint') }}</p>
-                </div>
+
 
                 <button type="submit" class="sh-btn sh-btn--primary sh-btn--full create-submit-btn">
                     {{ __('ui.create.generate_music_btn') }} <span class="sh-btn-badge">{{ $bedCost }} {{ __('ui.create.credits_unit') }}</span>
@@ -380,20 +346,7 @@
 
                 <div class="create-form-divider"></div>
 
-                <div class="sh-field">
-                    <label class="sh-label">{{ __('ui.create.visibility_label') }}</label>
-                    <div class="sh-radio-group sh-radio-group--pills create-visibility-group">
-                        <label class="sh-radio">
-                            <input type="radio" name="visibility" value="private" @checked(old('visibility', 'private') === 'private')>
-                            <span>{{ __('ui.create.private') }}</span>
-                        </label>
-                        <label class="sh-radio">
-                            <input type="radio" name="visibility" value="public" @checked(old('visibility') === 'public')>
-                            <span>{{ __('ui.create.public') }}</span>
-                        </label>
-                    </div>
-                    <p class="sh-field-hint create-public-hint" style="display:none;">{{ __('ui.create.visibility_hint') }}</p>
-                </div>
+
 
                 <button type="submit" class="sh-btn sh-btn--primary sh-btn--full create-submit-btn">
                     {{ __('ui.create.upload_audio_btn') }}
@@ -580,20 +533,6 @@ function backToCreateModes() {
     setCreateStep(1);
 }
 
-function updateVisibilityHints() {
-    document.querySelectorAll('.create-visibility-group').forEach(function(group) {
-        var field = group.closest('.sh-field');
-        if (!field) return;
-
-        var hint = field.querySelector('.create-public-hint');
-        var publicInput = group.querySelector('input[value="public"]');
-
-        if (hint && publicInput) {
-            hint.style.display = publicInput.checked ? 'block' : 'none';
-        }
-    });
-}
-
 function formatFileSize(bytes) {
     if (!bytes) return '';
     var mb = bytes / (1024 * 1024);
@@ -633,12 +572,6 @@ function formatFileSize(bytes) {
         });
         syncSingingVisibility();
     }
-
-    updateVisibilityHints();
-
-    document.querySelectorAll('.create-visibility-group input[type="radio"]').forEach(function(input) {
-        input.addEventListener('change', updateVisibilityHints);
-    });
 
     var createCreditDialogReturnFocus = null;
     window.openCreateCreditDialog = function(description, cost) {

@@ -1,6 +1,7 @@
 @extends('layouts.public')
 @section('title', $clip->public_display_title . ' — Shrang')
 @section('head_extra')
+@if($privateShare ?? false)<meta name="robots" content="noindex">@endif
 <x-og-meta
     :title="$clip->public_display_title . ' — Shrang'"
     :description="$clip->lyrics_public ? Str::limit(preg_replace('/\s+/u', ' ', trim($clip->lyrics_input ?? '')), 160) : ''"

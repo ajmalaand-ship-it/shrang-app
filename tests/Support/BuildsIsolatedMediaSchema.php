@@ -60,6 +60,7 @@ trait BuildsIsolatedMediaSchema
             $table->json('ai_metadata')->nullable();
             $table->string('cover_image_key')->nullable();
             $table->string('slug')->nullable()->unique();
+            $table->string('share_token', 32)->nullable()->unique();
             $table->boolean('allow_download')->default(true);
             $table->boolean('lyrics_public')->default(false);
             $table->timestamps();
