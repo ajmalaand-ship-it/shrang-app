@@ -44,7 +44,7 @@
             </div>
         </fieldset>
 
-        <section class="create-v2__pashto" id="create-v2-pashto" hidden>
+        <section class="create-v2__pashto" id="create-v2-pashto" data-old-mode="{{ old('pashto_mode') }}" hidden>
             <div class="sh-notice">{{ __('ui.create_v2.pashto_notice') }}</div>
             <div class="create-v2__option-grid">
                 <label class="create-v2__option-card">

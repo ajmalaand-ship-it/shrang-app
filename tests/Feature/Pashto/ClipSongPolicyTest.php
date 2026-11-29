@@ -100,6 +100,39 @@ class ClipSongPolicyTest extends TestCase
         self::assertSame('lyria-3-pro-preview', LyriaModeResolver::resolve('dev_pro_180', 'dev_pro_60')['model']);
     }
 
+    public function test_v2_duration_selection_reaches_worker_and_provider_while_v1_stays_clip(): void
+    {
+        DB::table('admin_settings')->where('key', 'pashto_preparation_enabled')->update(['value' => '0']);
+        app(AdminSettingsService::class)->flush('pashto_preparation_enabled');
+        config(['analytics.posthog_token' => null]);
+        $audio = $this->syntheticAudio();
+        foreach ([['admin', 'dev_pro_60', 60, 'lyria-3-pro-preview'], ['admin', 'dev_clip_30', 30, 'lyria-3-clip-preview'], ['user', null, 30, 'lyria-3-clip-preview']] as [$role, $selection, $seconds, $model]) {
+            Http::fake(fn () => Http::response(['modelVersion' => $model, 'candidates' => [['content' => ['parts' => [['inlineData' => ['data' => base64_encode($audio), 'mimeType' => 'audio/mpeg']]]]]]]));
+            $user = User::factory()->create(['credit_balance' => 200, 'is_active' => true, 'role' => $role]);
+            $input = ['submission_token' => (string) Str::uuid(), 'language' => 'ps', 'lyrics' => 'ټ ټ ټ', 'legal' => '1'];
+            if ($selection !== null) {
+                $input['pashto_mode'] = $selection;
+            }
+            $this->actingAs($user)->post(route('create.song'), $input)->assertRedirect()->assertSessionHasNoErrors();
+            $queued = Bus::dispatched(GenerateSongJob::class)->last();
+            self::assertInstanceOf(GenerateSongJob::class, $queued);
+            $params = (new \ReflectionProperty($queued, 'params'))->getValue($queued);
+            self::assertSame($selection ?? 'dev_clip_30', $params['generation_mode']);
+            $id = (new \ReflectionProperty($queued, 'generationJobId'))->getValue($queued);
+            $this->runJob($queued);
+            $job = GenerationJob::findOrFail($id);
+            self::assertSame('done', $job->status);
+            self::assertSame($selection ?? 'dev_clip_30', $job->request_metadata['mode']);
+            self::assertSame($model, $job->request_metadata['effective_model']);
+            self::assertSame($seconds, $job->request_metadata['requested_duration']);
+            self::assertSame($model, $job->request_metadata['music_generation_attempts'][0]['requested_model_id']);
+            self::assertSame($seconds, $job->request_metadata['music_generation_attempts'][0]['duration_requested_seconds']);
+            Http::assertSent(fn ($request) => str_contains($request->url(), '/models/'.$model.':generateContent')
+                && str_contains($request['contents'][0]['parts'][0]['text'], 'about '.$seconds.' seconds'));
+            Http::assertSentCount(1);
+        }
+    }
+
     public function test_all_non_pashto_prompts_match_the_pre_change_snapshot_in_every_admin_mode(): void
     {
         $expected = json_decode(file_get_contents(base_path('tests/Fixtures/clip-non-pashto-prompt-hashes.json')), true);

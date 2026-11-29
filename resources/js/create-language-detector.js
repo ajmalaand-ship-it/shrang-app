@@ -43,6 +43,15 @@ function initCreateV2(root) {
     const continueButton = root.querySelector('#create-v2-continue');
     const decision = root.querySelector('#create-v2-mismatch-decision');
     const pashto = root.querySelector('#create-v2-pashto');
+    // Keep an explicit duration choice when this tab reloads/reopens Create.
+    // Server-flashed input wins after validation; fresh forms still default to 30s.
+    const modeStorageKey = 'shrang.createV2.pashtoMode';
+    try {
+        const savedMode = sessionStorage.getItem(modeStorageKey);
+        if (!pashto.dataset.oldMode && ['dev_clip_30', 'dev_pro_60'].includes(savedMode)) {
+            form.querySelector(`input[name="pashto_mode"][value="${savedMode}"]`).checked = true;
+        }
+    } catch { /* The native radios still work when browser storage is unavailable. */ }
     let acknowledgedPair = null;
     let warnedPair = null;
 
@@ -93,7 +102,10 @@ function initCreateV2(root) {
         capture('song_language_selected', {language: selectedLanguage()});
     }));
     root.querySelectorAll('input[name="pashto_mode"]').forEach(input => input.addEventListener('change', () => {
-        if (input.checked) capture('pashto_option_selected', {language: 'ps', pashto_option: input.value});
+        if (input.checked) {
+            try { sessionStorage.setItem(modeStorageKey, input.value); } catch { /* Optional tab memory. */ }
+            capture('pashto_option_selected', {language: 'ps', pashto_option: input.value});
+        }
     }));
     lyrics.addEventListener('input', () => {
         root.querySelector('#create-v2-lyrics-count').textContent = lyrics.value.length;
@@ -113,6 +125,9 @@ function initCreateV2(root) {
     form.addEventListener('submit', event => {
         if (evaluateMismatch(false)) { event.preventDefault(); mismatch.scrollIntoView({behavior: 'smooth', block: 'center'}); return; }
         enforceCredits(event, form);
+        if (!event.defaultPrevented) {
+            try { sessionStorage.removeItem(modeStorageKey); } catch { /* Optional tab memory. */ }
+        }
     });
 
     root.querySelectorAll('form[data-action-cost]').forEach(candidate => {

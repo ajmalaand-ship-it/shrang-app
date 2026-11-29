@@ -2,9 +2,25 @@
 
 **Purpose:** The current factual record of Shrang development and operation.
 
-**Last updated:** 2026-11-29 UTC (CREATE-SONG-V2 owner-reviewed work in progress; disabled for normal users; four separate follow-up steps recorded).
+**Last updated:** 2026-11-29 UTC (CREATE-V2-REVIEW-01 duration correction owner-confirmed FIXED / DONE; Step 4 commit authorized; other review issues remain OPEN).
 
-**Verified through Git commit:** `28ca57074ab5c98292907b4e37a44e66e05677a9` (`GENERATION-DIAGNOSTICS-02`) reviewed baseline. Create Song v2 is preserved as-is in this owner-authorized work-in-progress commit; its final hash is reported after commit. Owner review found issues; acceptance and enablement remain pending. No push is authorized.
+**Verified through Git commit:** `3d1e9ff44ad2b99ad76418444065374c7b5a0fcb` (`feat: Create v2 work-in-progress behind disabled flag`) reviewed baseline, including the owner-review record. Ajmal confirms the Experimental60 option produced a longer Pashto song and authorizes the Step4 correction commit; its final hash is reported after commit. No push authorized.
+
+## 2026-11-29 UTC — CREATE-V2-REVIEW-01 DURATION ONLY / OWNER CONFIRMED / FIXED / DONE
+
+Owner authorized duration-only diagnosis/correction, affected isolated tests and `php artisan queue:restart`; other Create v2 review items remain separate. Ajmal subsequently confirmed that Pashto Experimental60 produced a longer song and explicitly authorized committing Step4. CREATE-V2-REVIEW-01 is FIXED / DONE / OWNER CONFIRMED under Gate5; this does not close Gate5 or accept the whole Create v2 package. Owner confirmation establishes the reported longer-song result, not an independently measured exact60.000s duration.
+
+**Confirmed form sequence:** bounded read-only server/browser analytics shows Experimental `dev_pro_60` selected at 03:52:47 UTC, then a fresh Create open/pageview at 03:53:57, Pashto language selection at 03:54:08 and submission `dev_clip_30` at 03:54:14. An earlier 22:04:32 selection also preceded the 22:07:28 admin submission recorded as 30s. No duplicate mode group, hidden mode default, v1 form, or JavaScript re-check of the default was found. A direct browser submission without navigation already sends 60 correctly. The proven reset is the fresh-render default in `resources/views/pages/create/partials/v2.blade.php:51`, with no restoration in the former browser initializer; the exact reason the owner opened a fresh page is not inferred.
+
+**Minimal correction:** v2 remembers only an explicit Pashto duration choice in tab-scoped sessionStorage across reload/reopening Create. Server-flashed input takes precedence after validation. An allowed form submission clears this memory so the next new song defaults to 30s; blocked mismatch/credit attempts preserve it. Unavailable browser storage leaves native radio submission functional. Source/served JS match; no detector policy, language default, legal/visibility, design, pronunciation, controller/provider/prompt recipe or price change. V1 remains Pashto Clip30. Normal-user `create_v2_enabled` stored/effective setting rechecked OFF; Admin preview retained.
+
+**Confirmed worker cause / refreshed:** PID 680623 started 2026-11-28 18:39:32 UTC, before the v2 worker-side files changed at 21:13:26. Old baseline `28ca570` forced Pashto Clip30 in GenerateSongJob:51–52 and LyriaModeResolver:20; current source already passes `generation_mode` through job, prompt and provider. New PID **819896** started **2026-11-29 04:34:37 UTC**, confirmed after the latest `app/` PHP change (2026-11-28 21:26:14 UTC), with working directory this repository, after the owner-authorized queue restart signal.
+
+**Production evidence before correction:** admin jobs `fefdb3a5-1040-577e-b159-119190e10cd4` and `5283fc12-56de-58e7-b67e-ab2bcc8354d7` have mode `dev_clip_30`, effective/requested and provider-reported model `lyria-3-clip-preview`, requested duration30, usage/provider-response duration30, and independently ffprobe-measured stored audio **30.772167s**. No evidence that a Pro60 request itself returned30s. No new production generation was made by this task.
+
+**Verification:**16 focused isolated SQLite-memory tests /293 assertions pass, including one rendered duration group, actual 60s queued params → Pro model /60 requested through worker and mocked transport, and v2/v1 default Clip30. Combined affected suites:86 tests /871 assertions, zero assertion failures;15 unchanged PromptServiceTest cases are runner-flagged risky for retained error/exception handlers, reproduced in the unchanged companion scope and not fixed in this duration-only task. Desktop1440/mobile390 browser tests use synthetic rendered HTML and intercepted requests: previous JS reproduces the reload reset; corrected JS preserves60 across reload/language/mismatch actions, honors flashed30, posts exactly one `dev_pro_60`, then defaults the next song to30. Zero browser JS errors or real provider requests. PHP lint, JS syntax/detector tests, asset identity and diff checks pass. Private evidence: `/home/shrang/experiments/create-v2-duration-20261129/`.
+
+No production database/setting write, paid generation, payment, migration, config-cache clear, commit or push. Only the authorized queue restart cache signal changed runtime state. Owner confirmation now permits the explicit-path commit `fix: honor Pashto 60s option in Create v2`; no push. CREATE-V2-REVIEW-02/03/04 remain untouched and pending; Gate5 stays OPEN.
 
 ## 2026-11-29 UTC — CREATE-SONG-V2 OWNER REVIEW / WORK IN PROGRESS / FLAG OFF
 
@@ -12,7 +28,7 @@ Ajmal reviewed Create v2 and authorized committing the current package exactly a
 
 Owner-reported findings and decisions (Gate 5; language issues also support Gate 7), each reserved for its own later step:
 
-1. **CREATE-V2-REVIEW-01 — OPEN / High / EXISTS BUT BROKEN:** selecting Pashto 60 seconds generates 30 seconds. Fix the selected-duration behavior in a separate step; no real generation was performed to reproduce it in this commit-only task.
+1. **CREATE-V2-REVIEW-01 — FIXED / DONE / OWNER CONFIRMED:** Step4 preserves the explicit60 choice across fresh Create renders and refreshes the stale worker. Ajmal confirms Experimental60 produced a longer Pashto song; see the duration-only evidence above.
 2. **CREATE-V2-REVIEW-02 — OPEN / High / EXISTS BUT BROKEN:** default song language does not follow interface language. Correct the default in a separate step.
 3. **CREATE-V2-REVIEW-03 — OPEN / High / EXISTS BUT BROKEN:** letter-hint detection misreads Dari as Arabic. Correct detection in a separate step.
 4. **CREATE-V2-REVIEW-04 — OPEN / owner-directed change:** remove the legal checkbox and public/private choice in a separate step. The existing controls remain in this as-is commit; implementation and its scope must be handled later.

@@ -33,6 +33,28 @@ final class CreateV2Test extends TestCase
         $this->actingAs($user)->get(route('create'))->assertOk()->assertSee('create-flow-page',false)->assertDontSee('id="create-v2"',false);
         $this->actingAs($admin)->get(route('create'))->assertOk()->assertSee('id="create-v2"',false)->assertDontSee('data-mode="upload"',false)->assertDontSee('lyria-3',false);
     }
+    public function test_v2_has_exactly_one_pashto_mode_group(): void
+    {
+        $admin = User::factory()->create(['credit_balance' => 200, 'is_active' => true, 'role' => 'admin', 'locale' => 'ps']);
+        $response = $this->actingAs($admin)->get(route('create'))->assertOk();
+        $dom = new \DOMDocument();
+        @$dom->loadHTML($response->getContent());
+        $xpath = new \DOMXPath($dom);
+        self::assertSame(1, $xpath->query('//*[@id="create-v2-pashto"]')->length);
+        self::assertSame(2, $xpath->query('//input[@name="pashto_mode"]')->length);
+        self::assertSame(2, $xpath->query('//form[@id="create-v2-song-form"]//*[@id="create-v2-pashto"]//input[@name="pashto_mode" and @type="radio"]')->length);
+        self::assertSame(1, $xpath->query('//input[@name="pashto_mode" and @value="dev_pro_60"]')->length);
+        self::assertSame(0, $xpath->query('//input[@name="generation_mode"] | //*[@id="create-song-form"]')->length);
+        if ($fixture = getenv('SHRANG_DURATION_BROWSER_FIXTURE')) {
+            file_put_contents($fixture, $response->getContent());
+            chmod($fixture, 0600);
+            $old = $this->withSession(['_old_input' => ['pashto_mode' => 'dev_clip_30', 'language' => 'ps']])
+                ->get(route('create'))->assertOk();
+            file_put_contents($fixture.'.old-30.html', $old->getContent());
+            chmod($fixture.'.old-30.html', 0600);
+        }
+    }
+
     public function test_enabled_flag_uses_saved_language_and_balance_after(): void
     {
         AdminSetting::create(['key'=>AdminSettingsService::CREATE_V2_KEY,'value'=>'1','cast'=>'bool','group'=>'generation']); app(AdminSettingsService::class)->flush(AdminSettingsService::CREATE_V2_KEY);

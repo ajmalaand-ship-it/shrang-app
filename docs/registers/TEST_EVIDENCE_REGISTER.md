@@ -1,5 +1,13 @@
 # Test Evidence Register
 
+## 2026-11-29 — CREATE-V2-REVIEW-01 duration-only evidence
+
+- Mandatory `SHRANG_TEST_ENVIRONMENT=isolated`, SQLite `:memory:` barrier retained; no LIVE database tests. Focused CreateV2/ClipSongPolicy scope: **16 tests /293 assertions PASS**, including rendered group uniqueness and selected60 → queued `dev_pro_60` → worker metadata/requested `lyria-3-pro-preview` /60 → mocked provider request. V2/default and v1 remain Clip30; no acoustic duration claim from synthetic audio.
+- Combined affected scope: **86 tests /871 assertions**, no assertion failures; **15 risky cases** in unchanged PromptServiceTest report retained error/exception handlers. Unchanged companion scope independently reproduces those warnings (70 tests /578 assertions). They remain a verification limit outside this correction.
+- Actual browser JS tests at1440/390px use isolated synthetic Blade fixtures and intercept every request. Previous module fails the reload-preserves60 assertion; correction passes reload, language/mismatch actions, flashed-input precedence, one posted60 value and next-song default30. No JS errors or real provider requests. Existing standalone detector tests, JS syntax, source/served identity, PHP lint and diff checks pass.
+- Read-only analytics confirms a fresh Create page between explicit60 selection and30 submission. Existing two admin outputs independently probe30.772167s, and saved requested/reported model is Clip. No new generation/provider/payment/database-setting write.
+- Authorized `php artisan queue:restart` changes worker PID680623→819896, started2026-11-29 04:34:37UTC after latest application PHP modification. Flag remains OFF. Ajmal subsequently confirms Experimental60 produced a longer Pashto song; issue01 FIXED / DONE / OWNER CONFIRMED, Step4 commit explicitly authorized, no push. Exact acoustic duration was not independently measured in this acceptance step. Private evidence `/home/shrang/experiments/create-v2-duration-20261129/`.
+
 ## 2026-11-28 — CREATE-SONG-V2 technical evidence
 
 - PHP/translation syntax, JavaScript syntax, Blade compilation, route registration, CSS/JS source-to-served identity and `git diff --check` pass. The standalone detector browser-module test passes.
