@@ -111,7 +111,7 @@ class SongController extends Controller
             },
         );
         if (! $job->wasRecentlyCreated) {
-            return redirect()->route('studio.show', $job->clip_id);
+            return redirect()->route('progress.show', $job);
         }
         $result = ['job' => $job, 'clip' => $job->clip];
 
@@ -127,8 +127,9 @@ class SongController extends Controller
         }
 
         try {
+            app(\App\Services\GenerationRetryService::class)->rememberAudio($result['job'], $validated['lyrics'], $pronunciationMode, $singingVersion);
             if ($validated['language'] === 'ps') {
-                $result['job']->update(['request_metadata' => ['pronunciation_mode' => $pronunciationMode, 'singing_version' => $singingVersion, 'original_lyrics' => $validated['lyrics'], 'preparation_evidence' => $preparationEvidence]]);
+                $result['job']->update(['request_metadata' => [...($result['job']->request_metadata ?? []), 'pronunciation_mode' => $pronunciationMode, 'singing_version' => $singingVersion, 'original_lyrics' => $validated['lyrics'], 'preparation_evidence' => $preparationEvidence]]);
             }
 
             GenerateSongJob::dispatch($result['job']->id, [
@@ -143,7 +144,7 @@ class SongController extends Controller
         } catch (\Throwable) {
             app(GenerationTerminalService::class)->fail($result['job']->id, 'queue_dispatch_failed');
 
-            return redirect()->route('create')->with('error', 'Generation could not be queued. Please try again.');
+            return redirect()->route('progress.show', $result['job']);
         }
 
         app(ProductAnalytics::class)->capture('song_submitted', (string) $user->id, 'song-submitted:'.$result['job']->id, now()->toIso8601String(), [
@@ -153,6 +154,6 @@ class SongController extends Controller
             'pashto_option' => $validated['language'] === 'ps' ? ($generationMode ?? 'dev_clip_30') : null,
         ]);
 
-        return redirect()->route('studio.show', $result['clip']->id);
+        return redirect()->route('progress.show', $result['job']);
     }
 }

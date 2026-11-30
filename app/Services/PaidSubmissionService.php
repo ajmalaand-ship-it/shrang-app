@@ -14,6 +14,32 @@ use Ramsey\Uuid\Uuid;
 
 class PaidSubmissionService
 {
+    private function remember(GenerationJob $job, Request $request, array $input): void
+    {
+        $route = $request->route()?->getName();
+        if (! in_array($route, GenerationRetryService::ROUTES, true)) {
+            return;
+        }
+        $kind = match ($job->job_class) {
+            GenerateCoverImageJob::class => 'cover', GenerateReelJob::class => 'reel',
+            \App\Jobs\GenerateBedMusicJob::class => 'bed', default => 'song',
+        };
+        $cohort = $route === 'studio.audio.regenerate' ? $kind.'_regeneration' : $kind;
+        $duration = null;
+        if (in_array($kind, ['song', 'bed'], true)) {
+            $settings = app(AdminSettingsService::class);
+            $mode = $kind === 'bed'
+                ? ($settings->get('lyria_bed_mode') ?: 'dev_pro_180')
+                : \App\Services\AI\LyriaModeResolver::songMode($settings->get('lyria_song_mode'), (string) ($input['language'] ?? $job->clip->language),
+                    isset($input['song_length']) ? \App\Services\AI\LyriaModeResolver::SONG_LENGTH_MODES[(int) $input['song_length']] : ($input['pashto_mode'] ?? null));
+            $duration = \App\Services\AI\LyriaModeResolver::resolve($mode, 'dev_pro_60')['duration_seconds'];
+        } else {
+            $duration = $job->clip->mediaAssets()->whereIn('type', ['song_audio', 'bed_audio', 'uploaded_audio'])->where('is_primary', true)->where('lifecycle_status', 'ready')->value('duration_seconds');
+        }
+        $job->update(['progress_stage' => 'queued', 'retry_request' => ['route' => $route, 'input' => $input],
+            'request_metadata' => [...($job->request_metadata ?? []), 'progress_kind' => $cohort, 'requested_duration' => $duration]]);
+    }
+
     /** Claim a submitted action before any reservation or queue dispatch. */
     public function claim(Request $request, array $input, string $jobClass, ?Clip $clip = null, array $activeClasses = [], ?Closure $create = null): GenerationJob
     {
@@ -26,7 +52,7 @@ class PaidSubmissionService
             (string) $request->user()->id, $request->path(), strtolower($token), $input,
         ], JSON_THROW_ON_ERROR))->toString();
 
-        return DB::transaction(function () use ($request, $id, $jobClass, $clip, $activeClasses, $create): GenerationJob {
+        return DB::transaction(function () use ($request, $input, $id, $jobClass, $clip, $activeClasses, $create): GenerationJob {
             // Serialize creation only; this does not limit the user's active jobs.
             User::query()->whereKey($request->user()->id)->lockForUpdate()->firstOrFail();
             // A current locking read sees the winner even under MySQL REPEATABLE READ.
@@ -43,7 +69,9 @@ class PaidSubmissionService
                 }
             }
             if ($create) {
-                return $create($id);
+                $job = $create($id);
+                $this->remember($job, $request, $input);
+                return $job;
             }
             $job = new GenerationJob([
                 'user_id' => $request->user()->id, 'clip_id' => $clip->id,
@@ -56,7 +84,9 @@ class PaidSubmissionService
                 'status' => 'pending', 'progress_pct' => 0, 'credits_reserved' => 0,
             ]);
             $job->id = $id;
+            $job->progress_stage = 'queued';
             $job->save();
+            $this->remember($job, $request, $input);
 
             return $job;
         });

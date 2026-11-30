@@ -32,14 +32,17 @@ class GenerationJob extends Model
 
     protected $fillable = [
         'user_id', 'clip_id', 'job_class', 'ai_provider',
-        'status', 'progress_pct', 'progress_message',
+        'status', 'progress_pct', 'progress_message', 'progress_stage', 'retry_request',
         'credits_reserved', 'credits_charged',
         'provider_job_id', 'provider_response', 'request_metadata',
         'error_message', 'attempts',
         'started_at', 'completed_at',
     ];
 
+    protected $hidden = ['retry_request'];
+
     protected $casts = [
+        'retry_request' => 'encrypted:array',
         'provider_response' => 'array',
         'request_metadata' => 'array',
         'started_at' => 'datetime',

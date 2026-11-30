@@ -1,0 +1,92 @@
+<?php
+
+namespace App\Services;
+
+use App\Jobs\GenerateBedMusicJob;
+use App\Jobs\GenerateCoverImageJob;
+use App\Jobs\GenerateReelJob;
+use App\Models\CreditReservation;
+use App\Models\CreditTransaction;
+use App\Models\GenerationJob;
+use Illuminate\Support\Facades\Cache;
+
+final class GenerationProgressService
+{
+    public function kind(GenerationJob $job): string
+    {
+        return match ($job->job_class) {
+            GenerateBedMusicJob::class => 'bed',
+            GenerateCoverImageJob::class => 'cover',
+            GenerateReelJob::class => 'reel',
+            default => 'song',
+        };
+    }
+
+    public function typicalRange(GenerationJob $job): ?array
+    {
+        $metadata = $job->request_metadata ?? [];
+        $mode = $metadata['progress_mode'] ?? $metadata['mode'] ?? null;
+        $cohort = $metadata['progress_kind'] ?? null;
+        if (! is_string($mode) || ! is_string($cohort)) {
+            return null;
+        }
+        $range = Cache::remember('progress:timing:v1:'.hash('sha256', $job->job_class.'|'.$cohort.'|'.$mode), 300, function () use ($job, $mode, $cohort) {
+            $durations = GenerationJob::query()->where('job_class', $job->job_class)->where('status', 'done')
+                ->whereBetween('completed_at', [now()->subDays(30), now()])
+                ->where('request_metadata->progress_kind', $cohort)
+                ->where(function ($query) use ($mode) {
+                    $query->where('request_metadata->progress_mode', $mode)
+                        ->orWhere(fn ($q) => $q->whereNull('request_metadata->progress_mode')->where('request_metadata->mode', $mode));
+                })->get(['created_at', 'completed_at'])->map(fn ($row) => $row->created_at->diffInSeconds($row->completed_at, false))
+                ->filter(fn ($seconds) => $seconds >= 0)->sort()->values();
+            $n = $durations->count();
+
+            return $n < 10 ? false : ['p50' => (int) ceil($durations[(int) ceil(.5 * $n) - 1]),
+                'p75' => (int) ceil($durations[(int) ceil(.75 * $n) - 1]), 'samples' => $n];
+        });
+
+        return $range ?: null;
+    }
+
+    public function released(GenerationJob $job): bool
+    {
+        return CreditReservation::where('generation_job_id', $job->id)->where('status', 'released')->whereNotNull('released_at')->exists()
+            && ! CreditTransaction::where('reference_id', $job->id)->where('type', 'debit')->exists();
+    }
+
+    public function payload(GenerationJob $job): array
+    {
+        $kind = $this->kind($job);
+        $stage = match ($job->status) {
+            'done' => 'done', 'failed' => 'failed',
+            default => $job->progress_stage ?? ($job->status === 'pending' ? 'queued' : 'generating'),
+        };
+        $busy = in_array($job->status, ['pending', 'running'], true);
+        $end = $busy ? now() : ($job->completed_at ?? now());
+        $elapsed = max(0, (int) $job->created_at->diffInSeconds($end, false));
+        $typical = $this->typicalRange($job);
+        $delayedAfter = $typical ? 2 * $typical['p75'] : 300;
+        $delayed = $busy && $elapsed > $delayedAfter;
+        $failure = $job->status === 'failed' && $job->clip ? app(FailurePresentationService::class)->forClip($job->clip, $job) : null;
+        $labels = __('ui.progress');
+        $result = $job->clip_id ? route('studio.show', $job->clip_id).match ($kind) {
+            'cover' => '#studio-cover', 'reel' => '#studio-reel-player', default => '',
+        } : null;
+        // Admins can inspect progress without broadening private Studio permissions.
+        if (auth()->user()?->isAdmin() && auth()->id() !== $job->user_id) {
+            $result = route('admin.clips.index');
+        }
+
+        return [
+            'id' => $job->id, 'status' => $job->status, 'progress_stage' => $stage,
+            'failed_stage' => $job->request_metadata['failed_progress_stage'] ?? 'generating',
+            'kind' => $kind, 'elapsed_seconds' => $elapsed, 'created_at' => $job->created_at->toIso8601String(),
+            'typical_range' => $typical, 'delayed_after_seconds' => $delayedAfter, 'delayed' => $delayed,
+            'status_text' => $delayed ? $labels['still_working'] : ($labels['stages'][$stage] ?? $labels['composing'][$kind]),
+            'title' => $labels[$job->status === 'done' ? 'ready' : ($job->status === 'failed' ? 'failed' : 'creating')][$kind],
+            'failure_presentation' => $failure ? ['message' => __($failure['reason_key']), 'credits_released' => $this->released($job)] : null,
+            'result_url' => $job->status === 'done' ? $result : null,
+            'can_retry' => $job->status === 'failed' && $job->user_id === auth()->id() && (bool) $job->retry_request,
+        ];
+    }
+}

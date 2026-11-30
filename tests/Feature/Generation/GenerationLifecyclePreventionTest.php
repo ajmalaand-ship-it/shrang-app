@@ -32,6 +32,8 @@ class GenerationLifecyclePreventionTest extends TestCase
         Schema::create('users', fn (Blueprint $t) => [$t->uuid('id')->primary(), $t->integer('credit_balance'), $t->timestamps()]);
         Schema::create('clips', fn (Blueprint $t) => [$t->uuid('id')->primary(), $t->uuid('user_id'), $t->string('status'), $t->timestamps()]);
         Schema::create('generation_jobs', function (Blueprint $t): void {
+            $t->string('progress_stage')->nullable();
+            $t->text('retry_request')->nullable();
             $t->uuid('id')->primary();
             $t->uuid('user_id');
             $t->uuid('clip_id')->nullable();

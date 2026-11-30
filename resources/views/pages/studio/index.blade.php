@@ -71,37 +71,7 @@ $displayTitle = $clip->display_title;
 
 {{-- ═══════════════════ PROCESSING ═══════════════════ --}}
 @if($clip->status === 'processing')
-<div class="sh-card">
-    <div class="sh-card__body studio-processing">
-        <p class="sh-heading">Generating your {{ strtolower($typeLabel) }}...</p>
-        <p class="sh-text-muted" style="margin-bottom:1.5rem;">{{ __('ui.studio.processing_hint') }}</p>
-        <div class="studio-progress">
-            <div class="studio-progress__bar studio-progress__bar--pulse" id="progress-bar"></div>
-        </div>
-    </div>
-</div>
-<script>
-(function(){
-    var jobId = '{{ $latestJob ? $latestJob->id : "" }}';
-    var csrf  = document.querySelector('meta[name=csrf-token]') ? document.querySelector('meta[name=csrf-token]').content : '';
-    if (!jobId) { setTimeout(function(){ location.reload(); }, 5000); return; }
-    var tries = 0;
-    function poll() {
-        tries++;
-        if (tries > 80) { location.reload(); return; }
-        fetch('/studio/job-status/' + jobId, {
-            headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': csrf, 'X-Requested-With': 'XMLHttpRequest' }
-        })
-        .then(function(r) { return r.json(); })
-        .then(function(d) {
-            if (d.status === 'done' || d.status === 'failed') { setTimeout(function() { location.reload(); }, 500); }
-            else { setTimeout(poll, 3000); }
-        })
-        .catch(function() { setTimeout(poll, 5000); });
-    }
-    setTimeout(poll, 3000);
-})();
-</script>
+<p class="sh-text-muted">{{ __('ui.progress.processing') }} @if($latestJob)<a href="{{ route('progress.show', $latestJob) }}">{{ __('ui.progress.view') }}</a>@endif</p>
 
 {{-- ═══════════════════ FAILED ═══════════════════ --}}
 @elseif($clip->status === 'failed')
@@ -217,39 +187,7 @@ $displayTitle = $clip->display_title;
 </div>
 
 
-@if(isset($audioJob) && $audioJob)
-<script>
-(function(){
-    var jobId = '{{ $audioJob->id }}';
-    var resultKey = 'shrang.audio-regeneration-result.{{ $clip->id }}';
-    var csrf  = document.querySelector('meta[name=csrf-token]') ? document.querySelector('meta[name=csrf-token]').content : '';
-    var tries = 0;
 
-    function pollAudioJob() {
-        tries++;
-        if (tries > 120) { location.reload(); return; }
-
-        fetch('/studio/job-status/' + jobId, {
-            headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': csrf, 'X-Requested-With': 'XMLHttpRequest' }
-        })
-        .then(function(r) { return r.json(); })
-        .then(function(d) {
-            if (d.status === 'done' || d.status === 'failed') {
-                try { window.sessionStorage.setItem(resultKey, d.status); } catch (e) {}
-                setTimeout(function() { location.reload(); }, 700);
-            } else {
-                setTimeout(pollAudioJob, 3000);
-            }
-        })
-        .catch(function() {
-            setTimeout(pollAudioJob, 5000);
-        });
-    }
-
-    setTimeout(pollAudioJob, 3000);
-})();
-</script>
-@endif
 
 {{-- CLIP HERO --}}
 <div class="studio-hero__identity">
@@ -397,7 +335,7 @@ $displayTitle = $clip->display_title;
     </div>
     <div class="sh-card__body">
         @if(isset($audioJob) && $audioJob)
-            <div class="sh-notice sh-notice--info studio-notice">{{ __('ui.studio.regen_running') }}</div>
+            <div class="sh-notice sh-notice--info studio-notice">{{ __('ui.progress.processing') }} <a href="{{ route('progress.show', $audioJob) }}">{{ __('ui.progress.view') }}</a></div>
         @else
             <p class="studio-video-help" style="margin-top:0;">{{ __('ui.studio.regen_help') }}</p>
 
@@ -546,6 +484,7 @@ $displayTitle = $clip->display_title;
         </span>
         <span class="studio-section-status studio-section-status--{{ $coverState }}">
             {{ $assetStatusLabels['cover'] }}
+            @if($coverJob && in_array($coverJob->status, ['pending', 'running']))<a href="{{ route('progress.show', $coverJob) }}">{{ __('ui.progress.view') }}</a>@endif
         </span>
     </div>
 
@@ -610,36 +549,37 @@ $displayTitle = $clip->display_title;
         </div>
 
         {{-- Generate With AI tab --}}
+        @php($progressCover = session('progress_cover', []))
         <div class="studio-cover-tabpane" data-cover-pane="ai">
             <form method="POST" action="{{ route('studio.cover', $clip) }}">
                 @csrf
                 <input type="hidden" name="submission_token" value="{{ (string) \Illuminate\Support\Str::uuid() }}">
-                <input type="hidden" name="text_on_cover" value="none">
+                <input type="hidden" name="text_on_cover" value="{{ $progressCover['text_on_cover'] ?? 'none' }}">
                 <div class="studio-cover-grid studio-cover-grid--ai">
                     <div class="sh-field">
                         <label class="sh-label">{{ __('ui.studio.cover_style_label') }}</label>
                         <div class="sh-radio-group sh-radio-group--pills">
-                            <label class="sh-radio"><input type="radio" name="style" value="artistic" checked><span>Artistic music album cover</span></label>
-                            <label class="sh-radio"><input type="radio" name="style" value="photo"><span>Photo-realistic scene</span></label>
-                            <label class="sh-radio"><input type="radio" name="style" value="poetic"><span>Poetic / symbolic</span></label>
-                            <label class="sh-radio"><input type="radio" name="style" value="cultural"><span>Traditional cultural style</span></label>
-                            <label class="sh-radio"><input type="radio" name="style" value="cinematic"><span>Modern cinematic</span></label>
-                            <label class="sh-radio"><input type="radio" name="style" value="minimal"><span>Minimal / clean</span></label>
-                            <label class="sh-radio"><input type="radio" name="style" value="dramatic"><span>Dramatic emotional</span></label>
+                            <label class="sh-radio"><input type="radio" name="style" value="artistic" @checked(($progressCover['style'] ?? 'artistic') === 'artistic')><span>Artistic music album cover</span></label>
+                            <label class="sh-radio"><input type="radio" name="style" value="photo" @checked(($progressCover['style'] ?? 'artistic') === 'photo')><span>Photo-realistic scene</span></label>
+                            <label class="sh-radio"><input type="radio" name="style" value="poetic" @checked(($progressCover['style'] ?? 'artistic') === 'poetic')><span>Poetic / symbolic</span></label>
+                            <label class="sh-radio"><input type="radio" name="style" value="cultural" @checked(($progressCover['style'] ?? 'artistic') === 'cultural')><span>Traditional cultural style</span></label>
+                            <label class="sh-radio"><input type="radio" name="style" value="cinematic" @checked(($progressCover['style'] ?? 'artistic') === 'cinematic')><span>Modern cinematic</span></label>
+                            <label class="sh-radio"><input type="radio" name="style" value="minimal" @checked(($progressCover['style'] ?? 'artistic') === 'minimal')><span>Minimal / clean</span></label>
+                            <label class="sh-radio"><input type="radio" name="style" value="dramatic" @checked(($progressCover['style'] ?? 'artistic') === 'dramatic')><span>Dramatic emotional</span></label>
                         </div>
                     </div>
                     <div class="sh-field">
                         <label class="sh-label">{{ __('ui.studio.cover_mood_label') }}</label>
                         <div class="sh-radio-group sh-radio-group--pills">
-                            <label class="sh-radio"><input type="radio" name="mood" value="" checked><span>Any mood</span></label>
-                            <label class="sh-radio"><input type="radio" name="mood" value="calm"><span>Calm</span></label>
-                            <label class="sh-radio"><input type="radio" name="mood" value="romantic"><span>Romantic</span></label>
-                            <label class="sh-radio"><input type="radio" name="mood" value="sad"><span>Sad</span></label>
-                            <label class="sh-radio"><input type="radio" name="mood" value="hopeful"><span>Hopeful</span></label>
-                            <label class="sh-radio"><input type="radio" name="mood" value="patriotic"><span>Patriotic</span></label>
-                            <label class="sh-radio"><input type="radio" name="mood" value="mystical"><span>Mystical</span></label>
-                            <label class="sh-radio"><input type="radio" name="mood" value="joyful"><span>Joyful</span></label>
-                            <label class="sh-radio"><input type="radio" name="mood" value="dramatic"><span>Dramatic</span></label>
+                            <label class="sh-radio"><input type="radio" name="mood" value="" @checked(($progressCover['mood'] ?? '') === '')><span>Any mood</span></label>
+                            <label class="sh-radio"><input type="radio" name="mood" value="calm" @checked(($progressCover['mood'] ?? '') === 'calm')><span>Calm</span></label>
+                            <label class="sh-radio"><input type="radio" name="mood" value="romantic" @checked(($progressCover['mood'] ?? '') === 'romantic')><span>Romantic</span></label>
+                            <label class="sh-radio"><input type="radio" name="mood" value="sad" @checked(($progressCover['mood'] ?? '') === 'sad')><span>Sad</span></label>
+                            <label class="sh-radio"><input type="radio" name="mood" value="hopeful" @checked(($progressCover['mood'] ?? '') === 'hopeful')><span>Hopeful</span></label>
+                            <label class="sh-radio"><input type="radio" name="mood" value="patriotic" @checked(($progressCover['mood'] ?? '') === 'patriotic')><span>Patriotic</span></label>
+                            <label class="sh-radio"><input type="radio" name="mood" value="mystical" @checked(($progressCover['mood'] ?? '') === 'mystical')><span>Mystical</span></label>
+                            <label class="sh-radio"><input type="radio" name="mood" value="joyful" @checked(($progressCover['mood'] ?? '') === 'joyful')><span>Joyful</span></label>
+                            <label class="sh-radio"><input type="radio" name="mood" value="dramatic" @checked(($progressCover['mood'] ?? '') === 'dramatic')><span>Dramatic</span></label>
                         </div>
                     </div>
                 </div>
@@ -648,7 +588,7 @@ $displayTitle = $clip->display_title;
                         {{ __('ui.studio.visual_dir_label') }}
                         <span class="studio-optional">{{ __('ui.studio.visual_dir_opt') }}</span>
                     </label>
-                    <input type="text" name="visual_direction" class="sh-input sh-input--sm" placeholder="{{ __('ui.studio.visual_dir_ph') }}">
+                    <input type="text" name="visual_direction" value="{{ $progressCover['visual_direction'] ?? '' }}" data-ph-sensitive class="sh-input sh-input--sm" placeholder="{{ __('ui.studio.visual_dir_ph') }}">
                 </div>
                 <div class="studio-cover-ai-actions">
                     <button type="submit" class="sh-btn sh-btn--primary sh-btn--sm studio-cover-generate-btn">
@@ -753,7 +693,7 @@ $displayTitle = $clip->display_title;
 
     <div class="sh-card__body">
         @if(isset($reelJob) && $reelJob && in_array($reelJob->status, ['pending', 'running']))
-            <div class="sh-notice sh-notice--info studio-notice">{{ __('ui.studio.reel_being_created') }}</div>
+            <div class="sh-notice sh-notice--info studio-notice">{{ __('ui.progress.processing') }} <a href="{{ route('progress.show', $reelJob) }}">{{ __('ui.progress.view') }}</a></div>
         @else
             <p class="studio-video-help studio-reel-intro">{{ __('ui.studio.reel_source_help') }}</p>
 
@@ -957,6 +897,7 @@ $displayTitle = $clip->display_title;
 @endif
 </div>
 
+
 <script>
 // ── Upload cover filename display ──────────────────────────────────
 var _csub = document.querySelector(".studio-cover-upload-submit"); if(_csub){ var _ci=document.getElementById("cover_file"); if(_ci && _ci.files && _ci.files.length){ _csub.disabled=false; } }
@@ -1147,56 +1088,6 @@ async function studioShare(btn) {
     };
 })();
 
-// ── Reel polling ────────────────────────────────────────────────────
-(function() {
-    var reelJobStatus = "{{ isset($reelJob) && $reelJob ? $reelJob->status : 'none' }}";
-    if (reelJobStatus === "pending" || reelJobStatus === "running") {
-        var clipId = "{{ $clip->id }}";
-        var csrf   = document.querySelector("meta[name=csrf-token]") ? document.querySelector("meta[name=csrf-token]").content : "";
-        var tries  = 0;
-        function pollReel() {
-            tries++;
-            if (tries > 60) return;
-            fetch("/studio/clip-status/" + clipId, {
-                headers: { "Accept": "application/json", "X-CSRF-TOKEN": csrf, "X-Requested-With": "XMLHttpRequest" }
-            })
-            .then(function(r) { return r.json(); })
-            .then(function(d) {
-                if (d.reel_ready) { location.reload(); }
-                else if (d.reel_status === "failed") { location.reload(); }
-                else { setTimeout(pollReel, 5000); }
-            })
-            .catch(function() { setTimeout(pollReel, 7000); });
-        }
-        setTimeout(pollReel, 5000);
-    }
-})();
-
-// ── Cover polling (TODO: replace with proper job status endpoint) ─
-(function() {
-    var hasCover   = {{ $coverAsset ? 'true' : 'false' }};
-    var sessionMsg = '{{ addslashes(session("success") ?? "") }}';
-    if (!hasCover) {
-        var clipId = '{{ $clip->id }}';
-        var csrf   = document.querySelector('meta[name=csrf-token]') ? document.querySelector('meta[name=csrf-token]').content : '';
-        var t = 0;
-        function pollCover() {
-            t++;
-            if (t > 40) { var gb = document.getElementById('studio-flash-success'); if (gb) gb.style.display = 'none'; return; }
-            fetch('/studio/clip-status/' + clipId, {
-                headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': csrf, 'X-Requested-With': 'XMLHttpRequest' }
-            })
-            .then(function(r) { return r.json(); })
-            .then(function(d) {
-                if (d.cover_ready) { location.reload(); }
-                else if (d.cover_status === 'failed') { var e = document.getElementById('cover-gen-error'); if (e) e.style.display = 'block'; var b = document.getElementById('studio-flash-success'); if (b) b.style.display = 'none'; }
-                else { setTimeout(pollCover, 4000); }
-            })
-            .catch(function() { setTimeout(pollCover, 6000); });
-        }
-        setTimeout(pollCover, 4000);
-    }
-})();
 </script>
 <script>
 (function () {

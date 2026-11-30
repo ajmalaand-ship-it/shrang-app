@@ -70,9 +70,9 @@ function initCreateV2(root) {
     let saved = read(draftKey) || (errorStep ? read(draftKey + '.pending') : null) || {};
     if (typeof saved !== 'object' || Array.isArray(saved)) saved = {};
     let lengths = saved.lengths && typeof saved.lengths === 'object' && !Array.isArray(saved.lengths) ? saved.lengths : {};
-    let currentStep = errorStep || Math.min(6, Math.max(1, Number(saved.step) || 1));
+    let currentStep = errorStep || Number(root.dataset.prefillStep) || Math.min(6, Math.max(1, Number(saved.step) || 1));
     let furthestStep = Math.max(currentStep, Math.min(6, Number(saved.furthest) || 1));
-    let bedMode = errorStep ? (JSON.parse(root.dataset.errorFields).some(key => ['purpose', 'mood', 'description'].includes(key)) || saved.bedMode === true) : saved.bedMode === true;
+    let bedMode = root.dataset.prefillMode === 'bed' ? true : root.dataset.prefillMode === 'song' ? false : errorStep ? (JSON.parse(root.dataset.errorFields).some(key => ['purpose', 'mood', 'description'].includes(key)) || saved.bedMode === true) : saved.bedMode === true;
     let submitting = false;
     let warnedPair = null;
     let dialogTrigger = null;

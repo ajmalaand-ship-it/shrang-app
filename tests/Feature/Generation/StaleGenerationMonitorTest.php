@@ -21,6 +21,8 @@ class StaleGenerationMonitorTest extends TestCase
         $this->assertIsolatedTestDatabase();
         Schema::dropAllTables();
         Schema::create('generation_jobs', function (Blueprint $t): void {
+            $t->string('progress_stage')->nullable();
+            $t->text('retry_request')->nullable();
             $t->uuid('id')->primary();
             $t->uuid('user_id')->nullable();
             $t->string('job_class');

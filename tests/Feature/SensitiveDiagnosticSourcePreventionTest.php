@@ -35,6 +35,8 @@ final class SensitiveDiagnosticSourcePreventionTest extends TestCase
             $table->timestamp('deletion_started_at')->nullable();
         });
         Schema::create('generation_jobs', function (Blueprint $table): void {
+            $table->string('progress_stage')->nullable();
+            $table->text('retry_request')->nullable();
             $table->uuid('id')->primary();
             $table->uuid('user_id');
             $table->string('job_class');

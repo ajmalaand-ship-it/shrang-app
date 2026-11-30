@@ -159,7 +159,8 @@ class PaidSubmissionTest extends TestCase
     {
         [$user, $url, $input] = $this->fixture('song');
         Bus::shouldReceive('dispatch')->once()->andThrow(new \RuntimeException('Synthetic dispatch failure'));
-        $this->actingAs($user)->post($url, $input)->assertRedirect(route('create'));
+        $response = $this->actingAs($user)->post($url, $input)->assertRedirect();
+        $response->assertRedirect(route('progress.show', GenerationJob::firstOrFail()));
         $this->post($url, $input)->assertRedirect();
         $this->assertDatabaseCount('generation_jobs', 1);
         $this->assertDatabaseHas('credit_reservations', ['status' => 'released']);

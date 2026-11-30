@@ -1,0 +1,395 @@
+<?php
+
+namespace Tests\Feature\Generation;
+
+use App\Jobs\GenerateBedMusicJob;
+use App\Jobs\GenerateCoverImageJob;
+use App\Jobs\GenerateReelJob;
+use App\Jobs\GenerateSongJob;
+use App\Models\Clip;
+use App\Models\GenerationJob;
+use App\Models\MediaAsset;
+use App\Models\User;
+use App\Services\AccountWriteGuard;
+use App\Services\AI\AIService;
+use App\Services\AI\GeminiProvider;
+use App\Services\GenerationFailureDiagnostics;
+use App\Services\GenerationProgressService;
+use App\Services\GenerationTerminalService;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Bus;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Symfony\Component\Process\Process;
+use Tests\Support\BuildsIsolatedMediaSchema;
+use Tests\TestCase;
+
+class GenerationProgressTest extends TestCase
+{
+    use BuildsIsolatedMediaSchema;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->assertIsolatedTestDatabase();
+        $this->rebuildIsolatedMediaSchema();
+        $this->useIsolatedMediaDisks();
+        $this->addBillingSchema();
+        Schema::table('ai_usage_logs', fn (Blueprint $t) => $t->string('error_code')->nullable());
+        DB::table('admin_settings')->insert(['key' => 'create_v2_enabled', 'value' => '1', 'cast' => 'bool']);
+        Http::preventStrayRequests();
+        Bus::fake();
+    }
+
+    public static function actions(): array
+    {
+        return array_map(fn ($a) => [$a], ['song', 'bed', 'song-regeneration', 'bed-regeneration', 'cover', 'reel']);
+    }
+
+    #[DataProvider('actions')]
+    public function test_submit_redirect_and_failed_retry_use_normal_billing_once(string $action): void
+    {
+        [$user,$url,$input,$class] = $this->fixture($action);
+        $input += ['description' => 'Synthetic description', 'song_length' => 180];
+        $this->actingAs($user)->post($url, $input)->assertSessionHasNoErrors()->assertRedirect();
+        $old = GenerationJob::firstOrFail();
+        $this->assertSame('queued', $old->progress_stage);
+        $this->assertNotEmpty($old->retry_request);
+        $this->assertStringNotContainsString('Synthetic', DB::table('generation_jobs')->value('retry_request'));
+        $this->assertArrayNotHasKey('retry_request', $old->toArray());
+        $this->get(route('progress.show', $old))->assertOk()->assertDontSee('Synthetic description');
+        app(GenerationTerminalService::class)->fail($old->id, 'terminal_provider_or_output_failure');
+        $this->assertSame('released', DB::table('credit_reservations')->where('generation_job_id', $old->id)->value('status'));
+        $first = $this->post(route('progress.retry', $old))->assertSessionHasNoErrors()->assertRedirect();
+        $this->post(route('progress.retry', $old))->assertRedirect($first->headers->get('Location'));
+        $this->assertDatabaseCount('generation_jobs', 2);
+        $this->assertDatabaseCount('credit_reservations', 2);
+        $this->assertDatabaseCount('credit_transactions', 0);
+        Bus::assertDispatchedTimes($class, 2);
+        $new = GenerationJob::where('id', '!=', $old->id)->firstOrFail();
+        $this->assertEquals($old->retry_request, $new->retry_request);
+        $first->assertRedirect(route('progress.show', $new));
+        Http::assertNothingSent();
+    }
+
+    public function test_policy_owner_admin_stranger_and_guest_and_retry_denial(): void
+    {
+        [$owner,$url,$input] = $this->fixture('song');
+        $this->actingAs($owner)->post($url, $input);
+        $job = GenerationJob::firstOrFail();
+        $this->get(route('progress.show', $job))->assertOk()->assertHeader('Cache-Control', 'no-store, private');
+        $this->getJson(route('studio.job.status', $job))->assertOk()->assertJsonPath('progress_stage', 'queued')->assertJsonMissingPath('retry_request');
+        $other = User::factory()->create(['is_active' => true]);
+        $response = $this->actingAs($other)->get(route('progress.show', $job));
+        $this->assertSame(403, $response->status(), (string) $response->headers->get('Location'));
+        $this->getJson(route('studio.job.status', $job))->assertNotFound();
+        $this->post(route('progress.retry', $job))->assertForbidden();
+        $admin = User::factory()->create(['role' => 'admin', 'is_active' => true]);
+        $this->actingAs($admin)->get(route('progress.show', $job))->assertOk();
+        $this->getJson(route('studio.job.status', $job))->assertOk();
+        $this->post(route('progress.retry', $job))->assertForbidden();
+        $this->actingAs($owner)->post(route('progress.retry', $job))->assertForbidden();
+        auth()->logout();
+        $this->get(route('progress.show', $job))->assertRedirect(route('login'));
+    }
+
+    public function test_timing_cohort_window_minimum_cache_and_elapsed_created_at(): void
+    {
+        [$user,$url,$input] = $this->fixture('song');
+        $this->actingAs($user)->post($url, $input);
+        $job = GenerationJob::firstOrFail();
+        $job->forceFill(['request_metadata' => ['progress_kind' => 'song', 'mode' => 'dev_pro_180'], 'created_at' => now()->subSeconds(301), 'started_at' => now()])->save();
+        $service = app(GenerationProgressService::class);
+        $this->assertNull($service->typicalRange($job));
+        $this->assertTrue($service->payload($job)['delayed']);
+        for ($i = 1; $i <= 9; $i++) {
+            $this->timingJob($job, $i * 10);
+        }
+        Cache::flush();
+        $this->assertNull($service->typicalRange($job));
+        $this->timingJob($job, 100);
+        // Insufficient samples are cached too.
+        $this->assertNull($service->typicalRange($job));
+        Cache::flush();
+        $range = $service->typicalRange($job);
+        $this->assertSame(['p50' => 50, 'p75' => 80, 'samples' => 10], $range);
+        $this->timingJob($job, 900, ['mode' => 'dev_pro_60']);
+        $this->timingJob($job, 900, ['progress_kind' => 'song_regeneration']);
+        $this->timingJob($job, 900, [], now()->subDays(31));
+        $this->timingJob($job, 900, [], now()->addDay());
+        Cache::flush();
+        $this->assertSame($range, $service->typicalRange($job));
+        $this->assertSame(301, $service->payload($job)['elapsed_seconds']);
+        $job->created_at = now()->subSeconds(160);
+        $this->assertFalse($service->payload($job)['delayed']);
+        $job->created_at = now()->subSeconds(161);
+        $this->assertTrue($service->payload($job)['delayed']);
+        $job->request_metadata = [];
+        $job->created_at = now()->subSeconds(300);
+        $this->assertFalse($service->payload($job)['delayed']);
+        $job->created_at = now()->subSeconds(301);
+        $this->assertTrue($service->payload($job)['delayed']);
+    }
+
+    private function timingJob(GenerationJob $job, int $seconds, array $overrides = [], $completed = null): void
+    {
+        $completed ??= now()->subMinute();
+        $copy = $job->replicate();
+        $copy->status = 'done';
+        $copy->completed_at = $completed;
+        $copy->created_at = $completed->copy()->subSeconds($seconds);
+        $copy->request_metadata = [...$job->request_metadata, ...$overrides];
+        $copy->save();
+    }
+
+    public function test_failure_presentation_requires_actual_release_without_debit(): void
+    {
+        [$user,$url,$input] = $this->fixture('song');
+        $this->actingAs($user)->post($url, $input);
+        $job = GenerationJob::firstOrFail();
+        app(GenerationTerminalService::class)->fail($job->id, 'terminal_provider_or_output_failure', null, GenerationFailureDiagnostics::fromResult(['finish_reason' => 'SAFETY'], 'safety', 1));
+        $job->refresh();
+        $service = app(GenerationProgressService::class);
+        $this->assertSame('failed', $job->progress_stage);
+        $this->assertTrue($service->released($job));
+        $this->assertTrue($service->payload($job)['failure_presentation']['credits_released']);
+        $this->assertSame(__('ui.failure.reason_restricted_content'), $service->payload($job)['failure_presentation']['message']);
+        DB::table('credit_reservations')->where('generation_job_id', $job->id)->update(['status' => 'expired']);
+        $this->assertFalse($service->released($job));
+        DB::table('credit_reservations')->where('generation_job_id', $job->id)->update(['status' => 'released']);
+        DB::table('credit_transactions')->insert(['id' => (string) Str::uuid(), 'user_id' => $user->id, 'type' => 'debit', 'amount' => 1, 'reason' => 'synthetic', 'reference_id' => $job->id, 'created_at' => now()]);
+        $this->assertFalse($service->released($job));
+    }
+
+    public function test_edit_prefill_is_private_and_full_and_events_reject_text(): void
+    {
+        [$user,$url,$input] = $this->fixture('song');
+        $input += ['style' => 'folk', 'song_length' => 180, 'voice' => 'female', 'creative_direction' => 'Synthetic direction'];
+        $this->actingAs($user)->post($url, $input);
+        $job = GenerationJob::firstOrFail();
+        app(GenerationTerminalService::class)->fail($job->id, 'queue_dispatch_failed');
+        $this->get(route('progress.edit', $job))->assertRedirect(route('create'))->assertSessionHasInput('lyrics', $input['lyrics'])->assertSessionHasInput('song_length', 180)->assertSessionHasInput('_progress_step', 2);
+        $prefill = $this->get(route('create'))->assertOk()->assertSee('data-prefill-mode="song"', false)->assertSee('Synthetic direction');
+        if ($dir = getenv('SHRANG_BROWSER_EVIDENCE_DIR')) file_put_contents($dir.'/progress-edit-song.html', $prefill->getContent());
+        $this->postJson(route('progress.event', $job), ['event' => 'progress_viewed', 'event_id' => (string) Str::uuid(), 'lyrics' => 'sensitive'])->assertOk();
+        Http::assertNothingSent();
+        $this->postJson(route('progress.event', $job), ['event' => 'anything', 'event_id' => (string) Str::uuid()])->assertUnprocessable();
+    }
+
+    #[DataProvider('actions')]
+    public function test_browser_fixtures_and_job_scoped_result_urls(string $action): void
+    {
+        [$user,$url,$input] = $this->fixture($action);
+        $this->actingAs($user)->post($url, $input);
+        $job = GenerationJob::firstOrFail();
+        $service = app(GenerationProgressService::class);
+        $kind = $service->kind($job);
+        $dir = getenv('SHRANG_BROWSER_EVIDENCE_DIR');
+        foreach (['queued', 'generating', 'saving', 'delayed', 'done', 'failed'] as $stage) {
+            $job->status = match ($stage) {
+                'done' => 'done','failed' => 'failed','queued' => 'pending',default => 'running'
+            };
+            $job->progress_stage = $stage === 'delayed' ? 'generating' : $stage;
+            $job->created_at = now()->subSeconds($stage === 'delayed' ? 301 : 12);
+            $job->completed_at = in_array($stage, ['done', 'failed']) ? now() : null;
+            $job->save();
+            $response = $this->get(route('progress.show', $job))->assertOk();
+            $this->assertStringNotContainsString($input['lyrics'], $response->getContent());
+            if ($dir) {
+                if (! is_dir($dir)) {
+                    mkdir($dir, 0700, true);
+                }file_put_contents($dir.'/progress-'.$action.'-'.$stage.'.html', $response->getContent());
+            }
+        }
+        $job->status = 'done';
+        $job->completed_at = now();
+        $job->save();
+        $payload = $service->payload($job);
+        $this->assertSame(route('studio.show', $job->clip_id).match ($kind) {
+            'cover' => '#studio-cover','reel' => '#studio-reel-player',default => ''
+        }, $payload['result_url']);
+        $this->assertFalse($payload['delayed']);
+        $this->assertFalse($payload['can_retry']);
+    }
+
+    #[DataProvider('actions')]
+    public function test_real_workers_expose_generating_saving_then_done(string $action): void
+    {
+        [$user,$url,$input,$class] = $this->fixture($action);
+        $this->actingAs($user)->post($url, $input)->assertSessionHasNoErrors();
+        $job = GenerationJob::firstOrFail();
+        $observed = [$job->progress_stage];
+        GenerationJob::updated(function ($updated) use ($job, &$observed) {
+            if ($updated->id === $job->id && $updated->wasChanged('progress_stage')) {
+                $observed[] = $updated->progress_stage;
+            }
+        });
+        MediaAsset::creating(function ($asset) use ($job, &$observed) {
+            if ($asset->generation_job_id === $job->id) {
+                $observed[] = GenerationJob::findOrFail($job->id)->progress_stage;
+                $this->assertSame('saving', end($observed));
+            }
+        });
+        $audioPath = Storage::disk('media_private')->path('synthetic/audio');
+        if (! is_dir(dirname($audioPath))) {
+            mkdir(dirname($audioPath), 0700, true);
+        }
+        (new Process(['/usr/bin/ffmpeg', '-y', '-f', 'lavfi', '-i', 'sine=frequency=440:duration=1.2', '-codec:a', 'libmp3lame', $audioPath.'.mp3']))->mustRun();
+        $bytes = file_get_contents($audioPath.'.mp3');
+        file_put_contents($audioPath, $bytes);
+        if (in_array($class, [GenerateSongJob::class, GenerateBedMusicJob::class], true)) {
+            $this->mock(AIService::class)->shouldReceive($class === GenerateSongJob::class ? 'generateMusic' : 'generateBed')->once()->andReturnUsing(function () use ($job, $bytes) {
+                $this->assertSame('generating', $job->fresh()->progress_stage);
+
+                return ['status' => 'done', 'audio_data' => base64_encode($bytes)];
+            });
+        }
+        if ($class === GenerateCoverImageJob::class) {
+            (new Process(['/usr/bin/convert', '-size', '512x512', 'xc:orange', $audioPath.'.png']))->mustRun();
+            $png = file_get_contents($audioPath.'.png');
+            $mock = $this->mock(GeminiProvider::class);
+            $mock->shouldReceive('describePoemTheme')->once()->andReturn('Synthetic theme');
+            $mock->shouldReceive('generateCover')->once()->andReturnUsing(function () use ($job, $png) {
+                $this->assertSame('generating', $job->fresh()->progress_stage);
+
+                return ['status' => 'done', 'image_data' => base64_encode($png), 'mime_type' => 'image/png'];
+            });
+        }
+        $worker = Bus::dispatched($class)->first();
+        $this->assertNotNull($worker);
+        app()->call([$worker, 'handle']);
+        $this->assertSame(['queued', 'generating', 'saving', 'done'], array_values(array_unique($observed)));
+        $this->assertSame('done', $job->fresh()->status);
+        $this->assertSame('committed', DB::table('credit_reservations')->where('generation_job_id', $job->id)->value('status'));
+        $this->assertDatabaseCount('credit_transactions', 1);
+        Http::assertNothingSent();
+    }
+
+    public function test_retry_revalidates_current_limits_before_any_new_reservation(): void
+    {
+        [$user,$url,$input] = $this->fixture('song');
+        $this->actingAs($user)->post($url, $input);
+        $job = GenerationJob::firstOrFail();
+        app(GenerationTerminalService::class)->fail($job->id, 'queue_dispatch_failed');
+        DB::table('admin_settings')->insert(['key' => 'lyrics_max_chars', 'value' => '10', 'cast' => 'int']);
+        Cache::flush();
+        $this->post(route('progress.retry', $job))->assertRedirect(route('create'))->assertSessionHasErrors('lyrics')->assertSessionHasInput('lyrics', $input['lyrics']);
+        $this->assertDatabaseCount('generation_jobs', 1);
+        $this->assertDatabaseCount('credit_reservations', 1);
+        Bus::assertDispatchedTimes(GenerateSongJob::class, 1);
+    }
+
+    #[DataProvider('actions')]
+    public function test_failed_callback_records_real_stage_and_terminal_stage_cannot_regress(string $action): void
+    {
+        [$user,$url,$input,$class] = $this->fixture($action);
+        $this->actingAs($user)->post($url, $input);
+        $job = GenerationJob::firstOrFail();
+        AccountWriteGuard::startGeneration($job->id);
+        AccountWriteGuard::progress($job->id, 'saving');
+        AccountWriteGuard::progress($job->id, 'queued');
+        Bus::dispatched($class)->first()->failed(new \RuntimeException('Synthetic exhausted worker'));
+        $job->refresh();
+        $this->assertSame('failed', $job->progress_stage);
+        $this->assertSame('saving', $job->request_metadata['failed_progress_stage']);
+        $this->assertTrue(app(GenerationProgressService::class)->released($job));
+        AccountWriteGuard::progress($job->id, 'saving');
+        $this->assertSame('failed', $job->fresh()->progress_stage);
+    }
+
+    public function test_progress_events_forward_only_approved_enum_properties(): void
+    {
+        [$user,$url,$input] = $this->fixture('song');
+        $this->actingAs($user)->post($url, $input);
+        $job = GenerationJob::firstOrFail();
+        config(['analytics.posthog_token' => 'synthetic-progress-token']);
+        Http::fake(['*' => Http::response('1')]);
+        foreach (['progress_viewed', 'progress_left_early', 'progress_auto_opened', 'progress_retry_clicked'] as $event) {
+            $this->postJson(route('progress.event', $job), ['event' => $event, 'event_id' => (string) Str::uuid(), 'lyrics' => 'never send', 'title' => 'never send'])->assertOk();
+        }
+        Http::assertSentCount(4);
+        Http::assertSent(fn ($r) => $r['event'] === 'progress_viewed' && $r['properties']['generation_type'] === 'song' && ! array_key_exists('lyrics', $r['properties']) && ! array_key_exists('title', $r['properties']));
+    }
+
+    public function test_cover_edit_restores_style_mood_and_direction(): void
+    {
+        [$user,$url,$input] = $this->fixture('cover');
+        $input += ['style'=>'cinematic','mood'=>'hopeful','visual_direction'=>'Synthetic clouds','text_on_cover'=>'none'];
+        $this->actingAs($user)->post($url,$input);
+        $job=GenerationJob::firstOrFail();
+        app(GenerationTerminalService::class)->fail($job->id,'queue_dispatch_failed');
+        $this->get(route('progress.edit',$job))->assertRedirect(route('studio.show',$job->clip_id).'#studio-cover')->assertSessionHas('progress_cover.style','cinematic');
+        $this->get(route('studio.show',$job->clip_id))->assertOk()->assertSee('name="style" value="cinematic" checked',false)->assertSee('name="mood" value="hopeful" checked',false)->assertSee('value="Synthetic clouds"',false);
+    }
+
+    private function fixture(string $action): array
+    {
+        $user = User::factory()->create(['credit_balance' => 200, 'is_active' => true]);
+        $input = ['submission_token' => (string) Str::uuid(), 'title' => 'Synthetic test', 'lyrics' => 'Synthetic test text', 'language' => 'en', 'legal' => '1'];
+        $class = match ($action) {
+            'bed', 'bed-regeneration' => GenerateBedMusicJob::class, 'cover' => GenerateCoverImageJob::class, 'reel' => GenerateReelJob::class, default => GenerateSongJob::class
+        };
+        $mediaType = match ($action) {
+            'bed', 'bed-regeneration' => 'bed_audio', 'cover' => 'cover_image', 'reel' => 'reel_video', default => 'song_audio'
+        };
+        if (in_array($action, ['song', 'bed'], true)) {
+            return [$user, route('create.'.$action), $input, $class, $mediaType];
+        }
+        $clip = Clip::create(['user_id' => $user->id, 'title' => 'Synthetic ready', 'lyrics_input' => 'Synthetic test text', 'language' => 'en', 'script_direction' => 'ltr', 'status' => 'ready', 'visibility' => 'private', 'slug' => (string) Str::uuid()]);
+        Storage::disk('media_private')->put('synthetic/audio', 'synthetic audio fixture');
+        MediaAsset::create(['user_id' => $user->id, 'clip_id' => $clip->id, 'type' => $action === 'bed-regeneration' ? 'bed_audio' : 'song_audio', 'storage_disk' => 'media_private', 'storage_key' => 'synthetic/audio', 'is_primary' => true, 'lifecycle_status' => 'ready']);
+        $route = str_contains($action, 'regeneration') ? 'studio.audio.regenerate' : 'studio.'.$action;
+
+        return [$user, route($route, $clip), $input, $class, $mediaType];
+    }
+
+    private function addBillingSchema(): void
+    {
+        Schema::table('generation_jobs', function (Blueprint $table): void {
+            $table->string('ai_provider')->nullable();
+            $table->integer('credits_reserved')->default(0);
+            $table->integer('credits_charged')->nullable();
+            $table->string('provider_job_id')->nullable();
+            $table->json('provider_response')->nullable();
+            $table->json('request_metadata')->nullable();
+            $table->unsignedInteger('attempts')->default(0);
+            $table->timestamp('started_at')->nullable();
+        });
+        Schema::create('credit_reservations', function (Blueprint $table): void {
+            $table->uuid('id')->primary();
+            $table->uuid('user_id');
+            $table->uuid('generation_job_id')->unique();
+            $table->integer('amount');
+            $table->string('status');
+            $table->timestamp('expires_at')->nullable();
+            $table->timestamp('committed_at')->nullable();
+            $table->timestamp('released_at')->nullable();
+            $table->timestamps();
+        });
+        Schema::create('credit_transactions', function (Blueprint $table): void {
+            $table->uuid('id')->primary();
+            $table->uuid('user_id');
+            $table->uuid('payment_order_id')->nullable();
+            $table->string('type');
+            $table->integer('amount');
+            $table->string('reason');
+            $table->uuid('reference_id')->nullable();
+            $table->timestamp('created_at')->nullable();
+        });
+        Schema::create('ai_usage_logs', function (Blueprint $table): void {
+            $table->uuid('id')->primary();
+            $table->uuid('user_id')->nullable();
+            $table->uuid('generation_job_id')->nullable();
+            $table->string('provider');
+            $table->string('capability');
+            $table->decimal('provider_cost_usd', 10, 4)->nullable();
+            $table->string('status')->nullable();
+            $table->timestamp('created_at')->nullable();
+        });
+    }
+}

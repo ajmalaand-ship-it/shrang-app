@@ -106,6 +106,7 @@ class GenerateSongJob implements ShouldQueue
 
                 return;
             }
+            AccountWriteGuard::progress($job->id, 'saving');
             AccountWriteGuard::generationOutput($job->id, function () use ($job, $audioBytes, $prepared, $result, $mediaStorage, $billing, $audioValidation, $creditService) {
                 $clip = Clip::findOrFail($job->clip_id);
                 $mediaStorage ??= app(MediaStorageService::class);
@@ -185,6 +186,7 @@ class GenerateSongJob implements ShouldQueue
                 'generation_job_id' => $this->generationJobId,
                 'exception' => class_basename($e),
             ]);
+            AccountWriteGuard::progress($job->id, 'queued');
             throw $e;
         }
     }

@@ -52,8 +52,7 @@ class AudioController extends Controller
 
         if ($runningAudioJob) {
             return redirect()
-                ->route('studio.show', $clip)
-                ->with('info', 'Audio regeneration is already running.');
+                ->route('progress.show', $runningAudioJob);
         }
 
         $audioAsset = $clip->mediaAssets()
@@ -114,8 +113,7 @@ class AudioController extends Controller
             $request, $validated, $jobClass, $clip, [GenerateSongJob::class, GenerateBedMusicJob::class],
         );
         if (! $genJob->wasRecentlyCreated) {
-            return redirect()->route('studio.show', $clip)
-                ->with('info', 'Your generation has already been submitted.');
+            return redirect()->route('progress.show', $genJob);
         }
 
         $billing = $this->billing->checkAndReserve($user, $billingType, $genJob->id);
@@ -131,8 +129,9 @@ class AudioController extends Controller
         // Keep the current audio playable while regeneration runs.
 
         try {
+            app(\App\Services\GenerationRetryService::class)->rememberAudio($genJob, $lyricsForRegeneration, $pronunciationMode, $singingVersion);
             if ($isPashtoSong) {
-                $genJob->update(['request_metadata' => ['pronunciation_mode' => $pronunciationMode, 'singing_version' => $singingVersion, 'original_lyrics' => $lyricsForRegeneration, 'preparation_evidence' => $preparationEvidence]]);
+                $genJob->update(['request_metadata' => [...($genJob->request_metadata ?? []), 'pronunciation_mode' => $pronunciationMode, 'singing_version' => $singingVersion, 'original_lyrics' => $lyricsForRegeneration, 'preparation_evidence' => $preparationEvidence]]);
             }
 
             if ($isBedMusic) {
@@ -165,11 +164,10 @@ class AudioController extends Controller
         } catch (\Throwable) {
             app(GenerationTerminalService::class)->fail($genJob->id, 'queue_dispatch_failed');
 
-            return redirect()->route('studio.show', $clip)->with('error', 'Audio regeneration could not be queued. Please try again.');
+            return redirect()->route('progress.show', $genJob);
         }
 
         return redirect()
-            ->route('studio.show', $clip)
-            ->with('success', 'Audio regeneration started.');
+            ->route('progress.show', $genJob);
     }
 }

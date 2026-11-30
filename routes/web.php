@@ -62,6 +62,10 @@ Route::get('/support', fn () => view('pages.static.support'))->name('support');
 Route::post('/support', [SupportController::class, 'store'])->name('support.store');
 Route::middleware(['auth'])->group(function () {
     Route::post('/player/{slug}/report', [ClipReportController::class, 'store'])->middleware('throttle:10,60')->name('clips.report');
+    Route::get('/progress/{generationJob}', [\App\Http\Controllers\ProgressController::class, 'show'])->name('progress.show');
+    Route::post('/progress/{generationJob}/retry', [\App\Http\Controllers\ProgressController::class, 'retry'])->middleware('verified.generation')->name('progress.retry');
+    Route::get('/progress/{generationJob}/edit', [\App\Http\Controllers\ProgressController::class, 'edit'])->name('progress.edit');
+    Route::post('/progress/{generationJob}/event', [\App\Http\Controllers\ProgressController::class, 'event'])->middleware('throttle:60,1')->name('progress.event');
     Route::get('/studio/job-status/{job}', [JobStatusController::class, 'show'])->name('studio.job.status');
     Route::get('/studio/clip-status/{clip}', [ClipStatusController::class, 'show'])->name('studio.clip.status');
 });

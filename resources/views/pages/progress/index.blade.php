@@ -1,0 +1,40 @@
+@extends('layouts.app')
+@section('title', $state['title'])
+@section('head_extra')
+<link rel="stylesheet" href="{{ asset('css/progress.css') }}?v={{ filemtime(public_path('css/progress.css')) }}">
+@endsection
+@section('content')
+@php
+$kind = $state['kind'];
+$duration = $generationJob->request_metadata['requested_duration'] ?? null;
+$language = $generationJob->clip->language;
+@endphp
+<section class="shrang-progress" id="shrang-progress" data-private data-status-url="{{ route('studio.job.status', $generationJob) }}" data-event-url="{{ route('progress.event', $generationJob) }}" data-state='@json($state)' data-labels='@json(__('ui.progress'))'>
+    <header class="shrang-progress__header"><span>{{ __('ui.progress.kind.'.$kind) }}</span><a data-leave href="{{ route('dashboard') }}" aria-label="{{ __('ui.progress.leave') }}" title="{{ __('ui.progress.leave') }}">×</a></header>
+    <div class="shrang-progress__symbol" data-symbol aria-hidden="true"><div class="shrang-progress__ring"></div><div class="shrang-progress__equalizer">@for($i=0;$i<5;$i++)<i></i>@endfor</div><span data-icon></span></div>
+    <h1 data-title>{{ $state['title'] }}</h1>
+    <p class="shrang-progress__subtitle" data-ph-sensitive dir="auto">{{ $generationJob->clip->display_title }} · {{ __('ui.progress.languages.'.$language) }}@if($duration) · {{ $duration >= 60 ? __('ui.progress.minutes', ['minutes' => $duration / 60]) : __('ui.progress.length', ['seconds' => $duration]) }}@endif</p>
+    <div data-busy>
+        <div class="shrang-progress__status"><span data-status role="status">{{ $state['status_text'] }}</span><time data-timer aria-label="{{ __('ui.progress.elapsed') }}">00:00</time></div>
+        <div class="shrang-progress__bar" aria-hidden="true"><span></span></div>
+    </div>
+    <ol class="shrang-progress__stages" aria-label="{{ __('ui.progress.view') }}">
+        <li data-stage="queued"><span class="shrang-progress__dot"></span>{{ __('ui.progress.stages.queued') }}</li>
+        <li data-stage="generating"><span class="shrang-progress__dot"></span>{{ __('ui.progress.composing.'.$kind) }}</li>
+        <li data-stage="saving"><span class="shrang-progress__dot"></span>{{ __('ui.progress.stages.saving') }}</li>
+        <li data-stage="done"><span class="shrang-progress__dot"></span>{{ __('ui.progress.stages.done') }}</li>
+    </ol>
+    <p data-typical class="shrang-progress__typical" hidden></p>
+    <p data-delayed class="shrang-progress__delayed" role="status" hidden>{{ __('ui.progress.delayed') }}</p>
+    <div data-failure hidden><p data-failure-message role="alert"></p><p data-released hidden>{{ __('ui.progress.released') }}</p>
+        @if($generationJob->user_id === auth()->id())
+        <form method="POST" action="{{ route('progress.retry', $generationJob) }}" data-retry>@csrf<button class="sh-btn sh-btn--primary sh-btn--full" type="submit">{{ __('ui.progress.retry') }}</button></form>
+        <a class="sh-btn sh-btn--ghost sh-btn--full" href="{{ route('progress.edit', $generationJob) }}">{{ __('ui.progress.edit.'.$kind) }}</a>
+        @endif
+    </div>
+    <a data-open class="sh-btn sh-btn--primary sh-btn--full" hidden>{{ __('ui.progress.open.'.$kind) }}</a>
+    <footer data-busy><p>{{ __('ui.progress.footer') }}</p><a data-leave href="{{ route('dashboard') }}">{{ __('ui.progress.my_clips') }}</a></footer>
+    <noscript><a href="{{ route('progress.show', $generationJob) }}">{{ __('ui.progress.view') }}</a></noscript>
+</section>
+<script src="{{ asset('js/generation-progress.js') }}?v={{ filemtime(public_path('js/generation-progress.js')) }}" defer></script>
+@endsection

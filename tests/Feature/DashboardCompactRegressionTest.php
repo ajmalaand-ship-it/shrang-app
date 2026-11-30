@@ -33,6 +33,8 @@ final class DashboardCompactRegressionTest extends TestCase
             $table->timestamps();
         });
         Schema::create('generation_jobs', function (Blueprint $table): void {
+            $table->string('progress_stage')->nullable();
+            $table->text('retry_request')->nullable();
             $table->uuid('id')->primary();
             $table->uuid('user_id');
             $table->uuid('clip_id');

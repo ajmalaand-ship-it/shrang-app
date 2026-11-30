@@ -88,6 +88,8 @@ class EmailVerificationRestorationTest extends TestCase
             $table->timestamps();
         });
         Schema::create('generation_jobs', function (Blueprint $table): void {
+            $table->string('progress_stage')->nullable();
+            $table->text('retry_request')->nullable();
             $table->uuid('id')->primary();
             $table->uuid('user_id');
             $table->uuid('clip_id')->nullable();
@@ -374,6 +376,7 @@ class EmailVerificationRestorationTest extends TestCase
     public function test_all_provider_cost_routes_are_blocked_before_jobs_credits_or_dispatch(): void
     {
         $this->setVerificationSettings(master: true, restrict: false, generation: true);
+        config(['analytics.posthog_token' => null]); // This test asserts provider-cost transport, independently of login analytics.
         Bus::fake();
         Http::fake();
         $user = $this->userFactory()->unverified()->create(['credit_balance' => 100]);
@@ -411,7 +414,7 @@ class EmailVerificationRestorationTest extends TestCase
         $user = $this->userFactory()->unverified()->create();
 
         $this->actingAs($user)->post(route('create.song'))
-            ->assertSessionHasErrors(['lyrics', 'language', 'legal']);
+            ->assertSessionHasErrors(['lyrics', 'language']); // Step 7 removed the legal checkbox from the accepted Create contract.
     }
 
     public function test_admin_can_save_only_the_four_owner_controls_and_activation_boundary(): void

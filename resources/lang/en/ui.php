@@ -1,6 +1,25 @@
 <?php
 
 return [
+    'progress' => [
+        'kind' => ['song' => 'New song', 'bed' => 'Background music', 'cover' => 'Cover art', 'reel' => 'Video reel'],
+        'creating' => ['song' => 'Creating your song', 'bed' => 'Creating your background music', 'cover' => 'Painting your cover', 'reel' => 'Making your reel'],
+        'ready' => ['song' => 'Your song is ready', 'bed' => 'Your background music is ready', 'cover' => 'Your cover is ready', 'reel' => 'Your reel is ready'],
+        'failed' => ['song' => "We couldn't make this song", 'bed' => "We couldn't make this background music", 'cover' => "We couldn't make this cover", 'reel' => "We couldn't make this reel"],
+        'composing' => ['song' => 'Composing your music', 'bed' => 'Composing your music', 'cover' => 'Painting the cover', 'reel' => 'Building the video'],
+        'stages' => ['queued' => 'Request received', 'saving' => 'Saving', 'done' => 'Ready', 'failed' => 'Generation failed'],
+        'leave' => 'Leave this page — we keep working', 'elapsed' => 'Elapsed time',
+        'still_working' => 'Still working…', 'typical' => 'Songs usually take about :low–:high.',
+        'delayed' => "Taking longer than usual. The music service is busy — we're still working on it. Credits are only used when your song is ready.",
+        'released' => 'No credits were used.', 'retry' => 'Try again',
+        'edit' => ['song' => 'Edit lyrics and try again', 'bed' => 'Edit choices and try again', 'cover' => 'Change the style and try again', 'reel' => 'Back to my song'],
+        'open' => ['song' => 'Open my song', 'bed' => 'Open my song', 'cover' => 'See my cover', 'reel' => 'Watch my reel'],
+        'footer' => "You can leave this page — we'll keep working. Your song will be in My Clips.",
+        'my_clips' => 'Go to My Clips', 'processing' => 'Processing', 'view' => 'View progress',
+        'languages' => ['ps'=>'Pashto', 'en'=>'English', 'fa_af'=>'Dari', 'fa_ir'=>'Farsi', 'ur'=>'Urdu', 'ar'=>'Arabic', 'hi'=>'Hindi', 'de'=>'German', 'es'=>'Spanish', 'fr'=>'French', 'pt'=>'Portuguese', 'ja'=>'Japanese', 'ko'=>'Korean'],
+        'length' => ':seconds seconds', 'minutes' => ':minutes min',
+    ],
+
     'lyrics_writer' => [
         'have' => 'I have lyrics', 'write' => 'Write for me',
         'topic' => 'What should the song be about?',

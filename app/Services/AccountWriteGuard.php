@@ -34,9 +34,27 @@ class AccountWriteGuard
             if (! $job || ! in_array($job->status, ['pending', 'running'], true)) {
                 return null;
             }
-            $job->update(['status' => 'running', 'started_at' => now(), 'attempts' => $job->attempts + 1]);
+            $job->update(['status' => 'running', 'progress_stage' => 'generating', 'started_at' => now(), 'attempts' => $job->attempts + 1]);
 
             return $job;
+        });
+    }
+
+    public static function progress(string $id, string $stage): void
+    {
+        if (! in_array($stage, ['saving', 'queued'], true)) {
+            throw new \InvalidArgumentException('Unsupported worker progress stage.');
+        }
+        self::generationOutput($id, function () use ($id, $stage) {
+            $job = GenerationJob::find($id);
+            if (! $job) {
+                return;
+            }
+            $values = ['progress_stage' => $stage];
+            if ($stage === 'queued' && in_array($job->progress_stage, ['generating', 'saving'], true)) {
+                $values['request_metadata'] = [...($job->request_metadata ?? []), 'last_work_stage' => $job->progress_stage];
+            }
+            $job->update($values);
         });
     }
 

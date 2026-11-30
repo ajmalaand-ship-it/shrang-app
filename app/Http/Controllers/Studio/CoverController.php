@@ -64,19 +64,17 @@ class CoverController extends Controller
         $existing = GenerationJob::where('clip_id', $clip->id)
             ->where('job_class', GenerateCoverImageJob::class)
             ->whereIn('status', ['pending', 'running'])
-            ->exists();
+            ->latest()->first();
 
         if ($existing) {
-            return redirect()->route('studio.show', $clip)
-                ->with('success', 'Cover generation is already in progress. Please wait for it to finish.');
+            return redirect()->route('progress.show', $existing);
         }
 
         $generationJob = app(PaidSubmissionService::class)->claim(
             $request, $validated, GenerateCoverImageJob::class, $clip, [GenerateCoverImageJob::class],
         );
         if (! $generationJob->wasRecentlyCreated) {
-            return redirect()->route('studio.show', $clip)
-                ->with('info', 'Your generation has already been submitted.');
+            return redirect()->route('progress.show', $generationJob);
         }
 
         $billing = $this->billing->checkAndReserve($request->user(), 'cover', $generationJob->id);
@@ -88,20 +86,24 @@ class CoverController extends Controller
                 ->withErrors(['credits' => $billing['message']]);
         }
 
-        GenerateCoverImageJob::dispatch($clip->id, [
-            'user_id' => $request->user()->id,
-            'generation_job_id' => $generationJob->id,
-            'title' => $clip->title,
-            'lyrics' => $clip->lyrics_input,
-            'language' => $clip->language,
-            'style' => $validated['style'] ?? 'artistic',
-            'mood' => $validated['mood'] ?? '',
-            'visual_direction' => $validated['visual_direction'] ?? '',
-            'text_on_cover' => $validated['text_on_cover'] ?? 'none',
-        ])->onQueue('ai-generation');
+        try {
+            GenerateCoverImageJob::dispatch($clip->id, [
+                'user_id' => $request->user()->id,
+                'generation_job_id' => $generationJob->id,
+                'title' => $clip->title,
+                'lyrics' => $clip->lyrics_input,
+                'language' => $clip->language,
+                'style' => $validated['style'] ?? 'artistic',
+                'mood' => $validated['mood'] ?? '',
+                'visual_direction' => $validated['visual_direction'] ?? '',
+                'text_on_cover' => $validated['text_on_cover'] ?? 'none',
+            ])->onQueue('ai-generation');
 
-        return redirect()->route('studio.show', $clip)
-            ->with('success', 'Your cover image is being generated. This may take up to a minute. The page will update automatically.');
+        } catch (\Throwable) {
+            app(\App\Services\GenerationTerminalService::class)->fail($generationJob->id, 'queue_dispatch_failed');
+        }
+
+        return redirect()->route('progress.show', $generationJob);
     }
 
     public function destroy(Request $request, Clip $clip): RedirectResponse

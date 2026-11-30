@@ -52,6 +52,7 @@ class GenerateReelJob implements ShouldQueue
 
         $titleTempPaths = [];
 
+        $genJob->update(['request_metadata' => [...($genJob->request_metadata ?? []), 'progress_mode' => (string) ($this->params['template'] ?? 'cover_glow')]]);
         try {
             $clip = Clip::findOrFail($this->clipId);
             $mediaStorage ??= app(MediaStorageService::class);
@@ -308,6 +309,7 @@ class GenerateReelJob implements ShouldQueue
                 Storage::disk($storageDisk)->delete($outputFilename);
                 throw new \RuntimeException('Reel output failed media validation.');
             }
+            AccountWriteGuard::progress($genJob->id, 'saving');
             AccountWriteGuard::generationOutput($genJob->id, function () use ($genJob, $clip, $outputPath, $outputFilename, $probeResult, $fileSize, $billing, $mediaStorage) {
                 $clip->refresh();
                 $destination = $mediaStorage->diskForClip($clip->fresh());
@@ -356,6 +358,7 @@ class GenerateReelJob implements ShouldQueue
                 'clip_id' => $this->clipId,
                 'exception' => class_basename($e),
             ]);
+            AccountWriteGuard::progress($genJob->id, 'queued');
             throw $e;
         } finally {
             if (isset($outputPath) && is_file($outputPath)) {

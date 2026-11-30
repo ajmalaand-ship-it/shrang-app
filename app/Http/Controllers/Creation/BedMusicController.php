@@ -49,7 +49,7 @@ class BedMusicController extends Controller
             },
         );
         if (! $job->wasRecentlyCreated) {
-            return redirect()->route('studio.show', $job->clip_id);
+            return redirect()->route('progress.show', $job);
         }
         $result = ['job' => $job, 'clip' => $job->clip];
 
@@ -74,9 +74,9 @@ class BedMusicController extends Controller
         } catch (\Throwable) {
             app(GenerationTerminalService::class)->fail($result['job']->id, 'queue_dispatch_failed');
 
-            return redirect()->route('create')->with('error', 'Generation could not be queued. Please try again.');
+            return redirect()->route('progress.show', $result['job']);
         }
 
-        return redirect()->route('studio.show', $result['clip']->id);
+        return redirect()->route('progress.show', $result['job']);
     }
 }

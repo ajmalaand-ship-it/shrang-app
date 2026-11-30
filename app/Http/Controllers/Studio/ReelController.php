@@ -84,10 +84,10 @@ class ReelController extends Controller
             ->where('clip_id', $clip->id)
             ->where('job_class', GenerateReelJob::class)
             ->whereIn('status', ['pending', 'running'])
-            ->exists();
+            ->latest()->first();
+
         if ($existing) {
-            return redirect()->route('studio.show', $clip)
-                ->with('info', 'Reel generation is already in progress.');
+            return redirect()->route('progress.show', $existing);
         }
 
         // Create generation job record
@@ -95,8 +95,7 @@ class ReelController extends Controller
             $request, ['template' => $template, 'source' => $source], GenerateReelJob::class, $clip, [GenerateReelJob::class],
         );
         if (! $genJob->wasRecentlyCreated) {
-            return redirect()->route('studio.show', $clip)
-                ->with('info', 'Your generation has already been submitted.');
+            return redirect()->route('progress.show', $genJob);
         }
         $billing = $this->billing->checkAndReserve($request->user(), 'reel', $genJob->id);
         if (! $billing['ok']) {
@@ -114,11 +113,10 @@ class ReelController extends Controller
         } catch (\Throwable) {
             app(GenerationTerminalService::class)->fail($genJob->id, 'queue_dispatch_failed');
 
-            return redirect()->route('studio.show', $clip)->with('error', 'Reel generation could not be queued. Please try again.');
+            return redirect()->route('progress.show', $genJob);
         }
 
-        return redirect()->route('studio.show', $clip)
-            ->with('success', 'Your reel is being created. This may take a minute. The page will update automatically.');
+        return redirect()->route('progress.show', $genJob);
     }
 
     public function destroy(Request $request, Clip $clip): RedirectResponse

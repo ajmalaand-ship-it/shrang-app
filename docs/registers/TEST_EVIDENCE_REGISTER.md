@@ -1,5 +1,20 @@
 # Test Evidence Register
 
+## 2026-11-30 UTC — STEP-9 and player / OWNER CONFIRMED / commit1
+
+Owner confirms song/Bed/regenerate/cover/reel progress, leave-early behavior and the Studio player restoration. Bounded Step9/player scope OWNER CONFIRMED / DONE / PROTECTED; older pending entries below superseded. Retain prior318 affected tests/3576 assertions,72 progress browser cases,72 playback-focused tests/796 assertions and6 synthetic+6 read-only real-media playback cases, all390/1440/zero JS errors within their recorded scopes. Not rerun for commit-only preparation. Dedicated core smoke/safety rule remains separate commit2, followed by the explicitly requested fresh post-commit smoke run. No push; Master Record holds scope and removed-block review.
+
+
+## 2026-11-30 UTC — G5-STEP9-STUDIO-PLAYBACK-01 regression restoration
+
+Owner-reported ready Studio0:00/0:00 confirmed in Chromium: no exception, healthy native source/206 audio/mpeg/30.772167s duration, missing initializer/listener and Play inert. HEAD8fb5e6b same song works. Restored unrelated shared script prefix exactly from HEAD; removed polling stays removed.72 affected isolated SQLite :memory: tests /796 assertions PASS; new media/initializer fixture with real synthetic MP3. Browser actual Play→advancing time/duration→Pause: Studio/public/shared at390/1440,6 synthetic plus6 read-only production-data/media cases PASS, zero JS/console errors. All POSTs blocked in live bridge, no production counter/token/analytics/generation write. PHP lint and diff PASS; view cache refreshed. Evidence `/home/shrang/experiments/step9-studio-playback-20261130/`; owner retest pending, uncommitted/no push. Master Record has cause and exact scope.
+
+
+## 2026-11-30 UTC — G5-STEP9 unified generation progress
+
+318 affected isolated SQLite :memory: tests /3576 assertions PASS; mandatory SHRANG_TEST_ENVIRONMENT=isolated retained, null logging, no real provider calls. New GenerationProgressTest covers six submit/normal-billed retry paths, encrypted/hidden snapshots and duplicate token behavior, policy/verification, job-specific failure hint/release evidence, same-mode timing/cache/minimum/window/delayed rules, prefill/current-limit validation, enum-only analytics, all real worker stage transitions and terminal non-regression. Fake music/cover providers and short local FFmpeg render; no LIVE test queue jobs.72 browser kind/state cases at390/1440 plus polling/backoff/hidden-tab/reduced-motion/auto-open/duplicate-retry and stale-draft edit-prefill checks, zero JS errors; screenshots reviewed. PHP46-file lint, JS syntax and diff PASS. Verified backup before additive migration; public asset parity, route/view refresh and empty-queue graceful worker reload. Private evidence `/home/shrang/experiments/step9-progress-20261130/`; Master Record holds implementation/operational details. IMPLEMENTED / PUBLISHED / OWNER TEST PENDING; uncommitted, no push.
+
+
 ## 2026-11-30 UTC — STEP-8D owner end-to-end confirmation
 
 New OWNER MANUAL QA evidence: Write for me works through3-minute Pashto lyrics, Next, editing, page reload and actual song creation. This accepts the writer workflow only. Pashto pronunciation remains incorrect and owner-deferred to a later dedicated pronunciation step; no acoustic-quality acceptance inferred. Prior232 focused isolated-test /2790-assertion and latest129 affected-test /785-assertion,14 full writer-flow390/1440 browser cases plus existing writer/wizard zero-JS-error/parity/lint/backup/migration evidence retained; not claimed as newly rerun for commit-only recording. Syntax/diff/staged-allowlist checks accompany the explicit-path commit. No new real provider/payment calls, migrations or deployments. Both usage migrations and all requested tests included; CSS backups/.claude excluded. No push. [Master Record](../SHRANG_MASTER_RECORD.md).

@@ -67,6 +67,7 @@ class GenerateBedMusicJob implements ShouldQueue
 
                     return;
                 }
+                AccountWriteGuard::progress($job->id, 'saving');
                 AccountWriteGuard::generationOutput($job->id, function () use ($job, $audioBytes, $mediaStorage, $billing, $audioValidation, $creditService) {
                     $filename = 'audio/'.$this->generationJobId.'.mp3';
                     $clip = Clip::findOrFail($job->clip_id);
@@ -113,6 +114,7 @@ class GenerateBedMusicJob implements ShouldQueue
                 return;
             }
             Log::warning('GenerateBedMusicJob attempt failed', ['generation_job_id' => $this->generationJobId, 'exception' => class_basename($e)]);
+            AccountWriteGuard::progress($job->id, 'queued');
             throw $e;
         }
     }

@@ -34,6 +34,7 @@ final class ClipSharingPrivacyTest extends TestCase
         Bus::fake();
         Schema::table('generation_jobs', function (Blueprint $t): void {
             $t->string('ai_provider')->nullable(); $t->integer('credits_reserved')->default(0);
+            $t->json('request_metadata')->nullable();
         });
         Schema::table('clip_features', fn (Blueprint $t) => $t->integer('sort_order')->default(0));
         Schema::create('credit_reservations', function (Blueprint $t): void {
@@ -194,6 +195,31 @@ final class ClipSharingPrivacyTest extends TestCase
             chmod($fixture, 0600);
         }
         self::assertNull($clip->fresh()->share_token);
+    }
+
+    public function test_ready_studio_public_and_shared_players_export_real_audio_playback_fixtures(): void
+    {
+        [$private,$owner] = $this->clip();
+        $privateAudio = $this->asset($private);
+        $audioPath = Storage::disk($privateAudio->storage_disk)->path($privateAudio->storage_key);
+        (new \Symfony\Component\Process\Process(['/usr/bin/ffmpeg', '-y', '-f', 'lavfi', '-i', 'sine=frequency=440:duration=6', '-codec:a', 'libmp3lame', $audioPath]))->mustRun();
+        $studio = $this->actingAs($owner)->get(route('studio.show', $private))->assertOk();
+        $studio->assertSee('id="studioAudio"', false)->assertSee('function updateBar()', false)->assertSee("playBtn.addEventListener('click'", false);
+        $studio->assertDontSee('function pollCover()', false)->assertDontSee('function pollReel()', false);
+        $this->withHeader('Range', 'bytes=0-')->get($privateAudio->delivery_url)->assertStatus(206)->assertHeader('Content-Type', 'audio/mpeg');
+        $shareUrl = $this->url($private);
+        auth()->logout();
+        $share = $this->get($shareUrl)->assertOk()->assertSee('id="pubAudio"', false)->assertSee('function updateBar()', false);
+        [$public] = $this->clip('public');
+        $publicAudio = $this->asset($public);
+        Storage::disk($publicAudio->storage_disk)->put($publicAudio->storage_key, file_get_contents($audioPath));
+        $player = $this->get(route('player.show', $public->slug))->assertOk()->assertSee('id="pubAudio"', false);
+        if ($dir = getenv('SHRANG_PLAYBACK_FIXTURE_DIR')) {
+            if (!is_dir($dir)) mkdir($dir, 0700, true);
+            foreach (['studio'=>$studio, 'public'=>$player, 'share'=>$share] as $kind=>$response) file_put_contents($dir.'/'.$kind.'.html', $response->getContent());
+            file_put_contents($dir.'/audio.mp3', file_get_contents($audioPath));
+        }
+        Http::assertNothingSent();
     }
 
     public function test_additive_migration_preserves_existing_clips_without_backfill(): void

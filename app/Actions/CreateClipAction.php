@@ -39,6 +39,7 @@ class CreateClipAction
             'status' => 'pending',
             'credits_reserved' => $data['credits_reserved'] ?? 0,
             'progress_pct' => 0,
+            'progress_stage' => 'queued',
         ]);
         if (isset($data['job_id'])) {
             $job->id = $data['job_id'];

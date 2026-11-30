@@ -47,6 +47,8 @@ class GenerationBillingLifecycleTest extends TestCase
             $t->timestamps();
         });
         Schema::create('generation_jobs', function (Blueprint $t): void {
+            $t->string('progress_stage')->nullable();
+            $t->text('retry_request')->nullable();
             $t->uuid('id')->primary();
             $t->uuid('user_id');
             $t->uuid('clip_id')->nullable();

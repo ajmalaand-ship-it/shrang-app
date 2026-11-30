@@ -46,6 +46,8 @@ class GenerateCoverImageJob implements ShouldQueue
             return;
         }
         $clip = Clip::findOrFail($this->clipId);
+        $genJob->update(['request_metadata' => [...($genJob->request_metadata ?? []),
+            'progress_mode' => config('ai.cover.engine', 'gemini31').':'.(config('ai.cover.engine', 'gemini31') === 'gemini31' ? config('ai.cover.gemini_model', 'gemini-3.1-flash-image') : 'imagen-4.0-generate-001')]]);
         try {
             $coverParams = $this->params;
             try {
@@ -65,6 +67,7 @@ class GenerateCoverImageJob implements ShouldQueue
             $prompt = $promptService->buildCoverPrompt($coverParams);
             $result = $gemini->generateCover(array_merge($coverParams, ['prompt' => $prompt]));
             if ($result['status'] === 'done' && ! empty($result['image_data'])) {
+                AccountWriteGuard::progress($genJob->id, 'saving');
                 AccountWriteGuard::generationOutput($genJob->id, function () use ($genJob, $clip, $result, $mediaStorage, $billing) {
                     $clip->refresh();
                     $mimeType = strtolower((string) ($result['mime_type'] ?? 'image/png'));
@@ -144,6 +147,7 @@ class GenerateCoverImageJob implements ShouldQueue
                     // Add a few seconds of random jitter so multiple failed cover jobs do not all
                     // retry at the same instant and collide again on Vertex capacity limits.
                     $delay = ($this->backoff()[$this->attempts() - 1] ?? 60) + random_int(2, 10);
+                    AccountWriteGuard::progress($genJob->id, 'queued');
                     $this->release($delay);
 
                     return;
@@ -158,6 +162,7 @@ class GenerateCoverImageJob implements ShouldQueue
                 return;
             }
             Log::warning('GenerateCoverImageJob attempt failed', ['clip_id' => $this->clipId, 'exception' => class_basename($e)]);
+            AccountWriteGuard::progress($genJob->id, 'queued');
             throw $e;
         }
     }

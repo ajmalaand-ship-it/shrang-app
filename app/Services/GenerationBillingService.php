@@ -90,6 +90,7 @@ class GenerationBillingService
             $job->update([
                 'status' => 'done',
                 'progress_pct' => 100,
+                'progress_stage' => 'done',
                 'credits_charged' => $charged,
                 'completed_at' => now(),
             ]);

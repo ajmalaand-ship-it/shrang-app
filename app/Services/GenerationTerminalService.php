@@ -23,6 +23,9 @@ final class GenerationTerminalService
             $diagnostics ??= GenerationFailureDiagnostics::make('unknown', $reasonCode, (int) $job->attempts);
             $metadata = $job->request_metadata ?? [];
             $metadata['failure'] = $diagnostics;
+            $metadata['failed_progress_stage'] = $job->progress_stage === 'queued'
+                ? ($metadata['last_work_stage'] ?? 'queued')
+                : ($job->progress_stage ?? ($job->status === 'pending' ? 'queued' : 'generating'));
             $providerResponse = $job->provider_response ?? [];
             foreach (['provider_http_status' => 'http_status', 'finish_reason' => 'finish_reason', 'block_reason' => 'block_reason'] as $source => $target) {
                 if (($diagnostics[$source] ?? null) !== null) {
@@ -31,6 +34,7 @@ final class GenerationTerminalService
             }
             $job->update([
                 'status' => 'failed',
+                'progress_stage' => 'failed',
                 'completed_at' => now(),
                 'error_message' => $diagnostics['error_code'],
                 'request_metadata' => $metadata,

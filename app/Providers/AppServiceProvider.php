@@ -40,6 +40,7 @@ class AppServiceProvider extends ServiceProvider
         \Illuminate\Pagination\Paginator::useBootstrap();
         $this->app->useLangPath(resource_path("lang"));
         Gate::policy(Clip::class, ClipPolicy::class);
+        Gate::policy(\App\Models\GenerationJob::class, \App\Policies\GenerationJobPolicy::class);
         RateLimiter::for('lyrics-writing', fn (Request $request) => Limit::perHour(app(AdminSettingsService::class)->lyricsRateLimit())->by('lyrics:'.$request->user()->id)
             ->response(fn () => response()->json(['message' => 'You have reached the hourly lyrics limit. Please try again later, or use your own lyrics.'], 429)->header('Cache-Control', 'no-store')));
         RateLimiter::for('registration', fn (Request $request) => [

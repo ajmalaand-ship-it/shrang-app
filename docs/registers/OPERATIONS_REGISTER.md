@@ -1,5 +1,10 @@
 # Operations Register
 
+## 2026-11-30 UTC — G5-STEP9 progress publication / uncommitted
+
+Owner approved Phase2. Normal verified recovery before additive progress migration:04:51:21UTC database restore/media PASS,31 tables/preflight1326 jobs; protected recovery log `/home/shrang/backups/current/step9-preflight.log`. Applied only `2026_11_30_050000_add_progress_stage_and_retry_request_to_generation_jobs` (nullable stage, encrypted replay storage, timing index); historical stage/billing/output rows not backfilled. New scoped progress assets published and HTTPS parity verified. Route/view caches rebuilt; configuration/application cache not cleared. Redis ai-generation/default queues and recent active jobs0 before graceful restart; AI worker1174070 active under existing PHP8.3 policy. Guest progress302; authenticated progress rendering200 in READ ONLY transaction. No paid provider/payment call, real test queue job, setting change, commit or push. Existing CSS backups protected. Technical/browser evidence and owner-test-pending status in Master Record and `/home/shrang/experiments/step9-progress-20261130/`.
+
+
 ## 2026-11-30 UTC — STEP-8D owner-accepted commit-only completion
 
 Owner confirms writer end to end (3-minute Pashto, Next, edit, reload, song created) and authorizes the explicit-path Step8D feature commit, including both already-deployed additive usage migrations. Existing tested/published application bytes preserved. Master/register status updated; no new deployment, migration, setting/business-data write, cache clear, queue restart or provider/payment call. .claude/ and resources/css/backups/ excluded/untouched; no push. Pashto pronunciation is still incorrect and is reserved for a later dedicated owner step, outside this commit. Gate5 OPEN. [Master Record](../SHRANG_MASTER_RECORD.md).
