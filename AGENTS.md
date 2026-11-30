@@ -48,6 +48,12 @@ Use:
 
 “active/finalizing product”
 
+## Mandatory core smoke and diff review — owner rule, 2026-11-30
+
+Before reporting any change as ready, run scripts/smoke.sh and include its PASS list. Never delete or rewrite code unrelated to the task; review the diff for unexpected deletions and list every removed block in the report.
+
+The smoke command must retain isolated SQLite :memory:, fake provider/payment transport, separate/null test logging and zero production data changes. A failed smoke item blocks a ready claim.
+
 ## Work rules
 
 - Work one task at a time.

@@ -1,0 +1,278 @@
+<?php
+
+namespace Tests\Support;
+
+use App\Jobs\GenerateBedMusicJob;
+use App\Jobs\GenerateCoverImageJob;
+use App\Jobs\GenerateReelJob;
+use App\Jobs\GenerateSongJob;
+use App\Models\Clip;
+use App\Models\MediaAsset;
+use App\Models\User;
+use App\Services\AI\AIProviderInterface;
+use App\Services\AI\AIService;
+use App\Services\AI\GeminiProvider;
+use App\Services\PaymentService;
+use Illuminate\Contracts\Foundation\Application;
+use Illuminate\Contracts\Http\Kernel;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Bus;
+use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\URL;
+use Illuminate\Support\Str;
+use Stripe\ApiRequestor;
+use Stripe\HttpClient\ClientInterface;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Process\Process;
+
+/** One loopback-only HTTP server inside the PHPUnit process: SQLite :memory: never leaves this process. */
+final class CoreSmokeServer
+{
+    private string $audio;
+
+    private string $image;
+
+    private array $completed = [];
+
+    private ?ClientInterface $previousStripeClient = null;
+
+    public function __construct(private Application $app, private User $user, private User $admin) {}
+
+    public function installFakes(): void
+    {
+        TestEnvironmentSafety::assertLaravelEnvironment($this->app);
+        $path = Storage::disk('media_temp')->path('smoke.mp3');
+        (new Process(['/usr/bin/ffmpeg', '-y', '-f', 'lavfi', '-i', 'sine=frequency=440:duration=3', '-codec:a', 'libmp3lame', $path]))->mustRun();
+        $this->audio = file_get_contents($path);
+        (new Process(['/usr/bin/convert', '-size', '512x512', 'xc:orange', $path.'.png']))->mustRun();
+        $this->image = file_get_contents($path.'.png');
+        $fake = new class($this->audio) implements AIProviderInterface
+        {
+            public function __construct(private string $audio) {}
+
+            public function generateMusic(array $params): array
+            {
+                return ['status' => 'done', 'audio_data' => base64_encode($this->audio)];
+            }
+
+            public function generateBed(array $params): array
+            {
+                return $this->generateMusic($params);
+            }
+
+            public function processLyrics(array $params): array
+            {
+                throw new \LogicException('Unexpected smoke provider method');
+            }
+
+            public function generateCover(array $params): array
+            {
+                throw new \LogicException('Unexpected smoke provider method');
+            }
+
+            public function providerName(): string
+            {
+                return 'fake';
+            }
+        };
+        $this->app->instance(AIProviderInterface::class, $fake);
+        $this->app->forgetInstance(AIService::class);
+        $this->app->instance(GeminiProvider::class, new class($this->image) extends GeminiProvider
+        {
+            public function __construct(private string $image) {}
+
+            public function describePoemTheme(string $lyrics, string $language = 'en'): string
+            {
+                return 'Synthetic theme';
+            }
+
+            public function generateCover(array $params): array
+            {
+                return ['status' => 'done', 'image_data' => base64_encode($this->image), 'mime_type' => 'image/png'];
+            }
+        });
+        // Real pending-order creation/snapshot logic; provider transport alone is replaced.
+        $this->app->instance(PaymentService::class, new class extends PaymentService
+        {
+            public function __construct() {}
+
+            protected function createCheckoutSessionAtProvider(array $parameters): object
+            {
+                return (object) ['id' => 'smoke-session-'.Str::uuid(), 'payment_intent' => null, 'url' => url('/__smoke/checkout')];
+            }
+
+            protected function createPaymentIntentAtProvider(array $parameters): object
+            {
+                throw new \LogicException('Smoke must stop before payment confirmation');
+            }
+        });
+        $this->previousStripeClient = ApiRequestor::httpClient();
+        ApiRequestor::setHttpClient(new class implements ClientInterface
+        {
+            public function request($method, $absUrl, $headers, $params, $hasFile, $apiMode = 'v1', $maxNetworkRetries = null)
+            {
+                throw new \LogicException('Real Stripe transport forbidden by core smoke');
+            }
+        });
+        Route::get('/__smoke/checkout', fn () => response('<h1>Checkout start</h1><p>Fake Stripe transport. No payment taken.</p>'));
+        // An existing synthetic public clip lets the guest player be checked independently of creation.
+        $public = Clip::create(['user_id' => $this->user->id, 'title' => 'Public smoke clip', 'language' => 'en', 'status' => 'ready', 'visibility' => 'public', 'moderation_status' => 'active', 'slug' => 'core-smoke-public']);
+        Storage::disk('public')->put('audio/smoke-public.mp3', $this->audio);
+        MediaAsset::create(['user_id' => $this->user->id, 'clip_id' => $public->id, 'type' => 'song_audio', 'storage_disk' => 'public', 'storage_key' => 'audio/smoke-public.mp3', 'mime_type' => 'audio/mpeg', 'duration_seconds' => 6, 'file_size_bytes' => strlen($this->audio), 'is_primary' => true, 'is_temp' => false, 'lifecycle_status' => 'ready']);
+    }
+
+    public function restoreTransport(): void
+    {
+        if ($this->previousStripeClient !== null) {
+            ApiRequestor::setHttpClient($this->previousStripeClient);
+        }
+    }
+
+    private function finishPendingJobs(): void
+    {
+        foreach ([GenerateSongJob::class, GenerateBedMusicJob::class, GenerateCoverImageJob::class, GenerateReelJob::class] as $class) {
+            foreach (Bus::dispatched($class) as $worker) {
+                $reflection = new \ReflectionObject($worker);
+                $property = $reflection->hasProperty('generationJobId') ? 'generationJobId' : 'params';
+                $value = $reflection->getProperty($property)->getValue($worker);
+                $id = is_array($value) ? $value['generation_job_id'] : $value;
+                if (isset($this->completed[$id])) {
+                    continue;
+                }
+                $this->app->call([$worker, 'handle']);
+                $this->completed[$id] = true;
+            }
+        }
+    }
+
+    public function run(): int
+    {
+        TestEnvironmentSafety::assertLaravelEnvironment($this->app);
+        $socket = stream_socket_server('tcp://127.0.0.1:0', $error, $message);
+        if (! $socket) {
+            throw new \RuntimeException('Cannot bind isolated smoke HTTP server');
+        }
+        stream_set_blocking($socket, false);
+        $origin = 'http://'.stream_socket_get_name($socket, false);
+        config(['app.url' => $origin]);
+        URL::forceRootUrl($origin);
+        URL::forceScheme('http');
+        $process = new Process(['python', base_path('tests/Frontend/CoreSmoke.test.py'), $origin], base_path(), ['SHRANG_SMOKE_USER' => $this->user->email, 'SHRANG_SMOKE_ADMIN' => $this->admin->email]);
+        $process->setTimeout(240);
+        $process->start();
+        try {
+            while ($process->isRunning()) {
+                $process->checkTimeout();
+                if ($connection = @stream_socket_accept($socket, 0)) {
+                    try {
+                        $this->serve($connection, $origin);
+                    } finally {
+                        fclose($connection);
+                    }
+                } else {
+                    usleep(10000);
+                }
+                file_put_contents(getenv('SHRANG_CORE_SMOKE_LOG') ?: sys_get_temp_dir().'/shrang-core-browser.log', $process->getIncrementalOutput(), FILE_APPEND);
+            }
+            file_put_contents(getenv('SHRANG_CORE_SMOKE_LOG') ?: sys_get_temp_dir().'/shrang-core-browser.log', $process->getIncrementalOutput(), FILE_APPEND);
+            $errors = $process->getErrorOutput();
+            if ($errors !== '') {
+                echo 'FAIL Browser runner: '.preg_replace('#https?://\S+#', '[url]', mb_substr($errors, -1000))."\n";
+            }
+
+            return $process->getExitCode();
+        } finally {
+            if ($process->isRunning()) {
+                $process->stop();
+            }
+            fclose($socket);
+        }
+    }
+
+    private function serve($connection, string $origin): void
+    {
+        stream_set_timeout($connection, 10);
+        $line = fgets($connection);
+        if (! $line) {
+            return;
+        }
+        [$method, $uri] = explode(' ', trim($line));
+        $headers = [];
+        while (($line = fgets($connection)) !== false && trim($line) !== '') {
+            [$key,$value] = explode(':', $line, 2);
+            $headers[strtolower($key)] = trim($value);
+        }
+        $body = '';
+        $length = (int) ($headers['content-length'] ?? 0);
+        while (strlen($body) < $length && ! feof($connection)) {
+            $body .= fread($connection, $length - strlen($body));
+        }
+        $path = parse_url($uri, PHP_URL_PATH);
+        $file = realpath(public_path(ltrim($path, '/')));
+        if ($method === 'GET' && $file && str_starts_with($file, public_path().'/') && is_file($file) && ! str_ends_with($file, '.php')) {
+            $type = match (pathinfo($file, PATHINFO_EXTENSION)) {
+                'js' => 'text/javascript', 'css' => 'text/css', 'svg' => 'image/svg+xml', default => mime_content_type($file)
+            };
+            $this->write($connection, new Response(file_get_contents($file), 200, ['Content-Type' => $type]));
+
+            return;
+        }
+        // Request-scoped auth is resolved from the browser's real session cookie on every request.
+        Auth::forgetGuards();
+        // PHP normally starts with a fresh request/session object. Keep the in-memory
+        // handler's persisted sessions, but never carry another request's attributes.
+        $this->app['session']->driver()->flush();
+        Request::enableHttpMethodParameterOverride();
+        $cookies = [];
+        foreach (explode(';', $headers['cookie'] ?? '') as $cookie) {
+            if (str_contains($cookie, '=')) {
+                [$key,$value] = explode('=', trim($cookie), 2);
+                $cookies[$key] = urldecode($value);
+            }
+        }
+        $parameters = [];
+        if (str_contains($headers['content-type'] ?? '', 'application/x-www-form-urlencoded')) {
+            parse_str($body, $parameters);
+        }
+        $request = Request::create($origin.$uri, $method, $parameters, $cookies, [], ['REMOTE_ADDR' => '127.0.0.1'], $body);
+        foreach ($headers as $key => $value) {
+            $request->headers->set($key, $value);
+        }
+        if ($method === 'GET' && str_starts_with($path, '/studio/job-status/')) {
+            $this->finishPendingJobs();
+        }
+        $kernel = $this->app->make(Kernel::class);
+        $response = $kernel->handle($request);
+        $this->write($connection, $response);
+        $kernel->terminate($request, $response);
+    }
+
+    private function write($connection, Response $response): void
+    {
+        ob_start();
+        $response->sendContent();
+        $content = ob_get_clean();
+        $output = 'HTTP/1.1 '.$response->getStatusCode().' '.(Response::$statusTexts[$response->getStatusCode()] ?? '')."\r\n";
+        foreach ($response->headers->allPreserveCaseWithoutCookies() as $key => $values) {
+            if (in_array(strtolower($key), ['content-length', 'transfer-encoding', 'connection'], true)) {
+                continue;
+            }
+            foreach ($values as $value) {
+                $output .= $key.': '.$value."\r\n";
+            }
+        }
+        foreach ($response->headers->getCookies() as $cookie) {
+            $output .= 'Set-Cookie: '.$cookie."\r\n";
+        }
+        $output .= 'Content-Length: '.strlen($content)."\r\nConnection: close\r\n\r\n".$content;
+        $offset = 0;
+        while ($offset < strlen($output)) {
+            $written = @fwrite($connection, substr($output, $offset));
+            if ($written === false || $written === 0) {
+                break;
+            } $offset += $written;
+        }
+    }
+}

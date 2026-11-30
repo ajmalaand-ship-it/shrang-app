@@ -61,6 +61,12 @@ This v3.1 owner master restores strict gate discipline and adds permanent issue 
 - **No `git add .` / `git add -A`:** stage explicit files only.
 - **No 'finished/ready' claim:** do not call Shrang complete until all Gates are closed or owner-amended with evidence and final owner acceptance is recorded.
 
+### Owner safety amendment — 2026-11-30
+
+Before reporting any change as ready, run scripts/smoke.sh and include its PASS list. Never delete or rewrite code unrelated to the task; review the diff for unexpected deletions and list every removed block in the report.
+
+This is a mandatory completion gate for every change, including this uncommitted Step9 package. Preserve the centralized test-safety barrier; a smoke run never authorizes production data writes, paid provider calls or real payments. Report failures and fix only verified regressions within the authorized scope.
+
 ## 4. Before/after every Codex prompt
 
 ### Before the prompt — required plain-language briefing

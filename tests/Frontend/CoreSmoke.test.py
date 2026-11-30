@@ -1,0 +1,205 @@
+"""Whole-product smoke against the isolated PHP HTTP server, using real forms/cookies/media.
+No production origin or payment/AI endpoint is allowed. Prints one PASS/FAIL per item/width.
+"""
+import argparse
+import json
+import os
+import re
+import sys
+from urllib.parse import urlsplit
+from playwright.sync_api import sync_playwright, expect
+
+parser = argparse.ArgumentParser()
+parser.add_argument('origin')
+args = parser.parse_args()
+assert urlsplit(args.origin).hostname == '127.0.0.1'
+results = []
+with sync_playwright() as p:
+    browser = p.chromium.launch(executable_path=os.environ.get('SHRANG_BROWSER_EXECUTABLE', '/root/.cache/ms-playwright/chromium_headless_shell-1223/chrome-headless-shell-linux64/chrome-headless-shell'), headless=True, args=['--no-sandbox','--disable-gpu'])
+    for width in [390,1440]:
+        context = browser.new_context(viewport={'width':width,'height':1000}, accept_downloads=True)
+        context.add_init_script('window.smokeClipboard=[];Object.defineProperty(navigator,"clipboard",{value:{writeText:async value=>window.smokeClipboard.push(value)}})')
+        errors, documents, state = [], [], {}
+        def attach(page):
+            page.on('pageerror', lambda e: errors.append(('javascript',str(e).splitlines()[0])))
+            page.on('console', lambda m: errors.append(('console',m.text)) if m.type=='error' else None)
+            page.on('response', lambda r: documents.append(r.status) if r.request.resource_type=='document' and r.status not in [301,302,303,307,308] else None)
+        context.on('page',attach)
+        def outbound(r):
+            if r.request.url.startswith(args.origin+'/'): r.continue_();return
+            host=urlsplit(r.request.url).hostname or ''
+            # Fonts and client analytics are explicitly stubbed; never sent remotely.
+            if host in ['fonts.googleapis.com','fonts.gstatic.com']:
+                r.fulfill(status=200,content_type='text/css',body='');return
+            if 'posthog' in host:
+                r.fulfill(status=200,content_type='application/json',body='{}');return
+            errors.append(('external','Unexpected outbound transport blocked'))
+            r.abort()
+        context.route('**/*',outbound)
+        page=context.new_page();page.set_default_timeout(8000)
+        def visit(path):
+            response=page.goto(args.origin+path,wait_until='domcontentloaded')
+            assert response and response.status==200, f'Page HTTP {response.status if response else "missing"}'
+        def item(name,action):
+            before=len(errors);doc=len(documents)
+            try:
+                action()
+                page.wait_for_timeout(100)
+                assert all(code==200 for code in documents[doc:]), 'A document did not return HTTP 200'
+                assert len(errors)==before, 'JavaScript/console/network error: '+str(errors[before:])[:250]
+                results.append({'width':width,'item':name,'result':'PASS'})
+                print(f'PASS {width}: {name}',flush=True)
+            except Exception as e:
+                reason=re.sub(r'https?://\S+','[url]',str(e).splitlines()[0])[:250]
+                if page.locator('#shrang-progress').count():
+                    reason += ' [progress: '+page.locator('[data-title]').inner_text()+']'
+                results.append({'width':width,'item':name,'result':'FAIL','reason':reason})
+                print(f'FAIL {width}: {name} — {reason}',flush=True)
+                if os.environ.get('SHRANG_CORE_SMOKE_FAIL_FAST') == '1': sys.exit(1)
+        def login(email=None):
+            visit('/login')
+            page.locator('input[name=email]').fill(email or os.environ['SHRANG_SMOKE_USER'])
+            page.locator('input[name=password]').fill('Smoke-password-2026')
+            page.locator('form button[type=submit]').click()
+            page.wait_for_url('**/create')
+            expect(page.locator('#create-v2')).to_be_visible()
+        item('login',login)
+        title=f'Core song {width}'
+        def create_song():
+            visit('/create');page.evaluate('sessionStorage.clear()');page.reload()
+            expect(page.locator('[data-step="1"]')).to_be_visible()
+            page.locator('#create-v2-next').click()
+            page.locator('#create-v2-lyrics').fill('A synthetic song about winter light\nA new beginning shining bright')
+            page.locator('#create-v2-next').click()
+            page.locator('[data-style-choice=""]').click()
+            page.locator('#create-v2-next').click()
+            page.locator('.create-v2__voice-card:has([value="no_preference"])').click()
+            page.locator('.create-v2__option-card:has([value="30"])').click()
+            page.locator('#create-v2-next').click()
+            page.locator('#create-v2-more-options summary').click()
+            page.locator('#create-v2-title').fill(title)
+            expect(page.locator('[data-review-value="lyrics"]')).to_contain_text('A synthetic song')
+            page.locator('#create-v2-song-submit').click()
+            page.wait_for_url('**/progress/*')
+            expect(page.locator('#shrang-progress')).to_be_visible()
+        item('Create v2 full flow + submit',create_song)
+        def ready():
+            expect(page.locator('[data-title]')).to_contain_text('ready',timeout=25000)
+            page.wait_for_url(re.compile(r'/studio/[^/#?]+(?:#.*)?$'),timeout=10000)
+            expect(page.locator('#studio-main-asset')).to_be_visible()
+            state['studio']=urlsplit(page.url).path
+        item('progress ready + automatic Studio open',ready)
+        def play(target=page,prefix='studio'):
+            audio=target.locator('#'+prefix+'Audio')
+            target.wait_for_function('(id)=>{const a=document.getElementById(id);return a && a.readyState>=1 && a.duration>0}',arg=prefix+'Audio')
+            target.locator('#'+prefix+'PlayBtn').click()
+            target.wait_for_function('(id)=>{const a=document.getElementById(id);return !a.paused && a.currentTime>1.2}',arg=prefix+'Audio')
+            expect(target.locator('#'+prefix+'Time')).not_to_have_text(re.compile(r'^0:00 /'))
+            target.locator('#'+prefix+'PlayBtn').click()
+            assert audio.evaluate('a=>a.paused')
+            expect(target.locator('#'+prefix+'PlayBtn')).to_have_attribute('aria-label','Play')
+        item('Studio play/time/duration/pause',play)
+        def download():
+            with page.expect_download() as event:
+                page.get_by_role('link',name=re.compile('Download MP3')).click()
+            result=event.value
+            assert result.failure() is None
+            file=result.path();assert file and file.stat().st_size>1000
+        item('Download MP3',download)
+        def copy():
+            page.get_by_role('button',name='Copy Link',exact=True).click()
+            expect(page.get_by_role('button',name='Copied!',exact=True)).to_be_visible()
+            state['share']=page.evaluate('window.smokeClipboard.at(-1)')
+            assert urlsplit(state['share']).path.startswith('/s/')
+        item('Copy Link',copy)
+        def open_player():
+            with page.expect_popup() as opened:
+                page.get_by_role('button',name='Open Player',exact=True).click()
+            popup=opened.value;popup.wait_for_load_state('domcontentloaded')
+            expect(popup.locator('#pubPlayBtn')).to_be_visible()
+            play(popup,'pub');popup.close()
+        item('Open Player',open_player)
+        def shared():
+            # New browser context proves logged-out token access, not an owner-session fallback.
+            guest=browser.new_context(viewport={'width':width,'height':1000});guest.route('**/*',outbound);guest.on('page',attach)
+            target=guest.new_page();response=target.goto(args.origin+'/account',wait_until='domcontentloaded');assert response.status==200
+            assert urlsplit(target.url).path=='/login', 'Guest context must be logged out'
+            response=target.goto(state['share'],wait_until='domcontentloaded');assert response.status==200
+            play(target,'pub');guest.close()
+        item('logged-out /s/{token} playback',shared)
+        def regenerate():
+            page.locator('.studio-hero__secondary-grid a[href="#studio-audio-regenerate"]').click()
+            page.locator('#audio-regeneration-open').click()
+            page.locator('#audio-regeneration-dialog button[type=submit]').click()
+            page.wait_for_url('**/progress/*')
+            expect(page.locator('#shrang-progress')).to_be_visible()
+            ready()
+            play()
+        item('regenerate audio → progress → ready',regenerate)
+        def cover():
+            page.locator('.studio-hero__actions a[href="#studio-cover"]').first.click()
+            page.locator('#studio-cover form[action$="/cover"] button[type=submit]').click()
+            page.wait_for_url('**/progress/*')
+            expect(page.locator('#shrang-progress')).to_be_visible()
+            ready()
+            assert urlsplit(page.url).fragment=='studio-cover'
+        item('cover button → progress → ready',cover)
+        def reel():
+            page.locator('.studio-hero__actions a[href="#studio-reel-creation"]').first.click()
+            page.locator('#studio-reel-creation form[action$="/reel"] button[type=submit]').first.click()
+            page.wait_for_url('**/progress/*')
+            expect(page.locator('#shrang-progress')).to_be_visible()
+            ready()
+            assert urlsplit(page.url).fragment=='studio-reel-player'
+        item('reel button → progress → ready',reel)
+        def bed():
+            visit('/create')
+            page.locator('#create-v2-open-bed').click()
+            page.locator('#create-v2-bed-title').fill(f'Core bed {width}')
+            page.locator('#create-v2-bed-description').fill('A calm synthetic instrumental')
+            page.locator('#create-v2-bed-submit').click()
+            page.wait_for_url('**/progress/*');ready()
+        item('background music → progress → ready',bed)
+        def clips():
+            visit('/dashboard')
+            expect(page.locator('main')).to_contain_text(title)
+        item('My Clips lists created song',clips)
+        item('Discover',lambda:visit('/discover'))
+        item('Credits page',lambda:visit('/credits'))
+        def checkout():
+            page.locator('form[action$="/credits/buy"] button').first.click()
+            page.wait_for_url('**/__smoke/checkout')
+            expect(page.locator('h1')).to_have_text('Checkout start')
+            expect(page.locator('p')).to_contain_text('No payment taken')
+        item('checkout start (fake Stripe; no charge)',checkout)
+        def account():
+            visit('/account')
+            form=page.locator('form[action$="/account/profile"]')
+            form.locator('[name=name]').fill(f'Core saved {width}')
+            form.locator('button[type=submit]').click()
+            page.wait_for_url('**/account')
+            expect(form.locator('[name=name]')).to_have_value(f'Core saved {width}')
+            page.reload();expect(form.locator('[name=name]')).to_have_value(f'Core saved {width}')
+        item('Account save + reload',account)
+        def logout():
+            page.locator('#sh-avatar-btn').click()
+            page.locator('#sh-avatar-drop form[action$="/logout"] button[type=submit]').click()
+            page.wait_for_url(args.origin+'/')
+            visit('/login');expect(page.locator('input[name=email]')).to_be_visible()
+        item('logout',logout)
+        def public():
+            visit('/player/core-smoke-public');play(page,'pub')
+        item('public player playback',public)
+        item('Admin login',lambda:login(os.environ['SHRANG_SMOKE_ADMIN']))
+        for label,path in [('dashboard','/admin'),('jobs','/admin/jobs'),('clips','/admin/clips'),('settings','/admin/settings')]:
+            item('Admin '+label,lambda path=path:visit(path))
+        if errors or any(code!=200 for code in documents):
+            results.append({'width':width,'item':'all pages zero JS/console errors','result':'FAIL','errors':errors,'document_statuses':documents})
+            print(f'FAIL {width}: all pages zero JS/console errors',flush=True)
+        else:
+            print(f'PASS {width}: all pages HTTP 200 and zero JS/console errors',flush=True)
+        context.close()
+    browser.close()
+failed=[r for r in results if r['result']=='FAIL']
+print(json.dumps({'result':'FAIL' if failed else 'PASS','items':results,'failures':len(failed)}),flush=True)
+sys.exit(1 if failed else 0)

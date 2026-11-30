@@ -1,5 +1,11 @@
 # Test Evidence Register
 
+## 2026-11-30 UTC — CORE-SMOKE-01 / mandatory gate PASS
+
+Owner adopts the exact smoke/diff-review rule in AGENTS.md, v3.1 Constitution and Master Record. `scripts/smoke.sh` final exit0,54 PASS lines/zero FAIL:48 real Chromium flow checks (24 each390/1440), HTTP200/zero-JS-console checks per width, PHP checks/26 assertions. Real forms/cookies/routes/worker output and billing against SQLite :memory:; fake AI/Stripe, short local FFmpeg,10 done jobs/two pending fake orders/zero paid orders or purchase credits. Guest share access verified by Account→Login before playback. Compiled views/media/session/cache/logs isolated; Stripe/HTTP/network guards retained. No production business data, queue, provider/payment call or application cache change in final runner. Final artifacts `/tmp/shrang-core-smoke.nUSp0b`, durable evidence `/home/shrang/experiments/core-smoke-20261130/`. All requested user/Admin items PASS; exact list and complete pending-Step9 removed-block inventory in Master Record. No new product regression found; runner-only state/mock/assertion issues corrected. No product code removed/changed in this package. Owner now confirms Step9 including leave-early and player restoration, completed in commit1 `6faac42032703266875c6e388d48ac657e287088`. This is the separately authorized core-smoke/safety-rule commit2; one fresh smoke run after both commits is explicitly requested and reported in the completion response/private commit evidence. No push.
+
+
+
 ## 2026-11-30 UTC — STEP-9 and player / OWNER CONFIRMED / commit1
 
 Owner confirms song/Bed/regenerate/cover/reel progress, leave-early behavior and the Studio player restoration. Bounded Step9/player scope OWNER CONFIRMED / DONE / PROTECTED; older pending entries below superseded. Retain prior318 affected tests/3576 assertions,72 progress browser cases,72 playback-focused tests/796 assertions and6 synthetic+6 read-only real-media playback cases, all390/1440/zero JS errors within their recorded scopes. Not rerun for commit-only preparation. Dedicated core smoke/safety rule remains separate commit2, followed by the explicitly requested fresh post-commit smoke run. No push; Master Record holds scope and removed-block review.

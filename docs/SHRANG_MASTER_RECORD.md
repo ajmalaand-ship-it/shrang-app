@@ -2,10 +2,33 @@
 
 **Purpose:** The current factual record of Shrang development and operation.
 
-**Last updated:** 2026-11-30 UTC (STEP-9 and Studio player restoration OWNER CONFIRMED / DONE / PROTECTED; first of two explicitly authorized commits; core smoke/safety rule is the separate second package).
+**Last updated:** 2026-11-30 UTC (Step9/player OWNER CONFIRMED / DONE / PROTECTED at6faac42; separate core smoke/safety completion commit authorized; fresh post-commit smoke required; no push).
 
-**Verified through Git commit:** `8fb5e6ba3f4acd9f1b62024937479078e7bb36bd` reviewed input HEAD. This first completion commit records owner-confirmed Step9 and the player restoration. Its final hash is obtained from Git; no push is authorized.
+**Verified through Git commit:** `6faac42032703266875c6e388d48ac657e287088` reviewed current/input HEAD, the owner-confirmed Step9/player completion. This second completion commit records the separate core smoke/safety package; its own final hash is obtained from Git. No push is authorized.
 
+
+## 2026-11-30 UTC — CORE-SMOKE-01 / OWNER RULE ADOPTED / CORE SMOKE PASS / COMMIT2 AUTHORIZED
+
+**Owner rule, effective immediately:** “Before reporting any change as ready, run scripts/smoke.sh and include its PASS list. Never delete or rewrite code unrelated to the task; review the diff for unexpected deletions and list every removed block in the report.” Added verbatim to AGENTS.md and adopted v3.1 Constitution. A failing smoke blocks a ready claim. Ajmal now confirms Step9 (all five kinds and leave-early) and the player fix, and explicitly authorizes two separate commits. Step9/player is OWNER CONFIRMED / DONE / PROTECTED in first commit `6faac42032703266875c6e388d48ac657e287088`. Current/input HEAD is that reviewed commit. This second commit is `test: core smoke test and safety rule`, containing only the smoke runner/tests, safety rule and its Master/Test records. Gate5 stays OPEN; Step8D protected and pronunciation later. No push.
+
+**One command / new files:** executable `scripts/smoke.sh` runs `tests/Feature/CoreSmokeTest.php` plus Chromium `tests/Frontend/CoreSmoke.test.py` via `tests/Support/CoreSmokeServer.php`. The loopback-only HTTP server lives inside the same PHPUnit process as SQLite :memory:, exercising real Laravel routes, forms, validation, encrypted browser cookies, session isolation, media delivery, normal generation workers and existing durable-output billing. Generated outputs are real local synthetic MP3/PNG/short FFmpeg reels behind fake music/cover providers. Checkout uses real pending-order/snapshot logic with fake Stripe transport and a test-only preview page, never payment confirmation. Generic Stripe transport throws; Laravel stray HTTP denied; unexpected browser outbound transport fails, fonts/client analytics stubbed. The one MySQL-only enum-widening migration is omitted in SQLite; other migration schema is exercised. No production MySQL, queue dispatch, media, session, application/config/view cache, production log, provider/payment call or business-data write in the final runner. Compiled views are independently asserted to be under the temporary test path; media, cache/session and logging are isolated/null. SDK test transport restores after each feature test. Expected form redirects and200/206 media are valid; every intended loaded document must return200, every page zero JS/console errors.
+
+**Final exact run:** `scripts/smoke.sh` exit0,54 PASS lines / zero FAIL lines:48 browser flow checks (24 at each390/1440), two global HTTP200/zero-console checks, PHP safety/feature checks and26 assertions. Two pending fake checkout orders, zero paid orders and zero purchase-credit entries; exactly10 completed generation jobs across the two widths. Final temp evidence `/tmp/shrang-core-smoke.nUSp0b`; durable private copy `/home/shrang/experiments/core-smoke-20261130/` includes the complete PASS list, JUnit/PHP/browser logs, safe job states and source hashes. PHP lint, shell syntax, Python parse and diff checks PASS.
+
+**PASS list — each at390 AND1440:** login; Create v2 six-step flow/Review/submit; progress ready and automatic Studio open; Studio audio Play/advancing time/positive duration/Pause; Download MP3; Copy Link; Open Player; `/s/{token}` playback in a separate verified logged-out context; regenerate audio through progress/ready; cover button through progress/ready; reel button through progress/ready; background music through progress/ready; My Clips contains the created song; Discover; Credits; fake checkout start; Account save/reload; logout through visible Account menu; public player playback; Admin login; Admin dashboard; Admin jobs; Admin clips; Admin settings. Tests click the visible action/navigation controls. No new product regression was confirmed in this package and no application code was changed to accommodate tests. Initial runner-only defects were corrected: fresh per-request session attributes, video-result assertion and unique fake Stripe session IDs. The already-restored Studio player/share/card script remains protected.
+
+**Reviewed removed/replaced blocks in the Step9 diff (now commit1):**
+- Studio's old initial processing card/pulse markup, replaced by the small processing/progress link.
+- Initial song/Bed polling script.
+- Audio-regeneration polling script/sessionStorage result writer.
+- Reel polling IIFE.
+- Cover polling IIFE.
+- Old direct-to-Studio redirect/flash branches for initial Song/Bed, audio regeneration, cover and reel (successful, duplicate/active and queue-failure cases), replaced with the dedicated progress path; preflight/credit validation still uses normal forms.
+- Old status API query/response implementation, replaced with owner/admin policy-aware extended state while retaining every prior response field and non-owner404.
+
+Other changed metadata arrays/prechecks retain their business actions and add the required progress/retry state. Test-only expectations now match progress redirects and the already-accepted Step7 legal-checkbox removal. No unrelated product blocks remain deleted: upload filename/share/audio player/card expansion code is an exact HEAD8fb5e6b prefix match. The CORE-SMOKE/governance package itself removes NO product code. Existing `.claude/` and `resources/css/backups/` untouched. No new worktree or production deployment/migration/cache operation in this package. Step9/player owner confirmation is now recorded and commit1 is complete; this is the separately authorized test/governance completion commit.
+
+**Post-commit instruction:** after both authorized commits, run `scripts/smoke.sh` once more and show its fresh PASS list plus `git log -3 --oneline`. The result is reported in the completion response and preserved privately at `/home/shrang/experiments/step9-two-commits-20261130/post-commit-smoke.log`; the prior PASS measurements above remain the pre-commit baseline. This adds no production action, third commit, commit amend or push authorization. The final hash of this second commit is obtained from Git.
 
 ## 2026-11-30 UTC — STEP-9 and player restoration / OWNER CONFIRMED / DONE / COMMIT AUTHORIZED
 
