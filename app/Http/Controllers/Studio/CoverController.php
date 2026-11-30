@@ -52,14 +52,19 @@ class CoverController extends Controller
 
     public function store(Request $request, Clip $clip): RedirectResponse
     {
-        $this->authorize('update', $clip);
+        $this->authorize('generateCover', $clip);
         $validated = $request->validate([
-            'style' => ['nullable', 'string', 'in:artistic,photo,poetic,cultural,cinematic,minimal,dramatic'],
-            'mood' => ['nullable', 'string', 'in:calm,romantic,sad,hopeful,patriotic,mystical,joyful,dramatic'],
+            'style' => ['nullable', 'string', 'in:painting,watercolor,illustration,photo_like,minimal,folk_art,artistic,photo,poetic,cultural,cinematic,dramatic'],
+            'mood' => ['nullable', 'string', 'in:warm,calm,sad,joyful,dramatic,night,romantic,hopeful,patriotic,mystical'],
             'visual_direction' => ['nullable', 'string', 'max:500'],
-            'text_on_cover' => ['nullable', 'string', 'in:none,title'],
+            'text_on_cover' => ['nullable', 'string', 'in:none'],
+            'quoted_cost' => ['nullable','integer','min:0'],
         ]);
 
+        $cost = app(\App\Services\AdminSettingsService::class)->newCoverCost();
+        if (isset($validated['quoted_cost']) && (int)$validated['quoted_cost'] !== $cost) {
+            throw ValidationException::withMessages(['quoted_cost'=>__('ui.covers.price_changed')]);
+        }
         // Prevent duplicate cover jobs: if one is already pending/running for this clip, don't start another.
         $existing = GenerationJob::where('clip_id', $clip->id)
             ->where('job_class', GenerateCoverImageJob::class)
@@ -77,7 +82,8 @@ class CoverController extends Controller
             return redirect()->route('progress.show', $generationJob);
         }
 
-        $billing = $this->billing->checkAndReserve($request->user(), 'cover', $generationJob->id);
+        $generationJob->update(['request_metadata'=>[...($generationJob->request_metadata??[]),'cover_mode'=>'paid_new']]);
+        $billing = $this->billing->checkAndReserve($request->user(), 'cover', $generationJob->id, null, $cost);
 
         if (! $billing['ok']) {
             $generationJob->delete();
@@ -85,6 +91,8 @@ class CoverController extends Controller
             return redirect()->route('studio.show', $clip)
                 ->withErrors(['credits' => $billing['message']]);
         }
+
+        $songInput = $clip->generationJobs()->where('job_class', \App\Jobs\GenerateSongJob::class)->latest()->first()?->retry_request['input'] ?? [];
 
         try {
             GenerateCoverImageJob::dispatch($clip->id, [
@@ -96,13 +104,16 @@ class CoverController extends Controller
                 'style' => $validated['style'] ?? 'artistic',
                 'mood' => $validated['mood'] ?? '',
                 'visual_direction' => $validated['visual_direction'] ?? '',
-                'text_on_cover' => $validated['text_on_cover'] ?? 'none',
-            ])->onQueue('ai-generation');
+                'text_on_cover' => 'none',
+                'song_style' => $songInput['style'] ?? '',
+                'sound_description' => $songInput['creative_direction'] ?? '',
+            ])->onQueue('cover-generation')->afterCommit();
 
         } catch (\Throwable) {
             app(\App\Services\GenerationTerminalService::class)->fail($generationJob->id, 'queue_dispatch_failed');
         }
 
+        app(\App\Services\ProductAnalytics::class)->capture('new_cover_requested',$request->user()->id,'new-cover-requested:'.$generationJob->id,now()->toIso8601String(),['generation_type'=>'cover']);
         return redirect()->route('progress.show', $generationJob);
     }
 

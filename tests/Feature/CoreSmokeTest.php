@@ -83,7 +83,10 @@ class CoreSmokeTest extends TestCase
         $result = $server->run();
         file_put_contents((getenv('SHRANG_CORE_SMOKE_LOG') ?: sys_get_temp_dir().'/shrang-core-browser.log').'.jobs.json', GenerationJob::get(['job_class', 'status', 'progress_stage', 'error_message'])->toJson());
         $this->assertSame(0, $result, 'Core browser smoke failed; see itemized PASS/FAIL output.');
-        $this->assertSame(10, GenerationJob::where('status', 'done')->count());
+        $this->assertSame(16, GenerationJob::where('status', 'done')->count());
+        $this->assertSame(12, CreditTransaction::where('type', 'debit')->count());
+        $this->assertSame(4, GenerationJob::whereNotNull('parent_generation_job_id')->where('credits_charged', 0)->count());
+        $this->assertSame(12, DB::table('credit_reservations')->count());
         $this->assertSame(2, PaymentOrder::where('status', 'pending')->count());
         $this->assertSame(0, CreditTransaction::where('type', 'credit')->count());
         $this->assertSame(0, PaymentOrder::where('status', 'paid')->count());

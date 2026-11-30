@@ -36,7 +36,7 @@ class GenerationJob extends Model
         'credits_reserved', 'credits_charged',
         'provider_job_id', 'provider_response', 'request_metadata',
         'error_message', 'attempts',
-        'started_at', 'completed_at',
+        'started_at', 'completed_at', 'parent_generation_job_id', 'audio_saved_at', 'cover_sequence',
     ];
 
     protected $hidden = ['retry_request'];
@@ -45,6 +45,8 @@ class GenerationJob extends Model
         'retry_request' => 'encrypted:array',
         'provider_response' => 'array',
         'request_metadata' => 'array',
+        'audio_saved_at' => 'datetime',
+        'cover_sequence' => 'integer',
         'started_at' => 'datetime',
         'completed_at' => 'datetime',
     ];

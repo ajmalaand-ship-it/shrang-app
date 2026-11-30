@@ -19,6 +19,9 @@ class GenerationBillingAuditTest extends TestCase
             Schema::dropIfExists($table);
         }
         Schema::create('generation_jobs', function (Blueprint $t): void {
+            $t->uuid('parent_generation_job_id')->nullable();
+            $t->timestamp('audio_saved_at')->nullable();
+            $t->unsignedInteger('cover_sequence')->nullable();
             $t->string('progress_stage')->nullable();
             $t->text('retry_request')->nullable();
             $t->uuid('id')->primary();

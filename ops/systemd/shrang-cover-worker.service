@@ -1,0 +1,17 @@
+[Unit]
+Description=Shrang dedicated cover generation worker
+After=network.target redis.service
+
+[Service]
+Type=simple
+User=shrang
+Group=shrang
+WorkingDirectory=/home/shrang/laravel-app
+ExecStart=/opt/cpanel/ea-php83/root/usr/bin/php artisan queue:work redis --queue=cover-generation --tries=3 --timeout=240 --sleep=1 --max-jobs=500
+Restart=always
+RestartSec=3
+KillSignal=SIGTERM
+TimeoutStopSec=260
+
+[Install]
+WantedBy=multi-user.target

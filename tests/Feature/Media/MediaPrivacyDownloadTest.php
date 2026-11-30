@@ -17,6 +17,9 @@ class MediaPrivacyDownloadTest extends TestCase
         parent::setUp();
 
         $this->rebuildIsolatedMediaSchema();
+        \Illuminate\Support\Facades\Schema::create('credit_reservations', function (\Illuminate\Database\Schema\Blueprint $table): void {
+            $table->uuid('id')->primary(); $table->uuid('user_id'); $table->integer('amount'); $table->string('status'); $table->timestamp('expires_at')->nullable();
+        });
     }
 
     public function test_authenticated_non_owner_cannot_get_private_asset_download_url(): void

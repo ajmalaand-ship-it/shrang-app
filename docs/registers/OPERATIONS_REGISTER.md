@@ -1,5 +1,15 @@
 # Operations Register
 
+## 2026-11-30 UTC — STEP10 / OWNER CONFIRMED / DONE / feature commit authorized
+
+Ajmal confirms automatic covers for each song, New cover Use new / Keep old, and history. Step10 is DONE / PROTECTED; earlier pending-owner checkpoint below is historical. Explicit-path feature commit authorized with Master Record; no push. Retain449 affected tests/5197 assertions and54-PASS pre-commit smoke; fresh scripts/smoke.sh required after committing, reported with Git log and preserved privately in the Step10 evidence directory. No new product/deployment/provider/payment action in commit preparation.
+
+
+## 2026-11-30 UTC — G5 STEP10 / backup, additive migration, parallel cover worker
+
+Owner-approved Step10 Phase2. Verified backup2026-11-30 06:46:57UTC: database restore/media PASS before additive parent/sequence/audio-saved migration. Dedicated cover worker installed/enabled active; audio queue retained; route/view caches rebuilt and graceful queue restart, no config-cache clear. Automatic cover has no separate reservation/debit and cannot fail song. No paid test calls, commit or push. Details/removal inventory in Master Record; owner test pending.
+
+
 ## 2026-11-30 UTC — G5-STEP9 progress publication / uncommitted
 
 Owner approved Phase2. Normal verified recovery before additive progress migration:04:51:21UTC database restore/media PASS,31 tables/preflight1326 jobs; protected recovery log `/home/shrang/backups/current/step9-preflight.log`. Applied only `2026_11_30_050000_add_progress_stage_and_retry_request_to_generation_jobs` (nullable stage, encrypted replay storage, timing index); historical stage/billing/output rows not backfilled. New scoped progress assets published and HTTPS parity verified. Route/view caches rebuilt; configuration/application cache not cleared. Redis ai-generation/default queues and recent active jobs0 before graceful restart; AI worker1174070 active under existing PHP8.3 policy. Guest progress302; authenticated progress rendering200 in READ ONLY transaction. No paid provider/payment call, real test queue job, setting change, commit or push. Existing CSS backups protected. Technical/browser evidence and owner-test-pending status in Master Record and `/home/shrang/experiments/step9-progress-20261130/`.

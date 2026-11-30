@@ -47,6 +47,9 @@ final class GenerationBillingAuditService
                 $classification = 'safe correction';
                 $contradiction = $metadataCharged > 0 ? 'Released reservation has stale charged metadata but no debit.' : 'none';
                 $recommendation = $metadataCharged > 0 ? 'Set charged metadata to zero; preserve released reservation and ledger.' : 'No financial correction required.';
+            } elseif ($reservations->isEmpty() && $debits->isEmpty() && app(SongCoverService::class)->isIncluded($job) && $metadataReserved === 0 && $metadataCharged === 0) {
+                $classification = 'safe correction'; $manualReview = false;
+                $contradiction = 'none'; $recommendation = 'Included automatic cover: no separate reservation, debit or correction required.';
             } elseif ($reservations->isEmpty() && $debits->isEmpty()) {
                 $classification = 'unknown/unrecoverable';
                 $contradiction = $metadataReserved > 0

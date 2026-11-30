@@ -3,7 +3,8 @@
     const root = document.getElementById('shrang-progress');
     if (!root) return;
     const labels = JSON.parse(root.dataset.labels);
-    let state = JSON.parse(root.dataset.state);
+    const presentation = payload => ({...payload, status: payload.display_status || payload.status});
+    let state = presentation(JSON.parse(root.dataset.state));
     const csrf = document.querySelector('meta[name="csrf-token"]')?.content || '';
     const find = selector => root.querySelector(selector);
     let receivedAt = performance.now();
@@ -44,6 +45,12 @@
         let current = stages.indexOf(state.status === 'failed' ? state.failed_stage : state.progress_stage);
         if (current < 0) current = 0;
         root.querySelectorAll('[data-stage]').forEach((row, index) => {
+            if (state.steps) {
+                const step = state.steps.find(step => step.id === row.dataset.stage);
+                row.dataset.state = step?.state || 'waiting';
+                row.querySelector('span').textContent = step?.state === 'done' ? '✓' : step?.state === 'failed' ? '!' : '';
+                return;
+            }
             const done = state.status === 'done' || index < current;
             const failed = state.status === 'failed' && index === current;
             row.dataset.state = done ? 'done' : failed ? 'failed' : active && index === current ? 'current' : 'waiting';
@@ -83,7 +90,7 @@
             if (!response.ok) throw new Error('status_unavailable');
             const next = await response.json();
             if (!disposed && controller === requestController && next.id === state.id && ['pending', 'running', 'done', 'failed'].includes(next.status)) {
-                state = next; receivedAt = performance.now(); render();
+                state = presentation(next); receivedAt = performance.now(); render();
             }
         } catch (_) { /* Preserve real state during transient connection failures. */ }
         finally {

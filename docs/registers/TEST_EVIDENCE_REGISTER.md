@@ -1,5 +1,15 @@
 # Test Evidence Register
 
+## 2026-11-30 UTC — STEP10 / OWNER CONFIRMED / DONE / feature commit authorized
+
+Ajmal confirms automatic covers for each song, New cover Use new / Keep old, and history. Step10 is DONE / PROTECTED; earlier pending-owner checkpoint below is historical. Explicit-path feature commit authorized with Master Record; no push. Retain449 affected tests/5197 assertions and54-PASS pre-commit smoke; fresh scripts/smoke.sh required after committing, reported with Git log and preserved privately in the Step10 evidence directory. No new product/deployment/provider/payment action in commit preparation.
+
+
+## 2026-11-30 UTC — G5 STEP10 / isolated verification / owner test pending
+
+449 affected tests /5197 assertions PASS. ModerationWorkflowTest separately11/13 PASS with two identical pre-existing failures reproduced on archived HEAD; untouched. New automatic-cover tests protect zero-extra billing, idempotent/free recovery, failure isolation, grace/stages, private versions/selection, price and Admin controls. All four inline Studio scripts unchanged; PHP/JS/asset parity/diff checks PASS. Final scripts/smoke.sh exit0:54 PASS/zero FAIL,29 PHP assertions,390/1440 HTTP200/zero JS errors;16 done jobs (4 included covers),12 ordinary reservations/debits, no paid orders. Both Use new/Keep old/history/playback browser paths PASS. Evidence /home/shrang/experiments/step10-covers-20261130; full PASS list in Master Record; no paid calls/real payments/production test writes.
+
+
 ## 2026-11-30 UTC — CORE-SMOKE-01 / mandatory gate PASS
 
 Owner adopts the exact smoke/diff-review rule in AGENTS.md, v3.1 Constitution and Master Record. `scripts/smoke.sh` final exit0,54 PASS lines/zero FAIL:48 real Chromium flow checks (24 each390/1440), HTTP200/zero-JS-console checks per width, PHP checks/26 assertions. Real forms/cookies/routes/worker output and billing against SQLite :memory:; fake AI/Stripe, short local FFmpeg,10 done jobs/two pending fake orders/zero paid orders or purchase credits. Guest share access verified by Account→Login before playback. Compiled views/media/session/cache/logs isolated; Stripe/HTTP/network guards retained. No production business data, queue, provider/payment call or application cache change in final runner. Final artifacts `/tmp/shrang-core-smoke.nUSp0b`, durable evidence `/home/shrang/experiments/core-smoke-20261130/`. All requested user/Admin items PASS; exact list and complete pending-Step9 removed-block inventory in Master Record. No new product regression found; runner-only state/mock/assertion issues corrected. No product code removed/changed in this package. Owner now confirms Step9 including leave-early and player restoration, completed in commit1 `6faac42032703266875c6e388d48ac657e287088`. This is the separately authorized core-smoke/safety-rule commit2; one fresh smoke run after both commits is explicitly requested and reported in the completion response/private commit evidence. No push.

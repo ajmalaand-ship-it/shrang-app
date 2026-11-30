@@ -53,6 +53,9 @@ class CreditServiceTest extends TestCase
         });
 
         Schema::create('generation_jobs', function (Blueprint $table): void {
+            $table->uuid('parent_generation_job_id')->nullable();
+            $table->timestamp('audio_saved_at')->nullable();
+            $table->unsignedInteger('cover_sequence')->nullable();
             $table->string('progress_stage')->nullable();
             $table->text('retry_request')->nullable();
             $table->uuid('id')->primary();

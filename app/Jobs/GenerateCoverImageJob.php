@@ -46,14 +46,16 @@ class GenerateCoverImageJob implements ShouldQueue
             return;
         }
         $clip = Clip::findOrFail($this->clipId);
+        $managed = in_array($genJob->request_metadata['cover_mode'] ?? '', ['automatic','paid_new'], true);
         $genJob->update(['request_metadata' => [...($genJob->request_metadata ?? []),
-            'progress_mode' => config('ai.cover.engine', 'gemini31').':'.(config('ai.cover.engine', 'gemini31') === 'gemini31' ? config('ai.cover.gemini_model', 'gemini-3.1-flash-image') : 'imagen-4.0-generate-001')]]);
+            'progress_mode' => config('ai.cover.engine', 'gemini31').':'.(config('ai.cover.engine', 'gemini31') === 'gemini31' ? app(\App\Services\AdminSettingsService::class)->coverModel() : 'imagen-4.0-generate-001')]]);
         try {
             $coverParams = $this->params;
             try {
                 $theme = $gemini->describePoemTheme(
                     (string) ($this->params['lyrics'] ?? ''),
-                    (string) ($this->params['language'] ?? 'en')
+                    (string) ($this->params['language'] ?? 'en'),
+                    $this->params
                 );
                 if ($theme !== '') {
                     $coverParams['visual_theme'] = $theme;
@@ -68,7 +70,7 @@ class GenerateCoverImageJob implements ShouldQueue
             $result = $gemini->generateCover(array_merge($coverParams, ['prompt' => $prompt]));
             if ($result['status'] === 'done' && ! empty($result['image_data'])) {
                 AccountWriteGuard::progress($genJob->id, 'saving');
-                AccountWriteGuard::generationOutput($genJob->id, function () use ($genJob, $clip, $result, $mediaStorage, $billing) {
+                AccountWriteGuard::generationOutput($genJob->id, function () use ($genJob, $clip, $result, $mediaStorage, $billing, $managed) {
                     $clip->refresh();
                     $mimeType = strtolower((string) ($result['mime_type'] ?? 'image/png'));
                     $ext = match ($mimeType) {
@@ -80,8 +82,8 @@ class GenerateCoverImageJob implements ShouldQueue
                     if ($decodedImage === false || getimagesizefromstring($decodedImage) === false) {
                         throw new \RuntimeException('Cover provider returned invalid image data');
                     }
-                    $filename = 'covers/'.$this->clipId.'.'.$ext;
-                    $storageDisk = $mediaStorage->diskForClip($clip);
+                    $filename = $managed ? 'covers/'.$this->clipId.'/'.$genJob->id.'.'.$ext : 'covers/'.$this->clipId.'.'.$ext;
+                    $storageDisk = $managed ? config('media.private_disk') : $mediaStorage->diskForClip($clip);
                     if (! Storage::disk($storageDisk)->put($filename, $decodedImage)) {
                         throw new \RuntimeException('Generated cover image could not be stored');
                     }
@@ -119,31 +121,45 @@ class GenerateCoverImageJob implements ShouldQueue
                         Storage::disk($storageDisk)->delete($filename);
                         throw new \RuntimeException('Generated cover image failed final dimension validation');
                     }
-                    $mediaStorage->retireClipAssets((string) $clip->id, ['cover_image'], $filename);
-                    MediaAsset::updateOrCreate([
+                    if ($managed && (int)$finalDimensions[0] !== (int)$finalDimensions[1]) {
+                        Storage::disk($storageDisk)->delete($filename);
+                        throw new \RuntimeException('Cover provider returned a non-square image');
+                    }
+                    if (!$managed) $mediaStorage->retireClipAssets((string) $clip->id, ['cover_image'], $filename);
+                    $asset = MediaAsset::updateOrCreate([
                         'generation_job_id' => $genJob->id,
                         'type' => 'cover_image',
                     ], [
                         'clip_id' => $clip->id,
                         'user_id' => $this->params['user_id'],
-                        ...$mediaStorage->canonicalAssetAttributes($clip, $filename),
+                        ...($managed ? ['storage_disk'=>$storageDisk,'storage_key'=>$filename,'lifecycle_status'=>'retired',...$mediaStorage->verifiedAttributes($storageDisk,$filename)] : $mediaStorage->canonicalAssetAttributes($clip, $filename)),
                         'mime_type' => $mimeType,
                         'width' => (int) $finalDimensions[0],
                         'height' => (int) $finalDimensions[1],
-                        'is_primary' => true,
+                        'is_primary' => !$managed,
                         'is_temp' => false,
                         'metadata' => [
                             'source' => 'ai_generated',
+                            'cover_version' => $managed,
+                            'cover_mode' => $genJob?->request_metadata['cover_mode'] ?? null,
+                            'parent_audio_job' => $genJob?->parent_generation_job_id,
                             'engine' => $result['engine'] ?? null,
                             'provider' => $result['provider'] ?? null,
                             'model' => $result['model'] ?? null,
                         ],
                     ]);
-                    $billing->completeAfterDurableOutput($genJob->id, 'cover_image', ['cover_image_key' => $filename]);
+                    $billing->completeAfterDurableOutput($genJob->id, 'cover_image', $managed ? [] : ['cover_image_key' => $filename]);
+                    if (($genJob->request_metadata['cover_mode'] ?? null) === 'automatic') {
+                        \Illuminate\Support\Facades\DB::afterCommit(function()use($genJob,$asset){
+                            app(\App\Services\ProductAnalytics::class)->capture('auto_cover_succeeded',$genJob->user_id,'auto-cover-succeeded:'.$genJob->id,now()->toIso8601String(),['generation_type'=>'cover']);
+                            try { app(\App\Services\CoverSelectionService::class)->selectAutomatic($genJob,$asset); }
+                            catch(\Throwable $e){Log::warning('Automatic cover selection deferred',['failure_code'=>'cover_selection_deferred','exception'=>$e::class]);}
+                        });
+                    }
                     Log::info('Cover image generated', ['clip_id' => $this->clipId, 'generation_job_id' => $genJob->id]);
                 });
             } else {
-                if (($result['status'] ?? '') === 'rate_limited' && ($result['retryable'] ?? true) && $this->attempts() < $this->tries) {
+                if ((($result['status'] ?? '') === 'rate_limited' || ($managed && in_array((int)($result['http_status']??0), [500,502,503,504],true))) && ($result['retryable'] ?? true) && $this->attempts() < $this->tries) {
                     // Add a few seconds of random jitter so multiple failed cover jobs do not all
                     // retry at the same instant and collide again on Vertex capacity limits.
                     $delay = ($this->backoff()[$this->attempts() - 1] ?? 60) + random_int(2, 10);

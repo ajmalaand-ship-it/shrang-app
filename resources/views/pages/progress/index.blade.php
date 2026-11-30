@@ -19,14 +19,18 @@ $language = $generationJob->clip->language;
         <div class="shrang-progress__bar" aria-hidden="true"><span></span></div>
     </div>
     <ol class="shrang-progress__stages" aria-label="{{ __('ui.progress.view') }}">
+        @if($state['steps'])
+            @foreach($state['steps'] as $step)<li data-stage="{{ $step['id'] }}"><span class="shrang-progress__dot"></span>{{ $step['label'] }}</li>@endforeach
+        @else
         <li data-stage="queued"><span class="shrang-progress__dot"></span>{{ __('ui.progress.stages.queued') }}</li>
         <li data-stage="generating"><span class="shrang-progress__dot"></span>{{ __('ui.progress.composing.'.$kind) }}</li>
         <li data-stage="saving"><span class="shrang-progress__dot"></span>{{ __('ui.progress.stages.saving') }}</li>
         <li data-stage="done"><span class="shrang-progress__dot"></span>{{ __('ui.progress.stages.done') }}</li>
+        @endif
     </ol>
     <p data-typical class="shrang-progress__typical" hidden></p>
     <p data-delayed class="shrang-progress__delayed" role="status" hidden>{{ __('ui.progress.delayed') }}</p>
-    <div data-failure hidden><p data-failure-message role="alert"></p><p data-released hidden>{{ __('ui.progress.released') }}</p>
+    <div data-failure hidden><p data-failure-message role="alert"></p>@if($state['included_cover'])<p>{{ __('ui.covers.included') }}</p>@endif<p data-released hidden>{{ __('ui.progress.released') }}</p>
         @if($generationJob->user_id === auth()->id())
         <form method="POST" action="{{ route('progress.retry', $generationJob) }}" data-retry>@csrf<button class="sh-btn sh-btn--primary sh-btn--full" type="submit">{{ __('ui.progress.retry') }}</button></form>
         <a class="sh-btn sh-btn--ghost sh-btn--full" href="{{ route('progress.edit', $generationJob) }}">{{ __('ui.progress.edit.'.$kind) }}</a>

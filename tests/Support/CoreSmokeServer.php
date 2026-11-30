@@ -83,7 +83,7 @@ final class CoreSmokeServer
         {
             public function __construct(private string $image) {}
 
-            public function describePoemTheme(string $lyrics, string $language = 'en'): string
+            public function describePoemTheme(string $lyrics, string $language = 'en', array $context = []): string
             {
                 return 'Synthetic theme';
             }

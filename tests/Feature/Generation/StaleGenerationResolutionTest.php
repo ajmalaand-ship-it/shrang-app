@@ -87,7 +87,7 @@ class StaleGenerationResolutionTest extends TestCase
         $report = $this->monitor();
         self::assertSame(1, $report['resolved_total']);
         self::assertSame('failed', $job->fresh()->status);
-        self::assertSame('failed', $clip->fresh()->status);
+        self::assertSame($class === GenerateCoverImageJob::class ? 'processing' : 'failed', $clip->fresh()->status);
         $this->assertDatabaseHas('credit_reservations', ['generation_job_id' => $job->id, 'status' => 'released']);
         $this->assertDatabaseCount('credit_transactions', 0);
         self::assertSame(100, (int) $user->fresh()->credit_balance);
@@ -297,7 +297,7 @@ class StaleGenerationResolutionTest extends TestCase
         self::assertSame(1, $report['overdue_total']);
         self::assertSame(1, $report['resolved_total']);
         self::assertSame('failed', $job->fresh()->status);
-        self::assertSame('failed', $clip->fresh()->status);
+        self::assertSame($class === GenerateCoverImageJob::class ? 'processing' : 'failed', $clip->fresh()->status);
         $this->assertDatabaseHas('credit_reservations', ['generation_job_id' => $job->id, 'status' => 'released']);
         $this->assertDatabaseCount('credit_transactions', 0);
         self::assertSame(100, (int) $user->fresh()->credit_balance);

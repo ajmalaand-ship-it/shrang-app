@@ -1,0 +1,303 @@
+<?php
+
+namespace Tests\Feature\Generation;
+
+use App\Jobs\GenerateBedMusicJob;
+use App\Jobs\GenerateCoverImageJob;
+use App\Jobs\GenerateReelJob;
+use App\Jobs\GenerateSongJob;
+use App\Models\Clip;
+use App\Models\GenerationJob;
+use App\Models\MediaAsset;
+use App\Models\User;
+use App\Services\AdminSettingsService;
+use App\Services\AI\GeminiProvider;
+use App\Services\CoverSelectionService;
+use App\Services\GenerationProgressService;
+use App\Services\GenerationTerminalService;
+use App\Services\PromptService;
+use App\Services\SongCoverService;
+use Illuminate\Contracts\Queue\Job;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Bus;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Symfony\Component\Process\Process;
+use Tests\Support\BuildsIsolatedMediaSchema;
+use Tests\TestCase;
+
+class AutomaticCoverTest extends TestCase
+{
+    use BuildsIsolatedMediaSchema;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->assertIsolatedTestDatabase();
+        $this->rebuildIsolatedMediaSchema();
+        $this->useIsolatedMediaDisks();
+        $this->addBillingSchema();
+        (require database_path('migrations/2026_05_24_133957_create_audit_logs_table.php'))->up();
+        Schema::table('ai_usage_logs', fn (Blueprint $t) => $t->string('error_code')->nullable());
+        DB::table('admin_settings')->insert(['key' => 'create_v2_enabled', 'value' => '1', 'cast' => 'bool']);
+        Http::preventStrayRequests();
+        Bus::fake();
+    }
+
+    private function enable(): void
+    {
+        DB::table('admin_settings')->where('key', 'auto_cover_enabled')->update(['value' => '1']);
+        Cache::flush();
+    }
+
+    public function test_default_on_disable_and_parallel_included_job_without_extra_reservation(): void
+    {
+        DB::table('admin_settings')->where('key', 'auto_cover_enabled')->delete();
+        Cache::flush();
+        $this->assertTrue(app(AdminSettingsService::class)->autoCoverEnabled());
+        [$user,$url,$input] = $this->fixture('song');
+        $this->actingAs($user)->post($url, $input)->assertSessionHasNoErrors();
+        $audio = GenerationJob::where('job_class', GenerateSongJob::class)->firstOrFail();
+        $cover = app(SongCoverService::class)->forAudio($audio);
+        $this->assertTrue(app(SongCoverService::class)->isIncluded($cover));
+        $this->assertSame(0, $cover->credits_reserved);
+        $this->assertDatabaseCount('credit_reservations', 1);
+        Bus::assertDispatched(GenerateCoverImageJob::class, fn ($job) => $job->queue === 'cover-generation');
+        Bus::assertDispatched(GenerateSongJob::class, fn ($job) => $job->queue === 'ai-generation');
+        app(SongCoverService::class)->start($audio, $input);
+        $this->assertDatabaseCount('generation_jobs', 2);
+        DB::table('admin_settings')->insert(['key' => 'auto_cover_enabled', 'value' => '0', 'cast' => 'bool']);
+        Cache::flush();
+        $this->assertNull(app(SongCoverService::class)->start($audio, $input));
+        Http::assertNothingSent();
+    }
+
+    public function test_cover_failure_never_fails_audio_and_free_recovery_is_idempotent(): void
+    {
+        $this->enable();
+        [$user,$url,$input] = $this->fixture('song');
+        $this->actingAs($user)->post($url, $input);
+        $audio = GenerationJob::where('job_class', GenerateSongJob::class)->firstOrFail();
+        $cover = app(SongCoverService::class)->forAudio($audio);
+        app(GenerationTerminalService::class)->fail($cover->id, 'terminal_provider_or_output_failure');
+        $this->assertSame('pending', $audio->fresh()->status);
+        $clip = $audio->clip->fresh();
+        $this->assertNotSame('failed', $clip->status);
+        $audio->update(['status' => 'done', 'completed_at' => now(), 'audio_saved_at' => now()]);
+        Storage::disk('media_private')->put('test/audio', 'synthetic');
+        MediaAsset::create(['user_id' => $user->id, 'clip_id' => $clip->id, 'generation_job_id' => $audio->id, 'type' => 'song_audio', 'storage_disk' => 'media_private', 'storage_key' => 'test/audio', 'is_primary' => true, 'lifecycle_status' => 'ready']);
+        $clip->update(['status' => 'ready']);
+        $this->assertTrue(app(CoverSelectionService::class)->state($clip)['can_make_free']);
+        $a = app(SongCoverService::class)->recover($clip);
+        $b = app(SongCoverService::class)->recover($clip);
+        $this->assertSame($a->id, $b->id);
+        $this->assertNotSame($a->id, $cover->id);
+        $this->assertSame(1, $a->cover_sequence);
+        $this->assertDatabaseCount('credit_reservations', 1);
+        $this->assertDatabaseCount('credit_transactions', 0);
+    }
+
+    public function test_audio_ready_has_at_most_sixty_seconds_cover_grace_and_real_stages(): void
+    {
+        $this->enable();
+        [$user,$url,$input] = $this->fixture('song');
+        $this->actingAs($user)->post($url, $input);
+        $audio = GenerationJob::where('job_class', GenerateSongJob::class)->firstOrFail();
+        $audio->update(['status' => 'done', 'progress_stage' => 'done', 'completed_at' => now(), 'audio_saved_at' => now()]);
+        $service = app(GenerationProgressService::class);
+        $p = $service->payload($audio);
+        $this->assertSame('running', $p['display_status']);
+        $this->assertSame('done', $audio->fresh()->status);
+        $this->assertCount(5, $p['steps']);
+        $this->assertSame('waiting', $p['steps'][2]['state']);
+        $cover = app(SongCoverService::class)->forAudio($audio);
+        $cover->update(['status' => 'running', 'progress_stage' => 'generating']);
+        $this->assertSame('current', $service->payload($audio)['steps'][2]['state']);
+        $this->travel(59)->seconds();
+        $this->assertSame('running', $service->payload($audio)['display_status']);
+        $this->travel(1)->seconds();
+        $this->assertSame('done', $service->payload($audio)['display_status']);
+        $this->travelBack();
+        $cover->update(['status' => 'failed']);
+        $this->assertSame('done', $service->payload($audio)['display_status']);
+        $this->assertSame('failed', $service->payload($audio)['steps'][2]['state']);
+    }
+
+    public function test_cover_candidates_are_private_keep_old_and_switch_history_without_charge(): void
+    {
+        [$user,$url,$input] = $this->fixture('cover');
+        $clip = Clip::firstOrFail();
+        $this->actingAs($user);
+        $assets = [];
+        foreach ([1, 2] as $n) {
+            $key = "covers/test/$n.png";
+            Storage::disk('media_private')->put($key, 'synthetic image');
+            $assets[] = MediaAsset::create(['user_id' => $user->id, 'clip_id' => $clip->id, 'type' => 'cover_image', 'storage_disk' => 'media_private', 'storage_key' => $key, 'is_primary' => $n === 1, 'lifecycle_status' => $n === 1 ? 'ready' : 'retired', 'metadata' => ['cover_version' => true, 'cover_mode' => 'paid_new']]);
+        }
+        [$old,$new] = $assets;
+        $service = app(CoverSelectionService::class);
+        $this->assertSame($new->id, $service->state($clip)['candidate']['id']);
+        $this->get(route('studio.cover.preview', [$clip, $new]))->assertOk();
+        $this->post(route('studio.cover.keep', [$clip, $new]))->assertRedirect();
+        $this->assertTrue($old->fresh()->is_primary);
+        $this->assertNull($service->state($clip)['candidate']);
+        $this->post(route('studio.cover.use', [$clip, $new]))->assertRedirect();
+        $this->assertTrue($new->fresh()->is_primary);
+        $this->assertSame('retired', $old->fresh()->lifecycle_status);
+        $this->post(route('studio.cover.use', [$clip, $old]))->assertRedirect();
+        $this->assertTrue($old->fresh()->is_primary);
+        $this->assertDatabaseCount('credit_transactions', 0);
+        $this->assertDatabaseCount('credit_reservations', 0);
+        $this->actingAs(User::factory()->create(['is_active' => true]))->get(route('studio.cover.preview', [$clip, $new]))->assertForbidden();
+        $this->post(route('studio.cover.use', [$clip, $new]))->assertForbidden();
+    }
+
+    public function test_new_cover_server_price_and_no_text_are_enforced(): void
+    {
+        [$user,$url,$input] = $this->fixture('cover');
+        $this->assertSame(3, app(AdminSettingsService::class)->newCoverCost());
+        DB::table('admin_settings')->insert(['key' => 'credit_cost_cover_new', 'value' => '7', 'cast' => 'int']);
+        Cache::flush();
+        $this->actingAs($user)->post($url, [...$input, 'quoted_cost' => 3])->assertSessionHasErrors('quoted_cost');
+        $this->assertDatabaseCount('credit_reservations', 0);
+        $this->post($url, [...$input, 'text_on_cover' => 'title'])->assertSessionHasErrors('text_on_cover');
+        $this->post($url, [...$input, 'quoted_cost' => 7, 'style' => 'watercolor', 'mood' => 'calm'])->assertSessionHasNoErrors();
+        $this->assertSame(7, (int) DB::table('credit_reservations')->value('amount'));
+        $prompt = app(PromptService::class)->buildCoverPrompt(['title' => 'Synthetic', 'language' => 'ps', 'style' => 'folk_art', 'song_style' => 'folk', 'sound_description' => 'Synthetic instruments', 'visual_theme' => 'Synthetic mountains']);
+        $this->assertStringContainsString('NO text', $prompt);
+        $this->assertStringContainsString('Synthetic mountains', $prompt);
+    }
+
+    public function test_automatic_cover_can_finish_before_audio_and_selects_after_audio_without_charge(): void
+    {
+        $this->enable();
+        [$user,$url,$input] = $this->fixture('song');
+        $this->actingAs($user)->post($url, $input);
+        $audio = GenerationJob::where('job_class', GenerateSongJob::class)->firstOrFail();
+        $cover = app(SongCoverService::class)->forAudio($audio);
+        $path = Storage::disk('media_private')->path('test-cover.png');
+        if (! is_dir(dirname($path))) {
+            mkdir(dirname($path), 0700, true);
+        }
+        (new Process(['/usr/bin/convert', '-size', '512x512', 'xc:orange', $path]))->mustRun();
+        $mock = $this->mock(GeminiProvider::class);
+        $mock->shouldReceive('describePoemTheme')->once()->andReturn('Synthetic scene');
+        $mock->shouldReceive('generateCover')->once()->andReturn(['status' => 'done', 'image_data' => base64_encode(file_get_contents($path)), 'mime_type' => 'image/png']);
+        app()->call([Bus::dispatched(GenerateCoverImageJob::class)->first(), 'handle']);
+        $this->assertSame('done', $cover->fresh()->status);
+        $this->assertSame(0, $cover->fresh()->credits_charged);
+        $asset = MediaAsset::where('generation_job_id', $cover->id)->firstOrFail();
+        $this->assertSame('retired', $asset->lifecycle_status);
+        $this->assertStringContainsString($cover->id, $asset->storage_key);
+        Storage::disk('media_private')->put('test/audio', 'synthetic');
+        MediaAsset::create(['user_id' => $user->id, 'clip_id' => $audio->clip_id, 'generation_job_id' => $audio->id, 'type' => 'song_audio', 'storage_disk' => 'media_private', 'storage_key' => 'test/audio', 'is_primary' => true, 'lifecycle_status' => 'ready']);
+        $audio->update(['status' => 'done']);
+        app(SongCoverService::class)->audioCompleted($audio);
+        $this->assertTrue($asset->fresh()->is_primary);
+        $this->assertSame('ready', $asset->fresh()->lifecycle_status);
+        $this->assertDatabaseCount('credit_transactions', 0);
+        $this->assertDatabaseCount('credit_reservations', 1);
+    }
+
+    public function test_temporary_cover_error_releases_for_retry_without_failing_song(): void
+    {
+        $this->enable();
+        [$user,$url,$input] = $this->fixture('song');
+        $this->actingAs($user)->post($url, $input);
+        $worker = Bus::dispatched(GenerateCoverImageJob::class)->first();
+        $transport = \Mockery::mock(Job::class);
+        $transport->shouldReceive('attempts')->andReturn(1);
+        $transport->shouldReceive('release')->once()->with(\Mockery::on(fn ($delay) => $delay >= 32 && $delay <= 40));
+        $worker->setJob($transport);
+        $mock = $this->mock(GeminiProvider::class);
+        $mock->shouldReceive('describePoemTheme')->andReturn('');
+        $mock->shouldReceive('generateCover')->andReturn(['status' => 'error', 'http_status' => 503]);
+        app()->call([$worker, 'handle']);
+        $audio = GenerationJob::where('job_class', GenerateSongJob::class)->firstOrFail();
+        $cover = app(SongCoverService::class)->forAudio($audio);
+        $this->assertSame('queued', $cover->fresh()->progress_stage);
+        $this->assertSame('pending', $audio->fresh()->status);
+        $this->assertDatabaseCount('credit_transactions', 0);
+    }
+
+    public function test_admin_can_edit_cover_settings_with_audit_and_non_admin_cannot(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin', 'is_active' => true]);
+        $this->actingAs($admin)->post(route('admin.ai.update'), ['key' => 'cover_settings', 'auto_cover_enabled' => 0, 'credit_cost_cover_new' => 5, 'cover_model' => 'gemini-3.1-flash-image'])->assertSessionHasNoErrors()->assertRedirect();
+        $this->assertFalse(app(AdminSettingsService::class)->autoCoverEnabled());
+        $this->assertSame(5, app(AdminSettingsService::class)->newCoverCost());
+        $this->assertDatabaseHas('audit_logs', ['action' => 'cover.settings.updated']);
+        $this->post(route('admin.ai.update'), ['key' => 'cover_settings', 'auto_cover_enabled' => 1, 'credit_cost_cover_new' => -1, 'cover_model' => 'invalid'])->assertSessionHasErrors(['credit_cost_cover_new', 'cover_model']);
+        $this->actingAs(User::factory()->create(['is_active' => true]))->post(route('admin.ai.update'), ['key' => 'cover_settings'])->assertForbidden();
+    }
+
+    private function fixture(string $action): array
+    {
+        $user = User::factory()->create(['credit_balance' => 200, 'is_active' => true]);
+        $input = ['submission_token' => (string) Str::uuid(), 'title' => 'Synthetic test', 'lyrics' => 'Synthetic test text', 'language' => 'en', 'legal' => '1'];
+        $class = match ($action) {
+            'bed', 'bed-regeneration' => GenerateBedMusicJob::class, 'cover' => GenerateCoverImageJob::class, 'reel' => GenerateReelJob::class, default => GenerateSongJob::class
+        };
+        $mediaType = match ($action) {
+            'bed', 'bed-regeneration' => 'bed_audio', 'cover' => 'cover_image', 'reel' => 'reel_video', default => 'song_audio'
+        };
+        if (in_array($action, ['song', 'bed'], true)) {
+            return [$user, route('create.'.$action), $input, $class, $mediaType];
+        }
+        $clip = Clip::create(['user_id' => $user->id, 'title' => 'Synthetic ready', 'lyrics_input' => 'Synthetic test text', 'language' => 'en', 'script_direction' => 'ltr', 'status' => 'ready', 'visibility' => 'private', 'slug' => (string) Str::uuid()]);
+        Storage::disk('media_private')->put('synthetic/audio', 'synthetic audio fixture');
+        MediaAsset::create(['user_id' => $user->id, 'clip_id' => $clip->id, 'type' => $action === 'bed-regeneration' ? 'bed_audio' : 'song_audio', 'storage_disk' => 'media_private', 'storage_key' => 'synthetic/audio', 'is_primary' => true, 'lifecycle_status' => 'ready']);
+        $route = str_contains($action, 'regeneration') ? 'studio.audio.regenerate' : 'studio.'.$action;
+
+        return [$user, route($route, $clip), $input, $class, $mediaType];
+    }
+
+    private function addBillingSchema(): void
+    {
+        Schema::table('generation_jobs', function (Blueprint $table): void {
+            $table->string('ai_provider')->nullable();
+            $table->integer('credits_reserved')->default(0);
+            $table->integer('credits_charged')->nullable();
+            $table->string('provider_job_id')->nullable();
+            $table->json('provider_response')->nullable();
+            $table->json('request_metadata')->nullable();
+            $table->unsignedInteger('attempts')->default(0);
+            $table->timestamp('started_at')->nullable();
+        });
+        Schema::create('credit_reservations', function (Blueprint $table): void {
+            $table->uuid('id')->primary();
+            $table->uuid('user_id');
+            $table->uuid('generation_job_id')->unique();
+            $table->integer('amount');
+            $table->string('status');
+            $table->timestamp('expires_at')->nullable();
+            $table->timestamp('committed_at')->nullable();
+            $table->timestamp('released_at')->nullable();
+            $table->timestamps();
+        });
+        Schema::create('credit_transactions', function (Blueprint $table): void {
+            $table->uuid('id')->primary();
+            $table->uuid('user_id');
+            $table->uuid('payment_order_id')->nullable();
+            $table->string('type');
+            $table->integer('amount');
+            $table->string('reason');
+            $table->uuid('reference_id')->nullable();
+            $table->timestamp('created_at')->nullable();
+        });
+        Schema::create('ai_usage_logs', function (Blueprint $table): void {
+            $table->uuid('id')->primary();
+            $table->uuid('user_id')->nullable();
+            $table->uuid('generation_job_id')->nullable();
+            $table->string('provider');
+            $table->string('capability');
+            $table->decimal('provider_cost_usd', 10, 4)->nullable();
+            $table->string('status')->nullable();
+            $table->timestamp('created_at')->nullable();
+        });
+    }
+}

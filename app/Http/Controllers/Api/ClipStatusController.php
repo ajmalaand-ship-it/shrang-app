@@ -36,12 +36,13 @@ class ClipStatusController extends Controller
 
         return response()->json([
             'clip_status' => $clip->status,
+            'song_cover' => [...app(\App\Services\CoverSelectionService::class)->state($clip), 'cost'=>app(\App\Services\AdminSettingsService::class)->newCoverCost(), 'spendable'=>app(\App\Services\CreditService::class)->spendableBalance($request->user())],
             'cover_ready' => $coverAsset ? true : false,
             'cover_url' => $coverAsset ? $this->mediaStorage->deliveryUrl($coverAsset) : null,
             'cover_status' => $coverJob ? $coverJob->status : null,
             'reel_ready' => $reelAsset ? true : false,
             'reel_url' => $reelAsset ? $this->mediaStorage->deliveryUrl($reelAsset) : null,
             'reel_status' => $reelJob ? $reelJob->status : null,
-        ]);
+        ])->header('Cache-Control','private, no-store');
     }
 }

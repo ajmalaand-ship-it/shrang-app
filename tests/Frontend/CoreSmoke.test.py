@@ -6,6 +6,7 @@ import json
 import os
 import re
 import sys
+from pathlib import Path
 from urllib.parse import urlsplit
 from playwright.sync_api import sync_playwright, expect
 
@@ -137,13 +138,37 @@ with sync_playwright() as p:
             play()
         item('regenerate audio → progress → ready',regenerate)
         def cover():
-            page.locator('.studio-hero__actions a[href="#studio-cover"]').first.click()
-            page.locator('#studio-cover form[action$="/cover"] button[type=submit]').click()
+            page.screenshot(path=str(Path(os.environ['SHRANG_CORE_SMOKE_LOG']).parent / f'studio-cover-{width}.png'),full_page=True)
+            old_cover = page.locator('[data-selected-cover]').get_attribute('src')
+            page.locator('[data-new-cover]').first.click()
+            expect(page.locator('[data-cover-submit]')).to_be_enabled()
+            page.screenshot(path=str(Path(os.environ['SHRANG_CORE_SMOKE_LOG']).parent / f'cover-sheet-{width}.png'))
+            page.locator('[data-new-cover-form] button[type=submit]').click()
             page.wait_for_url('**/progress/*')
             expect(page.locator('#shrang-progress')).to_be_visible()
             ready()
             assert urlsplit(page.url).fragment=='studio-cover'
-        item('cover button → progress → ready',cover)
+            expect(page.locator('[data-cover-candidate]')).to_be_visible()
+            assert page.locator('[data-selected-cover]').get_attribute('src') == old_cover
+            page.locator('[data-cover-candidate] form').last.locator('button').click()
+            expect(page.locator('[data-cover-candidate]')).to_be_hidden()
+            assert page.locator('[data-selected-cover]').get_attribute('src') == old_cover
+            page.locator('[data-cover-history] summary').click()
+            page.locator('[data-cover-history-list] form').first.locator('button').click()
+            expect(page.locator('[data-selected-cover]')).to_be_visible()
+            assert page.locator('[data-selected-cover]').get_attribute('src') != old_cover
+            old_cover = page.locator('[data-selected-cover]').get_attribute('src')
+            page.locator('[data-new-cover]').first.click()
+            expect(page.locator('[data-cover-submit]')).to_be_enabled()
+            page.locator('[data-new-cover-form] button[type=submit]').click()
+            page.wait_for_url('**/progress/*'); ready()
+            expect(page.locator('[data-cover-candidate]')).to_be_visible()
+            assert page.locator('[data-selected-cover]').get_attribute('src') == old_cover
+            page.screenshot(path=str(Path(os.environ['SHRANG_CORE_SMOKE_LOG']).parent / f'cover-candidate-{width}.png'),full_page=True)
+            page.locator('[data-cover-candidate] form').first.locator('button').click()
+            assert page.locator('[data-selected-cover]').get_attribute('src') != old_cover
+            play()
+        item('cover → progress → candidate; Use new / Keep old / history; playback',cover)
         def reel():
             page.locator('.studio-hero__actions a[href="#studio-reel-creation"]').first.click()
             page.locator('#studio-reel-creation form[action$="/reel"] button[type=submit]').first.click()

@@ -28,7 +28,7 @@ class CreditService
     {
         // The billing service supplies a server-calculated quote for v2 songs.
         // Freeze it across the balance check and reservation even if Admin edits the setting.
-        $cost = $jobType === 'song' && $songCost !== null
+        $cost = $songCost !== null
             ? $songCost
             : $this->settings->creditCost($jobType);
         if ($cost < 0) {

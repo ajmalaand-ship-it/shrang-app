@@ -147,6 +147,8 @@ class SongController extends Controller
             return redirect()->route('progress.show', $result['job']);
         }
 
+        app(\App\Services\SongCoverService::class)->start($result['job'], ['title'=>$validated['title']??'', 'lyrics'=>$validated['lyrics'], 'language'=>$validated['language'], 'style'=>'painting', 'song_style'=>$validated['style']??'', 'sound_description'=>$validated['creative_direction']??'']);
+
         app(ProductAnalytics::class)->capture('song_submitted', (string) $user->id, 'song-submitted:'.$result['job']->id, now()->toIso8601String(), [
             'generation_type' => 'song', 'language' => $validated['language'],
             'selected_language' => $validated['language'],

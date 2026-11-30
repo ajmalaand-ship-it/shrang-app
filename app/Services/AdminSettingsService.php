@@ -30,6 +30,21 @@ class AdminSettingsService
         return filter_var($this->get(self::CREATE_V2_KEY, false), FILTER_VALIDATE_BOOLEAN);
     }
 
+    public function autoCoverEnabled(): bool
+    {
+        return filter_var($this->get('auto_cover_enabled', true), FILTER_VALIDATE_BOOLEAN);
+    }
+
+    public function newCoverCost(): int
+    {
+        return max(0, (int) $this->get('credit_cost_cover_new', 3));
+    }
+
+    public function coverModel(): string
+    {
+        return (string) $this->get('cover_model', config('ai.cover.gemini_model', 'gemini-3.1-flash-image'));
+    }
+
     public function lyricsEnabled(): bool
     {
         return filter_var($this->get('lyrics_enabled', true), FILTER_VALIDATE_BOOLEAN);

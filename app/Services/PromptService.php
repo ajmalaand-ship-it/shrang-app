@@ -214,6 +214,15 @@ class PromptService
 
     public function buildCoverPrompt(array $params): string
     {
+        $style=$params['style']??'painting';
+        $mapped=match($style){'painting','watercolor','illustration'=>'artistic','photo_like'=>'photo','folk_art'=>'cultural',default=>$style};
+        return $this->baseCoverPrompt([...$params,'style'=>$mapped,'text_on_cover'=>'none'])
+            ."\nVisual style: ".$style.". Song context: ".json_encode(array_intersect_key($params,array_flip(['title','language','song_style','sound_description','mood'])),JSON_UNESCAPED_UNICODE)
+            ."\nCreate artistic square 1:1 cover art suitable for music playback, sharing and reels. Absolutely NO text, letters, numbers, captions, typography, signatures, watermarks or logos anywhere in the image. No inappropriate, explicit or hateful imagery.";
+    }
+
+    private function baseCoverPrompt(array $params): string
+    {
         $language = $params['language'] ?? 'en';
         $style = $params['style'] ?? 'artistic';
         $mood = $params['mood'] ?? '';

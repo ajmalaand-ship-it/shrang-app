@@ -22,11 +22,11 @@ class GenerationBillingService
      * Returns ['ok' => true, 'cost' => int] on success.
      * Returns ['ok' => false, 'message' => string] on failure.
      */
-    public function checkAndReserve(User $user, string $jobType, string $generationJobId, ?int $songLength = null): array
+    public function checkAndReserve(User $user, string $jobType, string $generationJobId, ?int $songLength = null, ?int $overrideCost = null): array
     {
-        $cost = $jobType === 'song' && $songLength !== null
+        $cost = $overrideCost ?? ($jobType === 'song' && $songLength !== null
             ? $this->settings->songCreditCost($songLength)
-            : $this->settings->creditCost($jobType);
+            : $this->settings->creditCost($jobType));
         $spendable = $this->credits->spendableBalance($user);
 
         if ($spendable < $cost) {
@@ -38,7 +38,7 @@ class GenerationBillingService
         }
 
         try {
-            $reserved = $this->credits->checkAndReserve($user, $jobType, $generationJobId, $songLength !== null ? $cost : null);
+            $reserved = $this->credits->checkAndReserve($user, $jobType, $generationJobId, $songLength !== null || $overrideCost !== null ? $cost : null);
         } catch (\Throwable) {
             return [
                 'ok' => false,
@@ -63,22 +63,24 @@ class GenerationBillingService
 
     public function completeAfterDurableOutput(string $generationJobId, string $expectedMediaType, array $clipUpdates = []): int
     {
+        $coverJob = $expectedMediaType === 'cover_image' ? GenerationJob::findOrFail($generationJobId) : null;
+        $managedCover = $coverJob && in_array($coverJob->request_metadata['cover_mode'] ?? '', ['automatic','paid_new'], true);
         $asset = MediaAsset::query()
             ->where('generation_job_id', $generationJobId)
             ->where('type', $expectedMediaType)
             ->where('is_temp', false)
-            ->where('lifecycle_status', 'ready')
+            ->whereIn('lifecycle_status', $managedCover ? ['ready','retired'] : ['ready'])
             ->where('file_size_bytes', '>', 0)
             ->latest()
             ->first();
-        if (! $asset || ! in_array((string) $asset->storage_disk, [config('media.public_disk'), config('media.private_disk')], true)
+        if (! $asset || ($asset->lifecycle_status === 'retired' && !($asset->metadata['cover_version'] ?? false)) || ! in_array((string) $asset->storage_disk, [config('media.public_disk'), config('media.private_disk')], true)
             || (string) $asset->storage_key === ''
             || ! Storage::disk($asset->storage_disk)->exists($asset->storage_key)
             || Storage::disk($asset->storage_disk)->size($asset->storage_key) <= 0) {
             throw new \RuntimeException('Durable expected media must exist before billing commit.');
         }
 
-        return DB::transaction(function () use ($generationJobId, $clipUpdates): int {
+        return DB::transaction(function () use ($generationJobId, $clipUpdates, $expectedMediaType): int {
             $job = GenerationJob::query()->whereKey($generationJobId)->lockForUpdate()->firstOrFail();
             if ($job->status === 'done') {
                 return $this->credits->commitReservation($generationJobId);
@@ -93,6 +95,7 @@ class GenerationBillingService
                 'progress_stage' => 'done',
                 'credits_charged' => $charged,
                 'completed_at' => now(),
+                ...($expectedMediaType === 'song_audio' ? ['audio_saved_at'=>now()] : []),
             ]);
             if ($job->clip_id && $clipUpdates !== []) {
                 Clip::query()->whereKey($job->clip_id)->update($clipUpdates);

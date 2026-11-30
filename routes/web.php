@@ -122,6 +122,10 @@ Route::middleware(['auth'])->group(function () {
     Route::patch('/studio/{clip}/rename', [ClipController::class, 'rename'])->name('studio.rename');
     Route::post('/studio/{clip}/audio/regenerate', [AudioController::class, 'regenerate'])->middleware('verified.generation')->name('studio.audio.regenerate');
     Route::delete('/studio/{clip}', [ClipController::class, 'destroy'])->name('studio.delete');
+    Route::post('/studio/{clip}/cover/automatic', [\App\Http\Controllers\Studio\CoverSelectionController::class,'automatic'])->middleware('verified.generation')->name('studio.cover.automatic');
+    Route::get('/studio/{clip}/cover/versions/{asset}', [\App\Http\Controllers\Studio\CoverSelectionController::class,'preview'])->name('studio.cover.preview');
+    Route::post('/studio/{clip}/cover/versions/{asset}/use', [\App\Http\Controllers\Studio\CoverSelectionController::class,'use'])->name('studio.cover.use');
+    Route::post('/studio/{clip}/cover/versions/{asset}/keep', [\App\Http\Controllers\Studio\CoverSelectionController::class,'keep'])->name('studio.cover.keep');
     Route::post('/studio/{clip}/cover', [CoverController::class, 'store'])->middleware('verified.generation')->name('studio.cover');
     Route::post('/studio/{clip}/cover/upload', [CoverController::class, 'upload'])->middleware('throttle:10,1,media-upload:')->name('studio.cover.upload');
     Route::delete('/studio/{clip}/cover', [CoverController::class, 'destroy'])->name('studio.cover.delete');

@@ -27,11 +27,12 @@ class AiSettingsController extends Controller
             'lyrics_rate_limit_per_hour' => $this->settings->lyricsRateLimit(),
             'lyrics_provider_overrides' => $this->settings->get('lyrics_provider_overrides', []),
         ];
-        return view('pages.admin.ai.index', compact('songMode', 'bedMode', 'lyricsSettings'));
+        return view('pages.admin.ai.index', ['songMode'=>$songMode,'bedMode'=>$bedMode,'lyricsSettings'=>$lyricsSettings,'coverSettings'=>['auto_cover_enabled'=>$this->settings->autoCoverEnabled(),'credit_cost_cover_new'=>$this->settings->newCoverCost(),'cover_model'=>$this->settings->coverModel()]]);
     }
 
     public function update(Request $request): RedirectResponse
     {
+        if ($request->input('key') === 'cover_settings') return $this->updateCover($request);
         if ($request->input('key') === 'lyrics_settings') return $this->updateLyrics($request);
         $validated = $request->validate([
             'key'   => ['required', 'string', 'in:lyria_song_mode,lyria_bed_mode'],
@@ -43,6 +44,21 @@ class AiSettingsController extends Controller
         return redirect()->route('admin.ai.index')
             ->with('success', 'AI setting updated.');
     }
+    private function updateCover(Request $request): RedirectResponse
+    {
+        $values=$request->validate(['auto_cover_enabled'=>['required','boolean'],'credit_cost_cover_new'=>['required','integer','min:0','max:10000'],'cover_model'=>['required','string','max:100','regex:/\Agemini-[a-zA-Z0-9._-]{1,90}\z/']]);
+        \Illuminate\Support\Facades\DB::transaction(function()use($values,$request){
+            $before=[];
+            foreach($values as $key=>$value){
+                $before[$key]=$this->settings->get($key);
+                \App\Models\AdminSetting::firstOrCreate(['key'=>$key],['value'=>'','cast'=>$key==='auto_cover_enabled'?'bool':($key==='credit_cost_cover_new'?'int':'string'),'group'=>'ai','label'=>str_replace('_',' ',$key),'is_public'=>false]);
+                $this->settings->set($key,$value,$request->user()->id);
+            }
+            \App\Models\AuditLog::create(['actor_id'=>$request->user()->id,'actor_type'=>'admin','action'=>'cover.settings.updated','target_type'=>'cover_settings','before'=>$before,'after'=>$values,'created_at'=>now()]);
+        });
+        return redirect()->route('admin.ai.index')->with('success',__('ui.covers.settings_saved'));
+    }
+
     private function updateLyrics(Request $request): RedirectResponse
     {
         $request->merge(['lyrics_diacritics_languages' => $request->input('lyrics_diacritics_languages', [])]);

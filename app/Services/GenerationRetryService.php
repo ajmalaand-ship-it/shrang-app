@@ -36,6 +36,10 @@ final class GenerationRetryService
 
     public function retry(Request $request, GenerationJob $job): RedirectResponse
     {
+        if (app(SongCoverService::class)->isIncluded($job)) {
+            $next = app(SongCoverService::class)->recover($job->clip);
+            return redirect()->route('progress.show',$next);
+        }
         $snapshot = $job->retry_request;
         abort_unless(is_array($snapshot) && in_array($snapshot['route'] ?? '', self::ROUTES, true), 409);
         $route = $snapshot['route'];

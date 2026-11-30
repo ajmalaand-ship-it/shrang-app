@@ -113,6 +113,7 @@
             </section>
             <section class="create-v2__step" data-step="6" aria-labelledby="create-v2-heading-6" hidden>
                 <h2 id="create-v2-heading-6" tabindex="-1">Ready to create</h2><div class="create-v2__review">@foreach(['Language','Lyrics','Style','Voice','Length'] as $label)<div class="create-v2__review-row"><span>{{ $label }}</span><strong data-review-value="{{ strtolower($label) }}" @if($label === 'Lyrics') dir="auto" @endif @if(in_array($label, ['Lyrics', 'Style'], true)) data-ph-sensitive @endif></strong><button type="button" class="sh-btn sh-btn--ghost" data-edit-step="{{ $loop->iteration }}" aria-label="Edit {{ strtolower($label) }}">Edit</button></div>@endforeach</div>
+                @if($autoCoverEnabled ?? app(\App\Services\AdminSettingsService::class)->autoCoverEnabled())<p class="create-v2__subtitle" data-cover-included>{{ __('ui.covers.review_included') }}</p>@endif
                 <details class="create-v2__more" id="create-v2-more-options" @if($errors->has('title') || $errors->has('singing_version') || $errors->has('pronunciation_mode')) open @endif><summary>More options</summary><div class="create-v2__more-body">
                     <div class="sh-field"><label class="sh-label" for="create-v2-title">Song title <span class="sh-label-opt">(optional)</span></label><input id="create-v2-title" name="title" class="sh-input" maxlength="200" value="{{ $safeOld('title') }}"></div>
                     @if(app(\App\Services\AdminSettingsService::class)->pashtoPreparationEnabled())

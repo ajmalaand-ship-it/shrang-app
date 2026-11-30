@@ -73,7 +73,10 @@ class ClipController extends Controller
             ->latest()
             ->first();
 
-        return view('pages.studio.index', compact('clip', 'latestJob', 'failurePresentation', 'audioAsset', 'coverAsset', 'uploadedVideo', 'uploadedVideoEnabled', 'reel', 'reelJob', 'coverJob', 'audioJob', 'regenerationCost', 'regenerationSpendable'));
+        $songCoverState = app(\App\Services\CoverSelectionService::class)->state($clip);
+        $coverNewCost = $this->settings->newCoverCost();
+        $coverSpendable = $this->credits->spendableBalance($request->user());
+        return view('pages.studio.index', compact('songCoverState','coverNewCost','coverSpendable','clip', 'latestJob', 'failurePresentation', 'audioAsset', 'coverAsset', 'uploadedVideo', 'uploadedVideoEnabled', 'reel', 'reelJob', 'coverJob', 'audioJob', 'regenerationCost', 'regenerationSpendable'));
     }
 
     public function shareLink(Request $request, Clip $clip, \App\Services\ClipShareService $shares)

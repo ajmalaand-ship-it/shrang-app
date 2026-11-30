@@ -6,6 +6,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="{{ asset('css/studio.css') }}?v={{ filemtime(public_path('css/studio.css')) }}">
+<link rel="stylesheet" href="{{ asset('css/song-covers.css') }}?v={{ filemtime(public_path('css/song-covers.css')) }}">
+<script src="{{ asset('js/song-covers.js') }}?v={{ filemtime(public_path('js/song-covers.js')) }}" defer></script>
 @endsection
 
 @section('content')
@@ -190,6 +192,7 @@ $displayTitle = $clip->display_title;
 
 
 {{-- CLIP HERO --}}
+@include('pages.studio.partials.covers')
 <div class="studio-hero__identity">
     <h1 class="studio-hero__title" dir="{{ $isRtl ? 'rtl' : 'ltr' }}">{{ $displayTitle }}</h1>
     <div class="studio-badge-row studio-badge-row--clean">
@@ -201,7 +204,7 @@ $displayTitle = $clip->display_title;
 <div class="studio-hero studio-hero--figma" id="studio-main-asset">
 
     {{-- Visual: reel > cover > placeholder --}}
-    <div class="studio-hero__cover studio-hero__visual">
+    <div class="studio-hero__cover studio-hero__visual {{ !$reel ? 'studio-hero__visual--cover-moved' : '' }}">
         @if($reel)
             <div class="studio-reel-player" id="studio-reel-player" onclick="studioReelToggle()">
                 <video class="studio-hero__reel-preview" id="studioReelVideo" src="{{ $reel->delivery_url }}" playsinline loop></video>
@@ -475,132 +478,7 @@ $displayTitle = $clip->display_title;
 @endif
 
 
-{{-- COVER IMAGE --}}
-<div class="sh-card studio-cover-card studio-cover-card--v2" id="studio-cover">
-    <div class="sh-card__header studio-section-header">
-        <span class="studio-section-title">
-            <svg class="studio-section-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" width="17" height="17"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
-            {{ __('ui.studio.cover_heading') }}
-        </span>
-        <span class="studio-section-status studio-section-status--{{ $coverState }}">
-            {{ $assetStatusLabels['cover'] }}
-            @if($coverJob && in_array($coverJob->status, ['pending', 'running']))<a href="{{ route('progress.show', $coverJob) }}">{{ __('ui.progress.view') }}</a>@endif
-        </span>
-    </div>
-
-    <div class="sh-card__body">
-
-        @if($coverAsset)
-        <div class="studio-cover-current-panel">
-            <div class="studio-cover-thumb">
-                <img src="{{ $coverAsset->delivery_url }}" alt="{{ $displayTitle }}">
-            </div>
-            <div class="studio-cover-current-info">
-                <div class="studio-cover-current-title">{{ __('ui.studio.current_cover_image') }}</div>
-                <p class="studio-cover-current-help">{{ __('ui.studio.cover_current_short_help') }}</p>
-                <div class="studio-cover-actions-row">
-                    <form method="POST" action="{{ route('studio.cover.upload', $clip) }}" enctype="multipart/form-data" class="studio-cover-quick-replace">
-                        @csrf
-                        <input type="file" name="cover_file" id="cover_file_replace" accept=".jpg,.jpeg,.png,.webp" class="studio-cover-upload-input js-cover-replace">
-                        <label for="cover_file_replace" class="sh-btn sh-btn--ghost sh-btn--sm studio-cover-replace-btn">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" width="15" height="15"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-                            {{ __('ui.studio.replace_cover_btn') }}
-                        </label>
-                        <span class="studio-cover-upload-name" id="cover-replace-name"></span>
-                        <button type="submit" class="sh-btn sh-btn--primary sh-btn--sm studio-cover-replace-submit">{{ __('ui.studio.upload_cover_btn') }}</button>
-                    </form>
-                    <form method="POST" action="{{ route('studio.cover.delete', $clip) }}" class="studio-cover-delete-form" onsubmit="return !!window.ShrangDialog && ShrangDialog.confirmForm(this, '{{ __('ui.studio.delete_cover_confirm') }}');">
-                        @csrf
-                        @method('DELETE')
-                        <button type="submit" class="studio-cover-delete-text">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" width="14" height="14"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
-                            {{ __('ui.studio.delete_cover_btn') }}
-                        </button>
-                    </form>
-                </div>
-            </div>
-        </div>
-        <div class="studio-cover-divider"></div>
-        @endif
-
-        {{-- Tabs --}}
-        <div class="studio-cover-tabs" role="tablist">
-            <button type="button" class="studio-cover-tab" data-cover-tab="upload">{{ __('ui.studio.cover_tab_upload') }}</button>
-            <button type="button" class="studio-cover-tab is-active" data-cover-tab="ai">{{ __('ui.studio.cover_tab_ai') }}</button>
-        </div>
-
-        {{-- Upload Image tab --}}
-        <div class="studio-cover-tabpane" data-cover-pane="upload" hidden>
-            <form method="POST" action="{{ route('studio.cover.upload', $clip) }}" enctype="multipart/form-data" class="studio-cover-upload-form--empty">
-                @csrf
-                <input type="file" name="cover_file" id="cover_file" accept=".jpg,.jpeg,.png,.webp" class="studio-cover-upload-input js-cover-input" data-name-target="cover-file-name">
-                <label for="cover_file" class="studio-video-upload-zone">
-                    <span class="studio-video-upload-icon">↑</span>
-                    <span class="studio-video-upload-title">{{ __('ui.studio.cover_drop_title') }}</span>
-                    <span class="studio-video-upload-sub" id="cover-file-name">{{ __('ui.studio.cover_format_hint') }}</span>
-                </label>
-                <button type="submit" class="sh-btn sh-btn--primary sh-btn--sm studio-cover-upload-submit" disabled>
-                    {{ __('ui.studio.upload_cover_btn') }}
-                </button>
-                @error("cover_file")
-                    <p class="sh-field-error studio-cover-error">{{ $message }}</p>
-                @enderror
-            </form>
-        </div>
-
-        {{-- Generate With AI tab --}}
-        @php($progressCover = session('progress_cover', []))
-        <div class="studio-cover-tabpane" data-cover-pane="ai">
-            <form method="POST" action="{{ route('studio.cover', $clip) }}">
-                @csrf
-                <input type="hidden" name="submission_token" value="{{ (string) \Illuminate\Support\Str::uuid() }}">
-                <input type="hidden" name="text_on_cover" value="{{ $progressCover['text_on_cover'] ?? 'none' }}">
-                <div class="studio-cover-grid studio-cover-grid--ai">
-                    <div class="sh-field">
-                        <label class="sh-label">{{ __('ui.studio.cover_style_label') }}</label>
-                        <div class="sh-radio-group sh-radio-group--pills">
-                            <label class="sh-radio"><input type="radio" name="style" value="artistic" @checked(($progressCover['style'] ?? 'artistic') === 'artistic')><span>Artistic music album cover</span></label>
-                            <label class="sh-radio"><input type="radio" name="style" value="photo" @checked(($progressCover['style'] ?? 'artistic') === 'photo')><span>Photo-realistic scene</span></label>
-                            <label class="sh-radio"><input type="radio" name="style" value="poetic" @checked(($progressCover['style'] ?? 'artistic') === 'poetic')><span>Poetic / symbolic</span></label>
-                            <label class="sh-radio"><input type="radio" name="style" value="cultural" @checked(($progressCover['style'] ?? 'artistic') === 'cultural')><span>Traditional cultural style</span></label>
-                            <label class="sh-radio"><input type="radio" name="style" value="cinematic" @checked(($progressCover['style'] ?? 'artistic') === 'cinematic')><span>Modern cinematic</span></label>
-                            <label class="sh-radio"><input type="radio" name="style" value="minimal" @checked(($progressCover['style'] ?? 'artistic') === 'minimal')><span>Minimal / clean</span></label>
-                            <label class="sh-radio"><input type="radio" name="style" value="dramatic" @checked(($progressCover['style'] ?? 'artistic') === 'dramatic')><span>Dramatic emotional</span></label>
-                        </div>
-                    </div>
-                    <div class="sh-field">
-                        <label class="sh-label">{{ __('ui.studio.cover_mood_label') }}</label>
-                        <div class="sh-radio-group sh-radio-group--pills">
-                            <label class="sh-radio"><input type="radio" name="mood" value="" @checked(($progressCover['mood'] ?? '') === '')><span>Any mood</span></label>
-                            <label class="sh-radio"><input type="radio" name="mood" value="calm" @checked(($progressCover['mood'] ?? '') === 'calm')><span>Calm</span></label>
-                            <label class="sh-radio"><input type="radio" name="mood" value="romantic" @checked(($progressCover['mood'] ?? '') === 'romantic')><span>Romantic</span></label>
-                            <label class="sh-radio"><input type="radio" name="mood" value="sad" @checked(($progressCover['mood'] ?? '') === 'sad')><span>Sad</span></label>
-                            <label class="sh-radio"><input type="radio" name="mood" value="hopeful" @checked(($progressCover['mood'] ?? '') === 'hopeful')><span>Hopeful</span></label>
-                            <label class="sh-radio"><input type="radio" name="mood" value="patriotic" @checked(($progressCover['mood'] ?? '') === 'patriotic')><span>Patriotic</span></label>
-                            <label class="sh-radio"><input type="radio" name="mood" value="mystical" @checked(($progressCover['mood'] ?? '') === 'mystical')><span>Mystical</span></label>
-                            <label class="sh-radio"><input type="radio" name="mood" value="joyful" @checked(($progressCover['mood'] ?? '') === 'joyful')><span>Joyful</span></label>
-                            <label class="sh-radio"><input type="radio" name="mood" value="dramatic" @checked(($progressCover['mood'] ?? '') === 'dramatic')><span>Dramatic</span></label>
-                        </div>
-                    </div>
-                </div>
-                <div class="sh-field studio-cover-visual-field">
-                    <label class="sh-label">
-                        {{ __('ui.studio.visual_dir_label') }}
-                        <span class="studio-optional">{{ __('ui.studio.visual_dir_opt') }}</span>
-                    </label>
-                    <input type="text" name="visual_direction" value="{{ $progressCover['visual_direction'] ?? '' }}" data-ph-sensitive class="sh-input sh-input--sm" placeholder="{{ __('ui.studio.visual_dir_ph') }}">
-                </div>
-                <div class="studio-cover-ai-actions">
-                    <button type="submit" class="sh-btn sh-btn--primary sh-btn--sm studio-cover-generate-btn">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" width="15" height="15"><path d="M12 3l1.9 5.8L20 10.7l-5.1 3.7L17 21l-5-3.6L7 21l2.1-6.6L4 10.7l6.1-1.9z"/></svg>
-                        {{ $coverAsset ? __('ui.studio.gen_new_ai_cover_btn') : __('ui.studio.gen_ai_cover_btn') }}
-                    </button>
-                </div>
-            </form>
-        </div>
-
-    </div>
-</div>
+{{-- Cover controls are rendered above the clip hero. --}}
 @if($uploadedVideoEnabled)
 <div class="sh-card studio-video-card studio-video-card--upload-zone" id="studio-video">
     <div class="sh-card__header studio-section-header">

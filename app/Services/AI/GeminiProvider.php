@@ -33,7 +33,7 @@ class GeminiProvider implements AIProviderInterface
      * Turn a poem/lyrics into a short ENGLISH visual scene for cover art.
      * Returns '' on failure so the caller can fall back gracefully.
      */
-    public function describePoemTheme(string $lyrics, string $language = 'en'): string
+    public function describePoemTheme(string $lyrics, string $language = 'en', array $context = []): string
     {
         $lyrics = trim($lyrics);
         if ($lyrics === '') {
@@ -44,7 +44,10 @@ class GeminiProvider implements AIProviderInterface
             .'(setting, subject, colours, light, mood) that captures its theme. '
             .'Describe imagery only. Do NOT include any words, letters, captions, or text in the scene. '
             ."Do not translate the poem; just describe a fitting picture.\n\n".$lyrics;
+        $prompt .= "\nSong context for imagery only: ".json_encode(array_intersect_key($context,array_flip(['title','song_style','sound_description','mood'])),JSON_UNESCAPED_UNICODE);
+        $start=microtime(true);
         $res = $this->callApi($prompt);
+        $this->recordCoverUsage($res,$context,'gemini-flash-latest',$start);
         if (($res['status'] ?? '') === 'done') {
             $text = trim((string) ($res['processed_lyrics'] ?? ''));
             // collapse whitespace/newlines to a single line
@@ -81,6 +84,29 @@ class GeminiProvider implements AIProviderInterface
      * Both engines return the same contract: status / image_data / mime_type / provider.
      */
     public function generateCover(array $params): array
+    {
+        $start=microtime(true);
+        $model=config('ai.cover.engine','gemini31')==='gemini31' ? app(\App\Services\AdminSettingsService::class)->coverModel() : 'imagen-4.0-generate-001';
+        try { $result=$this->generateCoverImage($params); }
+        catch(\Throwable $e) { $this->recordCoverUsage(['status'=>'error','error'=>'provider_transport_failure'],$params,$model,$start); throw $e; }
+        $this->recordCoverUsage($result,$params,$model,$start);
+        return $result;
+    }
+
+    private function recordCoverUsage(array $result,array $params,string $model,float $start): void
+    {
+        app(\App\Services\AI\AIUsageTracker::class)->track([
+            'provider'=>'gemini','model'=>$model,'capability'=>'cover','user_id'=>$params['user_id']??null,'generation_job_id'=>$params['generation_job_id']??null,
+            'status'=>($result['status']??'')==='done'?'success':'error',
+            'prompt_tokens'=>$result['prompt_tokens']??null,'output_tokens'=>$result['output_tokens']??null,
+            'latency_ms'=>(int)round((microtime(true)-$start)*1000),
+            'error_code'=>isset($result['error']) ? \App\Services\FailurePresentationService::safeFailureCode((string)$result['error']) : (($result['status']??'')==='rate_limited'?'rate_limited':null),
+            // Unknown provider spend stays NULL; included customer pricing never means a free provider call.
+            'provider_cost_usd'=>null,
+        ]);
+    }
+
+    private function generateCoverImage(array $params): array
     {
         if (config('ai.cover.engine', 'gemini31') === 'gemini31') {
             return $this->generateCoverGemini31($params);
@@ -174,7 +200,7 @@ class GeminiProvider implements AIProviderInterface
     private function generateCoverGemini31(array $params): array
     {
         $prompt = $params['prompt'] ?? 'A professional music album cover, artistic, square format.';
-        $model = config('ai.cover.gemini_model', 'gemini-3.1-flash-image');
+        $model = app(\App\Services\AdminSettingsService::class)->coverModel();
         $location = config('ai.cover.gemini_location', 'global');
 
         $payload = [
@@ -231,6 +257,8 @@ class GeminiProvider implements AIProviderInterface
                         'engine' => 'gemini31',
                         'provider' => 'gemini31_flash_image',
                         'model' => $model,
+                        'prompt_tokens'=>$response->json('usageMetadata.promptTokenCount'),
+                        'output_tokens'=>$response->json('usageMetadata.candidatesTokenCount'),
                     ];
                 }
 
@@ -295,7 +323,7 @@ class GeminiProvider implements AIProviderInterface
             if ($response->successful()) {
                 $text = $response->json('candidates.0.content.parts.0.text') ?? '';
 
-                return ['status' => 'done', 'processed_lyrics' => $text, 'provider' => $this->providerName()];
+                return ['status' => 'done', 'processed_lyrics' => $text, 'provider' => $this->providerName(), 'prompt_tokens'=>$response->json('usageMetadata.promptTokenCount'), 'output_tokens'=>$response->json('usageMetadata.candidatesTokenCount')];
             }
 
             Log::error('GeminiProvider error', ['status' => $response->status()]);

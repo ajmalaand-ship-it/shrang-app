@@ -90,6 +90,9 @@ trait BuildsIsolatedMediaSchema
         });
 
         Schema::create('generation_jobs', function (Blueprint $table): void {
+            $table->uuid('parent_generation_job_id')->nullable();
+            $table->timestamp('audio_saved_at')->nullable();
+            $table->unsignedInteger('cover_sequence')->nullable();
             $table->string('progress_stage')->nullable();
             $table->text('retry_request')->nullable();
             $table->uuid('id')->primary();
@@ -150,6 +153,7 @@ trait BuildsIsolatedMediaSchema
             $table->integer('sort_order')->default(0);
             $table->timestamps();
         });
+        \Illuminate\Support\Facades\DB::table('admin_settings')->insert(['key'=>'auto_cover_enabled','value'=>'0','cast'=>'bool']);
         (require base_path('database/migrations/2026_09_05_120000_create_social_identities_table.php'))->up();
     }
 }

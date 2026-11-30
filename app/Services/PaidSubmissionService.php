@@ -37,7 +37,7 @@ class PaidSubmissionService
             $duration = $job->clip->mediaAssets()->whereIn('type', ['song_audio', 'bed_audio', 'uploaded_audio'])->where('is_primary', true)->where('lifecycle_status', 'ready')->value('duration_seconds');
         }
         $job->update(['progress_stage' => 'queued', 'retry_request' => ['route' => $route, 'input' => $input],
-            'request_metadata' => [...($job->request_metadata ?? []), 'progress_kind' => $cohort, 'requested_duration' => $duration]]);
+            'request_metadata' => [...($job->request_metadata ?? []), 'progress_kind' => $cohort, 'requested_duration' => $duration, 'auto_cover_included' => $kind === 'song' && app(AdminSettingsService::class)->autoCoverEnabled()]]);
     }
 
     /** Claim a submitted action before any reservation or queue dispatch. */

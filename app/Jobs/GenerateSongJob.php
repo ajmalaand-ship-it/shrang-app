@@ -169,6 +169,10 @@ class GenerateSongJob implements ShouldQueue
                     $clipUpdate['lyrics_input'] = $prepared['original_lyrics'];
                 }
                 ($billing ?? app(GenerationBillingService::class))->completeAfterDurableOutput($this->generationJobId, 'song_audio', $clipUpdate);
+                \Illuminate\Support\Facades\DB::afterCommit(function () use ($job) {
+                    try { app(\App\Services\SongCoverService::class)->audioCompleted($job->fresh()); }
+                    catch (\Throwable $e) { Log::warning('Automatic cover selection deferred', ['failure_code'=>'cover_selection_deferred','exception'=>$e::class]); }
+                });
                 // Diagnostic success log
                 Log::info('Audio file saved', [
                     'generation_job_id' => $this->generationJobId,

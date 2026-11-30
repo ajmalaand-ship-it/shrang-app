@@ -319,12 +319,12 @@ class GenerationProgressTest extends TestCase
     public function test_cover_edit_restores_style_mood_and_direction(): void
     {
         [$user,$url,$input] = $this->fixture('cover');
-        $input += ['style'=>'cinematic','mood'=>'hopeful','visual_direction'=>'Synthetic clouds','text_on_cover'=>'none'];
+        $input += ['style'=>'watercolor','mood'=>'calm','visual_direction'=>'Synthetic clouds','text_on_cover'=>'none'];
         $this->actingAs($user)->post($url,$input);
         $job=GenerationJob::firstOrFail();
         app(GenerationTerminalService::class)->fail($job->id,'queue_dispatch_failed');
-        $this->get(route('progress.edit',$job))->assertRedirect(route('studio.show',$job->clip_id).'#studio-cover')->assertSessionHas('progress_cover.style','cinematic');
-        $this->get(route('studio.show',$job->clip_id))->assertOk()->assertSee('name="style" value="cinematic" checked',false)->assertSee('name="mood" value="hopeful" checked',false)->assertSee('value="Synthetic clouds"',false);
+        $this->get(route('progress.edit',$job))->assertRedirect(route('studio.show',$job->clip_id).'#studio-cover')->assertSessionHas('progress_cover.style','watercolor');
+        $this->get(route('studio.show',$job->clip_id))->assertOk()->assertSee('name="style" value="watercolor" checked',false)->assertSee('name="mood" value="calm" checked',false)->assertSee('value="Synthetic clouds"',false);
     }
 
     private function fixture(string $action): array

@@ -40,11 +40,14 @@ final class GenerationTerminalService
                 'request_metadata' => $metadata,
                 'provider_response' => $providerResponse,
             ]);
-            if ($job->clip_id) {
+            if ($job->clip_id && $job->job_class !== \App\Jobs\GenerateCoverImageJob::class) {
                 Clip::query()->whereKey($job->clip_id)->where('status', 'processing')->update(['status' => 'failed']);
             }
             ($credits ?? $this->credits)->releaseReservation($generationJobId);
 
+            if (($metadata['cover_mode'] ?? null) === 'automatic') {
+                DB::afterCommit(fn()=>app(ProductAnalytics::class)->capture('auto_cover_failed',$job->user_id,'auto-cover-failed:'.$job->id,now()->toIso8601String(),['generation_type'=>'cover']));
+            }
             return [
                 'generation_job_id' => $generationJobId,
                 'job_type' => class_basename((string) $job->job_class),
