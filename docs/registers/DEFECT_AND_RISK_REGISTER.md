@@ -1,5 +1,10 @@
 # Defect and Risk Register
 
+## 2026-11-30 UTC — OWNER-ALERT-PRODUCTION-LOGS-01 / DONE
+
+Existing owner-alert false-positive regression: seven fake testing.ERROR Lyria503 entries were counted at01:35UTC. Fixed by exact production.ERROR filtering and testing null/separate-file logging; non-production/mixed-threshold and production-positive tests pass. Original-window read-only replay is false. Existing alert thresholds/other sources and production logging preserved. Owner authorizes separate commit/no push; Step8D remains uncommitted. [Master Record](../SHRANG_MASTER_RECORD.md).
+
+
 ## 2026-09-04 — v3.0 current open-risk reconciliation
 
 This dated entry supersedes the 2026-09-03 “technical blocker count 0” conclusion as current status without deleting it. Later owner real-user defects and the strict Gate-by-Gate requirement audit prove that Product Gates remain OPEN. Completed bounded work remains protected.

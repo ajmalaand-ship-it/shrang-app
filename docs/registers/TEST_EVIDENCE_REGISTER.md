@@ -1,5 +1,10 @@
 # Test Evidence Register
 
+## 2026-11-30 UTC — OWNER-ALERT-PRODUCTION-LOGS-01
+
+Core affected suite28 isolated tests /103 assertions PASS: OwnerProviderLogSignalTest, TestingLoggingTest and OwnerAlertsTest. Expanded affected run92 tests /583 assertions PASS, additionally covering pending LyricsWriterTest and existing LyriaProviderTest. Mandatory SHRANG_TEST_ENVIRONMENT=isolated and SQLite :memory: retained; no real provider calls or emails. Four PHP files pass php -l; diff checks pass. New cases ignore testing/local/staging/lookalike environments, prevent test entries completing a four-production threshold, retain the five-production signal, and assert null logger plus separate single/daily/emergency test paths. Read-only original-window replay false and production logging source before/after equivalent under the same environment. Evidence `/home/shrang/experiments/owner-alert-production-logs-20261130/`. Step8D remains uncommitted; separate alert-fix commit/no push. [Master Record](../SHRANG_MASTER_RECORD.md).
+
+
 ## 2026-11-29 — STEP-8B-LANGUAGE-01 owner acceptance / commit authorization
 
 Ajmal confirms the Language-step change and authorizes `fix: Create v2 language step shows selected language once`. STEP-8B-LANGUAGE-01 OWNER CONFIRMED / DONE / PROTECTED; earlier pending-review entries below are historical and superseded. Existing132 isolated-test /2,090-assertion and390/1440 browser/lint/source evidence retained; no source/test changes in this commit-only action. Explicit paths only; .claude/ and resources/css/backups/ excluded/untouched. Flag remains OFF, Gate5 OPEN. No deployment, migration, production business-data/setting write, cache clear, queue restart, paid provider/generation/payment action or push.

@@ -1,5 +1,10 @@
 # Operations Register
 
+## 2026-11-30 UTC — OWNER-ALERT-PRODUCTION-LOGS-01 / separate source fix
+
+Production-only scanner source is active for the existing synchronous CLI monitor on its next invocation; no worker restart needed. Testing logging source/phpunit configuration is isolated; production configuration source before/after verified equivalent under the same environment; production config cache untouched. Read-only replay of the original01:35:02UTC window returns false. No actual monitor invocation, email, provider/payment call, DB mutation, migration, log removal or alert-state change. Only this owner-approved alert fix and its scoped records are committed; existing uncommitted Step8D code/evidence retained. No push. [Master Record](../SHRANG_MASTER_RECORD.md).
+
+
 ## 2026-11-29 — STEP-8B-LANGUAGE-01 owner acceptance / commit authorization
 
 Ajmal confirms the Language-step change and authorizes `fix: Create v2 language step shows selected language once`. STEP-8B-LANGUAGE-01 OWNER CONFIRMED / DONE / PROTECTED; earlier pending-review entries below are historical and superseded. Existing132 isolated-test /2,090-assertion and390/1440 browser/lint/source evidence retained; no source/test changes in this commit-only action. Explicit paths only; .claude/ and resources/css/backups/ excluded/untouched. Flag remains OFF, Gate5 OPEN. No deployment, migration, production business-data/setting write, cache clear, queue restart, paid provider/generation/payment action or push.

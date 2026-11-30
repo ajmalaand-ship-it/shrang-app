@@ -2,9 +2,17 @@
 
 **Purpose:** The current factual record of Shrang development and operation.
 
-**Last updated:** 2026-11-29 UTC (STEP-8C Create v2 enabled for all authenticated users, audited and live-verified; seven-day before baseline and OFF rollback recorded).
+**Last updated:** 2026-11-30 UTC (OWNER-ALERT-PRODUCTION-LOGS-01 fixed in a separate package; Step8D remains uncommitted and owner review pending).
 
-**Verified through Git commit:** `ba03cb351844f73619aa9f03171c1be7c2890481` reviewed application baseline. This operations completion changes only this Master Record; existing application source remains unchanged. No push is authorized.
+**Verified through Git commit:** `34463960d5b4ec1cf31062214ab9a7c402b41ee8` reviewed input HEAD, including Step8C enablement. This separate package fixes owner-alert filtering and testing-log isolation; Step8D remains uncommitted. No push is authorized.
+
+## 2026-11-30 UTC — OWNER-ALERT-PRODUCTION-LOGS-01 / separate fix / DONE
+
+Ajmal explicitly authorizes this separate owner-alert regression fix and commit `fix: owner alerts ignore test log entries`, with no push. Existing Step8D lyrics application/schema/UI work remains uncommitted and owner review pending; it is excluded from this commit. This bounded maintenance package does not close a Product Gate.
+
+**Confirmed cause / change:** the01:35:02UTC false alert counted seven `testing.ERROR` fake Lyria503 entries in a shared application log. `OwnerProviderLogSignal` now accepts only the exact `production.ERROR` environment/level prefix for its existing fixed messages. Testing/local/staging and lookalike prefixes are ignored; the five-failure threshold, rolling15-minute window, safe status/exception checks and other alert sources remain unchanged. PHPUnit forces null logging. Logging configuration also chooses the null channel whenever APP_ENV=testing, and explicit single/daily/emergency file channels use testing.log instead of laravel.log in that environment. The production configuration branch matches the pre-change source under the same environment; the existing production config cache is untouched.
+
+**Evidence / completion:** affected isolated SQLite :memory: tests and PHP lint pass (exact counts in Test Evidence Register). New tests cover testing/local/other non-production rejection, mixed four-production-plus-test noise below threshold, fifth production failure triggering, and null/default plus separate file-path configuration. Existing real-production fixture cases cover Lyria/Gemini cover failures, rate limiting, connection errors and stale/ordinary errors. Read-only replay of the original alert window now returns false; no alert monitor/mail path was invoked. No real provider/payment call, DB write/migration, cache clear, queue restart, log deletion or alert-state mutation. No Step8D source bytes changed. Private evidence `/home/shrang/experiments/owner-alert-production-logs-20261130/`. Owner-approved separate commit only; do not push.
 
 ## 2026-11-29 UTC — STEP-8C CREATE V2 ENABLED / AUDITED / LIVE VERIFIED
 

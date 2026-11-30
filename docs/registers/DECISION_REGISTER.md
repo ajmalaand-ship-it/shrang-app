@@ -1,5 +1,10 @@
 # Decision Register
 
+## 2026-11-30 UTC — OWNER-ALERT-PRODUCTION-LOGS-01 separate commit authorized
+
+Ajmal requests null/separate logging in testing, production-only OwnerProviderLogSignal entries, regression tests, php -l and a separate commit named `fix: owner alerts ignore test log entries`; no push. This authorization excludes the still-uncommitted Step8D lyrics package. Implemented/tested as bounded owner-alert maintenance; no Product Gate closure. [Master Record](../SHRANG_MASTER_RECORD.md).
+
+
 ## 2026-09-04 — Owner adopts strict v3.0 Gate-by-Gate completion governance
 
 | Decision | Gate | Status | Current rule |

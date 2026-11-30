@@ -19,6 +19,7 @@
     </source>
     <php>
         <env name="APP_ENV" value="testing" force="true"/>
+        <env name="LOG_CHANNEL" value="null" force="true"/>
         <env name="APP_CONFIG_CACHE" value="/tmp/shrang-phpunit-config-cache-disabled.php" force="true"/>
         <env name="APP_ROUTES_CACHE" value="/tmp/shrang-phpunit-routes-cache-disabled.php" force="true"/>
         <env name="SHRANG_TEST_ENVIRONMENT" value="isolated" force="true"/>
