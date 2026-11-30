@@ -1,8 +1,41 @@
 # Test Evidence Register
 
+## 2026-11-30 UTC — STEP-8D owner end-to-end confirmation
+
+New OWNER MANUAL QA evidence: Write for me works through3-minute Pashto lyrics, Next, editing, page reload and actual song creation. This accepts the writer workflow only. Pashto pronunciation remains incorrect and owner-deferred to a later dedicated pronunciation step; no acoustic-quality acceptance inferred. Prior232 focused isolated-test /2790-assertion and latest129 affected-test /785-assertion,14 full writer-flow390/1440 browser cases plus existing writer/wizard zero-JS-error/parity/lint/backup/migration evidence retained; not claimed as newly rerun for commit-only recording. Syntax/diff/staged-allowlist checks accompany the explicit-path commit. No new real provider/payment calls, migrations or deployments. Both usage migrations and all requested tests included; CSS backups/.claude excluded. No push. [Master Record](../SHRANG_MASTER_RECORD.md).
+
+
+## 2026-11-30 UTC — G5-STEP8D-NEXT-01
+
+129 focused isolated SQLite :memory: tests /785 assertions PASS; sentinel retained. Success response current maximum3000/custom4100 tested. Untouched-source browser Phase1 proves fresh typed/written/edit/reload flows pass and stale300 produces the reported generic error despite nonempty1831 count/input event/storage. Post-fix new flow suite14 cases390/1440 PASS: direct generated and edited Next, reload, stale legacy maxlength/counter markup, counter, native-script warning/recovery, draft, Review first line, FormData and intercepted native POST with exact content (normal CRLF form encoding accounted for). Empty/too-long messages distinct. Existing writer and full wizard both widths PASS, zero JS errors/real provider requests. JS syntax/48 shared script cases/3 PHP/Blade/test lint checks/diff check PASS. Screenshots reviewed.
+
+Real PHP-FPM READ ONLY Create200: one textarea, limit3000, updated label/shared ranges; opcode timestamps1/revalidate2. Versioned HTTPS JS200 equals source/public. No real generation or production business-data writes. Evidence `/home/shrang/experiments/create-v2-lyrics-next-step8d-20261130/`; original browser limit unknown, owner retest PENDING, no commit. [Master Record](../SHRANG_MASTER_RECORD.md).
+
+
 ## 2026-11-30 UTC — OWNER-ALERT-PRODUCTION-LOGS-01
 
 Core affected suite28 isolated tests /103 assertions PASS: OwnerProviderLogSignalTest, TestingLoggingTest and OwnerAlertsTest. Expanded affected run92 tests /583 assertions PASS, additionally covering pending LyricsWriterTest and existing LyriaProviderTest. Mandatory SHRANG_TEST_ENVIRONMENT=isolated and SQLite :memory: retained; no real provider calls or emails. Four PHP files pass php -l; diff checks pass. New cases ignore testing/local/staging/lookalike environments, prevent test entries completing a four-production threshold, retain the five-production signal, and assert null logger plus separate single/daily/emergency test paths. Read-only original-window replay false and production logging source before/after equivalent under the same environment. Evidence `/home/shrang/experiments/owner-alert-production-logs-20261130/`. Step8D remains uncommitted; separate alert-fix commit/no push. [Master Record](../SHRANG_MASTER_RECORD.md).
+
+
+## 2026-11-30 UTC — G5-STEP8D-TIMEOUT-01
+
+232 focused isolated SQLite :memory: tests /2790 assertions PASS; sentinel retained. Length/default/Admin override budgets and bounds,90s HTTP options, lock past35s, timeout single attempt, validator retry/remaining budget, thinking model policy, safe finish/thinking/attempt persistence and null logger tested alongside Create/Pashto/Lyria/Admin/generation regressions.12 changed PHP/Blade/test lint checks, JS syntax,48 script fixtures and diff checks PASS. Writer and full wizard Chromium390/1440 PASS, zero JS errors/real generation calls; virtual clock checks86s/109s pending and110s abort, exact message, no overflow/editor preservation. Screenshots reviewed.
+
+Effective private FPM probe1200s execution/600s input, pool termination0; Apache300s. LIVE read-only Create/Admin200 and defaults30/45/90/+20, metadata schema and HTTPS assets equal verified. Normal backup/restore/media checks PASS; exact additive migration preserves832 historical usage fingerprints with NULL new fields. NullHandler test and zero new shared-log fake-provider entries verified. No real generateContent or native-quality acceptance. Evidence `/home/shrang/experiments/create-v2-lyrics-timeout-step8d-20261130/`; [Master Record](../SHRANG_MASTER_RECORD.md). Owner retest pending; no commit/push.
+
+
+## 2026-11-30 UTC — STEP-8D owner-amendment verification
+
+217 focused isolated SQLite :memory: tests /2722 assertions PASS; final overlapping writer rerun41 tests /374 assertions PASS after added output-count boundary coverage/dense capacity fixture. Mandatory SHRANG_TEST_ENVIRONMENT=isolated enforced. Every excluded diacritic codepoint tested through shared PHP/JS counting;1000/1001 topic and3000/3001 vocalized lyrics, native-script acceptance, settings on/off/editing, actual Song validation/preservation with fake billing/queue, all14 languages×three lengths, missing-chorus retry, MAX_TOKENS retry/friendly failure and truncation→complete provider fake pass.14 changed PHP/Blade/test lint checks, JS syntax,48 script fixtures and diff check PASS.
+
+Chromium390/1440 writer + existing wizard PASS, zero JS errors/real provider calls; boundary counters/draft restoration and existing flows protected. Screenshots reviewed. Longest final outgoing fake Lyria prompt9988 characters/15932 UTF-8 bytes with3000 counted/6496 raw vocalized lyrics plus max title/direction, no dictionary notes; exact lyric preservation asserted. Source/public/HTTPS JS equal; LIVE read-only HTTP-kernel Create/Admin200 and effective1000/3000/five language defaults confirmed. One production setting300→3000/audit142; no real generation or migrations. Evidence `/home/shrang/experiments/create-v2-lyrics-step8d-owner-changes-20261129/`; [Master Record](../SHRANG_MASTER_RECORD.md). Owner test pending; no commit/push.
+
+
+## 2026-11-29 UTC — STEP-8D writer / isolated and browser verification
+
+201 focused SQLite :memory: tests /2,694 assertions PASS, with SHRANG_TEST_ENVIRONMENT=isolated; includes34 writer cases, all14 backend languages×three lengths, faked transport, rate/verified/CSRF,25s budget, retry/output scripts/format, free zero-balance requests, logs/events privacy, settings/audit, migration and v2/Pashto/song/Admin regressions. PHP8.5 lint20 files, JS syntax,48 shared script cases and diff checks PASS.15 existing PromptServiceTest handler-cleanup warnings remain. Two unrelated signup analytics fixture errors in an expanded trial reproduce on unchanged HEAD3446396 (missing mandatory Turnstile token); not changed here.
+
+Chromium390/1440 new writer and existing full wizard suites PASS, zero JS errors/real provider requests. Covers loading/retry/edit preservation/session restore/shared durations/13 defaults/RTL plus existing six-step/Bed/credit/pronunciation/error-restoration cases. LIVE READ ONLY Admin HTTP-kernel views200 and HTTPS source/public asset identity PASS; POST-only writer GET405. Verified backup31-table disposable restore/media checks; only additive capability/model migration;827 existing usage-row fingerprints unchanged. No real generated lyrics or native quality claim. Evidence `/home/shrang/experiments/create-v2-lyrics-step8d-20261129/`; details/limits in [Master Record](../SHRANG_MASTER_RECORD.md). Owner test pending; no commit/push.
 
 
 ## 2026-11-29 — STEP-8B-LANGUAGE-01 owner acceptance / commit authorization

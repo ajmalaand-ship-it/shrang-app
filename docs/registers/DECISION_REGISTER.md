@@ -1,8 +1,33 @@
 # Decision Register
 
+## 2026-11-30 UTC — STEP-8D owner acceptance and commit authorization
+
+Ajmal confirms Write for me end to end:3-minute Pashto, Next, edit, reload and song created. STEP-8D writer OWNER CONFIRMED / DONE / PROTECTED; commit all explicit Step8D paths with the exact requested feature message, excluding .claude/ and resources/css/backups/. No push. **Pashto pronunciation still not correct — owner will handle in a later dedicated pronunciation step.** That later quality scope is outside this acceptance/commit; existing G7-11/M-06 not closed or started. Earlier pending/no-commit checkpoints superseded for this package only; Gate5 stays OPEN. [Master Record](../SHRANG_MASTER_RECORD.md).
+
+
+## 2026-11-30 UTC — G5-STEP8D-NEXT-01
+
+Owner requests diagnosing/fixing written lyrics→Next, including edits, reload, Review and submitted value; no commit. He cannot recall the counter and says the page may predate limit changes. He explicitly requests a “too long” message for a length failure. Fresh state pipeline passes; old300-limit reproduction confirms misleading empty/over-limit error. Successful writer now returns the current setting, client refreshes its limit before existing input handling, and errors are separated. Published, owner hard-refresh/retest pending; Gate5 OPEN. [Master Record](../SHRANG_MASTER_RECORD.md).
+
+
 ## 2026-11-30 UTC — OWNER-ALERT-PRODUCTION-LOGS-01 separate commit authorized
 
 Ajmal requests null/separate logging in testing, production-only OwnerProviderLogSignal entries, regression tests, php -l and a separate commit named `fix: owner alerts ignore test log entries`; no push. This authorization excludes the still-uncommitted Step8D lyrics package. Implemented/tested as bounded owner-alert maintenance; no Product Gate closure. [Master Record](../SHRANG_MASTER_RECORD.md).
+
+
+## 2026-11-30 UTC — G5-STEP8D-TIMEOUT-01 owner timeout amendment
+
+Ajmal authorizes fixing the confirmed25s lyrics deadline failure: Admin-editable30/45/90s budgets by song length, lowest supported thinking for lyrics only, sufficiently high output cap, exact longer spinner text, no timeout retry, one validator retry, and finish_reason/thinking_tokens/attempt_number usage recording. Additive metadata migration is necessary to fulfill that recording request. Implemented/published, Gate5 OPEN and owner retest PENDING; no commit/push. [Master Record](../SHRANG_MASTER_RECORD.md).
+
+
+## 2026-11-30 UTC — STEP-8D owner amendments
+
+Ajmal requests shared diacritic-excluding topic/lyrics limits1000/3000, editable pronunciation-language defaults ps/ur/fa_af/fa_ir/ar, full six-section180s lyrics with repeated choruses, higher Gemini token allowance and one retry for truncated/incomplete output. Lyria text handling remains protected. Implemented/published; LIVE existing lyrics_max_chars300 explicitly raised to requested3000 through the normal settings service with audit142. Native quality/owner test PENDING, Gate5 OPEN; no commit/push. Full evidence and limits: [Master Record](../SHRANG_MASTER_RECORD.md).
+
+
+## 2026-11-29 UTC — STEP-8D free lyrics writer / approved Phase2 scope
+
+Gate5; current owner decision supersedes the original proposed lyrics charge: writing is FREE, with no `credit_cost_lyrics`, reservation, debit or artificial Song job. Gemini defaults to `gemini-flash-latest`; optional language provider overrides, enabled default ON, Admin-editable10/hour/user limit. New writer only shares25s across at most two attempts; existing60s cleanup call stays untouched. One retry follows script/format rejection; then friendly fallback. Additive capability/model migration explicitly authorized after verified backup. Implemented/published, technically verified; owner real-lyrics quality review pending. Do not commit/push. Full current evidence and limits in [Master Record](../SHRANG_MASTER_RECORD.md).
 
 
 ## 2026-09-04 — Owner adopts strict v3.0 Gate-by-Gate completion governance

@@ -19,7 +19,7 @@ final class PronunciationPreviewController extends Controller
         PreservePashtoLyrics::restore($request);
 
         $validated = $request->validate([
-            'lyrics' => ['required', 'string', 'max:'.app(AdminSettingsService::class)->lyricsMaxChars()],
+            'lyrics' => ['required', 'string', \App\Services\LyricsCharacterCount::limit(app(AdminSettingsService::class)->lyricsMaxChars())],
         ]);
         try {
             $singing = $preparation->prepare($validated['lyrics'], (string) $request->user()->id);

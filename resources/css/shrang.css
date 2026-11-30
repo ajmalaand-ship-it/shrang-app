@@ -3450,3 +3450,21 @@ select[data-shrang-select] { display: none !important; pointer-events: none !imp
 .sh-product-select__option[aria-selected="true"]::after { content: '✓'; }
 .sh-product-select__option.is-active { background: #493020; outline: 1px solid var(--sh-orange); outline-offset: -1px; }
 .sh-product-select__option[aria-disabled="true"] { opacity: 0.5; cursor: default; }
+
+/* Create v2: free lyrics writer. */
+.create-v2 .create-v2__lyrics-tabs { display:flex; gap:8px; margin:0 0 20px; }
+.create-v2 .create-v2__lyrics-tabs .sh-btn { flex:1; min-height:44px; border:1px solid var(--sh-border); background:var(--sh-dark-2); color:var(--sh-text); }
+.create-v2 .create-v2__writer { display:grid; gap:12px; padding:18px; border:1px solid var(--sh-border); border-radius:16px; background:var(--sh-dark-2); margin-bottom:20px; }
+.create-v2 .create-v2__writer[hidden] { display:none; }
+.create-v2 #create-v2-write { width:100%; min-width:0; white-space:normal; }
+.create-v2 #create-v2-write [data-writing-text] { min-width:0; }
+.create-v2 .create-v2__writer textarea { width:100%; resize:vertical; }
+.create-v2 .create-v2__writer textarea[data-arabic="true"] { font-family:Vazirmatn,sans-serif; }
+.create-v2 .create-v2__writer-lengths { display:flex; gap:8px; flex-wrap:wrap; }
+.create-v2 .create-v2__writer-lengths .sh-btn { flex:1; min-height:44px; border:1px solid var(--sh-border); background:var(--sh-dark-2); color:var(--sh-text); }
+.create-v2 .create-v2__written { color:var(--sh-orange); font-size:14px; margin:0 0 10px; }
+.create-v2 .create-v2__spinner { display:inline-block; width:16px; height:16px; border:2px solid currentColor; border-right-color:transparent; border-radius:50%; animation:create-v2-writing-spin 0.8s linear infinite; }
+.create-v2 .create-v2__spinner[hidden] { display:none; }
+@keyframes create-v2-writing-spin { to { transform:rotate(360deg); } }
+.create-v2 .create-v2__lyrics-tabs .sh-btn[aria-selected="true"],
+.create-v2 .create-v2__writer-lengths .sh-btn[aria-pressed="true"] { border-color:var(--sh-orange); background:color-mix(in srgb, var(--sh-orange) 12%, var(--sh-dark-2)); }

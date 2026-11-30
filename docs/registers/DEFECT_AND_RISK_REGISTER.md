@@ -1,8 +1,23 @@
 # Defect and Risk Register
 
+## 2026-11-30 UTC — STEP-8D bounded owner closure / pronunciation later
+
+Owner confirms3-minute Pashto writer→Next→edit→reload→song creation. G5-STEP8D-TIMEOUT-01 and G5-STEP8D-NEXT-01 are OWNER CONFIRMED / DONE / PROTECTED within Step8D; earlier pending rows are historical. **Pashto pronunciation still not correct — owner will handle in a later dedicated pronunciation step.** Do not infer pronunciation-quality acceptance or close G7-11/M-06; no new quality work in this commit. Gate5 remains OPEN. Explicit-path feature commit authorized; no push. [Master Record](../SHRANG_MASTER_RECORD.md).
+
+
+## 2026-11-30 UTC — G5-STEP8D-NEXT-01 / FIX PUBLISHED / OWNER RETEST PENDING
+
+Gate5 / owner-reported written Pashto visible but Next says empty. Confirmed code defect: empty/over-limit share one misleading message; client limit fixed at page render. Old300-limit reproduction rejects1831 counted nonempty characters while state/input events are correct. Fresh typed/written/edit/reload pipeline passes; original tab's exact state is unavailable, so historical cause is not asserted beyond reproduction. Successful response now refreshes current server maximum (including legacy markup), and length failures explicitly say too long.14 new browser flow cases390/1440 and129 isolated tests pass. Gate5 OPEN; no commit. [Master Record](../SHRANG_MASTER_RECORD.md).
+
+
 ## 2026-11-30 UTC — OWNER-ALERT-PRODUCTION-LOGS-01 / DONE
 
 Existing owner-alert false-positive regression: seven fake testing.ERROR Lyria503 entries were counted at01:35UTC. Fixed by exact production.ERROR filtering and testing null/separate-file logging; non-production/mixed-threshold and production-positive tests pass. Original-window read-only replay is false. Existing alert thresholds/other sources and production logging preserved. Owner authorizes separate commit/no push; Step8D remains uncommitted. [Master Record](../SHRANG_MASTER_RECORD.md).
+
+
+## 2026-11-30 UTC — G5-STEP8D-TIMEOUT-01
+
+Gate5 / High / EXISTS BUT BROKEN → FIX PUBLISHED / OWNER RETEST PENDING. Owner3-minute vocalized Pashto/English-topic failure corresponds to Gemini lyrics timeout25003ms; old25s budget exhausted. Revised30/45/90s budgets and+20s outer margins, lowest lyrics thinking policy and additional safe usage metadata verified with fakes. No real generation success inferred. Separate01:35 alert was seven fake Lyria503 entries from PHPUnit in shared logs; null logging now proven for PHPUnit, scanner unchanged. No live song outage established by that alert. Gate5 OPEN, all Step8D uncommitted. [Master Record](../SHRANG_MASTER_RECORD.md).
 
 
 ## 2026-09-04 — v3.0 current open-risk reconciliation

@@ -19,6 +19,7 @@ class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
+        $this->app->bind(\App\Services\AI\LyricsProviderInterface::class, \App\Services\AI\GeminiLyricsProvider::class);
         $this->app->bind(AIProviderInterface::class, function ($app) {
             return match (config("ai.default_music_provider", "lyria")) {
                 "gemini"     => new GeminiProvider(),
@@ -39,6 +40,8 @@ class AppServiceProvider extends ServiceProvider
         \Illuminate\Pagination\Paginator::useBootstrap();
         $this->app->useLangPath(resource_path("lang"));
         Gate::policy(Clip::class, ClipPolicy::class);
+        RateLimiter::for('lyrics-writing', fn (Request $request) => Limit::perHour(app(AdminSettingsService::class)->lyricsRateLimit())->by('lyrics:'.$request->user()->id)
+            ->response(fn () => response()->json(['message' => 'You have reached the hourly lyrics limit. Please try again later, or use your own lyrics.'], 429)->header('Cache-Control', 'no-store')));
         RateLimiter::for('registration', fn (Request $request) => [
             Limit::perMinute(5)->by('minute:'.$request->ip()),
             Limit::perHour(20)->by('hour:'.$request->ip()),

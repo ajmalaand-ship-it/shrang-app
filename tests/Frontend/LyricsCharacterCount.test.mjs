@@ -1,0 +1,10 @@
+import fs from 'node:fs';
+import assert from 'node:assert/strict';
+const source = fs.readFileSync(new URL('../../resources/js/create-language-detector.js', import.meta.url), 'utf8');
+const {countLyricsCharacters, detectLyricsScript} = await import(`data:text/javascript;base64,${Buffer.from(source).toString('base64')}`);
+const {config, fixtures, expected} = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
+assert.deepEqual(fixtures.map(text => countLyricsCharacters(text, config)), expected);
+const base = 'د مینې سندره به تل وایو د ژوند په لاره به روان یو';
+assert.equal(detectLyricsScript(base, config, 'ps').script, 'arabic');
+assert.deepEqual(detectLyricsScript(base.replaceAll(' ', 'َ '), config, 'ps'), detectLyricsScript(base, config, 'ps'));
+console.log(`${fixtures.length} PHP/JS count fixtures passed`);

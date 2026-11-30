@@ -15,7 +15,7 @@ class AiUsageController extends Controller
     {
         $filters = $request->validate([
             'provider' => ['nullable', 'string', 'max:50', 'regex:/^[A-Za-z0-9_-]+$/'],
-            'capability' => ['nullable', Rule::in(['song', 'bed', 'voice', 'cover', 'transcribe'])],
+            'capability' => ['nullable', Rule::in(['song', 'bed', 'voice', 'cover', 'transcribe', 'lyrics'])],
             'status' => ['nullable', Rule::in(['success', 'error', 'timeout'])],
             'date_from' => ['nullable', 'date_format:Y-m-d'],
             'date_to' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:date_from'],

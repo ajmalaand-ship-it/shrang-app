@@ -46,7 +46,7 @@ final class CreateV2Test extends TestCase
         self::assertSame(1, $xpath->query('//*[@id="create-v2-selected-language"]')->length);
         self::assertSame(3, $xpath->query('//input[@name="voice"]')->length);
         self::assertSame(1, $xpath->query('//*[@id="create-v2-bed" and @disabled]')->length);
-        foreach (['Write for me', 'name="legal"', 'name="visibility"'] as $absent) $response->assertDontSee($absent, false);
+        foreach (['name="legal"', 'name="visibility"'] as $absent) $response->assertDontSee($absent, false);
         if ($directory = getenv('SHRANG_WIZARD_BROWSER_DIR')) {
             file_put_contents($directory.'/wizard.html', $response->getContent());
             $user->forceFill(['credit_balance' => 10])->save();

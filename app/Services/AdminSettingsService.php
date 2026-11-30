@@ -30,6 +30,36 @@ class AdminSettingsService
         return filter_var($this->get(self::CREATE_V2_KEY, false), FILTER_VALIDATE_BOOLEAN);
     }
 
+    public function lyricsEnabled(): bool
+    {
+        return filter_var($this->get('lyrics_enabled', true), FILTER_VALIDATE_BOOLEAN);
+    }
+
+    public const LYRICS_TIMEOUTS = [30 => 30, 60 => 45, 180 => 90];
+    public const LYRICS_TIMEOUT_MARGIN = 20;
+
+    public function lyricsTimeout(int $seconds): int
+    {
+        if (! isset(self::LYRICS_TIMEOUTS[$seconds])) throw new \InvalidArgumentException('Unsupported lyrics length.');
+        return max(5, min(180, (int) $this->get('lyrics_timeout_'.$seconds, self::LYRICS_TIMEOUTS[$seconds])));
+    }
+
+    public function lyricsTimeouts(): array
+    {
+        return array_combine(array_keys(self::LYRICS_TIMEOUTS), array_map(fn ($seconds) => $this->lyricsTimeout($seconds), array_keys(self::LYRICS_TIMEOUTS)));
+    }
+
+    public function lyricsRateLimit(): int
+    {
+        return max(1, min(1000, (int) $this->get('lyrics_rate_limit_per_hour', 10)));
+    }
+
+    public function lyricsProvider(string $language): string
+    {
+        $overrides = $this->get('lyrics_provider_overrides', []);
+        return (string) ((is_array($overrides) ? $overrides[$language] ?? null : null) ?? $this->get('lyrics_provider', 'gemini'));
+    }
+
     public function get(string $key, mixed $default = null): mixed
     {
         return Cache::remember("admin_setting:{$key}", self::CACHE_TTL, function () use ($key, $default) {
@@ -56,9 +86,20 @@ class AdminSettingsService
     {
         return (int) $this->get("credit_cost_{$type}", config("credits.costs.{$type}", 10));
     }
+    public function lyricsTopicMaxChars(): int
+    {
+        return (int) $this->get('lyrics_topic_max_chars', 1000);
+    }
+
+    public function lyricsDiacriticsLanguages(): array
+    {
+        $languages = $this->get('lyrics_diacritics_languages', ['ps', 'ur', 'fa_af', 'fa_ir', 'ar']);
+        return is_array($languages) ? $languages : [];
+    }
+
     public function lyricsMaxChars(): int
     {
-        return (int) $this->get("lyrics_max_chars", config("credits.lyrics_max_chars", 5000));
+        return (int) $this->get("lyrics_max_chars", 3000);
     }
     public function freeTierDailyLimit(string $type): int
     {

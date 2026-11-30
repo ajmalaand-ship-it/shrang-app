@@ -1,4 +1,5 @@
 @php
+    $lyricsWriterEnabled = app(\App\Services\AdminSettingsService::class)->lyricsEnabled();
     $languageNames = \Illuminate\Support\Facades\Lang::get('ui.create_v2.languages', [], 'en');
     $codes = ['ps', 'en', 'fa_af', 'fa_ir', 'ur', 'ar', 'hi', 'de', 'es', 'fr', 'pt', 'ja', 'ko'];
     $v2Languages = [];
@@ -24,6 +25,9 @@
 @endphp
 <div class="create-v2" id="create-v2"
      data-detector='@json($languageDetectorConfig)' data-styles='@json($v2Styles)' data-languages='@json($v2Languages)'
+     data-lyrics-timeouts='@json(app(\App\Services\AdminSettingsService::class)->lyricsTimeouts())' data-lyrics-timeout-margin="{{ \App\Services\AdminSettingsService::LYRICS_TIMEOUT_MARGIN }}"
+     data-lyrics-url="{{ route('create.lyrics') }}" data-writer-enabled="{{ $lyricsWriterEnabled ? '1' : '0' }}"
+     data-writer-text='@json(\Illuminate\Support\Facades\Lang::get('ui.lyrics_writer', [], 'en'))'
      data-length-costs='@json($songLengthCosts)' data-error-step="{{ $errorStep }}" data-error-fields='@json($errors->keys())'
      data-old-fields='@json(array_keys(session()->getOldInput()))' data-draft-key="shrang.createV2.wizard.{{ auth()->id() }}"
      data-event-url="{{ route('create.product-event') }}" data-exit-url="{{ route('dashboard') }}"
@@ -64,9 +68,26 @@
             </section>
             <section class="create-v2__step" data-step="2" aria-labelledby="create-v2-heading-2" hidden>
                 <h2 id="create-v2-heading-2" tabindex="-1">Your lyrics</h2><p class="create-v2__subtitle">Paste or write your poem or lyrics.</p>
-                <label for="create-v2-lyrics" class="create-v2__sr-only">Your lyrics</label><textarea id="create-v2-lyrics" name="lyrics" class="sh-textarea create-v2__lyrics" rows="12" maxlength="{{ $lyricsMax }}" dir="auto" placeholder="Paste or write your lyrics here…" data-ph-sensitive>{{ $safeOld('lyrics') }}</textarea>
-                <p class="create-v2__lyrics-meta"><span id="create-v2-lyrics-count">0</span> / {{ $lyricsMax }}</p><p id="create-v2-lyrics-error" class="create-v2__inline-error" role="alert" hidden>Please add your lyrics to continue.</p>
+                @if($lyricsWriterEnabled)
+                <div class="create-v2__lyrics-tabs" role="tablist" aria-label="Lyrics source">
+                    <button type="button" class="sh-btn sh-btn--secondary" id="create-v2-tab-have" role="tab" aria-selected="true" aria-controls="create-v2-lyrics-editor">{{ __('ui.lyrics_writer.have', [], 'en') }}</button>
+                    <button type="button" class="sh-btn sh-btn--secondary" id="create-v2-tab-write" role="tab" aria-selected="false" tabindex="-1" aria-controls="create-v2-writer"><span aria-hidden="true">✦</span> {{ __('ui.lyrics_writer.write', [], 'en') }}</button>
+                </div>
+                <div id="create-v2-writer" class="create-v2__writer" role="tabpanel" aria-labelledby="create-v2-tab-write" hidden>
+                    <label class="sh-label" for="create-v2-topic">{{ __('ui.lyrics_writer.topic', [], 'en') }}</label>
+                    <textarea id="create-v2-topic" class="sh-textarea" rows="3" data-character-limit="{{ app(\App\Services\AdminSettingsService::class)->lyricsTopicMaxChars() }}" dir="auto" placeholder="{{ __('ui.lyrics_writer.placeholder', [], 'en') }}" data-ph-sensitive></textarea>
+                    <p class="create-v2__lyrics-meta"><span id="create-v2-topic-count">0</span> / {{ app(\App\Services\AdminSettingsService::class)->lyricsTopicMaxChars() }}</p>
+                    <div class="create-v2__writer-lengths" role="group" aria-label="Lyrics song length">@foreach([30=>'30s',60=>'60s',180=>'3 min'] as $seconds=>$label)<button type="button" class="sh-btn sh-btn--secondary" data-writer-length="{{ $seconds }}" aria-pressed="{{ $initialLength === $seconds ? 'true' : 'false' }}">{{ $label }}</button>@endforeach</div>
+                    <button type="button" class="sh-btn sh-btn--primary" id="create-v2-write"><span class="create-v2__spinner" data-writing-spinner hidden aria-hidden="true"></span><span data-writing-text></span></button>
+                    <p id="create-v2-writer-error" class="create-v2__inline-error" role="alert" hidden></p>
+                </div>
+                @endif
+                <div id="create-v2-lyrics-editor">
+                <p id="create-v2-written" class="create-v2__written" role="status" hidden>{{ __('ui.lyrics_writer.written', [], 'en') }}</p>
+                <label for="create-v2-lyrics" class="create-v2__sr-only">Your lyrics</label><textarea id="create-v2-lyrics" name="lyrics" class="sh-textarea create-v2__lyrics" rows="12" data-character-limit="{{ $lyricsMax }}" dir="auto" placeholder="Paste or write your lyrics here…" data-ph-sensitive>{{ $safeOld('lyrics') }}</textarea>
+                <p class="create-v2__lyrics-meta"><span id="create-v2-lyrics-count">0</span> / <span id="create-v2-lyrics-limit">{{ $lyricsMax }}</span></p><p id="create-v2-lyrics-error" class="create-v2__inline-error" role="alert" hidden>Please add your lyrics to continue.</p>
                 <div class="create-v2__mismatch" id="create-v2-mismatch" role="status" hidden><p id="create-v2-mismatch-text"></p><div class="create-v2__mismatch-actions"><button type="button" class="sh-btn sh-btn--secondary" id="create-v2-switch">Change language</button><button type="button" class="sh-btn sh-btn--ghost" id="create-v2-continue">Continue anyway</button></div></div>
+                </div>
             </section>
             <section class="create-v2__step" data-step="3" aria-labelledby="create-v2-heading-3" hidden>
                 <h2 id="create-v2-heading-3" tabindex="-1">Choose a music style</h2><p class="create-v2__subtitle" id="create-v2-style-subtitle">Styles for {{ $v2Languages[$lengthLanguage]['english'] }} songs</p>

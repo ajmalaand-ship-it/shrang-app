@@ -1,5 +1,13 @@
+export function countLyricsCharacters(text, config) {
+    return [...withoutLyricsMarks(text, config)].length;
+}
+
+function withoutLyricsMarks(text, config) {
+    return text.replace(new RegExp(`[${config.ignoredCharacterRanges}]`, 'gu'), '');
+}
+
 export function detectLyricsScript(text, config, selected = null) {
-    const letters = text.match(/\p{L}/gu) || [];
+    const letters = withoutLyricsMarks(text, config).match(/\p{L}/gu) || [];
     if (letters.length < config.minimumLetters) return null;
     for (const [script, expression] of [
         ['latin', /\p{Script=Latin}/u], ['arabic', /\p{Script=Arabic}/u], ['devanagari', /\p{Script=Devanagari}/u],
@@ -42,6 +50,14 @@ function initCreateV2(root) {
     const bedSubmitText = root.querySelector('#create-v2-bed-submit').textContent;
     const errorStep = Number(root.dataset.errorStep);
     const oldFields = JSON.parse(root.dataset.oldFields);
+    const writerEnabled = root.dataset.writerEnabled === '1';
+    const writerTimeouts = JSON.parse(root.dataset.lyricsTimeouts);
+    const writerTimeoutMargin = Number(root.dataset.lyricsTimeoutMargin);
+    const writerText = JSON.parse(root.dataset.writerText || '{}');
+    const topic = root.querySelector('#create-v2-topic');
+    let writing = false;
+    let lyricsTab = 'have';
+    let written = false;
     const fields = ['lyrics', 'title', 'creative_direction', 'pronunciation_mode', 'singing_version', 'submission_token'];
     const languageInputs = [...wizard.querySelectorAll('input[name="language"]')];
     const lengthInputs = [...wizard.querySelectorAll('input[name="song_length"]')];
@@ -96,11 +112,14 @@ function initCreateV2(root) {
         body: JSON.stringify({event, event_id: eventId(), ...properties}), keepalive: true,
     }).catch(() => {});
     function state() {
-        const result = {step: currentStep, furthest: furthestStep, language: selectedLanguage(), style: style.value, voice: selectedVoice(), lengths, continued: decision.value === 'continued', bedMode, bed: {}};
+        const result = {step: currentStep, furthest: furthestStep, language: selectedLanguage(), style: style.value, voice: selectedVoice(), lengths, lyricsTab, lyricsTopic: topic?.value || '', written, continued: decision.value === 'continued', bedMode, bed: {}};
         fields.forEach(name => { if (field(name)) result[name] = field(name).value; });
         ['purpose', 'mood', 'description', 'language', 'title'].forEach(name => { result.bed[name] = bed.querySelector(`[name="${name}"]`).value; });
         return result;
     }
+    lyricsTab = writerEnabled && saved.lyricsTab === 'write' ? 'write' : 'have';
+    written = saved.written === true && !!lyrics.value.trim() && !oldFields.includes('lyrics');
+    if (topic && typeof saved.lyricsTopic === 'string') topic.value = saved.lyricsTopic;
     const persist = () => { if (!submitting) write(draftKey, state()); };
     function go(step, focus = true) {
         currentStep = Math.min(6, Math.max(1, Number(step)));
@@ -146,7 +165,7 @@ function initCreateV2(root) {
             const seconds = label.dataset.lengthDescription;
             label.textContent = ps && seconds !== '30' ? (seconds === '60' ? 'Longer songs may have less accurate pronunciation and accent.' : 'Pronunciation and accent may vary more.') : ({30: 'A short, focused song.', 60: 'A little more room for your words.', 180: 'A full song with room to unfold.'}[seconds]);
         });
-        updateCost(); updateReview();
+        syncWriter(); updateCost(); updateReview();
     }
     function updateReview() {
         const styleLabel = style.selectedOptions[0]?.textContent || 'Let Shrang choose';
@@ -198,11 +217,84 @@ function initCreateV2(root) {
         syncDirectionChips();
     }
     function syncStyleCards() { root.querySelectorAll('[data-style-choice]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.styleChoice === style.value))); }
+    function syncWriter() {
+        if (!writerEnabled) return;
+        const writingTab = lyricsTab === 'write';
+        root.querySelector('#create-v2-writer').hidden = !writingTab;
+        root.querySelector('#create-v2-lyrics-editor').hidden = writingTab && !lyrics.value.trim();
+        root.querySelector('#create-v2-written').hidden = !written;
+        for (const [tab, selected] of [['have', !writingTab], ['write', writingTab]]) {
+            const button = root.querySelector(`#create-v2-tab-${tab}`);
+            button.setAttribute('aria-selected', String(selected)); button.tabIndex = selected ? 0 : -1;
+        }
+        root.querySelectorAll('[data-writer-length]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.writerLength === selectedLength())));
+        const button = root.querySelector('#create-v2-write');
+        button.disabled = writing;
+        button.setAttribute('aria-busy', String(writing));
+        button.querySelector('[data-writing-spinner]').hidden = !writing;
+        button.querySelector('[data-writing-text]').textContent = writing ? writerText.writing : (written ? writerText.again : writerText.button.replace('__LANGUAGE__', languages[selectedLanguage()].english));
+    }
+    if (writerEnabled) {
+        const error = root.querySelector('#create-v2-writer-error');
+        for (const tab of ['have', 'write']) {
+            const button = root.querySelector(`#create-v2-tab-${tab}`);
+            button.addEventListener('click', () => { lyricsTab = tab; syncWriter(); persist(); });
+            button.addEventListener('keydown', event => {
+                if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+                event.preventDefault();
+                const next = event.key === 'Home' ? 'have' : event.key === 'End' ? 'write' : tab === 'have' ? 'write' : 'have';
+                root.querySelector(`#create-v2-tab-${next}`).click(); root.querySelector(`#create-v2-tab-${next}`).focus();
+            });
+        }
+        const updateTopicCount = () => { root.querySelector('#create-v2-topic-count').textContent = countLyricsCharacters(topic.value, config); };
+        updateTopicCount();
+        topic.addEventListener('input', () => { updateTopicCount(); error.hidden = true; topic.dataset.arabic = String(/\p{Script=Arabic}/u.test(topic.value)); persist(); });
+        root.querySelectorAll('[data-writer-length]').forEach(button => button.addEventListener('click', () => {
+            restoreRadio('song_length', button.dataset.writerLength);
+            wizard.querySelector('[name="song_length"]:checked').dispatchEvent(new Event('change', {bubbles: true}));
+        }));
+        root.querySelector('#create-v2-write').addEventListener('click', async () => {
+            if (writing || submitting) return;
+            if (!topic.value.trim() || countLyricsCharacters(topic.value, config) > Number(topic.dataset.characterLimit)) { error.textContent = writerText.topic_error.replace(':max', topic.dataset.characterLimit); error.hidden = false; topic.focus(); return; }
+            const snapshot = {language: selectedLanguage(), song_length: Number(selectedLength()), topic: topic.value.trim(), style: style.value, creative_direction: direction.value};
+            const previous = lyrics.value;
+            writing = true; error.hidden = true; syncWriter();
+            const controller = new AbortController(); const timer = setTimeout(() => controller.abort(), (writerTimeouts[snapshot.song_length] + writerTimeoutMargin) * 1000);
+            try {
+                const response = await fetch(root.dataset.lyricsUrl, {
+                    method: 'POST', signal: controller.signal, credentials: 'same-origin',
+                    headers: {'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content || ''},
+                    body: JSON.stringify(snapshot),
+                });
+                const result = await response.json();
+                if (!response.ok || typeof result.lyrics !== 'string' || !result.lyrics.trim()) throw new Error('lyrics_unavailable');
+                if (selectedLanguage() !== snapshot.language || Number(selectedLength()) !== snapshot.song_length || lyrics.value !== previous || topic.value.trim() !== snapshot.topic || style.value !== snapshot.style || direction.value !== snapshot.creative_direction || bedMode) throw new Error('context_changed');
+                // The page can predate an Admin limit edit; use the current server limit.
+                if (Number.isSafeInteger(result.lyrics_max_chars) && result.lyrics_max_chars > 0) {
+                    lyrics.dataset.characterLimit = String(result.lyrics_max_chars);
+                    lyrics.removeAttribute('maxlength');
+                    const limitLabel = root.querySelector('#create-v2-lyrics-limit');
+                    if (limitLabel) limitLabel.textContent = String(result.lyrics_max_chars);
+                    else {
+                        const counter = root.querySelector('#create-v2-lyrics-count');
+                        counter.parentElement.replaceChildren(counter, ' / ', String(result.lyrics_max_chars));
+                    }
+                }
+                lyrics.value = result.lyrics; written = true; syncWriter();
+                lyrics.dispatchEvent(new Event('input', {bubbles: true}));
+                lyrics.focus();
+            } catch {
+                error.textContent = writerText.error; error.hidden = false;
+            } finally {
+                clearTimeout(timer); writing = false; syncWriter(); persist();
+            }
+        });
+    }
     function updateLyrics() {
-        root.querySelector('#create-v2-lyrics-count').textContent = [...lyrics.value].length;
+        root.querySelector('#create-v2-lyrics-count').textContent = countLyricsCharacters(lyrics.value, config);
         lyrics.dir = 'auto'; lyrics.dataset.arabic = String(/\p{Script=Arabic}/u.test(lyrics.value));
         root.querySelector('#create-v2-lyrics-error').hidden = true;
-        updateReview();
+        syncWriter(); updateReview();
     }
     function evaluateMismatch(track = true) {
         const detected = detectLyricsScript(lyrics.value, config, selectedLanguage());
@@ -214,8 +306,13 @@ function initCreateV2(root) {
         return detected;
     }
     function validateLyrics() {
-        if (!lyrics.value.trim() || [...lyrics.value].length > Number(lyrics.maxLength)) {
-            go(2); root.querySelector('#create-v2-lyrics-error').hidden = false; lyrics.focus(); return false;
+        const maximum = Number(lyrics.dataset.characterLimit);
+        const tooLong = countLyricsCharacters(lyrics.value, config) > maximum;
+        if (!lyrics.value.trim() || tooLong) {
+            lyricsTab = 'have'; syncWriter(); go(2);
+            const error = root.querySelector('#create-v2-lyrics-error');
+            error.textContent = tooLong ? `Your lyrics are too long. Keep them within ${maximum} characters (pronunciation marks excluded).` : 'Please add your lyrics to continue.';
+            error.hidden = false; lyrics.focus(); return false;
         }
         if (evaluateMismatch()) { go(2); mismatch.scrollIntoView({block: 'center'}); return false; }
         return true;
@@ -306,7 +403,7 @@ function initCreateV2(root) {
     // Capture on the parent runs before the existing pronunciation preview submit handler.
     root.addEventListener('submit', event => {
         if (event.target !== form) return;
-        if (submitting || (!bedMode && !validateLyrics())) { event.preventDefault(); event.stopImmediatePropagation(); return; }
+        if (writing || submitting || (!bedMode && !validateLyrics())) { event.preventDefault(); event.stopImmediatePropagation(); return; }
         if (!bedMode && currentStep !== 6) { event.preventDefault(); event.stopImmediatePropagation(); go(Math.min(6, currentStep + 1)); return; }
         if (!form.checkValidity()) {
             event.preventDefault(); event.stopImmediatePropagation(); if (!bedMode) { go(6); root.querySelector('#create-v2-more-options').open = true; }

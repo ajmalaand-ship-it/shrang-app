@@ -1,5 +1,30 @@
 # Product Completion Register
 
+## 2026-11-30 UTC — STEP-8D OWNER CONFIRMED / DONE
+
+Owner confirms the full3-minute Pashto Write for me workflow, Next, edits, reload and song creation. Writer package and its timeout/stale-limit corrections OWNER CONFIRMED / DONE / PROTECTED; all writer/diacritics/limits/structure/budgets/metadata/UI/tests/migrations included in the explicitly authorized completion commit. **Pashto pronunciation still not correct — owner will handle in a later dedicated pronunciation step.** Pronunciation quality is outside this package's acceptance/commit, existing G7-11/M-06 remains later. Gate5 OPEN, no global product acceptance. No push. [Master Record](../SHRANG_MASTER_RECORD.md).
+
+
+## 2026-11-30 UTC — G5-STEP8D-NEXT-01
+
+Owner reports real Pashto text writing success followed by blocked Next; not a claim of native-quality acceptance. Minimal stale-limit/error fix published. Written lyrics retain the same textarea/input pipeline as typed lyrics, with counter, script check, draft/reload, Review and native form values verified. Successful response supplies current Admin maximum; true length problems say too long. Fresh-state bug not reproduced; old300-limit failure reproduced.129 isolated tests /785 assertions and14 browser flow cases390/1440 PASS; existing writer/wizard PASS/zero JS errors. Owner hard-refresh/retest PENDING; all Step8D remains uncommitted, Gate5 OPEN. [Master Record](../SHRANG_MASTER_RECORD.md).
+
+
+## 2026-11-30 UTC — G5-STEP8D-TIMEOUT-01
+
+Owner real-lyrics test FAILED at old25s deadline; prior technical verification did not establish3-minute success. Bounded fix published:30/45/90s configurable budgets, browser/lock/PHP-request+20s, lowest lyrics-only thinking,32768 output cap retained, exact wrapping spinner text, timeout no retry/validator one retry, three nullable per-attempt metadata columns.232 focused isolated tests and390/1440 writer/wizard browsers PASS. Owner must retry the same request; quality and acceptance PENDING. Gate5 OPEN; no commit/push. [Master Record](../SHRANG_MASTER_RECORD.md).
+
+
+## 2026-11-30 UTC — STEP-8D vocalization/counting/3-minute amendments
+
+Gate5 / EXISTS BUT INCOMPLETE → technical amendment package implemented/published; owner review PENDING. Topic1000/lyrics3000 exclude shared Arabic marks in JS/PHP; both limits and pronunciation languages editable. Exact six-section180s structure with complete repeated choruses validated,32768-token output cap, truncated/incomplete output retries once. Existing Lyria prompt/worker/provider code unchanged.217 focused tests PASS, final41-writer rerun PASS,390/1440 writer/wizard browsers PASS/zero JS errors. Gate5 remains OPEN; Step8D remains uncommitted. [Master Record](../SHRANG_MASTER_RECORD.md).
+
+
+## 2026-11-29 UTC — STEP-8D Write for me / Gate5 / technically verified, owner review pending
+
+MISSING → IMPLEMENTED/PUBLISHED: free Gemini lyrics writing in the existing v2 Lyrics step, editable results, synchronized durations, retained tab/topic drafts, safe retry/failure behavior, strict native-script output validation and metadata-only usage/events. Existing manual lyrics, v1, song billing/generation/privacy and pronunciation are protected. Additive migration applied only after verified backup;827 existing usage rows unchanged. Create v2 remains ON. Real provider output/quality not tested automatically; STOP for owner real-lyrics review. Uncommitted; no push. See [Master Record](../SHRANG_MASTER_RECORD.md) for boundaries, rollback and evidence. Gate5 remains OPEN.
+
+
 ## 2026-09-04 — v3.0 truthful Gate reconciliation supersedes current-readiness conclusion
 
 The 2026-09-03 Final Product QA entry remains historical evidence of that bounded review. Later owner real-user testing found genuine Create/Studio interaction and runtime defects, and the owner adopted strict requirement-level Gate closure. Therefore its Final-QA/current-readiness conclusion is superseded as **CURRENT STATUS**; its underlying completed evidence remains protected.

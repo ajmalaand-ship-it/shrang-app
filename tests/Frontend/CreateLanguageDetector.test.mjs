@@ -5,11 +5,11 @@ import {detectLyricsScript, isMismatch} from '../../resources/js/create-language
 
 // PHP owns the configuration; both implementations exercise the same cases.
 const root = new URL('../../', import.meta.url);
-const config = JSON.parse(execFileSync('php', ['-r', "require 'app/Services/LyricsLanguageDetector.php'; echo json_encode((new App\\Services\\LyricsLanguageDetector)->clientConfig());"], {cwd: root, encoding: 'utf8'}));
+const config = JSON.parse(execFileSync('php', ['-r', "require 'app/Services/LyricsCharacterCount.php'; require 'app/Services/LyricsLanguageDetector.php'; echo json_encode((new App\\Services\\LyricsLanguageDetector)->clientConfig());"], {cwd: root, encoding: 'utf8'}));
 const cases = JSON.parse(readFileSync(new URL('../Fixtures/lyrics-script-cases.json', import.meta.url), 'utf8'));
 assert.equal(config.minimumLetters, 10);
 assert.equal(config.dominance, 0.6);
-assert.deepEqual(Object.keys(config), ['minimumLetters', 'dominance', 'labels', 'languageScripts']);
+assert.deepEqual(Object.keys(config), ['ignoredCharacterRanges', 'minimumLetters', 'dominance', 'labels', 'languageScripts']);
 for (const row of cases) {
     const detected = detectLyricsScript(row.text, config, row.selected);
     assert.equal(detected?.script ?? null, row.script, row.name);

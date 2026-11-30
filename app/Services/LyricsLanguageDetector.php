@@ -15,7 +15,7 @@ final class LyricsLanguageDetector
     /** @return array{script:string,label:string}|null */
     public function detect(string $lyrics, ?string $selected = null): ?array
     {
-        preg_match_all('/\p{L}/u', $lyrics, $matches);
+        preg_match_all('/\p{L}/u', LyricsCharacterCount::withoutMarks($lyrics), $matches);
         $total = count($matches[0]);
         $config = $this->clientConfig();
         if ($total < $config['minimumLetters']) {
@@ -46,6 +46,7 @@ final class LyricsLanguageDetector
     public function clientConfig(): array
     {
         return [
+            'ignoredCharacterRanges' => LyricsCharacterCount::IGNORED,
             'minimumLetters' => 10,
             'dominance' => 0.6,
             'labels' => self::LABELS,

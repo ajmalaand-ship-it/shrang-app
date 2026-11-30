@@ -16,11 +16,23 @@ class AiSettingsController extends Controller
         $songMode = $this->settings->get('lyria_song_mode', 'dev_pro_60');
         $bedMode  = $this->settings->get('lyria_bed_mode',  'dev_pro_180');
 
-        return view('pages.admin.ai.index', compact('songMode', 'bedMode'));
+        $lyricsSettings = [
+            ...array_combine(array_map(fn ($seconds) => 'lyrics_timeout_'.$seconds, array_keys(AdminSettingsService::LYRICS_TIMEOUTS)), array_values($this->settings->lyricsTimeouts())),
+            'lyrics_topic_max_chars' => $this->settings->lyricsTopicMaxChars(),
+            'lyrics_max_chars' => $this->settings->lyricsMaxChars(),
+            'lyrics_diacritics_languages' => $this->settings->lyricsDiacriticsLanguages(),
+            'lyrics_enabled' => $this->settings->lyricsEnabled(),
+            'lyrics_provider' => $this->settings->get('lyrics_provider', 'gemini'),
+            'lyrics_model' => $this->settings->get('lyrics_model', 'gemini-flash-latest'),
+            'lyrics_rate_limit_per_hour' => $this->settings->lyricsRateLimit(),
+            'lyrics_provider_overrides' => $this->settings->get('lyrics_provider_overrides', []),
+        ];
+        return view('pages.admin.ai.index', compact('songMode', 'bedMode', 'lyricsSettings'));
     }
 
     public function update(Request $request): RedirectResponse
     {
+        if ($request->input('key') === 'lyrics_settings') return $this->updateLyrics($request);
         $validated = $request->validate([
             'key'   => ['required', 'string', 'in:lyria_song_mode,lyria_bed_mode'],
             'value' => ['required', 'string', 'in:dev_clip_30,dev_pro_60,dev_pro_180,vertex_002_30,vertex_lyria3_pro'],
@@ -30,5 +42,41 @@ class AiSettingsController extends Controller
 
         return redirect()->route('admin.ai.index')
             ->with('success', 'AI setting updated.');
+    }
+    private function updateLyrics(Request $request): RedirectResponse
+    {
+        $request->merge(['lyrics_diacritics_languages' => $request->input('lyrics_diacritics_languages', [])]);
+        $validated = $request->validate([
+            ...array_fill_keys(array_map(fn ($seconds) => 'lyrics_timeout_'.$seconds, array_keys(AdminSettingsService::LYRICS_TIMEOUTS)), ['required', 'integer', 'min:5', 'max:180']),
+            'lyrics_topic_max_chars' => ['required', 'integer', 'min:1', 'max:10000'],
+            'lyrics_max_chars' => ['required', 'integer', 'min:1', 'max:10000'],
+            'lyrics_diacritics_languages' => ['sometimes', 'array'],
+            'lyrics_diacritics_languages.*' => ['string', 'distinct', \Illuminate\Validation\Rule::in(\App\Services\LanguageService::SUPPORTED)],
+            'lyrics_enabled' => ['required', 'boolean'],
+            'lyrics_provider' => ['required', 'in:gemini'],
+            'lyrics_model' => ['required', 'string', 'max:100', 'regex:/\Agemini-[a-zA-Z0-9._-]{1,90}\z/'],
+            'lyrics_rate_limit_per_hour' => ['required', 'integer', 'min:1', 'max:1000'],
+            'lyrics_provider_overrides' => ['sometimes', 'array:'.implode(',', \App\Services\LanguageService::SUPPORTED)],
+            'lyrics_provider_overrides.*' => ['nullable', 'in:gemini'],
+        ]);
+        $validated['lyrics_diacritics_languages'] = array_values($validated['lyrics_diacritics_languages'] ?? []);
+        $validated['lyrics_provider_overrides'] = array_filter($validated['lyrics_provider_overrides'] ?? [], fn ($provider) => $provider === 'gemini');
+        \Illuminate\Support\Facades\DB::transaction(function () use ($validated, $request) {
+            $before = [];
+            foreach ($validated as $key => $value) {
+                $before[$key] = $this->settings->get($key);
+                \App\Models\AdminSetting::firstOrCreate(['key' => $key], [
+                    'value' => '', 'cast' => is_array($value) ? 'json' : ($key === 'lyrics_enabled' ? 'bool' : (in_array($key, ['lyrics_rate_limit_per_hour', 'lyrics_topic_max_chars', 'lyrics_max_chars', 'lyrics_timeout_30', 'lyrics_timeout_60', 'lyrics_timeout_180'], true) ? 'int' : 'string')),
+                    'group' => 'ai', 'label' => str_replace('_', ' ', ucfirst($key)), 'is_public' => false,
+                ]);
+                $this->settings->set($key, $value, $request->user()->id);
+            }
+            \App\Models\AuditLog::create([
+                'actor_id' => $request->user()->id, 'actor_type' => 'admin', 'action' => 'lyrics.settings.updated',
+                'target_type' => 'lyrics_settings', 'before' => $before, 'after' => $validated, 'created_at' => now(),
+            ]);
+        });
+        foreach (array_keys($validated) as $key) $this->settings->flush($key);
+        return redirect()->route('admin.ai.index')->with('success', 'Lyrics settings updated.');
     }
 }

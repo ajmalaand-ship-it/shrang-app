@@ -43,13 +43,13 @@ class SongController extends Controller
 
         $validated = $request->validate([
             'title' => ['nullable', 'string', 'max:200'],
-            'lyrics' => ['required', 'string', 'max:'.app(AdminSettingsService::class)->lyricsMaxChars()],
+            'lyrics' => ['required', 'string', \App\Services\LyricsCharacterCount::limit(app(AdminSettingsService::class)->lyricsMaxChars())],
             'language' => ['required', Rule::in(LanguageService::SUPPORTED)],
             'style' => ['nullable', 'string', 'max:100'],
             'voice' => ['nullable', 'in:male,female,no_preference'],
             'creative_direction' => ['nullable', 'string', 'max:500'],
             'pronunciation_mode' => ['nullable', 'in:original,automatic,manual'],
-            'singing_version' => ['nullable', 'required_if:pronunciation_mode,manual', 'string', 'max:'.app(AdminSettingsService::class)->lyricsMaxChars()],
+            'singing_version' => ['nullable', 'required_if:pronunciation_mode,manual', 'string', \App\Services\LyricsCharacterCount::limit(app(AdminSettingsService::class)->lyricsMaxChars())],
             'song_length' => ['nullable', 'integer', Rule::in(array_keys(LyriaModeResolver::SONG_LENGTH_MODES))],
             'pashto_mode' => ['nullable', Rule::in(array_values(LyriaModeResolver::SONG_LENGTH_MODES))],
             'mismatch_decision' => ['nullable', 'in:continued,switched'],

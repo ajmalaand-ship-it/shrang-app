@@ -1,6 +1,16 @@
 <?php
 
 return [
+    'lyrics_writer' => [
+        'have' => 'I have lyrics', 'write' => 'Write for me',
+        'topic' => 'What should the song be about?',
+        'placeholder' => 'e.g. spring in Jalalabad, missing my mother, a wedding song for my brother',
+        'button' => 'Write lyrics in __LANGUAGE__', 'writing' => 'Writing your lyrics… this can take up to a minute for long songs.',
+        'written' => 'Written by Shrang · edit freely', 'again' => 'Write again',
+        'error' => 'We couldn’t write your lyrics this time. Please try again, or switch to I have lyrics.',
+        'topic_error' => 'Describe your song in :max characters or fewer (pronunciation marks excluded).',
+    ],
+
 
     // ─── Navigation ──────────────────────────────────────────────────────────
     'nav' => [

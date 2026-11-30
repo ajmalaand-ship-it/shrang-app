@@ -15,6 +15,32 @@
         </div>
     </div>
 
+    <div class="sh-card" style="margin-bottom:1.5rem;">
+        <div class="sh-card__body">
+            <h2>Write for me — lyrics</h2>
+            <p>Free for users. The hourly limit applies to each user; rejected output may be retried once within the selected length’s writing deadline. Timeouts are never retried.</p>
+            <form method="POST" action="{{ route('admin.ai.update') }}">
+                @csrf<input type="hidden" name="key" value="lyrics_settings">
+                <div class="sh-field"><label class="sh-label" for="lyrics-enabled">Lyrics writing</label><select class="sh-input" id="lyrics-enabled" name="lyrics_enabled"><option value="1" @selected(old('lyrics_enabled', $lyricsSettings['lyrics_enabled']))>On</option><option value="0" @selected(!old('lyrics_enabled', $lyricsSettings['lyrics_enabled']))>Off</option></select></div>
+                <div class="sh-field"><label class="sh-label" for="lyrics-provider">Provider</label><select class="sh-input" id="lyrics-provider" name="lyrics_provider"><option value="gemini">Gemini</option></select></div>
+                <div class="sh-field"><label class="sh-label" for="lyrics-topic-max">Topic character limit (pronunciation marks excluded)</label><input class="sh-input" id="lyrics-topic-max" name="lyrics_topic_max_chars" type="number" min="1" max="10000" required value="{{ old('lyrics_topic_max_chars', $lyricsSettings['lyrics_topic_max_chars']) }}"></div>
+                <div class="sh-field"><label class="sh-label" for="lyrics-max">Lyrics character limit (pronunciation marks excluded)</label><input class="sh-input" id="lyrics-max" name="lyrics_max_chars" type="number" min="1" max="10000" required value="{{ old('lyrics_max_chars', $lyricsSettings['lyrics_max_chars']) }}"></div>
+                @foreach(\App\Services\AdminSettingsService::LYRICS_TIMEOUTS as $seconds=>$default)
+                <div class="sh-field"><label class="sh-label" for="lyrics-timeout-{{ $seconds }}">Writing timeout for {{ $seconds === 180 ? '3-minute' : $seconds.'-second' }} songs (seconds)</label><input class="sh-input" id="lyrics-timeout-{{ $seconds }}" name="lyrics_timeout_{{ $seconds }}" type="number" min="5" max="180" required value="{{ old('lyrics_timeout_'.$seconds, $lyricsSettings['lyrics_timeout_'.$seconds]) }}"></div>
+                @endforeach
+                <fieldset><legend>Write pronunciation marks for</legend>@foreach(\App\Services\LyricsPromptService::LANGUAGES as $code=>$label)@if($code !== 'fa')<label><input type="checkbox" name="lyrics_diacritics_languages[]" value="{{ $code }}" @checked(in_array($code, old('lyrics_diacritics_languages', $lyricsSettings['lyrics_diacritics_languages']), true))> {{ $label }}</label> @endif @endforeach</fieldset>
+                <div class="sh-field"><label class="sh-label" for="lyrics-model">Model</label><input class="sh-input" id="lyrics-model" name="lyrics_model" maxlength="100" required value="{{ old('lyrics_model', $lyricsSettings['lyrics_model']) }}"></div>
+                <div class="sh-field"><label class="sh-label" for="lyrics-rate">Requests per hour per user</label><input class="sh-input" id="lyrics-rate" name="lyrics_rate_limit_per_hour" type="number" min="1" max="1000" required value="{{ old('lyrics_rate_limit_per_hour', $lyricsSettings['lyrics_rate_limit_per_hour']) }}"></div>
+                <details><summary>Per-language provider overrides (optional)</summary>
+                    @foreach(\App\Services\LyricsPromptService::LANGUAGES as $code => $label)
+                        <div class="sh-field"><label class="sh-label" for="lyrics-override-{{ $code }}">{{ $label }}</label><select class="sh-input" id="lyrics-override-{{ $code }}" name="lyrics_provider_overrides[{{ $code }}]"><option value="">Use default provider</option><option value="gemini" @selected(old('lyrics_provider_overrides.'.$code, $lyricsSettings['lyrics_provider_overrides'][$code] ?? '') === 'gemini')>Gemini</option></select></div>
+                    @endforeach
+                </details>
+                <button class="sh-btn sh-btn--primary" type="submit">Save lyrics settings</button>
+            </form>
+        </div>
+    </div>
+
     <div class="sh-card">
         <div class="sh-card__body">
             <table class="admin-page__table">

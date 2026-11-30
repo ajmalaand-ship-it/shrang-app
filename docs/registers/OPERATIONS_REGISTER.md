@@ -1,8 +1,28 @@
 # Operations Register
 
+## 2026-11-30 UTC — STEP-8D owner-accepted commit-only completion
+
+Owner confirms writer end to end (3-minute Pashto, Next, edit, reload, song created) and authorizes the explicit-path Step8D feature commit, including both already-deployed additive usage migrations. Existing tested/published application bytes preserved. Master/register status updated; no new deployment, migration, setting/business-data write, cache clear, queue restart or provider/payment call. .claude/ and resources/css/backups/ excluded/untouched; no push. Pashto pronunciation is still incorrect and is reserved for a later dedicated owner step, outside this commit. Gate5 OPEN. [Master Record](../SHRANG_MASTER_RECORD.md).
+
+
+## 2026-11-30 UTC — G5-STEP8D-NEXT-01 JS/view publication
+
+Published tested Create v2 JS and refreshed compiled views as shrang/PHP8.5. Actual PHP-FPM READ ONLY Create200 confirms single textarea,3000 limit, new counter-limit label and shared diacritic configuration; source/public/HTTPS versioned JS200 identical. No CSS change, migration, setting/business-data write, provider/payment call, global/config-cache clear, queue restart or commit/push. Temporary non-public runtime probe removed. Existing1853b74 alert fix protected; Step8D still uncommitted. Owner hard-refresh/retest pending. Private evidence `/home/shrang/experiments/create-v2-lyrics-next-step8d-20261130/`; [Master Record](../SHRANG_MASTER_RECORD.md).
+
+
 ## 2026-11-30 UTC — OWNER-ALERT-PRODUCTION-LOGS-01 / separate source fix
 
 Production-only scanner source is active for the existing synchronous CLI monitor on its next invocation; no worker restart needed. Testing logging source/phpunit configuration is isolated; production configuration source before/after verified equivalent under the same environment; production config cache untouched. Read-only replay of the original01:35:02UTC window returns false. No actual monitor invocation, email, provider/payment call, DB mutation, migration, log removal or alert-state change. Only this owner-approved alert fix and its scoped records are committed; existing uncommitted Step8D code/evidence retained. No push. [Master Record](../SHRANG_MASTER_RECORD.md).
+
+
+## 2026-11-30 UTC — G5-STEP8D-TIMEOUT-01 publication and additive metadata
+
+Normal backup02:02:14UTC PASS:31-table disposable restore/count and media verification; previous valid backup retained until replacement passed. Exact migration2026_11_30_020000 adds only nullable finish_reason/thinking_tokens/attempt_number,832 historical usage fingerprints unchanged/new fieldsNULL. Published tested JS/CSS wrapping rules; refreshed compiled views as shrang/PHP8.5. READ ONLY Create/Admin200 and versioned HTTPS JS/CSS/source/public equality PASS. Effective30/45/90s/+20 margin. FPM1200s execution, request termination0, Apache300s; no server config/reload, global/config cache clear, queue restart or route change. Temporary non-public FPM probe removed. No production lyrics/provider/payment call or Song/credit mutation, no commit/push. Model-metadata GETs only; owner retest PENDING. [Master Record](../SHRANG_MASTER_RECORD.md), private evidence `/home/shrang/experiments/create-v2-lyrics-timeout-step8d-20261130/`.
+
+
+## 2026-11-30 UTC — STEP-8D owner limit setting and JS/view publication
+
+Published the amended Create v2 JS; source/public/HTTPS versioned asset byte equality and HTTP200 verified. Compiled views refreshed as shrang/PHP8.5 only. LIVE READ ONLY rendering found an existing lyrics_max_chars300 override; normal AdminSettingsService set only that key to owner-requested3000 in one transaction with explicit before/after audit142, then flushed only its setting key. Independent READ ONLY rendering confirms topic1000, lyrics3000 and five default vocalization languages; Create/Admin HTTP-kernel200. No new migration, global/application/config-cache clear, CSS publication, queue restart, real AI/payment request, production Song/credit mutation, commit or push. Evidence `/home/shrang/experiments/create-v2-lyrics-step8d-owner-changes-20261129/`; owner testing pending. [Master Record](../SHRANG_MASTER_RECORD.md).
 
 
 ## 2026-11-29 — STEP-8B-LANGUAGE-01 owner acceptance / commit authorization

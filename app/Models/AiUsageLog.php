@@ -18,10 +18,18 @@ class AiUsageLog extends Model
 
     protected $fillable = [
         'user_id', 'generation_job_id', 'provider',
-        'capability', 'prompt_tokens', 'output_tokens',
+        'model', 'capability', 'prompt_tokens', 'output_tokens', 'finish_reason', 'thinking_tokens', 'attempt_number',
         'duration_seconds', 'provider_cost_usd', 'provider_exposure_key',
         'latency_ms', 'status', 'error_code', 'created_at',
     ];
+
+    public const LYRICS_FINISH_REASONS = ['STOP', 'MAX_TOKENS', 'SAFETY', 'RECITATION', 'LANGUAGE', 'OTHER', 'BLOCKLIST', 'PROHIBITED_CONTENT', 'SPII', 'MALFORMED_FUNCTION_CALL', 'FINISH_REASON_UNSPECIFIED', 'UNEXPECTED_TOOL_CALL', 'TOO_MANY_TOOL_CALLS', 'MISSING_THOUGHT_SIGNATURE', 'IMAGE_SAFETY', 'IMAGE_PROHIBITED_CONTENT', 'IMAGE_RECITATION', 'IMAGE_OTHER', 'NO_IMAGE'];
+
+    public static function safeLyricsFinishReason(mixed $reason): ?string
+    {
+        if ($reason === null) return null;
+        return in_array($reason, self::LYRICS_FINISH_REASONS, true) ? $reason : 'UNKNOWN';
+    }
 
     public function setErrorCodeAttribute(mixed $value): void
     {
