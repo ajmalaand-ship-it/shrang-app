@@ -78,6 +78,8 @@ class SongController extends Controller
             // Client cost/model fields are excluded by validation.
             $validated['song_length'] = $songLength;
         }
+        if ($songLength === null) $songLength = LyriaModeResolver::song($settings->get('lyria_song_mode'), $validated['language'], $validated['pashto_mode'] ?? null)['duration_seconds'];
+        if ($request->has('quoted_cost') && (int)$request->input('quoted_cost') !== $settings->songCreditCost($songLength)) throw ValidationException::withMessages(['credits'=>__('ui.pricing_live.changed')]);
         $generationMode = $songLength !== null ? LyriaModeResolver::SONG_LENGTH_MODES[$songLength] : ($validated['language'] === 'ps' ? 'dev_clip_30' : null);
 
         $detectedScript = app(LyricsLanguageDetector::class)->detect($validated['lyrics'], $validated['language']);

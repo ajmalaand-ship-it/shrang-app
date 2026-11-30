@@ -51,6 +51,7 @@ $displayTitle = $clip->display_title;
     @if($errors->has('credits'))
         <div class="sh-notice sh-notice--danger studio-notice">{{ $errors->first('credits') }}</div>
     @endif
+    @if($errors->has('reel'))<p class="sh-notice sh-notice--warning" role="alert">{{ $errors->first('reel') }}</p>@endif
     <div id="audio-regeneration-ready" class="sh-notice sh-notice--success studio-notice" style="display:none;">Your regenerated audio is ready.</div>
     <div id="audio-regeneration-failed" class="sh-notice sh-notice--danger studio-notice" style="display:none;">Audio regeneration could not be completed. Your existing audio is still available.</div>
     {{-- cover generation error (shown by polling JS) lives here so errors are not buried --}}
@@ -439,7 +440,8 @@ $displayTitle = $clip->display_title;
                 </div>
 
                 <div style="margin-top:0.85rem;">
-                    <button id="audio-regeneration-open" type="button" class="sh-btn sh-btn--primary sh-btn--sm" onclick="studioOpenRegenerationDialog()">{{ __('ui.studio.start_regen') }}</button>
+                    <button id="audio-regeneration-open" @disabled($regenerationCost===null) type="button" class="sh-btn sh-btn--primary sh-btn--sm" onclick="studioOpenRegenerationDialog()">{{ __('ui.studio.start_regen') }} @if($regenerationCost!==null) · {{ $regenerationCost===0 ? __('ui.pricing_live.free') : __('ui.pricing_live.credits',['credits'=>$regenerationCost]) }} @endif</button>
+                    @if($regenerationCost===null)<p role="status">{{ __('ui.pricing_live.duration_unknown') }}</p>@endif
                 </div>
                 @if($reel)
                 <p class="studio-video-help" style="margin-top:0.5rem;font-size:0.8rem;">{{ __('ui.studio.regen_reel_warn') }}</p>
@@ -558,6 +560,8 @@ $displayTitle = $clip->display_title;
 @endif
 
 {{-- REEL CREATION --}}
+<p class="studio-video-help" data-reel-price>{{ $pricing['credit_cost_reel']===0 ? __('ui.pricing_live.free') : __('ui.pricing_live.credits',['credits'=>$pricing['credit_cost_reel']]) }} · {{ __('ui.pricing_live.daily',['limit'=>$pricing['reel_daily_limit']]) }}</p>
+
 <div class="sh-card studio-reel-card studio-reel-card--v2" id="studio-reel-creation">
     <div class="sh-card__header studio-section-header">
         <span class="studio-section-title">
@@ -644,7 +648,7 @@ $displayTitle = $clip->display_title;
                     </div>
 
                     <button type="submit" class="sh-btn sh-btn--primary sh-btn--sm studio-reel-primary-action">
-                        {{ $reel ? __('ui.studio.recreate_from_cover') : __('ui.studio.create_from_cover') }}
+                        {{ $reel ? __('ui.studio.recreate_from_cover') : __('ui.studio.create_from_cover') }} · {{ $pricing['credit_cost_reel']===0 ? __('ui.pricing_live.free') : __('ui.pricing_live.credits',['credits'=>$pricing['credit_cost_reel']]) }}
                     </button>
 
                     @if($uploadedVideoEnabled && !$uploadedVideo)
@@ -665,7 +669,7 @@ $displayTitle = $clip->display_title;
                     <p class="studio-video-help studio-reel-small-help">{{ __('ui.studio.reel_uses_song_audio') }}</p>
 
                     <button type="submit" class="sh-btn sh-btn--ghost sh-btn--sm">
-                        {{ $reel ? __('ui.studio.recreate_from_video') : __('ui.studio.create_from_video') }}
+                        {{ $reel ? __('ui.studio.recreate_from_video') : __('ui.studio.create_from_video') }} · {{ $pricing['credit_cost_reel']===0 ? __('ui.pricing_live.free') : __('ui.pricing_live.credits',['credits'=>$pricing['credit_cost_reel']]) }}
                     </button>
                 </form>
             @endif
@@ -680,7 +684,7 @@ $displayTitle = $clip->display_title;
 
                     <button type="submit" class="sh-btn sh-btn--ghost sh-btn--sm">
                         {{ $reel ? __('ui.studio.recreate_simple_reel') : __('ui.studio.create_simple_reel') }}
-                    </button>
+                     · <span data-current-reel-price>{{ $pricing['credit_cost_reel']===0 ? __('ui.pricing_live.free') : __('ui.pricing_live.credits',['credits'=>$pricing['credit_cost_reel']]) }}</span></button>
                 </form>
             @endif
 

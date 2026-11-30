@@ -30,13 +30,13 @@
 <div class="sh-card"><div class="sh-card__body" style="display:flex;gap:1.5rem;align-items:flex-start;">
 <div style="font-size:2rem;flex-shrink:0;">🎨</div>
 <div><h3 class="sh-heading--sm" style="margin-bottom:0.5rem;">Step 4 — Add Cover Art</h3>
-<p class="sh-text-muted">Generate a beautiful AI cover image for your song. You can describe what you want or let the AI create something inspired by your lyrics.</p></div>
+<p class="sh-text-muted">{{ __('ui.pricing_live.included') }}. Your cover is made automatically alongside your song. Use New cover in Studio for another style.</p></div>
 </div></div>
 
 <div class="sh-card"><div class="sh-card__body" style="display:flex;gap:1.5rem;align-items:flex-start;">
 <div style="font-size:2rem;flex-shrink:0;">📤</div>
 <div><h3 class="sh-heading--sm" style="margin-bottom:0.5rem;">Step 5 — Share & Download</h3>
-<p class="sh-text-muted">Download your song as an MP3, share it with a link, create a short reel for social media, or publish it to the Shrang Discover page for the community to enjoy.</p></div>
+<p class="sh-text-muted">Download your song as an MP3, share it with a link, create a reel for social media ({{ $pricing['credit_cost_reel']===0 ? __('ui.pricing_live.free') : __('ui.pricing_live.credits',['credits'=>$pricing['credit_cost_reel']]) }} · {{ __('ui.pricing_live.daily',['limit'=>$pricing['reel_daily_limit']]) }}), or publish it to the Shrang Discover page for the community to enjoy.</p></div>
 </div></div>
 </div>
 

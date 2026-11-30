@@ -227,8 +227,9 @@ class AutomaticCoverTest extends TestCase
     public function test_admin_can_edit_cover_settings_with_audit_and_non_admin_cannot(): void
     {
         $admin = User::factory()->create(['role' => 'admin', 'is_active' => true]);
-        $this->actingAs($admin)->post(route('admin.ai.update'), ['key' => 'cover_settings', 'auto_cover_enabled' => 0, 'credit_cost_cover_new' => 5, 'cover_model' => 'gemini-3.1-flash-image'])->assertSessionHasNoErrors()->assertRedirect();
+        $this->actingAs($admin)->post(route('admin.ai.update'), ['key' => 'cover_settings', 'auto_cover_enabled' => 0, 'cover_model' => 'gemini-3.1-flash-image'])->assertSessionHasNoErrors()->assertRedirect();
         $this->assertFalse(app(AdminSettingsService::class)->autoCoverEnabled());
+        $this->actingAs($admin)->post(route('admin.settings.update'),['key'=>'credit_cost_cover_new','value'=>5])->assertSessionHasNoErrors()->assertRedirect();
         $this->assertSame(5, app(AdminSettingsService::class)->newCoverCost());
         $this->assertDatabaseHas('audit_logs', ['action' => 'cover.settings.updated']);
         $this->post(route('admin.ai.update'), ['key' => 'cover_settings', 'auto_cover_enabled' => 1, 'credit_cost_cover_new' => -1, 'cover_model' => 'invalid'])->assertSessionHasErrors(['credit_cost_cover_new', 'cover_model']);

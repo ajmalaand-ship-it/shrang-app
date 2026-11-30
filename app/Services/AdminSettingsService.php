@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\Log;
 class AdminSettingsService
 {
     private const CACHE_TTL = 300;
-    public const SONG_LENGTH_COSTS = [30 => 17, 60 => 17, 180 => 34];
+    public const SONG_LENGTH_COSTS = [30 => 6, 60 => 8, 180 => 10];
 
     public function songCreditCost(int $seconds): int
     {
@@ -97,9 +97,14 @@ class AdminSettingsService
         );
         Cache::forget("admin_setting:{$key}");
     }
+    public function setPricing(string $key,int $value,?string $actorId=null,string $actorType='admin'): void
+    {
+        app(PricingService::class)->save($key,$value,$actorId,$actorType);
+    }
+
     public function creditCost(string $type): int
     {
-        return (int) $this->get("credit_cost_{$type}", config("credits.costs.{$type}", 10));
+        return (int) $this->get("credit_cost_{$type}", PricingService::DEFAULTS['credit_cost_'.$type] ?? config("credits.costs.{$type}", 10));
     }
     public function lyricsTopicMaxChars(): int
     {

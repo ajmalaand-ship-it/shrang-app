@@ -53,6 +53,18 @@
             </form>
         </div>
     </div>
+
+    <section class="sh-card" aria-labelledby="pricing-settings-title"><div class="sh-card__body">
+        <h2 id="pricing-settings-title">{{ __('ui.pricing_live.heading') }}</h2>
+        @foreach($pricingSettings as $key=>$priceSetting)
+        <form method="POST" action="{{ route('admin.settings.update') }}" style="margin:16px 0" onsubmit="return !!window.ShrangDialog && ShrangDialog.confirmForm(this, @js(__('ui.pricing_live.confirm')));">
+            @csrf<input type="hidden" name="key" value="{{ $key }}">
+            <label class="sh-label" for="pricing-{{ $key }}">{{ $priceSetting['label'] }}</label>
+            <input id="pricing-{{ $key }}" class="sh-input" style="max-width:180px" name="value" type="number" min="0" max="1000000" required value="{{ $priceSetting['value'] }}">
+            <button class="sh-btn sh-btn--primary sh-btn--sm" type="submit">{{ __('ui.covers.save') }}</button>
+        </form>
+        @endforeach
+    </div></section>
     <div class="sh-card">
         <div class="sh-card__body">
             <h2 class="sh-heading-sm">Create Song v2</h2>
@@ -87,15 +99,6 @@
         <div class="sh-card__body">
             @php
                 $settingUi = [
-                    'free_tier_bonus' => ['unit' => 'credits', 'min' => 0, 'confirmation' => 'Change the registration bonus? This changes how many credits future new accounts receive.'],
-                    'credit_cost_song' => ['unit' => 'credits', 'min' => 0, 'confirmation' => 'Change the Song credit cost? Future Song reservations and charges will use the new amount.'],
-                    'credit_cost_song_30' => ['unit' => 'credits', 'min' => 0, 'confirmation' => 'Change the 30-second song credit cost? Future Create v2 reservations will use this amount.'],
-                    'credit_cost_song_60' => ['unit' => 'credits', 'min' => 0, 'confirmation' => 'Change the 60-second song credit cost? Future Create v2 reservations will use this amount.'],
-                    'credit_cost_song_180' => ['unit' => 'credits', 'min' => 0, 'confirmation' => 'Change the 3-minute song credit cost? Future Create v2 reservations will use this amount.'],
-                    'credit_cost_bed' => ['unit' => 'credits', 'min' => 0, 'confirmation' => 'Change the Background Music credit cost? Future reservations and charges will use the new amount.'],
-                    'credit_cost_cover' => ['unit' => 'credits', 'min' => 0, 'confirmation' => 'Change the Cover credit cost? Future Cover reservations and charges will use the new amount.'],
-                    'credit_cost_reel' => ['unit' => 'credits', 'min' => 0, 'confirmation' => 'Change the Reel credit cost? Future Reel reservations and charges will use the new amount.'],
-                    'credit_cost_upload' => ['unit' => 'credits', 'min' => 0, 'confirmation' => 'Change the Upload credit cost? Future upload-related credit accounting will use the new amount.'],
                     'lyrics_max_chars' => ['unit' => 'characters', 'min' => 1, 'confirmation' => null],
                     'upload_video_max_mb' => ['unit' => 'MB', 'min' => 1, 'confirmation' => 'Change the uploaded-video size limit? This changes the maximum accepted file size for future uploads.'],
                 ];

@@ -8,7 +8,7 @@ $coverDefaults = session('progress_cover', []);
         <div data-cover-placeholder @if($songCoverState['current']) hidden @endif><span aria-hidden="true">♫</span><p>{{ __('ui.studio.no_cover_yet') }}</p></div>
         <figcaption data-made-for-song @if(!($songCoverState['current']['made_for_song']??false)) hidden @endif>{{ __('ui.covers.made_for_song') }}</figcaption>
     </figure>
-    <div class="studio-song-covers__actions"><button type="button" class="sh-btn sh-btn--ghost" data-new-cover @disabled($songCoverState['active'])>{{ __('ui.covers.new_cover') }}</button>
+    <div class="studio-song-covers__actions"><button type="button" class="sh-btn sh-btn--ghost" data-new-cover @disabled($songCoverState['active'])>{{ __('ui.covers.new_cover') }}<span data-cover-button-cost> · {{ $coverNewCost===0 ? __('ui.pricing_live.free') : __('ui.pricing_live.credits',['credits'=>$coverNewCost]) }}</span></button>
         <form method="POST" action="{{ route('studio.cover.automatic',$clip) }}" data-free-cover @if(!$songCoverState['can_make_free']) hidden @endif>@csrf<button class="sh-btn sh-btn--primary" type="submit">{{ __('ui.covers.make_free') }}</button></form>
     </div>
     <p data-cover-working @if(!$songCoverState['active']) hidden @endif role="status">{{ __('ui.covers.painting') }}</p>

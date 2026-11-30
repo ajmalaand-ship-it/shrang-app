@@ -106,6 +106,9 @@ class AudioController extends Controller
         }
 
         $isBedMusic = $audioAsset->type === 'bed_audio';
+        $songLength = $isBedMusic ? null : app(\App\Services\SongLengthResolver::class)->forAudio($audioAsset);
+        if (!$isBedMusic && !$songLength) throw ValidationException::withMessages(['credits'=>__('ui.pricing_live.duration_unknown')]);
+        if (!$isBedMusic) $validated['song_length']=$songLength;
         $jobClass = $isBedMusic ? GenerateBedMusicJob::class : GenerateSongJob::class;
         $billingType = $isBedMusic ? 'bed' : 'song';
 
@@ -116,7 +119,7 @@ class AudioController extends Controller
             return redirect()->route('progress.show', $genJob);
         }
 
-        $billing = $this->billing->checkAndReserve($user, $billingType, $genJob->id);
+        $billing = $this->billing->checkAndReserve($user, $billingType, $genJob->id, $songLength);
 
         if (! $billing['ok']) {
             $genJob->delete();
@@ -156,6 +159,7 @@ class AudioController extends Controller
                     'voice' => $validated['voice'] ?? 'no_preference',
                     'creative_direction' => $validated['creative_direction'] ?? '',
                     'is_regeneration' => true,
+                    'generation_mode' => \App\Services\AI\LyriaModeResolver::SONG_LENGTH_MODES[$songLength],
                     'pronunciation_mode' => $pronunciationMode,
                     'singing_version' => $singingVersion,
                     ...($isPashtoSong ? ['preparation_evidence' => $preparationEvidence] : []),

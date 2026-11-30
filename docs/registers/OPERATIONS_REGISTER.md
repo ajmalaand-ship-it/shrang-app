@@ -1,5 +1,15 @@
 # Operations Register
 
+## 2026-11-30 UTC — STEP11 / OWNER CONFIRMED / DONE / feature commit authorized
+
+Ajmal confirms pricing6/8/10, regeneration by length, Bed6/New cover3, free reels10/day, signup20, live package counts and Admin Pricing. STEP11 is DONE / PROTECTED; earlier pending-owner checkpoint below is historical. One explicit-path feature commit authorized with Master Record; no push. Prior57-PASS smoke and detailed checks/removal inventory retained. A fresh scripts/smoke.sh run is required after committing, reported with Git log and saved privately in the Step11 evidence directory. No product changes, new deployment/data mutation, paid provider/payment action or extra removal during commit preparation. Gate5 remains OPEN.
+
+
+## 2026-11-30 UTC — G5 STEP11 / verified recovery, additive quota and audited pricing
+
+Owner Phase2 approval includes deletion-safe counter/audits; later addition changes signup28→20 for NEW accounts only. Backup08:41:20UTC restore/media PASS before migrations090000/091000/092000. Added reel_daily_usage separate from clip lifecycle; original price keys6/8/10, Bed6, New cover3, reel0/limit10 and later bonus20 applied with structured audit (bonus through AdminSettingsService). No past jobs/reservations/balances/ledger/order/package rewrite. Targeted pricing caches and route/view caches refreshed; config cache not cleared. Existing workers/work retained. Live public pricing/signup copy verified200. No paid test/provider/payment call, commit/push or Git worktree; owner test pending; final report and Master carry exact tests/removal inventory.
+
+
 ## 2026-11-30 UTC — STEP10 / OWNER CONFIRMED / DONE / feature commit authorized
 
 Ajmal confirms automatic covers for each song, New cover Use new / Keep old, and history. Step10 is DONE / PROTECTED; earlier pending-owner checkpoint below is historical. Explicit-path feature commit authorized with Master Record; no push. Retain449 affected tests/5197 assertions and54-PASS pre-commit smoke; fresh scripts/smoke.sh required after committing, reported with Git log and preserved privately in the Step10 evidence directory. No new product/deployment/provider/payment action in commit preparation.

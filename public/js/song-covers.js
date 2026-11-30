@@ -23,7 +23,7 @@
         root.querySelector('[data-made-for-song]').hidden = !state.current?.made_for_song;
         root.querySelector('[data-cover-working]').hidden = !state.active;
         root.querySelector('[data-free-cover]').hidden = !state.can_make_free;
-        root.querySelectorAll('[data-new-cover]').forEach(button => {button.disabled = state.active;});
+        root.querySelectorAll('[data-new-cover]').forEach(button => {button.disabled = state.active; const price = button.querySelector('[data-cover-button-cost]'); if(price) price.textContent=' · '+(state.cost===0?labels.free:labels.credit_amount.replace(':credits',state.cost));});
         form.querySelector('[name=quoted_cost]').value = state.cost;
         root.querySelector('[data-cover-price]').textContent = labels.price.replace(':credits', state.cost).replace(':balance', Math.max(0, state.spendable - state.cost));
         submit.disabled = state.active || state.spendable < state.cost;

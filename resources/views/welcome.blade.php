@@ -23,7 +23,7 @@
         ->first(['clips.*', 'clip_stats.like_count']);
     $heroCover = $heroClip?->mediaAssets()->where('type','cover_image')->where('is_primary',true)->where('lifecycle_status','ready')->first();
     $heroReel  = $heroClip?->mediaAssets()->where('type','reel_video')->where('is_primary',true)->where('lifecycle_status','ready')->first();
-    $freeBonus = app(\App\Services\AdminSettingsService::class)->get('free_tier_bonus', config('credits.free_tier.registration_bonus', 20));
+    $freeBonus = $pricing['free_tier_bonus'];
     $heroLangNames = ["ps"=>"Pashto","fa_af"=>"Dari","fa_ir"=>"Farsi","fa"=>"Dari","ur"=>"Urdu","ar"=>"Arabic","hi"=>"Hindi","en"=>"English"];
 @endphp
 <section class="home-hero {{ $heroClip ? 'home-hero--split' : '' }}">
@@ -188,8 +188,8 @@
         <div class="home-pricing">
             <div class="home-pricing__free">
                 <div class="home-pricing__free-badge">{{ __('ui.home.free_badge') }}</div>
-                <div class="home-pricing__free-credits">{{ __('ui.home.free_credits') }}</div>
-                <p class="home-pricing__free-desc">{{ __('ui.home.free_desc') }}</p>
+                <div class="home-pricing__free-credits">{{ __('ui.home.free_credits',['bonus'=>$freeBonus]) }}</div>
+                <p class="home-pricing__free-desc">{{ __('ui.home.free_desc',['bonus'=>$freeBonus]) }}</p>
                 @guest
                 <a href="{{ route('register') }}" class="sh-btn sh-btn--primary" style="margin-top:1rem;">{{ __('ui.home.get_started_free') }}</a>
                 @endguest
@@ -200,6 +200,7 @@
                     <div class="home-pricing__pkg-name">{{ $pkg->name }}</div>
                     <div class="home-pricing__pkg-credits">{{ number_format($pkg->credits) }} {{ __('ui.home.credits_word') }}</div>
                     <div class="home-pricing__pkg-price">${{ number_format($pkg->price_cents/100,2) }}</div>
+                    @include('partials.package-song-count',['packageCredits'=>$pkg->credits])
                 </div>
                 @endforeach
             </div>

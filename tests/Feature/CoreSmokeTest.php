@@ -87,6 +87,11 @@ class CoreSmokeTest extends TestCase
         $this->assertSame(12, CreditTransaction::where('type', 'debit')->count());
         $this->assertSame(4, GenerationJob::whereNotNull('parent_generation_job_id')->where('credits_charged', 0)->count());
         $this->assertSame(12, DB::table('credit_reservations')->count());
+        $this->assertSame(0,(int)CreditTransaction::where('reason','reel_generation')->sum('amount'));
+        $this->assertSame(12,(int)CreditTransaction::where('reason','bed_music_generation')->sum('amount'));
+        $this->assertSame(24,(int)CreditTransaction::where('reason','song_generation')->sum('amount'));
+        $this->assertSame(12,(int)CreditTransaction::where('reason','cover_generation')->sum('amount'));
+        $this->assertSame(48,(int)CreditTransaction::where('type','debit')->sum('amount'));
         $this->assertSame(2, PaymentOrder::where('status', 'pending')->count());
         $this->assertSame(0, CreditTransaction::where('type', 'credit')->count());
         $this->assertSame(0, PaymentOrder::where('status', 'paid')->count());

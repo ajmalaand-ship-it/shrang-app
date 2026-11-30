@@ -81,7 +81,7 @@ final class AdminSettingsSafetyTest extends TestCase
         $page = $this->actingAs($this->admin)->get(route('admin.settings.index'))->assertOk();
         self::assertSame($before, AdminSetting::count());
         $service = app(AdminSettingsService::class);
-        foreach ([30 => 17, 60 => 17, 180 => 34] as $seconds => $default) {
+        foreach ([30 => 6, 60 => 8, 180 => 10] as $seconds => $default) {
             $key = 'credit_cost_song_'.$seconds;
             $page->assertSee($key);
             self::assertSame($default, $service->songCreditCost($seconds));
@@ -121,7 +121,7 @@ final class AdminSettingsSafetyTest extends TestCase
             ->assertSee('characters')
             ->assertSee('MB')
             ->assertSee('name="value[]"', false)
-            ->assertSee('data-original="23"', false)
+            ->assertSee('value="23"', false)
             ->assertSee('confirmChangedSettings', false)
             ->assertDontSee('Keep OFF')
             ->assertDontSee('maintenance_mode')
@@ -145,7 +145,7 @@ final class AdminSettingsSafetyTest extends TestCase
 
     public function test_financial_settings_reject_malformed_and_negative_values(): void
     {
-        foreach (['free_tier_bonus', 'credit_cost_song', 'credit_cost_bed', 'credit_cost_cover', 'credit_cost_reel', 'credit_cost_upload'] as $key) {
+        foreach (array_keys(\App\Services\PricingService::DEFAULTS) as $key) {
             foreach (['not-a-number', '-1', '1.5'] as $value) {
                 $this->actingAs($this->admin)->post(route('admin.settings.update'), compact('key', 'value'))
                     ->assertSessionHasErrors('value');
@@ -155,7 +155,7 @@ final class AdminSettingsSafetyTest extends TestCase
 
     public function test_valid_non_negative_financial_values_are_accepted(): void
     {
-        foreach (['free_tier_bonus', 'credit_cost_song', 'credit_cost_bed', 'credit_cost_cover', 'credit_cost_reel', 'credit_cost_upload'] as $key) {
+        foreach (array_keys(\App\Services\PricingService::DEFAULTS) as $key) {
             $this->actingAs($this->admin)->post(route('admin.settings.update'), [
                 'key' => $key,
                 'value' => '0',

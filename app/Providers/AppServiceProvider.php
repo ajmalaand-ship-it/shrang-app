@@ -39,6 +39,9 @@ class AppServiceProvider extends ServiceProvider
     {
         \Illuminate\Pagination\Paginator::useBootstrap();
         $this->app->useLangPath(resource_path("lang"));
+        \Illuminate\Support\Facades\View::composer(['welcome','auth.register','pages.create.*','pages.studio.*','pages.credits.index','pages.static.*'],function($view){
+            $view->with('pricing',app(\App\Services\PricingService::class)->context());
+        });
         Gate::policy(Clip::class, ClipPolicy::class);
         Gate::policy(\App\Models\GenerationJob::class, \App\Policies\GenerationJobPolicy::class);
         RateLimiter::for('lyrics-writing', fn (Request $request) => Limit::perHour(app(AdminSettingsService::class)->lyricsRateLimit())->by('lyrics:'.$request->user()->id)

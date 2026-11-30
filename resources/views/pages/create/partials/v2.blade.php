@@ -11,7 +11,7 @@
     uasort($v2Languages, fn ($a, $b) => strcmp($a['english'], $b['english']));
     $lengthLanguage = old('language', $defaultSongLanguage);
     if (! is_string($lengthLanguage) || ! isset($v2Languages[$lengthLanguage])) $lengthLanguage = $defaultSongLanguage;
-    $songLengthCosts = $songLengthCosts ?? [30 => 17, 60 => 17, 180 => 34];
+
     $initialLength = (int) old('song_length', old('pashto_mode') ? array_search(old('pashto_mode'), \App\Services\AI\LyriaModeResolver::SONG_LENGTH_MODES, true) : ($lengthLanguage === 'ps' ? 30 : 60));
     if (! isset($songLengthCosts[$initialLength])) $initialLength = $lengthLanguage === 'ps' ? 30 : 60;
     $oldLength = old('song_length', old('pashto_mode') ? $initialLength : '');
@@ -28,7 +28,7 @@
      data-lyrics-timeouts='@json(app(\App\Services\AdminSettingsService::class)->lyricsTimeouts())' data-lyrics-timeout-margin="{{ \App\Services\AdminSettingsService::LYRICS_TIMEOUT_MARGIN }}"
      data-lyrics-url="{{ route('create.lyrics') }}" data-writer-enabled="{{ $lyricsWriterEnabled ? '1' : '0' }}"
      data-writer-text='@json(\Illuminate\Support\Facades\Lang::get('ui.lyrics_writer', [], 'en'))'
-     data-length-costs='@json($songLengthCosts)' data-error-step="{{ $errorStep }}" data-error-fields='@json($errors->keys())'
+     data-bed-price-template="{{ __('ui.create_v2.create_bed_for_credits',['credits'=>'__CREDITS__']) }}" data-pricing-url="{{ route('create.pricing') }}" data-price-changed="{{ __('ui.pricing_live.changed') }}" data-price-unavailable="{{ __('ui.pricing_live.unavailable') }}" data-length-costs='@json($songLengthCosts)' data-error-step="{{ $errorStep }}" data-error-fields='@json($errors->keys())'
      data-old-fields='@json(array_keys(session()->getOldInput()))' data-draft-key="shrang.createV2.wizard.{{ auth()->id() }}"
      data-prefill-step="{{ old('_progress_step', '') }}" data-prefill-mode="{{ old('mode', '') }}" data-event-url="{{ route('create.product-event') }}" data-exit-url="{{ route('dashboard') }}"
      data-switch-template="{{ __('ui.create_v2.switch_to') }}" data-continue-template="{{ __('ui.create_v2.continue_with') }}"
@@ -44,6 +44,7 @@
         <p id="create-v2-step-count" class="create-v2__step-count" aria-live="polite">Step 1 of 6</p>
     </nav>
     @if($errors->any())<div class="sh-notice sh-notice--danger create-v2__server-error" role="alert">{{ $errors->first() }}</div>@endif
+    <p data-pricing-message role="status" hidden></p>
     <form id="create-v2-song-form" action="{{ route('create.song') }}" method="POST" class="create-v2__form" novalidate
           data-song-action="{{ route('create.song') }}" data-bed-action="{{ route('create.bed') }}" data-bed-cost="{{ $bedCost }}"
           data-action-cost="{{ $initialSongCost }}" data-spendable-balance="{{ $songSpendable }}">
@@ -120,7 +121,7 @@
                         @include('partials.pashto-singing-controls', ['panelId'=>'create-v2-pashto-singing-options','modeId'=>'create-v2-pronunciation-mode','singingId'=>'create-v2-singing-version','selectedMode'=>$safeOld('pronunciation_mode','automatic'),'selectedSinging'=>$safeOld('singing_version'),'maximumLyrics'=>$lyricsMax])
                     @endif
                 </div></details>
-                <div class="create-v2__create-action"><p id="create-v2-uses-balance">{{ __('ui.create_v2.uses_balance', ['credits'=>$initialSongCost, 'balance'=>max(0,$songSpendable-$initialSongCost)]) }}</p><button type="submit" id="create-v2-song-submit" class="sh-btn sh-btn--primary sh-btn--full"><svg data-spinner hidden width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-opacity=".3" stroke-width="2"/><path d="M12 3a9 9 0 0 1 9 9" stroke="currentColor" stroke-width="2"><animateTransform attributeName="transform" type="rotate" from="0 12 12" to="360 12 12" dur="1s" repeatCount="indefinite"/></path></svg><span data-submit-text>Create song</span></button></div>
+                <input type="hidden" name="quoted_cost" value="{{ $initialSongCost }}"><div class="create-v2__create-action"><p id="create-v2-uses-balance">{{ __('ui.create_v2.uses_balance', ['credits'=>$initialSongCost, 'balance'=>max(0,$songSpendable-$initialSongCost)]) }}</p><button type="submit" id="create-v2-song-submit" class="sh-btn sh-btn--primary sh-btn--full"><svg data-spinner hidden width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-opacity=".3" stroke-width="2"/><path d="M12 3a9 9 0 0 1 9 9" stroke="currentColor" stroke-width="2"><animateTransform attributeName="transform" type="rotate" from="0 12 12" to="360 12 12" dur="1s" repeatCount="indefinite"/></path></svg><span data-submit-text>Create song</span></button></div>
             </section>
             <footer class="create-v2__sticky" id="create-v2-step-actions"><button type="button" class="sh-btn sh-btn--secondary" id="create-v2-prev" hidden>Back</button><button type="button" class="sh-btn sh-btn--primary" id="create-v2-next">Next <span aria-hidden="true">→</span></button></footer>
         </fieldset>
@@ -131,7 +132,7 @@
             <div class="sh-field"><label class="sh-label" for="create-v2-bed-description">{{ __('ui.create.creative_dir_label') }}</label><textarea id="create-v2-bed-description" name="description" class="sh-textarea" rows="4">{{ $safeOld('description') }}</textarea></div><div class="sh-field"><label class="sh-label" for="create-v2-bed-title">{{ __('ui.create.music_name_label') }}</label><input id="create-v2-bed-title" name="title" class="sh-input" maxlength="200" value="{{ $safeOld('title') }}"></div><button type="submit" class="sh-btn sh-btn--primary sh-btn--full" id="create-v2-bed-submit">{{ __('ui.create_v2.create_bed_for_credits',['credits'=>$bedCost]) }}</button>
         </fieldset>
     </form>
-    <div id="create-v2-credit-backdrop" class="create-v2__dialog-backdrop" hidden><section class="create-v2__dialog" role="dialog" aria-modal="true" aria-labelledby="create-v2-credit-title" tabindex="-1"><span class="create-v2__dialog-handle" aria-hidden="true"></span><h2 id="create-v2-credit-title">Not enough credits</h2><dl><div><dt>Required</dt><dd id="create-v2-credit-required"></dd></div><div><dt>Your balance</dt><dd>{{ $songSpendable }} credits</dd></div></dl><a href="{{ route('credits') }}" class="sh-btn sh-btn--primary sh-btn--full">Buy credits</a><button type="button" class="sh-btn sh-btn--ghost sh-btn--full" id="create-v2-credit-cancel">Cancel</button></section></div>
+    <div id="create-v2-credit-backdrop" class="create-v2__dialog-backdrop" hidden><section class="create-v2__dialog" role="dialog" aria-modal="true" aria-labelledby="create-v2-credit-title" tabindex="-1"><span class="create-v2__dialog-handle" aria-hidden="true"></span><h2 id="create-v2-credit-title">Not enough credits</h2><dl><div><dt>Required</dt><dd id="create-v2-credit-required"></dd></div><div><dt>Your balance</dt><dd id="create-v2-credit-balance">{{ $songSpendable }} credits</dd></div></dl><a href="{{ route('credits') }}" class="sh-btn sh-btn--primary sh-btn--full">Buy credits</a><button type="button" class="sh-btn sh-btn--ghost sh-btn--full" id="create-v2-credit-cancel">Cancel</button></section></div>
     <noscript><p class="sh-notice">Enable JavaScript to use the step-by-step song creator.</p></noscript>
 </div>
 <script type="module" src="{{ asset('js/create-language-detector.js') }}?v={{ filemtime(public_path('js/create-language-detector.js')) }}"></script>

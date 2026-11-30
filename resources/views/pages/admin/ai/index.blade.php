@@ -6,7 +6,6 @@
         @csrf <input type="hidden" name="key" value="cover_settings">
         <h2>{{ __('ui.covers.settings') }}</h2>
         <label class="sh-label">{{ __('ui.covers.auto_setting') }}<select name="auto_cover_enabled" class="sh-input"><option value="1" @selected($coverSettings['auto_cover_enabled'])>{{ __('ui.covers.on') }}</option><option value="0" @selected(!$coverSettings['auto_cover_enabled'])>{{ __('ui.covers.off') }}</option></select></label>
-        <label class="sh-label">{{ __('ui.covers.cost_setting') }}<input class="sh-input" type="number" min="0" max="10000" name="credit_cost_cover_new" value="{{ $coverSettings['credit_cost_cover_new'] }}"></label>
         <label class="sh-label">{{ __('ui.covers.model_setting') }}<input class="sh-input" name="cover_model" value="{{ $coverSettings['cover_model'] }}" maxlength="100"></label>
         <button class="sh-btn sh-btn--primary" type="submit">{{ __('ui.covers.save') }}</button>
     </div></form>

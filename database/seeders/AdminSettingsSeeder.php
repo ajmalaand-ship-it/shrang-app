@@ -7,11 +7,16 @@ class AdminSettingsSeeder extends Seeder
     public function run(): void
     {
         $settings = [
+            ["key" => "credit_cost_song_30", "value" => "6", "cast"=>"int", "group"=>"pricing", "label"=>"Song — 30 seconds", "is_public"=>false],
+            ["key" => "credit_cost_song_60", "value" => "8", "cast"=>"int", "group"=>"pricing", "label"=>"Song — 60 seconds", "is_public"=>false],
+            ["key" => "credit_cost_song_180", "value" => "10", "cast"=>"int", "group"=>"pricing", "label"=>"Song — 3 minutes", "is_public"=>false],
+            ["key" => "credit_cost_cover_new", "value" => "3", "cast"=>"int", "group"=>"pricing", "label"=>"New cover", "is_public"=>false],
+            ["key" => "reel_daily_limit", "value" => "10", "cast"=>"int", "group"=>"pricing", "label"=>"Reels per user per day", "is_public"=>false],
             ["key" => "credit_cost_song",        "value" => "10",  "cast" => "int",  "group" => "credits", "label" => "Credits per song generation",       "is_public" => false],
-            ["key" => "credit_cost_bed",         "value" => "5",   "cast" => "int",  "group" => "credits", "label" => "Credits per bed music generation",   "is_public" => false],
+            ["key" => "credit_cost_bed",         "value" => "6",   "cast" => "int",  "group" => "credits", "label" => "Credits per bed music generation",   "is_public" => false],
             ["key" => "credit_cost_upload",      "value" => "2",   "cast" => "int",  "group" => "credits", "label" => "Credits per audio upload",           "is_public" => false],
             ["key" => "credit_cost_cover",       "value" => "3",   "cast" => "int",  "group" => "credits", "label" => "Credits per cover generation",       "is_public" => false],
-            ["key" => "credit_cost_reel",        "value" => "5",   "cast" => "int",  "group" => "credits", "label" => "Credits per reel generation",        "is_public" => false],
+            ["key" => "credit_cost_reel",        "value" => "0",   "cast" => "int",  "group" => "credits", "label" => "Credits per reel generation",        "is_public" => false],
             ["key" => "free_tier_daily_song",    "value" => "2",   "cast" => "int",  "group" => "limits",  "label" => "Free tier daily song limit",         "is_public" => true],
             ["key" => "free_tier_daily_bed",     "value" => "1",   "cast" => "int",  "group" => "limits",  "label" => "Free tier daily bed music limit",    "is_public" => true],
             ["key" => "free_tier_bonus",         "value" => "20",  "cast" => "int",  "group" => "credits", "label" => "Registration bonus credits",         "is_public" => true],

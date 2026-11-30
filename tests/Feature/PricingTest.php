@@ -1,0 +1,274 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Jobs\GenerateBedMusicJob;
+use App\Jobs\GenerateCoverImageJob;
+use App\Jobs\GenerateReelJob;
+use App\Jobs\GenerateSongJob;
+use App\Mail\WelcomeMail;
+use App\Models\AuditLog;
+use App\Models\Clip;
+use App\Models\CreditPackage;
+use App\Models\GenerationJob;
+use App\Models\MediaAsset;
+use App\Models\User;
+use App\Services\AdminSettingsService;
+use App\Services\AI\LyriaModeResolver;
+use App\Services\CreditService;
+use App\Services\GenerationBillingService;
+use App\Services\PricingService;
+use App\Services\ReelDailyLimit;
+use App\Services\TurnstileVerifier;
+use Illuminate\Support\Facades\Bus;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Tests\Support\BuildsIsolatedMediaSchema;
+use Tests\TestCase;
+
+class PricingTest extends TestCase
+{
+    use BuildsIsolatedMediaSchema;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->assertIsolatedTestDatabase();
+        $compiled = sys_get_temp_dir().'/shrang-core-smoke-views-'.getmypid();
+        if (! is_dir($compiled)) {
+            mkdir($compiled, 0700, true);
+        }
+        config(['view.compiled' => $compiled]);
+        $this->assertStringStartsWith($compiled.'/', $this->app['blade.compiler']->getCompiledPath(resource_path('views/pages/studio/index.blade.php')));
+        config(['analytics.posthog_token' => null, 'logging.default' => 'null', 'mail.default' => 'array',
+            'cache.default' => 'array', 'session.driver' => 'array', 'session.domain' => null, 'session.secure' => false,
+            'services.stripe.secret' => '', 'services.stripe.key' => '', 'app.debug' => false, 'app.key' => 'base64:'.base64_encode(str_repeat('S', 32))]);
+        Http::preventStrayRequests();
+        Schema::dropAllTables();
+        foreach (glob(database_path('migrations/*.php')) as $path) {
+            // SQLite stores enum values as text. This migration only widens MySQL's enum.
+            if (basename($path) === '2026_06_13_000000_add_uploaded_video_to_media_assets_type.php') {
+                continue;
+            }
+            (require $path)->up();
+        }
+        $this->useIsolatedMediaDisks();
+        Bus::fake([GenerateSongJob::class, GenerateBedMusicJob::class, GenerateCoverImageJob::class, GenerateReelJob::class]);
+        DB::table('admin_settings')->updateOrInsert(['key' => 'create_v2_enabled'], ['value' => '1', 'cast' => 'bool', 'label' => 'Create v2']);
+        DB::table('admin_settings')->updateOrInsert(['key' => 'pashto_preparation_enabled'], ['value' => '0', 'cast' => 'bool', 'label' => 'Preparation']);
+    }
+
+    private function owner(int $credits = 1000): User
+    {
+        return User::factory()->create(['is_active' => true, 'credit_balance' => $credits]);
+    }
+
+    private function ready(User $user, int $seconds = 60, ?int $recorded = null, bool $bed = false): Clip
+    {
+        $clip = Clip::create(['user_id' => $user->id, 'title' => 'Synthetic pricing song', 'lyrics_input' => 'Synthetic words', 'language' => 'en', 'script_direction' => 'ltr', 'status' => 'ready', 'visibility' => 'private', 'slug' => (string) Str::uuid()]);
+        $job = GenerationJob::create(['user_id' => $user->id, 'clip_id' => $clip->id, 'job_class' => $bed ? GenerateBedMusicJob::class : GenerateSongJob::class, 'status' => 'done', 'request_metadata' => $recorded ? ['requested_duration' => $recorded] : [], 'credits_reserved' => 0]);
+        $key = 'synthetic/'.$clip->id.'.mp3';
+        Storage::disk('media_private')->put($key, 'synthetic audio fixture');
+        MediaAsset::create(['user_id' => $user->id, 'clip_id' => $clip->id, 'generation_job_id' => $job->id, 'type' => $bed ? 'bed_audio' : 'song_audio', 'storage_disk' => 'media_private', 'storage_key' => $key, 'duration_seconds' => $seconds, 'is_primary' => true, 'lifecycle_status' => 'ready']);
+
+        return $clip;
+    }
+
+    private function responseJob($response): GenerationJob
+    {
+        $response->assertSessionHasNoErrors()->assertRedirect();
+
+        return GenerationJob::findOrFail(basename($response->headers->get('Location')));
+    }
+
+    public function test_each_new_action_reserves_approved_price_and_ignores_generic_song_setting(): void
+    {
+        $u = $this->owner();
+        $this->actingAs($u);
+        DB::table('admin_settings')->updateOrInsert(['key' => 'credit_cost_song'], ['value' => '999', 'cast' => 'int', 'label' => 'Legacy song']);
+        Cache::flush();
+        foreach ([30 => 6, 60 => 8, 180 => 10] as $length => $cost) {
+            $job = $this->responseJob($this->post(route('create.song'), ['submission_token' => (string) Str::uuid(), 'lyrics' => 'Synthetic winter song', 'language' => 'en', 'song_length' => $length]));
+            $this->assertDatabaseHas('credit_reservations', ['generation_job_id' => $job->id, 'amount' => $cost]);
+            $this->assertSame($length, $job->request_metadata['requested_duration']);
+            $this->assertSame(0, GenerationJob::where('parent_generation_job_id', $job->id)->firstOrFail()->credits_reserved);
+        }
+        $bed = $this->responseJob($this->post(route('create.bed'), ['submission_token' => (string) Str::uuid(), 'language' => 'en', 'description' => 'Synthetic instrumental']));
+        $this->assertSame(6, $bed->credits_reserved);
+        $clip = $this->ready($u);
+        $cover = $this->responseJob($this->post(route('studio.cover', $clip), ['submission_token' => (string) Str::uuid(), 'style' => 'painting', 'text_on_cover' => 'none', 'quoted_cost' => 3]));
+        $this->assertSame(3, $cover->credits_reserved);
+        $reel = $this->responseJob($this->post(route('studio.reel', $clip), ['submission_token' => (string) Str::uuid()]));
+        $this->assertSame(0, $reel->credits_reserved);
+        Http::assertNothingSent();
+    }
+
+    public function test_regeneration_uses_recorded_length_then_measured_boundaries_and_same_provider_mode(): void
+    {
+        $u = $this->owner();
+        $this->actingAs($u);
+        foreach ([[20, 180, 180, 10], [40, null, 30, 6], [41, null, 60, 8], [120, null, 60, 8], [121, null, 180, 10]] as [$measured,$recorded,$length,$cost]) {
+            $clip = $this->ready($u, $measured, $recorded);
+            $this->get(route('studio.show', $clip))->assertOk()->assertSee('data-regeneration-cost="'.$cost.'"', false);
+            $job = $this->responseJob($this->post(route('studio.audio.regenerate', $clip), ['submission_token' => (string) Str::uuid()]));
+            $this->assertSame($cost, $job->credits_reserved);
+            $this->assertSame($length, $job->request_metadata['requested_duration']);
+            Bus::assertDispatched(GenerateSongJob::class, function ($worker) use ($job, $length) {
+                $r = new \ReflectionObject($worker);
+                if ($r->getProperty('generationJobId')->getValue($worker) !== $job->id) {
+                    return false;
+                }
+
+                return $r->getProperty('params')->getValue($worker)['generation_mode'] === LyriaModeResolver::SONG_LENGTH_MODES[$length];
+            });
+        }
+        $bed = $this->ready($u, 180, null, true);
+        $job = $this->responseJob($this->post(route('studio.audio.regenerate', $bed), ['submission_token' => (string) Str::uuid()]));
+        $this->assertSame(6, $job->credits_reserved);
+        $bad = $this->ready($u, 0);
+        $this->post(route('studio.audio.regenerate', $bad), ['submission_token' => (string) Str::uuid()])->assertSessionHasErrors('credits');
+    }
+
+    public function test_existing_running_reservation_commits_original_amount_after_setting_change(): void
+    {
+        $u = $this->owner();
+        $clip = $this->ready($u);
+        $job = GenerationJob::create(['user_id' => $u->id, 'clip_id' => $clip->id, 'job_class' => GenerateReelJob::class, 'status' => 'running', 'credits_reserved' => 0]);
+        $billing = app(GenerationBillingService::class);
+        $billing->checkAndReserve($u, 'reel', $job->id, null, 5);
+        app(PricingService::class)->save('credit_cost_reel', 0, null, 'system');
+        $repeat = $billing->checkAndReserve($u, 'reel', $job->id);
+        $this->assertSame(5, $repeat['cost']);
+        $this->assertSame(5, app(CreditService::class)->commitReservation($job->id));
+        $this->assertDatabaseHas('credit_transactions', ['reference_id' => $job->id, 'amount' => 5]);
+        $this->assertSame(995, $u->fresh()->credit_balance);
+    }
+
+    public function test_free_reel_cap_is_atomic_idempotent_deletion_safe_and_resets_at_utc_midnight(): void
+    {
+        $this->travelTo(now('UTC')->startOfDay()->addHour());
+        $u = $this->owner(0);
+        $this->actingAs($u);
+        for ($i = 1; $i <= 10; $i++) {
+            $clip = $this->ready($u);
+            $input = ['submission_token' => (string) Str::uuid()];
+            $response = $this->post(route('studio.reel', $clip), $input);
+            $job = $this->responseJob($response);
+            $this->assertSame(0, $job->credits_reserved);
+            $this->post(route('studio.reel', $clip), $input)->assertRedirect($response->headers->get('Location'));
+            $this->assertSame($i, app(ReelDailyLimit::class)->used($u->id));
+            // Model the existing clip deletion path: jobs disappear; the quota must not.
+            $clip->generationJobs()->delete();
+            $clip->delete();
+        }
+        $clip = $this->ready($u);
+        $this->post(route('studio.reel', $clip), ['submission_token' => (string) Str::uuid()])->assertSessionHasErrors(['reel' => "You've made 10 reels today. You can make more tomorrow."]);
+        $this->assertSame(10, app(ReelDailyLimit::class)->used($u->id));
+        $this->withCookie(config('session.cookie'), session()->getId())->get(route('studio.show', $clip))->assertOk()->assertSee("You've made 10 reels today. You can make more tomorrow.");
+        $this->assertSame(0, $u->fresh()->credit_balance);
+        $other = $this->owner(0);
+        $this->actingAs($other);
+        $this->responseJob($this->post(route('studio.reel', $this->ready($other)), ['submission_token' => (string) Str::uuid()]));
+        $this->travel(1)->days();
+        $this->actingAs($u);
+        $this->assertSame(0, app(ReelDailyLimit::class)->used($u->id));
+        $this->responseJob($this->post(route('studio.reel', $clip), ['submission_token' => (string) Str::uuid()]));
+        $this->travelBack();
+    }
+
+    public function test_pricing_admin_edit_is_audited_and_package_math_is_live_on_all_cards(): void
+    {
+        foreach ([50 => 299, 150 => 799, 400 => 1799, 1000 => 3999] as $credits => $cents) {
+            CreditPackage::create(['name' => 'Synthetic package', 'credits' => $credits, 'price_cents' => $cents, 'currency' => 'USD', 'is_active' => true]);
+        }
+        $admin = User::factory()->create(['role' => 'admin', 'is_active' => true]);
+        $this->actingAs($admin);
+        $this->get(route('admin.settings.index'))->assertOk()->assertSee('Song — 30 seconds')->assertSee('name="key" value="credit_cost_cover_new"', false)->assertDontSee('name="key" value="credit_cost_song"', false);
+        foreach ([6, 18, 50, 125] as $n) {
+            $this->get(route('credits'))->assertOk()->assertSee('≈ '.$n.' songs');
+            $this->get(route('pricing'))->assertOk()->assertSee('≈ '.$n.' songs');
+            $this->get('/')->assertOk()->assertSee('≈ '.$n.' songs');
+        }
+        $this->post(route('admin.settings.update'), ['key' => 'credit_cost_song_60', 'value' => 9])->assertSessionHasNoErrors()->assertRedirect();
+        $audit = DB::table('audit_logs')->where('action', 'pricing.setting.updated')->latest('id')->first();
+        $this->assertSame(['credit_cost_song_60' => 8], json_decode($audit->before, true));
+        $this->assertSame(['credit_cost_song_60' => 9], json_decode($audit->after, true));
+        $this->assertSame($admin->id, $audit->actor_id);
+        $this->get(route('pricing'))->assertSee('≈ 44 songs')->assertSee('1 song = 60 seconds with cover art');
+        $this->post(route('admin.settings.update'), ['key' => 'credit_cost_song_60', 'value' => 0])->assertRedirect();
+        $this->get(route('pricing'))->assertOk()->assertSee('Songs are currently free');
+        $this->post(route('admin.settings.update'), ['key' => 'credit_cost_song', 'value' => 17])->assertSessionHasErrors('key');
+        $user = $this->owner();
+        $this->actingAs($user)->post(route('admin.settings.update'), ['key' => 'credit_cost_bed', 'value' => 6])->assertForbidden();
+        Http::assertNothingSent();
+    }
+
+    public function test_legacy_create_no_generic_price_and_current_quote_endpoint_and_stale_price_validation(): void
+    {
+        $u = $this->owner();
+        $this->actingAs($u);
+        app(AdminSettingsService::class)->set('create_v2_enabled', false);
+        DB::table('admin_settings')->updateOrInsert(['key' => 'credit_cost_song'], ['value' => '999', 'cast' => 'int', 'label' => 'Legacy song']);
+        Cache::flush();
+        $this->get(route('create'))->assertOk()->assertDontSee('data-action-cost="999"', false);
+        $job = $this->responseJob($this->post(route('create.song'), ['submission_token' => (string) Str::uuid(), 'lyrics' => 'Synthetic words', 'language' => 'en']));
+        $this->assertSame(8, $job->credits_reserved);
+        $this->getJson(route('create.pricing'))->assertOk()->assertJsonPath('prices.credit_cost_song_60', 8)->assertJsonMissingPath('prices.credit_cost_song');
+        app(AdminSettingsService::class)->set('create_v2_enabled', true);
+        $before = DB::table('credit_reservations')->count();
+        $this->post(route('create.song'), ['submission_token' => (string) Str::uuid(), 'lyrics' => 'Synthetic words', 'language' => 'en', 'song_length' => 180, 'quoted_cost' => 6])->assertSessionHasErrors('credits');
+        $this->assertSame($before, DB::table('credit_reservations')->count());
+    }
+
+    public function test_failed_structured_audit_rolls_back_price_and_malformed_key_is_rejected(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin', 'is_active' => true]);
+        $this->assertSame(8, app(AdminSettingsService::class)->songCreditCost(60));
+        AuditLog::creating(function ($audit) {
+            if ($audit->action === 'pricing.setting.updated') {
+                throw new \RuntimeException('Synthetic audit persistence failure');
+            }
+        });
+        try {
+            try {
+                app(PricingService::class)->save('credit_cost_song_60', 11, $admin->id);
+                $this->fail('An unaudited price must not persist');
+            } catch (\RuntimeException $e) {
+                $this->assertSame('Synthetic audit persistence failure', $e->getMessage());
+            }
+        } finally {
+            AuditLog::flushEventListeners();
+        }
+        $this->assertSame('8', DB::table('admin_settings')->where('key', 'credit_cost_song_60')->value('value'));
+        $this->assertSame(8, app(AdminSettingsService::class)->songCreditCost(60));
+        $this->actingAs($admin)->post(route('admin.settings.update'), ['key' => ['credit_cost_song_60'], 'value' => 11])->assertSessionHasErrors('key');
+    }
+
+    public function test_signup_bonus_uses_audited_setting_only_for_new_accounts_and_live_copy(): void
+    {
+        $existing = $this->owner(28);
+        app(AdminSettingsService::class)->setPricing('free_tier_bonus', 20, null, 'system');
+        $this->assertSame(28, $existing->fresh()->credit_balance);
+        $this->get('/')->assertOk()->assertSee('20 Free Credits')->assertSee('20 Credits');
+        $this->get(route('register'))->assertOk()->assertSee('Start with 20 free credits');
+        $this->get(route('pricing'))->assertOk()->assertSee('20 free credits');
+        $this->get(route('faq'))->assertOk()->assertSee('20 free credits for new accounts');
+        Mail::fake();
+        Notification::fake();
+        $this->mock(TurnstileVerifier::class)->shouldReceive('passes')->once()->andReturn(true);
+        $this->post(route('register.store'), ['name' => 'Synthetic signup', 'email' => 'pricing-signup@example.test', 'password' => 'Synthetic-password-2026', 'password_confirmation' => 'Synthetic-password-2026', 'cf-turnstile-response' => 'synthetic', 'language' => 'en'])->assertSessionHasNoErrors()->assertRedirect();
+        $new = User::where('email', 'pricing-signup@example.test')->firstOrFail();
+        $this->assertSame(20, $new->credit_balance);
+        $this->assertSame(28, $existing->fresh()->credit_balance);
+        Mail::assertQueued(WelcomeMail::class, fn ($mail) => $mail->credits === 20);
+        $receipt = (new WelcomeMail($existing, 28))->render();
+        $this->assertStringContainsString('28 free credits', $receipt);
+        Http::assertNothingSent();
+    }
+}

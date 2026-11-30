@@ -24,6 +24,8 @@ class GenerationBillingService
      */
     public function checkAndReserve(User $user, string $jobType, string $generationJobId, ?int $songLength = null, ?int $overrideCost = null): array
     {
+        $existing = \App\Models\CreditReservation::where('generation_job_id',$generationJobId)->where('user_id',$user->id)->whereIn('status',['held','committed'])->first();
+        if ($existing) return ['ok'=>true,'cost'=>(int)$existing->amount];
         $cost = $overrideCost ?? ($jobType === 'song' && $songLength !== null
             ? $this->settings->songCreditCost($songLength)
             : $this->settings->creditCost($jobType));
@@ -38,7 +40,7 @@ class GenerationBillingService
         }
 
         try {
-            $reserved = $this->credits->checkAndReserve($user, $jobType, $generationJobId, $songLength !== null || $overrideCost !== null ? $cost : null);
+            $reserved = $this->credits->checkAndReserve($user, $jobType, $generationJobId, $cost);
         } catch (\Throwable) {
             return [
                 'ok' => false,

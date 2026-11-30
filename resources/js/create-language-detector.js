@@ -35,6 +35,7 @@ function initCreateV2(root) {
     const styles = JSON.parse(root.dataset.styles);
     const languages = JSON.parse(root.dataset.languages);
     const costs = JSON.parse(root.dataset.lengthCosts);
+    let quoteReady = false, quoteRefreshing = false;
     const form = root.querySelector('#create-v2-song-form');
     const wizard = root.querySelector('#create-v2-wizard');
     const bed = root.querySelector('#create-v2-bed');
@@ -155,6 +156,7 @@ function initCreateV2(root) {
     function updateCost() {
         const cost = Number(costs[selectedLength()]);
         form.dataset.actionCost = String(bedMode ? Number(form.dataset.bedCost) : cost);
+        form.querySelector('[name=quoted_cost]').value = form.dataset.actionCost;
         root.querySelector('#create-v2-uses-balance').textContent = root.dataset.usesTemplate.replace('__CREDITS__', cost).replace('__BALANCE__', Math.max(0, Number(form.dataset.spendableBalance) - cost));
     }
     function updateLength() {
@@ -412,6 +414,29 @@ function initCreateV2(root) {
             while (details) { details.open = true; details = details.parentElement.closest('details'); }
             invalid?.focus(); return;
         }
+        if (!quoteReady) {
+            event.preventDefault(); event.stopImmediatePropagation();
+            if (quoteRefreshing) return;
+            quoteRefreshing = true;
+            const oldCost = Number(form.dataset.actionCost), trigger = event.submitter;
+            const message = root.querySelector('[data-pricing-message]');
+            fetch(root.dataset.pricingUrl, {credentials:'same-origin',cache:'no-store',headers:{Accept:'application/json'},signal:AbortSignal.timeout(10000)})
+                .then(response => {if (!response.ok) throw new Error('pricing'); return response.json();})
+                .then(data => {
+                    [30,60,180].forEach(seconds => { costs[seconds] = data.prices['credit_cost_song_'+seconds];
+                        const input = form.querySelector('[name=song_length][value="'+seconds+'"]');
+                        input?.closest('label')?.querySelector('.create-v2__option-cost')?.replaceChildren(document.createTextNode(costs[seconds]+' credits'));
+                    });
+                    form.dataset.bedCost=data.prices.credit_cost_bed;form.dataset.spendableBalance=data.spendable;updateCost();
+                    root.querySelector('#create-v2-bed-submit').textContent=root.dataset.bedPriceTemplate.replace('__CREDITS__',data.prices.credit_cost_bed);
+                    root.querySelector('#create-v2-credit-balance').textContent=data.spendable+' credits';
+                    quoteRefreshing=false;
+                    if(Number(form.dataset.actionCost)>oldCost) {message.textContent=root.dataset.priceChanged;message.hidden=false;return;}
+                    message.hidden=true;quoteReady=true;form.requestSubmit(trigger);
+                }).catch(() => {quoteRefreshing=false;message.textContent=root.dataset.priceUnavailable;message.hidden=false;});
+            return;
+        }
+        quoteReady=false;
         const cost = Number(form.dataset.actionCost);
         if (Number(form.dataset.spendableBalance) < cost) {
             event.preventDefault(); event.stopImmediatePropagation();

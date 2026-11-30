@@ -48,7 +48,7 @@ class ClipController extends Controller
         $regenerationSpendable = null;
         if ($audioAsset && $audioAsset->type !== 'uploaded_audio') {
             $regenerationType = $audioAsset->type === 'bed_audio' ? 'bed' : 'song';
-            $regenerationCost = $this->settings->creditCost($regenerationType);
+            $regenerationCost = ($regenerationType==='bed' ? $this->settings->creditCost('bed') : (($seconds=app(\App\Services\SongLengthResolver::class)->forAudio($audioAsset)) ? $this->settings->songCreditCost($seconds) : null));
             $regenerationSpendable = $this->credits->spendableBalance($request->user());
         }
         $reel = $clip->mediaAssets()
@@ -74,9 +74,10 @@ class ClipController extends Controller
             ->first();
 
         $songCoverState = app(\App\Services\CoverSelectionService::class)->state($clip);
+        $reelDailyUsed = app(\App\Services\ReelDailyLimit::class)->used((string)$request->user()->id);
         $coverNewCost = $this->settings->newCoverCost();
         $coverSpendable = $this->credits->spendableBalance($request->user());
-        return view('pages.studio.index', compact('songCoverState','coverNewCost','coverSpendable','clip', 'latestJob', 'failurePresentation', 'audioAsset', 'coverAsset', 'uploadedVideo', 'uploadedVideoEnabled', 'reel', 'reelJob', 'coverJob', 'audioJob', 'regenerationCost', 'regenerationSpendable'));
+        return view('pages.studio.index', compact('reelDailyUsed','songCoverState','coverNewCost','coverSpendable','clip', 'latestJob', 'failurePresentation', 'audioAsset', 'coverAsset', 'uploadedVideo', 'uploadedVideoEnabled', 'reel', 'reelJob', 'coverJob', 'audioJob', 'regenerationCost', 'regenerationSpendable'));
     }
 
     public function shareLink(Request $request, Clip $clip, \App\Services\ClipShareService $shares)

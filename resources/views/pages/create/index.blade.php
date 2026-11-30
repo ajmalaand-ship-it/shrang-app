@@ -701,5 +701,27 @@ function formatFileSize(bytes) {
 </script>
 
 @endunless
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const prices = @json($legacySongCosts);
+    const language = document.getElementById('song-language');
+    const form = document.querySelector('form[action="{{ route('create.song') }}"]');
+    const card = document.querySelector('[data-mode="song"]');
+    if (!language || !form || !card) return;
+    function syncPrice() {
+        const cost = prices[language.value], balance = Number(form.dataset.spendableBalance);
+        const label = cost + ' ' + @json(__('ui.create.credits_unit'));
+        form.dataset.actionCost = cost; form.dataset.songCost = cost;
+        card.dataset.actionCost = cost; card.dataset.modeCredit = label;
+        card.dataset.creditEligible = String(balance >= cost);
+        card.dataset.insufficientDescription = 'Creating a song requires ' + cost + ' credits. You currently have ' + balance + ' credits.';
+        card.querySelector('.create-credit-badge').textContent = label;
+        form.querySelectorAll('.sh-btn-badge').forEach(node => { node.textContent = label; });
+        const summary = document.getElementById('create-summary-credit');
+        if (summary && !document.querySelector('[data-mode="bed"].is-selected')) summary.textContent = label;
+    }
+    language.addEventListener('change', syncPrice); syncPrice();
+});
+</script>
 @include('partials.pashto-singing-script')
 @endsection

@@ -24,7 +24,7 @@ export LOG_CHANNEL=null CACHE_STORE=array SESSION_DRIVER=array QUEUE_CONNECTION=
 export SHRANG_CORE_SMOKE_BROWSER=1 SHRANG_CORE_SMOKE_LOG="$SMOKE_EVIDENCE/browser.log"
 unset SHRANG_CORE_SMOKE_FAIL_FAST
 SMOKE_EXIT=0
-"$SMOKE_PHP" vendor/bin/phpunit tests/Feature/CoreSmokeTest.php --log-junit "$SMOKE_EVIDENCE/php.xml" > "$SMOKE_EVIDENCE/php.log" 2>&1 || SMOKE_EXIT=$?
+"$SMOKE_PHP" vendor/bin/phpunit tests/Feature/CoreSmokeTest.php tests/Feature/PricingTest.php --log-junit "$SMOKE_EVIDENCE/php.xml" > "$SMOKE_EVIDENCE/php.log" 2>&1 || SMOKE_EXIT=$?
 if [[ -f "$SMOKE_EVIDENCE/browser.log" ]]; then
     # Print only itemized results, never page bodies, URLs, secrets or exception traces.
     python - "$SMOKE_EVIDENCE/browser.log" <<'PY'
@@ -49,6 +49,7 @@ except Exception:
 if passed:
     print('PASS PHP: login/logout; product pages; Account persistence; Admin authorization/routes')
     print('PASS PHP: normal generation/billing workers with fake AI; fake checkout only; zero paid orders/external HTTP')
+    print('PASS PHP: approved action pricing; length-based regeneration; frozen reservations; deletion-safe daily reel cap; pricing audits; live package math; new signup bonus and unchanged existing balances')
     print(f"PASS PHP assertions: {assertions}")
 else:
     print('FAIL PHP smoke: assertions, test safety, schema or browser flow failed')

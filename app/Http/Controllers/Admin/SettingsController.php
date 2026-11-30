@@ -15,33 +15,7 @@ use Illuminate\View\View;
 
 class SettingsController extends Controller
 {
-    private const GENERAL_SETTING_KEYS = [
-        'free_tier_bonus',
-        'credit_cost_song',
-        'credit_cost_song_30',
-        'credit_cost_song_60',
-        'credit_cost_song_180',
-        'credit_cost_bed',
-        'credit_cost_cover',
-        'credit_cost_reel',
-        'credit_cost_upload',
-        'lyrics_max_chars',
-        'upload_video_enabled',
-        'upload_video_formats',
-        'upload_video_max_mb',
-    ];
-
-    private const FINANCIAL_INTEGER_KEYS = [
-        'free_tier_bonus',
-        'credit_cost_song',
-        'credit_cost_song_30',
-        'credit_cost_song_60',
-        'credit_cost_song_180',
-        'credit_cost_bed',
-        'credit_cost_cover',
-        'credit_cost_reel',
-        'credit_cost_upload',
-    ];
+    private const GENERAL_SETTING_KEYS = ['lyrics_max_chars','upload_video_enabled','upload_video_formats','upload_video_max_mb'];
 
     private const UPLOAD_FORMATS = ['mp4', 'mov', 'webm'];
 
@@ -53,16 +27,11 @@ class SettingsController extends Controller
             ->orderBy('group')
             ->orderBy('key')
             ->get();
-        // Show defaults without writing settings during a GET.
-        foreach (AdminSettingsService::SONG_LENGTH_COSTS as $seconds => $default) {
-            $key = 'credit_cost_song_'.$seconds;
-            if (! $settings->contains('key', $key)) {
-                $settings->push(new AdminSetting([
-                    'key' => $key, 'value' => (string) $default, 'cast' => 'int', 'group' => 'credits',
-                    'label' => 'Credits per '.$seconds.'-second song (Create v2)', 'is_public' => false,
-                ]));
-            }
+        $pricingSettings=[];
+        foreach(\App\Services\PricingService::DEFAULTS as $key=>$default){
+            $pricingSettings[$key]=['value'=>$this->settings->get($key,$default),'label'=>__('ui.pricing_labels.'.$key)];
         }
+        $settings=$settings->reject(fn($s)=>array_key_exists($s->key,\App\Services\PricingService::DEFAULTS));
         $verificationSettings = [
             EmailVerificationPolicy::MASTER => (bool) $this->settings->get(EmailVerificationPolicy::MASTER, false),
             EmailVerificationPolicy::RESTRICT => (bool) $this->settings->get(EmailVerificationPolicy::RESTRICT, true),
@@ -72,6 +41,7 @@ class SettingsController extends Controller
 
         return view('pages.admin.settings.index', [
             'settings' => $settings,
+            'pricingSettings' => $pricingSettings,
             'verificationSettings' => $verificationSettings,
             'uploadFormats' => self::UPLOAD_FORMATS,
             'ownerAlertEmail' => app(OwnerAlertRecipient::class)->current(),
@@ -82,6 +52,11 @@ class SettingsController extends Controller
 
     public function update(Request $request): RedirectResponse
     {
+        if (is_string($request->input('key')) && array_key_exists($request->input('key'), \App\Services\PricingService::DEFAULTS)) {
+            $value=$request->validate(['value'=>['required','integer','min:0','max:1000000']])['value'];
+            $this->settings->setPricing((string)$request->input('key'),(int)$value,(string)$request->user()->id);
+            return redirect()->route('admin.settings.index')->with('success',__('ui.pricing_live.saved'));
+        }
         if (in_array($request->input('key'), [AdminSettingsService::PASHTO_PREPARATION_KEY, AdminSettingsService::CREATE_V2_KEY], true)) {
             $value = $request->validate(['value' => ['required', 'boolean']])['value'];
             $key = (string) $request->input('key');
@@ -107,11 +82,10 @@ class SettingsController extends Controller
             return redirect()->route('admin.settings.index')->with('success', 'Owner Alert Email updated.');
         }
         $key = $request->validate([
-            'key' => ['required', 'string', Rule::in(self::GENERAL_SETTING_KEYS), Rule::when(! in_array($request->input('key'), ['credit_cost_song_30', 'credit_cost_song_60', 'credit_cost_song_180'], true), Rule::exists('admin_settings', 'key'))],
+            'key' => ['required', 'string', Rule::in(self::GENERAL_SETTING_KEYS), Rule::exists('admin_settings', 'key')],
         ])['key'];
 
         $rules = match (true) {
-            in_array($key, self::FINANCIAL_INTEGER_KEYS, true) => ['required', 'integer', 'min:0'],
             $key === 'lyrics_max_chars' => ['required', 'integer', 'min:1'],
             $key === 'upload_video_max_mb' => ['required', 'integer', 'min:1'],
             $key === 'upload_video_enabled' => ['required', 'boolean'],
@@ -126,16 +100,7 @@ class SettingsController extends Controller
             $value = implode(',', self::orderedFormats($value));
         }
 
-        if (in_array($key, ['credit_cost_song_30', 'credit_cost_song_60', 'credit_cost_song_180'], true)) {
-            AdminSetting::updateOrCreate(['key' => $key], [
-                'value' => (string) $value, 'cast' => 'int', 'group' => 'credits',
-                'label' => 'Credits per '.substr($key, strlen('credit_cost_song_')).'-second song (Create v2)',
-                'is_public' => false, 'updated_by' => $request->user()->id,
-            ]);
-            $this->settings->flush($key);
-        } else {
-            $this->settings->set($key, $value, $request->user()->id);
-        }
+        $this->settings->set($key, $value, $request->user()->id);
 
         return redirect()->route('admin.settings.index')
             ->with('success', 'Setting updated.');

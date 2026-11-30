@@ -37,9 +37,9 @@ class RegisterController extends Controller
             ]);
         }
 
-        $bonus = (int) config('credits.free_tier.registration_bonus', 20);
+        $bonus = (int) \App\Services\PricingService::DEFAULTS['free_tier_bonus'];
         try {
-            $bonus = app(AdminSettingsService::class)->get('free_tier_bonus', config('credits.free_tier.registration_bonus', 20));
+            $bonus = app(AdminSettingsService::class)->get('free_tier_bonus', \App\Services\PricingService::DEFAULTS['free_tier_bonus']);
         } catch (\Exception $e) {
         }
         $user = User::create([

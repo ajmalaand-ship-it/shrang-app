@@ -11,11 +11,11 @@
 <div class="sh-card" style="margin-bottom:2rem;border-color:rgba(232,115,42,0.3);">
 <div class="sh-card__header" style="color:var(--sh-orange);">{{ __('ui.pricing.free_to_start') }}</div>
 <div class="sh-card__body">
-<p class="sh-text-muted" style="margin-bottom:1rem;">{{ __('ui.pricing.free_intro') }}</p>
+<p class="sh-text-muted" style="margin-bottom:1rem;">{{ __('ui.pricing_live.free_intro',['bonus'=>$pricing['free_tier_bonus']]) }}</p>
 <ul style="list-style:none;display:flex;flex-direction:column;gap:0.5rem;">
-<li style="display:flex;gap:0.75rem;"><span style="color:var(--sh-orange);">✓</span><span class="sh-text-muted">{{ __('ui.pricing.free_2_songs') }}</span></li>
-<li style="display:flex;gap:0.75rem;"><span style="color:var(--sh-orange);">✓</span><span class="sh-text-muted">{{ __('ui.pricing.free_4_beds') }}</span></li>
-<li style="display:flex;gap:0.75rem;"><span style="color:var(--sh-orange);">✓</span><span class="sh-text-muted">{{ __('ui.pricing.free_covers') }}</span></li>
+<li style="display:flex;gap:0.75rem;"><span style="color:var(--sh-orange);">✓</span><span class="sh-text-muted">{{ __('ui.pricing_live.free_songs',['songs'=>$pricing['credit_cost_song_60']>0?intdiv($pricing['free_tier_bonus'],$pricing['credit_cost_song_60']):__('ui.pricing_live.free'),'credits'=>$pricing['credit_cost_song_60']]) }}</span></li>
+<li style="display:flex;gap:0.75rem;"><span style="color:var(--sh-orange);">✓</span><span class="sh-text-muted">{{ __('ui.pricing_live.free_beds',['beds'=>$pricing['credit_cost_bed']>0?intdiv($pricing['free_tier_bonus'],$pricing['credit_cost_bed']):__('ui.pricing_live.free'),'credits'=>$pricing['credit_cost_bed']]) }}</span></li>
+<li style="display:flex;gap:0.75rem;"><span style="color:var(--sh-orange);">✓</span><span class="sh-text-muted">{{ __('ui.pricing_live.included') }}</span></li>
 <li style="display:flex;gap:0.75rem;"><span style="color:var(--sh-orange);">✓</span><span class="sh-text-muted">{{ __('ui.pricing.free_studio') }}</span></li>
 </ul>
 </div></div>
@@ -28,7 +28,7 @@
 <div class="credits-package__name">{{ $package->name }}</div>
 <div class="credits-package__credits">{{ number_format($package->credits) }}<span class="sh-text-muted" style="font-size:1rem;font-weight:400;"> credits</span></div>
 <div class="credits-package__price">\${{ number_format($package->price_cents/100,2) }}</div>
-<div class="sh-text-muted" style="font-size:0.8rem;margin-bottom:1rem;">~{{ floor($package->credits/10) }} songs</div>
+@include('partials.package-song-count',['packageCredits'=>$package->credits])
 <a href="{{ route('register') }}" class="sh-btn sh-btn--primary sh-btn--full">{{ __('ui.pricing.get_started') }}</a>
 </div></div>
 @endforeach
@@ -37,10 +37,7 @@
 <div class="sh-card"><div class="sh-card__body">
 <h2 class="sh-heading--sm" style="margin-bottom:1rem;">{{ __('ui.pricing.costs_heading') }}</h2>
 <div style="display:flex;flex-direction:column;gap:0;">
-<div class="studio-details__row"><span class="sh-label">{{ __('ui.pricing.cost_song') }}</span><span>10 credits</span></div>
-<div class="studio-details__row"><span class="sh-label">{{ __('ui.pricing.cost_bed') }}</span><span>5 credits</span></div>
-<div class="studio-details__row"><span class="sh-label">{{ __('ui.pricing.cost_cover') }}</span><span>3 credits</span></div>
-<div class="studio-details__row"><span class="sh-label">{{ __('ui.pricing.cost_reel') }}</span><span>5 credits</span></div>
+@include('partials.pricing-costs')
 </div></div></div>
 
 </div>

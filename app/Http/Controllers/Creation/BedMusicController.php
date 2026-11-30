@@ -31,6 +31,7 @@ class BedMusicController extends Controller
             'purpose' => ['nullable', 'string', 'max:100'],
         ]);
 
+        if ($request->has('quoted_cost') && (int)$request->input('quoted_cost') !== app(\App\Services\AdminSettingsService::class)->creditCost('bed')) throw \Illuminate\Validation\ValidationException::withMessages(['credits'=>__('ui.pricing_live.changed')]);
         $user = $request->user();
 
         $job = app(PaidSubmissionService::class)->claim(

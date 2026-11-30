@@ -47,6 +47,8 @@ trait BuildsIsolatedMediaSchema
             $table->timestamps();
         });
 
+        (require database_path('migrations/2026_11_30_090000_create_reel_daily_usage.php'))->up();
+
         Schema::create('clips', function (Blueprint $table): void {
             $table->uuid('id')->primary();
             $table->uuid('user_id');

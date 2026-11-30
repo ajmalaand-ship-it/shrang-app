@@ -68,6 +68,7 @@ class PaidSubmissionService
                     return $active;
                 }
             }
+            if ($jobClass === GenerateReelJob::class) app(ReelDailyLimit::class)->consume((string)$request->user()->id);
             if ($create) {
                 $job = $create($id);
                 $this->remember($job, $request, $input);

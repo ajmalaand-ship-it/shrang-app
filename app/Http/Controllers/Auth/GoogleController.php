@@ -42,7 +42,7 @@ class GoogleController extends Controller
                 if (User::where('email', $email)->exists()) {
                     throw new RuntimeException('Independent account access required.');
                 }
-                $bonus = (int) config('credits.free_tier.registration_bonus', 20);
+                $bonus = (int) \App\Services\PricingService::DEFAULTS['free_tier_bonus'];
                 try {
                     $bonus = app(AdminSettingsService::class)->get('free_tier_bonus', $bonus);
                 } catch (\Exception $e) {

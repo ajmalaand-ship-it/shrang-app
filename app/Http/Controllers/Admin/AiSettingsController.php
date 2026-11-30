@@ -46,7 +46,7 @@ class AiSettingsController extends Controller
     }
     private function updateCover(Request $request): RedirectResponse
     {
-        $values=$request->validate(['auto_cover_enabled'=>['required','boolean'],'credit_cost_cover_new'=>['required','integer','min:0','max:10000'],'cover_model'=>['required','string','max:100','regex:/\Agemini-[a-zA-Z0-9._-]{1,90}\z/']]);
+        $values=$request->validate(['auto_cover_enabled'=>['required','boolean'],'credit_cost_cover_new'=>['prohibited'],'cover_model'=>['required','string','max:100','regex:/\Agemini-[a-zA-Z0-9._-]{1,90}\z/']]);
         \Illuminate\Support\Facades\DB::transaction(function()use($values,$request){
             $before=[];
             foreach($values as $key=>$value){

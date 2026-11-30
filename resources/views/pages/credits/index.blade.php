@@ -26,10 +26,7 @@
                 <div class="sh-text-muted" style="font-size:0.85rem;">{{ __('ui.credits.available') }}</div>
             </div>
             <div style="font-size:0.85rem;color:var(--sh-text-muted);line-height:2;">
-                <div>{{ __('ui.credits.cost_song') }}</div>
-                <div>{{ __('ui.credits.cost_bed') }}</div>
-                <div>{{ __('ui.credits.cost_cover') }}</div>
-                <div>{{ __('ui.credits.cost_reel') }}</div>
+                @include('partials.pricing-costs')
             </div>
         </div>
     </div>
@@ -47,7 +44,7 @@
                 </div>
                 <div class="credits-package__price">${{ number_format($package->price_cents / 100, 2) }}</div>
                 <div class="sh-text-muted" style="font-size:0.8rem;margin-bottom:1.25rem;">
-                    {{ __('ui.credits.package_hint', ['songs' => floor($package->credits / 10), 'beds' => floor($package->credits / 5)]) }}
+                    @include('partials.package-song-count',['packageCredits'=>$package->credits])
                 </div>
                 <form method="POST" action="{{ route('credits.buy') }}">
                     @csrf

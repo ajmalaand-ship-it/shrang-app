@@ -6,6 +6,7 @@
         <h1 class="sh-heading">{{ __('ui.faq.heading') }}</h1>
     </div>
 
+<div class="sh-card"><div class="sh-card__body">@include('partials.pricing-costs')</div></div>
 <div class="sh-stack">
 <div class="sh-card"><div class="sh-card__body">
 <h3 class="sh-heading--sm" style="margin-bottom:0.75rem;">{{ __('ui.faq.q_languages') }}</h3>

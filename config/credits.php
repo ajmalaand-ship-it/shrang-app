@@ -2,10 +2,10 @@
 return [
     "costs" => [
         "song"   => (int) env("CREDIT_COST_SONG", 10),
-        "bed"    => (int) env("CREDIT_COST_BED", 5),
+        "bed"    => (int) env("CREDIT_COST_BED", 6),
         "upload" => (int) env("CREDIT_COST_UPLOAD", 2),
         "cover"  => (int) env("CREDIT_COST_COVER", 3),
-        "reel"   => (int) env("CREDIT_COST_REEL", 5),
+        "reel"   => (int) env("CREDIT_COST_REEL", 0),
     ],
     "free_tier" => [
         "daily_song_limit"   => (int) env("FREE_TIER_DAILY_SONGS", 2),
