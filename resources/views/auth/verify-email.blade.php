@@ -5,6 +5,7 @@
     <section class="sh-card" style="max-width:640px;margin:4rem auto;">
         <div class="sh-card__body">
             <h1 class="sh-heading">Verify your email</h1>
+            <p class="sh-text">{{ app(\App\Services\SignupBonusService::class)->message('pending') }}</p>
             <p class="sh-text">Your account is ready, but your email address must be verified before you can use Shrang.</p>
 
             @if (session('success'))

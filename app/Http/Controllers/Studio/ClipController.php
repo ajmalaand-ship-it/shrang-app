@@ -77,7 +77,32 @@ class ClipController extends Controller
         $reelDailyUsed = app(\App\Services\ReelDailyLimit::class)->used((string)$request->user()->id);
         $coverNewCost = $this->settings->newCoverCost();
         $coverSpendable = $this->credits->spendableBalance($request->user());
-        return view('pages.studio.index', compact('reelDailyUsed','songCoverState','coverNewCost','coverSpendable','clip', 'latestJob', 'failurePresentation', 'audioAsset', 'coverAsset', 'uploadedVideo', 'uploadedVideoEnabled', 'reel', 'reelJob', 'coverJob', 'audioJob', 'regenerationCost', 'regenerationSpendable'));
+        $showGooglePasswordReminder = false;
+        if ((string) $clip->user_id === (string) $request->user()->id
+            && $clip->status === 'ready' && $audioAsset?->type === 'song_audio'
+            && ! $request->user()->password_reminder_dismissed_at
+            && $request->user()->needsGooglePasswordSetup()) {
+            $firstSongId = Clip::where('user_id', $request->user()->id)->where('status', 'ready')
+                ->whereHas('mediaAssets', fn ($query) => $query->where('type', 'song_audio')
+                    ->where('is_primary', true)->where('lifecycle_status', 'ready'))
+                ->oldest('created_at')->orderBy('id')->value('id');
+            $showGooglePasswordReminder = (string) $firstSongId === (string) $clip->id;
+        }
+        return view('pages.studio.index', compact('showGooglePasswordReminder','reelDailyUsed','songCoverState','coverNewCost','coverSpendable','clip', 'latestJob', 'failurePresentation', 'audioAsset', 'coverAsset', 'uploadedVideo', 'uploadedVideoEnabled', 'reel', 'reelJob', 'coverJob', 'audioJob', 'regenerationCost', 'regenerationSpendable'));
+    }
+
+    public function dismissPasswordReminder(Request $request, Clip $clip)
+    {
+        $this->authorize('view', $clip);
+        abort_unless((string) $clip->user_id === (string) $request->user()->id, 403);
+        \Illuminate\Support\Facades\DB::transaction(function () use ($request) {
+            $user = \App\Services\AccountWriteGuard::lock((string) $request->user()->id);
+            if (! $user->password_reminder_dismissed_at) {
+                $user->forceFill(['password_reminder_dismissed_at' => now()])->save();
+            }
+        });
+
+        return $request->expectsJson() ? response()->json(['dismissed' => true]) : redirect()->route('studio.show', $clip);
     }
 
     public function shareLink(Request $request, Clip $clip, \App\Services\ClipShareService $shares)

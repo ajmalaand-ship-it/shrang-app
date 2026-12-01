@@ -1,5 +1,30 @@
 # Product Completion Register
 
+## 2026-11-30 UTC — Signup/Google package OWNER CONFIRMED / DONE / commit authorized
+
+Signup/Google onboarding package, Google password/login help and welcome/language follow-ups OWNER CONFIRMED / DONE / PROTECTED. Accepted scope: inbox/IP-limited verified bonus, fast verified Google signup, original collision/code protections, optional password/reset/reminder, all-Google login guidance, truthful current-language welcome and RTL-native/LTR-row layout, existing Admin blocked count/alert extension. Gate5 OPEN. Explicit-path feature commit authorized; no push. Earlier owner-pending checkpoints superseded for this bounded package only. [Master Record](../SHRANG_MASTER_RECORD.md).
+
+
+## 2026-11-30 UTC — G5-WELCOME-LANGUAGE-01 / OWNER REVIEW PENDING
+
+G5-WELCOME-LANGUAGE-01: owner inbox-reuse QA PASS; untruthful welcome offer/list and flipped RTL language rows corrected in existing code. Same eligibility service/read-only mail predicate, shared13-language map and scoped direction/alignment. No new generation languages, wizard steps or grant behavior. Published, owner review pending; Gate5 OPEN, uncommitted. [Master Record](../SHRANG_MASTER_RECORD.md), [completion report](../reports/WELCOME_LANGUAGE_POLISH_2026_11_30.md).
+
+
+## 2026-11-30 UTC — G5-GOOGLE-PASSWORD-HELP-01 / OWNER REVIEW PENDING
+
+G5-GOOGLE-PASSWORD-HELP-01: existing login/reset function retained, unhelpful Google-linked failure guidance fixed per owner wording. Missing optional ready-first-Song reminder/durable owner-only dismissal and Account reminder added using one shared partial and existing password setup link. New Google signup steps unchanged; all existing passwords preserved. Password proof records state; dismissing Studio does not hide Account. Published, owner review pending, uncommitted; Gate5 OPEN. [Master Record](../SHRANG_MASTER_RECORD.md), [completion report](../reports/GOOGLE_PASSWORD_HELP_2026_11_30.md).
+
+
+## 2026-11-30 UTC — Google owner flow / permanent user-step preservation rule
+
+G5-SIGNUP-BONUS-01 follow-up implements explicit Google branches and optional password setup while preserving all original existing-email linking safeguards and current-password/reset functions. Existing-linked-account automatic local-email verification restored to original proof policy. Prior removed/replaced items each classified for user-visible impact in the follow-up report. Owner review pending, uncommitted; Gate5 OPEN. [Master Record](../SHRANG_MASTER_RECORD.md), [follow-up report](../reports/GOOGLE_SIGNIN_OWNER_FLOW_2026_11_30.md).
+
+
+## 2026-11-30 UTC — G5-SIGNUP-BONUS-01 / OWNER REVIEW PENDING
+
+G5-SIGNUP-BONUS-01: existing bonus timing incomplete → implemented/published with shared verification grant; missing retained inbox/IP anti-abuse rules, adaptive monitor signal and Admin controls/count added. Legacy balances protected; owner review pending/uncommitted. Gate5 OPEN; existing security/credit/verification/Admin/creation features protected. Full recovery/testing/removal inventory in completion report. [Master Record](../SHRANG_MASTER_RECORD.md), [completion report](../reports/SIGNUP_BONUS_PROTECTION_2026_11_30.md).
+
+
 ## 2026-11-30 UTC — STEP-8D OWNER CONFIRMED / DONE
 
 Owner confirms the full3-minute Pashto Write for me workflow, Next, edits, reload and song creation. Writer package and its timeout/stale-limit corrections OWNER CONFIRMED / DONE / PROTECTED; all writer/diacritics/limits/structure/budgets/metadata/UI/tests/migrations included in the explicitly authorized completion commit. **Pashto pronunciation still not correct — owner will handle in a later dedicated pronunciation step.** Pronunciation quality is outside this package's acceptance/commit, existing G7-11/M-06 remains later. Gate5 OPEN, no global product acceptance. No push. [Master Record](../SHRANG_MASTER_RECORD.md).

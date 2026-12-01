@@ -9,6 +9,9 @@
     </div>
 
     <x-notice />
+    @if($user->needsGooglePasswordSetup())
+        @include('partials.google-password-reminder', ['dismissible' => false])
+    @endif
 
     <div class="sh-card" style="margin-bottom:1.5rem;">
         <div class="sh-card__header">Google Login</div>
@@ -93,9 +96,18 @@
         </div>
     </div>
 
-    <div class="sh-card" style="margin-bottom:1.5rem;">
+    <div id="password-settings" class="sh-card" style="margin-bottom:1.5rem;">
         <div class="sh-card__header">{{ __('ui.account.password_heading') }}</div>
         <div class="sh-card__body">
+            @if($googleConnected)
+                <p>Google Login does not require a password. You can optionally set or reset one using an email link.</p>
+                <form method="POST" action="{{ route('account.password.setup') }}" style="margin-bottom:1rem;">
+                    @csrf
+                    <button type="submit" class="sh-btn sh-btn--ghost">Set a password</button>
+                </form>
+                <p>After requesting the link, sign out before opening it. You can also use Forgot password on the sign-in page.</p>
+            @endif
+
             <form method="POST" action="{{ route('account.password') }}">
                 @csrf
                 @method('PATCH')

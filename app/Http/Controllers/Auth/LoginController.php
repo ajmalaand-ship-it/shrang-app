@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Models\User;
 use App\Services\EmailVerificationPolicy;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -48,6 +49,11 @@ class LoginController extends Controller
                 ])->onlyInput('email');
             }
 
+            // A successful password login proves historical password state without replacing the password.
+            $user = $request->user();
+            if (array_key_exists('has_login_password', $user->getAttributes()) && $user->has_login_password !== true) {
+                $user->forceFill(['has_login_password' => true])->save();
+            }
             RateLimiter::clear($throttleKey);
 
             return redirect()->intended(route('create'));
@@ -55,8 +61,13 @@ class LoginController extends Controller
 
         RateLimiter::hit($throttleKey, 60);
 
+        $attempted = Auth::guard('web')->getLastAttempted();
+        $message = $attempted instanceof User && $attempted->socialIdentities()->where('provider', 'google')->exists()
+            ? 'This account is linked to Google. Tap Google Login to sign in, or Forgot password to set a new password.'
+            : 'These credentials do not match our records.';
+
         return back()->withErrors([
-            'email' => 'These credentials do not match our records.',
+            'email' => $message,
         ])->onlyInput('email');
     }
 }

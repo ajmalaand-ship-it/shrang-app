@@ -37,6 +37,8 @@ class GoogleIdentityLinkingTest extends TestCase
         $this->assertSame('array', config('cache.default'));
         Cache::flush();
         $this->rebuildIsolatedMediaSchema();
+        (require database_path('migrations/2026_05_24_133637_create_credit_transactions_table.php'))->up();
+        (require database_path('migrations/2026_05_24_133600_create_credit_reservations_table.php'))->up();
         Http::preventStrayRequests();
         Notification::fake();
         Mail::fake();
@@ -61,33 +63,33 @@ class GoogleIdentityLinkingTest extends TestCase
     public function test_new_signup_atomically_creates_identity_and_preserves_local_verification(): void
     {
         $this->verificationEnabled();
-        $this->googleLogin()->assertRedirect(route('verification.notice'));
+        $this->googleLogin()->assertRedirect(route('create'));
         $this->assertDatabaseCount('users', 1);
         $this->assertDatabaseCount('social_identities', 1);
         $user = User::firstOrFail();
-        $this->assertNull($user->email_verified_at);
+        $this->assertNotNull($user->email_verified_at);
+        $this->assertSame(20, $user->credit_balance);
+        $this->assertSame('granted', $user->signup_bonus_status);
         $this->assertTrue($user->is_active);
         $this->assertSame('user', $user->role);
         $this->assertNotEmpty($user->password);
         $this->assertSame('subject-A', $user->socialIdentities()->sole()->provider_subject);
         $this->assertAuthenticatedAs($user);
-        Notification::assertSentToTimes($user, VerifyEmail::class, 1);
-        $this->get(route('account'))->assertRedirect(route('verification.notice'));
-        $this->get(route('verification.notice'))->assertOk();
+        Notification::assertNothingSent();
+        $this->get(route('verification.notice'))->assertRedirect(route('create'));
         Mail::assertNothingSent();
     }
 
-    public function test_new_signup_with_master_off_does_not_mark_local_email_verified(): void
+    public function test_new_signup_with_master_off_still_trusts_verified_google_evidence(): void
     {
         $this->googleLogin()->assertRedirect(route('create'));
-        $this->assertNull(User::sole()->email_verified_at);
+        $this->assertNotNull(User::sole()->email_verified_at);
         Notification::assertNothingSent();
     }
 
     public static function invalidEvidence(): array
     {
         return [
-            'false' => ['email_verified', false], 'missing' => ['email_verified', null],
             'string true' => ['email_verified', 'true'], 'integer' => ['email_verified', 1],
             'array' => ['email_verified', ['true']], 'empty subject' => ['sub', ''],
             'missing subject' => ['sub', null], 'numeric subject' => ['sub', 123],

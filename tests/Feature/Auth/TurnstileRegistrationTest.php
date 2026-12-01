@@ -72,7 +72,7 @@ class TurnstileRegistrationTest extends TestCase
         Http::fake([self::URL => Http::response($this->valid())]);
         $this->post('/register', $this->form())->assertRedirect(route('verification.notice'));
         $user = User::sole();
-        $this->assertSame(28, $user->credit_balance);
+        $this->assertSame(0, $user->credit_balance);
         $this->assertNull($user->email_verified_at);
         $this->assertAuthenticatedAs($user);
         Notification::assertSentTo($user, VerifyEmail::class);

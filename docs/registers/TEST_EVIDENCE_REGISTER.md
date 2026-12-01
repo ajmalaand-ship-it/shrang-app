@@ -1,5 +1,30 @@
 # Test Evidence Register
 
+## 2026-11-30 UTC — Signup/Google package OWNER CONFIRMED / DONE / commit authorized
+
+Owner manual acceptance covers inbox-reuse bonus protection, new verified Google signup20, Google-linked guidance, welcome eligibility/shared13 languages, uniform language-row layout and Admin blocked count. Retain latest pre-acceptance smoke66 PASS/zero FAIL/619 PHP assertions at390/1440 and126 focused tests/1,453 assertions, plus earlier scoped evidence in reports; no sum/full-repository claim. Tests remain isolated SQLite :memory:/fake transports/null logs. Commit-only source unchanged, prior baseline fixture failures separate. Mandatory fresh post-commit smoke will be reported and stored privately after execution, not pre-claimed. [Master Record](../SHRANG_MASTER_RECORD.md).
+
+
+## 2026-11-30 UTC — G5-WELCOME-LANGUAGE-01 / OWNER REVIEW PENDING
+
+59 focused/780 assertions;126 affected/1,453 assertions PASS for welcome/bonus/Create/pricing/signup/verification/Google/owner alerts. New cases live20→37 amount, normalized blocked alias neutral mail, render-time freshness/IP cap/expiry/disabled/handled/verified state, preserved historical28 receipt, exact blocked copy and shared13-name/direction markup. Browser390/1440 × LTR/RTL measures all13 native glyph/English/check bounds and5 RTL language search/selection/Next; no overflow/JS exceptions.6 PHP/Blade lint on8.5/8.3, CSS parity, shell/diff and LIVE read-only/CSS200 checks PASS. Final scripts/smoke.sh66 PASS/zero FAIL/619 PHP assertions at390/1440, including the new welcome and four layout cases; exact PASS list in report. No repository-wide or real email-client acceptance claimed. [Master Record](../SHRANG_MASTER_RECORD.md), [completion report](../reports/WELCOME_LANGUAGE_POLISH_2026_11_30.md).
+
+
+## 2026-11-30 UTC — G5-GOOGLE-PASSWORD-HELP-01 / OWNER REVIEW PENDING
+
+29 focused tests/494 assertions and387 affected tests/5,170 assertions PASS, excluding four previously independently baseline-proven fixture classes. Covers revised all-Google hint, generic unknown/non-Google/inactive errors, original5/60 limiter, first-password reset/login, proven legacy password state without hash replacement, first-ready-Song-only card, Account persistence, durable/idempotent owner-only dismissal and current-password validation. Actual rendered partial/published JS browser390/1440 PASS for CTA/one card/no overflow/failure retry/advancing playback/no reload recurrence, zero JS exceptions.38 changed/new PHP/Blade lint, JS/shell syntax, parity/diff and unchanged original inline scripts PASS; final mandatory scripts/smoke.sh61 PASS/zero FAIL/530 PHP assertions at390/1440, retaining original checks and adding new login/reset/reminder PHP/browser checks. Exact PASS list in completion report. [Master Record](../SHRANG_MASTER_RECORD.md), [completion report](../reports/GOOGLE_PASSWORD_HELP_2026_11_30.md).
+
+
+## 2026-11-30 UTC — Google owner-flow final checks
+
+80 focused tests/1,050 assertions PASS;432 affected Auth/Admin/Credits/Billing/Generation/pricing/owner-alert/bonus tests/5,959 assertions PASS, excluding four previously baseline-proven failing fixture classes. Signed RSA/JWKS fixtures verify true→Create20, false/missing token claim→original code before login/link/grant (even when userinfo says true), existing-email code protection, unknown/expired/tampered/missing token rejection, inbox/IP blocking, password setup/Forgot password/reset/password login and pending-grant recovery after a ledger failure. Final scripts/smoke.sh **58 PASS/zero FAIL/426 PHP assertions at390/1440**, now includes GoogleOwnerFlowTest.32 changed/new PHP/Blade lint, shell syntax, diff and unchanged Studio/Account inline-script checks PASS. LIVE SQL-guarded read-only Account/provider/route check PASS; no real OAuth/mail/password/credit writes. Exact PASS list and every prior removed/replaced item in [follow-up report](../reports/GOOGLE_SIGNIN_OWNER_FLOW_2026_11_30.md); [Master Record](../SHRANG_MASTER_RECORD.md). Owner review pending; no commit/push.
+
+
+## 2026-11-30 UTC — G5-SIGNUP-BONUS-01 / OWNER REVIEW PENDING
+
+422 affected isolated SQLite :memory: tests/5,649 assertions PASS;127 focused/1,634 PASS. Dedicated verification/idempotency/normalization/deletion/rolling-IP/Admin/legacy/alert/rollback/real signup-header-spoof cases pass; existing monitor six-hour cooldown proven. Eight auth missing-reservations fixture failures and two moderation failures independently baseline-reproduced, excluded from green scope. Final mandatory scripts/smoke.sh57 PASS/zero FAIL/260 PHP assertions at390/1440;24 changed/new PHP/Blade lint and diff review PASS. Exact PASS list in completion report. [Master Record](../SHRANG_MASTER_RECORD.md), [completion report](../reports/SIGNUP_BONUS_PROTECTION_2026_11_30.md).
+
+
 ## 2026-11-30 UTC — STEP11 / OWNER CONFIRMED / DONE / feature commit authorized
 
 Ajmal confirms pricing6/8/10, regeneration by length, Bed6/New cover3, free reels10/day, signup20, live package counts and Admin Pricing. STEP11 is DONE / PROTECTED; earlier pending-owner checkpoint below is historical. One explicit-path feature commit authorized with Master Record; no push. Prior57-PASS smoke and detailed checks/removal inventory retained. A fresh scripts/smoke.sh run is required after committing, reported with Git log and saved privately in the Step11 evidence directory. No product changes, new deployment/data mutation, paid provider/payment action or extra removal during commit preparation. Gate5 remains OPEN.

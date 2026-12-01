@@ -5,10 +5,10 @@ namespace App\Http\Controllers\Auth;
 use App\Http\Controllers\Controller;
 use App\Models\SocialIdentity;
 use App\Models\User;
-use App\Services\AdminSettingsService;
 use App\Services\EmailVerificationPolicy;
 use App\Services\GoogleAccountConfirmation;
 use App\Services\GoogleIdentityService;
+use App\Services\SignupBonusService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -27,38 +27,54 @@ class GoogleController extends Controller
     {
         try {
             $googleUser = Socialite::driver('google')->user();
-            [$subject, $email] = $identities->evidence($googleUser);
+            [$subject, $email, $verified] = $identities->evidence($googleUser, requireVerified: false);
             if (! SocialIdentity::where('provider', 'google')->where('provider_subject', $subject)->exists()
                 && ($existing = User::where('email', $email)->first())) {
                 app(GoogleAccountConfirmation::class)->start($request, $existing, $subject);
 
                 return redirect()->route('auth.google.confirm');
             }
-            $user = DB::transaction(function () use ($googleUser, $subject, $email, $identities) {
+            if (! $verified && ($linked = SocialIdentity::where('provider', 'google')->where('provider_subject', $subject)->first())) {
+                app(GoogleAccountConfirmation::class)->start($request, $linked->user, $subject, confirmLinkedSignIn: true);
+
+                return redirect()->route('auth.google.confirm');
+            }
+            $user = DB::transaction(function () use ($googleUser, $subject, $email, $verified, $identities, $request) {
+                DB::table('signup_bonus_state')->where('id', 1)->lockForUpdate()->firstOrFail();
                 $identity = SocialIdentity::where('provider', 'google')->where('provider_subject', $subject)->first();
                 if ($identity) {
-                    return $identity->user;
+                    $known = $identity->user;
+                    // Retry only an already-proven pending grant; never verify an existing address here.
+                    if ($known && $known->hasVerifiedEmail() && $known->signup_bonus_status === 'pending') {
+                        app(SignupBonusService::class)->grant($known);
+                    }
+
+                    return $known;
                 }
                 if (User::where('email', $email)->exists()) {
                     throw new RuntimeException('Independent account access required.');
-                }
-                $bonus = (int) \App\Services\PricingService::DEFAULTS['free_tier_bonus'];
-                try {
-                    $bonus = app(AdminSettingsService::class)->get('free_tier_bonus', $bonus);
-                } catch (\Exception $e) {
                 }
                 $user = User::create([
                     'email' => $email,
                     'name' => is_string($googleUser->getName()) && $googleUser->getName() !== ''
                         ? mb_substr($googleUser->getName(), 0, 255) : 'Shrang User',
                     'password' => str()->random(32),
-                    'preferred_language' => 'en', 'credit_balance' => $bonus,
+                    'preferred_language' => 'en', 'credit_balance' => 0,
                     'role' => 'user', 'is_active' => true,
                 ]);
-                $identities->connect($user, $subject);
+                $user->forceFill(['has_login_password' => false, 'email_verified_at' => $verified ? now() : null, 'signup_bonus_status' => 'pending', 'signup_bonus_ip_hash' => app(SignupBonusService::class)->ipHash($request->ip())])->save();
+                if ($verified) {
+                    $identities->connect($user, $subject);
+                    app(SignupBonusService::class)->grant($user);
+                }
 
                 return $user;
             });
+            if (! $verified) {
+                app(GoogleAccountConfirmation::class)->start($request, $user, $subject);
+
+                return redirect()->route('auth.google.confirm');
+            }
         } catch (\Exception $e) {
             // Identical guidance for collisions, malformed evidence and provider failures.
             return redirect()->route('login')->withErrors(['google' => 'Unable to complete Google Login. Try again, or use password recovery if needed.']);
@@ -68,18 +84,7 @@ class GoogleController extends Controller
         }
         Auth::login($user, true);
         $request->session()->regenerate();
-        if ($user->wasRecentlyCreated && app(EmailVerificationPolicy::class)->enabled()) {
-            try {
-                $user->sendEmailVerificationNotification();
-            } catch (\Exception $e) {
-                return redirect()->route('verification.notice')->with('error',
-                    'Please request a verification email to continue.');
-            }
 
-            return redirect()->route('verification.notice')->with('success',
-                'Your account was created. Check your email and verify your address before using Shrang.');
-        }
-
-        return redirect()->route('create')->with('success', 'Welcome to Shrang!');
+        return redirect()->route('create')->with('success', app(SignupBonusService::class)->message($user->fresh()->signup_bonus_status));
     }
 }

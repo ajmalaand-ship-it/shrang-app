@@ -1,5 +1,30 @@
 # Decision Register
 
+## 2026-11-30 UTC — Signup/Google package OWNER CONFIRMED / DONE / commit authorized
+
+Ajmal confirms abuse protection, fast verified Google signup20, Google-linked login guidance, eligibility-correct welcome/shared13 generation languages, uniform language-row layout and Admin Bonus blocked count. Bounded package/follow-ups OWNER CONFIRMED / DONE / PROTECTED. Authorizes one explicit-path commit `feat: signup bonus protection, faster Google sign-up, login guidance`, including both already-applied migrations and new tests; no push. Permanent never-remove/skip/replace-user-step rule retained verbatim in AGENTS.md/Master. Post-commit scripts/smoke.sh and git log -2 required; no new implementation or Gate closure. [Master Record](../SHRANG_MASTER_RECORD.md).
+
+
+## 2026-11-30 UTC — G5-WELCOME-LANGUAGE-01 / OWNER REVIEW PENDING
+
+Owner reports normalized Gmail alias0-credit test PASSED, accepting that observed rule only. Requests eligible-only live-setting verification promise in welcome, shared current13 generation-language list, uniform Create v2 native-left/English/check-right rows with native dir=auto, and exact “Free credits were already given to this email inbox. You can still use Shrang and buy credits anytime.” No functions/options removed and no commit. [Master Record](../SHRANG_MASTER_RECORD.md), [completion report](../reports/WELCOME_LANGUAGE_POLISH_2026_11_30.md).
+
+
+## 2026-11-30 UTC — G5-GOOGLE-PASSWORD-HELP-01 / OWNER REVIEW PENDING
+
+Owner reports Google-created users stuck on generic password-login failure and requests an optional first-ready-Song/Account password card without signup steps. Asked about historical hashes; owner explicitly chooses guidance for ALL Google-linked accounts, new/old, preserving every password: “This account is linked to Google. Tap Google Login to sign in, or Forgot password to set a new password.” This supersedes initial Google-only message specificity. Generic unknown/non-Google/inactive failures and original login limiter remain. Existing reset/password flows reused; no commit. [Master Record](../SHRANG_MASTER_RECORD.md), [completion report](../reports/GOOGLE_PASSWORD_HELP_2026_11_30.md).
+
+
+## 2026-11-30 UTC — Google owner flow / permanent user-step preservation rule
+
+Owner adds permanent rule: never remove/skip/replace existing user-facing steps/functions without explicit owner request; apparent redundancy requires STOP/ask. New valid verified Google email goes directly to Create with protected20 bonus/no forced password; existing-email code-before-link protections retained. HEAD actually rejected false/missing flags, and owner explicitly chooses reuse of the existing six-digit code flow for that branch. Optional Account Set a password reuses reset broker; Forgot password protected. Earlier replacement inventory audited, existing-account auto-verification removed; no commit. [Master Record](../SHRANG_MASTER_RECORD.md), [follow-up report](../reports/GOOGLE_SIGNIN_OWNER_FLOW_2026_11_30.md).
+
+
+## 2026-11-30 UTC — G5-SIGNUP-BONUS-01 / OWNER REVIEW PENDING
+
+Owner explicitly approves existing-first signup bonus protection: award20 only at verification (validated Google counts), normalized retained keyed inbox hashes,3/IP/rolling24h, adaptive owner-alert threshold50/3×7-day daily average, existing cooldown and Admin blocked count. Backup before migration; legacy balances unchanged; tests/smoke/removal review; no commit. Known resources/css/backups/ permanently owner-approved exclusion, local Git exclude and AGENTS.md note. Current Gate5 onboarding amendment; no Gate closure. [Master Record](../SHRANG_MASTER_RECORD.md), [completion report](../reports/SIGNUP_BONUS_PROTECTION_2026_11_30.md).
+
+
 ## 2026-11-30 UTC — STEP-8D owner acceptance and commit authorization
 
 Ajmal confirms Write for me end to end:3-minute Pashto, Next, edit, reload and song created. STEP-8D writer OWNER CONFIRMED / DONE / PROTECTED; commit all explicit Step8D paths with the exact requested feature message, excluding .claude/ and resources/css/backups/. No push. **Pashto pronunciation still not correct — owner will handle in a later dedicated pronunciation step.** That later quality scope is outside this acceptance/commit; existing G7-11/M-06 not closed or started. Earlier pending/no-commit checkpoints superseded for this package only; Gate5 stays OPEN. [Master Record](../SHRANG_MASTER_RECORD.md).

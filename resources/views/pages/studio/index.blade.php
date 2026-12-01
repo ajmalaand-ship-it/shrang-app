@@ -24,6 +24,9 @@ $displayTitle = $clip->display_title;
 @endphp
 
 <div class="studio-wrap">
+@if($showGooglePasswordReminder ?? false)
+    @include('partials.google-password-reminder', ['dismissible' => true])
+@endif
 
 {{-- Studio context --}}
 <div class="studio-context">

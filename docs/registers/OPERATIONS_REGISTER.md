@@ -1,5 +1,30 @@
 # Operations Register
 
+## 2026-11-30 UTC — Signup/Google package OWNER CONFIRMED / DONE / commit authorized
+
+Owner authorizes commit-only completion of already-published signup/Google/login/welcome/language/Admin package. Include existing100000/110000 migration files without rerunning migrations; prior verified backups/preservation evidence retained. No new deployment/cache/worker/database/provider/payment/worktree action for commit preparation. Local backup exclusion and private evidence remain outside Git. After commit, run isolated scripts/smoke.sh and preserve fresh output/PASS list under /home/shrang/experiments/signup-bonus-owner-confirmed-20261130; no amend/second commit/push implied. [Master Record](../SHRANG_MASTER_RECORD.md).
+
+
+## 2026-11-30 UTC — G5-WELCOME-LANGUAGE-01 / OWNER REVIEW PENDING
+
+No migration or production test business-data change. Backed up only published CSS privately, copied reviewed source with exact source/public/HTTPS200 parity; refreshed views as shrang, no config/global cache clear. Graceful queue restart ensures fresh WelcomeMail/LanguageService code; both existing worker units have new PIDs/active, no abrupt kill/new dispatch or real mail sent. SQL-guarded read-only blocked welcome/Create render PASS. Known resources/css/backups/ untouched; no worktree/staging/commit/push. [Master Record](../SHRANG_MASTER_RECORD.md), [completion report](../reports/WELCOME_LANGUAGE_POLISH_2026_11_30.md).
+
+
+## 2026-11-30 UTC — G5-GOOGLE-PASSWORD-HELP-01 / OWNER REVIEW PENDING
+
+Verified normal backup2026-11-30 23:42:28UTC DB restore/media PASS precedes sole110000 nullable password-state/dismissal migration.1,987 existing password hashes/balances/remember tokens and ledger count preserved; no inferred hash classification/backfill. LIVE reset-token table exists, no duplicate added. Source/public reminder JS identical; route/view caches refreshed as shrang, config untouched. SQL-guarded read-only Account/first-ready-Song Studio/route checks PASS. No real login/reset/dismiss/provider/payment/mail/test business-data action, worker restart, worktree, staging/commit/push. [Master Record](../SHRANG_MASTER_RECORD.md), [completion report](../reports/GOOGLE_PASSWORD_HELP_2026_11_30.md).
+
+
+## 2026-11-30 UTC — Google owner flow / permanent user-step preservation rule
+
+No new migration or live account/password/credit writes. Route/view caches refreshed as shrang for optional Account password-setup POST; config cache not cleared. LIVE read-only SQL-guarded Account rendering shows Set a password and original current-password form; cached route and ID-token provider registration PASS. All OAuth/code/password flows tested with synthetic tokens/mail/isolated SQLite; no real OAuth/reset mail, new worktree, staging, commit or push. [Master Record](../SHRANG_MASTER_RECORD.md), [follow-up report](../reports/GOOGLE_SIGNIN_OWNER_FLOW_2026_11_30.md).
+
+
+## 2026-11-30 UTC — G5-SIGNUP-BONUS-01 / OWNER REVIEW PENDING
+
+Verified backup2026-11-30 23:01:53UTC: DB restore/media PASS. Sole additive signup-bonus migration applied as shrang/PHP8.5;1,986 balances exactly preserved, ledger count unchanged,1,986 legacy handled/1,982 retained hashes. Admin read-only SQL-guarded render PASS/defaults3/50; views refreshed; no config clear/worker restart/live test signup/provider/payment/alert delivery. No worktree. Preserve hashing key on future rotation and all anti-abuse schema/history on rollback. [Master Record](../SHRANG_MASTER_RECORD.md), [completion report](../reports/SIGNUP_BONUS_PROTECTION_2026_11_30.md).
+
+
 ## 2026-11-30 UTC — STEP11 / OWNER CONFIRMED / DONE / feature commit authorized
 
 Ajmal confirms pricing6/8/10, regeneration by length, Bed6/New cover3, free reels10/day, signup20, live package counts and Admin Pricing. STEP11 is DONE / PROTECTED; earlier pending-owner checkpoint below is historical. One explicit-path feature commit authorized with Master Record; no push. Prior57-PASS smoke and detailed checks/removal inventory retained. A fresh scripts/smoke.sh run is required after committing, reported with Git log and saved privately in the Step11 evidence directory. No product changes, new deployment/data mutation, paid provider/payment action or extra removal during commit preparation. Gate5 remains OPEN.

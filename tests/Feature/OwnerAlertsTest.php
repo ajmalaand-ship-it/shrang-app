@@ -65,6 +65,22 @@ final class OwnerAlertsTest extends TestCase
         Mail::assertNothingSent();
     }
 
+    public function test_bonus_spike_uses_existing_owner_monitor_and_six_hour_cooldown(): void
+    {
+        DB::table('admin_settings')->insert(['key' => 'signup_bonus_alert_floor', 'value' => '2', 'cast' => 'int', 'label' => 'Synthetic floor']);
+        for ($i = 0; $i < 3; $i++) {
+            DB::table('signup_bonus_decisions')->insert(['outcome' => 'granted', 'created_at' => now()]);
+        }
+        $first = $this->monitor();
+        $this->assertContains('signup_bonus', $first['areas']);
+        $this->assertTrue($first['sent']);
+        $this->assertFalse($this->monitor()['sent']);
+        Mail::assertSentCount(1);
+        $this->travel(6)->hours();
+        $this->assertTrue($this->monitor()['sent']);
+        Mail::assertSentCount(2);
+    }
+
     public function test_worker_failure_sends_one_simple_owner_alert_and_cools_down(): void
     {
         $this->assertTrue($this->monitor(['worker' => false])['sent']);

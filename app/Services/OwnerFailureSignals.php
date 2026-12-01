@@ -38,6 +38,9 @@ class OwnerFailureSignals
         }
         try {
             DB::connection()->getPdo();
+            if ($bonus = app(SignupBonusService::class)->alert()) {
+                $issues['signup_bonus'] = $bonus;
+            }
             $stuck = app(OwnerQueueSignal::class)->collect();
             if ($stuck['queue'] !== []) {
                 $issues['queue'] = implode("\n", [...$queue, ...$stuck['queue']]);

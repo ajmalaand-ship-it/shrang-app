@@ -2196,9 +2196,9 @@ input[type="password"] {
 .create-v2 .create-v2__language-english { color: var(--sh-text-muted); font-size: .78rem; }
 .create-v2 .create-v2__check { display: grid; place-items: center; flex: 0 0 20px; width: 20px; height: 20px; font-size: .7rem; border: 1px solid var(--sh-border); border-radius: 50%; color: transparent; }
 .create-v2 .create-v2__style-card .create-v2__check, .create-v2 .create-v2__option-card .create-v2__check { position: absolute; top: .7rem; inset-inline-end: .7rem; }
-.create-v2 .create-v2__language-row { display: flex; align-items: center; gap: .8rem; padding: .75rem .95rem; border-radius: 0; border-width: 0 0 1px; }
+.create-v2 .create-v2__language-row { direction: ltr; text-align: left; display: flex; align-items: center; gap: .8rem; padding: .75rem .95rem; border-radius: 0; border-width: 0 0 1px; }
 .create-v2 .create-v2__language-row:last-child { border-bottom: 0; }
-.create-v2 .create-v2__language-row .create-v2__language-native { font-size: 1.05rem; flex: 1; }
+.create-v2 .create-v2__language-row .create-v2__language-native { font-size: 1.05rem; flex: 1; text-align: left; unicode-bidi: isolate; }
 .create-v2 .create-v2__language-row .create-v2__language-english { margin-inline-start: auto; }
 .create-v2 .create-v2__language-list { margin-top: .8rem; overflow: hidden; border: 1px solid var(--sh-border); border-radius: var(--sh-radius); }
 .create-v2 .create-v2__language-row:has(input:checked), .create-v2 .create-v2__voice-card:has(input:checked), .create-v2 .create-v2__option-card:has(input:checked), .create-v2 [aria-pressed="true"] { border-color: var(--sh-orange); background: color-mix(in srgb, var(--sh-orange) 10%, var(--sh-dark-2)); box-shadow: inset 0 0 0 1px var(--sh-orange); }

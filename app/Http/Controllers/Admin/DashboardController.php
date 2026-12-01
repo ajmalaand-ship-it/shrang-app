@@ -41,6 +41,7 @@ class DashboardController extends Controller
         )->first();
 
         $stats = [
+            'bonus_blocked' => app(\App\Services\SignupBonusService::class)->blockedCount(),
             'total_users' => User::count(),
             'total_clips' => (int) $clipCounts->sum(),
             'ready_clips' => (int) ($clipCounts['ready'] ?? 0),

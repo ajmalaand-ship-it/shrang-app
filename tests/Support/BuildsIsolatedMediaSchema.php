@@ -47,6 +47,9 @@ trait BuildsIsolatedMediaSchema
             $table->timestamps();
         });
 
+        (require database_path('migrations/2026_11_30_100000_add_signup_bonus_protection.php'))->up();
+        (require database_path('migrations/2026_11_30_110000_track_google_password_setup.php'))->up();
+
         (require database_path('migrations/2026_11_30_090000_create_reel_daily_usage.php'))->up();
 
         Schema::create('clips', function (Blueprint $table): void {

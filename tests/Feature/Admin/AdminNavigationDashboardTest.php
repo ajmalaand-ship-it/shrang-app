@@ -30,6 +30,7 @@ final class AdminNavigationDashboardTest extends TestCase
         self::assertSame(':memory:', config('database.connections.sqlite.database'));
         Schema::dropAllTables();
         $this->createSchema();
+        (require database_path('migrations/2026_11_30_100000_add_signup_bonus_protection.php'))->up();
         Cache::clear();
     }
 
@@ -164,7 +165,8 @@ final class AdminNavigationDashboardTest extends TestCase
         $this->actingAs($admin);
         app(DashboardController::class)->index(app(AdminSettingsService::class))->render();
 
-        self::assertLessThanOrEqual(7, $queries);
+        // One indexed aggregate for the requested bonus-blocked card.
+        self::assertLessThanOrEqual(8, $queries);
         self::assertSame(0, $retrieved['clips']);
         self::assertSame(5, $retrieved['jobs']);
         self::assertLessThanOrEqual(1, $retrieved['usage']);

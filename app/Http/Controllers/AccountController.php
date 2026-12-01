@@ -65,6 +65,19 @@ class AccountController extends Controller
         return redirect()->route('account')->with('success', 'Preferences saved.');
     }
 
+    public function requestPasswordSetup(Request $request): RedirectResponse
+    {
+        abort_unless($request->user()->socialIdentities()->where('provider', 'google')->exists(), 403);
+        // Reuse the normal broker and email proof, including its token expiry and throttle.
+        try {
+            \Illuminate\Support\Facades\Password::sendResetLink(['email' => $request->user()->email]);
+        } catch (\Throwable) {
+            \Illuminate\Support\Facades\Log::warning('Password setup request could not be completed.');
+        }
+
+        return redirect()->route('account')->with('success', 'If the request can be completed, a password setup link will arrive by email. Sign out before opening the link.');
+    }
+
     public function updatePassword(Request $request): RedirectResponse
     {
         $validated = $request->validate([

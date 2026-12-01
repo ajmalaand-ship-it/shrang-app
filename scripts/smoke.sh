@@ -22,9 +22,11 @@ export APP_CONFIG_CACHE=/tmp/shrang-phpunit-config-cache-disabled.php
 export APP_ROUTES_CACHE=/tmp/shrang-phpunit-routes-cache-disabled.php
 export LOG_CHANNEL=null CACHE_STORE=array SESSION_DRIVER=array QUEUE_CONNECTION=sync MAIL_MAILER=array
 export SHRANG_CORE_SMOKE_BROWSER=1 SHRANG_CORE_SMOKE_LOG="$SMOKE_EVIDENCE/browser.log"
+export SHRANG_PASSWORD_REMINDER_HTML="$SMOKE_EVIDENCE/password-reminder.html"
+export SHRANG_LANGUAGE_LAYOUT_HTML="$SMOKE_EVIDENCE/create-language.html"
 unset SHRANG_CORE_SMOKE_FAIL_FAST
 SMOKE_EXIT=0
-"$SMOKE_PHP" vendor/bin/phpunit tests/Feature/CoreSmokeTest.php tests/Feature/PricingTest.php --log-junit "$SMOKE_EVIDENCE/php.xml" > "$SMOKE_EVIDENCE/php.log" 2>&1 || SMOKE_EXIT=$?
+"$SMOKE_PHP" vendor/bin/phpunit tests/Feature/CoreSmokeTest.php tests/Feature/PricingTest.php tests/Feature/Auth/GoogleOwnerFlowTest.php tests/Feature/Auth/GooglePasswordHelpTest.php tests/Feature/WelcomeLanguagePolishTest.php --log-junit "$SMOKE_EVIDENCE/php.xml" > "$SMOKE_EVIDENCE/php.log" 2>&1 || SMOKE_EXIT=$?
 if [[ -f "$SMOKE_EVIDENCE/browser.log" ]]; then
     # Print only itemized results, never page bodies, URLs, secrets or exception traces.
     python - "$SMOKE_EVIDENCE/browser.log" <<'PY'
@@ -37,6 +39,8 @@ else
     echo 'FAIL browser smoke: runner did not complete startup'
     SMOKE_EXIT=1
 fi
+python tests/Frontend/GooglePasswordReminder.test.py "$SHRANG_PASSWORD_REMINDER_HTML" "$SMOKE_EVIDENCE" || SMOKE_EXIT=$?
+python tests/Frontend/CreateLanguageLayout.test.py "$SHRANG_LANGUAGE_LAYOUT_HTML" "$SMOKE_EVIDENCE" || SMOKE_EXIT=$?
 python - "$SMOKE_EVIDENCE/php.log" "$SMOKE_EVIDENCE/php.xml" <<'PY' || SMOKE_EXIT=1
 import json,sys,xml.etree.ElementTree as ET
 try:
@@ -50,6 +54,9 @@ if passed:
     print('PASS PHP: login/logout; product pages; Account persistence; Admin authorization/routes')
     print('PASS PHP: normal generation/billing workers with fake AI; fake checkout only; zero paid orders/external HTTP')
     print('PASS PHP: approved action pricing; length-based regeneration; frozen reservations; deletion-safe daily reel cap; pricing audits; live package math; new signup bonus and unchanged existing balances')
+    print('PASS PHP: Google verified ID token to Create with 20 credits; false/missing claim code step; existing-email code before linking; optional password setup and Forgot password')
+    print('PASS PHP: Google-linked login guidance; generic normal/unknown errors; original login throttle; first-password reset; first-ready-song reminder; durable owner-only dismissal and Account reminder')
+    print('PASS PHP: eligible-only welcome bonus promise/live setting; blocked inbox neutral email; shared 13 generation languages; approved blocked message; LTR language-row markup with native auto direction')
     print(f"PASS PHP assertions: {assertions}")
 else:
     print('FAIL PHP smoke: assertions, test safety, schema or browser flow failed')

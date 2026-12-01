@@ -4,10 +4,13 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Services\AccountWriteGuard;
+use App\Services\SignupBonusService;
 use Illuminate\Auth\Events\Verified;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 class EmailVerificationController extends Controller
@@ -41,22 +44,30 @@ class EmailVerificationController extends Controller
             ]);
         }
 
-        if ($user->hasVerifiedEmail()) {
+        if ($user->hasVerifiedEmail() && $user->signup_bonus_status !== 'pending') {
             return redirect()->route('login')->with('success', 'Email already verified. You can log in.');
         }
 
-        if ($user->markEmailAsVerified()) {
-            event(new Verified($user));
-        }
+        $message = DB::transaction(function () use ($user) {
+            $bonus = app(SignupBonusService::class);
+            // Serialize verification and its grant; failures remain retryable with the same signed link.
+            DB::table('signup_bonus_state')->where('id', 1)->lockForUpdate()->firstOrFail();
+            $current = AccountWriteGuard::lock((string) $user->id);
+            if (! $current->hasVerifiedEmail() && $current->markEmailAsVerified()) {
+                event(new Verified($current));
+            }
+
+            return $bonus->message($bonus->grant($current));
+        });
 
         if ((string) $authenticatedUserId === (string) $user->getAuthIdentifier()) {
             return redirect()->route('dashboard')->with(
                 'success',
-                'Email verified successfully. Your account is now verified.'
+                $user->signup_bonus_status === 'legacy' ? 'Email verified successfully. Your account is now verified.' : $message
             );
         }
 
-        return redirect()->route('login')->with('success', 'Email verified successfully. You can now log in.');
+        return redirect()->route('login')->with('success', $user->signup_bonus_status === 'legacy' ? 'Email verified successfully. You can now log in.' : $message);
     }
 
     public function resend(Request $request): RedirectResponse

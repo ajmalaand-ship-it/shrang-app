@@ -1,5 +1,30 @@
 # Defect and Risk Register
 
+## 2026-11-30 UTC — Signup/Google package OWNER CONFIRMED / DONE / commit authorized
+
+Owner confirms the bounded signup/Google/login/welcome/layout/Admin work; its reported issues are DONE / PROTECTED. No unrelated baseline fixture repair or broad Gate closure inferred. Retained anti-abuse history/hash material and unchanged legacy passwords/balances remain protected. Prior removal inventories reviewed; only explicitly owner-approved verified-new-Google step bypass, approved copy/layout changes and documented bug fixes remain; no unrelated deletion or new removal during commit preparation. [Master Record](../SHRANG_MASTER_RECORD.md).
+
+
+## 2026-11-30 UTC — G5-WELCOME-LANGUAGE-01 / OWNER REVIEW PENDING
+
+Owner-reported welcome could promise verification credits to an already-claimed inbox; old mail listed only6 languages and Create rows could flip in RTL. Bounded existing-first correction uses fresh account/current settings and existing inbox/IP predicate; neutral blocked mail; shared13 visible generation labels; LTR row/native auto text. Original protected receipts, grant locks/history, wizard choices/selection and RTL native script retained.126 affected tests plus four layout-browser cases PASS; owner review pending. [Master Record](../SHRANG_MASTER_RECORD.md), [completion report](../reports/WELCOME_LANGUAGE_POLISH_2026_11_30.md).
+
+
+## 2026-11-30 UTC — G5-GOOGLE-PASSWORD-HELP-01 / OWNER REVIEW PENDING
+
+G5-GOOGLE-PASSWORD-HELP-01 owner-reported Google user login dead end addressed. Random stored hashes cannot prove historical password state; owner explicitly broadens guidance to all Google-linked users rather than guessing/resetting credentials. Password state remains historicalNULL until proof, with optional card only and no login restriction.29 focused and387 affected tests plus390/1440 browser checks PASS. Original5/60 throttle/current-password validation/reset token proof, all hashes and playback remain protected. Owner review pending; no product Gate closure. [Master Record](../SHRANG_MASTER_RECORD.md), [completion report](../reports/GOOGLE_PASSWORD_HELP_2026_11_30.md).
+
+
+## 2026-11-30 UTC — Google owner flow / existing verification restored
+
+G5-SIGNUP-BONUS-01 follow-up: owner permanently prohibits removing/skipping/replacing user steps without explicit request. Removed the earlier existing-linked-account local auto-verification extension, so original local-verification policy remains; only already-proven pending grants retry. New verified Google-user bypass is now explicitly owner-approved. HEAD false/missing claims were rejected, and owner separately approved reusing the existing six-digit code service. All old collision/code protections retained, optional password setup added through the normal email reset broker, original password form/Forgot password retained. Focused80 and affected432 tests PASS; final smoke/inventory in [follow-up report](../reports/GOOGLE_SIGNIN_OWNER_FLOW_2026_11_30.md). Owner review pending; no commit or Gate closure.
+
+
+## 2026-11-30 UTC — G5-SIGNUP-BONUS-01 / protection implemented, owner review pending
+
+Immediate signup awards and missing inbox/IP reuse protection addressed within the expressly approved current Gate5 onboarding package. Shared transactional verification grant, retained keyed inbox claims/rolling IP decisions, Admin limits/blocked count and existing owner-alert cooldown extension implemented/published. Legacy1,986 balances and ledger unchanged after verified-backup additive migration.422 affected isolated tests PASS; ten unrelated fixture failures independently reproduced on unchanged HEAD and excluded from green scope. Retained hashes require preservation of hashing material during future application-key rotation; schema/history must survive rollback/deletion. No final Gate/product acceptance or commit. [Master Record](../SHRANG_MASTER_RECORD.md), [completion report](../reports/SIGNUP_BONUS_PROTECTION_2026_11_30.md).
+
+
 ## 2026-11-30 UTC — STEP-8D bounded owner closure / pronunciation later
 
 Owner confirms3-minute Pashto writer→Next→edit→reload→song creation. G5-STEP8D-TIMEOUT-01 and G5-STEP8D-NEXT-01 are OWNER CONFIRMED / DONE / PROTECTED within Step8D; earlier pending rows are historical. **Pashto pronunciation still not correct — owner will handle in a later dedicated pronunciation step.** Do not infer pronunciation-quality acceptance or close G7-11/M-06; no new quality work in this commit. Gate5 remains OPEN. Explicit-path feature commit authorized; no push. [Master Record](../SHRANG_MASTER_RECORD.md).

@@ -56,8 +56,10 @@ The smoke command must retain isolated SQLite :memory:, fake provider/payment tr
 
 ## Work rules
 
+- Never remove, skip or replace an existing user-facing step or function (sign-up, login, verification, payment, sharing, playback, etc.) unless the owner explicitly asks. If something looks redundant, STOP and ask first.
 - Work one task at a time.
 - Do not mix unrelated changes.
+- `resources/css/backups/` is a known, owner-approved local backup exclusion (also in `.git/info/exclude`); never touch it or treat it as unrelated dirty work requiring confirmation.
 - Do not use `git add .`.
 - Do not commit without Ajmal’s explicit approval.
 - Do not print secrets, `.env` values, API keys, tokens, private keys, webhook secrets, credential paths, provider response bodies, prompts, full lyrics, or base64 media.

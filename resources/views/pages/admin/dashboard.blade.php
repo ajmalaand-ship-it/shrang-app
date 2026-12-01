@@ -4,6 +4,7 @@
 
 
 <div class="admin-stats">
+    <div class="sh-card admin-stat"><div class="sh-card__body"><div class="admin-stat__label">Bonus blocked · last 24 hours</div><div class="admin-stat__number">{{ number_format($stats['bonus_blocked']) }}</div></div></div>
     <div class="sh-card admin-stat">
         <div class="sh-card__body">
             <div class="admin-stat__label">Total Users</div>

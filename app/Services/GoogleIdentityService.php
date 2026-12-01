@@ -12,19 +12,21 @@ use RuntimeException;
 
 class GoogleIdentityService
 {
-    public function evidence(GoogleUser $googleUser): array
+    public function evidence(GoogleUser $googleUser, bool $requireVerified = true): array
     {
         $raw = $googleUser->getRaw();
         $subject = $googleUser->getId();
         $email = $googleUser->getEmail();
+        $verified = $raw['email_verified'] ?? null;
         if (! is_string($subject) || $subject === '' || strlen($subject) > 255
-            || trim($subject) !== $subject || ($raw['email_verified'] ?? null) !== true
+            || trim($subject) !== $subject || ($requireVerified && $verified !== true)
+            || ($verified !== null && ! is_bool($verified))
             || ! is_string($email)
             || Validator::make(['email' => $email], ['email' => ['required', 'email', 'max:255']])->fails()) {
             throw new RuntimeException('Invalid Google identity evidence.');
         }
 
-        return [$subject, $email];
+        return [$subject, $email, $verified === true];
     }
 
     public function connect(User $user, string $subject): SocialIdentity

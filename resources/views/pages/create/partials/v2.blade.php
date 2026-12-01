@@ -1,11 +1,8 @@
 @php
     $lyricsWriterEnabled = app(\App\Services\AdminSettingsService::class)->lyricsEnabled();
-    $languageNames = \Illuminate\Support\Facades\Lang::get('ui.create_v2.languages', [], 'en');
-    $codes = ['ps', 'en', 'fa_af', 'fa_ir', 'ur', 'ar', 'hi', 'de', 'es', 'fr', 'pt', 'ja', 'ko'];
-    $v2Languages = [];
+    $v2Languages = app(\App\Services\LanguageService::class)->generationLanguages();
     $v2Styles = [];
-    foreach ($codes as $code) {
-        $v2Languages[$code] = ['native' => $languageNames[$code.'_native'], 'english' => $languageNames[$code.'_english']];
+    foreach (array_keys($v2Languages) as $code) {
         $v2Styles[$code] = app(\App\Services\PromptService::class)->getStylesForLanguage($code);
     }
     uasort($v2Languages, fn ($a, $b) => strcmp($a['english'], $b['english']));
@@ -63,7 +60,7 @@
                 <h3 class="create-v2__choose-heading">Choose another language</h3>
                 <label class="create-v2__search"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><input type="search" id="create-v2-language-search" placeholder="Search languages" aria-label="Search languages" autocomplete="off"></label>
                 <div class="create-v2__language-list">
-                    @foreach($v2Languages as $code => $names)<label class="create-v2__language-row" @if($lengthLanguage === $code) hidden @endif data-search="{{ $names['native'].' '.$names['english'] }}"><input type="radio" name="language" value="{{ $code }}" @checked($lengthLanguage === $code)><span class="create-v2__language-native" dir="auto">{{ $names['native'] }}</span><span class="create-v2__language-english">{{ $names['english'] }}</span><span class="create-v2__check" aria-hidden="true">✓</span></label>@endforeach
+                    @foreach($v2Languages as $code => $names)<label class="create-v2__language-row" dir="ltr" @if($lengthLanguage === $code) hidden @endif data-search="{{ $names['native'].' '.$names['english'] }}"><input type="radio" name="language" value="{{ $code }}" @checked($lengthLanguage === $code)><span class="create-v2__language-native" dir="auto">{{ $names['native'] }}</span><span class="create-v2__language-english">{{ $names['english'] }}</span><span class="create-v2__check" aria-hidden="true">✓</span></label>@endforeach
                 </div><p id="create-v2-language-empty" class="create-v2__empty" role="status" hidden>No language found. Try its English name.</p>
                 <button type="button" class="sh-btn sh-btn--ghost create-v2__bed-link" id="create-v2-open-bed">Make background music instead <span aria-hidden="true">→</span></button>
             </section>

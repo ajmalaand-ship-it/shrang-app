@@ -37,6 +37,9 @@ class AppServiceProvider extends ServiceProvider
     }
     public function boot(): void
     {
+        \Laravel\Socialite\Facades\Socialite::extend('google', fn ($app) => \Laravel\Socialite\Facades\Socialite::buildProvider(
+            \App\Services\Auth\GoogleIdTokenProvider::class, $app['config']['services.google']
+        ));
         \Illuminate\Pagination\Paginator::useBootstrap();
         $this->app->useLangPath(resource_path("lang"));
         \Illuminate\Support\Facades\View::composer(['welcome','auth.register','pages.create.*','pages.studio.*','pages.credits.index','pages.static.*'],function($view){

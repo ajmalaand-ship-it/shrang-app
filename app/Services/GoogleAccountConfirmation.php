@@ -15,9 +15,10 @@ class GoogleAccountConfirmation
 {
     public const SESSION_KEY = 'google_confirmation';
 
-    public function start(Request $request, User $user, string $subject): void
+    public function start(Request $request, User $user, string $subject, bool $confirmLinkedSignIn = false): void
     {
-        if (! $user->is_active || $user->socialIdentities()->where('provider', 'google')->exists()) {
+        $linked = $user->socialIdentities()->where('provider', 'google')->first();
+        if (! $user->is_active || ($linked && (! $confirmLinkedSignIn || ! hash_equals($linked->provider_subject, $subject)))) {
             throw new RuntimeException('Confirmation unavailable.');
         }
         $this->discard($request);

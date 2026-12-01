@@ -54,6 +54,21 @@
         </div>
     </div>
 
+    <section class="sh-card"><div class="sh-card__body">
+        <h2>Signup bonus protection</h2>
+        <p>Extra signups still work without a bonus. Limits apply when verified accounts claim their bonus.</p>
+        @foreach(['signup_bonus_ip_limit' => ['Bonus grants per IP · rolling 24 hours', 3], 'signup_bonus_alert_floor' => ['Owner alert minimum · grants in 24 hours', 50]] as $key => [$label, $default])
+        <form method="POST" action="{{ route('admin.settings.update') }}" style="margin:16px 0">
+            @csrf
+            <input type="hidden" name="key" value="{{ $key }}">
+            <label class="sh-label" for="{{ $key }}">{{ $label }}</label>
+            <input class="sh-input" id="{{ $key }}" type="number" name="value" min="0" max="1000000" required value="{{ app(\App\Services\AdminSettingsService::class)->get($key, $default) }}">
+            <button type="submit" class="sh-btn sh-btn--primary">Save</button>
+        </form>
+        @endforeach
+        <p>After seven days, alerts use the greater of the minimum and three times the previous seven complete days' daily average.</p>
+    </div></section>
+
     <section class="sh-card" aria-labelledby="pricing-settings-title"><div class="sh-card__body">
         <h2 id="pricing-settings-title">{{ __('ui.pricing_live.heading') }}</h2>
         @foreach($pricingSettings as $key=>$priceSetting)

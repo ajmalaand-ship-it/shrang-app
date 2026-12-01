@@ -264,9 +264,12 @@ class PricingTest extends TestCase
         $this->mock(TurnstileVerifier::class)->shouldReceive('passes')->once()->andReturn(true);
         $this->post(route('register.store'), ['name' => 'Synthetic signup', 'email' => 'pricing-signup@example.test', 'password' => 'Synthetic-password-2026', 'password_confirmation' => 'Synthetic-password-2026', 'cf-turnstile-response' => 'synthetic', 'language' => 'en'])->assertSessionHasNoErrors()->assertRedirect();
         $new = User::where('email', 'pricing-signup@example.test')->firstOrFail();
-        $this->assertSame(20, $new->credit_balance);
+        $this->assertSame(0, $new->credit_balance);
+        $new->markEmailAsVerified();
+        app(\App\Services\SignupBonusService::class)->grant($new);
+        $this->assertSame(20, $new->fresh()->credit_balance);
         $this->assertSame(28, $existing->fresh()->credit_balance);
-        Mail::assertQueued(WelcomeMail::class, fn ($mail) => $mail->credits === 20);
+        Mail::assertQueued(WelcomeMail::class, fn ($mail) => $mail->credits === 0);
         $receipt = (new WelcomeMail($existing, 28))->render();
         $this->assertStringContainsString('28 free credits', $receipt);
         Http::assertNothingSent();

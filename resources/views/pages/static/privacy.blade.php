@@ -26,7 +26,7 @@
 
 <div class="sh-card"><div class="sh-card__body">
 <h3 class="sh-heading--sm" style="margin-bottom:0.75rem;">Your Rights</h3>
-<p class="sh-text-muted">You can delete your account and all associated data at any time from your Account Settings page. You can also request a copy of your data by contacting support.</p>
+<p class="sh-text-muted">You can delete your account and clips at any time from your Account Settings page. We retain keyed hashes of signup inboxes and network addresses, plus bonus decision counts and dates, to prevent repeated free-credit claims after account deletion. These anti-abuse records do not store your raw email or IP address. You can also request a copy of your data by contacting support.</p>
 </div></div>
 
 <div class="sh-card"><div class="sh-card__body">

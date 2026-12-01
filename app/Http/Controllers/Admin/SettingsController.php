@@ -52,6 +52,20 @@ class SettingsController extends Controller
 
     public function update(Request $request): RedirectResponse
     {
+        if (is_string($request->input('key')) && array_key_exists($request->input('key'), \App\Services\SignupBonusService::LIMITS)) {
+            $key = $request->input('key');
+            $value = (int) $request->validate(['value' => ['required', 'integer', 'min:0', 'max:1000000']])['value'];
+            DB::transaction(function () use ($key, $value, $request) {
+                $row = AdminSetting::firstOrCreate(['key' => $key], ['value' => (string) \App\Services\SignupBonusService::LIMITS[$key], 'cast' => 'int', 'group' => 'auth', 'label' => $key, 'is_public' => false]);
+                $row = AdminSetting::whereKey($row->id)->lockForUpdate()->firstOrFail();
+                $before = (int) $row->value;
+                $this->settings->set($key, $value, (string) $request->user()->id);
+                \App\Models\AuditLog::create(['actor_id' => $request->user()->id, 'actor_type' => 'admin', 'action' => 'signup_bonus.setting.updated', 'target_type' => 'setting', 'before' => [$key => $before], 'after' => [$key => $value], 'created_at' => now()]);
+                DB::afterCommit(fn () => $this->settings->flush($key));
+            });
+
+            return redirect()->route('admin.settings.index')->with('success', 'Signup bonus protection updated.');
+        }
         if (is_string($request->input('key')) && array_key_exists($request->input('key'), \App\Services\PricingService::DEFAULTS)) {
             $value=$request->validate(['value'=>['required','integer','min:0','max:1000000']])['value'];
             $this->settings->setPricing((string)$request->input('key'),(int)$value,(string)$request->user()->id);

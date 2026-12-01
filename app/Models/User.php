@@ -29,6 +29,9 @@ class User extends Authenticatable implements MustVerifyEmailContract
     protected $hidden = [
         'password',
         'remember_token',
+        'signup_bonus_ip_hash',
+        'has_login_password',
+        'password_reminder_dismissed_at',
     ];
 
     protected function casts(): array
@@ -38,7 +41,26 @@ class User extends Authenticatable implements MustVerifyEmailContract
             'is_active' => 'boolean',
             'credit_balance' => 'integer',
             'password' => 'hashed',
+            'has_login_password' => 'boolean',
+            'password_reminder_dismissed_at' => 'datetime',
         ];
+    }
+
+    protected static function booted(): void
+    {
+        static::saving(function (User $user) {
+            // All existing password/reset/rehash paths pass here. Never change a password itself.
+            if ($user->exists && $user->isDirty('password') && array_key_exists('has_login_password', $user->getAttributes())) {
+                $user->setAttribute('has_login_password', true);
+            }
+        });
+    }
+
+    public function needsGooglePasswordSetup(): bool
+    {
+        return array_key_exists('has_login_password', $this->getAttributes())
+            && $this->has_login_password !== true
+            && $this->socialIdentities()->where('provider', 'google')->exists();
     }
 
     public function socialIdentities(): HasMany

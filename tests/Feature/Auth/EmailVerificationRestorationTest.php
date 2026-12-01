@@ -45,6 +45,8 @@ class EmailVerificationRestorationTest extends TestCase
             $table->rememberToken();
             $table->timestamps();
         });
+        (require database_path('migrations/2026_11_30_100000_add_signup_bonus_protection.php'))->up();
+        (require database_path('migrations/2026_11_30_110000_track_google_password_setup.php'))->up();
         Schema::create('admin_settings', function (Blueprint $table): void {
             $table->id();
             $table->string('key')->unique();
@@ -146,7 +148,7 @@ class EmailVerificationRestorationTest extends TestCase
         $response->assertRedirect(route('create'));
         $user = User::where('email', 'verify-test@example.com')->firstOrFail();
         $this->assertNull($user->email_verified_at);
-        $this->assertSame(20, $user->credit_balance);
+        $this->assertSame(0, $user->credit_balance);
         $this->assertAuthenticatedAs($user);
         Mail::assertQueued(WelcomeMail::class, 1);
         Notification::assertNothingSent();
@@ -164,7 +166,7 @@ class EmailVerificationRestorationTest extends TestCase
         $user = User::where('email', 'verify-test@example.com')->firstOrFail();
         $response->assertRedirect(route('verification.notice'));
         $this->assertNull($user->email_verified_at);
-        $this->assertSame(20, $user->credit_balance);
+        $this->assertSame(0, $user->credit_balance);
         Mail::assertQueued(WelcomeMail::class, 1);
         Notification::assertSentTo($user, VerifyEmail::class);
         $this->get(route('verification.notice'))

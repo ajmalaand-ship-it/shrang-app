@@ -21,6 +21,8 @@ class LanguageService
      */
     public const INTERFACE = ['en', 'ps', 'fa'];
 
+    public const GENERATION = ['ps', 'en', 'fa_af', 'fa_ir', 'ur', 'ar', 'hi', 'de', 'es', 'fr', 'pt', 'ja', 'ko'];
+
     public const RTL_LANGUAGES = ['ps', 'fa', 'fa_af', 'fa_ir', 'ur', 'ar'];
 
     public function resolve(string $code): string
@@ -51,6 +53,17 @@ class LanguageService
     public function isRtl(string $code): bool
     {
         return in_array($code, self::RTL_LANGUAGES, true);
+    }
+
+    public function generationLanguages(): array
+    {
+        $names = \Illuminate\Support\Facades\Lang::get('ui.create_v2.languages', [], 'en');
+        $languages = [];
+        foreach (self::GENERATION as $code) {
+            $languages[$code] = ['native' => $names[$code.'_native'], 'english' => $names[$code.'_english']];
+        }
+
+        return $languages;
     }
 
     public function supportedLanguages(): array

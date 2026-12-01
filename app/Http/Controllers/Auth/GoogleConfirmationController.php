@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Services\GoogleAccountConfirmation;
+use App\Services\SignupBonusService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -21,10 +22,17 @@ class GoogleConfirmationController extends Controller
             if (! $user) {
                 return back()->withErrors(['confirmation' => 'The code is incorrect. Try again.']);
             }
+            $bonus = app(SignupBonusService::class);
+            $status = $bonus->grant($user);
             Auth::login($user, true);
             $request->session()->regenerate();
 
-            return redirect()->route('create')->with('success', 'Google Login added to your Shrang account.');
+            $message = 'Google Login added to your Shrang account.';
+            if (in_array($status, ['granted', 'blocked_email', 'blocked_ip'], true)) {
+                $message .= ' '.$bonus->message($status);
+            }
+
+            return redirect()->route('create')->with('success', $message);
         } catch (\Throwable $e) {
             return $this->restart();
         }

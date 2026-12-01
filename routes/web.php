@@ -144,6 +144,8 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/account', [AccountController::class, 'show'])->name('account');
     Route::patch('/account/profile', [AccountController::class, 'updateProfile'])->name('account.profile');
     Route::patch('/account/preferences', [AccountController::class, 'updatePreferences'])->name('account.preferences');
+    Route::post('/studio/{clip}/password-reminder/dismiss', [ClipController::class, 'dismissPasswordReminder'])->middleware('throttle:20,1,password-reminder:')->name('studio.password-reminder.dismiss');
+    Route::post('/account/password/setup', [AccountController::class, 'requestPasswordSetup'])->middleware('throttle:3,1,account-password-setup:')->name('account.password.setup');
     Route::patch('/account/password', [AccountController::class, 'updatePassword'])->name('account.password');
     Route::delete('/account', [AccountController::class, 'destroy'])->name('account.destroy');
 });
