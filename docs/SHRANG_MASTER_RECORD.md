@@ -2,10 +2,20 @@
 
 **Purpose:** The current factual record of Shrang development and operation.
 
-**Last updated:** 2026-11-30 UTC (signup/Google/login/welcome/language package OWNER CONFIRMED / DONE / PROTECTED; commit authorized; fresh post-commit smoke required; no push).
+**Last updated:** 2026-11-30 UTC (owner confirmation now authorizes immediate explicit-path commit; owner alone pushes; previous package post-commit smoke verified).
 
-**Verified through Git commit:** `7d67b38112dac1372247edfc18155d649403dc4f` (reviewed input HEAD; this owner-authorized completion commit records its own final hash through Git).
+**Verified through Git commit:** `0ce311261f72515ac400c437d10c72482bd16358` (reviewed input HEAD; this workflow-rule commit records its own final hash through Git).
 
+
+## 2026-11-30 UTC — Permanent workflow rule / owner confirmation authorizes immediate commit
+
+**New standing owner authorization (adopted in AGENTS.md and this Master Record):** When the owner confirms a step works (e.g. "confirmed", "works", "OK"), immediately commit that step yourself by explicit paths only (never `git add .`), update the Master Record, run `scripts/smoke.sh`, and report the commit hash + PASS count — no separate commit request needed. Never push; the owner pushes to GitHub at the end of each session.
+
+Confirmation must concern the current step working; it authorizes that step's bounded completion package, not unrelated or unconfirmed work. Explicit owner authorization can also permit a commit. This supersedes any older requirement for a separate commit request after a step has been confirmed. Existing safety/stop conditions, the never-remove-user-functions rule, isolated smoke barrier and explicit-path staging remain protected. Push remains reserved to Ajmal at session end; assistants never push.
+
+**Previous package verified:** current input HEAD `0ce311261f72515ac400c437d10c72482bd16358`, signup/Google/login/welcome/language package OWNER CONFIRMED / DONE / PROTECTED, clean working tree. Its requested fresh post-commit smoke completed **66 PASS /zero FAIL /619 PHP assertions** at390/1440; exact output/PASS list retained under `/home/shrang/experiments/signup-bonus-owner-confirmed-20261130/`. This closes that earlier post-commit check instruction without amending its commit. Gate5 remains OPEN.
+
+**This governance update:** only AGENTS.md and this Master Record change; the old separate-approval-only sentence is replaced by the owner's standing confirmation authorization, with unconfirmed work still requiring explicit approval. No product function/code removed or changed; no deployment, migration, config/cache/worker/provider/payment/business-data action. Commit these two explicit paths, then run fresh scripts/smoke.sh and report its result/hash. Preserve evidence under `/home/shrang/experiments/confirmed-step-workflow-20261130/`; no push. The future smoke result is not pre-claimed here, and the new commit hash is obtained from Git rather than written recursively into this same commit.
 
 ## 2026-11-30 UTC — SIGNUP / GOOGLE / LOGIN / WELCOME / LANGUAGE / OWNER CONFIRMED / DONE / PROTECTED / COMMIT AUTHORIZED
 

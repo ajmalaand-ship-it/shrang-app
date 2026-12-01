@@ -61,7 +61,8 @@ The smoke command must retain isolated SQLite :memory:, fake provider/payment tr
 - Do not mix unrelated changes.
 - `resources/css/backups/` is a known, owner-approved local backup exclusion (also in `.git/info/exclude`); never touch it or treat it as unrelated dirty work requiring confirmation.
 - Do not use `git add .`.
-- Do not commit without Ajmal’s explicit approval.
+- When the owner confirms a step works (e.g. "confirmed", "works", "OK"), immediately commit that step yourself by explicit paths only (never `git add .`), update the Master Record, run `scripts/smoke.sh`, and report the commit hash + PASS count — no separate commit request needed. Never push; the owner pushes to GitHub at the end of each session.
+- Do not commit an unconfirmed step unless Ajmal explicitly authorizes it.
 - Do not print secrets, `.env` values, API keys, tokens, private keys, webhook secrets, credential paths, provider response bodies, prompts, full lyrics, or base64 media.
 - Do not run AI generation, payment actions, migrations, destructive commands, queue jobs, or database writes unless explicitly approved.
 - Do not repeat existing features as “new.” Classify work as:
