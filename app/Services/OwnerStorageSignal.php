@@ -8,6 +8,12 @@ class OwnerStorageSignal
 
     public const CRITICAL = 90;
 
+    public const TEMP_PATHS = ['/home/shrang/.tmp', '/home/shrang/.tmp/runtime',
+        '/home/shrang/laravel-app/storage/app/runtime-temp', '/home/.agent-tmp',
+        '/home/ajmalaand/.tmp', '/home/shelf/.tmp', '/home/personal/.tmp', '/home/shrang/.cache/pip',
+        '/home/shrang/.tmp/experiments', '/home/.agent-cache/root/pip',
+        '/home/ajmalaand/.cache/pip', '/home/shelf/.cache/pip', '/home/personal/.cache/pip'];
+
     /**
      * Alert lines for disks at or above the warning level, keyed by cooldown area.
      * Only path names, sizes and account names are reported; file contents are never read.
@@ -35,8 +41,8 @@ class OwnerStorageSignal
     private function fromObserver(mixed $observed): array
     {
         $disks = [];
-        foreach (is_array($observed) ? array_slice($observed, 0, 4) : [] as $disk) {
-            if (! is_array($disk) || ! in_array($disk['mount'] ?? null, ['/tmp', '/'], true) || ! is_int($disk['percent'] ?? null)
+        foreach (is_array($observed) ? array_slice($observed, 0, 16) : [] as $disk) {
+            if (! is_array($disk) || ! in_array($disk['mount'] ?? null, ['/tmp', '/', ...self::TEMP_PATHS], true) || ! is_int($disk['percent'] ?? null)
                 || ! is_int($disk['used'] ?? null) || ! is_int($disk['size'] ?? null)) {
                 continue;
             }
@@ -65,7 +71,7 @@ class OwnerStorageSignal
     {
         $disks = [];
         // /tmp by name: sys_get_temp_dir() follows TMPDIR and may point elsewhere.
-        foreach (array_unique([storage_path(), '/tmp', sys_get_temp_dir()]) as $path) {
+        foreach (array_unique([storage_path(), '/tmp', sys_get_temp_dir(), config('temporary.root', storage_path('app/runtime-temp')), ...self::TEMP_PATHS]) as $path) {
             [$total, $free] = $this->space($path) ?? [0, 0];
             if ($total <= 0) {
                 continue;

@@ -29,7 +29,7 @@ final class TestEnvironmentSafety
 
         $configCache = self::stringValue($environment['APP_CONFIG_CACHE'] ?? null);
 
-        if ($configCache !== '/tmp/shrang-phpunit-config-cache-disabled.php' || is_file($configCache)) {
+        if ($configCache !== '/home/.agent-tmp/shrang-phpunit-config-cache-disabled.php' || is_file($configCache)) {
             self::block('APP_CONFIG_CACHE must point to the approved non-existent isolated test cache path.');
         }
     }

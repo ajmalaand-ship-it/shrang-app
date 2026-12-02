@@ -39,6 +39,11 @@ class BackupSignalTests(unittest.TestCase):
 
 
 class DiskSignalTests(unittest.TestCase):
+    def test_home_temp_directories_remain_in_the_existing_observer(self):
+        for path in ['/home/shrang/.tmp', '/home/shrang/.tmp/runtime', '/home/.agent-tmp',
+                     '/home/ajmalaand/.tmp', '/home/shelf/.tmp', '/home/personal/.tmp', '/home/shrang/.cache/pip']:
+            self.assertIn(path, monitor.DISKS)
+
     def space(self, used_percent):
         # 1000 blocks of 4096 bytes, none reserved, so df-style percent equals used blocks / 10.
         return type('Space', (), {'f_blocks': 1000, 'f_bfree': 1000 - used_percent * 10, 'f_bavail': 1000 - used_percent * 10, 'f_frsize': 4096})()

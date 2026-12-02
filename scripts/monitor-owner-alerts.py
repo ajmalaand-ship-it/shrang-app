@@ -17,7 +17,11 @@ import signal
 ROOT = Path('/home/shrang/laravel-app')
 BACKUP = Path('/home/shrang/backups/current/backup.log')
 STATUS = Path('/run/shrang-owner-alerts')
-DISKS = ('/tmp', '/')
+DISKS = ('/tmp', '/', '/home/shrang/.tmp', '/home/shrang/.tmp/runtime',
+         '/home/shrang/laravel-app/storage/app/runtime-temp', '/home/.agent-tmp',
+         '/home/ajmalaand/.tmp', '/home/shelf/.tmp', '/home/personal/.tmp',
+         '/home/shrang/.cache/pip', '/home/shrang/.tmp/experiments', '/home/.agent-cache/root/pip',
+         '/home/ajmalaand/.cache/pip', '/home/shelf/.cache/pip', '/home/personal/.cache/pip')
 WARNING = 80
 SCAN_SECONDS = 40
 REUSE_SECONDS = 3600

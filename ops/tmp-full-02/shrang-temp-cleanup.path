@@ -1,0 +1,9 @@
+[Unit]
+Description=Request the existing Shrang cleanup service after a low-space check
+
+[Path]
+PathChanged=/home/shrang/.tmp/runtime/.cleanup-request
+Unit=shrang-temp-cleanup.service
+
+[Install]
+WantedBy=multi-user.target

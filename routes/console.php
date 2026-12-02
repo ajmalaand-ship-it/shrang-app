@@ -11,8 +11,12 @@ Artisan::command('inspire', function () {
 // Release expired credit reservations every 5 minutes
 Schedule::command('credits:release-expired')->everyFiveMinutes();
 
-// Application-owned temp storage only; never traverses system temp directories.
-Schedule::command('media:cleanup-temp --apply')->dailyAt('01:30')->withoutOverlapping();
+// media:cleanup-temp is now owned by shrang-temp-cleanup.timer (hourly).
+// One service runs this existing command as shrang and the safe /tmp pass as root.
+// Keep application cleanup running until the owner installs that root service.
+if (! config('temporary.system_timer', false)) {
+    Schedule::command('media:cleanup-temp --apply')->hourly()->withoutOverlapping();
+}
 
 // Prune failed jobs daily
 Schedule::command('queue:prune-failed')->daily();

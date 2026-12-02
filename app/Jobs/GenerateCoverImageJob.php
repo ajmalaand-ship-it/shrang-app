@@ -22,6 +22,7 @@ use Illuminate\Support\Facades\Storage;
 class GenerateCoverImageJob implements ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
+    use \App\Jobs\Concerns\UsesGenerationTemporaryStorage;
 
     public int $timeout = 180;
 
@@ -40,6 +41,11 @@ class GenerateCoverImageJob implements ShouldQueue
     ) {}
 
     public function handle(PromptService $promptService, GeminiProvider $gemini, GenerationBillingService $billing, MediaStorageService $mediaStorage): void
+    {
+        $this->withTemporaryStorage((string) ($this->params['generation_job_id'] ?? ''), fn () => $this->generateWithTemporaryStorage($promptService, $gemini, $billing, $mediaStorage));
+    }
+
+    private function generateWithTemporaryStorage(PromptService $promptService, GeminiProvider $gemini, GenerationBillingService $billing, MediaStorageService $mediaStorage): void
     {
         $genJob = AccountWriteGuard::startGeneration((string) ($this->params['generation_job_id'] ?? ''));
         if (! $genJob) {
@@ -113,6 +119,10 @@ class GenerateCoverImageJob implements ShouldQueue
                             }
                         } catch (\Throwable $cropErr) {
                             Log::warning('Cover border crop failed', ['clip_id' => $this->clipId, 'exception' => $cropErr::class]);
+                        } finally {
+                            if (isset($tmpOut) && is_file($tmpOut)) {
+                                @unlink($tmpOut);
+                            }
                         }
                     }
 

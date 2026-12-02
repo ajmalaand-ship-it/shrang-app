@@ -17,5 +17,5 @@ return [
         'overlays',
         'diagnostics',
     ],
-    'temp_retention_hours' => 48,
+    'temp_retention_hours' => 6,
 ];

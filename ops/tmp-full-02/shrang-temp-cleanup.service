@@ -1,0 +1,18 @@
+[Unit]
+Description=Shrang hourly application and system temporary-file cleanup
+After=local-fs.target
+
+[Service]
+Type=oneshot
+Environment=TMPDIR=/home/shrang/.tmp/runtime
+Environment=TMP=/home/shrang/.tmp/runtime
+Environment=TEMP=/home/shrang/.tmp/runtime
+Environment=MAGICK_TEMPORARY_PATH=/home/shrang/.tmp/runtime
+WorkingDirectory=/home/shrang/laravel-app
+# Free shared /tmp before booting Laravel: MySQL may need it to answer queries.
+ExecStart=/usr/bin/python3 /usr/local/libexec/shrang-temp-cleanup --system-tmp --apply
+ExecStart=/usr/bin/python3 /usr/local/libexec/shrang-temp-cleanup --application --apply
+TimeoutStartSec=15min
+UMask=0077
+StandardOutput=journal
+StandardError=journal

@@ -1,0 +1,11 @@
+[Unit]
+Description=Run the existing Shrang temp cleanup every hour
+
+[Timer]
+OnCalendar=hourly
+Persistent=true
+RandomizedDelaySec=60
+Unit=shrang-temp-cleanup.service
+
+[Install]
+WantedBy=timers.target

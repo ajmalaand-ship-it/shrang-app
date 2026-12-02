@@ -6,6 +6,7 @@ use App\Models\Clip;
 use App\Models\MediaAsset;
 use App\Models\User;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Artisan;
 use Tests\Support\BuildsIsolatedMediaSchema;
 use Tests\TestCase;
 
@@ -55,6 +56,21 @@ class MediaOperationsCommandTest extends TestCase
         Storage::disk('media_temp')->assertMissing('overlays/old.tmp');
         Storage::disk('media_temp')->assertExists('overlays/ready.tmp');
         $this->assertDatabaseHas('media_assets', ['id' => $asset->id]);
+    }
+
+    public function test_root_cleanup_plan_is_read_only_and_excludes_ready_media(): void
+    {
+        Storage::disk('media_temp')->put('overlays/stale.tmp', 'synthetic');
+        touch(Storage::disk('media_temp')->path('overlays/stale.tmp'), time() - 7 * 3600);
+        [$clip, $asset] = $this->asset('private', 'media_temp', 'overlays/ready.tmp');
+        touch(Storage::disk('media_temp')->path('overlays/ready.tmp'), time() - 7 * 3600);
+        $before = MediaAsset::query()->get()->toArray();
+        Artisan::call('media:cleanup-temp', ['--plan' => true, '--age-hours' => 6]);
+        $plan = json_decode(Artisan::output(), true, 512, JSON_THROW_ON_ERROR);
+        $this->assertSame(['overlays/stale.tmp'], $plan['keys']);
+        $this->assertSame($before, MediaAsset::query()->get()->toArray());
+        Storage::disk('media_temp')->assertExists('overlays/stale.tmp');
+        Storage::disk('media_temp')->assertExists('overlays/ready.tmp');
     }
 
     private function asset(string $visibility, string $disk, string $key): array

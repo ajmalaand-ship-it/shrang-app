@@ -27,6 +27,7 @@ use Illuminate\Support\Facades\Storage;
 class GenerateBedMusicJob implements ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
+    use \App\Jobs\Concerns\UsesGenerationTemporaryStorage;
 
     public int $timeout = 600;
 
@@ -40,6 +41,11 @@ class GenerateBedMusicJob implements ShouldQueue
     ) {}
 
     public function handle(AIService $aiService, PromptService $promptService, CreditService $creditService, AudioValidationService $audioValidation, ?GenerationBillingService $billing = null, ?MediaStorageService $mediaStorage = null): void
+    {
+        $this->withTemporaryStorage($this->generationJobId, fn () => $this->generateWithTemporaryStorage($aiService, $promptService, $creditService, $audioValidation, $billing, $mediaStorage));
+    }
+
+    private function generateWithTemporaryStorage(AIService $aiService, PromptService $promptService, CreditService $creditService, AudioValidationService $audioValidation, ?GenerationBillingService $billing = null, ?MediaStorageService $mediaStorage = null): void
     {
         $job = AccountWriteGuard::startGeneration($this->generationJobId);
         if (! $job) {

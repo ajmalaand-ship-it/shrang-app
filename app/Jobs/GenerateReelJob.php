@@ -21,6 +21,7 @@ use Symfony\Component\Process\Process;
 class GenerateReelJob implements ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
+    use \App\Jobs\Concerns\UsesGenerationTemporaryStorage;
 
     public int $timeout = 300;
 
@@ -38,6 +39,11 @@ class GenerateReelJob implements ShouldQueue
     ) {}
 
     public function handle(GenerationBillingService $billing, ?MediaStorageService $mediaStorage = null): void
+    {
+        $this->withTemporaryStorage($this->generationJobId, fn () => $this->generateWithTemporaryStorage($billing, $mediaStorage));
+    }
+
+    private function generateWithTemporaryStorage(GenerationBillingService $billing, ?MediaStorageService $mediaStorage = null): void
     {
         $genJob = AccountWriteGuard::startGeneration($this->generationJobId);
         if (! $genJob) {
@@ -77,8 +83,8 @@ class GenerateReelJob implements ShouldQueue
             // Build FFmpeg command
             $ffmpeg = '/usr/bin/ffmpeg';
 
-            Storage::disk(config('media.temp_disk'))->makeDirectory('overlays');
-            $overlayDir = Storage::disk(config('media.temp_disk'))->path('overlays');
+            $overlayDir = getenv('TMPDIR').'/overlays';
+            \Illuminate\Support\Facades\File::makeDirectory($overlayDir, 0700, true);
 
             // ---- Title overlay (clean white Pango text, RTL-safe) ----
             $titleOverlayPath = null;

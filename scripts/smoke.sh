@@ -15,11 +15,14 @@ for SMOKE_COMMAND in python /usr/bin/ffmpeg /usr/bin/convert; do
         exit 1
     fi
 done
-SMOKE_EVIDENCE="$(mktemp -d /tmp/shrang-core-smoke.XXXXXX)"
+mkdir -p "$SMOKE_ROOT/storage/framework/testing/smoke"
+SMOKE_EVIDENCE="$(mktemp -d "$SMOKE_ROOT/storage/framework/testing/smoke/core.XXXXXX")"
+export TMPDIR="$SMOKE_EVIDENCE" TMP="$SMOKE_EVIDENCE" TEMP="$SMOKE_EVIDENCE" MAGICK_TEMPORARY_PATH="$SMOKE_EVIDENCE"
+export SHRANG_RUNTIME_TEMP="$SMOKE_EVIDENCE/runtime"
 export APP_ENV=testing SHRANG_TEST_ENVIRONMENT=isolated
 export DB_CONNECTION=sqlite DB_DATABASE=:memory: DB_URL=''
-export APP_CONFIG_CACHE=/tmp/shrang-phpunit-config-cache-disabled.php
-export APP_ROUTES_CACHE=/tmp/shrang-phpunit-routes-cache-disabled.php
+export APP_CONFIG_CACHE=/home/.agent-tmp/shrang-phpunit-config-cache-disabled.php
+export APP_ROUTES_CACHE=/home/.agent-tmp/shrang-phpunit-routes-cache-disabled.php
 export LOG_CHANNEL=null CACHE_STORE=array SESSION_DRIVER=array QUEUE_CONNECTION=sync MAIL_MAILER=array
 export SHRANG_CORE_SMOKE_BROWSER=1 SHRANG_CORE_SMOKE_LOG="$SMOKE_EVIDENCE/browser.log"
 export SHRANG_PASSWORD_REMINDER_HTML="$SMOKE_EVIDENCE/password-reminder.html"
