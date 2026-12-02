@@ -8,6 +8,68 @@ use Throwable;
 
 final class GeminiLyricsProvider implements LyricsProviderInterface
 {
+    /** Experimental admin review only. One request, no retries, no transcription. */
+    public function alignKnownLyrics(string $audioPath, array $lines, string $model, float $duration): array
+    {
+        if (! config('ai.gemini.api_key') || ! is_file($audioPath) || filesize($audioPath) > 15000000
+            || ! preg_match('/\Agemini-[a-zA-Z0-9._-]{1,90}\z/', $model)) {
+            return ['status' => 'error', 'error_code' => 'alignment_input_unavailable'];
+        }
+        try {
+            $response = Http::withHeaders(['x-goog-api-key' => config('ai.gemini.api_key')])
+                ->withoutRedirecting()->connectTimeout(5)->timeout(240)
+                ->post(rtrim(config('ai.gemini.base_url'), '/').'/v1beta/models/'.$model.':generateContent', [
+                    'contents' => [['role' => 'user', 'parts' => [
+                        ['text' => 'Align the exact provided Pashto lyric lines to the singing in this audio. This is forced alignment, not transcription. Do not rewrite, translate or invent lyrics. Times are seconds from audio start. Match repeated sung occurrences using the same line_id. Omit instrumental passages. Return an empty segments array if nothing matches. Each segment must contain line_id, start, end; use only the supplied IDs. Audio duration: '.$duration.'. Known ordered lines: '.json_encode($lines, JSON_UNESCAPED_UNICODE)],
+                        ['inlineData' => ['mimeType' => 'audio/wav', 'data' => base64_encode(file_get_contents($audioPath))]],
+                    ]]],
+                    'generationConfig' => [
+                        'temperature' => 0, 'maxOutputTokens' => 16000,
+                        'responseMimeType' => 'application/json',
+                        'responseSchema' => ['type' => 'OBJECT', 'required' => ['segments'], 'properties' => [
+                            'segments' => ['type' => 'ARRAY', 'items' => ['type' => 'OBJECT', 'required' => ['line_id', 'start', 'end'], 'properties' => [
+                                'line_id' => ['type' => 'INTEGER'], 'start' => ['type' => 'NUMBER'], 'end' => ['type' => 'NUMBER'],
+                            ]]],
+                        ]],
+                        ...$this->thinkingConfig($model),
+                    ],
+                ]);
+            $usage = [
+                'http_status' => $response->status(),
+                'model_version' => preg_match('/\Agemini-[a-zA-Z0-9._-]{1,120}\z/', (string) $response->json('modelVersion')) ? $response->json('modelVersion') : null,
+                'prompt_tokens' => $response->json('usageMetadata.promptTokenCount'),
+                'output_tokens' => $response->json('usageMetadata.candidatesTokenCount'),
+                'thinking_tokens' => $response->json('usageMetadata.thoughtsTokenCount'),
+                'prompt_modalities' => collect($response->json('usageMetadata.promptTokensDetails', []))->filter(fn ($item) => in_array($item['modality'] ?? null, ['TEXT', 'AUDIO'], true))->map(fn ($item) => ['modality' => $item['modality'], 'token_count' => (int) ($item['tokenCount'] ?? 0)])->values()->all(),
+            ];
+            if (! $response->successful()) return ['status' => 'error', 'error_code' => 'alignment_http_failure', ...$usage];
+            if ($response->json('candidates.0.finishReason') !== 'STOP') return ['status' => 'error', 'error_code' => 'alignment_incomplete', ...$usage];
+            $text = '';
+            foreach ($response->json('candidates.0.content.parts', []) as $part) {
+                if (empty($part['thought']) && is_string($part['text'] ?? null)) $text .= $part['text'];
+            }
+            $decoded = json_decode($text, true);
+            $segments = $decoded['segments'] ?? null;
+            if (! is_array($segments) || ! array_is_list($segments) || count($segments) > 1000) return ['status' => 'error', 'error_code' => 'alignment_invalid_json', ...$usage];
+            $ids = array_column($lines, 'id');
+            $previousEnd = 0;
+            foreach ($segments as $segment) {
+                if (! is_array($segment) || ! in_array($segment['line_id'] ?? null, $ids, true)
+                    || ! is_numeric($segment['start'] ?? null) || ! is_numeric($segment['end'] ?? null)
+                    || ! is_finite((float) $segment['start']) || ! is_finite((float) $segment['end'])
+                    || $segment['start'] < $previousEnd || $segment['end'] <= $segment['start'] || $segment['end'] > $duration + 0.1) {
+                    return ['status' => 'error', 'error_code' => 'alignment_invalid_intervals', ...$usage];
+                }
+                $previousEnd = (float) $segment['end'];
+            }
+            return ['status' => $segments ? 'success' : 'error', 'error_code' => $segments ? null : 'alignment_no_matches', 'segments' => $segments, ...$usage];
+        } catch (ConnectionException) {
+            return ['status' => 'error', 'error_code' => 'alignment_timeout'];
+        } catch (Throwable) {
+            return ['status' => 'error', 'error_code' => 'alignment_provider_unavailable'];
+        }
+    }
+
     public function write(string $prompt, string $model, float $timeout): array
     {
         if (! config('ai.gemini.api_key')) {

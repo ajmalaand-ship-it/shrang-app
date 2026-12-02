@@ -23,6 +23,11 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin', 'audit'])->
 
     Route::get('/analytics', [AnalyticsController::class, 'index'])->name('analytics.index');
 
+    // Temporary owner-only Step 12A review; no public or generation entry point.
+    Route::get('/lyric-sync-test', [\App\Http\Controllers\Admin\LyricSyncTestController::class, 'index'])->name('lyric-sync-test.index');
+    Route::get('/lyric-sync-test/{song}/audio', [\App\Http\Controllers\Admin\LyricSyncTestController::class, 'audio'])->where('song', 'song-[1-5]')->name('lyric-sync-test.audio');
+    Route::post('/lyric-sync-test/{song}/vote', [\App\Http\Controllers\Admin\LyricSyncTestController::class, 'vote'])->where('song', 'song-[1-5]')->middleware('throttle:30,1')->name('lyric-sync-test.vote');
+
     Route::resource('notes', NoteController::class)->except(['create', 'show']);
     Route::patch('/notes/{note}/status', [NoteController::class, 'status'])->name('notes.status');
 

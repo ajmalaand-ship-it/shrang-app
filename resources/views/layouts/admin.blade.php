@@ -50,6 +50,7 @@
             <div class="admin-sidebar__section">
                 <div class="admin-sidebar__section-label">Generation</div>
                 <a href="{{ route('admin.jobs.index') }}" class="admin-sidebar__link {{ request()->routeIs('admin.jobs.*') ? 'active' : '' }}">⚙️ Jobs</a>
+                <a href="{{ route('admin.lyric-sync-test.index') }}" class="admin-sidebar__link {{ request()->routeIs('admin.lyric-sync-test.*') ? 'active' : '' }}">Lyric sync test · experimental</a>
             </div>
 
             <div class="admin-sidebar__section">
