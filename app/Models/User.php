@@ -32,6 +32,8 @@ class User extends Authenticatable implements MustVerifyEmailContract
         'signup_bonus_ip_hash',
         'has_login_password',
         'password_reminder_dismissed_at',
+        'reel_watermark_choice',
+        'reel_watermark_name',
     ];
 
     protected function casts(): array

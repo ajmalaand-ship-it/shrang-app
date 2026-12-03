@@ -1,0 +1,244 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Jobs\GenerateReelJob;
+use App\Models\AdminSetting;
+use App\Models\Clip;
+use App\Models\CreditTransaction;
+use App\Models\GenerationJob;
+use App\Models\PaymentOrder;
+use App\Models\User;
+use App\Services\AdminSettingsService;
+use App\Services\Reels\ReelTemplates;
+use App\Services\Reels\ReelWatermark;
+use Illuminate\Support\Facades\Bus;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Tests\Support\BuildsIsolatedMediaSchema;
+use Tests\TestCase;
+
+final class ReelWatermarkTest extends TestCase
+{
+    use BuildsIsolatedMediaSchema;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->assertIsolatedTestDatabase();
+        $views = sys_get_temp_dir().'/reel-watermark-views-'.getmypid();
+        if (! is_dir($views)) {
+            mkdir($views, 0700, true);
+        }
+        config(['view.compiled' => $views, 'app.key' => 'base64:'.base64_encode(str_repeat('W', 32)), 'analytics.posthog_token' => null]);
+        Http::preventStrayRequests();
+        Bus::fake([GenerateReelJob::class]);
+        Schema::dropAllTables();
+        foreach (glob(database_path('migrations/*.php')) as $migration) {
+            if (basename($migration) !== '2026_06_13_000000_add_uploaded_video_to_media_assets_type.php') {
+                (require $migration)->up();
+            }
+        }
+        $this->useIsolatedMediaDisks();
+    }
+
+    public function test_free_submission_and_queue_tampering_cannot_remove_the_badge(): void
+    {
+        $owner = $this->owner();
+        $this->purchase($owner, 'pending');
+        PaymentOrder::create(['user_id' => $owner->id, 'status' => 'paid', 'paid_at' => now(),
+            'amount_cents' => 499, 'purchased_credits' => 100]);
+        CreditTransaction::create(['user_id' => $owner->id, 'type' => 'credit', 'amount' => 20, 'reason' => 'signup_bonus']);
+        $clip = $this->ready($owner);
+        $this->actingAs($owner)->get(route('studio.show', $clip))->assertOk()
+            ->assertSee('Available after any credit purchase')->assertSee(route('pricing'));
+
+        $job = $this->submit($owner, $clip, [ReelWatermark::CHOICE => 'clean', 'paid' => true, ReelWatermark::NAME => 'https://test.invalid']);
+        $this->assertArrayNotHasKey(ReelWatermark::CHOICE, $job->retry_request['input']);
+        $this->assertSame(['mode' => 'brand'], app(ReelWatermark::class)->forJob($job));
+        $job->retry_request = ['input' => [ReelWatermark::CHOICE => 'name', ReelWatermark::NAME => 'Fake name']];
+        $this->assertSame(['mode' => 'brand'], app(ReelWatermark::class)->forJob($job));
+        $this->assertNull($owner->fresh()->reel_watermark_name);
+    }
+
+    public function test_paid_choices_are_snapshotted_and_saved_for_the_next_reel(): void
+    {
+        $owner = $this->owner();
+        $order = $this->purchase($owner);
+        $watermark = app(ReelWatermark::class);
+        $clean = $this->submit($owner, $this->ready($owner));
+        $this->assertSame(['mode' => 'clean'], $watermark->forJob($clean));
+
+        $named = $this->submit($owner, $this->ready($owner), [ReelWatermark::CHOICE => 'name', ReelWatermark::NAME => 'احمد جان']);
+        $this->assertSame(['mode' => 'name', 'name' => 'احمد جان'], $watermark->forJob($named));
+        $this->assertSame('name', $owner->fresh()->reel_watermark_choice);
+        $this->assertSame('احمد جان', $owner->fresh()->reel_watermark_name);
+        $next = $this->submit($owner->fresh(), $this->ready($owner));
+        $this->assertSame(['mode' => 'name', 'name' => 'احمد جان'], $watermark->forJob($next));
+
+        $brand = $this->submit($owner->fresh(), $this->ready($owner), [ReelWatermark::CHOICE => 'brand']);
+        $this->assertSame(['mode' => 'brand'], $watermark->forJob($brand));
+        $this->assertSame('brand', $owner->fresh()->reel_watermark_choice);
+        $this->assertSame('احمد جان', $owner->fresh()->reel_watermark_name);
+        $this->assertSame(['mode' => 'name', 'name' => 'احمد جان'], $watermark->forJob($named));
+
+        $order->update(['status' => 'refunded']);
+        $this->assertSame(['mode' => 'brand'], $watermark->forJob($named));
+        $order->update(['status' => 'paid', 'refund_status' => 'dispute_lost']);
+        $this->assertSame(['mode' => 'brand'], $watermark->forJob($clean));
+    }
+
+    public function test_name_validation_rejects_links_markup_controls_and_excess_length(): void
+    {
+        $owner = $this->owner();
+        $this->purchase($owner);
+        $this->enableTemplate('vinyl_spin');
+        $clip = $this->ready($owner);
+        foreach (['https://test.invalid', 'example.com', 'mailto:owner', 'www.test', '<b>name</b>', "name\nextra", str_repeat('ښ', 31), ''] as $name) {
+            $this->actingAs($owner)->post(route('studio.reel', $clip), [
+                'submission_token' => (string) Str::uuid(), ReelWatermark::CHOICE => 'name', ReelWatermark::NAME => $name,
+            ])->assertSessionHasErrors(ReelWatermark::NAME);
+        }
+        Bus::assertNotDispatched(GenerateReelJob::class);
+        $allowed = str_repeat('ښ', 30);
+        $job = $this->submit($owner, $clip, [ReelWatermark::CHOICE => 'name', ReelWatermark::NAME => $allowed]);
+        $this->assertSame($allowed, app(ReelWatermark::class)->forJob($job)['name']);
+    }
+
+    public function test_off_templates_are_absent_and_enabled_template_uses_its_preview(): void
+    {
+        $owner = $this->owner();
+        $clip = $this->ready($owner);
+        $page = $this->actingAs($owner)->get(route('studio.show', $clip))->assertOk();
+        foreach (array_keys(ReelTemplates::LYRICS) as $template) {
+            $page->assertDontSee('reel-templates/'.$template.'.webp');
+        }
+        AdminSetting::create(['key' => ReelTemplates::setting('bold_words'), 'value' => '1', 'cast' => 'bool', 'label' => 'Bold Words']);
+        app(AdminSettingsService::class)->flush(ReelTemplates::setting('bold_words'));
+        $page = $this->get(route('studio.show', $clip))->assertOk();
+        $this->assertTrue(str_contains($page->getContent(), 'reel-templates/bold_words.webp'));
+        $this->assertFalse(str_contains($page->getContent(), 'reel-templates/vinyl_spin.webp'));
+        $this->assertFileExists(public_path('images/reel-templates/bold_words.webp'));
+    }
+
+    public function test_picker_and_submission_share_template_eligibility(): void
+    {
+        $owner = $this->owner();
+        $song = $this->ready($owner);
+        $instrumentalSong = $this->ready($owner);
+        $instrumentalSong->update(['lyrics_input' => '[Intro]']);
+        $bed = $this->ready($owner);
+        // Bed Music can retain lyric text from an earlier audio version.
+        $bed->mediaAssets()->where('type', 'song_audio')->update(['type' => 'bed_audio']);
+        foreach (array_keys(ReelTemplates::LYRICS) as $template) {
+            $this->enableTemplate($template);
+        }
+        $legacy = ['cover_glow', 'minimal_dark', 'poetry_poster'];
+        $requiresLyrics = ['lyric_wave', 'cinematic_poster', 'bold_words'];
+
+        foreach ([$song, $instrumentalSong, $bed] as $clip) {
+            $this->actingAs($owner);
+            $page = $this->get(route('studio.show', $clip))->assertOk();
+            foreach (['vinyl_spin', 'now_playing'] as $template) {
+                $page->assertSee('value="'.$template.'"', false);
+            }
+            foreach ($legacy as $template) {
+                $page->assertDontSee('value="'.$template.'"', false);
+            }
+            foreach ($requiresLyrics as $template) {
+                if ($clip->is($song)) {
+                    $page->assertSee('value="'.$template.'"', false);
+                } else {
+                    $page->assertDontSee('value="'.$template.'"', false);
+                }
+            }
+            $rejected = $clip->is($song) ? $legacy : [...$legacy, ...$requiresLyrics];
+            foreach ($rejected as $template) {
+                $this->post(route('studio.reel', $clip), [
+                    'template' => $template, 'submission_token' => (string) Str::uuid(),
+                ])->assertSessionHasErrors('reel');
+            }
+        }
+
+        Bus::assertNotDispatched(GenerateReelJob::class);
+        $this->submit($owner, $bed, ['template' => 'vinyl_spin']);
+        $this->submit($owner, $instrumentalSong, ['template' => 'now_playing']);
+        Bus::assertDispatchedTimes(GenerateReelJob::class, 2);
+    }
+
+    public function test_existing_legacy_reels_still_stream_and_download(): void
+    {
+        $owner = $this->owner();
+        foreach (['cover_glow', 'minimal_dark', 'poetry_poster'] as $template) {
+            $clip = $this->ready($owner);
+            $clip->update(['allow_download' => true]);
+            $key = 'reels/'.$template.'.mp4';
+            Storage::disk('media_private')->put($key, 'synthetic existing reel');
+            $clip->mediaAssets()->create([
+                'user_id' => $owner->id, 'type' => 'reel_video', 'storage_disk' => 'media_private',
+                'storage_key' => $key, 'mime_type' => 'video/mp4', 'lifecycle_status' => 'ready',
+                'is_primary' => true, 'metadata' => ['template' => $template],
+            ]);
+            $this->actingAs($owner)->get(route('studio.show', $clip))->assertOk()
+                ->assertSee(route('media.delivery', ['path' => $key]));
+            $this->get(route('media.delivery', ['path' => $key]), ['Range' => 'bytes=0-4'])
+                ->assertStatus(206)->assertHeader('Content-Type', 'video/mp4');
+            $this->get(route('media.delivery', ['path' => $key, 'download' => 1]))
+                ->assertOk()->assertDownload($template.'.mp4');
+        }
+    }
+
+    private function enableTemplate(string $template): void
+    {
+        $key = ReelTemplates::setting($template);
+        AdminSetting::updateOrCreate(['key' => $key], [
+            'value' => '1', 'cast' => 'bool', 'label' => ReelTemplates::LYRICS[$template],
+        ]);
+        app(AdminSettingsService::class)->flush($key);
+    }
+
+    private function owner(): User
+    {
+        return User::factory()->create(['is_active' => true, 'credit_balance' => 100]);
+    }
+
+    private function purchase(User $owner, string $status = 'paid'): PaymentOrder
+    {
+        $order = PaymentOrder::create([
+            'user_id' => $owner->id, 'status' => $status, 'amount_cents' => 499,
+            'paid_at' => $status === 'paid' ? now() : null, 'purchased_credits' => 100,
+        ]);
+        if ($status === 'paid') {
+            CreditTransaction::create(['user_id' => $owner->id, 'payment_order_id' => $order->id,
+                'type' => 'credit', 'amount' => 100, 'reason' => 'stripe_payment']);
+        }
+
+        return $order;
+    }
+
+    private function ready(User $owner): Clip
+    {
+        $clip = Clip::create(['user_id' => $owner->id, 'title' => 'Synthetic reel', 'lyrics_input' => 'Test words',
+            'language' => 'en', 'script_direction' => 'ltr', 'status' => 'ready', 'visibility' => 'private', 'slug' => (string) Str::uuid()]);
+        foreach (['song_audio'=>'wav', 'cover_image'=>'png'] as $type => $extension) {
+            $key = 'synthetic/'.$clip->id.'.'.$extension;
+            Storage::disk('media_private')->put($key, 'synthetic fixture');
+            $clip->mediaAssets()->create(['user_id' => $owner->id, 'type' => $type, 'storage_disk' => 'media_private',
+                'storage_key' => $key, 'lifecycle_status' => 'ready', 'is_primary' => true]);
+        }
+
+        return $clip;
+    }
+
+    private function submit(User $owner, Clip $clip, array $input = []): GenerationJob
+    {
+        $this->enableTemplate('vinyl_spin');
+        $response = $this->actingAs($owner)->post(route('studio.reel', $clip), [
+            'submission_token' => (string) Str::uuid(), ...$input,
+        ])->assertSessionHasNoErrors()->assertRedirect();
+
+        return GenerationJob::findOrFail(basename($response->headers->get('Location')));
+    }
+}

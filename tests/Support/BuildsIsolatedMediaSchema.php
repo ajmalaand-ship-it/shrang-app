@@ -49,6 +49,9 @@ trait BuildsIsolatedMediaSchema
 
         (require database_path('migrations/2026_11_30_100000_add_signup_bonus_protection.php'))->up();
         (require database_path('migrations/2026_11_30_110000_track_google_password_setup.php'))->up();
+        (require database_path('migrations/2026_12_03_060000_add_reel_watermark_preferences_to_users.php'))->up();
+        (require database_path('migrations/2026_05_24_133749_create_payment_orders_table.php'))->up();
+        (require database_path('migrations/2026_06_01_214236_add_refund_fields_to_payment_orders.php'))->up();
 
         (require database_path('migrations/2026_11_30_090000_create_reel_daily_usage.php'))->up();
 

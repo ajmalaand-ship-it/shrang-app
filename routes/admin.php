@@ -36,6 +36,8 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin', 'audit'])->
         ->whereIn('phase', ['before', 'after'])->withoutMiddleware('audit')->name('lyric-sync-test.legacy-comparison');
     Route::get('/lyric-sync-test/design-stills/{still}', [\App\Http\Controllers\Admin\LyricSyncTestController::class, 'designStill'])
         ->whereIn('still', ['badge-dark', 'badge-orange', 'cinematic-fonts'])->withoutMiddleware('audit')->name('lyric-sync-test.design-still');
+    Route::get('/lyric-sync-test/watermark-preview/{mode}', [\App\Http\Controllers\Admin\LyricSyncTestController::class, 'watermarkPreview'])
+        ->whereIn('mode', ['brand', 'clean', 'name'])->withoutMiddleware('audit')->name('lyric-sync-test.watermark');
     Route::get('/lyric-sync-test/{song}/audio', [\App\Http\Controllers\Admin\LyricSyncTestController::class, 'audio'])->where('song', 'song-[1-5]')->name('lyric-sync-test.audio');
     Route::post('/lyric-sync-test/{song}/vote', [\App\Http\Controllers\Admin\LyricSyncTestController::class, 'vote'])->where('song', 'song-[1-5]')->middleware('throttle:30,1')->name('lyric-sync-test.vote');
 

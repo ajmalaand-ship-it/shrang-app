@@ -113,6 +113,16 @@ final class LyricSyncExperiment
         return $path;
     }
 
+    public function watermarkPreview(User $user, string $mode): string
+    {
+        $this->manifest($user);
+        abort_unless(in_array($mode, ['brand', 'clean', 'name'], true), 404);
+        $path = storage_path('app/private/reel-watermark-previews/'.$mode.'.mp4');
+        abort_unless(is_file($path) && is_readable($path), 404);
+
+        return $path;
+    }
+
     public function votes(User $user): array
     {
         $this->manifest($user);

@@ -201,6 +201,20 @@ def badge(path, backdrop=None, shade=0):
     return variant
 
 
+def watermark(path, selection, backdrop, shade=0):
+    mode = selection.get("mode", "brand")
+    if mode == "brand":
+        badge(path, backdrop, shade)
+        return
+    art = Art(BADGE_W, BADGE_H)
+    name = selection.get("name") if mode == "name" else None
+    if name:
+        art.box(0, 0, BADGE_W, BADGE_H, 39, (.045, .029, .028, .64))
+        art.text(name.split(), (25, 0, BADGE_W - 50, BADGE_H), 39,
+                 rtl=title_rtl(name), weight="Bold", family="Vazirmatn")
+    art.png(path)
+
+
 def title_rtl(title):
     for character in title:
         direction = unicodedata.bidirectional(character)
@@ -333,7 +347,7 @@ def render(directory, cover, audio, output, design):
     command("/usr/bin/magick", cover, "-auto-orient", "-resize", "1188x2112^", "-gravity", "center",
             "-extent", "1188x2112", "-blur", "0x8", "-modulate", "88,125,100",
             "-seed", "1212", "-attenuate", ".09", "+noise", "Gaussian", str(plate))
-    badge(logo, plate, .65)
+    watermark(logo, design.get("watermark", {}), plate, .65)
     lyrics = lyric_track(directory, design["cues"], design["direction"] == "rtl", duration)
     bars = equalizer(directory, audio)
     graph = (
@@ -359,8 +373,9 @@ if __name__ == "__main__":
     os.environ["FONTCONFIG_FILE"] = str(Path(__file__).with_name("fonts.conf").resolve())
     os.environ["XDG_CACHE_HOME"] = workspace
     os.environ["MAGICK_THREAD_LIMIT"] = "2"
-    if action == "badge":
-        badge(args[0])
+    if action == "legacy-watermark":
+        backdrop, payload = args
+        watermark(Path(workspace) / "reel-watermark.png", json.loads(Path(payload).read_text()), backdrop, .72)
     elif action == "legacy-title":
         output, payload = args
         from template_artwork import legacy_title

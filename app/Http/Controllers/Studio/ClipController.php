@@ -88,11 +88,13 @@ class ClipController extends Controller
                 ->oldest('created_at')->orderBy('id')->value('id');
             $showGooglePasswordReminder = (string) $firstSongId === (string) $clip->id;
         }
-        $lyricTemplates = $audioAsset?->type === 'song_audio' && \App\Services\Reels\ClipLyricTiming::lyrics($clip) !== ''
-            ? array_filter(\App\Services\Reels\ReelTemplates::LYRICS, fn ($template) => $this->settings->reelTemplateEnabled($template), ARRAY_FILTER_USE_KEY)
-            : [];
+        $lyricTemplates = \App\Services\Reels\ReelTemplates::available($clip, $audioAsset, $this->settings);
 
-        return view('pages.studio.index', compact('showGooglePasswordReminder','reelDailyUsed','songCoverState','coverNewCost','coverSpendable','clip', 'latestJob', 'failurePresentation', 'audioAsset', 'coverAsset', 'uploadedVideo', 'uploadedVideoEnabled', 'reel', 'reelJob', 'coverJob', 'audioJob', 'regenerationCost', 'regenerationSpendable', 'lyricTemplates'));
+        $watermark = app(\App\Services\Reels\ReelWatermark::class);
+        $reelWatermarkPaid = $audioAsset && $watermark->hasCompletedPurchase((string) $request->user()->id);
+        $reelWatermarkDefaults = $watermark->defaults($request->user());
+
+        return view('pages.studio.index', compact('showGooglePasswordReminder','reelDailyUsed','songCoverState','coverNewCost','coverSpendable','clip', 'latestJob', 'failurePresentation', 'audioAsset', 'coverAsset', 'uploadedVideo', 'uploadedVideoEnabled', 'reel', 'reelJob', 'coverJob', 'audioJob', 'regenerationCost', 'regenerationSpendable', 'lyricTemplates', 'reelWatermarkPaid', 'reelWatermarkDefaults'));
     }
 
     public function dismissPasswordReminder(Request $request, Clip $clip)

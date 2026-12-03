@@ -17,12 +17,12 @@ final class LyricWaveRenderer
         $this->execute(['render', $directory, $cover, $audio, $output, $payload], $timeout);
     }
 
-    public function badge(string $directory): string
+    public function legacyWatermark(string $directory, string $backdrop, array $watermark): void
     {
-        $path = $directory.'/reel-brand.png';
-        $this->execute(['badge', $directory, $path], 8);
-
-        return $path;
+        $payload = $directory.'/reel-watermark.json';
+        file_put_contents($payload, json_encode($watermark, JSON_THROW_ON_ERROR));
+        chmod($payload, 0600);
+        $this->execute(['legacy-watermark', $directory, $backdrop, $payload], 8);
     }
 
     public function legacyTitle(string $directory, string $title): string

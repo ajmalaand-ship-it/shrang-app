@@ -14,6 +14,7 @@ use App\Services\Reels\LyricTiming;
 use App\Services\Reels\LyricWaveRenderer;
 use App\Services\Reels\ReelHeader;
 use App\Services\Reels\ReelTemplates;
+use App\Services\Reels\ReelWatermark;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -93,6 +94,7 @@ class GenerateReelJob implements ShouldQueue
 
             $titleOverlayPath = null;
             $lyricTemplate = isset(ReelTemplates::LYRICS[$template]);
+            $watermark = app(ReelWatermark::class)->forJob($genJob);
 
             // ---- Rounded cover with soft orange glow (cover_glow template only) ----
             $coverArtPath = null;
@@ -152,18 +154,25 @@ class GenerateReelJob implements ShouldQueue
             $renderer = app(LyricWaveRenderer::class);
             if ($lyricTemplate) {
                 $audioAsset = $clip->mediaAssets()->whereKey($this->params['audio_asset_id'] ?? '')
-                    ->where('type', 'song_audio')->where('is_primary', true)->where('lifecycle_status', 'ready')->first();
+                    ->whereIn('type', ['song_audio', 'bed_audio', 'uploaded_audio'])->where('is_primary', true)->where('lifecycle_status', 'ready')->first();
                 if (! $audioAsset || $mediaStorage->path($audioAsset) !== $audioPath) {
-                    throw new \RuntimeException('A lyric reel needs ready song audio.');
+                    throw new \RuntimeException('A reel needs ready audio.');
                 }
-                $cues = app(ClipLyricTiming::class)->resolve($clip, (string) $audioAsset->getKey(),
-                    $genJob->id, $audioPath, $overlayDir, $dur);
+                $hasLyrics = ReelTemplates::hasLyrics($clip, $audioAsset);
+                if (! $hasLyrics && ! ReelTemplates::supportsWithoutLyrics($template)) {
+                    throw new \RuntimeException('This template needs lyrics.');
+                }
+                $cues = $hasLyrics
+                    ? app(ClipLyricTiming::class)->resolve($clip, (string) $audioAsset->getKey(),
+                        $genJob->id, $audioPath, $overlayDir, $dur)
+                    : [];
                 $renderer->render($overlayDir, $imagePath, $audioPath, $outputPath, [
-                    ...ReelHeader::intro($clip),
+                    ...ReelHeader::intro($clip, $hasLyrics),
                     'template' => $template,
                     'direction' => LyricTiming::direction((string) $clip->language),
                     'duration' => $dur,
                     'cues' => $cues,
+                    'watermark' => $watermark,
                 ], 270 - (hrtime(true) - $started) / 1e9);
             } elseif (($title = ReelHeader::title($clip)) !== '') {
                 try {
@@ -174,6 +183,10 @@ class GenerateReelJob implements ShouldQueue
                         'clip_id' => $this->clipId, 'failure_code' => 'title_overlay_failure',
                     ]);
                 }
+            }
+
+            if (! $lyricTemplate && $watermark['mode'] !== 'clean') {
+                $renderer->legacyWatermark($overlayDir, $imagePath, $watermark);
             }
 
             if ($lyricTemplate) {
@@ -202,7 +215,7 @@ class GenerateReelJob implements ShouldQueue
                         '-c:a aac -b:a 192k -shortest -movflags +faststart %s 2>&1',
                         $ffmpeg, escapeshellarg($imagePath), escapeshellarg($audioPath),
                         escapeshellarg($coverArtPath), escapeshellarg($titleOverlayPath),
-                        escapeshellarg($filter), escapeshellarg('[v]'), escapeshellarg($outputPath)
+                        escapeshellarg($this->watermarkedFilter($filter, $overlayDir)), escapeshellarg('[v]'), escapeshellarg($outputPath)
                     );
                 } else {
                     $filter .= ',format=yuv420p[v]';
@@ -213,7 +226,7 @@ class GenerateReelJob implements ShouldQueue
                         '-c:a aac -b:a 192k -shortest -movflags +faststart %s 2>&1',
                         $ffmpeg, escapeshellarg($imagePath), escapeshellarg($audioPath),
                         escapeshellarg($coverArtPath),
-                        escapeshellarg($filter), escapeshellarg('[v]'), escapeshellarg($outputPath)
+                        escapeshellarg($this->watermarkedFilter($filter, $overlayDir)), escapeshellarg('[v]'), escapeshellarg($outputPath)
                     );
                 }
             } else {
@@ -243,7 +256,7 @@ class GenerateReelJob implements ShouldQueue
                             $ffmpeg, escapeshellarg($ncStill), escapeshellarg($audioPath),
                             escapeshellarg($ncRings), escapeshellarg($ncIglow), escapeshellarg($ncIcon),
                             escapeshellarg($titleOverlayPath),
-                            escapeshellarg($ncFilter), escapeshellarg('[v]'), escapeshellarg($outputPath)
+                            escapeshellarg($this->watermarkedFilter($ncFilter, $overlayDir)), escapeshellarg('[v]'), escapeshellarg($outputPath)
                         );
                     } else {
                         $ncFilter .= ',format=yuv420p[v]';
@@ -254,7 +267,7 @@ class GenerateReelJob implements ShouldQueue
                             '-c:a aac -b:a 192k -shortest -movflags +faststart %s 2>&1',
                             $ffmpeg, escapeshellarg($ncStill), escapeshellarg($audioPath),
                             escapeshellarg($ncRings), escapeshellarg($ncIglow), escapeshellarg($ncIcon),
-                            escapeshellarg($ncFilter), escapeshellarg('[v]'), escapeshellarg($outputPath)
+                            escapeshellarg($this->watermarkedFilter($ncFilter, $overlayDir)), escapeshellarg('[v]'), escapeshellarg($outputPath)
                         );
                     }
                 } else {
@@ -270,7 +283,7 @@ class GenerateReelJob implements ShouldQueue
                             '-c:a aac -b:a 192k -shortest -movflags +faststart %s 2>&1',
                             $ffmpeg, escapeshellarg($imagePath), escapeshellarg($audioPath),
                             escapeshellarg($titleOverlayPath),
-                            escapeshellarg($filter), escapeshellarg('[v]'), escapeshellarg($outputPath)
+                            escapeshellarg($this->watermarkedFilter($filter, $overlayDir)), escapeshellarg('[v]'), escapeshellarg($outputPath)
                         );
                     } else {
                         $filter .= ',format=yuv420p[v]';
@@ -280,7 +293,7 @@ class GenerateReelJob implements ShouldQueue
                             '-c:v libx264 -preset fast -crf 22 -r 30 -pix_fmt yuv420p '.
                             '-c:a aac -b:a 192k -shortest -movflags +faststart %s 2>&1',
                             $ffmpeg, escapeshellarg($imagePath), escapeshellarg($audioPath),
-                            escapeshellarg($filter), escapeshellarg('[v]'), escapeshellarg($outputPath)
+                            escapeshellarg($this->watermarkedFilter($filter, $overlayDir)), escapeshellarg('[v]'), escapeshellarg($outputPath)
                         );
                     }
                 }
@@ -391,6 +404,18 @@ class GenerateReelJob implements ShouldQueue
         app(GenerationTerminalService::class)->failOrDefer($this->generationJobId, 'queue_attempts_exhausted', null, null, $diagnostics);
     }
 
+    private function watermarkedFilter(string $graph, string $directory): string
+    {
+        $image = $directory.'/reel-watermark.png';
+        if (! is_file($image)) {
+            return $graph;
+        }
+        $image = str_replace(['\\', ':', "'", '[', ']', ',', ';'], ['\\\\', '\\:', "\\'", '\\[', '\\]', '\\,', '\\;'], $image);
+
+        return substr($graph, 0, -3).'[reel];movie='.$image.'[mark];'
+            .'[reel][mark]overlay=206:1552,format=yuv420p[v]';
+    }
+
     /** Build the FFmpeg command for the MINIMAL DARK template (cover hero on warm charcoal). */
     /**
      * Phase 9: uploaded_video_basic — blurred-fill background + fitted video,
@@ -425,7 +450,7 @@ class GenerateReelJob implements ShouldQueue
                 '-c:a aac -b:a 192k -shortest -movflags +faststart %s 2>&1',
                 $ffmpeg, escapeshellarg($videoPath), escapeshellarg($audioPath),
                 escapeshellarg($fadePath), escapeshellarg($titleOverlayPath),
-                escapeshellarg($filter), escapeshellarg('[v]'), escapeshellarg($outputPath)
+                escapeshellarg($this->watermarkedFilter($filter, $overlayDir)), escapeshellarg('[v]'), escapeshellarg($outputPath)
             );
         }
 
@@ -442,7 +467,7 @@ class GenerateReelJob implements ShouldQueue
             '-c:a aac -b:a 192k -shortest -movflags +faststart %s 2>&1',
             $ffmpeg, escapeshellarg($videoPath), escapeshellarg($audioPath),
             escapeshellarg($fadePath),
-            escapeshellarg($filter), escapeshellarg('[v]'), escapeshellarg($outputPath)
+            escapeshellarg($this->watermarkedFilter($filter, $overlayDir)), escapeshellarg('[v]'), escapeshellarg($outputPath)
         );
     }
 
@@ -476,13 +501,13 @@ class GenerateReelJob implements ShouldQueue
 
             return sprintf('/usr/bin/ffmpeg -y -loop 1 -framerate 30 -i %s -i %s -loop 1 -i %s -loop 1 -i %s -filter_complex %s -map %s -map 1:a:0 -c:v libx264 -preset fast -crf 22 -r 30 -pix_fmt yuv420p -c:a aac -b:a 192k -shortest -movflags +faststart %s 2>&1',
                 escapeshellarg($still), escapeshellarg($audioPath), escapeshellarg($cov), escapeshellarg($titleOverlayPath),
-                escapeshellarg($bg), escapeshellarg('[v]'), escapeshellarg($outputPath));
+                escapeshellarg($this->watermarkedFilter($bg, $overlayDir)), escapeshellarg('[v]'), escapeshellarg($outputPath));
         }
         $bg .= ',format=yuv420p[v]';
 
         return sprintf('/usr/bin/ffmpeg -y -loop 1 -framerate 30 -i %s -i %s -loop 1 -i %s -filter_complex %s -map %s -map 1:a:0 -c:v libx264 -preset fast -crf 22 -r 30 -pix_fmt yuv420p -c:a aac -b:a 192k -shortest -movflags +faststart %s 2>&1',
             escapeshellarg($still), escapeshellarg($audioPath), escapeshellarg($cov),
-            escapeshellarg($bg), escapeshellarg('[v]'), escapeshellarg($outputPath));
+            escapeshellarg($this->watermarkedFilter($bg, $overlayDir)), escapeshellarg('[v]'), escapeshellarg($outputPath));
     }
 
     /** Build the FFmpeg command for the POETRY POSTER template (cover-colored ambient wash). */
@@ -520,12 +545,12 @@ class GenerateReelJob implements ShouldQueue
 
             return sprintf('/usr/bin/ffmpeg -y -loop 1 -framerate 30 -i %s -i %s -loop 1 -i %s -loop 1 -i %s -loop 1 -i %s -filter_complex %s -map %s -map 1:a:0 -c:v libx264 -preset fast -crf 22 -r 30 -pix_fmt yuv420p -c:a aac -b:a 192k -shortest -movflags +faststart %s 2>&1',
                 escapeshellarg($bgfull), escapeshellarg($audioPath), escapeshellarg($cov), escapeshellarg($line), escapeshellarg($titleOverlayPath),
-                escapeshellarg($bg), escapeshellarg('[v]'), escapeshellarg($outputPath));
+                escapeshellarg($this->watermarkedFilter($bg, $overlayDir)), escapeshellarg('[v]'), escapeshellarg($outputPath));
         }
         $bg .= ',format=yuv420p[v]';
 
         return sprintf('/usr/bin/ffmpeg -y -loop 1 -framerate 30 -i %s -i %s -loop 1 -i %s -loop 1 -i %s -filter_complex %s -map %s -map 1:a:0 -c:v libx264 -preset fast -crf 22 -r 30 -pix_fmt yuv420p -c:a aac -b:a 192k -shortest -movflags +faststart %s 2>&1',
             escapeshellarg($bgfull), escapeshellarg($audioPath), escapeshellarg($cov), escapeshellarg($line),
-            escapeshellarg($bg), escapeshellarg('[v]'), escapeshellarg($outputPath));
+            escapeshellarg($this->watermarkedFilter($bg, $overlayDir)), escapeshellarg('[v]'), escapeshellarg($outputPath));
     }
 }

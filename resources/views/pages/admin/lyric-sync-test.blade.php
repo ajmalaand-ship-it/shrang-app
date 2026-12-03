@@ -95,6 +95,22 @@
         </figure>
     @endif
 </section>
+<section class="sync-intro" aria-labelledby="reel-watermark-heading">
+    <h2 id="reel-watermark-heading">Watermark comparison · Song 2</h2>
+    <div class="sync-preview-grid">
+        @foreach(['brand' => 'Free · Made with shrang.com', 'clean' => 'Paid · Clean', 'name' => 'Paid · My name'] as $mode => $label)
+            <div>
+                <h3 id="watermark-{{ $mode }}">{{ $label }}</h3>
+                @if(is_file(storage_path("app/private/reel-watermark-previews/$mode.mp4")))
+                    <video controls playsinline preload="none" aria-labelledby="watermark-{{ $mode }}"
+                        src="{{ route('admin.lyric-sync-test.watermark', $mode) }}"></video>
+                @else
+                    <p>Preview unavailable.</p>
+                @endif
+            </div>
+        @endforeach
+    </div>
+</section>
 <section class="sync-intro" aria-labelledby="lyric-wave-heading">
     <h2 id="lyric-wave-heading">Lyric Wave preview</h2>
     <div class="sync-preview-grid">

@@ -109,7 +109,7 @@ class PaidSubmissionTest extends TestCase
         $changed[match ($action) {
             'reel' => 'template', 'cover' => 'style', default => 'title'
         }] = match ($action) {
-            'reel' => 'minimal_dark', 'cover' => 'photo', default => 'Different synthetic request'
+            'reel' => 'now_playing', 'cover' => 'photo', default => 'Different synthetic request'
         };
         if (str_contains($action, 'regeneration')) {
             $changed['style'] = 'Different style';
@@ -347,6 +347,11 @@ class PaidSubmissionTest extends TestCase
 
     private function fixture(string $action): array
     {
+        if ($action === 'reel') {
+            foreach (['reel_vinyl_spin_enabled' => 'Vinyl Spin', 'reel_now_playing_enabled' => 'Now Playing'] as $key => $label) {
+                DB::table('admin_settings')->updateOrInsert(['key' => $key], ['value' => '1', 'cast' => 'bool', 'label' => $label]);
+            }
+        }
         $user = User::factory()->create(['credit_balance' => 200, 'is_active' => true]);
         $input = ['submission_token' => (string) Str::uuid(), 'title' => 'Synthetic test', 'lyrics' => 'Synthetic test text', 'language' => 'en', 'legal' => '1'];
         $class = match ($action) {

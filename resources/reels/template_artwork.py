@@ -193,20 +193,20 @@ def vinyl(reel, directory, cover):
     return fixture, spinning, glow_path
 
 
-def now_playing(reel, directory, cover, design):
+def now_playing(reel, directory, cover, design, offset):
     art = reel.Art(1080, 1920)
     art.box(0, 0, 1080, 1920, 0, rgba("0F0A12", .28))
-    panel(reel, art, 82, 252, 796, 1108, 78, rgba("17101C", .67), rgba("FFEDFA", .24), 2)
+    panel(reel, art, 82, 252 + offset, 796, 1108, 78, rgba("17101C", .67), rgba("FFEDFA", .24), 2)
     label = two_words(design["title"])
-    text(reel, art, label, (126, 968, 708, 80), 41, 800, reel.title_rtl(label), 1)
-    circle(reel, art, CENTER, 1268, 39, rgba("FFFFFF"))
-    art.box(CENTER - 12, 1252, 8, 32, 3, rgba("201621"))
-    art.box(CENTER + 4, 1252, 8, 32, 3, rgba("201621"))
+    text(reel, art, label, (126, 968 + offset, 708, 80), 41, 800, reel.title_rtl(label), 1)
+    circle(reel, art, CENTER, 1268 + offset, 39, rgba("FFFFFF"))
+    art.box(CENTER - 12, 1252 + offset, 8, 32, 3, rgba("201621"))
+    art.box(CENTER + 4, 1252 + offset, 8, 32, 3, rgba("201621"))
     for direction in [-1, 1]:
         x = CENTER + direction * 118
-        line(reel, art, [(x + direction * 9, 1251), (x - direction * 11, 1268),
-                         (x + direction * 9, 1285)], rgba("FFFFFF", .88), 6)
-        line(reel, art, [(x - direction * 16, 1251), (x - direction * 16, 1285)], rgba("FFFFFF", .88), 5)
+        line(reel, art, [(x + direction * 9, 1251 + offset), (x - direction * 11, 1268 + offset),
+                         (x + direction * 9, 1285 + offset)], rgba("FFFFFF", .88), 6)
+        line(reel, art, [(x - direction * 16, 1251 + offset), (x - direction * 16, 1285 + offset)], rgba("FFFFFF", .88), 5)
     fixture = directory / "art.png"
     art.png(fixture)
     picture = reel.Art(600, 600)
@@ -374,26 +374,27 @@ def render_template(reel, directory, cover, audio, output, design):
     plate = stage_background(reel, directory, cover, template)
     logo = directory / "badge.png"
     shade = {"cinematic_poster": .90, "now_playing": .28}.get(template, 0)
-    reel.badge(logo, plate, shade)
-    words, y = lyric_layer(reel, directory, design, template)
+    reel.watermark(logo, design.get("watermark", {}), plate, shade)
     title = intro_art(reel, directory, design["title"], template)
+    offset = 0 if design["cues"] else 128
     extra = []
     motion_graph = ""
     if template == "vinyl_spin":
         art, moving, glow = vinyl(reel, directory, cover)
         extra += ["-framerate", "30", "-i", str(moving), "-framerate", "30", "-i", str(glow)]
         motion_graph = (
-            "[7:v]loop=-1:1:0,format=rgba,scale=w='880+32*sin(t*2)':h=ow:eval=frame[glow];"
-            "[base][glow]overlay=x='480-w/2':y='665-h/2'[light];"
-            "[6:v]loop=-1:1:0,format=rgba,rotate=2*PI*t/5:c=none[record];"
-            "[light][record]overlay=115:300[motion];"
+            "[6:v]loop=-1:1:0,format=rgba,scale=w='880+32*sin(t*2)':h=ow:eval=frame[glow];"
+            f"[base][glow]overlay=x='480-w/2':y='{665 + offset}-h/2'[light];"
+            "[5:v]loop=-1:1:0,format=rgba,rotate=2*PI*t/5:c=none[record];"
+            f"[light][record]overlay=115:{300 + offset}[motion];"
         )
     elif template == "now_playing":
-        art, moving = now_playing(reel, directory, cover, design)
+        art, moving = now_playing(reel, directory, cover, design, offset)
         extra += ["-framerate", "30", "-i", str(moving), "-f", "concat", "-safe", "0", "-i", str(progress(reel, directory, duration))]
         motion_graph = (
-            "[6:v]loop=-1:1:0,format=rgba,scale=w='600+20*(1-cos(t/4))/2':h=ow:eval=frame[zoom];"
-            "[art][zoom]overlay=x='480-w/2':y='616-h/2'[photo];[photo][7:v]overlay=156:1127[motion];"
+            "[5:v]loop=-1:1:0,format=rgba,scale=w='600+20*(1-cos(t/4))/2':h=ow:eval=frame[zoom];"
+            f"[art][zoom]overlay=x='480-w/2':y='{616 + offset}-h/2'[photo];"
+            f"[photo][6:v]overlay=156:{1127 + offset}[motion];"
         )
     elif template == "cinematic_poster":
         art = cinematic_poster(reel, directory)
@@ -405,7 +406,7 @@ def render_template(reel, directory, cover, audio, output, design):
         extra += ["-f", "rawvideo", "-pixel_format", "rgba",
                   "-video_size", "252x84", "-framerate", "15", "-i", str(bars)]
         motion_graph = (
-            "[6:v]format=rgba,lutrgb=r=255:g=255:b=255,scale=160:33[bars];"
+            "[5:v]format=rgba,lutrgb=r=255:g=255:b=255,scale=160:33[bars];"
             "[art][bars]overlay=400:1480[motion];"
         )
     else:
@@ -420,19 +421,26 @@ def render_template(reel, directory, cover, audio, output, design):
             "format=yuv420p,vignette=PI/5,eq=brightness='0.006*sin(2*PI*t/6)+0.004*sin(2*PI*t/2.7)':eval=frame"
         )
     if template == "vinyl_spin":
-        stage = background + "[base];" + motion_graph + "[motion][2:v]overlay=0:0[stage];"
+        stage = background + "[base];" + motion_graph + f"[motion][2:v]overlay=0:{offset}[stage];"
     elif template == "cinematic_poster":
-        stage = (background + "[base];[base][6:v]overlay=x='-60+11*sin(t/12)':y='-60+16*sin(t/23)'[dust];"
+        stage = (background + "[base];[base][5:v]overlay=x='-60+11*sin(t/12)':y='-60+16*sin(t/23)'[dust];"
                  "[dust][2:v]overlay=0:0[stage];")
     elif motion_graph:
         stage = background + "[base];[base][2:v]overlay=0:0[art];" + motion_graph + "[motion]null[stage];"
     else:
         stage = background + "[base];[base][2:v]overlay=0:0[stage];"
-    graph = (stage + intro_filter(5, "stage", "intro") + f"[intro][3:v]overlay=0:{y}[words];"
-             f"[words][4:v]overlay={reel.BADGE_X}:{reel.BADGE_Y},format=yuv420p[v]")
+    stage += intro_filter(4, "stage", "intro")
+    badge_base = "intro"
+    if design["cues"]:
+        words, y = lyric_layer(reel, directory, design, template)
+        words_input = 5 + extra.count("-i")
+        extra += ["-f", "concat", "-safe", "0", "-i", str(words)]
+        stage += f"[intro][{words_input}:v]overlay=0:{y}[words];"
+        badge_base = "words"
+    graph = stage + f"[{badge_base}][3:v]overlay={reel.BADGE_X}:{reel.BADGE_Y},format=yuv420p[v]"
     reel.command(reel.FFMPEG, "-hide_banner", "-v", "error", "-nostdin", "-y", "-filter_complex_threads", "2",
                  "-framerate", "30", "-loop", "1", "-i", str(plate), "-i", audio, "-framerate", "1", "-i", str(art),
-                 "-f", "concat", "-safe", "0", "-i", str(words), "-framerate", "1", "-i", str(logo), "-framerate", "30", "-i", str(title), *extra,
+                 "-framerate", "1", "-i", str(logo), "-framerate", "30", "-i", str(title), *extra,
                  "-filter_complex", graph, "-map", "[v]", "-map", "1:a:0", "-t", str(duration),
                  "-c:v", "libx264", "-threads", "4", "-preset", "veryfast", "-crf", "22",
                  "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", output)

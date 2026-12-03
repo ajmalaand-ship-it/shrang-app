@@ -7,11 +7,16 @@ use App\Jobs\GenerateReelJob;
 use App\Models\Clip;
 use App\Models\GenerationJob;
 use App\Models\MediaAsset;
+use App\Models\User;
 use App\Services\GenerationBillingService;
+use App\Services\AccountWriteGuard;
+use App\Services\AdminSettingsService;
 use App\Services\GenerationFailureDiagnostics;
 use App\Services\GenerationTerminalService;
 use App\Services\MediaStorageService;
 use App\Services\PaidSubmissionService;
+use App\Services\Reels\ReelTemplates;
+use App\Services\Reels\ReelWatermark;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -51,20 +56,6 @@ class ReelController extends Controller
                 $coverPath = $possiblePath;
             }
         }
-        // Reel template (cover templates) + Phase 9 uploaded-video source.
-        $allowedTemplates = ['cover_glow', 'minimal_dark', 'poetry_poster'];
-        $template = (string) $request->input('template', 'cover_glow');
-        if (isset(\App\Services\Reels\ReelTemplates::LYRICS[$template])) {
-            if (! app(\App\Services\AdminSettingsService::class)->reelTemplateEnabled($template)
-                || $audioAsset->type !== 'song_audio' || \App\Services\Reels\ClipLyricTiming::lyrics($clip) === '') {
-                return redirect()->route('studio.show', $clip)->withErrors(['reel' => 'This lyric template is unavailable for this song.']);
-            }
-            $allowedTemplates[] = $template;
-        }
-        if (! in_array($template, $allowedTemplates, true)) {
-            $template = 'cover_glow';
-        }
-
         // Phase 9: optional "create reel from uploaded video".
         $source = (string) $request->input('source', 'cover');
         $videoPath = null;
@@ -85,6 +76,13 @@ class ReelController extends Controller
             }
             $videoPath = $possibleVideo;
             $template = 'uploaded_video_basic';
+        } else {
+            $templates = ReelTemplates::available($clip, $audioAsset, app(AdminSettingsService::class));
+            $template = $request->input('template', array_key_first($templates));
+            if (! is_string($template) || ! isset($templates[$template])) {
+                return redirect()->route('studio.show', $clip)
+                    ->withErrors(['reel' => 'This reel template is unavailable for this song.']);
+            }
         }
 
         $existing = GenerationJob::query()
@@ -97,9 +95,11 @@ class ReelController extends Controller
             return redirect()->route('progress.show', $existing);
         }
 
+        $watermark = app(ReelWatermark::class);
+        $selection = $watermark->submitted($request);
         // Create generation job record
         $genJob = app(PaidSubmissionService::class)->claim(
-            $request, ['template' => $template, 'source' => $source], GenerateReelJob::class, $clip, [GenerateReelJob::class],
+            $request, ['template' => $template, 'source' => $source, ...$selection], GenerateReelJob::class, $clip, [GenerateReelJob::class],
         );
         if (! $genJob->wasRecentlyCreated) {
             return redirect()->route('progress.show', $genJob);
@@ -113,6 +113,15 @@ class ReelController extends Controller
             return redirect()->route('studio.show', $clip)->withErrors(['credits' => $billing['message']]);
         }
         try {
+            if ($selection) {
+                AccountWriteGuard::generationOutput($genJob->id, function () use ($watermark, $selection, $genJob): void {
+                    $owner = User::findOrFail($genJob->user_id);
+                    if (array_key_exists(ReelWatermark::CHOICE, $owner->getAttributes())
+                        && $watermark->hasCompletedPurchase((string) $owner->id)) {
+                        $owner->forceFill($selection)->save();
+                    }
+                });
+            }
             GenerateReelJob::dispatch($clip->id, $genJob->id, [
                 'user_id' => $request->user()->id, 'audio_path' => $audioPath, 'cover_path' => $coverPath,
                 'video_path' => $videoPath, 'template' => $template, 'audio_asset_id' => $audioAsset->id,

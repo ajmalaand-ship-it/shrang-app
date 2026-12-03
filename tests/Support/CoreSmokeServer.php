@@ -7,6 +7,7 @@ use App\Jobs\GenerateCoverImageJob;
 use App\Jobs\GenerateReelJob;
 use App\Jobs\GenerateSongJob;
 use App\Models\Clip;
+use App\Models\GenerationJob;
 use App\Models\MediaAsset;
 use App\Models\User;
 use App\Services\AI\AIProviderInterface;
@@ -140,6 +141,20 @@ final class CoreSmokeServer
                 $id = is_array($value) ? $value['generation_job_id'] : $value;
                 if (isset($this->completed[$id])) {
                     continue;
+                }
+                if ($worker instanceof GenerateReelJob) {
+                    $clip = Clip::findOrFail(GenerationJob::findOrFail($id)->clip_id);
+                    $audio = $clip->mediaAssets()->where('type', 'song_audio')->where('is_primary', true)->firstOrFail();
+                    $probe = new Process(['/usr/bin/ffprobe', '-v', 'error', '-show_entries', 'format=duration',
+                        '-of', 'default=noprint_wrappers=1:nokey=1', Storage::disk($audio->storage_disk)->path($audio->storage_key)]);
+                    $duration = round((float) $probe->mustRun()->getOutput(), 3);
+                    $lines = \App\Services\Reels\LyricTiming::lines(\App\Services\Reels\ClipLyricTiming::lyrics($clip));
+                    // Saved synthetic timing keeps the real render path isolated from alignment providers.
+                    $clip->update(['ai_metadata' => [...($clip->ai_metadata ?? []), 'reel_lyric_timing_v1' => [
+                        'signature' => hash('sha256', json_encode([(string) $audio->id, $clip->language, $lines, $duration], JSON_THROW_ON_ERROR)),
+                        'gemini' => [['line_id' => 1, 'start' => 0, 'end' => min($duration, 2.5)]],
+                        'mms' => [],
+                    ]]]);
                 }
                 $this->app->call([$worker, 'handle']);
                 $this->completed[$id] = true;

@@ -6,20 +6,20 @@ use App\Models\Clip;
 
 final class ReelHeader
 {
-    public static function title(Clip $clip): string
+    public static function title(Clip $clip, bool $allowLyricFallback = true): string
     {
         $title = self::clean((string) $clip->title);
         if ($title === '' || strcasecmp($title, 'Untitled Clip') === 0) {
-            $line = LyricTiming::lines((string) $clip->lyrics_input)[0]['text'] ?? '';
+            $line = $allowLyricFallback ? (LyricTiming::lines((string) $clip->lyrics_input)[0]['text'] ?? '') : '';
             $title = self::clean($line);
         }
 
         return strcasecmp($title, 'Untitled Clip') === 0 ? '' : $title;
     }
 
-    public static function intro(Clip $clip): array
+    public static function intro(Clip $clip, bool $allowLyricFallback = true): array
     {
-        return ['title' => implode(' ', array_slice(explode(' ', self::title($clip)), 0, 2))];
+        return ['title' => implode(' ', array_slice(explode(' ', self::title($clip, $allowLyricFallback)), 0, 2))];
     }
 
     private static function clean(string $text): string

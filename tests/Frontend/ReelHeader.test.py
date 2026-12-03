@@ -1,4 +1,5 @@
 """Test the shared title rules and the actual FFmpeg intro fade."""
+import ctypes
 import importlib.util
 import os
 from pathlib import Path
@@ -74,6 +75,29 @@ class ReelIntroTest(unittest.TestCase):
             self.assertEqual(struct.unpack(">II", mark.read_bytes()[16:24]), (54, 54))
         self.assertLessEqual(self.reel.BADGE_X + self.reel.BADGE_W, 912)
         self.assertLessEqual(self.reel.BADGE_Y + self.reel.BADGE_H, 1662)
+
+    def test_clean_is_transparent_and_pashto_name_is_rtl_without_the_logo(self):
+        folder = Path(self.workspace.name)
+        output = folder / "watermark.png"
+        surface_data = self.reel.bind(self.reel.cairo, "cairo_image_surface_get_data", self.reel.ptr, self.reel.ptr)
+        stride = self.reel.bind(self.reel.cairo, "cairo_image_surface_get_stride", self.reel.integer, self.reel.ptr)
+
+        def has_pixels():
+            surface = self.reel.surface_load(os.fsencode(output))
+            try:
+                rendered = ctypes.string_at(surface_data(surface), stride(surface) * self.reel.BADGE_H)
+                return any(rendered)
+            finally:
+                self.reel.surface_destroy(surface)
+
+        with patch.object(self.reel, "badge", side_effect=AssertionError("No logo for paid clean/name")):
+            self.reel.watermark(output, {"mode": "clean"}, None)
+            self.assertFalse(has_pixels())
+            with patch.object(self.reel.Art, "text", autospec=True, side_effect=self.reel.Art.text) as shape:
+                self.reel.watermark(output, {"mode": "name", "name": "احمد جان"}, None)
+                self.assertTrue(shape.call_args.kwargs["rtl"])
+                self.assertEqual(shape.call_args.args[1], ["احمد", "جان"])
+            self.assertTrue(has_pixels())
 
     def test_cinematic_font_shapes_pashto_without_fallback(self):
         reel = self.reel

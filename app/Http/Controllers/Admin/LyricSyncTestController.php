@@ -67,6 +67,13 @@ final class LyricSyncTestController extends Controller
         ]);
     }
 
+    public function watermarkPreview(Request $request, string $mode, LyricSyncExperiment $experiment)
+    {
+        return response()->file($experiment->watermarkPreview($request->user(), $mode), [
+            ...$this->headers(), 'Content-Type' => 'video/mp4',
+        ]);
+    }
+
     private function headers(): array
     {
         return ['Cache-Control' => 'private, no-store', 'X-Robots-Tag' => 'noindex, nofollow', 'Referrer-Policy' => 'no-referrer'];

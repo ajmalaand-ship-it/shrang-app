@@ -565,6 +565,12 @@ $displayTitle = $clip->display_title;
 {{-- REEL CREATION --}}
 <p class="studio-video-help" data-reel-price>{{ $pricing['credit_cost_reel']===0 ? __('ui.pricing_live.free') : __('ui.pricing_live.credits',['credits'=>$pricing['credit_cost_reel']]) }} · {{ __('ui.pricing_live.daily',['limit'=>$pricing['reel_daily_limit']]) }}</p>
 
+<style>
+.studio-reel-watermark{border:0;padding:0;margin:.75rem 0}
+.studio-reel-watermark-name{display:block;margin-top:.5rem}
+.studio-reel-watermark:not(:has(input[value="name"]:checked)) .studio-reel-watermark-name{display:none}
+.studio-reel-template-thumb{display:block;object-fit:cover;border-radius:.4rem;margin:.3rem auto}
+</style>
 <div class="sh-card studio-reel-card studio-reel-card--v2" id="studio-reel-creation">
     <div class="sh-card__header studio-section-header">
         <span class="studio-section-title">
@@ -582,7 +588,14 @@ $displayTitle = $clip->display_title;
         @else
             <p class="studio-video-help studio-reel-intro">{{ __('ui.studio.reel_source_help') }}</p>
 
-            @if($coverAsset)
+            @if(!($reelWatermarkPaid ?? false))
+                @include('pages.studio.partials.reel-watermark')
+            @endif
+
+            @if(!$coverAsset)
+                <div class="sh-notice sh-notice--info studio-notice studio-reel-no-cover">{{ __('ui.studio.no_cover_notice') }}</div>
+            @endif
+            @if(!empty($lyricTemplates))
                 <form method="POST" action="{{ route('studio.reel', $clip) }}" class="studio-hero__reel-form studio-reel-form-v2">
                     @csrf
                     <input type="hidden" name="submission_token" value="{{ (string) \Illuminate\Support\Str::uuid() }}">
@@ -590,72 +603,12 @@ $displayTitle = $clip->display_title;
                     <span class="studio-reel-style__label">{{ __('ui.studio.reel_from_cover') }}</span>
 
                     <div class="sh-radio-group studio-reel-style studio-reel-style--cards">
-                        <label class="sh-radio studio-reel-option">
-                            <span class="studio-reel-option__preview studio-reel-option__preview--cover-glow">
-                                <svg class="studio-reel-preview-svg" viewBox="0 0 220 92" aria-hidden="true" focusable="false">
-                                    <rect width="220" height="92" rx="10" fill="#090604"/>
-                                    <ellipse cx="110" cy="55" rx="88" ry="34" fill="#E8732A" opacity="0.28"/>
-                                    <ellipse cx="110" cy="57" rx="58" ry="22" fill="#E8732A" opacity="0.30"/>
-                                    <rect x="88" y="16" width="44" height="58" rx="9" fill="#22140c" stroke="#F6D6B5" stroke-opacity="0.72" stroke-width="1.5"/>
-                                    <rect x="94" y="23" width="32" height="32" rx="6" fill="#2f241f"/>
-                                    <circle cx="116" cy="34" r="9" fill="#E8732A" opacity="0.85"/>
-                                    <circle cx="103" cy="47" r="7" fill="#F6D6B5" opacity="0.65"/>
-                                    <path d="M96 64H124" stroke="#E8732A" stroke-width="3" stroke-linecap="round"/>
-                                    <path d="M58 80H162" stroke="#E8732A" stroke-width="2" stroke-linecap="round" opacity="0.75"/>
-                                </svg>
-                            </span>
-                      <input type="radio" name="template" value="cover_glow" checked>
-                            <span class="studio-reel-option__body">
-                                <span class="studio-reel-option__title">{{ __('ui.studio.cover_glow') }}</span>
-                                <span class="studio-reel-option__desc">{{ __('ui.studio.cover_glow_desc') }}</span>
-                            </span>
-                        </label>
-
-                        <label class="sh-radio studio-reel-option">
-                            <span class="studio-reel-option__preview studio-reel-option__preview--minimal-dark">
-                                <svg class="studio-reel-preview-svg" viewBox="0 0 220 92" aria-hidden="true" focusable="false">
-                                    <rect width="220" height="92" rx="10" fill="#070604"/>
-                                    <rect x="28" y="24" width="132" height="3" rx="1.5" fill="#F6D6B5" opacity="0.68"/>
-                                    <rect x="28" y="39" width="104" height="3" rx="1.5" fill="#F6D6B5" opacity="0.45"/>
-                                    <rect x="28" y="54" width="78" height="3" rx="1.5" fill="#F6D6B5" opacity="0.30"/>
-                                    <rect x="28" y="69" width="46" height="3" rx="1.5" fill="#E8732A" opacity="0.82"/>
-                                    <circle cx="178" cy="26" r="22" fill="#E8732A" opacity="0.10"/>
-                                    <circle cx="184" cy="64" r="11" fill="#F6D6B5" opacity="0.12"/>
-                                </svg>
-                            </span>
-                      <input type="radio" name="template" value="minimal_dark">
-                            <span class="studio-reel-option__body">
-                                <span class="studio-reel-option__title">{{ __('ui.studio.minimal_dark') }}</span>
-                                <span class="studio-reel-option__desc">{{ __('ui.studio.minimal_dark_desc') }}</span>
-                            </span>
-                        </label>
-
-                        <label class="sh-radio studio-reel-option">
-                            <span class="studio-reel-option__preview studio-reel-option__preview--poetry-poster">
-                                <svg class="studio-reel-preview-svg" viewBox="0 0 220 92" aria-hidden="true" focusable="false">
-                                    <rect width="220" height="92" rx="10" fill="#0a0604"/>
-                                    <rect x="30" y="14" width="160" height="64" rx="10" fill="#1b1009" stroke="#E8732A" stroke-opacity="0.55" stroke-width="1.5"/>
-                                    <rect x="45" y="28" width="58" height="5" rx="2.5" fill="#E8732A" opacity="0.90"/>
-                                    <rect x="45" y="44" width="116" height="3" rx="1.5" fill="#F6D6B5" opacity="0.42"/>
-                                    <rect x="45" y="58" width="88" height="3" rx="1.5" fill="#F6D6B5" opacity="0.28"/>
-                                    <rect x="45" y="70" width="42" height="3" rx="1.5" fill="#E8732A" opacity="0.72"/>
-                                    <circle cx="166" cy="29" r="16" fill="#E8732A" opacity="0.18"/>
-                                </svg>
-                            </span>
-                      <input type="radio" name="template" value="poetry_poster">
-                            <span class="studio-reel-option__body">
-                                <span class="studio-reel-option__title">{{ __('ui.studio.poetry_poster') }}</span>
-                                <span class="studio-reel-option__desc">{{ __('ui.studio.poetry_poster_desc') }}</span>
-                            </span>
-                        </label>
-                        @foreach($lyricTemplates ?? [] as $template => $label)
-                            <label class="sh-radio studio-reel-option">
-                                <input type="radio" name="template" value="{{ $template }}">
-                                <span class="studio-reel-option__body"><span class="studio-reel-option__title">{{ $label }}</span></span>
-                            </label>
-                        @endforeach
+                        @include('pages.studio.partials.lyric-reel-templates')
                     </div>
 
+                    @if($reelWatermarkPaid ?? false)
+                        @include('pages.studio.partials.reel-watermark')
+                    @endif
                     <button type="submit" class="sh-btn sh-btn--primary sh-btn--sm studio-reel-primary-action">
                         {{ $reel ? __('ui.studio.recreate_from_cover') : __('ui.studio.create_from_cover') }} · {{ $pricing['credit_cost_reel']===0 ? __('ui.pricing_live.free') : __('ui.pricing_live.credits',['credits'=>$pricing['credit_cost_reel']]) }}
                     </button>
@@ -664,24 +617,6 @@ $displayTitle = $clip->display_title;
                         <p class="studio-reel-video-note">{{ __('ui.studio.reel_video_note_short') }}</p>
                     @endif
                 </form>
-            @else
-                <div class="sh-notice sh-notice--info studio-notice studio-reel-no-cover">{{ __('ui.studio.no_cover_notice') }}</div>
-                @if(! empty($lyricTemplates))
-                    <form method="POST" action="{{ route('studio.reel', $clip) }}" class="studio-reel-form-v2">
-                        @csrf
-                        <input type="hidden" name="submission_token" value="{{ \Illuminate\Support\Str::uuid() }}">
-                        <label>Reel template
-                            <select name="template">
-                                @foreach($lyricTemplates as $template => $label)
-                                    <option value="{{ $template }}">{{ $label }}</option>
-                                @endforeach
-                            </select>
-                        </label>
-                        <button type="submit" class="sh-btn sh-btn--primary sh-btn--sm">
-                            {{ __('ui.studio.create_from_cover') }} · {{ $pricing['credit_cost_reel'] === 0 ? __('ui.pricing_live.free') : __('ui.pricing_live.credits', ['credits' => $pricing['credit_cost_reel']]) }}
-                        </button>
-                    </form>
-                @endif
             @endif
 
             @if($uploadedVideoEnabled && $uploadedVideo)
@@ -693,23 +628,12 @@ $displayTitle = $clip->display_title;
                     <span class="studio-reel-style__label">{{ __('ui.studio.reel_from_video') }}</span>
                     <p class="studio-video-help studio-reel-small-help">{{ __('ui.studio.reel_uses_song_audio') }}</p>
 
+                    @if($reelWatermarkPaid ?? false)
+                        @include('pages.studio.partials.reel-watermark')
+                    @endif
                     <button type="submit" class="sh-btn sh-btn--ghost sh-btn--sm">
                         {{ $reel ? __('ui.studio.recreate_from_video') : __('ui.studio.create_from_video') }} · {{ $pricing['credit_cost_reel']===0 ? __('ui.pricing_live.free') : __('ui.pricing_live.credits',['credits'=>$pricing['credit_cost_reel']]) }}
                     </button>
-                </form>
-            @endif
-
-            @if(!$coverAsset)
-                <form method="POST" action="{{ route('studio.reel', $clip) }}" class="studio-hero__reel-form studio-reel-simple-form">
-                    @csrf
-                    <input type="hidden" name="submission_token" value="{{ (string) \Illuminate\Support\Str::uuid() }}">
-
-                    <span class="studio-reel-style__label">{{ __('ui.studio.simple_fallback') }}</span>
-                    <p class="studio-video-help studio-reel-small-help">{{ __('ui.studio.simple_reel_help') }}</p>
-
-                    <button type="submit" class="sh-btn sh-btn--ghost sh-btn--sm">
-                        {{ $reel ? __('ui.studio.recreate_simple_reel') : __('ui.studio.create_simple_reel') }}
-                     · <span data-current-reel-price>{{ $pricing['credit_cost_reel']===0 ? __('ui.pricing_live.free') : __('ui.pricing_live.credits',['credits'=>$pricing['credit_cost_reel']]) }}</span></button>
                 </form>
             @endif
 
