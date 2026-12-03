@@ -21,6 +21,10 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin', 'audit'])->
 
     Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
 
+    Route::view('/error-messages', 'pages.admin.error-messages', [
+        'messages' => \App\Services\GenerationErrorCatalog::MESSAGES,
+    ])->withoutMiddleware('audit')->name('error-messages');
+
     Route::get('/analytics', [AnalyticsController::class, 'index'])->name('analytics.index');
 
     // Temporary owner-only Step 12 review; no public or generation entry point.

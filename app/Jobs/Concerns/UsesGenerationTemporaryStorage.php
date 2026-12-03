@@ -2,7 +2,9 @@
 
 namespace App\Jobs\Concerns;
 
+use App\Models\GenerationJob;
 use App\Services\AccountWriteGuard;
+use App\Services\GenerationErrorCatalog;
 use App\Services\GenerationFailureDiagnostics;
 use App\Services\GenerationTemporaryStorage;
 use App\Services\GenerationTerminalService;
@@ -20,22 +22,53 @@ trait UsesGenerationTemporaryStorage
                 Log::warning('Temporary storage cleanup deferred', ['reason_code' => 'temporary_cleanup_unavailable']);
             }
             if (! $temporary->hasSpace()) {
-                if ($this->attempts() >= $this->tries) {
-                    app(GenerationTerminalService::class)->failOrDefer($id, 'temporary_storage_exhausted', null, null,
-                        GenerationFailureDiagnostics::make('storage_error', 'Temporary disk reserve still unavailable after cleanup; retries exhausted.', $this->attempts()));
-                } else {
-                    AccountWriteGuard::progress($id, 'queued');
-                    $this->release((int) config('temporary.retry_seconds', 180));
-                }
+                $this->retryOrFailGeneration($id, GenerationFailureDiagnostics::make('storage_error', 'Temporary disk reserve unavailable.', $this->attempts()),
+                    delay: (int) config('temporary.retry_seconds', 180) * $this->attempts());
 
                 return;
             }
         }
-        $workspace = $temporary->begin($id);
+        try {
+            $workspace = $temporary->begin($id);
+        } catch (\Throwable $error) {
+            $this->retryOrFailGeneration($id, GenerationFailureDiagnostics::make('storage_error', 'Temporary workspace unavailable.', $this->attempts(), exception: $error));
+            return;
+        }
         try {
             $work();
+        } catch (\Throwable $error) {
+            $diagnostics = GenerationFailureDiagnostics::fromResult([], $error->getMessage(), $this->attempts(), $error);
+            $this->retryOrFailGeneration($id, $diagnostics);
         } finally {
             $workspace->close();
         }
+    }
+
+    private function retryOrFailGeneration(string $id, array $diagnostics, ?int $startedAttempt = null, ?int $delay = null): void
+    {
+        $code = $diagnostics['error_code'];
+        $attempt = $this->attempts();
+        if ($this->job && $attempt < 3 && GenerationErrorCatalog::retryable($code)) {
+            $scheduled = false;
+            AccountWriteGuard::generationOutput($id, static function () use ($id, $startedAttempt, $delay, &$scheduled): void {
+                $current = GenerationJob::query()->findOrFail($id);
+                if ($startedAttempt !== null && $current->attempts !== $startedAttempt) {
+                    return;
+                }
+                $metadata = $current->request_metadata ?? [];
+                // A fresh paid request is authorized only after a known transient result.
+                if ($delay === null) {
+                    $metadata['provider_retry_number'] = min(3, (int) ($metadata['provider_retry_number'] ?? 1) + 1);
+                }
+                $current->update(['progress_stage' => 'queued', 'request_metadata' => $metadata]);
+                $scheduled = true;
+            });
+            if ($scheduled) {
+                $this->release($delay ?? ($attempt === 1 ? 15 : 45));
+            }
+            return;
+        }
+
+        app(GenerationTerminalService::class)->failOrDefer($id, 'terminal_provider_or_output_failure', null, $startedAttempt, $diagnostics);
     }
 }

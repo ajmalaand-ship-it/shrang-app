@@ -38,7 +38,9 @@
         root.querySelectorAll('[data-busy]').forEach(node => { node.hidden = !active; });
         find('[data-failure]').hidden = state.status !== 'failed';
         find('[data-failure-message]').textContent = state.failure_presentation?.message || '';
-        find('[data-released]').hidden = !state.failure_presentation?.credits_released;
+        const credits = find('[data-released]');
+        credits.textContent = state.failure_presentation?.credits_message || '';
+        credits.hidden = !credits.textContent;
         const retry = find('[data-retry]');
         if (retry) retry.hidden = !state.can_retry;
         const stages = ['queued', 'generating', 'saving', 'done'];

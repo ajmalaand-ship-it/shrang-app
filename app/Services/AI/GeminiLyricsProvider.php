@@ -46,7 +46,7 @@ final class GeminiLyricsProvider implements LyricsProviderInterface
             if (! $response->successful()) return ['status' => 'error', 'error_code' => match ($response->status()) {
                 429 => 'provider_rate_limited',
                 401, 403 => 'provider_credentials_unavailable',
-                default => 'provider_unavailable',
+                default => $response->status() >= 500 ? 'provider_500' : 'provider_unavailable',
             }, ...$usage];
             if ($response->json('promptFeedback.blockReason') || in_array($usage['finish_reason'], ['SAFETY', 'BLOCKLIST', 'PROHIBITED_CONTENT', 'RECITATION', 'SPII'], true)) {
                 return ['status' => 'error', 'error_code' => 'provider_rejected', ...$usage];
@@ -73,7 +73,7 @@ final class GeminiLyricsProvider implements LyricsProviderInterface
             return ['status' => $segments ? 'success' : 'error', 'error_code' => $segments ? null : 'alignment_no_matches', 'segments' => $segments, ...$usage];
         } catch (ConnectionException $e) {
             $timeout = str_contains($e->getMessage(), 'cURL error 28') || str_contains(strtolower($e->getMessage()), 'timed out');
-            return $timeout ? ['status' => 'timeout', 'error_code' => 'timeout'] : ['status' => 'error', 'error_code' => 'provider_unavailable'];
+            return $timeout ? ['status' => 'timeout', 'error_code' => 'timeout'] : ['status' => 'error', 'error_code' => 'provider_network'];
         } catch (Throwable) {
             return ['status' => 'error', 'error_code' => 'provider_unavailable'];
         }
@@ -82,7 +82,7 @@ final class GeminiLyricsProvider implements LyricsProviderInterface
     public function write(string $prompt, string $model, float $timeout): array
     {
         if (! config('ai.gemini.api_key')) {
-            return ['status' => 'error', 'error_code' => 'provider_unavailable'];
+            return ['status' => 'error', 'error_code' => 'provider_credentials_unavailable'];
         }
         try {
             $response = Http::withHeaders(['x-goog-api-key' => config('ai.gemini.api_key')])
@@ -104,7 +104,12 @@ final class GeminiLyricsProvider implements LyricsProviderInterface
                 'finish_reason' => \App\Models\AiUsageLog::safeLyricsFinishReason($block ?: $finish),
             ];
             if (! $response->successful()) {
-                return ['status' => 'error', 'error_code' => $response->status() === 429 ? 'provider_rate_limited' : 'provider_unavailable', ...$usage];
+                return ['status' => 'error', 'error_code' => match (true) {
+                    $response->status() === 429 => 'provider_rate_limited',
+                    in_array($response->status(), [401, 403], true) => 'provider_credentials_unavailable',
+                    $response->status() >= 500 => 'provider_500',
+                    default => 'provider_unavailable',
+                }, ...$usage];
             }
             if ($block || in_array($finish, ['SAFETY', 'RECITATION', 'BLOCKLIST', 'PROHIBITED_CONTENT', 'SPII'], true)) {
                 return ['status' => 'error', 'error_code' => 'provider_rejected', ...$usage];
@@ -118,11 +123,14 @@ final class GeminiLyricsProvider implements LyricsProviderInterface
                 if (empty($part['thought']) && is_string($part['text'] ?? null)) $text .= $part['text'];
             }
             return ['status' => 'success', 'text' => $text, ...$usage];
-        } catch (ConnectionException) {
-            return ['status' => 'timeout', 'error_code' => 'timeout'];
-        } catch (Throwable) {
-            // Never log exception messages, request bodies, response bodies or credentials.
-            return ['status' => 'error', 'error_code' => 'provider_unavailable'];
+        } catch (ConnectionException $error) {
+            $timeout = str_contains($error->getMessage(), 'cURL error 28') || str_contains(strtolower($error->getMessage()), 'timed out');
+            return $timeout ? ['status' => 'timeout', 'error_code' => 'timeout'] : ['status' => 'error', 'error_code' => 'provider_network'];
+        } catch (Throwable $error) {
+            \Illuminate\Support\Facades\Log::warning('Lyrics provider failed unexpectedly', [
+                'exception' => class_basename($error), 'source' => basename($error->getFile()).':'.$error->getLine(),
+            ]);
+            return ['status' => 'error', 'error_code' => 'unexpected_error'];
         }
     }
 

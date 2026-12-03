@@ -28,7 +28,7 @@ class GenerateCoverImageJob implements ShouldQueue
 
     public int $tries = 3;
 
-    public bool $failOnTimeout = true;
+    public bool $failOnTimeout = false;
 
     public function backoff(): array
     {
@@ -91,12 +91,12 @@ class GenerateCoverImageJob implements ShouldQueue
                     $filename = $managed ? 'covers/'.$this->clipId.'/'.$genJob->id.'.'.$ext : 'covers/'.$this->clipId.'.'.$ext;
                     $storageDisk = $managed ? config('media.private_disk') : $mediaStorage->diskForClip($clip);
                     if (! Storage::disk($storageDisk)->put($filename, $decodedImage)) {
-                        throw new \RuntimeException('Generated cover image could not be stored');
+                        throw new \RuntimeException('storage_error');
                     }
                     $storedPath = Storage::disk($storageDisk)->path($filename);
                     if (! is_file($storedPath) || filesize($storedPath) <= 0 || getimagesize($storedPath) === false) {
                         Storage::disk($storageDisk)->delete($filename);
-                        throw new \RuntimeException('Generated cover image failed durable validation');
+                        throw new \RuntimeException('storage_error');
                     }
 
                     // Remove any uniform border/frame Imagen may add (Imagen 4 ignores "no border" prompts).
@@ -169,18 +169,9 @@ class GenerateCoverImageJob implements ShouldQueue
                     Log::info('Cover image generated', ['clip_id' => $this->clipId, 'generation_job_id' => $genJob->id]);
                 });
             } else {
-                if ((($result['status'] ?? '') === 'rate_limited' || ($managed && in_array((int)($result['http_status']??0), [500,502,503,504],true))) && ($result['retryable'] ?? true) && $this->attempts() < $this->tries) {
-                    // Add a few seconds of random jitter so multiple failed cover jobs do not all
-                    // retry at the same instant and collide again on Vertex capacity limits.
-                    $delay = ($this->backoff()[$this->attempts() - 1] ?? 60) + random_int(2, 10);
-                    AccountWriteGuard::progress($genJob->id, 'queued');
-                    $this->release($delay);
-
-                    return;
-                }
                 $detail = (string) ($result['error'] ?? 'Cover provider returned no image data.');
                 $diagnostics = GenerationFailureDiagnostics::fromResult($result, $detail, (int) $genJob->attempts);
-                app(GenerationTerminalService::class)->failOrDefer($genJob->id, 'terminal_provider_or_output_failure', null, (int) $genJob->attempts, $diagnostics);
+                $this->retryOrFailGeneration($genJob->id, $diagnostics, (int) $genJob->attempts);
                 Log::error('GenerateCoverImageJob: no image data returned', ['clip_id' => $this->clipId, 'reason_code' => 'terminal_provider_or_output_failure']);
             }
         } catch (\Exception $e) {

@@ -112,24 +112,23 @@ final class TemporaryStorageSafetyTest extends TestCase
         $root = sys_get_temp_dir().'/temp-safety-'.bin2hex(random_bytes(8));
         config(['temporary.root' => $root, 'temporary.minimum_free_bytes' => 1]);
         $old = getenv('TMPDIR');
+        [, $row] = $this->fixture(GenerateSongJob::class);
         $attempt = null;
         $runner = new class {
             use \Illuminate\Queue\InteractsWithQueue;
             use \App\Jobs\Concerns\UsesGenerationTemporaryStorage;
             public int $tries = 3;
-            public function run(\Closure $callback): void { $this->withTemporaryStorage('synthetic', $callback); }
+            public function run(string $id, \Closure $callback): void { $this->withTemporaryStorage($id, $callback); }
         };
         try {
-            $runner->run(function () use (&$attempt, $fail) {
+            $runner->run($row->id, function () use (&$attempt, $fail) {
                 $attempt = getenv('TMPDIR');
                 $this->assertSame($attempt, getenv('MAGICK_TEMPORARY_PATH'));
                 File::put($attempt.'/synthetic.bin', 'synthetic');
                 if ($fail) { throw new \RuntimeException('synthetic failure'); }
             });
-            $this->assertFalse($fail);
-        } catch (\RuntimeException $e) {
-            $this->assertTrue($fail);
-            $this->assertSame('synthetic failure', $e->getMessage());
+            $this->assertSame($fail ? 'failed' : 'pending', $row->fresh()->status);
+            $this->assertDatabaseHas('credit_reservations', ['generation_job_id' => $row->id, 'status' => $fail ? 'released' : 'held']);
         } finally {
             $this->assertNotNull($attempt);
             $this->assertDirectoryDoesNotExist($attempt);

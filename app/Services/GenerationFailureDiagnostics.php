@@ -26,21 +26,32 @@ final class GenerationFailureDiagnostics
             str_contains($haystack, 'prohibited_content'), str_contains($haystack, 'prohibited content') => 'prohibited_content',
             str_contains($haystack, 'blocklist'), str_contains($haystack, 'safety'), str_contains($haystack, 'rejected') => 'provider_rejected',
             $block === 'OTHER' || $category === 'other' => 'provider_blocked_other',
+            $http === 401 || $http === 403 => 'provider_credentials_unavailable',
             $http === 429 || str_contains($haystack, 'rate limit') || str_contains($haystack, 'resource_exhausted') => 'rate_limited',
             $http !== null && $http >= 500 => 'provider_500',
             str_contains($haystack, 'timeout'), str_contains($haystack, 'timed out'), str_contains($haystack, 'curl error 28') => 'timeout',
-            str_contains($haystack, 'redis'), str_contains($haystack, 'connection refused') => 'redis_unavailable',
+            str_contains($haystack, 'redis'), str_contains($haystack, 'redis connection refused') => 'redis_unavailable',
             str_contains($haystack, 'worker killed'), str_contains($haystack, 'terminated by signal'), str_contains($haystack, 'max attempts'), str_contains($haystack, 'maxattemptsexceeded') => 'worker_killed',
+            str_contains($haystack, 'connectionexception') => 'provider_network',
+            str_contains($haystack, 'known lyric'), str_contains($haystack, 'lyric alignment') => 'alignment_failed',
+            str_contains($haystack, 'needs lyrics') => 'invalid_input',
+            str_contains($haystack, 'needs ready audio'), str_contains($haystack, 'audio file not found'), str_contains($haystack, 'default background found') => 'missing_media',
+            str_contains($haystack, 'ffmpeg'), str_contains($haystack, 'reel rendering'), str_contains($haystack, 'reel output') => 'render_failed',
+            str_contains($haystack, 'invalid image'), str_contains($haystack, 'non-square image') => 'no_image',
+            str_contains($haystack, 'queue execution'), str_contains($haystack, 'queue dispatch') => 'queue_failed',
             str_contains($haystack, 'storage'), str_contains($haystack, 'file '), str_contains($haystack, 'filesystem'), str_contains($haystack, 'publication') => 'storage_error',
-            str_contains($haystack, 'no audio'), str_contains($haystack, 'no_audio'), str_contains($haystack, 'missing_or_invalid_audio'), str_contains($haystack, 'invalid audio') => 'no_audio',
-            in_array($detail, self::CODES, true) => $detail,
-            default => 'unknown',
+            str_contains($haystack, 'no audio'), str_contains($haystack, 'no_audio'), str_contains($haystack, 'missing_or_invalid_audio'), str_contains($haystack, 'invalid audio'), str_contains($haystack, 'audio data'), str_contains($haystack, 'playable mp3') => 'no_audio',
+            isset(GenerationErrorCatalog::MESSAGES[$detail]) || in_array($detail, self::CODES, true) => $detail,
+            default => 'unexpected_error',
         };
 
         $diagnostics = self::make($code, $detail, $attempt, $http, $finish, $block, $exception);
         if (! $exception && is_string($result['exception_class'] ?? null)) {
             $class = class_basename($result['exception_class']);
             $diagnostics['exception_class'] = strlen($class) <= 120 ? $class : null;
+            $source = $result['exception_source'] ?? '';
+            $diagnostics['exception_source'] = is_string($source) && preg_match('/^[a-zA-Z0-9_.-]{1,100}:\d{1,6}$/D', $source)
+                ? $source : null;
         }
 
         return $diagnostics;
@@ -49,23 +60,15 @@ final class GenerationFailureDiagnostics
     public static function make(string $code, string $detail, int $attempt = 0, ?int $http = null, ?string $finish = null, ?string $block = null, ?Throwable $exception = null): array
     {
         return [
-            'error_code' => in_array($code, self::CODES, true) ? $code : 'unknown',
-            'internal_error_detail' => self::sanitize($detail),
+            'error_code' => in_array($code, self::CODES, true) || isset(GenerationErrorCatalog::MESSAGES[$code]) ? $code : GenerationErrorCatalog::code($detail),
+            'internal_error_detail' => GenerationErrorCatalog::admin($code),
+            'exception_source' => $exception ? basename($exception->getFile()).':'.$exception->getLine() : null,
             'provider_http_status' => $http !== null && $http >= 100 && $http <= 599 ? $http : null,
             'finish_reason' => self::token($finish),
             'block_reason' => self::token($block),
             'exception_class' => $exception ? class_basename($exception) : null,
             'attempt' => max(0, $attempt),
         ];
-    }
-
-    private static function sanitize(string $detail): string
-    {
-        $detail = preg_replace('/(?:key|token|secret|password)\s*[=:]\s*[^\s,;]+/i', '[redacted]', $detail) ?? '';
-        $detail = preg_replace('#https?://\S+#i', '[url redacted]', $detail) ?? '';
-        $detail = preg_replace('/\s+/u', ' ', trim($detail)) ?? '';
-
-        return mb_substr($detail === '' ? 'No additional diagnostic detail.' : $detail, 0, 500);
     }
 
     private static function token(mixed $value): ?string

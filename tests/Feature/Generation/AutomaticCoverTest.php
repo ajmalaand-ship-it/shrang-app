@@ -91,7 +91,10 @@ class AutomaticCoverTest extends TestCase
         Storage::disk('media_private')->put('test/audio', 'synthetic');
         MediaAsset::create(['user_id' => $user->id, 'clip_id' => $clip->id, 'generation_job_id' => $audio->id, 'type' => 'song_audio', 'storage_disk' => 'media_private', 'storage_key' => 'test/audio', 'is_primary' => true, 'lifecycle_status' => 'ready']);
         $clip->update(['status' => 'ready']);
-        $this->assertTrue(app(CoverSelectionService::class)->state($clip)['can_make_free']);
+        $state = app(CoverSelectionService::class)->state($clip);
+        $this->assertTrue($state['can_make_free']);
+        $this->assertTrue($state['automatic_failed']);
+        $this->assertStringNotContainsString('credits', $state['automatic_failure_message']);
         $a = app(SongCoverService::class)->recover($clip);
         $b = app(SongCoverService::class)->recover($clip);
         $this->assertSame($a->id, $b->id);
@@ -211,7 +214,7 @@ class AutomaticCoverTest extends TestCase
         $worker = Bus::dispatched(GenerateCoverImageJob::class)->first();
         $transport = \Mockery::mock(Job::class);
         $transport->shouldReceive('attempts')->andReturn(1);
-        $transport->shouldReceive('release')->once()->with(\Mockery::on(fn ($delay) => $delay >= 32 && $delay <= 40));
+        $transport->shouldReceive('release')->once()->with(15);
         $worker->setJob($transport);
         $mock = $this->mock(GeminiProvider::class);
         $mock->shouldReceive('describePoemTheme')->andReturn('');

@@ -50,7 +50,8 @@ class OwnerFailureSignals
             }
             // Bounded recent evidence, fixed provider names and safe categories; no raw error text is read.
             $usage = AiUsageLog::where('created_at', '>=', now()->subMinutes(15))
-                ->select(['provider', 'status', 'error_code', 'created_at'])->orderByDesc('created_at')->limit(500)->get();
+                ->select(['provider', 'capability', 'user_id', 'generation_job_id', 'status', 'error_code', 'created_at'])->orderByDesc('created_at')->limit(500)->get();
+            $issues += app(OwnerGenerationFailureSignal::class)->collect($usage);
             foreach (['lyria', 'gemini', 'stability', 'elevenlabs'] as $provider) {
                 $recent = $usage->where('provider', $provider);
                 $failures = $recent->filter(fn ($row) => in_array($row->status, ['error', 'timeout'], true)

@@ -1,16 +1,17 @@
 @php
-$coverText = __('ui.covers');
+$coverText = [...__('ui.covers'), 'retry_free' => __('ui.covers.retry_free', [], 'en')];
 $coverDefaults = session('progress_cover', []);
 @endphp
 <section id="studio-cover" class="studio-song-covers" data-cover-widget data-status-url="{{ route('studio.clip.status',$clip) }}" data-state='@json([...$songCoverState, 'cost'=>$coverNewCost, 'spendable'=>$coverSpendable])' data-labels='@json($coverText)'>
     <figure class="studio-song-covers__art">
         <img data-selected-cover @if($songCoverState['current']) src="{{ $songCoverState['current']['url'] }}" @endif alt="{{ __('ui.covers.art') }}" @if(!$songCoverState['current']) hidden @endif>
-        <div data-cover-placeholder @if($songCoverState['current']) hidden @endif><span aria-hidden="true">♫</span><p>{{ __('ui.studio.no_cover_yet') }}</p></div>
+        <div data-cover-placeholder @if($songCoverState['current']) hidden @endif><img src="{{ asset('images/default-reel-bg.png') }}" alt=""><p>{{ __('ui.studio.no_cover_yet') }}</p></div>
         <figcaption data-made-for-song @if(!($songCoverState['current']['made_for_song']??false)) hidden @endif>{{ __('ui.covers.made_for_song') }}</figcaption>
     </figure>
     <div class="studio-song-covers__actions"><button type="button" class="sh-btn sh-btn--ghost" data-new-cover @disabled($songCoverState['active'])>{{ __('ui.covers.new_cover') }}<span data-cover-button-cost> · {{ $coverNewCost===0 ? __('ui.pricing_live.free') : __('ui.pricing_live.credits',['credits'=>$coverNewCost]) }}</span></button>
-        <form method="POST" action="{{ route('studio.cover.automatic',$clip) }}" data-free-cover @if(!$songCoverState['can_make_free']) hidden @endif>@csrf<button class="sh-btn sh-btn--primary" type="submit">{{ __('ui.covers.make_free') }}</button></form>
+        <form method="POST" action="{{ route('studio.cover.automatic',$clip) }}" data-free-cover @if(!$songCoverState['can_make_free']) hidden @endif>@csrf<button class="sh-btn sh-btn--primary" type="submit">{{ $songCoverState['automatic_failed'] ? __('ui.covers.retry_free', [], 'en') : __('ui.covers.make_free') }}</button></form>
     </div>
+    <p data-cover-failure @if(!$songCoverState['automatic_failure_message']) hidden @endif role="status">{{ $songCoverState['automatic_failure_message'] }}</p>
     <p data-cover-working @if(!$songCoverState['active']) hidden @endif role="status">{{ __('ui.covers.painting') }}</p>
     <div data-cover-candidate hidden></div>
     <details data-cover-history><summary>{{ __('ui.covers.previous') }}</summary><div data-cover-history-list class="studio-song-covers__history"></div></details>

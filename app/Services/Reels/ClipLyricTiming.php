@@ -43,6 +43,7 @@ final class ClipLyricTiming
                     '-ac', '1', '-ar', '16000', '-c:a', 'pcm_s16le', $wave], 12);
             }
 
+            $geminiFailure = null;
             if (! isset($cache['gemini'])) {
                 $model = (string) app(AdminSettingsService::class)->get('lyrics_model', 'gemini-flash-latest');
                 $started = hrtime(true);
@@ -65,8 +66,11 @@ final class ClipLyricTiming
                         'error_code' => $result['error_code'] ?? null,
                     ]);
                 }
-                $cache['gemini'] = $result['segments'] ?? [];
-                $this->save($clip, $jobId, $cache);
+                $geminiFailure = $result['error_code'] ?? null;
+                if ($geminiFailure === null || ! \App\Services\GenerationErrorCatalog::retryable($geminiFailure)) {
+                    $cache['gemini'] = $result['segments'] ?? [];
+                    $this->save($clip, $jobId, $cache);
+                }
             }
 
             if (! isset($cache['mms'])) {
@@ -77,10 +81,10 @@ final class ClipLyricTiming
                     $this->save($clip, $jobId, $cache);
                 }
             }
-            $cues = LyricTiming::merge($lines, $cache['gemini'], $cache['mms'] ?? [], $duration,
+            $cues = LyricTiming::merge($lines, $cache['gemini'] ?? [], $cache['mms'] ?? [], $duration,
                 (int) config('reels.word_lead_ms'));
             if (! $cues) {
-                throw new \RuntimeException('No usable lyric alignment.');
+                throw new \RuntimeException($geminiFailure ?? 'alignment_failed');
             }
 
             return $cues;

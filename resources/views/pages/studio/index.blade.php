@@ -87,7 +87,9 @@ $displayTitle = $clip->display_title;
         <h2 class="studio-failed__heading">{{ __('ui.studio.failed_heading') }}</h2>
         <p class="studio-failed__body">{{ __('ui.studio.failed_body') }}</p>
         <p class="studio-failed__reason">{{ __($failurePresentation['reason_key']) }}</p>
-        <p class="studio-failed__billing">{{ __($failurePresentation['billing_key']) }}</p>
+        @if($failurePresentation['billing_key'])
+        <p class="studio-failed__billing">{{ $failurePresentation['billing_key'] }}</p>
+        @endif
         <p class="studio-failed__suggestion">{{ __('ui.studio.failed_suggestion') }}</p>
         <div class="studio-failed__actions">
             <a href="{{ route('create') }}" class="sh-btn sh-btn--primary">{{ __('ui.studio.failed_create_new') }}</a>

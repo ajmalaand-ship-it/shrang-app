@@ -20,7 +20,7 @@ final class GenerationTerminalService
                 return null;
             }
 
-            $diagnostics ??= GenerationFailureDiagnostics::make('unknown', $reasonCode, (int) $job->attempts);
+            $diagnostics ??= GenerationFailureDiagnostics::make(GenerationErrorCatalog::code($reasonCode), $reasonCode, (int) $job->attempts);
             $metadata = $job->request_metadata ?? [];
             $metadata['failure'] = $diagnostics;
             $metadata['failed_progress_stage'] = $job->progress_stage === 'queued'

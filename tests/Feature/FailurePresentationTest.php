@@ -82,8 +82,8 @@ final class FailurePresentationTest extends TestCase
         $presentation = app(FailurePresentationService::class)->forClip($clip, $job);
         $message = __($presentation['reason_key']);
 
-        self::assertSame('ui.failure.reason_provider_unavailable', $presentation['reason_key']);
-        self::assertSame('AI generation is temporarily unavailable. Please try again later.', $message);
+        self::assertSame('This service is down right now. Try again later.', $presentation['reason_key']);
+        self::assertSame('This service is down right now. Try again later.', $message);
         self::assertStringNotContainsString('/home/', $message);
         self::assertStringNotContainsString('lyrics-marker', $message);
         self::assertStringNotContainsString('500', $message);
@@ -95,7 +95,7 @@ final class FailurePresentationTest extends TestCase
         self::assertSame('storage_error', $diagnostics['error_code']);
         [$clip, $job] = $this->fixture($diagnostics['error_code']);
         $presentation = app(FailurePresentationService::class)->forClip($clip, $job);
-        self::assertSame('AI generation is temporarily unavailable. Please try again later.', __($presentation['reason_key']));
+        self::assertSame('We couldn\'t save your result. Please try again.', __($presentation['reason_key']));
     }
 
     public function test_existing_ai_usage_evidence_is_used_when_job_error_is_absent(): void
@@ -108,7 +108,7 @@ final class FailurePresentationTest extends TestCase
         ]);
 
         self::assertSame(
-            'ui.failure.reason_restricted_content',
+            'This request was blocked. Change your words and try again.',
             app(FailurePresentationService::class)->forClip($clip, $job)['reason_key'],
         );
     }
@@ -118,9 +118,9 @@ final class FailurePresentationTest extends TestCase
         foreach (['recitation_copyright', 'prohibited_content', 'provider_rejected'] as $code) {
             [$clip, $job] = $this->fixture($code);
             $presentation = app(FailurePresentationService::class)->forClip($clip, $job);
-            self::assertSame('ui.failure.reason_restricted_content', $presentation['reason_key']);
+            self::assertSame('This request was blocked. Change your words and try again.', $presentation['reason_key']);
             self::assertSame(
-                'The lyrics may resemble an existing song / contain restricted content — please edit and try again.',
+                'This request was blocked. Change your words and try again.',
                 __($presentation['reason_key']),
             );
         }
@@ -131,17 +131,17 @@ final class FailurePresentationTest extends TestCase
         [$clip, $job] = $this->fixture('Generation ended before durable output was completed.');
 
         self::assertSame(
-            'ui.failure.reason_incomplete',
+            'We couldn\'t finish making this. Please try again.',
             app(FailurePresentationService::class)->forClip($clip, $job)['reason_key'],
         );
     }
 
-    public function test_legacy_unknown_is_honestly_unavailable(): void
+    public function test_legacy_failure_has_generic_actionable_copy(): void
     {
         [$clip, $job] = $this->fixture(null, '2026-06-01 00:00:00');
 
         self::assertSame(
-            'ui.failure.reason_unavailable_older',
+            'Something went wrong on our side. Please try again.',
             app(FailurePresentationService::class)->forClip($clip, $job)['reason_key'],
         );
     }
@@ -156,7 +156,7 @@ final class FailurePresentationTest extends TestCase
         ]);
 
         self::assertSame(
-            'ui.failure.billing_released',
+            'Your credits were returned.',
             app(FailurePresentationService::class)->forClip($clip, $job)['billing_key'],
         );
 
@@ -167,9 +167,26 @@ final class FailurePresentationTest extends TestCase
         ]);
 
         self::assertSame(
-            'ui.failure.billing_review',
+            '',
             app(FailurePresentationService::class)->forClip($clip, $job)['billing_key'],
         );
+    }
+
+    public function test_credit_copy_tracks_the_actual_hold(): void
+    {
+        [$clip, $job] = $this->fixture('timeout');
+        $presenter = app(FailurePresentationService::class);
+        self::assertSame('', $presenter->forClip($clip, $job)['billing_key']);
+
+        DB::table('credit_reservations')->insert([
+            'id' => (string) Str::uuid(), 'user_id' => $job->user_id,
+            'generation_job_id' => $job->id, 'amount' => 10, 'status' => 'held',
+            'expires_at' => now()->addHour(), 'created_at' => now(), 'updated_at' => now(),
+        ]);
+        self::assertSame('Any held credits will be returned automatically.', $presenter->forClip($clip, $job)['billing_key']);
+
+        DB::table('credit_reservations')->where('generation_job_id', $job->id)->update(['status' => 'released']);
+        self::assertSame('Your credits were returned.', $presenter->forClip($clip, $job)['billing_key']);
     }
 
     public function test_unknown_billing_is_neutral_and_resolution_has_no_side_effects(): void
@@ -180,9 +197,8 @@ final class FailurePresentationTest extends TestCase
 
         $presentation = app(FailurePresentationService::class)->forClip($clip, $job);
 
-        self::assertSame('ui.failure.reason_timeout', $presentation['reason_key']);
-        self::assertSame('ui.failure.billing_review', $presentation['billing_key']);
-        self::assertSame('Check your credit activity if you have questions about this generation.', __($presentation['billing_key']));
+        self::assertSame('This took too long. Please try again.', $presentation['reason_key']);
+        self::assertSame('', $presentation['billing_key']);
         self::assertStringNotContainsString('returned', __($presentation['billing_key']));
         self::assertSame($before, [DB::table('credit_reservations')->count(), DB::table('credit_transactions')->count()]);
         Queue::assertNothingPushed();

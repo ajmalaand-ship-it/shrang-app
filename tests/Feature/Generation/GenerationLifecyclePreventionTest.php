@@ -161,7 +161,7 @@ class GenerationLifecyclePreventionTest extends TestCase
     {
         [$job, $clip] = $this->fixture(GenerateSongJob::class, 'processing', true);
         $ai = $this->mock(AIService::class);
-        $ai->shouldReceive('generateMusic')->once()->andReturn(['status' => 'error', 'retryable' => true, 'error' => 'synthetic']);
+        $ai->shouldReceive('generateMusic')->once()->andReturn(['status' => 'error', 'http_status' => 503, 'error' => 'synthetic']);
         $prompt = $this->mock(PromptService::class);
         $prompt->shouldReceive('buildSongPrompt')->once()->andReturn('synthetic');
         $instance = new GenerateSongJob($job, ['user_id' => DB::table('generation_jobs')->where('id', $job)->value('user_id')]);
@@ -169,14 +169,12 @@ class GenerationLifecyclePreventionTest extends TestCase
         $settings->shouldReceive('get')->with('lyria_song_mode')->andReturn('dev_pro_60');
         $settings->shouldReceive('pashtoPreparationEnabled')->andReturn(true);
 
-        try {
-            $instance->handle($ai, $prompt, app(PronunciationService::class), new CreditService($settings), new AudioValidationService);
-            self::fail('Retryable provider result must throw for the queue retry policy.');
-        } catch (RuntimeException) {
-            self::assertSame('running', DB::table('generation_jobs')->where('id', $job)->value('status'));
-            self::assertSame('processing', DB::table('clips')->where('id', $clip)->value('status'));
-            self::assertSame('held', DB::table('credit_reservations')->where('generation_job_id', $job)->value('status'));
-        }
+        $instance->withFakeQueueInteractions();
+        $instance->handle($ai, $prompt, app(PronunciationService::class), new CreditService($settings), new AudioValidationService);
+        $instance->assertReleased(15);
+        self::assertSame('running', DB::table('generation_jobs')->where('id', $job)->value('status'));
+        self::assertSame('processing', DB::table('clips')->where('id', $clip)->value('status'));
+        self::assertSame('held', DB::table('credit_reservations')->where('generation_job_id', $job)->value('status'));
 
         $instance->failed(new RuntimeException('attempts exhausted'));
         self::assertSame('failed', DB::table('generation_jobs')->where('id', $job)->value('status'));

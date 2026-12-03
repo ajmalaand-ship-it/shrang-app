@@ -28,7 +28,9 @@ final class OwnerAlertMonitor
             $due = [];
             $now = now()->timestamp;
             foreach ($issues as $area => $reason) {
-                if ($now - ($history[$area] ?? 0) >= 21600) {
+                $newCode = str_starts_with($area, 'generation_new_');
+                $interval = $area === 'generation_recent' ? 900 : 21600;
+                if ($newCode ? ! isset($history[$area]) : $now - ($history[$area] ?? 0) >= $interval) {
                     $due[$area] = $reason;
                 }
             }
@@ -44,7 +46,7 @@ final class OwnerAlertMonitor
             $sections = [];
             foreach ($due as $area => $reason) {
                 $lines = explode("\n", $reason);
-                $sections[] = ['label' => self::LABELS[$area] ?? ucfirst($area), 'summary' => array_shift($lines), 'lines' => $lines];
+                $sections[] = ['label' => self::LABELS[$area] ?? (str_starts_with($area, 'generation_') ? 'Generation reliability' : ucfirst($area)), 'summary' => array_shift($lines), 'lines' => $lines];
             }
             try {
                 Mail::send((new ShrangTransactionalMail('Shrang needs attention', 'emails.owner-alert', [

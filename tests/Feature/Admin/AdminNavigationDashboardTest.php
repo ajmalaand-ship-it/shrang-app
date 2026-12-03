@@ -61,6 +61,8 @@ final class AdminNavigationDashboardTest extends TestCase
             'admin.moderation.index',
             'admin.discover.index',
             'admin.jobs.index',
+            'admin.error-messages',
+            'admin.lyric-sync-test.index',
             'admin.packages.index',
             'admin.payments.index',
             'admin.ai-usage.index',
@@ -77,6 +79,28 @@ final class AdminNavigationDashboardTest extends TestCase
         foreach ($expectedRoutes as $routeName) {
             self::assertTrue(Route::has($routeName));
             self::assertContains(route($routeName), $links[1]);
+        }
+    }
+
+    public function test_error_messages_catalog_is_admin_only_and_lists_every_code(): void
+    {
+        $url = route('admin.error-messages');
+        $this->get($url)->assertRedirect(route('login'));
+        $this->actingAs($this->user('user'))->get($url)->assertForbidden();
+        $response = $this->actingAs($this->user('admin'))->get($url)->assertOk();
+
+        $catalog = \App\Services\GenerationErrorCatalog::class;
+        foreach ($catalog::MESSAGES as $code => [$user, $admin, $when]) {
+            foreach ([$user, $admin, $when] as $message) {
+                self::assertNotSame('', trim($message));
+            }
+            $response->assertSeeTextInOrder([$code, $when, $user, $admin,
+                $catalog::retryable($code) || $code === 'invalid_lyrics' ? 'Yes' : 'No']);
+        }
+
+        foreach (\App\Services\GenerationFailureDiagnostics::CODES as $code) {
+            self::assertNotSame('', $catalog::user($code));
+            self::assertNotSame('', $catalog::admin($code));
         }
     }
 
@@ -130,6 +154,26 @@ final class AdminNavigationDashboardTest extends TestCase
         $response->assertSeeInOrder(['Flagged for review', '1']);
         $response->assertDontSee('private lyrics and raw provider failure');
         $response->assertDontSee('private-provider-detail');
+    }
+
+    public function test_daily_content_filters_and_real_errors_are_disjoint(): void
+    {
+        $this->travelTo(today()->addHours(12));
+        foreach ([
+            ['lyria', 'song', 'error', 'provider_rejected', null, now()],
+            ['gemini', 'cover', 'error', 'provider_rejected', null, now()],
+            ['gemini', 'lyrics', 'timeout', 'timeout', null, now()],
+            ['gemini', 'lyrics', 'error', 'provider_rejected', (string) Str::uuid(), now()],
+            ['gemini', 'cover', 'error', 'no_image', null, today()->subSecond()],
+        ] as [$provider, $capability, $status, $code, $jobId, $createdAt]) {
+            AiUsageLog::query()->create([
+                'provider' => $provider, 'capability' => $capability, 'status' => $status,
+                'error_code' => $code, 'generation_job_id' => $jobId, 'created_at' => $createdAt,
+            ]);
+        }
+        $this->actingAs($this->user('admin'))->get(route('admin.dashboard'))
+            ->assertOk()->assertViewHas('stats', fn ($stats) => $stats['content_filter_today'] === 1
+                && $stats['real_errors_today'] === 3);
     }
 
     public function test_dashboard_truthfully_handles_missing_provider_and_payment_evidence(): void
@@ -215,6 +259,8 @@ final class AdminNavigationDashboardTest extends TestCase
             $table->decimal('provider_cost_usd', 10, 6)->nullable();
             $table->string('status');
             $table->string('error_code')->nullable();
+            $table->string('finish_reason')->nullable();
+            $table->uuid('generation_job_id')->nullable();
             $table->timestamp('created_at');
         });
         Schema::create('payment_orders', function (Blueprint $table): void {

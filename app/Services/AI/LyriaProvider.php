@@ -21,7 +21,7 @@ class LyriaProvider implements AIProviderInterface
         $mode = LyriaModeResolver::song($this->settings->get('lyria_song_mode'), (string) ($params['language'] ?? 'en'), $params['generation_mode'] ?? null);
         $prompt = ($params['prompt'] ?? '').$mode['hint'];
 
-        return $this->callApi($mode['provider'], $mode['model'], $prompt, $mode['duration_seconds'], (string) ($params['generation_job_id'] ?? ''), 'song');
+        return $this->callApi($mode['provider'], $mode['model'], $prompt, $mode['duration_seconds'], (string) ($params['generation_job_id'] ?? ''), 'song', (int) ($params['provider_retry_number'] ?? 1));
     }
 
     public function generateBed(array $params): array
@@ -29,7 +29,7 @@ class LyriaProvider implements AIProviderInterface
         $mode = $this->resolveMode('lyria_bed_mode', 'dev_pro_180');
         $prompt = ($params['prompt'] ?? '').' Instrumental only, no vocals.'.$mode['hint'];
 
-        return $this->callApi($mode['provider'], $mode['model'], $prompt, $mode['duration_seconds'], (string) ($params['generation_job_id'] ?? ''), 'bed');
+        return $this->callApi($mode['provider'], $mode['model'], $prompt, $mode['duration_seconds'], (string) ($params['generation_job_id'] ?? ''), 'bed', (int) ($params['provider_retry_number'] ?? 1));
     }
 
     /**
@@ -62,7 +62,7 @@ class LyriaProvider implements AIProviderInterface
     /**
      * Routes to the correct provider implementation.
      */
-    private function callApi(string $provider, string $model, string $prompt, int $durationSeconds, string $jobId, string $capability): array
+    private function callApi(string $provider, string $model, string $prompt, int $durationSeconds, string $jobId, string $capability, int $retryNumber): array
     {
         $trace = $capability === 'song' ? ['generation_trace' => [
             'requested_model_id' => $model,
@@ -81,7 +81,8 @@ class LyriaProvider implements AIProviderInterface
                 throw new \RuntimeException('Provider request identity is required.');
             }
             app(LyriaPricing::class)->quote($provider, $model, 1);
-            $key = hash('sha256', 'lyria:'.$capability.':'.$jobId);
+            $suffix = in_array($retryNumber, [2, 3], true) ? ':retry:'.$retryNumber : '';
+            $key = hash('sha256', 'lyria:'.$capability.':'.$jobId.$suffix);
             $result = match ($provider) {
                 'vertex' => $this->callVertex($model, $prompt, $durationSeconds, $key),
                 'vertex_interactions' => $this->callVertexInteractions($model, $prompt, $durationSeconds, $key),
@@ -98,14 +99,14 @@ class LyriaProvider implements AIProviderInterface
                 && str_contains($e->getMessage(), 'Unable to create temporary file');
             $code = $e instanceof \Illuminate\Http\Client\ConnectionException
                 && (str_contains($e->getMessage(), 'cURL error 28') || str_contains(strtolower($e->getMessage()), 'timed out'))
-                ? 'timeout' : ($storage ? 'storage_error' : 'provider_unavailable');
+                ? 'timeout' : ($storage ? 'storage_error' : ($e instanceof \Illuminate\Http\Client\ConnectionException ? 'provider_network' : 'unexpected_error'));
             Log::error('LyriaProvider exception', [
                 'error_code' => $code,
                 'exception' => $e::class,
                 'source' => basename($e->getFile()).':'.$e->getLine(),
             ]);
 
-            return [...$trace, 'status' => 'error', 'error' => $code, 'exception_class' => $e::class, 'provider' => $this->providerName(), 'provider_exposure_key' => $key ?? null, 'provider_request_blocked' => ! $storage];
+            return [...$trace, 'status' => 'error', 'error' => $code, 'exception_class' => $e::class, 'exception_source' => basename($e->getFile()).':'.$e->getLine(), 'provider' => $this->providerName(), 'provider_exposure_key' => $key ?? null, 'provider_request_blocked' => ! $storage && ! $e instanceof \Illuminate\Http\Client\ConnectionException];
         }
     }
 

@@ -33,7 +33,7 @@ class GenerateBedMusicJob implements ShouldQueue
 
     public int $tries = 3;
 
-    public bool $failOnTimeout = true;
+    public bool $failOnTimeout = false;
 
     public function __construct(
         private readonly string $generationJobId,
@@ -64,7 +64,7 @@ class GenerateBedMusicJob implements ShouldQueue
         ]]);
         try {
             $prompt = $promptService->buildBedPrompt($this->params);
-            $result = $aiService->generateBed(array_merge($this->params, ['prompt' => $prompt]));
+            $result = $aiService->generateBed(array_merge($this->params, ['prompt' => $prompt, 'provider_retry_number' => $job->request_metadata['provider_retry_number'] ?? 1]));
             if ($result['status'] === 'done') {
                 $audioData = $result['audio_data'] ?? null;
                 $audioBytes = $audioValidation->decode((string) $audioData);
@@ -80,9 +80,7 @@ class GenerateBedMusicJob implements ShouldQueue
                     $mediaStorage ??= app(MediaStorageService::class);
                     $storageDisk = $mediaStorage->diskForClip($clip);
                     if (! Storage::disk($storageDisk)->put($filename, $audioBytes)) {
-                        $this->handleFailure($job, 'storage_write_failed', $creditService);
-
-                        return;
+                        throw new \RuntimeException('storage_error');
                     }
                     $path = Storage::disk($storageDisk)->path($filename);
                     $probe = $audioValidation->probeMp3($path);
@@ -110,9 +108,6 @@ class GenerateBedMusicJob implements ShouldQueue
                     ($billing ?? app(GenerationBillingService::class))->completeAfterDurableOutput($this->generationJobId, 'bed_audio', $clipUpdate);
                 });
             } else {
-                if (($result['retryable'] ?? false) === true) {
-                    throw new \RuntimeException('Retryable bed music provider failure.');
-                }
                 $this->handleFailure($job, $result['error'] ?? 'Unknown error', $creditService, $result);
             }
         } catch (\Exception $e) {
@@ -128,7 +123,7 @@ class GenerateBedMusicJob implements ShouldQueue
     private function handleFailure(GenerationJob $job, string $error, CreditService $creditService, array $result = []): void
     {
         $diagnostics = GenerationFailureDiagnostics::fromResult($result, $error, (int) $job->attempts);
-        app(GenerationTerminalService::class)->failOrDefer($this->generationJobId, 'terminal_provider_or_output_failure', $creditService, (int) $job->attempts, $diagnostics);
+        $this->retryOrFailGeneration($this->generationJobId, $diagnostics, (int) $job->attempts);
         Log::error('GenerateBedMusicJob failed', ['generation_job_id' => $this->generationJobId, 'reason_code' => 'terminal_provider_or_output_failure']);
     }
 

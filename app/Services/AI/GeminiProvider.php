@@ -244,7 +244,7 @@ class GeminiProvider implements AIProviderInterface
                 $code = match (true) {
                     $status === 429 => 'provider_rate_limited',
                     $status === 401 || $status === 403 => 'provider_credentials_unavailable',
-                    default => 'provider_unavailable',
+                    default => $status >= 500 ? 'provider_500' : 'provider_unavailable',
                 };
                 return $this->coverFailure($stage, $code, ['http_status' => $status], $status >= 500);
             }
@@ -288,7 +288,8 @@ class GeminiProvider implements AIProviderInterface
                 $timeout => 'timeout',
                 $e instanceof \ErrorException && str_contains($e->getMessage(), 'Unable to create temporary file') => 'storage_error',
                 $stage === 'file_access' || $stage === 'token' => 'provider_credentials_unavailable',
-                default => 'provider_unavailable',
+                $e instanceof \Illuminate\Http\Client\ConnectionException => 'provider_network',
+                default => 'unexpected_error',
             };
             return $this->coverFailure($stage, $code, [], $timeout, $e);
         }
@@ -325,7 +326,9 @@ class GeminiProvider implements AIProviderInterface
         ]);
 
         return [...$metadata, 'status' => $retryable ? 'rate_limited' : 'error',
-            'error' => $code, 'retryable' => $retryable, 'provider' => 'gemini31_flash_image'];
+            'error' => $code, 'retryable' => $retryable, 'provider' => 'gemini31_flash_image',
+            'exception_class' => $exception ? class_basename($exception) : null,
+            'exception_source' => $exception ? basename($exception->getFile()).':'.$exception->getLine() : null];
     }
 
     public function providerName(): string

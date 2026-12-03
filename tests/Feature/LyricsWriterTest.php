@@ -145,7 +145,7 @@ final class LyricsWriterTest extends TestCase
         $this->fake->results = [['status' => 'success', 'text' => "[Unknown explanation]\n".self::TEXT], ['status' => 'success', 'text' => self::TEXT]];
         $this->actingAs($this->user())->postJson(route('create.lyrics'), $this->input())->assertOk()->assertJsonPath('lyrics', self::TEXT);
         self::assertCount(2, $this->fake->calls);
-        self::assertLessThan($this->fake->calls[0]['timeout'], $this->fake->calls[1]['timeout']);
+        self::assertLessThanOrEqual($this->fake->calls[0]['timeout'], $this->fake->calls[1]['timeout']);
         self::assertStringContainsString('previous output failed', $this->fake->calls[1]['prompt']);
         self::assertSame(['error', 'success'], AiUsageLog::orderBy('created_at')->pluck('status')->all());
     }
@@ -158,7 +158,7 @@ final class LyricsWriterTest extends TestCase
         ];
         $this->actingAs($this->user())->postJson(route('create.lyrics'), $this->input())->assertOk()->assertJsonPath('lyrics', self::TEXT);
         self::assertCount(2, $this->fake->calls);
-        self::assertSame(1, AiUsageLog::where('error_code', 'validation_failure')->count());
+        self::assertSame(1, AiUsageLog::where('error_code', 'invalid_lyrics')->count());
     }
 
     public function test_prompt_includes_sound_style_native_script_and_duration_structure(): void
@@ -174,20 +174,25 @@ final class LyricsWriterTest extends TestCase
     {
         $this->fake->results = array_fill(0, 3, ['status' => 'success', 'text' => '```markdown```']);
         $response = $this->actingAs($this->user())->postJson(route('create.lyrics'), $this->input())->assertStatus(503);
-        $response->assertJsonMissingPath('lyrics')->assertJsonPath('message', __('ui.lyrics_writer.error', [], 'en'));
-        self::assertCount(2, $this->fake->calls); self::assertSame(2, AiUsageLog::where('error_code', 'validation_failure')->count());
+        $response->assertJsonMissingPath('lyrics')->assertJsonPath('message', "We couldn't write usable lyrics. Change your idea and try again.");
+        self::assertCount(2, $this->fake->calls); self::assertSame(2, AiUsageLog::where('error_code', 'invalid_lyrics')->count());
         Http::assertSent(fn ($request) => $request['event'] === 'lyrics_write_failed');
     }
 
     #[DataProvider('providerErrors')]
-    public function test_provider_errors_never_retry_or_leak(string $status, string $code): void
+    public function test_provider_errors_retry_only_when_transient(string $status, string $code, int $attempts): void
     {
-        $this->fake->results[] = ['status' => $status, 'error_code' => $code];
-        $this->actingAs($this->user())->postJson(route('create.lyrics'), $this->input())->assertStatus(503)->assertJsonMissingPath('lyrics');
-        self::assertCount(1, $this->fake->calls); self::assertSame($status, AiUsageLog::sole()->status);
-        self::assertSame($code, AiUsageLog::sole()->error_code);
+        $this->fake->results = array_fill(0, $attempts, ['status' => $status, 'error_code' => $code]);
+        $this->actingAs($this->user())->postJson(route('create.lyrics'), $this->input())->assertStatus(503)
+            ->assertJsonMissingPath('lyrics')->assertJsonPath('error_code', $code);
+        self::assertCount($attempts, $this->fake->calls);
+        self::assertSame(array_fill(0, $attempts, $code), AiUsageLog::orderBy('attempt_number')->pluck('error_code')->all());
     }
-    public static function providerErrors(): array { return [['timeout', 'timeout'], ['error', 'provider_rejected'], ['error', 'provider_rate_limited'], ['error', 'provider_unavailable']]; }
+    public static function providerErrors(): array
+    {
+        return [['timeout', 'timeout', 3], ['error', 'provider_rejected', 1], ['error', 'provider_rate_limited', 3],
+            ['error', 'provider_unavailable', 1], ['error', 'provider_500', 3], ['error', 'provider_network', 3]];
+    }
 
     public function test_server_validates_topic_language_duration_and_style(): void
     {
@@ -430,21 +435,21 @@ final class LyricsWriterTest extends TestCase
         $text = $length === 180 ? $this->fullSong(self::TEXT) : self::TEXT;
         $this->fake->results = [['status'=>'success','text'=>$text], ['status'=>'success','text'=>$text]];
         $this->actingAs($this->user())->postJson(route('create.lyrics'), $this->input(['song_length'=>$length]))->assertOk();
-        self::assertEqualsWithDelta($budget, $this->fake->calls[0]['timeout'], 0.2);
+        self::assertEqualsWithDelta($budget / 3 - 1, $this->fake->calls[0]['timeout'], 0.2);
         self::assertSame($budget + AdminSettingsService::LYRICS_TIMEOUT_MARGIN, (int) ini_get('max_execution_time'));
         $this->setting('lyrics_timeout_'.$length, 77, 'int');
         $this->postJson(route('create.lyrics'), $this->input(['song_length'=>$length]))->assertOk();
-        self::assertEqualsWithDelta(77, $this->fake->calls[1]['timeout'], 0.2);
+        self::assertEqualsWithDelta(77 / 3 - 1, $this->fake->calls[1]['timeout'], 0.2);
     }
 
     public static function writingBudgets(): array { return [[30,30],[60,45],[180,90]]; }
 
-    public function test_timeout_never_retries_and_records_attempt_with_unknown_finish_and_tokens(): void
+    public function test_timeout_retries_and_records_attempt_with_missing_finish_and_tokens(): void
     {
         $this->fake->results = [['status'=>'timeout','error_code'=>'timeout'], ['status'=>'success','text'=>$this->fullSong(self::TEXT)]];
-        $this->actingAs($this->user())->postJson(route('create.lyrics'), $this->input(['song_length'=>180]))->assertStatus(503);
-        self::assertCount(1, $this->fake->calls);
-        $row = AiUsageLog::sole();
+        $this->actingAs($this->user())->postJson(route('create.lyrics'), $this->input(['song_length'=>180]))->assertOk();
+        self::assertCount(2, $this->fake->calls);
+        $row = AiUsageLog::where('attempt_number', 1)->sole();
         self::assertSame(1, $row->attempt_number);
         self::assertNull($row->finish_reason); self::assertNull($row->thinking_tokens);
     }
@@ -460,7 +465,7 @@ final class LyricsWriterTest extends TestCase
         self::assertSame([1,2], $rows->pluck('attempt_number')->all());
         self::assertSame(['STOP','STOP'], $rows->pluck('finish_reason')->all());
         self::assertSame([8,0], $rows->pluck('thinking_tokens')->all());
-        self::assertLessThan($this->fake->calls[0]['timeout'], $this->fake->calls[1]['timeout']);
+        self::assertLessThanOrEqual($this->fake->calls[0]['timeout'], $this->fake->calls[1]['timeout']);
     }
 
     #[DataProvider('thinkingModels')]
@@ -495,7 +500,7 @@ final class LyricsWriterTest extends TestCase
     {
         app(\App\Services\AI\AIUsageTracker::class)->track(['provider'=>'gemini','capability'=>'lyrics','finish_reason'=>'private unexpected text','thinking_tokens'=>-4,'attempt_number'=>3]);
         $row = AiUsageLog::sole();
-        self::assertSame('UNKNOWN', $row->finish_reason); self::assertNull($row->thinking_tokens); self::assertNull($row->attempt_number);
+        self::assertSame('UNKNOWN', $row->finish_reason); self::assertNull($row->thinking_tokens); self::assertSame(3, $row->attempt_number);
         app(\App\Services\AI\AIUsageTracker::class)->track(['provider'=>'lyria','capability'=>'song','finish_reason'=>'STOP','thinking_tokens'=>2,'attempt_number'=>1]);
         $row = AiUsageLog::where('capability','song')->sole();
         foreach (['finish_reason','thinking_tokens','attempt_number'] as $column) self::assertNull($row->$column);
@@ -527,6 +532,6 @@ final class LyricsWriterTest extends TestCase
         self::assertSame('provider_rejected',(new GeminiLyricsProvider)->write('Synthetic prompt','gemini-test',25)['error_code']);
         Http::swap(new \Illuminate\Http\Client\Factory);
         Http::fake(['https://gemini.test/*'=>Http::failedConnection()]);
-        self::assertSame('timeout',(new GeminiLyricsProvider)->write('Synthetic prompt','gemini-test',25)['status']);
+        self::assertSame('provider_network',(new GeminiLyricsProvider)->write('Synthetic prompt','gemini-test',25)['error_code']);
     }
 }

@@ -115,7 +115,7 @@ final class GenerationProgressService
             'typical_range' => $typical, 'delayed_after_seconds' => $delayedAfter, 'delayed' => $delayed,
             'status_text' => $waitingForCover ? ($cover?->status==='running' ? __('ui.covers.painting') : __('ui.covers.waiting_cover')) : ($delayed ? $labels['still_working'] : ($labels['stages'][$stage] ?? $labels['composing'][$kind])),
             'title' => $labels[$displayStatus === 'done' ? 'ready' : ($displayStatus === 'failed' ? 'failed' : 'creating')][$kind],
-            'failure_presentation' => $failure ? ['message' => __($failure['reason_key']), 'credits_released' => $this->released($job)] : null,
+            'failure_presentation' => $failure ? ['message' => __($failure['reason_key']), 'credits_released' => $this->released($job), 'credits_message' => __($failure['billing_key'])] : null,
             'result_url' => $job->status === 'done' ? $result : null,
             'can_retry' => $job->status === 'failed' && $job->user_id === auth()->id() && (bool) $job->retry_request,
         ];

@@ -108,3 +108,8 @@ Stop and ask Ajmal if:
 - Retained historical worktrees and the G1-02 candidate remain protected until separately released. Exact retained paths are recorded in the 2026-09-07 TMP-CAPACITY-01 Operations entry and `/etc/tmpfiles.d/shrang-protect.conf`.
 - Keep OS automatic cleanup enabled; preserve the global 10-day `/tmp` rule. No blanket deletion, competing tmpwatch cron, or aggressive worktree aging policy.
 - Capacity recovery/worktree policy is protected. The later deployed owner-alert system covers important high-disk conditions; consult the Master Record for its scope and remaining limits. This policy does not authorize deployment or a new monitoring project.
+
+## Generation worker deployment
+
+- Build and test job, service and provider changes outside the live checkout. Publish the complete verified package together. Never leave generation code half-edited on production.
+- After any deployed change to jobs, services or providers, restart both Shrang queue workers gracefully and verify that both are active on new PIDs.

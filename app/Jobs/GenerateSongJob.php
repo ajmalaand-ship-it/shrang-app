@@ -35,7 +35,7 @@ class GenerateSongJob implements ShouldQueue
 
     public int $tries = 3;
 
-    public bool $failOnTimeout = true;
+    public bool $failOnTimeout = false;
 
     public function __construct(
         private readonly string $generationJobId,
@@ -88,12 +88,9 @@ class GenerateSongJob implements ShouldQueue
                 ...(($this->params['language'] ?? '') === 'ps' ? ['singing_version' => $prepared['provider_lyrics'], 'original_lyrics' => $prepared['original_lyrics'], 'preparation_evidence' => $originalOnly ? ['source' => 'preparation_disabled_original'] : ($this->params['preparation_evidence'] ?? ['source' => $prepared['mode'] === 'original' ? 'original_bypass' : 'historical_selection'])] : []),
             ]]);
             $prompt = $promptService->buildSongPrompt($providerParams);
-            $result = $aiService->generateMusic(array_merge($providerParams, ['prompt' => $prompt]));
+            $result = $aiService->generateMusic(array_merge($providerParams, ['prompt' => $prompt, 'provider_retry_number' => $job->request_metadata['provider_retry_number'] ?? 1]));
             $this->recordMusicTrace($job, $result['generation_trace'] ?? null);
             if ($result['status'] !== 'done') {
-                if (($result['retryable'] ?? false) === true) {
-                    throw new \RuntimeException('Retryable music provider failure.');
-                }
                 $this->handleFailure($job, $result['error'] ?? 'AI provider returned non-done status', $creditService, $result);
 
                 return;
@@ -120,16 +117,12 @@ class GenerateSongJob implements ShouldQueue
                 $filename = 'audio/'.$this->generationJobId.'.mp3';
                 $written = Storage::disk($storageDisk)->put($filename, $audioBytes);
                 if ($written === false) {
-                    $this->handleFailure($job, "Storage write returned false for: {$filename}", $creditService);
-
-                    return;
+                    throw new \RuntimeException('storage_error');
                 }
                 // Verify file exists on disk
                 $fullPath = Storage::disk($storageDisk)->path($filename);
                 if (! file_exists($fullPath)) {
-                    $this->handleFailure($job, "File not found on disk after write: {$fullPath}", $creditService);
-
-                    return;
+                    throw new \RuntimeException('storage_error');
                 }
                 // Verify file size
                 $fileSize = filesize($fullPath);
@@ -234,7 +227,7 @@ class GenerateSongJob implements ShouldQueue
     private function handleFailure(GenerationJob $job, string $error, CreditService $creditService, array $result = []): void
     {
         $diagnostics = GenerationFailureDiagnostics::fromResult($result, $error, (int) $job->attempts);
-        app(GenerationTerminalService::class)->failOrDefer($this->generationJobId, 'terminal_provider_or_output_failure', $creditService, (int) $job->attempts, $diagnostics);
+        $this->retryOrFailGeneration($this->generationJobId, $diagnostics, (int) $job->attempts);
         Log::error('GenerateSongJob failed', [
             'generation_job_id' => $this->generationJobId,
             'clip_id' => $job->clip_id,

@@ -19,7 +19,7 @@ class AIUsageTracker
                 ...(($data['capability'] ?? '') === 'lyrics' ? [
                     'finish_reason' => AiUsageLog::safeLyricsFinishReason($data['finish_reason'] ?? null),
                     'thinking_tokens' => is_int($data['thinking_tokens'] ?? null) && $data['thinking_tokens'] >= 0 ? min($data['thinking_tokens'], 2147483647) : null,
-                    'attempt_number' => in_array($data['attempt_number'] ?? null, [1, 2], true) ? $data['attempt_number'] : null,
+                    'attempt_number' => in_array($data['attempt_number'] ?? null, [1, 2, 3], true) ? $data['attempt_number'] : null,
                 ] : []),
                 'prompt_tokens' => $data['prompt_tokens'] ?? null,
                 'output_tokens' => $data['output_tokens'] ?? null,

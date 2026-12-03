@@ -1,0 +1,29 @@
+@extends('layouts.admin')
+@section('title', 'Error messages')
+@section('admin-content-class', 'admin-content--table-list')
+@section('content')
+<div class="sh-card">
+    <div class="sh-card__header">Error messages</div>
+    <div class="sh-card__body">
+        <p>Credit text is added only when the job has a recorded hold. Returned holds show “Your credits were returned.” Active holds show “Any held credits will be returned automatically.”</p>
+        <div style="overflow-x:auto;">
+            <table class="admin-table">
+                <thead>
+                    <tr><th scope="col">Code</th><th scope="col">When it happens</th><th scope="col">User message</th><th scope="col">Admin message</th><th scope="col">Retried automatically</th></tr>
+                </thead>
+                <tbody>
+                    @foreach($messages as $code => [$user, $admin, $when])
+                        <tr>
+                            <th scope="row"><code>{{ $code }}</code></th>
+                            <td>{{ $when }}</td>
+                            <td>{{ $user }}</td>
+                            <td>{{ $admin }}</td>
+                            <td>{{ \App\Services\GenerationErrorCatalog::retryable($code) || $code === 'invalid_lyrics' ? 'Yes' : 'No' }}</td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+@endsection

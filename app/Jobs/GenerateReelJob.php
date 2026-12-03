@@ -31,9 +31,9 @@ class GenerateReelJob implements ShouldQueue
 
     public int $timeout = 300;
 
-    public int $tries = 2;
+    public int $tries = 3;
 
-    public bool $failOnTimeout = true;
+    public bool $failOnTimeout = false;
 
     private const TEMPLATES = ['cover_glow', 'minimal_dark', 'poetry_poster', 'uploaded_video_basic'];
 

@@ -73,6 +73,8 @@ def leased(path, root):
 
 def unlink_checked(path, root, original):
     """Walk from an open root fd without following any ancestor symlink."""
+    if leased(path, root):
+        return False
     fd = os.open(root, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
     try:
         parts = path.relative_to(root).parts

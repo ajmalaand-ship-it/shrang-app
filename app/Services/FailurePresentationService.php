@@ -9,12 +9,9 @@ use App\Models\Clip;
 use App\Models\CreditReservation;
 use App\Models\CreditTransaction;
 use App\Models\GenerationJob;
-use Carbon\CarbonImmutable;
 
 final class FailurePresentationService
 {
-    private const LIFECYCLE_HARDENING_AT = '2026-08-23 06:47:51';
-
     private const SAFE_FAILURE_CODES = [
         'timeout',
         'provider_rejected',
@@ -63,7 +60,7 @@ final class FailurePresentationService
     {
         $value = strtolower(trim((string) $evidence));
 
-        if (in_array($value, self::SAFE_FAILURE_CODES, true)) {
+        if (in_array($value, self::SAFE_FAILURE_CODES, true) || isset(GenerationErrorCatalog::MESSAGES[$value])) {
             return $value;
         }
         if ($status === 'timeout' || str_contains($value, 'timeout') || str_contains($value, 'timed out')
@@ -146,32 +143,35 @@ final class FailurePresentationService
             ?? $clip->generationJobs()->latest()->first();
         $evidence = (string) ($job?->error_message ?? '');
 
-        if ($job && $this->category($evidence) === null) {
+        if ($job && ($evidence === '' || GenerationErrorCatalog::code(self::safeFailureCode($evidence)) === 'unexpected_error')) {
             $usageEvidence = AiUsageLog::query()
                 ->where('generation_job_id', $job->id)
                 ->whereIn('status', ['error', 'timeout'])
                 ->latest('created_at')
                 ->value('error_code');
-            $evidence = (string) ($usageEvidence ?? '');
+            $evidence = $usageEvidence ?? $evidence;
         }
 
-        $reasonKey = match ($this->category($evidence)) {
-            'provider_unavailable', 'provider_rate_limited' => 'ui.failure.reason_provider_unavailable',
-            'timeout' => 'ui.failure.reason_timeout',
-            'provider_blocked' => 'ui.failure.reason_restricted_content',
-            'no_audio' => 'ui.failure.reason_no_audio',
-            'incomplete' => 'ui.failure.reason_incomplete',
-            default => $clip->created_at && $clip->created_at->lt(CarbonImmutable::parse(self::LIFECYCLE_HARDENING_AT))
-                ? 'ui.failure.reason_unavailable_older'
-                : 'ui.failure.reason_unavailable',
-        };
-
         return [
-            'reason_key' => $reasonKey,
-            'billing_key' => $job && $this->releaseIsProven($job)
-                ? 'ui.failure.billing_released'
-                : 'ui.failure.billing_review',
+            'reason_key' => GenerationErrorCatalog::user(self::safeFailureCode($evidence)),
+            'billing_key' => $job ? $this->creditMessage($job) : '',
         ];
+    }
+
+    public function creditMessage(GenerationJob $job): string
+    {
+        $reservations = CreditReservation::query()->where('generation_job_id', $job->id)
+            ->where('amount', '>', 0)->pluck('status');
+        if ($reservations->contains('held')) {
+            return 'Any held credits will be returned automatically.';
+        }
+        if ($reservations->isNotEmpty()
+            && $reservations->every(fn ($status) => in_array($status, ['released', 'expired'], true))
+            && ! CreditTransaction::query()->where('reference_id', $job->id)->where('type', 'debit')->exists()) {
+            return 'Your credits were returned.';
+        }
+
+        return '';
     }
 
     public function operationalReason(?string $evidence, ?string $status = null): string
@@ -207,11 +207,14 @@ final class FailurePresentationService
             return 'Media/output processing failed';
         }
 
-        return 'Unknown operational failure';
+        return GenerationErrorCatalog::admin($value);
     }
 
     public function jobOperationalReason(?string $evidence, ?string $status = null): string
     {
+        if ($status !== null && ! in_array($status, ['failed', 'cancelled'], true)) {
+            return '—';
+        }
         $reason = $this->operationalReason($evidence, $status);
 
         return match ($reason) {
@@ -219,40 +222,8 @@ final class FailurePresentationService
             'Media/output processing failed' => 'Audio or media processing failed',
             'Storage/media unavailable' => 'Storage or media unavailable',
             'Generation lifecycle failure' => 'Generation failed',
-            'Unknown operational failure' => 'Generation failed — detailed cause not recorded.',
             default => $reason,
         };
     }
 
-    private function category(string $evidence): ?string
-    {
-        if (trim($evidence) === '') {
-            return null;
-        }
-
-        return match (self::safeFailureCode($evidence)) {
-            'generation_lifecycle_failure' => 'incomplete',
-            'provider_rejected', 'prohibited_content', 'recitation_copyright' => 'provider_blocked',
-            'provider_blocked_other', 'worker_killed' => 'incomplete',
-            'storage_error', 'storage_failure' => 'provider_unavailable',
-            'timeout' => 'timeout',
-            'provider_unavailable', 'provider_credentials_unavailable', 'provider_rate_limited', 'provider_500', 'rate_limited', 'redis_unavailable' => 'provider_unavailable',
-            'no_audio' => 'no_audio',
-            default => null,
-        };
-    }
-
-    private function releaseIsProven(GenerationJob $job): bool
-    {
-        $released = CreditReservation::query()
-            ->where('generation_job_id', $job->id)
-            ->whereIn('status', ['released', 'expired'])
-            ->exists();
-        $debited = CreditTransaction::query()
-            ->where('reference_id', $job->id)
-            ->where('type', 'debit')
-            ->exists();
-
-        return $released && ! $debited;
-    }
 }

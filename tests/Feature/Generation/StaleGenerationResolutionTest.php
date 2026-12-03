@@ -427,6 +427,44 @@ class StaleGenerationResolutionTest extends TestCase
 
     // TMP-FULL-01 Fix 4: a terminal failure that cannot be saved is retried, never left "running".
 
+    public function test_transient_attempts_keep_one_reservation_and_terminal_failure_releases_it_once(): void
+    {
+        foreach ([
+            ['provider_500', [], 'provider_500', true],
+            ['timeout', [], 'timeout', true],
+            ['provider_network', [], 'provider_network', true],
+            ['HTTP failure', ['http_status' => 429], 'rate_limited', true],
+            ['storage_error', [], 'storage_error', true],
+            ['provider_rejected', [], 'provider_rejected', false],
+            ['missing_or_invalid_audio', [], 'no_audio', false],
+        ] as [$detail, $evidence, $code, $retry]) {
+            [$job, $clip] = $this->fixture();
+            $handler = new \ReflectionMethod(GenerateSongJob::class, 'handleFailure');
+            foreach ($retry ? [1, 2, 3] : [1] as $attempt) {
+                $job->update(['status' => 'running', 'attempts' => $attempt, 'progress_stage' => 'generating']);
+                $transport = \Mockery::mock(\Illuminate\Contracts\Queue\Job::class);
+                $transport->shouldReceive('attempts')->andReturn($attempt);
+                if ($retry && $attempt < 3) {
+                    $transport->shouldReceive('release')->once()->with($attempt === 1 ? 15 : 45);
+                } else {
+                    $transport->shouldNotReceive('release');
+                }
+                $worker = (new GenerateSongJob($job->id, []))->setJob($transport);
+                $handler->invoke($worker, $job->fresh(), $detail, app(CreditService::class), $evidence);
+                if ($retry && $attempt < 3) {
+                    $this->assertSame('queued', $job->fresh()->progress_stage);
+                    $this->assertSame($attempt + 1, $job->fresh()->request_metadata['provider_retry_number']);
+                    $this->assertDatabaseHas('credit_reservations', ['generation_job_id' => $job->id, 'status' => 'held']);
+                }
+            }
+            $this->assertSame('failed', $clip->fresh()->status);
+            $this->assertSame($code, $job->fresh()->error_message);
+            $this->assertDatabaseHas('credit_reservations', ['generation_job_id' => $job->id, 'status' => 'released']);
+            $this->assertSame(1, DB::table('credit_reservations')->where('generation_job_id', $job->id)->count());
+        }
+        $this->assertDatabaseCount('credit_transactions', 0);
+    }
+
     public function test_unsaved_job_failure_is_deferred_to_a_retry_without_rethrowing(): void
     {
         [$job] = $this->fixture(GenerateBedMusicJob::class, 'bed');

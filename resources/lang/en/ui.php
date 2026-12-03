@@ -23,7 +23,7 @@ return [
     'covers'=>[
         'received'=>'Request received','composing'=>'Composing your music','painting'=>'Painting cover art','saving_song'=>'Saving your song','ready_play'=>'Ready to play','waiting_cover'=>'Waiting for cover art…',
         'review_included'=>'Cover art included — made for your song','included'=>'Cover art is included in your song price.',
-        'art'=>'Song cover art','made_for_song'=>'Made for your song','new_cover'=>'New cover','credit_amount'=>':credits credits','free'=>'Free','make_new'=>'Make new cover','make_free'=>'Make cover — included',
+        'art'=>'Song cover art','made_for_song'=>'Made for your song','new_cover'=>'New cover','credit_amount'=>':credits credits','free'=>'Free','make_new'=>'Make new cover','retry_free' => 'Try cover again · Free', 'make_free'=>'Make cover — included',
         'style'=>'Style','mood'=>'Mood','describe'=>'Describe it (optional)','keep_note'=>'Your current cover stays until you choose the new one.',
         'price'=>'Uses :credits credits · Balance after: :balance','price_changed'=>'The cover price changed. Open New cover again to review the current price.',
         'load_error'=>'Cover options could not be loaded. Please close and try again.','use_history'=>'Use this cover','use'=>'Use new cover','keep'=>'Keep old cover','candidate'=>'Your new cover','previous'=>'Previous covers','selected'=>'Current cover','other_options'=>'Upload or remove a cover','close'=>'Close',

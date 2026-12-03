@@ -72,6 +72,14 @@ class CleanupSafetyTests(unittest.TestCase):
             self.assertTrue(path.exists())
         self.assertEqual(1, cleanup.cleanup(self.root, 6, True)['deleted'])
 
+    def test_final_unlink_rechecks_a_lease_acquired_after_candidate_scan(self):
+        path = self.old('attempt/stale.bin')
+        original = path.stat()
+        with (path.parent/'.active.lock').open('w') as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            self.assertFalse(cleanup.unlink_checked(path, self.root, original))
+            self.assertTrue(path.exists())
+
     def test_mysql_php_sessions_git_worktrees_secrets_and_exclusions_are_kept(self):
         paths = [self.old(name) for name in ['mysql-table', '#sql-temptable', 'ibtmp1', 'table.ibd', 'table.MYD', 'aria_log.1', 'sess_123', 'php-session', '.env',
                                            'credential.txt', 'password.txt', 'access-token.txt', 'api_key.txt', 'retained/artifact.bin', 'worktree/data.bin']]

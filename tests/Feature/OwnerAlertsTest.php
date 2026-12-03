@@ -32,8 +32,11 @@ final class OwnerAlertsTest extends TestCase
         Schema::table('generation_jobs', function (Blueprint $t) {
             $t->timestamp('started_at')->nullable();
             $t->string('provider_job_id')->nullable();
+            $t->integer('credits_reserved')->default(0);
+            $t->integer('credits_charged')->nullable();
         });
         (require base_path('database/migrations/2026_05_24_134033_create_ai_usage_logs_table.php'))->up();
+        (require base_path('database/migrations/2026_05_24_133600_create_credit_reservations_table.php'))->up();
         $this->stateDirectory = storage_path('framework/testing/owner-alerts-'.Str::uuid());
         $this->app->instance(OwnerAlertState::class, new OwnerAlertState($this->stateDirectory));
         foreach (['public', 'media_private', 'media_temp'] as $disk) {
@@ -118,14 +121,15 @@ final class OwnerAlertsTest extends TestCase
         Mail::assertSentCount(1);
     }
 
-    public function test_single_failure_and_ordinary_rejections_do_not_alert(): void
+    public function test_new_timeout_alerts_once_and_ordinary_rejections_do_not_alert(): void
     {
         $this->usage('timeout', 'timeout');
         for ($i = 0; $i < 5; $i++) {
             $this->usage('error', 'provider_rejected');
         }
+        $this->assertContains('generation_new_timeout', $this->monitor()['areas']);
         $this->monitor();
-        Mail::assertNothingSent();
+        Mail::assertSentCount(1);
     }
 
     public function test_repeated_provider_unavailability_alerts_without_raw_content(): void
@@ -148,7 +152,7 @@ final class OwnerAlertsTest extends TestCase
         });
     }
 
-    public function test_low_failure_ratio_and_old_incidents_do_not_alert(): void
+    public function test_three_real_errors_alert_at_low_failure_ratio_and_old_incidents_do_not_alert(): void
     {
         for ($i = 0; $i < 3; $i++) {
             $this->usage('timeout');
@@ -156,11 +160,11 @@ final class OwnerAlertsTest extends TestCase
         for ($i = 0; $i < 4; $i++) {
             $this->usage('success');
         }
-        $this->monitor();
-        Mail::assertNothingSent();
+        $this->assertContains('generation_recent', $this->monitor()['areas']);
+        Mail::assertSentCount(1);
         $this->travel(16)->minutes();
         $this->monitor();
-        Mail::assertNothingSent();
+        Mail::assertSentCount(1);
     }
 
     public function test_pending_attention_threshold_is_reused_without_changing_job(): void
