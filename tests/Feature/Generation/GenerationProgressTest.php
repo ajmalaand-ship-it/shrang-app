@@ -158,7 +158,7 @@ class GenerationProgressTest extends TestCase
         $this->assertSame('failed', $job->progress_stage);
         $this->assertTrue($service->released($job));
         $this->assertTrue($service->payload($job)['failure_presentation']['credits_released']);
-        $this->assertSame('This request was blocked. Change your words and try again.', $service->payload($job)['failure_presentation']['message']);
+        $this->assertSame('The music AI refused these lyrics. This happens when they look like a known song or contain restricted words. Change some words and try again.', $service->payload($job)['failure_presentation']['message']);
         DB::table('credit_reservations')->where('generation_job_id', $job->id)->update(['status' => 'expired']);
         $this->assertFalse($service->released($job));
         DB::table('credit_reservations')->where('generation_job_id', $job->id)->update(['status' => 'released']);

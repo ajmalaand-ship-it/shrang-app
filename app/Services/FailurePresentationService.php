@@ -3,6 +3,8 @@
 namespace App\Services;
 
 use App\Jobs\GenerateBedMusicJob;
+use App\Jobs\GenerateCoverImageJob;
+use App\Jobs\GenerateReelJob;
 use App\Jobs\GenerateSongJob;
 use App\Models\AiUsageLog;
 use App\Models\Clip;
@@ -152,8 +154,14 @@ final class FailurePresentationService
             $evidence = $usageEvidence ?? $evidence;
         }
 
+        $output = match ($job?->job_class) {
+            GenerateCoverImageJob::class => 'cover',
+            GenerateReelJob::class => 'reel',
+            default => null,
+        };
+
         return [
-            'reason_key' => GenerationErrorCatalog::user(self::safeFailureCode($evidence)),
+            'reason_key' => GenerationErrorCatalog::user(self::safeFailureCode($evidence), $output),
             'billing_key' => $job ? $this->creditMessage($job) : '',
         ];
     }

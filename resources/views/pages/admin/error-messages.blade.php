@@ -16,7 +16,14 @@
                         <tr>
                             <th scope="row"><code>{{ $code }}</code></th>
                             <td>{{ $when }}</td>
-                            <td>{{ $user }}</td>
+                            <td>
+                                {{ $user }}
+                                @foreach(\App\Services\GenerationErrorCatalog::OUTPUT_MESSAGES as $output => $variants)
+                                    @isset($variants[$code])
+                                        <div><strong>{{ ucfirst($output) }}</strong> {{ $variants[$code] }}</div>
+                                    @endisset
+                                @endforeach
+                            </td>
                             <td>{{ $admin }}</td>
                             <td>{{ \App\Services\GenerationErrorCatalog::retryable($code) || $code === 'invalid_lyrics' ? 'Yes' : 'No' }}</td>
                         </tr>

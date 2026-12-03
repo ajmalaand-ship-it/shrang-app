@@ -113,7 +113,7 @@ final class CoverSelectionService
             'versions' => $assets->map(fn ($a) => [...$this->version($clip, $a), 'selected' => (bool) $a->is_primary])->values()->all(),
             'automatic_failed' => $auto?->status === 'failed',
             'automatic_failure_message' => $auto?->status === 'failed'
-                ? trim(GenerationErrorCatalog::user($auto->error_message).' '.app(FailurePresentationService::class)->creditMessage($auto)) : null,
+                ? trim(GenerationErrorCatalog::user($auto->error_message, 'cover').' '.app(FailurePresentationService::class)->creditMessage($auto)) : null,
             'active' => $active, 'can_make_free' => ! $current && (($auto?->status === 'failed') || (! $auto && ($audio?->request_metadata['auto_cover_included'] ?? false)))];
     }
 

@@ -87,6 +87,6 @@ final class LyricsWriter
 
     private function failure(string $code, int $status = 503): array
     {
-        return ['status' => $status, 'error_code' => $code, 'message' => GenerationErrorCatalog::user($code)];
+        return ['status' => $status, 'error_code' => $code, 'message' => GenerationErrorCatalog::user($code, 'lyrics')];
     }
 }

@@ -82,11 +82,25 @@ final class FailurePresentationTest extends TestCase
         $presentation = app(FailurePresentationService::class)->forClip($clip, $job);
         $message = __($presentation['reason_key']);
 
-        self::assertSame('This service is down right now. Try again later.', $presentation['reason_key']);
-        self::assertSame('This service is down right now. Try again later.', $message);
+        self::assertSame('Song making is paused for a moment. Please try again in a few minutes.', $presentation['reason_key']);
+        self::assertSame('Song making is paused for a moment. Please try again in a few minutes.', $message);
         self::assertStringNotContainsString('/home/', $message);
         self::assertStringNotContainsString('lyrics-marker', $message);
         self::assertStringNotContainsString('500', $message);
+    }
+
+    public function test_cover_and_reel_failures_name_the_right_output(): void
+    {
+        $presenter = app(FailurePresentationService::class);
+        foreach (['cover' => \App\Jobs\GenerateCoverImageJob::class, 'reel' => \App\Jobs\GenerateReelJob::class] as $output => $class) {
+            foreach (['provider_rejected', 'provider_unavailable', 'provider_credentials_unavailable', 'no_audio'] as $code) {
+                [$clip, $job] = $this->fixture($code);
+                $job->job_class = $class;
+                $message = $presenter->forClip($clip, $job)['reason_key'];
+                self::assertStringContainsString($output, strtolower($message));
+                self::assertStringNotContainsString('music', strtolower($message));
+            }
+        }
     }
 
     public function test_song_storage_failure_has_a_retry_message(): void
@@ -108,7 +122,7 @@ final class FailurePresentationTest extends TestCase
         ]);
 
         self::assertSame(
-            'This request was blocked. Change your words and try again.',
+            'The music AI refused these lyrics. This happens when they look like a known song or contain restricted words. Change some words and try again.',
             app(FailurePresentationService::class)->forClip($clip, $job)['reason_key'],
         );
     }
@@ -118,9 +132,9 @@ final class FailurePresentationTest extends TestCase
         foreach (['recitation_copyright', 'prohibited_content', 'provider_rejected'] as $code) {
             [$clip, $job] = $this->fixture($code);
             $presentation = app(FailurePresentationService::class)->forClip($clip, $job);
-            self::assertSame('This request was blocked. Change your words and try again.', $presentation['reason_key']);
+            self::assertSame('The music AI refused these lyrics. This happens when they look like a known song or contain restricted words. Change some words and try again.', $presentation['reason_key']);
             self::assertSame(
-                'This request was blocked. Change your words and try again.',
+                'The music AI refused these lyrics. This happens when they look like a known song or contain restricted words. Change some words and try again.',
                 __($presentation['reason_key']),
             );
         }

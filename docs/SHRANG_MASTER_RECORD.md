@@ -2,9 +2,84 @@
 
 **Purpose:** The current factual record of Shrang development and operation.
 
-**Last updated:** 2026-12-03 UTC (Step 12B owner-approved templates and badge, Scheherazade New selected and verified; all five template switches OFF).
+**Last updated:** 2026-12-03 UTC (Owner-approved generation copy and local reel/reliability commits).
 
-**Verified through Git commit:** `958b5ab10572a846ca704929e5b5c1ab6b5b5a55` (reviewed TMP-FULL-02 preservation commit; Step3 backup records below remain uncommitted).
+**Verified through Git commit:** `333b678628130d990522a3d08518518d9064d3f7` (Step 12B accepted in `266999a`; backup/restore notes committed separately). The entries below record later verification of the uncommitted working tree.
+
+## 2026-12-03 UTC — Owner-approved generation copy and local package history
+
+Updated the user copy for `provider_rejected`, `provider_unavailable`, `provider_credentials_unavailable` and `no_audio` in the music flow. Cover, Reel and lyrics-writing use their own wording when those codes apply. The Admin catalog shows the variants. Admin messages, credential alerts, retries and credit-state rules retain their behavior. The focused run as `shrang` passed 108 tests and 913 assertions, and both workers restarted with their active limits. Live smoke as `shrang` passed 66 checks and 619 PHP assertions. The full PASS list is in `/home/shrang/experiments/step-r-owner-copy.kA9Nik/smoke.log`.
+
+The owner authorized local commits of the work since `333b678`, excluding the local Claude settings and CSS backups. The watermark rule and Reel template launch share the submission, rendering and Studio form changes and are grouped together. Fullscreen, the original AI fix, Step R reliability, and this copy update have distinct commits. The diff review covers the replaced legacy template forms and controls, failure presentation and retry paths, and the corresponding test updates. Full removed and replaced blocks are recorded in the private evidence directory `/home/shrang/experiments/step-r-owner-copy.kA9Nik/`.
+
+## 2026-12-03 UTC — Step R error messages for owner review
+
+Published the read-only, admin-only Error messages page under Generation. The table lists all 22 catalog codes, the condition, rewritten plain user copy, admin copy and automatic retry behavior. Studio, Progress, included cover and lyrics writing now use the catalog copy. A job with an active recorded hold shows “Any held credits will be returned automatically.” A released or expired positive hold with no debit shows “Your credits were returned.” Requests without confirmed hold information show no credit sentence. The catalog and retry implementation retain their existing codes and policies.
+
+The package replaced the job-specific translation fallback and generic credit review text, and removed the old no-charge sentence from free cover and lyrics messages. Navigation adds one read-only destination. Both workers restarted and their live processes retain the owner-activated limits. Eighty-five isolated focused tests passed, including catalog coverage, non-admin access denial and hold-state messages. Live core smoke as `shrang` passed 66 checks and 619 PHP assertions. Full PASS list: `/home/shrang/experiments/step-r-messages.WyHYBX/smoke.log`. No commit.
+
+## 2026-12-03 UTC — Step R generation reliability
+
+The owner prioritizes reliable Song, Cover, Lyrics writing, Reel and Bed Music. Build and test job, service and provider changes outside the live checkout. Publish the complete verified package together. Never leave generation code half-edited on production. After each deployed job, service or provider change, restart both workers and verify active replacement processes. This is also recorded in AGENTS.md.
+
+The per-job scratch teardown removed the previous attempt directory after it finished. The stale PHP process temp cache, rather than the hourly cleanup, caused the reproduced next-job spill failure. Both application cleanup checks honor the active scratch lease. The error catalog and billing evidence drive actionable user/admin failure text. Typed transient failures receive at most two retries sharing the same user reservation. Included cover failure leaves the song playable with Shrang fallback artwork and free idempotent recovery. The existing owner observer picks up novel real codes and three real errors in 15 minutes while excluding content filters from the new signal.
+
+Candidate evidence as `shrang`: 221 focused PHP tests and 2,260 assertions passed. Eighteen cleanup tests passed. Candidate core smoke 66 PASS and 619 assertions with isolated SQLite memory, fake AI/payment transports and separate/null logging. The broader progress suite’s four data-set #5 failures also reproduce on the pre-Step R baseline. The detached worktree purpose, error catalog, removed/replaced blocks and unit changes are in the [Step R reliability report](reports/STEP_R_RELIABILITY.md). No commit, push, schema migration or paid probe. The owner later activated the worker unit drop-ins.
+
+Published 43 reviewed paths in a maintenance window at 18:44 UTC after confirming zero active generation jobs. Both workers started on replacement PIDs and are active. The read-only mail report mode ran without sending an alert. Live-checkout core smoke as `shrang` passed 66 checks and 619 assertions. Full PASS list and private release evidence are under `/home/shrang/experiments/step-r-release-20261203/`. Root activation was verified on both running processes with `--max-jobs=500` and `--max-time=3600`.
+
+
+## 2026-12-03 UTC — AI failure handling and move-cancelled clips
+
+The owner authorized targeted fixes, up to two real cover calls, the three clip state repairs, and worker restart. A same-process reproduction under worker PHP 8.3 found the cover failure at Guzzle PSR-7 `Stream.php:257`. PHP cached the first attempt's `TMPDIR`. Closing that workspace removed the directory, so a later `php://temp` response that crossed the memory threshold failed during `fwrite()`. Application logs from the original failures retained only `ErrorException`. The workspace now resolves PHP's stable temporary directory before setting per-attempt subprocess variables. Both authorized synthetic cover calls returned HTTP 200 with valid PNG responses, including one after closing a preceding workspace in the same process. A subsequent normal queue cover and song also succeeded.
+
+Gemini cover handling validates the credential file and token, classifies blocked or unusable image responses, and logs fixed failure messages, stages and source locations without response bodies, user content or credential material. Two historical Lyria Pro jobs have evidence of authorized requests and the same exception class, consistent with the shared storage failure. Their exact historical throw sites were unavailable. Both records now show `provider_unavailable` and the retry message. Their 16 credits were already released. Future confirmed spill failures record `storage_error` and show the retry message. Studio uses the failed audio job for this status when a cover job exists.
+
+The scheduled stale monitor reconciled all three Dec 2 move-cancelled clips at 18:20:02 UTC. It verified terminal jobs, asset absence and previously released reservations before updating the clip status. All 28 released credits were verified, and the explicit timestamp-scoped rerun changed zero rows. Default and cover workers restarted with both services active. The dashboard UTC split showed seven content filters and 30 real errors at verification. Reel alignment records job-linked Gemini usage under the existing lyrics capability, displayed as Reel lyric timing in Admin. Cost is a Standard paid-tier estimate for recognized models with complete token counts. Unknown cost stays null. [Google Gemini API pricing](https://ai.google.dev/gemini-api/docs/pricing).
+
+Verification as `shrang` passed 156 focused tests and 1,767 assertions. Final core smoke passed 66 checks and 619 PHP assertions at widths 390 and 1440 with the isolated SQLite memory database, fake AI/payment transports and null application logging. The full PASS list is in `/home/shrang/experiments/ai-errors-fix-final.nJCzoH/smoke.log`.
+
+Diff review found replacements of the old daily count/card; cover credential, request, response and exception blocks and its usage status mapping; Lyria generic exception and unguarded parser branches; Gemini alignment generic failure branches and writing block metadata; and the old failure-message lookup and AI Usage label. The changes preserve all existing generation actions. No migration, staging, commit or push.
+
+## 2026-12-03 UTC — Studio reel fullscreen sizing and control visibility
+
+The owner verified that the fullscreen frame expanded while the reel stayed small at the top. The video was still subject to the shared 480 px inline preview cap. The fullscreen video now occupies the viewport with the complete portrait frame centered, black outside the video, and controls positioned over the picture. Inline and browser-fullscreen reel controls hide after about two seconds during playback, return on pointer movement, tap, or keyboard activity, and stay visible while paused. The timer replaces the previous hover-only play-button behavior. iPhone native fullscreen retains system-managed controls. The song player and the original reel initialization remain intact.
+
+Chromium screenshots with controls visible and hidden confirmed painted bounds of 608 × 1080, 506 × 900, and 390 × 693 at 1920 × 1080, 1440 × 900, and 390 × 844 respectively, with centered black padding. Browser checks exercised idle hiding, keyboard and mouse reveal, and simulated touch reveal. Smoke as `shrang` passed all 66 checks with 619 PHP assertions. Screenshots and the full PASS list are in `/home/shrang/experiments/studio-reel-viewport.9G5hbd/`. No physical handset test or commit.
+
+## 2026-12-03 UTC — Studio reel fullscreen
+
+The Studio reel uses custom inline playback controls and previously offered no fullscreen action. Added a dedicated button that opens native video fullscreen when WebKit exposes it, and otherwise expands the existing player with the Fullscreen API. The fullscreen styling contains the vertical video against black, preserving the complete 9:16 frame. The existing song audio and reel initialization scripts were preserved. No media, queue, or reel settings changed.
+
+Isolated Chromium smoke at 390 px and 1440 px confirmed fullscreen entry and exit, portrait containment, reel play and pause, an active unmuted audio track, and song playback. The 390 px browser also exercised the native WebKit call with an instrumented API. Physical iPhone and Android devices were not tested. Read-only live-data Studio rendering included the button, and the live stylesheet returned HTTP 200 and matched checkout. Smoke as `shrang` passed 66 checks with 619 PHP assertions. Full PASS list: `/home/shrang/experiments/studio-reel-fullscreen.Rkoiav/smoke-verified.log`. No commit was made.
+
+## 2026-12-03 UTC — Studio reel picker / owner decision
+
+All five new template switches were enabled under the prior launch approval. This package leaves those settings in place. Studio no longer offers Cover Glow, Minimal Dark or Poetry Poster for new reels, and direct cover-template submissions of those IDs are rejected. The removed view blocks are the three legacy picker cards and the no-cover shortcut that submitted the legacy default. Their rendering code and stored media are retained, and existing files use the same playback and download permissions. The uploaded-video source remains available through its existing flow.
+
+Studio and the submission endpoint use the same eligibility check. Songs with lyrics can use all five enabled templates. Bed Music and lyric-free audio can use Vinyl Spin and Now Playing when enabled. Instrumental renders skip alignment and the lyric overlay, center the record or player, and use the song title without falling back to retained lyric text. Read-only live-data checks matched the expected choices for a song with lyrics and a Bed Music clip. Synthetic renders exercised both instrumental layouts and the shared lyric-overlay path. Existing legacy reel playback and attachment downloads were verified in isolated HTTP tests.
+
+Isolated targeted tests passed 45 tests and 562 assertions. Core smoke as `shrang` with the migration-tools Playwright setup passed 66 checks and 619 PHP assertions. The full PASS list is in `/home/shrang/experiments/reel-picker-render.otZ27k/smoke-pass.log`. The queue workers received a graceful reload to pick up instrumental rendering. No reel files were deleted and no commit was made.
+
+## 2026-12-03 UTC — Step 12C live migration and worker restart
+
+Before migration, Studio read optional reel-default attributes with a fallback, preference writes were guarded, and the worker used the job snapshot and purchase ledger. Authenticated Laravel HTTP-kernel probes using live data in a read-only transaction returned 200 and showed the expected locked or enabled reel controls for free and paid accounts with both columns absent.
+
+The fresh existing backup completed at 07:42:10 UTC with disposable restore verification PASS and media verification PASS. The database dump, checksum and manifest were hard-linked to the private package evidence and the retained dump passed SHA-256 verification. The first backup invocation stopped at Git's repository ownership check. A process-only safe-directory setting allowed the verified retry. This backup is distinct from the earlier pre-move restore checkpoint.
+
+Applied only `2026_12_03_060000_add_reel_watermark_preferences_to_users` on live. The migration ledger gained one row. `users.reel_watermark_choice` defaults to `clean` and `users.reel_watermark_name` is nullable. Both authenticated live-data, read-only Studio HTTP-kernel probes again returned 200 with the expected reel options and both columns present. No user preferences were changed during the checks.
+
+Ran `php artisan queue:restart` as `shrang` using the live PHP 8.3 runtime. Both services are active in the current checkout on new PIDs, default worker 433614 and cover worker 433607. The same runtime resolved the current watermark job code. Core smoke as `shrang` passed with 66 PASS / zero FAIL / 619 PHP assertions. Full list: `/home/shrang/experiments/reel-live-smoke.fmlGAA/smoke.log`. Private backup, migration and worker evidence: `/home/shrang/experiments/reel-watermark-live.psFB2G/`. No template switches changed and no commit or push was made.
+
+## 2026-12-03 UTC — Step 12C reel watermark
+
+Paid eligibility requires an order for the account with `status = 'paid'`, non-null `paid_at`, positive `amount_cents`, and no lost-dispute status, plus a matching positive `credit_transactions` grant with `type = 'credit'` and `reason = 'stripe_payment'` for the same order and account. Pending, refunded, reversed-dispute and uncredited orders do not qualify. The check does not use the current credit balance or alter payments or credits.
+
+For new renders from any existing or new template, the job rechecks the account's purchase eligibility. Free reels carry the real-logo “Made with shrang.com” badge regardless of the submitted fields. Paid accounts default to Clean and can select the Shrang badge or a plain-text name up to 30 characters. The accepted selection is stored in the existing encrypted retry snapshot, and the account defaults are saved using an additive users migration. The live migration was not applied. Existing media remains as rendered. The Studio picker shows synthetic template thumbnails only for styles whose switches are ON. Read-only verification confirmed all five remain OFF.
+
+The owner-only watermark comparison shows the same Song 2 reel with the free badge, paid Clean, and paid Pashto sample name. The isolated page returned 200, all three video range requests returned 206, and a different admin received 403. The previous unconditional new-template badge calls were replaced by the shared resolved watermark, and legacy FFmpeg graphs gained the same overlay without an extra encode. Existing reel actions remain available.
+
+As `shrang`, 13 focused PHP tests / 158 assertions, Python RTL and renderer checks, and core smoke 66 PASS / zero FAIL / 619 PHP assertions passed. The expanded regression run reported ten audio-regeneration pricing expectations that also fail at HEAD, confirmed from an isolated source archive. Full smoke PASS list: `/home/shrang/laravel-app/storage/framework/testing/reel-watermark.LsibiE/smoke-final.log`. No live database writes, real provider/payment calls, switch activation, staging or commit.
 
 ## 2026-12-03 UTC — Step 12B finish / owner acceptance
 
