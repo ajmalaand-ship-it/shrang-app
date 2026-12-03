@@ -176,6 +176,84 @@ with sync_playwright() as p:
             expect(page.locator('#shrang-progress')).to_be_visible()
             ready()
             assert urlsplit(page.url).fragment=='studio-reel-player'
+            fullscreen = page.get_by_role('button', name='Full screen', exact=True)
+            video = page.locator('#studioReelVideo')
+            play_button = page.locator('#studioReelPlayBtn')
+            progress = page.locator('.studio-reel-progress-wrap')
+            screenshot_dir = Path(os.environ['SHRANG_CORE_SMOKE_LOG']).parent
+            expect(fullscreen).to_be_enabled()
+            page.wait_for_function("""() => {
+                const video = document.getElementById('studioReelVideo');
+                return video.videoWidth === 1080 && video.videoHeight === 1920;
+            }""")
+
+            def expect_controls(opacity):
+                for control in [page.locator('#studioReelFullscreen'), play_button, progress]:
+                    expect(control).to_have_css('opacity', opacity)
+
+            play_button.click()
+            expect_controls('0')
+            page.keyboard.press('Shift')
+            expect_controls('1')
+            play_button.click()
+            assert video.evaluate('(video) => video.paused')
+            expect_controls('1')
+
+            for screen_width, screen_height in ([(390, 844)] if width == 390 else [(1920, 1080), (1440, 900)]):
+                page.set_viewport_size({'width':screen_width, 'height':screen_height})
+                fullscreen.click()
+                page.wait_for_function("document.fullscreenElement?.id === 'studio-reel-player'")
+                assert video.evaluate("""(video) => {
+                    const bounds = video.getBoundingClientRect();
+                    const computed = getComputedStyle(video);
+                    return video.paused && computed.objectFit === 'contain' && computed.maxHeight === 'none'
+                        && bounds.x === 0 && bounds.y === 0
+                        && bounds.width === innerWidth && bounds.height === innerHeight;
+                }""")
+                expect_controls('1')
+                shot = screenshot_dir / f'studio-reel-fullscreen-{screen_width}x{screen_height}'
+                page.screenshot(path=str(shot) + '.png')
+                play_button.click()
+                page.wait_for_function("""() => {
+                    const video = document.getElementById('studioReelVideo');
+                    return video.currentTime > 0 && !video.paused && !video.muted && video.volume > 0
+                        && video.captureStream().getAudioTracks().length > 0;
+                }""")
+                expect_controls('0')
+                page.screenshot(path=str(shot) + '-controls-hidden.png')
+
+                if screen_width == 390:
+                    touch = context.new_cdp_session(page)
+                    touch.send('Input.dispatchTouchEvent', {
+                        'type':'touchStart', 'touchPoints':[{'x':195, 'y':422}],
+                    })
+                    touch.send('Input.dispatchTouchEvent', {'type':'touchEnd', 'touchPoints':[]})
+                    touch.detach()
+                else:
+                    page.mouse.move(screen_width // 2, screen_height // 3)
+                expect_controls('1')
+                assert video.evaluate('(video) => !video.paused')
+                page.get_by_role('button', name='Exit full screen', exact=True).click()
+                page.wait_for_function("document.fullscreenElement === null")
+                assert video.evaluate('(video) => !video.paused')
+                play_button.click()
+                assert video.evaluate('(video) => video.paused')
+                expect_controls('1')
+
+            page.set_viewport_size({'width':width, 'height':1000})
+            if width == 390:
+                # Exercise the iPhone video API branch with an instrumented native method.
+                context.add_init_script("""Object.defineProperties(HTMLVideoElement.prototype, {
+                    webkitSupportsFullscreen: {value: true},
+                    webkitEnterFullscreen: {value: function() {
+                        this.dataset.nativeFullscreen = navigator.userActivation.isActive ? 'yes' : 'no';
+                    }}
+                });""")
+                page.reload()
+                page.get_by_role('button', name='Full screen', exact=True).click()
+                expect(video).to_have_attribute('data-native-fullscreen', 'yes')
+                assert page.evaluate('document.fullscreenElement === null')
+                assert video.evaluate('(video) => video.paused && !video.muted')
         item('reel button → progress → ready',reel)
         def bed():
             visit('/create')

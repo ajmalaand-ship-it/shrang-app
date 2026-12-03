@@ -145,8 +145,6 @@
 .studio-hero__reel-preview { width: 100%; display: block; border-radius: var(--st-radius); }
 .studio-reel-badge { position: absolute; top: 8px; left: 8px; background: var(--st-orange); color: #fff; font-size: 10px; font-weight: 700; letter-spacing: 0.06em; padding: 2px 8px; border-radius: 4px; font-family: var(--st-font); z-index: 3; pointer-events: none; }
 .studio-reel-play-btn { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); width: 44px; height: 44px; border-radius: 50%; background: rgba(232,115,42,0.88); border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; z-index: 4; transition: opacity 0.2s; box-shadow: 0 4px 16px rgba(232,115,42,0.4); }
-.studio-reel-player.is-playing .studio-reel-play-btn       { opacity: 0; }
-.studio-reel-player.is-playing:hover .studio-reel-play-btn { opacity: 1; }
 .studio-reel-progress-wrap { position: absolute; bottom: 0; left: 0; right: 0; padding: 4px 8px; display: flex; align-items: center; gap: 6px; z-index: 3; background: linear-gradient(transparent,rgba(0,0,0,0.5)); }
 .studio-reel-progress-bar  { flex: 1; height: 2px; background: rgba(255,255,255,0.2); border-radius: 2px; cursor: pointer; }
 .studio-reel-progress-fill { height: 100%; background: var(--st-orange); border-radius: 2px; pointer-events: none; }
@@ -1518,6 +1516,85 @@
         height: 54px !important;
     }
 }
+.studio-reel-fullscreen-btn:not([hidden]) {
+    position: absolute;
+    z-index: 3;
+    inset-block-start: 8px;
+    inset-inline-end: 8px;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    border-radius: 50%;
+    background: rgba(0, 0, 0, 0.68);
+    color: white;
+    cursor: pointer;
+}
+
+.studio-reel-fullscreen-btn:focus-visible {
+    outline: 2px solid white;
+    outline-offset: 2px;
+}
+
+.studio-reel-fullscreen-btn:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+
+.studio-reel-player :is(.studio-reel-fullscreen-btn, .studio-reel-progress-wrap) {
+    transition: opacity 0.2s;
+}
+
+.studio-reel-player.reel-controls-hidden {
+    cursor: none;
+}
+
+.studio-reel-player.reel-controls-hidden :is(.studio-reel-play-btn, .studio-reel-fullscreen-btn, .studio-reel-progress-wrap) {
+    opacity: 0;
+    pointer-events: none;
+}
+
+.studio-reel-player:fullscreen {
+    --reel-side-gutter: max(0px, calc((100% - 56.25dvh) / 2));
+    --reel-block-gutter: max(0px, calc((100% - 177.778dvw) / 2));
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    aspect-ratio: auto;
+    border: 0 !important;
+    border-radius: 0;
+    background: black;
+}
+
+.studio-reel-player:fullscreen video {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    object-fit: contain;
+    border-radius: 0;
+}
+
+.studio-reel-player:fullscreen .studio-reel-fullscreen-btn {
+    inset-block-start: calc(var(--reel-block-gutter) + 8px);
+    inset-inline-end: calc(var(--reel-side-gutter) + 8px);
+}
+
+.studio-reel-player:fullscreen .studio-reel-badge {
+    top: calc(var(--reel-block-gutter) + 8px);
+    left: calc(var(--reel-side-gutter) + 8px);
+}
+
+.studio-reel-player:fullscreen .studio-reel-progress-wrap {
+    left: var(--reel-side-gutter);
+    right: var(--reel-side-gutter);
+    bottom: var(--reel-block-gutter) !important;
+}
+
 /* === End Studio Reel Player Cleaner Controls Override === */
 
 /* === Studio Cover Tabs Mobile Fix === */

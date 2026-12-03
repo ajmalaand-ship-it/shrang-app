@@ -328,6 +328,8 @@ return [
         'asset_audio' => 'Audio',
         'asset_cover' => 'Cover Image',
         'asset_reel' => 'Reel',
+        'reel_fullscreen' => 'Full screen',
+        'reel_exit_fullscreen' => 'Exit full screen',
         'reel_source_help' => 'Choose the visual source for your social reel. A cover-based reel is recommended for most songs.',
         'reel_video_note_short' => 'To use your own video, upload it in the Video Asset section above.',
         'cover_glow_desc' => 'Animated glow around your cover image.',

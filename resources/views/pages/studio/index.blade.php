@@ -211,11 +211,18 @@ $displayTitle = $clip->display_title;
     <div class="studio-hero__cover studio-hero__visual {{ !$reel ? 'studio-hero__visual--cover-moved' : '' }}">
         @if($reel)
             <div class="studio-reel-player" id="studio-reel-player" onclick="studioReelToggle()">
-                <video class="studio-hero__reel-preview" id="studioReelVideo" src="{{ $reel->delivery_url }}" playsinline loop></video>
+                <video class="studio-hero__reel-preview" id="studioReelVideo" src="{{ $reel->delivery_url }}" preload="metadata" playsinline loop></video>
                 <div class="studio-reel-badge">REEL</div>
                 <button class="studio-reel-play-btn" id="studioReelPlayBtn" type="button" aria-label="Play" onclick="event.stopPropagation();studioReelToggle()">
                     <svg id="studioReelIconPlay" viewBox="0 0 24 24" fill="white" width="18" height="18"><polygon points="5,3 19,12 5,21"/></svg>
                     <svg id="studioReelIconPause" viewBox="0 0 24 24" fill="white" width="18" height="18" style="display:none"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
+                </button>
+                <button class="studio-reel-fullscreen-btn" id="studioReelFullscreen" type="button" hidden
+                    aria-label="{{ __('ui.studio.reel_fullscreen') }}" title="{{ __('ui.studio.reel_fullscreen') }}"
+                    aria-controls="studioReelVideo" data-exit-label="{{ __('ui.studio.reel_exit_fullscreen') }}">
+                    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/>
+                    </svg>
                 </button>
                 <div class="studio-reel-progress-wrap">
                     <div class="studio-reel-progress-bar" id="studioReelBar">
@@ -1145,6 +1152,91 @@ function studioReelToggle() {
             }
         });
     }
+})();
+
+
+// Reel controls follow playback and user activity in the inline and fullscreen player.
+(function() {
+    var player = document.getElementById('studio-reel-player');
+    var video = document.getElementById('studioReelVideo');
+    if (!video) return;
+
+    var hideTimer;
+    function showControls() {
+        clearTimeout(hideTimer);
+        player.classList.remove('reel-controls-hidden');
+        if (!video.paused && !video.ended) {
+            hideTimer = setTimeout(function() {
+                player.classList.add('reel-controls-hidden');
+            }, 2000);
+        }
+    }
+
+    player.addEventListener('pointermove', function(event) {
+        if (event.pointerType !== 'touch' || event.buttons) showControls();
+    });
+    player.addEventListener('focusin', showControls);
+    player.addEventListener('click', function(event) {
+        if (player.classList.contains('reel-controls-hidden')
+            && (event.target === video || event.target === player)) {
+            // A tap on the hidden controls reveals them without pausing the reel.
+            event.stopPropagation();
+        }
+        showControls();
+    }, true);
+    document.addEventListener('keydown', showControls);
+    document.addEventListener('fullscreenchange', showControls);
+    video.addEventListener('play', showControls);
+    video.addEventListener('pause', showControls);
+    video.addEventListener('ended', showControls);
+    video.addEventListener('webkitendfullscreen', showControls);
+})();
+
+// Keep fullscreen separate from inline reel playback and the song player.
+(function() {
+    var button = document.getElementById('studioReelFullscreen');
+    if (!button) return;
+
+    var video = document.getElementById('studioReelVideo');
+    var player = document.getElementById('studio-reel-player');
+    var enterLabel = button.getAttribute('aria-label');
+    var nativeFullscreen = typeof video.webkitEnterFullscreen === 'function';
+    var elementFullscreen = document.fullscreenEnabled && typeof player.requestFullscreen === 'function';
+    if (!nativeFullscreen && !elementFullscreen) return;
+
+    function updateButton() {
+        var label = document.fullscreenElement === player ? button.dataset.exitLabel : enterLabel;
+        button.setAttribute('aria-label', label);
+        button.title = label;
+        button.disabled = !elementFullscreen && !video.webkitSupportsFullscreen;
+    }
+
+    button.hidden = false;
+    updateButton();
+    video.addEventListener('loadedmetadata', updateButton);
+    document.addEventListener('fullscreenchange', updateButton);
+    video.addEventListener('webkitendfullscreen', function() {
+        var playing = !video.paused;
+        player.classList.toggle('is-playing', playing);
+        document.getElementById('studioReelIconPlay').style.display = playing ? 'none' : 'block';
+        document.getElementById('studioReelIconPause').style.display = playing ? 'block' : 'none';
+    });
+
+    button.addEventListener('click', async function(event) {
+        event.stopPropagation();
+        try {
+            if (document.fullscreenElement === player) {
+                await document.exitFullscreen();
+            } else if (nativeFullscreen && video.webkitSupportsFullscreen) {
+                video.webkitEnterFullscreen();
+            } else if (elementFullscreen) {
+                await player.requestFullscreen();
+            }
+        } catch (error) {
+            // Fullscreen can be denied by the browser while the inline player remains available.
+            updateButton();
+        }
+    });
 })();
 
 
