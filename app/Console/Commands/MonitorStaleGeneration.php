@@ -12,7 +12,8 @@ use Illuminate\Support\Str;
 
 final class MonitorStaleGeneration extends Command
 {
-    protected $signature = 'generation:monitor-stale {--json : Emit sanitized JSON} {--report-only : Inspect without resolving or advancing the scheduled cursor}';
+    protected $signature = 'generation:monitor-stale {--json : Emit sanitized JSON} {--report-only : Inspect without resolving or advancing the scheduled cursor}
+        {--reconcile-move-clips-at= : Reconcile only clips from this UTC cancellation timestamp}';
 
     protected $description = 'Report a bounded batch and safely fail proven abandoned generations';
 
@@ -20,6 +21,14 @@ final class MonitorStaleGeneration extends Command
     {
         $staleDays = (int) config('generation.monitor.stale_days', 7);
         $reportOnly = (bool) $this->option('report-only');
+        if (($cancelledAt = $this->option('reconcile-move-clips-at')) !== null) {
+            if ($reportOnly || ! preg_match('/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/D', $cancelledAt)) {
+                $this->error('Supply a UTC cancellation timestamp without report-only.');
+                return self::INVALID;
+            }
+            $this->info('Move-cancelled clips reconciled: '.$resolver->reconcileMoveCancelledClips($cancelledAt));
+            return self::SUCCESS;
+        }
         $cursorKey = 'generation:monitor-stale:cursor';
         try {
             $cursor = $reportOnly ? null : Cache::get($cursorKey);
@@ -81,6 +90,7 @@ final class MonitorStaleGeneration extends Command
         $report['report_only'] = $reportOnly;
         $report['resolved_total'] = 0;
         $report['deferred_groups'] = [];
+        $report['move_cancelled_clips_reconciled'] = 0;
         if (! $reportOnly) {
             foreach ($stale->concat($overdue)->unique('id') as $job) {
                 try {
@@ -94,6 +104,13 @@ final class MonitorStaleGeneration extends Command
                 } else {
                     $report['deferred_groups'][$result] = ($report['deferred_groups'][$result] ?? 0) + 1;
                 }
+            }
+        }
+        if (! $reportOnly) {
+            try {
+                $report['move_cancelled_clips_reconciled'] = $resolver->reconcileMoveCancelledClips();
+            } catch (\Throwable) {
+                Log::warning('Move-cancelled clip reconciliation unavailable');
             }
         }
         if ($report['stale_total'] + $report['overdue_total'] + $report['lost_pending_total'] > 0) {

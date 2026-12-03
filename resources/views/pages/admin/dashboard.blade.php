@@ -31,8 +31,14 @@
     </div>
     <div class="sh-card admin-stat">
         <div class="sh-card__body">
-            <div class="admin-stat__label">AI Errors Today</div>
-            <div class="admin-stat__number" style="color:var(--sh-warning);">{{ $stats['ai_errors_today'] }}</div>
+            <div class="admin-stat__label">Content filter today</div>
+            <div class="admin-stat__number" style="color:var(--sh-warning);">{{ $stats['content_filter_today'] }}</div>
+        </div>
+    </div>
+    <div class="sh-card admin-stat">
+        <div class="sh-card__body">
+            <div class="admin-stat__label">Real errors today</div>
+            <div class="admin-stat__number" style="color:var(--sh-danger);">{{ $stats['real_errors_today'] }}</div>
         </div>
     </div>
 </div>

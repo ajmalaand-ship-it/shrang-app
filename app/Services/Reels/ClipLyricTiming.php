@@ -5,6 +5,7 @@ namespace App\Services\Reels;
 use App\Models\Clip;
 use App\Services\AccountWriteGuard;
 use App\Services\AdminSettingsService;
+use App\Services\AI\AIUsageTracker;
 use App\Services\AI\GeminiLyricsProvider;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Process as LocalProcess;
@@ -44,7 +45,26 @@ final class ClipLyricTiming
 
             if (! isset($cache['gemini'])) {
                 $model = (string) app(AdminSettingsService::class)->get('lyrics_model', 'gemini-flash-latest');
+                $started = hrtime(true);
                 $result = app(GeminiLyricsProvider::class)->alignKnownLyrics($wave, $lines, $model, $duration, 65);
+                if ($result['request_sent'] ?? true) {
+                    app(AIUsageTracker::class)->track([
+                        'user_id' => $clip->user_id,
+                        'generation_job_id' => $jobId,
+                        'capability' => 'lyrics',
+                        'provider' => 'gemini',
+                        'model' => $model,
+                        'attempt_number' => 1,
+                        'finish_reason' => $result['finish_reason'] ?? null,
+                        'prompt_tokens' => self::tokens($result['prompt_tokens'] ?? null),
+                        'output_tokens' => self::tokens($result['output_tokens'] ?? null),
+                        'thinking_tokens' => self::tokens($result['thinking_tokens'] ?? null),
+                        'provider_cost_usd' => self::estimatedProviderCost($result, $model),
+                        'latency_ms' => (int) round((hrtime(true) - $started) / 1_000_000),
+                        'status' => $result['status'],
+                        'error_code' => $result['error_code'] ?? null,
+                    ]);
+                }
                 $cache['gemini'] = $result['segments'] ?? [];
                 $this->save($clip, $jobId, $cache);
             }
@@ -67,6 +87,46 @@ final class ClipLyricTiming
         } finally {
             $lock->release();
         }
+    }
+
+    private static function tokens(mixed $value): ?int
+    {
+        return is_int($value) && $value >= 0 && $value <= 2147483647 ? $value : null;
+    }
+
+    private static function estimatedProviderCost(array $result, string $requestedModel): ?float
+    {
+        // Standard paid rates per million tokens, from Google Gemini API pricing.
+        // Model aliases need a reported version before a rate can be assigned.
+        [$textRate, $audioRate, $outputRate] = match ($result['model_version'] ?? $requestedModel) {
+            'gemini-2.5-flash' => [0.30, 1.00, 2.50],
+            'gemini-2.5-flash-lite' => [0.10, 0.30, 0.40],
+            'gemini-3-flash-preview' => [0.50, 1.00, 3.00],
+            'gemini-3.5-flash-lite' => [0.30, 0.30, 2.50],
+            default => [null, null, null],
+        };
+        $input = self::tokens($result['prompt_tokens'] ?? null);
+        $output = self::tokens($result['output_tokens'] ?? null);
+        if ($textRate === null || $input === null || $output === null || empty($result['prompt_modalities'])) {
+            return null;
+        }
+        $audio = 0;
+        $total = 0;
+        foreach ($result['prompt_modalities'] as $part) {
+            $count = self::tokens($part['token_count'] ?? null);
+            if ($count === null) {
+                return null;
+            }
+            $total += $count;
+            if ($part['modality'] === 'AUDIO') {
+                $audio += $count;
+            }
+        }
+
+        return $total === $input
+            ? round((($input - $audio) * $textRate + $audio * $audioRate
+                + ($output + (self::tokens($result['thinking_tokens'] ?? null) ?? 0)) * $outputRate) / 1_000_000, 6)
+            : null;
     }
 
     private function save(Clip $clip, string $jobId, array $cache): void

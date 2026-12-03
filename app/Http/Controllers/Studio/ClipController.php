@@ -26,7 +26,7 @@ class ClipController extends Controller
         $this->authorize('view', $clip);
         $latestJob = $clip->generationJobs()->latest()->first();
         $failurePresentation = $clip->status === 'failed'
-            ? $this->failurePresenter->forClip($clip, $latestJob)
+            ? $this->failurePresenter->forClip($clip)
             : null;
         $audioAsset = $clip->mediaAssets()
             ->whereIn('type', ['song_audio', 'bed_audio', 'uploaded_audio'])

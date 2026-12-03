@@ -158,12 +158,21 @@ final class LyricWaveTest extends TestCase
     public function test_second_reel_uses_stored_clip_timing_without_another_provider_request(): void
     {
         $this->rebuildIsolatedMediaSchema();
+        (require base_path('database/migrations/2026_05_24_134033_create_ai_usage_logs_table.php'))->up();
+        (require base_path('database/migrations/2026_11_29_210000_add_lyrics_usage_capability_and_model.php'))->up();
+        (require base_path('database/migrations/2026_11_30_020000_add_lyrics_attempt_metadata.php'))->up();
         Http::preventStrayRequests();
         config(['ai.gemini.api_key' => 'synthetic-key', 'ai.gemini.base_url' => 'https://gemini.test']);
-        Http::fake(['gemini.test/*' => Http::response(['candidates' => [[
+        Http::fake(['gemini.test/*' => Http::sequence()->push([
+            'modelVersion' => 'gemini-2.5-flash',
+            'usageMetadata' => ['promptTokenCount' => 200, 'candidatesTokenCount' => 20,
+                'thoughtsTokenCount' => 10, 'promptTokensDetails' => [
+                    ['modality' => 'TEXT', 'tokenCount' => 100], ['modality' => 'AUDIO', 'tokenCount' => 100],
+                ]],
+            'candidates' => [[
             'finishReason' => 'STOP',
             'content' => ['parts' => [['text' => '{"segments":[{"line_id":1,"start":0.1,"end":0.9}]}']]],
-        ]]])]);
+        ]]])->push([], 429)]);
         $owner = User::factory()->create();
         $clip = Clip::create(['user_id' => $owner->id, 'title' => 'Synthetic song', 'lyrics_input' => 'Known words',
             'language' => 'en', 'script_direction' => 'ltr', 'status' => 'ready', 'visibility' => 'private', 'slug' => (string) Str::uuid()]);
@@ -195,6 +204,12 @@ final class LyricWaveTest extends TestCase
             $this->assertEqualsWithDelta(.30, $retimed[0]['words'][1]['start'], .0001);
             Http::assertSentCount(1);
             LocalProcess::assertRanTimes(fn () => true, 1);
+            $this->assertDatabaseCount('ai_usage_logs', 1);
+            $this->assertDatabaseHas('ai_usage_logs', ['generation_job_id' => $job->id, 'capability' => 'lyrics',
+                'status' => 'success', 'provider_cost_usd' => 0.000205]);
+            $timing->resolve($clip->fresh(), 'new-audio-asset', $job->id, $audio, $workspace, 1);
+            $this->assertDatabaseHas('ai_usage_logs', ['generation_job_id' => $job->id,
+                'status' => 'error', 'error_code' => 'provider_rate_limited', 'provider_cost_usd' => null]);
         } finally {
             File::deleteDirectory($workspace);
         }

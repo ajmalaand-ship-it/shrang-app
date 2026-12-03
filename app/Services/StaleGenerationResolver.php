@@ -96,6 +96,47 @@ final class StaleGenerationResolver
         });
     }
 
+    public function reconcileMoveCancelledClips(?string $completedAt = null): int
+    {
+        $candidates = GenerationJob::query()
+            ->where('job_class', GenerateSongJob::class)
+            ->where('status', 'failed')
+            ->whereNotNull('request_metadata->migration_cancellation')
+            ->when($completedAt, fn ($query) => $query->where('completed_at', $completedAt))
+            ->whereHas('clip', fn ($query) => $query->where('status', 'processing'))
+            ->orderBy('id')->limit(25)->get(['id', 'user_id', 'clip_id']);
+
+        return $candidates->sum(fn (GenerationJob $candidate) => DB::transaction(function () use ($candidate): int {
+            $user = User::query()->whereKey($candidate->user_id)->lockForUpdate()->first();
+            $job = GenerationJob::query()->whereKey($candidate->id)->lockForUpdate()->first();
+            $clip = Clip::query()->whereKey($candidate->clip_id)->lockForUpdate()->first();
+            if (! $user || $user->deletion_started_at || ! $job || ! $clip || $clip->status !== 'processing'
+                || $clip->user_id !== $user->id || $job->user_id !== $user->id || $job->clip_id !== $clip->id
+                || $job->status !== 'failed' || $job->job_class !== GenerateSongJob::class
+                || empty($job->request_metadata['migration_cancellation']) || $job->started_at !== null
+                || (int) $job->credits_charged !== 0) {
+                return 0;
+            }
+            $otherJobs = GenerationJob::query()->where('clip_id', $clip->id)->whereKeyNot($job->id);
+            if ($otherJobs->whereNotIn('status', ['failed', 'cancelled'])->exists()
+                || MediaAsset::query()->where('clip_id', $clip->id)->exists()
+                || CreditTransaction::query()->where('reference_id', $job->id)->where('type', 'debit')->exists()) {
+                return 0;
+            }
+            $reservations = CreditReservation::query()->whereIn('generation_job_id',
+                GenerationJob::query()->where('clip_id', $clip->id)->select('id'))->lockForUpdate()->get();
+            if ($reservations->contains(fn (CreditReservation $reservation) => ! in_array($reservation->status, ['released', 'expired'], true))
+                || ((int) $job->credits_reserved > 0 && ! $reservations->contains(
+                    fn (CreditReservation $reservation) => $reservation->generation_job_id === $job->id
+                        && $reservation->user_id === $user->id && (int) $reservation->amount === (int) $job->credits_reserved
+                ))) {
+                return 0;
+            }
+
+            return Clip::query()->whereKey($clip->id)->where('status', 'processing')->update(['status' => 'failed']);
+        }, 3));
+    }
+
     /**
      * Why an active job may be resolved once every proof in resolve() holds, or null.
      * Seven-day stale work (unchanged), running work well past its execution deadline,

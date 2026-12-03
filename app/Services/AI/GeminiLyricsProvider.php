@@ -13,7 +13,7 @@ final class GeminiLyricsProvider implements LyricsProviderInterface
     {
         if (! config('ai.gemini.api_key') || ! is_file($audioPath) || filesize($audioPath) > 15000000
             || ! preg_match('/\Agemini-[a-zA-Z0-9._-]{1,90}\z/', $model)) {
-            return ['status' => 'error', 'error_code' => 'alignment_input_unavailable'];
+            return ['status' => 'error', 'error_code' => 'alignment_input_unavailable', 'request_sent' => false];
         }
         try {
             $response = Http::withHeaders(['x-goog-api-key' => config('ai.gemini.api_key')])
@@ -36,13 +36,21 @@ final class GeminiLyricsProvider implements LyricsProviderInterface
                 ]);
             $usage = [
                 'http_status' => $response->status(),
+                'finish_reason' => \App\Models\AiUsageLog::safeLyricsFinishReason($response->json('candidates.0.finishReason')),
                 'model_version' => preg_match('/\Agemini-[a-zA-Z0-9._-]{1,120}\z/', (string) $response->json('modelVersion')) ? $response->json('modelVersion') : null,
                 'prompt_tokens' => $response->json('usageMetadata.promptTokenCount'),
                 'output_tokens' => $response->json('usageMetadata.candidatesTokenCount'),
                 'thinking_tokens' => $response->json('usageMetadata.thoughtsTokenCount'),
-                'prompt_modalities' => collect($response->json('usageMetadata.promptTokensDetails', []))->filter(fn ($item) => in_array($item['modality'] ?? null, ['TEXT', 'AUDIO'], true))->map(fn ($item) => ['modality' => $item['modality'], 'token_count' => (int) ($item['tokenCount'] ?? 0)])->values()->all(),
+                'prompt_modalities' => collect($response->json('usageMetadata.promptTokensDetails', []))->filter(fn ($item) => is_array($item) && in_array($item['modality'] ?? null, ['TEXT', 'AUDIO'], true))->map(fn ($item) => ['modality' => $item['modality'], 'token_count' => (int) ($item['tokenCount'] ?? 0)])->values()->all(),
             ];
-            if (! $response->successful()) return ['status' => 'error', 'error_code' => 'alignment_http_failure', ...$usage];
+            if (! $response->successful()) return ['status' => 'error', 'error_code' => match ($response->status()) {
+                429 => 'provider_rate_limited',
+                401, 403 => 'provider_credentials_unavailable',
+                default => 'provider_unavailable',
+            }, ...$usage];
+            if ($response->json('promptFeedback.blockReason') || in_array($usage['finish_reason'], ['SAFETY', 'BLOCKLIST', 'PROHIBITED_CONTENT', 'RECITATION', 'SPII'], true)) {
+                return ['status' => 'error', 'error_code' => 'provider_rejected', ...$usage];
+            }
             if ($response->json('candidates.0.finishReason') !== 'STOP') return ['status' => 'error', 'error_code' => 'alignment_incomplete', ...$usage];
             $text = '';
             foreach ($response->json('candidates.0.content.parts', []) as $part) {
@@ -63,10 +71,11 @@ final class GeminiLyricsProvider implements LyricsProviderInterface
                 $previousEnd = (float) $segment['end'];
             }
             return ['status' => $segments ? 'success' : 'error', 'error_code' => $segments ? null : 'alignment_no_matches', 'segments' => $segments, ...$usage];
-        } catch (ConnectionException) {
-            return ['status' => 'error', 'error_code' => 'alignment_timeout'];
+        } catch (ConnectionException $e) {
+            $timeout = str_contains($e->getMessage(), 'cURL error 28') || str_contains(strtolower($e->getMessage()), 'timed out');
+            return $timeout ? ['status' => 'timeout', 'error_code' => 'timeout'] : ['status' => 'error', 'error_code' => 'provider_unavailable'];
         } catch (Throwable) {
-            return ['status' => 'error', 'error_code' => 'alignment_provider_unavailable'];
+            return ['status' => 'error', 'error_code' => 'provider_unavailable'];
         }
     }
 
@@ -87,16 +96,17 @@ final class GeminiLyricsProvider implements LyricsProviderInterface
                     ]),
                 ]);
             $finish = $response->json('candidates.0.finishReason');
+            $block = $response->json('promptFeedback.blockReason');
             $usage = [
                 'prompt_tokens' => $response->json('usageMetadata.promptTokenCount'),
                 'output_tokens' => $response->json('usageMetadata.candidatesTokenCount'),
                 'thinking_tokens' => $response->json('usageMetadata.thoughtsTokenCount'),
-                'finish_reason' => \App\Models\AiUsageLog::safeLyricsFinishReason($finish),
+                'finish_reason' => \App\Models\AiUsageLog::safeLyricsFinishReason($block ?: $finish),
             ];
             if (! $response->successful()) {
                 return ['status' => 'error', 'error_code' => $response->status() === 429 ? 'provider_rate_limited' : 'provider_unavailable', ...$usage];
             }
-            if ($response->json('promptFeedback.blockReason') || in_array($finish, ['SAFETY', 'RECITATION', 'BLOCKLIST', 'PROHIBITED_CONTENT', 'SPII'], true)) {
+            if ($block || in_array($finish, ['SAFETY', 'RECITATION', 'BLOCKLIST', 'PROHIBITED_CONTENT', 'SPII'], true)) {
                 return ['status' => 'error', 'error_code' => 'provider_rejected', ...$usage];
             }
             if ($finish !== 'STOP') {

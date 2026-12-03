@@ -17,6 +17,9 @@ final class TemporaryWorkspace
         if (! $this->lease || ! flock($this->lease, LOCK_EX | LOCK_NB)) {
             throw new \RuntimeException('Temporary workspace lease unavailable.');
         }
+        // PHP caches its temp directory for the worker lifetime. Resolve the stable
+        // directory before pointing subprocesses at scratch that this attempt removes.
+        sys_get_temp_dir();
         foreach (['TMPDIR', 'TMP', 'TEMP', 'MAGICK_TEMPORARY_PATH'] as $key) {
             $this->previous[$key] = getenv($key);
             putenv($key.'='.$directory);

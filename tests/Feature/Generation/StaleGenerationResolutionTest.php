@@ -98,6 +98,19 @@ class StaleGenerationResolutionTest extends TestCase
         Http::assertNothingSent();
     }
 
+    public function test_move_cancelled_clip_is_reconciled_only_after_its_reservation_is_released(): void
+    {
+        [$job, $clip] = $this->fixture();
+        $job->update(['status' => 'failed', 'request_metadata' => ['migration_cancellation' => ['reason' => 'server_move']]]);
+        $this->assertSame(0, $this->monitor()['move_cancelled_clips_reconciled']);
+        $this->assertSame('processing', $clip->fresh()->status);
+        app(CreditService::class)->releaseReservation($job->id);
+        $this->assertSame(1, $this->monitor()['move_cancelled_clips_reconciled']);
+        $this->assertSame('failed', $clip->fresh()->status);
+        $this->assertSame(0, $this->monitor()['move_cancelled_clips_reconciled']);
+        $this->assertDatabaseCount('credit_transactions', 0);
+    }
+
     public function test_queued_and_unavailable_or_oversized_queue_evidence_never_changes_work(): void
     {
         [$job, $clip] = $this->fixture();

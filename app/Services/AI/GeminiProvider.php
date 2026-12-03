@@ -97,7 +97,11 @@ class GeminiProvider implements AIProviderInterface
     {
         app(\App\Services\AI\AIUsageTracker::class)->track([
             'provider'=>'gemini','model'=>$model,'capability'=>'cover','user_id'=>$params['user_id']??null,'generation_job_id'=>$params['generation_job_id']??null,
-            'status'=>($result['status']??'')==='done'?'success':'error',
+            'status'=>match (true) {
+                ($result['status'] ?? '') === 'done' => 'success',
+                ($result['error'] ?? '') === 'timeout' => 'timeout',
+                default => 'error',
+            },
             'prompt_tokens'=>$result['prompt_tokens']??null,'output_tokens'=>$result['output_tokens']??null,
             'latency_ms'=>(int)round((microtime(true)-$start)*1000),
             'error_code'=>isset($result['error']) ? \App\Services\FailurePresentationService::safeFailureCode((string)$result['error']) : (($result['status']??'')==='rate_limited'?'rate_limited':null),
@@ -214,95 +218,114 @@ class GeminiProvider implements AIProviderInterface
             ],
         ];
 
+        $stage = 'file_access';
         try {
             $keyPath = config('ai.vertex.key_path');
+            $key = is_string($keyPath) && is_file($keyPath) && is_readable($keyPath)
+                ? file_get_contents($keyPath) : false;
+            $jsonKey = $key === false ? null : json_decode($key, true);
+            if (! is_array($jsonKey)) {
+                return $this->coverFailure($stage, 'provider_credentials_unavailable');
+            }
+
+            $stage = 'token';
+            $token = $this->fetchCoverAccessToken($jsonKey);
+            if (! is_string($token) || $token === '') {
+                return $this->coverFailure($stage, 'provider_credentials_unavailable');
+            }
+
+            $stage = 'request';
             $project = config('ai.vertex.project');
-            $jsonKey = json_decode(file_get_contents($keyPath), true);
-            $credentials = new ServiceAccountCredentials(
-                ['https://www.googleapis.com/auth/cloud-platform'],
-                $jsonKey
-            );
-            $token = $credentials->fetchAuthToken()['access_token'];
-
-            // This model is served from the global endpoint (no region prefix on the host).
-            $host = $location === 'global'
-                ? 'aiplatform.googleapis.com'
-                : "{$location}-aiplatform.googleapis.com";
+            $host = $location === 'global' ? 'aiplatform.googleapis.com' : "{$location}-aiplatform.googleapis.com";
             $url = "https://{$host}/v1/projects/{$project}/locations/{$location}/publishers/google/models/{$model}:generateContent";
+            $response = Http::withToken($token)->withoutRedirecting()->timeout(90)->post($url, $payload);
+            $status = $response->status();
+            if (! $response->successful()) {
+                $code = match (true) {
+                    $status === 429 => 'provider_rate_limited',
+                    $status === 401 || $status === 403 => 'provider_credentials_unavailable',
+                    default => 'provider_unavailable',
+                };
+                return $this->coverFailure($stage, $code, ['http_status' => $status], $status >= 500);
+            }
 
-            $response = Http::withHeaders([
-                'Authorization' => "Bearer {$token}",
-                'Content-Type' => 'application/json',
-            ])->timeout(90)->post($url, $payload);
-
-            if ($response->successful()) {
-                // Take the FIRST part that actually carries image bytes — do not assume parts[0].
-                // Each part also holds the big thoughtSignature, so read these two keys and
-                // nothing else, and never log $part or the parts array.
-                $imageData = null;
-                $mimeType = 'image/png';
-                foreach (($response->json('candidates.0.content.parts') ?? []) as $part) {
-                    if (! empty($part['inlineData']['data'])) {
-                        $imageData = $part['inlineData']['data'];
-                        $mimeType = $part['inlineData']['mimeType'] ?? 'image/png';
-                        break;
-                    }
+            $stage = 'response_parsing';
+            $finish = \App\Models\AiUsageLog::safeLyricsFinishReason($response->json('candidates.0.finishReason'));
+            $metadata = [
+                'http_status' => $status,
+                'finish_reason' => $finish,
+                'prompt_tokens' => $response->json('usageMetadata.promptTokenCount'),
+                'output_tokens' => $response->json('usageMetadata.candidatesTokenCount'),
+            ];
+            $blocked = collect($response->json('candidates.0.safetyRatings', []))
+                ->contains(fn ($rating) => is_array($rating) && ($rating['blocked'] ?? false) === true);
+            if ($blocked || $response->json('promptFeedback.blockReason') || in_array($finish, [
+                'SAFETY', 'BLOCKLIST', 'PROHIBITED_CONTENT', 'SPII', 'RECITATION',
+                'IMAGE_SAFETY', 'IMAGE_PROHIBITED_CONTENT', 'IMAGE_RECITATION',
+            ], true)) {
+                return $this->coverFailure($stage, 'provider_rejected', $metadata);
+            }
+            $parts = $response->json('candidates.0.content.parts');
+            foreach (is_array($parts) ? $parts : [] as $part) {
+                $inline = is_array($part) ? ($part['inlineData'] ?? null) : null;
+                $image = is_array($inline) ? ($inline['data'] ?? null) : null;
+                $mime = is_array($inline) ? ($inline['mimeType'] ?? 'image/png') : null;
+                if (! is_string($image) || $image === '' || ! in_array($mime, ['image/png', 'image/jpeg', 'image/jpg', 'image/webp'], true)) {
+                    continue;
                 }
-
-                if ($imageData) {
-                    return [
-                        'status' => 'done',
-                        'image_data' => $imageData,
-                        'mime_type' => $mimeType,
-                        'engine' => 'gemini31',
-                        'provider' => 'gemini31_flash_image',
-                        'model' => $model,
-                        'prompt_tokens'=>$response->json('usageMetadata.promptTokenCount'),
-                        'output_tokens'=>$response->json('usageMetadata.candidatesTokenCount'),
-                    ];
+                $decoded = base64_decode($image, true);
+                if ($decoded !== false && @getimagesizefromstring($decoded) !== false) {
+                    return [...$metadata, 'status' => 'done', 'image_data' => $image, 'mime_type' => $mime,
+                        'engine' => 'gemini31', 'provider' => 'gemini31_flash_image', 'model' => $model];
                 }
-
-                // HTTP 200 but no image: safety block, or an unexpected response shape.
-                // Only small scalar fields are logged here — deliberately never the response.
-                Log::error('Gemini31 cover: no image data in response', [
-                    'clip_id' => $params['clip_id'] ?? 'unknown',
-                    'http_status' => $response->status(),
-                    'finish_reason' => $response->json('candidates.0.finishReason'),
-                    'prompt_tokens' => $response->json('usageMetadata.promptTokenCount'),
-                    'output_tokens' => $response->json('usageMetadata.candidatesTokenCount'),
-                ]);
-
-                return ['status' => 'error', 'error' => 'No image data returned from Gemini 3.1 Flash Image', 'provider' => 'gemini31_flash_image'];
             }
 
-            // Never log the response body: keep generated content and provider details out of logs.
-            $httpStatus = $response->status();
-            Log::error('Gemini31 cover error', ['http_status' => $httpStatus]);
-            if ($httpStatus === 429) {
-                return ['status' => 'error', 'error' => 'provider_rate_limited', 'http_status' => $httpStatus, 'retryable' => false, 'provider' => 'gemini31_flash_image'];
-            }
-            if ($httpStatus >= 500) {
-                return ['status' => 'rate_limited', 'error' => 'Gemini image service temporarily unavailable', 'http_status' => $httpStatus, 'provider' => 'gemini31_flash_image'];
-            }
-
-            return ['status' => 'error', 'error' => 'Gemini 3.1 Flash Image HTTP error: '.$httpStatus, 'http_status' => $httpStatus, 'provider' => 'gemini31_flash_image'];
-
-        } catch (\Exception $e) {
-            $msg = $e->getMessage();
-            Log::error('Gemini31 cover exception', ['exception' => $e::class]);
-            // Same reasoning as the Imagen path: a stalled connection under capacity pressure is
-            // the same condition as a 429, so let the cover job's backoff retry instead of
-            // hard-failing.
-            if (
-                stripos($msg, 'cURL error 28') !== false
-                || stripos($msg, 'Operation timed out') !== false
-                || stripos($msg, 'timed out') !== false
-            ) {
-                return ['status' => 'rate_limited', 'error' => 'Gemini image service temporarily unavailable', 'provider' => 'gemini31_flash_image'];
-            }
-
-            return ['status' => 'error', 'error' => 'Gemini image generation failed', 'provider' => 'gemini31_flash_image'];
+            return $this->coverFailure($stage, 'no_image', $metadata);
+        } catch (\Throwable $e) {
+            $timeout = $stage === 'request' && $e instanceof \Illuminate\Http\Client\ConnectionException
+                && (str_contains($e->getMessage(), 'cURL error 28') || str_contains(strtolower($e->getMessage()), 'timed out'));
+            $code = match (true) {
+                $timeout => 'timeout',
+                $e instanceof \ErrorException && str_contains($e->getMessage(), 'Unable to create temporary file') => 'storage_error',
+                $stage === 'file_access' || $stage === 'token' => 'provider_credentials_unavailable',
+                default => 'provider_unavailable',
+            };
+            return $this->coverFailure($stage, $code, [], $timeout, $e);
         }
+    }
+
+    protected function fetchCoverAccessToken(array $credentials): ?string
+    {
+        $token = (new ServiceAccountCredentials(
+            ['https://www.googleapis.com/auth/cloud-platform'],
+            $credentials
+        ))->fetchAuthToken()['access_token'] ?? null;
+
+        return is_string($token) ? $token : null;
+    }
+
+    private function coverFailure(string $stage, string $code, array $metadata = [], bool $retryable = false, ?\Throwable $exception = null): array
+    {
+        Log::warning('Gemini31 cover failed', [
+            'stage' => $stage,
+            'error_code' => $code,
+            'message' => match ($code) {
+                'provider_credentials_unavailable' => 'Cover credentials could not be used.',
+                'provider_rejected' => 'Google rejected the cover request.',
+                'no_image' => 'Google returned no usable cover image.',
+                'timeout' => 'The cover request timed out.',
+                'provider_rate_limited' => 'Google rate-limited the cover request.',
+                'storage_error' => 'The cover response could not be written to temporary storage.',
+                default => 'The cover request could not complete.',
+            },
+            'http_status' => $metadata['http_status'] ?? null,
+            'finish_reason' => $metadata['finish_reason'] ?? null,
+            'exception' => $exception ? class_basename($exception) : null,
+            'source' => $exception ? basename($exception->getFile()).':'.$exception->getLine() : null,
+        ]);
+
+        return [...$metadata, 'status' => $retryable ? 'rate_limited' : 'error',
+            'error' => $code, 'retryable' => $retryable, 'provider' => 'gemini31_flash_image'];
     }
 
     public function providerName(): string

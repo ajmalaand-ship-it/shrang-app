@@ -94,9 +94,18 @@ class LyriaProvider implements AIProviderInterface
 
             return [...$result, ...$trace, 'provider_exposure_key' => $key];
         } catch (\Exception $e) {
-            Log::error('LyriaProvider exception', ['exception' => $e::class]);
+            $storage = $e instanceof \ErrorException
+                && str_contains($e->getMessage(), 'Unable to create temporary file');
+            $code = $e instanceof \Illuminate\Http\Client\ConnectionException
+                && (str_contains($e->getMessage(), 'cURL error 28') || str_contains(strtolower($e->getMessage()), 'timed out'))
+                ? 'timeout' : ($storage ? 'storage_error' : 'provider_unavailable');
+            Log::error('LyriaProvider exception', [
+                'error_code' => $code,
+                'exception' => $e::class,
+                'source' => basename($e->getFile()).':'.$e->getLine(),
+            ]);
 
-            return [...$trace, 'status' => 'error', 'error' => 'unknown_failure', 'exception_class' => $e::class, 'provider' => $this->providerName(), 'provider_exposure_key' => $key ?? null, 'provider_request_blocked' => true];
+            return [...$trace, 'status' => 'error', 'error' => $code, 'exception_class' => $e::class, 'provider' => $this->providerName(), 'provider_exposure_key' => $key ?? null, 'provider_request_blocked' => ! $storage];
         }
     }
 
@@ -119,6 +128,7 @@ class LyriaProvider implements AIProviderInterface
 
         if ($response->successful()) {
             $data = $response->json();
+            $data = is_array($data) ? $data : [];
             $result = null;
             try {
                 return $result = [...$this->parseDeveloperResponse($data, $durationSeconds), 'reported_model_identity' => $data['modelVersion'] ?? null];
@@ -225,7 +235,7 @@ class LyriaProvider implements AIProviderInterface
         $lyrics = null;
 
         $parts = $data['candidates'][0]['content']['parts'] ?? [];
-        foreach ($parts as $part) {
+        foreach (is_array($parts) ? $parts : [] as $part) {
             if (isset($part['inlineData']['data'])) {
                 $audioData = $part['inlineData']['data'];
             }
@@ -242,14 +252,16 @@ class LyriaProvider implements AIProviderInterface
         }
 
         if ($audioData === null) {
-            $blockReason = strtoupper((string) ($data['promptFeedback']['blockReason'] ?? ''));
-            $finishReason = strtoupper((string) ($data['candidates'][0]['finishReason'] ?? ''));
-            $finishMessage = $data['candidates'][0]['finishMessage'] ?? 'No audio returned.';
+            $block = $data['promptFeedback']['blockReason'] ?? null;
+            $finish = $data['candidates'][0]['finishReason'] ?? null;
+            $finishMessage = $data['candidates'][0]['finishMessage'] ?? null;
+            $blockReason = is_string($block) ? strtoupper($block) : '';
+            $finishReason = is_string($finish) ? strtoupper($finish) : '';
             $reason = $blockReason !== '' ? $blockReason : $finishReason;
             $category = match ($reason) {
                 'PROHIBITED_CONTENT' => 'prohibited_content', 'SAFETY' => 'safety', 'BLOCKLIST' => 'blocklist',
                 'RECITATION' => 'copyright', 'OTHER' => 'other',
-                default => str_contains(strtolower((string) $finishMessage), 'copyright') ? 'copyright' : 'no_audio',
+                default => (is_string($finishMessage) && str_contains(strtolower($finishMessage), 'copyright')) ? 'copyright' : 'no_audio',
             };
             Log::warning('LyriaProvider developer: no audio', ['category' => $category]);
 

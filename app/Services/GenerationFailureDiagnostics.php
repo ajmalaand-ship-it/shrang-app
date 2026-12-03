@@ -10,7 +10,7 @@ final class GenerationFailureDiagnostics
         'provider_500', 'provider_rejected', 'prohibited_content', 'provider_blocked_other',
         'recitation_copyright', 'no_audio', 'timeout', 'rate_limited', 'redis_unavailable',
         'worker_killed', 'storage_error', 'billing_insufficient_credits',
-        'billing_reservation_error', 'unknown',
+        'billing_reservation_error', 'provider_unavailable', 'provider_credentials_unavailable', 'no_image', 'unknown',
     ];
 
     public static function fromResult(array $result, string $detail, int $attempt, ?Throwable $exception = null): array
@@ -33,6 +33,7 @@ final class GenerationFailureDiagnostics
             str_contains($haystack, 'worker killed'), str_contains($haystack, 'terminated by signal'), str_contains($haystack, 'max attempts'), str_contains($haystack, 'maxattemptsexceeded') => 'worker_killed',
             str_contains($haystack, 'storage'), str_contains($haystack, 'file '), str_contains($haystack, 'filesystem'), str_contains($haystack, 'publication') => 'storage_error',
             str_contains($haystack, 'no audio'), str_contains($haystack, 'no_audio'), str_contains($haystack, 'missing_or_invalid_audio'), str_contains($haystack, 'invalid audio') => 'no_audio',
+            in_array($detail, self::CODES, true) => $detail,
             default => 'unknown',
         };
 

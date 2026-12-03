@@ -2,6 +2,8 @@
 
 namespace App\Services;
 
+use App\Jobs\GenerateBedMusicJob;
+use App\Jobs\GenerateSongJob;
 use App\Models\AiUsageLog;
 use App\Models\Clip;
 use App\Models\CreditReservation;
@@ -17,6 +19,13 @@ final class FailurePresentationService
         'timeout',
         'provider_rejected',
         'provider_unavailable',
+        'provider_credentials_unavailable',
+        'no_image',
+        'alignment_input_unavailable',
+        'alignment_incomplete',
+        'alignment_invalid_json',
+        'alignment_invalid_intervals',
+        'alignment_no_matches',
         'provider_rate_limited',
         'no_audio',
         'generation_lifecycle_failure',
@@ -132,7 +141,9 @@ final class FailurePresentationService
      */
     public function forClip(Clip $clip, ?GenerationJob $job = null): array
     {
-        $job ??= $clip->generationJobs()->latest()->first();
+        $job ??= $clip->generationJobs()->where('status', 'failed')
+            ->whereIn('job_class', [GenerateSongJob::class, GenerateBedMusicJob::class])->latest()->first()
+            ?? $clip->generationJobs()->latest()->first();
         $evidence = (string) ($job?->error_message ?? '');
 
         if ($job && $this->category($evidence) === null) {
@@ -177,8 +188,11 @@ final class FailurePresentationService
         if ($value === 'provider_rejected') {
             return 'Provider rejected request';
         }
-        if (in_array($value, ['provider_unavailable', 'provider_rate_limited'], true)) {
+        if (in_array($value, ['provider_unavailable', 'provider_credentials_unavailable', 'provider_rate_limited'], true)) {
             return 'Provider unavailable / rate limited';
+        }
+        if ($value === 'no_image') {
+            return 'No usable image returned';
         }
         if ($value === 'generation_lifecycle_failure') {
             return 'Generation lifecycle failure';
@@ -219,9 +233,10 @@ final class FailurePresentationService
         return match (self::safeFailureCode($evidence)) {
             'generation_lifecycle_failure' => 'incomplete',
             'provider_rejected', 'prohibited_content', 'recitation_copyright' => 'provider_blocked',
-            'provider_blocked_other' => 'incomplete',
+            'provider_blocked_other', 'worker_killed' => 'incomplete',
+            'storage_error', 'storage_failure' => 'provider_unavailable',
             'timeout' => 'timeout',
-            'provider_unavailable', 'provider_rate_limited', 'provider_500', 'rate_limited', 'redis_unavailable' => 'provider_unavailable',
+            'provider_unavailable', 'provider_credentials_unavailable', 'provider_rate_limited', 'provider_500', 'rate_limited', 'redis_unavailable' => 'provider_unavailable',
             'no_audio' => 'no_audio',
             default => null,
         };

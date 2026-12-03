@@ -89,6 +89,15 @@ final class FailurePresentationTest extends TestCase
         self::assertStringNotContainsString('500', $message);
     }
 
+    public function test_song_storage_failure_has_a_retry_message(): void
+    {
+        $diagnostics = \App\Services\GenerationFailureDiagnostics::fromResult([], 'storage_error', 1);
+        self::assertSame('storage_error', $diagnostics['error_code']);
+        [$clip, $job] = $this->fixture($diagnostics['error_code']);
+        $presentation = app(FailurePresentationService::class)->forClip($clip, $job);
+        self::assertSame('AI generation is temporarily unavailable. Please try again later.', __($presentation['reason_key']));
+    }
+
     public function test_existing_ai_usage_evidence_is_used_when_job_error_is_absent(): void
     {
         [$clip, $job] = $this->fixture(null);

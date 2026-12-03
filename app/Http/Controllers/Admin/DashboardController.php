@@ -26,17 +26,25 @@ class DashboardController extends Controller
             ->pluck('aggregate', 'status');
 
         $attentionSince = now()->subDays(7);
+        $rateLimitSql = AiUsageLog::rateLimitSql();
         $providerAttention = AiUsageLog::query()->selectRaw(
-            'MAX(CASE WHEN provider = ? AND status = ? THEN created_at END) as last_lyria_success_at,
+            <<<SQL
+            MAX(CASE WHEN provider = ? AND status = ? THEN created_at END) as last_lyria_success_at,
              SUM(CASE WHEN status IN (?, ?) AND created_at >= ? THEN 1 ELSE 0 END) as recent_errors,
-             SUM(CASE WHEN created_at >= ? AND '.AiUsageLog::rateLimitSql().' THEN 1 ELSE 0 END) as recent_rate_limits,
-             SUM(CASE WHEN status = ? AND created_at >= ? THEN 1 ELSE 0 END) as errors_today,
-             SUM(CASE WHEN created_at >= ? THEN provider_cost_usd ELSE 0 END) as spend_today',
+             SUM(CASE WHEN created_at >= ? AND {$rateLimitSql} THEN 1 ELSE 0 END) as recent_rate_limits,
+             SUM(CASE WHEN status IN ('error', 'timeout') AND created_at >= ? THEN 1 ELSE 0 END) as errors_today,
+             SUM(CASE WHEN status = 'error' AND created_at >= ?
+                 AND (capability = 'song' OR (capability = 'lyrics' AND generation_job_id IS NULL)) AND provider IN ('lyria', 'gemini')
+                 AND (error_code = 'prohibited_content'
+                     OR (error_code = 'provider_rejected' AND (provider = 'lyria' OR finish_reason IN ('PROHIBITED_CONTENT', 'SAFETY', 'BLOCKLIST', 'RECITATION', 'SPII'))))
+                 THEN 1 ELSE 0 END) as content_filter_today,
+             SUM(CASE WHEN created_at >= ? THEN provider_cost_usd ELSE 0 END) as spend_today
+            SQL,
             [
                 'lyria', 'success',
                 'error', 'timeout', $attentionSince,
                 $attentionSince,
-                'error', today(), today(),
+                today(), today(), today(),
             ]
         )->first();
 
@@ -50,7 +58,8 @@ class DashboardController extends Controller
             'pending_jobs' => (int) ($jobCounts['pending'] ?? 0),
             'running_jobs' => (int) ($jobCounts['running'] ?? 0),
             'failed_jobs' => (int) ($jobCounts['failed'] ?? 0),
-            'ai_errors_today' => (int) ($providerAttention?->errors_today ?? 0),
+            'content_filter_today' => (int) ($providerAttention?->content_filter_today ?? 0),
+            'real_errors_today' => (int) ($providerAttention?->errors_today ?? 0) - (int) ($providerAttention?->content_filter_today ?? 0),
             'today_spend_usd' => (float) ($providerAttention?->spend_today ?? 0),
         ];
 

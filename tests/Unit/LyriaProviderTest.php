@@ -20,6 +20,15 @@ class LyriaProviderTest extends TestCase
         $this->buildProviderExposureSchema();
     }
 
+    public function test_response_spill_failure_is_reported_as_storage_error(): void
+    {
+        Http::fake(fn () => throw new \ErrorException('fwrite(): Unable to create temporary file'));
+        $result = $this->provider()->generateMusic(['prompt' => 'synthetic', 'generation_job_id' => (string) Str::uuid()]);
+        self::assertSame('error', $result['status']);
+        self::assertSame('storage_error', $result['error']);
+        self::assertFalse($result['provider_request_blocked']);
+    }
+
     public function test_accepts_inline_data_variants(): void
     {
         foreach (['inlineData', 'inline_data'] as $key) {
