@@ -1,0 +1,109 @@
+<?php
+
+namespace App\Services\Reels;
+
+use App\Models\Clip;
+use App\Services\AccountWriteGuard;
+use App\Services\AdminSettingsService;
+use App\Services\AI\GeminiLyricsProvider;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Process as LocalProcess;
+use Symfony\Component\Process\Process;
+
+final class ClipLyricTiming
+{
+    private const KEY = 'reel_lyric_timing_v1';
+
+    public static function lyrics(Clip $clip): string
+    {
+        $singingVersion = $clip->ai_metadata['singing_version'] ?? null;
+
+        return trim(is_string($singingVersion) && $singingVersion !== '' ? $singingVersion : (string) $clip->lyrics_input);
+    }
+
+    public function resolve(Clip $clip, string $assetId, string $jobId, string $audio, string $directory, float $duration): array
+    {
+        $lines = LyricTiming::lines(self::lyrics($clip));
+        if (! $lines) {
+            throw new \RuntimeException('No known lyrics for Lyric Wave.');
+        }
+        $signature = hash('sha256', json_encode([$assetId, $clip->language, $lines, round($duration, 3)], JSON_THROW_ON_ERROR));
+        $lock = Cache::lock('reel-lyric-timing:'.$clip->getKey(), 310);
+        if (! $lock->get()) {
+            throw new \RuntimeException('Lyric alignment is already running.');
+        }
+
+        try {
+            $cache = $clip->refresh()->ai_metadata[self::KEY] ?? [];
+            $cache = ($cache['signature'] ?? null) === $signature ? $cache : ['signature' => $signature];
+            if (! isset($cache['gemini'], $cache['mms'])) {
+                $wave = $directory.'/align.wav';
+                $this->run(['/usr/bin/ffmpeg', '-v', 'error', '-nostdin', '-y', '-i', $audio, '-vn',
+                    '-ac', '1', '-ar', '16000', '-c:a', 'pcm_s16le', $wave], 12);
+            }
+
+            if (! isset($cache['gemini'])) {
+                $model = (string) app(AdminSettingsService::class)->get('lyrics_model', 'gemini-flash-latest');
+                $result = app(GeminiLyricsProvider::class)->alignKnownLyrics($wave, $lines, $model, $duration, 65);
+                $cache['gemini'] = $result['segments'] ?? [];
+                $this->save($clip, $jobId, $cache);
+            }
+
+            if (! isset($cache['mms'])) {
+                $mms = $this->mms($wave, $directory, $lines, (string) $clip->language);
+                if ($mms !== null) {
+                    $cache['mms'] = $mms;
+                    unset($cache['cues']);
+                    $this->save($clip, $jobId, $cache);
+                }
+            }
+            $cues = LyricTiming::merge($lines, $cache['gemini'], $cache['mms'] ?? [], $duration,
+                (int) config('reels.word_lead_ms'));
+            if (! $cues) {
+                throw new \RuntimeException('No usable lyric alignment.');
+            }
+
+            return $cues;
+        } finally {
+            $lock->release();
+        }
+    }
+
+    private function save(Clip $clip, string $jobId, array $cache): void
+    {
+        if (! AccountWriteGuard::generationOutput($jobId, static function () use ($clip, $cache) {
+            $current = Clip::query()->whereKey($clip->getKey())->lockForUpdate()->firstOrFail();
+            $current->update(['ai_metadata' => [...($current->ai_metadata ?? []), self::KEY => $cache]]);
+        })) {
+            throw new \RuntimeException('Lyric alignment no longer has an active job.');
+        }
+    }
+
+    private function mms(string $wave, string $directory, array $lines, string $language): ?array
+    {
+        $runtime = rtrim((string) config('reels.mms_runtime'), '/');
+        $input = $directory.'/mms-input.json';
+        $output = $directory.'/mms-output.json';
+        file_put_contents($input, json_encode(['lines' => $lines, 'language' => $language], JSON_THROW_ON_ERROR));
+        try {
+            $process = LocalProcess::env(['PYTHONDONTWRITEBYTECODE' => '1', 'TMPDIR' => $directory])
+                ->quietly()->timeout(85)->run([$runtime.'/venv/bin/python', resource_path('reels/mms-align.py'),
+                    $runtime, $wave, $input, $output]);
+        } catch (\Illuminate\Process\Exceptions\ProcessTimedOutException) {
+            return null;
+        }
+
+        return $process->successful() && is_readable($output) ? json_decode(file_get_contents($output), true) : null;
+    }
+
+    private function run(array $command, int $timeout): void
+    {
+        $process = new Process($command, env: ['PYTHONDONTWRITEBYTECODE' => '1']);
+        $process->setTimeout($timeout);
+        $process->disableOutput();
+        $process->run();
+        if (! $process->isSuccessful()) {
+            throw new \RuntimeException('Local lyric alignment preparation failed.');
+        }
+    }
+}

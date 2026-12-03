@@ -5,10 +5,13 @@ namespace App\Services;
 use App\Models\User;
 use Illuminate\Support\Facades\File;
 
-/** Temporary Step 12A files only; no song, reel, billing or generation writes. */
+/** Private Step 12 experiment files; no song, reel, billing or generation writes. */
 final class LyricSyncExperiment
 {
-    public function __construct(private string $directory = '/home/shrang/experiments/lyric-sync-step12a') {}
+    public function __construct(
+        private string $directory = '/home/shrang/experiments/lyric-sync-step12a',
+        private string $proofDirectory = '/home/shrang/experiments/reel-step12b-phase1',
+    ) {}
 
     public function manifest(User $user): array
     {
@@ -49,6 +52,63 @@ final class LyricSyncExperiment
         abort_unless(($song['audio_file'] ?? '') === $key.'.wav', 404);
         $path = $this->directory.'/'.$key.'.wav';
         abort_unless(is_file($path), 404);
+
+        return $path;
+    }
+
+    public function reelProof(User $user, string $renderer): string
+    {
+        $this->manifest($user);
+        $file = match ($renderer) {
+            'ffmpeg' => 'scratch/a-30.mp4',
+            'chromium' => 'lyric-wave-proof.mp4',
+            default => abort(404),
+        };
+        $path = $this->proofDirectory.'/'.$file;
+        abort_unless(is_file($path) && is_readable($path), 404);
+
+        return $path;
+    }
+
+    public function lyricWavePreview(User $user, string $song): string
+    {
+        $this->song($user, $song);
+        $path = config('reels.preview_directory').'/'.$song.'.mp4';
+        abort_unless(is_file($path) && is_readable($path), 404);
+
+        return $path;
+    }
+
+    public function templatePreview(User $user, string $song, string $template): string
+    {
+        $this->song($user, $song);
+        abort_unless(in_array($song, ['song-1', 'song-2', 'song-4'], true)
+            && isset(\App\Services\Reels\ReelTemplates::LYRICS[$template]), 404);
+        if ($template === 'lyric_wave') {
+            return $this->lyricWavePreview($user, $song);
+        }
+        $path = config('reels.template_preview_directory').'/'.$song.'-'.$template.'.mp4';
+        abort_unless(is_file($path) && is_readable($path), 404);
+
+        return $path;
+    }
+
+    public function legacyComparison(User $user, string $phase): string
+    {
+        $this->manifest($user);
+        abort_unless(in_array($phase, ['before', 'after'], true), 404);
+        $path = config('reels.template_preview_directory').'/legacy-'.$phase.'.mp4';
+        abort_unless(is_file($path) && is_readable($path), 404);
+
+        return $path;
+    }
+
+    public function designStill(User $user, string $still): string
+    {
+        $this->manifest($user);
+        abort_unless(in_array($still, ['badge-dark', 'badge-orange', 'cinematic-fonts'], true), 404);
+        $path = config('reels.template_preview_directory').'/'.$still.'.png';
+        abort_unless(is_file($path) && is_readable($path), 404);
 
         return $path;
     }

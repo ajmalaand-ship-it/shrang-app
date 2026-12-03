@@ -88,7 +88,11 @@ class ClipController extends Controller
                 ->oldest('created_at')->orderBy('id')->value('id');
             $showGooglePasswordReminder = (string) $firstSongId === (string) $clip->id;
         }
-        return view('pages.studio.index', compact('showGooglePasswordReminder','reelDailyUsed','songCoverState','coverNewCost','coverSpendable','clip', 'latestJob', 'failurePresentation', 'audioAsset', 'coverAsset', 'uploadedVideo', 'uploadedVideoEnabled', 'reel', 'reelJob', 'coverJob', 'audioJob', 'regenerationCost', 'regenerationSpendable'));
+        $lyricTemplates = $audioAsset?->type === 'song_audio' && \App\Services\Reels\ClipLyricTiming::lyrics($clip) !== ''
+            ? array_filter(\App\Services\Reels\ReelTemplates::LYRICS, fn ($template) => $this->settings->reelTemplateEnabled($template), ARRAY_FILTER_USE_KEY)
+            : [];
+
+        return view('pages.studio.index', compact('showGooglePasswordReminder','reelDailyUsed','songCoverState','coverNewCost','coverSpendable','clip', 'latestJob', 'failurePresentation', 'audioAsset', 'coverAsset', 'uploadedVideo', 'uploadedVideoEnabled', 'reel', 'reelJob', 'coverJob', 'audioJob', 'regenerationCost', 'regenerationSpendable', 'lyricTemplates'));
     }
 
     public function dismissPasswordReminder(Request $request, Clip $clip)

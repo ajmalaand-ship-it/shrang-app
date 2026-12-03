@@ -8,8 +8,8 @@ use Throwable;
 
 final class GeminiLyricsProvider implements LyricsProviderInterface
 {
-    /** Experimental admin review only. One request, no retries, no transcription. */
-    public function alignKnownLyrics(string $audioPath, array $lines, string $model, float $duration): array
+    /** One alignment request, no retries or transcription. */
+    public function alignKnownLyrics(string $audioPath, array $lines, string $model, float $duration, int $timeout = 240): array
     {
         if (! config('ai.gemini.api_key') || ! is_file($audioPath) || filesize($audioPath) > 15000000
             || ! preg_match('/\Agemini-[a-zA-Z0-9._-]{1,90}\z/', $model)) {
@@ -17,10 +17,10 @@ final class GeminiLyricsProvider implements LyricsProviderInterface
         }
         try {
             $response = Http::withHeaders(['x-goog-api-key' => config('ai.gemini.api_key')])
-                ->withoutRedirecting()->connectTimeout(5)->timeout(240)
+                ->withoutRedirecting()->connectTimeout(5)->timeout($timeout)
                 ->post(rtrim(config('ai.gemini.base_url'), '/').'/v1beta/models/'.$model.':generateContent', [
                     'contents' => [['role' => 'user', 'parts' => [
-                        ['text' => 'Align the exact provided Pashto lyric lines to the singing in this audio. This is forced alignment, not transcription. Do not rewrite, translate or invent lyrics. Times are seconds from audio start. Match repeated sung occurrences using the same line_id. Omit instrumental passages. Return an empty segments array if nothing matches. Each segment must contain line_id, start, end; use only the supplied IDs. Audio duration: '.$duration.'. Known ordered lines: '.json_encode($lines, JSON_UNESCAPED_UNICODE)],
+                        ['text' => 'Align the exact provided lyric lines to the singing in this audio. This is forced alignment, not transcription. Do not rewrite, translate or invent lyrics. Times are seconds from audio start. Match repeated sung occurrences using the same line_id. Omit instrumental passages. Return an empty segments array if nothing matches. Each segment must contain line_id, start, end; use only the supplied IDs. Audio duration: '.$duration.'. Known ordered lines: '.json_encode($lines, JSON_UNESCAPED_UNICODE)],
                         ['inlineData' => ['mimeType' => 'audio/wav', 'data' => base64_encode(file_get_contents($audioPath))]],
                     ]]],
                     'generationConfig' => [

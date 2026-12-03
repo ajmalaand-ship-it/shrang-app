@@ -23,8 +23,19 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin', 'audit'])->
 
     Route::get('/analytics', [AnalyticsController::class, 'index'])->name('analytics.index');
 
-    // Temporary owner-only Step 12A review; no public or generation entry point.
+    // Temporary owner-only Step 12 review; no public or generation entry point.
     Route::get('/lyric-sync-test', [\App\Http\Controllers\Admin\LyricSyncTestController::class, 'index'])->name('lyric-sync-test.index');
+    Route::get('/lyric-sync-test/reel-proof/{renderer}', [\App\Http\Controllers\Admin\LyricSyncTestController::class, 'reelProof'])
+        ->whereIn('renderer', ['ffmpeg', 'chromium'])->withoutMiddleware('audit')->name('lyric-sync-test.reel-proof');
+    Route::get('/lyric-sync-test/lyric-wave/{song}', [\App\Http\Controllers\Admin\LyricSyncTestController::class, 'lyricWavePreview'])
+        ->where('song', 'song-[1-5]')->withoutMiddleware('audit')->name('lyric-sync-test.lyric-wave');
+    Route::get('/lyric-sync-test/templates/{song}/{template}', [\App\Http\Controllers\Admin\LyricSyncTestController::class, 'templatePreview'])
+        ->where('song', 'song-[124]')->whereIn('template', array_keys(\App\Services\Reels\ReelTemplates::LYRICS))
+        ->withoutMiddleware('audit')->name('lyric-sync-test.template');
+    Route::get('/lyric-sync-test/legacy-comparison/{phase}', [\App\Http\Controllers\Admin\LyricSyncTestController::class, 'legacyComparison'])
+        ->whereIn('phase', ['before', 'after'])->withoutMiddleware('audit')->name('lyric-sync-test.legacy-comparison');
+    Route::get('/lyric-sync-test/design-stills/{still}', [\App\Http\Controllers\Admin\LyricSyncTestController::class, 'designStill'])
+        ->whereIn('still', ['badge-dark', 'badge-orange', 'cinematic-fonts'])->withoutMiddleware('audit')->name('lyric-sync-test.design-still');
     Route::get('/lyric-sync-test/{song}/audio', [\App\Http\Controllers\Admin\LyricSyncTestController::class, 'audio'])->where('song', 'song-[1-5]')->name('lyric-sync-test.audio');
     Route::post('/lyric-sync-test/{song}/vote', [\App\Http\Controllers\Admin\LyricSyncTestController::class, 'vote'])->where('song', 'song-[1-5]')->middleware('throttle:30,1')->name('lyric-sync-test.vote');
 

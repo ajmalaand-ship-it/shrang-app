@@ -47,11 +47,28 @@ class SettingsController extends Controller
             'ownerAlertEmail' => app(OwnerAlertRecipient::class)->current(),
             'pashtoPreparationEnabled' => $this->settings->pashtoPreparationEnabled(),
             'createV2Enabled' => $this->settings->createV2Enabled(),
+            'lyricReelTemplates' => array_map(fn ($template) => $this->settings->reelTemplateEnabled($template),
+                array_keys(\App\Services\Reels\ReelTemplates::LYRICS)),
         ]);
     }
 
     public function update(Request $request): RedirectResponse
     {
+        $templates = \App\Services\Reels\ReelTemplates::LYRICS;
+        $keys = array_map(\App\Services\Reels\ReelTemplates::setting(...), array_keys($templates));
+        $settingIndex = array_search($request->input('key'), $keys, true);
+        if ($settingIndex !== false) {
+            $key = $keys[$settingIndex];
+            $label = array_values($templates)[$settingIndex].' template';
+            $value = $request->validate(['value' => ['required', 'boolean']])['value'];
+            AdminSetting::updateOrCreate(['key' => $key], [
+                'value' => $value ? '1' : '0', 'cast' => 'bool', 'group' => 'generation',
+                'label' => $label, 'is_public' => false, 'updated_by' => $request->user()->id,
+            ]);
+            $this->settings->flush($key);
+
+            return redirect()->route('admin.settings.index')->with('success', $label.' setting updated.');
+        }
         if (is_string($request->input('key')) && array_key_exists($request->input('key'), \App\Services\SignupBonusService::LIMITS)) {
             $key = $request->input('key');
             $value = (int) $request->validate(['value' => ['required', 'integer', 'min:0', 'max:1000000']])['value'];

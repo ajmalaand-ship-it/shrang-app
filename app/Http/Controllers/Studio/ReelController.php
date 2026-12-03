@@ -54,6 +54,13 @@ class ReelController extends Controller
         // Reel template (cover templates) + Phase 9 uploaded-video source.
         $allowedTemplates = ['cover_glow', 'minimal_dark', 'poetry_poster'];
         $template = (string) $request->input('template', 'cover_glow');
+        if (isset(\App\Services\Reels\ReelTemplates::LYRICS[$template])) {
+            if (! app(\App\Services\AdminSettingsService::class)->reelTemplateEnabled($template)
+                || $audioAsset->type !== 'song_audio' || \App\Services\Reels\ClipLyricTiming::lyrics($clip) === '') {
+                return redirect()->route('studio.show', $clip)->withErrors(['reel' => 'This lyric template is unavailable for this song.']);
+            }
+            $allowedTemplates[] = $template;
+        }
         if (! in_array($template, $allowedTemplates, true)) {
             $template = 'cover_glow';
         }
@@ -108,7 +115,7 @@ class ReelController extends Controller
         try {
             GenerateReelJob::dispatch($clip->id, $genJob->id, [
                 'user_id' => $request->user()->id, 'audio_path' => $audioPath, 'cover_path' => $coverPath,
-                'video_path' => $videoPath, 'template' => $template,
+                'video_path' => $videoPath, 'template' => $template, 'audio_asset_id' => $audioAsset->id,
             ])->onQueue('default');
         } catch (\Throwable) {
             app(GenerationTerminalService::class)->fail($genJob->id, 'queue_dispatch_failed');

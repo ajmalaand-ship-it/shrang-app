@@ -1,16 +1,116 @@
 @extends('layouts.admin')
 @section('title', 'Lyric sync test — experimental')
 @section('content')
-<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
+@font-face{font-family:Vazirmatn;src:url('{{ asset('fonts/reels/Vazirmatn.ttf') }}') format('truetype');font-weight:100 900;font-display:swap}
 .sync-intro,.sync-song{background:var(--sh-bg-card,#202026);border:1px solid #555;border-radius:12px;padding:20px;margin-bottom:24px;color:inherit}
 .sync-song audio{display:block;width:100%;margin:12px 0}.sync-columns{display:grid;grid-template-columns:repeat(3,minmax(230px,1fr));gap:14px;direction:ltr;min-width:730px}.sync-scroll{overflow-x:auto}.sync-column{min-width:0}.sync-lines{height:400px;overflow-y:auto;border:1px solid #666;border-radius:8px;scroll-behavior:smooth}.sync-line{padding:14px;border-bottom:1px solid #555;transition:background .08s}.sync-line.is-current{background:#63421b;box-shadow:inset 0 0 0 2px #f3bd66}.sync-line p{font-family:Vazirmatn,sans-serif;font-size:21px;line-height:1.9;margin:4px 0;white-space:pre-wrap;overflow-wrap:anywhere;text-align:right}.sync-meta{font-size:13px;line-height:1.6;opacity:.85}.sync-song button,.sync-song select{padding:8px 12px;border:1px solid #777;border-radius:6px;cursor:pointer;background:#292932;color:#fff}.sync-line button{font-size:12px;padding:3px 7px}.sync-votes{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:18px}.sync-votes .is-selected{border:2px solid #f3bd66}.sync-state{min-height:24px;font-size:13px}.sync-controls{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+.sync-proof-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;max-width:580px}
+.sync-proof-grid video{display:block;width:100%;max-height:65vh;aspect-ratio:9/16;background:#000;border-radius:8px}
+.sync-preview-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,220px));gap:14px}
+.sync-preview-grid video{display:block;width:100%;aspect-ratio:9/16;background:#000;border-radius:8px}
+.sync-template-group{margin:20px 0 28px}
+.sync-design-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:14px}
+.sync-design-grid figure,.sync-font-proof{margin:12px 0}
+.sync-design-grid img,.sync-font-proof img{display:block;width:100%;height:auto;border-radius:8px}
 </style>
 <div class="sync-intro">
     <strong>EXPERIMENT ONLY — owner listening review</strong>
     <p>These are private copies of five of your ready Pashto songs. No songs, reels or generation settings are changed. Play or seek: the same audio clock drives A, B and C. A highlighted line is a timing prediction, not proof it is sung correctly.</p>
     <p>A = Gemini audio + exact known singing lyrics · B = Meta MMS forced alignment, CPU + uroman · C = even spacing within an estimated vocal window. Compare at the beginning, middle and end, then save your vote. Votes remain here after reload.</p>
 </div>
+<section class="sync-intro" aria-labelledby="reel-proof-heading">
+    <h2 id="reel-proof-heading">Reel proof</h2>
+    <div class="sync-proof-grid">
+        @foreach(['ffmpeg' => 'FFmpeg (fast)', 'chromium' => 'Chromium (exact design, slow)'] as $renderer => $label)
+            <div>
+                <h3 id="reel-proof-{{ $renderer }}">{{ $label }}</h3>
+                <video controls playsinline preload="metadata" aria-labelledby="reel-proof-{{ $renderer }}"
+                    src="{{ route('admin.lyric-sync-test.reel-proof', $renderer) }}"></video>
+            </div>
+        @endforeach
+    </div>
+</section>
+<section class="sync-intro" aria-labelledby="all-reel-templates">
+    <h2 id="all-reel-templates">All templates</h2>
+    @foreach(['song-2' => 'Song 2', 'song-4' => 'Song 4', 'song-1' => 'Song 1 · Shrang artwork'] as $songKey => $songLabel)
+        <div class="sync-template-group">
+            <h3>{{ $songLabel }}</h3>
+            <div class="sync-preview-grid">
+                @foreach(\App\Services\Reels\ReelTemplates::LYRICS as $template => $label)
+                    <div>
+                        <h4 id="template-{{ $songKey }}-{{ $template }}">{{ $label }}</h4>
+                        @php
+                            $preview = $template === 'lyric_wave'
+                                ? config('reels.preview_directory')."/$songKey.mp4"
+                                : config('reels.template_preview_directory')."/$songKey-$template.mp4";
+                        @endphp
+                        @if(is_file($preview))
+                            <video controls playsinline preload="none" aria-labelledby="template-{{ $songKey }}-{{ $template }}"
+                                src="{{ route('admin.lyric-sync-test.template', [$songKey, $template]) }}"></video>
+                        @else
+                            <p>Preview unavailable.</p>
+                        @endif
+                    </div>
+                @endforeach
+            </div>
+        </div>
+    @endforeach
+    <h3>Minimal Dark · before and after</h3>
+    <div class="sync-preview-grid">
+        @foreach(['before' => 'Before · original', 'after' => 'After · restored layout'] as $phase => $label)
+            <div>
+                <h4 id="legacy-{{ $phase }}">{{ $label }}</h4>
+                @if(is_file(config('reels.template_preview_directory')."/legacy-$phase.mp4"))
+                    <video controls playsinline preload="none" aria-labelledby="legacy-{{ $phase }}"
+                        src="{{ route('admin.lyric-sync-test.legacy-comparison', $phase) }}"></video>
+                @else
+                    <p>Comparison unavailable.</p>
+                @endif
+            </div>
+        @endforeach
+    </div>
+</section>
+<section class="sync-intro" aria-labelledby="reel-design-heading">
+    <h2 id="reel-design-heading">Badge and font checks</h2>
+    <div class="sync-design-grid">
+        @foreach(['badge-dark' => 'Dark background · white logo', 'badge-orange' => 'Orange background · orange logo'] as $still => $label)
+            @if(is_file(config('reels.template_preview_directory')."/$still.png"))
+                <figure>
+                    <a href="{{ route('admin.lyric-sync-test.design-still', $still) }}">
+                        <img alt="{{ $label }}" loading="lazy" src="{{ route('admin.lyric-sync-test.design-still', $still) }}">
+                    </a>
+                    <figcaption>{{ $label }}</figcaption>
+                </figure>
+            @endif
+        @endforeach
+    </div>
+    @if(is_file(config('reels.template_preview_directory').'/cinematic-fonts.png'))
+        <figure class="sync-font-proof">
+            <a href="{{ route('admin.lyric-sync-test.design-still', 'cinematic-fonts') }}">
+                <img alt="The same Pashto title and couplet in Amiri, Noto Kufi Arabic, Noto Naskh Arabic, Noto Nastaliq Urdu and Scheherazade New"
+                    loading="lazy" src="{{ route('admin.lyric-sync-test.design-still', 'cinematic-fonts') }}">
+            </a>
+            <figcaption>Cinematic Poster font comparison. Selected font: Scheherazade New.</figcaption>
+        </figure>
+    @endif
+</section>
+<section class="sync-intro" aria-labelledby="lyric-wave-heading">
+    <h2 id="lyric-wave-heading">Lyric Wave preview</h2>
+    <div class="sync-preview-grid">
+        @foreach($songs as $song)
+            <div>
+                <h3 id="preview-{{ $song['key'] }}">{{ ucfirst(str_replace('-', ' ', $song['key'])) }}</h3>
+                @if(is_file(config('reels.preview_directory').'/'.$song['key'].'.mp4'))
+                    <video controls playsinline preload="none" aria-labelledby="preview-{{ $song['key'] }}"
+                        src="{{ route('admin.lyric-sync-test.lyric-wave', $song['key']) }}"></video>
+                @else
+                    <p>Preview unavailable.</p>
+                @endif
+            </div>
+        @endforeach
+    </div>
+</section>
 @foreach($songs as $song)
 <section class="sync-song" id="{{ $song['key'] }}" data-song="{{ $song['key'] }}">
     <h2>{{ ucfirst(str_replace('-', ' ', $song['key'])) }} · {{ number_format($song['duration'], 1) }} seconds</h2>

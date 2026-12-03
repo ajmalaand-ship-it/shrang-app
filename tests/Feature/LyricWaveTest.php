@@ -1,0 +1,226 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Jobs\GenerateReelJob;
+use App\Models\Clip;
+use App\Models\GenerationJob;
+use App\Models\User;
+use App\Services\AdminSettingsService;
+use App\Services\Reels\ClipLyricTiming;
+use App\Services\Reels\LyricTiming;
+use App\Services\Reels\LyricWaveRenderer;
+use App\Services\Reels\ReelHeader;
+use App\Services\Reels\ReelTemplates;
+use Illuminate\Support\Facades\Bus;
+use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Process as LocalProcess;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Symfony\Component\Process\Process;
+use Tests\Support\BuildsIsolatedMediaSchema;
+use Tests\TestCase;
+
+final class LyricWaveTest extends TestCase
+{
+    use BuildsIsolatedMediaSchema;
+
+    public function test_mms_fills_missing_lines_and_preserves_gemini_and_word_timing(): void
+    {
+        $lines = LyricTiming::lines("[Verse]\nFirst line\nSecond line\nMissing altogether");
+        $gemini = [['line_id' => 1, 'start' => 1, 'end' => 3]];
+        $mms = [['line_id' => 1, 'start' => 0, 'end' => 1], ['line_id' => 2, 'start' => 2.5, 'end' => 4]];
+        $timing = LyricTiming::merge($lines, $gemini, $mms, 6);
+
+        $this->assertSame([1, 2], array_column($timing, 'line_id'));
+        $this->assertSame(['gemini', 'mms'], array_column($timing, 'source'));
+        $this->assertSame([1.0, 2.0], array_column($timing[0]['words'], 'start'));
+        $this->assertSame(2.5, $timing[1]['start']);
+        $this->assertSame(4.0, $timing[1]['words'][1]['end']);
+    }
+
+    public function test_mms_word_onsets_preserve_gemini_window_and_apply_configurable_lead(): void
+    {
+        $lines = LyricTiming::lines('Three known words');
+        $gemini = [
+            ['line_id' => 1, 'start' => 1, 'end' => 4],
+            ['line_id' => 1, 'start' => 5, 'end' => 8],
+        ];
+        $mms = [['line_id' => 1, 'start' => .8, 'end' => 3.6, 'words' => [
+            ['index' => 0, 'text' => 'Three', 'start' => .8, 'end' => 1.4],
+            ['index' => 1, 'text' => 'known', 'start' => 1.6, 'end' => 2.2],
+            ['index' => 2, 'text' => 'words', 'start' => 2.65, 'end' => 3.6],
+        ]]];
+        [$matched, $repeated] = LyricTiming::merge($lines, $gemini, $mms, 8, 50);
+
+        $this->assertSame([1.0, 4.0], [$matched['start'], $matched['end']]);
+        $this->assertEqualsWithDelta(1.55, $matched['words'][1]['start'], .0001);
+        $this->assertSame(.8, $matched['words'][0]['reference_start']);
+        $this->assertSame(1.0, $matched['words'][0]['start']);
+        $this->assertSame(4.0, $matched['words'][2]['end']);
+        $this->assertSame('mms', $matched['word_source']);
+        $this->assertSame('even_split', $repeated['word_source']);
+        $this->assertSame([5.0, 6.0, 7.0], array_column($repeated['words'], 'start'));
+    }
+
+    public function test_mms_words_remain_inside_a_short_gemini_window_when_bounds_conflict(): void
+    {
+        $lines = LyricTiming::lines('First second third');
+        $gemini = [['line_id' => 1, 'start' => 2, 'end' => 2.5]];
+        $mms = [['line_id' => 1, 'start' => 1, 'end' => 4.5, 'words' => [
+            ['index' => 0, 'text' => 'First', 'start' => 1, 'end' => 1.8],
+            ['index' => 1, 'text' => 'second', 'start' => 2.2, 'end' => 3],
+            ['index' => 2, 'text' => 'third', 'start' => 3.8, 'end' => 4.5],
+        ]]];
+        [$cue] = LyricTiming::merge($lines, $gemini, $mms, 5, 150);
+        $previous = $cue['start'];
+        foreach ($cue['words'] as $word) {
+            $this->assertGreaterThanOrEqual($previous, $word['start']);
+            $this->assertGreaterThan($word['start'], $word['end']);
+            $this->assertLessThanOrEqual($cue['end'], $word['end']);
+            $previous = $word['end'];
+        }
+    }
+
+    public function test_default_off_rejects_a_direct_lyric_wave_submission(): void
+    {
+        $this->rebuildIsolatedMediaSchema();
+        $this->useIsolatedMediaDisks();
+        Http::preventStrayRequests();
+        Bus::fake();
+        $owner = User::factory()->create(['is_active' => true]);
+        $clip = Clip::create(['user_id' => $owner->id, 'title' => 'Synthetic song', 'lyrics_input' => 'Test words',
+            'language' => 'en', 'script_direction' => 'ltr', 'status' => 'ready', 'visibility' => 'private', 'slug' => (string) Str::uuid()]);
+
+        foreach (['song_audio' => 'audio.wav', 'cover_image' => 'cover.png'] as $type => $key) {
+            Storage::disk('media_private')->put($key, 'synthetic fixture');
+            $clip->mediaAssets()->create(['user_id' => $owner->id, 'type' => $type, 'storage_disk' => 'media_private',
+                'storage_key' => $key, 'lifecycle_status' => 'ready', 'is_primary' => true]);
+        }
+        $settings = app(AdminSettingsService::class);
+        foreach (array_keys(ReelTemplates::LYRICS) as $template) {
+            $this->assertFalse($settings->reelTemplateEnabled($template));
+            $this->actingAs($owner)->post(route('studio.reel', $clip), ['template' => $template])
+                ->assertRedirect(route('studio.show', $clip))->assertSessionHasErrors('reel');
+        }
+        Bus::assertNotDispatched(GenerateReelJob::class);
+        $settings->set(AdminSettingsService::LYRIC_WAVE_KEY, 1);
+        $this->assertTrue($settings->lyricWaveEnabled());
+        $this->assertFalse($settings->reelTemplateEnabled('vinyl_spin'));
+    }
+
+    public function test_shaped_highlight_moves_in_reading_order_inside_safe_zones(): void
+    {
+        foreach (['ps', 'fa_af', 'ur', 'ar'] as $language) {
+            $this->assertSame('rtl', LyricTiming::direction($language));
+        }
+        $this->assertSame('ltr', LyricTiming::direction('en'));
+        $workspace = sys_get_temp_dir().'/lyric-wave-test-'.bin2hex(random_bytes(8));
+        mkdir($workspace, 0700);
+        try {
+            $audio = $workspace.'/test.wav';
+            (new Process(['/usr/bin/ffmpeg', '-v', 'error', '-f', 'lavfi', '-i', 'sine=d=1', $audio]))->mustRun();
+            $cue = ['line_id' => 1, 'start' => .1, 'end' => .9, 'source' => 'gemini', 'words' => [
+                ['text' => 'سلام', 'start' => .1, 'end' => .5],
+                ['text' => 'دنیا', 'start' => .5, 'end' => .9],
+            ]];
+            $renderer = app(LyricWaveRenderer::class);
+            $renderer->render($workspace, public_path('images/default-reel-bg.png'), $audio, "$workspace/test.mp4", [
+                'title' => 'Synthetic test', 'direction' => 'rtl', 'duration' => 1, 'cues' => [$cue],
+            ], 25);
+            $first = $this->orangeCenter("$workspace/lyric-2.png");
+            $second = $this->orangeCenter("$workspace/lyric-4.png");
+            $this->assertGreaterThan($second, $first, 'The first word highlights on the right.');
+            $this->assertSame([912, 485], array_slice(getimagesize("$workspace/intro.png"), 0, 2));
+            $this->assertAssetBounds("$workspace/lyric-2.png", 0, 690, 912, 510);
+            $this->assertAssetBounds("$workspace/badge.png", 206, 1552, 548, 78);
+            $this->assertSame('1080x1920', trim((new Process(['/usr/bin/ffprobe', '-v', 'error', '-select_streams', 'v:0',
+                '-show_entries', 'stream=width,height', '-of', 'csv=s=x:p=0', "$workspace/test.mp4"]))->mustRun()->getOutput()));
+        } finally {
+            File::deleteDirectory($workspace);
+        }
+    }
+
+    public function test_intro_uses_only_two_words_and_never_contains_creator_data(): void
+    {
+        $clip = new Clip(['title' => 'Untitled Clip', 'lyrics_input' => "[Verse]\nFirst lyric line\nNext line"]);
+        $user = (new User)->forceFill(['name' => 'Display Name', 'username' => 'synthetic_handle']);
+        $clip->setRelation('user', $user);
+        $this->assertSame(['title' => 'First lyric'], ReelHeader::intro($clip));
+        $clip->title = null;
+        $this->assertSame(['title' => 'First lyric'], ReelHeader::intro($clip));
+        $clip->title = 'A Longer Title';
+        $this->assertSame(['title' => 'A Longer'], ReelHeader::intro($clip));
+        $this->assertSame('A Longer Title', ReelHeader::title($clip));
+    }
+
+    public function test_second_reel_uses_stored_clip_timing_without_another_provider_request(): void
+    {
+        $this->rebuildIsolatedMediaSchema();
+        Http::preventStrayRequests();
+        config(['ai.gemini.api_key' => 'synthetic-key', 'ai.gemini.base_url' => 'https://gemini.test']);
+        Http::fake(['gemini.test/*' => Http::response(['candidates' => [[
+            'finishReason' => 'STOP',
+            'content' => ['parts' => [['text' => '{"segments":[{"line_id":1,"start":0.1,"end":0.9}]}']]],
+        ]]])]);
+        $owner = User::factory()->create();
+        $clip = Clip::create(['user_id' => $owner->id, 'title' => 'Synthetic song', 'lyrics_input' => 'Known words',
+            'language' => 'en', 'script_direction' => 'ltr', 'status' => 'ready', 'visibility' => 'private', 'slug' => (string) Str::uuid()]);
+        $job = GenerationJob::create(['clip_id' => $clip->id, 'user_id' => $owner->id,
+            'job_class' => GenerateReelJob::class, 'status' => 'running']);
+        $workspace = sys_get_temp_dir().'/lyric-cache-test-'.bin2hex(random_bytes(8));
+        mkdir($workspace, 0700);
+        try {
+            $audio = $workspace.'/test.wav';
+            (new Process(['/usr/bin/ffmpeg', '-v', 'error', '-f', 'lavfi', '-i', 'sine=d=1', $audio]))->mustRun();
+            LocalProcess::fake(function () use ($workspace) {
+                file_put_contents($workspace.'/mms-output.json', json_encode([
+                    ['line_id' => 1, 'start' => .1, 'end' => .9, 'words' => [
+                        ['index' => 0, 'text' => 'Known', 'start' => .1, 'end' => .3],
+                        ['index' => 1, 'text' => 'words', 'start' => .4, 'end' => .9],
+                    ]],
+                ], JSON_THROW_ON_ERROR));
+
+                return LocalProcess::result();
+            });
+            $timing = app(ClipLyricTiming::class);
+            $first = $timing->resolve($clip, 'audio-asset', $job->id, $audio, $workspace, 1);
+            $second = $timing->resolve($clip->fresh(), 'audio-asset', $job->id, $audio, $workspace, 1);
+            $this->assertSame($first, $second);
+            $this->assertEqualsWithDelta(.35, $second[0]['words'][1]['start'], .0001);
+            $this->assertSame(.4, $clip->fresh()->ai_metadata['reel_lyric_timing_v1']['mms'][0]['words'][1]['start']);
+            config(['reels.word_lead_ms' => 100]);
+            $retimed = $timing->resolve($clip->fresh(), 'audio-asset', $job->id, $audio, $workspace, 1);
+            $this->assertEqualsWithDelta(.30, $retimed[0]['words'][1]['start'], .0001);
+            Http::assertSentCount(1);
+            LocalProcess::assertRanTimes(fn () => true, 1);
+        } finally {
+            File::deleteDirectory($workspace);
+        }
+    }
+
+    private function orangeCenter(string $path): float
+    {
+        $rgba = (new Process(['/usr/bin/ffmpeg', '-v', 'error', '-i', $path, '-f', 'rawvideo', '-pix_fmt', 'rgba', '-']))->mustRun()->getOutput();
+        $sum = $count = 0;
+        for ($i = 0, $length = strlen($rgba); $i < $length; $i += 4) {
+            if (substr($rgba, $i, 4) === "\xe8\x73\x2a\xff") {
+                $sum += intdiv($i, 4) % 912;
+                $count++;
+            }
+        }
+        $this->assertGreaterThan(100, $count, 'The orange highlight is present.');
+
+        return $sum / $count;
+    }
+
+    private function assertAssetBounds(string $path, int $x, int $y, int $width, int $height): void
+    {
+        $size = getimagesize($path);
+        $this->assertSame([$width, $height], [$size[0], $size[1]]);
+        $this->assertGreaterThanOrEqual(192, $y);
+        $this->assertLessThanOrEqual(1662, $y + $height);
+        $this->assertLessThanOrEqual(912, $x + $width);
+    }
+}

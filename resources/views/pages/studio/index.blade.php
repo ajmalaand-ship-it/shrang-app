@@ -648,6 +648,12 @@ $displayTitle = $clip->display_title;
                                 <span class="studio-reel-option__desc">{{ __('ui.studio.poetry_poster_desc') }}</span>
                             </span>
                         </label>
+                        @foreach($lyricTemplates ?? [] as $template => $label)
+                            <label class="sh-radio studio-reel-option">
+                                <input type="radio" name="template" value="{{ $template }}">
+                                <span class="studio-reel-option__body"><span class="studio-reel-option__title">{{ $label }}</span></span>
+                            </label>
+                        @endforeach
                     </div>
 
                     <button type="submit" class="sh-btn sh-btn--primary sh-btn--sm studio-reel-primary-action">
@@ -660,6 +666,22 @@ $displayTitle = $clip->display_title;
                 </form>
             @else
                 <div class="sh-notice sh-notice--info studio-notice studio-reel-no-cover">{{ __('ui.studio.no_cover_notice') }}</div>
+                @if(! empty($lyricTemplates))
+                    <form method="POST" action="{{ route('studio.reel', $clip) }}" class="studio-reel-form-v2">
+                        @csrf
+                        <input type="hidden" name="submission_token" value="{{ \Illuminate\Support\Str::uuid() }}">
+                        <label>Reel template
+                            <select name="template">
+                                @foreach($lyricTemplates as $template => $label)
+                                    <option value="{{ $template }}">{{ $label }}</option>
+                                @endforeach
+                            </select>
+                        </label>
+                        <button type="submit" class="sh-btn sh-btn--primary sh-btn--sm">
+                            {{ __('ui.studio.create_from_cover') }} · {{ $pricing['credit_cost_reel'] === 0 ? __('ui.pricing_live.free') : __('ui.pricing_live.credits', ['credits' => $pricing['credit_cost_reel']]) }}
+                        </button>
+                    </form>
+                @endif
             @endif
 
             @if($uploadedVideoEnabled && $uploadedVideo)

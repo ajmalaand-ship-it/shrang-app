@@ -9,6 +9,11 @@ use App\Services\GenerationBillingService;
 use App\Services\GenerationFailureDiagnostics;
 use App\Services\GenerationTerminalService;
 use App\Services\MediaStorageService;
+use App\Services\Reels\ClipLyricTiming;
+use App\Services\Reels\LyricTiming;
+use App\Services\Reels\LyricWaveRenderer;
+use App\Services\Reels\ReelHeader;
+use App\Services\Reels\ReelTemplates;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -29,7 +34,6 @@ class GenerateReelJob implements ShouldQueue
 
     public bool $failOnTimeout = true;
 
-    /** Allowed reel templates (Phase 6a plumbing; all render cover_glow for now). */
     private const TEMPLATES = ['cover_glow', 'minimal_dark', 'poetry_poster', 'uploaded_video_basic'];
 
     public function __construct(
@@ -45,13 +49,14 @@ class GenerateReelJob implements ShouldQueue
 
     private function generateWithTemporaryStorage(GenerationBillingService $billing, ?MediaStorageService $mediaStorage = null): void
     {
+        $started = hrtime(true);
         $genJob = AccountWriteGuard::startGeneration($this->generationJobId);
         if (! $genJob) {
             return;
         }
 
         $template = $this->params['template'] ?? 'cover_glow';
-        if (! in_array($template, self::TEMPLATES, true)) {
+        if (! in_array($template, self::TEMPLATES, true) && ! isset(ReelTemplates::LYRICS[$template])) {
             $template = 'cover_glow';
         }
         Log::info('GenerateReelJob: template', ['clip_id' => $this->clipId, 'template' => $template]);
@@ -86,38 +91,8 @@ class GenerateReelJob implements ShouldQueue
             $overlayDir = getenv('TMPDIR').'/overlays';
             \Illuminate\Support\Facades\File::makeDirectory($overlayDir, 0700, true);
 
-            // ---- Title overlay (clean white Pango text, RTL-safe) ----
             $titleOverlayPath = null;
-            $titleText = trim((string) ($clip->display_title ?? ''));
-            $titleText = preg_replace('/[\x00-\x1F\x7F\x{061C}\x{200B}\x{200E}\x{200F}\x{202A}-\x{202E}\x{2066}-\x{2069}]/u', '', $titleText) ?? '';
-            $titleText = trim($titleText);
-
-            if ($titleText !== '' && $titleText !== 'Untitled Clip') {
-                $titleText = mb_substr($titleText, 0, 80);
-
-                $titleOverlayPath = $overlayDir."/{$clip->id}-{$this->generationJobId}-title.png";
-                $titleTempPaths[] = $titleOverlayPath;
-
-                $titleMarkup = 'pango:<span font="Vazirmatn Bold 52" foreground="white">'.
-                    htmlspecialchars($titleText, ENT_QUOTES | ENT_XML1, 'UTF-8').
-                    '</span>';
-
-                $titleCmd = sprintf(
-                    '/usr/bin/convert -background none -size 920x300 -gravity center %s -trim +repage -bordercolor none -border 20 PNG32:%s 2>&1',
-                    escapeshellarg($titleMarkup),
-                    escapeshellarg($titleOverlayPath)
-                );
-                exec($titleCmd, $titleOut, $titleCode);
-
-                if ($titleCode !== 0 || ! file_exists($titleOverlayPath)) {
-                    Log::warning('GenerateReelJob: title overlay creation failed', [
-                        'clip_id' => $this->clipId,
-                        'failure_code' => 'title_overlay_failure',
-                        'exit_code' => $titleCode,
-                    ]);
-                    $titleOverlayPath = null;
-                }
-            }
+            $lyricTemplate = isset(ReelTemplates::LYRICS[$template]);
 
             // ---- Rounded cover with soft orange glow (cover_glow template only) ----
             $coverArtPath = null;
@@ -174,7 +149,36 @@ class GenerateReelJob implements ShouldQueue
             $bgZoom = "scale=w='2160*(1+min(0.0015*t,0.20))':h=-1:eval=frame,crop=1080:1920";
             $fgZoom = "scale=w='920*(1+min(0.0012*t,0.09))':h=-1:eval=frame";
 
-            if ($template === 'uploaded_video_basic' && $videoPath && file_exists($videoPath)) {
+            $renderer = app(LyricWaveRenderer::class);
+            if ($lyricTemplate) {
+                $audioAsset = $clip->mediaAssets()->whereKey($this->params['audio_asset_id'] ?? '')
+                    ->where('type', 'song_audio')->where('is_primary', true)->where('lifecycle_status', 'ready')->first();
+                if (! $audioAsset || $mediaStorage->path($audioAsset) !== $audioPath) {
+                    throw new \RuntimeException('A lyric reel needs ready song audio.');
+                }
+                $cues = app(ClipLyricTiming::class)->resolve($clip, (string) $audioAsset->getKey(),
+                    $genJob->id, $audioPath, $overlayDir, $dur);
+                $renderer->render($overlayDir, $imagePath, $audioPath, $outputPath, [
+                    ...ReelHeader::intro($clip),
+                    'template' => $template,
+                    'direction' => LyricTiming::direction((string) $clip->language),
+                    'duration' => $dur,
+                    'cues' => $cues,
+                ], 270 - (hrtime(true) - $started) / 1e9);
+            } elseif (($title = ReelHeader::title($clip)) !== '') {
+                try {
+                    $titleOverlayPath = $renderer->legacyTitle($overlayDir, $title);
+                    $titleTempPaths[] = $titleOverlayPath;
+                } catch (\RuntimeException) {
+                    Log::warning('GenerateReelJob: title overlay creation failed', [
+                        'clip_id' => $this->clipId, 'failure_code' => 'title_overlay_failure',
+                    ]);
+                }
+            }
+
+            if ($lyricTemplate) {
+                $cmd = null;
+            } elseif ($template === 'uploaded_video_basic' && $videoPath && file_exists($videoPath)) {
                 $cmd = $this->buildUploadedVideoBasic($overlayDir, $videoPath, $audioPath, $outputPath, $titleOverlayPath, $titleTempPaths);
             } elseif ($hasCover && $template === 'minimal_dark') {
                 $cmd = $this->buildMinimalDark($overlayDir, $clip, $coverPath, $audioPath, $outputPath, $titleOverlayPath, $titleTempPaths);
@@ -287,11 +291,13 @@ class GenerateReelJob implements ShouldQueue
                 'duration' => $dur,
                 'template' => $template,
             ]);
-            $render = Process::fromShellCommandline($cmd);
-            $render->setTimeout(270);
-            $render->run();
-            if (! $render->isSuccessful()) {
-                throw new \RuntimeException('Reel rendering did not finish.');
+            if ($cmd !== null) {
+                $render = Process::fromShellCommandline($cmd);
+                $render->setTimeout(270);
+                $render->run();
+                if (! $render->isSuccessful()) {
+                    throw new \RuntimeException('Reel rendering did not finish.');
+                }
             }
 
             // Verify output file
@@ -316,7 +322,7 @@ class GenerateReelJob implements ShouldQueue
                 throw new \RuntimeException('Reel output failed media validation.');
             }
             AccountWriteGuard::progress($genJob->id, 'saving');
-            AccountWriteGuard::generationOutput($genJob->id, function () use ($genJob, $clip, $outputPath, $outputFilename, $probeResult, $fileSize, $billing, $mediaStorage) {
+            AccountWriteGuard::generationOutput($genJob->id, function () use ($genJob, $clip, $outputPath, $outputFilename, $probeResult, $fileSize, $billing, $mediaStorage, $template) {
                 $clip->refresh();
                 $destination = $mediaStorage->diskForClip($clip->fresh());
                 $stream = fopen($outputPath, 'rb');
@@ -346,6 +352,7 @@ class GenerateReelJob implements ShouldQueue
                     'duration_seconds' => (int) round((float) $probeResult['format']['duration']),
                     'is_primary' => true,
                     'is_temp' => false,
+                    'metadata' => ['template' => $template],
                 ]);
                 if ($genJob) {
                     $billing->completeAfterDurableOutput($genJob->id, 'reel_video');

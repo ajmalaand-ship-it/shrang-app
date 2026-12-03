@@ -19,6 +19,18 @@ class AdminSettingsService
 
     public const PASHTO_PREPARATION_KEY = 'pashto_preparation_enabled';
     public const CREATE_V2_KEY = 'create_v2_enabled';
+    public const LYRIC_WAVE_KEY = 'reel_lyric_wave_enabled';
+
+    public function lyricWaveEnabled(): bool
+    {
+        return $this->reelTemplateEnabled('lyric_wave');
+    }
+
+    public function reelTemplateEnabled(string $template): bool
+    {
+        return isset(Reels\ReelTemplates::LYRICS[$template])
+            && filter_var($this->get(Reels\ReelTemplates::setting($template), false), FILTER_VALIDATE_BOOLEAN);
+    }
 
     public function pashtoPreparationEnabled(): bool
     {

@@ -82,6 +82,23 @@
     </div></section>
     <div class="sh-card">
         <div class="sh-card__body">
+            <h2 class="sh-heading-sm">Lyric reel templates</h2>
+            @foreach(\App\Services\Reels\ReelTemplates::LYRICS as $template => $label)
+            <form method="POST" action="{{ route('admin.settings.update') }}">
+                @csrf
+                <input type="hidden" name="key" value="{{ \App\Services\Reels\ReelTemplates::setting($template) }}">
+                <label for="reel-template-{{ $template }}">{{ $label }}</label>
+                <select id="reel-template-{{ $template }}" name="value" class="sh-input" aria-label="{{ $label }} template">
+                    <option value="0" @selected(! $lyricReelTemplates[$loop->index])>OFF</option>
+                    <option value="1" @selected($lyricReelTemplates[$loop->index])>ON — show in Studio</option>
+                </select>
+                <button type="submit" class="sh-btn sh-btn--sm sh-btn--primary">Save</button>
+            </form>
+            @endforeach
+        </div>
+    </div>
+    <div class="sh-card">
+        <div class="sh-card__body">
             <h2 class="sh-heading-sm">Create Song v2</h2>
             <p class="sh-text-muted">OFF keeps the existing Create page for normal users. Admins always see v2 for review.</p>
             <form method="POST" action="{{ route('admin.settings.update') }}">
