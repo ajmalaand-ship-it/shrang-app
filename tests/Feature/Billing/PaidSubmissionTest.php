@@ -12,7 +12,6 @@ use App\Models\MediaAsset;
 use App\Models\User;
 use App\Services\AI\AIUsageTracker;
 use App\Services\GenerationBillingService;
-use App\Services\PronunciationService;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Bus;
@@ -37,7 +36,6 @@ class PaidSubmissionTest extends TestCase
         $this->rebuildIsolatedMediaSchema();
         $this->useIsolatedMediaDisks();
         $this->addBillingSchema();
-        DB::table('admin_settings')->insert(['key' => 'pashto_preparation_enabled', 'value' => '1', 'cast' => 'bool']); // Retained ON workflow.
         Bus::fake();
         Http::preventStrayRequests();
     }
@@ -211,128 +209,6 @@ class PaidSubmissionTest extends TestCase
         $this->assertDatabaseCount('clips', 1);
         $this->assertDatabaseCount('generation_jobs', 1);
         Bus::assertDispatchedTimes(GenerateSongJob::class, 1);
-    }
-
-    public function test_pashto_original_manual_and_reviewed_automatic_submissions_preserve_text_without_worker_preparation(): void
-    {
-        $this->mock(PronunciationService::class)->shouldReceive('preparationGuidance')->andReturn([]);
-        $this->mock(AIUsageTracker::class)->shouldReceive('track')->once();
-        config(['ai.gemini.api_key' => 'synthetic-only']);
-        Http::fake(['*' => Http::response(['candidates' => [['content' => ['parts' => [['text' => '{"edits":[],"reviewed_lines":[0,1],"final_review_complete":true}']]]]]])]);
-        [$user,$url,$input] = $this->fixture('song');
-        $source = "  مينه\r\nزړه\u{200C}  ";
-        $manual = " مِينه\r\nزړه ";
-        $this->actingAs($user)->postJson(route('create.pronunciation-preview'), ['lyrics' => $source, 'language' => 'ps'])->assertOk()->assertJsonPath('singing_version', $source);
-        foreach (['original', 'manual', 'automatic'] as $mode) {
-            $data = array_merge($input, ['submission_token' => (string) Str::uuid(), 'language' => 'ps', 'lyrics' => $source, 'pronunciation_mode' => $mode, 'singing_version' => $mode === 'manual' ? $manual : $source]);
-            $this->actingAs($user)->post($url, $data)->assertSessionHasNoErrors()->assertRedirect();
-            $this->assertSame($source, Clip::latest()->first()->lyrics_input);
-        }
-        Bus::assertDispatched(GenerateSongJob::class, function ($job) use ($manual) {
-            $p = (new \ReflectionProperty($job, 'params'))->getValue($job);
-
-            return $p['pronunciation_mode'] === 'manual' && $p['singing_version'] === $manual;
-        });
-        Bus::assertDispatched(GenerateSongJob::class, function ($job) use ($source) {
-            $p = (new \ReflectionProperty($job, 'params'))->getValue($job);
-
-            if ($p['pronunciation_mode'] !== 'automatic') {
-                return false;
-            }
-            self::assertSame('reviewed_ai_preparation', $p['preparation_evidence']['source']);
-            self::assertSame(2, $p['preparation_evidence']['reviewed_nonempty_lines']);
-
-            return $p['pronunciation_mode'] === 'automatic' && $p['singing_version'] === $source;
-        });
-        self::assertSame(3, Http::recorded()->filter(fn ($pair) => ($pair[0]['event'] ?? null) === 'song_submitted')->count());
-    }
-
-    public function test_unreviewed_or_stale_automatic_submission_is_rejected_before_credits_or_dispatch(): void
-    {
-        $this->mock(PronunciationService::class)->shouldReceive('preparationGuidance')->andReturn([]);
-        [$user,$url,$input] = $this->fixture('song');
-        $this->actingAs($user)->post($url, array_merge($input, ['language' => 'ps', 'pronunciation_mode' => 'automatic', 'singing_version' => 'unreviewed']))->assertSessionHasErrors('singing_version');
-        $this->assertDatabaseCount('generation_jobs', 0);
-        $this->assertDatabaseCount('credit_reservations', 0);
-        Bus::assertNothingDispatched();
-        Http::assertNothingSent();
-    }
-
-    public function test_regeneration_reuses_previous_manual_version_and_allows_explicit_original_override(): void
-    {
-        [$user,$url,$input] = $this->fixture('song-regeneration');
-        $clip = Clip::firstOrFail();
-        $clip->update(['language' => 'ps', 'lyrics_input' => 'مينه']);
-        GenerationJob::create(['id' => (string) Str::uuid(), 'user_id' => $user->id, 'clip_id' => $clip->id, 'job_class' => GenerateSongJob::class, 'status' => 'done', 'request_metadata' => ['pronunciation_mode' => 'manual', 'singing_version' => 'مِينه']]);
-        unset($input['lyrics']);
-        $this->actingAs($user)->post($url, $input)->assertSessionHasNoErrors();
-        Bus::assertDispatched(GenerateSongJob::class, function ($job) {
-            $p = (new \ReflectionProperty($job, 'params'))->getValue($job);
-
-            return $p['lyrics'] === 'مينه' && $p['singing_version'] === 'مِينه' && $p['pronunciation_mode'] === 'manual';
-        });
-        GenerationJob::where('status', 'pending')->update(['status' => 'done']);
-        $input['submission_token'] = (string) Str::uuid();
-        $input['pronunciation_mode'] = 'original';
-        $this->post($url, $input)->assertSessionHasNoErrors();
-        Bus::assertDispatched(GenerateSongJob::class, function ($job) {
-            $p = (new \ReflectionProperty($job, 'params'))->getValue($job);
-
-            return $p['lyrics'] === 'مينه' && $p['singing_version'] === null && $p['pronunciation_mode'] === 'original';
-        });
-        Http::assertNothingSent();
-    }
-
-    public function test_pashto_studio_restores_exact_selected_version_and_emits_private_browser_fixture(): void
-    {
-        [$user,$url,$input] = $this->fixture('song-regeneration');
-        $clip = Clip::firstOrFail();
-        $clip->update(['language' => 'ps', 'lyrics_input' => "مينه\nزړه"]);
-        GenerationJob::create(['id' => (string) Str::uuid(), 'user_id' => $user->id, 'clip_id' => $clip->id, 'job_class' => GenerateSongJob::class, 'status' => 'done', 'request_metadata' => ['pronunciation_mode' => 'manual', 'singing_version' => "مِينه\nزړه"]]);
-        $failed = GenerationJob::create(['id' => (string) Str::uuid(), 'user_id' => $user->id, 'clip_id' => $clip->id, 'job_class' => GenerateSongJob::class, 'status' => 'failed', 'created_at' => now()->addSecond(), 'request_metadata' => ['pronunciation_mode' => 'manual', 'singing_version' => "مِينه\nزړه", 'original_lyrics' => "مينه\nزړه"]]);
-        $response = $this->actingAs($user)->get(route('studio.show', $clip))->assertOk();
-        $response->assertSee('data-pashto-preparation', false)->assertSee('مِينه', false)->assertSee('data-prepare', false);
-        $directory = getenv('SHRANG_BROWSER_EVIDENCE_DIR') ?: sys_get_temp_dir().'/shrang-pashto-fixtures';
-        if (! is_dir($directory)) {
-            mkdir($directory, 0700, true);
-        }
-        $path = $directory.'/studio-synthetic.html';
-        file_put_contents($path, $response->getContent());
-        if (getenv('SHRANG_BROWSER_EVIDENCE_DIR')) {
-            $source = (new Process(['git', 'show', 'HEAD:resources/views/pages/studio/index.blade.php'], base_path()))->mustRun()->getOutput();
-            file_put_contents($directory.'/studio-baseline.html', Blade::render($source, $response->original->getData()));
-        }
-
-    }
-
-    public function test_pashto_missing_mode_is_automatic_and_cannot_silently_bypass_preparation(): void
-    {
-        $this->mock(PronunciationService::class)->shouldReceive('preparationGuidance')->andReturn([]);
-        [$user,$url,$input] = $this->fixture('song');
-        $this->actingAs($user)->post($url, array_merge($input, ['language' => 'ps']))->assertSessionHasErrors('singing_version');
-        $this->assertDatabaseCount('generation_jobs', 0);
-        $this->assertDatabaseCount('credit_reservations', 0);
-        Bus::assertNothingDispatched();
-        Http::assertNothingSent();
-    }
-
-    public function test_legacy_original_regeneration_is_retained_while_new_pashto_forms_default_to_automatic(): void
-    {
-        [$user,$url,$input] = $this->fixture('song-regeneration');
-        $clip = Clip::firstOrFail();
-        $clip->update(['language' => 'ps', 'lyrics_input' => 'مينه']);
-        $response = $this->actingAs($user)->get(route('studio.show', $clip))->assertOk();
-        $response->assertSee('id="studio-pronunciation-mode" name="pronunciation_mode" value="automatic"', false);
-        GenerationJob::create(['id' => (string) Str::uuid(), 'user_id' => $user->id, 'clip_id' => $clip->id, 'job_class' => GenerateSongJob::class, 'status' => 'done', 'request_metadata' => ['pronunciation_mode' => 'original', 'original_lyrics' => 'مينه', 'singing_version' => 'مينه']]);
-        $this->get(route('studio.show', $clip))->assertOk()->assertSee('value="original"', false)->assertSee('data-original-bypass checked', false);
-        unset($input['lyrics']);
-        $this->post($url, $input)->assertSessionHasNoErrors();
-        Bus::assertDispatched(GenerateSongJob::class, function ($job) {
-            $params = (new \ReflectionProperty($job, 'params'))->getValue($job);
-
-            return $params['pronunciation_mode'] === 'original' && $params['singing_version'] === null;
-        });
-        Http::assertNothingSent();
     }
 
     private function complete(GenerationJob $job, string $mediaType): void

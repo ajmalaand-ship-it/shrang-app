@@ -45,7 +45,6 @@ class SettingsController extends Controller
             'verificationSettings' => $verificationSettings,
             'uploadFormats' => self::UPLOAD_FORMATS,
             'ownerAlertEmail' => app(OwnerAlertRecipient::class)->current(),
-            'pashtoPreparationEnabled' => $this->settings->pashtoPreparationEnabled(),
             'createV2Enabled' => $this->settings->createV2Enabled(),
             'lyricReelTemplates' => array_map(fn ($template) => $this->settings->reelTemplateEnabled($template),
                 array_keys(\App\Services\Reels\ReelTemplates::LYRICS)),
@@ -88,19 +87,18 @@ class SettingsController extends Controller
             $this->settings->setPricing((string)$request->input('key'),(int)$value,(string)$request->user()->id);
             return redirect()->route('admin.settings.index')->with('success',__('ui.pricing_live.saved'));
         }
-        if (in_array($request->input('key'), [AdminSettingsService::PASHTO_PREPARATION_KEY, AdminSettingsService::CREATE_V2_KEY], true)) {
+        if ($request->input('key') === AdminSettingsService::CREATE_V2_KEY) {
             $value = $request->validate(['value' => ['required', 'boolean']])['value'];
             $key = (string) $request->input('key');
-            $createV2 = $key === AdminSettingsService::CREATE_V2_KEY;
             AdminSetting::updateOrCreate(['key' => $key], [
                 'value' => $value ? '1' : '0', 'cast' => 'bool', 'group' => 'generation',
-                'label' => $createV2 ? 'Create Song v2' : 'Pashto pronunciation preparation',
-                'description' => $createV2 ? 'OFF keeps the existing Create page for normal users. Admins always preview v2.' : 'OFF uses original lyrics. ON restores the reviewed Singing Version workflow and its possible preparation provider cost.',
+                'label' => 'Create Song v2',
+                'description' => 'OFF keeps the existing Create page for normal users. Admins always preview v2.',
                 'is_public' => false, 'updated_by' => $request->user()->id,
             ]);
             $this->settings->flush($key);
 
-            return redirect()->route('admin.settings.index')->with('success', $createV2 ? 'Create Song v2 setting updated.' : 'Pashto preparation setting updated.');
+            return redirect()->route('admin.settings.index')->with('success', 'Create Song v2 setting updated.');
         }
         if ($request->input('key') === OwnerAlertRecipient::KEY) {
             $value = $request->validate(['value' => ['required', 'string', 'email:rfc', 'max:254']])['value'];

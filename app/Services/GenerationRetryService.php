@@ -7,7 +7,7 @@ use App\Http\Controllers\Creation\SongController;
 use App\Http\Controllers\Studio\AudioController;
 use App\Http\Controllers\Studio\CoverController;
 use App\Http\Controllers\Studio\ReelController;
-use App\Http\Middleware\PreservePashtoLyrics;
+use App\Http\Middleware\PreserveSongLyrics;
 use App\Jobs\GenerateSongJob;
 use App\Models\GenerationJob;
 use Illuminate\Http\RedirectResponse;
@@ -18,19 +18,13 @@ final class GenerationRetryService
 {
     public const ROUTES = ['create.song', 'create.bed', 'studio.audio.regenerate', 'studio.cover', 'studio.reel'];
 
-    public function rememberAudio(GenerationJob $job, string $lyrics, string $mode, ?string $singing): void
+    public function rememberAudio(GenerationJob $job, string $lyrics): void
     {
         $snapshot = $job->retry_request;
         if (! $snapshot) {
             return;
         }
         $snapshot['input']['lyrics'] = $lyrics;
-        // Retain reviewed text without depending on an expiring preparation cache.
-        if ($job->job_class === GenerateSongJob::class) {
-            $snapshot['input'] = [...$snapshot['input'], 'lyrics' => $lyrics,
-                'pronunciation_mode' => $mode === 'automatic' && $singing ? 'manual' : $mode,
-                'singing_version' => $singing];
-        }
         $job->update(['retry_request' => $snapshot]);
     }
 
@@ -53,7 +47,7 @@ final class GenerationRetryService
         $replay->setUserResolver($request->getUserResolver());
         $replay->setLaravelSession($request->session());
         $replay->setRouteResolver(fn () => app('router')->getRoutes()->getByName($route));
-        $replay->attributes->set(PreservePashtoLyrics::class, array_intersect_key($input, array_flip(['lyrics', 'singing_version'])));
+        $replay->attributes->set(PreserveSongLyrics::class, array_intersect_key($input, ['lyrics' => true]));
         $replay->attributes->set(SongVoices::class, $input['voice'] ?? null);
         $clip = $job->clip;
         abort_unless($clip && $clip->user_id === $request->user()->id, 404);

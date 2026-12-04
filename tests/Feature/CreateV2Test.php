@@ -141,16 +141,14 @@ final class CreateV2Test extends TestCase
             ->assertSee('e.g. soft rubab, slow and emotional')->assertSee('value="Soft rubab, slow and emotional"', false);
     }
 
-    public function test_wizard_retains_enabled_pronunciation_controls_inside_the_single_form(): void
+    public function test_wizard_omits_retired_pronunciation_controls_inside_the_single_form(): void
     {
-        AdminSetting::create(['key'=>AdminSettingsService::PASHTO_PREPARATION_KEY,'value'=>'1','cast'=>'bool','group'=>'generation']);
-        app(AdminSettingsService::class)->flush(AdminSettingsService::PASHTO_PREPARATION_KEY);
         $user = User::factory()->create(['credit_balance'=>200,'is_active'=>true,'role'=>'admin']);
-        $response = $this->actingAs($user)->get(route('create', ['lang'=>'en']))->assertOk()->assertSee('data-pashto-preparation', false);
+        $response = $this->actingAs($user)->get(route('create', ['lang'=>'en']))->assertOk()->assertDontSee('data-pashto-preparation', false);
         $dom = new \DOMDocument(); @$dom->loadHTML($response->getContent()); $xpath = new \DOMXPath($dom);
-        self::assertSame(1, $xpath->query('//*[@data-step="6"]//*[@data-pashto-preparation]')->length);
+        self::assertSame(0, $xpath->query('//*[@data-step="6"]//*[@data-pashto-preparation]')->length);
+        $this->postJson('/create/pronunciation-preview', ['lyrics' => 'مثال'])->assertNotFound();
         self::assertSame(1, $xpath->query('//*[@id="create-v2"]//form')->length);
-        if ($directory = getenv('SHRANG_WIZARD_BROWSER_DIR')) file_put_contents($directory.'/pronunciation-on.html', $response->getContent());
     }
 
     public function test_language_step_shows_one_selected_card_and_twelve_other_languages(): void
@@ -183,10 +181,9 @@ final class CreateV2Test extends TestCase
     public function test_server_validation_maps_fields_back_to_their_wizard_step(): void
     {
         $user = User::factory()->create(['credit_balance' => 200, 'is_active' => true, 'role' => 'admin']);
-        foreach (['language'=>1,'lyrics'=>2,'style'=>3,'creative_direction'=>3,'voice'=>4,'song_length'=>5,'title'=>6,'singing_version'=>6] as $field => $step) {
+        foreach (['language'=>1,'lyrics'=>2,'style'=>3,'creative_direction'=>3,'voice'=>4,'song_length'=>5,'title'=>6] as $field => $step) {
             $input = ['submission_token'=>(string) Str::uuid(),'language'=>'en','lyrics'=>'Synthetic old lyrics','song_length'=>'180','title'=>'Retained title'];
-            $input[$field] = match ($field) { 'lyrics', 'singing_version' => '', 'style' => ['invalid'], 'song_length' => 31, 'title' => str_repeat('x', 201), 'creative_direction' => str_repeat('x', 501), default => 'invalid' };
-            if ($field === 'singing_version') $input['pronunciation_mode'] = 'manual';
+            $input[$field] = match ($field) { 'lyrics' => '', 'style' => ['invalid'], 'song_length' => 31, 'title' => str_repeat('x', 201), 'creative_direction' => str_repeat('x', 501), default => 'invalid' };
             $this->actingAs($user)->from(route('create'))->post(route('create.song'), $input)->assertSessionHasErrors($field);
             $this->withCookie(config('session.cookie'), session()->getId());
             $response = $this->get(route('create', ['lang'=>'en']))->assertOk();

@@ -1,12 +1,12 @@
 <?php
 
-namespace App\Services;
+namespace App\Services\Pashto;
 
-final class PashtoMarkTransplant
+final class Transplant
 {
     public static function recover(string $original, string $candidate): ?string
     {
-        if (PashtoLongSong::additions($original, $candidate) !== null) {
+        if (Marks::additions($original, $candidate) !== null) {
             return $candidate;
         }
 
@@ -27,13 +27,13 @@ final class PashtoMarkTransplant
         foreach ($matches as [$left, $right]) {
             $originalLetter = $source[$left];
             // Keep the author's pronunciation choices for any already marked letter.
-            if (! $originalLetter['has_marks'] && PashtoLongSong::isLetter($originalLetter['letter'])) {
+            if (! $originalLetter['has_marks'] && Marks::isLetter($originalLetter['letter'])) {
                 $output[$originalLetter['offset']] .= implode('', array_unique($marked[$right]['marks']));
             }
         }
         $text = implode('', $output);
 
-        return PashtoLongSong::additions($original, $text) !== null ? $text : null;
+        return Marks::additions($original, $text) !== null ? $text : null;
     }
 
     private static function letters(string $text): array
@@ -47,7 +47,7 @@ final class PashtoMarkTransplant
             } elseif (preg_match('/\\p{M}/u', $character)) {
                 if ($index !== null) {
                     $letters[$index]['has_marks'] = true;
-                    if (preg_match(PashtoLongSong::MARKS, $character)) {
+                    if (preg_match(Marks::MARKS, $character)) {
                         $letters[$index]['marks'][] = $character;
                     }
                 }

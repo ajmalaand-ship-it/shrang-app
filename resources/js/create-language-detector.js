@@ -59,7 +59,7 @@ function initCreateV2(root) {
     let writing = false;
     let lyricsTab = 'have';
     let written = false;
-    const fields = ['lyrics', 'title', 'creative_direction', 'pronunciation_mode', 'singing_version', 'submission_token'];
+    const fields = ['lyrics', 'title', 'creative_direction', 'submission_token'];
     const languageInputs = [...wizard.querySelectorAll('input[name="language"]')];
     const lengthInputs = [...wizard.querySelectorAll('input[name="song_length"]')];
     const selectedLanguage = () => wizard.querySelector('[name="language"]:checked')?.value || 'en';
@@ -111,8 +111,6 @@ function initCreateV2(root) {
             if (input && oldFields.includes(name) && songInput && name !== 'language') input.value = songInput.value;
         });
     }
-    // Notify the existing pronunciation controls after draft restoration, before wizard listeners attach.
-    wizard.querySelector('[name="language"]:checked')?.dispatchEvent(new Event('change'));
     const capture = (event, properties = {}) => fetch(root.dataset.eventUrl, {
         method: 'POST', headers: {'Content-Type': 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content || '', Accept: 'application/json'},
         body: JSON.stringify({event, event_id: eventId(), ...properties}), keepalive: true,
@@ -213,7 +211,6 @@ function initCreateV2(root) {
         root.querySelector('#create-v2-selected-native').textContent = languages[selectedLanguage()].native;
         root.querySelector('#create-v2-selected-english').textContent = languages[selectedLanguage()].english;
         filterLanguages();
-        const pronunciation = root.querySelector('[data-pashto-preparation]'); if (pronunciation) pronunciation.hidden = selectedLanguage() !== 'ps';
         updateLength();
     }
     const normalizeDirectionTerm = value => value.normalize('NFKC').trim().replace(/\s+/gu, ' ').toLocaleLowerCase();
@@ -421,7 +418,6 @@ function initCreateV2(root) {
             else if (!event.shiftKey && document.activeElement === focusable.at(-1)) { event.preventDefault(); focusable[0].focus(); }
         }
     });
-    // Capture on the parent runs before the existing pronunciation preview submit handler.
     root.addEventListener('submit', event => {
         if (event.target !== form) return;
         if (writing || submitting || (!bedMode && !validateLyrics())) { event.preventDefault(); event.stopImmediatePropagation(); return; }

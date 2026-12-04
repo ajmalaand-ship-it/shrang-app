@@ -64,7 +64,6 @@ with sync_playwright() as p:
                 page.locator('#'+btn.get_attribute('aria-controls')).get_by_role('option').nth(index).click()
                 assert select.input_value() == value
                 assert fitted(btn)
-            assert page.locator('#pronunciation-mode').input_value() == 'automatic'
             assert btn.evaluate('e=>e.scrollWidth<=e.clientWidth+1')
             if width in [1440,390,320] and locale in ['en','ps']:
                 page.screenshot(path='/tmp/interactions-'+locale+'-'+str(width)+'.png', full_page=True)

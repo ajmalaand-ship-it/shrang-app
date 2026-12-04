@@ -243,7 +243,7 @@ final class LyricsWriterTest extends TestCase
     {
         $admin=$this->user(['role'=>'admin']);
         $this->actingAs($admin)->get(route('admin.ai.index'))->assertOk()->assertSee('gemini-flash-latest');
-        $values=['lyrics_timeout_30'=>30,'lyrics_timeout_60'=>45,'lyrics_timeout_180'=>90,'lyrics_topic_max_chars'=>1000,'lyrics_max_chars'=>3000,'lyrics_diacritics_languages'=>['ps','ur','fa_af','fa_ir','ar'],'key'=>'lyrics_settings','lyrics_enabled'=>0,'lyrics_provider'=>'gemini','lyrics_model'=>'gemini-test-model','lyrics_rate_limit_per_hour'=>3,'lyrics_provider_overrides'=>['ps'=>'gemini','en'=>'']];
+        $values=['lyrics_timeout_30'=>30,'lyrics_timeout_60'=>45,'lyrics_timeout_180'=>90,'lyrics_topic_max_chars'=>1000,'lyrics_max_chars'=>3000,'lyrics_diacritics_languages'=>['ur','fa_af','fa_ir','ar'],'key'=>'lyrics_settings','lyrics_enabled'=>0,'lyrics_provider'=>'gemini','lyrics_model'=>'gemini-test-model','lyrics_rate_limit_per_hour'=>3,'lyrics_provider_overrides'=>['ps'=>'gemini','en'=>'']];
         $this->post(route('admin.ai.update'),$values)->assertRedirect(route('admin.ai.index'));
         self::assertFalse(app(AdminSettingsService::class)->lyricsEnabled());
         self::assertSame(3,app(AdminSettingsService::class)->lyricsRateLimit());
@@ -264,6 +264,7 @@ final class LyricsWriterTest extends TestCase
 
     public function test_admin_can_filter_writer_usage_without_a_song_job(): void
     {
+        \Illuminate\Support\Facades\Schema::table('generation_jobs', fn (\Illuminate\Database\Schema\Blueprint $table) => $table->json('request_metadata')->nullable());
         $this->fake->results[] = ['status' => 'success', 'text' => self::TEXT];
         $this->actingAs($this->user(['role' => 'admin']))->postJson(route('create.lyrics'), $this->input())->assertOk();
         $this->get(route('admin.ai-usage.index', ['capability' => 'lyrics']))->assertOk()->assertSee('Lyrics');
@@ -349,7 +350,6 @@ final class LyricsWriterTest extends TestCase
     public function test_diacritics_setting_prompt_and_native_script_acceptance(): void
     {
         foreach ([
-            'ps'=>"دَ مِینْې سَنْدَرَه بَه تَل وَایُو\nدَ ژُوَنْد پَه لَارَه بَه رَوَان یُو",
             'ur'=>"دِل کی رَوشَن صُبْح مُسْکُرائے\nپِیار کی خُوشْبُو ہَر سُو جائے",
             'fa_af'=>"دِلِ مَن با بَهارَت مِی‌سَرایَد\nنَسیمِ صُبْح اُمّیدَت بِیایَد",
             'fa_ir'=>"دِلِ مَن با بَهارَت مِی‌سَرایَد\nنَسیمِ صُبْح اُمّیدَت بِیایَد",
@@ -359,7 +359,7 @@ final class LyricsWriterTest extends TestCase
             self::assertSame($text, app(LyricsOutputValidator::class)->clean($text, $language, 60));
         }
         self::assertStringNotContainsString('fully vocalized', app(LyricsPromptService::class)->build($this->input()));
-        $this->setting('lyrics_diacritics_languages', [], 'json');
+        $this->setting('lyrics_diacritics_languages', ['ps'], 'json');
         self::assertStringNotContainsString('fully vocalized', app(LyricsPromptService::class)->build($this->input(['language'=>'ps'])));
     }
 
@@ -411,7 +411,7 @@ final class LyricsWriterTest extends TestCase
         $prompt = app(\App\Services\PromptService::class)->buildSongPrompt([
             'lyrics'=>$song, 'language'=>'ps', 'style'=>'slow_ghazal', 'voice'=>'female',
             'title'=>str_repeat('ټ',200), 'creative_direction'=>str_repeat('ښ',500),
-            'generation_mode'=>'dev_pro_180', 'pronunciation_notes'=>'',
+            'generation_mode'=>'dev_pro_180',
         ]);
         Http::fake(['generativelanguage.googleapis.com/*'=>Http::response([], 503)]);
         app(\App\Services\AI\LyriaProvider::class)->generateMusic(['prompt'=>$prompt,'language'=>'ps','generation_mode'=>'dev_pro_180','generation_job_id'=>'synthetic-length-check']);

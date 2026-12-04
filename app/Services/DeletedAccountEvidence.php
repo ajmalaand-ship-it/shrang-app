@@ -105,8 +105,6 @@ class DeletedAccountEvidence
         }
         DB::table('clips')->where('moderated_by_admin_id', $user->id)->update(['moderated_by_admin_id' => null]);
         DB::table('admin_settings')->where('updated_by', $user->id)->update(['updated_by' => null]);
-        DB::table('language_hints')->where('created_by', $user->id)->update(['created_by' => null]);
-        DB::table('language_hints')->where('reviewed_by', $user->id)->update(['reviewed_by' => null, 'review_note' => null]);
         foreach (['password_reset_tokens', 'password_resets'] as $table) {
             if (Schema::hasTable($table)) {
                 DB::table($table)->where('email', $user->email)->delete();

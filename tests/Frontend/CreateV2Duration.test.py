@@ -13,7 +13,7 @@ parser.add_argument('--js', type=Path)
 args = parser.parse_args()
 root = Path(__file__).resolve().parents[2]
 evidence = args.fixture.parent
-errors, events, submissions, results, previews = [], [], [], [], []
+errors, events, submissions, results = [], [], [], []
 cases = json.loads((root / 'tests/Fixtures/lyrics-script-cases.json').read_text())
 with sync_playwright() as p:
     executable = os.environ.get('SHRANG_BROWSER_EXECUTABLE', '/root/.cache/ms-playwright/chromium_headless_shell-1223/chrome-headless-shell-linux64/chrome-headless-shell')
@@ -28,10 +28,6 @@ with sync_playwright() as p:
                 if path == '/create/product-event': events.append(json.loads(r.request.post_data or '{}'))
                 elif path in ['/create/song', '/create/bed']:
                     submissions.append({'path': path, 'fields': parse_qs(r.request.post_data or '', keep_blank_values=True)})
-                elif path == '/create/pronunciation-preview':
-                    data = json.loads(r.request.post_data or '{}'); previews.append(data['language'])
-                    r.fulfill(status=200, content_type='application/json', body=json.dumps({'singing_version': data['lyrics']}))
-                    return
                 elif 'generateContent' in path: raise AssertionError('Unexpected provider request')
                 else:
                     r.fulfill(status=200, content_type='application/json', body='{}')
@@ -41,7 +37,6 @@ with sync_playwright() as p:
             fixture = None
             if path == '/create': fixture = evidence / 'wizard.html'
             elif path == '/poor': fixture = evidence / 'poor.html'
-            elif path == '/pronunciation-on': fixture = evidence / 'pronunciation-on.html'
             elif path.startswith('/error/'): fixture = evidence / ('error-' + path.rsplit('/', 1)[1] + '.html')
             if fixture:
                 r.fulfill(status=200, content_type='text/html', body=fixture.read_text().replace('https://shrang.com', 'https://wizard.test'))
@@ -227,7 +222,7 @@ with sync_playwright() as p:
         page.evaluate("document.querySelector('#create-v2-song-form').dispatchEvent(new Event('submit', {bubbles:true, cancelable:true}))")
         assert page.evaluate('window.testSubmitCount') == 1
         # Server errors beat draft step/values and restore the relevant step.
-        for field, number in [('language',1),('lyrics',2),('style',3),('creative_direction',3),('voice',4),('song_length',5),('title',6),('singing_version',6)]:
+        for field, number in [('language',1),('lyrics',2),('style',3),('creative_direction',3),('voice',4),('song_length',5),('title',6)]:
             page.goto('https://wizard.test/error/' + field); step(number)
             expect(page.locator('.create-v2__server-error')).to_be_visible()
         # A genuine low-balance rendered fixture exercises every cost in the bottom sheet.
@@ -250,44 +245,8 @@ with sync_playwright() as p:
         page.locator('#create-v2-bed-submit').click(); page.wait_for_url('**/create/bed')
         assert submissions[-1]['fields']['description'] == ['Synthetic instrumental description']
         assert submissions[-1]['path'] == '/create/bed'
-        # Existing pronunciation preparation stays explicit and cannot run for Bed mode.
-        before_preview = len(previews)
-        reset('/pronunciation-on'); language('ps')
-        page.locator('#create-v2-lyrics').fill('زما د زړه سندره ده د مینې ښکلی ژوند')
-        page.locator('#create-v2-next').click(); page.locator('[data-style-choice=""]').click()
-        page.locator('#create-v2-next').click(); step(4)
-        page.locator('.create-v2__voice-card:has([value="no_preference"])').click()
-        page.locator('#create-v2-next').click(); step(6)
-        assert len(previews) == before_preview
-        page.locator('#create-v2-song-submit').click(); page.wait_for_url('**/create/song')
-        assert len(previews) == before_preview + 1
-        assert submissions[-1]['fields']['pronunciation_mode'] == ['automatic']
-        assert 'singing_version' in submissions[-1]['fields']
-        reset('/pronunciation-on'); language('ps')
-        page.locator('#create-v2-top-back').click(); page.locator('#create-v2-open-bed').click()
-        page.locator('#create-v2-bed-description').fill('Synthetic background with preparation enabled')
-        before_preview = len(previews)
-        page.locator('#create-v2-bed-submit').click(); page.wait_for_url('**/create/bed')
-        assert len(previews) == before_preview
-        # Manual pronunciation survives a reload and is submitted without preparation.
-        reset('/pronunciation-on'); language('ps')
-        page.locator('#create-v2-lyrics').fill('زما د زړه سندره ده د مینې ښکلی ژوند')
-        page.locator('#create-v2-next').click(); page.locator('[data-style-choice=""]').click()
-        page.locator('#create-v2-next').click(); step(4)
-        page.locator('.create-v2__voice-card:has([value="no_preference"])').click(); page.locator('#create-v2-next').click(); step(6)
-        page.locator('#create-v2-more-options summary').first.click()
-        page.locator('[data-review] summary').click()
-        page.locator('#create-v2-singing-version').fill('Synthetic manual singing version')
-        page.reload(); step(6)
-        expect(page.locator('#create-v2-pronunciation-mode')).to_have_value('manual')
-        expect(page.locator('#create-v2-pronunciation-mode')).to_be_enabled()
-        expect(page.locator('#create-v2-singing-version')).to_be_enabled()
-        before_preview = len(previews)
-        page.locator('#create-v2-song-submit').click(); page.wait_for_url('**/create/song')
-        assert len(previews) == before_preview
-        assert submissions[-1]['fields']['pronunciation_mode'] == ['manual']
-        assert submissions[-1]['fields']['singing_version'] == ['Synthetic manual singing version']
-        results.append({'width': width, 'steps': 6, 'script_cases': count, 'language_length_cases': 39, 'errors_restore_steps': 8, 'session_restore': 'PASS', 'bed_mode': 'PASS', 'pronunciation_on_manual_and_bed': 'PASS', 'direction_chips_languages': 13, 'one_selected_card_and_twelve_other_languages': 'PASS', 'style_waits_for_next': 'PASS'})
+        assert page.locator('[data-pashto-preparation]').count() == 0
+        results.append({'width': width, 'steps': 6, 'script_cases': count, 'language_length_cases': 39, 'errors_restore_steps': 7, 'session_restore': 'PASS', 'bed_mode': 'PASS', 'direction_chips_languages': 13, 'one_selected_card_and_twelve_other_languages': 'PASS', 'style_waits_for_next': 'PASS'})
         context.close(); browser.close()
 assert not errors, errors
 assert {'language_mismatch_warning_shown','mismatch_switched','mismatch_continued','song_language_selected','pashto_option_selected'} <= {event['event'] for event in events}

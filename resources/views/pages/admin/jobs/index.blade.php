@@ -32,45 +32,29 @@
                         <td><span class="sh-badge">{{ $type === 'bed' ? 'Bed Music' : ($type ? ucfirst($type) : class_basename($job->job_class)) }}</span></td><td><span class="sh-badge">{{ $job->ai_provider ?: '—' }}</span></td>
                         <td><span class="sh-badge sh-badge--status-{{ $job->status === 'done' ? 'ready' : ($job->status === 'failed' ? 'failed' : 'processing') }}">{{ $job->status === 'done' ? 'Completed' : ucfirst($job->status) }}</span>@if($job->attention_state)<div><span class="sh-badge sh-badge--status-failed" style="margin-top:0.35rem;">{{ $job->attention_state === 'stale' ? 'Stale' : 'Needs attention' }}</span></div>@endif</td>
                         <td>{{ $job->attempts }}
-                            @if($marking = $job->request_metadata['pashto_harakat'] ?? null)
+                            @if($singing = $job->request_metadata['pashto_singing'] ?? null)
                                 <details>
-                                    @php
-                                        $total = $marking['total_chunks'] ?? (($marking['status'] ?? '') === 'fallback' ? ($marking['failed_chunks'] ?? 0) : 0);
-                                        $marked = $marking['marked_chunks'] ?? 0;
-                                        $completeness = $marking['completeness'] ?? null;
-                                        $underTarget = isset($marking['vocalized_letters'], $marking['eligible_letters'])
-                                            ? $marking['vocalized_letters'] * 5 < $marking['eligible_letters'] * 4
-                                            : ($completeness !== null && $completeness < 80);
-                                    @endphp
-                                    <summary>Pashto harakat
-                                        @if($total > 0)
-                                            · {{ $marked }}/{{ $total }} chunks
-                                            @if($marked * 2 < $total && ($job->status === 'done' || collect($job->request_metadata['music_generation_attempts'] ?? [])->contains(fn ($attempt) => !empty($attempt['reported_model_identity']))))
-                                                <strong class="sh-badge sh-badge--status-failed">Under 50% marked</strong>
-                                            @endif
-                                        @endif
-                                        @if($completeness !== null)
-                                            · {{ $completeness }}% complete
-                                            @if($underTarget)
-                                                <strong class="sh-badge sh-badge--status-failed">Under 80% complete</strong>
-                                            @endif
+                                    <summary>Pashto singing text
+                                        @if($singing['marking']['completeness'] !== null)
+                                            · {{ $singing['marking']['completeness'] }}% complete
                                         @endif
                                     </summary>
-                                    @if(isset($marking['marks_added']))
-                                        <p>{{ $marking['marks_added'] }} marks added</p>
-                                        <ol>
-                                            @foreach($marking['chunks'] ?? [] as $chunk)
-                                                <li>{{ $chunk['model'] ?? 'Plain' }}@if(!empty($chunk['transplanted'])) · marks carried over @endif
-                                                    @if(isset($chunk['completeness'])) · {{ $chunk['completeness'] }}% complete @endif
-                                                </li>
-                                            @endforeach
-                                        </ol>
-                                    @endif
-                                    @if(isset($marking['text']))
-                                        <div lang="ps" dir="rtl" style="white-space:pre-wrap;min-width:14rem">{{ $marking['text'] }}</div>
-                                    @else
-                                        <p>Continued with plain lyrics.</p>
-                                    @endif
+                                    <p>Original lyrics</p>
+                                    <pre lang="ps" dir="rtl" style="white-space:pre-wrap">{{ $singing['original'] }}</pre>
+                                    <p>Lyrics sent to Lyria</p>
+                                    <pre lang="ps" dir="auto" style="white-space:pre-wrap">{{ $singing['lyrics'] }}</pre>
+                                    <ol>
+                                        @foreach($singing['marking']['chunks'] as $chunk)
+                                            <li>{{ $chunk['provider'] ? ucfirst($chunk['provider']) : ($chunk['attempts'] ? 'Plain fallback' : 'Original marks') }}
+                                                · {{ $chunk['completeness'] ?? '—' }}%
+                                                @foreach($chunk['attempts'] as $attempt)
+                                                    <div>{{ ucfirst($attempt['provider']) }} · {{ $attempt['top_up'] ? 'Top-up' : 'Marking' }} · {{ $attempt['code'] ?? 'Valid response' }}
+                                                        @if($attempt['repaired']) · Marks carried over @endif
+                                                    </div>
+                                                @endforeach
+                                            </li>
+                                        @endforeach
+                                    </ol>
                                 </details>
                             @endif
                             @if($providerText = $job->request_metadata['provider_lyrics_text'] ?? [])

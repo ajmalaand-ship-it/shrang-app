@@ -186,12 +186,6 @@
                     </div>
                 </div>
 
-                @if(app(\App\Services\AdminSettingsService::class)->pashtoPreparationEnabled())
-                @include('partials.pashto-singing-controls', [
-                    'panelId' => 'pashto-singing-options', 'modeId' => 'pronunciation-mode', 'singingId' => 'singing-version',
-                    'selectedMode' => old('pronunciation_mode', 'automatic'), 'selectedSinging' => old('singing_version', ''), 'maximumLyrics' => $lyricsMax,
-                ])
-                @endif
 
                 <div class="create-form-divider"></div>
 
@@ -565,16 +559,10 @@ function formatFileSize(bytes) {
 
     var languageSelect = document.getElementById('song-language');
     if (languageSelect) {
-        var singingOptions = document.getElementById('pashto-singing-options');
-        var syncSingingVisibility = function() {
-            if (singingOptions) singingOptions.style.display = languageSelect.value === 'ps' ? '' : 'none';
-        };
         languageSelect.addEventListener('change', function() {
             updateStyles(this.value);
             detectDir('song-lyrics', this.value);
-            syncSingingVisibility();
         });
-        syncSingingVisibility();
     }
 
     var createCreditDialogReturnFocus = null;
@@ -727,5 +715,4 @@ document.addEventListener('DOMContentLoaded', function () {
     language.addEventListener('change', syncPrice); syncPrice();
 });
 </script>
-@include('partials.pashto-singing-script')
 @endsection

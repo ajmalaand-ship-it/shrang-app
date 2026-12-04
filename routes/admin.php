@@ -9,11 +9,9 @@ use App\Http\Controllers\Admin\CreditPackageController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\DiscoverController;
 use App\Http\Controllers\Admin\JobMonitorController;
-use App\Http\Controllers\Admin\LanguageHintController;
 use App\Http\Controllers\Admin\ModerationController;
 use App\Http\Controllers\Admin\NoteController;
 use App\Http\Controllers\Admin\PaymentController;
-use App\Http\Controllers\Admin\PashtoTestController;
 use App\Http\Controllers\Admin\SettingsController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\VoiceTestController;
@@ -30,28 +28,6 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin', 'audit'])->
     Route::get('/voice-test', [VoiceTestController::class, 'index'])->withoutMiddleware('audit')->name('voice-test.index');
     Route::get('/voice-test/{take}/audio', [VoiceTestController::class, 'audio'])->withoutMiddleware('audit')->name('voice-test.audio');
     Route::post('/voice-test/{take}/vote', [VoiceTestController::class, 'vote'])->withoutMiddleware('audit')->name('voice-test.vote');
-
-    Route::get('/pashto-test', [PashtoTestController::class, 'index'])->withoutMiddleware('audit')->name('pashto-test.index');
-    Route::get('/pashto-test/harakat-reliability/audio', [PashtoTestController::class, 'reliabilityAudio'])
-        ->withoutMiddleware('audit')->name('pashto-test.reliability-audio');
-    Route::post('/pashto-test/harakat-reliability/rating', [PashtoTestController::class, 'reliabilityRating'])
-        ->withoutMiddleware('audit')->name('pashto-test.reliability-rating');
-    Route::post('/pashto-test/harakat/{line}', [PashtoTestController::class, 'harakatRating'])
-        ->where('line', 'line-[1-8]')->withoutMiddleware('audit')->name('pashto-test.harakat-rating');
-    Route::get('/pashto-test/three-minute/audio/{slot?}', [PashtoTestController::class, 'threeMinuteAudio'])
-        ->whereIn('slot', ['structured-1', 'structured-2', 'poem3-1', 'poem3-2'])->withoutMiddleware('audit')->name('pashto-test.three-minute-audio');
-    Route::post('/pashto-test/three-minute/rating/{slot?}', [PashtoTestController::class, 'threeMinuteRating'])
-        ->whereIn('slot', ['structured-1', 'structured-2', 'poem3-1', 'poem3-2'])->withoutMiddleware('audit')->name('pashto-test.three-minute-rating');
-    Route::get('/pashto-test/{pair}/audio/{side}', [PashtoTestController::class, 'audio'])
-        ->whereIn('side', ['A', 'B'])->withoutMiddleware('audit')->name('pashto-test.audio');
-    Route::get('/pashto-test/sixty/audio/{slot}', [PashtoTestController::class, 'sixtyAudio'])
-        ->where('slot', 'poem-[12]-v[123]-t[12]')->withoutMiddleware('audit')->name('pashto-test.sixty-audio');
-    Route::get('/pashto-test/sixty/{poem}/song/{number}.mp3', [PashtoTestController::class, 'sixtySong'])
-        ->where(['poem' => '(?:poem-[12]|script)', 'number' => '[1-6]'])->withoutMiddleware('audit')->name('pashto-test.sixty-song');
-    Route::post('/pashto-test/sixty/{poem}/song/{number}/rating', [PashtoTestController::class, 'sixtyRating'])
-        ->where(['poem' => '(?:poem-[12]|script)', 'number' => '[1-6]'])->withoutMiddleware('audit')->name('pashto-test.sixty-rating');
-    Route::post('/pashto-test/{category}/{id}', [PashtoTestController::class, 'save'])
-        ->whereIn('category', ['marks', 'pairs', 'reference'])->withoutMiddleware('audit')->name('pashto-test.save');
 
     Route::get('/analytics', [AnalyticsController::class, 'index'])->name('analytics.index');
 
@@ -107,16 +83,6 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin', 'audit'])->
 
     Route::get('/audit-log', [AuditLogController::class, 'index'])->name('audit-log.index');
 
-    Route::get('/language-hints', [LanguageHintController::class, 'index'])->name('language-hints.index');
-    Route::post('/language-hints', [LanguageHintController::class, 'store'])->name('language-hints.store');
-    Route::get('/language-hints/{languageHint}/edit', [LanguageHintController::class, 'edit'])->name('language-hints.edit');
-    Route::put('/language-hints/{languageHint}', [LanguageHintController::class, 'update'])->name('language-hints.update');
-    Route::patch('/language-hints/{languageHint}/toggle', [LanguageHintController::class, 'toggle'])->name('language-hints.toggle');
-    Route::patch('/language-hints/{languageHint}/approve', [LanguageHintController::class, 'approve'])->name('language-hints.approve');
-    Route::patch('/language-hints/{languageHint}/unapprove', [LanguageHintController::class, 'unapprove'])->name('language-hints.unapprove');
-    Route::patch('/language-hints/{languageHint}/retire', [LanguageHintController::class, 'retire'])->name('language-hints.retire');
-    Route::post('/language-hints/preview', [LanguageHintController::class, 'preview'])->withoutMiddleware('audit')->name('language-hints.preview');
-    Route::delete('/language-hints/{languageHint}', [LanguageHintController::class, 'destroy'])->name('language-hints.destroy');
 
     Route::get('/packages', [CreditPackageController::class, 'index'])->name('packages.index');
     Route::post('/packages', [CreditPackageController::class, 'store'])->name('packages.store');

@@ -11,7 +11,6 @@ use App\Services\AudioValidationService;
 use App\Services\CreditService;
 use App\Services\GenerationTerminalService;
 use App\Services\PromptService;
-use App\Services\PronunciationService;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -167,10 +166,9 @@ class GenerationLifecyclePreventionTest extends TestCase
         $instance = new GenerateSongJob($job, ['user_id' => DB::table('generation_jobs')->where('id', $job)->value('user_id')]);
         $settings = $this->mock(AdminSettingsService::class);
         $settings->shouldReceive('get')->with('lyria_song_mode')->andReturn('dev_pro_60');
-        $settings->shouldReceive('pashtoPreparationEnabled')->andReturn(true);
 
         $instance->withFakeQueueInteractions();
-        $instance->handle($ai, $prompt, app(PronunciationService::class), new CreditService($settings), new AudioValidationService);
+        $instance->handle($ai, $prompt, new CreditService($settings), new AudioValidationService);
         $instance->assertReleased(15);
         self::assertSame('running', DB::table('generation_jobs')->where('id', $job)->value('status'));
         self::assertSame('processing', DB::table('clips')->where('id', $clip)->value('status'));

@@ -1,0 +1,27 @@
+<?php
+
+namespace Tests\Feature\Pashto;
+
+use App\Services\AdminSettingsService;
+use App\Services\PromptService;
+use Tests\TestCase;
+
+class SongPromptCompatibilityTest extends TestCase
+{
+
+    public function test_other_language_and_background_prompts_remain_byte_identical(): void
+    {
+        $settings = $this->mock(AdminSettingsService::class);
+        $settings->shouldReceive('get')->with('lyria_song_mode')->andReturn('dev_pro_60');
+        $service = new PromptService($settings);
+        $actual = [];
+        foreach (['en', 'fa_af', 'fa_ir', 'fa', 'ur', 'ar', 'hi'] as $language) {
+            $actual['song:'.$language] = $service->buildSongPrompt(['lyrics' => '[SELECTED LYRICS]', 'language' => $language, 'style' => 'romantic', 'voice' => 'female', 'title' => 'Verification', 'creative_direction' => 'Warm acoustic arrangement.']);
+        }
+        foreach (['ps', 'en', 'fa_af', 'fa_ir', 'fa', 'ur', 'ar', 'hi'] as $language) {
+            $actual['bed:'.$language] = $service->buildBedPrompt(['lyrics' => 'Synthetic description', 'language' => $language, 'mood' => 'calm', 'purpose' => 'narration']);
+        }
+        $path = base_path('tests/Fixtures/pashto-prompt-protected.json');
+        self::assertSame(json_decode(file_get_contents($path), true), $actual);
+    }
+}

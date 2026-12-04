@@ -62,7 +62,6 @@ class PricingTest extends TestCase
         Bus::fake([GenerateSongJob::class, GenerateBedMusicJob::class, GenerateCoverImageJob::class, GenerateReelJob::class]);
         DB::table('admin_settings')->updateOrInsert(['key' => 'reel_vinyl_spin_enabled'], ['value' => '1', 'cast' => 'bool', 'label' => 'Vinyl Spin']);
         DB::table('admin_settings')->updateOrInsert(['key' => 'create_v2_enabled'], ['value' => '1', 'cast' => 'bool', 'label' => 'Create v2']);
-        DB::table('admin_settings')->updateOrInsert(['key' => 'pashto_preparation_enabled'], ['value' => '0', 'cast' => 'bool', 'label' => 'Preparation']);
     }
 
     private function owner(int $credits = 1000): User

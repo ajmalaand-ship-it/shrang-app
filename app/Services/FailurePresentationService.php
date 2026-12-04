@@ -23,7 +23,6 @@ final class FailurePresentationService
         'alignment_input_unavailable',
         'alignment_incomplete',
         'alignment_invalid_json',
-        'harakat_invalid_text',
         'alignment_invalid_intervals',
         'alignment_no_matches',
         'provider_rate_limited',
@@ -149,6 +148,7 @@ final class FailurePresentationService
         if ($job && ($evidence === '' || GenerationErrorCatalog::code(self::safeFailureCode($evidence)) === 'unexpected_error')) {
             $usageEvidence = AiUsageLog::query()
                 ->where('generation_job_id', $job->id)
+                ->when(($job->request_metadata['effective_model'] ?? null) === \App\Services\Pashto\SingingPipeline::MODEL, fn ($q) => $q->where('capability', 'song'))
                 ->whereIn('status', ['error', 'timeout'])
                 ->latest('created_at')
                 ->value('error_code');

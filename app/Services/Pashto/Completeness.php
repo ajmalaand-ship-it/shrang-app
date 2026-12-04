@@ -1,8 +1,8 @@
 <?php
 
-namespace App\Services;
+namespace App\Services\Pashto;
 
-final class PashtoMarkCompleteness
+final class Completeness
 {
     /** Compare validated candidates against the same eligible positions in the source. */
     public static function measure(string $source, string $candidate): array
@@ -13,13 +13,13 @@ final class PashtoMarkCompleteness
         $letters = $original[0];
         foreach ($letters as $index => $cluster) {
             $letter = mb_substr($cluster, 0, 1);
-            if (! PashtoLongSong::isLetter($letter)) {
+            if (! Marks::isLetter($letter)) {
                 continue;
             }
 
             $hasAuthorMark = self::hasVowelOrJazm($cluster);
-            $initial = ! PashtoLongSong::isLetter(mb_substr($letters[$index - 1] ?? '', 0, 1));
-            $final = ! PashtoLongSong::isLetter(mb_substr($letters[$index + 1] ?? '', 0, 1));
+            $initial = ! Marks::isLetter(mb_substr($letters[$index - 1] ?? '', 0, 1));
+            $final = ! Marks::isLetter(mb_substr($letters[$index + 1] ?? '', 0, 1));
             // Count initial w/y as consonants. Medial unmarked w/y may be
             // long vowels; an author's short vowel or jazm makes them eligible.
             if (in_array($letter, ['ا', 'ې', 'ۍ'], true)

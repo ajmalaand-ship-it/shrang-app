@@ -3,6 +3,7 @@
 namespace App\Services\AI;
 
 use App\Services\AdminSettingsService;
+use App\Services\Pashto\SingingPipeline;
 use Google\Auth\Credentials\ServiceAccountCredentials;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -19,9 +20,8 @@ class LyriaProvider implements AIProviderInterface
     public function generateMusic(array $params): array
     {
         $mode = LyriaModeResolver::song($this->settings->get('lyria_song_mode'), (string) ($params['language'] ?? 'en'), $params['generation_mode'] ?? null);
-        if (($params['pashto_long_song'] ?? false) && ($params['language'] ?? '') === 'ps'
-            && in_array($mode['duration_seconds'], [60, 180], true)) {
-            $mode = [...$mode, 'provider' => 'developer_interactions', 'model' => 'lyria-3.5', 'hint' => ''];
+        if (($params['pashto_singing'] ?? false) && SingingPipeline::applies((string) ($params['language'] ?? ''), $mode['duration_seconds'])) {
+            $mode = [...$mode, 'provider' => 'developer_interactions', 'model' => SingingPipeline::MODEL, 'hint' => ''];
         }
         $prompt = ($params['prompt'] ?? '').$mode['hint'];
 
@@ -91,7 +91,7 @@ class LyriaProvider implements AIProviderInterface
             $result = match ($provider) {
                 'vertex' => $this->callVertex($model, $prompt, $durationSeconds, $key),
                 'developer_interactions' => app(ProviderExposure::class)->invoke($key, $provider, $model, 1,
-                    fn () => fn () => $this->longSongInteraction($prompt, $durationSeconds)),
+                    fn () => fn () => $this->singingInteraction($prompt, $durationSeconds)),
                 'vertex_interactions' => $this->callVertexInteractions($model, $prompt, $durationSeconds, $key),
                 default => $this->callDeveloper($model, $prompt, $durationSeconds, $key, $jobId),
             };
@@ -117,16 +117,12 @@ class LyriaProvider implements AIProviderInterface
         }
     }
 
-    /**
-     * Developer API (generativelanguage.googleapis.com) — API key auth, generateContent.
-     * Uses the Developer API path and its own quota limits.
-     */
-    public function longSongInteraction(string $prompt, int $seconds): array
+    private function singingInteraction(string $prompt, int $seconds): array
     {
         $response = Http::withHeaders([
             'x-goog-api-key' => $this->apiKey, 'Api-Revision' => '2026-05-20',
         ])->connectTimeout(8)->timeout(240)->post('https://generativelanguage.googleapis.com/v1beta/interactions', [
-            'model' => 'lyria-3.5', 'input' => $prompt,
+            'model' => SingingPipeline::MODEL, 'input' => $prompt,
         ]);
         $body = $response->json();
         $blocked = data_get($body, 'error.code') ?: data_get($body, 'status');

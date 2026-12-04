@@ -368,7 +368,6 @@ $displayTitle = $clip->display_title;
             @endphp
 
             @php
-                $previousPronunciation = ($clip->language === 'ps' && $audioAsset->type === 'song_audio') ? ($clip->generationJobs()->whereNotNull('request_metadata')->where('job_class', 'LIKE', '%GenerateSongJob%')->latest()->first()?->request_metadata ?? []) : [];
             @endphp
             <form id="audio-regeneration-form" method="POST" action="{{ route('studio.audio.regenerate', $clip) }}"
                   data-regeneration-cost="{{ $regenerationCost }}"
@@ -378,35 +377,9 @@ $displayTitle = $clip->display_title;
 
                 <div class="sh-field" style="margin-bottom:0.75rem;">
                     <label class="sh-label studio-regen-lyrics-label">{{ __('ui.studio.regen_lyrics_label') }}</label>
-                    <textarea name="lyrics" class="sh-textarea {{ $isRtl ? 'sh-textarea--rtl' : 'sh-textarea--ltr' }}" dir="{{ $isRtl ? 'rtl' : 'ltr' }}" rows="6">{{ old('lyrics', $previousPronunciation['original_lyrics'] ?? $clip->lyrics_input) }}</textarea>
-                    <small class="sh-text-muted">Original lyrics (canonical). Pronunciation processing never overwrites this with a derived version.</small>
+                    <textarea name="lyrics" class="sh-textarea {{ $isRtl ? 'sh-textarea--rtl' : 'sh-textarea--ltr' }}" dir="{{ $isRtl ? 'rtl' : 'ltr' }}" rows="6">{{ old('lyrics', $clip->lyrics_input) }}</textarea>
                 </div>
 
-                @if($clip->language === 'ps' && $audioAsset->type === 'song_audio')
-                @if(app(\App\Services\AdminSettingsService::class)->pashtoPreparationEnabled())
-                @php
-                    $retainedSinging = old('singing_version', $previousPronunciation['singing_version'] ?? '');
-                    $retainedMode = old('pronunciation_mode', !empty($retainedSinging) && ($previousPronunciation['pronunciation_mode'] ?? 'automatic') !== 'original' ? 'manual' : ($previousPronunciation['pronunciation_mode'] ?? 'automatic'));
-                @endphp
-                @include('partials.pashto-singing-controls', [
-                    'panelId' => 'studio-pashto-singing-options', 'modeId' => 'studio-pronunciation-mode', 'singingId' => 'studio-singing-version',
-                    'selectedMode' => $retainedMode, 'selectedSinging' => $retainedSinging, 'maximumLyrics' => 5000,
-                ])
-                @else
-                @php
-                    $savedSinging = $clip->generationJobs()->where('job_class', 'LIKE', '%GenerateSongJob%')
-                        ->whereIn('request_metadata->pronunciation_mode', ['manual', 'automatic'])
-                        ->whereNotNull('request_metadata->singing_version')->latest()->first()?->request_metadata['singing_version'] ?? '';
-                @endphp
-                @if($savedSinging !== '')
-                <details class="sh-field" data-retained-singing-version>
-                    <summary>Saved Singing Version (historical)</summary>
-                    <p class="sh-text-muted">Kept for reference. Regeneration uses the original lyrics above.</p>
-                    <pre dir="rtl" style="white-space:pre-wrap;overflow-wrap:anywhere;">{{ $savedSinging }}</pre>
-                </details>
-                @endif
-                @endif
-                @endif
 
                 <div class="studio-cover-grid">
                     <div class="sh-field">
@@ -1303,6 +1276,5 @@ document.addEventListener('keydown', function(event) {
 </script>
 
 @if($clip->language === 'ps')
-@include('partials.pashto-singing-script')
 @endif
 @endsection

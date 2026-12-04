@@ -16,11 +16,9 @@ use App\Services\GenerationFailureDiagnostics;
 use App\Services\SongVoices;
 use App\Services\GenerationTerminalService;
 use App\Services\MediaStorageService;
-use App\Services\PashtoLongSong;
-use App\Services\PashtoSongText;
-use App\Services\PashtoTextNormalizer;
 use App\Services\PromptService;
-use App\Services\PronunciationService;
+use App\Services\Pashto\SingingPipeline;
+use App\Services\Pashto\Prompt as PashtoPrompt;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -45,12 +43,12 @@ class GenerateSongJob implements ShouldQueue
         private readonly array $params
     ) {}
 
-    public function handle(AIService $aiService, PromptService $promptService, PronunciationService $pronunciation, CreditService $creditService, AudioValidationService $audioValidation, ?GenerationBillingService $billing = null, ?MediaStorageService $mediaStorage = null): void
+    public function handle(AIService $aiService, PromptService $promptService, CreditService $creditService, AudioValidationService $audioValidation, ?GenerationBillingService $billing = null, ?MediaStorageService $mediaStorage = null): void
     {
-        $this->withTemporaryStorage($this->generationJobId, fn () => $this->generateWithTemporaryStorage($aiService, $promptService, $pronunciation, $creditService, $audioValidation, $billing, $mediaStorage));
+        $this->withTemporaryStorage($this->generationJobId, fn () => $this->generateWithTemporaryStorage($aiService, $promptService, $creditService, $audioValidation, $billing, $mediaStorage));
     }
 
-    private function generateWithTemporaryStorage(AIService $aiService, PromptService $promptService, PronunciationService $pronunciation, CreditService $creditService, AudioValidationService $audioValidation, ?GenerationBillingService $billing = null, ?MediaStorageService $mediaStorage = null): void
+    private function generateWithTemporaryStorage(AIService $aiService, PromptService $promptService, CreditService $creditService, AudioValidationService $audioValidation, ?GenerationBillingService $billing = null, ?MediaStorageService $mediaStorage = null): void
     {
         $job = AccountWriteGuard::startGeneration($this->generationJobId);
         if (! $job) {
@@ -60,77 +58,30 @@ class GenerateSongJob implements ShouldQueue
         $storedMode = $settings->get('lyria_song_mode');
         $effectiveMode = LyriaModeResolver::songMode($storedMode, (string) ($this->params['language'] ?? 'en'), $this->params['generation_mode'] ?? null);
         $mode = LyriaModeResolver::song($storedMode, (string) ($this->params['language'] ?? 'en'), $this->params['generation_mode'] ?? null);
-        $longPashto = PashtoLongSong::applies($settings, $this->params, $mode);
-        $this->recordRequestMetadata($job, $longPashto ? [...$mode, 'model' => 'lyria-3.5'] : $mode, $effectiveMode);
+        $longPashto = SingingPipeline::applies((string) ($this->params['language'] ?? ''), $mode['duration_seconds']);
+        $this->recordRequestMetadata($job, $longPashto ? [...$mode, 'model' => SingingPipeline::MODEL] : $mode, $effectiveMode);
         try {
             $original = (string) ($this->params['lyrics'] ?? '');
-            $language = (string) ($this->params['language'] ?? 'en');
-            $originalOnly = $language === 'ps' && ($longPashto || ! $settings->pashtoPreparationEnabled());
-            $prepared = $longPashto ? [
-                'original_lyrics' => $original, 'provider_lyrics' => $original,
-                'mode' => 'original', 'manual_override' => false,
-                'processing_version' => 'pashto_long_song_v1', 'matched_rule_ids' => [],
-            ] : $pronunciation->prepareForGeneration(
-                $original, $language,
-                $originalOnly ? 'original' : (string) ($this->params['pronunciation_mode'] ?? 'original'),
-                isset($this->params['singing_version']) ? (string) $this->params['singing_version'] : null,
-            );
-            if ($originalOnly && ! $longPashto) {
-                $prepared['provider_lyrics'] = app(PashtoTextNormalizer::class)->removeInvisibleCharacters($prepared['original_lyrics']);
-            }
-            $providerParams = array_merge($this->params, [
-                'lyrics' => $prepared['provider_lyrics'],
-                'original_lyrics' => $prepared['original_lyrics'],
-                'pronunciation_notes' => $longPashto ? '' : $pronunciation->injectHints($prepared['provider_lyrics'], $language),
-            ]);
-            unset($providerParams['singing_version']);
-            $job->update(['request_metadata' => [
-                ...($job->request_metadata ?? []),
-                ...(! empty($job->request_metadata['music_generation_attempts']) ? ['music_generation_attempts' => $job->request_metadata['music_generation_attempts']] : []),
-                'language' => $this->params['language'] ?? 'en',
-                'pronunciation_mode' => $prepared['mode'],
-                'automatic_singing_version' => $prepared['mode'] === 'automatic',
-                'manual_singing_version' => $prepared['manual_override'],
-                'processing_version' => $prepared['processing_version'],
-                'original_sha256' => hash('sha256', $prepared['original_lyrics']),
-                'provider_sha256' => hash('sha256', $prepared['provider_lyrics']),
-                'matched_rule_ids' => $prepared['matched_rule_ids'],
-                ...(($this->params['language'] ?? '') === 'ps' ? ['singing_version' => $prepared['provider_lyrics'], 'original_lyrics' => $prepared['original_lyrics'], 'preparation_evidence' => $originalOnly ? ['source' => 'preparation_disabled_original'] : ($this->params['preparation_evidence'] ?? ['source' => $prepared['mode'] === 'original' ? 'original_bypass' : 'historical_selection'])] : []),
-            ]]);
+            $providerParams = [...$this->params, 'lyrics' => $original];
             if ($longPashto) {
-                $pipeline = app(PashtoLongSong::class);
                 $metadata = $job->request_metadata ?? [];
-                $marking = $metadata['pashto_harakat'] ?? [];
-                $hash = hash('sha256', $original);
-                if (($marking['input_sha256'] ?? null) !== $hash || ($marking['version'] ?? null) !== 4) {
-                    $result = $pipeline->prepareChunked($original, [
+                $prepared = $metadata['pashto_singing'] ?? [];
+                $style = (string) ($this->params['style'] ?? '');
+                $style = $promptService->getStylesForLanguage('ps')[$style] ?? '';
+                $voice = $this->params['voice'] ?? null;
+                $seconds = $mode['duration_seconds'];
+                if (($prepared['original'] ?? null) !== $original) {
+                    $prepared = app(SingingPipeline::class)->prepare($original, $seconds, $style, $voice, [
                         'user_id' => $job->user_id, 'generation_job_id' => $job->id,
                     ]);
-                    $marking = [
-                        'input_sha256' => $hash, 'version' => 4, 'text' => $result['marked'],
-                        'status' => $result['status'], 'error' => $result['error'], 'estimated_cost_usd' => $result['cost'],
-                        'marks_added' => $result['marks_added'], 'marked_chunks' => $result['marked_chunks'],
-                        'total_chunks' => $result['total_chunks'], 'failed_chunks' => $result['failed_chunks'],
-                        'chunks' => $result['chunks'], 'completeness' => $result['completeness'],
-                        'vocalized_letters' => $result['vocalized_letters'], 'eligible_letters' => $result['eligible_letters'],
-                    ];
+                    $prompt = $prepared['prompt'];
+                    unset($prepared['prompt']);
+                    $job->update(['request_metadata' => [...$metadata, 'pashto_singing' => $prepared]]);
+                } else {
+                    $prompt = PashtoPrompt::build($prepared['lyrics'], $seconds, $style, $voice);
                 }
-                $providerParams['lyrics'] = $marking['text'] ?? PashtoLongSong::normalize(PashtoSongText::clean($original));
-                $providerParams['original_lyrics'] = $original;
-                $providerParams['pashto_long_song'] = true;
-                $job->update(['request_metadata' => [...$metadata,
-                    'pashto_harakat' => $marking, 'original_lyrics' => $original,
-                    'singing_version' => null, 'pronunciation_mode' => 'original',
-                    'automatic_singing_version' => false, 'manual_singing_version' => false,
-                    'provider_sha256' => hash('sha256', $providerParams['lyrics']),
-                    'preparation_evidence' => ['source' => 'pashto_long_song_'.$marking['status']],
-                ]]);
-                $style = (string) ($this->params['style'] ?? '');
-                $promptLyrics = $mode['duration_seconds'] === 180
-                    ? PashtoSongText::structure($providerParams['lyrics'])
-                    : $providerParams['lyrics'];
-                $prompt = $pipeline->prompt($promptLyrics, $mode['duration_seconds'],
-                    $promptService->getStylesForLanguage('ps')[$style] ?? $style, $this->params['voice'] ?? null);
+                $providerParams['lyrics'] = $prepared['lyrics'];
+                $providerParams['pashto_singing'] = true;
             } else {
                 $prompt = $promptService->buildSongPrompt($providerParams);
             }
@@ -161,7 +112,7 @@ class GenerateSongJob implements ShouldQueue
                 return;
             }
             AccountWriteGuard::progress($job->id, 'saving');
-            AccountWriteGuard::generationOutput($job->id, function () use ($job, $audioBytes, $prepared, $result, $mediaStorage, $billing, $audioValidation, $creditService) {
+            AccountWriteGuard::generationOutput($job->id, function () use ($job, $audioBytes, $original, $result, $mediaStorage, $billing, $audioValidation, $creditService) {
                 $clip = Clip::findOrFail($job->clip_id);
                 $mediaStorage ??= app(MediaStorageService::class);
                 $storageDisk = $mediaStorage->diskForClip($clip);
@@ -216,7 +167,7 @@ class GenerateSongJob implements ShouldQueue
                 ]]);
                 $clipUpdate = ['status' => 'ready'];
                 if (($this->params['is_regeneration'] ?? false) === true && isset($this->params['lyrics'])) {
-                    $clipUpdate['lyrics_input'] = $prepared['original_lyrics'];
+                    $clipUpdate['lyrics_input'] = $original;
                 }
                 ($billing ?? app(GenerationBillingService::class))->completeAfterDurableOutput($this->generationJobId, 'song_audio', $clipUpdate);
                 \Illuminate\Support\Facades\DB::afterCommit(function () use ($job) {

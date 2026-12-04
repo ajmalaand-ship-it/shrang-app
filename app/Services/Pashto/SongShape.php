@@ -1,22 +1,21 @@
 <?php
 
-namespace App\Services;
+namespace App\Services\Pashto;
 
-final class PashtoSongText
+final class SongShape
 {
-    public static function clean(string $lyrics): string
+    public static function apply(string $marked, int $seconds): string
     {
-        return preg_replace_callback('/[^\r\n]+/u', static function (array $match): string {
-            $line = preg_replace('/[~*•·…]+|[-–—]{2,}/u', ' ', $match[0]);
-            $line = preg_replace('/([،؛؟,;:!.?])(?:\h*[،؛؟,;:!.?])+/u', '$1', $line);
-            $line = preg_replace('/\h*([،؛؟,;:!.?])\h*/u', '$1 ', $line);
+        if ($seconds === 60) {
+            // Preserve authored line breaks and add only section labels.
+            $lines = preg_split('/(\R)/u', $marked, -1, PREG_SPLIT_DELIM_CAPTURE);
+            $nonempty = array_keys(array_filter($lines, fn ($line, $i) => $i % 2 === 0 && trim($line) !== '', ARRAY_FILTER_USE_BOTH));
+            if (count($nonempty) > 1) {
+                $lines[$nonempty[max(1, count($nonempty) - 2)]] = "[Chorus]\n".$lines[$nonempty[max(1, count($nonempty) - 2)]];
+            }
 
-            return trim(preg_replace('/\h+/u', ' ', $line), ' ');
-        }, $lyrics) ?? $lyrics;
-    }
-
-    public static function structure(string $marked, int $chorusStart = 0): string
-    {
+            return "[Verse]\n".implode('', $lines);
+        }
         $authoredChorus = preg_match('/^\h*\[Chorus\]\h*\R([^\r\n]+)\R([^\r\n]+)$/imu', $marked, $chorusMatch)
             ? [$chorusMatch[1], $chorusMatch[2]] : null;
         $marked = preg_replace('/^\h*\[(?:Intro|Verse(?:\h+\d+)?|Chorus|Bridge|Instrumental(?:\h+break)?|Outro)\]\h*(?:\R|$)/imu', '', $marked) ?? $marked;
@@ -32,26 +31,28 @@ final class PashtoSongText
             $sections[] = "[Chorus]\n".implode("\n", array_slice($lines, 0, 2));
             $consumed = 2;
             $verse = 0;
-            foreach ($stanzas as $stanza) {
+            foreach ($stanzas as $index => $stanza) {
                 $originalCount = count($stanza);
                 $stanza = array_slice($stanza, $consumed);
                 $consumed = max(0, $consumed - $originalCount);
                 if ($stanza) {
-                    $sections[] = '[Instrumental break]';
+                    if ($index > 0) {
+                        $sections[] = '[Instrumental break]';
+                    }
                     $sections[] = '[Verse '.++$verse."]\n".implode("\n", $stanza);
                 }
             }
         } else {
-            $couplet = array_slice($lines, $chorusStart, 2);
+            $couplet = array_slice($lines, 0, 2);
             if ($authoredChorus && self::coupletOccurrences($lines, $authoredChorus)) {
                 $couplet = $authoredChorus;
-            } elseif ($chorusStart === 0) {
-                // The first repeated adjacent pair is a cue to an authored refrain.
+            } else {
+                $repeats = 1;
                 foreach (array_keys($lines) as $index) {
                     $candidate = array_slice($lines, $index, 2);
-                    if (count($candidate) === 2 && self::coupletOccurrences($lines, $candidate) > 1) {
+                    if (count($candidate) === 2 && ($count = self::coupletOccurrences($lines, $candidate)) > $repeats) {
                         $couplet = $candidate;
-                        break;
+                        $repeats = $count;
                     }
                 }
             }

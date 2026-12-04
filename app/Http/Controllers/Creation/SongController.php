@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Creation;
 
 use App\Actions\CreateClipAction;
 use App\Http\Controllers\Controller;
-use App\Http\Middleware\PreservePashtoLyrics;
+use App\Http\Middleware\PreserveSongLyrics;
 use App\Jobs\GenerateSongJob;
 use App\Services\AdminSettingsService;
 use App\Services\AI\LyriaModeResolver;
@@ -15,7 +15,6 @@ use App\Services\LyricsLanguageDetector;
 use App\Services\PaidSubmissionService;
 use App\Services\LanguageService;
 use Illuminate\Validation\Rule;
-use App\Services\PashtoPreparationService;
 use App\Services\ProductAnalytics;
 use App\Services\SongVoices;
 use Illuminate\Http\RedirectResponse;
@@ -33,14 +32,7 @@ class SongController extends Controller
     {
         $settings = app(AdminSettingsService::class);
         $createV2 = $request->user()->isAdmin() || $settings->createV2Enabled();
-        if ($request->input('language') === 'ps') {
-            PreservePashtoLyrics::restore($request);
-        }
-
-        if ($request->input('language') === 'ps' && ! app(AdminSettingsService::class)->pashtoPreparationEnabled()) {
-            // Ignore stale preparation controls while the owner has disabled this workflow.
-            $request->merge(['pronunciation_mode' => 'original', 'singing_version' => null]);
-        }
+        PreserveSongLyrics::restore($request);
 
         $voices = $settings->newVoicesEnabled($request->user()) ? SongVoices::values() : SongVoices::LEGACY;
         $savedRetryVoice = $request->attributes->get(SongVoices::class);
@@ -55,8 +47,6 @@ class SongController extends Controller
             'style' => ['nullable', 'string', 'max:100'],
             'voice' => ['nullable', 'string', Rule::in($voices)],
             'creative_direction' => ['nullable', 'string', 'max:500'],
-            'pronunciation_mode' => ['nullable', 'in:original,automatic,manual'],
-            'singing_version' => ['nullable', 'required_if:pronunciation_mode,manual', 'string', \App\Services\LyricsCharacterCount::limit(app(AdminSettingsService::class)->lyricsMaxChars())],
             'song_length' => ['nullable', 'integer', Rule::in(array_keys(LyriaModeResolver::SONG_LENGTH_MODES))],
             'pashto_mode' => ['nullable', Rule::in(array_values(LyriaModeResolver::SONG_LENGTH_MODES))],
             'mismatch_decision' => ['nullable', 'in:continued,switched'],
@@ -95,18 +85,6 @@ class SongController extends Controller
         $detectedScript = app(LyricsLanguageDetector::class)->detect($validated['lyrics'], $validated['language']);
 
         $user = $request->user();
-        $pronunciationMode = $validated['language'] === 'ps' ? ($validated['pronunciation_mode'] ?? 'automatic') : 'original';
-        $singingVersion = $pronunciationMode === 'manual' ? ($validated['singing_version'] ?? null) : null;
-        $preparationEvidence = ['source' => $pronunciationMode === 'original' ? 'original_bypass' : 'manual_selection'];
-        if ($pronunciationMode === 'automatic') {
-            try {
-                $singingVersion = app(PashtoPreparationService::class)->reviewedVersion($validated['lyrics'], (string) $user->id, $validated['singing_version'] ?? null);
-                $preparationEvidence = app(PashtoPreparationService::class)->reviewedEvidence($validated['lyrics'], (string) $user->id, $singingVersion);
-            } catch (\RuntimeException) {
-                throw ValidationException::withMessages(['singing_version' => 'Prepare and review the Singing Version for these lyrics, or choose Original or Manual.']);
-            }
-        }
-
         $job = app(PaidSubmissionService::class)->claim(
             $request, $validated, GenerateSongJob::class,
             create: function (string $id) use ($user, $validated) {
@@ -139,10 +117,7 @@ class SongController extends Controller
         }
 
         try {
-            app(\App\Services\GenerationRetryService::class)->rememberAudio($result['job'], $validated['lyrics'], $pronunciationMode, $singingVersion);
-            if ($validated['language'] === 'ps') {
-                $result['job']->update(['request_metadata' => [...($result['job']->request_metadata ?? []), 'pronunciation_mode' => $pronunciationMode, 'singing_version' => $singingVersion, 'original_lyrics' => $validated['lyrics'], 'preparation_evidence' => $preparationEvidence]]);
-            }
+            app(\App\Services\GenerationRetryService::class)->rememberAudio($result['job'], $validated['lyrics']);
 
             GenerateSongJob::dispatch($result['job']->id, [
                 'user_id' => $user->id, 'generation_job_id' => $result['job']->id, 'lyrics' => $validated['lyrics'],
@@ -150,8 +125,6 @@ class SongController extends Controller
                 'voice' => $validated['voice'] ?? 'no_preference', 'creative_direction' => $validated['creative_direction'] ?? '',
                 'generation_mode' => $generationMode,
                 'detected_script' => $detectedScript['script'] ?? null,
-                'pronunciation_mode' => $pronunciationMode, 'singing_version' => $singingVersion,
-                ...($validated['language'] === 'ps' ? ['preparation_evidence' => $preparationEvidence] : []),
             ])->onQueue('ai-generation');
         } catch (\Throwable) {
             app(GenerationTerminalService::class)->fail($result['job']->id, 'queue_dispatch_failed');

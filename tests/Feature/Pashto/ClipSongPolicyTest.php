@@ -12,13 +12,9 @@ use App\Services\AI\AIService;
 use App\Services\AI\LyriaModeResolver;
 use App\Services\AudioValidationService;
 use App\Services\CreditService;
-use App\Services\PashtoPreparationService;
-use App\Services\PashtoTextNormalizer;
 use App\Services\PromptService;
-use App\Services\PronunciationService;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Bus;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Schema;
@@ -75,22 +71,15 @@ class ClipSongPolicyTest extends TestCase
         DB::table('admin_settings')->insert([
             ['key' => 'lyria_song_mode', 'value' => 'dev_pro_180', 'cast' => 'string'],
             ['key' => 'credit_cost_song', 'value' => '17', 'cast' => 'int'],
-            ['key' => 'pashto_preparation_enabled', 'value' => '1', 'cast' => 'bool'], // Existing ON-flow tests.
         ]);
         config(['app.key' => 'base64:'.base64_encode(str_repeat('s', 32)), 'ai.gemini.api_key' => 'synthetic-only', 'logging.default' => 'null']);
         Bus::fake();
         Http::preventStrayRequests();
-        $dictionary = Mockery::mock(PronunciationService::class, [app(PashtoTextNormalizer::class)])->makePartial();
-        $dictionary->shouldReceive('injectHints')->andReturn('')->byDefault();
-        $dictionary->shouldReceive('preparationGuidance')->andReturn([]);
-        $this->app->instance(PronunciationService::class, $dictionary);
     }
 
     public function test_all_languages_and_lengths_reserve_selected_cost_and_reach_provider_with_correct_duration(): void
     {
         config(['analytics.posthog_token' => null]);
-        DB::table('admin_settings')->where('key', 'pashto_preparation_enabled')->update(['value' => '0']);
-        app(AdminSettingsService::class)->flush('pashto_preparation_enabled');
         $settings = app(AdminSettingsService::class);
         foreach ([30 => 17, 60 => 17, 180 => 34] as $seconds => $default) {
             self::assertSame($default, $settings->songCreditCost($seconds));
@@ -144,8 +133,6 @@ class ClipSongPolicyTest extends TestCase
     public function test_v2_defaults_insufficient_balance_and_v1_duration_pricing_are_preserved(): void
     {
         config(['analytics.posthog_token' => null]);
-        DB::table('admin_settings')->where('key', 'pashto_preparation_enabled')->update(['value' => '0']);
-        app(AdminSettingsService::class)->flush('pashto_preparation_enabled');
         foreach (['ps' => 'dev_clip_30', 'en' => 'dev_pro_60', 'ja' => 'dev_pro_60'] as $language => $mode) {
             $user = User::factory()->create(['credit_balance' => 200, 'is_active' => true, 'role' => 'admin']);
             $this->actingAs($user)->post(route('create.song'), ['submission_token' => (string) Str::uuid(), 'language' => $language, 'lyrics' => 'Synthetic default'])->assertSessionHasNoErrors();
@@ -194,8 +181,6 @@ class ClipSongPolicyTest extends TestCase
     public function test_length_validation_defaults_and_historical_receipt_identity(): void
     {
         config(['analytics.posthog_token' => null]);
-        DB::table('admin_settings')->where('key', 'pashto_preparation_enabled')->update(['value' => '0']);
-        app(AdminSettingsService::class)->flush('pashto_preparation_enabled');
         $user = User::factory()->create(['credit_balance' => 10000, 'is_active' => true, 'role' => 'admin']);
         foreach (\App\Services\LanguageService::SUPPORTED as $language) {
             $base = ['submission_token' => (string) Str::uuid(), 'language' => $language, 'lyrics' => 'Synthetic validation'];
@@ -213,7 +198,6 @@ class ClipSongPolicyTest extends TestCase
             if ($language === 'ps') $input['pashto_mode'] = 'dev_pro_60';
             $validated = $input;
             unset($validated['submission_token']);
-            if ($language === 'ps') $validated += ['pronunciation_mode' => 'original', 'singing_version' => null];
             ksort($validated);
             $expected = \Ramsey\Uuid\Uuid::uuid5(\Ramsey\Uuid\Uuid::NAMESPACE_URL, json_encode([
                 (string) $user->id, trim(parse_url(route('create.song'), PHP_URL_PATH), '/'), strtolower($input['submission_token']), $validated,
@@ -304,8 +288,6 @@ class ClipSongPolicyTest extends TestCase
 
     public function test_v2_duration_selection_reaches_worker_and_provider_while_v1_stays_clip(): void
     {
-        DB::table('admin_settings')->where('key', 'pashto_preparation_enabled')->update(['value' => '0']);
-        app(AdminSettingsService::class)->flush('pashto_preparation_enabled');
         config(['analytics.posthog_token' => null]);
         $audio = $this->syntheticAudio();
         foreach ([['admin', 'dev_pro_60', 60, 'lyria-3-pro-preview'], ['admin', 'dev_clip_30', 30, 'lyria-3-clip-preview'], ['user', null, 30, 'lyria-3-clip-preview']] as [$role, $selection, $seconds, $model]) {
@@ -360,61 +342,12 @@ class ClipSongPolicyTest extends TestCase
             $prompt = app(PromptService::class)->buildSongPrompt(['lyrics' => '[SELECTED LYRICS]', 'language' => $language, 'style' => 'romantic', 'voice' => 'female', 'title' => 'Verification', 'creative_direction' => 'Warm acoustic arrangement.']);
             self::assertSame($hash, hash('sha256', $prompt), $case);
         }
-        self::assertSame('d905c6248ccf316ae744c04731d2deb426b881a1396a5c1849aa47e321492885', hash_file('sha256', resource_path('prompts/pashto-music-pronunciation.txt')));
-        self::assertSame('d9a7846a17d780ff632b54688f86a5291915933335c7aef980086c410ad5dde3', hash_file('sha256', resource_path('prompts/pashto-music-consistency.txt')));
-    }
-
-    public function test_create_automatic_then_manual_regeneration_use_clip_and_same_admin_credit_price(): void
-    {
-        $user = User::factory()->create(['credit_balance' => 200, 'is_active' => true]);
-        $original = "  مينه\r\nزړه  ";
-        $audio = $this->syntheticAudio();
-        Http::fake(function ($request) use ($audio) {
-            if (str_contains($request->url(), 'lyria-3-clip-preview:generateContent')) {
-                return Http::response(['modelVersion' => 'lyria-3-clip-preview', 'candidates' => [['content' => ['parts' => [['inlineData' => ['data' => base64_encode($audio), 'mimeType' => 'audio/mpeg']]]]]]]);
-            }
-            self::assertStringContainsString('gemini-flash-latest:generateContent', $request->url());
-
-            return Http::response(['candidates' => [['content' => ['parts' => [['text' => '{"edits":[],"reviewed_lines":[0,1],"final_review_complete":true}']]]]]]);
-        });
-        $prepared = app(PashtoPreparationService::class)->prepare($original, (string) $user->id);
-        $this->actingAs($user)->post(route('create.song'), ['submission_token' => (string) Str::uuid(), 'lyrics' => $original, 'language' => 'ps', 'style' => 'modern_emotional', 'voice' => 'female', 'legal' => '1', 'pronunciation_mode' => 'automatic', 'singing_version' => $prepared])->assertRedirect()->assertSessionHasNoErrors();
-        $queued = Bus::dispatched(GenerateSongJob::class)->last();
-        $this->runJob($queued);
-        $clip = Clip::firstOrFail();
-        $job = GenerationJob::firstOrFail();
-        self::assertSame($original, $clip->lyrics_input);
-        self::assertSame('done', $job->status);
-        self::assertSame(17, $job->credits_charged);
-        $this->assertTrace($job);
-        $manual = "  مِينه\r\nزړه  ";
-        $this->post(route('studio.audio.regenerate', $clip), ['submission_token' => (string) Str::uuid(), 'style' => 'pashto_folk', 'voice' => 'male', 'pronunciation_mode' => 'manual', 'singing_version' => $manual])->assertRedirect()->assertSessionHasNoErrors();
-        $queued = Bus::dispatched(GenerateSongJob::class)->last();
-        $id = (new \ReflectionProperty($queued, 'generationJobId'))->getValue($queued);
-        $this->runJob($queued);
-        $regenerated = GenerationJob::findOrFail($id);
-        self::assertSame('done', $regenerated->status);
-        $this->assertTrace($regenerated);
-        self::assertSame($manual, $regenerated->request_metadata['singing_version']);
-        self::assertSame($original, $clip->fresh()->lyrics_input);
-        self::assertSame(166, $user->fresh()->credit_balance);
-        self::assertSame(2, DB::table('credit_transactions')->where('type', 'debit')->count());
-        self::assertSame([40000, 40000], DB::table('provider_exposures')->pluck('authorized_micro_usd')->all());
-        Http::assertSentCount(3); // One existing preparation workflow plus two music requests, all mocked.
-        Http::assertSent(function ($request) use ($manual) {
-            if (! str_contains($request->url(), 'lyria-3-clip-preview:generateContent') || ! isset($request['contents'])) {
-                return false;
-            }
-
-            return str_contains($request['contents'][0]['parts'][0]['text'], "Lyrics:\n{$manual}\n");
-        });
-        self::assertSame('17', DB::table('admin_settings')->where('key', 'credit_cost_song')->value('value'));
     }
 
     public function test_queue_retry_keeps_clip_resolution_and_transport_duplicate_guard(): void
     {
         $user = User::factory()->create(['credit_balance' => 200, 'is_active' => true]);
-        $this->actingAs($user)->post(route('create.song'), ['submission_token' => (string) Str::uuid(), 'lyrics' => 'مينه', 'language' => 'ps', 'legal' => '1', 'pronunciation_mode' => 'original'])->assertRedirect()->assertSessionHasNoErrors();
+        $this->actingAs($user)->post(route('create.song'), ['submission_token' => (string) Str::uuid(), 'lyrics' => 'مينه', 'language' => 'ps', 'legal' => '1'])->assertRedirect()->assertSessionHasNoErrors();
         $queued = Bus::dispatched(GenerateSongJob::class)->last();
         Http::fake(['*' => Http::response(['modelVersion' => 'lyria-3-clip-preview', 'candidates' => [['content' => ['parts' => [['inlineData' => ['data' => base64_encode($this->syntheticAudio())]]]]]]])]);
         $validation = Mockery::mock(AudioValidationService::class)->makePartial();
@@ -444,7 +377,7 @@ class ClipSongPolicyTest extends TestCase
     public function test_provider_failure_releases_same_admin_credit_reservation_without_charge(): void
     {
         $user = User::factory()->create(['credit_balance' => 200, 'is_active' => true]);
-        $this->actingAs($user)->post(route('create.song'), ['submission_token' => (string) Str::uuid(), 'lyrics' => 'مينه', 'language' => 'ps', 'legal' => '1', 'pronunciation_mode' => 'original'])->assertRedirect()->assertSessionHasNoErrors();
+        $this->actingAs($user)->post(route('create.song'), ['submission_token' => (string) Str::uuid(), 'lyrics' => 'مينه', 'language' => 'ps', 'legal' => '1'])->assertRedirect()->assertSessionHasNoErrors();
         Http::fake(['*' => Http::response(['error' => ['code' => 503]], 503)]);
         $this->runJob(Bus::dispatched(GenerateSongJob::class)->last());
         self::assertSame('released', DB::table('credit_reservations')->value('status'));
@@ -474,31 +407,19 @@ class ClipSongPolicyTest extends TestCase
         }
     }
 
-    public function test_default_off_uses_only_original_with_invisible_cleaning_hints_and_one_clip_call(): void
+    public function test_clip_passes_user_lyrics_with_invisible_characters_unchanged(): void
     {
-        DB::table('admin_settings')->where('key', 'pashto_preparation_enabled')->delete();
-        app(AdminSettingsService::class)->flush('pashto_preparation_enabled');
-        self::assertFalse(app(AdminSettingsService::class)->pashtoPreparationEnabled());
         $original = "  مِينه\u{200B}\r\nزړه\u{200C}  ";
-        $sent = "  مِينه\r\nزړه  ";
-        $dictionary = app(PronunciationService::class);
-        $dictionary->shouldReceive('injectHints')->with($sent, 'ps')->andReturn('Synthetic approved pronunciation note.');
+        $sent = $original;
         $user = User::factory()->create(['credit_balance' => 200, 'is_active' => true]);
-        // A stale/forged Singing Version cannot activate preparation or replace original text.
-        $this->actingAs($user)->post(route('create.song'), ['submission_token' => (string) Str::uuid(), 'lyrics' => $original, 'language' => 'ps', 'legal' => '1', 'pronunciation_mode' => 'automatic', 'singing_version' => 'DIFFERENT PREPARED TEXT'])->assertRedirect()->assertSessionHasNoErrors();
+        $this->actingAs($user)->post(route('create.song'), ['submission_token' => (string) Str::uuid(), 'lyrics' => $original, 'language' => 'ps', 'legal' => '1'])->assertRedirect()->assertSessionHasNoErrors();
         Http::fake(['*' => Http::response(['modelVersion' => 'lyria-3-clip-preview', 'candidates' => [['content' => ['parts' => [['inlineData' => ['data' => base64_encode($this->syntheticAudio())]]]]]]])]);
         $queued = Bus::dispatched(GenerateSongJob::class)->last();
-        $params = (new \ReflectionProperty($queued, 'params'))->getValue($queued);
-        $id = (new \ReflectionProperty($queued, 'generationJobId'))->getValue($queued);
-        self::assertSame('original', $params['pronunciation_mode']);
-        // Even a retained queue payload from the previous architecture is forced to original while OFF.
-        $this->runJob(new GenerateSongJob($id, array_merge($params, ['pronunciation_mode' => 'manual', 'singing_version' => 'DIFFERENT PREPARED TEXT'])));
+        $this->runJob($queued);
         $job = GenerationJob::firstOrFail();
         self::assertSame('done', $job->status);
-        self::assertSame('original', $job->request_metadata['pronunciation_mode']);
-        self::assertSame('preparation_disabled_original', $job->request_metadata['preparation_evidence']['source']);
         self::assertSame($original, Clip::firstOrFail()->lyrics_input);
-        self::assertSame(17, $job->credits_charged);
+        self::assertSame(app(AdminSettingsService::class)->songCreditCost(30), $job->credits_charged);
         self::assertSame(0, DB::table('ai_usage_logs')->where('capability', 'transcribe')->count());
         $this->assertTrace($job);
         self::assertSame(1, Http::recorded()->filter(fn ($pair) => str_contains($pair[0]->url(), 'lyria-3-clip-preview:generateContent'))->count());
@@ -510,81 +431,26 @@ class ClipSongPolicyTest extends TestCase
             $text = $data['contents'][0]['parts'][0]['text'];
             self::assertStringContainsString('/models/lyria-3-clip-preview:generateContent', $request->url());
             self::assertStringContainsString("Lyrics:\n{$sent}\n", $text);
-            self::assertStringNotContainsString('DIFFERENT PREPARED TEXT', $text);
-            self::assertStringContainsString('Synthetic approved pronunciation note.', $text);
-            foreach (['pashto-music-pronunciation.txt', 'pashto-music-consistency.txt'] as $name) {
-                self::assertSame(1, substr_count($text, rtrim(file_get_contents(resource_path('prompts/'.$name)), "\r\n")));
-            }
+            self::assertStringNotContainsString('Pronunciation notes:', $text);
 
             return true;
         });
     }
 
-    public function test_disabled_preparation_preview_and_service_do_not_read_preparation_cache_or_send(): void
+    public function test_regeneration_uses_saved_original_lyrics(): void
     {
-        $this->mock(AdminSettingsService::class)->shouldReceive('pashtoPreparationEnabled')->andReturn(false);
-        Cache::shouldReceive('get')->never();
-        Cache::shouldReceive('lock')->never();
-        Cache::shouldReceive('put')->never();
-        $service = app(PashtoPreparationService::class);
-        foreach (['prepare', 'reviewedVersion', 'reviewedEvidence'] as $method) {
-            try {
-                $service->$method('مينه', 'synthetic-user', 'مينه');
-                self::fail('Disabled service accepted preparation');
-            } catch (\RuntimeException $error) {
-                self::assertSame('Pashto pronunciation preparation is disabled.', $error->getMessage());
-            }
-        }
-        $user = User::factory()->create(['credit_balance' => 200, 'is_active' => true]);
-        $this->actingAs($user)->postJson(route('create.pronunciation-preview'), ['language' => 'ps', 'lyrics' => 'مينه'])->assertStatus(403);
-        Http::assertNothingSent();
-        self::assertSame(0, DB::table('ai_usage_logs')->count());
-    }
-
-    public function test_old_manual_singing_version_stays_readable_and_regenerates_original_when_off(): void
-    {
-        DB::table('admin_settings')->where('key', 'pashto_preparation_enabled')->delete();
         $user = User::factory()->create(['credit_balance' => 200, 'is_active' => true]);
         $clip = Clip::create(['user_id' => $user->id, 'title' => 'Synthetic old clip', 'lyrics_input' => 'مينه', 'language' => 'ps', 'status' => 'ready', 'visibility' => 'private', 'slug' => (string) Str::uuid()]);
         Storage::disk('media_private')->put('old.mp3', $this->syntheticAudio());
         MediaAsset::create(['user_id' => $user->id, 'clip_id' => $clip->id, 'type' => 'song_audio', 'storage_disk' => 'media_private', 'storage_key' => 'old.mp3', 'is_primary' => true, 'lifecycle_status' => 'ready']);
-        $old = GenerationJob::create(['user_id' => $user->id, 'clip_id' => $clip->id, 'job_class' => GenerateSongJob::class, 'status' => 'done', 'request_metadata' => ['pronunciation_mode' => 'manual', 'original_lyrics' => 'مينه', 'singing_version' => 'مِينه']]);
-        $this->actingAs($user)->get(route('studio.show', $clip))->assertOk()->assertSee('data-retained-singing-version', false)->assertSee('مِينه')->assertDontSee('data-pashto-preparation', false)->assertDontSee('data-prepare', false);
+        $this->actingAs($user)->get(route('studio.show', $clip))->assertOk()->assertDontSee('data-retained-singing-version', false)->assertDontSee('data-pashto-preparation', false)->assertDontSee('data-prepare', false);
         $this->post(route('studio.audio.regenerate', $clip), ['submission_token' => (string) Str::uuid()])->assertSessionHasNoErrors()->assertRedirect();
         $queued = Bus::dispatched(GenerateSongJob::class)->last();
         $params = (new \ReflectionProperty($queued, 'params'))->getValue($queued);
-        self::assertSame('original', $params['pronunciation_mode']);
-        self::assertNull($params['singing_version']);
         Http::fake(['*' => Http::response(['modelVersion' => 'lyria-3-clip-preview', 'candidates' => [['content' => ['parts' => [['inlineData' => ['data' => base64_encode($this->syntheticAudio())]]]]]]])]);
         $this->runJob($queued);
-        self::assertSame('مِينه', $old->fresh()->request_metadata['singing_version']);
-        $this->get(route('studio.show', $clip))->assertOk()->assertSee('data-retained-singing-version', false)->assertSee('مِينه');
+        $this->get(route('studio.show', $clip))->assertOk()->assertDontSee('data-retained-singing-version', false);
         self::assertSame(1, Http::recorded()->filter(fn ($pair) => str_contains($pair[0]->url(), 'lyria-3-clip-preview:generateContent'))->count());
-    }
-
-    public function test_on_off_pages_preserve_fixed_duration_and_emit_browser_fixtures(): void
-    {
-        view()->share('errors', new ViewErrorBag);
-        foreach ([false, true] as $enabled) {
-            DB::table('admin_settings')->where('key', 'pashto_preparation_enabled')->update(['value' => $enabled ? '1' : '0']);
-            app(AdminSettingsService::class)->flush('pashto_preparation_enabled');
-            foreach (['en', 'ps', 'fa'] as $locale) {
-                $this->actingAs(new User(['name' => 'Synthetic check', 'credit_balance' => 100, 'locale' => 'ps']));
-                app()->setLocale($locale);
-                $html = view('pages.create.index', ['direction' => $locale === 'en' ? 'ltr' : 'rtl', 'isRtl' => $locale !== 'en', 'songCost' => 17, 'bedCost' => 5, 'songSpendable' => 100, 'lyricsMax' => 3000])->render();
-                self::assertStringContainsString('data-duration-seconds="30"', $html);
-                if ($enabled) {
-                    self::assertStringContainsString('data-pashto-preparation', $html);
-                } else {
-                    foreach (['data-pashto-preparation', 'data-prepare', 'data-replace-draft', 'data-original-bypass', 'Automatic Pashto pronunciation'] as $marker) {
-                        self::assertStringNotContainsString($marker, $html);
-                    }
-                }
-                if ($directory = getenv('SHRANG_BROWSER_EVIDENCE_DIR')) {
-                    file_put_contents($directory.'/create-'.($enabled ? 'on' : 'off').'-'.$locale.'.html', $html);
-                }
-            }
-        }
     }
 
     private function syntheticAudio(): string
@@ -600,7 +466,7 @@ class ClipSongPolicyTest extends TestCase
 
     private function runJob(GenerateSongJob $job, ?AudioValidationService $validation = null): void
     {
-        $job->handle(app(AIService::class), app(PromptService::class), app(PronunciationService::class), app(CreditService::class), $validation ?? new AudioValidationService);
+        $job->handle(app(AIService::class), app(PromptService::class), app(CreditService::class), $validation ?? new AudioValidationService);
     }
 
     private function assertTrace(GenerationJob $job): void

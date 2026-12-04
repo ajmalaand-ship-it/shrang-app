@@ -114,21 +114,6 @@
     </div>
     <div class="sh-card">
         <div class="sh-card__body">
-            <h2 class="sh-heading-sm">Pashto pronunciation preparation</h2>
-            <p class="sh-text-muted">OFF by default: Pashto songs use original lyrics. ON restores the Singing Version workflow and may incur preparation AI costs. Existing saved versions are retained.</p>
-            <form method="POST" action="{{ route('admin.settings.update') }}">
-                @csrf
-                <input type="hidden" name="key" value="{{ \App\Services\AdminSettingsService::PASHTO_PREPARATION_KEY }}">
-                <select name="value" class="sh-input" aria-label="Pashto pronunciation preparation">
-                    <option value="0" @selected(!($pashtoPreparationEnabled ?? false))>OFF — original lyrics</option>
-                    <option value="1" @selected($pashtoPreparationEnabled ?? false)>ON — Singing Version</option>
-                </select>
-                <button type="submit" class="sh-btn sh-btn--sm sh-btn--primary">Save</button>
-            </form>
-        </div>
-    </div>
-    <div class="sh-card">
-        <div class="sh-card__body">
             @php
                 $settingUi = [
                     'lyrics_max_chars' => ['unit' => 'characters', 'min' => 1, 'confirmation' => null],

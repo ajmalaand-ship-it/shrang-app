@@ -15,7 +15,6 @@ use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\Auth\ResetPasswordController;
 use App\Http\Controllers\Creation\BedMusicController;
 use App\Http\Controllers\Creation\CreateController;
-use App\Http\Controllers\Creation\PronunciationPreviewController;
 use App\Http\Controllers\Creation\SongController;
 use App\Http\Controllers\Creation\UploadController;
 use App\Http\Controllers\DashboardController;
@@ -114,7 +113,6 @@ Route::middleware(['auth'])->group(function () {
     Route::post('/create/lyrics', \App\Http\Controllers\Creation\LyricsController::class)->middleware(['verified', 'throttle:lyrics-writing'])->name('create.lyrics');
     Route::get('/create/pricing', \App\Http\Controllers\Creation\PricingController::class)->name('create.pricing');
     Route::post('/create/song', [SongController::class, 'store'])->middleware('verified.generation')->name('create.song');
-    Route::post('/create/pronunciation-preview', PronunciationPreviewController::class)->middleware(['verified.generation', 'throttle:20,60,pashto-preparation:'])->name('create.pronunciation-preview');
     Route::post('/create/bed', [BedMusicController::class, 'store'])->middleware('verified.generation')->name('create.bed');
     Route::post('/create/upload', [UploadController::class, 'store'])->name('create.upload');
 

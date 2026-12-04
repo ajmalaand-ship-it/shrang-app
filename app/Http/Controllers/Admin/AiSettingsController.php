@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\AdminSetting;
 use App\Services\AdminSettingsService;
-use App\Services\PashtoLongSong;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -49,18 +48,6 @@ class AiSettingsController extends Controller
             $this->settings->set($key, $allowed, $actor);
 
             return redirect()->route('admin.ai.index')->with('success', '3-minute song languages saved.');
-        }
-        if ($request->input('key') === PashtoLongSong::SETTING) {
-            $value = $request->validate(['value' => ['required', 'in:0,1']])['value'];
-            $key = PashtoLongSong::SETTING;
-            $actor = (string) $request->user()->id;
-            AdminSetting::firstOrCreate(['key' => $key], [
-                'value' => '0', 'cast' => 'bool', 'group' => 'ai',
-                'label' => 'Pashto harakat (60s and 3min)', 'is_public' => false, 'updated_by' => $actor,
-            ]);
-            $this->settings->set($key, $value, $actor);
-
-            return redirect()->route('admin.ai.index')->with('success', 'Pashto harakat setting saved.');
         }
         if ($request->input('key') === AdminSettingsService::NEW_VOICE_CHOICES) {
             $mode = $request->validate(['value' => ['required', 'in:off,preview,on']])['value'];
@@ -117,7 +104,7 @@ class AiSettingsController extends Controller
             'lyrics_topic_max_chars' => ['required', 'integer', 'min:1', 'max:10000'],
             'lyrics_max_chars' => ['required', 'integer', 'min:1', 'max:10000'],
             'lyrics_diacritics_languages' => ['sometimes', 'array'],
-            'lyrics_diacritics_languages.*' => ['string', 'distinct', \Illuminate\Validation\Rule::in(\App\Services\LanguageService::SUPPORTED)],
+            'lyrics_diacritics_languages.*' => ['string', 'distinct', \Illuminate\Validation\Rule::in(array_diff(\App\Services\LanguageService::SUPPORTED, ['ps']))],
             'lyrics_enabled' => ['required', 'boolean'],
             'lyrics_provider' => ['required', 'in:gemini'],
             'lyrics_model' => ['required', 'string', 'max:100', 'regex:/\Agemini-[a-zA-Z0-9._-]{1,90}\z/'],

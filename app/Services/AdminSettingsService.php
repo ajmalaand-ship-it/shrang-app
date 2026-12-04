@@ -18,7 +18,6 @@ class AdminSettingsService
         return (int) $this->get('credit_cost_song_'.$seconds, self::SONG_LENGTH_COSTS[$seconds]);
     }
 
-    public const PASHTO_PREPARATION_KEY = 'pashto_preparation_enabled';
     public const CREATE_V2_KEY = 'create_v2_enabled';
     public const LYRIC_WAVE_KEY = 'reel_lyric_wave_enabled';
 
@@ -31,11 +30,6 @@ class AdminSettingsService
     {
         return isset(Reels\ReelTemplates::LYRICS[$template])
             && filter_var($this->get(Reels\ReelTemplates::setting($template), false), FILTER_VALIDATE_BOOLEAN);
-    }
-
-    public function pashtoPreparationEnabled(): bool
-    {
-        return filter_var($this->get(self::PASHTO_PREPARATION_KEY, false), FILTER_VALIDATE_BOOLEAN);
     }
 
     public function createV2Enabled(): bool
@@ -154,8 +148,8 @@ class AdminSettingsService
 
     public function lyricsDiacriticsLanguages(): array
     {
-        $languages = $this->get('lyrics_diacritics_languages', ['ps', 'ur', 'fa_af', 'fa_ir', 'ar']);
-        return is_array($languages) ? $languages : [];
+        $languages = $this->get('lyrics_diacritics_languages', ['ur', 'fa_af', 'fa_ir', 'ar']);
+        return is_array($languages) ? array_values(array_diff($languages, ['ps'])) : [];
     }
 
     public function lyricsMaxChars(): int

@@ -6,13 +6,13 @@ use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
-/** Capture before global trimming; only a confirmed Pashto controller restores these fields. */
-final class PreservePashtoLyrics
+/** Capture before global trimming; song submission and regeneration restore the original lyrics. */
+final class PreserveSongLyrics
 {
     public function handle(Request $request, Closure $next): Response
     {
-        if ($request->isMethod('POST') && $request->is('create/song', 'create/pronunciation-preview', 'studio/*/audio/regenerate')) {
-            $request->attributes->set(self::class, $request->only(['lyrics', 'singing_version']));
+        if ($request->isMethod('POST') && $request->is('create/song', 'studio/*/audio/regenerate')) {
+            $request->attributes->set(self::class, $request->only(['lyrics']));
         }
 
         return $next($request);

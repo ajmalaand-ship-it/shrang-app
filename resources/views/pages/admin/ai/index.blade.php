@@ -30,22 +30,6 @@
     <form method="POST" action="{{ route('admin.ai.update') }}" class="sh-card">
         <div class="sh-card__body">
             @csrf
-            <input type="hidden" name="key" value="{{ \App\Services\PashtoLongSong::SETTING }}">
-            <label class="sh-label" for="pashto-harakat">Pashto harakat (60s and 3min)</label>
-            <select id="pashto-harakat" name="value" class="sh-input">
-                @php
-                    $harakat = app(\App\Services\AdminSettingsService::class)->get(\App\Services\PashtoLongSong::SETTING, false);
-                @endphp
-                <option value="0" @selected(!$harakat)>Off</option>
-                <option value="1" @selected($harakat)>On</option>
-            </select>
-            <button class="sh-btn sh-btn--primary" type="submit">Save Pashto harakat setting</button>
-        </div>
-    </form>
-
-    <form method="POST" action="{{ route('admin.ai.update') }}" class="sh-card">
-        <div class="sh-card__body">
-            @csrf
             <input type="hidden" name="key" value="{{ \App\Services\AdminSettingsService::THREE_MINUTE_LANGUAGES }}">
             <fieldset>
                 <legend>Languages allowed for 3-minute songs</legend>
@@ -85,7 +69,7 @@
                 @foreach(\App\Services\AdminSettingsService::LYRICS_TIMEOUTS as $seconds=>$default)
                 <div class="sh-field"><label class="sh-label" for="lyrics-timeout-{{ $seconds }}">Writing timeout for {{ $seconds === 180 ? '3-minute' : $seconds.'-second' }} songs (seconds)</label><input class="sh-input" id="lyrics-timeout-{{ $seconds }}" name="lyrics_timeout_{{ $seconds }}" type="number" min="5" max="180" required value="{{ old('lyrics_timeout_'.$seconds, $lyricsSettings['lyrics_timeout_'.$seconds]) }}"></div>
                 @endforeach
-                <fieldset><legend>Write pronunciation marks for</legend>@foreach(\App\Services\LyricsPromptService::LANGUAGES as $code=>$label)@if($code !== 'fa')<label><input type="checkbox" name="lyrics_diacritics_languages[]" value="{{ $code }}" @checked(in_array($code, old('lyrics_diacritics_languages', $lyricsSettings['lyrics_diacritics_languages']), true))> {{ $label }}</label> @endif @endforeach</fieldset>
+                <fieldset><legend>Write pronunciation marks for</legend>@foreach(\App\Services\LyricsPromptService::LANGUAGES as $code=>$label)@if(!in_array($code, ['fa','ps'], true))<label><input type="checkbox" name="lyrics_diacritics_languages[]" value="{{ $code }}" @checked(in_array($code, old('lyrics_diacritics_languages', $lyricsSettings['lyrics_diacritics_languages']), true))> {{ $label }}</label> @endif @endforeach</fieldset>
                 <div class="sh-field"><label class="sh-label" for="lyrics-model">Model</label><input class="sh-input" id="lyrics-model" name="lyrics_model" maxlength="100" required value="{{ old('lyrics_model', $lyricsSettings['lyrics_model']) }}"></div>
                 <div class="sh-field"><label class="sh-label" for="lyrics-rate">Requests per hour per user</label><input class="sh-input" id="lyrics-rate" name="lyrics_rate_limit_per_hour" type="number" min="1" max="1000" required value="{{ old('lyrics_rate_limit_per_hour', $lyricsSettings['lyrics_rate_limit_per_hour']) }}"></div>
                 <details><summary>Per-language provider overrides (optional)</summary>

@@ -6,15 +6,7 @@ use App\Services\AI\LyriaModeResolver;
 
 class PromptService
 {
-    private PronunciationService $pronunciation;
-
-    private AdminSettingsService $settings;
-
-    public function __construct(PronunciationService $pronunciation, AdminSettingsService $settings)
-    {
-        $this->pronunciation = $pronunciation;
-        $this->settings = $settings;
-    }
+    public function __construct(private readonly AdminSettingsService $settings) {}
 
     /**
      * Resolves the language-aware song policy to a target duration in seconds.
@@ -134,7 +126,6 @@ class PromptService
         $direction = $this->normalizeCreativeDirection((string) ($params['creative_direction'] ?? ''));
         $langLabel = $this->languageLabels[$language] ?? $language;
         $styleLabel = $this->getStylesForLanguage($language)[$style] ?? $style;
-        $hints = $params['pronunciation_notes'] ?? $this->pronunciation->injectHints((string) ($params['original_lyrics'] ?? $lyrics), $language);
         $seconds = $this->songDurationSeconds($language, $params['generation_mode'] ?? null);
         $lengthPhrase = $seconds >= 180 ? 'about 3 minutes (around 180 seconds), a full-length song with intro, verses, chorus, and a bridge' : ($seconds >= 60 ? "about {$seconds} seconds" : 'about 30 seconds');
         $prompt = "Create an original song of {$lengthPhrase}.\n";
@@ -155,28 +146,8 @@ class PromptService
         if ($direction) {
             $prompt .= "Creative direction: {$direction}\n";
         }
-        if ($language === 'ps') {
-            $instructionsPath = resource_path('prompts/pashto-music-pronunciation.txt');
-            if (! is_readable($instructionsPath) || ($instructions = file_get_contents($instructionsPath)) === false || trim($instructions) === '') {
-                throw new \RuntimeException('Pashto vocal pronunciation instructions are unavailable.');
-            }
-            $prompt .= rtrim($instructions, "\r\n")."\n\n";
-            $consistencyPath = resource_path('prompts/pashto-music-consistency.txt');
-            if (! is_readable($consistencyPath) || ($consistency = file_get_contents($consistencyPath)) === false || trim($consistency) === '') {
-                throw new \RuntimeException('Pashto pronunciation consistency instructions are unavailable.');
-            }
-            $prompt .= rtrim($consistency, "\r\n")."\n\n";
-            $prompt .= "Retain the supplied words' native dialect, including retroflex consonant distinctions and natural consonant clusters.\n";
-            $prompt .= "Begin singing the first supplied line immediately, within approximately two seconds; no long instrumental lead-in. Keep vocals prominent, clear and intelligible throughout the selected musical style, voice and duration.\n";
-            $prompt .= "Diacritics and phonetic spellings guide pronunciation; do not normalize them away. Do not add spoken explanations. Interpret pronunciation notes only where consistent with these exact lyrics and context; never undo the user's manual spelling.\n";
-        }
         $prompt .= "Lyrics:\n{$lyrics}\n";
-        if ($hints) {
-            $prompt .= "Pronunciation notes: {$hints}\n";
-        }
-        $prompt .= $language === 'ps'
-            ? "Do not imitate any existing artist or song.\n"
-            : "Sing the lyrics exactly as written. Do not translate or rewrite them. Do not imitate any existing artist or song.\n";
+        $prompt .= "Sing the lyrics exactly as written. Do not translate or rewrite them. Do not imitate any existing artist or song.\n";
         $prompt .= "Target duration: {$lengthPhrase}.\n";
 
         return trim($prompt);

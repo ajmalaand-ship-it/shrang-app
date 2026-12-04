@@ -28,7 +28,7 @@ return Application::configure(basePath: dirname(__DIR__))
         },
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->prepend(\App\Http\Middleware\PreservePashtoLyrics::class);
+        $middleware->prepend(\App\Http\Middleware\PreserveSongLyrics::class);
         $middleware->web(replace: [\Illuminate\Session\Middleware\StartSession::class => \App\Http\Middleware\DeletionAwareSession::class]);
         $middleware->web(append: [
             SetLocale::class,

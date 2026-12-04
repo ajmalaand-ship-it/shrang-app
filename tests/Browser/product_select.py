@@ -37,7 +37,7 @@ with sync_playwright() as p:
   for locale in ['en','ps','fa']:
    load('create-'+locale);page.locator('[data-mode="song"]').click()
    for select in page.locator('select[data-shrang-select]').all():hidden(select)
-   language=page.locator('#song-language');style=page.locator('#song-style');pron=page.locator('#pronunciation-mode')
+   language=page.locator('#song-language');style=page.locator('#song-style')
    assert language.input_value()=='en'
    assert style.input_value()==page.evaluate('Object.keys(styles.en)[0]')
    choose(language,'fa_ir')
@@ -54,22 +54,14 @@ with sync_playwright() as p:
    choose(style,'iranian_pop')
    payload=page.locator('#create-song-form').evaluate('e=>Object.fromEntries(new FormData(e))')
    assert payload['language']=='fa_ir' and payload['style']=='iranian_pop'
-   # Language changes still drive the original style table and pronunciation visibility.
+   # Language changes still drive the original style table.
    choose(language,'ps');assert style.input_value()==page.evaluate('Object.keys(styles.ps)[0]')
-   assert pron.get_attribute('type')=='hidden' and pron.input_value()=='automatic'
    payload=page.locator('#create-song-form').evaluate('e=>Object.fromEntries(new FormData(e))')
-   assert payload['language']=='ps' and payload['pronunciation_mode']=='automatic'
+   assert payload['language']=='ps'
    assert payload['style']==page.evaluate('Object.keys(styles.ps)[0]')
    assert page.locator('input[type="radio"][name="voice"]').count()>0
    if width in [390,320] and locale in ['en','ps']:page.screenshot(path='/tmp/product-select-'+locale+'-'+str(width)+'.png')
    page.keyboard.press('Escape')
-   page.locator('#song-lyrics').fill('Synthetic pronunciation input')
-   page.evaluate("() => { window.fetch=async (url,options)=>{window.previewRequest=JSON.parse(options.body);return {ok:true,json:async()=>({singing_version:'Synthetic derived version'})}}; }")
-   page.locator('[data-review]').evaluate('e=>e.open=true')
-   page.locator('[data-prepare]').click()
-   expect(page.locator('[data-preparation-status]')).to_contain_text('ready')
-   assert pron.input_value()=='automatic' and page.locator('#singing-version').input_value()=='Synthetic derived version'
-   assert page.evaluate('previewRequest.lyrics')=='Synthetic pronunciation input'
    counts['create_layouts']+=1
   for direction in ['ltr','rtl']:
    load('product-selects',direction)
