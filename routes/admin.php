@@ -32,6 +32,10 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin', 'audit'])->
     Route::post('/voice-test/{take}/vote', [VoiceTestController::class, 'vote'])->withoutMiddleware('audit')->name('voice-test.vote');
 
     Route::get('/pashto-test', [PashtoTestController::class, 'index'])->withoutMiddleware('audit')->name('pashto-test.index');
+    Route::get('/pashto-test/harakat-reliability/audio', [PashtoTestController::class, 'reliabilityAudio'])
+        ->withoutMiddleware('audit')->name('pashto-test.reliability-audio');
+    Route::post('/pashto-test/harakat-reliability/rating', [PashtoTestController::class, 'reliabilityRating'])
+        ->withoutMiddleware('audit')->name('pashto-test.reliability-rating');
     Route::post('/pashto-test/harakat/{line}', [PashtoTestController::class, 'harakatRating'])
         ->where('line', 'line-[1-8]')->withoutMiddleware('audit')->name('pashto-test.harakat-rating');
     Route::get('/pashto-test/three-minute/audio/{slot?}', [PashtoTestController::class, 'threeMinuteAudio'])

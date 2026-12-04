@@ -460,6 +460,26 @@ final class AdminNavigationDashboardTest extends TestCase
                 && $stats['real_errors_today'] === 3);
     }
 
+    public function test_jobs_flag_only_coverage_below_half_after_dispatch(): void
+    {
+        if (! Schema::hasColumn('generation_jobs', 'request_metadata')) {
+            Schema::table('generation_jobs', fn (Blueprint $table) => $table->json('request_metadata')->nullable());
+        }
+        $admin = $this->user('admin');
+        foreach ([1, 2] as $marked) {
+            $this->job($admin, 'done')->update(['request_metadata' => [
+                'pashto_harakat' => ['marked_chunks' => $marked, 'total_chunks' => 4, 'marks_added' => $marked * 10,
+                    'completeness' => $marked === 1 ? 79.9 : 80,
+                    'chunks' => [['model' => 'gemini-3.1-pro-preview', 'completeness' => 79.9]]],
+            ]]);
+        }
+        $response = $this->actingAs($admin)->get(route('admin.jobs.index'))->assertOk()
+            ->assertSeeText('1/4 chunks')->assertSeeText('2/4 chunks')->assertSeeText('10 marks added');
+        self::assertSame(1, substr_count($response->getContent(), 'Under 50% marked'));
+        self::assertSame(1, substr_count($response->getContent(), 'Under 80% complete'));
+        $response->assertSeeText('79.9% complete')->assertSeeText('80% complete');
+    }
+
     public function test_dashboard_truthfully_handles_missing_provider_and_payment_evidence(): void
     {
         $response = $this->actingAs($this->user('admin'))->get(route('admin.dashboard'));

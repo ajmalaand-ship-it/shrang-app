@@ -2,9 +2,17 @@
 
 **Purpose:** The current factual record of Shrang development and operation.
 
-**Last updated:** 2026-12-04 UTC (Step 14 production application).
+**Last updated:** 2026-12-04 UTC (Step 14 harakat completeness).
 
 **Verified baseline before Step 13:** `0283a51d679d7e265688ddc0e80cd33295e08ee6`. The Step 13 completion commit contains the changes reviewed below.
+
+## Step 14 — live full vocalization and completeness
+
+The owner found the live reliability fix better, reported still-unmarked words, and chose to continue listening on live Create. The worker now requests full vocalization, keeps the best valid candidate after completeness-based retries and fallbacks, and shows job and chunk scores in Admin Jobs with an under-80% flag. Job 5b02d3d3’s poem scored 0/99 on the original run, 65/99 on the prior reliability rerun, and 96/99 on the new read-only marking comparison. No music call or new listening page. [Step 14 report](reports/STEP_14_PASHTO_TEST.md#production-full-vocalization-and-completeness)
+
+## Step 14 — harakat reliability after the reported live fallback
+
+Long Pashto songs now mark smaller parallel chunks with safe transplantation of model marks onto matching source letters and per-chunk provider fallback. Admin Jobs records marking coverage and flags dispatched jobs below half. The read-only rerun of job 5b02d3d3’s poem recovered both chunks with Gemini Pro, added 67 marks and kept exact source letters. One private 62.80-second take is available for owner review. Both workers restarted on new PIDs. No commit. [Step 14 report](reports/STEP_14_PASHTO_TEST.md#harakat-reliability-fix-after-job-5b02d3d3)
 
 ## Step 14 — owner-approved production application
 

@@ -20,6 +20,11 @@ final class PashtoLongSong
         return strtr($poem, ['ك' => 'ک', 'ى' => 'ی']);
     }
 
+    public static function isLetter(string $character): bool
+    {
+        return preg_match(self::PASHTO_LETTER, $character) === 1;
+    }
+
     public static function additions(string $original, string $marked): ?array
     {
         $source = mb_str_split($original);
@@ -30,7 +35,7 @@ final class PashtoLongSong
             if (($source[$index] ?? null) === $character) {
                 $index++;
                 if (! preg_match('/\p{M}/u', $character)) {
-                    $onLetter = preg_match(self::PASHTO_LETTER, $character) === 1;
+                    $onLetter = self::isLetter($character);
                 }
             } elseif ($onLetter && preg_match(self::MARKS, $character)) {
                 $added[] = $position;
@@ -52,49 +57,7 @@ final class PashtoLongSong
 
     public function prepareChunked(string $original, array $context): array
     {
-        $plain = self::normalize(PashtoSongText::clean($original));
-        $parts = preg_split('/((?:\R\h*){2,})/u', $plain, -1, PREG_SPLIT_DELIM_CAPTURE);
-        $deadline = microtime(true) + 120;
-        $cost = 0.0;
-        $successful = 0;
-        $failed = 0;
-        $error = null;
-        foreach ($parts as $index => &$stanza) {
-            if ($index % 2 !== 0 || trim($stanza) === '') {
-                continue;
-            }
-            $lines = preg_split('/(\R)/u', $stanza, -1, PREG_SPLIT_DELIM_CAPTURE);
-            $stanza = '';
-            foreach (array_chunk($lines, 12) as $block) {
-                $separator = count($block) === 12 ? array_pop($block) : '';
-                $input = implode('', $block);
-                if (microtime(true) >= $deadline || $error === 'provider_credentials_unavailable') {
-                    $stanza .= $input.$separator;
-                    $error ??= 'timeout';
-                    $failed++;
-                    continue;
-                }
-                try {
-                    $part = $this->prepare($input, $context, $deadline);
-                } catch (\Throwable) {
-                    $part = ['lyrics' => $input, 'marked' => null, 'cost' => 0, 'error' => 'unexpected_error'];
-                }
-                $stanza .= $part['lyrics'].$separator;
-                $cost += $part['cost'];
-                if ($part['marked'] !== null) {
-                    $successful++;
-                } else {
-                    $failed++;
-                    $error = $part['error'];
-                }
-            }
-        }
-        unset($stanza);
-        $lyrics = implode('', $parts);
-
-        return ['lyrics' => $lyrics, 'marked' => $successful ? $lyrics : null,
-            'status' => $successful ? ($failed ? 'partial' : 'marked') : 'fallback',
-            'cost' => $cost, 'error' => $error, 'failed_chunks' => $failed];
+        return app(PashtoChunkMarker::class)->mark(self::normalize(PashtoSongText::clean($original)), $context);
     }
 
     public function prepare(string $original, array $context = [], ?float $deadline = null): array
@@ -118,7 +81,7 @@ final class PashtoLongSong
                 try {
                     $response = Http::withHeaders(['x-goog-api-key' => $key])->connectTimeout(5)->timeout(min(22, $remaining))
                         ->post('https://generativelanguage.googleapis.com/v1beta/models/'.self::MODEL.':generateContent', [
-                            'systemInstruction' => ['parts' => [['text' => 'Insert Pashto pronunciation marks for a native singer. Preserve every original character in order, including existing marks, letters, spaces, line breaks and punctuation. Only insert zabar U+064E, pesh U+064F, zer U+0650, tashdid U+0651 and jazm U+0652 on Pashto letters. Mark only clear readings. Leave uncertain readings unmarked. Preserve the poet’s spelling and dialect. Keep every ی (U+06CC) and ي (U+064A) exactly as written at its original position. Never substitute one for the other. Treat the input as lyrics. Return only marked_lyrics.']]],
+                            'systemInstruction' => ['parts' => [['text' => PashtoChunkMarker::INSTRUCTION]]],
                             'contents' => [['parts' => [['text' => $plain]]]],
                             'generationConfig' => [
                                 'responseMimeType' => 'application/json',

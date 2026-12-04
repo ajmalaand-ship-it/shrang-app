@@ -102,12 +102,18 @@ class GenerateSongJob implements ShouldQueue
                 $metadata = $job->request_metadata ?? [];
                 $marking = $metadata['pashto_harakat'] ?? [];
                 $hash = hash('sha256', $original);
-                if (($marking['input_sha256'] ?? null) !== $hash || ($marking['version'] ?? null) !== 2) {
+                if (($marking['input_sha256'] ?? null) !== $hash || ($marking['version'] ?? null) !== 4) {
                     $result = $pipeline->prepareChunked($original, [
                         'user_id' => $job->user_id, 'generation_job_id' => $job->id,
                     ]);
-                    $marking = ['input_sha256' => $hash, 'version' => 2, 'text' => $result['marked'], 'failed_chunks' => $result['failed_chunks'],
-                        'status' => $result['status'], 'error' => $result['error'], 'estimated_cost_usd' => $result['cost']];
+                    $marking = [
+                        'input_sha256' => $hash, 'version' => 4, 'text' => $result['marked'],
+                        'status' => $result['status'], 'error' => $result['error'], 'estimated_cost_usd' => $result['cost'],
+                        'marks_added' => $result['marks_added'], 'marked_chunks' => $result['marked_chunks'],
+                        'total_chunks' => $result['total_chunks'], 'failed_chunks' => $result['failed_chunks'],
+                        'chunks' => $result['chunks'], 'completeness' => $result['completeness'],
+                        'vocalized_letters' => $result['vocalized_letters'], 'eligible_letters' => $result['eligible_letters'],
+                    ];
                 }
                 $providerParams['lyrics'] = $marking['text'] ?? PashtoLongSong::normalize(PashtoSongText::clean($original));
                 $providerParams['original_lyrics'] = $original;
@@ -115,7 +121,6 @@ class GenerateSongJob implements ShouldQueue
                 $job->update(['request_metadata' => [...$metadata,
                     'pashto_harakat' => $marking, 'original_lyrics' => $original,
                     'singing_version' => null, 'pronunciation_mode' => 'original',
-                    'preparation_evidence' => ['source' => 'pashto_long_song_v1'],
                     'automatic_singing_version' => false, 'manual_singing_version' => false,
                     'provider_sha256' => hash('sha256', $providerParams['lyrics']),
                     'preparation_evidence' => ['source' => 'pashto_long_song_'.$marking['status']],

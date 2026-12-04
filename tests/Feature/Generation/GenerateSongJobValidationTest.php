@@ -225,7 +225,7 @@ class GenerateSongJobValidationTest extends TestCase
 
     public function test_chunked_marks_keep_successful_chunks_and_use_plain_failed_chunks(): void
     {
-        config(['ai.gemini.api_key' => 'fake-key']);
+        config(['ai.gemini.api_key' => 'fake-key', 'ai.pashto_marking.openai_key' => null, 'ai.pashto_marking.claude_key' => null]);
         Http::preventStrayRequests();
         $seen = [];
         Http::fake(function ($request) use (&$seen) {
@@ -241,7 +241,95 @@ class GenerateSongJobValidationTest extends TestCase
         self::assertSame('partial', $result['status']);
         self::assertSame(1, $result['failed_chunks']);
         self::assertSame(str_replace('کور', 'کَور', str_replace('،', '، ', $first))."\r\nکَور\r\n\r\nشپه شپه", $result['lyrics']);
-        self::assertSame([6, 1, 1, 1, 1], array_map(fn ($chunk) => count(preg_split('/\R/u', $chunk)), $seen));
+        self::assertSame([1, 1, 2, 2, 3], collect($seen)->map(fn ($chunk) => count(preg_split('/\R/u', $chunk)))->sort()->values()->all());
+    }
+
+    public function test_mark_transplant_keeps_base_letters_existing_marks_and_spacing(): void
+    {
+        $original = "د کور کِتابونه،\r\n  د دې خلکو";
+        $candidate = "دَ کور کَتابونه، دَ دې خَلکو";
+        $expected = "دَ کور کِتابونه،\r\n  دَ دې خَلکو";
+        $output = \App\Services\PashtoMarkTransplant::recover($original, $candidate);
+        self::assertSame($expected, $output);
+        self::assertCount(3, \App\Services\PashtoLongSong::additions($original, $output));
+        self::assertNull(\App\Services\PashtoMarkTransplant::recover($original, 'ګڼ'));
+        self::assertSame("دَ کور کِتابونه،\r\n  دَ دې خَلکو", \App\Services\PashtoMarkTransplant::recover(
+            $original, "دَ کور کَتاتونه، دَ دې خَلکو"));
+    }
+
+    public function test_marking_falls_back_in_order_only_for_unmarked_chunks(): void
+    {
+        config(['ai.gemini.api_key' => 'fake', 'ai.pashto_marking.openai_key' => 'fake', 'ai.pashto_marking.claude_key' => 'fake']);
+        Http::preventStrayRequests();
+        $requests = [];
+        Http::fake(function ($request) use (&$requests) {
+            $body = $request->data();
+            $host = parse_url($request->url(), PHP_URL_HOST);
+            $input = $body['input'] ?? data_get($body, 'contents.0.parts.0.text') ?? data_get($body, 'messages.0.content');
+            $requests[] = [$host, $input];
+            $value = match ($host) {
+                'generativelanguage.googleapis.com' => $input === 'کور' ? 'کَور' : 'invalid',
+                'api.openai.com' => $input === 'شپه' ? 'شَپَه' : 'invalid',
+                default => 'غَر',
+            };
+            $text = json_encode(['marked_lyrics' => $value]);
+            return Http::response(match ($host) {
+                'generativelanguage.googleapis.com' => ['candidates' => [['content' => ['parts' => [['text' => $text]]]]]],
+                'api.openai.com' => ['output' => [['content' => [['text' => $text]]]]],
+                default => ['content' => [['text' => $text]]],
+            });
+        });
+        $result = app(\App\Services\PashtoLongSong::class)->prepareChunked("کور\n\nشپه\n\nغر", []);
+        self::assertSame("کَور\n\nشَپَه\n\nغَر", $result['lyrics']);
+        self::assertSame(['gemini', 'openai', 'claude'], array_column($result['chunks'], 'provider'));
+        self::assertSame(4, $result['marks_added']);
+        self::assertCount(8, $requests);
+        self::assertEqualsCanonicalizing(['کور', 'شپه', 'غر'], array_column(array_slice($requests, 0, 3), 1));
+        self::assertSame(['api.anthropic.com', 'غر'], end($requests));
+    }
+
+    public function test_completeness_scores_source_positions_and_requires_a_vowel_or_jazm(): void
+    {
+        $plain = 'کور، کاتب وې وایي';
+        $sparse = 'کّور، کَاتْب وې وَایي';
+        $full = 'کُور، کَاتْب وَې وَایْي';
+        $partial = \App\Services\PashtoMarkCompleteness::measure($plain, $sparse);
+        $complete = \App\Services\PashtoMarkCompleteness::measure($plain, $full);
+        self::assertSame($complete['eligible_letters'], $partial['eligible_letters']);
+        self::assertSame(5, $complete['eligible_letters']);
+        self::assertSame(100.0, $complete['completeness']);
+        self::assertSame(60.0, $partial['completeness']);
+    }
+
+    public function test_sparse_chunks_retry_then_fall_back_and_keep_the_most_complete_response(): void
+    {
+        config(['ai.gemini.api_key' => 'fake-key', 'ai.pashto_marking.openai_key' => 'fake-gpt', 'ai.pashto_marking.claude_key' => 'fake-claude']);
+        Http::preventStrayRequests();
+        $requests = [];
+        Http::fake(function ($request) use (&$requests) {
+            $host = parse_url($request->url(), PHP_URL_HOST);
+            $requests[] = $host;
+            $body = $request->data();
+            $instruction = $body['instructions'] ?? $body['system'] ?? data_get($body, 'systemInstruction.parts.0.text');
+            self::assertStringContainsString('Fully vocalize EVERY word', $instruction);
+            self::assertStringNotContainsString('Leave uncertain readings unmarked', $instruction);
+            $value = match (count($requests)) {
+                1 => 'کَتب کتب', 2 => 'کَتَب کتب', 3 => 'کَتَب کَتب', default => 'کَتَب کتب',
+            };
+            $text = json_encode(['marked_lyrics' => $value]);
+            return Http::response(match ($host) {
+                'generativelanguage.googleapis.com' => ['candidates' => [['content' => ['parts' => [['text' => $text]]]]]],
+                'api.openai.com' => ['output' => [['content' => [['text' => $text]]]]],
+                default => ['content' => [['text' => $text]]],
+            });
+        });
+        $result = app(\App\Services\PashtoLongSong::class)->prepareChunked('کتب کتب', []);
+        self::assertSame(['generativelanguage.googleapis.com', 'generativelanguage.googleapis.com', 'api.openai.com', 'api.anthropic.com'], $requests);
+        self::assertSame('کَتَب کَتب', $result['lyrics']);
+        self::assertSame('openai', $result['chunks'][0]['provider']);
+        self::assertSame(75.0, $result['chunks'][0]['completeness']);
+        self::assertSame(75.0, $result['completeness']);
+        self::assertSame(0, $result['failed_chunks']);
     }
 
     #[DataProvider('longPashtoCases')]
@@ -249,11 +337,11 @@ class GenerateSongJobValidationTest extends TestCase
     {
         $settings = $this->settingsWithPreparationEnabled();
         $settings->shouldReceive('get')->with(\App\Services\PashtoLongSong::SETTING, false)->andReturn($on);
-        config(['ai.gemini.api_key' => 'fake-key']);
+        config(['ai.gemini.api_key' => 'fake-key', 'ai.pashto_marking.openai_key' => null, 'ai.pashto_marking.claude_key' => null]);
         Http::preventStrayRequests();
         $original = " كَور  ځى\nشپه ";
         $plain = "کَور ځی\nشپه";
-        $marked = "کَوْر ځی\nشَپه";
+        $marked = "کَوْر ځَی\nشَپَه";
         $user = (string) Str::uuid();
         $clip = (string) Str::uuid();
         $job = (string) Str::uuid();
@@ -298,7 +386,7 @@ class GenerateSongJobValidationTest extends TestCase
         self::assertSame($original, DB::table('clips')->where('id', $clip)->value('lyrics_input'));
         self::assertSame($original, \App\Services\Reels\ClipLyricTiming::lyrics(new \App\Models\Clip(['lyrics_input' => $original, 'ai_metadata' => ['singing_version' => $marked]])));
         $logs = DB::table('ai_usage_logs')->where('model', \App\Services\PashtoLongSong::MODEL);
-        self::assertSame($enabled ? ($scenario === 'accepted' ? 1 : 3) : 0, $logs->count());
+        self::assertSame($enabled ? ($scenario === 'accepted' ? 1 : 2) : 0, $logs->count());
         if ($enabled) {
             self::assertNull($row->request_metadata['singing_version']);
             self::assertSame($scenario === 'accepted' ? $marked : null, $row->request_metadata['pashto_harakat']['text']);

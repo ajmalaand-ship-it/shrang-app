@@ -34,7 +34,38 @@
                         <td>{{ $job->attempts }}
                             @if($marking = $job->request_metadata['pashto_harakat'] ?? null)
                                 <details>
-                                    <summary>Pashto harakat</summary>
+                                    @php
+                                        $total = $marking['total_chunks'] ?? (($marking['status'] ?? '') === 'fallback' ? ($marking['failed_chunks'] ?? 0) : 0);
+                                        $marked = $marking['marked_chunks'] ?? 0;
+                                        $completeness = $marking['completeness'] ?? null;
+                                        $underTarget = isset($marking['vocalized_letters'], $marking['eligible_letters'])
+                                            ? $marking['vocalized_letters'] * 5 < $marking['eligible_letters'] * 4
+                                            : ($completeness !== null && $completeness < 80);
+                                    @endphp
+                                    <summary>Pashto harakat
+                                        @if($total > 0)
+                                            · {{ $marked }}/{{ $total }} chunks
+                                            @if($marked * 2 < $total && ($job->status === 'done' || collect($job->request_metadata['music_generation_attempts'] ?? [])->contains(fn ($attempt) => !empty($attempt['reported_model_identity']))))
+                                                <strong class="sh-badge sh-badge--status-failed">Under 50% marked</strong>
+                                            @endif
+                                        @endif
+                                        @if($completeness !== null)
+                                            · {{ $completeness }}% complete
+                                            @if($underTarget)
+                                                <strong class="sh-badge sh-badge--status-failed">Under 80% complete</strong>
+                                            @endif
+                                        @endif
+                                    </summary>
+                                    @if(isset($marking['marks_added']))
+                                        <p>{{ $marking['marks_added'] }} marks added</p>
+                                        <ol>
+                                            @foreach($marking['chunks'] ?? [] as $chunk)
+                                                <li>{{ $chunk['model'] ?? 'Plain' }}@if(!empty($chunk['transplanted'])) · marks carried over @endif
+                                                    @if(isset($chunk['completeness'])) · {{ $chunk['completeness'] }}% complete @endif
+                                                </li>
+                                            @endforeach
+                                        </ol>
+                                    @endif
                                     @if(isset($marking['text']))
                                         <div lang="ps" dir="rtl" style="white-space:pre-wrap;min-width:14rem">{{ $marking['text'] }}</div>
                                     @else

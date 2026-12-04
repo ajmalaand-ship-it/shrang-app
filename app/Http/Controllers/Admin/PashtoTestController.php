@@ -35,6 +35,30 @@ final class PashtoTestController extends Controller
         return new PashtoTestExperiment(app(LyricSyncExperiment::class), str_starts_with($slot, 'poem3-') ? $this->poem3Directory : $this->threeMinuteDirectory);
     }
 
+    private function reliability(): PashtoTestExperiment
+    {
+        return new PashtoTestExperiment(app(LyricSyncExperiment::class), '/home/shrang/experiments/step14-harakat-reliability');
+    }
+
+    public function reliabilityAudio(Request $request)
+    {
+        return response()->file($this->reliability()->audio($request->user(), 'harakat-reliability', 'A'), [
+            ...self::HEADERS, 'Content-Type' => 'audio/mpeg',
+        ])->setPrivate();
+    }
+
+    public function reliabilityRating(Request $request)
+    {
+        $test = $this->reliability();
+        $data = $test->results($request->user());
+        abort_unless(($data['calls']['harakat-reliability']['status'] ?? '') === 'ready', 404);
+        $test->review($request->user(), 'marks', 'harakat-reliability', $request->validate([
+            'choice' => ['required', 'in:Good,OK,Bad'],
+        ]));
+
+        return redirect(route('admin.pashto-test.index').'#harakat-reliability', 303);
+    }
+
     public function threeMinuteAudio(Request $request, string $slot = 'three-minute')
     {
         return response()->file($this->threeMinutes($slot)->audio($request->user(), $slot, 'A'), [
@@ -119,7 +143,11 @@ final class PashtoTestController extends Controller
         $harakat = $judge->read('manifest.json');
         $harakatVotes = $judge->read('reviews.json')['marks'] ?? [];
 
+        $reliability = $this->reliability();
+
         return response()->view('pages.admin.pashto-test', [
+            'reliability' => $reliability->read('manifest.json'),
+            'reliabilityRating' => $reliability->read('reviews.json')['marks']['harakat-reliability']['choice'] ?? null,
             'harakat' => $harakat, 'harakatVotes' => $harakatVotes,
             'harakatResults' => $this->harakatResults($harakat, $harakatVotes),
             'scriptTest' => ['texts' => $script['texts'] ?? [], 'songs' => $scriptSongs,

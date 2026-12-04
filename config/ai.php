@@ -1,5 +1,10 @@
 <?php
 return [
+    'pashto_marking' => [
+        'openai_key' => env('OPENAI_API_KEY'),
+        'claude_key' => env('ANTHROPIC_API_KEY'),
+    ],
+
     "default_music_provider" => env("AI_MUSIC_PROVIDER", "lyria"),
     "default_lyrics_provider" => env("AI_LYRICS_PROVIDER", "gemini"),
     "default_cover_provider" => env("AI_COVER_PROVIDER", "gemini"),

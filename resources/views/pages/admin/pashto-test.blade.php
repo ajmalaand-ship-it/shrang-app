@@ -2,6 +2,7 @@
 @section('title', 'Pashto test')
 @section('content')
 <h1>Pashto test</h1>
+@include('pages.admin.partials.pashto-harakat-reliability')
 @include('pages.admin.partials.pashto-harakat-judge')
 @include('pages.admin.partials.pashto-script-test')
 @include('pages.admin.partials.pashto-poem3')

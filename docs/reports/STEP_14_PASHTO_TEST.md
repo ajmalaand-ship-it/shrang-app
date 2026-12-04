@@ -912,3 +912,185 @@ PASS CORE SMOKE — 390/1440; isolated SQLite :memory:; no production writes, pa
 ```
 
 </details>
+
+## Harakat reliability fix after job 5b02d3d3
+
+That live job used the plain fallback after two Gemini Pro responses changed source characters and the final attempt timed out. The new long-song worker sends two- or three-line chunks in parallel where stanza lengths permit. Gemini gets one retry per rejected or transiently failed chunk, followed by GPT-6.2 Astra and Claude Fable 5.2 for unresolved chunks. Content-policy blocks stay plain. Each request has a 20-second ceiling and the marking stage has a 100-second overall ceiling. A short stanza can be one line. Successful chunks are kept independently.
+
+When an answer changes source characters, a bounded longest common subsequence aligns base letters. At least 90% of the longer letter sequence must match. The worker transfers only the allowed marks on matching Pashto letters, preserves author-supplied marks, and checks the final text against the prepared source. Other edits in the model output never enter the song prompt. Admin Jobs records marks added, chunks marked versus total, and the model and recovery method for each marked chunk. When generation has been observed, coverage under half is flagged. The historical failed job retains its original metadata.
+
+The read-only private replay recovered both chunks of the original six-line poem on Gemini's first round. Both used mark transplantation and the final result passed exact-text validation with 67 added marks. GPT and Claude fallback routing was tested with mocked transports. Both fallback credentials are loaded in production. One authorized Lyria 3.5 music request created a 62.80-second male take at the original default style. Its marked text, coverage, and Good/OK/Bad rating are on [Admin → Harakat reliability check](https://shrang.com/admin/pashto-test#harakat-reliability). The isolated owner page returned HTTP 200 and audio range returned HTTP 206. This was a private replay outside the customer queue, with no production song, credit or job writes.
+
+The private detached worktree `/home/shrang/worktrees/step14-harakat-reliability` starts at `3efe2b7` and is retained with its tested package. The published-file list and rollback copies are under the private experiment directory. The previous sequential long-song marking block was replaced. The older private whole-poem helper, existing recordings and 30-second path are preserved. Focused tests passed 60 tests and 964 assertions. Both queue workers restarted on new active PIDs. No commit.
+
+<details>
+<summary>Published harakat reliability smoke as shrang · 66 PASS</summary>
+
+```text
+PASS 390: login
+PASS 390: Create v2 full flow + submit
+PASS 390: progress ready + automatic Studio open
+PASS 390: Studio play/time/duration/pause
+PASS 390: Download MP3
+PASS 390: Copy Link
+PASS 390: Open Player
+PASS 390: logged-out /s/{token} playback
+PASS 390: regenerate audio → progress → ready
+PASS 390: cover → progress → candidate; Use new / Keep old / history; playback
+PASS 390: reel button → progress → ready
+PASS 390: background music → progress → ready
+PASS 390: My Clips lists created song
+PASS 390: Discover
+PASS 390: Credits page
+PASS 390: checkout start (fake Stripe; no charge)
+PASS 390: Account save + reload
+PASS 390: logout
+PASS 390: public player playback
+PASS 390: Admin login
+PASS 390: Admin dashboard
+PASS 390: Admin jobs
+PASS 390: Admin clips
+PASS 390: Admin settings
+PASS 390: Admin pricing/audits; live package counts; stale quote/credit dialog; signup bonus; restore
+PASS 390: all pages HTTP 200 and zero JS/console errors
+PASS 1440: login
+PASS 1440: Create v2 full flow + submit
+PASS 1440: progress ready + automatic Studio open
+PASS 1440: Studio play/time/duration/pause
+PASS 1440: Download MP3
+PASS 1440: Copy Link
+PASS 1440: Open Player
+PASS 1440: logged-out /s/{token} playback
+PASS 1440: regenerate audio → progress → ready
+PASS 1440: cover → progress → candidate; Use new / Keep old / history; playback
+PASS 1440: reel button → progress → ready
+PASS 1440: background music → progress → ready
+PASS 1440: My Clips lists created song
+PASS 1440: Discover
+PASS 1440: Credits page
+PASS 1440: checkout start (fake Stripe; no charge)
+PASS 1440: Account save + reload
+PASS 1440: logout
+PASS 1440: public player playback
+PASS 1440: Admin login
+PASS 1440: Admin dashboard
+PASS 1440: Admin jobs
+PASS 1440: Admin clips
+PASS 1440: Admin settings
+PASS 1440: Admin pricing/audits; live package counts; stale quote/credit dialog; signup bonus; restore
+PASS 1440: all pages HTTP 200 and zero JS/console errors
+PASS 390: optional password reminder; existing setup link; dismiss failure/retry; no playback interruption or reload recurrence; zero JS exceptions
+PASS 1440: optional password reminder; existing setup link; dismiss failure/retry; no playback interruption or reload recurrence; zero JS exceptions
+PASS 390/ltr: all 13 language rows native-left/English/check-right; native RTL retained; Arabic/Dari/Farsi/Urdu/Pashto search and selection; no overflow/JS exceptions
+PASS 390/rtl: all 13 language rows native-left/English/check-right; native RTL retained; Arabic/Dari/Farsi/Urdu/Pashto search and selection; no overflow/JS exceptions
+PASS 1440/ltr: all 13 language rows native-left/English/check-right; native RTL retained; Arabic/Dari/Farsi/Urdu/Pashto search and selection; no overflow/JS exceptions
+PASS 1440/rtl: all 13 language rows native-left/English/check-right; native RTL retained; Arabic/Dari/Farsi/Urdu/Pashto search and selection; no overflow/JS exceptions
+PASS PHP: login/logout; product pages; Account persistence; Admin authorization/routes
+PASS PHP: normal generation/billing workers with fake AI; fake checkout only; zero paid orders/external HTTP
+PASS PHP: approved action pricing; length-based regeneration; frozen reservations; deletion-safe daily reel cap; pricing audits; live package math; new signup bonus and unchanged existing balances
+PASS PHP: Google verified ID token to Create with 20 credits; false/missing claim code step; existing-email code before linking; optional password setup and Forgot password
+PASS PHP: Google-linked login guidance; generic normal/unknown errors; original login throttle; first-password reset; first-ready-song reminder; durable owner-only dismissal and Account reminder
+PASS PHP: eligible-only welcome bonus promise/live setting; blocked inbox neutral email; shared 13 generation languages; approved blocked message; LTR language-row markup with native auto direction
+PASS PHP assertions: 619
+PASS CORE SMOKE — 390/1440; isolated SQLite :memory:; no production writes, paid AI or real payment
+```
+
+</details>
+
+## Production full vocalization and completeness
+
+The owner found the first live reliability fix better but still heard words with missing marks. The owner chose live Create for further listening. No new listening page or audio was produced.
+
+The worker now asks every marking provider to vocalize each word, using the most common reading if uncertain. Insertions are still limited to the five allowed marks. The transplant and final exact-input check remain in force. A chunk under 90% is retried once on Gemini, then sent to GPT and Claude as necessary within the existing deadlines. The worker retains the valid candidate with the highest count of vocalized eligible letters, even if a later provider returns fewer. The score uses stable source positions, excludes ordinary unmarked word endings and likely long vowels, counts initial w/y as consonants, and requires a vowel mark or jazm. Tashdid alone does not count. Admin Jobs displays the weighted job percentage and each chunk's percentage, with a flag below 80%.
+
+### Read-only re-mark of job 5b02d3d3
+
+| Version | Vocalized / eligible letters | Completeness |
+| --- | --- | --- |
+| Original live fallback | 0 / 99 | 0.0% |
+| Previous reliability rerun | 65 / 99 | 65.7% |
+| New full-vocalization rerun | 96 / 99 | 97.0% |
+
+The selected GPT results scored 50/51 and 46/48. Transplantation preserved the prepared source's base letters, and exact-text validation passed with 117 added marks. This is a marking-coverage estimate and leaves three eligible positions without a short vowel or jazm. No music call and no changes to the original job or clip. The marked comparison remains private.
+
+The tested package was built in the private detached `/home/shrang/worktrees/step14-harakat-completeness` worktree at `3efe2b7`, with the earlier uncommitted reliability package overlaid. The explicit publish list and rollback copies are retained in the private completeness experiment directory. The fixed provider instruction replaces the earlier leave-uncertain-readings-unmarked text. The first-valid-candidate selection was replaced with best-valid-candidate selection. Isolated focused tests passed 62 tests and 989 assertions. Both queue workers restarted on new active PIDs.
+
+Diff review found the sequential stanza-marking loop replaced by the parallel chunk service, the old provider instruction replaced by the shared full-vocalization instruction, marking metadata expanded to version 4, and one duplicate preparation-evidence entry removed. The Jobs metadata display and expected test results were updated to match. No unrelated product flow was removed.
+
+### Published checkout smoke verification
+
+Ran the isolated smoke suite as shrang using the installed Playwright environment.
+
+<details>
+<summary>66 PASS results</summary>
+
+```text
+PASS 390: login
+PASS 390: Create v2 full flow + submit
+PASS 390: progress ready + automatic Studio open
+PASS 390: Studio play/time/duration/pause
+PASS 390: Download MP3
+PASS 390: Copy Link
+PASS 390: Open Player
+PASS 390: logged-out /s/{token} playback
+PASS 390: regenerate audio → progress → ready
+PASS 390: cover → progress → candidate; Use new / Keep old / history; playback
+PASS 390: reel button → progress → ready
+PASS 390: background music → progress → ready
+PASS 390: My Clips lists created song
+PASS 390: Discover
+PASS 390: Credits page
+PASS 390: checkout start (fake Stripe; no charge)
+PASS 390: Account save + reload
+PASS 390: logout
+PASS 390: public player playback
+PASS 390: Admin login
+PASS 390: Admin dashboard
+PASS 390: Admin jobs
+PASS 390: Admin clips
+PASS 390: Admin settings
+PASS 390: Admin pricing/audits; live package counts; stale quote/credit dialog; signup bonus; restore
+PASS 390: all pages HTTP 200 and zero JS/console errors
+PASS 1440: login
+PASS 1440: Create v2 full flow + submit
+PASS 1440: progress ready + automatic Studio open
+PASS 1440: Studio play/time/duration/pause
+PASS 1440: Download MP3
+PASS 1440: Copy Link
+PASS 1440: Open Player
+PASS 1440: logged-out /s/{token} playback
+PASS 1440: regenerate audio → progress → ready
+PASS 1440: cover → progress → candidate; Use new / Keep old / history; playback
+PASS 1440: reel button → progress → ready
+PASS 1440: background music → progress → ready
+PASS 1440: My Clips lists created song
+PASS 1440: Discover
+PASS 1440: Credits page
+PASS 1440: checkout start (fake Stripe; no charge)
+PASS 1440: Account save + reload
+PASS 1440: logout
+PASS 1440: public player playback
+PASS 1440: Admin login
+PASS 1440: Admin dashboard
+PASS 1440: Admin jobs
+PASS 1440: Admin clips
+PASS 1440: Admin settings
+PASS 1440: Admin pricing/audits; live package counts; stale quote/credit dialog; signup bonus; restore
+PASS 1440: all pages HTTP 200 and zero JS/console errors
+PASS 390: optional password reminder; existing setup link; dismiss failure/retry; no playback interruption or reload recurrence; zero JS exceptions
+PASS 1440: optional password reminder; existing setup link; dismiss failure/retry; no playback interruption or reload recurrence; zero JS exceptions
+PASS 390/ltr: all 13 language rows native-left/English/check-right; native RTL retained; Arabic/Dari/Farsi/Urdu/Pashto search and selection; no overflow/JS exceptions
+PASS 390/rtl: all 13 language rows native-left/English/check-right; native RTL retained; Arabic/Dari/Farsi/Urdu/Pashto search and selection; no overflow/JS exceptions
+PASS 1440/ltr: all 13 language rows native-left/English/check-right; native RTL retained; Arabic/Dari/Farsi/Urdu/Pashto search and selection; no overflow/JS exceptions
+PASS 1440/rtl: all 13 language rows native-left/English/check-right; native RTL retained; Arabic/Dari/Farsi/Urdu/Pashto search and selection; no overflow/JS exceptions
+PASS PHP: login/logout; product pages; Account persistence; Admin authorization/routes
+PASS PHP: normal generation/billing workers with fake AI; fake checkout only; zero paid orders/external HTTP
+PASS PHP: approved action pricing; length-based regeneration; frozen reservations; deletion-safe daily reel cap; pricing audits; live package math; new signup bonus and unchanged existing balances
+PASS PHP: Google verified ID token to Create with 20 credits; false/missing claim code step; existing-email code before linking; optional password setup and Forgot password
+PASS PHP: Google-linked login guidance; generic normal/unknown errors; original login throttle; first-password reset; first-ready-song reminder; durable owner-only dismissal and Account reminder
+PASS PHP: eligible-only welcome bonus promise/live setting; blocked inbox neutral email; shared 13 generation languages; approved blocked message; LTR language-row markup with native auto direction
+PASS PHP assertions: 619
+PASS CORE SMOKE — 390/1440; isolated SQLite :memory:; no production writes, paid AI or real payment
+```
+
+</details>
