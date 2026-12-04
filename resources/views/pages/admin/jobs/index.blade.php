@@ -32,6 +32,19 @@
                         <td><span class="sh-badge">{{ $type === 'bed' ? 'Bed Music' : ($type ? ucfirst($type) : class_basename($job->job_class)) }}</span></td><td><span class="sh-badge">{{ $job->ai_provider ?: '—' }}</span></td>
                         <td><span class="sh-badge sh-badge--status-{{ $job->status === 'done' ? 'ready' : ($job->status === 'failed' ? 'failed' : 'processing') }}">{{ $job->status === 'done' ? 'Completed' : ucfirst($job->status) }}</span>@if($job->attention_state)<div><span class="sh-badge sh-badge--status-failed" style="margin-top:0.35rem;">{{ $job->attention_state === 'stale' ? 'Stale' : 'Needs attention' }}</span></div>@endif</td>
                         <td>{{ $job->attempts }}
+                            @if(($job->request_metadata['source'] ?? null) === \App\Services\GenerationOutcome::EXPERIMENT)
+                                <span class="sh-badge">Admin experiment</span>
+                            @endif
+                            @if($notes = $attemptNotes->get($job->id))
+                                <details>
+                                    <summary>Provider attempt notes ({{ $notes->count() }})</summary>
+                                    <ul>
+                                        @foreach($notes as $note)
+                                            <li>{{ $note->created_at?->format('H:i:s') }} UTC · {{ $note->provider }} · {{ \App\Services\FailurePresentationService::safeFailureCode($note->error_code ?? $note->status) }}</li>
+                                        @endforeach
+                                    </ul>
+                                </details>
+                            @endif
                             @if($singing = $job->request_metadata['pashto_singing'] ?? null)
                                 <details>
                                     <summary>Pashto singing text

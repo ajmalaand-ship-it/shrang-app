@@ -31,6 +31,7 @@ final class OwnerAlertsTest extends TestCase
         $this->rebuildIsolatedMediaSchema();
         Schema::table('generation_jobs', function (Blueprint $t) {
             $t->timestamp('started_at')->nullable();
+            $t->json('request_metadata')->nullable();
             $t->string('provider_job_id')->nullable();
             $t->integer('credits_reserved')->default(0);
             $t->integer('credits_charged')->nullable();
@@ -60,6 +61,15 @@ final class OwnerAlertsTest extends TestCase
     private function usage(string $status, string $code = '', string $provider = 'gemini'): void
     {
         DB::table('ai_usage_logs')->insert(['id' => (string) Str::uuid(), 'provider' => $provider, 'capability' => 'cover', 'status' => $status, 'error_code' => $code, 'created_at' => now()]);
+    }
+
+    private function failedJob(string $code, array $meta = []): void
+    {
+        DB::table('generation_jobs')->insert([
+            'id' => (string) Str::uuid(), 'user_id' => $this->admin->id, 'job_class' => \App\Jobs\GenerateSongJob::class,
+            'status' => 'failed', 'error_message' => $code, 'completed_at' => now(),
+            'request_metadata' => json_encode($meta), 'created_at' => now(), 'updated_at' => now(),
+        ]);
     }
 
     public function test_healthy_operation_sends_nothing(): void
@@ -124,38 +134,30 @@ final class OwnerAlertsTest extends TestCase
     public function test_new_timeout_alerts_once_and_ordinary_rejections_do_not_alert(): void
     {
         $this->usage('timeout', 'timeout');
+        $this->failedJob('timeout');
         for ($i = 0; $i < 5; $i++) {
             $this->usage('error', 'provider_rejected');
+            $this->failedJob('provider_rejected');
         }
         $this->assertContains('generation_new_timeout', $this->monitor()['areas']);
         $this->monitor();
         Mail::assertSentCount(1);
     }
 
-    public function test_repeated_provider_unavailability_alerts_without_raw_content(): void
+    public function test_attempt_only_errors_and_tagged_experiments_do_not_alert(): void
     {
-        for ($i = 0; $i < 3; $i++) {
+        for ($i = 0; $i < 4; $i++) {
             $this->usage('error', 'provider_unavailable');
+            $this->failedJob('timeout', ['source' => \App\Services\GenerationOutcome::EXPERIMENT]);
         }
-        $this->usage('error', 'SECRET-TOKEN private lyrics raw response');
-        $this->usage('error', 'timeout', 'PRIVATE-PROVIDER-NAME');
-        $this->assertContains('provider', $this->monitor()['areas']);
-        $this->monitor();
-        Mail::assertSentCount(1);
-        Mail::assertSent(ShrangTransactionalMail::class, function ($mail) {
-            $html = $mail->render();
-            foreach (['SECRET-TOKEN', 'private lyrics', 'raw response', 'PRIVATE-PROVIDER-NAME'] as $secret) {
-                $this->assertStringNotContainsString($secret, $html);
-            }
-
-            return true;
-        });
+        $this->assertNotContains('generation_recent', $this->monitor()['areas']);
+        Mail::assertNothingSent();
     }
 
     public function test_three_real_errors_alert_at_low_failure_ratio_and_old_incidents_do_not_alert(): void
     {
         for ($i = 0; $i < 3; $i++) {
-            $this->usage('timeout');
+            $this->failedJob('timeout');
         }
         for ($i = 0; $i < 4; $i++) {
             $this->usage('success');
@@ -275,49 +277,19 @@ final class OwnerAlertsTest extends TestCase
         }
         $result = $this->monitor();
         $this->assertContains('queue', $result['areas']);
-        $this->assertContains('provider', $result['areas']);
+        $this->assertNotContains('provider', $result['areas']);
         $this->assertDatabaseHas('generation_jobs', ['id' => $id, 'status' => 'running']);
         Mail::assertSentCount(1);
     }
 
-    public function test_provider_evidence_read_is_bounded(): void
-    {
-        for ($i = 0; $i < 501; $i++) {
-            $this->usage('success');
-        }
-        DB::enableQueryLog();
-        $this->monitor();
-        $queries = array_filter(DB::getQueryLog(), fn ($query) => str_contains($query['query'], 'ai_usage_logs'));
-        $this->assertCount(1, $queries);
-        $this->assertStringContainsString('limit 500', array_values($queries)[0]['query']);
-        Mail::assertNothingSent();
-    }
-
-    public function test_actual_provider_log_signals_cover_lyria_and_gemini_without_private_content(): void
+    public function test_raw_provider_log_attempts_do_not_alert(): void
     {
         $path = storage_path('framework/testing/synthetic-provider-'.Str::uuid().'.log');
         config(['logging.default' => 'single', 'logging.channels.single.path' => $path]);
-        $line = '['.now()->format('Y-m-d H:i:s').'] production.ERROR: Gemini31 cover error {"http_status":503,"ignored":"SECRET LYRICS TOKEN"}';
-        file_put_contents($path, str_repeat($line."\n", 3));
-        $this->monitor();
+        $line = '['.now()->format('Y-m-d H:i:s').'] production.ERROR: Gemini31 cover error {"http_status":503}';
+        file_put_contents($path, str_repeat($line."\n", 5));
+        $this->assertNotContains('provider', $this->monitor()['areas']);
         Mail::assertNothingSent();
-        file_put_contents($path, str_repeat($line."\n", 5));
-        $this->assertContains('provider', $this->monitor()['areas']);
-        Mail::assertSent(ShrangTransactionalMail::class, function ($mail) {
-            $this->assertStringNotContainsString('SECRET LYRICS TOKEN', $mail->render());
-
-            return true;
-        });
-        $this->travel(6)->hours();
-        $line = '['.now()->format('Y-m-d H:i:s').'] production.ERROR: LyriaProvider developer error {"status":429}';
-        file_put_contents($path, str_repeat($line."\n", 5));
-        $this->assertContains('provider', $this->monitor()['areas']);
-        Mail::assertSentCount(2);
-        $this->travel(6)->hours();
-        $line = '['.now()->format('Y-m-d H:i:s').'] production.ERROR: LyriaProvider exception '.json_encode(['exception' => 'Illuminate\\Http\\Client\\ConnectionException']);
-        file_put_contents($path, str_repeat($line."\n", 5));
-        $this->assertContains('provider', $this->monitor()['areas']);
-        Mail::assertSentCount(3);
     }
 
     public function test_provider_log_ordinary_errors_and_old_entries_do_not_alert(): void

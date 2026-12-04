@@ -247,6 +247,8 @@ class GenerateSongJob implements ShouldQueue
     {
         $metadata = $job->request_metadata ?? [];
         $job->update(['request_metadata' => [...$metadata,
+            ...(($this->params['source'] ?? null) === \App\Services\GenerationOutcome::EXPERIMENT
+                ? ['source' => \App\Services\GenerationOutcome::EXPERIMENT] : []),
             'language' => (string) ($this->params['language'] ?? 'en'),
             'style' => (string) ($this->params['style'] ?? ''),
             'voice' => SongVoices::normalize($this->params['voice'] ?? null),

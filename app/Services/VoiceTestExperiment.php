@@ -18,7 +18,9 @@ final class VoiceTestExperiment
         // Song 4 and its derived takes use the existing lyric-test owner boundary.
         $this->lyricTest->manifest($user);
 
-        return $this->read('manifest.json');
+        $manifest = $this->read('manifest.json');
+
+        return $manifest === [] ? [] : $manifest + ['source' => GenerationOutcome::EXPERIMENT];
     }
 
     public function votes(User $user): array

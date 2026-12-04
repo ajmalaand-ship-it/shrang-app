@@ -4,15 +4,19 @@ namespace App\Services;
 
 use App\Models\CreditReservation;
 use App\Models\GenerationJob;
-use Illuminate\Support\Collection;
 
 final class OwnerGenerationFailureSignal
 {
-    public function collect(Collection $usage): array
+    public function collect(): array
     {
         $since = now()->subMinutes(15);
-        $jobs = GenerationJob::query()->where('status', 'failed')->where('completed_at', '>=', $since)
-            ->latest('completed_at')->limit(500)->get(['id', 'user_id', 'error_message', 'request_metadata', 'credits_reserved', 'credits_charged']);
+        $jobs = GenerationOutcome::real($since)
+            ->where(fn ($q) => $q->where('status', '!=', 'failed')->orWhereNull('error_message')
+                ->orWhereNotIn('error_message', ['provider_rejected', 'prohibited_content']))
+            ->latest('completed_at')->limit(500)->get(['id', 'status', 'user_id', 'error_message', 'request_metadata', 'credits_reserved', 'credits_charged']);
+        if ($jobs->isEmpty()) {
+            return [];
+        }
         $reservations = CreditReservation::query()->whereIn('generation_job_id', $jobs->modelKeys())
             ->pluck('status', 'generation_job_id');
         $events = $jobs->map(function (GenerationJob $job) use ($reservations): array {
@@ -30,27 +34,17 @@ final class OwnerGenerationFailureSignal
                 default => 'needs review',
             };
 
-            return ['code' => GenerationErrorCatalog::code($job->error_message), 'user' => $job->user_id,
+            return ['code' => GenerationOutcome::code($job), 'user' => $job->user_id,
                 'credits' => $credits, 'technical' => $technical];
         });
-        foreach ($usage->whereIn('status', ['error', 'timeout']) as $row) {
-            $code = GenerationErrorCatalog::code($row->error_code ?: ($row->status === 'timeout' ? 'timeout' : null));
-            if ($row->generation_job_id && $jobs->contains('id', $row->generation_job_id)) {
-                continue;
-            }
-            $events->push(['code' => $code, 'user' => $row->user_id,
-                'credits' => $row->generation_job_id ? 'job still in progress or check ledger' : ($row->capability === 'lyrics' ? 'no charge for lyrics writing' : 'check job ledger'),
-                'technical' => null]);
-        }
-
-        $groups = $events->reject(fn (array $event) => $event['code'] === 'provider_rejected')->groupBy('code');
+        $groups = $events->groupBy('code');
         $issues = [];
         foreach ($groups as $code => $group) {
-            $issues['generation_new_'.$code] = $this->summary($group, GenerationErrorCatalog::admin($code));
+            $issues['generation_new_'.$code] = $this->summary($group, GenerationOutcome::message($code));
         }
         $real = $groups->collapse();
         if ($real->count() >= 3) {
-            $causes = $groups->keys()->map(fn (string $code) => GenerationErrorCatalog::admin($code))->implode(' ');
+            $causes = $groups->keys()->map(fn (string $code) => GenerationOutcome::message($code))->implode(' ');
             $issues['generation_recent'] = $this->summary($real, $causes);
         }
 

@@ -205,13 +205,13 @@ final class AdminNavigationDashboardTest extends TestCase
         $response->assertSeeText('Pending: 1 · Running: 1');
         $response->assertSeeText('GenerateSongJob');
         $response->assertSeeText('Last Lyria success');
-        $response->assertSeeInOrder(['Provider errors, 7 days', '1', 'Rate limits / 429, 7 days', '1']);
+        $response->assertSeeInOrder(['Real job errors, 7 days', '1']);
         $response->assertSeeInOrder(['Flagged for review', '1']);
         $response->assertDontSee('private lyrics and raw provider failure');
         $response->assertDontSee('private-provider-detail');
     }
 
-    public function test_daily_content_filters_and_real_errors_are_disjoint(): void
+    public function test_daily_errors_count_terminal_or_low_coverage_live_jobs_once(): void
     {
         $this->travelTo(today()->addHours(12));
         foreach ([
@@ -226,29 +226,30 @@ final class AdminNavigationDashboardTest extends TestCase
                 'error_code' => $code, 'generation_job_id' => $jobId, 'created_at' => $createdAt,
             ]);
         }
-        $this->actingAs($this->user('admin'))->get(route('admin.dashboard'))
+        $admin = $this->user('admin');
+        $this->job($admin, 'failed', 'provider_rejected')->update(['completed_at' => now()]);
+        $this->job($admin, 'failed', 'timeout')->update(['completed_at' => now()]);
+        $this->job($admin, 'failed', 'timeout')->update(['completed_at' => now(),
+            'request_metadata' => ['source' => \App\Services\GenerationOutcome::EXPERIMENT]]);
+        $metadata = ['language' => 'ps', 'requested_duration' => 60,
+            'music_generation_attempts' => [['requested_model_id' => 'lyria-3.5', 'reported_model_identity' => 'lyria-3.5']],
+            'pashto_singing' => ['marking' => ['eligible_letters' => 10, 'vocalized_letters' => 7]]];
+        $this->job($admin, 'done')->update(['completed_at' => now(), 'request_metadata' => $metadata]);
+        $metadata['pashto_singing']['marking']['vocalized_letters'] = 8;
+        $this->job($admin, 'done')->update(['completed_at' => now(), 'request_metadata' => $metadata]);
+        $this->actingAs($admin)->get(route('admin.dashboard'))
             ->assertOk()->assertViewHas('stats', fn ($stats) => $stats['content_filter_today'] === 1
-                && $stats['real_errors_today'] === 3);
+                && $stats['real_errors_today'] === 3 && $stats['experiment_jobs_today'] === 1);
     }
 
-    public function test_jobs_flag_only_coverage_below_half_after_dispatch(): void
+    public function test_retired_pronunciation_routes_and_menu_are_gone(): void
     {
-        if (! Schema::hasColumn('generation_jobs', 'request_metadata')) {
-            Schema::table('generation_jobs', fn (Blueprint $table) => $table->json('request_metadata')->nullable());
+        $this->actingAs($this->user('admin'))->get(route('admin.dashboard'))->assertOk()
+            ->assertDontSee('Language Hints')->assertDontSee('Harakat dictionary');
+        foreach (['/admin/language-hints', '/admin/harakat-dictionary', '/admin/pashto-pronunciation', '/admin/pashto-test'] as $path) {
+            $this->get($path)->assertNotFound();
+            $this->post($path, ['word' => 'شپه'])->assertNotFound();
         }
-        $admin = $this->user('admin');
-        foreach ([1, 2] as $marked) {
-            $this->job($admin, 'done')->update(['request_metadata' => [
-                'pashto_harakat' => ['marked_chunks' => $marked, 'total_chunks' => 4, 'marks_added' => $marked * 10,
-                    'completeness' => $marked === 1 ? 79.9 : 80,
-                    'chunks' => [['model' => 'gemini-3.1-pro-preview', 'completeness' => 79.9]]],
-            ]]);
-        }
-        $response = $this->actingAs($admin)->get(route('admin.jobs.index'))->assertOk()
-            ->assertSeeText('1/4 chunks')->assertSeeText('2/4 chunks')->assertSeeText('10 marks added');
-        self::assertSame(1, substr_count($response->getContent(), 'Under 50% marked'));
-        self::assertSame(1, substr_count($response->getContent(), 'Under 80% complete'));
-        $response->assertSeeText('79.9% complete')->assertSeeText('80% complete');
     }
 
     public function test_dashboard_truthfully_handles_missing_provider_and_payment_evidence(): void
@@ -257,7 +258,7 @@ final class AdminNavigationDashboardTest extends TestCase
 
         $response->assertOk();
         $response->assertSeeText('No success recorded');
-        $response->assertSeeInOrder(['Provider errors, 7 days', '0', 'Rate limits / 429, 7 days', '0']);
+        $response->assertSeeInOrder(['Real job errors, 7 days', '0']);
         $response->assertSeeInOrder(['Flagged for review', '0']);
     }
 
@@ -285,7 +286,7 @@ final class AdminNavigationDashboardTest extends TestCase
         app(DashboardController::class)->index(app(AdminSettingsService::class))->render();
 
         // One indexed aggregate for the requested bonus-blocked card.
-        self::assertLessThanOrEqual(8, $queries);
+        self::assertLessThanOrEqual(11, $queries);
         self::assertSame(0, $retrieved['clips']);
         self::assertSame(5, $retrieved['jobs']);
         self::assertLessThanOrEqual(1, $retrieved['usage']);
@@ -325,6 +326,9 @@ final class AdminNavigationDashboardTest extends TestCase
             $table->string('job_class');
             $table->string('status');
             $table->text('error_message')->nullable();
+            $table->json('request_metadata')->nullable();
+            $table->timestamp('started_at')->nullable();
+            $table->timestamp('completed_at')->nullable();
             $table->timestamps();
         });
         Schema::create('ai_usage_logs', function (Blueprint $table): void {
@@ -336,6 +340,7 @@ final class AdminNavigationDashboardTest extends TestCase
             $table->string('error_code')->nullable();
             $table->string('finish_reason')->nullable();
             $table->uuid('generation_job_id')->nullable();
+            $table->integer('latency_ms')->nullable();
             $table->timestamp('created_at');
         });
         Schema::create('payment_orders', function (Blueprint $table): void {

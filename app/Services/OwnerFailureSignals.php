@@ -2,7 +2,6 @@
 
 namespace App\Services;
 
-use App\Models\AiUsageLog;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -48,27 +47,9 @@ class OwnerFailureSignals
             if ($stuck['queue_unresolved'] !== []) {
                 $issues['queue_unresolved'] = implode("\n", $stuck['queue_unresolved']);
             }
-            // Bounded recent evidence, fixed provider names and safe categories; no raw error text is read.
-            $usage = AiUsageLog::where('created_at', '>=', now()->subMinutes(15))
-                ->select(['provider', 'capability', 'user_id', 'generation_job_id', 'status', 'error_code', 'created_at'])->orderByDesc('created_at')->limit(500)->get();
-            $issues += app(OwnerGenerationFailureSignal::class)->collect($usage);
-            foreach (['lyria', 'gemini', 'stability', 'elevenlabs'] as $provider) {
-                $recent = $usage->where('provider', $provider);
-                $failures = $recent->filter(fn ($row) => in_array($row->status, ['error', 'timeout'], true)
-                    && ($row->status === 'timeout' || in_array($row->error_code, ['timeout', 'provider_unavailable', 'provider_rate_limited'], true)))->count();
-                if ($failures >= 3 && $failures * 2 >= $recent->count()) {
-                    $issues['provider'] = 'An AI provider has repeatedly timed out or reported unavailability or capacity limits in the last 15 minutes.';
-                }
-            }
+            $issues += app(OwnerGenerationFailureSignal::class)->collect();
         } catch (\Throwable) {
             $issues['runtime'] = 'The application could not read its database or generation health information.';
-        }
-        try {
-            if (app(OwnerProviderLogSignal::class)->repeatedFailure()) {
-                $issues['provider'] = 'An AI provider repeatedly reported service, capacity or connection failures in the last 15 minutes.';
-            }
-        } catch (\Throwable) {
-            $issues['runtime'] = 'The application could not inspect its provider health log.';
         }
         try {
             Cache::put('owner-alerts:health', 'ok', 60);

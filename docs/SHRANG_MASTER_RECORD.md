@@ -2,9 +2,45 @@
 
 **Purpose:** The current factual record of Shrang development and operation.
 
-**Last updated:** 2026-12-04 UTC (Step 14 harakat completeness).
+**Last updated:** 2026-12-04 UTC (Pashto zer before ې and final-vowel jazm rules).
 
 **Verified baseline before Step 13:** `0283a51d679d7e265688ddc0e80cd33295e08ee6`. The Step 13 completion commit contains the changes reviewed below.
+
+## Step 14 commit package
+
+The owner authorized recording the existing Step 14 work from `b19782e`. Commit `f8d6447` replaces the old pronunciation features with the unified singing pipeline. The accompanying error-counting commit separates live failures and low coverage from recovered attempts and source-tagged experiments. The complete combined checkout passed [pre-commit smoke as shrang, 66/66](reports/PASHTO_SINGING_STEP_1.md#pre-commit-smoke).
+
+## Pashto zer before ې
+
+Both marking providers are instructed to omit zer on the letter immediately before ې. Local cleanup removes only that zer from the singing copy after marking. [Verification](reports/PASHTO_SINGING_STEP_1.md#zer-before-ې)
+
+## Pashto final-vowel jazm rule
+
+The owner directed Shrang to remove jazm from the specified word-final vowel letters after automatic marking. Both marking providers get the same instruction, and local cleanup removes only that mark from the provider copy. Eastern singing-letter substitutions remain enabled. [Verification](reports/PASHTO_SINGING_STEP_1.md#final-vowel-jazm)
+
+## Pashto singing rebuild — Step 1
+
+The owner approved a new service pipeline for Pashto songs of 60 seconds and three minutes. It cleans a separate lyrics copy, marks small chunks sequentially using OpenAI with Gemini fallback and one targeted top-up, applies the Eastern letters, shapes the song, and builds a Lyria 3.5 prompt. The 30-second path and original-text display retain their existing behavior. Admin Jobs shows the submitted text, outgoing lyrics, provider choices, coverage and returned lyrics. Real errors count terminal failures or dispatched long Pashto songs below 80% coverage once per job. [Step 1 verification](reports/PASHTO_SINGING_STEP_1.md)
+
+## Step 14 — Pashto lyrics pass-through
+
+The owner retired the complete Pashto pronunciation pipeline before rebuilding it. Song submission and regeneration retain the submitted lyrics and use the ordinary Lyria song prompt and model selection. Pashto marking, cleanup, scoring, singing-letter replacements, special section structure, settings, and listening test code were removed. Existing job data, experiment files, and migration history were left in place. [Removal and verification report](reports/PASHTO_PRONUNCIATION_REMOVAL.md)
+
+## Step 14 — Pashto dictionary retirement
+
+The owner stopped the proposed merger and retired both Language Hints and the Harakat dictionary. The legacy note injection, administration, lookup and learning paths are removed. Private exports were verified, the owner approved the production drop, and both archived tables are absent. Automatic Pashto marking remains sequential with OpenAI first and Gemini on failure, with the same cleanup, scoring, singing-letter settings and long-song structure. The proposed merge and its candidate imports were never published. [Verification](reports/STEP_14_PASHTO_TEST.md#pashto-dictionary-retirement)
+
+## Generation error counting and harakat provider order
+
+The dictionary runs first, then unresolved chunks use one OpenAI call at a time with Gemini as the error or timeout fallback. Claude remains outside the live chain. Real generation errors are counted once per failed job or dispatched Pashto job below 80% mark coverage. AI Usage uses that outcome list and Jobs retains attempt details. Tagged admin experiments are separate. Generation alerts use the same outcome evidence and continue excluding ordinary content rejections. [Verification and count comparison](reports/STEP_14_PASHTO_TEST.md#generation-errors-and-harakat-provider-order)
+
+## Step 14 — Harakat dictionary
+
+The old Create and Studio Singing Version workflow, its admin switch and preview service were retired. Historical job records were retained. The 60-second and 3-minute Pashto marking pipeline now learns complete word readings from validated chunks at 90% completeness or higher, and reuses approved readings before submitting unresolved lines. Admin → Harakat dictionary supports search, review, owner approval, and deletion. Existing Language Hints, singing-letter presets, and dashboard error counting are unchanged. [Step 14 report](reports/STEP_14_PASHTO_TEST.md#harakat-dictionary-and-singing-version-retirement)
+
+## Step 14 — Pashto singing letters
+
+The owner selected Eastern singing substitutions for the existing 60-second and 3-minute Pashto harakat path. Admin AI Settings offers Eastern, Kandahari, All keep, and individual replacements for the eleven letters. The worker uses the saved map on the Lyria copy after marking. Admin Jobs retains the final lyrics block on new jobs sent through this path. Lyrics display, reel timing, the 30-second path, and the harakat-off path retain their existing behavior. [Step 14 report](reports/STEP_14_PASHTO_TEST.md#pashto-singing-letters)
 
 ## Step 14 — live full vocalization and completeness
 

@@ -31,7 +31,7 @@
     </div>
     <div class="sh-card admin-stat">
         <div class="sh-card__body">
-            <div class="admin-stat__label">Content filter today</div>
+            <div class="admin-stat__label">Content-filter failures today</div>
             <div class="admin-stat__number" style="color:var(--sh-warning);">{{ $stats['content_filter_today'] }}</div>
         </div>
     </div>
@@ -42,6 +42,15 @@
         </div>
     </div>
 </div>
+
+<section class="sh-card sh-section" aria-labelledby="admin-experiments-heading">
+    <div class="sh-card__header" id="admin-experiments-heading">Admin tests and experiments</div>
+    <div class="sh-card__body">
+        <p><a href="{{ route('admin.jobs.index', ['source' => 'admin_experiment']) }}">{{ $stats['experiment_jobs_today'] }} tagged test jobs today</a></p>
+        <a href="{{ route('admin.voice-test.index') }}">Voice test</a> ·
+        <a href="{{ route('admin.lyric-sync-test.index') }}">Lyric sync test</a>
+    </div>
+</section>
 
 <section class="sh-section" aria-labelledby="owner-attention-heading">
     <h2 id="owner-attention-heading" class="admin-section-title">Owner attention</h2>
@@ -99,13 +108,10 @@
                     <span>{{ $attention['last_lyria_success_at']?->diffForHumans() ?? 'No success recorded' }}</span>
                 </div>
                 <div class="admin-attention-row">
-                    <span>Provider errors, 7 days</span>
+                    <span>Real job errors, 7 days</span>
                     <span>{{ number_format($attention['recent_provider_errors']) }}</span>
                 </div>
-                <div class="admin-attention-row">
-                    <span>Rate limits / 429, 7 days</span>
-                    <span>{{ number_format($attention['recent_rate_limits']) }}</span>
-                </div>
+
             </div>
         </div>
 
@@ -145,11 +151,6 @@
         <div style="font-size:2rem;margin-bottom:0.5rem;">🔧</div>
         <div style="font-weight:600;margin-bottom:0.25rem;">Settings</div>
         <div class="sh-text-muted" style="font-size:0.85rem;">Credit costs, limits, features</div>
-    </a>
-    <a href="{{ route('admin.language-hints.index') }}" class="sh-card" style="text-decoration:none;padding:1.5rem;display:block;">
-        <div style="font-size:2rem;margin-bottom:0.5rem;">🌐</div>
-        <div style="font-weight:600;margin-bottom:0.25rem;">Language Hints</div>
-        <div class="sh-text-muted" style="font-size:0.85rem;">Pashto, Dari, Urdu pronunciation</div>
     </a>
     <a href="{{ route('admin.audit-log.index') }}" class="sh-card" style="text-decoration:none;padding:1.5rem;display:block;">
         <div style="font-size:2rem;margin-bottom:0.5rem;">📋</div>

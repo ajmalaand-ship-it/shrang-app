@@ -20,7 +20,7 @@ final class LyricSyncExperiment
         $data = json_decode(File::get($this->directory.'/manifest.json'), true, 512, JSON_THROW_ON_ERROR);
         abort_unless(hash_equals((string) ($data['owner_id'] ?? ''), (string) $user->id), 403);
 
-        return $data;
+        return $data + ['source' => GenerationOutcome::EXPERIMENT];
     }
 
     public function songs(User $user): array

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\AiUsageLog;
 use App\Services\FailurePresentationService;
+use App\Services\GenerationOutcome;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
@@ -25,7 +26,6 @@ class AiUsageController extends Controller
         $week = now()->startOfWeek();
         $aggregate = AiUsageLog::query()->selectRaw(
             'COUNT(*) total_calls,
-             SUM(status IN (?, ?)) total_errors,
              AVG(latency_ms) avg_latency_ms,
              SUM(created_at >= ?) week_calls,
              SUM(created_at >= ?) today_calls,
@@ -35,11 +35,11 @@ class AiUsageController extends Controller
              SUM(CASE WHEN created_at >= ? THEN provider_cost_usd END) week_cost_usd,
              SUM(created_at >= ? AND provider_cost_usd IS NOT NULL) today_cost_records,
              SUM(CASE WHEN created_at >= ? THEN provider_cost_usd END) today_cost_usd',
-            ['error', 'timeout', $week, $today, $week, $week, $today, $today]
+            [$week, $today, $week, $week, $today, $today]
         )->first();
         $stats = [
             'total_calls' => (int) $aggregate->total_calls,
-            'total_errors' => (int) $aggregate->total_errors,
+            'total_errors' => GenerationOutcome::real()->count(),
             'avg_latency_ms' => (int) $aggregate->avg_latency_ms,
             'week_calls' => (int) $aggregate->week_calls,
             'today_calls' => (int) $aggregate->today_calls,
@@ -51,14 +51,25 @@ class AiUsageController extends Controller
             'today_cost_usd' => $aggregate->today_cost_usd,
         ];
 
-        $health = AiUsageLog::query()->where('created_at', '>=', now()->subDays(7))->selectRaw(
-            'SUM(status = ?) successes, SUM(status = ?) errors, SUM(status = ?) timeouts,
-             SUM(CASE WHEN '.AiUsageLog::rateLimitSql().' THEN 1 ELSE 0 END) rate_limits',
-            ['success', 'error', 'timeout']
-        )->first();
+        $since = isset($filters['date_from']) ? \Illuminate\Support\Carbon::parse($filters['date_from']) : null;
+        $before = isset($filters['date_to']) ? \Illuminate\Support\Carbon::parse($filters['date_to'])->addDay() : null;
+        $outcomes = GenerationOutcome::real($since, $before)
+            ->when($filters['provider'] ?? null, fn ($q, $provider) => $q->where('ai_provider', $provider))
+            ->when($filters['capability'] ?? null, function ($q, $capability) {
+                $class = match ($capability) {
+                    'song' => \App\Jobs\GenerateSongJob::class, 'bed' => \App\Jobs\GenerateBedMusicJob::class,
+                    'cover' => \App\Jobs\GenerateCoverImageJob::class, default => null,
+                };
+                $q->where('job_class', $class ?? '');
+            })
+            ->when(($filters['status'] ?? null) === 'success', fn ($q) => $q->whereRaw('1 = 0'))
+            ->when(($filters['status'] ?? null) === 'timeout', fn ($q) => $q->where('status', 'failed')->where('error_message', 'timeout'))
+            ->orderByRaw('coalesce(completed_at, started_at, created_at) desc')->paginate(30, ['*'], 'outcomes')->withQueryString();
 
         $usage = AiUsageLog::query()
             ->with(['user', 'generationJob.clip'])
+            ->where('status', 'success')
+            ->whereDoesntHave('generationJob', fn ($q) => $q->where('request_metadata->source', GenerationOutcome::EXPERIMENT))
             ->when($filters['provider'] ?? null, fn ($q, $provider) => $q->where('provider', $provider))
             ->when($filters['capability'] ?? null, fn ($q, $capability) => $q->where('capability', $capability))
             ->when($filters['status'] ?? null, fn ($q, $status) => $q->where('status', $status))
@@ -74,10 +85,10 @@ class AiUsageController extends Controller
 
         return view('pages.admin.ai-usage.index', [
             'stats' => $stats,
-            'health' => $health,
+            'outcomes' => $outcomes,
             'usage' => $usage,
             'filters' => $filters,
-            'providers' => ['lyria', 'gemini', 'ffmpeg'],
+            'providers' => ['lyria', 'gemini', 'openai', 'claude', 'ffmpeg'],
         ]);
     }
 }

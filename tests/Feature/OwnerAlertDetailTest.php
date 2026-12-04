@@ -33,6 +33,9 @@ final class OwnerAlertDetailTest extends TestCase
         $this->rebuildIsolatedMediaSchema();
         Schema::table('generation_jobs', function (Blueprint $t) {
             $t->timestamp('started_at')->nullable();
+            $t->json('request_metadata')->nullable();
+            $t->integer('credits_reserved')->default(0);
+            $t->integer('credits_charged')->nullable();
             $t->string('provider_job_id')->nullable();
         });
         (require base_path('database/migrations/2026_05_24_134033_create_ai_usage_logs_table.php'))->up();

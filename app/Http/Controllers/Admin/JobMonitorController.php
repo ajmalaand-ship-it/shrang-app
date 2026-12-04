@@ -8,6 +8,8 @@ use App\Jobs\GenerateCoverImageJob;
 use App\Jobs\GenerateReelJob;
 use App\Jobs\GenerateSongJob;
 use App\Models\GenerationJob;
+use App\Models\AiUsageLog;
+use App\Services\GenerationOutcome;
 use App\Services\FailurePresentationService;
 use App\Services\GenerationAttentionState;
 use Illuminate\Http\RedirectResponse;
@@ -20,6 +22,7 @@ class JobMonitorController extends Controller
     public function index(Request $request, GenerationAttentionState $attentionState, FailurePresentationService $failurePresenter): View
     {
         $filters = $request->validate([
+            'source' => ['nullable', Rule::in(['live', GenerationOutcome::EXPERIMENT])],
             'status' => ['nullable', Rule::in(['pending', 'running', 'done', 'failed', 'cancelled'])],
             'provider' => ['nullable', 'string', 'max:50', 'regex:/^[A-Za-z0-9_-]+$/'],
             'type' => ['nullable', Rule::in(array_keys($this->jobTypes()))],
@@ -30,6 +33,8 @@ class JobMonitorController extends Controller
 
         $jobs = GenerationJob::query()
             ->with('user', 'clip')
+            ->when(($filters['source'] ?? null) === 'live', fn ($q) => GenerationOutcome::live($q))
+            ->when(($filters['source'] ?? null) === GenerationOutcome::EXPERIMENT, fn ($q) => $q->where('request_metadata->source', GenerationOutcome::EXPERIMENT))
             ->when($filters['status'] ?? null, fn ($q, $status) => $q->where('status', $status))
             ->when($filters['provider'] ?? null, fn ($q, $provider) => $q->where('ai_provider', $provider))
             ->when($filters['type'] ?? null, fn ($q, $type) => $q->where('job_class', $this->jobTypes()[$type]))
@@ -47,8 +52,14 @@ class JobMonitorController extends Controller
             $job->setAttribute('operational_reason', $failurePresenter->jobOperationalReason($job->error_message, $job->status));
         });
 
+        $attemptNotes = AiUsageLog::query()->whereIn('generation_job_id', $jobs->getCollection()->modelKeys())
+            ->whereIn('status', ['error', 'timeout'])->orderBy('created_at')
+            ->get(['generation_job_id', 'provider', 'capability', 'status', 'error_code', 'latency_ms', 'created_at'])
+            ->groupBy('generation_job_id');
+
         return view('pages.admin.jobs.index', [
             'jobs' => $jobs,
+            'attemptNotes' => $attemptNotes,
             'filters' => $filters,
             'providers' => ['lyria', 'gemini', 'ffmpeg'],
             'jobTypes' => $this->jobTypes(),
