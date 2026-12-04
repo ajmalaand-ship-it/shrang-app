@@ -17,6 +17,7 @@ use App\Services\SongVoices;
 use App\Services\GenerationTerminalService;
 use App\Services\MediaStorageService;
 use App\Services\PashtoLongSong;
+use App\Services\PashtoSongText;
 use App\Services\PashtoTextNormalizer;
 use App\Services\PromptService;
 use App\Services\PronunciationService;
@@ -101,14 +102,14 @@ class GenerateSongJob implements ShouldQueue
                 $metadata = $job->request_metadata ?? [];
                 $marking = $metadata['pashto_harakat'] ?? [];
                 $hash = hash('sha256', $original);
-                if (($marking['input_sha256'] ?? null) !== $hash) {
-                    $result = $pipeline->prepare($original, [
+                if (($marking['input_sha256'] ?? null) !== $hash || ($marking['version'] ?? null) !== 2) {
+                    $result = $pipeline->prepareChunked($original, [
                         'user_id' => $job->user_id, 'generation_job_id' => $job->id,
                     ]);
-                    $marking = ['input_sha256' => $hash, 'text' => $result['marked'],
+                    $marking = ['input_sha256' => $hash, 'version' => 2, 'text' => $result['marked'], 'failed_chunks' => $result['failed_chunks'],
                         'status' => $result['status'], 'error' => $result['error'], 'estimated_cost_usd' => $result['cost']];
                 }
-                $providerParams['lyrics'] = $marking['text'] ?? PashtoLongSong::normalize($original);
+                $providerParams['lyrics'] = $marking['text'] ?? PashtoLongSong::normalize(PashtoSongText::clean($original));
                 $providerParams['original_lyrics'] = $original;
                 $providerParams['pashto_long_song'] = true;
                 $job->update(['request_metadata' => [...$metadata,
@@ -120,13 +121,21 @@ class GenerateSongJob implements ShouldQueue
                     'preparation_evidence' => ['source' => 'pashto_long_song_'.$marking['status']],
                 ]]);
                 $style = (string) ($this->params['style'] ?? '');
-                $prompt = $pipeline->prompt($providerParams['lyrics'], $mode['duration_seconds'],
+                $promptLyrics = $mode['duration_seconds'] === 180
+                    ? PashtoSongText::structure($providerParams['lyrics'])
+                    : $providerParams['lyrics'];
+                $prompt = $pipeline->prompt($promptLyrics, $mode['duration_seconds'],
                     $promptService->getStylesForLanguage('ps')[$style] ?? $style, $this->params['voice'] ?? null);
             } else {
                 $prompt = $promptService->buildSongPrompt($providerParams);
             }
             $result = $aiService->generateMusic(array_merge($providerParams, ['prompt' => $prompt, 'provider_retry_number' => $job->request_metadata['provider_retry_number'] ?? 1]));
             $this->recordMusicTrace($job, $result['generation_trace'] ?? null);
+            if (is_string($result['lyrics'] ?? null) && $result['lyrics'] !== '') {
+                $metadata = $job->request_metadata ?? [];
+                $metadata['provider_lyrics_text'][] = mb_substr($result['lyrics'], 0, 40000);
+                $job->update(['request_metadata' => $metadata]);
+            }
             if ($result['status'] !== 'done') {
                 $this->handleFailure($job, $result['error'] ?? 'AI provider returned non-done status', $creditService, $result);
 

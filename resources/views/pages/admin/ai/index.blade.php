@@ -33,11 +33,33 @@
             <input type="hidden" name="key" value="{{ \App\Services\PashtoLongSong::SETTING }}">
             <label class="sh-label" for="pashto-harakat">Pashto harakat (60s and 3min)</label>
             <select id="pashto-harakat" name="value" class="sh-input">
-                @php($harakat = app(\App\Services\AdminSettingsService::class)->get(\App\Services\PashtoLongSong::SETTING, false))
+                @php
+                    $harakat = app(\App\Services\AdminSettingsService::class)->get(\App\Services\PashtoLongSong::SETTING, false);
+                @endphp
                 <option value="0" @selected(!$harakat)>Off</option>
                 <option value="1" @selected($harakat)>On</option>
             </select>
             <button class="sh-btn sh-btn--primary" type="submit">Save Pashto harakat setting</button>
+        </div>
+    </form>
+
+    <form method="POST" action="{{ route('admin.ai.update') }}" class="sh-card">
+        <div class="sh-card__body">
+            @csrf
+            <input type="hidden" name="key" value="{{ \App\Services\AdminSettingsService::THREE_MINUTE_LANGUAGES }}">
+            <fieldset>
+                <legend>Languages allowed for 3-minute songs</legend>
+                @php
+                    $allowed = app(\App\Services\AdminSettingsService::class)->threeMinuteLanguages();
+                    $names = app(\App\Services\LanguageService::class)->generationLanguages();
+                @endphp
+                <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(10rem,1fr));gap:.5rem">
+                    @foreach(\App\Services\LanguageService::SUPPORTED as $code)
+                        <label><input type="checkbox" name="languages[]" value="{{ $code }}" @checked(in_array($code, $allowed, true))> {{ $names[$code]['english'] ?? 'Farsi (legacy)' }}</label>
+                    @endforeach
+                </div>
+            </fieldset>
+            <button class="sh-btn sh-btn--primary" type="submit">Save languages</button>
         </div>
     </form>
 

@@ -43,6 +43,20 @@ class AdminSettingsService
         return filter_var($this->get(self::CREATE_V2_KEY, false), FILTER_VALIDATE_BOOLEAN);
     }
 
+    public const THREE_MINUTE_LANGUAGES = 'three_minute_song_languages';
+
+    public function threeMinuteLanguages(): array
+    {
+        $allowed = $this->get(self::THREE_MINUTE_LANGUAGES, LanguageService::SUPPORTED);
+
+        return is_array($allowed) ? array_values(array_intersect(LanguageService::SUPPORTED, $allowed)) : LanguageService::SUPPORTED;
+    }
+
+    public function threeMinuteAllowed(string $language): bool
+    {
+        return in_array($language, $this->threeMinuteLanguages(), true);
+    }
+
     public const NEW_VOICE_CHOICES = 'new_voice_choices';
 
     public function newVoiceChoices(): string

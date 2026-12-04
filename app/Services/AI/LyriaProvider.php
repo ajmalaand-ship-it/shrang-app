@@ -130,17 +130,24 @@ class LyriaProvider implements AIProviderInterface
         ]);
         $body = $response->json();
         $blocked = data_get($body, 'error.code') ?: data_get($body, 'status');
-        if ($response->successful()) {
-            foreach (data_get($body, 'steps', []) as $step) {
-                foreach ($step['content'] ?? [] as $part) {
-                    if (($part['type'] ?? '') === 'audio' && is_string($part['data'] ?? null) && $part['data'] !== '') {
-                        return [
-                            'status' => 'done', 'audio_data' => $part['data'], 'duration_seconds' => $seconds,
-                            'provider' => $this->providerName(), 'reported_model_identity' => data_get($body, 'model'),
-                        ];
-                    }
+        $audio = null;
+        $texts = [];
+        foreach (data_get($body, 'steps', []) as $step) {
+            foreach ($step['content'] ?? [] as $part) {
+                if (($part['type'] ?? '') === 'audio' && is_string($part['data'] ?? null) && $part['data'] !== '') {
+                    $audio ??= $part['data'];
+                }
+                if (($part['type'] ?? '') === 'text' && is_string($part['text'] ?? null) && $part['text'] !== '') {
+                    $texts[] = $part['text'];
                 }
             }
+        }
+        $lyrics = $texts ? implode("\n", $texts) : null;
+        if ($response->successful() && $audio !== null) {
+            return [
+                'status' => 'done', 'audio_data' => $audio, 'lyrics' => $lyrics, 'duration_seconds' => $seconds,
+                'provider' => $this->providerName(), 'reported_model_identity' => data_get($body, 'model'),
+            ];
         }
 
         $code = match (true) {
@@ -152,7 +159,7 @@ class LyriaProvider implements AIProviderInterface
         };
 
         return ['status' => 'error', 'error' => $code, 'error_category' => $code,
-            'http_status' => $response->status(), 'provider' => $this->providerName()];
+            'http_status' => $response->status(), 'lyrics' => $lyrics, 'provider' => $this->providerName()];
     }
 
     private function callDeveloper(string $model, string $prompt, int $durationSeconds, string $key, string $jobId): array
@@ -276,6 +283,7 @@ class LyriaProvider implements AIProviderInterface
         $audioData = null;
         $lyrics = null;
 
+        $texts = [];
         $parts = $data['candidates'][0]['content']['parts'] ?? [];
         foreach (is_array($parts) ? $parts : [] as $part) {
             if (isset($part['inlineData']['data'])) {
@@ -284,13 +292,15 @@ class LyriaProvider implements AIProviderInterface
             if (isset($part['inline_data']['data'])) {
                 $audioData = $part['inline_data']['data'];
             }
-            if (isset($part['text'])) {
-                $lyrics = $part['text'];
+            if (is_string($part['text'] ?? null) && $part['text'] !== '') {
+                $texts[] = $part['text'];
             }
         }
 
+        $lyrics = $texts ? implode("\n", $texts) : null;
+
         if ($audioData !== null && (! is_string($audioData) || $audioData === '' || base64_decode($audioData, true) === false)) {
-            return ['status' => 'error', 'error' => 'Provider returned invalid audio encoding.', 'error_category' => 'invalid_audio_encoding', 'retryable' => false, 'provider' => $this->providerName()];
+            return ['status' => 'error', 'error' => 'Provider returned invalid audio encoding.', 'error_category' => 'invalid_audio_encoding', 'lyrics' => $lyrics, 'retryable' => false, 'provider' => $this->providerName()];
         }
 
         if ($audioData === null) {
@@ -307,7 +317,7 @@ class LyriaProvider implements AIProviderInterface
             };
             Log::warning('LyriaProvider developer: no audio', ['category' => $category]);
 
-            return ['status' => 'error', 'error' => "Provider returned no audio ({$category}).", 'error_category' => $category, 'provider_block_reason' => $blockReason ?: null, 'provider_finish_reason' => $finishReason ?: null, 'retryable' => false, 'provider' => $this->providerName()];
+            return ['status' => 'error', 'error' => "Provider returned no audio ({$category}).", 'error_category' => $category, 'lyrics' => $lyrics, 'provider_block_reason' => $blockReason ?: null, 'provider_finish_reason' => $finishReason ?: null, 'retryable' => false, 'provider' => $this->providerName()];
         }
 
         return ['status' => 'done', 'audio_data' => $audioData, 'lyrics' => $lyrics, 'duration_seconds' => $durationSeconds, 'provider' => $this->providerName()];
@@ -338,22 +348,23 @@ class LyriaProvider implements AIProviderInterface
     private function parseInteractionsResponse(array $data, int $durationSeconds): array
     {
         $audioData = null;
-        $lyrics = null;
+        $texts = [];
 
         foreach (($data['outputs'] ?? []) as $output) {
             $type = $output['type'] ?? '';
             if ($type === 'audio' && isset($output['data'])) {
                 $audioData = $output['data'];
             }
-            if ($type === 'text' && $lyrics === null && isset($output['text'])) {
-                $lyrics = $output['text']; // first text item = lyrics
+            if ($type === 'text' && is_string($output['text'] ?? null) && $output['text'] !== '') {
+                $texts[] = $output['text'];
             }
         }
 
+        $lyrics = $texts ? implode("\n", $texts) : null;
         if ($audioData === null) {
             Log::warning('LyriaProvider: no audio in interactions response', ['category' => 'no_audio']);
 
-            return ['status' => 'error', 'error' => 'No audio returned from Vertex Lyria 3.', 'provider' => $this->providerName()];
+            return ['status' => 'error', 'error' => 'No audio returned from Vertex Lyria 3.', 'lyrics' => $lyrics, 'provider' => $this->providerName()];
         }
 
         return ['status' => 'done', 'audio_data' => $audioData, 'lyrics' => $lyrics, 'duration_seconds' => $durationSeconds, 'provider' => $this->providerName()];

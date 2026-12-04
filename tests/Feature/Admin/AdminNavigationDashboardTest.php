@@ -158,8 +158,14 @@ final class AdminNavigationDashboardTest extends TestCase
             $this->app->instance(\App\Services\LyricSyncExperiment::class, new \App\Services\LyricSyncExperiment($directory));
             $sixtyDirectory = $directory.'/sixty';
             mkdir($sixtyDirectory, 0700);
+            $threeDirectory = $directory.'/three';
+            mkdir($threeDirectory, 0700);
+            $poem3Directory = $directory.'/poem3';
+            mkdir($poem3Directory, 0700);
+            $scriptDirectory = $directory.'/script';
+            mkdir($scriptDirectory, 0700);
             $this->app->instance(\App\Http\Controllers\Admin\PashtoTestController::class,
-                new \App\Http\Controllers\Admin\PashtoTestController($sixtyDirectory));
+                new \App\Http\Controllers\Admin\PashtoTestController($sixtyDirectory, $threeDirectory, $poem3Directory, $scriptDirectory));
 
             self::assertSame([1, 5], $test::additions("پَ\nښ", "پَْ\nښَ"));
             self::assertSame([], $test::additions("پَ\nښ ", "پَ\nښ "));
@@ -235,6 +241,58 @@ final class AdminNavigationDashboardTest extends TestCase
             $this->get($index)->assertOk()->assertSeeText("Today's Shrang")->assertSeeText('Better prompt + harakat');
             $this->assertCount(6, $sixty->read('song-ratings.json')['poem-1']);
 
+            $three = new \App\Services\PashtoTestExperiment(new \App\Services\LyricSyncExperiment($directory), $threeDirectory);
+            foreach (['three-minute', 'structured-1', 'structured-2'] as $slot) {
+                $takes['pairs'][$slot] = ['sides' => ['A' => $slot]];
+                $takes['calls'][$slot] = ['status' => 'ready'];
+                $takes['poems'][$slot] = ['name' => $slot];
+                file_put_contents($threeDirectory.'/'.$slot.'.mp3', str_repeat('x', 1024));
+            }
+            $three->write('manifest.json', $takes);
+            $first = route('admin.pashto-test.three-minute-audio', ['slot' => 'structured-1']);
+            $this->actingAs($otherAdmin)->get($first)->assertForbidden();
+            $this->actingAs($owner)->get($first, ['Range' => 'bytes=0-31'])->assertStatus(206);
+            $this->get($index)->assertOk()->assertSeeText('Structured take 1')->assertSeeText('Structured take 2');
+            $ratingRoute = fn (string $slot) => route('admin.pashto-test.three-minute-rating', ['slot' => $slot]);
+            $this->post($ratingRoute('structured-1'), ['choice' => 'Good'])->assertStatus(303);
+            $this->post($ratingRoute('structured-2'), ['choice' => 'Bad'])->assertStatus(303);
+            self::assertSame(['structured-1' => ['choice' => 'Good'], 'structured-2' => ['choice' => 'Bad']],
+                $three->read('reviews.json')['marks']);
+
+            $poem3 = new \App\Services\PashtoTestExperiment(new \App\Services\LyricSyncExperiment($directory), $poem3Directory);
+            $poem3->write('manifest.json', [
+                'cleaned' => 'Fixture clean', 'sent_text' => 'Fixture submitted',
+                'calls' => ['poem3-1' => ['status' => 'ready']],
+                'pairs' => ['poem3-1' => ['sides' => ['A' => 'poem3-1']]],
+                'poems' => ['poem3-1' => ['name' => 'Take 1']],
+            ]);
+            $poem3->write('poem3-1-provider-text.json', ['text' => ['Fixture returned']]);
+            file_put_contents($poem3Directory.'/poem3-1.mp3', str_repeat('x', 1024));
+            $this->get($index)->assertOk()->assertSeeTextInOrder(['3-minute check · Poem 3', 'Fixture clean', 'Fixture submitted', 'Fixture returned']);
+            $this->get(route('admin.pashto-test.three-minute-audio', 'poem3-1'), ['Range' => 'bytes=0-31'])->assertStatus(206);
+            $this->post($ratingRoute('poem3-1'), ['choice' => 'OK'])->assertRedirect($index.'#poem-3');
+            self::assertSame('OK', $poem3->read('reviews.json')['marks']['poem3-1']['choice']);
+
+            $script = new \App\Services\PashtoTestExperiment(new \App\Services\LyricSyncExperiment($directory), $scriptDirectory);
+            $scriptManifest = ['texts' => ['A' => 'Reference', 'B' => '', 'C' => 'Transliteration'], 'order' => ['c2', 'a1', 'c1', 'a2']];
+            foreach ($scriptManifest['order'] as $slot) {
+                $scriptManifest['calls'][$slot] = ['status' => 'ready'];
+                $scriptManifest['pairs'][$slot] = ['sides' => ['A' => $slot]];
+                file_put_contents($scriptDirectory.'/'.$slot.'.mp3', str_repeat('x', 1024));
+            }
+            $script->write('manifest.json', $scriptManifest);
+            $this->get($index)->assertOk()->assertSeeTextInOrder(['Script test', '3-minute check · Poem 3'])
+                ->assertDontSee('<td>C · Devanagari</td>', false);
+            $this->get(route('admin.pashto-test.sixty-song', ['script', 1]), ['Range' => 'bytes=0-31'])->assertStatus(206);
+            foreach ([1, 2, 3] as $number) {
+                $this->postJson(route('admin.pashto-test.sixty-rating', ['script', $number]), ['rating' => 'Good'])->assertJson(['result' => null]);
+            }
+            $this->postJson(route('admin.pashto-test.sixty-rating', ['script', 4]), ['rating' => 'OK'])->assertOk()->assertJsonStructure(['result']);
+            $this->get($index)->assertOk()->assertSee('<td>C · Devanagari</td>', false);
+
+
+
+
         } finally {
             \Illuminate\Support\Facades\File::deleteDirectory($directory);
         }
@@ -251,6 +309,83 @@ final class AdminNavigationDashboardTest extends TestCase
             $this->post(route('admin.ai.update'), ['key' => $key, 'value' => $value])->assertRedirect(route('admin.ai.index'));
             self::assertSame($value === '1', $settings->get($key, false));
         }
+    }
+
+    public function test_harakat_judge_reveals_only_after_eight_saved_votes(): void
+    {
+        $owner = $this->user('admin');
+        $otherAdmin = $this->user('admin');
+        $directory = storage_path('framework/testing/harakat-judge-'.Str::uuid());
+        mkdir($directory, 0700);
+        mkdir($directory.'/judge', 0700);
+        try {
+            $source = new \App\Services\LyricSyncExperiment($directory);
+            $test = new \App\Services\PashtoTestExperiment($source, $directory);
+            $test->write('manifest.json', ['owner_id' => $owner->id]);
+            $judge = new \App\Services\PashtoTestExperiment($source, $directory.'/judge');
+            $this->app->instance($test::class, $test);
+            $this->app->instance($source::class, $source);
+            $this->app->instance(\App\Http\Controllers\Admin\PashtoTestController::class,
+                new \App\Http\Controllers\Admin\PashtoTestController($directory, $directory, $directory, $directory, $directory.'/judge'));
+            $lines = [];
+            foreach (range(1, 8) as $number) {
+                $lines['line-'.$number] = ['original' => 'پ', 'choices' => [
+                    'X' => ['text' => 'پَ', 'added' => [1], 'model' => 'Fixture A'],
+                    'Y' => ['text' => 'پُ', 'added' => [1], 'model' => 'Fixture B'],
+                ]];
+            }
+            $judge->write('manifest.json', ['models' => ['Fixture A', 'Fixture B'], 'poems' => $lines]);
+            $index = route('admin.pashto-test.index');
+            $rating = fn (int $number) => route('admin.pashto-test.harakat-rating', 'line-'.$number);
+            $this->actingAs($otherAdmin)->post($rating(1), ['choice' => 'X'])->assertForbidden();
+            $this->actingAs($owner)->get($index)->assertOk()->assertSeeText('Harakat judge')
+                ->assertSee('پ<mark>َ</mark>', false)->assertDontSeeText('Fixture A');
+            $this->post($rating(1), ['choice' => 'Z'])->assertSessionHasErrors('choice');
+            foreach (range(1, 7) as $number) {
+                $this->post($rating($number), ['choice' => 'X'])->assertStatus(303);
+            }
+            $this->get($index)->assertOk()->assertDontSeeText('Fixture A')->assertDontSeeText('Lines won');
+            $this->post($rating(8), ['choice' => 'same'])->assertStatus(303);
+            $this->get($index)->assertOk()->assertSeeText('Fixture A · 7')
+                ->assertSeeText('Fixture B · 0')->assertSeeText('All the same · 1');
+        } finally {
+            \Illuminate\Support\Facades\File::deleteDirectory($directory);
+        }
+    }
+
+    public function test_private_poem_structure_cleans_punctuation_and_preserves_authored_words(): void
+    {
+        require_once base_path('scripts/experiments/PashtoThreeMinuteText.php');
+        $text = \PashtoThreeMinuteText::class;
+        self::assertSame("ګډا ګډا، ګډا! نو\r\n\r\nبل کرښ", $text::clean("  ګډا   ګډا،،ګډا!!!نو\r\n\r\nبل  ** کرښ "));
+        $short = "one\ntwo\n\nthree\nfour\n\nfive\nsix";
+        $shortPlan = $text::structure($short, 2);
+        self::assertStringContainsString("[Verse 1]\none\ntwo", $shortPlan);
+        self::assertSame(3, substr_count($shortPlan, "[Chorus]\nthree\nfour"));
+        $long = $short."\n\nseven\neight\neight";
+        $longPlan = $text::structure($long);
+        self::assertStringContainsString("[Chorus]\none\ntwo", $longPlan);
+        self::assertSame(1, substr_count($longPlan, '[Chorus]'));
+        $sungLines = array_values(array_filter(explode("\n", $longPlan), fn ($line) => $line !== '' && ! str_starts_with($line, '[')));
+        self::assertSame(preg_split('/\n+/', $long), $sungLines);
+        self::assertStringContainsString("[Chorus]\nthree\nfour", $text::structure("one\ntwo\n[Chorus]\nthree\nfour\n\nfive\nsix"));
+        self::assertSame(3, substr_count($text::structure("one\ntwo\nthree\nfour\nthree\nfour"), "[Chorus]\nthree\nfour"));
+    }
+
+    public function test_three_minute_language_setting_defaults_to_all_and_accepts_explicit_empty_list(): void
+    {
+        $settings = app(AdminSettingsService::class);
+        self::assertSame(\App\Services\LanguageService::SUPPORTED, $settings->threeMinuteLanguages());
+        self::assertTrue($settings->threeMinuteAllowed('ps'));
+        $route = route('admin.ai.update');
+        $key = AdminSettingsService::THREE_MINUTE_LANGUAGES;
+        $this->actingAs($this->user('user'))->post($route, ['key' => $key, 'languages' => []])->assertForbidden();
+        $this->actingAs($this->user('admin'))->post($route, ['key' => $key, 'languages' => ['ps', 'en']])
+            ->assertRedirect(route('admin.ai.index'));
+        self::assertTrue($settings->threeMinuteAllowed('ps'));
+        self::assertFalse($settings->threeMinuteAllowed('fr'));
+        $this->post($route, ['key' => $key])->assertRedirect(route('admin.ai.index'));
+        self::assertSame([], $settings->threeMinuteLanguages());
     }
 
     public function test_non_admin_cannot_access_admin_dashboard(): void

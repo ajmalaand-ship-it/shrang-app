@@ -118,6 +118,9 @@ class AudioController extends Controller
         $isBedMusic = $audioAsset->type === 'bed_audio';
         $songLength = $isBedMusic ? null : app(\App\Services\SongLengthResolver::class)->forAudio($audioAsset);
         if (!$isBedMusic && !$songLength) throw ValidationException::withMessages(['credits'=>__('ui.pricing_live.duration_unknown')]);
+        if ($songLength === 180 && ! app(AdminSettingsService::class)->threeMinuteAllowed((string) $clip->language)) {
+            throw ValidationException::withMessages(['lyrics' => 'Three-minute songs are unavailable for this language.']);
+        }
         if (!$isBedMusic) {
             $validated['song_length'] = $songLength;
             $validated['voice'] = SongVoices::normalize($validated['voice'] ?? $savedVoice);

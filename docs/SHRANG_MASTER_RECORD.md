@@ -2,13 +2,33 @@
 
 **Purpose:** The current factual record of Shrang development and operation.
 
-**Last updated:** 2026-12-04 UTC (Step 14 Phase 3 rollout).
+**Last updated:** 2026-12-04 UTC (Step 14 production application).
 
 **Verified baseline before Step 13:** `0283a51d679d7e265688ddc0e80cd33295e08ee6`. The Step 13 completion commit contains the changes reviewed below.
 
+## Step 14 — owner-approved production application
+
+Gemini Pro won four of eight owner votes, versus two each for Claude and OpenAI. The owner rated the new three-minute direction OK and kept Pashto three-minute generation On with the existing warning. The published long Pashto worker path now cleans and marks the provider copy in chunks, falls back per chunk, and uses exact-lyrics directions and authored-line structure. The 30-second path is unchanged. Studio and share retain the original; reels strip harakat at rendering. Returned Lyria text is available in Admin Jobs. The three-minute allowlist defaults to all supported languages and remains On for Pashto. Earlier test pages and evidence are retained. Both workers are active on new PIDs and core smoke as shrang passed 66 checks. This completed package is committed locally. No push. [Step 14 report](reports/STEP_14_PASHTO_TEST.md#production-application)
+
+## Step 14 — Harakat judge has three validated candidates
+
+After the owner supplied both API credentials, Claude Fable 5.2 and GPT-6.2 Astra each returned a version that passed exact-text validation. The admin page now opens a new blind round with both versions and the saved Gemini Pro text. The previous Gemini-only data and any votes are preserved. Estimated incremental text cost $0.093312, with no music calls, customer generation changes or commit. [Step 14 report](reports/STEP_14_PASHTO_TEST.md#three-model-judging-round)
+
+## Step 14 — private Harakat judge available with one candidate
+
+The text-only Harakat judge is first on the admin Pashto test page. All eight saved Gemini Pro lines passed exact-text revalidation and contain 83 approved mark insertions. The Anthropic and OpenAI requests were skipped because `ANTHROPIC_API_KEY` and `OPENAI_API_KEY` are missing from the application environment file. A cross-model tally awaits those providers. No API calls, cost, customer generation changes or commit. [Step 14 report](reports/STEP_14_PASHTO_TEST.md#private-harakat-judge)
+
+## Step 14 — private 60-second script comparison pending owner review
+
+The admin Script test has four playable recordings of the eight-line Poem 3 excerpt, two per script. The Pashto version reuses validated Pro harakat. The Devanagari version used Pro transliteration with the owner's mapping rules. B remains empty. All four music calls succeeded within the five-call cap. The owner can rate each song blind before the version mapping is revealed. Smoke as shrang passed 66 checks. No user-facing changes or commit. [Step 14 report](reports/STEP_14_PASHTO_TEST.md#private-60-second-script-comparison)
+
+## Step 14 — Poem 3 test-only review pending
+
+The owner rated the structured Poem 2 takes Good and OK and the original Bad, then asked to test the new exact-lyrics direction on Poem 3 before using it for customers. Both private Poem 3 takes are playable and their returned text contains all 20 authored lines in order. Vocal fidelity awaits listening review. The whole-poem marking request timed out, and Pro stanza marking passed the reassembled exact-text check. Smoke as shrang passed 66 checks. The experiment makes no user-facing changes and remains uncommitted. [Step 14 report](reports/STEP_14_PASHTO_TEST.md#poem-3--test-only-three-minute-direction)
+
 ## Step 14 Phase 3 — owner authorized rollout
 
-The owner rated the first minute of the three-minute recording OK with two wrong words and found the second half hard to understand. The owner explicitly approved turning the shared Pashto harakat switch On for everyone and committing the existing Step 14 work locally. The setting was saved and verified On. Both workers were signaled to restart gracefully. The 30-second Clip route remains unchanged. The structured three-minute follow-up is a separate private test. No push.
+The owner rated the first minute of the original three-minute recording OK with two wrong words and found the second half hard to understand. The owner approved turning the shared Pashto harakat switch On for everyone. The setting is verified On and both workers restarted on new active PIDs. The 30-second Clip route is unchanged. Prior Step 14 work was committed locally as `211f305`. No push. Two structured Poem 2 takes are now available for owner review. Their returned lyric text matched the requested line order with no added words. Vocal fidelity still needs listening review. The original response text was discarded by the original runner. The follow-up changes remain uncommitted. [Step 14 report](reports/STEP_14_PASHTO_TEST.md#phase-3--rollout-and-structured-poem-2-comparison)
 
 ## Step 14 Phase 2 — three-minute lyric fidelity failed owner review
 

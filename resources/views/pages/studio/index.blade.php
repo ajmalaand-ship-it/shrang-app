@@ -454,8 +454,13 @@ $displayTitle = $clip->display_title;
                 </div>
 
                 <div style="margin-top:0.85rem;">
-                    <button id="audio-regeneration-open" @disabled($regenerationCost===null) type="button" class="sh-btn sh-btn--primary sh-btn--sm" onclick="studioOpenRegenerationDialog()">{{ __('ui.studio.start_regen') }} @if($regenerationCost!==null) · {{ $regenerationCost===0 ? __('ui.pricing_live.free') : __('ui.pricing_live.credits',['credits'=>$regenerationCost]) }} @endif</button>
-                    @if($regenerationCost===null)<p role="status">{{ __('ui.pricing_live.duration_unknown') }}</p>@endif
+                    @php
+                        $threeMinuteRestricted = $audioAsset->type === 'song_audio'
+                            && app(\App\Services\SongLengthResolver::class)->forAudio($audioAsset) === 180
+                            && ! app(\App\Services\AdminSettingsService::class)->threeMinuteAllowed((string) $clip->language);
+                    @endphp
+                    <button id="audio-regeneration-open" @disabled($regenerationCost===null || $threeMinuteRestricted) type="button" class="sh-btn sh-btn--primary sh-btn--sm" onclick="studioOpenRegenerationDialog()">{{ __('ui.studio.start_regen') }} @if($regenerationCost!==null) · {{ $regenerationCost===0 ? __('ui.pricing_live.free') : __('ui.pricing_live.credits',['credits'=>$regenerationCost]) }} @endif</button>
+                    @if($threeMinuteRestricted)<p role="status">Three-minute songs are unavailable for this language.</p>@elseif($regenerationCost===null)<p role="status">{{ __('ui.pricing_live.duration_unknown') }}</p>@endif
                 </div>
                 @if($reel)
                 <p class="studio-video-help" style="margin-top:0.5rem;font-size:0.8rem;">{{ __('ui.studio.regen_reel_warn') }}</p>

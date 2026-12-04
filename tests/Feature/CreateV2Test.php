@@ -168,6 +168,18 @@ final class CreateV2Test extends TestCase
         $response->assertSee('Your song language')->assertSee('Choose another language')->assertDontSee('Suggested for you')->assertDontSee('data-language-choice', false);
     }
 
+    public function test_three_minute_allowlist_rejects_disallowed_submission_before_job_creation(): void
+    {
+        AdminSetting::create(['key' => AdminSettingsService::THREE_MINUTE_LANGUAGES, 'value' => '["ps"]', 'cast' => 'json', 'group' => 'ai']);
+        app(AdminSettingsService::class)->flush(AdminSettingsService::THREE_MINUTE_LANGUAGES);
+        $user = User::factory()->create(['credit_balance' => 200, 'is_active' => true, 'role' => 'admin']);
+        $this->actingAs($user)->get(route('create', ['lang' => 'en']))->assertOk()
+            ->assertSee("data-three-minute-languages='[\"ps\"]'", false);
+        $this->post(route('create.song'), ['submission_token' => (string) Str::uuid(), 'language' => 'en',
+            'lyrics' => 'Synthetic lyrics', 'song_length' => 180])->assertSessionHasErrors('song_length');
+        self::assertSame(0, \App\Models\GenerationJob::count());
+    }
+
     public function test_server_validation_maps_fields_back_to_their_wizard_step(): void
     {
         $user = User::factory()->create(['credit_balance' => 200, 'is_active' => true, 'role' => 'admin']);

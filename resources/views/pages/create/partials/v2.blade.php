@@ -9,8 +9,10 @@
     $lengthLanguage = old('language', $defaultSongLanguage);
     if (! is_string($lengthLanguage) || ! isset($v2Languages[$lengthLanguage])) $lengthLanguage = $defaultSongLanguage;
 
+    $threeMinuteLanguages = app(\App\Services\AdminSettingsService::class)->threeMinuteLanguages();
     $initialLength = (int) old('song_length', old('pashto_mode') ? array_search(old('pashto_mode'), \App\Services\AI\LyriaModeResolver::SONG_LENGTH_MODES, true) : ($lengthLanguage === 'ps' ? 30 : 60));
     if (! isset($songLengthCosts[$initialLength])) $initialLength = $lengthLanguage === 'ps' ? 30 : 60;
+    if ($initialLength === 180 && ! in_array($lengthLanguage, $threeMinuteLanguages, true)) $initialLength = $lengthLanguage === 'ps' ? 30 : 60;
     $oldLength = old('song_length', old('pashto_mode') ? $initialLength : '');
     $oldLength = is_scalar($oldLength) && in_array((string) $oldLength, ['30', '60', '180'], true) ? (int) $oldLength : '';
     $initialSongCost = $songLengthCosts[$initialLength];
@@ -21,7 +23,7 @@
     $safeOld = fn ($key, $default = '') => is_scalar(old($key, $default)) ? old($key, $default) : $default;
 @endphp
 <div class="create-v2" id="create-v2"
-     data-detector='@json($languageDetectorConfig)' data-styles='@json($v2Styles)' data-languages='@json($v2Languages)'
+     data-detector='@json($languageDetectorConfig)' data-styles='@json($v2Styles)' data-languages='@json($v2Languages)' data-three-minute-languages='@json($threeMinuteLanguages)'
      data-lyrics-timeouts='@json(app(\App\Services\AdminSettingsService::class)->lyricsTimeouts())' data-lyrics-timeout-margin="{{ \App\Services\AdminSettingsService::LYRICS_TIMEOUT_MARGIN }}"
      data-lyrics-url="{{ route('create.lyrics') }}" data-writer-enabled="{{ $lyricsWriterEnabled ? '1' : '0' }}"
      data-writer-text='@json(\Illuminate\Support\Facades\Lang::get('ui.lyrics_writer', [], 'en'))'

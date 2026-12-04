@@ -2,21 +2,36 @@
 @section('title', 'Pashto test')
 @section('content')
 <h1>Pashto test</h1>
+@include('pages.admin.partials.pashto-harakat-judge')
+@include('pages.admin.partials.pashto-script-test')
+@include('pages.admin.partials.pashto-poem3')
 @if(($threeMinute['calls']['three-minute']['status'] ?? '') === 'ready')
     <section class="sh-card" id="three-minute">
         <h2 class="sh-card__header">Three-minute check · Poem 2</h2>
         <div class="sh-card__body">
-            <audio controls preload="metadata" aria-label="Three-minute check" src="{{ route('admin.pashto-test.three-minute-audio', absolute: false) }}"></audio>
-            <form method="POST" action="{{ route('admin.pashto-test.three-minute-rating') }}">
-                @csrf
-                <fieldset>
-                    <legend>Pashto pronunciation</legend>
-                    @foreach(['Good', 'OK', 'Bad'] as $rating)
-                        <button type="submit" name="choice" value="{{ $rating }}" aria-pressed="{{ $threeMinuteRating === $rating ? 'true' : 'false' }}"
-                            class="sh-btn sh-btn--sm {{ $threeMinuteRating === $rating ? 'sh-btn--primary' : 'sh-btn--outline' }}">{{ $rating }}</button>
-                    @endforeach
-                </fieldset>
-            </form>
+            @foreach(['three-minute' => 'Original take', 'structured-1' => 'Structured take 1', 'structured-2' => 'Structured take 2'] as $slot => $label)
+                @php($take = $threeMinute['calls'][$slot] ?? null)
+                @if($take)
+                    <h3>{{ $label }}</h3>
+                    @if($take['status'] === 'ready')
+                        @php($selection = $threeMinuteRatings[$slot]['choice'] ?? null)
+                        @php($parameters = $slot === 'three-minute' ? [] : ['slot' => $slot])
+                        <audio controls preload="metadata" aria-label="{{ $label }}" src="{{ route('admin.pashto-test.three-minute-audio', $parameters, absolute: false) }}"></audio>
+                        <form method="POST" action="{{ route('admin.pashto-test.three-minute-rating', $parameters) }}">
+                            @csrf
+                            <fieldset>
+                                <legend>Pashto pronunciation</legend>
+                                @foreach(['Good', 'OK', 'Bad'] as $rating)
+                                    <button type="submit" name="choice" value="{{ $rating }}" aria-pressed="{{ $selection === $rating ? 'true' : 'false' }}"
+                                        class="sh-btn sh-btn--sm {{ $selection === $rating ? 'sh-btn--primary' : 'sh-btn--outline' }}">{{ $rating }}</button>
+                                @endforeach
+                            </fieldset>
+                        </form>
+                    @else
+                        <p>{{ $take['status'] === 'attempting' ? 'Audio pending.' : 'Audio unavailable.' }}</p>
+                    @endif
+                @endif
+            @endforeach
         </div>
     </section>
 @endif

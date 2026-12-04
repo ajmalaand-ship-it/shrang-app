@@ -34,6 +34,22 @@ class AiSettingsController extends Controller
 
     public function update(Request $request): RedirectResponse
     {
+        if ($request->input('key') === AdminSettingsService::THREE_MINUTE_LANGUAGES) {
+            $request->merge(['languages' => $request->input('languages', [])]);
+            $allowed = $request->validate([
+                'languages' => ['array'],
+                'languages.*' => ['string', 'distinct', \Illuminate\Validation\Rule::in(\App\Services\LanguageService::SUPPORTED)],
+            ])['languages'];
+            $key = AdminSettingsService::THREE_MINUTE_LANGUAGES;
+            $actor = (string) $request->user()->id;
+            AdminSetting::firstOrCreate(['key' => $key], [
+                'value' => json_encode(\App\Services\LanguageService::SUPPORTED), 'cast' => 'json', 'group' => 'ai',
+                'label' => 'Languages allowed for 3-minute songs', 'is_public' => false, 'updated_by' => $actor,
+            ]);
+            $this->settings->set($key, $allowed, $actor);
+
+            return redirect()->route('admin.ai.index')->with('success', '3-minute song languages saved.');
+        }
         if ($request->input('key') === PashtoLongSong::SETTING) {
             $value = $request->validate(['value' => ['required', 'in:0,1']])['value'];
             $key = PashtoLongSong::SETTING;

@@ -42,6 +42,14 @@
                                     @endif
                                 </details>
                             @endif
+                            @if($providerText = $job->request_metadata['provider_lyrics_text'] ?? [])
+                                <details>
+                                    <summary>Lyria returned text</summary>
+                                    @foreach($providerText as $text)
+                                        <pre dir="auto" style="white-space:pre-wrap;min-width:14rem">{{ $text }}</pre>
+                                    @endforeach
+                                </details>
+                            @endif
                         </td>
                         <td style="font-size:0.75rem;white-space:nowrap;"><div>Queued: {{ $job->created_at?->format('Y-m-d H:i:s') ?? '—' }}</div><div>Started: {{ $job->started_at?->format('Y-m-d H:i:s') ?? '—' }}</div><div>Finished: {{ $job->completed_at?->format('Y-m-d H:i:s') ?? '—' }}</div></td>
                         <td>{{ $duration === null ? '—' : $duration.'s' }}</td>

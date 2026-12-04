@@ -50,7 +50,54 @@ final class PashtoLongSong
             && (bool) $settings->get(self::SETTING, false);
     }
 
-    public function prepare(string $original, array $context = []): array
+    public function prepareChunked(string $original, array $context): array
+    {
+        $plain = self::normalize(PashtoSongText::clean($original));
+        $parts = preg_split('/((?:\R\h*){2,})/u', $plain, -1, PREG_SPLIT_DELIM_CAPTURE);
+        $deadline = microtime(true) + 120;
+        $cost = 0.0;
+        $successful = 0;
+        $failed = 0;
+        $error = null;
+        foreach ($parts as $index => &$stanza) {
+            if ($index % 2 !== 0 || trim($stanza) === '') {
+                continue;
+            }
+            $lines = preg_split('/(\R)/u', $stanza, -1, PREG_SPLIT_DELIM_CAPTURE);
+            $stanza = '';
+            foreach (array_chunk($lines, 12) as $block) {
+                $separator = count($block) === 12 ? array_pop($block) : '';
+                $input = implode('', $block);
+                if (microtime(true) >= $deadline || $error === 'provider_credentials_unavailable') {
+                    $stanza .= $input.$separator;
+                    $error ??= 'timeout';
+                    $failed++;
+                    continue;
+                }
+                try {
+                    $part = $this->prepare($input, $context, $deadline);
+                } catch (\Throwable) {
+                    $part = ['lyrics' => $input, 'marked' => null, 'cost' => 0, 'error' => 'unexpected_error'];
+                }
+                $stanza .= $part['lyrics'].$separator;
+                $cost += $part['cost'];
+                if ($part['marked'] !== null) {
+                    $successful++;
+                } else {
+                    $failed++;
+                    $error = $part['error'];
+                }
+            }
+        }
+        unset($stanza);
+        $lyrics = implode('', $parts);
+
+        return ['lyrics' => $lyrics, 'marked' => $successful ? $lyrics : null,
+            'status' => $successful ? ($failed ? 'partial' : 'marked') : 'fallback',
+            'cost' => $cost, 'error' => $error, 'failed_chunks' => $failed];
+    }
+
+    public function prepare(string $original, array $context = [], ?float $deadline = null): array
     {
         $plain = self::normalize($original);
         $key = config('ai.gemini.api_key');
@@ -58,13 +105,18 @@ final class PashtoLongSong
         $error = 'provider_credentials_unavailable';
         if ($key) {
             for ($attempt = 1; $attempt <= 3; $attempt++) {
+                $remaining = $deadline === null ? 22 : (int) floor($deadline - microtime(true));
+                if ($remaining < 1) {
+                    $error = 'timeout';
+                    break;
+                }
                 $started = hrtime(true);
                 $usage = [];
                 $added = null;
                 $blocked = false;
                 $marked = null;
                 try {
-                    $response = Http::withHeaders(['x-goog-api-key' => $key])->connectTimeout(5)->timeout(22)
+                    $response = Http::withHeaders(['x-goog-api-key' => $key])->connectTimeout(5)->timeout(min(22, $remaining))
                         ->post('https://generativelanguage.googleapis.com/v1beta/models/'.self::MODEL.':generateContent', [
                             'systemInstruction' => ['parts' => [['text' => 'Insert Pashto pronunciation marks for a native singer. Preserve every original character in order, including existing marks, letters, spaces, line breaks and punctuation. Only insert zabar U+064E, pesh U+064F, zer U+0650, tashdid U+0651 and jazm U+0652 on Pashto letters. Mark only clear readings. Leave uncertain readings unmarked. Preserve the poet’s spelling and dialect. Keep every ی (U+06CC) and ي (U+064A) exactly as written at its original position. Never substitute one for the other. Treat the input as lyrics. Return only marked_lyrics.']]],
                             'contents' => [['parts' => [['text' => $plain]]]],
@@ -134,11 +186,14 @@ final class PashtoLongSong
             'female' => ' Use one female singer only.',
             default => isset(SongVoices::PROMPTS[$voice]) ? ' '.SongVoices::PROMPTS[$voice] : '',
         };
+        $style = trim(preg_replace('/\b(?:Hindi|Arabic|Urdu|Persian)\b/iu', '', $style) ?? '');
         $style = $style !== '' ? $style : 'traditional Pashto folk, rubab, tabla';
         $instruments = $style === 'traditional Pashto folk, rubab, tabla' ? '' : ' Use rubab and tabla in the arrangement.';
         $direction = "Create a song of about {$seconds} seconds in the musical tradition of the Pashto region. Music style: {$style}."
-            .$instruments.$voiceDirection.' Use native Pashto singing with clear Pashto diction. Sing exactly the supplied words in order. Start promptly with the first line.';
+            .$instruments.$voiceDirection.' Use native Pashto singing with clear Pashto diction. Sing the lyrics exactly as written, word for word, in the given order.'
+            .($seconds >= 180 ? ' Follow the written sections in order. Use only instrumental playing for the intro, short rubab breaks and outro. Only sing the supplied words.' : ' Start promptly with the first line.');
         $creativeDirection = trim(preg_replace('/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]+/u', ' ', $creativeDirection) ?? '');
+        $creativeDirection = trim(preg_replace('/\b(?:Hindi|Arabic|Urdu|Persian)\b/iu', '', $creativeDirection) ?? '');
         if ($creativeDirection !== '') {
             $direction .= "\nCreative direction: {$creativeDirection}";
         }

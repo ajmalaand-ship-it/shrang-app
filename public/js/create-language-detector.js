@@ -66,6 +66,7 @@ function initCreateV2(root) {
     const selectedLength = () => wizard.querySelector('[name="song_length"]:checked')?.value || (selectedLanguage() === 'ps' ? '30' : '60');
     const selectedVoiceInput = () => wizard.querySelector('[name="voice"]:checked');
     const selectedVoice = () => selectedVoiceInput()?.value || 'no_preference';
+    const threeMinuteLanguages = JSON.parse(root.dataset.threeMinuteLanguages || JSON.stringify(Object.keys(languages)));
     const defaultLength = language => language === 'ps' ? '30' : '60';
     const read = key => { try { return JSON.parse(sessionStorage.getItem(key) || 'null'); } catch { return null; } };
     const write = (key, value) => { try { sessionStorage.setItem(key, JSON.stringify(value)); } catch { /* The form remains usable without storage. */ } };
@@ -165,10 +166,22 @@ function initCreateV2(root) {
     }
     function updateLength() {
         const ps = selectedLanguage() === 'ps';
+        const allowThreeMinutes = threeMinuteLanguages.includes(selectedLanguage());
+        const longest = lengthInputs.find(input => input.value === '180');
+        if (longest) {
+            longest.disabled = !allowThreeMinutes;
+            if (!allowThreeMinutes && longest.checked) restoreRadio('song_length', defaultLength(selectedLanguage()));
+        }
+        const writerLongest = root.querySelector('[data-writer-length="180"]');
+        if (writerLongest) writerLongest.disabled = !allowThreeMinutes;
         root.querySelector('#create-v2-pashto-notice').hidden = !ps;
         root.querySelectorAll('[data-length-tag]').forEach(label => { label.textContent = ps ? (label.dataset.lengthTag === '30' ? 'Recommended' : 'Experimental') : ({30: 'Short', 60: 'Recommended', 180: 'Full song'}[label.dataset.lengthTag]); });
         root.querySelectorAll('[data-length-description]').forEach(label => {
             const seconds = label.dataset.lengthDescription;
+            if (seconds === '180' && !allowThreeMinutes) {
+                label.textContent = 'Unavailable for this language.';
+                return;
+            }
             label.textContent = ps && seconds !== '30' ? (seconds === '60' ? 'Longer songs may have less accurate pronunciation and accent.' : 'Pronunciation and accent may vary more.') : ({30: 'A short, focused song.', 60: 'A little more room for your words.', 180: 'A full song with room to unfold.'}[seconds]);
         });
         syncWriter(); updateCost(); updateReview();
