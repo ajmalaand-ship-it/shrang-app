@@ -64,7 +64,8 @@ function initCreateV2(root) {
     const lengthInputs = [...wizard.querySelectorAll('input[name="song_length"]')];
     const selectedLanguage = () => wizard.querySelector('[name="language"]:checked')?.value || 'en';
     const selectedLength = () => wizard.querySelector('[name="song_length"]:checked')?.value || (selectedLanguage() === 'ps' ? '30' : '60');
-    const selectedVoice = () => wizard.querySelector('[name="voice"]:checked')?.value || 'no_preference';
+    const selectedVoiceInput = () => wizard.querySelector('[name="voice"]:checked');
+    const selectedVoice = () => selectedVoiceInput()?.value || 'no_preference';
     const defaultLength = language => language === 'ps' ? '30' : '60';
     const read = key => { try { return JSON.parse(sessionStorage.getItem(key) || 'null'); } catch { return null; } };
     const write = (key, value) => { try { sessionStorage.setItem(key, JSON.stringify(value)); } catch { /* The form remains usable without storage. */ } };
@@ -87,7 +88,10 @@ function initCreateV2(root) {
         const input = field(name);
         if (input && !oldFields.includes(name) && typeof saved[name] === 'string' && (name !== 'submission_token' || /^[0-9a-f-]{36}$/i.test(saved[name]))) input.value = saved[name];
     });
-    if (!oldFields.includes('voice') && ['no_preference', 'male', 'female'].includes(saved.voice)) restoreRadio('voice', saved.voice);
+    if (!oldFields.includes('voice')) {
+        const voice = {deep_male: 'male', warm_male: 'male', soft_female: 'female', strong_female: 'female'}[saved.voice] || saved.voice;
+        restoreRadio('voice', voice);
+    }
     if (!oldFields.includes('song_length') && !oldFields.includes('pashto_mode')) restoreRadio('song_length', lengths[selectedLanguage()] || defaultLength(selectedLanguage()));
     else lengths[selectedLanguage()] = selectedLength();
     if (!oldFields.includes('style') && typeof saved.style === 'string') style.dataset.selected = saved.style;
@@ -172,7 +176,7 @@ function initCreateV2(root) {
     function updateReview() {
         const styleLabel = style.selectedOptions[0]?.textContent || 'Let Shrang choose';
         const styleSummary = direction.value.trim() ? `${styleLabel} · ${direction.value.trim()}` : styleLabel;
-        const values = {language: languages[selectedLanguage()].english, lyrics: lyrics.value.trim().split(/\r?\n/)[0] || 'Add your lyrics', style: styleSummary, voice: {no_preference: 'Any voice', male: 'Male', female: 'Female'}[selectedVoice()], length: selectedLength() === '180' ? '3 minutes' : `${selectedLength()} seconds`};
+        const values = {language: languages[selectedLanguage()].english, lyrics: lyrics.value.trim().split(/\r?\n/)[0] || 'Add your lyrics', style: styleSummary, voice: selectedVoiceInput()?.dataset.voiceLabel || {no_preference: 'Any voice', male: 'Male', female: 'Female'}[selectedVoice()], length: selectedLength() === '180' ? '3 minutes' : `${selectedLength()} seconds`};
         root.querySelectorAll('[data-review-value]').forEach(label => { label.textContent = values[label.dataset.reviewValue]; });
     }
     function updateStyles() {

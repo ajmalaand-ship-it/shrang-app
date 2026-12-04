@@ -327,6 +327,40 @@ class GenerationProgressTest extends TestCase
         $this->get(route('studio.show',$job->clip_id))->assertOk()->assertSee('name="style" value="watercolor" checked',false)->assertSee('name="mood" value="calm" checked',false)->assertSee('value="Synthetic clouds"',false);
     }
 
+    public function test_new_voice_values_are_validated_against_the_setting(): void
+    {
+        [$user,$url,$input] = $this->fixture('song');
+        $this->actingAs($user)->post($url, [...$input, 'voice' => 'choir'])->assertSessionHasErrors('voice');
+        app(\App\Services\AdminSettingsService::class)->set('new_voice_choices', 'on', $user->id);
+        foreach (['invented', 'deep_male', 'warm_male', 'soft_female', 'strong_female'] as $rejected) {
+            $this->post($url, [...$input, 'voice' => $rejected])->assertSessionHasErrors('voice');
+        }
+        $this->post($url, [...$input, 'voice' => 'choir'])->assertSessionHasNoErrors()->assertRedirect();
+        Bus::assertDispatched(GenerateSongJob::class, fn ($job) => $this->jobVoice($job) === 'choir');
+        self::assertSame('choir', GenerationJob::where('job_class', GenerateSongJob::class)->sole()->retry_request['input']['voice']);
+    }
+
+    public function test_regeneration_keeps_new_and_legacy_clip_voices(): void
+    {
+        foreach (['male' => 'male', 'female' => 'female', 'deep_male' => 'male', 'warm_male' => 'male', 'soft_female' => 'female', 'strong_female' => 'female', 'duet' => 'duet', 'choir' => 'choir'] as $recorded => $expected) {
+            [$user,$url,$input] = $this->fixture('song-regeneration');
+            app(\App\Services\AdminSettingsService::class)->set('new_voice_choices', $recorded === 'duet' ? 'off' : 'on', $user->id);
+            $clip = Clip::query()->where('user_id',$user->id)->sole();
+            $previous = GenerationJob::create(['user_id'=>$user->id, 'clip_id'=>$clip->id, 'job_class'=>GenerateSongJob::class,
+                'status'=>'done', 'request_metadata'=>['voice'=>$recorded]]);
+            $clip->mediaAssets()->where('type','song_audio')->update(['generation_job_id'=>$previous->id]);
+            $this->actingAs($user)->get(route('studio.show',$clip))->assertOk()->assertSee('name="voice" value="'.$expected.'" checked', false);
+            $this->post($url,$input)->assertSessionHasNoErrors()->assertRedirect();
+            Bus::assertDispatched(GenerateSongJob::class, fn ($job) => $this->jobVoice($job) === $expected);
+            self::assertSame($expected, $clip->generationJobs()->where('status','pending')->where('job_class',GenerateSongJob::class)->sole()->retry_request['input']['voice']);
+        }
+    }
+
+    private function jobVoice(GenerateSongJob $job): string
+    {
+        return (new \ReflectionProperty(GenerateSongJob::class, 'params'))->getValue($job)['voice'];
+    }
+
     private function fixture(string $action): array
     {
         $user = User::factory()->create(['credit_balance' => 200, 'is_active' => true]);

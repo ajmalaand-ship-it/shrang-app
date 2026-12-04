@@ -1,6 +1,7 @@
 <?php
 namespace App\Services;
 use App\Models\AdminSetting;
+use App\Models\User;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 class AdminSettingsService
@@ -40,6 +41,20 @@ class AdminSettingsService
     public function createV2Enabled(): bool
     {
         return filter_var($this->get(self::CREATE_V2_KEY, false), FILTER_VALIDATE_BOOLEAN);
+    }
+
+    public const NEW_VOICE_CHOICES = 'new_voice_choices';
+
+    public function newVoiceChoices(): string
+    {
+        return (string) $this->get(self::NEW_VOICE_CHOICES, 'off');
+    }
+
+    public function newVoicesEnabled(?User $user): bool
+    {
+        $mode = $this->newVoiceChoices();
+
+        return $user !== null && ($mode === 'on' || ($mode === 'preview' && $user->isAdmin()));
     }
 
     public function autoCoverEnabled(): bool

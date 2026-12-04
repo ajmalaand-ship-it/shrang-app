@@ -12,6 +12,8 @@ use App\Services\GenerationBillingService;
 use App\Services\GenerationTerminalService;
 use App\Services\PaidSubmissionService;
 use App\Services\PashtoPreparationService;
+use App\Services\SongVoices;
+use Illuminate\Validation\Rule;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -26,10 +28,24 @@ class AudioController extends Controller
     {
         $this->authorize('update', $clip);
 
+        $audioAsset = $clip->mediaAssets()
+            ->whereIn('type', ['song_audio', 'bed_audio', 'uploaded_audio'])
+            ->where('is_primary', true)
+            ->where('lifecycle_status', 'ready')
+            ->first();
+
+        $newVoices = app(AdminSettingsService::class)->newVoicesEnabled($request->user());
+        $savedVoice = $audioAsset?->type === 'song_audio' ? SongVoices::savedFor($audioAsset) : SongVoices::DEFAULT;
+        $availableVoices = $newVoices ? SongVoices::values() : [...SongVoices::LEGACY, $savedVoice];
+        $savedRetryVoice = $request->attributes->get(SongVoices::class);
+        if (is_string($savedRetryVoice) && isset(SongVoices::PROMPTS[$savedRetryVoice])) {
+            $availableVoices[] = $savedRetryVoice;
+        }
+
         $rules = [
             'lyrics' => ['nullable', 'string', 'max:5000'],
             'style' => ['nullable', 'string', 'max:100'],
-            'voice' => ['nullable', 'in:male,female,no_preference'],
+            'voice' => ['nullable', 'string', Rule::in($availableVoices)],
             'creative_direction' => ['nullable', 'string', 'max:500'],
             'pronunciation_mode' => ['nullable', 'in:original,automatic,manual'],
             'singing_version' => ['nullable', 'required_if:pronunciation_mode,manual', 'string', 'max:5000'],
@@ -54,12 +70,6 @@ class AudioController extends Controller
             return redirect()
                 ->route('progress.show', $runningAudioJob);
         }
-
-        $audioAsset = $clip->mediaAssets()
-            ->whereIn('type', ['song_audio', 'bed_audio', 'uploaded_audio'])
-            ->where('is_primary', true)
-            ->where('lifecycle_status', 'ready')
-            ->first();
 
         if (! $audioAsset) {
             return redirect()
@@ -108,7 +118,10 @@ class AudioController extends Controller
         $isBedMusic = $audioAsset->type === 'bed_audio';
         $songLength = $isBedMusic ? null : app(\App\Services\SongLengthResolver::class)->forAudio($audioAsset);
         if (!$isBedMusic && !$songLength) throw ValidationException::withMessages(['credits'=>__('ui.pricing_live.duration_unknown')]);
-        if (!$isBedMusic) $validated['song_length']=$songLength;
+        if (!$isBedMusic) {
+            $validated['song_length'] = $songLength;
+            $validated['voice'] = SongVoices::normalize($validated['voice'] ?? $savedVoice);
+        }
         $jobClass = $isBedMusic ? GenerateBedMusicJob::class : GenerateSongJob::class;
         $billingType = $isBedMusic ? 'bed' : 'song';
 

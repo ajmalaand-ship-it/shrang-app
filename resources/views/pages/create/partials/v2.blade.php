@@ -99,9 +99,14 @@
                 </div>
             </section>
             <section class="create-v2__step" data-step="4" aria-labelledby="create-v2-heading-4" hidden>
-                <h2 id="create-v2-heading-4" tabindex="-1">Who should sing?</h2><div class="create-v2__voice-list">
+                <h2 id="create-v2-heading-4" tabindex="-1">Who should sing?</h2>
+                @if(app(\App\Services\AdminSettingsService::class)->newVoicesEnabled(auth()->user()))
+                    @include('pages.create.partials.voice-choices')
+                @else
+                <div class="create-v2__voice-list">
                     @foreach($voices as $value => [$label, $description])<label class="create-v2__voice-card"><input type="radio" name="voice" value="{{ $value }}" @checked($safeOld('voice', 'no_preference') === $value)><span class="create-v2__voice-icon" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M6 10v2a6 6 0 0 0 12 0v-2M12 18v4m-4 0h8"/></svg></span><span><strong>{{ $label }}</strong><small>{{ $description }}</small></span><span class="create-v2__check" aria-hidden="true">✓</span></label>@endforeach
                 </div>
+                @endif
             </section>
             <section class="create-v2__step" data-step="5" aria-labelledby="create-v2-heading-5" hidden>
                 <h2 id="create-v2-heading-5" tabindex="-1">Song length</h2><p class="create-v2__subtitle">Longer songs use more credits.</p>

@@ -428,19 +428,21 @@ $displayTitle = $clip->display_title;
                     @if($audioAsset->type === 'song_audio')
                     <div class="sh-field">
                         <label class="sh-label">{{ __('ui.studio.voice_pref_label') }}</label>
+                        @php
+                            $newVoices = app(\App\Services\AdminSettingsService::class)->newVoicesEnabled(auth()->user());
+                            $savedVoice = \App\Services\SongVoices::savedFor($audioAsset);
+                            $choices = $newVoices ? \App\Services\SongVoices::values() : \App\Services\SongVoices::LEGACY;
+                            if (!in_array($savedVoice, $choices, true)) $choices[] = $savedVoice;
+                        @endphp
                         <div class="sh-radio-group sh-radio-group--pills">
-                            <label class="sh-radio">
-                                <input type="radio" name="voice" value="no_preference" checked>
-                                <span>{{ __('ui.studio.voice_none') }}</span>
-                            </label>
-                            <label class="sh-radio">
-                                <input type="radio" name="voice" value="male">
-                                <span>{{ __('ui.studio.voice_male') }}</span>
-                            </label>
-                            <label class="sh-radio">
-                                <input type="radio" name="voice" value="female">
-                                <span>{{ __('ui.studio.voice_female') }}</span>
-                            </label>
+                            @foreach($choices as $voice)
+                                <label class="sh-radio">
+                                    <input type="radio" name="voice" value="{{ $voice }}" @checked(old('voice', $savedVoice) === $voice)>
+                                    <span>{{ !$newVoices && in_array($voice, \App\Services\SongVoices::LEGACY, true)
+                                        ? __('ui.studio.voice_'.($voice === 'no_preference' ? 'none' : $voice))
+                                        : __('voices.options.'.$voice.'.0') }}</span>
+                                </label>
+                            @endforeach
                         </div>
                     </div>
                     @endif

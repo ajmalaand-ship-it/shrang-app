@@ -55,6 +55,79 @@ final class CreateV2Test extends TestCase
         }
     }
 
+    #[DataProvider('voiceSettingModes')]
+    public function test_ai_page_initial_voice_save_and_no_change_save_with_required_label(string $mode): void
+    {
+        \Illuminate\Support\Facades\DB::table('admin_settings')->whereNull('label')->update(['label' => 'Existing test setting']);
+        Schema::table('admin_settings', function (Blueprint $table): void {
+            $table->string('label')->nullable(false)->change();
+        });
+        $admin = User::factory()->create(['role' => 'admin', 'is_active' => true]);
+        $key = AdminSettingsService::NEW_VOICE_CHOICES;
+        $before = \Illuminate\Support\Facades\DB::table('admin_settings')->orderBy('id')->get()->all();
+        $this->actingAs($admin)->get(route('admin.ai.index'))->assertOk();
+        $payload = ['key' => $key, 'value' => $mode, 'lyrics_model' => 'do-not-change'];
+        for ($attempt = 0; $attempt < 2; $attempt++) {
+            $this->post(route('admin.ai.update'), $payload)->assertSessionHasNoErrors()->assertRedirect(route('admin.ai.index'));
+            $this->get(route('admin.ai.index'))->assertOk()->assertSee('value="'.$mode.'" selected', false);
+            $this->assertDatabaseHas('admin_settings', ['key' => $key, 'value' => $mode, 'label' => 'New voice choices', 'is_public' => false]);
+            self::assertSame($mode, app(AdminSettingsService::class)->newVoiceChoices());
+        }
+        self::assertEquals($before, \Illuminate\Support\Facades\DB::table('admin_settings')->where('key','!=',$key)->orderBy('id')->get()->all());
+    }
+
+    public static function voiceSettingModes(): array
+    {
+        return [['off'], ['preview'], ['on']];
+    }
+
+    public function test_final_voice_choices_have_no_samples_and_bed_has_no_voice_controls(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin', 'is_active' => true]);
+        $user = User::factory()->create(['role' => 'user', 'is_active' => true]);
+        $this->actingAs($admin)->post(route('admin.ai.update'), ['key' => AdminSettingsService::NEW_VOICE_CHOICES, 'value' => 'preview'])
+            ->assertRedirect(route('admin.ai.index'));
+        $response = $this->get(route('create', ['lang' => 'ps']))->assertOk()->assertSee('data-voice-choices', false)
+            ->assertDontSee('voice-samples', false);
+        if ($directory = getenv('SHRANG_VOICE_BROWSER_DIR')) {
+            file_put_contents($directory.'/preview.html', $response->getContent());
+        }
+        $dom = new \DOMDocument();
+        @$dom->loadHTML($response->getContent());
+        $xpath = new \DOMXPath($dom);
+        $values = [];
+        foreach ($xpath->query('//input[@name="voice"]') as $input) {
+            $values[] = $input->getAttribute('value');
+        }
+        self::assertSame(['no_preference', 'male', 'female', 'duet', 'choir'], $values);
+        self::assertSame(0, $xpath->query('//*[@id="create-v2-bed"]//*[@name="voice"]')->length);
+        self::assertSame(0, $xpath->query('//*[@data-voice-choices]//button | //*[@data-voice-choices]//audio')->length);
+        $this->get('/create/voice-samples/ps/deep_male')->assertNotFound();
+        $this->actingAs($user)->get(route('create'))->assertOk()->assertDontSee('data-voice-choices', false)
+            ->assertSee('name="voice" value="male"', false);
+        $this->post(route('admin.ai.update'), ['key' => AdminSettingsService::NEW_VOICE_CHOICES, 'value' => 'on'])->assertForbidden();
+        app(AdminSettingsService::class)->set(AdminSettingsService::NEW_VOICE_CHOICES, 'on', $admin->id);
+        $this->get(route('create'))->assertOk()->assertSee('data-voice-choices', false)->assertSee('value="choir"', false);
+    }
+
+    public function test_voice_prompts_match_the_approved_wording(): void
+    {
+        $builder = app(\App\Services\PromptService::class);
+        $base = ['language' => 'en', 'lyrics' => 'Synthetic words', 'pronunciation_notes' => ''];
+        self::assertStringNotContainsString('Voice:', $builder->buildSongPrompt([...$base, 'voice' => 'no_preference']));
+        self::assertStringContainsString("Voice: male vocal, male singer, male voice\nImportant: use a male singer only.",
+            $builder->buildSongPrompt([...$base, 'voice' => 'male']));
+        self::assertStringContainsString("Voice: female vocal, female singer, female voice\nImportant: use a female singer only.",
+            $builder->buildSongPrompt([...$base, 'voice' => 'female']));
+        foreach (['deep_male'=>'male','warm_male'=>'male','soft_female'=>'female','strong_female'=>'female'] as $old=>$canonical) {
+            self::assertSame($builder->buildSongPrompt([...$base, 'voice' => $canonical]),
+                $builder->buildSongPrompt([...$base, 'voice' => $old]));
+        }
+        foreach (\App\Services\SongVoices::PROMPTS as $voice => $words) {
+            self::assertStringContainsString($words, $builder->buildSongPrompt([...$base, 'voice' => $voice]));
+        }
+    }
+
     public function test_sound_description_is_in_style_only_and_keeps_the_existing_field_contract(): void
     {
         $user = User::factory()->create(['credit_balance'=>200,'is_active'=>true,'role'=>'admin']);

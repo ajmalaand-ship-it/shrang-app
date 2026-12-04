@@ -2,6 +2,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\AdminSetting;
 use App\Services\AdminSettingsService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -32,6 +33,26 @@ class AiSettingsController extends Controller
 
     public function update(Request $request): RedirectResponse
     {
+        if ($request->input('key') === AdminSettingsService::NEW_VOICE_CHOICES) {
+            $mode = $request->validate(['value' => ['required', 'in:off,preview,on']])['value'];
+            $key = AdminSettingsService::NEW_VOICE_CHOICES;
+            $actor = (string) $request->user()->id;
+            $setting = AdminSetting::query()->firstOrCreate(['key' => $key], [
+                'value' => $mode,
+                'cast' => 'string',
+                'group' => 'ai',
+                'label' => 'New voice choices',
+                'is_public' => false,
+                'updated_by' => $actor,
+            ]);
+            if ($setting->value !== $mode) {
+                $this->settings->set($key, $mode, $actor);
+            } else {
+                $this->settings->flush($key);
+            }
+
+            return redirect()->route('admin.ai.index')->with('success', 'New voice choices updated.');
+        }
         if ($request->input('key') === 'cover_settings') return $this->updateCover($request);
         if ($request->input('key') === 'lyrics_settings') return $this->updateLyrics($request);
         $validated = $request->validate([

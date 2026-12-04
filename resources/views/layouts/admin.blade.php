@@ -51,6 +51,7 @@
                 <div class="admin-sidebar__section-label">Generation</div>
                 <a href="{{ route('admin.jobs.index') }}" class="admin-sidebar__link {{ request()->routeIs('admin.jobs.*') ? 'active' : '' }}">⚙️ Jobs</a>
                 <a href="{{ route('admin.error-messages') }}" class="admin-sidebar__link {{ request()->routeIs('admin.error-messages') ? 'active' : '' }}">Error messages</a>
+                <a href="{{ route('admin.voice-test.index') }}" class="admin-sidebar__link {{ request()->routeIs('admin.voice-test.*') ? 'active' : '' }}">Voice test</a>
                 <a href="{{ route('admin.lyric-sync-test.index') }}" class="admin-sidebar__link {{ request()->routeIs('admin.lyric-sync-test.*') ? 'active' : '' }}">Lyric sync test · experimental</a>
             </div>
 

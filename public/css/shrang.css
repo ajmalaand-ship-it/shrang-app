@@ -2227,6 +2227,10 @@ input[type="password"] {
 .create-v2 .create-v2__voice-card > span:nth-of-type(2) { flex: 1; }
 .create-v2 .create-v2__voice-card strong, .create-v2 .create-v2__voice-card small { display: block; }
 .create-v2 .create-v2__voice-card strong { font-size: .95rem; margin-bottom: .2rem; }
+.voice-choice-list { display: grid; gap: .85rem; }
+.voice-choice-card small { display: block; color: var(--sh-text-muted); }
+.create-flow-page .voice-choice-card { display: flex; align-items: center; gap: .65rem; border: 1px solid var(--sh-border); border-radius: var(--sh-radius); padding: .8rem; }
+.create-flow-page .voice-choice-card .create-v2__voice-icon, .create-flow-page .voice-choice-card .create-v2__check { display: none; }
 .create-v2 .create-v2__pashto-notice { padding: .9rem 1rem; border: 1px solid var(--sh-border); border-radius: var(--sh-radius); background: var(--sh-dark-2); color: var(--sh-text-muted); font-size: .85rem; }
 .create-v2 .create-v2__option-card { display: flex; flex-direction: column; gap: .55rem; padding: 1.15rem; }
 .create-v2 .create-v2__length-main { display: flex; gap: .65rem; align-items: center; padding-inline-end: 1.25rem; }

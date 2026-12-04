@@ -13,6 +13,20 @@
         <h1 class="sh-heading">AI Settings</h1>
     </header>
 
+    <form method="POST" action="{{ route('admin.ai.update') }}" class="sh-card">
+        <div class="sh-card__body">
+            @csrf
+            <input type="hidden" name="key" value="{{ \App\Services\AdminSettingsService::NEW_VOICE_CHOICES }}">
+            <label class="sh-label" for="new-voice-choices">New voice choices</label>
+            <select id="new-voice-choices" name="value" class="sh-input">
+                @foreach(['off' => 'Off', 'preview' => 'On for admins only', 'on' => 'On for everyone'] as $mode => $label)
+                    <option value="{{ $mode }}" @selected(app(\App\Services\AdminSettingsService::class)->newVoiceChoices() === $mode)>{{ $label }}</option>
+                @endforeach
+            </select>
+            <button class="sh-btn sh-btn--primary" type="submit">Save voice choices</button>
+        </div>
+    </form>
+
     <div class="sh-card" style="margin-bottom:1.5rem;">
         <div class="sh-card__body">
             <p style="margin:0;">

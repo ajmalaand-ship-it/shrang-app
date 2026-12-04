@@ -17,6 +17,7 @@ use App\Services\LanguageService;
 use Illuminate\Validation\Rule;
 use App\Services\PashtoPreparationService;
 use App\Services\ProductAnalytics;
+use App\Services\SongVoices;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -41,12 +42,18 @@ class SongController extends Controller
             $request->merge(['pronunciation_mode' => 'original', 'singing_version' => null]);
         }
 
+        $voices = $settings->newVoicesEnabled($request->user()) ? SongVoices::values() : SongVoices::LEGACY;
+        $savedRetryVoice = $request->attributes->get(SongVoices::class);
+        if (is_string($savedRetryVoice) && in_array($savedRetryVoice, SongVoices::values(), true)) {
+            $voices[] = $savedRetryVoice;
+        }
+
         $validated = $request->validate([
             'title' => ['nullable', 'string', 'max:200'],
             'lyrics' => ['required', 'string', \App\Services\LyricsCharacterCount::limit(app(AdminSettingsService::class)->lyricsMaxChars())],
             'language' => ['required', Rule::in(LanguageService::SUPPORTED)],
             'style' => ['nullable', 'string', 'max:100'],
-            'voice' => ['nullable', 'in:male,female,no_preference'],
+            'voice' => ['nullable', 'string', Rule::in($voices)],
             'creative_direction' => ['nullable', 'string', 'max:500'],
             'pronunciation_mode' => ['nullable', 'in:original,automatic,manual'],
             'singing_version' => ['nullable', 'required_if:pronunciation_mode,manual', 'string', \App\Services\LyricsCharacterCount::limit(app(AdminSettingsService::class)->lyricsMaxChars())],

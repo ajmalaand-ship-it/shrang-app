@@ -2,9 +2,47 @@
 
 **Purpose:** The current factual record of Shrang development and operation.
 
-**Last updated:** 2026-12-03 UTC (Owner-approved generation copy and local reel/reliability commits).
+**Last updated:** 2026-12-04 UTC (Step 13 voices committed locally).
 
-**Verified through Git commit:** `333b678628130d990522a3d08518518d9064d3f7` (Step 12B accepted in `266999a`; backup/restore notes committed separately). The entries below record later verification of the uncommitted working tree.
+**Verified baseline before Step 13:** `0283a51d679d7e265688ddc0e80cd33295e08ee6`. The Step 13 completion commit contains the changes reviewed below.
+
+## 2026-12-04 UTC — Step 13 local commit authorized
+
+The owner authorized one local commit covering the Admin Voice test and regression tests, five public voice choices, compatibility mappings and the AI settings save fix. The 32 listening originals and private votes stay in the protected experiment directory. Local Claude settings and CSS backups are excluded. The staged deletion inventory and post-commit smoke output are retained under `/home/shrang/experiments/step13-commit.Y7fQOB/`. No push.
+
+## 2026-12-03 UTC — Step 13 Phase 3 public voice choices
+
+The owner found that the two male variations and the two female variations sounded mostly alike, while duet and choir were distinctive. The Create picker now shows exactly Let Shrang choose, Male, Female, Duet and Choir. No preference sends no voice instruction. Male and Female use their established lines. Duet and Choir match both languages’ approved listening-test instructions byte for byte. Bed Music still hides the picker.
+
+New Voice Choices is now **On for everyone**, saved through the Admin settings form. A live normal-user Create request returned HTTP 200 with all five values and the retired sample route returned HTTP 404. Server validation rejects retired IDs on new submissions. Existing deep/warm male voices resolve to Male and soft/strong female voices to Female when loaded, regenerated or replayed. Male/Female and saved Duet/Choir are preserved. No historical rows were rewritten.
+
+The owner authorized removal of the sample buttons and files from the public feature. Removed the preview audio button and status markup, sample route and controller, source and published playback scripts, sample-only CSS and translation strings, and all 14 ten-second sample files. Their rollback copies and exact removed paths are in the private release evidence at `/home/shrang/experiments/step13-final-release.mwjTxI/`. The private Voice test page, voting and 32 source takes remain available. No paid calls.
+
+Thirty-six Create/Admin tests and 517 assertions passed, along with 11 focused voice, eligibility and regeneration tests with 230 assertions, with overlap. Browser checks at 390 px RTL and 1440 px LTR passed for choice selection, saved draft mapping and hidden Bed Music controls. Both workers restarted. Live core smoke as `shrang` passed 66 checks and 619 PHP assertions. Full PASS list: `/home/shrang/experiments/step13-final-release.mwjTxI/smoke.log`. The detached candidate worktree `/home/shrang/worktrees/step-13-voice-final` starts at `0283a51` and overlays the already-deployed Step 13 work. No commit.
+
+## 2026-12-03 UTC — Admin AI settings first-save recovery
+
+The first live save of New voice choices at 20:03:34 UTC returned HTTP 500. The dated Laravel log records SQLSTATE HY000, MariaDB error 1364, “Field 'label' doesn't have a default value.” The deployed save originally called the generic upsert at `app/Services/AdminSettingsService.php:120` from `app/Http/Controllers/Admin/AiSettingsController.php:37` without the required label for the new row. The voice save now inserts the complete private setting definition and updates the value only when it changes. Existing AI setting handlers are untouched.
+
+A UTC-normalized comparison matched all 31 preexisting rows in the verified database backup, including every column. The five additional reel switches were the earlier authorized template launch. The audit log confirmed the failed Admin AI POST, followed by the two verification saves. No AI setting needed restoration. The authorized live save persisted `preview` (On for admins only). A second save of the same value succeeded, and both returned HTTP 302 with an HTTP 200 reload. A normal-user Create probe returned HTTP 200 with the legacy controls and no preview controls. Song model/duration and cover configuration checks passed without provider calls.
+
+Thirty-six focused tests and 520 assertions passed, including first and repeat HTTP saves in each mode against the live-equivalent mandatory label. The release replaces only the generic voice-setting save call and adds regression coverage. No user action was removed. Both workers restarted and are active. Live core smoke as `shrang` passed 66 checks and 619 PHP assertions. Private release, comparison evidence and full smoke PASS list: `/home/shrang/experiments/step13-voice-setting-fix.g5EwmY/`. No commit.
+
+## 2026-12-03 UTC — Step 13 Phase 2 gated voice choices
+
+The existing Create voice cards now support Let Shrang choose, Deep male, Warm male, Soft female, Strong female, Duet and Choir behind **New voice choices**, verified OFF at release. In Admin → AI / Models, **On for admins only** enables the preview for admin accounts. OFF keeps the existing Create male/female choices. Bed Music retains its separate form without voice controls. The six named options send byte-identical voice wording from the approved listening test; the default sends no voice instruction. No provider calls were made in this phase.
+
+Fourteen static samples are 10-second excerpts from approved take 1. Pashto selects a Pashto excerpt; all other languages select English. The default choice uses the original male take as an illustrative sample because Phase 1 did not test a no-instruction take. Sample playback checks the flag and account before serving ranges. At 390 px RTL and 1440 px LTR, an isolated browser verified language switching, playback separate from voice selection, touch target placement and hidden controls for Bed Music.
+
+Regeneration reads the primary audio’s original job and preserves its selected voice. With the new choices available, legacy male/female selections map to Warm male/Soft female. Previously saved new voices remain usable for regeneration when the setting is OFF. The Create validation rejects unrecognized and unavailable new values. Test evidence: 33 Create/Admin tests with 472 assertions; six focused voice/regeneration cases with 71 assertions, including the overlapping Create subset. Both workers restarted. Live core smoke as `shrang` passed 66 checks and 619 PHP assertions. Full PASS list: `/home/shrang/experiments/step13-choices-release.x6Q38J/smoke.log`. No commit.
+
+Diff review: the original Create choices are retained in the OFF branches. The Studio regeneration voice pills now select the recorded voice. The song prompt’s male/female-only branch now recognizes the six exact additional prompts while retaining the legacy wording. Wizard draft and review voice lookups now use the displayed choices. No user action was removed. The detached candidate worktree at `/home/shrang/worktrees/step-13-voice-choices` starts at `0283a51` with the existing Phase 1 changes overlaid and is retained for owner review. Private release and rollback evidence: `/home/shrang/experiments/step13-choices-release.x6Q38J/`.
+
+## 2026-12-03 UTC — Step 13 Phase 1 voice listening test
+
+The owner authorized a private comparison with a hard cap of 36 paid calls and no changes to public voice choices. The `lyria-3-clip-preview` run made 32 calls and produced 32 playable takes, with 16 per language and zero blocks. The nominal 30-second outputs ranged from 26.07 to 30.77 seconds and were kept intact. The provider list-price estimate is $1.28 USD. Exact current voice lines, API fields and experimental controls are documented in the [Step 13 voice report](reports/STEP_13_VOICE_TEST.md).
+
+The [Voice test](https://shrang.com/admin/voice-test) is under Admin → Generation and uses the lyric-test owner boundary for the page, audio and votes. Notes and votes persist in private files. Eight focused tests passed with 240 assertions, covering owner access, non-owner denial, playback ranges and votes after reload. The live owner page rendered all 32 players and returned HTTP 206 for an audio range. Both workers restarted. Core smoke as `shrang` passed 66 checks and 619 PHP assertions. Full PASS list: `/home/shrang/experiments/step13-release.PAetS8/smoke.log`. The release removes no existing block. The detached Step 13 review worktree starts at `0283a51d679d7e265688ddc0e80cd33295e08ee6`. No commit.
 
 ## 2026-12-03 UTC — Owner-approved generation copy and local package history
 

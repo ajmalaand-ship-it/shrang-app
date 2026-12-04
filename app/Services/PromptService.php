@@ -130,7 +130,7 @@ class PromptService
         $language = $params['language'] ?? 'en';
         $title = $params['title'] ?? '';
         $style = $params['style'] ?? '';
-        $voice = $params['voice'] ?? '';
+        $voice = SongVoices::normalize($params['voice'] ?? null);
         $direction = $this->normalizeCreativeDirection((string) ($params['creative_direction'] ?? ''));
         $langLabel = $this->languageLabels[$language] ?? $language;
         $styleLabel = $this->getStylesForLanguage($language)[$style] ?? $style;
@@ -142,7 +142,9 @@ class PromptService
         if ($style) {
             $prompt .= "Music style: {$styleLabel}\n";
         }
-        if ($voice && $voice !== 'no_preference') {
+        if (isset(SongVoices::PROMPTS[$voice])) {
+            $prompt .= SongVoices::PROMPTS[$voice]."\n";
+        } elseif (in_array($voice, ['male', 'female'], true)) {
             $voiceLabel = $voice === 'male' ? 'male vocal, male singer, male voice' : 'female vocal, female singer, female voice';
             $prompt .= "Voice: {$voiceLabel}\n";
             $prompt .= "Important: use a {$voice} singer only.\n";

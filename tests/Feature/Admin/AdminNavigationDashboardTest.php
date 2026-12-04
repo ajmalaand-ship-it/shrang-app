@@ -62,6 +62,7 @@ final class AdminNavigationDashboardTest extends TestCase
             'admin.discover.index',
             'admin.jobs.index',
             'admin.error-messages',
+            'admin.voice-test.index',
             'admin.lyric-sync-test.index',
             'admin.packages.index',
             'admin.payments.index',
@@ -101,6 +102,45 @@ final class AdminNavigationDashboardTest extends TestCase
         foreach (\App\Services\GenerationFailureDiagnostics::CODES as $code) {
             self::assertNotSame('', $catalog::user($code));
             self::assertNotSame('', $catalog::admin($code));
+        }
+    }
+
+    public function test_voice_test_keeps_audio_and_votes_private_and_persists_owner_review(): void
+    {
+        $owner = $this->user('admin');
+        $otherAdmin = $this->user('admin');
+        $guest = $this->user('user');
+        $directory = storage_path('framework/testing/voice-test-'.Str::uuid());
+        mkdir($directory, 0700);
+        try {
+            file_put_contents($directory.'/manifest.json', json_encode([
+                'owner_id' => $owner->id, 'cap' => 36, 'calls' => 2, 'takes' => [
+                    'ps-male-1' => ['language' => 'ps', 'voice' => 'male', 'label' => 'Current male',
+                        'description' => 'Voice: male singer', 'take' => 1, 'status' => 'ready'],
+                    'ps-male-2' => ['language' => 'ps', 'voice' => 'male', 'label' => 'Current male',
+                        'description' => 'Voice: male singer', 'take' => 2, 'status' => 'blocked', 'reason' => 'SAFETY'],
+                ],
+            ], JSON_THROW_ON_ERROR));
+            file_put_contents($directory.'/ps-male-1.mp3', str_repeat('x', 1024));
+            $this->app->instance(\App\Services\VoiceTestExperiment::class, new \App\Services\VoiceTestExperiment(
+                new \App\Services\LyricSyncExperiment($directory), $directory,
+            ));
+            $index = route('admin.voice-test.index');
+            $audio = route('admin.voice-test.audio', 'ps-male-1');
+            $vote = route('admin.voice-test.vote', 'ps-male-1');
+            $this->get($index)->assertRedirect(route('login'));
+            $this->actingAs($guest)->get($audio)->assertForbidden();
+            $this->actingAs($otherAdmin)->post($vote, ['rating' => 'right'])->assertForbidden();
+            $this->actingAs($owner)->get($index)->assertOk()->assertSeeText('Voice: male singer')->assertSeeText('SAFETY');
+            $this->get($audio, ['Range' => 'bytes=0-31'])->assertStatus(206)->assertHeader('Content-Type', 'audio/mpeg');
+            $this->get(route('admin.voice-test.audio', 'ps-male-2'))->assertNotFound();
+            $this->post($vote, ['rating' => 'invalid'])->assertSessionHasErrors('rating');
+            $this->post($vote, ['rating' => 'wrong', 'note' => 'Synthetic listening note'])
+                ->assertStatus(303)->assertRedirect($index.'#ps-male-1');
+            $this->get($index)->assertOk()->assertSeeText('Synthetic listening note')
+                ->assertSee('value="wrong" required checked', false);
+        } finally {
+            \Illuminate\Support\Facades\File::deleteDirectory($directory);
         }
     }
 

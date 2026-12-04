@@ -13,6 +13,7 @@ use App\Services\AudioValidationService;
 use App\Services\CreditService;
 use App\Services\GenerationBillingService;
 use App\Services\GenerationFailureDiagnostics;
+use App\Services\SongVoices;
 use App\Services\GenerationTerminalService;
 use App\Services\MediaStorageService;
 use App\Services\PashtoTextNormalizer;
@@ -247,7 +248,7 @@ class GenerateSongJob implements ShouldQueue
         $job->update(['request_metadata' => [...$metadata,
             'language' => (string) ($this->params['language'] ?? 'en'),
             'style' => (string) ($this->params['style'] ?? ''),
-            'voice' => (string) ($this->params['voice'] ?? 'no_preference'),
+            'voice' => SongVoices::normalize($this->params['voice'] ?? null),
             'creative_direction' => mb_substr((string) ($this->params['creative_direction'] ?? ''), 0, 200),
             'effective_model' => $mode['model'], 'mode' => $effectiveMode,
             'requested_duration' => $mode['duration_seconds'], 'attempt' => (int) $job->attempts,

@@ -197,6 +197,9 @@
 
                 <div class="sh-field">
                     <label class="sh-label">{{ __('ui.create.voice_label') }}</label>
+                    @if(app(\App\Services\AdminSettingsService::class)->newVoicesEnabled(auth()->user()))
+                        @include('pages.create.partials.voice-choices')
+                    @else
                     <div class="sh-radio-group sh-radio-group--pills">
                         <label class="sh-radio">
                             <input type="radio" name="voice" value="no_preference" @checked(old('voice', 'no_preference') === 'no_preference')>
@@ -211,6 +214,7 @@
                             <span>{{ __('ui.create.voice_female') }}</span>
                         </label>
                     </div>
+                    @endif
                 </div>
 
                 <div class="sh-field">

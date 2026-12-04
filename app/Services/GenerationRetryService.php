@@ -44,6 +44,9 @@ final class GenerationRetryService
         abort_unless(is_array($snapshot) && in_array($snapshot['route'] ?? '', self::ROUTES, true), 409);
         $route = $snapshot['route'];
         $input = $snapshot['input'];
+        if ($job->job_class === GenerateSongJob::class && is_string($input['voice'] ?? null)) {
+            $input['voice'] = SongVoices::normalize($input['voice']);
+        }
         // Stable across double clicks/reloads; a later failed NEW job gets its own token.
         $input['submission_token'] = Uuid::uuid5(Uuid::NAMESPACE_URL, 'shrang:progress-retry:'.$job->id)->toString();
         $replay = Request::create(route($route, str_starts_with($route, 'studio.') ? $job->clip_id : []), 'POST', $input);
@@ -51,6 +54,7 @@ final class GenerationRetryService
         $replay->setLaravelSession($request->session());
         $replay->setRouteResolver(fn () => app('router')->getRoutes()->getByName($route));
         $replay->attributes->set(PreservePashtoLyrics::class, array_intersect_key($input, array_flip(['lyrics', 'singing_version'])));
+        $replay->attributes->set(SongVoices::class, $input['voice'] ?? null);
         $clip = $job->clip;
         abort_unless($clip && $clip->user_id === $request->user()->id, 404);
 

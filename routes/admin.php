@@ -15,6 +15,7 @@ use App\Http\Controllers\Admin\NoteController;
 use App\Http\Controllers\Admin\PaymentController;
 use App\Http\Controllers\Admin\SettingsController;
 use App\Http\Controllers\Admin\UserController;
+use App\Http\Controllers\Admin\VoiceTestController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin', 'audit'])->group(function () {
@@ -24,6 +25,10 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin', 'audit'])->
     Route::view('/error-messages', 'pages.admin.error-messages', [
         'messages' => \App\Services\GenerationErrorCatalog::MESSAGES,
     ])->withoutMiddleware('audit')->name('error-messages');
+
+    Route::get('/voice-test', [VoiceTestController::class, 'index'])->withoutMiddleware('audit')->name('voice-test.index');
+    Route::get('/voice-test/{take}/audio', [VoiceTestController::class, 'audio'])->withoutMiddleware('audit')->name('voice-test.audio');
+    Route::post('/voice-test/{take}/vote', [VoiceTestController::class, 'vote'])->withoutMiddleware('audit')->name('voice-test.vote');
 
     Route::get('/analytics', [AnalyticsController::class, 'index'])->name('analytics.index');
 
