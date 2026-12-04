@@ -14,13 +14,16 @@ final class LyriaPricing
     {
         $unit = match ($provider.':'.$model) {
             'developer:lyria-3-clip-preview' => 40000,
-            'developer:lyria-3-pro-preview' => 80000,
+            'developer:lyria-3-pro-preview', 'developer_interactions:lyria-3.5' => 80000,
             default => throw new RuntimeException('Provider pricing is unavailable.'),
         };
         if ($count < 1 || $count > 1000) {
             throw new RuntimeException('Billable count is unavailable.');
         }
 
-        return ['micro_usd' => $unit * $count, 'reference' => self::SOURCE.';verified='.self::VERIFIED.';unit_micro_usd='.$unit];
+        $source = $model === 'lyria-3.5' ? 'https://ai.google.dev/gemini-api/docs/pricing#lyria-3-5' : self::SOURCE;
+        $verified = $model === 'lyria-3.5' ? '2026-12-04' : self::VERIFIED;
+
+        return ['micro_usd' => $unit * $count, 'reference' => $source.';verified='.$verified.';unit_micro_usd='.$unit];
     }
 }

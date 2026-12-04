@@ -19,6 +19,10 @@ class LyriaProvider implements AIProviderInterface
     public function generateMusic(array $params): array
     {
         $mode = LyriaModeResolver::song($this->settings->get('lyria_song_mode'), (string) ($params['language'] ?? 'en'), $params['generation_mode'] ?? null);
+        if (($params['pashto_long_song'] ?? false) && ($params['language'] ?? '') === 'ps'
+            && in_array($mode['duration_seconds'], [60, 180], true)) {
+            $mode = [...$mode, 'provider' => 'developer_interactions', 'model' => 'lyria-3.5', 'hint' => ''];
+        }
         $prompt = ($params['prompt'] ?? '').$mode['hint'];
 
         return $this->callApi($mode['provider'], $mode['model'], $prompt, $mode['duration_seconds'], (string) ($params['generation_job_id'] ?? ''), 'song', (int) ($params['provider_retry_number'] ?? 1));
@@ -69,6 +73,7 @@ class LyriaProvider implements AIProviderInterface
             'reported_model_identity' => null,
             'api_route' => match ($provider) {
                 'vertex' => 'vertex_predict',
+                'developer_interactions' => 'gemini_api_interactions',
                 'vertex_interactions' => 'vertex_global_interactions',
                 default => 'gemini_api_generate_content',
             },
@@ -85,6 +90,8 @@ class LyriaProvider implements AIProviderInterface
             $key = hash('sha256', 'lyria:'.$capability.':'.$jobId.$suffix);
             $result = match ($provider) {
                 'vertex' => $this->callVertex($model, $prompt, $durationSeconds, $key),
+                'developer_interactions' => app(ProviderExposure::class)->invoke($key, $provider, $model, 1,
+                    fn () => fn () => $this->longSongInteraction($prompt, $durationSeconds)),
                 'vertex_interactions' => $this->callVertexInteractions($model, $prompt, $durationSeconds, $key),
                 default => $this->callDeveloper($model, $prompt, $durationSeconds, $key, $jobId),
             };
@@ -114,6 +121,40 @@ class LyriaProvider implements AIProviderInterface
      * Developer API (generativelanguage.googleapis.com) — API key auth, generateContent.
      * Uses the Developer API path and its own quota limits.
      */
+    public function longSongInteraction(string $prompt, int $seconds): array
+    {
+        $response = Http::withHeaders([
+            'x-goog-api-key' => $this->apiKey, 'Api-Revision' => '2026-05-20',
+        ])->connectTimeout(8)->timeout(240)->post('https://generativelanguage.googleapis.com/v1beta/interactions', [
+            'model' => 'lyria-3.5', 'input' => $prompt,
+        ]);
+        $body = $response->json();
+        $blocked = data_get($body, 'error.code') ?: data_get($body, 'status');
+        if ($response->successful()) {
+            foreach (data_get($body, 'steps', []) as $step) {
+                foreach ($step['content'] ?? [] as $part) {
+                    if (($part['type'] ?? '') === 'audio' && is_string($part['data'] ?? null) && $part['data'] !== '') {
+                        return [
+                            'status' => 'done', 'audio_data' => $part['data'], 'duration_seconds' => $seconds,
+                            'provider' => $this->providerName(), 'reported_model_identity' => data_get($body, 'model'),
+                        ];
+                    }
+                }
+            }
+        }
+
+        $code = match (true) {
+            is_string($blocked) && preg_match('/safety|prohibited|recitation|content_blocked/i', $blocked) => 'provider_rejected',
+            $response->status() === 429 => 'provider_rate_limited',
+            in_array($response->status(), [401, 403], true) => 'provider_credentials_unavailable',
+            ! $response->successful() => 'provider_unavailable',
+            default => 'no_audio',
+        };
+
+        return ['status' => 'error', 'error' => $code, 'error_category' => $code,
+            'http_status' => $response->status(), 'provider' => $this->providerName()];
+    }
+
     private function callDeveloper(string $model, string $prompt, int $durationSeconds, string $key, string $jobId): array
     {
         $url = "https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent?key={$this->apiKey}";

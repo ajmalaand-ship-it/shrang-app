@@ -23,6 +23,7 @@ final class FailurePresentationService
         'alignment_input_unavailable',
         'alignment_incomplete',
         'alignment_invalid_json',
+        'harakat_invalid_text',
         'alignment_invalid_intervals',
         'alignment_no_matches',
         'provider_rate_limited',

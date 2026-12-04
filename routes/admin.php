@@ -13,6 +13,7 @@ use App\Http\Controllers\Admin\LanguageHintController;
 use App\Http\Controllers\Admin\ModerationController;
 use App\Http\Controllers\Admin\NoteController;
 use App\Http\Controllers\Admin\PaymentController;
+use App\Http\Controllers\Admin\PashtoTestController;
 use App\Http\Controllers\Admin\SettingsController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\VoiceTestController;
@@ -29,6 +30,22 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin', 'audit'])->
     Route::get('/voice-test', [VoiceTestController::class, 'index'])->withoutMiddleware('audit')->name('voice-test.index');
     Route::get('/voice-test/{take}/audio', [VoiceTestController::class, 'audio'])->withoutMiddleware('audit')->name('voice-test.audio');
     Route::post('/voice-test/{take}/vote', [VoiceTestController::class, 'vote'])->withoutMiddleware('audit')->name('voice-test.vote');
+
+    Route::get('/pashto-test', [PashtoTestController::class, 'index'])->withoutMiddleware('audit')->name('pashto-test.index');
+    Route::get('/pashto-test/three-minute/audio', [PashtoTestController::class, 'threeMinuteAudio'])
+        ->withoutMiddleware('audit')->name('pashto-test.three-minute-audio');
+    Route::post('/pashto-test/three-minute/rating', [PashtoTestController::class, 'threeMinuteRating'])
+        ->withoutMiddleware('audit')->name('pashto-test.three-minute-rating');
+    Route::get('/pashto-test/{pair}/audio/{side}', [PashtoTestController::class, 'audio'])
+        ->whereIn('side', ['A', 'B'])->withoutMiddleware('audit')->name('pashto-test.audio');
+    Route::get('/pashto-test/sixty/audio/{slot}', [PashtoTestController::class, 'sixtyAudio'])
+        ->where('slot', 'poem-[12]-v[123]-t[12]')->withoutMiddleware('audit')->name('pashto-test.sixty-audio');
+    Route::get('/pashto-test/sixty/{poem}/song/{number}.mp3', [PashtoTestController::class, 'sixtySong'])
+        ->where(['poem' => 'poem-[12]', 'number' => '[1-6]'])->withoutMiddleware('audit')->name('pashto-test.sixty-song');
+    Route::post('/pashto-test/sixty/{poem}/song/{number}/rating', [PashtoTestController::class, 'sixtyRating'])
+        ->where(['poem' => 'poem-[12]', 'number' => '[1-6]'])->withoutMiddleware('audit')->name('pashto-test.sixty-rating');
+    Route::post('/pashto-test/{category}/{id}', [PashtoTestController::class, 'save'])
+        ->whereIn('category', ['marks', 'pairs', 'reference'])->withoutMiddleware('audit')->name('pashto-test.save');
 
     Route::get('/analytics', [AnalyticsController::class, 'index'])->name('analytics.index');
 

@@ -13,6 +13,7 @@ use App\Services\PromptService;
 use App\Services\PronunciationService;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -106,6 +107,10 @@ class GenerateSongJobValidationTest extends TestCase
             $t->uuid('generation_job_id')->nullable();
             $t->string('provider');
             $t->string('capability');
+            $t->string('model')->nullable();
+            $t->string('finish_reason')->nullable();
+            $t->integer('thinking_tokens')->nullable();
+            $t->integer('attempt_number')->nullable();
             $t->integer('prompt_tokens')->nullable();
             $t->integer('output_tokens')->nullable();
             $t->integer('duration_seconds')->nullable();
@@ -185,6 +190,112 @@ class GenerateSongJobValidationTest extends TestCase
             self::assertArrayNotHasKey('original_lyrics', $metadata);
         }
         Storage::disk('public')->assertMissing("audio/{$jobId}.mp3");
+    }
+
+    public function test_long_pashto_provider_dispatches_only_to_lyria_35_and_records_exposure(): void
+    {
+        (require database_path('migrations/2026_09_09_120000_add_provider_exposure_accounting.php'))->up();
+        $settings = $this->settingsWithPreparationEnabled();
+        config(['ai.gemini.api_key' => 'fake-key']);
+        Http::preventStrayRequests();
+        Http::fake(['https://generativelanguage.googleapis.com/v1beta/interactions' => Http::response([
+            'model' => 'lyria-3.5', 'steps' => [['content' => [['type' => 'audio', 'data' => 'synthetic']]]],
+        ])]);
+        $result = (new \App\Services\AI\LyriaProvider($settings))->generateMusic([
+            'language' => 'ps', 'generation_mode' => 'dev_pro_180', 'pashto_long_song' => true,
+            'generation_job_id' => (string) Str::uuid(), 'prompt' => 'Synthetic instructions',
+        ]);
+        Http::assertSent(fn ($request) => $request['model'] === 'lyria-3.5' && $request['input'] === 'Synthetic instructions');
+        self::assertSame('done', $result['status']);
+        self::assertSame('gemini_api_interactions', $result['generation_trace']['api_route']);
+        self::assertSame(80000, (int) DB::table('provider_exposures')->value('authorized_micro_usd'));
+    }
+
+    public function test_strip_harakat_at_render_boundary_preserves_all_timing_and_source_text(): void
+    {
+        $word = "ک".implode('', array_map(mb_chr(...), [...range(0x064B, 0x065F), 0x0670]))."ور";
+        $design = ['title' => $word, 'cues' => [['start' => 0.25, 'end' => 1.75,
+            'words' => [['text' => $word, 'start' => 0.25, 'end' => 1.75]]]]];
+        $expected = $design;
+        $expected['title'] = $expected['cues'][0]['words'][0]['text'] = 'کور';
+        self::assertSame($expected, \App\Services\Reels\LyricWaveRenderer::displayText($design));
+        self::assertSame($word, $design['cues'][0]['words'][0]['text']);
+    }
+
+    #[DataProvider('longPashtoCases')]
+    public function test_long_pashto_marks_inside_job_and_only_changes_the_provider_copy(bool $on, string $mode, string $scenario): void
+    {
+        $settings = $this->settingsWithPreparationEnabled();
+        $settings->shouldReceive('get')->with(\App\Services\PashtoLongSong::SETTING, false)->andReturn($on);
+        config(['ai.gemini.api_key' => 'fake-key']);
+        Http::preventStrayRequests();
+        $original = " كَور  ځى\nشپه ";
+        $plain = " کَور  ځی\nشپه ";
+        $marked = " کَوْر  ځی\nشَپه ";
+        $user = (string) Str::uuid();
+        $clip = (string) Str::uuid();
+        $job = (string) Str::uuid();
+        DB::table('users')->insert(['id' => $user, 'credit_balance' => 100]);
+        DB::table('clips')->insert(['id' => $clip, 'user_id' => $user, 'lyrics_input' => $original, 'status' => 'processing']);
+        DB::table('generation_jobs')->insert(['id' => $job, 'user_id' => $user, 'clip_id' => $clip, 'job_class' => GenerateSongJob::class, 'status' => 'pending']);
+        Http::fake(function ($request) use ($plain, $marked, $scenario) {
+            self::assertSame($plain, data_get($request->data(), 'contents.0.parts.0.text'));
+            if ($scenario === 'timeout') {
+                throw new \Illuminate\Http\Client\ConnectionException('cURL error 28');
+            }
+
+            return Http::response([
+                'candidates' => [['content' => ['parts' => [['text' => json_encode(['marked_lyrics' => $scenario === 'accepted' ? $marked : trim($marked)])]]]]],
+                'usageMetadata' => ['promptTokenCount' => 20, 'candidatesTokenCount' => 10, 'thoughtsTokenCount' => 5],
+            ]);
+        });
+        $enabled = $on && $mode !== 'dev_clip_30';
+        $ai = $this->mock(AIService::class);
+        $ai->shouldReceive('generateMusic')->once()->with(Mockery::on(function (array $params) use ($enabled, $original, $plain, $marked, $scenario) {
+            self::assertSame($original, $params['original_lyrics']);
+            self::assertSame($enabled, $params['pashto_long_song'] ?? false);
+            self::assertSame($enabled ? ($scenario === 'accepted' ? $marked : $plain) : $original, $params['lyrics']);
+            if ($enabled) {
+                self::assertStringContainsString('native Pashto singing with clear Pashto diction', $params['prompt']);
+                self::assertStringContainsString("Lyrics:\n[Verse]", $params['prompt']);
+                self::assertStringNotContainsString('Persian', $params['prompt']);
+            } else {
+                self::assertStringContainsString('Persian', $params['prompt']);
+            }
+
+            return true;
+        }))->andReturn(['status' => 'done', 'audio_data' => 'invalid']);
+        $pronunciation = Mockery::mock(PronunciationService::class, [app(PashtoTextNormalizer::class)])->makePartial();
+        $pronunciation->shouldReceive('injectHints')->times($enabled ? 0 : 1)->andReturn('');
+        $prompt = new PromptService($pronunciation, $settings);
+        (new GenerateSongJob($job, ['user_id' => $user, 'lyrics' => $original, 'language' => 'ps', 'generation_mode' => $mode]))
+            ->handle($ai, $prompt, $pronunciation, new CreditService($settings), new AudioValidationService);
+        $row = \App\Models\GenerationJob::findOrFail($job);
+        self::assertSame($original, DB::table('clips')->where('id', $clip)->value('lyrics_input'));
+        self::assertSame($original, \App\Services\Reels\ClipLyricTiming::lyrics(new \App\Models\Clip(['lyrics_input' => $original, 'ai_metadata' => ['singing_version' => $marked]])));
+        $logs = DB::table('ai_usage_logs')->where('model', \App\Services\PashtoLongSong::MODEL);
+        self::assertSame($enabled ? ($scenario === 'accepted' ? 1 : 3) : 0, $logs->count());
+        if ($enabled) {
+            self::assertNull($row->request_metadata['singing_version']);
+            self::assertSame($scenario === 'accepted' ? $marked : null, $row->request_metadata['pashto_harakat']['text']);
+            self::assertSame($scenario === 'accepted' ? 'marked' : 'fallback', $row->request_metadata['pashto_harakat']['status']);
+            if ($scenario !== 'timeout') {
+                self::assertEquals(0.00022, $logs->value('provider_cost_usd'));
+            }
+        } else {
+            self::assertArrayNotHasKey('pashto_harakat', $row->request_metadata);
+        }
+    }
+
+    public static function longPashtoCases(): array
+    {
+        return [
+            'marked' => [true, 'dev_pro_60', 'accepted'],
+            'invalid edits' => [true, 'dev_pro_180', 'invalid'],
+            'timeout fallback' => [true, 'dev_pro_60', 'timeout'],
+            'clip untouched' => [true, 'dev_clip_30', 'off'],
+            'flag off' => [false, 'dev_pro_60', 'off'],
+        ];
     }
 
     private function settingsWithPreparationEnabled(): AdminSettingsService

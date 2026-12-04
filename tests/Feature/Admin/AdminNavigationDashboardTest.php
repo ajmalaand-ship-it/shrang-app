@@ -63,6 +63,7 @@ final class AdminNavigationDashboardTest extends TestCase
             'admin.jobs.index',
             'admin.error-messages',
             'admin.voice-test.index',
+            'admin.pashto-test.index',
             'admin.lyric-sync-test.index',
             'admin.packages.index',
             'admin.payments.index',
@@ -141,6 +142,114 @@ final class AdminNavigationDashboardTest extends TestCase
                 ->assertSee('value="wrong" required checked', false);
         } finally {
             \Illuminate\Support\Facades\File::deleteDirectory($directory);
+        }
+    }
+
+    public function test_pashto_test_validates_mark_insertions_and_keeps_pairs_blind_until_saved(): void
+    {
+        $owner = $this->user('admin');
+        $otherAdmin = $this->user('admin');
+        $member = $this->user('user');
+        $directory = storage_path('framework/testing/pashto-test-'.Str::uuid());
+        mkdir($directory, 0700);
+        try {
+            $test = new \App\Services\PashtoTestExperiment(new \App\Services\LyricSyncExperiment($directory), $directory);
+            $this->app->instance($test::class, $test);
+            $this->app->instance(\App\Services\LyricSyncExperiment::class, new \App\Services\LyricSyncExperiment($directory));
+            $sixtyDirectory = $directory.'/sixty';
+            mkdir($sixtyDirectory, 0700);
+            $this->app->instance(\App\Http\Controllers\Admin\PashtoTestController::class,
+                new \App\Http\Controllers\Admin\PashtoTestController($sixtyDirectory));
+
+            self::assertSame([1, 5], $test::additions("پَ\nښ", "پَْ\nښَ"));
+            self::assertSame([], $test::additions("پَ\nښ ", "پَ\nښ "));
+            self::assertNull($test::additions("پَ\nښ ", "پَ\nښ"));
+            self::assertNull($test::additions('پَ', 'پُ'));
+            self::assertNull($test::additions('پ', 'پٌ'));
+            self::assertNull($test::additions('ڤ', 'ڤَ'));
+            self::assertSame("ک ی ي ې ۍ ئ،\n\n", $test::normalizeForTest("ك ى ي ې ۍ ئ،\n\n"));
+            self::assertNull($test::additions("پ\nښ", "پ\nَښ"));
+            $version = ['model' => 'Fixture', 'text' => 'پَ', 'added' => [1], 'accepted' => true];
+            $test->write('manifest.json', [
+                'owner_id' => $owner->id,
+                'poems' => ['classic' => ['name' => 'Fixture poem', 'original' => 'پ', 'flash' => $version, 'pro' => $version]],
+                'pairs' => ['p1-classic-1' => ['group' => 1, 'poem' => 'classic', 'take' => 1, 'sides' => ['A' => 'take-right', 'B' => 'take-left']]],
+                'calls' => [
+                    'take-right' => ['status' => 'ready', 'label' => 'Hidden treatment', 'prompt' => 'Right side instructions'],
+                    'take-left' => ['status' => 'ready', 'label' => 'Hidden baseline', 'prompt' => 'Left side instructions'],
+                ],
+            ]);
+            file_put_contents($directory.'/take-right.mp3', str_repeat('x', 1024));
+
+            $index = route('admin.pashto-test.index');
+            $audio = route('admin.pashto-test.audio', ['p1-classic-1', 'A']);
+            $vote = route('admin.pashto-test.save', ['pairs', 'p1-classic-1']);
+            $this->get($index)->assertRedirect(route('login'));
+            $this->actingAs($member)->get($audio)->assertForbidden();
+            $this->actingAs($otherAdmin)->post($vote, ['choice' => 'A'])->assertForbidden();
+            $this->actingAs($owner)->get($index)->assertOk()
+                ->assertSee('پ<mark>َ</mark>', false)
+                ->assertDontSee('Hidden treatment')->assertDontSee('Right side instructions')
+                ->assertDontSee('take-right');
+            $this->get($audio, ['Range' => 'bytes=0-31'])->assertStatus(206)
+                ->assertHeader('Content-Disposition', 'inline; filename="A.mp3"');
+            $this->post($vote, ['choice' => 'C'])->assertSessionHasErrors('choice');
+            $this->post($vote, ['choice' => 'A'])->assertStatus(303);
+            $this->post($vote, ['choice' => 'B'])->assertStatus(409);
+            $this->post(route('admin.pashto-test.save', ['marks', 'classic']), [
+                'flash_missing' => 1, 'flash_wrong' => 0, 'pro_missing' => 0, 'pro_wrong' => 0,
+                'choice' => 'Pro better', 'note' => 'Fixture note',
+            ])->assertStatus(303);
+            $this->post(route('admin.pashto-test.save', ['reference', 'classic']), ['text' => 'پَ'])->assertStatus(303);
+            $this->get($index)->assertOk()->assertSeeText('Saved answer: A')->assertSeeText('Hidden treatment')
+                ->assertSeeText('Right side instructions')->assertSeeText('Fixture note');
+            self::assertSame('پَ', $test->read('reviews.json')['reference']['classic']['text']);
+
+            $sixty = new \App\Services\PashtoTestExperiment(new \App\Services\LyricSyncExperiment($directory), $sixtyDirectory);
+            $manifest = ['poems' => ['poem-1' => ['name' => 'Fixture poem 1', 'original' => 'پ', 'versions' => [1 => 'B', 2 => 'C', 3 => 'A']]]];
+            foreach ([1, 2, 3] as $number) {
+                foreach ([1, 2] as $take) {
+                    $slot = "poem-1-v{$number}-t{$take}";
+                    $manifest['pairs'][$slot] = ['sides' => ['A' => $slot]];
+                    $manifest['calls'][$slot] = ['status' => 'ready'];
+                }
+            }
+            $sixty->write('manifest.json', $manifest);
+            file_put_contents($sixtyDirectory.'/poem-1-v1-t1.mp3', str_repeat('x', 1024));
+            $sixtyAudio = route('admin.pashto-test.sixty-audio', 'poem-1-v1-t1');
+            $this->actingAs($otherAdmin)->get($sixtyAudio)->assertForbidden();
+            $this->actingAs($owner)->get($index)->assertOk()->assertSeeText('60-second test')
+                ->assertSeeText('Song 6')->assertDontSeeText('Which version sounds most like real Pashto?')
+                ->assertDontSeeText('Better prompt + harakat');
+            $this->get($sixtyAudio, ['Range' => 'bytes=0-31'])->assertStatus(206);
+            $url = fn (int $number) => route('admin.pashto-test.sixty-rating', ['poem-1', $number]);
+            $this->postJson($url(1), ['rating' => 'Great'])->assertUnprocessable();
+            $this->postJson($url(1), ['rating' => 'Good', 'note' => 'One listening note'])
+                ->assertOk()->assertJson(['rating' => 'Good', 'result' => null]);
+            $this->get($index)->assertOk()->assertSee('aria-pressed="true">Good', false)
+                ->assertSee('One listening note')->assertDontSeeText('Better prompt + harakat');
+            foreach ([2, 3, 4, 5] as $number) {
+                $this->postJson($url($number), ['rating' => 'OK'])->assertOk()->assertJson(['result' => null]);
+            }
+            $this->postJson($url(6), ['rating' => 'Bad'])->assertOk()->assertJsonStructure(['result']);
+            $this->get($index)->assertOk()->assertSeeText("Today's Shrang")->assertSeeText('Better prompt + harakat');
+            $this->assertCount(6, $sixty->read('song-ratings.json')['poem-1']);
+
+        } finally {
+            \Illuminate\Support\Facades\File::deleteDirectory($directory);
+        }
+    }
+
+    public function test_long_pashto_setting_defaults_off_and_saves_both_values(): void
+    {
+        $key = \App\Services\PashtoLongSong::SETTING;
+        $settings = app(AdminSettingsService::class);
+        self::assertFalse($settings->get($key, false));
+        $this->actingAs($this->user('user'))->post(route('admin.ai.update'), ['key' => $key, 'value' => '1'])->assertForbidden();
+        $this->actingAs($this->user('admin'))->get(route('admin.ai.index'))->assertOk()->assertSeeText('Pashto harakat (60s and 3min)');
+        foreach (['1', '0'] as $value) {
+            $this->post(route('admin.ai.update'), ['key' => $key, 'value' => $value])->assertRedirect(route('admin.ai.index'));
+            self::assertSame($value === '1', $settings->get($key, false));
         }
     }
 
@@ -320,6 +429,7 @@ final class AdminNavigationDashboardTest extends TestCase
             $table->string('group')->default('general');
             $table->string('label');
             $table->boolean('is_public')->default(false);
+            $table->uuid('updated_by')->nullable();
             $table->timestamp('updated_at')->nullable();
         });
         Schema::create('audit_logs', function (Blueprint $table): void {

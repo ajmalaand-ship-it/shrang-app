@@ -31,7 +31,18 @@
                         <td style="font-size:0.85rem;">@if($job->user)<a href="{{ route('admin.users.show', $job->user) }}">{{ $job->user->name }}</a><div class="sh-text-muted" style="font-size:0.75rem;">{{ $job->user->email }}</div>@else—@endif</td>
                         <td><span class="sh-badge">{{ $type === 'bed' ? 'Bed Music' : ($type ? ucfirst($type) : class_basename($job->job_class)) }}</span></td><td><span class="sh-badge">{{ $job->ai_provider ?: '—' }}</span></td>
                         <td><span class="sh-badge sh-badge--status-{{ $job->status === 'done' ? 'ready' : ($job->status === 'failed' ? 'failed' : 'processing') }}">{{ $job->status === 'done' ? 'Completed' : ucfirst($job->status) }}</span>@if($job->attention_state)<div><span class="sh-badge sh-badge--status-failed" style="margin-top:0.35rem;">{{ $job->attention_state === 'stale' ? 'Stale' : 'Needs attention' }}</span></div>@endif</td>
-                        <td>{{ $job->attempts }}</td>
+                        <td>{{ $job->attempts }}
+                            @if($marking = $job->request_metadata['pashto_harakat'] ?? null)
+                                <details>
+                                    <summary>Pashto harakat</summary>
+                                    @if(isset($marking['text']))
+                                        <div lang="ps" dir="rtl" style="white-space:pre-wrap;min-width:14rem">{{ $marking['text'] }}</div>
+                                    @else
+                                        <p>Continued with plain lyrics.</p>
+                                    @endif
+                                </details>
+                            @endif
+                        </td>
                         <td style="font-size:0.75rem;white-space:nowrap;"><div>Queued: {{ $job->created_at?->format('Y-m-d H:i:s') ?? '—' }}</div><div>Started: {{ $job->started_at?->format('Y-m-d H:i:s') ?? '—' }}</div><div>Finished: {{ $job->completed_at?->format('Y-m-d H:i:s') ?? '—' }}</div></td>
                         <td>{{ $duration === null ? '—' : $duration.'s' }}</td>
                         <td style="max-width:220px;">{{ $job->status === 'failed' ? $job->operational_reason : '—' }}</td>

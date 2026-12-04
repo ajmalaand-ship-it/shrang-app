@@ -17,9 +17,7 @@ final class ClipLyricTiming
 
     public static function lyrics(Clip $clip): string
     {
-        $singingVersion = $clip->ai_metadata['singing_version'] ?? null;
-
-        return trim(is_string($singingVersion) && $singingVersion !== '' ? $singingVersion : (string) $clip->lyrics_input);
+        return (string) $clip->lyrics_input;
     }
 
     public function resolve(Clip $clip, string $assetId, string $jobId, string $audio, string $directory, float $duration): array

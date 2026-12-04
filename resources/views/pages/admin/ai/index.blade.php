@@ -27,6 +27,20 @@
         </div>
     </form>
 
+    <form method="POST" action="{{ route('admin.ai.update') }}" class="sh-card">
+        <div class="sh-card__body">
+            @csrf
+            <input type="hidden" name="key" value="{{ \App\Services\PashtoLongSong::SETTING }}">
+            <label class="sh-label" for="pashto-harakat">Pashto harakat (60s and 3min)</label>
+            <select id="pashto-harakat" name="value" class="sh-input">
+                @php($harakat = app(\App\Services\AdminSettingsService::class)->get(\App\Services\PashtoLongSong::SETTING, false))
+                <option value="0" @selected(!$harakat)>Off</option>
+                <option value="1" @selected($harakat)>On</option>
+            </select>
+            <button class="sh-btn sh-btn--primary" type="submit">Save Pashto harakat setting</button>
+        </div>
+    </form>
+
     <div class="sh-card" style="margin-bottom:1.5rem;">
         <div class="sh-card__body">
             <p style="margin:0;">

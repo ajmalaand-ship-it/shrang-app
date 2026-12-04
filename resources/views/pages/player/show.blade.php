@@ -207,7 +207,7 @@
             <span>{{ $clip->script_direction === 'rtl' ? __('ui.player.lyrics_poem') : __('ui.player.lyrics_heading') }}</span>
         </div>
         <div class="sh-card__body">
-            <div class="studio-lyrics {{ $clip->script_direction === 'rtl' ? 'studio-lyrics--rtl' : 'studio-lyrics--ltr' }}" dir="{{ $clip->script_direction }}">{{ trim($clip->lyrics_input) }}</div>
+            <div class="studio-lyrics {{ $clip->script_direction === 'rtl' ? 'studio-lyrics--rtl' : 'studio-lyrics--ltr' }}" dir="{{ $clip->script_direction }}">{{ $clip->lyrics_input }}</div>
         </div>
     </div>
     @endif

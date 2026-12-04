@@ -2,9 +2,37 @@
 
 **Purpose:** The current factual record of Shrang development and operation.
 
-**Last updated:** 2026-12-04 UTC (Step 13 voices committed locally).
+**Last updated:** 2026-12-04 UTC (Step 14 Phase 3 rollout).
 
 **Verified baseline before Step 13:** `0283a51d679d7e265688ddc0e80cd33295e08ee6`. The Step 13 completion commit contains the changes reviewed below.
+
+## Step 14 Phase 3 — owner authorized rollout
+
+The owner rated the first minute of the three-minute recording OK with two wrong words and found the second half hard to understand. The owner explicitly approved turning the shared Pashto harakat switch On for everyone and committing the existing Step 14 work locally. The setting was saved and verified On. Both workers were signaled to restart gracefully. The 30-second Clip route remains unchanged. The structured three-minute follow-up is a separate private test. No push.
+
+## Step 14 Phase 2 — three-minute lyric fidelity failed owner review
+
+The owner heard invented words in the three-minute Poem 2 recording. The marking pass had passed the insertion-only validator, which checks the submitted text and cannot verify the sung output. The three-minute check did not pass, and the shared 60-second and 3-minute Pashto harakat switch remains verified Off. The earlier 60-second pronunciation scores still stand. The owner reported no change to 30-second Clip. No additional paid requests or code changes were made for this finding.
+
+## 2026-12-04 UTC — Step 14 Phase 2 long Pashto songs
+
+The owner chose the positive Pashto prompt with harakat after it won both blind comparisons. The 60-second and 3-minute worker path is deployed behind the private Pashto harakat setting, verified Off pending the owner's three-minute assessment. Production 30-second Clip stays unchanged. The private Poem 2 check used one music call and produced 179.15 seconds with validated Pro marks, available on Admin → Pashto test. The worker preserves the original for Studio, share and reel timing. Reel rendering strips harakat from its display copy. Both workers restarted on new active PIDs. No commit. [Step 14 report](reports/STEP_14_PASHTO_TEST.md#phase-2--long-song-production-path-and-three-minute-owner-check)
+
+## 2026-12-04 UTC — Step 14 per-song listening review
+
+The owner asked for independent Good, OK and Bad pronunciation ratings in the private 60-second section. All twelve existing tracks are shown as six shuffled, numbered songs per poem. Ratings and notes save immediately, and the version scores appear after all six songs in a poem are rated. Prior data is preserved. The old and new audio URLs passed authenticated isolated 200/206 checks, and all twelve tracks played in Chromium at 1440 and 390 pixels. Smoke as shrang passed 66 checks. No production generation changes, paid calls or commit. [Step 14 report](reports/STEP_14_PASHTO_TEST.md#per-song-review-and-playback-verification)
+
+## 2026-12-04 UTC — Step 14 simple 60-second test
+
+The owner reports Pashto 30-second Clip already works well without preparation and wants further pronunciation review focused on 60 seconds and longer. The private Admin test now starts with twelve playable Lyria 3.5 takes comparing the current prompt with plain text, the new prompt with plain text, and the new prompt with marked text. Pro passed on attempt two for Poem 1 and Poem 2 reused its earlier Pro marks. Older results are retained under a collapsed section. The new run used 12 of 14 music calls with zero blocks and cost an estimated $1.03 including marking. Production generation remains unchanged. No commit. [Step 14 report](reports/STEP_14_PASHTO_TEST.md#simple-60-second-owner-comparison)
+
+## 2026-12-04 UTC — Step 14 normalized owner-poem continuation
+
+With a separate 40-call cap, the owner approved two letter substitutions for this experiment only. Both poems completed the full P1–P4 matrix with 36 playable tracks, 18 blind pairs and zero blocks or retries. Poem 1 uses Flash marks because Pro changed U+06CC to U+064A. Poem 2 uses Pro marks. The original rejected replies were unavailable and fresh unnormalized replays are identified as such in the [Step 14 report](reports/STEP_14_PASHTO_TEST.md). Estimated total $2.24. Core smoke as shrang passed 66 checks and 619 assertions. The owner page uses a separate manifest. Earlier results remain private and public generation is unchanged. No commit.
+
+## 2026-12-04 UTC — Step 14 Phase 1 owner-poem review
+
+The owner redirected the pronunciation experiment to two supplied poems. The old run was stopped after 36 reserved music attempts and its takes remain private and excluded from the owner-poem page. The four remaining attempts were used for one P1 blind pair per poem. Extra P1 takes and P2–P4 are deferred at the 40-call cap. Both marking models fell back to the original for poem 1 and passed exact-text validation for poem 2. The owner-only page saves marks feedback, listening answers and reference text. No public generation changes or commit. See the [Step 14 report](reports/STEP_14_PASHTO_TEST.md) for model and prompt sources, comparison limits, costs and smoke evidence.
 
 ## 2026-12-04 UTC — Step 13 local commit authorized
 

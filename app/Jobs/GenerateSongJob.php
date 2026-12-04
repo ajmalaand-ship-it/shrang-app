@@ -16,6 +16,7 @@ use App\Services\GenerationFailureDiagnostics;
 use App\Services\SongVoices;
 use App\Services\GenerationTerminalService;
 use App\Services\MediaStorageService;
+use App\Services\PashtoLongSong;
 use App\Services\PashtoTextNormalizer;
 use App\Services\PromptService;
 use App\Services\PronunciationService;
@@ -54,25 +55,32 @@ class GenerateSongJob implements ShouldQueue
         if (! $job) {
             return;
         }
-        $storedMode = app(AdminSettingsService::class)->get('lyria_song_mode');
+        $settings = app(AdminSettingsService::class);
+        $storedMode = $settings->get('lyria_song_mode');
         $effectiveMode = LyriaModeResolver::songMode($storedMode, (string) ($this->params['language'] ?? 'en'), $this->params['generation_mode'] ?? null);
         $mode = LyriaModeResolver::song($storedMode, (string) ($this->params['language'] ?? 'en'), $this->params['generation_mode'] ?? null);
-        $this->recordRequestMetadata($job, $mode, $effectiveMode);
+        $longPashto = PashtoLongSong::applies($settings, $this->params, $mode);
+        $this->recordRequestMetadata($job, $longPashto ? [...$mode, 'model' => 'lyria-3.5'] : $mode, $effectiveMode);
         try {
-            $originalOnly = ($this->params['language'] ?? '') === 'ps' && ! app(AdminSettingsService::class)->pashtoPreparationEnabled();
-            $prepared = $pronunciation->prepareForGeneration(
-                (string) ($this->params['lyrics'] ?? ''),
-                (string) ($this->params['language'] ?? 'en'),
+            $original = (string) ($this->params['lyrics'] ?? '');
+            $language = (string) ($this->params['language'] ?? 'en');
+            $originalOnly = $language === 'ps' && ($longPashto || ! $settings->pashtoPreparationEnabled());
+            $prepared = $longPashto ? [
+                'original_lyrics' => $original, 'provider_lyrics' => $original,
+                'mode' => 'original', 'manual_override' => false,
+                'processing_version' => 'pashto_long_song_v1', 'matched_rule_ids' => [],
+            ] : $pronunciation->prepareForGeneration(
+                $original, $language,
                 $originalOnly ? 'original' : (string) ($this->params['pronunciation_mode'] ?? 'original'),
                 isset($this->params['singing_version']) ? (string) $this->params['singing_version'] : null,
             );
-            if ($originalOnly) {
+            if ($originalOnly && ! $longPashto) {
                 $prepared['provider_lyrics'] = app(PashtoTextNormalizer::class)->removeInvisibleCharacters($prepared['original_lyrics']);
             }
             $providerParams = array_merge($this->params, [
                 'lyrics' => $prepared['provider_lyrics'],
                 'original_lyrics' => $prepared['original_lyrics'],
-                'pronunciation_notes' => $pronunciation->injectHints($prepared['provider_lyrics'], (string) ($this->params['language'] ?? 'en')),
+                'pronunciation_notes' => $longPashto ? '' : $pronunciation->injectHints($prepared['provider_lyrics'], $language),
             ]);
             unset($providerParams['singing_version']);
             $job->update(['request_metadata' => [
@@ -88,7 +96,35 @@ class GenerateSongJob implements ShouldQueue
                 'matched_rule_ids' => $prepared['matched_rule_ids'],
                 ...(($this->params['language'] ?? '') === 'ps' ? ['singing_version' => $prepared['provider_lyrics'], 'original_lyrics' => $prepared['original_lyrics'], 'preparation_evidence' => $originalOnly ? ['source' => 'preparation_disabled_original'] : ($this->params['preparation_evidence'] ?? ['source' => $prepared['mode'] === 'original' ? 'original_bypass' : 'historical_selection'])] : []),
             ]]);
-            $prompt = $promptService->buildSongPrompt($providerParams);
+            if ($longPashto) {
+                $pipeline = app(PashtoLongSong::class);
+                $metadata = $job->request_metadata ?? [];
+                $marking = $metadata['pashto_harakat'] ?? [];
+                $hash = hash('sha256', $original);
+                if (($marking['input_sha256'] ?? null) !== $hash) {
+                    $result = $pipeline->prepare($original, [
+                        'user_id' => $job->user_id, 'generation_job_id' => $job->id,
+                    ]);
+                    $marking = ['input_sha256' => $hash, 'text' => $result['marked'],
+                        'status' => $result['status'], 'error' => $result['error'], 'estimated_cost_usd' => $result['cost']];
+                }
+                $providerParams['lyrics'] = $marking['text'] ?? PashtoLongSong::normalize($original);
+                $providerParams['original_lyrics'] = $original;
+                $providerParams['pashto_long_song'] = true;
+                $job->update(['request_metadata' => [...$metadata,
+                    'pashto_harakat' => $marking, 'original_lyrics' => $original,
+                    'singing_version' => null, 'pronunciation_mode' => 'original',
+                    'preparation_evidence' => ['source' => 'pashto_long_song_v1'],
+                    'automatic_singing_version' => false, 'manual_singing_version' => false,
+                    'provider_sha256' => hash('sha256', $providerParams['lyrics']),
+                    'preparation_evidence' => ['source' => 'pashto_long_song_'.$marking['status']],
+                ]]);
+                $style = (string) ($this->params['style'] ?? '');
+                $prompt = $pipeline->prompt($providerParams['lyrics'], $mode['duration_seconds'],
+                    $promptService->getStylesForLanguage('ps')[$style] ?? $style, $this->params['voice'] ?? null);
+            } else {
+                $prompt = $promptService->buildSongPrompt($providerParams);
+            }
             $result = $aiService->generateMusic(array_merge($providerParams, ['prompt' => $prompt, 'provider_retry_number' => $job->request_metadata['provider_retry_number'] ?? 1]));
             $this->recordMusicTrace($job, $result['generation_trace'] ?? null);
             if ($result['status'] !== 'done') {

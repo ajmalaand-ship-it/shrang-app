@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\AdminSetting;
 use App\Services\AdminSettingsService;
+use App\Services\PashtoLongSong;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -33,6 +34,18 @@ class AiSettingsController extends Controller
 
     public function update(Request $request): RedirectResponse
     {
+        if ($request->input('key') === PashtoLongSong::SETTING) {
+            $value = $request->validate(['value' => ['required', 'in:0,1']])['value'];
+            $key = PashtoLongSong::SETTING;
+            $actor = (string) $request->user()->id;
+            AdminSetting::firstOrCreate(['key' => $key], [
+                'value' => '0', 'cast' => 'bool', 'group' => 'ai',
+                'label' => 'Pashto harakat (60s and 3min)', 'is_public' => false, 'updated_by' => $actor,
+            ]);
+            $this->settings->set($key, $value, $actor);
+
+            return redirect()->route('admin.ai.index')->with('success', 'Pashto harakat setting saved.');
+        }
         if ($request->input('key') === AdminSettingsService::NEW_VOICE_CHOICES) {
             $mode = $request->validate(['value' => ['required', 'in:off,preview,on']])['value'];
             $key = AdminSettingsService::NEW_VOICE_CHOICES;

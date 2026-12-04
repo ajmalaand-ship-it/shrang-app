@@ -1,0 +1,414 @@
+# Step 14 · Pashto pronunciation owner review
+
+[Open the private Pashto test](https://shrang.com/admin/pashto-test). The page follows the existing lyric-test owner boundary. Marks reviews and hand-marked references save separately from listening answers. Audio URLs use neutral A/B names, and a pair reveals its conditions and exact submitted prompts after the answer is saved. Both audio takes are required to answer a pair.
+
+## Current production prompt and models
+
+| Create duration | Model | Suffix appended by the provider |
+| --- | --- | --- |
+| 30 seconds | `lyria-3-clip-preview` | None |
+| 60 seconds | `lyria-3-pro-preview` | ` Up to 1 minute.` |
+| 3 minutes | `lyria-3-pro-preview` | ` Up to 3 minutes.` |
+
+The explicit Create selections map to these models in [LyriaModeResolver.php, line 9](../../app/Services/AI/LyriaModeResolver.php#L9). The provider appends the suffix at [LyriaProvider.php, line 22](../../app/Services/AI/LyriaProvider.php#L22) and sends the result as one text part with audio output requested at [line 121](../../app/Services/AI/LyriaProvider.php#L121). Lyria 3.5 was used for the earlier experiment only.
+
+The exact source text and assembly order are in [PromptService.php, line 127](../../app/Services/PromptService.php#L127), [SongVoices.php, line 15](../../app/Services/SongVoices.php#L15), [the Pashto pronunciation instructions](../../resources/prompts/pashto-music-pronunciation.txt), and [the consistency instructions](../../resources/prompts/pashto-music-consistency.txt). The prompt starts with duration, language and any chosen style, voice, title and creative direction. It adds the two instruction files verbatim apart from trailing line endings, then three closing pronunciation instructions. A literal `Lyrics:` line separates the poem inside the same text part. Optional pronunciation notes, the instruction against imitating an existing song or artist, and the duration reminder follow the poem. The builder adds no section tags. Tags already present in the prepared poem pass through. The pronunciation file names Persian, Dari, Urdu and Arabic among the accents to avoid, and the consistency file repeats the direction.
+
+## Owner-poem test
+
+The new input was copied with the owner’s exact letters, punctuation, spaces and line breaks, including the blank lines in poem 2. There were four marking requests. `gemini-flash-latest` resolved to `gemini-3.8-flash`. The newest general text Pro listed for the configured key was `gemini-3.1-pro-preview`.
+
+| Poem | Flash | Pro |
+| --- | --- | --- |
+| Owner poem 1 | Failed exact-text validation. Original used. | Failed exact-text validation. Original used. |
+| Owner poem 2 | Valid insertion-only result, 49 added marks | Valid insertion-only result, 58 added marks |
+
+Validation checks character preservation, permitted marks and placement. The owner’s review determines whether the marks are correct. Poem 1’s two P1 samples therefore represent the same plain-lyrics condition. Poem 2’s baseline was blocked by `RECITATION` with HTTP 200. The four reserved calls covered one P1 pair per poem. The extra P1 takes and P2–P4 were deferred at the hard cap.
+
+## Call accounting and evidence
+
+The stopped run reserved 36 attempts. It saved 19 Clip and 13 Lyria 3.5 tracks, received one Clip `RECITATION` block, and had three Lyria 3.5 requests in flight when stopped. All 36 count against the cap. The completed tracks are $1.80 at list price, and the ceiling for all 36 attempts is $2.08. Its four text calls add about $0.119 at standard rates. The original audio and its manifest remain in the original private directory. The new page uses a separate private directory for the new poems and audio.
+
+The owner-poem run reserved the four remaining Clip attempts, with a list-price music ceiling of $0.16. Its four marking calls add about $0.106. Combined ceiling including both text runs is $2.46 at standard list prices, rounded to cents. The final provider invoice and the charges, if any, for rejected or interrupted calls were unavailable. [Lyria pricing](https://aistudio.google.com/docs/pricing#lyria-3) · [Gemini pricing](https://aistudio.google.com/docs/pricing#gemini-3-8-flash)
+
+No production generation instructions or settings changed. The source diff removes no blocks. No commit.
+
+The four owner-poem calls saved three playable 30.77-second clips, or $0.12 at the per-song rate. The estimate based on all delivered audio and reported text tokens across both runs is $2.14. The maximum based on all reserved music attempts plus the text tokens is $2.46.
+
+The focused admin suite passed 9 tests and 275 assertions. It checked owner access, range playback, hidden conditions before voting, one saved answer per pair, and persistence of marks reviews and references. The live anonymous request redirected to sign-in. Both accepted marked texts passed revalidation against the supplied originals.
+
+<details>
+<summary>Core smoke as shrang · 66 PASS</summary>
+
+```text
+PASS 390: login
+PASS 390: Create v2 full flow + submit
+PASS 390: progress ready + automatic Studio open
+PASS 390: Studio play/time/duration/pause
+PASS 390: Download MP3
+PASS 390: Copy Link
+PASS 390: Open Player
+PASS 390: logged-out /s/{token} playback
+PASS 390: regenerate audio → progress → ready
+PASS 390: cover → progress → candidate; Use new / Keep old / history; playback
+PASS 390: reel button → progress → ready
+PASS 390: background music → progress → ready
+PASS 390: My Clips lists created song
+PASS 390: Discover
+PASS 390: Credits page
+PASS 390: checkout start (fake Stripe; no charge)
+PASS 390: Account save + reload
+PASS 390: logout
+PASS 390: public player playback
+PASS 390: Admin login
+PASS 390: Admin dashboard
+PASS 390: Admin jobs
+PASS 390: Admin clips
+PASS 390: Admin settings
+PASS 390: Admin pricing/audits; live package counts; stale quote/credit dialog; signup bonus; restore
+PASS 390: all pages HTTP 200 and zero JS/console errors
+PASS 1440: login
+PASS 1440: Create v2 full flow + submit
+PASS 1440: progress ready + automatic Studio open
+PASS 1440: Studio play/time/duration/pause
+PASS 1440: Download MP3
+PASS 1440: Copy Link
+PASS 1440: Open Player
+PASS 1440: logged-out /s/{token} playback
+PASS 1440: regenerate audio → progress → ready
+PASS 1440: cover → progress → candidate; Use new / Keep old / history; playback
+PASS 1440: reel button → progress → ready
+PASS 1440: background music → progress → ready
+PASS 1440: My Clips lists created song
+PASS 1440: Discover
+PASS 1440: Credits page
+PASS 1440: checkout start (fake Stripe; no charge)
+PASS 1440: Account save + reload
+PASS 1440: logout
+PASS 1440: public player playback
+PASS 1440: Admin login
+PASS 1440: Admin dashboard
+PASS 1440: Admin jobs
+PASS 1440: Admin clips
+PASS 1440: Admin settings
+PASS 1440: Admin pricing/audits; live package counts; stale quote/credit dialog; signup bonus; restore
+PASS 1440: all pages HTTP 200 and zero JS/console errors
+PASS 390: optional password reminder; existing setup link; dismiss failure/retry; no playback interruption or reload recurrence; zero JS exceptions
+PASS 1440: optional password reminder; existing setup link; dismiss failure/retry; no playback interruption or reload recurrence; zero JS exceptions
+PASS 390/ltr: all 13 language rows native-left/English/check-right; native RTL retained; Arabic/Dari/Farsi/Urdu/Pashto search and selection; no overflow/JS exceptions
+PASS 390/rtl: all 13 language rows native-left/English/check-right; native RTL retained; Arabic/Dari/Farsi/Urdu/Pashto search and selection; no overflow/JS exceptions
+PASS 1440/ltr: all 13 language rows native-left/English/check-right; native RTL retained; Arabic/Dari/Farsi/Urdu/Pashto search and selection; no overflow/JS exceptions
+PASS 1440/rtl: all 13 language rows native-left/English/check-right; native RTL retained; Arabic/Dari/Farsi/Urdu/Pashto search and selection; no overflow/JS exceptions
+PASS PHP: login/logout; product pages; Account persistence; Admin authorization/routes
+PASS PHP: normal generation/billing workers with fake AI; fake checkout only; zero paid orders/external HTTP
+PASS PHP: approved action pricing; length-based regeneration; frozen reservations; deletion-safe daily reel cap; pricing audits; live package math; new signup bonus and unchanged existing balances
+PASS PHP: Google verified ID token to Create with 20 credits; false/missing claim code step; existing-email code before linking; optional password setup and Forgot password
+PASS PHP: Google-linked login guidance; generic normal/unknown errors; original login throttle; first-password reset; first-ready-song reminder; durable owner-only dismissal and Account reminder
+PASS PHP: eligible-only welcome bonus promise/live setting; blocked inbox neutral email; shared 13 generation languages; approved blocked message; LTR language-row markup with native auto direction
+PASS PHP assertions: 619
+PASS CORE SMOKE — 390/1440; isolated SQLite :memory:; no production writes, paid AI or real payment
+```
+
+</details>
+
+## Owner-poem continuation with approved normalization
+
+The continuation has its own 40-call music cap and its own private manifest and audio. Earlier audio, scores, and costs are excluded from this run. The supplied text and the normalized test input are both visible on the owner page. The previous run preserved the original on validation failure and discarded the model's rejected text. Exact differences in those historical Flash and Pro replies cannot be recovered from the saved manifest. The runner captures fresh diagnostic replies against the original Poem 1 separately and retains any rejected text privately.
+
+Poem 1 required six approved substitutions, listed by one-based line and code-point column.
+
+| Positions | Original | Test input |
+| --- | --- | --- |
+| 2:12 and 4:15 | U+0649 | U+06CC |
+| 3:7, 3:26, 4:7 and 4:14 | U+0643 | U+06A9 |
+
+Poem 2 required zero substitutions. Both P1 arms use the same normalized base so the addition of marks is the only lyric change. All other original characters and line breaks are preserved. On top of that base, the new prompt puts the final two lines under `[Chorus]` and the earlier lines under `[Verse]`.
+
+| Poem | Flash | Pro | Music marking source |
+| --- | --- | --- | --- |
+| 1 | Passed, 75 inserted marks | Failed. At 1:4 it replaced U+06CC with U+064A. | Flash |
+| 2 | Passed, 35 inserted marks | Passed, 53 inserted marks | Pro |
+
+The music matrix reserves 20 Clip and 16 Lyria 3.5 requests. Each blocked request is kept as recorded, with zero retries. The two P1 conditions share all instructions. P2 varies the prompt, P3 varies the direction language while holding the style words and section tags fixed, and P4 varies both the prompt and whether the lyrics carry marks. P4 cannot isolate the effect of marks on its own.
+
+### Exact differences on replay of the old Poem 1 request
+
+Both fresh requests failed the same exact-text validator against the unnormalized Poem 1. These are observed code-point changes in the replays. The historical rejected replies were discarded, so the replay cannot establish their exact edits. Positions are one-based line and code-point column. Approved pronunciation mark insertions are omitted from this comparison.
+
+| Replay model | Positions | Original → returned |
+| --- | --- | --- |
+| Flash | 2:14, 3:3, 4:2, 4:12, 6:9, 6:14 | U+064A → U+06CC |
+| Flash | 3:26, 4:14 | U+0643 → U+06A9 |
+| Pro | 1:4 | U+06CC → U+064A |
+
+The normalized Pro request still changed that same U+06CC at 1:4 to U+064A. The validator rejected it and the music tests used the accepted Flash result for this poem.
+
+### Continuation results and verification
+
+All 36 attempts produced playable tracks. Clip returned 20 tracks lasting 30.56–30.77 seconds. Lyria 3.5 returned 16 tracks lasting 61.41–66.87 seconds. All 18 pairs are available for blind review. P1–P4 each had zero blocked or failed requests and zero retries. In P1 the plain and marked conditions both completed all six takes. The earlier Poem 2 RECITATION block did not recur, so this run cannot establish whether marks affect blocking.
+
+Music cost at list price was $2.08. The four normalized marking calls and two diagnostic replays cost an estimated $0.156 based on reported tokens. The continuation total is approximately $2.24, separate from earlier runs. [Google pricing](https://aistudio.google.com/docs/pricing)
+
+The focused admin suite passed 9 tests and 276 assertions. An isolated owner-page render with the current manifest returned HTTP 200 and showed both owner poems and 18 pairs with no prompts exposed before rating. Core smoke ran as `shrang` and passed 66 checks with 619 PHP assertions. The itemized continuation smoke log is retained at `/home/shrang/experiments/step14-owner-normalized/smoke.log`. Production generation code, worker settings, and the previous experiment files were untouched. No commit.
+
+## Simple 60-second owner comparison
+
+The owner found Pashto Clip 30s already sounded great without preparation and narrowed this experiment to 60 seconds. No production prompts, scheduling, or duration settings changed. The existing Admin Pashto test page shows the new comparison first and retains older reviews and audio under a collapsed section.
+
+Each poem has two Lyria 3.5 takes of each variant. V-A uses the current 60-second Shrang prompt and the normalized plain text. V-B uses the new positive Pashto prompt and the same plain text. V-C uses that exact new prompt with marks added to the same text. The two plain arms share the normalized base. The style and male voice are fixed across the three versions. The three version positions are shuffled independently per poem and saved. The page reveals the mapping after the owner answers the single question for that poem.
+
+Gemini 3.1 Pro added 79 valid marks to Poem 1 on its second attempt, with the explicit U+06CC and U+064A preservation instruction. The runner treated fewer than ten insertions as too few for this six-line poem. The second result passed without using the Flash fallback. Poem 2 reused its previously validated 53 Pro marks.
+
+All 12 music requests succeeded within the new cap of 14. No blocks or retries. The saved tracks measured 62.12–66.87 seconds. Estimated cost is $0.960 for Lyria and $0.072 for the two marking requests, or $1.03 total. [Google pricing](https://aistudio.google.com/docs/pricing#lyria-3-5)
+
+The focused Admin suite passed 9 tests and 288 assertions. An isolated owner render with live experiment files returned HTTP 200 with twelve new audio players, two questions, and no revealed version labels. No earlier UI or results were removed. The previous sections are collapsed at page load. No commit.
+
+<details>
+<summary>Simple 60-second test core smoke as shrang · 66 PASS</summary>
+
+```text
+PASS 390: login
+PASS 390: Create v2 full flow + submit
+PASS 390: progress ready + automatic Studio open
+PASS 390: Studio play/time/duration/pause
+PASS 390: Download MP3
+PASS 390: Copy Link
+PASS 390: Open Player
+PASS 390: logged-out /s/{token} playback
+PASS 390: regenerate audio → progress → ready
+PASS 390: cover → progress → candidate; Use new / Keep old / history; playback
+PASS 390: reel button → progress → ready
+PASS 390: background music → progress → ready
+PASS 390: My Clips lists created song
+PASS 390: Discover
+PASS 390: Credits page
+PASS 390: checkout start (fake Stripe; no charge)
+PASS 390: Account save + reload
+PASS 390: logout
+PASS 390: public player playback
+PASS 390: Admin login
+PASS 390: Admin dashboard
+PASS 390: Admin jobs
+PASS 390: Admin clips
+PASS 390: Admin settings
+PASS 390: Admin pricing/audits; live package counts; stale quote/credit dialog; signup bonus; restore
+PASS 390: all pages HTTP 200 and zero JS/console errors
+PASS 1440: login
+PASS 1440: Create v2 full flow + submit
+PASS 1440: progress ready + automatic Studio open
+PASS 1440: Studio play/time/duration/pause
+PASS 1440: Download MP3
+PASS 1440: Copy Link
+PASS 1440: Open Player
+PASS 1440: logged-out /s/{token} playback
+PASS 1440: regenerate audio → progress → ready
+PASS 1440: cover → progress → candidate; Use new / Keep old / history; playback
+PASS 1440: reel button → progress → ready
+PASS 1440: background music → progress → ready
+PASS 1440: My Clips lists created song
+PASS 1440: Discover
+PASS 1440: Credits page
+PASS 1440: checkout start (fake Stripe; no charge)
+PASS 1440: Account save + reload
+PASS 1440: logout
+PASS 1440: public player playback
+PASS 1440: Admin login
+PASS 1440: Admin dashboard
+PASS 1440: Admin jobs
+PASS 1440: Admin clips
+PASS 1440: Admin settings
+PASS 1440: Admin pricing/audits; live package counts; stale quote/credit dialog; signup bonus; restore
+PASS 1440: all pages HTTP 200 and zero JS/console errors
+PASS 390: optional password reminder; existing setup link; dismiss failure/retry; no playback interruption or reload recurrence; zero JS exceptions
+PASS 1440: optional password reminder; existing setup link; dismiss failure/retry; no playback interruption or reload recurrence; zero JS exceptions
+PASS 390/ltr: all 13 language rows native-left/English/check-right; native RTL retained; Arabic/Dari/Farsi/Urdu/Pashto search and selection; no overflow/JS exceptions
+PASS 390/rtl: all 13 language rows native-left/English/check-right; native RTL retained; Arabic/Dari/Farsi/Urdu/Pashto search and selection; no overflow/JS exceptions
+PASS 1440/ltr: all 13 language rows native-left/English/check-right; native RTL retained; Arabic/Dari/Farsi/Urdu/Pashto search and selection; no overflow/JS exceptions
+PASS 1440/rtl: all 13 language rows native-left/English/check-right; native RTL retained; Arabic/Dari/Farsi/Urdu/Pashto search and selection; no overflow/JS exceptions
+PASS PHP: login/logout; product pages; Account persistence; Admin authorization/routes
+PASS PHP: normal generation/billing workers with fake AI; fake checkout only; zero paid orders/external HTTP
+PASS PHP: approved action pricing; length-based regeneration; frozen reservations; deletion-safe daily reel cap; pricing audits; live package math; new signup bonus and unchanged existing balances
+PASS PHP: Google verified ID token to Create with 20 credits; false/missing claim code step; existing-email code before linking; optional password setup and Forgot password
+PASS PHP: Google-linked login guidance; generic normal/unknown errors; original login throttle; first-password reset; first-ready-song reminder; durable owner-only dismissal and Account reminder
+PASS PHP: eligible-only welcome bonus promise/live setting; blocked inbox neutral email; shared 13 generation languages; approved blocked message; LTR language-row markup with native auto direction
+PASS PHP assertions: 619
+PASS CORE SMOKE — 390/1440; isolated SQLite :memory:; no production writes, paid AI or real payment
+```
+
+</details>
+
+## Per-song review and playback verification
+
+The 60-second section now presents six numbered songs per poem in a stable shuffled order. Each song saves a pronunciation rating and optional note independently. The version mapping and totals render only after all six ratings for that poem are saved. Earlier experiments, twelve source tracks, the original manifest, and any earlier votes stay in their existing files. Per-song ratings use a separate file.
+
+All twelve original files were valid MP3s. The original URLs returned HTTP 200 and 206 through the isolated authenticated application, including both former Version 3 pairs. The reported failure did not reproduce on those URLs in that environment. The redesign uses same-origin numbered MP3 URLs and loads metadata to show duration before play. Each numbered route returned HTTP 200 for the full file and 206 for a byte range. The live guest URL redirected to sign-in. No authenticated live session was used for the tests.
+
+Browser checks at 1440 px and 390 px used copies of the real tracks in an isolated fixture. All twelve players advanced past zero at both widths. The checks passed for one-click save, recall after reload, the six-rating reveal, totals and winner, and horizontal fit. The focused admin suite passed 9 tests and 304 assertions. No generation calls or production rating writes were made.
+
+Removed only the old three-version player grouping, one-answer-per-poem form and its submit handler from the 60-second section. The legacy audio URLs and older experiment sections remain. No commit.
+
+<details>
+<summary>Redesign smoke as shrang · 66 PASS</summary>
+
+```text
+PASS 390: login
+PASS 390: Create v2 full flow + submit
+PASS 390: progress ready + automatic Studio open
+PASS 390: Studio play/time/duration/pause
+PASS 390: Download MP3
+PASS 390: Copy Link
+PASS 390: Open Player
+PASS 390: logged-out /s/{token} playback
+PASS 390: regenerate audio → progress → ready
+PASS 390: cover → progress → candidate; Use new / Keep old / history; playback
+PASS 390: reel button → progress → ready
+PASS 390: background music → progress → ready
+PASS 390: My Clips lists created song
+PASS 390: Discover
+PASS 390: Credits page
+PASS 390: checkout start (fake Stripe; no charge)
+PASS 390: Account save + reload
+PASS 390: logout
+PASS 390: public player playback
+PASS 390: Admin login
+PASS 390: Admin dashboard
+PASS 390: Admin jobs
+PASS 390: Admin clips
+PASS 390: Admin settings
+PASS 390: Admin pricing/audits; live package counts; stale quote/credit dialog; signup bonus; restore
+PASS 390: all pages HTTP 200 and zero JS/console errors
+PASS 1440: login
+PASS 1440: Create v2 full flow + submit
+PASS 1440: progress ready + automatic Studio open
+PASS 1440: Studio play/time/duration/pause
+PASS 1440: Download MP3
+PASS 1440: Copy Link
+PASS 1440: Open Player
+PASS 1440: logged-out /s/{token} playback
+PASS 1440: regenerate audio → progress → ready
+PASS 1440: cover → progress → candidate; Use new / Keep old / history; playback
+PASS 1440: reel button → progress → ready
+PASS 1440: background music → progress → ready
+PASS 1440: My Clips lists created song
+PASS 1440: Discover
+PASS 1440: Credits page
+PASS 1440: checkout start (fake Stripe; no charge)
+PASS 1440: Account save + reload
+PASS 1440: logout
+PASS 1440: public player playback
+PASS 1440: Admin login
+PASS 1440: Admin dashboard
+PASS 1440: Admin jobs
+PASS 1440: Admin clips
+PASS 1440: Admin settings
+PASS 1440: Admin pricing/audits; live package counts; stale quote/credit dialog; signup bonus; restore
+PASS 1440: all pages HTTP 200 and zero JS/console errors
+PASS 390: optional password reminder; existing setup link; dismiss failure/retry; no playback interruption or reload recurrence; zero JS exceptions
+PASS 1440: optional password reminder; existing setup link; dismiss failure/retry; no playback interruption or reload recurrence; zero JS exceptions
+PASS 390/ltr: all 13 language rows native-left/English/check-right; native RTL retained; Arabic/Dari/Farsi/Urdu/Pashto search and selection; no overflow/JS exceptions
+PASS 390/rtl: all 13 language rows native-left/English/check-right; native RTL retained; Arabic/Dari/Farsi/Urdu/Pashto search and selection; no overflow/JS exceptions
+PASS 1440/ltr: all 13 language rows native-left/English/check-right; native RTL retained; Arabic/Dari/Farsi/Urdu/Pashto search and selection; no overflow/JS exceptions
+PASS 1440/rtl: all 13 language rows native-left/English/check-right; native RTL retained; Arabic/Dari/Farsi/Urdu/Pashto search and selection; no overflow/JS exceptions
+PASS PHP: login/logout; product pages; Account persistence; Admin authorization/routes
+PASS PHP: normal generation/billing workers with fake AI; fake checkout only; zero paid orders/external HTTP
+PASS PHP: approved action pricing; length-based regeneration; frozen reservations; deletion-safe daily reel cap; pricing audits; live package math; new signup bonus and unchanged existing balances
+PASS PHP: Google verified ID token to Create with 20 credits; false/missing claim code step; existing-email code before linking; optional password setup and Forgot password
+PASS PHP: Google-linked login guidance; generic normal/unknown errors; original login throttle; first-password reset; first-ready-song reminder; durable owner-only dismissal and Account reminder
+PASS PHP: eligible-only welcome bonus promise/live setting; blocked inbox neutral email; shared 13 generation languages; approved blocked message; LTR language-row markup with native auto direction
+PASS PHP assertions: 619
+PASS CORE SMOKE — 390/1440; isolated SQLite :memory:; no production writes, paid AI or real payment
+```
+
+</details>
+
+## Phase 2 · long-song production path and three-minute owner check
+
+The owner rated the blind Better prompt + harakat version highest for both poems, at 4/4 and 3/4. The prompt-only version did not help. The 30-second Clip path remains as before.
+
+The new private AI Settings switch defaults to Off and was verified Off after publication. When enabled, the worker applies the two letter substitutions to a provider-only copy for Pashto 60- and 180-second jobs. Gemini Pro can add the five approved marks only, with an exact code-point check and up to two retries. An unavailable or invalid marking result falls back to the normalized plain copy and still uses the new positive Pashto prompt. Each production marking attempt records sanitized status, token usage and estimated cost where available. The job keeps the marking result in a separate admin-visible field, which is reused if the music job retries.
+
+The Write for me button puts its output into the same lyrics field submitted to the same song job. Studio and the share player use the canonical original. Reel timing resolves against the original text. Only the renderer's copy loses U+064B–U+065F and U+0670, preserving line and word timing values.
+
+The private Poem 2 check used the same marking, prompt and Lyria 3.5 transport as the worker. It ran outside the customer queue with no clip, credit, or job database writes. One paid music attempt produced a playable 179.15-second track with validated Pro marks. Estimated cost was $0.08 for music and $0.038914 for marking. Both audio and rating are on [Admin → Pashto test](https://shrang.com/admin/pashto-test#three-minute). The isolated owner page returned HTTP 200 and the preview byte range returned HTTP 206. The live guest route redirects to sign-in. [Google pricing](https://aistudio.google.com/docs/pricing#lyria-3-5)
+
+The detached private build worktree `/home/shrang/worktrees/step14-phase2` starts at `c0367ad` and contains the tested package plus the previous uncommitted experiment overlay. It is retained with the private rollback backup and explicit publish list in `/home/shrang/experiments/step14-three-minute/`. Both workers restarted gracefully and were active on new PIDs. Focused isolated tests passed 24 tests and 567 assertions. Staged core smoke passed 66 checks and 619 PHP assertions. No commit.
+
+Replaced only the legacy singing-version preference for reel timing with canonical lyrics, and removed the share player's display trim to retain the exact original text. The standard generation branch stays in place for all jobs outside the Off/On switch's Pashto long-song scope. Earlier experiment UI, recordings and ratings are retained.
+
+<details>
+<summary>Phase 2 published checkout core smoke as shrang · 66 PASS</summary>
+
+```text
+PASS 390: login
+PASS 390: Create v2 full flow + submit
+PASS 390: progress ready + automatic Studio open
+PASS 390: Studio play/time/duration/pause
+PASS 390: Download MP3
+PASS 390: Copy Link
+PASS 390: Open Player
+PASS 390: logged-out /s/{token} playback
+PASS 390: regenerate audio → progress → ready
+PASS 390: cover → progress → candidate; Use new / Keep old / history; playback
+PASS 390: reel button → progress → ready
+PASS 390: background music → progress → ready
+PASS 390: My Clips lists created song
+PASS 390: Discover
+PASS 390: Credits page
+PASS 390: checkout start (fake Stripe; no charge)
+PASS 390: Account save + reload
+PASS 390: logout
+PASS 390: public player playback
+PASS 390: Admin login
+PASS 390: Admin dashboard
+PASS 390: Admin jobs
+PASS 390: Admin clips
+PASS 390: Admin settings
+PASS 390: Admin pricing/audits; live package counts; stale quote/credit dialog; signup bonus; restore
+PASS 390: all pages HTTP 200 and zero JS/console errors
+PASS 1440: login
+PASS 1440: Create v2 full flow + submit
+PASS 1440: progress ready + automatic Studio open
+PASS 1440: Studio play/time/duration/pause
+PASS 1440: Download MP3
+PASS 1440: Copy Link
+PASS 1440: Open Player
+PASS 1440: logged-out /s/{token} playback
+PASS 1440: regenerate audio → progress → ready
+PASS 1440: cover → progress → candidate; Use new / Keep old / history; playback
+PASS 1440: reel button → progress → ready
+PASS 1440: background music → progress → ready
+PASS 1440: My Clips lists created song
+PASS 1440: Discover
+PASS 1440: Credits page
+PASS 1440: checkout start (fake Stripe; no charge)
+PASS 1440: Account save + reload
+PASS 1440: logout
+PASS 1440: public player playback
+PASS 1440: Admin login
+PASS 1440: Admin dashboard
+PASS 1440: Admin jobs
+PASS 1440: Admin clips
+PASS 1440: Admin settings
+PASS 1440: Admin pricing/audits; live package counts; stale quote/credit dialog; signup bonus; restore
+PASS 1440: all pages HTTP 200 and zero JS/console errors
+PASS 390: optional password reminder; existing setup link; dismiss failure/retry; no playback interruption or reload recurrence; zero JS exceptions
+PASS 1440: optional password reminder; existing setup link; dismiss failure/retry; no playback interruption or reload recurrence; zero JS exceptions
+PASS 390/ltr: all 13 language rows native-left/English/check-right; native RTL retained; Arabic/Dari/Farsi/Urdu/Pashto search and selection; no overflow/JS exceptions
+PASS 390/rtl: all 13 language rows native-left/English/check-right; native RTL retained; Arabic/Dari/Farsi/Urdu/Pashto search and selection; no overflow/JS exceptions
+PASS 1440/ltr: all 13 language rows native-left/English/check-right; native RTL retained; Arabic/Dari/Farsi/Urdu/Pashto search and selection; no overflow/JS exceptions
+PASS 1440/rtl: all 13 language rows native-left/English/check-right; native RTL retained; Arabic/Dari/Farsi/Urdu/Pashto search and selection; no overflow/JS exceptions
+PASS PHP: login/logout; product pages; Account persistence; Admin authorization/routes
+PASS PHP: normal generation/billing workers with fake AI; fake checkout only; zero paid orders/external HTTP
+PASS PHP: approved action pricing; length-based regeneration; frozen reservations; deletion-safe daily reel cap; pricing audits; live package math; new signup bonus and unchanged existing balances
+PASS PHP: Google verified ID token to Create with 20 credits; false/missing claim code step; existing-email code before linking; optional password setup and Forgot password
+PASS PHP: Google-linked login guidance; generic normal/unknown errors; original login throttle; first-password reset; first-ready-song reminder; durable owner-only dismissal and Account reminder
+PASS PHP: eligible-only welcome bonus promise/live setting; blocked inbox neutral email; shared 13 generation languages; approved blocked message; LTR language-row markup with native auto direction
+PASS PHP assertions: 619
+PASS CORE SMOKE — 390/1440; isolated SQLite :memory:; no production writes, paid AI or real payment
+```
+
+</details>
+
+### Owner listening result
+
+The owner heard invented words in the three-minute Poem 2 recording. This fails the lyric-fidelity check even though the Gemini marking pass preserved the input words. The shared 60-second and three-minute rollout switch was verified Off after the report. The recording remains available as evidence. No further generation was run.
