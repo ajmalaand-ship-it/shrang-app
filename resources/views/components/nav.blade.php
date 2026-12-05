@@ -2,10 +2,10 @@
     <div class="sh-nav__inner">
         <a href="/" class="sh-nav__logo">
             <img src="/favicons/shrang-mark-flat.png" alt="Shrang" class="sh-nav__logo-icon" width="32" height="32">
-            @if(($locale ?? 'en') === 'ps')
+            @if(! ($worldHome ?? false) && ($locale ?? 'en') === 'ps')
                 <span class="sh-nav__logo-text sh-nav__logo-text--ar">شرنګ</span>
             @else
-                <span class="sh-nav__logo-text sh-nav__logo-text--en">Shrang</span>
+                <span class="sh-nav__logo-text sh-nav__logo-text--en">{{ __('ui.home.brand') }}</span>
             @endif
         </a>
         <ul class="sh-nav__links">

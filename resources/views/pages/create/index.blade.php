@@ -148,17 +148,13 @@
                                 $userDefaultLang = auth()->user()->locale ?? 'en';
                                 if ($userDefaultLang === 'fa') { $userDefaultLang = 'fa_af'; }
                                 if (!in_array($userDefaultLang, ['ps','fa_af','fa_ir','ur','ar','hi','en'], true)) { $userDefaultLang = 'en'; }
-                                $songLang = old('language', $userDefaultLang);
+                                $songLang = old('language', $prefilledSongLanguage ?? $userDefaultLang);
                             @endphp
                             <select data-shrang-select hidden tabindex="-1" aria-hidden="true" id="song-language" name="language" class="sh-select"
                                     onchange="detectDir('song-lyrics', this.value); updateStyles(this.value)">
-                                <option value="ps" @selected($songLang === 'ps')>پښتو — Pashto</option>
-                                <option value="fa_af" @selected(in_array($songLang, ['fa', 'fa_af'], true))>دری — Dari</option>
-                                <option value="fa_ir" @selected($songLang === 'fa_ir')>فارسی — Farsi</option>
-                                <option value="ur" @selected($songLang === 'ur')>اردو — Urdu</option>
-                                <option value="ar" @selected($songLang === 'ar')>العربية — Arabic</option>
-                                <option value="hi" @selected($songLang === 'hi')>हिन्दी — Hindi</option>
-                                <option value="en" @selected($songLang === 'en')>English</option>
+                                @foreach(app(\App\Services\LanguageService::class)->generationLanguages() as $code => $language)
+                                    <option value="{{ $code }}" @selected(($songLang === 'fa' ? 'fa_af' : $songLang) === $code)>{{ $language['native'] }}@if($language['native'] !== $language['english']) — {{ $language['english'] }}@endif</option>
+                                @endforeach
                             </select>
                         </div>
                     </div>

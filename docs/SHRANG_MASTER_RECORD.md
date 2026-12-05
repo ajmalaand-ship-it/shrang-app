@@ -2,9 +2,35 @@
 
 **Purpose:** The current factual record of Shrang development and operation.
 
-**Last updated:** 2026-12-05 UTC (Pashto dictionary counts distinct poems).
+**Last updated:** 2026-12-05 UTC (full homepage package local commit).
 
 **Verified baseline before Step 13:** `0283a51d679d7e265688ddc0e80cd33295e08ee6`. The Step 13 completion commit contains the changes reviewed below.
+
+**Verified through Git commit:** `cedd21102cbf550b98ba9791e656ca814d5de57b` (reviewed input HEAD), plus the full homepage package in the commit containing this entry.
+
+## 2026-12-05 UTC — Full homepage package local commit
+
+Ajmal authorized one local commit covering the English World homepage, its guest and member actions, mobile guest menu and final CTA, Admin featured content, and the linked Create and Discover language controls. The commit includes the focused and browser regression coverage and the owner-approved AGENTS.md local-file exclusions. The local Google test edits and protected local files stay outside the commit. Ajmal retains the push step. No Product Gate closure.
+
+The exact package was verified in one private source-archive copy at `/home/shrang/worktrees/homepage-save-point`, based on main at `cedd21102cbf550b98ba9791e656ca814d5de57b`. The focused homepage suite passed five tests with 105 assertions. Core smoke passed all 66 checks with 1,291 PHP assertions under isolated SQLite with fake transports. Commit verification evidence is retained with the final CTA package at `/home/shrang/worktree-evidence/homepage-final-cta`.
+
+## 2026-12-05 UTC — Homepage final CTA and mobile guest menu
+
+The final CTA used the obsolete `pub-nav__cta` class and rendered with a transparent background and square corners. It now uses the global primary button classes with a 56 px minimum height, centered placement, and the existing hover and keyboard focus styles. Guests still go to signup and members go to Create. The mobile bottom-nav CSS also hid the guest menu even though guests have no bottom nav. The homepage now restores the existing menu for guests at mobile widths. The header and footer navigation, hero, reels, steps, language chips and pricing links were audited.
+
+The candidate used one private temporary copy over `cedd21102cbf550b98ba9791e656ca814d5de57b` with the approved live overlays. Twenty focused tests passed with 954 assertions. Candidate and live smoke each returned 66 PASS as shrang. Chromium verified the brand-orange, rounded, centered CTA and navigation at 390 and 1440 px in both auth states, including hover and keyboard focus. The public guest check verified the 56 px CTA at 320, 390 and 1440 px. Both prompt fixtures and their baseline test are unchanged. Evidence is retained at `/home/shrang/worktree-evidence/homepage-final-cta`. No real provider call, commit, push or Product Gate closure.
+
+## 2026-12-05 UTC — World homepage guest actions and English copy
+
+Ajmal reported missing guest hero actions. The public page served both links, but at 320×480 they started below the viewport at 489 and 546 pixels. The short-phone guest hero now uses tighter spacing and puts the two actions side by side. The browser regression requires both links to fit at 320×480 and confirms the signed-in Create New and My Clips links still work. The owner-approved English copy, title and description use translation keys and the existing language and pricing data. The 60-second price note retains its configured credit value.
+
+Built in one private temporary copy over the approved live checkout at `cedd21102cbf550b98ba9791e656ca814d5de57b`. Twenty focused tests and 954 assertions passed. Both prompt fixtures and their regression test are unchanged. Candidate and live smoke each returned 66 PASS as shrang, with guest and signed-in Chromium checks at 390 and 1440 px. The public anonymous page also showed both links fully in view at 320×480, 390×844, and 1440×900. Evidence is at `/home/shrang/worktree-evidence/world-homepage-copy`. No real provider call, commit, push or Product Gate closure.
+
+## 2026-12-05 UTC — English world homepage
+
+Ajmal approved the existing homepage upgrade from the written design. The page keeps the Shrang logo, nav and real reel player. It uses the live generation-language catalog, signup bonus and credit packages, and links language chips to Create with that song language selected. Discover uses the same catalog for its language filter. The language suggestion remains hidden until a named translated homepage route is registered. Admin → Discover Management → Homepage featured content stores a hero reel and up to four eligible public songs independently for the World page and each generation language. Unconfigured pages use the existing Discover curation. Eligibility is rechecked when serving saved choices. No pricing, prompt or generation changes. No Product Gate closure.
+
+The private temporary copy overlaid main at `cedd21102cbf550b98ba9791e656ca814d5de57b`. Nineteen focused tests passed with 916 assertions, including the unchanged music-prompt baselines. Candidate and live core smoke each returned 66 PASS as shrang. Chromium verified guest and member layouts at 390 and 1440 px, including reel audio, waveform playback and reduced motion, and the Create language link. Evidence is retained at `/home/shrang/worktree-evidence/world-homepage`. Ajmal directed that the two Google test edits and two protected local files be left alone. AGENTS.md now records that exception. No migration, real API call, commit or push.
 
 ## 2026-12-05 UTC — Owner-authorized local save-point
 

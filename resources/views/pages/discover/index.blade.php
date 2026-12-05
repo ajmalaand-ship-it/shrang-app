@@ -38,15 +38,11 @@
                 <option value="song" {{ ($filters['type'] ?? '') === 'song' ? 'selected' : '' }}>{{ __('ui.discover.type_songs') }}</option>
                 <option value="bed" {{ ($filters['type'] ?? '') === 'bed' ? 'selected' : '' }}>{{ __('ui.discover.type_bed') }}</option>
             </select>
-            <select data-shrang-select hidden tabindex="-1" aria-hidden="true" name="language" class="sh-select discover-filters__select" onchange="this.form.submit()">
+            <select data-shrang-select hidden tabindex="-1" aria-hidden="true" name="lang" class="sh-select discover-filters__select" onchange="this.form.submit()">
                 <option value="" {{ empty($filters['language']) ? 'selected' : '' }}>{{ __('ui.discover.lang_all') }}</option>
-                <option value="ps" {{ ($filters['language'] ?? '') === 'ps' ? 'selected' : '' }}>{{ __('ui.discover.lang_pashto') }}</option>
-                <option value="fa_af" {{ ($filters['language'] ?? '') === 'fa_af' ? 'selected' : '' }}>{{ __('ui.discover.lang_dari') }}</option>
-                <option value="fa_ir" {{ ($filters['language'] ?? '') === 'fa_ir' ? 'selected' : '' }}>{{ __('ui.discover.lang_farsi') }}</option>
-                <option value="ur" {{ ($filters['language'] ?? '') === 'ur' ? 'selected' : '' }}>{{ __('ui.discover.lang_urdu') }}</option>
-                <option value="ar" {{ ($filters['language'] ?? '') === 'ar' ? 'selected' : '' }}>{{ __('ui.discover.lang_arabic') }}</option>
-                <option value="hi" {{ ($filters['language'] ?? '') === 'hi' ? 'selected' : '' }}>{{ __('ui.discover.lang_hindi') }}</option>
-                <option value="en" {{ ($filters['language'] ?? '') === 'en' ? 'selected' : '' }}>{{ __('ui.discover.lang_english') }}</option>
+                @foreach($songLanguages as $code => $language)
+                    <option value="{{ $code }}" @selected(($filters['language'] ?? '') === $code)>{{ $language['english'] }}</option>
+                @endforeach
             </select>
         </div>
     </form>

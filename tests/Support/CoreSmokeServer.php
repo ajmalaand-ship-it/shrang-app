@@ -7,6 +7,7 @@ use App\Jobs\GenerateCoverImageJob;
 use App\Jobs\GenerateReelJob;
 use App\Jobs\GenerateSongJob;
 use App\Models\Clip;
+use App\Models\ClipFeature;
 use App\Models\GenerationJob;
 use App\Models\MediaAsset;
 use App\Models\User;
@@ -122,6 +123,22 @@ final class CoreSmokeServer
         $public = Clip::create(['user_id' => $this->user->id, 'title' => 'Public smoke clip', 'language' => 'en', 'status' => 'ready', 'visibility' => 'public', 'moderation_status' => 'active', 'slug' => 'core-smoke-public']);
         Storage::disk('public')->put('audio/smoke-public.mp3', $this->audio);
         MediaAsset::create(['user_id' => $this->user->id, 'clip_id' => $public->id, 'type' => 'song_audio', 'storage_disk' => 'public', 'storage_key' => 'audio/smoke-public.mp3', 'mime_type' => 'audio/mpeg', 'duration_seconds' => 6, 'file_size_bytes' => strlen($this->audio), 'is_primary' => true, 'is_temp' => false, 'lifecycle_status' => 'ready']);
+        $homepage = Clip::create([
+            'user_id' => $this->user->id, 'title' => 'Homepage smoke reel', 'language' => 'en', 'status' => 'ready',
+            'visibility' => 'public', 'moderation_status' => 'active', 'slug' => 'core-smoke-homepage',
+        ]);
+        $disk = Storage::disk('public');
+        $reelKey = 'reels/smoke-public.mp4';
+        $disk->makeDirectory('reels');
+        (new Process(['/usr/bin/ffmpeg', '-v', 'error', '-f', 'lavfi', '-i', 'color=c=0x502914:s=144x256:r=15',
+            '-i', $disk->path('audio/smoke-public.mp3'), '-t', '2', '-c:v', 'libx264', '-pix_fmt', 'yuv420p',
+            '-c:a', 'aac', '-movflags', '+faststart', $disk->path($reelKey)]))->mustRun();
+        MediaAsset::create([
+            'user_id' => $this->user->id, 'clip_id' => $homepage->id, 'type' => 'reel_video', 'storage_disk' => 'public',
+            'storage_key' => $reelKey, 'mime_type' => 'video/mp4', 'duration_seconds' => 2,
+            'file_size_bytes' => $disk->size($reelKey), 'is_primary' => true, 'is_temp' => false, 'lifecycle_status' => 'ready',
+        ]);
+        ClipFeature::create(['clip_id' => $homepage->id, 'featured_by' => $this->admin->id, 'is_pinned' => true, 'featured_at' => now()]);
     }
 
     public function restoreTransport(): void

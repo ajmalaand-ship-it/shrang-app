@@ -2,6 +2,55 @@
 @section('title', 'Discover Management')
 @section('content')
 
+<section class="sh-card" id="homepage-featured" style="margin-bottom:1.5rem;">
+    <h2 class="sh-card__header">{{ __('ui.home.featured_admin') }}</h2>
+    <div class="sh-card__body">
+        <form method="GET" action="{{ route('admin.discover.index') }}#homepage-featured" class="sh-field sh-field--row">
+            <label class="sh-label">
+                {{ __('ui.home.featured_scope') }}
+                <select class="sh-select" name="homepage">
+                    @foreach($scopes as $code => $label)
+                        <option value="{{ $code }}" @selected($scope === $code)>{{ $label }}</option>
+                    @endforeach
+                </select>
+            </label>
+            <label class="sh-label">
+                {{ __('ui.home.featured_search') }}
+                <input class="sh-input" name="homepage_search" maxlength="100" value="{{ is_string(request('homepage_search')) ? request('homepage_search') : '' }}">
+            </label>
+            <button class="sh-btn sh-btn--ghost">{{ __('ui.home.featured_search') }}</button>
+        </form>
+        <form method="POST" action="{{ route('admin.discover.homepage') }}">
+            @csrf
+            <input type="hidden" name="scope" value="{{ $scope }}">
+            <label class="sh-label" for="homepage-hero">{{ __('ui.home.featured_hero') }}</label>
+            <select class="sh-select" name="hero" id="homepage-hero">
+                <option value="">{{ __('ui.home.featured_default') }}</option>
+                @foreach($heroes as $clip)
+                    <option value="{{ $clip->id }}" @selected(old('hero', $selection['hero']) === $clip->id)>{{ $clip->public_display_title }} · {{ $scopes[$clip->language === 'fa' ? 'fa_af' : $clip->language] ?? strtoupper($clip->language) }}</option>
+                @endforeach
+            </select>
+            @error('hero')<p class="sh-field-error" role="alert">{{ $message }}</p>@enderror
+            <div class="sh-field sh-field--row" style="margin-top:1rem;">
+                @for($slot = 0; $slot < \App\Services\HomepageContent::EXAMPLE_LIMIT; $slot++)
+                    <label class="sh-label">
+                        {{ __('ui.home.featured_slot', ['number' => $slot + 1]) }}
+                        <select class="sh-select" name="songs[{{ $slot }}]">
+                            <option value="">{{ __('ui.home.featured_default') }}</option>
+                            @foreach($songs as $clip)
+                                <option value="{{ $clip->id }}" @selected(old('songs.'.$slot, $selection['songs'][$slot] ?? null) === $clip->id)>{{ $clip->public_display_title }} · {{ $scopes[$clip->language === 'fa' ? 'fa_af' : $clip->language] ?? strtoupper($clip->language) }}</option>
+                            @endforeach
+                        </select>
+                    </label>
+                @endfor
+            </div>
+            @error('songs')<p class="sh-field-error" role="alert">{{ $message }}</p>@enderror
+            @error('songs.*')<p class="sh-field-error" role="alert">{{ $message }}</p>@enderror
+            <button class="sh-btn sh-btn--primary">{{ __('ui.home.featured_save') }}</button>
+        </form>
+    </div>
+</section>
+
 <div class="sh-grid" style="grid-template-columns:1fr 340px;gap:1.5rem;align-items:start;">
 
     {{-- Featured clips --}}

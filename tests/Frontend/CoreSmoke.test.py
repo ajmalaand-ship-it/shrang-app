@@ -64,7 +64,124 @@ with sync_playwright() as p:
             page.locator('form button[type=submit]').click()
             page.wait_for_url('**/create')
             expect(page.locator('#create-v2')).to_be_visible()
-        item('login',login)
+        def check_homepage_controls(member):
+            orange = 'rgb(232, 115, 42)'
+            expect(page.locator('#sh-nav .sh-nav__logo')).to_be_visible()
+            language = page.locator('#sh-lang-btn')
+            expect(language).to_have_css('border-top-style', 'solid')
+            language.click()
+            expect(page.locator('#sh-lang-drop a').first).to_be_visible()
+            page.keyboard.press('Escape')
+            if width == 390:
+                if member:
+                    expect(page.locator('.sh-bottom-nav a').first).to_be_visible()
+                    expect(page.locator('#sh-avatar-btn')).to_have_css('background-color', orange)
+                else:
+                    menu = page.get_by_role('button', name='Menu', exact=True)
+                    expect(menu).to_be_visible()
+                    assert menu.bounding_box()['height'] >= 44, 'Guest menu touch target is too short'
+                    menu.click()
+                    drawer = page.locator('#sh-drawer')
+                    expect(drawer).to_have_class(re.compile('open'))
+                    expect(drawer.get_by_role('link', name='Start Free')).to_have_css('background-color', orange)
+                    expect(drawer.get_by_role('link', name='Log in')).to_be_in_viewport()
+                    menu.click()
+            else:
+                expect(page.locator('#sh-nav .sh-nav__links a').first).to_be_visible()
+                if not member:
+                    expect(page.locator('#sh-nav .sh-btn--primary')).to_have_css('background-color', orange)
+
+            if not member:
+                expect(page.locator('.home-hero__cta')).to_have_css('background-color', orange)
+                expect(page.locator('.home-pricing__free .sh-btn--primary')).to_have_css('background-color', orange)
+            expect(page.locator('.home-hero__actions .home-hero__ghost')).to_have_css('border-top-style', 'solid')
+            expect(page.locator('.home-featured__card').first).to_have_css('border-top-style', 'solid')
+            expect(page.locator('#hero-sound')).to_have_css('border-top-left-radius', '50%')
+            for selector in ['#examples .home-section__more a', '#how-it-works .home-section__more a',
+                             '.home-lang', '.home-pricing + div a']:
+                links = page.locator(selector)
+                assert links.count() > 0, selector
+                for link in links.all():
+                    expect(link).to_be_visible()
+                    expect(link).to_have_css('border-top-style', 'solid')
+            for link in page.locator('.pub-footer a').all():
+                expect(link).to_be_visible()
+                assert link.bounding_box()['height'] >= 44, 'Footer link touch target is too short'
+
+            section = page.locator('.home-cta-section')
+            button = section.get_by_role('link', name='Create New' if member else 'Create your first song', exact=True)
+            expect(button).to_be_visible()
+            expect(button).to_have_attribute('href', re.compile(r'/create$' if member else r'/register$'))
+            page.mouse.move(0, 0)
+            expect(button).to_have_css('background-color', orange)
+            bounds = button.bounding_box()
+            assert bounds['height'] >= 56, 'Final CTA must be at least 56 px high'
+            assert abs(bounds['x'] + bounds['width'] / 2 - width / 2) <= 1, 'Final CTA is not centered'
+            assert button.evaluate('(link) => parseFloat(getComputedStyle(link).borderTopLeftRadius)') > 0, 'Final CTA has square corners'
+            button.hover()
+            expect(button).not_to_have_css('background-color', orange)
+            button.focus()
+            page.keyboard.press('Tab')
+            page.keyboard.press('Shift+Tab')
+            expect(button).to_be_focused()
+            expect(button).to_have_css('outline-style', 'solid')
+            page.evaluate('window.scrollTo({top: 0, behavior: "instant"})')
+
+        def homepage_and_login():
+            visit('/')
+            expect(page.get_by_role('heading', name='Turn your words into songs — in your language.')).to_be_visible()
+            expect(page.locator('.home-hero__languages a')).to_have_count(7)
+            actions = page.locator('.home-hero__actions')
+            signup = actions.get_by_role('link', name='Create your first song free', exact=True)
+            examples = actions.get_by_role('link', name='Hear what Shrang makes', exact=True)
+            expect(actions.get_by_role('link')).to_have_count(2)
+            expect(signup).to_have_attribute('href', re.compile(r'/register$'))
+            expect(examples).to_have_attribute('href', '#examples')
+            expect(signup).to_be_in_viewport(ratio=1)
+            expect(examples).to_be_in_viewport(ratio=1)
+            if width == 390:
+                page.set_viewport_size({'width': 320, 'height': 480})
+                expect(signup).to_be_in_viewport(ratio=1)
+                expect(examples).to_be_in_viewport(ratio=1)
+                page.screenshot(path=str(Path(os.environ['SHRANG_CORE_SMOKE_LOG']).parent / 'homepage-guest-320.png'))
+                page.set_viewport_size({'width': width, 'height': 1000})
+            expect(page.locator('[data-home-suggestion]')).to_have_count(0)
+            reel = page.locator('#hero-reel')
+            wave = page.locator('.home-hero__waveform')
+            page.wait_for_function("document.querySelector('#hero-reel')?.currentTime > 0")
+            expect(wave).to_have_class(re.compile('is-playing'))
+            expect(wave.locator('.home-hero__bar').first).to_have_css('animation-name', 'home-reel-wave')
+            assert reel.evaluate('(video) => video.muted')
+            sound = page.get_by_role('button', name='Reel sound')
+            assert sound.bounding_box()['height'] >= 44
+            sound.click()
+            assert not reel.evaluate('(video) => video.muted')
+            sound.click()
+            page.emulate_media(reduced_motion='reduce')
+            expect(wave.locator('.home-hero__bar').first).to_have_css('animation-name', 'none')
+            reel.evaluate('(video) => video.pause()')
+            expect(wave).not_to_have_class(re.compile('is-playing'))
+            page.emulate_media(reduced_motion='no-preference')
+            examples.click()
+            assert urlsplit(page.url).fragment == 'examples'
+            expect(page.locator('#examples')).to_be_in_viewport()
+            assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+            check_homepage_controls(member=False)
+            page.screenshot(path=str(Path(os.environ['SHRANG_CORE_SMOKE_LOG']).parent / f'homepage-guest-{width}.png'), full_page=True)
+            login()
+            visit('/')
+            expect(actions.get_by_role('link')).to_have_count(2)
+            create_new = actions.get_by_role('link', name='Create New', exact=True)
+            my_clips = actions.get_by_role('link', name='My Clips', exact=True)
+            expect(create_new).to_be_visible()
+            expect(my_clips).to_be_visible()
+            expect(create_new).to_have_attribute('href', re.compile(r'/create$'))
+            expect(my_clips).to_have_attribute('href', re.compile(r'/dashboard$'))
+            check_homepage_controls(member=True)
+            page.screenshot(path=str(Path(os.environ['SHRANG_CORE_SMOKE_LOG']).parent / f'homepage-member-{width}.png'), full_page=True)
+            page.locator('#song-languages a[href$="?lang=ur"]').click()
+            expect(page.locator('#create-v2 input[name="language"][value="ur"]')).to_be_checked()
+        item('login and world homepage (guest and member)', homepage_and_login)
         title=f'Core song {width}'
         def create_song():
             visit('/create');page.evaluate('sessionStorage.clear()');page.reload()

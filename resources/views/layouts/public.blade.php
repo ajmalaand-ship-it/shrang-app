@@ -23,7 +23,7 @@
     @yield('head_extra')
     @include('components.analytics')
 </head>
-<body class="public-body">
+<body class="public-body{{ ($worldHome ?? false) ? ' public-body--world' : '' }}">
 
 @include('components.nav')
 
@@ -35,9 +35,10 @@
     <div class="pub-footer__inner">
         <div class="pub-footer__brand">
             <a href="/" class="pub-footer__logo" style="display:inline-block;margin-bottom:1rem;">
-                <img src="/favicons/shrang-mark-flat.png" alt="Shrang" width="32" height="32">
+                <img src="/favicons/shrang-mark-flat.png" alt="{{ ($worldHome ?? false) ? '' : __('ui.home.brand') }}" width="32" height="32">
+                @if($worldHome ?? false)<span>{{ __('ui.home.brand') }}</span>@endif
             </a>
-            <p class="pub-footer__tagline">Turn your poetry and lyrics into downloadable music, reels, and visual assets.</p>
+            <p class="pub-footer__tagline">{{ ($worldHome ?? false) ? __('ui.home.footer_tagline') : __('ui.footer.public_tagline') }}</p>
             <div class="pub-footer__langs">
                 @foreach(['ps'=>'پښتو','fa'=>'دری','ur'=>'اردو','ar'=>'عربي','hi'=>'हि','en'=>'EN'] as $code=>$label)
                     <a href="{{ route('lang.switch', $code) }}">{{ $label }}</a>
@@ -46,22 +47,22 @@
         </div>
         <div class="pub-footer__cols">
             <div class="pub-footer__col">
-                <h4>Product</h4>
+                <h4>{{ __('ui.footer.product') }}</h4>
                 <a href="{{ route('how-it-works') }}">{{ __('ui.footer.how_it_works') }}</a>
                 <a href="{{ route('pricing') }}">{{ __('ui.footer.pricing') }}</a>
                 <a href="{{ route('discover') }}">{{ __('ui.footer.discover') }}</a>
-                <a href="{{ route('create') }}">Create Music</a>
+                <a href="{{ route('create') }}">{{ __('ui.footer.public_create') }}</a>
             </div>
             <div class="pub-footer__col">
-                <h4>Support</h4>
+                <h4>{{ __('ui.footer.support') }}</h4>
                 <a href="{{ route('faq') }}">{{ __('ui.footer.faq') }}</a>
-                <a href="{{ route('support') }}">Contact us</a>
-                <a href="{{ route('about') }}">About Shrang</a>
+                <a href="{{ route('support') }}">{{ __('ui.footer.contact') }}</a>
+                <a href="{{ route('about') }}">{{ __('ui.footer.public_about') }}</a>
             </div>
             <div class="pub-footer__col">
-                <h4>Legal</h4>
-                <a href="{{ route('terms') }}">Terms of Service</a>
-                <a href="{{ route('privacy') }}">Privacy Policy</a>
+                <h4>{{ __('ui.footer.legal') }}</h4>
+                <a href="{{ route('terms') }}">{{ __('ui.footer.terms') }}</a>
+                <a href="{{ route('privacy') }}">{{ __('ui.footer.privacy') }}</a>
             </div>
         </div>
     </div>

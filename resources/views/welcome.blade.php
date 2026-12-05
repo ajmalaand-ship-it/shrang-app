@@ -1,6 +1,10 @@
 @extends('layouts.public')
 
-@section('title', __('ui.home.meta_title'))
+@section('title', __('ui.home.meta_title', ['count' => count($songLanguages)]))
+
+@section('head_extra')
+    <meta name="description" content="{{ __('ui.home.meta_description', ['count' => count($songLanguages)]) }}">
+@endsection
 
 @section('content')
 
@@ -12,131 +16,132 @@
 
 {{-- HERO --}}
 @php
-    $heroClip = App\Models\Clip::join('clip_features', 'clips.id', '=', 'clip_features.clip_id')
-        ->leftJoin('clip_stats', 'clips.id', '=', 'clip_stats.clip_id')
-        ->where('clips.visibility', 'public')
-        ->where('clips.moderation_status', 'active')
-        ->where('clips.status', 'ready')
-        ->where('clip_features.is_blocked', false)
-        ->orderByDesc('clip_features.is_pinned')
-        ->orderByDesc('clip_features.featured_at')
-        ->first(['clips.*', 'clip_stats.like_count']);
-    $heroCover = $heroClip?->mediaAssets()->where('type','cover_image')->where('is_primary',true)->where('lifecycle_status','ready')->first();
-    $heroReel  = $heroClip?->mediaAssets()->where('type','reel_video')->where('is_primary',true)->where('lifecycle_status','ready')->first();
+    $heroCover = $heroClip?->mediaAssets->firstWhere('type', 'cover_image');
+    $heroReel = $heroClip?->mediaAssets->firstWhere('type', 'reel_video');
     $freeBonus = $pricing['free_tier_bonus'];
-    $heroLangNames = ["ps"=>"Pashto","fa_af"=>"Dari","fa_ir"=>"Farsi","fa"=>"Dari","ur"=>"Urdu","ar"=>"Arabic","hi"=>"Hindi","en"=>"English"];
+    $languageCount = count($songLanguages);
+    $moreLanguages = array_diff_key($songLanguages, $highlightedLanguages);
+    $languageName = fn ($code) => $songLanguages[$code === 'fa' ? 'fa_af' : $code]['english'] ?? strtoupper($code);
 @endphp
-<section class="home-hero {{ $heroClip ? 'home-hero--split' : '' }}">
+
+@if($translatedHomepages)
+    <aside class="home-suggestion" data-home-suggestion='@json($translatedHomepages)' hidden>
+        <span data-home-suggestion-message></span>
+        <a data-home-suggestion-switch>{{ __('ui.home.suggestion_switch') }}</a>
+        <button type="button" data-home-suggestion-close aria-label="{{ __('ui.home.suggestion_close') }}">×</button>
+    </aside>
+@endif
+
+<section class="home-hero @guest home-hero--guest @endguest {{ $heroClip ? 'home-hero--split' : '' }}">
     <div class="home-hero__inner">
         <div class="home-hero__text">
-            <div class="home-hero__waveform">
+            <div class="home-hero__waveform" aria-hidden="true">
                 @for($i = 0; $i < 40; $i++)
-                    <div class="home-hero__bar" style="animation-delay: {{ $i * 0.05 }}s; height: {{ rand(20, 100) }}%"></div>
+                    <div class="home-hero__bar" style="animation-delay: {{ $i * 0.05 }}s; height: {{ 24 + (($i * 29) % 69) }}%"></div>
                 @endfor
             </div>
+            <p class="home-section__label">{{ __('ui.home.hero_eyebrow') }}</p>
             <h1 class="home-hero__headline-en">{{ __('ui.home.hero_headline') }}</h1>
-            <p class="home-hero__sub">{{ __('ui.home.hero_sub') }}</p>
+            <div class="home-hero__languages">
+                @foreach($highlightedLanguages as $code => $language)
+                    <a href="{{ route('create', ['lang' => $code]) }}"><bdi lang="{{ str_replace('_', '-', $code) }}" dir="auto">{{ $language['native'] }}</bdi></a>
+                @endforeach
+                @if($moreLanguages)
+                    <a href="#song-languages">{{ __('ui.home.more_languages', ['count' => count($moreLanguages)]) }}</a>
+                @endif
+            </div>
+            <p class="home-hero__sub">{{ __('ui.home.hero_sub', ['count' => $languageCount]) }}</p>
             <div class="home-hero__actions">
                 @auth
                     <a href="{{ route('create') }}" class="sh-btn sh-btn--primary home-hero__cta">{{ __('ui.home.hero_cta_auth') }}</a>
-                    <a href="{{ route('dashboard') }}" class="home-hero__ghost home-hero__ghost--mobile-hide">{{ __('ui.home.hero_my_clips') }}</a>
+                    <a href="{{ route('dashboard') }}" class="home-hero__ghost">{{ __('ui.home.hero_my_clips') }}</a>
                 @else
-                    <a href="{{ route('register') }}" class="sh-btn sh-btn--primary home-hero__cta">{{ __('ui.home.hero_cta_guest', ['count' => $freeBonus]) }}</a>
-                    <a href="#how-it-works" class="home-hero__ghost">{{ __('ui.home.hero_see_how') }}</a>
+                    <a href="{{ route('register') }}" class="sh-btn sh-btn--primary home-hero__cta">{{ __('ui.home.hero_cta_guest') }}</a>
+                    <a href="#examples" class="home-hero__ghost">{{ __('ui.home.hero_listen') }}</a>
                 @endauth
             </div>
+            <p class="home-hero__promise">{{ __('ui.home.hero_promise', ['bonus' => $freeBonus]) }}</p>
             @guest
                 <p class="home-hero__login">{{ __('ui.home.hero_login_prompt') }} <a href="{{ route('login') }}">{{ __('ui.nav.login') }}</a></p>
             @endguest
         </div>
         @if($heroClip)
         <div class="home-hero__showcase">
-            <a href="{{ route('player.show', $heroClip->slug) }}" class="home-hero__card">
-                <div class="home-hero__card-media">
-                    @if($heroReel)
-                        <video id="hero-reel" class="home-hero__card-video" src="{{ $heroReel->delivery_url }}" autoplay muted loop playsinline preload="metadata" @if($heroCover) poster="{{ $heroCover->delivery_url }}" @endif></video>
-                        <span class="sh-badge sh-badge--reel home-hero__card-badge">{{ __('ui.home.badge_reel') }}</span>
-                        <button type="button" class="home-hero__sound" id="hero-sound" onclick="event.preventDefault();event.stopPropagation();toggleHeroSound(this);" aria-label="Toggle sound">🔇</button>
-                    @elseif($heroCover)
-                        <img src="{{ $heroCover->delivery_url }}" alt="{{ $heroClip->public_display_title }}" class="home-hero__card-video">
-                        <span class="sh-badge sh-badge--lang home-hero__card-badge">{{ $heroLangNames[$heroClip->language] ?? strtoupper($heroClip->language) }}</span>
-                    @else
-                        <div class="home-featured__placeholder"><span>♪</span><small>Shrang</small></div>
-                    @endif
-                </div>
-            </a>
+            <div class="home-hero__card">
+                <a href="{{ route('player.show', $heroClip->slug) }}" aria-label="{{ __('ui.home.open_clip', ['title' => $heroClip->public_display_title]) }}">
+                    <div class="home-hero__card-media">
+                        @if($heroReel)
+                            <video id="hero-reel" class="home-hero__card-video" src="{{ $heroReel->delivery_url }}" autoplay muted loop playsinline preload="metadata" @if($heroCover) poster="{{ $heroCover->delivery_url }}" @endif></video>
+                            <span class="sh-badge sh-badge--reel home-hero__card-badge">{{ __('ui.home.badge_reel') }}</span>
+                        @elseif($heroCover)
+                            <img src="{{ $heroCover->delivery_url }}" alt="{{ $heroClip->public_display_title }}" class="home-hero__card-video">
+                            <span class="sh-badge sh-badge--lang home-hero__card-badge">{{ $languageName($heroClip->language) }}</span>
+                        @else
+                            <div class="home-featured__placeholder"><span>♪</span><small>{{ __('ui.home.brand') }}</small></div>
+                        @endif
+                    </div>
+                </a>
+                @if($heroReel)
+                    <button type="button" class="home-hero__sound" id="hero-sound" aria-pressed="false" aria-label="{{ __('ui.home.reel_sound') }}">🔇</button>
+                @endif
+            </div>
         </div>
         @endif
     </div>
 </section>
 
 {{-- FEATURED CLIPS --}}
-@php
-    $featured = App\Models\Clip::join('clip_features', 'clips.id', '=', 'clip_features.clip_id')
-        ->leftJoin('clip_stats', 'clips.id', '=', 'clip_stats.clip_id')
-        ->where('clips.visibility', 'public')
-        ->where('clips.moderation_status', 'active')
-        ->where('clips.status', 'ready')
-        ->where('clip_features.is_blocked', false)
-        ->orderByDesc('clip_features.is_pinned')
-        ->orderByDesc('clip_features.featured_at')
-        ->limit(5)
-        ->get(['clips.*', 'clip_stats.play_count', 'clip_stats.like_count']);
-@endphp
-
-@if($featured->count() > 0)
-<section class="home-section home-section--featured">
+<section class="home-section home-section--featured" id="examples">
     <div class="home-section__inner">
-        <p class="home-section__label">{{ __('ui.home.featured_label') }}</p>
-        <h3 class="home-section__title">{{ __('ui.home.featured_title') }}</h3>
+        <h2 class="home-section__title">{{ __('ui.home.featured_title') }}</h2>
         <div class="home-featured">
-            @foreach($featured as $clip)
+            @forelse($featured as $clip)
             @php
-                $cover = $clip->mediaAssets()->where('type','cover_image')->where('is_primary',true)->where('lifecycle_status','ready')->first();
-                $audio = $clip->mediaAssets()->whereIn('type',['song_audio','bed_audio'])->where('is_primary',true)->where('lifecycle_status','ready')->first();
-                $reel  = $clip->mediaAssets()->where('type','reel_video')->where('is_primary',true)->where('lifecycle_status','ready')->first();
-                $type  = $audio?->type === 'bed_audio' ? __('ui.home.type_background') : __('ui.home.type_song');
-                $langNames = ["ps"=>"Pashto","fa_af"=>"Dari","fa_ir"=>"Farsi","fa"=>"Dari","ur"=>"Urdu","ar"=>"Arabic","hi"=>"Hindi","en"=>"English"];
+                $cover = $clip->mediaAssets->firstWhere('type', 'cover_image');
+                $audio = $clip->mediaAssets->first(fn ($asset) => in_array($asset->type, ['song_audio', 'bed_audio'], true));
+                $reel = $clip->mediaAssets->firstWhere('type', 'reel_video');
+                $type = $audio?->type === 'bed_audio' ? __('ui.home.type_background') : __('ui.home.type_song');
             @endphp
             <a href="{{ route('player.show', $clip->slug) }}" class="home-featured__card" aria-label="{{ __('ui.home.open_clip', ['title' => $clip->public_display_title]) }}">
                 <div class="home-featured__cover">
                     @if($cover)
-                        <img src="{{ $cover->delivery_url }}" alt="{{ $clip->public_display_title }}" class="home-featured__img">
+                        <img src="{{ $cover->delivery_url }}" alt="{{ $clip->public_display_title }}" class="home-featured__img" loading="lazy">
+                    @elseif($reel)
+                        <video class="home-featured__img" src="{{ $reel->delivery_url }}" muted playsinline preload="metadata"></video>
                     @else
                         <div class="home-featured__placeholder">
                             <span>♪</span>
-                            <small>Shrang</small>
+                            <small>{{ __('ui.home.brand') }}</small>
                         </div>
                     @endif
                 </div>
                 <div class="home-featured__info">
                     <div class="home-featured__title" dir="{{ $clip->script_direction ?? 'auto' }}">{{ $clip->public_display_title }}</div>
                     <div class="home-featured__meta">
-                        <span class="sh-badge sh-badge--lang">{{ $langNames[$clip->language] ?? strtoupper($clip->language) }}</span>
+                        <span class="sh-badge sh-badge--lang">{{ $languageName($clip->language) }}</span>
                         @if($reel)
                             <span class="sh-badge sh-badge--reel">{{ __('ui.home.badge_reel') }}</span>
                         @else
                             <span class="sh-badge">{{ $type }}</span>
                         @endif
-                        <span class="home-featured__likes">♥ {{ number_format($clip->like_count ?? 0) }}</span>
+                        <span class="home-featured__likes">♥ {{ number_format($clip->stat?->like_count ?? 0) }}</span>
                     </div>
                 </div>
             </a>
-            @endforeach
+            @empty
+                <p class="home-section__sub">{{ __('ui.home.examples_empty') }}</p>
+            @endforelse
         </div>
-        <div style="text-align:center;margin-top:2rem;">
+        <div class="home-section__more">
             <a href="{{ route('discover') }}" class="home-hero__ghost">{{ __('ui.home.featured_explore') }}</a>
         </div>
     </div>
 </section>
-@endif
 
 {{-- HOW IT WORKS --}}
 <section class="home-section home-section--dark" id="how-it-works">
     <div class="home-section__inner">
-        <p class="home-section__label">{{ __('ui.home.how_label') }}</p>
-        <h3 class="home-section__title">{{ __('ui.home.how_title') }}</h3>
-        <p class="home-section__sub">{{ __('ui.home.how_sub') }}</p>
+        <h2 class="home-section__title">{{ __('ui.home.how_title') }}</h2>
         <div class="home-steps">
             <div class="home-step">
                 <div class="home-step__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" width="26" height="26"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg></div>
@@ -164,17 +169,25 @@
 </section>
 
 {{-- LANGUAGES --}}
-<section class="home-section">
-    <div class="home-section__inner" style="text-align:center;">
-        <p class="home-section__label">{{ __('ui.home.langs_label') }}</p>
-        <h3 class="home-section__title">{{ __('ui.home.langs_title') }}</h3>
+<section class="home-section" id="song-languages">
+    <div class="home-section__inner home-section__center">
+        <h2 class="home-section__title">{{ __('ui.home.langs_title', ['count' => $languageCount]) }}</h2>
+        <p class="home-section__sub">{{ __('ui.home.langs_tagline') }}</p>
         <div class="home-langs">
-            <div class="home-lang"><span class="home-lang__script">پښتو</span><span class="home-lang__name">Pashto</span></div>
-            <div class="home-lang"><span class="home-lang__script">دری</span><span class="home-lang__name">Dari</span></div>
-            <div class="home-lang"><span class="home-lang__script">اردو</span><span class="home-lang__name">Urdu</span></div>
-            <div class="home-lang"><span class="home-lang__script">العربية</span><span class="home-lang__name">Arabic</span></div>
-            <div class="home-lang"><span class="home-lang__script">हिन्दी</span><span class="home-lang__name">Hindi</span></div>
-            <div class="home-lang"><span class="home-lang__script">English</span><span class="home-lang__name">English</span></div>
+            @foreach($highlightedLanguages as $code => $language)
+                <a class="home-lang" href="{{ route('create', ['lang' => $code]) }}">
+                    <bdi class="home-lang__script" lang="{{ str_replace('_', '-', $code) }}" dir="auto">{{ $language['native'] }}</bdi>
+                    <span class="home-lang__name">{{ $language['english'] }}</span>
+                </a>
+            @endforeach
+        </div>
+        <div class="home-langs home-langs--compact">
+            @foreach($moreLanguages as $code => $language)
+                <a class="home-lang home-lang--compact" href="{{ route('create', ['lang' => $code]) }}">
+                    <bdi lang="{{ str_replace('_', '-', $code) }}" dir="auto">{{ $language['native'] }}</bdi>
+                    @if($language['native'] !== $language['english']) <span class="home-lang__name">{{ $language['english'] }}</span> @endif
+                </a>
+            @endforeach
         </div>
     </div>
 </section>
@@ -182,9 +195,11 @@
 {{-- PRICING --}}
 <section class="home-section home-section--dark">
     <div class="home-section__inner">
-        <p class="home-section__label">{{ __('ui.home.pricing_label') }}</p>
-        <h3 class="home-section__title">{{ __('ui.home.pricing_title') }}</h3>
-        <p class="home-section__sub">{{ __('ui.home.pricing_sub') }}</p>
+        <h2 class="home-section__title">{{ __('ui.home.pricing_title') }}</h2>
+        <p class="home-section__sub">
+            {{ __('ui.home.pricing_sub', ['bonus' => $freeBonus]) }}<br>
+            {{ __('ui.home.pricing_song_note', ['credits' => $pricing['credit_cost_song_60']]) }}
+        </p>
         <div class="home-pricing">
             <div class="home-pricing__free">
                 <div class="home-pricing__free-badge">{{ __('ui.home.free_badge') }}</div>
@@ -195,11 +210,11 @@
                 @endguest
             </div>
             <div class="home-pricing__packages">
-                @foreach(App\Models\CreditPackage::where('is_active',true)->orderBy('sort_order')->get() as $pkg)
+                @foreach($packages as $pkg)
                 <div class="home-pricing__pkg">
                     <div class="home-pricing__pkg-name">{{ $pkg->name }}</div>
                     <div class="home-pricing__pkg-credits">{{ number_format($pkg->credits) }} {{ __('ui.home.credits_word') }}</div>
-                    <div class="home-pricing__pkg-price">${{ number_format($pkg->price_cents/100,2) }}</div>
+                    <div class="home-pricing__pkg-price">{{ $pkg->currency === 'USD' ? '$' : $pkg->currency.' ' }}{{ number_format($pkg->price_cents / 100, 2) }}</div>
                     @include('partials.package-song-count',['packageCredits'=>$pkg->credits])
                 </div>
                 @endforeach
@@ -214,12 +229,12 @@
 {{-- FINAL CTA --}}
 <section class="home-section home-cta-section">
     <div class="home-section__inner" style="text-align:center;">
-        <h3 class="home-section__title">{{ __('ui.home.cta_title') }}</h3>
-        <p class="home-section__sub">{{ __('ui.home.cta_sub') }}</p>
+        <h2 class="home-section__title">{{ __('ui.home.cta_title') }}</h2>
+        <p class="home-section__sub">{{ __('ui.home.cta_sub', ['bonus' => $freeBonus]) }}</p>
         @auth
-            <a href="{{ route('create') }}" class="pub-nav__cta" style="font-size:1rem;padding:0.875rem 2.5rem;">{{ __('ui.home.cta_auth') }}</a>
+            <a href="{{ route('create') }}" class="sh-btn sh-btn--primary sh-btn--lg home-cta__button">{{ __('ui.home.cta_auth') }}</a>
         @else
-            <a href="{{ route('register') }}" class="pub-nav__cta" style="font-size:1rem;padding:0.875rem 2.5rem;">{{ __('ui.home.cta_guest') }}</a>
+            <a href="{{ route('register') }}" class="sh-btn sh-btn--primary sh-btn--lg home-cta__button">{{ __('ui.home.cta_guest') }}</a>
         @endauth
     </div>
 </section>
@@ -227,28 +242,5 @@
 @endsection
 
 @section('page_js')
-<script>
-function toggleHeroSound(btn){
-    var v = document.getElementById('hero-reel');
-    if(!v){ return; }
-    v.muted = !v.muted;
-    btn.textContent = v.muted ? '\u{1F507}' : '\u{1F50A}';
-    if(!v.muted){ v.play(); }
-}
-var homePlayer = new Audio();
-var homePlaying = null;
-function homePlay(btn, url) {
-    if (homePlaying === btn) {
-        homePlayer.pause();
-        btn.textContent = '▶';
-        homePlaying = null;
-        return;
-    }
-    if (homePlaying) { homePlaying.textContent = '▶'; }
-    homePlayer.src = url;
-    homePlayer.play();
-    btn.textContent = '⏸';
-    homePlaying = btn;
-}
-</script>
+<script src="{{ asset('js/homepage.js') }}?v={{ filemtime(public_path('js/homepage.js')) }}" defer></script>
 @endsection

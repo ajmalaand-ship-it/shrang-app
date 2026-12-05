@@ -255,7 +255,7 @@ class PricingTest extends TestCase
         $existing = $this->owner(28);
         app(AdminSettingsService::class)->setPricing('free_tier_bonus', 20, null, 'system');
         $this->assertSame(28, $existing->fresh()->credit_balance);
-        $this->get('/')->assertOk()->assertSee('20 Free Credits')->assertSee('20 Credits');
+        $this->get('/')->assertOk()->assertSee('20 free credits · No subscription · Your songs stay private')->assertSee('20 Credits');
         $this->get(route('register'))->assertOk()->assertSee('Start with 20 free credits');
         $this->get(route('pricing'))->assertOk()->assertSee('20 free credits');
         $this->get(route('faq'))->assertOk()->assertSee('20 free credits for new accounts');

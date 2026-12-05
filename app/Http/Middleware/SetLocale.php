@@ -31,10 +31,9 @@ class SetLocale
 
     private function resolveLocale(Request $request): string
     {
-        if ($request->has('lang')) {
-            return $this->languageService->resolveInterface(
-                (string) $request->query('lang', 'en')
-            );
+        $locale = $request->query('lang');
+        if (is_string($locale) && ! $request->routeIs('create', 'discover')) {
+            return $this->languageService->resolveInterface($locale);
         }
 
         if (Auth::check()) {

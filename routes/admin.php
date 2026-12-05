@@ -84,6 +84,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin', 'audit'])->
     Route::patch('/packages/{package}/state', [CreditPackageController::class, 'setState'])->name('packages.state');
     Route::delete('/packages/{package}', [CreditPackageController::class, 'destroy'])->name('packages.destroy');
     Route::get('/discover', [DiscoverController::class, 'index'])->name('discover.index');
+    Route::post('/discover/homepage', [DiscoverController::class, 'saveHomepage'])->name('discover.homepage');
     Route::post('/discover/{clip}/feature', [DiscoverController::class, 'feature'])->name('discover.feature');
     Route::delete('/discover/{clip}/unfeature', [DiscoverController::class, 'unfeature'])->name('discover.unfeature');
     Route::patch('/discover/{clip}/pin', [DiscoverController::class, 'pin'])->name('discover.pin');

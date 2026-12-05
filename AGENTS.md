@@ -99,6 +99,14 @@ Stop and ask Ajmal if:
 - a task cannot be mapped to the Constitution gates
 - unrelated dirty files are present
 
+## Known local files — do not ask, do not touch
+
+Keep these owner-approved local files outside task diffs and commits. Their presence alone does not trigger the dirty-file stop.
+
+- `tests/Feature/Auth/GoogleOwnerFlowTest.php` and `tests/Feature/Auth/GooglePasswordHelpTest.php` local edits
+- `.claude/settings.local.json`
+- The existing protected local environment backup
+
 ## Permanent Shrang worktree policy — TMP-CAPACITY-01
 
 - No new Shrang Git worktree may be created under `/tmp`. Use `/home/shrang/worktrees/<package-id>` (private root, shrang:shrang, 0700).

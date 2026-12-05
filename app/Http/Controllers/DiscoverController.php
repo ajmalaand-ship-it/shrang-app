@@ -4,6 +4,7 @@ use App\Models\Clip;
 use App\Services\ClipStatsService;
 use App\Services\DiscoverService;
 use App\Services\MediaService;
+use App\Services\LanguageService;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 use Illuminate\View\View;
@@ -14,10 +15,15 @@ class DiscoverController extends Controller
         private readonly ClipStatsService $statsService,
         private readonly MediaService $mediaService,
     ) {}
-    public function index(Request $request): View
+    public function index(Request $request, LanguageService $languages): View
     {
-        $filters = $request->only(['language', 'type', 'sort']);
-        $clips   = $this->discoverService->getFeatured($filters);
+        $filters = $request->only(['type', 'sort']);
+        $songLanguages = $languages->generationLanguages();
+        $language = $request->query('lang', $request->query('language'));
+        if (is_string($language) && isset($songLanguages[$language])) {
+            $filters['language'] = $language;
+        }
+        $clips = $this->discoverService->getFeatured($filters)->withQueryString();
         $guestToken = $this->statsService->getGuestToken($request);
         $likedIds = [];
         if (auth()->check()) {
@@ -29,7 +35,7 @@ class DiscoverController extends Controller
                 ->whereIn('clip_id', $clips->pluck('id'))
                 ->pluck('clip_id')->toArray();
         }
-        return view('pages.discover.index', compact('clips', 'filters', 'likedIds', 'guestToken'));
+        return view('pages.discover.index', compact('clips', 'filters', 'likedIds', 'guestToken', 'songLanguages'));
     }
     public function trackPlay(Request $request, string $slug): JsonResponse
     {
