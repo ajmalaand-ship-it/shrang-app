@@ -8,10 +8,141 @@ from pathlib import Path
 from urllib.parse import urlsplit
 from playwright.sync_api import sync_playwright, expect
 
+def check_song_details(page, languages, output, width, direction):
+    lyrics_step = page.locator('[data-step="2"]')
+    editor = page.locator('#create-v2-lyrics')
+    change = lyrics_step.get_by_role('button', name='Change', exact=True)
+    next_step = page.locator('#create-v2-next')
+    samples = {'ps': 'زما د کلي ښکلی ماښام', 'ur': 'یہ ایک خوبصورت شام ہے', 'en': 'A quiet evening by the river'}
+    standard_tags = ['Short', 'Recommended', 'Full song']
+    standard_hints = ['A short, focused song.', 'A little more room for your words.', 'A full song with room to unfold.']
+    for code in ['ps', 'ur', 'en']:
+        if page.locator(f'input[name="language"][value="{code}"]').is_checked():
+            next_step.click()
+        else:
+            page.locator(f'.create-v2__language-row:has(input[value="{code}"])').click()
+        expect(lyrics_step).to_be_visible()
+        expect(lyrics_step.locator('#create-v2-lyrics-language-native')).to_have_text(languages[code]['native'])
+        expect(lyrics_step.locator('#create-v2-lyrics-language-english')).to_have_text(languages[code]['english'])
+        expect(lyrics_step.locator('#create-v2-lyrics-language-help')).to_have_text(f"Paste or write your poem in {languages[code]['english']}.")
+        editor.fill(samples[code])
+        if code == 'ps':
+            expect(lyrics_step.locator('.create-v2__lyrics-language-chip')).to_have_css('border-top-color', 'rgb(232, 115, 42)')
+            assert 'Vazirmatn' in lyrics_step.locator('#create-v2-lyrics-language-native').evaluate('(node) => getComputedStyle(node).fontFamily')
+            change.click()
+            expect(page.locator('#create-v2-heading-1')).to_be_focused()
+            # Choose Urdu, then Pashto again, and verify the same draft survives both changes.
+            page.locator('.create-v2__language-row:has(input[value="ur"])').click()
+            expect(lyrics_step.locator('#create-v2-lyrics-language-help')).to_have_text('Paste or write your poem in Urdu.')
+            expect(editor).to_have_value(samples[code])
+            change.click()
+            page.locator('.create-v2__language-row:has(input[value="ps"])').click()
+            expect(editor).to_have_value(samples[code])
+            page.screenshot(path=str(output / f'create-lyrics-{width}-{direction}.png'), full_page=True)
+        next_step.click()
+        next_step.click()
+        next_step.click()
+        expect(page.locator('[data-step="5"]')).to_be_visible()
+        tags = page.locator('[data-length-tag]')
+        hints = page.locator('[data-length-description]')
+        if code == 'ps':
+            expect(tags).to_have_text(['Recommended', 'Experimental', 'Experimental'])
+            expect(hints).to_have_text(['Short and clear. Great for social media.', 'A complete short song. Pronunciation is improving but not perfect.', 'Full song. Pronunciation and accent may vary more.'])
+            expect(tags.nth(0)).to_have_css('color', 'rgb(147, 230, 176)')
+            expect(tags.nth(1)).to_have_css('color', 'rgb(255, 207, 128)')
+            expect(tags.nth(2)).to_have_css('color', 'rgb(255, 207, 128)')
+            expect(page.locator('#create-v2-pashto-notice')).to_be_visible()
+            expect(page.locator('input[name="song_length"][value="30"]')).to_be_checked()
+            page.screenshot(path=str(output / f'create-pashto-length-{width}-{direction}.png'), full_page=True)
+        elif code == 'ur':
+            expect(tags).to_have_text(['Recommended', 'Experimental', 'Experimental'])
+            expect(hints).to_have_text(['Short and clear.', 'Pronunciation is improving but not perfect.', 'Pronunciation and accent may vary more.'])
+            expect(tags.nth(0)).to_have_css('color', 'rgb(147, 230, 176)')
+            expect(tags.nth(1)).to_have_css('color', 'rgb(255, 207, 128)')
+            expect(tags.nth(2)).to_have_css('color', 'rgb(255, 207, 128)')
+            expect(page.locator('#create-v2-pashto-notice')).to_be_hidden()
+            expect(page.locator('input[name="song_length"][value="60"]')).to_be_checked()
+        else:
+            expect(tags).to_have_text(standard_tags)
+            expect(hints).to_have_text(standard_hints)
+            expect(tags.nth(1)).to_have_css('color', 'rgb(240, 146, 79)')
+            expect(page.locator('#create-v2-pashto-notice')).to_be_hidden()
+            expect(page.locator('input[name="song_length"][value="60"]')).to_be_checked()
+        assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+        page.locator('[data-step-target="1"]').click()
+
+
+URDU_POEM = '[Verse 1]\n' + '\n\n'.join(['یہ ایک خوبصورت شام ہے، اور چاند آسمان میں چمکا۔'] * 6)
+
+def check_word_guidance(page, output, width, direction):
+    page.locator('.create-v2__language-row:has(input[value="ur"])').click()
+    editor = page.locator('#create-v2-lyrics')
+    fit = page.locator('#create-v2-word-fit')
+    warning = page.locator('#create-v2-word-warning')
+    choose_longer = page.locator('#create-v2-choose-longer')
+    next_step = page.locator('#create-v2-next')
+
+    editor.fill('دل ' * 151)
+    expect(fit).to_have_text('151 words · long even for a 3-minute song')
+    editor.fill(URDU_POEM)
+    expect(fit).to_have_text('60 words · good for a 3-minute song')
+    for _ in range(3):
+        next_step.click()
+    expect(warning).to_be_visible()
+    expect(warning.locator('[role="status"]')).to_contain_text('Your poem is long for a 60-second song.')
+    expect(choose_longer).to_have_text('Choose 3 minutes')
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+    page.screenshot(path=str(output / f'create-word-guidance-{width}-{direction}.png'), full_page=True)
+
+    # The advisory never stops the wizard.
+    next_step.click()
+    expect(page.locator('[data-step="6"]')).to_be_visible()
+    page.locator('[data-step-target="5"]').click()
+    page.locator('#create-v2-shorten-lyrics').click()
+    expect(editor).to_be_focused()
+    expect(editor).to_have_value(URDU_POEM)
+
+    page.locator('[data-step-target="5"]').click()
+    page.locator('.create-v2__option-card:has([value="30"])').click()
+    expect(choose_longer).to_have_text('Choose 60 seconds')
+    choose_longer.click()
+    expect(page.locator('input[name="song_length"][value="60"]')).to_be_checked()
+    choose_longer.click()
+    expect(page.locator('input[name="song_length"][value="180"]')).to_be_checked()
+    expect(warning).to_be_hidden()
+
+    page.locator('[data-step-target="2"]').click()
+    editor.fill('دل ' * 47)
+    expect(fit).to_have_text('47 words · good for a 60-second song')
+    page.locator('[data-step-target="5"]').click()
+    expect(warning).to_be_hidden()
+    page.locator('.create-v2__option-card:has([value="60"])').click()
+    expect(warning).to_be_hidden()
+
+    page.locator('[data-step-target="2"]').click()
+    page.locator('#create-v2-tab-write').click()
+    page.locator('#create-v2-topic').fill('Synthetic evening scene')
+    page.locator('#create-v2-write').click()
+    expect(editor).to_have_value(URDU_POEM)
+    expect(fit).to_have_text('60 words · good for a 3-minute song')
+
+    # Reload using the Create markup rendered after the Admin save.
+    page.evaluate('sessionStorage.clear()')
+    page.goto('https://language.test/create?word-limits=custom')
+    page.locator('.create-v2__language-row:has(input[value="ur"])').click()
+    editor.fill(URDU_POEM)
+    expect(fit).to_have_text('60 words · good for a 60-second song')
+    for _ in range(3):
+        next_step.click()
+    expect(page.locator('input[name="song_length"][value="60"]')).to_be_checked()
+    expect(warning).to_be_hidden()
+
+
 try:
     html = Path(sys.argv[1]).read_text()
     public = Path('public').resolve()
     output = Path(sys.argv[2])
+    custom_html = (Path(sys.argv[1]).parent / 'create-custom-word-limits.html').read_text()
     with sync_playwright() as p:
         browser = p.chromium.launch(executable_path=os.environ.get('SHRANG_BROWSER_EXECUTABLE', '/root/.cache/ms-playwright/chromium_headless_shell-1223/chrome-headless-shell-linux64/chrome-headless-shell'), headless=True, args=['--no-sandbox', '--disable-gpu'])
         for width in [390, 1440]:
@@ -21,11 +152,18 @@ try:
                 errors = []
                 page.on('pageerror', lambda e: errors.append(type(e).__name__))
                 def route(r):
-                    path = urlsplit(r.request.url).path
+                    url = urlsplit(r.request.url)
+                    path = url.path
+                    if url.hostname == 'fonts.googleapis.com':
+                        r.fulfill(status=200, content_type='text/css', body='@font-face { font-family: Vazirmatn; src: url(https://language.test/fonts/reels/Vazirmatn.ttf); font-weight: 100 900; }')
+                        return
+                    if path == '/create/lyrics' and r.request.method == 'POST':
+                        r.fulfill(json={'lyrics': URDU_POEM})
+                        return
                     if r.request.method == 'POST':
                         r.fulfill(status=200, content_type='application/json', body='{}'); return
                     if path == '/create':
-                        body = html
+                        body = custom_html if url.query == "word-limits=custom" else html
                         for origin in ['https://shrang.com', 'http://shrang.com', 'http://localhost', 'https://localhost']:
                             body = body.replace(origin, 'https://language.test')
                         body = re.sub(r'(<html\b[^>]*\bdir=")[^"]*(")', lambda m: m[1]+direction+m[2], body, count=1)
@@ -39,6 +177,7 @@ try:
                 page.goto('https://language.test/create')
                 expect(page.locator('#create-v2')).to_be_visible()
                 page.wait_for_function('document.querySelector("#create-v2").dataset.initialized === "1" || document.querySelector("#create-v2-step-count").textContent.includes("Step 1")')
+                page.evaluate("document.fonts.load('650 16px Vazirmatn', 'پښتو')")
                 measurements = page.evaluate('''() => [...document.querySelectorAll('.create-v2__language-row')].map(row => {
                     const hidden = row.hidden; row.dataset.layoutWasHidden = String(hidden); row.hidden = false;
                     const native = row.querySelector('.create-v2__language-native');
@@ -67,8 +206,10 @@ try:
                     expect(page.locator('#create-v2-selected-language')).to_have_attribute('data-language', code)
                     page.locator('[data-step-target="1"]').click()
                     page.locator('#create-v2-language-search').fill('')
+                check_song_details(page, languages, output, width, direction)
+                check_word_guidance(page, output, width, direction)
                 assert not errors
-                print(f'PASS {width}/{direction}: all 13 language rows native-left/English/check-right; native RTL retained; Arabic/Dari/Farsi/Urdu/Pashto search and selection; no overflow/JS exceptions')
+                print(f'PASS {width}/{direction}: all 13 language rows native-left/English/check-right; native RTL retained; Arabic/Dari/Farsi/Urdu/Pashto search and selection; lyrics chip and draft preservation; Pashto/Urdu/English lengths; word count, advisory, draft and Admin limit; no overflow/JS exceptions')
                 context.close()
         browser.close()
 except Exception as e:

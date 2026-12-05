@@ -2,6 +2,21 @@ export function countLyricsCharacters(text, config) {
     return [...withoutLyricsMarks(text, config)].length;
 }
 
+const wordSegmenter = typeof Intl.Segmenter === 'function' ? new Intl.Segmenter(undefined, {granularity: 'word'}) : null;
+
+export function countLyricsWords(text) {
+    const lyrics = text.replace(/\[\s*(?:intro|verse|(?:pre[- ]|post[- ])?chorus|bridge|instrumental(?:\s+break)?|interlude|refrain|hook|solo|outro)(?:\s+[\p{Nd}]+)?\s*\]/giu, ' ');
+    if (wordSegmenter) {
+        let count = 0;
+        for (const segment of wordSegmenter.segment(lyrics)) {
+            if (segment.isWordLike) count++;
+        }
+        return count;
+    }
+
+    return (lyrics.match(/[\p{L}\p{N}][\p{L}\p{N}\p{M}\u200c\u200d]*(?:['’][\p{L}\p{N}][\p{L}\p{N}\p{M}\u200c\u200d]*)*/gu) || []).length;
+}
+
 function withoutLyricsMarks(text, config) {
     return text.replace(new RegExp(`[${config.ignoredCharacterRanges}]`, 'gu'), '');
 }
@@ -67,6 +82,15 @@ function initCreateV2(root) {
     const selectedVoiceInput = () => wizard.querySelector('[name="voice"]:checked');
     const selectedVoice = () => selectedVoiceInput()?.value || 'no_preference';
     const threeMinuteLanguages = JSON.parse(root.dataset.threeMinuteLanguages || JSON.stringify(Object.keys(languages)));
+    const languageSupport = JSON.parse(root.dataset.languageSupport);
+    const wordLimits = JSON.parse(root.dataset.wordLimits);
+    const wordLengths = JSON.parse(root.dataset.wordLengthLabels);
+    const chooseLongerLabels = JSON.parse(root.dataset.chooseLongerLabels);
+    const wordFit = root.querySelector('#create-v2-word-fit');
+    const wordWarning = root.querySelector('#create-v2-word-warning');
+    const wordWarningText = root.querySelector('#create-v2-word-warning-text');
+    const chooseLonger = root.querySelector('#create-v2-choose-longer');
+    let wordCount = 0;
     const defaultLength = language => language === 'ps' ? '30' : '60';
     const read = key => { try { return JSON.parse(sessionStorage.getItem(key) || 'null'); } catch { return null; } };
     const write = (key, value) => { try { sessionStorage.setItem(key, JSON.stringify(value)); } catch { /* The form remains usable without storage. */ } };
@@ -162,9 +186,28 @@ function initCreateV2(root) {
         form.querySelector('[name=quoted_cost]').value = form.dataset.actionCost;
         root.querySelector('#create-v2-uses-balance').textContent = root.dataset.usesTemplate.replace('__CREDITS__', cost).replace('__BALANCE__', Math.max(0, Number(form.dataset.spendableBalance) - cost));
     }
+    function updateWordGuidance() {
+        const target = lengthInputs.find(input => wordCount <= wordLimits[input.value]);
+        const fitText = target ? wordFit.dataset.fit.replace('__LENGTH__', wordLengths[target.value]) : wordFit.dataset.long;
+        wordFit.textContent = fitText.replace('__COUNT__', wordCount);
+        wordFit.hidden = wordCount === 0;
+
+        const chosen = selectedLength();
+        wordWarning.hidden = wordCount <= wordLimits[chosen];
+        if (wordWarning.hidden) return;
+        wordWarningText.textContent = wordWarningText.dataset.template.replace('__LENGTH__', wordLengths[chosen]);
+        const longer = lengthInputs.find(input => Number(input.value) > Number(chosen) && !input.disabled);
+        chooseLonger.hidden = !longer;
+        if (longer) {
+            chooseLonger.dataset.length = longer.value;
+            chooseLonger.textContent = chooseLongerLabels[longer.value];
+        }
+    }
     function updateLength() {
-        const ps = selectedLanguage() === 'ps';
-        const allowThreeMinutes = threeMinuteLanguages.includes(selectedLanguage());
+        const language = selectedLanguage();
+        const ps = language === 'ps';
+        const experimental = languageSupport[language] === 'experimental';
+        const allowThreeMinutes = threeMinuteLanguages.includes(language);
         const longest = lengthInputs.find(input => input.value === '180');
         if (longest) {
             longest.disabled = !allowThreeMinutes;
@@ -172,17 +215,14 @@ function initCreateV2(root) {
         }
         const writerLongest = root.querySelector('[data-writer-length="180"]');
         if (writerLongest) writerLongest.disabled = !allowThreeMinutes;
+        root.querySelector('#create-v2-pashto').dataset.lengthSupport = languageSupport[language];
         root.querySelector('#create-v2-pashto-notice').hidden = !ps;
-        root.querySelectorAll('[data-length-tag]').forEach(label => { label.textContent = ps ? (label.dataset.lengthTag === '30' ? 'Recommended' : 'Experimental') : ({30: 'Short', 60: 'Recommended', 180: 'Full song'}[label.dataset.lengthTag]); });
-        root.querySelectorAll('[data-length-description]').forEach(label => {
-            const seconds = label.dataset.lengthDescription;
-            if (seconds === '180' && !allowThreeMinutes) {
-                label.textContent = 'Unavailable for this language.';
-                return;
-            }
-            label.textContent = ps && seconds !== '30' ? (seconds === '60' ? 'Longer songs may have less accurate pronunciation and accent.' : 'Pronunciation and accent may vary more.') : ({30: 'A short, focused song.', 60: 'A little more room for your words.', 180: 'A full song with room to unfold.'}[seconds]);
+        root.querySelectorAll('[data-length-tag], [data-length-description]').forEach(label => {
+            label.textContent = label.dataset.lengthDescription === '180' && !allowThreeMinutes
+                ? 'Unavailable for this language.'
+                : label.dataset[ps && label.dataset.lengthDescription ? 'pashto' : (experimental ? 'experimental' : 'standard')];
         });
-        syncWriter(); updateCost(); updateReview();
+        updateWordGuidance(); syncWriter(); updateCost(); updateReview();
     }
     function updateReview() {
         const styleLabel = style.selectedOptions[0]?.textContent || 'Let Shrang choose';
@@ -210,6 +250,10 @@ function initCreateV2(root) {
         selectedCard.dataset.language = selectedLanguage();
         root.querySelector('#create-v2-selected-native').textContent = languages[selectedLanguage()].native;
         root.querySelector('#create-v2-selected-english').textContent = languages[selectedLanguage()].english;
+        root.querySelector('#create-v2-lyrics-language-native').textContent = languages[selectedLanguage()].native;
+        root.querySelector('#create-v2-lyrics-language-english').textContent = languages[selectedLanguage()].english;
+        const lyricsHelp = root.querySelector('#create-v2-lyrics-language-help');
+        lyricsHelp.textContent = lyricsHelp.dataset.template.replace('__LANGUAGE__', languages[selectedLanguage()].english);
         filterLanguages();
         updateLength();
     }
@@ -309,6 +353,8 @@ function initCreateV2(root) {
         });
     }
     function updateLyrics() {
+        wordCount = countLyricsWords(lyrics.value);
+        updateWordGuidance();
         root.querySelector('#create-v2-lyrics-count').textContent = countLyricsCharacters(lyrics.value, config);
         lyrics.dir = 'auto'; lyrics.dataset.arabic = String(/\p{Script=Arabic}/u.test(lyrics.value));
         root.querySelector('#create-v2-lyrics-error').hidden = true;
@@ -390,6 +436,17 @@ function initCreateV2(root) {
         lengths[selectedLanguage()] = input.value; updateLength(); persist();
         if (selectedLanguage() === 'ps') capture('pashto_option_selected', {language: 'ps', pashto_option: {30: 'dev_clip_30', 60: 'dev_pro_60', 180: 'dev_pro_180'}[input.value]});
     }));
+    chooseLonger.addEventListener('click', () => {
+        const longer = lengthInputs.find(input => input.value === chooseLonger.dataset.length);
+        if (longer && !longer.disabled) {
+            longer.click();
+            longer.closest('label').scrollIntoView({block: 'nearest'});
+        }
+    });
+    root.querySelector('#create-v2-shorten-lyrics').addEventListener('click', () => {
+        go(2);
+        lyrics.focus({preventScroll: true});
+    });
     lyrics.addEventListener('input', () => { decision.value = ''; updateLyrics(); evaluateMismatch(); persist(); });
     root.querySelector('#create-v2-switch').addEventListener('click', () => {
         capture('mismatch_switched', {detected_script: mismatch.dataset.detected, selected_language: selectedLanguage()});

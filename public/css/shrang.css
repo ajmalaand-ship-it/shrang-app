@@ -2236,6 +2236,11 @@ input[type="password"] {
 .create-v2 .create-v2__length-main { display: flex; gap: .65rem; align-items: center; padding-inline-end: 1.25rem; }
 .create-v2 .create-v2__length-main > strong { font-size: 1rem; }
 .create-v2 .create-v2__length-tag { font-size: .63rem; font-weight: 600; padding: .2rem .5rem; color: var(--sh-orange-light); background: var(--sh-dark-3); border-radius: var(--sh-radius-pill); }
+.create-v2 .create-v2__lyrics-language { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-block: .55rem .35rem; }
+.create-v2 .create-v2__lyrics-language-chip { display: inline-flex; align-items: center; gap: .5rem; max-width: 100%; padding: .2rem .7rem; border: 1px solid var(--sh-orange); border-radius: var(--sh-radius-pill); }
+.create-v2 .create-v2__lyrics-language .sh-btn { min-height: 44px; }
+.create-v2 [data-length-support="experimental"] .create-v2__length-tag { color: #ffcf80; background: #493413; }
+.create-v2 [data-length-support="experimental"] [data-length-tag="30"] { color: #93e6b0; background: #173a29; }
 .create-v2 [data-length-description] { color: var(--sh-text-muted); font-size: .78rem; line-height: 1.65; }
 .create-v2 .create-v2__option-cost { font-size: .8rem; font-weight: 600; color: var(--sh-text); }
 .create-v2 .create-v2__review { margin-top: 1.7rem; border: 1px solid var(--sh-border); border-radius: var(--sh-radius); background: var(--sh-dark-2); overflow: hidden; }

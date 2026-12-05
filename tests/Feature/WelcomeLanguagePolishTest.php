@@ -19,8 +19,9 @@ final class WelcomeLanguagePolishTest extends TestCase
     {
         parent::setUp();
         $this->assertIsolatedTestDatabase();
-        config(['app.key' => str_repeat('W', 32), 'view.compiled' => '/tmp/shrang-welcome-polish-views', 'analytics.posthog_token' => null, 'logging.default' => 'null']);
-        if (! is_dir('/tmp/shrang-welcome-polish-views')) mkdir('/tmp/shrang-welcome-polish-views', 0700);
+        $viewPath = sys_get_temp_dir().'/shrang-welcome-polish-views';
+        config(['app.key' => str_repeat('W', 32), 'view.compiled' => $viewPath, 'analytics.posthog_token' => null, 'logging.default' => 'null']);
+        if (! is_dir($viewPath)) mkdir($viewPath, 0700);
         Schema::dropAllTables();
         foreach (glob(database_path('migrations/*.php')) as $path) {
             if (basename($path) !== '2026_06_13_000000_add_uploaded_video_to_media_assets_type.php') (require $path)->up();
@@ -87,6 +88,85 @@ final class WelcomeLanguagePolishTest extends TestCase
         $user->forceFill(['email_verified_at' => null, 'signup_bonus_status' => 'legacy'])->save();
         $this->assertStringNotContainsString('free credits', $mail->render());
         $this->assertStringContainsString('28 free credits', (new WelcomeMail($user, 28))->render());
+    }
+
+    public function test_create_restores_song_language_chip_and_pashto_lengths(): void
+    {
+        $user = User::factory()->create(['is_active' => true, 'credit_balance' => 100, 'role' => 'admin']);
+        $this->actingAs($user)->withSession(['_old_input' => ['language' => 'ps']])->get(route('create'))
+            ->assertOk()
+            ->assertSeeText('پښتو')
+            ->assertSeeText('Paste or write your poem in Pashto.')
+            ->assertSee('id="create-v2-pashto" data-length-support="experimental"', false)
+            ->assertSee('name="song_length" value="30" checked', false)
+            ->assertSeeText('Short and clear. Great for social media.')
+            ->assertSee('data-length-tag="30" data-experimental="Recommended"', false)
+            ->assertSee('data-length-tag="60" data-experimental="Experimental"', false)
+            ->assertSeeText('A complete short song. Pronunciation is improving but not perfect.')
+            ->assertSeeText('Full song. Pronunciation and accent may vary more.');
+    }
+
+    public function test_admin_support_level_controls_song_length_guidance(): void
+    {
+        $admin = User::factory()->create(['is_active' => true, 'credit_balance' => 100, 'role' => 'admin']);
+        $this->actingAs($admin);
+
+        $settings = app(AdminSettingsService::class);
+        $levels = $settings->songLanguageSupport();
+        $this->assertSame(
+            ['en', 'hi', 'de', 'es', 'fr', 'pt', 'ja', 'ko'],
+            array_keys(array_filter($levels, fn ($level) => $level === 'supported')),
+        );
+        $this->assertSame(['ps', 'fa_af', 'fa_ir', 'ur', 'ar'], array_keys(array_filter($levels, fn ($level) => $level === 'experimental')));
+
+        $this->assertSongLengthGuidance('ur', 'experimental', 'Experimental', 'Pronunciation is improving but not perfect.');
+        $this->assertSongLengthGuidance('en', 'supported', 'Recommended', 'A little more room for your words.');
+        $this->get(route('admin.ai.index'))->assertOk()->assertSeeText('Song language support')->assertSee('name="support_levels[ur]"', false);
+
+        $levels['ur'] = 'supported';
+        $this->post(route('admin.ai.update'), [
+            'key' => AdminSettingsService::SONG_LANGUAGE_SUPPORT,
+            'support_levels' => $levels,
+        ])->assertSessionHasNoErrors()->assertRedirect(route('admin.ai.index'))
+            ->assertSessionHas('success', 'Song language support saved.');
+        $this->assertSame($levels, $settings->songLanguageSupport());
+
+        $this->assertSongLengthGuidance('ur', 'supported', 'Recommended', 'A little more room for your words.');
+        $this->assertSongLengthGuidance('ps', 'experimental', 'Experimental', 'A complete short song. Pronunciation is improving but not perfect.');
+    }
+
+    public function test_admin_word_limits_are_saved_and_passed_to_create(): void
+    {
+        $admin = User::factory()->create(['is_active' => true, 'credit_balance' => 100, 'role' => 'admin']);
+        $this->actingAs($admin);
+        $settings = app(AdminSettingsService::class);
+        $this->assertSame([30 => 30, 60 => 50, 180 => 150], $settings->lyricWordLimits());
+        $this->get(route('admin.ai.index'))->assertOk()->assertSeeText('Words that fit');
+
+        $request = ['key' => AdminSettingsService::LYRIC_WORD_LIMITS, 'word_limits' => [30 => '30', 60 => '65', 180 => '150']];
+        $this->post(route('admin.ai.update'), $request)->assertSessionHasNoErrors()
+            ->assertRedirect(route('admin.ai.index'))->assertSessionHas('success', 'Word limits saved.');
+        $this->assertSame([30 => 30, 60 => 65, 180 => 150], $settings->lyricWordLimits());
+        $response = $this->get(route('create'))->assertOk()
+            ->assertSee("data-word-limits='".json_encode([30 => 30, 60 => 65, 180 => 150])."'", false);
+        if ($file = getenv('SHRANG_LANGUAGE_LAYOUT_HTML')) {
+            file_put_contents(dirname($file).'/create-custom-word-limits.html', $response->getContent());
+        }
+
+        $request['word_limits'][60] = 0;
+        $this->post(route('admin.ai.update'), $request)->assertSessionHasErrors('word_limits.60');
+        $this->assertSame(65, $settings->lyricWordLimits()[60]);
+    }
+
+    private function assertSongLengthGuidance(string $language, string $level, string $tag, string $hint): void
+    {
+        $response = $this->withSession(['_old_input' => ['language' => $language]])->get(route('create'))->assertOk();
+        $dom = new \DOMDocument();
+        @$dom->loadHTML($response->getContent());
+        $xpath = new \DOMXPath($dom);
+        $this->assertSame($level, $xpath->evaluate('string(//*[@id="create-v2-pashto"]/@data-length-support)'));
+        $this->assertSame($tag, $xpath->evaluate('string(//*[@data-length-tag="60"])'));
+        $this->assertSame($hint, $xpath->evaluate('string(//*[@data-length-description="60"])'));
     }
 
     public function test_email_and_create_use_same_thirteen_languages_and_only_native_name_has_auto_direction(): void

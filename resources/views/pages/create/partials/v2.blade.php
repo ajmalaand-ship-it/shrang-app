@@ -9,6 +9,9 @@
     $lengthLanguage = old('language', $defaultSongLanguage);
     if (! is_string($lengthLanguage) || ! isset($v2Languages[$lengthLanguage])) $lengthLanguage = $defaultSongLanguage;
 
+    $supportLevels = app(\App\Services\AdminSettingsService::class)->songLanguageSupport();
+    $lengthSupport = $supportLevels[$lengthLanguage];
+
     $threeMinuteLanguages = app(\App\Services\AdminSettingsService::class)->threeMinuteLanguages();
     $initialLength = (int) old('song_length', old('pashto_mode') ? array_search(old('pashto_mode'), \App\Services\AI\LyriaModeResolver::SONG_LENGTH_MODES, true) : ($lengthLanguage === 'ps' ? 30 : 60));
     if (! isset($songLengthCosts[$initialLength])) $initialLength = $lengthLanguage === 'ps' ? 30 : 60;
@@ -23,9 +26,12 @@
     $safeOld = fn ($key, $default = '') => is_scalar(old($key, $default)) ? old($key, $default) : $default;
 @endphp
 <div class="create-v2" id="create-v2"
-     data-detector='@json($languageDetectorConfig)' data-styles='@json($v2Styles)' data-languages='@json($v2Languages)' data-three-minute-languages='@json($threeMinuteLanguages)'
+     data-detector='@json($languageDetectorConfig)' data-styles='@json($v2Styles)' data-languages='@json($v2Languages)' data-three-minute-languages='@json($threeMinuteLanguages)' data-language-support='@json($supportLevels)'
      data-lyrics-timeouts='@json(app(\App\Services\AdminSettingsService::class)->lyricsTimeouts())' data-lyrics-timeout-margin="{{ \App\Services\AdminSettingsService::LYRICS_TIMEOUT_MARGIN }}"
      data-lyrics-url="{{ route('create.lyrics') }}" data-writer-enabled="{{ $lyricsWriterEnabled ? '1' : '0' }}"
+     data-word-limits='@json(app(\App\Services\AdminSettingsService::class)->lyricWordLimits())'
+     data-word-length-labels='@json(__('ui.create_v2.lyrics_word_fit_lengths', [], 'en'))'
+     data-choose-longer-labels='@json(__('ui.create_v2.lyrics_choose_longer', [], 'en'))'
      data-writer-text='@json(\Illuminate\Support\Facades\Lang::get('ui.lyrics_writer', [], 'en'))'
      data-bed-price-template="{{ __('ui.create_v2.create_bed_for_credits',['credits'=>'__CREDITS__']) }}" data-pricing-url="{{ route('create.pricing') }}" data-price-changed="{{ __('ui.pricing_live.changed') }}" data-price-unavailable="{{ __('ui.pricing_live.unavailable') }}" data-length-costs='@json($songLengthCosts)' data-error-step="{{ $errorStep }}" data-error-fields='@json($errors->keys())'
      data-old-fields='@json(array_keys(session()->getOldInput()))' data-draft-key="shrang.createV2.wizard.{{ auth()->id() }}"
@@ -67,7 +73,16 @@
                 <button type="button" class="sh-btn sh-btn--ghost create-v2__bed-link" id="create-v2-open-bed">Make background music instead <span aria-hidden="true">→</span></button>
             </section>
             <section class="create-v2__step" data-step="2" aria-labelledby="create-v2-heading-2" hidden>
-                <h2 id="create-v2-heading-2" tabindex="-1">Your lyrics</h2><p class="create-v2__subtitle">Paste or write your poem or lyrics.</p>
+                <h2 id="create-v2-heading-2" tabindex="-1">Your lyrics</h2>
+                <div class="create-v2__lyrics-language">
+                    <span class="create-v2__lyrics-language-chip" dir="ltr">
+                        <span class="create-v2__language-native" id="create-v2-lyrics-language-native" dir="auto">{{ $v2Languages[$lengthLanguage]['native'] }}</span>
+                        <span id="create-v2-lyrics-language-english">{{ $v2Languages[$lengthLanguage]['english'] }}</span>
+                    </span>
+                    <button type="button" class="sh-btn sh-btn--ghost" data-edit-step="1">{{ __('ui.create_v2.lyrics_language_change', [], 'en') }}</button>
+                </div>
+                <p class="create-v2__subtitle" id="create-v2-lyrics-language-help"
+                   data-template="{{ __('ui.create_v2.lyrics_language_help', ['language' => '__LANGUAGE__'], 'en') }}">{{ __('ui.create_v2.lyrics_language_help', ['language' => $v2Languages[$lengthLanguage]['english']], 'en') }}</p>
                 @if($lyricsWriterEnabled)
                 <div class="create-v2__lyrics-tabs" role="tablist" aria-label="Lyrics source">
                     <button type="button" class="sh-btn sh-btn--secondary" id="create-v2-tab-have" role="tab" aria-selected="true" aria-controls="create-v2-lyrics-editor">{{ __('ui.lyrics_writer.have', [], 'en') }}</button>
@@ -86,6 +101,9 @@
                 <p id="create-v2-written" class="create-v2__written" role="status" hidden>{{ __('ui.lyrics_writer.written', [], 'en') }}</p>
                 <label for="create-v2-lyrics" class="create-v2__sr-only">Your lyrics</label><textarea id="create-v2-lyrics" name="lyrics" class="sh-textarea create-v2__lyrics" rows="12" data-character-limit="{{ $lyricsMax }}" dir="auto" placeholder="Paste or write your lyrics here…" data-ph-sensitive>{{ $safeOld('lyrics') }}</textarea>
                 <p class="create-v2__lyrics-meta"><span id="create-v2-lyrics-count">0</span> / <span id="create-v2-lyrics-limit">{{ $lyricsMax }}</span></p><p id="create-v2-lyrics-error" class="create-v2__inline-error" role="alert" hidden>Please add your lyrics to continue.</p>
+                <p class="create-v2__lyrics-meta" id="create-v2-word-fit" hidden
+                   data-fit="{{ __('ui.create_v2.lyrics_word_fit', ['count' => '__COUNT__', 'length' => '__LENGTH__'], 'en') }}"
+                   data-long="{{ __('ui.create_v2.lyrics_word_fit_long', ['count' => '__COUNT__'], 'en') }}"></p>
                 <div class="create-v2__mismatch" id="create-v2-mismatch" role="status" hidden><p id="create-v2-mismatch-text"></p><div class="create-v2__mismatch-actions"><button type="button" class="sh-btn sh-btn--secondary" id="create-v2-switch">Change language</button><button type="button" class="sh-btn sh-btn--ghost" id="create-v2-continue">Continue anyway</button></div></div>
                 </div>
             </section>
@@ -112,8 +130,35 @@
             </section>
             <section class="create-v2__step" data-step="5" aria-labelledby="create-v2-heading-5" hidden>
                 <h2 id="create-v2-heading-5" tabindex="-1">Song length</h2><p class="create-v2__subtitle">Longer songs use more credits.</p>
-                <div id="create-v2-pashto" data-old-length="{{ $oldLength }}"><div class="create-v2__pashto-notice" id="create-v2-pashto-notice" @if($lengthLanguage !== 'ps') hidden @endif>{{ __('ui.create_v2.pashto_notice') }}</div>
-                    <div class="create-v2__option-grid">@foreach([30, 60, 180] as $seconds)<label class="create-v2__option-card"><input type="radio" name="song_length" value="{{ $seconds }}" @checked($initialLength === $seconds)><span class="create-v2__length-main"><strong>{{ $seconds === 180 ? '3 minutes' : $seconds.' seconds' }}</strong><span class="create-v2__length-tag" data-length-tag="{{ $seconds }}">{{ $lengthLanguage === 'ps' ? ($seconds === 30 ? 'Recommended' : 'Experimental') : ([30=>'Short',60=>'Recommended',180=>'Full song'][$seconds]) }}</span></span><span data-length-description="{{ $seconds }}">{{ $lengthLanguage === 'ps' && $seconds > 30 ? __($seconds === 60 ? 'ui.create_v2.pashto_experimental_warning' : 'ui.create_v2.length_180_warning') : ([30=>'A short, focused song.',60=>'A little more room for your words.',180=>'A full song with room to unfold.'][$seconds]) }}</span><strong class="create-v2__option-cost">{{ $songLengthCosts[$seconds] }} credits</strong><span class="create-v2__check" aria-hidden="true">✓</span></label>@endforeach</div>
+                <div class="create-v2__mismatch" id="create-v2-word-warning" hidden>
+                    <p id="create-v2-word-warning-text" role="status"
+                       data-template="{{ __('ui.create_v2.lyrics_length_warning', ['length' => '__LENGTH__'], 'en') }}"></p>
+                    <div class="create-v2__mismatch-actions">
+                        <button type="button" class="sh-btn sh-btn--secondary" id="create-v2-choose-longer" hidden></button>
+                        <button type="button" class="sh-btn sh-btn--ghost" id="create-v2-shorten-lyrics">{{ __('ui.create_v2.lyrics_shorten', [], 'en') }}</button>
+                    </div>
+                    <small>{{ __('ui.create_v2.lyrics_length_continue', [], 'en') }}</small>
+                </div>
+                <div id="create-v2-pashto" data-length-support="{{ $lengthSupport }}" data-old-length="{{ $oldLength }}"><div class="create-v2__pashto-notice" id="create-v2-pashto-notice" @if($lengthLanguage !== 'ps') hidden @endif>{{ __('ui.create_v2.pashto_notice') }}</div>
+                    <div class="create-v2__option-grid">
+                        @foreach([30 => ['Short', 'A short, focused song.'], 60 => ['Recommended', 'A little more room for your words.'], 180 => ['Full song', 'A full song with room to unfold.']] as $seconds => [$tag, $hint])
+                            @php
+                                $experimentalTag = __('ui.create_v2.experimental_length_'.($seconds === 30 ? 'recommended' : 'experimental'), [], 'en');
+                                $experimentalHint = __('ui.create_v2.experimental_length_hint_'.$seconds, [], 'en');
+                                $pashtoHint = __('ui.create_v2.pashto_length_hint_'.$seconds, [], 'en');
+                            @endphp
+                            <label class="create-v2__option-card">
+                                <input type="radio" name="song_length" value="{{ $seconds }}" @checked($initialLength === $seconds)>
+                                <span class="create-v2__length-main">
+                                    <strong>{{ $seconds === 180 ? '3 minutes' : $seconds.' seconds' }}</strong>
+                                    <span class="create-v2__length-tag" data-length-tag="{{ $seconds }}" data-experimental="{{ $experimentalTag }}" data-standard="{{ $tag }}">{{ $lengthSupport === 'experimental' ? $experimentalTag : $tag }}</span>
+                                </span>
+                                <span data-length-description="{{ $seconds }}" data-pashto="{{ $pashtoHint }}" data-experimental="{{ $experimentalHint }}" data-standard="{{ $hint }}">{{ $lengthLanguage === 'ps' ? $pashtoHint : ($lengthSupport === 'experimental' ? $experimentalHint : $hint) }}</span>
+                                <strong class="create-v2__option-cost">{{ $songLengthCosts[$seconds] }} credits</strong>
+                                <span class="create-v2__check" aria-hidden="true">✓</span>
+                            </label>
+                        @endforeach
+                    </div>
                 </div>
             </section>
             <section class="create-v2__step" data-step="6" aria-labelledby="create-v2-heading-6" hidden>
