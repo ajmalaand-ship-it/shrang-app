@@ -47,8 +47,6 @@
     <div class="sh-card__header" id="admin-experiments-heading">Admin tests and experiments</div>
     <div class="sh-card__body">
         <p><a href="{{ route('admin.jobs.index', ['source' => 'admin_experiment']) }}">{{ $stats['experiment_jobs_today'] }} tagged test jobs today</a></p>
-        <a href="{{ route('admin.voice-test.index') }}">Voice test</a> ·
-        <a href="{{ route('admin.lyric-sync-test.index') }}">Lyric sync test</a>
     </div>
 </section>
 

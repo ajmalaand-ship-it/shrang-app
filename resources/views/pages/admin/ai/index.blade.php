@@ -47,6 +47,53 @@
         </div>
     </form>
 
+    <form method="POST" action="{{ route('admin.ai.update') }}" class="sh-card">
+        <div class="sh-card__body">
+            @csrf
+            <input type="hidden" name="key" value="{{ \App\Services\AdminSettingsService::SONG_LANGUAGE_SUPPORT }}">
+            <h2>Song language support</h2>
+            <p>Sets the length guidance shown when creating a song.</p>
+            @php
+                $supportLevels = app(\App\Services\AdminSettingsService::class)->songLanguageSupport();
+            @endphp
+            @if ($errors->has('support_levels') || $errors->has('support_levels.*'))
+                <p class="sh-notice sh-notice--danger" role="alert">Choose Supported or Experimental for every song language.</p>
+            @endif
+            @foreach ($names as $code => $language)
+                <div class="sh-field">
+                    <label class="sh-label" for="song-language-support-{{ $code }}">{{ $language['english'] }}</label>
+                    <span>Experimental</span>
+                    <input type="hidden" name="support_levels[{{ $code }}]" value="experimental">
+                    <input type="checkbox" role="switch" id="song-language-support-{{ $code }}"
+                           aria-label="{{ $language['english'] }} is supported"
+                           name="support_levels[{{ $code }}]" value="supported"
+                           @checked(old('support_levels.'.$code, $supportLevels[$code]) === 'supported')>
+                    <span>Supported</span>
+                </div>
+            @endforeach
+            <button class="sh-btn sh-btn--primary" type="submit">Save language support</button>
+        </div>
+    </form>
+
+    <form method="POST" action="{{ route('admin.ai.update') }}" class="sh-card">
+        <div class="sh-card__body">
+            @csrf
+            <input type="hidden" name="key" value="{{ \App\Services\AdminSettingsService::LYRIC_WORD_LIMITS }}">
+            <h2>{{ __('ui.create_v2.lyrics_word_limits_title', [], 'en') }}</h2>
+            @php($wordLimits = app(\App\Services\AdminSettingsService::class)->lyricWordLimits())
+            @foreach (__('ui.create_v2.lyrics_word_limits_durations', [], 'en') as $seconds => $label)
+                <div class="sh-field">
+                    <label class="sh-label" for="word-limit-{{ $seconds }}">{{ $label }}</label>
+                    <input class="sh-input" type="number" min="1" step="1" required id="word-limit-{{ $seconds }}"
+                           name="word_limits[{{ $seconds }}]" value="{{ old('word_limits.'.$seconds, $wordLimits[$seconds]) }}">
+                    @error('word_limits.'.$seconds)<p class="sh-notice sh-notice--danger" role="alert">{{ $message }}</p>@enderror
+                </div>
+            @endforeach
+            @error('word_limits')<p class="sh-notice sh-notice--danger" role="alert">{{ $message }}</p>@enderror
+            <button class="sh-btn sh-btn--primary" type="submit">{{ __('ui.create_v2.lyrics_word_limits_save', [], 'en') }}</button>
+        </div>
+    </form>
+
     <div class="sh-card" style="margin-bottom:1.5rem;">
         <div class="sh-card__body">
             <p style="margin:0;">
@@ -105,6 +152,31 @@
                                 </select>
                                 <button type="submit" class="sh-btn sh-btn--sm sh-btn--primary">Save</button>
                             </form>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td id="short-song-intro-label">Intro before vocals</td>
+                        <td>
+                            <form method="POST" action="{{ route('admin.ai.update') }}" aria-labelledby="short-song-intro-label" style="display:flex;flex-wrap:wrap;align-items:center;gap:1rem;">
+                                @csrf
+                                <input type="hidden" name="key" value="short_song_intro">
+                                @foreach ($shortIntroLengths as $seconds => $enabled)
+                                    <label>
+                                        <input type="hidden" name="lengths[{{ $seconds }}]" value="0">
+                                        <input type="checkbox" role="switch" name="lengths[{{ $seconds }}]" value="1" @checked(old("lengths.$seconds", $enabled))>
+                                        {{ $seconds }} seconds
+                                    </label>
+                                @endforeach
+                                <label for="short-song-intro-seconds">Intro seconds
+                                    <input type="number" class="sh-input" id="short-song-intro-seconds" name="intro_seconds"
+                                        value="{{ old('intro_seconds', $shortIntroSeconds) }}" min="4" max="6" step="1" required style="width:5rem;"
+                                        @if(session('short_intro_error')) aria-describedby="short-song-intro-error" @endif>
+                                </label>
+                                <button type="submit" class="sh-btn sh-btn--sm sh-btn--primary">Save</button>
+                            </form>
+                            @if(session('short_intro_error'))
+                                <p class="sh-notice sh-notice--danger" id="short-song-intro-error" role="alert">{{ session('short_intro_error') }}</p>
+                            @endif
                         </td>
                     </tr>
                     <tr>

@@ -4,8 +4,10 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\AdminSetting;
 use App\Services\AdminSettingsService;
+use App\Services\LanguageService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class AiSettingsController extends Controller
@@ -28,11 +30,32 @@ class AiSettingsController extends Controller
             'lyrics_rate_limit_per_hour' => $this->settings->lyricsRateLimit(),
             'lyrics_provider_overrides' => $this->settings->get('lyrics_provider_overrides', []),
         ];
-        return view('pages.admin.ai.index', ['songMode'=>$songMode,'bedMode'=>$bedMode,'lyricsSettings'=>$lyricsSettings,'coverSettings'=>['auto_cover_enabled'=>$this->settings->autoCoverEnabled(),'credit_cost_cover_new'=>$this->settings->newCoverCost(),'cover_model'=>$this->settings->coverModel()]]);
+        return view('pages.admin.ai.index', ['songMode'=>$songMode,'bedMode'=>$bedMode,'shortIntroLengths'=>$this->settings->shortIntroLengths(),'shortIntroSeconds'=>$this->settings->shortIntroSeconds(),'lyricsSettings'=>$lyricsSettings,'coverSettings'=>['auto_cover_enabled'=>$this->settings->autoCoverEnabled(),'credit_cost_cover_new'=>$this->settings->newCoverCost(),'cover_model'=>$this->settings->coverModel()]]);
     }
 
     public function update(Request $request): RedirectResponse
     {
+        if ($request->input('key') === AdminSettingsService::LYRIC_WORD_LIMITS) {
+            $limits = $request->validate([
+                'word_limits' => ['required', 'array:30,60,180'],
+                'word_limits.30' => ['required', 'integer', 'min:1'],
+                'word_limits.60' => ['required', 'integer', 'min:1'],
+                'word_limits.180' => ['required', 'integer', 'min:1'],
+            ])['word_limits'];
+            $this->settings->saveLyricWordLimits(array_map('intval', $limits), (string) $request->user()->id);
+
+            return redirect()->route('admin.ai.index')->with('success', __('ui.create_v2.lyrics_word_limits_saved', [], 'en'));
+        }
+        if ($request->input('key') === AdminSettingsService::SONG_LANGUAGE_SUPPORT) {
+            $languages = implode(',', LanguageService::GENERATION);
+            $levels = $request->validate([
+                'support_levels' => ['required', 'array:'.$languages, 'required_array_keys:'.$languages],
+                'support_levels.*' => ['required', 'in:supported,experimental'],
+            ])['support_levels'];
+            $this->settings->saveSongLanguageSupport($levels, (string) $request->user()->id);
+
+            return redirect()->route('admin.ai.index')->with('success', 'Song language support saved.');
+        }
         if ($request->input('key') === AdminSettingsService::THREE_MINUTE_LANGUAGES) {
             $request->merge(['languages' => $request->input('languages', [])]);
             $allowed = $request->validate([
@@ -68,6 +91,37 @@ class AiSettingsController extends Controller
             }
 
             return redirect()->route('admin.ai.index')->with('success', 'New voice choices updated.');
+        }
+        if ($request->input('key') === AdminSettingsService::SHORT_SONG_INTRO) {
+            try {
+                $validated = $request->validate([
+                    'lengths' => ['required', 'array:30,60'],
+                    'lengths.30' => ['required', 'boolean'],
+                    'lengths.60' => ['required', 'boolean'],
+                    'intro_seconds' => ['required', 'integer', 'min:4', 'max:6'],
+                ], [
+                    'intro_seconds.required' => 'Enter an intro length from 4 to 6 seconds.',
+                    'intro_seconds.integer' => 'Intro seconds must be a whole number from 4 to 6.',
+                    'intro_seconds.min' => 'Intro seconds must be between 4 and 6.',
+                    'intro_seconds.max' => 'Intro seconds must be between 4 and 6.',
+                ]);
+            } catch (ValidationException $error) {
+                if ($request->expectsJson()) {
+                    throw $error;
+                }
+
+                return redirect()->route('admin.ai.index')
+                    ->withErrors($error->validator)
+                    ->withInput($request->only('lengths', 'intro_seconds'))
+                    ->with('short_intro_error', $error->validator->errors()->first());
+            }
+            $this->settings->saveShortIntroLengths(
+                array_map(fn ($enabled) => (bool) $enabled, $validated['lengths']),
+                (string) $request->user()->id,
+                (int) $validated['intro_seconds'],
+            );
+
+            return redirect()->route('admin.ai.index')->with('success', 'Intro settings saved.');
         }
         if ($request->input('key') === 'cover_settings') return $this->updateCover($request);
         if ($request->input('key') === 'lyrics_settings') return $this->updateLyrics($request);
