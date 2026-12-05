@@ -109,6 +109,12 @@ Stop and ask Ajmal if:
 - Keep OS automatic cleanup enabled; preserve the global 10-day `/tmp` rule. No blanket deletion, competing tmpwatch cron, or aggressive worktree aging policy.
 - Capacity recovery/worktree policy is protected. The later deployed owner-alert system covers important high-disk conditions; consult the Master Record for its scope and remaining limits. This policy does not authorize deployment or a new monitoring project.
 
+## One temporary build copy
+
+For every change, build and test in one temporary copy outside the live folder. When tests pass, move the change into `/home/shrang/laravel-app`, preserve required evidence, then delete the temporary copy and remove its worktree if registered. Keep only the newest smoke evidence folder. After a task, keep only the newest evidence folder in /home/shrang/worktree-evidence/; delete older ones. Preserve backups of removed features, user files, logs and environment files. Never leave test debris in Shrang folders. Keep the existing worktree protections and leave `.claude/`, environment files, and backups untouched.
+
+Core smoke checks the exact approved Lyria lyrics and prompts. Update the fixture only after the owner approves the output change. In the isolated build copy run `SHRANG_UPDATE_MUSIC_PROMPT_BASELINE=1 php vendor/bin/phpunit tests/Feature/StableMusicPromptBaselineTest.php`, review the fixture diff, then rerun the test without the update flag.
+
 ## Generation worker deployment
 
 - Build and test job, service and provider changes outside the live checkout. Publish the complete verified package together. Never leave generation code half-edited on production.

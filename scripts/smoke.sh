@@ -9,14 +9,26 @@ if [[ -x /opt/cpanel/ea-php85/root/usr/bin/php ]]; then
 else
     SMOKE_PHP="$(command -v php)"
 fi
-for SMOKE_COMMAND in python /usr/bin/ffmpeg /usr/bin/convert; do
+for SMOKE_COMMAND in python flock /usr/bin/ffmpeg /usr/bin/convert; do
     if ! command -v "$SMOKE_COMMAND" >/dev/null 2>&1; then
         echo "FAIL prerequisite: $SMOKE_COMMAND"
         exit 1
     fi
 done
-mkdir -p "$SMOKE_ROOT/storage/framework/testing/smoke"
-SMOKE_EVIDENCE="$(mktemp -d "$SMOKE_ROOT/storage/framework/testing/smoke/core.XXXXXX")"
+SMOKE_DIRECTORY="$SMOKE_ROOT/storage/framework/testing/smoke"
+mkdir -p "$SMOKE_DIRECTORY"
+# Serialize runs so cleanup cannot remove another run's scratch or evidence.
+exec {SMOKE_LOCK}<"$SMOKE_DIRECTORY"
+flock -x "$SMOKE_LOCK"
+SMOKE_EVIDENCE="$(mktemp -d "$SMOKE_DIRECTORY/core.XXXXXX")"
+for SMOKE_OLD in "$SMOKE_DIRECTORY"/core.??????; do
+    [[ "$SMOKE_OLD" != "$SMOKE_EVIDENCE" && -d "$SMOKE_OLD" && ! -L "$SMOKE_OLD" ]] || continue
+    if [[ -n "$(find "$SMOKE_OLD" -xdev \( -name '.env*' -o -name .claude \) -print -quit)" ]]; then
+        printf 'Protected smoke evidence retained: %s\n' "$SMOKE_OLD"
+        continue
+    fi
+    rm -rf --one-file-system -- "$SMOKE_OLD"
+done
 export TMPDIR="$SMOKE_EVIDENCE" TMP="$SMOKE_EVIDENCE" TEMP="$SMOKE_EVIDENCE" MAGICK_TEMPORARY_PATH="$SMOKE_EVIDENCE"
 export SHRANG_RUNTIME_TEMP="$SMOKE_EVIDENCE/runtime"
 export APP_ENV=testing SHRANG_TEST_ENVIRONMENT=isolated
@@ -27,9 +39,9 @@ export LOG_CHANNEL=null CACHE_STORE=array SESSION_DRIVER=array QUEUE_CONNECTION=
 export SHRANG_CORE_SMOKE_BROWSER=1 SHRANG_CORE_SMOKE_LOG="$SMOKE_EVIDENCE/browser.log"
 export SHRANG_PASSWORD_REMINDER_HTML="$SMOKE_EVIDENCE/password-reminder.html"
 export SHRANG_LANGUAGE_LAYOUT_HTML="$SMOKE_EVIDENCE/create-language.html"
-unset SHRANG_CORE_SMOKE_FAIL_FAST
+unset SHRANG_CORE_SMOKE_FAIL_FAST SHRANG_UPDATE_MUSIC_PROMPT_BASELINE
 SMOKE_EXIT=0
-"$SMOKE_PHP" vendor/bin/phpunit tests/Feature/CoreSmokeTest.php tests/Feature/PricingTest.php tests/Feature/Auth/GoogleOwnerFlowTest.php tests/Feature/Auth/GooglePasswordHelpTest.php tests/Feature/WelcomeLanguagePolishTest.php --log-junit "$SMOKE_EVIDENCE/php.xml" > "$SMOKE_EVIDENCE/php.log" 2>&1 || SMOKE_EXIT=$?
+"$SMOKE_PHP" vendor/bin/phpunit tests/Feature/CoreSmokeTest.php tests/Feature/PricingTest.php tests/Feature/Auth/GoogleOwnerFlowTest.php tests/Feature/Auth/GooglePasswordHelpTest.php tests/Feature/WelcomeLanguagePolishTest.php tests/Feature/StableMusicPromptBaselineTest.php --log-junit "$SMOKE_EVIDENCE/php.xml" > "$SMOKE_EVIDENCE/php.log" 2>&1 || SMOKE_EXIT=$?
 if [[ -f "$SMOKE_EVIDENCE/browser.log" ]]; then
     # Print only itemized results, never page bodies, URLs, secrets or exception traces.
     python - "$SMOKE_EVIDENCE/browser.log" <<'PY'
