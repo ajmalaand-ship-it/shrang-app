@@ -1,5 +1,10 @@
 # Defect and Risk Register
 
+## 2026-12-05 UTC — STEP14-DICTIONARY-LIST-01
+
+Gate 7, owner-reported Admin dictionary visibility defect. The word save redirect applied a search for the saved word. Read-only MariaDB row history showed two distinct admin inserts, and a same-reading timestamp update. A later Back to learned action deleted the first admin row at 00:34:37 UTC. That deletion was separate from saving and was not reversed. The addition, correction, and list filter regressions pass in isolation. Letter saves now preserve omitted rows unless explicitly removed. Rule additions already preserve saved rules. See the [Master Record](../SHRANG_MASTER_RECORD.md) for rollout evidence and owner review status.
+
+
 ## 2026-11-30 UTC — Signup/Google package OWNER CONFIRMED / DONE / commit authorized
 
 Owner confirms the bounded signup/Google/login/welcome/layout/Admin work; its reported issues are DONE / PROTECTED. No unrelated baseline fixture repair or broad Gate closure inferred. Retained anti-abuse history/hash material and unchanged legacy passwords/balances remain protected. Prior removal inventories reviewed; only explicitly owner-approved verified-new-Google step bypass, approved copy/layout changes and documented bug fixes remain; no unrelated deletion or new removal during commit preparation. [Master Record](../SHRANG_MASTER_RECORD.md).

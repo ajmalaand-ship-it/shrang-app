@@ -294,8 +294,97 @@ with sync_playwright() as p:
             visit('/player/core-smoke-public');play(page,'pub')
         item('public player playback',public)
         item('Admin login',lambda:login(os.environ['SHRANG_SMOKE_ADMIN']))
-        for label,path in [('dashboard','/admin'),('jobs','/admin/jobs'),('clips','/admin/clips'),('settings','/admin/settings')]:
+        for label,path in [('dashboard','/admin'),('jobs','/admin/jobs'),('clips','/admin/clips')]:
             item('Admin '+label,lambda path=path:visit(path))
+        def pashto_admin_settings():
+            visit('/admin/settings')
+            visit('/admin/pashto-pronunciation')
+            help_box = page.locator('#pashto-pronunciation-help')
+            expect(help_box.locator('ol')).to_be_visible()
+            expect(help_box).to_contain_text('Changes apply to new songs only.')
+            screenshot_dir = Path(os.environ['SHRANG_CORE_SMOKE_LOG']).parent
+            help_box.screenshot(path=str(screenshot_dir / f'pashto-help-{width}.png'))
+            help_box.get_by_text('How this page works').click()
+            expect(help_box.locator('ol')).to_be_hidden()
+            page.wait_for_function("localStorage.getItem(document.querySelector('#pashto-pronunciation-help').dataset.storageKey) === 'closed'")
+            page.reload(wait_until='domcontentloaded')
+            expect(help_box.locator('ol')).to_be_hidden()
+            cards = page.locator('.pashto-controls > section.sh-card')
+            expect(cards.locator('h2')).to_have_text([
+                'Where it runs', 'Letter sounds', 'Rules for the harakat AI',
+                'Word dictionary', 'Check before songs', 'Recent Pashto songs', 'Recent changes',
+            ])
+            assert cards.evaluate_all('(cards) => cards.slice(1).every((card, i) => card.getBoundingClientRect().top > cards[i].getBoundingClientRect().bottom + 10)')
+            rules = page.locator('#harakat-rules')
+            dictionary = page.locator('#dictionary')
+            expect(rules).to_contain_text('Rules guide the AI for every word in every song.')
+            expect(dictionary).to_contain_text('Exact spelling for single words. Your version always wins over the AI.')
+            expect(rules.locator('.rule-heading').nth(2)).to_have_text('Rule 3 Built-in')
+            expect(rules.locator('.rule').nth(0)).to_contain_text('Stops the singer from cutting off vowel endings')
+            expect(rules.locator('.rule').nth(1)).to_contain_text("sounding 'che', not 'chi-e'.")
+            expect(rules.locator('.rule').nth(2)).to_contain_text("so the singer says 'pə', not 'pah'.")
+            assert float(rules.locator('.rule-copy').first.evaluate('(el) => parseFloat(getComputedStyle(el).fontSize)')) >= 18
+            assert float(dictionary.locator('label').first.evaluate('(el) => parseFloat(getComputedStyle(el).fontSize)')) >= 14
+            switch = rules.get_by_role('switch', name='Rule 3', exact=True)
+            state = rules.locator('.rule-state').nth(2)
+            expect(switch).not_to_be_checked()
+            expect(state).to_have_text('Off')
+            with page.expect_navigation(wait_until='domcontentloaded'):
+                switch.click()
+            expect(switch).to_be_checked()
+            expect(state).to_have_text('On')
+            expect(state).to_have_css('color', 'rgb(163, 229, 185)')
+            expect(rules.locator('#pashto-message-harakat-rules')).to_contain_text('Rule 3 turned on')
+            page.reload(wait_until='domcontentloaded')
+            expect(switch).to_be_checked()
+            with page.expect_navigation(wait_until='domcontentloaded'):
+                switch.click()
+            expect(switch).not_to_be_checked()
+            expect(state).to_have_text('Off')
+            expect(rules.locator('#pashto-message-harakat-rules')).to_contain_text('Rule 3 turned off')
+
+            add = rules.locator('#pashto-new-rule')
+            button = add.get_by_text('+ Add a new rule', exact=True)
+            text = add.locator('textarea[name=text]')
+            example = add.locator('input[name=example]')
+            expect(text).to_be_hidden()
+            expect(example).to_be_hidden()
+            screenshot_dir = Path(os.environ['SHRANG_CORE_SMOKE_LOG']).parent
+            rules.screenshot(path=str(screenshot_dir / f'pashto-rules-{width}.png'))
+            dictionary.screenshot(path=str(screenshot_dir / f'pashto-dictionary-{width}.png'))
+            button.click()
+            expect(text).to_be_visible()
+            expect(example).to_be_visible()
+            text.fill('Cancelled synthetic draft')
+            add.get_by_role('button', name='Cancel').click()
+            expect(text).to_be_hidden()
+            button.click()
+            expect(text).to_have_value('')
+            text.fill(f'Synthetic browser rule {width}')
+            with page.expect_navigation(wait_until='domcontentloaded'):
+                add.get_by_role('button', name='Save rule').click()
+            expect(text).to_be_hidden()
+            expect(example).to_be_hidden()
+            expect(rules.locator('#pashto-message-harakat-rules')).to_contain_text('Saved new pronunciation rule.')
+            expect(rules).to_contain_text(f'Synthetic browser rule {width}')
+            word, marked = ('غر', 'غَر') if width == 390 else ('دل', 'دِل')
+            editor = dictionary.locator('#word-editor')
+            editor.locator('input[name=word]').fill(word)
+            editor.locator('input[name=marked]').fill(marked)
+            with page.expect_navigation(wait_until='domcontentloaded'):
+                editor.get_by_role('button', name='Save word').click()
+            recent = page.locator('.recent-changes')
+            expect(recent).to_contain_text(f'saved {word}')
+            expect(recent).to_contain_text('turned Rule 3 on')
+            expect(recent).to_contain_text('turned Rule 3 off')
+            assert recent.locator('li').count() <= 5
+            recent.screenshot(path=str(screenshot_dir / f'pashto-recent-changes-{width}.png'))
+            with page.expect_navigation(wait_until='domcontentloaded'):
+                recent.get_by_role('link', name='Open full Audit Log').click()
+            expect(page.get_by_text(f'With harakat: — → {marked}', exact=True).first).to_be_visible()
+            expect(page.get_by_text('State: Off → On', exact=True).first).to_be_visible()
+
+        item('Admin settings and Pashto pronunciation',pashto_admin_settings)
         def pricing_admin():
             def save_price(value):
                 visit('/admin/settings')

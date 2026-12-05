@@ -3,10 +3,15 @@
 namespace Tests\Feature\Pashto;
 
 use App\Services\Pashto\Clean;
+use App\Services\Pashto\Completeness;
+use App\Services\Pashto\Marks;
+use App\Services\Pashto\PronunciationRules;
+use App\Services\PromptService;
 use App\Services\Pashto\Harakat;
 use App\Services\Pashto\Prompt;
 use App\Services\Pashto\SingingLetters;
 use App\Services\Pashto\SongShape;
+use App\Services\Pashto\SwapRecovery;
 use App\Services\Pashto\Transplant;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
@@ -25,6 +30,104 @@ final class SingingPipelineTest extends TestCase
             SingingLetters::apply(Clean::apply(" كور،ګډا  ګډا ~~\r\nى ږَه ښِ ځُ څْ ")));
         self::assertSame('دَ کور کِتابونه، دَ دې خَلکو',
             Transplant::recover('د کور کِتابونه، د دې خلکو', 'دَ کور کَتاتونه، دَ دې خَلکو'));
+    }
+
+    public function test_zwarakai_preserves_authored_spelling_and_only_allows_final_heh_changes(): void
+    {
+        self::assertSame('نۀ نۀ مینه', Clean::apply("نۀ نــه\u{0654} مینه"));
+        self::assertSame('نۀ', Clean::withoutTatweel('نــۀ'));
+        self::assertSame('سۀ نۀ', SingingLetters::apply("څه\u{0654} نۀ"));
+        $custom = [['letter' => 'ۀ', 'eastern' => 'ه', 'enabled' => true]];
+        self::assertSame('نۀ', SingingLetters::apply('نۀ', 'eastern', $custom));
+
+        self::assertSame('نۀ', Transplant::recover('نه', "نه\u{0654}"));
+        self::assertSame('نۀ کُور کتابونه', Transplant::recover('نه کور کتابونه', 'نۀ، کُور کتاتونه'));
+        self::assertNull(Marks::additions('مینه', 'مینا'));
+        self::assertNull(Marks::additions('وهل', 'وۀل'));
+        self::assertSame(100.0, Completeness::measure('نه', 'نۀ')['completeness']);
+        self::assertSame(100.0, Completeness::measure('نۀ', 'نۀ')['completeness']);
+        self::assertSame(50.0, Completeness::measure('مڼه', 'مڼۀ')['completeness']);
+        self::assertSame('نۀ', Harakat::withoutDisallowedMarks('نۀْ'));
+        self::assertSame('نَۀ', Harakat::withoutDisallowedMarks('نَۀ'));
+    }
+
+    #[DataProvider('markingProviders')]
+    public function test_rule_three_is_sent_when_enabled_and_removes_zabar(string $provider): void
+    {
+        config(['ai.pashto.openai_key' => 'fake', 'ai.gemini.api_key' => 'fake']);
+        Http::preventStrayRequests();
+        $rules = PronunciationRules::DEFAULTS;
+        self::assertFalse($rules[PronunciationRules::ZWARAKAI]['enabled']);
+        $rules[PronunciationRules::ZWARAKAI]['enabled'] = true;
+        Http::fake(function ($request) use ($provider) {
+            $openAI = str_contains($request->url(), 'api.openai.com');
+            $instruction = $openAI ? $request['instructions'] : data_get($request->data(), 'systemInstruction.parts.0.text');
+            self::assertStringContainsString(PronunciationRules::ZWARAKAI_TEXT, $instruction);
+            self::assertStringContainsString('final ه → ۀ', $instruction);
+
+            if ($openAI && $provider === 'gemini') {
+                return Http::response([], 503);
+            }
+            $content = ['text' => json_encode(['marked_lyrics' => "نَۀْ بَه\u{0654} مِینَه"])];
+            return Http::response($openAI
+                ? ['output' => [['content' => [$content]]]]
+                : ['candidates' => [['content' => ['parts' => [$content]]]]]);
+        });
+        $result = app(Harakat::class)->apply('نه به مینه', [], rules: $rules);
+        self::assertSame('نۀ بۀ مِینَه', $result['text']);
+        self::assertSame(100.0, $result['completeness']);
+        self::assertSame($provider, $result['chunks'][0]['provider']);
+        Http::assertSentCount($provider === 'openai' ? 1 : 2);
+    }
+
+    public function test_harakat_accepts_a_response_with_only_the_final_heh_change(): void
+    {
+        config(['ai.pashto.openai_key' => 'fake']);
+        Http::preventStrayRequests();
+        Http::fake(['https://api.openai.com/v1/responses' => Http::response([
+            'output' => [['content' => [['text' => json_encode(['marked_lyrics' => 'نۀ'])]]]],
+        ])]);
+        $result = app(Harakat::class)->apply('نه', []);
+        self::assertSame('نۀ', $result['text']);
+        self::assertSame(100.0, $result['completeness']);
+        Http::assertSentCount(1);
+        Http::assertSent(fn ($request) => ! str_contains($request['instructions'], PronunciationRules::ZWARAKAI_TEXT));
+        self::assertSame('نۀ', app(Harakat::class)->apply('نۀ', [])['text']);
+        Http::assertSentCount(1);
+    }
+
+    public function test_historical_swap_recovery_uses_original_letters_and_sent_marks(): void
+    {
+        self::assertSame([
+            'text' => 'څَه ږَه ټَال ګُل نۀ',
+            'lines_used' => 1,
+            'lines_skipped' => 2,
+        ], SwapRecovery::recover(
+            "څــه ږه ټال ګل نه\nغر کور\nغر",
+            "[Verse]\nسَه گَه ٹَال گُل نه\u{0654}\n[Chorus]\nغَر\nغَل",
+        ));
+    }
+
+    public function test_historical_long_song_recovery_skips_ambiguous_chorus_lines(): void
+    {
+        self::assertSame([
+            'text' => "نۀ\nنۀ", 'lines_used' => 2, 'lines_skipped' => 2,
+        ], SwapRecovery::recover(
+            "څه\nسه\nنه", "[Chorus]\nنۀ\n[Verse 1]\nسَه\n[Chorus]\nنۀ\n[Verse 2]\nسَه", true,
+        ));
+    }
+
+    public function test_short_song_stanza_tagging_preserves_whitespace_and_uses_authored_breaks(): void
+    {
+        $lyrics = "\r\n  One \r\n \t\r\nTwo\r\nThree\r\nFour\r\n\r\nFive\r\n";
+        self::assertSame("\r\n[Verse]\r\n  One \r\n \t\r\n[Chorus]\r\nTwo\r\nThree\r\nFour\r\n\r\n[Verse]\r\nFive\r\n",
+            SongShape::tagStanzas($lyrics));
+        self::assertSame(" \n\n", SongShape::tagStanzas(" \n\n"));
+        self::assertSame("[Verse]\nOne", SongShape::tagStanzas('One'));
+
+        // Pashto keeps its existing placement even when authored stanzas are present.
+        self::assertSame("[Verse]\nOne\nTwo\n\nThree\nFour\n\n[Chorus]\nFive\nSix",
+            SongShape::apply("One\nTwo\n\nThree\nFour\n\nFive\nSix", 60));
     }
 
     public function test_shape_and_prompt_contain_only_authored_lyrics(): void
@@ -70,6 +173,26 @@ final class SingingPipelineTest extends TestCase
         Http::assertSentCount(1);
     }
 
+    public function test_urdu_lyria_http_payload_removes_only_tatweel(): void
+    {
+        $this->buildProviderExposureSchema();
+        config(['ai.gemini.api_key' => 'fake']);
+        Http::preventStrayRequests();
+        Http::fake(['https://generativelanguage.googleapis.com/v1beta/models/*' => Http::response([], 503)]);
+        $params = [
+            'language' => 'ur', 'generation_mode' => 'dev_pro_60',
+            'generation_job_id' => 'synthetic-urdu-job',
+            'lyrics' => "  دِــل\u{200C}دار،\r\n  خــوش!  ",
+        ];
+        app(LyriaProvider::class)->generateMusic([...$params, 'prompt' => app(PromptService::class)->buildSongPrompt($params)]);
+        Http::assertSentCount(1);
+        Http::assertSent(function ($request) {
+            $task = data_get($request->data(), 'contents.0.parts.0.text');
+
+            return is_string($task) && str_contains($task, "Lyrics:\n  دِل\u{200C}دار،\r\n  خوش!  \n") && ! str_contains($task, 'ـ');
+        });
+    }
+
     #[DataProvider('markingProviders')]
     public function test_disallowed_marks_are_removed_after_either_provider(string $provider): void
     {
@@ -83,8 +206,8 @@ final class SingingPipelineTest extends TestCase
             $openAI = str_contains($request->url(), 'api.openai.com');
             $requests[] = $openAI ? 'openai' : 'gemini';
             $instruction = $openAI ? $request['instructions'] : data_get($request->data(), 'systemInstruction.parts.0.text');
-            self::assertStringContainsString('Never add jazm (sukun) to a word-final ه/ـه, ې, ي, ی, ۍ, و or ا.', $instruction);
-            self::assertStringContainsString('Never add zer (kasra) to the letter directly before ې.', $instruction);
+            self::assertStringContainsString('No jazm on a word that ends with a vowel letter: ـه ې ي ی ۍ و ا.', $instruction);
+            self::assertStringContainsString('No zer on the letter before ې.', $instruction);
             if ($openAI && $provider === 'gemini') {
                 return Http::response([], 503);
             }

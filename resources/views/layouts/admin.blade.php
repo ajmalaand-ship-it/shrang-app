@@ -51,8 +51,6 @@
                 <div class="admin-sidebar__section-label">Generation</div>
                 <a href="{{ route('admin.jobs.index') }}" class="admin-sidebar__link {{ request()->routeIs('admin.jobs.*') ? 'active' : '' }}">⚙️ Jobs</a>
                 <a href="{{ route('admin.error-messages') }}" class="admin-sidebar__link {{ request()->routeIs('admin.error-messages') ? 'active' : '' }}">Error messages</a>
-                <a href="{{ route('admin.voice-test.index') }}" class="admin-sidebar__link {{ request()->routeIs('admin.voice-test.*') ? 'active' : '' }}">Voice test</a>
-                <a href="{{ route('admin.lyric-sync-test.index') }}" class="admin-sidebar__link {{ request()->routeIs('admin.lyric-sync-test.*') ? 'active' : '' }}">Lyric sync test · experimental</a>
             </div>
 
             <div class="admin-sidebar__section">
@@ -65,6 +63,11 @@
                 <div class="admin-sidebar__section-label">AI &amp; Providers</div>
                 <a href="{{ route('admin.ai-usage.index') }}" class="admin-sidebar__link {{ request()->routeIs('admin.ai-usage.*') ? 'active' : '' }}">🤖 AI Usage</a>
                 <a href="{{ route('admin.ai.index') }}" class="admin-sidebar__link {{ request()->routeIs('admin.ai.*') ? 'active' : '' }}">🤖 AI / Models</a>
+            </div>
+
+            <div class="admin-sidebar__section">
+                <div class="admin-sidebar__section-label">Language</div>
+                <a href="{{ route('admin.pashto-pronunciation.index') }}" class="admin-sidebar__link {{ request()->routeIs('admin.pashto-pronunciation.*') ? 'active' : '' }}">Pashto pronunciation</a>
             </div>
 
             <div class="admin-sidebar__section">

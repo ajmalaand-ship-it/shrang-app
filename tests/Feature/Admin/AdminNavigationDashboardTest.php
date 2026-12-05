@@ -41,7 +41,7 @@ final class AdminNavigationDashboardTest extends TestCase
         $response = $this->actingAs($admin)->get(route('admin.dashboard'));
 
         $response->assertOk();
-        foreach (['People', 'Content', 'Generation', 'Credits &amp; Payments', 'AI &amp; Providers', 'Operations', 'Settings'] as $label) {
+        foreach (['People', 'Content', 'Generation', 'Credits &amp; Payments', 'AI &amp; Providers', 'Language', 'Operations', 'Settings'] as $label) {
             $response->assertSee($label, false);
         }
         $response->assertSee('Homepage / Discover');
@@ -49,6 +49,8 @@ final class AdminNavigationDashboardTest extends TestCase
         $response->assertSee('Jobs');
         $response->assertDontSee('Generation Jobs');
         $response->assertDontSee('AI Settings');
+        $response->assertDontSee('Voice test');
+        $response->assertDontSee('Lyric sync test');
 
         preg_match('/<nav class="admin-sidebar__nav">(.*?)<\/nav>/s', $response->getContent(), $match);
         self::assertNotEmpty($match[1] ?? null);
@@ -62,12 +64,11 @@ final class AdminNavigationDashboardTest extends TestCase
             'admin.discover.index',
             'admin.jobs.index',
             'admin.error-messages',
-            'admin.voice-test.index',
-            'admin.lyric-sync-test.index',
             'admin.packages.index',
             'admin.payments.index',
             'admin.ai-usage.index',
             'admin.ai.index',
+            'admin.pashto-pronunciation.index',
             'admin.notes.index',
             'admin.analytics.index',
             'admin.audit-log.index',
@@ -104,43 +105,25 @@ final class AdminNavigationDashboardTest extends TestCase
         }
     }
 
-    public function test_voice_test_keeps_audio_and_votes_private_and_persists_owner_review(): void
+    public function test_retired_admin_experiment_entry_points_return_404(): void
     {
-        $owner = $this->user('admin');
-        $otherAdmin = $this->user('admin');
-        $guest = $this->user('user');
-        $directory = storage_path('framework/testing/voice-test-'.Str::uuid());
-        mkdir($directory, 0700);
-        try {
-            file_put_contents($directory.'/manifest.json', json_encode([
-                'owner_id' => $owner->id, 'cap' => 36, 'calls' => 2, 'takes' => [
-                    'ps-male-1' => ['language' => 'ps', 'voice' => 'male', 'label' => 'Current male',
-                        'description' => 'Voice: male singer', 'take' => 1, 'status' => 'ready'],
-                    'ps-male-2' => ['language' => 'ps', 'voice' => 'male', 'label' => 'Current male',
-                        'description' => 'Voice: male singer', 'take' => 2, 'status' => 'blocked', 'reason' => 'SAFETY'],
-                ],
-            ], JSON_THROW_ON_ERROR));
-            file_put_contents($directory.'/ps-male-1.mp3', str_repeat('x', 1024));
-            $this->app->instance(\App\Services\VoiceTestExperiment::class, new \App\Services\VoiceTestExperiment(
-                new \App\Services\LyricSyncExperiment($directory), $directory,
-            ));
-            $index = route('admin.voice-test.index');
-            $audio = route('admin.voice-test.audio', 'ps-male-1');
-            $vote = route('admin.voice-test.vote', 'ps-male-1');
-            $this->get($index)->assertRedirect(route('login'));
-            $this->actingAs($guest)->get($audio)->assertForbidden();
-            $this->actingAs($otherAdmin)->post($vote, ['rating' => 'right'])->assertForbidden();
-            $this->actingAs($owner)->get($index)->assertOk()->assertSeeText('Voice: male singer')->assertSeeText('SAFETY');
-            $this->get($audio, ['Range' => 'bytes=0-31'])->assertStatus(206)->assertHeader('Content-Type', 'audio/mpeg');
-            $this->get(route('admin.voice-test.audio', 'ps-male-2'))->assertNotFound();
-            $this->post($vote, ['rating' => 'invalid'])->assertSessionHasErrors('rating');
-            $this->post($vote, ['rating' => 'wrong', 'note' => 'Synthetic listening note'])
-                ->assertStatus(303)->assertRedirect($index.'#ps-male-1');
-            $this->get($index)->assertOk()->assertSeeText('Synthetic listening note')
-                ->assertSee('value="wrong" required checked', false);
-        } finally {
-            \Illuminate\Support\Facades\File::deleteDirectory($directory);
+        $this->actingAs($this->user('admin'));
+        foreach ([
+            '/admin/voice-test',
+            '/admin/voice-test/ps-male-1/audio',
+            '/admin/lyric-sync-test',
+            '/admin/lyric-sync-test/song-1/audio',
+            '/admin/lyric-sync-test/reel-proof/chromium',
+            '/admin/lyric-sync-test/lyric-wave/song-1',
+            '/admin/lyric-sync-test/templates/song-1/lyric_wave',
+            '/admin/lyric-sync-test/legacy-comparison/before',
+            '/admin/lyric-sync-test/design-stills/cinematic-fonts',
+            '/admin/lyric-sync-test/watermark-preview/brand',
+        ] as $url) {
+            $this->get($url)->assertNotFound();
         }
+        $this->post('/admin/voice-test/ps-male-1/vote', ['rating' => 'right'])->assertNotFound();
+        $this->post('/admin/lyric-sync-test/song-1/vote', ['method' => 'A'])->assertNotFound();
     }
 
     public function test_three_minute_language_setting_defaults_to_all_and_accepts_explicit_empty_list(): void
@@ -245,11 +228,27 @@ final class AdminNavigationDashboardTest extends TestCase
     public function test_retired_pronunciation_routes_and_menu_are_gone(): void
     {
         $this->actingAs($this->user('admin'))->get(route('admin.dashboard'))->assertOk()
-            ->assertDontSee('Language Hints')->assertDontSee('Harakat dictionary');
-        foreach (['/admin/language-hints', '/admin/harakat-dictionary', '/admin/pashto-pronunciation', '/admin/pashto-test'] as $path) {
+            ->assertSee('Pashto pronunciation')->assertDontSee('Language Hints')->assertDontSee('Harakat dictionary');
+        foreach (['/admin/language-hints', '/admin/harakat-dictionary', '/admin/pashto-test'] as $path) {
             $this->get($path)->assertNotFound();
             $this->post($path, ['word' => 'شپه'])->assertNotFound();
         }
+    }
+
+    public function test_jobs_show_the_exact_recorded_lyrics_sent_to_lyria(): void
+    {
+        $admin = $this->user('admin');
+        $urdu = "[Verse]\nدِل\u{200C}دار\n\n[Chorus]\nیاد";
+        $this->job($admin, 'done')->update(['request_metadata' => ['language' => 'ur', 'lyrics_sent_to_lyria' => $urdu]]);
+        $this->job($admin, 'done')->update(['request_metadata' => [
+            'lyrics_sent_to_lyria' => "[Verse]\nهَر",
+            'pashto_singing' => ['original' => 'هـــر', 'lyrics' => "[Verse]\nهَـــر",
+                'marking' => ['completeness' => 100, 'chunks' => []]],
+        ]]);
+
+        $this->actingAs($admin)->get(route('admin.jobs.index'))->assertOk()
+            ->assertSee('Lyrics sent to Lyria')->assertSee($urdu)
+            ->assertSee('هـــر')->assertSee("[Verse]\nهَر")->assertDontSee("[Verse]\nهَـــر");
     }
 
     public function test_dashboard_truthfully_handles_missing_provider_and_payment_evidence(): void

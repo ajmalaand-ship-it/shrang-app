@@ -6,6 +6,8 @@ final class Transplant
 {
     public static function recover(string $original, string $candidate): ?string
     {
+        $original = Marks::normaliseZwarakai($original);
+        $candidate = Marks::normaliseZwarakai($candidate);
         if (Marks::additions($original, $candidate) !== null) {
             return $candidate;
         }
@@ -18,7 +20,7 @@ final class Transplant
             return null;
         }
 
-        $matches = self::align(array_column($source, 'letter'), array_column($marked, 'letter'));
+        $matches = self::align(array_column($source, 'alignment_letter'), array_column($marked, 'alignment_letter'));
         if (count($matches) * 10 < $largest * 9) {
             return null;
         }
@@ -26,6 +28,10 @@ final class Transplant
         $output = mb_str_split($original);
         foreach ($matches as [$left, $right]) {
             $originalLetter = $source[$left];
+            if ($originalLetter['letter'] === 'ه' && $originalLetter['final']
+                && $marked[$right]['letter'] === 'ۀ' && $marked[$right]['final']) {
+                $output[$originalLetter['offset']] = 'ۀ';
+            }
             // Keep the author's pronunciation choices for any already marked letter.
             if (! $originalLetter['has_marks'] && Marks::isLetter($originalLetter['letter'])) {
                 $output[$originalLetter['offset']] .= implode('', array_unique($marked[$right]['marks']));
@@ -40,10 +46,15 @@ final class Transplant
     {
         $letters = [];
         $index = null;
-        foreach (mb_str_split($text) as $offset => $character) {
+        $characters = mb_str_split($text);
+        foreach ($characters as $offset => $character) {
             if (preg_match('/\p{L}/u', $character)) {
                 $index = count($letters);
-                $letters[] = ['letter' => $character, 'offset' => $offset, 'has_marks' => false, 'marks' => []];
+                $final = in_array($character, ['ه', 'ۀ'], true) && Marks::isWordEnding($characters, $offset);
+                $letters[] = [
+                    'letter' => $character, 'alignment_letter' => $final ? 'ه' : $character,
+                    'final' => $final, 'offset' => $offset, 'has_marks' => false, 'marks' => [],
+                ];
             } elseif (preg_match('/\\p{M}/u', $character)) {
                 if ($index !== null) {
                     $letters[$index]['has_marks'] = true;

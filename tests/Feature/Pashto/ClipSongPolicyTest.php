@@ -332,8 +332,9 @@ class ClipSongPolicyTest extends TestCase
         self::assertSame('en', $params['language']);
     }
 
-    public function test_all_non_pashto_prompts_match_the_pre_change_snapshot_in_every_admin_mode(): void
+    public function test_all_non_pashto_prompts_match_the_pre_change_snapshot_in_every_admin_mode_with_short_intro_off(): void
     {
+        app(AdminSettingsService::class)->saveShortIntroLengths([30 => false, 60 => false], User::factory()->create()->id);
         $expected = json_decode(file_get_contents(base_path('tests/Fixtures/clip-non-pashto-prompt-hashes.json')), true);
         foreach ($expected as $case => $hash) {
             [$mode, $language] = explode(':', $case);

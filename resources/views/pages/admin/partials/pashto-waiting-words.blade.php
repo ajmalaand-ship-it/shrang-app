@@ -1,0 +1,33 @@
+<div class="table-scroll">
+    <table class="admin-page__table">
+        <thead><tr><th>Word</th><th>Most common marking</th><th>Poems</th><th>Other marking</th><th>Actions</th></tr></thead>
+        <tbody>
+            @forelse($words as $entry)
+                @php
+                    $readings = $waitingReadings[$entry->word];
+                    $first = $readings[0];
+                    $other = $readings[1] ?? null;
+                @endphp
+                <tr>
+                    <td><bdi lang="ps" dir="rtl">{{ $entry->word }}</bdi></td>
+                    <td><bdi lang="ps" dir="rtl">{{ $first->marked }}</bdi></td>
+                    <td>seen in {{ $first->song_count }} {{ $first->song_count === 1 ? 'poem' : 'poems' }}</td>
+                    <td>@if($other)<bdi lang="ps" dir="rtl">{{ $other->marked }}</bdi> (seen in {{ $other->song_count }} {{ $other->song_count === 1 ? 'poem' : 'poems' }})@else—@endif</td>
+                    <td>
+                        <div class="actions">
+                            <form method="POST" action="{{ route('admin.pashto-pronunciation.words.approve') }}">
+                                @csrf
+                                <input type="hidden" name="word" value="{{ $entry->word }}">
+                                <input type="hidden" name="marked" value="{{ $first->marked }}">
+                                <button class="sh-btn sh-btn--primary">Approve</button>
+                            </form>
+                            <a class="sh-btn sh-btn--ghost" href="{{ route('admin.pashto-pronunciation.index', array_replace(request()->only('search', 'source', 'page'), ['correct' => $entry->word])) }}#word-editor">Correct</a>
+                        </div>
+                    </td>
+                </tr>
+            @empty
+                <tr><td colspan="5">No words are waiting to learn.</td></tr>
+            @endforelse
+        </tbody>
+    </table>
+</div>

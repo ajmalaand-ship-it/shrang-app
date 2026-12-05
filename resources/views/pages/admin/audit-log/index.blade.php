@@ -15,12 +15,16 @@
                 <tbody>
                     @foreach ($logs as $log)
                         <tr>
-                            <td>{{ $log->actor?->email ?? "system" }}</td>
-                            <td>{{ $log->action }}</td>
+                            <td>{{ $log->presentation['actor'] ?? $log->actor?->email ?? "system" }}</td>
+                            <td>{{ $log->presentation['action'] ?? $log->action }}</td>
                             <td>{{ $log->presentation['target'] ?? '—' }}</td>
                             <td>
                                 @forelse($log->presentation['changes'] ?? [] as $change)
-                                    <div>{{ $change }}</div>
+                                    @if(is_array($change))
+                                        <div>{{ $change['label'] }}: <bdi>{{ $change['before'] }}</bdi> → <bdi>{{ $change['after'] }}</bdi></div>
+                                    @else
+                                        <div dir="auto">{{ $change }}</div>
+                                    @endif
                                 @empty
                                     —
                                 @endforelse

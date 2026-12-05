@@ -1,0 +1,70 @@
+<section id="harakat-rules" class="sh-card" aria-labelledby="harakat-rules-heading">
+    <h2 id="harakat-rules-heading">Rules for the harakat AI</h2>
+    @include('pages.admin.partials.pashto-card-message', ['card' => 'harakat-rules'])
+    @php($ruleError = session('pashto_error_card') === 'harakat-rules')
+    <p class="sh-text-muted">Rules guide the AI for every word in every song.</p>
+    <ol class="rule-list" role="list">
+        @foreach($controls['rules'] as $id => $rule)
+            <li class="rule">
+                <h3 class="rule-heading">
+                    Rule {{ $loop->iteration }}
+                    @if(in_array($id, $builtInRules, true))<span class="rule-built-in">Built-in</span>@endif
+                </h3>
+                <p class="rule-copy" dir="auto">{{ $rule['text'] }}</p>
+                @switch($id)
+                    @case('final-vowel-jazm')
+                        <p class="sh-text-muted">Stops the singer from cutting off vowel endings (<bdi lang="ps" dir="rtl">سَه</bdi>, not <bdi lang="ps" dir="rtl">سَهْ</bdi>).</p>
+                        @break
+                    @case('zer-before-e')
+                        <p class="sh-text-muted">Keeps <bdi lang="ps" dir="rtl">چې</bdi> sounding 'che', not 'chi-e'.</p>
+                        @break
+                    @case(\App\Services\Pashto\PronunciationRules::ZWARAKAI)
+                        <p class="sh-text-muted">Short ə endings (<bdi lang="ps" dir="rtl">په، نه، به</bdi>) are written <bdi lang="ps" dir="rtl">ۀ</bdi> so the singer says 'pə', not 'pah'.</p>
+                        @break
+                @endswitch
+                @if($rule['example'])<div lang="ps" dir="rtl" style="text-align:start;width:fit-content">{{ $rule['example'] }}</div>@endif
+                <div class="actions">
+                    <form method="POST" action="{{ route('admin.pashto-pronunciation.rules.save', ['rule' => $id]) }}">
+                        @csrf
+                        <input type="hidden" name="enabled" value="0">
+                        <label class="rule-switch">
+                            <input type="checkbox" role="switch" name="enabled" value="1" data-rule-switch
+                                aria-label="Rule {{ $loop->iteration }}" @checked($rule['enabled'])>
+                            <span class="rule-state" aria-hidden="true">{{ $rule['enabled'] ? 'On' : 'Off' }}</span>
+                        </label>
+                    </form>
+                    @unless(in_array($id, $builtInRules, true))
+                        <form method="POST" action="{{ route('admin.pashto-pronunciation.rules.delete', ['rule' => $id]) }}">
+                            @csrf
+                            @method('DELETE')
+                            <button class="sh-btn sh-btn--ghost">Delete</button>
+                        </form>
+                    @endunless
+                </div>
+                @php($editError = $ruleError && old('_pashto_rule') === $id)
+                <details @if($editError) open @endif>
+                    <summary class="sh-btn sh-btn--ghost" data-edit-pashto-rule="{{ $loop->iteration }}">Edit</summary>
+                    <form method="POST" class="rule-form" action="{{ route('admin.pashto-pronunciation.rules.save', ['rule' => $id]) }}">
+                        @csrf
+                        <label>Rule <textarea class="sh-input" name="text" maxlength="300" dir="auto" required>{{ $editError ? old('text', $rule['text']) : $rule['text'] }}</textarea></label>
+                        <label>Pashto example (optional) <input class="sh-input" name="example" value="{{ $editError ? old('example', $rule['example']) : $rule['example'] }}" lang="ps" dir="rtl" maxlength="300"></label>
+                        <div><button class="sh-btn sh-btn--primary">Save rule</button></div>
+                    </form>
+                </details>
+            </li>
+        @endforeach
+    </ol>
+    <details id="pashto-new-rule" @if($ruleError && old('_pashto_rule') === null) open @endif>
+        <summary class="sh-btn sh-btn--secondary">+ Add a new rule</summary>
+        <form method="POST" class="rule-form" action="{{ route('admin.pashto-pronunciation.rules.save') }}">
+            @csrf
+            <input type="hidden" name="enabled" value="1">
+            <label>New rule <textarea class="sh-input" name="text" maxlength="300" dir="auto" required>{{ $ruleError && old('_pashto_rule') === null ? old('text') : '' }}</textarea></label>
+            <label>Pashto example (optional) <input class="sh-input" name="example" value="{{ $ruleError && old('_pashto_rule') === null ? old('example') : '' }}" lang="ps" dir="rtl" maxlength="300"></label>
+            <div class="actions">
+                <button class="sh-btn sh-btn--primary">Save rule</button>
+                <button type="button" class="sh-btn sh-btn--ghost" id="pashto-cancel-new-rule">Cancel</button>
+            </div>
+        </form>
+    </details>
+</section>

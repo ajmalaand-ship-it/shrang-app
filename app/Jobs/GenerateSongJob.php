@@ -17,7 +17,13 @@ use App\Services\SongVoices;
 use App\Services\GenerationTerminalService;
 use App\Services\MediaStorageService;
 use App\Services\PromptService;
+use App\Services\GenerationOutcome;
+use App\Services\Pashto\Clean;
+use App\Services\Pashto\Marks;
 use App\Services\Pashto\SingingPipeline;
+use App\Services\Pashto\SongShape;
+use App\Services\Pashto\WordDictionary;
+use Illuminate\Support\Facades\DB;
 use App\Services\Pashto\Prompt as PashtoPrompt;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -56,14 +62,16 @@ class GenerateSongJob implements ShouldQueue
         }
         $settings = app(AdminSettingsService::class);
         $storedMode = $settings->get('lyria_song_mode');
-        $effectiveMode = LyriaModeResolver::songMode($storedMode, (string) ($this->params['language'] ?? 'en'), $this->params['generation_mode'] ?? null);
-        $mode = LyriaModeResolver::song($storedMode, (string) ($this->params['language'] ?? 'en'), $this->params['generation_mode'] ?? null);
-        $longPashto = SingingPipeline::applies((string) ($this->params['language'] ?? ''), $mode['duration_seconds']);
-        $this->recordRequestMetadata($job, $longPashto ? [...$mode, 'model' => SingingPipeline::MODEL] : $mode, $effectiveMode);
+        $language = (string) ($this->params['language'] ?? 'en');
+        $effectiveMode = LyriaModeResolver::songMode($storedMode, $language, $this->params['generation_mode'] ?? null);
+        $mode = LyriaModeResolver::song($storedMode, $language, $this->params['generation_mode'] ?? null);
+        $usePashtoPipeline = SingingPipeline::applies($language, $mode['duration_seconds']);
+        $this->recordRequestMetadata($job, $usePashtoPipeline ? [...$mode, 'model' => SingingPipeline::MODEL] : $mode, $effectiveMode);
         try {
             $original = (string) ($this->params['lyrics'] ?? '');
-            $providerParams = [...$this->params, 'lyrics' => $original];
-            if ($longPashto) {
+            $lyrics = Clean::withoutTatweel($original);
+            $providerParams = [...$this->params, 'lyrics' => $language === 'ps' ? Marks::normaliseZwarakai($lyrics) : $lyrics];
+            if ($usePashtoPipeline) {
                 $metadata = $job->request_metadata ?? [];
                 $prepared = $metadata['pashto_singing'] ?? [];
                 $style = (string) ($this->params['style'] ?? '');
@@ -75,18 +83,27 @@ class GenerateSongJob implements ShouldQueue
                         'user_id' => $job->user_id, 'generation_job_id' => $job->id,
                     ]);
                     $prompt = $prepared['prompt'];
-                    unset($prepared['prompt']);
-                    $job->update(['request_metadata' => [...$metadata, 'pashto_singing' => $prepared]]);
+                    unset($prepared['prompt'], $prepared['after_harakat']);
+                    DB::transaction(function () use ($job, $metadata, $prepared, $original): void {
+                        if (($metadata['source'] ?? null) !== GenerationOutcome::EXPERIMENT) {
+                            app(WordDictionary::class)->recordSong($job->id, $original, $prepared['after_dictionary'], $prepared['dictionary_words']);
+                        }
+                        $job->update(['request_metadata' => [...$metadata, 'pashto_singing' => $prepared]]);
+                    }, 3);
                 } else {
-                    $prompt = PashtoPrompt::build($prepared['lyrics'], $seconds, $style, $voice);
+                    $prepared['lyrics'] = Marks::normaliseZwarakai(Clean::withoutTatweel($prepared['lyrics']));
+                    $prompt = PashtoPrompt::build($prepared['lyrics'], $seconds, $style, $voice, $promptService->songIntro($seconds));
                 }
                 $providerParams['lyrics'] = $prepared['lyrics'];
                 $providerParams['pashto_singing'] = true;
             } else {
+                if ($language !== 'ps' && in_array($mode['duration_seconds'], [30, 60], true)) {
+                    $providerParams['lyrics'] = SongShape::tagStanzas($providerParams['lyrics']);
+                }
                 $prompt = $promptService->buildSongPrompt($providerParams);
             }
             $result = $aiService->generateMusic(array_merge($providerParams, ['prompt' => $prompt, 'provider_retry_number' => $job->request_metadata['provider_retry_number'] ?? 1]));
-            $this->recordMusicTrace($job, $result['generation_trace'] ?? null);
+            $this->recordMusicTrace($job, $result['generation_trace'] ?? null, $providerParams['lyrics']);
             if (is_string($result['lyrics'] ?? null) && $result['lyrics'] !== '') {
                 $metadata = $job->request_metadata ?? [];
                 $metadata['provider_lyrics_text'][] = mb_substr($result['lyrics'], 0, 40000);
@@ -196,22 +213,23 @@ class GenerateSongJob implements ShouldQueue
         }
     }
 
-    /** Store bounded, credential-free transport evidence in the existing private job JSON. */
-    private function recordMusicTrace(GenerationJob $job, mixed $trace): void
+    /** Record the lyrics submitted and bounded transport evidence in private job metadata. */
+    private function recordMusicTrace(GenerationJob $job, mixed $trace, string $lyrics): void
     {
-        if (! is_array($trace)) {
-            return;
-        }
-        $safe = [];
-        foreach (['requested_model_id', 'reported_model_identity', 'api_route', 'final_prompt_sha256'] as $key) {
-            $value = $trace[$key] ?? null;
-            $safe[$key] = is_string($value) && strlen($value) <= 80 && preg_match('/\A[a-zA-Z0-9._:-]+\z/', $value) ? $value : null;
-        }
-        $duration = $trace['duration_requested_seconds'] ?? null;
-        $safe['duration_requested_seconds'] = is_int($duration) && $duration > 0 ? $duration : null;
-        $safe['duration_measured_seconds'] = null;
         $metadata = $job->request_metadata ?? [];
-        $metadata['music_generation_attempts'][] = $safe;
+        $metadata['lyrics_sent_to_lyria'] = $lyrics;
+        if (is_array($trace)) {
+            $safe = [];
+            foreach (['requested_model_id', 'reported_model_identity', 'api_route', 'final_prompt_sha256'] as $key) {
+                $value = $trace[$key] ?? null;
+                $safe[$key] = is_string($value) && strlen($value) <= 80 && preg_match('/\A[a-zA-Z0-9._:-]+\z/', $value) ? $value : null;
+            }
+            $duration = $trace['duration_requested_seconds'] ?? null;
+            $safe['duration_requested_seconds'] = is_int($duration) && $duration > 0 ? $duration : null;
+            $safe['duration_measured_seconds'] = null;
+            $metadata['music_generation_attempts'][] = $safe;
+        }
+
         $job->update(['request_metadata' => $metadata]);
     }
 

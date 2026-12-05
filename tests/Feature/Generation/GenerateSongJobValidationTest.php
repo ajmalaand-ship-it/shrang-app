@@ -9,6 +9,7 @@ use App\Services\AI\AIUsageTracker;
 use App\Services\AudioValidationService;
 use App\Services\CreditService;
 use App\Services\PromptService;
+use App\Services\Pashto\WordDictionary;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -144,7 +145,7 @@ class GenerateSongJobValidationTest extends TestCase
         DB::table('clips')->insert(['id' => $clipId, 'user_id' => $userId, 'lyrics_input' => "untouched\nlyrics", 'status' => 'processing', 'created_at' => $now, 'updated_at' => $now]);
         DB::table('generation_jobs')->insert(['id' => $jobId, 'user_id' => $userId, 'clip_id' => $clipId, 'job_class' => GenerateSongJob::class, 'status' => 'pending', 'credits_reserved' => 17, 'created_at' => $now, 'updated_at' => $now]);
         DB::table('credit_reservations')->insert(['id' => (string) Str::uuid(), 'user_id' => $userId, 'generation_job_id' => $jobId, 'amount' => 17, 'status' => 'held', 'expires_at' => now()->addHour(), 'created_at' => $now, 'updated_at' => $now]);
-        $expected = "untouched\nlyrics";
+        $expected = $language === 'ps' ? "untouched\nlyrics" : "[Verse]\nuntouched\nlyrics";
         $ai = $this->mock(AIService::class);
         $ai->shouldReceive('generateMusic')->once()->with(Mockery::on(function (array $params) use ($expected): bool {
             self::assertSame($expected, $params['lyrics']);
@@ -185,11 +186,11 @@ class GenerateSongJobValidationTest extends TestCase
         self::assertSame($word, $design['cues'][0]['words'][0]['text']);
     }
 
-    #[DataProvider('songModes')]
-    public function test_pashto_lyrics_pass_through_song_job_without_changes(string $mode): void
-    {
+    #[DataProvider('plainSongModes')]
+    public function test_standard_song_sends_expected_lyrics_and_keeps_the_original(
+        string $language, string $mode, string $original, string $sent
+    ): void {
         $settings = $this->songSettings();
-        $original = " كَور  تېږه،څه\u{200C}\r\n\r\nځى  ";
         $user = (string) Str::uuid();
         $clip = (string) Str::uuid();
         $job = (string) Str::uuid();
@@ -199,35 +200,60 @@ class GenerateSongJobValidationTest extends TestCase
         config(['analytics.posthog_token' => null]);
         Http::preventStrayRequests();
         Http::fake();
+        $prompt = new PromptService($settings);
+        $expectedPrompt = $prompt->buildSongPrompt(['language' => $language, 'generation_mode' => $mode, 'lyrics' => $sent]);
+        self::assertStringContainsString("Lyrics:\n{$sent}\nSing the lyrics exactly as written.", $expectedPrompt);
         $ai = $this->mock(AIService::class);
-        $ai->shouldReceive('generateMusic')->once()->with(Mockery::on(function (array $params) use ($original, $mode) {
-            self::assertSame($original, $params['lyrics']);
+        $ai->shouldReceive('generateMusic')->once()->with(Mockery::on(function (array $params) use ($sent, $mode, $expectedPrompt) {
+            self::assertSame($sent, $params['lyrics']);
             self::assertSame($mode, $params['generation_mode']);
-            self::assertStringContainsString("Lyrics:\n{$original}\nSing the lyrics exactly as written.", $params['prompt']);
+            self::assertSame($expectedPrompt, $params['prompt']);
 
             return true;
         }))->andReturn(['status' => 'done', 'audio_data' => 'invalid', 'lyrics' => 'Synthetic returned text']);
-        (new GenerateSongJob($job, ['user_id' => $user, 'lyrics' => $original, 'language' => 'ps', 'generation_mode' => $mode]))
-            ->handle($ai, new PromptService($settings), new CreditService($settings), new AudioValidationService);
+        (new GenerateSongJob($job, ['user_id' => $user, 'lyrics' => $original, 'language' => $language, 'generation_mode' => $mode]))
+            ->handle($ai, $prompt, new CreditService($settings), new AudioValidationService);
         self::assertSame($original, DB::table('clips')->where('id', $clip)->value('lyrics_input'));
-        self::assertSame(['Synthetic returned text'], \App\Models\GenerationJob::findOrFail($job)->request_metadata['provider_lyrics_text']);
+        $metadata = \App\Models\GenerationJob::findOrFail($job)->request_metadata;
+        self::assertSame($sent, $metadata['lyrics_sent_to_lyria']);
+        self::assertSame(['Synthetic returned text'], $metadata['provider_lyrics_text']);
         Http::assertNothingSent();
     }
 
-    public static function songModes(): array
+    public static function plainSongModes(): array
     {
-        return [['dev_clip_30']];
+        $urdu = "پہلی سطر\nدوسری سطر\n\nتیسری سطر\nچوتھی سطر\n\nپانچویں سطر\nچھٹی سطر";
+        $taggedUrdu = "[Verse]\nپہلی سطر\nدوسری سطر\n\n[Chorus]\nتیسری سطر\nچوتھی سطر\n\n[Verse]\nپانچویں سطر\nچھٹی سطر";
+        $english = "First line\nSecond line\nThird line\nFourth line\nFifth line";
+        $taggedEnglish = "[Verse]\nFirst line\nSecond line\n[Chorus]\nThird line\nFourth line\n[Verse]\nFifth line";
+        $pashto = " كَور  تېږه،څه\u{200C}\r\n\r\nځى  ";
+
+        return [
+            'Pashto 30 seconds remains as authored' => ['ps', 'dev_clip_30', $pashto, $pashto],
+            'Pashto 30 seconds still removes tatweel' => ['ps', 'dev_clip_30', 'هـــر و کـــي', 'هر و کي'],
+            'Urdu 30 seconds follows authored stanzas' => ['ur', 'dev_clip_30', $urdu, $taggedUrdu],
+            'Urdu 60 seconds follows authored stanzas' => ['ur', 'dev_pro_60', $urdu, $taggedUrdu],
+            'Urdu 3 minutes keeps its previous shape' => ['ur', 'dev_pro_180', $urdu, $urdu],
+            'English 60 seconds falls back to pairs' => ['en', 'dev_pro_60', $english, $taggedEnglish],
+            'existing cleanup preserves ZWNJ, marks, spaces and CRLF' => [
+                'ur', 'dev_pro_60', "  دِــل\u{200C}دار،  كـــى!\r\n\r\nیاد  ",
+                "[Verse]\r\n  دِل\u{200C}دار،  كى!\r\n\r\n[Chorus]\r\nیاد  ",
+            ],
+        ];
     }
 
-    #[DataProvider('longSongModes')]
-    public function test_long_pashto_song_sends_prepared_text_but_keeps_original(string $mode, string $tag): void
+    #[DataProvider('preparedSongModes')]
+    public function test_enabled_pashto_song_sends_prepared_text_but_keeps_original(string $mode, string $tag, bool $enableClip = false): void
     {
-        $settings = $this->songSettings();
+        $settings = $this->songSettings($enableClip);
         config(['ai.pashto.openai_key' => 'fake', 'analytics.posthog_token' => null]);
-        $original = "  ږه،شپه~~ ";
+        (require database_path('migrations/2026_12_04_100000_create_pashto_word_dictionary.php'))->up();
+        (require database_path('migrations/2026_12_05_120000_add_poem_fingerprint_to_pashto_word_songs.php'))->up();
+        app(WordDictionary::class)->save('شپه', 'شُـپَه');
+        $original = "  ږه،شـــپه~~ \nهـــر و کـــي";
         Http::preventStrayRequests();
         Http::fake(['https://api.openai.com/*' => Http::response(['output' => [['content' => [
-            ['text' => json_encode(['marked_lyrics' => 'ږَه، شَپَه'])],
+            ['text' => json_encode(['marked_lyrics' => "ږَه، شَپَه\nهَر وَ کِي"])],
         ]]]])]);
         $user = (string) Str::uuid();
         $clip = (string) Str::uuid();
@@ -239,7 +265,10 @@ class GenerateSongJobValidationTest extends TestCase
         $ai->shouldReceive('generateMusic')->once()->with(Mockery::on(function ($params) use ($tag) {
             self::assertTrue($params['pashto_singing']);
             self::assertStringContainsString("Lyrics:\n".$tag, $params['prompt']);
-            self::assertStringContainsString('ګَه، شَپَه', $params['lyrics']);
+            self::assertStringContainsString('ګَه، شُپَه', $params['lyrics']);
+            self::assertStringContainsString('هَر وَ کِي', $params['lyrics']);
+            self::assertStringNotContainsString('ـ', $params['lyrics']);
+            self::assertStringEndsWith($params['lyrics'], $params['prompt']);
 
             return true;
         }))->andReturn(['status' => 'done', 'audio_data' => 'invalid', 'lyrics' => 'Synthetic returned text']);
@@ -248,21 +277,71 @@ class GenerateSongJobValidationTest extends TestCase
         $meta = \App\Models\GenerationJob::findOrFail($job)->request_metadata;
         self::assertSame('lyria-3.5', $meta['effective_model']);
         self::assertSame($original, $meta['pashto_singing']['original']);
+        self::assertSame($meta['pashto_singing']['lyrics'], $meta['lyrics_sent_to_lyria']);
+        self::assertStringNotContainsString('ـ', $meta['lyrics_sent_to_lyria']);
+        self::assertSame(100, $meta['pashto_singing']['marking']['completeness']);
         self::assertSame('openai', $meta['pashto_singing']['marking']['chunks'][0]['provider']);
+        self::assertSame(1, $meta['pashto_singing']['letters_swapped']);
+        self::assertArrayHasKey('final-vowel-jazm', $meta['pashto_singing']['marking']['rules_sent']);
+        self::assertSame('Like z (or dz).', $meta['pashto_singing']['marking']['letter_notes_sent']['ځ']);
+        self::assertSame([['word' => 'شپه', 'marked' => 'شُـپَه', 'source' => 'admin']], $meta['pashto_singing']['dictionary_words']);
+        $this->assertDatabaseHas('pashto_word_songs', ['generation_job_id' => $job, 'word' => 'شپه', 'used' => true,
+            'poem_fingerprint' => WordDictionary::poemFingerprint($original)]);
+        self::assertSame("ږَه، شُـپَه\nهَر وَ کِي", $meta['pashto_singing']['after_dictionary']);
+        $this->assertDatabaseHas('pashto_word_candidates', ['word' => 'شپه', 'marked' => 'شُپَه', 'song_count' => 1]);
+        $this->assertDatabaseHas('pashto_word_candidates', ['word' => 'ږه', 'marked' => 'ږَه', 'song_count' => 1]);
+        $this->assertDatabaseMissing('pashto_word_candidates', ['word' => 'ګه']);
         self::assertSame(['Synthetic returned text'], $meta['provider_lyrics_text']);
         self::assertSame($original, DB::table('clips')->where('id', $clip)->value('lyrics_input'));
+        Http::assertSent(fn ($request) => $request['input'] === "ږه، شپه\nهر و کي");
         Http::assertSentCount(1);
     }
 
-    public static function longSongModes(): array
+    public static function preparedSongModes(): array
     {
-        return [['dev_pro_60', '[Verse]'], ['dev_pro_180', '[Intro]']];
+        return [['dev_pro_60', '[Verse]'], ['dev_pro_180', '[Intro]'], ['dev_clip_30', 'ګَه', true]];
     }
 
-    private function songSettings(): AdminSettingsService
+    public function test_retry_cleans_a_legacy_cached_pashto_copy_without_marking_again(): void
     {
-        $settings = $this->mock(AdminSettingsService::class);
+        $settings = $this->songSettings();
+        $user = (string) Str::uuid();
+        $clip = (string) Str::uuid();
+        $job = (string) Str::uuid();
+        $original = 'هـــر';
+        $cached = "[Verse]\nهَـــر";
+        $sent = "[Verse]\nهَر";
+        DB::table('users')->insert(['id' => $user, 'credit_balance' => 100]);
+        DB::table('clips')->insert(['id' => $clip, 'user_id' => $user, 'lyrics_input' => $original, 'status' => 'processing']);
+        DB::table('generation_jobs')->insert([
+            'id' => $job, 'user_id' => $user, 'clip_id' => $clip, 'job_class' => GenerateSongJob::class, 'status' => 'pending',
+            'request_metadata' => json_encode(['pashto_singing' => ['original' => $original, 'lyrics' => $cached]]),
+        ]);
+        config(['analytics.posthog_token' => null]);
+        Http::preventStrayRequests();
+        Http::fake();
+        $ai = $this->mock(AIService::class);
+        $ai->shouldReceive('generateMusic')->once()->with(Mockery::on(function ($params) use ($sent) {
+            self::assertSame($sent, $params['lyrics']);
+            self::assertStringEndsWith($sent, $params['prompt']);
+
+            return true;
+        }))->andReturn(['status' => 'done', 'audio_data' => 'invalid']);
+        (new GenerateSongJob($job, ['user_id' => $user, 'lyrics' => $original, 'language' => 'ps', 'generation_mode' => 'dev_pro_60']))
+            ->handle($ai, new PromptService($settings), new CreditService($settings), new AudioValidationService);
+        $meta = \App\Models\GenerationJob::findOrFail($job)->request_metadata;
+        self::assertSame($sent, $meta['lyrics_sent_to_lyria']);
+        self::assertSame($cached, $meta['pashto_singing']['lyrics']);
+        self::assertSame($original, DB::table('clips')->where('id', $clip)->value('lyrics_input'));
+        Http::assertNothingSent();
+    }
+
+    private function songSettings(bool $enableClip = false): AdminSettingsService
+    {
+        $settings = $this->partialMock(AdminSettingsService::class);
+        $settings->shouldReceive('get')->with('pashto_pronunciation', [])->andReturn($enableClip ? ['lengths' => [30 => true]] : []);
         $settings->shouldReceive('get')->with('lyria_song_mode')->andReturn('dev_pro_60');
+        $settings->shouldReceive('shortIntroEnabled')->andReturn(false)->byDefault();
 
         return $settings;
     }

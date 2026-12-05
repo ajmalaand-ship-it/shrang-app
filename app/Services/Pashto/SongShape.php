@@ -6,15 +6,20 @@ final class SongShape
 {
     public static function apply(string $marked, int $seconds): string
     {
+        if ($seconds === 30) {
+            return $marked;
+        }
+
         if ($seconds === 60) {
             // Preserve authored line breaks and add only section labels.
             $lines = preg_split('/(\R)/u', $marked, -1, PREG_SPLIT_DELIM_CAPTURE);
             $nonempty = array_keys(array_filter($lines, fn ($line, $i) => $i % 2 === 0 && trim($line) !== '', ARRAY_FILTER_USE_BOTH));
+            $starts = [0];
             if (count($nonempty) > 1) {
-                $lines[$nonempty[max(1, count($nonempty) - 2)]] = "[Chorus]\n".$lines[$nonempty[max(1, count($nonempty) - 2)]];
+                $starts[] = $nonempty[max(1, count($nonempty) - 2)];
             }
 
-            return "[Verse]\n".implode('', $lines);
+            return self::insertShortSongTags($lines, $starts);
         }
         $authoredChorus = preg_match('/^\h*\[Chorus\]\h*\R([^\r\n]+)\R([^\r\n]+)$/imu', $marked, $chorusMatch)
             ? [$chorusMatch[1], $chorusMatch[2]] : null;
@@ -68,6 +73,45 @@ final class SongShape
         $sections[] = '[Outro]';
 
         return implode("\n\n", $sections);
+    }
+
+    public static function tagStanzas(string $lyrics): string
+    {
+        $lines = preg_split('/(\R)/u', $lyrics, -1, PREG_SPLIT_DELIM_CAPTURE);
+        if ($lines === false) {
+            return $lyrics;
+        }
+
+        $starts = $nonempty = [];
+        $afterBreak = true;
+        for ($i = 0, $count = count($lines); $i < $count; $i += 2) {
+            if (preg_match('/\A\h*\z/u', $lines[$i])) {
+                $afterBreak = true;
+                continue;
+            }
+
+            $nonempty[] = $i;
+            if ($afterBreak) {
+                $starts[] = $i;
+                $afterBreak = false;
+            }
+        }
+
+        if (count($starts) === 1) {
+            $starts = array_column(array_chunk($nonempty, 2), 0);
+        }
+
+        return self::insertShortSongTags($lines, $starts, $lines[1] ?? "\n");
+    }
+
+    private static function insertShortSongTags(array $lines, array $starts, string $lineBreak = "\n"): string
+    {
+        foreach ($starts as $index => $start) {
+            $tag = $index % 2 === 0 ? '[Verse]' : '[Chorus]';
+            $lines[$start] = $tag.$lineBreak.$lines[$start];
+        }
+
+        return implode('', $lines);
     }
 
     private static function coupletOccurrences(array $lines, array $couplet): int

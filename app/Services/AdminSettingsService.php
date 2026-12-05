@@ -2,7 +2,10 @@
 namespace App\Services;
 use App\Models\AdminSetting;
 use App\Models\User;
+use App\Services\Pashto\PronunciationRules;
+use App\Services\Pashto\SingingLetters;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 class AdminSettingsService
 {
@@ -37,6 +40,55 @@ class AdminSettingsService
         return filter_var($this->get(self::CREATE_V2_KEY, false), FILTER_VALIDATE_BOOLEAN);
     }
 
+    public const LYRIC_WORD_LIMITS = 'lyric_word_limits';
+    public const DEFAULT_LYRIC_WORD_LIMITS = [30 => 30, 60 => 50, 180 => 150];
+
+    public function lyricWordLimits(): array
+    {
+        $saved = $this->get(self::LYRIC_WORD_LIMITS, []);
+
+        return array_replace(self::DEFAULT_LYRIC_WORD_LIMITS, array_intersect_key($saved ?? [], self::DEFAULT_LYRIC_WORD_LIMITS));
+    }
+
+    public function saveLyricWordLimits(array $limits, string $actor): void
+    {
+        AdminSetting::updateOrCreate(['key' => self::LYRIC_WORD_LIMITS], [
+            'value' => json_encode($limits, JSON_THROW_ON_ERROR),
+            'cast' => 'json', 'group' => 'language', 'label' => 'Words that fit',
+            'is_public' => false, 'updated_by' => $actor,
+        ]);
+
+        $this->flush(self::LYRIC_WORD_LIMITS);
+    }
+
+    public const SONG_LANGUAGE_SUPPORT = 'song_language_support';
+    private const DEFAULT_SUPPORTED_SONG_LANGUAGES = ['en', 'de', 'es', 'fr', 'hi', 'ja', 'ko', 'pt'];
+
+    public function songLanguageSupport(): array
+    {
+        $saved = $this->get(self::SONG_LANGUAGE_SUPPORT, []);
+        $levels = [];
+        foreach (LanguageService::GENERATION as $language) {
+            $level = $saved[$language] ?? null;
+            $levels[$language] = in_array($level, ['supported', 'experimental'], true)
+                ? $level
+                : (in_array($language, self::DEFAULT_SUPPORTED_SONG_LANGUAGES, true) ? 'supported' : 'experimental');
+        }
+
+        return $levels;
+    }
+
+    public function saveSongLanguageSupport(array $levels, string $actor): void
+    {
+        AdminSetting::updateOrCreate(['key' => self::SONG_LANGUAGE_SUPPORT], [
+            'value' => json_encode($levels, JSON_THROW_ON_ERROR),
+            'cast' => 'json', 'group' => 'language', 'label' => 'Song language support',
+            'is_public' => false, 'updated_by' => $actor,
+        ]);
+
+        $this->flush(self::SONG_LANGUAGE_SUPPORT);
+    }
+
     public const THREE_MINUTE_LANGUAGES = 'three_minute_song_languages';
 
     public function threeMinuteLanguages(): array
@@ -63,6 +115,87 @@ class AdminSettingsService
         $mode = $this->newVoiceChoices();
 
         return $user !== null && ($mode === 'on' || ($mode === 'preview' && $user->isAdmin()));
+    }
+
+    public const SHORT_SONG_INTRO = 'short_song_intro';
+    private const SHORT_INTRO_DEFAULTS = [30 => true, 60 => true];
+    private const SHORT_INTRO_SECONDS = 5;
+
+    public function shortIntroLengths(): array
+    {
+        $saved = $this->get(self::SHORT_SONG_INTRO, []);
+
+        return array_replace(self::SHORT_INTRO_DEFAULTS, array_intersect_key($saved ?? [], self::SHORT_INTRO_DEFAULTS));
+    }
+
+    public function shortIntroEnabled(int $seconds): bool
+    {
+        return isset(self::SHORT_INTRO_DEFAULTS[$seconds]) && $this->shortIntroLengths()[$seconds];
+    }
+
+    public function shortIntroSeconds(): int
+    {
+        $saved = $this->get(self::SHORT_SONG_INTRO, []);
+        $seconds = $saved['intro_seconds'] ?? self::SHORT_INTRO_SECONDS;
+
+        return in_array($seconds, [4, 5, 6], true) ? $seconds : self::SHORT_INTRO_SECONDS;
+    }
+
+    public function saveShortIntroLengths(array $lengths, string $actor, int $introSeconds = self::SHORT_INTRO_SECONDS): void
+    {
+        AdminSetting::updateOrCreate(['key' => self::SHORT_SONG_INTRO], [
+            'value' => json_encode($lengths + ['intro_seconds' => $introSeconds], JSON_THROW_ON_ERROR),
+            'cast' => 'json', 'group' => 'ai', 'label' => 'Intro before vocals',
+            'is_public' => false, 'updated_by' => $actor,
+        ]);
+
+        $this->flush(self::SHORT_SONG_INTRO);
+    }
+
+    public const PASHTO_LENGTHS = [30 => false, 60 => true, 180 => true];
+    private const PASHTO_PRONUNCIATION = 'pashto_pronunciation';
+
+    public function pashtoPronunciation(): array
+    {
+        $saved = $this->get(self::PASHTO_PRONUNCIATION, []);
+
+        return [
+            'lengths' => array_replace(self::PASHTO_LENGTHS, array_intersect_key($saved['lengths'] ?? [], self::PASHTO_LENGTHS)),
+            'letters' => $saved['letters'] ?? 'eastern',
+        ];
+    }
+
+    public function pashtoControls(): array
+    {
+        $saved = $this->get(self::PASHTO_PRONUNCIATION, []);
+
+        return [
+            'letters' => $saved['letters'] ?? 'eastern',
+            'sounds' => $saved['sounds'] ?? SingingLetters::DEFAULTS,
+            'rules' => array_replace(PronunciationRules::DEFAULTS, $saved['rules'] ?? []),
+        ];
+    }
+
+    public function savePashtoPronunciation(array $lengths, string $letters, string $actor): void
+    {
+        $this->updatePashtoPronunciation($actor, fn (array $saved) => array_replace($saved, ['lengths' => $lengths, 'letters' => $letters]));
+    }
+
+    public function updatePashtoPronunciation(string $actor, \Closure $update): void
+    {
+        DB::transaction(function () use ($actor, $update): void {
+            $setting = AdminSetting::firstOrCreate(['key' => self::PASHTO_PRONUNCIATION], [
+                'value' => '{}', 'cast' => 'json', 'group' => 'language',
+                'label' => 'Pashto pronunciation', 'is_public' => false,
+            ]);
+            $setting = AdminSetting::whereKey($setting->id)->lockForUpdate()->firstOrFail();
+            $saved = json_decode($setting->value, true) ?? [];
+            $setting->update([
+                'value' => json_encode($update($saved), JSON_THROW_ON_ERROR),
+                'updated_by' => $actor, 'updated_at' => now(),
+            ]);
+        }, 3);
+        $this->flush(self::PASHTO_PRONUNCIATION);
     }
 
     public function autoCoverEnabled(): bool

@@ -12,9 +12,9 @@ use App\Http\Controllers\Admin\JobMonitorController;
 use App\Http\Controllers\Admin\ModerationController;
 use App\Http\Controllers\Admin\NoteController;
 use App\Http\Controllers\Admin\PaymentController;
+use App\Http\Controllers\Admin\PashtoPronunciationController;
 use App\Http\Controllers\Admin\SettingsController;
 use App\Http\Controllers\Admin\UserController;
-use App\Http\Controllers\Admin\VoiceTestController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin', 'audit'])->group(function () {
@@ -25,29 +25,23 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin', 'audit'])->
         'messages' => \App\Services\GenerationErrorCatalog::MESSAGES,
     ])->withoutMiddleware('audit')->name('error-messages');
 
-    Route::get('/voice-test', [VoiceTestController::class, 'index'])->withoutMiddleware('audit')->name('voice-test.index');
-    Route::get('/voice-test/{take}/audio', [VoiceTestController::class, 'audio'])->withoutMiddleware('audit')->name('voice-test.audio');
-    Route::post('/voice-test/{take}/vote', [VoiceTestController::class, 'vote'])->withoutMiddleware('audit')->name('voice-test.vote');
+    Route::prefix('pashto-pronunciation')->name('pashto-pronunciation.')->controller(PashtoPronunciationController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::post('/preview', 'preview')->middleware('throttle:10,60,pashto-check:')->name('preview');
+        Route::withoutMiddleware('audit')->group(function () {
+            Route::post('/settings', 'settings')->name('settings');
+            Route::post('/sounds', 'sounds')->name('sounds');
+            Route::post('/rules/{rule?}', 'saveRule')->name('rules.save');
+            Route::delete('/rules/{rule}', 'deleteRule')->name('rules.delete');
+            Route::post('/words', 'saveWord')->name('words.save');
+            Route::post('/words/approve', 'approveWord')->name('words.approve');
+            Route::put('/words/{word}', 'saveWord')->name('words.correct');
+            Route::delete('/words', 'backToLearned')->name('words.learned');
+            Route::delete('/words/admin', 'backToLearned')->name('words.delete');
+        });
+    });
 
     Route::get('/analytics', [AnalyticsController::class, 'index'])->name('analytics.index');
-
-    // Temporary owner-only Step 12 review; no public or generation entry point.
-    Route::get('/lyric-sync-test', [\App\Http\Controllers\Admin\LyricSyncTestController::class, 'index'])->name('lyric-sync-test.index');
-    Route::get('/lyric-sync-test/reel-proof/{renderer}', [\App\Http\Controllers\Admin\LyricSyncTestController::class, 'reelProof'])
-        ->whereIn('renderer', ['ffmpeg', 'chromium'])->withoutMiddleware('audit')->name('lyric-sync-test.reel-proof');
-    Route::get('/lyric-sync-test/lyric-wave/{song}', [\App\Http\Controllers\Admin\LyricSyncTestController::class, 'lyricWavePreview'])
-        ->where('song', 'song-[1-5]')->withoutMiddleware('audit')->name('lyric-sync-test.lyric-wave');
-    Route::get('/lyric-sync-test/templates/{song}/{template}', [\App\Http\Controllers\Admin\LyricSyncTestController::class, 'templatePreview'])
-        ->where('song', 'song-[124]')->whereIn('template', array_keys(\App\Services\Reels\ReelTemplates::LYRICS))
-        ->withoutMiddleware('audit')->name('lyric-sync-test.template');
-    Route::get('/lyric-sync-test/legacy-comparison/{phase}', [\App\Http\Controllers\Admin\LyricSyncTestController::class, 'legacyComparison'])
-        ->whereIn('phase', ['before', 'after'])->withoutMiddleware('audit')->name('lyric-sync-test.legacy-comparison');
-    Route::get('/lyric-sync-test/design-stills/{still}', [\App\Http\Controllers\Admin\LyricSyncTestController::class, 'designStill'])
-        ->whereIn('still', ['badge-dark', 'badge-orange', 'cinematic-fonts'])->withoutMiddleware('audit')->name('lyric-sync-test.design-still');
-    Route::get('/lyric-sync-test/watermark-preview/{mode}', [\App\Http\Controllers\Admin\LyricSyncTestController::class, 'watermarkPreview'])
-        ->whereIn('mode', ['brand', 'clean', 'name'])->withoutMiddleware('audit')->name('lyric-sync-test.watermark');
-    Route::get('/lyric-sync-test/{song}/audio', [\App\Http\Controllers\Admin\LyricSyncTestController::class, 'audio'])->where('song', 'song-[1-5]')->name('lyric-sync-test.audio');
-    Route::post('/lyric-sync-test/{song}/vote', [\App\Http\Controllers\Admin\LyricSyncTestController::class, 'vote'])->where('song', 'song-[1-5]')->middleware('throttle:30,1')->name('lyric-sync-test.vote');
 
     Route::resource('notes', NoteController::class)->except(['create', 'show']);
     Route::patch('/notes/{note}/status', [NoteController::class, 'status'])->name('notes.status');

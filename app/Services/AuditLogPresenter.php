@@ -15,6 +15,10 @@ final class AuditLogPresenter
 
     public function present(AuditLog $log): array
     {
+        if ($log->target_type === 'pashto_pronunciation' && str_starts_with($log->action, 'pashto_pronunciation.')) {
+            return $this->pashto($log);
+        }
+
         if (! in_array($log->action, self::ACTIONS, true)) {
             return ['target' => null, 'changes' => []];
         }
@@ -25,6 +29,62 @@ final class AuditLogPresenter
             str_starts_with($log->action, 'moderation.') => $this->moderation($log),
             str_starts_with($log->action, 'payment.full_refund_') => $this->refund($log),
         };
+    }
+
+    private function pashto(AuditLog $log): array
+    {
+        $section = explode('.', $log->action)[1];
+        $before = $this->pashtoValues($section, $log->before['value'] ?? []);
+        $after = $this->pashtoValues($section, $log->after['value'] ?? []);
+        $changes = [];
+        foreach (array_keys($before + $after) as $label) {
+            $old = $before[$label] ?? null;
+            $new = $after[$label] ?? null;
+            if ($old !== $new) {
+                $changes[] = ['label' => $label, 'before' => $old ?? '—', 'after' => $new ?? '—'];
+            }
+        }
+
+        return [
+            'actor' => $log->after['admin_name'] ?? $log->actor?->name,
+            'action' => ucfirst($log->after['summary'] ?? 'Saved pronunciation settings'),
+            'target' => 'Pashto pronunciation',
+            'changes' => $changes ?: ['Values unchanged'],
+        ];
+    }
+
+    private function pashtoValues(string $section, array $value): array
+    {
+        return match ($section) {
+            'rule' => [
+                'State' => $this->onOff($value['enabled'] ?? null),
+                'Rule text' => $value['text'] ?? null,
+                'Example' => $value['example'] ?? null,
+            ],
+            'word' => [
+                'Word' => $value['word'] ?? null,
+                'With harakat' => $value['marked'] ?? null,
+                'Source' => isset($value['source']) ? ucfirst($value['source']) : null,
+            ],
+            'settings' => [
+                '30 seconds' => $this->onOff($value['lengths'][30] ?? null),
+                '60 seconds' => $this->onOff($value['lengths'][60] ?? null),
+                '3 minutes' => $this->onOff($value['lengths'][180] ?? null),
+                'Way of singing' => isset($value['letters']) ? ucfirst($value['letters']) : null,
+            ],
+            'letters' => array_map(fn (array $row) => implode(' · ', [
+                'Eastern '.($row['eastern'] ?? 'keep'),
+                'Kandahari '.($row['kandahari'] ?? 'keep'),
+                $this->onOff($row['enabled']),
+                $row['note'] ?? 'No sound note',
+            ]), array_column($value, null, 'letter')),
+            default => [],
+        };
+    }
+
+    private function onOff(?bool $enabled): ?string
+    {
+        return $enabled === null ? null : ($enabled ? 'On' : 'Off');
     }
 
     private function manualCredit(AuditLog $log): array

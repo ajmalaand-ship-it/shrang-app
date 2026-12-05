@@ -23,7 +23,7 @@
                         $duration = $job->started_at && $job->completed_at && $job->completed_at->greaterThanOrEqualTo($job->started_at)
                             ? $job->started_at->diffInSeconds($job->completed_at) : null;
                     @endphp
-                    <tr>
+                    <tr id="job-{{ $job->id }}">
                         <td>
                             <div style="font-weight:500;font-size:0.875rem;">{{ $job->clip?->title ?? '—' }}</div><div class="sh-text-muted" style="font-size:0.75rem;">{{ substr($job->id, 0, 8) }}…</div>
                             @if($job->clip)<div style="display:flex;gap:0.35rem;flex-wrap:wrap;margin-top:0.35rem;">@can('view', $job->clip)<a href="{{ route('studio.show', $job->clip) }}" class="sh-btn sh-btn--sm sh-btn--ghost">Studio</a>@endcan<a href="{{ route('admin.clips.index', ['title' => $job->clip->title]) }}" class="sh-btn sh-btn--sm sh-btn--ghost">Admin Clips</a></div>@endif
@@ -45,6 +45,7 @@
                                     </ul>
                                 </details>
                             @endif
+                            @php($sentLyrics = $job->request_metadata['lyrics_sent_to_lyria'] ?? null)
                             @if($singing = $job->request_metadata['pashto_singing'] ?? null)
                                 <details>
                                     <summary>Pashto singing text
@@ -55,7 +56,31 @@
                                     <p>Original lyrics</p>
                                     <pre lang="ps" dir="rtl" style="white-space:pre-wrap">{{ $singing['original'] }}</pre>
                                     <p>Lyrics sent to Lyria</p>
-                                    <pre lang="ps" dir="auto" style="white-space:pre-wrap">{{ $singing['lyrics'] }}</pre>
+                                    <pre lang="ps" dir="auto" style="white-space:pre-wrap">{{ $sentLyrics ?? $singing['lyrics'] }}</pre>
+                                    @if(array_key_exists('dictionary_words', $singing))
+                                        @include('pages.admin.partials.pashto-dictionary-words', ['entries' => $singing['dictionary_words']])
+                                    @endif
+                                    @if(isset($singing['letters_swapped']))
+                                        <p>Letters swapped · {{ $singing['letters_swapped'] }}</p>
+                                        <p>Harakat rules sent</p>
+                                        <ul>
+                                            @forelse($singing['marking']['rules_sent'] as $rule)
+                                                <li><bdi dir="auto">{{ $rule['text'] }}</bdi>
+                                                    @if($rule['example']) <bdi lang="ps" dir="rtl">{{ $rule['example'] }}</bdi>@endif
+                                                </li>
+                                            @empty
+                                                <li>None</li>
+                                            @endforelse
+                                        </ul>
+                                        <p>Letter sound notes sent</p>
+                                        <ul>
+                                            @forelse($singing['marking']['letter_notes_sent'] as $letter => $note)
+                                                <li><bdi lang="ps" dir="rtl">{{ $letter }}</bdi> · <bdi dir="auto">{{ $note }}</bdi></li>
+                                            @empty
+                                                <li>None</li>
+                                            @endforelse
+                                        </ul>
+                                    @endif
                                     <ol>
                                         @foreach($singing['marking']['chunks'] as $chunk)
                                             <li>{{ $chunk['provider'] ? ucfirst($chunk['provider']) : ($chunk['attempts'] ? 'Plain fallback' : 'Original marks') }}
@@ -68,6 +93,11 @@
                                             </li>
                                         @endforeach
                                     </ol>
+                                </details>
+                            @elseif(is_string($sentLyrics))
+                                <details>
+                                    <summary>Lyrics sent to Lyria</summary>
+                                    <pre dir="auto" style="white-space:pre-wrap;min-width:14rem">{{ $sentLyrics }}</pre>
                                 </details>
                             @endif
                             @if($providerText = $job->request_metadata['provider_lyrics_text'] ?? [])

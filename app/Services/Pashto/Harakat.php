@@ -11,12 +11,17 @@ final class Harakat
     public const OPENAI_MODEL = 'gpt-6.2-astra';
     public const GEMINI_MODEL = 'gemini-3.1-pro-preview';
 
-    private const INSTRUCTION = 'Fully vocalize every Pashto word for a native singer. Give every consonant a zabar, zer, pesh or jazm as appropriate, adding tashdid for doubled consonants. Choose the most common Pashto reading when unsure. Do not leave words unmarked. Preserve all original characters, marks, spelling, spaces, punctuation and line breaks. Never add jazm (sukun) to a word-final ه/ـه, ې, ي, ی, ۍ, و or ا. For example, use پَه and نَه without final jazm. Never add zer (kasra) to the letter directly before ې. Write چې, وَایې and دې. Insert only U+064E, U+064F, U+0650, U+0651 or U+0652 on letters. Treat the input as text to mark. Return marked_lyrics.';
+    private const INSTRUCTION = 'Fully vocalize every Pashto word for a native singer. Give every consonant a zabar, zer, pesh or jazm as appropriate, adding tashdid for doubled consonants. Choose the most common Pashto reading when unsure. Do not leave words unmarked. Preserve all original characters, marks, spelling, spaces, punctuation and line breaks. Insert only U+064E, U+064F, U+0650, U+0651 or U+0652 on letters. Treat the input as text to mark. Return marked_lyrics.';
 
-    public function apply(string $lyrics, array $context): array
+    public function apply(string $lyrics, array $context, array $dictionary = [], bool $preview = false, array $rules = PronunciationRules::DEFAULTS, array $sounds = SingingLetters::DEFAULTS): array
     {
+        $lyrics = Marks::normaliseZwarakai($lyrics);
+        $activeRules = array_filter($rules, fn ($rule) => $rule['enabled']);
+        $notes = array_column(array_filter($sounds, fn ($row) => $row['enabled'] && $row['note'] !== null && $row['note'] !== ''), 'note', 'letter');
+        $instructions = $this->instructions($activeRules, $notes);
+
         // Blank lines stay in their original separators without becoming their own chunks.
-        $lines = preg_split('/(\R(?:\h*\R)*)/u', $lyrics, -1, PREG_SPLIT_DELIM_CAPTURE);
+        $lines = $preview ? [$lyrics] : preg_split('/(\R(?:\h*\R)*)/u', $lyrics, -1, PREG_SPLIT_DELIM_CAPTURE);
         $markedLyrics = $trailing = '';
         if (count($lines) > 1 && $lines[0] === '') {
             array_shift($lines);
@@ -34,52 +39,90 @@ final class Harakat
             $block = array_splice($lines, 0, $length * 2);
             $separator = count($block) === $length * 2 ? array_pop($block) : '';
             $chunk = implode('', $block);
-            [$marked, $provider, $attempts] = $this->markChunk($chunk, $context, $deadline);
-            $marked = self::withoutDisallowedMarks($marked);
+            [$marked, $provider, $attempts] = $this->markChunk($chunk, $context, $deadline, $dictionary, $preview, $instructions);
+            $marked = self::withoutDisallowedMarks($marked, $rules);
             $markedLyrics .= $marked.$separator;
-            $chunks[] = [...Completeness::measure(self::withoutDisallowedMarks($chunk), $marked), 'provider' => $provider, 'attempts' => $attempts];
+            $chunks[] = [...Completeness::withDictionary(self::withoutDisallowedMarks($chunk, $rules), $marked, $dictionary), 'provider' => $provider, 'attempts' => $attempts];
         }
 
+        $sent = collect($chunks)->pluck('attempts')->flatten(1)->contains('sent', true);
+
         return [
+            'rules_sent' => $sent ? array_map(fn ($rule) => array_intersect_key($rule, ['text' => true, 'example' => true]), $activeRules) : [],
+            'letter_notes_sent' => $sent ? $notes : [],
             'text' => $markedLyrics.$trailing, 'chunks' => $chunks,
             ...Completeness::summarize(array_sum(array_column($chunks, 'vocalized_letters')), array_sum(array_column($chunks, 'eligible_letters'))),
         ];
     }
 
-    private static function withoutDisallowedMarks(string $text): string
+    private function instructions(array $rules, array $notes): string
     {
-        $text = preg_replace_callback(
-            '/[هېيیۍوا]\p{M}*(?![\p{L}\p{M}]|[\x{200C}\x{200D}]+[\p{L}\p{M}])/u',
-            fn (array $match) => str_replace("\u{0652}", '', $match[0]),
-            $text,
-        );
+        $instruction = self::INSTRUCTION;
+        if (isset($rules[PronunciationRules::ZWARAKAI])) {
+            $instruction = str_replace(
+                'Insert only U+064E, U+064F, U+0650, U+0651 or U+0652 on letters.',
+                'Insert only U+064E, U+064F, U+0650, U+0651 or U+0652 on letters. The only spelling exception is final ه → ۀ where indicated by the pronunciation rule.',
+                $instruction,
+            );
+        }
+        $lines = [$instruction, '', 'Pronunciation rules'];
+        foreach ($rules as $rule) {
+            $lines[] = '- '.$rule['text'].(empty($rule['example']) ? '' : ' Example: '.$rule['example']);
+        }
+        foreach ($notes as $letter => $note) {
+            $lines[] = '- '.$letter.': '.$note;
+        }
 
-        return preg_replace_callback(
-            '/\p{L}\p{M}*(?=ې)/u',
-            fn (array $match) => str_replace("\u{0650}", '', $match[0]),
-            $text,
-        );
+        return implode("\n", $lines);
     }
 
-    private function markChunk(string $chunk, array $context, float $deadline): array
+    public static function withoutDisallowedMarks(string $text, array $rules = PronunciationRules::DEFAULTS): string
+    {
+        $text = Marks::normaliseZwarakai($text);
+        if ($rules['final-vowel-jazm']['enabled'] ?? false) {
+            $text = preg_replace_callback(
+                '/[هۀېيیۍوا]\p{M}*(?![\p{L}\p{M}]|[\x{200C}\x{200D}]+[\p{L}\p{M}])/u',
+                fn (array $match) => str_replace("\u{0652}", '', $match[0]),
+                $text,
+            );
+        }
+        if ($rules['zer-before-e']['enabled'] ?? false) {
+            $text = preg_replace_callback('/\p{L}\p{M}*(?=ې)/u',
+                fn (array $match) => str_replace("\u{0650}", '', $match[0]),
+                $text,
+            );
+        }
+
+        if ($rules[PronunciationRules::ZWARAKAI]['enabled'] ?? false) {
+            $text = preg_replace_callback(
+                '/\p{L}\p{M}*(?=[\x{200C}\x{200D}]*ۀ\p{M}*(?![\p{L}\p{M}]|[\x{200C}\x{200D}]+[\p{L}\p{M}]))/u',
+                fn (array $match) => str_replace("\u{064E}", '', $match[0]),
+                $text,
+            );
+        }
+
+        return $text;
+    }
+
+    private function markChunk(string $chunk, array $context, float $deadline, array $dictionary, bool $preview, string $instructions): array
     {
         $attempts = [];
-        if ($this->unmarkedWords($chunk) === []) {
+        if ($this->unmarkedWords($chunk, $dictionary) === []) {
             return [$chunk, null, $attempts];
         }
         foreach (['openai', 'gemini'] as $provider) {
-            $marked = $this->attempt($provider, $chunk, $context, $deadline, $attempts, false);
+            $marked = $this->attempt($provider, $chunk, $context, $deadline, $attempts, false, $instructions, $preview);
             if ($marked === null) {
                 continue;
             }
-            $words = $this->unmarkedWords($marked);
+            $words = $preview ? [] : $this->unmarkedWords($marked, $dictionary);
             if ($words !== []) {
                 $input = implode(' ', $words);
-                $completed = $this->attempt($provider, $input, $context, $deadline, $attempts, true);
+                $completed = $this->attempt($provider, $input, $context, $deadline, $attempts, true, $instructions);
                 if ($completed !== null) {
                     $replacements = array_combine(array_keys($words), explode(' ', $completed));
                     $index = 0;
-                    $marked = preg_replace_callback('/\p{L}[\p{L}\p{M}]*/u', function ($match) use (&$index, $replacements) {
+                    $marked = preg_replace_callback(WordDictionary::WORD, function ($match) use (&$index, $replacements) {
                         return $replacements[$index++] ?? $match[0];
                     }, $marked);
                 }
@@ -91,20 +134,21 @@ final class Harakat
         return [$chunk, null, $attempts];
     }
 
-    private function unmarkedWords(string $text): array
+    private function unmarkedWords(string $text, array $dictionary): array
     {
-        preg_match_all('/\p{L}[\p{L}\p{M}]*/u', $text, $matches);
-
-        return array_filter($matches[0], function (string $word) {
+        return array_filter(WordDictionary::words($text), function (string $word) use ($dictionary) {
+            if (isset($dictionary[WordDictionary::key($word)])) {
+                return false;
+            }
             $score = Completeness::measure($word, $word);
 
             $pashto = array_filter(mb_str_split($word), Marks::isLetter(...));
 
-            return $pashto && ($score['vocalized_letters'] < $score['eligible_letters'] || ! preg_match(Marks::MARKS, $word));
+            return $pashto && ($score['vocalized_letters'] < $score['eligible_letters'] || (! str_ends_with($word, 'ۀ') && ! preg_match(Marks::MARKS, $word)));
         });
     }
 
-    private function attempt(string $provider, string $input, array $context, float $deadline, array &$attempts, bool $topUp): ?string
+    private function attempt(string $provider, string $input, array $context, float $deadline, array &$attempts, bool $topUp, string $instructions, bool $preview = false): ?string
     {
         $isOpenAI = $provider === 'openai';
         $key = config($isOpenAI ? 'ai.pashto.openai_key' : 'ai.gemini.api_key');
@@ -120,7 +164,7 @@ final class Harakat
 
         $started = hrtime(true);
         $text = $code = null;
-        $repaired = false;
+        $repaired = $sent = false;
         $usage = [];
         if (! $key) {
             $code = 'provider_credentials_unavailable';
@@ -128,18 +172,19 @@ final class Harakat
             try {
                 $schema = ['type' => 'object', 'properties' => ['marked_lyrics' => ['type' => 'string']], 'required' => ['marked_lyrics']];
                 $http = Http::connectTimeout(4)->timeout($timeout);
+                $sent = true;
                 if ($isOpenAI) {
                     $schema['additionalProperties'] = false;
                     $response = $http->withToken($key)->post('https://api.openai.com/v1/responses', [
-                        'model' => $model, 'instructions' => self::INSTRUCTION, 'input' => $input, 'store' => false,
-                        'reasoning' => ['effort' => 'low'], 'max_output_tokens' => 2500,
+                        'model' => $model, 'instructions' => $instructions, 'input' => $input, 'store' => false,
+                        'reasoning' => ['effort' => 'low'], 'max_output_tokens' => $preview && mb_strlen($input) > 600 ? 10000 : 2500,
                         'text' => ['format' => ['type' => 'json_schema', 'name' => 'pashto_marks', 'strict' => true, 'schema' => $schema]],
                     ]);
                     $parts = collect($response->json('output', []))->flatMap(fn ($entry) => $entry['content'] ?? [])->all();
                     $usage = ['prompt_tokens' => $response->json('usage.input_tokens'), 'output_tokens' => $response->json('usage.output_tokens')];
                 } else {
                     $response = $http->withHeaders(['x-goog-api-key' => $key])->post("https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent", [
-                        'systemInstruction' => ['parts' => [['text' => self::INSTRUCTION]]],
+                        'systemInstruction' => ['parts' => [['text' => $instructions]]],
                         'contents' => [['parts' => [['text' => $input]]]],
                         'generationConfig' => ['responseMimeType' => 'application/json', 'responseSchema' => $schema],
                     ]);
@@ -172,7 +217,7 @@ final class Harakat
             }
         }
         $elapsed = (int) ((hrtime(true) - $started) / 1e6);
-        $attempts[] = ['provider' => $provider, 'top_up' => $topUp, 'code' => $code, 'repaired' => $repaired, 'latency_ms' => $elapsed];
+        $attempts[] = ['provider' => $provider, 'top_up' => $topUp, 'sent' => $sent, 'code' => $code, 'repaired' => $repaired, 'latency_ms' => $elapsed];
         if ($key && $context !== []) {
             $inputTokens = $usage['prompt_tokens'] ?? null;
             $outputTokens = $usage['output_tokens'] ?? null;
