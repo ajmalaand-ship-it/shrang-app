@@ -16,6 +16,7 @@ class PromptServiceTest extends TestCase
     {
         $settings = Mockery::mock(AdminSettingsService::class);
         $settings->shouldReceive('get')->with('lyria_song_mode')->andReturn('dev_pro_60');
+        $settings->shouldReceive('shortIntroEnabled')->andReturn(false)->byDefault();
 
         $lyrics = "First lyric line\nLanguage: this remains a lyric\nLast lyric line";
         $prompt = (new PromptService($settings))->buildSongPrompt([
@@ -38,6 +39,7 @@ class PromptServiceTest extends TestCase
     {
         $settings = Mockery::mock(AdminSettingsService::class);
         $settings->shouldReceive('get')->with('lyria_song_mode')->once()->andReturn($mode);
+        $settings->shouldReceive('shortIntroEnabled')->andReturn(false)->byDefault();
 
         $prompt = (new PromptService($settings))->buildSongPrompt(['lyrics' => 'Synthetic', 'language' => 'en']);
 
@@ -48,6 +50,7 @@ class PromptServiceTest extends TestCase
     {
         $settings = Mockery::mock(AdminSettingsService::class);
         $settings->shouldReceive('get')->with('lyria_song_mode')->once()->andReturn('unsupported_mode');
+        $settings->shouldReceive('shortIntroEnabled')->andReturn(false)->byDefault();
 
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessage('Unsupported AI generation mode.');
@@ -59,6 +62,7 @@ class PromptServiceTest extends TestCase
     {
         $settings = Mockery::mock(AdminSettingsService::class);
         $settings->shouldReceive('get')->with('lyria_song_mode')->once()->andReturn(null);
+        $settings->shouldReceive('shortIntroEnabled')->andReturn(false)->byDefault();
 
         $prompt = (new PromptService($settings))->buildSongPrompt(['lyrics' => 'Synthetic', 'language' => 'en']);
 
@@ -99,6 +103,7 @@ class PromptServiceTest extends TestCase
     {
         $settings = Mockery::mock(AdminSettingsService::class);
         $settings->shouldReceive('get')->with('lyria_song_mode')->once()->andReturn('dev_pro_180');
+        $settings->shouldReceive('shortIntroEnabled')->andReturn(false)->byDefault();
         $singing = "مِينه\nزړه";
         $prompt = (new PromptService($settings))->buildSongPrompt(['lyrics' => $singing, 'language' => 'ps', 'style' => 'modern_emotional', 'voice' => 'female']);
         self::assertStringContainsString('Modern emotional', $prompt);

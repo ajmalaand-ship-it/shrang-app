@@ -5,6 +5,9 @@ namespace Tests\Feature\Media;
 use App\Models\Clip;
 use App\Models\MediaAsset;
 use App\Models\User;
+use App\Services\Reels\ClipLyricTiming;
+use App\Services\Reels\LyricTiming;
+use App\Services\Reels\LyricWaveRenderer;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -127,6 +130,21 @@ class PublicLyricsPrivacyTest extends TestCase
         $this->get('/dashboard')->assertOk()->assertSee(self::FIRST_LINE);
         $this->actingAs(User::factory()->create(['is_active' => true]))->get(route('studio.show', $clip))->assertForbidden();
         $this->get('/dashboard')->assertOk()->assertDontSee(self::FIRST_LINE);
+    }
+
+    public function test_studio_share_and_reel_timing_keep_original_tatweel(): void
+    {
+        [$clip, $owner] = $this->clip(publicLyrics: true);
+        $original = "دـــل\u{200C}دار";
+        $clip->forceFill(['lyrics_input' => $original, 'share_token' => '0123456789abcdef01234567'])->save();
+        $this->get(route('player.share', $clip->share_token))->assertOk()->assertSee($original);
+        $this->actingAs($owner)->get(route('studio.show', $clip))->assertOk()->assertSee($original);
+
+        self::assertSame($original, ClipLyricTiming::lyrics($clip->fresh()));
+        $lines = LyricTiming::lines(ClipLyricTiming::lyrics($clip));
+        $cues = LyricTiming::merge($lines, [['line_id' => 1, 'start' => 1, 'end' => 3]], [], 5);
+        self::assertSame($original, LyricWaveRenderer::displayText(['cues' => $cues])['cues'][0]['words'][0]['text']);
+        self::assertSame([1.0, 3.0], [$cues[0]['words'][0]['start'], $cues[0]['words'][0]['end']]);
     }
 
     public function test_status_json_remains_owner_only_and_contains_no_lyrics(): void

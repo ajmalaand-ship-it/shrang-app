@@ -6,7 +6,7 @@ use App\Services\SongVoices;
 
 final class Prompt
 {
-    public static function build(string $lyrics, int $seconds, string $style, ?string $voice): string
+    public static function build(string $lyrics, int $seconds, string $style, ?string $voice, ?string $intro = null): string
     {
         $style = preg_replace('/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]+|\b(?:Hindi|Arabic|Urdu|Persian)\b/iu', ' ', $style);
         $style = trim($style ?? '');
@@ -23,6 +23,8 @@ final class Prompt
             .' Follow the written sections. Use only instrumental playing for the intro, breaks and outro when present.'
             .' Only sing the supplied words.';
 
-        return $direction."\n\nLyrics:\n".$lyrics;
+        $introLine = $intro === null ? '' : $intro."\n";
+
+        return $direction."\n\n".$introLine."Lyrics:\n".$lyrics;
     }
 }

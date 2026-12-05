@@ -1,0 +1,38 @@
+{
+    "pashto_30s": {
+        "lyrics": "هر و کي\nښار او ټال",
+        "prompt": "Create an original song of about 30 seconds.\nLanguage: Pashto\nTitle: Synthetic sample 0\nStart with an instrumental intro of about 5 seconds in the chosen style and energy, then the vocals begin.\nLyrics:\nهر و کي\nښار او ټال\nSing the lyrics exactly as written. Do not translate or rewrite them. Do not imitate any existing artist or song.\nTarget duration: about 30 seconds."
+    },
+    "pashto_60s": {
+        "lyrics": "[Verse]\nهَر وَ کِي\n[Chorus]\nښَار اَو ٹَال",
+        "prompt": "Create a song of about 60 seconds in the musical tradition of the Pashto region. Music style: traditional Pashto folk, rubab, tabla. Use native Pashto singing with clear Pashto diction. Sing the lyrics exactly as written, word for word, in the given order. Follow the written sections. Use only instrumental playing for the intro, breaks and outro when present. Only sing the supplied words.\n\nStart with an instrumental intro of about 5 seconds in the chosen style and energy, then the vocals begin.\nLyrics:\n[Verse]\nهَر وَ کِي\n[Chorus]\nښَار اَو ٹَال"
+    },
+    "pashto_3min": {
+        "lyrics": "[Intro]\n\n[Verse 1]\nهَر وَ کِي\nښَار اَو ٹَال\n\n[Chorus]\nهَر وَ کِي\nښَار اَو ٹَال\n\n[Outro]",
+        "prompt": "Create a song of about 180 seconds in the musical tradition of the Pashto region. Music style: traditional Pashto folk, rubab, tabla. Use native Pashto singing with clear Pashto diction. Sing the lyrics exactly as written, word for word, in the given order. Follow the written sections. Use only instrumental playing for the intro, breaks and outro when present. Only sing the supplied words.\n\nLyrics:\n[Intro]\n\n[Verse 1]\nهَر وَ کِي\nښَار اَو ٹَال\n\n[Chorus]\nهَر وَ کِي\nښَار اَو ٹَال\n\n[Outro]"
+    },
+    "pashto_write_for_me_60s": {
+        "lyrics": "[Verse]\nښَه شَپَه\n[Chorus]\nګَغ اَو ښَار",
+        "prompt": "Create a song of about 60 seconds in the musical tradition of the Pashto region. Music style: traditional Pashto folk, rubab, tabla. Use native Pashto singing with clear Pashto diction. Sing the lyrics exactly as written, word for word, in the given order. Follow the written sections. Use only instrumental playing for the intro, breaks and outro when present. Only sing the supplied words.\n\nStart with an instrumental intro of about 5 seconds in the chosen style and energy, then the vocals begin.\nLyrics:\n[Verse]\nښَه شَپَه\n[Chorus]\nګَغ اَو ښَار"
+    },
+    "urdu_60s": {
+        "lyrics": "[Verse]\nپہلی سطر\nدوسری سطر\n\n[Chorus]\nتیسری سطر\nچوتھی سطر\n\n[Verse]\nپانچویں سطر\nچھٹی سطر",
+        "prompt": "Create an original song of about 60 seconds.\nLanguage: Urdu\nTitle: Synthetic sample 4\nStart with an instrumental intro of about 5 seconds in the chosen style and energy, then the vocals begin.\nLyrics:\n[Verse]\nپہلی سطر\nدوسری سطر\n\n[Chorus]\nتیسری سطر\nچوتھی سطر\n\n[Verse]\nپانچویں سطر\nچھٹی سطر\nSing the lyrics exactly as written. Do not translate or rewrite them. Do not imitate any existing artist or song.\nTarget duration: about 60 seconds. Up to 1 minute."
+    },
+    "dari_60s": {
+        "lyrics": "[Verse]\nخانه روشن است\nبهار می‌رسد\n[Chorus]\nدل آرام است",
+        "prompt": "Create an original song of about 60 seconds.\nLanguage: Dari Persian as spoken in Afghanistan, with Afghan/Dari pronunciation and musical feeling\nTitle: Synthetic sample 5\nStart with an instrumental intro of about 5 seconds in the chosen style and energy, then the vocals begin.\nLyrics:\n[Verse]\nخانه روشن است\nبهار می‌رسد\n[Chorus]\nدل آرام است\nSing the lyrics exactly as written. Do not translate or rewrite them. Do not imitate any existing artist or song.\nTarget duration: about 60 seconds. Up to 1 minute."
+    },
+    "english_30s": {
+        "lyrics": "[Verse]\nThe morning is still\nThe river is bright\n[Chorus]\nWe follow the hill",
+        "prompt": "Create an original song of about 30 seconds.\nLanguage: English\nTitle: Synthetic sample 6\nStart with an instrumental intro of about 5 seconds in the chosen style and energy, then the vocals begin.\nLyrics:\n[Verse]\nThe morning is still\nThe river is bright\n[Chorus]\nWe follow the hill\nSing the lyrics exactly as written. Do not translate or rewrite them. Do not imitate any existing artist or song.\nTarget duration: about 30 seconds."
+    },
+    "english_3min": {
+        "lyrics": "The morning is still\nThe river is bright\n\nWe follow the hill\nAnd wait for the light",
+        "prompt": "Create an original song of about 3 minutes (around 180 seconds), a full-length song with intro, verses, chorus, and a bridge.\nLanguage: English\nTitle: Synthetic sample 7\nLyrics:\nThe morning is still\nThe river is bright\n\nWe follow the hill\nAnd wait for the light\nSing the lyrics exactly as written. Do not translate or rewrite them. Do not imitate any existing artist or song.\nTarget duration: about 3 minutes (around 180 seconds), a full-length song with intro, verses, chorus, and a bridge. Up to 3 minutes."
+    },
+    "bed_music": {
+        "lyrics": "",
+        "prompt": "Create original instrumental background music. No vocals. No lyrics.\nDuration: up to 3 minutes (180 seconds).\nMood: calm\nPurpose: Background for spoken narration\nCultural/language inspiration: English\nCreative direction: A quiet instrumental bed\nKeep the music smooth, clean, and suitable for use under narration or video. Do not imitate any existing work. Instrumental only, no vocals. Up to 3 minutes."
+    }
+}

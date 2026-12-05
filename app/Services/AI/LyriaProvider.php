@@ -20,7 +20,8 @@ class LyriaProvider implements AIProviderInterface
     public function generateMusic(array $params): array
     {
         $mode = LyriaModeResolver::song($this->settings->get('lyria_song_mode'), (string) ($params['language'] ?? 'en'), $params['generation_mode'] ?? null);
-        if (($params['pashto_singing'] ?? false) && SingingPipeline::applies((string) ($params['language'] ?? ''), $mode['duration_seconds'])) {
+        if (($params['pashto_singing'] ?? false) && ($params['language'] ?? '') === 'ps'
+            && isset(AdminSettingsService::PASHTO_LENGTHS[$mode['duration_seconds']])) {
             $mode = [...$mode, 'provider' => 'developer_interactions', 'model' => SingingPipeline::MODEL, 'hint' => ''];
         }
         $prompt = ($params['prompt'] ?? '').$mode['hint'];

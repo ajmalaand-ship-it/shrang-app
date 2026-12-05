@@ -1,0 +1,279 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Jobs\GenerateBedMusicJob;
+use App\Jobs\GenerateSongJob;
+use App\Models\AdminSetting;
+use App\Models\GenerationJob;
+use App\Models\User;
+use App\Services\AdminSettingsService;
+use App\Services\AI\LyricsProviderInterface;
+use App\Actions\CreateClipAction;
+use App\Services\Pashto\PronunciationRules;
+use App\Services\Pashto\SingingLetters;
+use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Str;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\TestCase;
+
+final class StableMusicPromptBaselineTest extends TestCase
+{
+    private const SHORT_INTRO = 'Start with an instrumental intro of about %d seconds in the chosen style and energy, then the vocals begin.';
+    private const PREVIOUS_INTRO = 'Vocals begin within the first 2–3 seconds, with only a very short intro.';
+    private const FIXTURE = 'Fixtures/stable-music-prompts.json';
+    private const PASHTO = "هـــر و کـــي\nښار او ټال";
+    private const WRITTEN = "ښه شپه\nږغ او ښار";
+
+    #[DataProvider('introModes')]
+    public function test_current_lyria_lyrics_and_prompts_match_the_approved_baseline(?int $disabled, int $introSeconds): void
+    {
+        $owner = $this->prepareFixtureOwner();
+        // The saved production sound rows, pinned without free-form notes. Harakat replies below are fixed.
+        $this->get(route('admin.ai.index'))->assertOk()->assertSeeText('Intro before vocals');
+        $settings = app(AdminSettingsService::class);
+        self::assertSame([30 => true, 60 => true], $settings->shortIntroLengths());
+        self::assertFalse($settings->pashtoControls()['rules'][PronunciationRules::ZWARAKAI]['enabled']);
+        self::assertSame(5, $settings->shortIntroSeconds());
+        if ($disabled !== null || $introSeconds !== 5) {
+            $this->post(route('admin.ai.update'), [
+                'key' => AdminSettingsService::SHORT_SONG_INTRO,
+                'lengths' => [30 => $disabled === 30 ? '0' : '1', 60 => $disabled === 60 ? '0' : '1'],
+                'intro_seconds' => $introSeconds,
+            ])->assertSessionHasNoErrors()->assertRedirect(route('admin.ai.index'))
+                ->assertSessionHas('success', 'Intro settings saved.');
+            self::assertSame($introSeconds, $settings->shortIntroSeconds());
+
+            self::assertSame([30 => $disabled !== 30, 60 => $disabled !== 60], $settings->shortIntroLengths());
+        }
+        $sounds = SingingLetters::DEFAULTS;
+        $sounds[1]['eastern'] = 'ښ';
+        $sounds[] = ['letter' => 'ټ', 'eastern' => 'ٹ', 'kandahari' => 'ٹ', 'enabled' => true, 'note' => null];
+        $sounds[] = ['letter' => 'ګ', 'eastern' => 'گ', 'kandahari' => 'گ', 'enabled' => true, 'note' => null];
+        $settings->updatePashtoPronunciation($owner->id, fn ($saved) => [...$saved, 'sounds' => $sounds]);
+
+        $harakat = [];
+        $music = [];
+        Http::preventStrayRequests();
+        Http::fake([
+            'https://api.openai.com/v1/responses' => function (Request $request) use (&$harakat) {
+                self::assertStringNotContainsString(PronunciationRules::ZWARAKAI_TEXT, $request['instructions']);
+                $input = $request['input'];
+                $harakat[] = $input;
+                $marked = match ($input) {
+                    "هر و کي\nښار او ټال" => "هَر وَ کِي\nښَار اَو ټَال",
+                    self::WRITTEN => "ښَه شَپَه\nږَغ اَو ښَار",
+                    default => throw new \LogicException('Unexpected synthetic harakat input.'),
+                };
+
+                return Http::response(['output' => [['content' => [['text' => json_encode(['marked_lyrics' => $marked])]]]]]);
+            },
+            'https://generativelanguage.googleapis.com/v1beta/interactions' => function (Request $request) use (&$music) {
+                $music[] = $request['input'];
+
+                return Http::response(['steps' => []]);
+            },
+            'https://generativelanguage.googleapis.com/v1beta/models/lyria-*' => function (Request $request) use (&$music) {
+                $music[] = data_get($request->data(), 'contents.0.parts.0.text');
+
+                return Http::response(['candidates' => []]);
+            },
+        ]);
+
+        $this->mock(LyricsProviderInterface::class)->shouldReceive('write')->once()
+            ->andReturn(['status' => 'success', 'text' => self::WRITTEN]);
+        $written = $this->postJson(route('create.lyrics'), ['topic' => 'Synthetic evening scene', 'language' => 'ps', 'song_length' => 60])
+            ->assertOk()->json('lyrics');
+        $cases = [
+            'pashto_30s' => ['ps', 30, self::PASHTO],
+            'pashto_60s' => ['ps', 60, self::PASHTO],
+            'pashto_3min' => ['ps', 180, self::PASHTO],
+            'pashto_write_for_me_60s' => ['ps', 60, $written],
+            'urdu_60s' => ['ur', 60, "پہلی سطر\nدوسری سطر\n\nتیسری سطر\nچوتھی سطر\n\nپانچویں سطر\nچھٹی سطر"],
+            'dari_60s' => ['fa_af', 60, "خانه روشن است\nبهار می‌رسد\nدل آرام است"],
+            'english_30s' => ['en', 30, "The morning is still\nThe river is bright\nWe follow the hill"],
+            'english_3min' => ['en', 180, "The morning is still\nThe river is bright\n\nWe follow the hill\nAnd wait for the light"],
+        ];
+
+        $actual = [];
+        foreach ($cases as $name => [$language, $seconds, $lyrics]) {
+            $index = count($music);
+            $job = $this->queueSong($language, $seconds, $lyrics, $index);
+            app()->call([$job, 'handle']);
+            self::assertCount($index + 1, $music, $name.' must make one fake music request.');
+            $sent = GenerationJob::where('job_class', GenerateSongJob::class)->whereHas('clip', fn ($q) => $q->where('title', 'Synthetic sample '.$index))->sole();
+            $lyricBlock = $sent->request_metadata['lyrics_sent_to_lyria'] ?? null;
+            self::assertIsString($lyricBlock);
+            self::assertIsString($music[$index]);
+            self::assertTrue(str_contains($music[$index], "Lyrics:\n".$lyricBlock), $name.' snapshot must match its request.');
+            $hasIntro = in_array($seconds, [30, 60], true) && $seconds !== $disabled;
+            self::assertSame($hasIntro ? 1 : 0, substr_count($music[$index], 'Start with an instrumental intro of about '), $name);
+            if ($hasIntro) {
+                self::assertStringContainsString(sprintf(self::SHORT_INTRO, $introSeconds)."\nLyrics:\n", $music[$index], $name);
+            }
+            $actual[$name] = ['lyrics' => $lyricBlock, 'prompt' => $music[$index]];
+        }
+
+        $bed = app(CreateClipAction::class)->execute([
+            'job_id' => (string) Str::uuid(), 'user_id' => $owner->id, 'title' => 'Synthetic instrumental',
+            'language' => 'en', 'lyrics' => '', 'job_class' => GenerateBedMusicJob::class, 'ai_provider' => 'lyria',
+            'credits_reserved' => 0,
+        ])['job'];
+        app()->call([new GenerateBedMusicJob($bed->id, [
+            'generation_job_id' => $bed->id, 'user_id' => $owner->id, 'language' => 'en',
+            'lyrics' => 'A quiet instrumental bed', 'mood' => 'calm', 'purpose' => 'Background for spoken narration',
+        ]), 'handle']);
+        self::assertCount(9, $music);
+        self::assertIsString($music[8]);
+        self::assertStringNotContainsString('Start with an instrumental intro of about ', $music[8]);
+        $actual['bed_music'] = ['lyrics' => '', 'prompt' => $music[8]];
+        self::assertCount(3, $harakat);
+        foreach ($actual as $name => $result) {
+            self::assertStringNotContainsString(self::PREVIOUS_INTRO, $result['prompt'], $name);
+            self::assertStringNotContainsString('[00:', $result['prompt'], $name);
+        }
+
+        $fixture = base_path('tests/'.self::FIXTURE);
+        if ($disabled === null && $introSeconds === 5 && getenv('SHRANG_UPDATE_MUSIC_PROMPT_BASELINE') === '1') {
+            $json = json_encode($actual, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR)."\n";
+            self::assertSame(strlen($json), file_put_contents($fixture, $json, LOCK_EX));
+
+            return;
+        }
+
+        $approved = json_decode(file_get_contents($fixture), true, flags: JSON_THROW_ON_ERROR);
+        self::assertSame(array_keys($approved), array_keys($actual));
+        foreach ($cases as $name => [, $seconds]) {
+            if (in_array($seconds, [30, 60], true)) {
+                $intro = $seconds === $disabled ? '' : sprintf(self::SHORT_INTRO, $introSeconds)."\n";
+                $approved[$name]['prompt'] = str_replace(sprintf(self::SHORT_INTRO, 5)."\n", $intro, $approved[$name]['prompt']);
+            }
+        }
+        foreach ($actual as $name => $result) {
+            foreach ($result as $field => $text) {
+                self::assertTrue($approved[$name][$field] === $text, "Music baseline changed for {$name} ({$field}).");
+            }
+        }
+    }
+
+    public function test_rule_three_on_pashto_60s_matches_the_approved_baseline(): void
+    {
+        $this->prepareFixtureOwner();
+        self::assertFalse(app(AdminSettingsService::class)->pashtoControls()['rules'][PronunciationRules::ZWARAKAI]['enabled']);
+        $this->get(route('admin.pashto-pronunciation.index'))->assertOk()->assertSeeText(PronunciationRules::ZWARAKAI_TEXT);
+        $this->post(route('admin.pashto-pronunciation.rules.save', PronunciationRules::ZWARAKAI), [
+            'enabled' => '1',
+        ])->assertSessionHasNoErrors()->assertRedirect();
+
+        $original = "نه به\nمینه";
+        $music = [];
+        Http::preventStrayRequests();
+        Http::fake([
+            'https://api.openai.com/v1/responses' => function (Request $request) use ($original) {
+                self::assertSame($original, $request['input']);
+                self::assertStringContainsString(PronunciationRules::ZWARAKAI_TEXT, $request['instructions']);
+
+                return Http::response(['output' => [['content' => [['text' => json_encode([
+                    'marked_lyrics' => "نَه\u{0654} بَۀْ\nمِینَه",
+                ])]]]]]);
+            },
+            'https://generativelanguage.googleapis.com/v1beta/interactions' => function (Request $request) use (&$music) {
+                $music[] = $request['input'];
+
+                return Http::response(['steps' => []]);
+            },
+        ]);
+        $job = $this->queueSong('ps', 60, $original, 0);
+        app()->call([$job, 'handle']);
+        Http::assertSentCount(2);
+        self::assertCount(1, $music);
+        $sent = GenerationJob::where('job_class', GenerateSongJob::class)->sole();
+        $lyrics = $sent->request_metadata['lyrics_sent_to_lyria'];
+        self::assertSame("[Verse]\nنۀ بۀ\n[Chorus]\nمِینَه", $lyrics);
+        self::assertStringNotContainsString('[00:', $music[0]);
+        self::assertStringEndsWith("Lyrics:\n".$lyrics, $music[0]);
+
+        $fixture = base_path('tests/Fixtures/stable-music-prompt-zwarakai-on.json');
+        $actual = ['lyrics' => $lyrics, 'prompt' => $music[0]];
+        if (getenv('SHRANG_UPDATE_MUSIC_PROMPT_BASELINE') === '1') {
+            $json = json_encode($actual, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR)."\n";
+            self::assertSame(strlen($json), file_put_contents($fixture, $json, LOCK_EX));
+
+            return;
+        }
+
+        $approved = json_decode(file_get_contents($fixture), true, flags: JSON_THROW_ON_ERROR);
+        self::assertTrue($approved === $actual, 'Music baseline changed for the Pashto 60s sample with Rule 3 enabled.');
+    }
+
+    private function prepareFixtureOwner(): User
+    {
+        $this->assertIsolatedTestDatabase();
+        config([
+            'app.key' => 'base64:'.base64_encode(str_repeat('x', 32)),
+            'ai.pashto.openai_key' => 'synthetic', 'ai.gemini.api_key' => 'synthetic',
+            'analytics.posthog_token' => null,
+        ]);
+        // SQLite's original media enum already covers song and bed output for this fixture.
+        $migrations = array_filter(glob(database_path('migrations/*.php')),
+            fn ($path) => ! str_ends_with($path, '2026_06_13_000000_add_uploaded_video_to_media_assets_type.php'));
+        self::assertSame(0, Artisan::call('migrate', ['--path' => array_values(array_map(
+            fn ($path) => 'database/migrations/'.basename($path), $migrations
+        ))]));
+        Queue::fake();
+
+        $owner = User::factory()->create(['role' => 'admin', 'is_active' => true, 'email_verified_at' => now(), 'credit_balance' => 1000]);
+        $this->actingAs($owner);
+
+        return $owner;
+    }
+
+    public static function introModes(): array
+    {
+        return [
+            'both on with five seconds by default' => [null, 5],
+            '30 seconds off' => [30, 5],
+            '60 seconds off' => [60, 5],
+            'four-second intro' => [null, 4],
+            'six-second intro' => [null, 6],
+        ];
+    }
+
+    public function test_invalid_intro_seconds_are_rejected_and_existing_switches_are_retained(): void
+    {
+        $owner = $this->prepareFixtureOwner();
+        AdminSetting::create([
+            'key' => AdminSettingsService::SHORT_SONG_INTRO, 'value' => '{"30":false,"60":true}', 'cast' => 'json',
+            'group' => 'ai', 'label' => 'Short intro', 'updated_by' => $owner->id,
+        ]);
+        $settings = app(AdminSettingsService::class);
+        self::assertSame([30 => false, 60 => true], $settings->shortIntroLengths());
+        self::assertSame(5, $settings->shortIntroSeconds());
+
+        foreach ([3, 7] as $invalid) {
+            $this->from(route('admin.ai.index'))->post(route('admin.ai.update'), [
+                'key' => AdminSettingsService::SHORT_SONG_INTRO,
+                'lengths' => [30 => '1', 60 => '0'],
+                'intro_seconds' => $invalid,
+            ])->assertRedirect(route('admin.ai.index'))->assertSessionHasErrors([
+                'intro_seconds' => 'Intro seconds must be between 4 and 6.',
+            ]);
+            $this->get(route('admin.ai.index'))->assertOk()->assertSeeText('Intro seconds must be between 4 and 6.');
+            self::assertSame([30 => false, 60 => true], $settings->shortIntroLengths());
+            self::assertSame(5, $settings->shortIntroSeconds());
+        }
+    }
+
+    private function queueSong(string $language, int $seconds, string $lyrics, int $index): GenerateSongJob
+    {
+        $this->post(route('create.song'), [
+            'submission_token' => (string) Str::uuid(), 'title' => 'Synthetic sample '.$index,
+            'language' => $language, 'song_length' => $seconds, 'lyrics' => $lyrics,
+        ])->assertSessionHasNoErrors()->assertRedirect();
+
+        return Queue::pushed(GenerateSongJob::class)->last();
+    }
+}

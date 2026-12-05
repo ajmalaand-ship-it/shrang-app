@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Services\AI\LyriaModeResolver;
+use App\Services\Pashto\Clean;
 
 class PromptService
 {
@@ -116,9 +117,21 @@ class PromptService
         return $this->stylesByLanguage[$language] ?? $this->stylesByLanguage['en'];
     }
 
+    public function songIntro(int $seconds): ?string
+    {
+        if (! in_array($seconds, [30, 60], true) || ! $this->settings->shortIntroEnabled($seconds)) {
+            return null;
+        }
+
+        return sprintf(
+            'Start with an instrumental intro of about %d seconds in the chosen style and energy, then the vocals begin.',
+            $this->settings->shortIntroSeconds(),
+        );
+    }
+
     public function buildSongPrompt(array $params): string
     {
-        $lyrics = $params['lyrics'] ?? '';
+        $lyrics = Clean::withoutTatweel($params['lyrics'] ?? '');
         $language = $params['language'] ?? 'en';
         $title = $params['title'] ?? '';
         $style = $params['style'] ?? '';
@@ -145,6 +158,10 @@ class PromptService
         }
         if ($direction) {
             $prompt .= "Creative direction: {$direction}\n";
+        }
+        $intro = $this->songIntro($seconds);
+        if ($intro !== null) {
+            $prompt .= $intro."\n";
         }
         $prompt .= "Lyrics:\n{$lyrics}\n";
         $prompt .= "Sing the lyrics exactly as written. Do not translate or rewrite them. Do not imitate any existing artist or song.\n";

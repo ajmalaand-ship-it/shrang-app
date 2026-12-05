@@ -9,10 +9,11 @@ use Tests\TestCase;
 class SongPromptCompatibilityTest extends TestCase
 {
 
-    public function test_other_language_and_background_prompts_remain_byte_identical(): void
+    public function test_other_language_and_background_prompts_remain_byte_identical_with_short_intro_off(): void
     {
         $settings = $this->mock(AdminSettingsService::class);
         $settings->shouldReceive('get')->with('lyria_song_mode')->andReturn('dev_pro_60');
+        $settings->shouldReceive('shortIntroEnabled')->andReturn(false);
         $service = new PromptService($settings);
         $actual = [];
         foreach (['en', 'fa_af', 'fa_ir', 'fa', 'ur', 'ar', 'hi'] as $language) {
