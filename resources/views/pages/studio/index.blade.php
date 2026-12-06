@@ -11,6 +11,9 @@
 @endsection
 
 @section('content')
+@if($errors->has('accept_legal'))
+    <p class="sh-notice sh-notice--danger" role="alert">{{ $errors->first('accept_legal') }}</p>
+@endif
 @php
 $langNames    = ['ps'=>'Pashto','fa_af'=>'Dari','fa_ir'=>'Farsi','fa'=>'Dari','ur'=>'Urdu','ar'=>'Arabic','hi'=>'Hindi','en'=>'English'];
 $langLabel    = $langNames[$clip->language] ?? strtoupper($clip->language);
@@ -55,6 +58,8 @@ $displayTitle = $clip->display_title;
         <div class="sh-notice sh-notice--danger studio-notice">{{ $errors->first('credits') }}</div>
     @endif
     @if($errors->has('reel'))<p class="sh-notice sh-notice--warning" role="alert">{{ $errors->first('reel') }}</p>@endif
+    <x-clip-file-expiry :clip="$clip" :retention="$fileRetention"
+        :download="$clip->allow_download ? $audioAsset?->download_url : null" />
     <div id="audio-regeneration-ready" class="sh-notice sh-notice--success studio-notice" style="display:none;">Your regenerated audio is ready.</div>
     <div id="audio-regeneration-failed" class="sh-notice sh-notice--danger studio-notice" style="display:none;">Audio regeneration could not be completed. Your existing audio is still available.</div>
     {{-- cover generation error (shown by polling JS) lives here so errors are not buried --}}
@@ -310,6 +315,18 @@ $displayTitle = $clip->display_title;
                         <button type="button" class="sh-btn sh-btn--ghost studio-hero__action-secondary" onclick="studioShare(this)" @disabled($clip->moderation_status !== 'active')>{{ __('ui.studio.copy_link') }}</button>
                         <button type="submit" class="sh-btn sh-btn--ghost studio-hero__action-secondary" @disabled($clip->moderation_status !== 'active')>Open Player</button>
                     </form>
+                    @if(app(\App\Services\LegalSettings::class)->enabled() && (string) auth()->id() === (string) $clip->user_id)
+                        <form method="POST" action="{{ route('studio.feature-permission', $clip) }}">
+                            @csrf
+                            @method('PATCH')
+                            <input type="hidden" name="allow_shrang_feature" value="0">
+                            <label class="sh-text">
+                                <input type="checkbox" role="switch" name="allow_shrang_feature" value="1" @checked($clip->allow_shrang_feature)>
+                                {{ __('legal.permission') }}
+                            </label>
+                            <button type="submit" class="sh-btn sh-btn--ghost sh-btn--sm">Save</button>
+                        </form>
+                    @endif
                 @endif
             </div>
 
@@ -458,7 +475,9 @@ $displayTitle = $clip->display_title;
 
                     <div class="studio-dialog__actions">
                         @if($regenerationSpendable >= $regenerationCost)
-                            <button type="submit" form="audio-regeneration-form" class="sh-btn sh-btn--primary">Regenerate Audio</button>
+                            <x-legal-acceptance form="audio-regeneration-form" />
+                            <button type="submit" form="audio-regeneration-form" class="sh-btn sh-btn--primary" @disabled(app(\App\Services\LegalSettings::class)->needsAcceptance(auth()->user()))>Regenerate Audio</button>
+                            <x-legal-creation-note />
                         @else
                             <a href="{{ route('credits') }}" class="sh-btn sh-btn--primary">Get More Credits</a>
                         @endif

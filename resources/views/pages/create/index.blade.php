@@ -2,6 +2,9 @@
 @section('title', 'Create New — Shrang')
 
 @section('content')
+@if($errors->has('accept_legal'))
+    <p class="sh-notice sh-notice--danger" role="alert">{{ $errors->first('accept_legal') }}</p>
+@endif
 @if($createV2 ?? false)
     @include('pages.create.partials.v2')
 @else
@@ -228,9 +231,11 @@
 
 
                 <p class="sh-text-muted create-credit-balance">Your balance: <strong>{{ $songSpendable }} credits</strong></p>
-                <button type="submit" class="sh-btn sh-btn--primary sh-btn--full create-submit-btn">
+                <x-legal-acceptance />
+<button type="submit" class="sh-btn sh-btn--primary sh-btn--full create-submit-btn" @disabled(app(\App\Services\LegalSettings::class)->needsAcceptance(auth()->user()))>
                     {{ __('ui.create.create_song_btn') }} <span class="sh-btn-badge">{{ $songCost }} {{ __('ui.create.credits_unit') }}</span>
                 </button>
+                <x-legal-creation-note />
             </form>
 
         </div>
@@ -299,9 +304,11 @@
 
 
 
-                <button type="submit" class="sh-btn sh-btn--primary sh-btn--full create-submit-btn">
+                <x-legal-acceptance />
+<button type="submit" class="sh-btn sh-btn--primary sh-btn--full create-submit-btn" @disabled(app(\App\Services\LegalSettings::class)->needsAcceptance(auth()->user()))>
                     {{ __('ui.create.generate_music_btn') }} <span class="sh-btn-badge">{{ $bedCost }} {{ __('ui.create.credits_unit') }}</span>
                 </button>
+                <x-legal-creation-note />
             </form>
         </div>
 

@@ -2,11 +2,43 @@
 
 **Purpose:** The current factual record of Shrang development and operation.
 
-**Last updated:** 2026-12-05 UTC (full homepage package local commit).
+**Last updated:** 2026-12-06 UTC (owner-approved Step 17 save point).
 
 **Verified baseline before Step 13:** `0283a51d679d7e265688ddc0e80cd33295e08ee6`. The Step 13 completion commit contains the changes reviewed below.
 
 **Verified through Git commit:** `cedd21102cbf550b98ba9791e656ca814d5de57b` (reviewed input HEAD), plus the full homepage package in the commit containing this entry.
+
+## 2026-12-06 UTC — Owner-approved Step 17 save point
+
+Ajmal authorized four local commits for the tested Step 17 packages and the Google authentication test temp-directory fixes. The save point starts from `cf31b63637b7fa4d630018583c9f4acc74dc4eb0`. All 73 packaged paths matched their latest live verification checksums. The most recent live core smoke recorded 66 PASS and 1,291 PHP assertions using isolated SQLite and fake transports, including the two Google authentication suites. Paths shared by multiple packages are included in the earliest matching commit, so the full series represents the tested checkout. The owner retains the push step.
+
+## 2026-12-06 UTC — Step 17d file expiry deployed with activation OFF
+
+Admin → Settings → **File expiry active** is OFF, with 90 keep days and a 7-day reminder. The first activation gives existing clips a full grace period. New clips use creation time, and a qualifying approved public feature starts a fresh grace period when the feature ends. My Clips and Studio show dates and warnings when active. Expired clips retain lyrics, metadata and history. Media delivery and playback reject expired clips, while owner rename, clip deletion and account deletion remain available.
+
+The additive migration `2026_12_06_080000_add_clip_file_expiry` ran in batch 35. The queue processes at most 10 clips per 15-minute run and records per-file results. It pauses after three consecutive errors and signals the existing owner alert monitor. Daily reminders reserve at most one email per owner per day and one reminder per clip. The live switch has no activation date, and the read-only check confirmed zero claimed expirations and zero reminders.
+
+The read-only activation preview counted 0 clips and 0 GB in the first 7 days, 0 and 0 GB in the first 30, and 1,251 clips with 2.586 GB through day 90. There were no currently exempt featured clips and the dry run for today found none due. Registered assets are on the local public and private media disks. Cleanup also checks the local fallback disk, managed temporary disk and clip/job-linked runtime scratch. No object-store media or configured bucket was found. The 6-hour backup job archives public and private durable media and retains one latest verified media archive. Temp/runtime and the local fallback are outside that archive. The retained media archive is dated December 3, and the December 6 05:17 UTC attempt failed while preserving it. Backups were untouched.
+
+The private archive-based build `/home/shrang/worktrees/step17-file-expiry` started from `cf31b63637b7fa4d630018583c9f4acc74dc4eb0` on main with the uncommitted Step 17 packages overlaid. Focused isolated verification passed 65 tests and 1,057 assertions, including expiry, account/media deletion coverage and the unchanged music-prompt baselines. Candidate and live smoke each passed 66 checks with 1,291 PHP assertions using isolated SQLite and fake transports. Both workers restarted and are active on new PIDs. The evidence is in `/home/shrang/worktree-evidence/step17-file-expiry`. The build copy was removed. No Product Gate closes and the package remains uncommitted at the owner's request.
+
+## 2026-12-06 UTC — Step 17 feature-permission follow-up and web analytics
+
+The legal switch remains OFF. The legacy review inventory has 200 clips from 96 owners. There were 0 recorded owner publications, 31 admin-attributed clips and 169 with unknown publication. Unknown clips use the admin review path. All prior clip visibility and Discover selections matched the prior inventory. No permissions were granted or invitations queued or sent. The additive migration `2026_12_06_070000_create_feature_permission_reviews` ran in batch 34 and stores per-clip attribution and response state.
+
+Admin → Discover Management → Preview feature-permission emails shows 96 eligible recipients and the preview. The explicitly confirmed send action queues one message per owner with signed, single-use actions scoped to each clip. Opening a link shows a confirmation form. The first legal activation starts the 30-day grace period shown in this panel. Hourly expiry makes reviewed public clips private only after the deadline and while the legal switch is ON. Decisions and expiry are audited. This owner-directed package does not close a Product Gate.
+
+PostHog web uses memory-only event capture and does not use PostHog cookies, localStorage or sessionStorage. Chromium confirmed pageviews and interaction events against a mocked endpoint and verified cleanup of old PostHog storage. Browser replay is disabled and browser events opt out of GeoIP enrichment. PostHog project-side IP retention was not changed. The new privacy copy remains behind the legal switch. The live homepage served the tested analytics bundle byte-for-byte.
+
+The private archive-based copy `/home/shrang/worktrees/step17-permission-followup` was based on main at `cf31b63637b7fa4d630018583c9f4acc74dc4eb0` with the uncommitted Step 17b/17c overlays. Focused isolated verification passed 12 PHP tests and 729 assertions, including the unchanged music-prompt baselines, 11 Node tests and 20 Chromium analytics checks. Candidate and live smoke each passed 66 checks with 1,291 PHP assertions under isolated SQLite and fake transports. Both queue workers restarted and are active on new PIDs. Evidence is in `/home/shrang/worktree-evidence/step17-permission-followup`. The build copy was removed. The package remains uncommitted at the owner's request.
+
+## 2026-12-06 UTC — Step 17b/17c legal launch and featuring permission
+
+Ajmal authorized the Terms and Privacy replacement, versioned acceptance for song, Write for me song submission, Bed Music and audio regeneration, the Create credits note, and per-clip permission for new Admin publication and featuring. This is a bounded legal and media privacy package. No Product Gate closes. Admin → Settings → **New legal pages live** is deployed and verified OFF. The owner will enable it after lawyer review and after the separate file-expiry step is live. Version `2026-12` is stored in the existing settings. The live Terms and Privacy endpoints served the May 2026 versions with the switch OFF.
+
+The additive migration `2026_12_06_060000_add_legal_acceptance_and_feature_permission` ran in batch 33. It adds nullable acceptance version/time, default-off clip permission, and the two legal settings. The read-only inventory matched before and after deployment. It contains 200 distinct public or Discover-featured clips across 96 owners, comprising 199 public and 30 Discover-featured clips with overlap. There were zero explicit Homepage placements. The private inventory lists stable owner and clip IDs.
+
+The archive-based candidate at `/home/shrang/worktrees/step17-legal` started from `cf31b63637b7fa4d630018583c9f4acc74dc4eb0` on main. Focused checks passed 14 tests and 791 assertions, including the unchanged music-prompt fixtures. Chromium verified the Review checkbox, links, and credits note at 390 and 1440 pixels. Candidate and live core smoke passed 66 checks with 1,291 PHP assertions each under isolated SQLite and fake transports. `php artisan queue:restart` replaced both worker processes and both are active. Evidence is in `/home/shrang/worktree-evidence/step17-legal`. The temporary copy was retired. The package remains uncommitted at the owner's request.
 
 ## 2026-12-05 UTC — Full homepage package local commit
 

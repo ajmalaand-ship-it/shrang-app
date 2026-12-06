@@ -6,6 +6,8 @@ use App\Models\ClipFeature;
 use App\Services\DiscoverService;
 use App\Services\HomepageContent;
 use App\Services\LanguageService;
+use App\Services\LegalSettings;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -60,9 +62,21 @@ class DiscoverController extends Controller
         return redirect()->route('admin.discover.index', ['homepage' => $scope])
             ->with('success', __('ui.home.featured_saved'));
     }
-    public function feature(Request $request, Clip $clip)
+    public function feature(Clip $clip, LegalSettings $legal)
     {
-        if ($clip->visibility !== 'public' || $clip->status !== 'ready' || $clip->moderation_status !== 'active') {
+        return DB::transaction(function () use ($clip, $legal) {
+            $clip = Clip::whereKey($clip->id)->lockForUpdate()->firstOrFail();
+            if (! $legal->canFeature($clip)) {
+                return back()->with('error', __('legal.no_permission'));
+            }
+
+            return $this->addToDiscover($clip);
+        }, 3);
+    }
+
+    private function addToDiscover(Clip $clip)
+    {
+        if ($clip->filesUnavailable() || $clip->visibility !== 'public' || $clip->status !== 'ready' || $clip->moderation_status !== 'active') {
             return back()->with('error', 'Only public ready clips can be featured.');
         }
         ClipFeature::firstOrCreate(['clip_id' => $clip->id], [
@@ -74,6 +88,7 @@ class DiscoverController extends Controller
     public function unfeature(Clip $clip)
     {
         ClipFeature::where('clip_id', $clip->id)->delete();
+        app(\App\Services\FileRetention::class)->syncExemptions();
         return back()->with('success', 'Clip removed from Discover.');
     }
     public function pin(Clip $clip)

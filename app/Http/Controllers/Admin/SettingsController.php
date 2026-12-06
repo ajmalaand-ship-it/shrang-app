@@ -53,6 +53,27 @@ class SettingsController extends Controller
 
     public function update(Request $request): RedirectResponse
     {
+        if ($request->input('key') === \App\Services\LegalSettings::LIVE) {
+            $value = $request->validate(['value' => ['required', 'boolean']])['value'];
+            $key = \App\Services\LegalSettings::LIVE;
+            DB::transaction(function () use ($value, $key, $request): void {
+                AdminSetting::updateOrCreate(['key' => $key], [
+                    'value' => $value ? '1' : '0', 'cast' => 'bool', 'group' => 'general',
+                    'label' => 'New legal pages live', 'is_public' => false, 'updated_by' => $request->user()->id,
+                ]);
+                if ($value) {
+                    AdminSetting::firstOrCreate(['key' => \App\Services\FeaturePermissionCampaign::ACTIVATED], [
+                        'value' => now()->toDateTimeString(), 'cast' => 'string', 'group' => 'general',
+                        'label' => 'Feature permission grace period started', 'is_public' => false,
+                        'updated_by' => $request->user()->id,
+                    ]);
+                }
+            });
+            $this->settings->flush($key);
+
+            return redirect()->route('admin.settings.index')->with('success', 'Legal setting updated.');
+        }
+
         $templates = \App\Services\Reels\ReelTemplates::LYRICS;
         $keys = array_map(\App\Services\Reels\ReelTemplates::setting(...), array_keys($templates));
         $settingIndex = array_search($request->input('key'), $keys, true);

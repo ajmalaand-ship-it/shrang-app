@@ -1,0 +1,13 @@
+@props(['form' => null])
+@if(app(\App\Services\LegalSettings::class)->needsAcceptance(auth()->user()))
+    <div class="sh-field" data-legal-acceptance>
+        <input type="hidden" name="legal_version" value="{{ app(\App\Services\LegalSettings::class)->version() }}" @if($form) form="{{ $form }}" @endif>
+        <label class="sh-text">
+            <input type="checkbox" name="accept_legal" value="1" required @if($form) form="{{ $form }}" @endif>
+            {!! __('legal.accept', [
+                'terms' => '<a href="'.e(route('terms')).'" target="_blank" rel="noopener">Terms of Service</a>',
+                'privacy' => '<a href="'.e(route('privacy')).'" target="_blank" rel="noopener">Privacy Policy</a>',
+            ]) !!}
+        </label>
+    </div>
+@endif

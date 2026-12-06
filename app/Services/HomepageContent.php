@@ -15,7 +15,10 @@ final class HomepageContent
 
     public const EXAMPLE_LIMIT = 4;
 
-    public function __construct(private readonly AdminSettingsService $settings) {}
+    public function __construct(
+        private readonly AdminSettingsService $settings,
+        private readonly LegalSettings $legal,
+    ) {}
 
     public function selection(string $scope): array
     {
@@ -58,13 +61,27 @@ final class HomepageContent
             if ($before === $after) {
                 return;
             }
+            if ($this->legal->enabled()) {
+                $newClips = array_diff($songs, $before['songs'] ?? []);
+                if ($hero !== null && $hero !== ($before['hero'] ?? null)) {
+                    $newClips[] = $hero;
+                }
+                $clips = Clip::whereKey(array_values($newClips))->orderBy('id')->lockForUpdate()->get();
+                if ($clips->contains(fn (Clip $clip) => ! $this->legal->canFeature($clip))) {
+                    throw \Illuminate\Validation\ValidationException::withMessages(['songs' => __('legal.no_permission')]);
+                }
+            }
+
             $row->update(['value' => json_encode($after, JSON_THROW_ON_ERROR), 'updated_by' => $actor]);
             AuditLog::create([
                 'actor_id' => $actor, 'actor_type' => 'admin', 'action' => 'homepage.featured.updated',
                 'target_type' => 'homepage', 'before' => ['scope' => $scope, ...$before],
                 'after' => ['scope' => $scope, ...$after], 'created_at' => now(),
             ]);
-            DB::afterCommit(fn () => $this->settings->flush($key));
+            DB::afterCommit(function () use ($key): void {
+                $this->settings->flush($key);
+                app(FileRetention::class)->syncExemptions();
+            });
         }, 3);
     }
 

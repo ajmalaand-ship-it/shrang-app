@@ -1,6 +1,9 @@
 @extends('layouts.public')
 @section('title', 'Privacy Policy — Shrang')
 @section('content')
+@if(app(\App\Services\LegalSettings::class)->enabled())
+    @include('pages.static.legal-document', ['document' => 'privacy'])
+@else
 <div class="sh-page-wrap sh-page-wrap--narrow">
     <div style="margin-bottom:2rem;">
         <h1 class="sh-heading">Privacy Policy</h1>
@@ -41,4 +44,5 @@
 </div>
 
 </div>
+@endif
 @endsection

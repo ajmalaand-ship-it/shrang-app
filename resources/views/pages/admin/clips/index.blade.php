@@ -109,10 +109,14 @@
                             <td>{{ $clip->created_at?->format('d M Y') }}</td>
                             <td>
                                 @if($clip->visibility === 'public' || ($clip->status === 'ready' && $clip->moderation_status === 'active'))
+                                    @if($clip->visibility !== 'public' && !app(\App\Services\LegalSettings::class)->canFeature($clip))
+                                        <span class="sh-text-muted">{{ __('legal.no_permission') }}</span>
+                                    @else
                                     <form method="POST" action="{{ route($clip->visibility === 'public' ? 'admin.clips.unpublish' : 'admin.clips.publish', $clip) }}">
                                         @csrf
                                         <button type="submit" class="sh-btn sh-btn--sm sh-btn--ghost">{{ $clip->visibility === 'public' ? 'Unpublish' : 'Publish' }}</button>
                                     </form>
+                                    @endif
                                 @endif
                                 @can('view', $clip)
                                     <a href="{{ route('studio.show', $clip) }}" class="sh-btn sh-btn--sm sh-btn--ghost">Studio</a>

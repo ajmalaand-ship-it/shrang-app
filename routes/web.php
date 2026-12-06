@@ -57,6 +57,9 @@ Route::get('/pricing', fn () => view('pages.static.pricing'))->name('pricing');
 Route::get('/faq', fn () => view('pages.static.faq'))->name('faq');
 Route::get('/terms', fn () => view('pages.static.terms'))->name('terms');
 Route::get('/privacy', fn () => view('pages.static.privacy'))->name('privacy');
+Route::match(['get', 'post'], '/feature-permission/{review}/{choice}', [\App\Http\Controllers\FeaturePermissionController::class, 'answer'])
+    ->whereIn('choice', ['keep', 'stop'])->middleware(['signed', 'throttle:20,1'])
+    ->name('feature-permission.answer');
 Route::get('/support', fn () => view('pages.static.support'))->name('support');
 Route::post('/support', [SupportController::class, 'store'])->name('support.store');
 Route::middleware(['auth'])->group(function () {
@@ -112,25 +115,26 @@ Route::middleware(['auth'])->group(function () {
     Route::post('/create/product-event', ProductEventController::class)->middleware('throttle:60,1')->name('create.product-event');
     Route::post('/create/lyrics', \App\Http\Controllers\Creation\LyricsController::class)->middleware(['verified', 'throttle:lyrics-writing'])->name('create.lyrics');
     Route::get('/create/pricing', \App\Http\Controllers\Creation\PricingController::class)->name('create.pricing');
-    Route::post('/create/song', [SongController::class, 'store'])->middleware('verified.generation')->name('create.song');
-    Route::post('/create/bed', [BedMusicController::class, 'store'])->middleware('verified.generation')->name('create.bed');
+    Route::post('/create/song', [SongController::class, 'store'])->middleware(['verified.generation', \App\Http\Middleware\RequireCurrentLegalAcceptance::class])->name('create.song');
+    Route::post('/create/bed', [BedMusicController::class, 'store'])->middleware(['verified.generation', \App\Http\Middleware\RequireCurrentLegalAcceptance::class])->name('create.bed');
     Route::post('/create/upload', [UploadController::class, 'store'])->name('create.upload');
 
     Route::get('/studio/{clip}', [ClipController::class, 'show'])->name('studio.show');
-    Route::post('/studio/{clip}/share-link', [ClipController::class, 'shareLink'])->middleware('throttle:30,1')->name('studio.share');
+    Route::post('/studio/{clip}/share-link', [ClipController::class, 'shareLink'])->middleware('throttle:30,1')->middleware(\App\Http\Middleware\RequireClipFilesAvailable::class)->name('studio.share');
+    Route::patch('/studio/{clip}/feature-permission', [ClipController::class, 'featurePermission'])->name('studio.feature-permission');
     Route::patch('/studio/{clip}/rename', [ClipController::class, 'rename'])->name('studio.rename');
-    Route::post('/studio/{clip}/audio/regenerate', [AudioController::class, 'regenerate'])->middleware('verified.generation')->name('studio.audio.regenerate');
+    Route::post('/studio/{clip}/audio/regenerate', [AudioController::class, 'regenerate'])->middleware(['verified.generation', \App\Http\Middleware\RequireCurrentLegalAcceptance::class])->middleware(\App\Http\Middleware\RequireClipFilesAvailable::class)->name('studio.audio.regenerate');
     Route::delete('/studio/{clip}', [ClipController::class, 'destroy'])->name('studio.delete');
-    Route::post('/studio/{clip}/cover/automatic', [\App\Http\Controllers\Studio\CoverSelectionController::class,'automatic'])->middleware('verified.generation')->name('studio.cover.automatic');
-    Route::get('/studio/{clip}/cover/versions/{asset}', [\App\Http\Controllers\Studio\CoverSelectionController::class,'preview'])->name('studio.cover.preview');
-    Route::post('/studio/{clip}/cover/versions/{asset}/use', [\App\Http\Controllers\Studio\CoverSelectionController::class,'use'])->name('studio.cover.use');
-    Route::post('/studio/{clip}/cover/versions/{asset}/keep', [\App\Http\Controllers\Studio\CoverSelectionController::class,'keep'])->name('studio.cover.keep');
-    Route::post('/studio/{clip}/cover', [CoverController::class, 'store'])->middleware('verified.generation')->name('studio.cover');
-    Route::post('/studio/{clip}/cover/upload', [CoverController::class, 'upload'])->middleware('throttle:10,1,media-upload:')->name('studio.cover.upload');
+    Route::post('/studio/{clip}/cover/automatic', [\App\Http\Controllers\Studio\CoverSelectionController::class,'automatic'])->middleware('verified.generation')->middleware(\App\Http\Middleware\RequireClipFilesAvailable::class)->name('studio.cover.automatic');
+    Route::get('/studio/{clip}/cover/versions/{asset}', [\App\Http\Controllers\Studio\CoverSelectionController::class,'preview'])->middleware(\App\Http\Middleware\RequireClipFilesAvailable::class)->name('studio.cover.preview');
+    Route::post('/studio/{clip}/cover/versions/{asset}/use', [\App\Http\Controllers\Studio\CoverSelectionController::class,'use'])->middleware(\App\Http\Middleware\RequireClipFilesAvailable::class)->name('studio.cover.use');
+    Route::post('/studio/{clip}/cover/versions/{asset}/keep', [\App\Http\Controllers\Studio\CoverSelectionController::class,'keep'])->middleware(\App\Http\Middleware\RequireClipFilesAvailable::class)->name('studio.cover.keep');
+    Route::post('/studio/{clip}/cover', [CoverController::class, 'store'])->middleware('verified.generation')->middleware(\App\Http\Middleware\RequireClipFilesAvailable::class)->name('studio.cover');
+    Route::post('/studio/{clip}/cover/upload', [CoverController::class, 'upload'])->middleware('throttle:10,1,media-upload:')->middleware(\App\Http\Middleware\RequireClipFilesAvailable::class)->name('studio.cover.upload');
     Route::delete('/studio/{clip}/cover', [CoverController::class, 'destroy'])->name('studio.cover.delete');
-    Route::post('/studio/{clip}/reel', [ReelController::class, 'store'])->middleware('verified.generation')->name('studio.reel');
+    Route::post('/studio/{clip}/reel', [ReelController::class, 'store'])->middleware('verified.generation')->middleware(\App\Http\Middleware\RequireClipFilesAvailable::class)->name('studio.reel');
     Route::delete('/studio/{clip}/reel', [ReelController::class, 'destroy'])->name('studio.reel.delete');
-    Route::post('/studio/{clip}/video/upload', [UploadedVideoController::class, 'upload'])->middleware('throttle:10,1,media-upload:')->name('studio.video.upload');
+    Route::post('/studio/{clip}/video/upload', [UploadedVideoController::class, 'upload'])->middleware('throttle:10,1,media-upload:')->middleware(\App\Http\Middleware\RequireClipFilesAvailable::class)->name('studio.video.upload');
     Route::delete('/studio/{clip}/video', [UploadedVideoController::class, 'destroy'])->name('studio.video.delete');
 
     Route::get('/credits', [CheckoutController::class, 'index'])->name('credits');

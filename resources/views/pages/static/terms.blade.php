@@ -1,6 +1,9 @@
 @extends('layouts.public')
 @section('title', 'Terms of Service — Shrang')
 @section('content')
+@if(app(\App\Services\LegalSettings::class)->enabled())
+    @include('pages.static.legal-document', ['document' => 'terms'])
+@else
 <div class="sh-page-wrap sh-page-wrap--narrow">
     <div style="margin-bottom:2rem;">
         <h1 class="sh-heading">Terms of Service</h1>
@@ -46,4 +49,5 @@
 </div>
 
 </div>
+@endif
 @endsection

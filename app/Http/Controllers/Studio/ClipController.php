@@ -24,6 +24,10 @@ class ClipController extends Controller
     public function show(Request $request, Clip $clip): View
     {
         $this->authorize('view', $clip);
+        $fileRetention = app(\App\Services\FileRetention::class)->view();
+        if ($clip->filesUnavailable()) {
+            return view('pages.studio.expired', compact('clip', 'fileRetention'));
+        }
         $latestJob = $clip->generationJobs()->latest()->first();
         $failurePresentation = $clip->status === 'failed'
             ? $this->failurePresenter->forClip($clip)
@@ -94,7 +98,7 @@ class ClipController extends Controller
         $reelWatermarkPaid = $audioAsset && $watermark->hasCompletedPurchase((string) $request->user()->id);
         $reelWatermarkDefaults = $watermark->defaults($request->user());
 
-        return view('pages.studio.index', compact('showGooglePasswordReminder','reelDailyUsed','songCoverState','coverNewCost','coverSpendable','clip', 'latestJob', 'failurePresentation', 'audioAsset', 'coverAsset', 'uploadedVideo', 'uploadedVideoEnabled', 'reel', 'reelJob', 'coverJob', 'audioJob', 'regenerationCost', 'regenerationSpendable', 'lyricTemplates', 'reelWatermarkPaid', 'reelWatermarkDefaults'));
+        return view('pages.studio.index', compact('showGooglePasswordReminder','reelDailyUsed','songCoverState','coverNewCost','coverSpendable','clip', 'fileRetention', 'latestJob', 'failurePresentation', 'audioAsset', 'coverAsset', 'uploadedVideo', 'uploadedVideoEnabled', 'reel', 'reelJob', 'coverJob', 'audioJob', 'regenerationCost', 'regenerationSpendable', 'lyricTemplates', 'reelWatermarkPaid', 'reelWatermarkDefaults'));
     }
 
     public function dismissPasswordReminder(Request $request, Clip $clip)
@@ -109,6 +113,17 @@ class ClipController extends Controller
         });
 
         return $request->expectsJson() ? response()->json(['dismissed' => true]) : redirect()->route('studio.show', $clip);
+    }
+
+    public function featurePermission(Request $request, Clip $clip, \App\Services\LegalSettings $legal)
+    {
+        abort_unless($legal->enabled(), 404);
+        abort_unless((string) $clip->user_id === (string) $request->user()->id, 403);
+        $data = $request->validate(['allow_shrang_feature' => ['required', 'boolean']]);
+        $clip->allow_shrang_feature = $data['allow_shrang_feature'];
+        $clip->save();
+
+        return back()->with('success', __('legal.permission_saved'));
     }
 
     public function shareLink(Request $request, Clip $clip, \App\Services\ClipShareService $shares)

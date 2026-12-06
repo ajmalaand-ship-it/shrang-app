@@ -5,6 +5,21 @@
     <header class="sh-section">
         <h1 class="sh-heading">Admin Settings</h1>
     </header>
+    <div class="sh-card" style="margin-bottom:1.5rem;">
+        <div class="sh-card__body">
+            <form method="POST" action="{{ route('admin.settings.update') }}">
+                @csrf
+                <input type="hidden" name="key" value="{{ \App\Services\LegalSettings::LIVE }}">
+                <input type="hidden" name="value" value="0">
+                <label>
+                    <input type="checkbox" role="switch" name="value" value="1" @checked(app(\App\Services\LegalSettings::class)->enabled())>
+                    New legal pages live
+                </label>
+                <button type="submit" class="sh-btn sh-btn--primary">Save</button>
+            </form>
+        </div>
+    </div>
+    @include('pages.admin.settings.file-expiry')
     @if (session("success"))
         <div class="sh-notice sh-notice--success">{{ session("success") }}</div>
     @endif

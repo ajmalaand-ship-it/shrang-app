@@ -1,6 +1,10 @@
 @extends('layouts.admin')
 @section('title', 'Discover Management')
 @section('content')
+<div class="sh-section">
+    <a class="sh-btn sh-btn--ghost" href="{{ route('admin.discover.permission-emails') }}">Preview feature-permission emails</a>
+</div>
+@php $legal = app(\App\Services\LegalSettings::class); @endphp
 
 <section class="sh-card" id="homepage-featured" style="margin-bottom:1.5rem;">
     <h2 class="sh-card__header">{{ __('ui.home.featured_admin') }}</h2>
@@ -27,7 +31,7 @@
             <select class="sh-select" name="hero" id="homepage-hero">
                 <option value="">{{ __('ui.home.featured_default') }}</option>
                 @foreach($heroes as $clip)
-                    <option value="{{ $clip->id }}" @selected(old('hero', $selection['hero']) === $clip->id)>{{ $clip->public_display_title }} · {{ $scopes[$clip->language === 'fa' ? 'fa_af' : $clip->language] ?? strtoupper($clip->language) }}</option>
+                    <option value="{{ $clip->id }}" @selected(old('hero', $selection['hero']) === $clip->id) @disabled(!$legal->canFeature($clip) && $selection['hero'] !== $clip->id)>{{ $clip->public_display_title }} · {{ $scopes[$clip->language === 'fa' ? 'fa_af' : $clip->language] ?? strtoupper($clip->language) }}@unless($legal->canFeature($clip)) · {{ __('legal.no_permission') }}@endunless</option>
                 @endforeach
             </select>
             @error('hero')<p class="sh-field-error" role="alert">{{ $message }}</p>@enderror
@@ -38,7 +42,7 @@
                         <select class="sh-select" name="songs[{{ $slot }}]">
                             <option value="">{{ __('ui.home.featured_default') }}</option>
                             @foreach($songs as $clip)
-                                <option value="{{ $clip->id }}" @selected(old('songs.'.$slot, $selection['songs'][$slot] ?? null) === $clip->id)>{{ $clip->public_display_title }} · {{ $scopes[$clip->language === 'fa' ? 'fa_af' : $clip->language] ?? strtoupper($clip->language) }}</option>
+                                <option value="{{ $clip->id }}" @selected(old('songs.'.$slot, $selection['songs'][$slot] ?? null) === $clip->id) @disabled(!$legal->canFeature($clip) && !in_array($clip->id, $selection['songs'], true))>{{ $clip->public_display_title }} · {{ $scopes[$clip->language === 'fa' ? 'fa_af' : $clip->language] ?? strtoupper($clip->language) }}@unless($legal->canFeature($clip)) · {{ __('legal.no_permission') }}@endunless</option>
                             @endforeach
                         </select>
                     </label>
@@ -140,10 +144,14 @@
                         <div style="font-size:0.875rem;font-weight:500;">{{ $clip->display_title }}</div>
                     </div>
                 </div>
+                @if($legal->canFeature($clip))
                 <form method="POST" action="{{ route('admin.discover.feature', $clip) }}">
                     @csrf
                     <button class="sh-btn sh-btn--sm sh-btn--primary">+ Feature</button>
                 </form>
+                @else
+                    <span class="sh-text-muted">{{ __('legal.no_permission') }}</span>
+                @endif
             </div>
             @empty
             <p class="sh-text-muted">No public clips available to feature.</p>
