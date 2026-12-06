@@ -135,6 +135,14 @@ class ClipController extends Controller
         return $response->header('Cache-Control', 'private, no-store')->header('Referrer-Policy', 'no-referrer');
     }
 
+    public function stopSharing(Clip $clip, \App\Services\ClipShareService $shares): RedirectResponse
+    {
+        $this->authorize('update', $clip);
+        $shares->stop($clip, $this->mediaStorage, $this->settings);
+
+        return redirect()->route('studio.show', $clip)->with('success', __('sharing.stopped'));
+    }
+
     public function rename(Request $request, Clip $clip): RedirectResponse
     {
         $this->authorize('update', $clip);

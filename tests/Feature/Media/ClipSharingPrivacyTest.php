@@ -29,7 +29,7 @@ final class ClipSharingPrivacyTest extends TestCase
         $this->assertIsolatedTestDatabase();
         $this->rebuildIsolatedMediaSchema();
         $this->useIsolatedMediaDisks();
-        config(['analytics.posthog_token' => null, 'logging.default' => 'null']);
+        config(['app.key' => 'base64:'.base64_encode(str_repeat('s', 32)), 'analytics.posthog_token' => null, 'logging.default' => 'null']);
         Http::preventStrayRequests();
         Bus::fake();
         Schema::table('generation_jobs', function (Blueprint $t): void {
@@ -42,10 +42,8 @@ final class ClipSharingPrivacyTest extends TestCase
             $t->integer('amount'); $t->string('status'); $t->timestamp('expires_at')->nullable();
             $t->timestamp('committed_at')->nullable(); $t->timestamp('released_at')->nullable(); $t->timestamps();
         });
-        Schema::create('audit_logs', function (Blueprint $t): void {
-            $t->id(); $t->uuid('actor_id')->nullable(); $t->string('actor_type'); $t->string('action');
-            $t->string('ip_address')->nullable(); $t->text('user_agent')->nullable(); $t->timestamp('created_at')->nullable();
-        });
+        (require database_path('migrations/2026_05_24_133957_create_audit_logs_table.php'))->up();
+        Schema::table('clips', fn (Blueprint $t) => $t->boolean('allow_shrang_feature')->default(false));
     }
 
     private function clip(string $visibility = 'private'): array
@@ -90,6 +88,62 @@ final class ClipSharingPrivacyTest extends TestCase
         $this->actingAs($other->user)->postJson(route('studio.share', $clip))->assertForbidden();
         $this->app['auth']->forgetGuards();
         $this->postJson(route('studio.share', $clip))->assertUnauthorized();
+    }
+
+    public function test_owner_can_stop_sharing_and_reissue_a_new_link(): void
+    {
+        [$clip, $owner] = $this->clip();
+        $asset = $this->asset($clip);
+        $clip->forceFill(['allow_shrang_feature' => true])->save();
+        $oldUrl = $this->url($clip);
+        $oldToken = $clip->fresh()->share_token;
+        $oldMedia = route('media.shared', ['share_token' => $oldToken, 'asset' => $asset->id]);
+        [, $other] = $this->clip();
+        $this->actingAs($other)->delete(route('studio.share.stop', $clip))->assertForbidden();
+        $this->actingAs($owner)->delete(route('studio.share.stop', $clip))
+            ->assertRedirect(route('studio.show', $clip))->assertSessionHas('success', 'Sharing stopped.');
+        self::assertNull($clip->fresh()->share_token);
+        self::assertTrue((bool) $clip->fresh()->allow_shrang_feature);
+        $this->app['auth']->forgetGuards();
+        $this->get($oldUrl)->assertNotFound()->assertSee('This song is no longer shared')
+            ->assertDontSee($clip->title)->assertHeader('X-Robots-Tag', 'noindex');
+        $this->get($oldMedia)->assertNotFound();
+        $newUrl = $this->url($clip);
+        self::assertNotSame($oldUrl, $newUrl);
+        $this->get($newUrl)->assertOk();
+        $this->get($oldUrl)->assertNotFound();
+        $this->assertDatabaseHas('audit_logs', ['action' => 'clip.sharing.stopped', 'actor_id' => $owner->id, 'target_id' => $clip->id]);
+    }
+
+    public function test_stop_sharing_unpublishes_and_clears_featured_placements(): void
+    {
+        [$clip, $owner] = $this->clip();
+        $oldShare = $this->url($clip);
+        $clip->forceFill(['visibility' => 'public', 'allow_shrang_feature' => true, 'file_retention_exempt' => true])->save();
+        $asset = $this->asset($clip);
+        $publicUrl = route('player.show', $clip->slug);
+        ClipFeature::create(['clip_id' => $clip->id, 'featured_by' => $owner->id]);
+        $key = 'homepage_featured_world';
+        \App\Models\AdminSetting::create(['key' => $key, 'cast' => 'json', 'value' => json_encode([
+            'hero' => $clip->id, 'songs' => [$clip->id, 'other-song'],
+        ])]);
+        $homepage = app(\App\Services\HomepageContent::class);
+        self::assertSame($clip->id, $homepage->selection('world')['hero']);
+
+        $this->actingAs($owner)->delete(route('studio.share.stop', $clip))->assertRedirect();
+        $clip->refresh();
+        self::assertSame('private', $clip->visibility);
+        self::assertTrue((bool) $clip->allow_shrang_feature);
+        self::assertFalse($clip->file_retention_exempt);
+        self::assertNotNull($clip->file_retention_reset_at);
+        self::assertSame('media_private', $asset->fresh()->storage_disk);
+        Storage::disk('public')->assertMissing($asset->storage_key);
+        Storage::disk('media_private')->assertExists($asset->storage_key);
+        $this->assertDatabaseMissing('clip_features', ['clip_id' => $clip->id]);
+        self::assertSame(['hero' => null, 'songs' => ['other-song']], $homepage->selection('world'));
+        $this->get($publicUrl)->assertNotFound()->assertSee('This song is no longer shared');
+        $this->get($oldShare)->assertNotFound();
+        $this->assertDatabaseHas('audit_logs', ['action' => 'clip.sharing.stopped', 'target_id' => $clip->id]);
     }
 
     public function test_guest_share_page_and_media_keep_og_and_privacy_headers(): void

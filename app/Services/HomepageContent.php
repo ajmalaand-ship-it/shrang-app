@@ -61,15 +61,17 @@ final class HomepageContent
             if ($before === $after) {
                 return;
             }
-            if ($this->legal->enabled()) {
-                $newClips = array_diff($songs, $before['songs'] ?? []);
-                if ($hero !== null && $hero !== ($before['hero'] ?? null)) {
-                    $newClips[] = $hero;
-                }
-                $clips = Clip::whereKey(array_values($newClips))->orderBy('id')->lockForUpdate()->get();
-                if ($clips->contains(fn (Clip $clip) => ! $this->legal->canFeature($clip))) {
-                    throw \Illuminate\Validation\ValidationException::withMessages(['songs' => __('legal.no_permission')]);
-                }
+            $newClips = array_diff($songs, $before['songs'] ?? []);
+            if ($hero !== null && $hero !== ($before['hero'] ?? null)) {
+                $newClips[] = $hero;
+            }
+            $newClips = array_values(array_unique($newClips));
+            $clips = Clip::whereKey($newClips)->publiclyAvailable()->orderBy('id')->lockForUpdate()->get();
+            if ($clips->count() !== count($newClips)) {
+                throw \Illuminate\Validation\ValidationException::withMessages(['songs' => 'Only public ready clips can be featured.']);
+            }
+            if ($this->legal->enabled() && $clips->contains(fn (Clip $clip) => ! $this->legal->canFeature($clip))) {
+                throw \Illuminate\Validation\ValidationException::withMessages(['songs' => __('legal.no_permission')]);
             }
 
             $row->update(['value' => json_encode($after, JSON_THROW_ON_ERROR), 'updated_by' => $actor]);

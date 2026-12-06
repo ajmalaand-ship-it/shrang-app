@@ -6,6 +6,7 @@ use App\Models\Clip;
 use App\Models\ClipLike;
 use App\Services\ClipStatsService;
 use App\Services\MediaService;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Request;
 
 class PlayerController extends Controller
@@ -19,13 +20,26 @@ class PlayerController extends Controller
     {
         $clip = Clip::where('slug', $slug)
             ->publiclyAvailable()
-            ->firstOrFail();
-        return $this->renderPlayer($request, $clip);
+            ->first();
+        return $clip ? $this->renderPlayer($request, $clip) : $this->unavailable();
     }
 
     public function share(Request $request, string $share_token, \App\Services\ClipShareService $shares): \Illuminate\Http\Response
     {
-        return $this->renderPlayer($request, $shares->resolve($share_token), $share_token);
+        try {
+            $clip = $shares->resolve($share_token);
+        } catch (ModelNotFoundException) {
+            return $this->unavailable();
+        }
+
+        return $this->renderPlayer($request, $clip, $share_token);
+    }
+
+    private function unavailable(): \Illuminate\Http\Response
+    {
+        return response()->view('pages.player.unavailable', ['privateShare' => true], 404)->withHeaders([
+            'X-Robots-Tag' => 'noindex', 'Cache-Control' => 'private, no-store', 'Referrer-Policy' => 'no-referrer',
+        ]);
     }
 
     private function renderPlayer(Request $request, Clip $clip, ?string $shareToken = null): \Illuminate\Http\Response
