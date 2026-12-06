@@ -14,7 +14,7 @@
                 <li><a href="{{ route('discover') }}" class="{{ request()->routeIs('discover*') ? 'active' : '' }}">{{ __('ui.nav.discover') }}</a></li>
                 <li><a href="{{ route('dashboard') }}" class="{{ request()->routeIs('dashboard') ? 'active' : '' }}">{{ __('ui.nav.my_clips') }}</a></li>
             @else
-                <li><a href="{{ route('how-it-works') }}" class="{{ request()->routeIs('how-it-works') ? 'active' : '' }}">{{ __('ui.nav.how_it_works') }}</a></li>
+                <li><a href="/#how">{{ __('ui.nav.how_it_works') }}</a></li>
                 <li><a href="{{ route('discover') }}" class="{{ request()->routeIs('discover*') ? 'active' : '' }}">{{ __('ui.nav.discover') }}</a></li>
                 <li><a href="{{ route('pricing') }}" class="{{ request()->routeIs('pricing') ? 'active' : '' }}">{{ __('ui.nav.pricing') }}</a></li>
             @endauth
@@ -146,7 +146,7 @@
                 </button>
             </form>
         @else
-            <a href="{{ route('how-it-works') }}" class="sh-nav__drawer-link">{{ __('ui.nav.how_it_works') }}</a>
+            <a href="/#how" class="sh-nav__drawer-link">{{ __('ui.nav.how_it_works') }}</a>
             <a href="{{ route('discover') }}" class="sh-nav__drawer-link">{{ __('ui.nav.discover') }}</a>
             <a href="{{ route('pricing') }}" class="sh-nav__drawer-link">{{ __('ui.nav.pricing') }}</a>
             <a href="{{ route('help.index') }}" class="sh-nav__drawer-link">{{ __('help.title') }}</a>

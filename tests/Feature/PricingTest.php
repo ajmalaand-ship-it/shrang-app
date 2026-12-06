@@ -200,7 +200,7 @@ class PricingTest extends TestCase
         $this->assertSame(['credit_cost_song_60' => 8], json_decode($audit->before, true));
         $this->assertSame(['credit_cost_song_60' => 9], json_decode($audit->after, true));
         $this->assertSame($admin->id, $audit->actor_id);
-        $this->get(route('pricing'))->assertSee('≈ 44 songs')->assertSee('1 song = 60 seconds with cover art');
+        $this->get(route('pricing'))->assertSee('≈ 44 songs')->assertSee('1 song = 60 seconds with cover');
         $this->post(route('admin.settings.update'), ['key' => 'credit_cost_song_60', 'value' => 0])->assertRedirect();
         $this->get(route('pricing'))->assertOk()->assertSee('Songs are currently free');
         $this->post(route('admin.settings.update'), ['key' => 'credit_cost_song', 'value' => 17])->assertSessionHasErrors('key');
@@ -256,7 +256,7 @@ class PricingTest extends TestCase
         app(AdminSettingsService::class)->setPricing('free_tier_bonus', 20, null, 'system');
         $this->assertSame(28, $existing->fresh()->credit_balance);
         $this->get('/')->assertOk()->assertSee('20 free credits · No subscription · Your songs stay private')->assertSee('20 Credits');
-        $this->get(route('register'))->assertOk()->assertSee('Start with 20 free credits');
+        $this->get(route('register'))->assertOk()->assertSee('New accounts can get 20 free credits.');
         $this->get(route('pricing'))->assertOk()->assertSee('20 free credits');
         $this->get(route('help.article', ['topic' => 'getting-started', 'article' => 'free-credits']))
             ->assertOk()->assertSee('New accounts get 20 free credits');

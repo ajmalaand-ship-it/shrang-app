@@ -9,7 +9,7 @@ return [
     ],
     'common_errors' => [
         'provider_rejected' => 'Your lyrics were not accepted', 'timeout' => 'The song is taking a long time',
-        'no_image' => 'Cover art', 'unexpected_error' => 'I see an error message',
+        'no_image' => 'Cover', 'unexpected_error' => 'I see an error message',
     ],
     'heading' => 'How can we help?',
     'search' => 'Search help articles',

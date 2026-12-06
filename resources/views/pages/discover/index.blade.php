@@ -68,7 +68,7 @@
                 $audio = $clip->mediaAssets()->whereIn('type',['song_audio','bed_audio'])->where('is_primary',true)->where('lifecycle_status','ready')->first();
                 $reel  = $clip->mediaAssets()->where('type','reel_video')->where('is_primary',true)->where('lifecycle_status','ready')->first();
                 $liked = in_array($clip->id, $likedIds);
-                $type  = $audio?->type === 'bed_audio' ? 'Bed Music' : 'Song';
+                $type  = $audio?->type === 'bed_audio' ? __('copy.background_music') : 'Song';
             @endphp
             <div class="discover-card {{ !$cover ? 'discover-card--no-cover' : '' }} {{ $reel ? 'discover-card--has-reel' : '' }}"
                  data-slug="{{ $clip->slug }}"

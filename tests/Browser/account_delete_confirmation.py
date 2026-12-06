@@ -70,7 +70,7 @@ async def main():
                 check(not await page.locator('#account-delete-backdrop').is_visible(), 'Empty password prevents opening')
                 await page.locator('#account-delete-password').fill('synthetic-password')
             else:
-                check(await page.locator('button:has-text("Verify with Google Login")').count() == 1, 'Google verification option present')
+                check(await page.locator('button:has-text("Verify with Google sign-in")').count() == 1, 'Google verification option present')
             if activation == 'enter':
                 await page.locator('#account-delete-open' if google else '#account-delete-password').press('Enter')
             else:

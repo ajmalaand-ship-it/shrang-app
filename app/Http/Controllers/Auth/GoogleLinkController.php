@@ -90,11 +90,11 @@ class GoogleLinkController extends Controller
         $request->session()->forget('state');
 
         return redirect()->route('account')->with('success', $deletion
-            ? 'Google Login verified. You can now delete your account.' : 'Google Login added.');
+            ? __('copy.google_deletion_verified') : __('copy.google_link_added'));
     }
 
     private function failed(bool $deletion = false): RedirectResponse
     {
-        return redirect()->route('account')->withErrors(['google' => $deletion ? 'Unable to verify Google Login for deletion. Try again from Account with your linked Google account.' : 'Unable to add Google Login. Sign in to Shrang and try again from Account.']);
+        return redirect()->route('account')->withErrors(['google' => $deletion ? __('copy.google_deletion_failed') : __('copy.google_link_failed')]);
     }
 }

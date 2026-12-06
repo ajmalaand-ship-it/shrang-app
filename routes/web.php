@@ -52,7 +52,7 @@ Route::get('/', [HomeController::class, 'index']);
 Route::get('/sitemap.xml', [SitemapController::class, 'index'])->name('sitemap');
 Route::get('/lang/{code}', [LanguageController::class, 'switch'])->name('lang.switch');
 Route::get('/about', fn () => view('pages.static.about'))->name('about');
-Route::get('/how-it-works', fn () => view('pages.static.how-it-works'))->name('how-it-works');
+Route::permanentRedirect('/how-it-works', '/#how');
 Route::get('/pricing', fn () => view('pages.static.pricing'))->name('pricing');
 Route::redirect('/faq', '/help', 301)->name('faq');
 Route::get('/help', [\App\Http\Controllers\HelpController::class, 'index'])->name('help.index');

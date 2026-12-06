@@ -37,7 +37,7 @@ class PaymentService
                 'quantity' => 1,
             ]],
             'mode' => 'payment',
-            'success_url' => route('credits').'?success=1',
+            'success_url' => route('credits', ['success' => 1, 'order' => $order->id]),
             'cancel_url' => route('credits').'?cancelled=1',
             'metadata' => [
                 'user_id' => $user->id,

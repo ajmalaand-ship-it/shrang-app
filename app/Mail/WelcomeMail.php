@@ -24,7 +24,7 @@ class WelcomeMail extends Mailable implements ShouldQueue
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: 'Welcome to Shrang!',
+            subject: __('copy.welcome_subject'),
         );
     }
 
@@ -32,20 +32,19 @@ class WelcomeMail extends Mailable implements ShouldQueue
     {
         $current = $this->user->fresh();
         $bonus = app(SignupBonusService::class);
-        $verificationBonusMessage = $current && $bonus->canPromiseVerificationBonus($current)
-            ? $bonus->message('pending') : null;
-        $generationLanguageNames = array_column(app(LanguageService::class)->generationLanguages(), 'english');
-        sort($generationLanguageNames);
+        $verificationBonus = $current && $bonus->canPromiseVerificationBonus($current)
+            ? (int) app(\App\Services\AdminSettingsService::class)->get('free_tier_bonus', 20) : null;
+        $languageCount = count(app(LanguageService::class)->generationLanguages());
 
         return new Content(
             view: 'emails.welcome',
             with: [
                 'name' => $this->user->name,
                 'credits' => $this->credits,
-                'verificationBonusMessage' => $verificationBonusMessage,
-                'generationLanguageNames' => $generationLanguageNames,
+                'verificationBonus' => $verificationBonus,
+                'languageCount' => $languageCount,
                 'actionUrl' => rtrim(config('app.url'), '/').'/create',
-                'actionText' => 'Start Creating',
+                'actionText' => __('copy.welcome_button'),
             ],
         );
     }

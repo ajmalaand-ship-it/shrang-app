@@ -20,7 +20,8 @@
     <link rel="stylesheet" href="{{ asset('css/shrang.css') }}?v={{ filemtime(public_path('css/shrang.css')) }}">
     @include('components.analytics')
 </head>
-<body class="sh-auth-body">
+<body class="sh-auth-page">
+    <main class="sh-auth-body">
     <div class="sh-auth-wrap">
         <div class="sh-auth-card">
             <a href="/" class="sh-auth-logo">
@@ -34,5 +35,7 @@
             @yield('content')
         </div>
     </div>
+    </main>
+    @include('components.footer')
 </body>
 </html>

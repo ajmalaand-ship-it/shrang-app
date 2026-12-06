@@ -1,32 +1,64 @@
 @extends('layouts.public')
-@section('title', 'About Shrang')
+@section('title', __('copy.about_title'))
 @section('content')
-@php($languages = app(\App\Services\LanguageService::class)->generationLanguages())
-<div class="sh-page-wrap sh-page-wrap--narrow">
-    <div style="margin-bottom:2rem;">
-        <h1 class="sh-heading">About Shrang</h1>
+@php($count = count(app(\App\Services\LanguageService::class)->generationLanguages()))
+<div class="sh-page-wrap sh-page-wrap--narrow sh-content-page">
+    <header class="sh-section sh-content-page__intro">
+        <h1 class="sh-heading">{{ __('copy.about_title') }}</h1>
+        <p>{{ __('copy.about_lead') }}</p>
+        <p class="sh-text-muted">{{ __('copy.about_intro') }}</p>
+    </header>
+
+    <div class="sh-stack sh-stack--lg">
+        <section class="sh-card">
+            <div class="sh-card__body">
+                <h2 class="sh-heading--sm">{{ __('copy.about_does') }}</h2>
+                <p class="sh-text-muted">{{ __('copy.about_does_body') }}</p>
+            </div>
+        </section>
+
+        <section class="sh-card">
+            <div class="sh-card__body">
+                <h2 class="sh-heading--sm">{{ __('copy.about_languages') }}</h2>
+                <p class="sh-text-muted">{{ __('copy.about_languages_body', ['count' => $count]) }}</p>
+            </div>
+        </section>
+
+        <section class="sh-card">
+            <div class="sh-card__body">
+                <h2 class="sh-heading--sm">{{ __('copy.about_name') }}</h2>
+                <p class="sh-text-muted">{{ __('copy.about_name_body') }}</p>
+            </div>
+        </section>
+
+        <section class="sh-card">
+            <div class="sh-card__body">
+                <h2 class="sh-heading--sm">{{ __('copy.about_belief') }}</h2>
+                <ul class="sh-text-muted">
+                    @foreach(['rights', 'privacy', 'ai', 'prices'] as $belief)
+                        <li>{{ __('copy.about_'.$belief) }}</li>
+                    @endforeach
+                </ul>
+            </div>
+        </section>
+
+        <section class="sh-card">
+            <div class="sh-card__body">
+                <h2 class="sh-heading--sm">{{ __('copy.about_who') }}</h2>
+                <p class="sh-text-muted">{{ __('copy.about_who_body') }}</p>
+            </div>
+        </section>
+
+        <section class="sh-card">
+            <div class="sh-card__body">
+                <h2 class="sh-heading--sm">{{ __('copy.about_contact') }}</h2>
+                <p class="sh-text-muted">{!! __('copy.about_contact_body', [
+                    'email' => '<a href="mailto:support@shrang.com">support@shrang.com</a>',
+                    'help' => '<a href="'.e(route('help.index')).'">'.e(__('copy.about_help')).'</a>',
+                ]) !!}</p>
+                <a href="{{ route('create') }}" class="sh-btn sh-btn--primary">{{ __('copy.create_song') }}</a>
+            </div>
+        </section>
     </div>
-    
-<p class="sh-text-muted" style="font-size:1.1rem;max-width:640px;margin-bottom:2rem;">Shrang is an AI-powered music creation platform built for poets and music lovers across Afghanistan, Pakistan, Iran, and the broader South and Central Asian world.</p>
-
-<div class="sh-card" style="margin-bottom:1.5rem;"><div class="sh-card__body">
-<h2 class="sh-heading--sm" style="margin-bottom:1rem;">Our Mission</h2>
-<p class="sh-text-muted">Poetry has always been at the heart of Pashto, Dari, Urdu, and Arabic culture. Shrang exists to give that poetry a voice — turning written words into original music powered by Google Lyria AI. We believe every poet deserves to hear their words as a song.</p>
-</div></div>
-
-<div class="sh-card" style="margin-bottom:1.5rem;"><div class="sh-card__body">
-<h2 class="sh-heading--sm" style="margin-bottom:1rem;">{{ count($languages) }} Languages We Support</h2>
-<div style="display:flex;gap:0.75rem;flex-wrap:wrap;margin-top:0.75rem;">
-@foreach($languages as $language)
-<span class="sh-badge sh-badge--lang">{{ $language['native'] }}{{ $language['native'] !== $language['english'] ? ' '.$language['english'] : '' }}</span>
-@endforeach
-</div>
-</div></div>
-
-<div class="sh-card"><div class="sh-card__body">
-<h2 class="sh-heading--sm" style="margin-bottom:1rem;">Powered By</h2>
-<p class="sh-text-muted">Shrang uses Google Lyria 3 AI for music generation — one of the most advanced AI music models in the world, capable of understanding the nuances of South and Central Asian musical traditions.</p>
-</div></div>
-
 </div>
 @endsection

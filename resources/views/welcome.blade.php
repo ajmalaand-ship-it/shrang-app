@@ -139,7 +139,7 @@
 </section>
 
 {{-- HOW IT WORKS --}}
-<section class="home-section home-section--dark" id="how-it-works">
+<section class="home-section home-section--dark" id="how">
     <div class="home-section__inner">
         <h2 class="home-section__title">{{ __('ui.home.how_title') }}</h2>
         <div class="home-steps">
@@ -163,7 +163,7 @@
             </div>
         </div>
         <div class="home-section__more">
-            <a href="{{ route('how-it-works') }}" class="home-hero__ghost">{{ __('ui.home.how_learn_more') }}</a>
+            <a href="/#how" class="home-hero__ghost">{{ __('ui.home.how_learn_more') }}</a>
         </div>
     </div>
 </section>
@@ -204,7 +204,7 @@
             <div class="home-pricing__free">
                 <div class="home-pricing__free-badge">{{ __('ui.home.free_badge') }}</div>
                 <div class="home-pricing__free-credits">{{ __('ui.home.free_credits',['bonus'=>$freeBonus]) }}</div>
-                <p class="home-pricing__free-desc">{{ __('ui.home.free_desc',['bonus'=>$freeBonus]) }}</p>
+                <p class="home-pricing__free-desc">{{ __('ui.home.free_desc',['bonus'=>$freeBonus]) }} @if(app(\App\Services\EmailVerificationPolicy::class)->enabled()){{ __('copy.confirm_for_credits') }}@endif</p>
                 @guest
                 <a href="{{ route('register') }}" class="sh-btn sh-btn--primary" style="margin-top:1rem;">{{ __('ui.home.get_started_free') }}</a>
                 @endguest

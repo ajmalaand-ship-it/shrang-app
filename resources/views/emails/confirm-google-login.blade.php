@@ -1,8 +1,7 @@
 @extends('emails.layouts.transactional')
+
 @section('content')
-<h1>Confirm your Shrang account</h1>
-<p>Use this code to confirm Google Login for your Shrang account:</p>
-<p style="font-size:28px;font-weight:bold;letter-spacing:5px">{{ $confirmationCode }}</p>
-<p>The confirmation expires 10 minutes after the original request. A new code replaces any previous code.</p>
-<p>If you did not request Google Login, ignore this email.</p>
+<h1 style="margin:0 0 18px;font-size:26px;color:#211914;">{{ __('copy.google_code') }}</h1>
+<p style="margin:0 0 16px;font-size:28px;font-weight:bold;letter-spacing:5px">{{ $confirmationCode }}</p>
+<p style="margin:0 0 16px;line-height:1.65;">{{ __('copy.google_expiry') }}</p>
 @endsection

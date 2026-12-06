@@ -41,9 +41,9 @@ final class WelcomeLanguagePolishTest extends TestCase
     public function test_eligible_mail_uses_current_bonus_setting_even_after_mail_was_queued(): void
     {
         $mail = new WelcomeMail($this->pending(), 0);
-        $this->assertStringContainsString('Verify your email to get your 20 free credits.', $mail->render());
+        $this->assertStringContainsString('Confirm your email to get your 20 free credits.', $mail->render());
         app(AdminSettingsService::class)->setPricing('free_tier_bonus', 37, null, 'system');
-        $this->assertStringContainsString('Verify your email to get your 37 free credits.', $mail->render());
+        $this->assertStringContainsString('Confirm your email to get your 37 free credits.', $mail->render());
         $this->assertStringNotContainsString('20 free credits', $mail->render());
         $this->assertDatabaseCount('signup_bonus_decisions', 0);
         $this->assertDatabaseCount('credit_transactions', 0);
@@ -56,7 +56,7 @@ final class WelcomeLanguagePolishTest extends TestCase
         $user = $this->pending('Synthetic.Test+1@googlemail.com');
         $mail = new WelcomeMail($user, 0);
         $this->assertStringNotContainsString('free credits', $mail->render());
-        $this->assertStringContainsString('Your account is ready.', $mail->render());
+        $this->assertStringContainsString('welcome to Shrang.', $mail->render());
         $user->markEmailAsVerified();
         $this->assertSame('blocked_email', $bonus->grant($user));
         $this->assertSame(0, $user->fresh()->credit_balance);
@@ -74,7 +74,7 @@ final class WelcomeLanguagePolishTest extends TestCase
         for ($i = 0; $i < 3; $i++) DB::table('signup_bonus_decisions')->insert(['ip_hash' => $user->signup_bonus_ip_hash, 'outcome' => 'granted', 'created_at' => now()]);
         $this->assertStringNotContainsString('free credits', $mail->render());
         $this->travel(24)->hours();
-        $this->assertStringContainsString('Verify your email', $mail->render());
+        $this->assertStringContainsString('Confirm your email', $mail->render());
         app(AdminSettingsService::class)->setPricing('free_tier_bonus', 0, null, 'system');
         $this->assertStringNotContainsString('free credits', $mail->render());
         $this->assertSame(0, $user->fresh()->credit_balance);
@@ -84,7 +84,7 @@ final class WelcomeLanguagePolishTest extends TestCase
     {
         $user = $this->pending(); $mail = new WelcomeMail($user, 0);
         $user->markEmailAsVerified();
-        $this->assertStringNotContainsString('Verify your email', $mail->render());
+        $this->assertStringNotContainsString('Confirm your email', $mail->render());
         $user->forceFill(['email_verified_at' => null, 'signup_bonus_status' => 'legacy'])->save();
         $this->assertStringNotContainsString('free credits', $mail->render());
         $this->assertStringContainsString('28 free credits', (new WelcomeMail($user, 28))->render());
@@ -175,8 +175,7 @@ final class WelcomeLanguagePolishTest extends TestCase
         $this->assertCount(13, $languages);
         $this->assertArrayNotHasKey('fa', $languages);
         $html = (new WelcomeMail($this->pending(), 0))->render();
-        $this->assertStringContainsString('Shrang supports ', $html);
-        foreach ($languages as $names) $this->assertStringContainsString($names['english'], $html);
+        $this->assertStringContainsString('Create in '.count($languages).' languages.', $html);
         $user = User::factory()->create(['is_active' => true, 'credit_balance' => 100, 'role' => 'admin']);
         $response = $this->actingAs($user)->get(route('create'))->assertOk();
         $dom = new \DOMDocument(); @$dom->loadHTML($response->getContent()); $xpath = new \DOMXPath($dom);

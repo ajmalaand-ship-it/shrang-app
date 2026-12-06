@@ -1,5 +1,5 @@
 @extends('layouts.app')
-@section('title', 'Create New — Shrang')
+@section('title', __('copy.create_title'))
 
 @section('content')
 @if($errors->has('accept_legal'))

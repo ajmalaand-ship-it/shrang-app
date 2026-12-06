@@ -168,7 +168,7 @@ class GoogleIdentityLinkingTest extends TestCase
         $state = $this->startLink();
         $this->assertNotSame($before, session()->getId());
         $this->assertArrayNotHasKey('current_password', session('google_link_intent'));
-        $this->finishLink($state)->assertRedirect(route('account'))->assertSessionHas('success', 'Google Login added.');
+        $this->finishLink($state)->assertRedirect(route('account'))->assertSessionHas('success', 'Google sign-in added.');
         $this->assertSame($user->id, SocialIdentity::sole()->user_id);
         $this->assertSame('local@example.test', $user->fresh()->email);
         $this->assertTrue($stamp->equalTo($user->fresh()->email_verified_at));
@@ -277,10 +277,10 @@ class GoogleIdentityLinkingTest extends TestCase
     public function test_account_ui_has_password_proof_connected_status_and_no_unlink_route(): void
     {
         $user = $this->user();
-        $this->actingAs($user)->get(route('account'))->assertOk()->assertSee('Add Google Login')
+        $this->actingAs($user)->get(route('account'))->assertOk()->assertSee('Add Google sign-in')
             ->assertSee('name="current_password"', false)->assertSee('Sign out, then choose Forgot password');
         $this->identity($user);
-        $this->get(route('account'))->assertOk()->assertSee('Google Login is added')->assertDontSee('Add Google Login');
+        $this->get(route('account'))->assertOk()->assertSee('Google sign-in is connected')->assertDontSee('Add Google sign-in');
         foreach (app('router')->getRoutes() as $route) {
             $this->assertFalse(str_contains($route->uri(), 'unlink') || str_contains($route->uri(), 'disconnect'));
         }

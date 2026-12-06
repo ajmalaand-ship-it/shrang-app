@@ -16,7 +16,7 @@ class ConfirmGoogleLogin extends Notification
 
     public function toMail(object $notifiable): ShrangTransactionalMail
     {
-        return (new ShrangTransactionalMail('Confirm your Shrang account', 'emails.confirm-google-login',
+        return (new ShrangTransactionalMail(__('copy.google_subject'), 'emails.confirm-google-login',
             ['confirmationCode' => $this->code]))->to($notifiable->email);
     }
 }

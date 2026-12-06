@@ -82,8 +82,8 @@ final class FailurePresentationTest extends TestCase
         $presentation = app(FailurePresentationService::class)->forClip($clip, $job);
         $message = __($presentation['reason_key']);
 
-        self::assertSame('Song making is paused for a moment. Please try again in a few minutes.', $presentation['reason_key']);
-        self::assertSame('Song making is paused for a moment. Please try again in a few minutes.', $message);
+        self::assertSame('Song creation is paused for a few minutes. Please try again shortly.', $presentation['reason_key']);
+        self::assertSame('Song creation is paused for a few minutes. Please try again shortly.', $message);
         self::assertStringNotContainsString('/home/', $message);
         self::assertStringNotContainsString('lyrics-marker', $message);
         self::assertStringNotContainsString('500', $message);
@@ -122,7 +122,7 @@ final class FailurePresentationTest extends TestCase
         ]);
 
         self::assertSame(
-            'The music AI refused these lyrics. This happens when they look like a known song or contain restricted words. Change some words and try again.',
+            'The music AI couldn\'t use these lyrics. This can happen when they look like an existing song or include words it doesn\'t allow. Change a few lines and try again.',
             app(FailurePresentationService::class)->forClip($clip, $job)['reason_key'],
         );
     }
@@ -132,9 +132,9 @@ final class FailurePresentationTest extends TestCase
         foreach (['recitation_copyright', 'prohibited_content', 'provider_rejected'] as $code) {
             [$clip, $job] = $this->fixture($code);
             $presentation = app(FailurePresentationService::class)->forClip($clip, $job);
-            self::assertSame('The music AI refused these lyrics. This happens when they look like a known song or contain restricted words. Change some words and try again.', $presentation['reason_key']);
+            self::assertSame('The music AI couldn\'t use these lyrics. This can happen when they look like an existing song or include words it doesn\'t allow. Change a few lines and try again.', $presentation['reason_key']);
             self::assertSame(
-                'The music AI refused these lyrics. This happens when they look like a known song or contain restricted words. Change some words and try again.',
+                'The music AI couldn\'t use these lyrics. This can happen when they look like an existing song or include words it doesn\'t allow. Change a few lines and try again.',
                 __($presentation['reason_key']),
             );
         }
@@ -145,7 +145,7 @@ final class FailurePresentationTest extends TestCase
         [$clip, $job] = $this->fixture('Generation ended before durable output was completed.');
 
         self::assertSame(
-            'We couldn\'t finish making this. Please try again.',
+            'We couldn\'t finish this. Please try again.',
             app(FailurePresentationService::class)->forClip($clip, $job)['reason_key'],
         );
     }
@@ -211,7 +211,7 @@ final class FailurePresentationTest extends TestCase
 
         $presentation = app(FailurePresentationService::class)->forClip($clip, $job);
 
-        self::assertSame('This took too long. Please try again.', $presentation['reason_key']);
+        self::assertSame('This took too long to finish. Please try again.', $presentation['reason_key']);
         self::assertSame('', $presentation['billing_key']);
         self::assertStringNotContainsString('returned', __($presentation['billing_key']));
         self::assertSame($before, [DB::table('credit_reservations')->count(), DB::table('credit_transactions')->count()]);

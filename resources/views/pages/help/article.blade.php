@@ -1,5 +1,5 @@
 @extends('pages.help.layout')
-@section('title', $article->title.' | Shrang')
+@section('title', app(\App\Services\HelpContent::class)->articleTitle($article).' | Shrang')
 @section('help_content')
 <div class="help-article">
     <nav class="help-breadcrumb" aria-label="{{ __('help.breadcrumb') }}">
@@ -8,7 +8,7 @@
         <a href="{{ route('help.topic', $topic) }}">{{ $topic->title }}</a>
     </nav>
     <article lang="{{ $article->locale }}" dir="auto">
-        <h1 class="sh-heading">{{ $article->title }}</h1>
+        <h1 class="sh-heading">{{ app(\App\Services\HelpContent::class)->articleTitle($article) }}</h1>
         <p class="sh-text-muted">{{ __('help.updated', ['date' => $article->updated_at->translatedFormat('F Y')]) }}</p>
         @if($expiryPending)
             <p class="sh-text-muted">{{ __('help.expiry_pending') }}</p>

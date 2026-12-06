@@ -2,11 +2,37 @@
 
 **Purpose:** The current factual record of Shrang development and operation.
 
-**Last updated:** 2026-12-06 UTC (owner-confirmed song save point).
+**Last updated:** 2026-12-06 UTC (About page name section).
 
 **Verified baseline before Step 13:** `0283a51d679d7e265688ddc0e80cd33295e08ee6`. The Step 13 completion commit contains the changes reviewed below.
 
-**Verified through Git commit:** `636b32e` (starting commit of the owner-approved song save point below).
+**Verified through Git commit:** `acdbf5f` (owner-approved song save point, with later deployed packages recorded below).
+
+## 2026-12-06 UTC — About page name section
+
+The About page explains the Pashto meaning of Shrang in a translation-backed “The name” card after “Made for many languages.” It uses the existing About card style. The layout smoke asserts the card order and captures About at 390 and 1440 pixels. The verified package passed 66 core and 10 layout checks, with both prompt baselines matching byte for byte. The About section, shared footer, redirect, layout repairs and English copy pass are saved together in one commit. Evidence is under `/home/shrang/worktree-evidence/about-name/`.
+
+## 2026-12-06 UTC — Shared footer and homepage How it works section
+
+Ajmal retired the standalone How it works page because the homepage and Help center cover the same material. The old URL permanently redirects to the homepage's `#how` section. Desktop navigation, the mobile drawer, the homepage link and the shared footer use that anchor. The sitemap already omitted the old URL. Transactional emails had no links to it.
+
+The homepage, public content, auth, signed-in app and featuring-permission pages now render the same footer using the existing public footer design. It uses the Shrang mark, the global tagline, Product, Support and Legal links, the six site-language links and the year-based copyright.
+
+Evidence and the full PASS list are under `/home/shrang/worktree-evidence/shared-footer/`. The package was deployed before the combined copy and layout commit. No Product Gate closes.
+
+## 2026-12-06 UTC — Public content layouts restored
+
+Ajmal reported that the About, Terms and Privacy pages had lost their styled sections and directed that copy changes preserve page design. AGENTS.md now requires before and after screenshot comparison. About restores the title, stack and card design from `acdbf5f`. The December legal text uses the May 2026 title and cards from `9141bb7^`. The restored pages use a 720-pixel cap, 1.7 line height and existing brand styling. Six affected user emails recover paragraph spacing or heading treatment based on their `acdbf5f` layouts. Approved English and both music-prompt fixtures retained exact bytes.
+
+An isolated audit captured 34 user surfaces at 390 and 1440 pixels across historical, before and after renders. Historical templates and assets were exercised through the current fixture harness. The remaining audited views showed no comparable layout loss. That package added smoke screenshots of About, Terms, Privacy, Help and the former How it works page at both widths. Candidate and live runs each passed the original 66 checks and all ten new screenshot checks, with 1,452 live PHP assertions. Private comparison evidence is under `/home/shrang/worktree-evidence/copy-layout-recovery/`. The private source archive started from `acdbf5f` plus the deployed copy changes and was removed after publication. The changes were deployed before the combined copy and layout commit. No Product Gate closes.
+
+## 2026-12-06 UTC — English copy Batch 1 deployed
+
+Ajmal approved global English copy for the user application and transactional email. The copy style is recorded in AGENTS.md. The batch uses English translation keys for the new wording, revises all 22 default generation messages and their 11 output-specific overrides, and gives all eight user email templates one signature. Welcome uses the live generation language count. About speaks to creators everywhere. How it works and the public Experimental Help article use provider-neutral wording. The existing Help article body is translated when displayed, preserving the rest of the saved article. Provider disclosures are in the Privacy Policy. Google sign-in still names the authentication option.
+
+Homepage and pricing use eligibility-aware free-credit wording. Checkout confirmation uses the signed-in customer's own order after the existing credit-grant transaction marks it paid. New checkout returns carry the order identifier and refresh the balance once confirmed. Older return links without an identifier show the pending message. No payment processing or credit-grant rules changed.
+
+The archive-based build started from `acdbf5f`. It was removed after publishing the verified package and preserving private evidence under `/home/shrang/worktree-evidence/english-copy-batch1/`. Both workers restarted and were active on PIDs 1693083 and 1693084. The two approved music-prompt fixtures matched byte for byte. Verification passed 116 focused PHP tests with 2,318 assertions, a delayed checkout confirmation check, and 66 candidate and live smoke checks with 1,452 live smoke PHP assertions. Tests ran with isolated SQLite memory, fake payments and AI, and no real mail. No migration, commit, push or Product Gate closure.
 
 ## 2026-12-06 UTC — Owner-confirmed song save point
 

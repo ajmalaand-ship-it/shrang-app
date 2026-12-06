@@ -51,7 +51,7 @@
                 $reel      = $assets->get('reel_video');
                 $langLabel = $langNames[$clip->language] ?? strtoupper($clip->language);
                 $typeLabel = 'Song';
-                if ($audio?->type === 'bed_audio')          $typeLabel = 'Bed Music';
+                if ($audio?->type === 'bed_audio')          $typeLabel = __('copy.background_music');
                 elseif ($audio?->type === 'uploaded_audio') $typeLabel = 'Uploaded';
             @endphp
             <div class="sh-card dashboard-clip">

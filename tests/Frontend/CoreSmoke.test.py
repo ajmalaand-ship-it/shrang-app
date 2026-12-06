@@ -97,7 +97,7 @@ with sync_playwright() as p:
             expect(page.locator('.home-hero__actions .home-hero__ghost')).to_have_css('border-top-style', 'solid')
             expect(page.locator('.home-featured__card').first).to_have_css('border-top-style', 'solid')
             expect(page.locator('#hero-sound')).to_have_css('border-top-left-radius', '50%')
-            for selector in ['#examples .home-section__more a', '#how-it-works .home-section__more a',
+            for selector in ['#examples .home-section__more a', '#how .home-section__more a',
                              '.home-lang', '.home-pricing + div a']:
                 links = page.locator(selector)
                 assert links.count() > 0, selector
@@ -109,7 +109,7 @@ with sync_playwright() as p:
                 assert link.bounding_box()['height'] >= 44, 'Footer link touch target is too short'
 
             section = page.locator('.home-cta-section')
-            button = section.get_by_role('link', name='Create New' if member else 'Create your first song', exact=True)
+            button = section.get_by_role('link', name='Create a song', exact=True)
             expect(button).to_be_visible()
             expect(button).to_have_attribute('href', re.compile(r'/create$' if member else r'/register$'))
             page.mouse.move(0, 0)
@@ -132,7 +132,7 @@ with sync_playwright() as p:
             expect(page.get_by_role('heading', name='Turn your words into songs — in your language.')).to_be_visible()
             expect(page.locator('.home-hero__languages a')).to_have_count(7)
             actions = page.locator('.home-hero__actions')
-            signup = actions.get_by_role('link', name='Create your first song free', exact=True)
+            signup = actions.get_by_role('link', name='Create a song', exact=True)
             examples = actions.get_by_role('link', name='Hear what Shrang makes', exact=True)
             expect(actions.get_by_role('link')).to_have_count(2)
             expect(signup).to_have_attribute('href', re.compile(r'/register$'))
@@ -171,7 +171,7 @@ with sync_playwright() as p:
             login()
             visit('/')
             expect(actions.get_by_role('link')).to_have_count(2)
-            create_new = actions.get_by_role('link', name='Create New', exact=True)
+            create_new = actions.get_by_role('link', name='Create a song', exact=True)
             my_clips = actions.get_by_role('link', name='My Clips', exact=True)
             expect(create_new).to_be_visible()
             expect(my_clips).to_be_visible()
@@ -181,6 +181,68 @@ with sync_playwright() as p:
             page.screenshot(path=str(Path(os.environ['SHRANG_CORE_SMOKE_LOG']).parent / f'homepage-member-{width}.png'), full_page=True)
             page.locator('#song-languages a[href$="?lang=ur"]').click()
             expect(page.locator('#create-v2 input[name="language"][value="ur"]')).to_be_checked()
+        def footer_layout(name):
+            footer = page.locator('footer.pub-footer')
+            expect(footer).to_have_count(1)
+            expect(footer.get_by_role('link', name='How it works')).to_have_attribute('href', '/#how')
+            expect(footer).to_contain_text('Turn your words into songs, in your language.')
+            assert footer.locator('img').evaluate('img => img.complete && img.naturalWidth > 0')
+            for link in footer.get_by_role('link').all():
+                expect(link).to_be_visible()
+                assert link.bounding_box()['height'] >= 44
+            assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+            target = Path(os.environ['SHRANG_CORE_SMOKE_LOG']).parent / f'footer-{name}-{width}.png'
+            footer.screenshot(path=str(target), animations='disabled')
+        def homepage_footer():
+            visit('/')
+            expect(page.locator('#how')).to_be_visible()
+            footer_layout('home')
+        def content_layout(name):
+            visit('/'+name)
+            main = page.locator('main')
+            expect(main.locator('h1')).to_be_visible()
+            assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), 'Page overflows the viewport'
+            if name in ['about', 'terms', 'privacy']:
+                content = main.locator('.sh-content-page')
+                expect(content.locator('.sh-content-page__intro h1')).to_be_visible()
+                cards = content.locator('section.sh-card')
+                expect(cards).to_have_count({'about': 6, 'terms': 13, 'privacy': 9}[name])
+                assert content.bounding_box()['width'] <= 721
+                assert content.evaluate('node => parseFloat(getComputedStyle(node).paddingInlineStart)') >= 16
+                metrics = content.evaluate("""node => {
+                    const cards = [...node.querySelectorAll('section.sh-card')];
+                    const heading = cards[0].querySelector('h2');
+                    const paragraph = cards[0].querySelector('p, li');
+                    const css = getComputedStyle(paragraph);
+                    return {
+                        sectionGap: cards[1].getBoundingClientRect().top - cards[0].getBoundingClientRect().bottom,
+                        paragraphGap: paragraph.getBoundingClientRect().top - heading.getBoundingClientRect().bottom,
+                        lineHeight: parseFloat(css.lineHeight) / parseFloat(css.fontSize),
+                    };
+                }""")
+                assert metrics['sectionGap'] >= 31
+                assert metrics['paragraphGap'] >= 10
+                assert metrics['lineHeight'] >= 1.69
+                expect(content.locator('li').first).to_be_visible()
+                if name in ['terms','privacy']:
+                    expect(content).to_contain_text('Last updated: December 2026')
+            elif name == 'help':
+                expect(main.locator('.help-search')).to_be_visible()
+                assert main.locator('.help-grid .sh-card').count() >= 5
+            if name == 'about':
+                headings = main.locator('section.sh-card h2')
+                expect(headings.nth(1)).to_have_text('Made for many languages')
+                expect(headings.nth(2)).to_have_text('The name')
+                expect(main.locator('section.sh-card').nth(2)).to_contain_text(
+                    'Shrang is a Pashto word for a bright, happy sound')
+                footer_layout(name)
+            target = Path(os.environ['SHRANG_CORE_SMOKE_LOG']).parent / f'content-{name}-{width}.png'
+            page.screenshot(path=str(target), full_page=True, animations='disabled')
+        assert context.request.get(args.origin+'/__smoke/legal/1').ok
+        item('homepage footer layout and screenshot', homepage_footer)
+        for page_name in ['about','terms','privacy','help']:
+            item(f'{page_name} content layout and screenshot', lambda name=page_name: content_layout(name))
+        assert context.request.get(args.origin+'/__smoke/legal/0').ok
         item('login and world homepage (guest and member)', homepage_and_login)
         title=f'Core song {width}'
         def create_song():
@@ -555,7 +617,7 @@ with sync_playwright() as p:
             expect(stale.locator('#create-v2-credit-required')).to_have_text('9 credits')
             stale.close()
             visit('/pricing'); expect(page.locator('main')).to_contain_text('≈ 11 songs')
-            expect(page.locator('main')).to_contain_text('1 song = 60 seconds with cover art')
+            expect(page.locator('main')).to_contain_text('1 song = 60 seconds with cover')
             save_price(8)
             visit('/pricing'); expect(page.locator('main')).to_contain_text('≈ 12 songs')
             expect(page.locator('main')).to_contain_text('20 free credits')

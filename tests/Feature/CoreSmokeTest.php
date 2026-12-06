@@ -80,6 +80,15 @@ class CoreSmokeTest extends TestCase
         if (getenv('SHRANG_CORE_SMOKE_BROWSER') !== '1') {
             return;
         }
+        \Illuminate\Support\Facades\Route::get('/__smoke/legal/{enabled}', function (string $enabled) {
+            $key = \App\Services\LegalSettings::LIVE;
+            DB::table('admin_settings')->updateOrInsert(['key' => $key], [
+                'value' => $enabled, 'cast' => 'bool', 'label' => 'Smoke legal pages',
+            ]);
+            app(\App\Services\AdminSettingsService::class)->flush($key);
+
+            return response('OK');
+        })->whereIn('enabled', ['0', '1']);
         $result = $server->run();
         file_put_contents((getenv('SHRANG_CORE_SMOKE_LOG') ?: sys_get_temp_dir().'/shrang-core-browser.log').'.jobs.json', GenerationJob::get(['job_class', 'status', 'progress_stage', 'error_message'])->toJson());
         $this->assertSame(0, $result, 'Core browser smoke failed; see itemized PASS/FAIL output.');

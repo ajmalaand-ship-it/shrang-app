@@ -122,7 +122,7 @@ class AccountDeletionTest extends TestCase
         $this->actingAs($user)->get('/account');
         $this->withCookie(config('session.cookie'), session()->getId());
         $this->withSession([GoogleDeletionReauthentication::KEY => ['user_id' => $user->id, 'identity_id' => $identity->id, 'session' => hash('sha256', session()->getId()), 'expires_at' => now()->addMinutes(5)->timestamp]]);
-        $response = $this->get('/account')->assertOk()->assertSee('Google Login verified.')->assertSee('Use password instead');
+        $response = $this->get('/account')->assertOk()->assertSee('Google sign-in verified.')->assertSee('Use password instead');
         file_put_contents(storage_path('framework/testing/account-google-confirmation.html'), $response->getContent());
         $this->delete('/account')->assertRedirect('/')->assertSessionMissing(GoogleDeletionReauthentication::KEY);
         $this->assertNull($user->fresh());
@@ -176,7 +176,7 @@ class AccountDeletionTest extends TestCase
                     'user_id' => $user->id, 'identity_id' => $identity->id, 'session' => hash('sha256', session()->getId()), 'expires_at' => $expiry]]);
             }
             $this->post('/account', ['_method' => 'DELETE', 'password' => ''])->assertRedirect(route('account').'#delete-account');
-            $this->assertDeletionReason('Verify with Google Login again.');
+            $this->assertDeletionReason('Verify with Google sign-in again.');
             $this->assertNotNull($user->fresh());
             $this->assertDatabaseCount('account_deletions', 0);
         }
@@ -214,7 +214,7 @@ class AccountDeletionTest extends TestCase
         $this->withCookie(config('session.cookie'), session()->getId());
         $this->get(route('account.google.callback', ['state' => 'synthetic-state', 'code' => 'synthetic']))->assertRedirect(route('account'));
         $proof = session(GoogleDeletionReauthentication::KEY);
-        $this->get('/account')->assertOk()->assertSee('Google Login verified.');
+        $this->get('/account')->assertOk()->assertSee('Google sign-in verified.');
         $this->assertSame($proof, session(GoogleDeletionReauthentication::KEY));
         $this->post('/account', ['_method' => 'DELETE', 'password' => ''])->assertRedirect('/')->assertSessionMissing(GoogleDeletionReauthentication::KEY);
         $this->assertGuest();
@@ -292,7 +292,7 @@ class AccountDeletionTest extends TestCase
         $this->assertSame(1, $xpath->query('//*[@id="account-delete-password-option" and not(@open)]//input[@name="password" and @disabled and not(@required)]')->length);
         $this->assertSame('This cannot be undone.', trim($xpath->query('//*[@id="account-delete-description"]')->item(0)->textContent));
         $section = $xpath->query('//*[@id="delete-account"]')->item(0)->textContent;
-        $this->assertStringContainsString('Verify with Google Login', $section);
+        $this->assertStringContainsString('Verify with Google sign-in', $section);
         $this->assertStringContainsString('Use password instead', $section);
         $this->assertStringNotContainsString('Some records may be retained', $section);
         file_put_contents(storage_path('framework/testing/account-google-simplified.html'), $response->getContent());
@@ -547,8 +547,8 @@ class AccountDeletionTest extends TestCase
         $this->assertNull($user->fresh());
         Mail::assertQueued(AccountDeletedMail::class, function ($mail) {
             $this->assertSame(0, DB::transactionLevel());
-            $this->assertSame('Your Shrang account has been deleted', $mail->envelope()->subject);
-            foreach (['Hello,', 'Your Shrang account has been deleted successfully.', 'If you would like to use Shrang again in the future, you can create a new account at any time.', 'Thank you for using Shrang.', 'Shrang'] as $text) {
+            $this->assertSame('Your Shrang account was deleted', $mail->envelope()->subject);
+            foreach (['Your Shrang account and its files have been deleted.', 'Thank you for making music with us.', '— The Shrang team'] as $text) {
                 $this->assertStringContainsString($text, $mail->render());
             }
             $this->assertStringNotContainsString('Regards,', $mail->render());

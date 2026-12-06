@@ -175,7 +175,7 @@ RULES;
                 return [
                     'title' => $title ? $this->redactEmail($title) : null,
                     'type' => match ($job->job_class) {
-                        GenerateSongJob::class => 'song', GenerateBedMusicJob::class => 'bed music',
+                        GenerateSongJob::class => 'song', GenerateBedMusicJob::class => __('copy.background_music'),
                         GenerateCoverImageJob::class => 'cover', GenerateReelJob::class => 'reel',
                         default => 'other',
                     },

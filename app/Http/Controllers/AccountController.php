@@ -98,7 +98,7 @@ class AccountController extends Controller
             if (! app(GoogleDeletionReauthentication::class)->valid($request)) {
                 $linked = $user->socialIdentities()->where('provider', 'google')->exists();
                 $request->validate(['password' => ['required', 'string', 'current_password']], [
-                    'password.required' => $linked ? 'Verify with Google Login again.' : 'Enter your current password.',
+                    'password.required' => $linked ? __('copy.google_verify_again') : 'Enter your current password.',
                     'password.string' => 'Incorrect password.',
                     'password.current_password' => 'Incorrect password.',
                 ]);
@@ -110,7 +110,7 @@ class AccountController extends Controller
             $messages = [
                 'A payment needs review before this account can be deleted.' => 'A payment needs review before this account can be deleted.',
                 'A credit charge needs review before this account can be deleted.' => 'A credit charge needs review before this account can be deleted.',
-                'Verify with Google Login again.' => 'Verify with Google Login again.',
+                __('copy.google_verify_again') => __('copy.google_verify_again'),
                 'Enter your current password.' => 'Enter your current password.',
                 'Incorrect password.' => 'Incorrect password.',
                 'A payment dispute is still open. Please try again after it is resolved.' => 'A payment dispute is still open. Please try again after it is resolved.',

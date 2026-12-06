@@ -41,18 +41,18 @@ final class WorldHomepageTest extends TestCase
             ->assertSee('lang="en" dir="ltr"', false)
             ->assertSeeInOrder(['AI music studio for everyone', 'Turn your words into songs — in your language.', 'پښتو', 'دری', 'اردو', 'العربية', 'हिन्दी', 'English', '+ '.($languageCount - 6).' more'])
             ->assertSee("<title>Shrang — AI Song Maker in $languageCount Languages</title>", false)
-            ->assertSee('<meta name="description" content="Turn poems and lyrics into finished songs with cover art and reels. Write your own words or let Shrang write them — in '.$languageCount.' languages.">', false)
-            ->assertSee("Paste a poem, write your own lyrics, or let Shrang write them for you. Get a finished song with cover art and a ready-to-post reel — in $languageCount languages, in minutes.")
-            ->assertSee('Create your first song free')->assertSee('Hear what Shrang makes')
+            ->assertSee('<meta name="description" content="Turn poems and lyrics into finished songs with covers and reels. Write your own words or let Shrang write them — in '.$languageCount.' languages.">', false)
+            ->assertSee("Paste a poem, write your own lyrics, or let Shrang write them for you. Get a finished song with a cover and a ready-to-post reel — in $languageCount languages, in minutes.")
+            ->assertSee('Create a song')->assertSee('Hear what Shrang makes')
             ->assertSee('36 free credits · No subscription · Your songs stay private')
             ->assertSeeInOrder(['Songs made with Shrang', 'Explore Discover →', 'From words to a finished song in three steps', 'Bring your words', 'Choose your sound', 'Share it everywhere', "Create in $languageCount languages", 'Simple, pay-as-you-go pricing', 'Every story deserves a song.'])
             ->assertSee('Paste a poem or lyrics — or describe an idea and Shrang writes the lyrics for you.')
             ->assertSee('Pick a style and a voice. Shrang composes the music and sings your words.')
-            ->assertSee('Download your song, cover art and a vertical reel, ready for Instagram, TikTok and YouTube Shorts.')
+            ->assertSee('Download your song, cover and a vertical reel, ready for Instagram, TikTok and YouTube Shorts.')
             ->assertSee('Write in the language you think in. Shrang sings it back.')
-            ->assertSee('Start with 36 free credits. Top up only when you need more — no subscription, no commitment.')
-            ->assertSeeInOrder(['Every story deserves a song.', 'Start with 36 free credits.', 'Create your first song', 'Turn your words into songs, in your language.'])
-            ->assertSee('One 60-second song with cover art = 11 credits')
+            ->assertSee('New accounts can get 36 free credits. Top up only when you need more — no subscription, no commitment.')
+            ->assertSeeInOrder(['Every story deserves a song.', 'New accounts can get 36 free credits.', 'Create a song', 'Turn your words into songs, in your language.'])
+            ->assertSee('One 60-second song with cover = 11 credits')
             ->assertSee('Example pack')->assertSee('57 credits')->assertSee('$6.25')
             ->assertSee('/create?lang=ur')->assertSee('/create?lang=ja')
             ->assertDontSee('شرنګ')->assertDontSee('data-home-suggestion');
@@ -97,7 +97,7 @@ final class WorldHomepageTest extends TestCase
             ->assertSessionHas('url.intended', route('create', ['lang' => 'ur']));
         $user = User::factory()->create(['role' => 'admin', 'is_active' => true]);
         $this->actingAs($user)->get('/')->assertOk()
-            ->assertSee('Create New')->assertSee('My Clips')->assertDontSee('Create your first song free')->assertDontSee('Hear what Shrang makes');
+            ->assertSee('Create a song')->assertSee('My Clips')->assertDontSee('Hear what Shrang makes');
         $response = $this->get('/create?lang=ur')->assertOk()->assertViewHas('prefilledSongLanguage', 'ur');
         self::assertMatchesRegularExpression('/name="language" value="ur"\s+checked/', $response->getContent());
         $this->get('/create?lang[]=ur')->assertOk()->assertViewHas('prefilledSongLanguage', null);

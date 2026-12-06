@@ -28,16 +28,12 @@
                                     </td>
                                 </tr>
                             </table>
-                            <p style="margin:0 0 22px;color:#76655b;font-size:12px;line-height:1.5;word-break:break-all;">If the button does not work, copy and paste this link into your browser:<br><a href="{{ $actionUrl }}" style="color:#b84f18;">{{ $actionUrl }}</a></p>
+                            <p style="margin:0 0 22px;color:#76655b;font-size:12px;line-height:1.5;word-break:break-all;">{{ __('copy.mail_fallback') }}<br><a href="{{ $actionUrl }}" style="color:#b84f18;">{{ $actionUrl }}</a></p>
                         @endisset
 
                         @yield('after_action')
 
-                        @hasSection('signature')
-                            @yield('signature')
-                        @else
-                        <p style="margin:28px 0 0;color:#5b4b42;line-height:1.6;">Regards,<br>The Shrang Team</p>
-                        @endif
+                        <p style="margin:28px 0 0;color:#5b4b42;line-height:1.6;">{{ __('copy.mail_signature') }}</p>
                     </td>
                 </tr>
                 <tr>

@@ -77,7 +77,7 @@ class GoogleController extends Controller
             }
         } catch (\Exception $e) {
             // Identical guidance for collisions, malformed evidence and provider failures.
-            return redirect()->route('login')->withErrors(['google' => 'Unable to complete Google Login. Try again, or use password recovery if needed.']);
+            return redirect()->route('login')->withErrors(['google' => __('copy.google_sign_in_failed')]);
         }
         if (! $user || ! $user->is_active || ! app(EmailVerificationPolicy::class)->maySignIn($user)) {
             return redirect()->route('login')->withErrors(['google' => 'Unable to sign in with this account.']);

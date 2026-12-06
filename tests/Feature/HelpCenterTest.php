@@ -27,6 +27,117 @@ final class HelpCenterTest extends TestCase
         }
     }
 
+    public function test_legacy_how_it_works_url_redirects_to_the_homepage_section(): void
+    {
+        $this->get('/how-it-works')->assertStatus(301)->assertRedirect('/#how');
+        $this->get('/')->assertOk()->assertSee('id="how"', false);
+        $this->get('/sitemap.xml')->assertOk()->assertDontSee('/how-it-works');
+    }
+
+    public function test_public_auth_and_member_pages_share_the_same_footer(): void
+    {
+        $footer = function (string $url): string {
+            $html = $this->get($url)->assertOk()
+                ->assertDontSee('Create Music')
+                ->assertDontSee('Turn your poetry and lyrics into downloadable music, reels, and visual assets.')
+                ->assertDontSee('/how-it-works')
+                ->getContent();
+            $count = preg_match_all('~<footer class="pub-footer">.*?</footer>~s', $html, $matches);
+            $this->assertSame(1, $count, $url);
+
+            return $matches[0][0];
+        };
+
+        $homeFooter = $footer('/');
+        foreach (['Turn your words into songs, in your language.', 'Create a song', 'Discover', 'Pricing',
+            'How it works', 'Help', 'Contact us', 'About Shrang', 'Terms of Service', 'Privacy Policy',
+            '© '.date('Y').' Shrang. All rights reserved.', '/favicons/shrang-mark-flat.png', 'href="/#how"'] as $text) {
+            $this->assertStringContainsString($text, $homeFooter);
+        }
+        $this->assertSame(6, substr_count($homeFooter, '/lang/'));
+
+        foreach (['/help', '/about', '/terms', '/privacy', '/support', '/discover', '/pricing',
+            '/login', '/register', '/forgot-password'] as $url) {
+            $this->assertSame($homeFooter, $footer($url), $url);
+        }
+
+        $this->actingAs(User::factory()->create(['is_active' => true]));
+        foreach (['/', '/create', '/dashboard', '/credits', '/account'] as $url) {
+            $this->assertSame($homeFooter, $footer($url), $url);
+        }
+    }
+
+    public function test_english_copy_is_rendered_without_music_provider_labels(): void
+    {
+        foreach (['/', '/about', '/pricing', '/discover', '/help', '/support', '/login', '/register', '/terms'] as $url) {
+            $html = $this->get($url)->assertOk()->getContent();
+            $this->assertDoesNotMatchRegularExpression('/Lyria|Gemini|OpenAI|Google.s music/i', html_entity_decode(strip_tags($html)), $url);
+        }
+        $this->get('/about')->assertOk()->assertSeeText('Shrang turns your words into songs')
+            ->assertSeeText('Shrang creates songs in 13 languages')->assertSeeText('Create a song');
+        $article = HelpArticle::where('slug', 'experimental-languages')->first();
+        if ($article === null) {
+            $article = HelpArticle::where('body', 'like', '%experimental_music_ai%')->firstOrFail();
+        }
+        $this->get($article->publicUrl())->assertOk()->assertSeeText('The music AI behind Shrang officially supports singing in a few languages.')
+            ->assertDontSeeText("Google's music AI");
+        $article->update(['body' => "Shrang uses Google's music AI. Google officially supports singing in a few languages. Existing article text."]);
+        $this->get($article->publicUrl())->assertOk()
+            ->assertSeeText('The music AI behind Shrang officially supports singing in a few languages. Existing article text.')
+            ->assertDontSeeText("Google's music AI");
+        $this->assertStringContainsString("The music AI couldn't use these lyrics.", GenerationErrorCatalog::user('provider_rejected'));
+        $admin = User::factory()->create(['is_active' => true, 'role' => 'admin']);
+        $this->actingAs($admin)->get(route('admin.error-messages'))->assertOk()
+            ->assertSeeText("The music AI couldn't use these lyrics.")->assertDontSeeText('copy.error_provider_rejected');
+    }
+
+    public function test_checkout_return_waits_for_its_own_paid_order(): void
+    {
+        $this->withoutExceptionHandling();
+        $owner = User::factory()->create(['credit_balance' => 0, 'is_active' => true]);
+        $other = User::factory()->create(['is_active' => true]);
+        $order = \App\Models\PaymentOrder::create([
+            'user_id' => $owner->id, 'purchased_credits' => 20, 'amount_cents' => 100,
+            'currency' => 'USD', 'status' => 'pending',
+        ]);
+        $url = route('credits', ['success' => 1, 'order' => $order->id]);
+        $this->actingAs($owner)->get($url)->assertOk()->assertSeeText('Payment received. Your credits will appear in a moment.')
+            ->assertDontSeeText('Your credits have been added.');
+        $order->update(['status' => 'paid', 'paid_at' => now()]);
+        $owner->update(['credit_balance' => 20]);
+        $this->get($url)->assertOk()->assertSeeText('Your credits have been added.');
+        $this->actingAs($other)->get($url)->assertOk()->assertDontSeeText('Your credits have been added.');
+    }
+
+    public function test_user_mail_copy_uses_one_signature_and_translated_subjects(): void
+    {
+        \Illuminate\Support\Facades\Mail::fake();
+        $user = User::factory()->create(['name' => 'Sample']);
+        $messages = [
+            [new \App\Mail\WelcomeMail($user, 20), 'Welcome to Shrang', 'Create in 13 languages.'],
+            [(new \App\Notifications\VerifyEmail)->toMail($user), 'Confirm your email for Shrang', 'Confirm email'],
+            [(new \App\Notifications\ResetPassword('synthetic'))->toMail($user), 'Reset your Shrang password', 'Reset password'],
+            [(new \App\Notifications\ConfirmGoogleLogin('123456'))->toMail($user), 'Your Shrang sign-in code', 'Use this code to confirm Google sign-in:'],
+            [new \App\Mail\AccountDeletedMail, 'Your Shrang account was deleted', 'Your Shrang account and its files have been deleted.'],
+            [new \App\Mail\ShrangTransactionalMail(__('copy.support_subject'), 'emails.support-confirmation', [
+                'ticket' => (object) ['name' => 'Sample', 'subject' => 'Example'],
+            ]), 'We got your message', 'usually reply within 1–2 days.'],
+            [new \App\Mail\ShrangTransactionalMail(__('copy.expiry_subject', ['reminderDays' => 7]), 'emails.clip-expiry-reminder', [
+                'name' => 'Sample', 'date' => 'Jan 1', 'titles' => ['Example'], 'keepDays' => 90,
+            ]), 'Your Shrang songs will be deleted in 7 days', "We keep files for 90 days after they're created."],
+            [new \App\Mail\ShrangTransactionalMail(__('copy.feature_subject'), 'emails.feature-permission', [
+                'songs' => [['title' => 'Example', 'keep' => null, 'stop' => null]],
+            ]), 'Can we keep featuring your song on Shrang?', 'Choose “Stop featuring” to make a song private.'],
+        ];
+        foreach ($messages as [$mail, $subject, $body]) {
+            $this->assertSame($subject, $mail->envelope()->subject);
+            $html = $mail->render();
+            $this->assertStringContainsString($body, html_entity_decode(strip_tags($html)));
+            $this->assertSame(1, substr_count($html, '— The Shrang team'));
+            $this->assertStringNotContainsString('Regards,', $html);
+        }
+    }
+
     public function test_help_home_topics_search_and_redirect(): void
     {
         $this->assertDatabaseCount('help_topics', 7);
@@ -40,8 +151,7 @@ final class HelpCenterTest extends TestCase
         $this->get('/help?q=Buying+credits')->assertOk()->assertSee('Buying credits');
         $this->get('/help?q=%25')->assertOk()->assertSee('No published articles match your search.');
         $this->get('/support')->assertOk()->assertSee('Find answers in the Help center');
-        $this->get('/how-it-works')->assertOk()->assertSee('share a private link')->assertSee('Write for me');
-        $this->get('/about')->assertOk()->assertSee('Languages We Support');
+        $this->get('/about')->assertOk()->assertSee('Made for many languages');
     }
 
     public function test_article_feedback_counts_one_vote_and_keeps_updated_timestamp(): void
@@ -82,7 +192,7 @@ final class HelpCenterTest extends TestCase
         $this->put(route('admin.help.articles.update', $article), array_replace($fields, ['published' => 1, 'sort_order' => 3]))
             ->assertSessionHas('success', 'Article saved and published.');
         $this->assertSame(3, (int) $article->fresh()->sort_order);
-        $this->get($article->publicUrl())->assertSee('Cover art');
+        $this->get($article->publicUrl())->assertSee('Cover');
         $this->get($article->publicUrl().'?lang=fa')->assertSee($fields['title']);
         $this->get('/help?lang=fa&q=Couverture')->assertSee($fields['title']);
         $this->put(route('admin.help.articles.update', $article), $fields)->assertSessionHas('success', 'Article saved as a draft.');

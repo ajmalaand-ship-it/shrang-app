@@ -91,7 +91,7 @@ final class SendClipExpiryReminder implements ShouldQueue, ShouldBeUnique
                     return;
                 }
                 Mail::send((new ShrangTransactionalMail(
-                    'Your Shrang songs will be deleted in '.$data['reminderDays'].' days',
+                    __('copy.expiry_subject', ['reminderDays' => $data['reminderDays']]),
                     'emails.clip-expiry-reminder',
                     $data,
                 ))->to($data['email'])->replyTo('support@shrang.com', 'Shrang Support'));

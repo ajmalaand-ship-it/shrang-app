@@ -63,7 +63,7 @@ class LoginController extends Controller
 
         $attempted = Auth::guard('web')->getLastAttempted();
         $message = $attempted instanceof User && $attempted->socialIdentities()->where('provider', 'google')->exists()
-            ? 'This account is linked to Google. Tap Google Login to sign in, or Forgot password to set a new password.'
+            ? __('copy.google_linked_login_hint')
             : 'These credentials do not match our records.';
 
         return back()->withErrors([

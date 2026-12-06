@@ -26,6 +26,7 @@
     $safeOld = fn ($key, $default = '') => is_scalar(old($key, $default)) ? old($key, $default) : $default;
 @endphp
 <div class="create-v2" id="create-v2"
+     data-create-song="{{ __('copy.create_song') }}" data-background-music="{{ __('copy.background_music') }}"
      data-detector='@json($languageDetectorConfig)' data-styles='@json($v2Styles)' data-languages='@json($v2Languages)' data-three-minute-languages='@json($threeMinuteLanguages)' data-language-support='@json($supportLevels)'
      data-lyrics-timeouts='@json(app(\App\Services\AdminSettingsService::class)->lyricsTimeouts())' data-lyrics-timeout-margin="{{ \App\Services\AdminSettingsService::LYRICS_TIMEOUT_MARGIN }}"
      data-lyrics-url="{{ route('create.lyrics') }}" data-writer-enabled="{{ $lyricsWriterEnabled ? '1' : '0' }}"
@@ -41,7 +42,7 @@
      data-uses-template="{{ __('ui.create_v2.uses_balance', ['credits'=>'__CREDITS__', 'balance'=>'__BALANCE__']) }}">
     <header class="create-v2__header">
         <button type="button" class="sh-btn sh-btn--ghost create-v2__back-arrow" id="create-v2-top-back" aria-label="Back"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m14 5-7 7 7 7M7 12h14"/></svg></button>
-        <h1 class="create-v2__title" id="create-v2-page-title">Create song</h1>
+        <h1 class="create-v2__title" id="create-v2-page-title">{{ __('copy.create_song') }}</h1>
         <span class="create-v2__credits-pill"><span aria-hidden="true">✦</span> {{ $songSpendable }} credits</span>
     </header>
     <nav class="create-v2__progress" aria-label="Create progress" id="create-v2-progress">
@@ -169,7 +170,7 @@
                 </div></details>
                 <input type="hidden" name="quoted_cost" value="{{ $initialSongCost }}"><div class="create-v2__create-action"><p id="create-v2-uses-balance">{{ __('ui.create_v2.uses_balance', ['credits'=>$initialSongCost, 'balance'=>max(0,$songSpendable-$initialSongCost)]) }}</p>
                     <x-legal-acceptance />
-                    <button type="submit" id="create-v2-song-submit" class="sh-btn sh-btn--primary sh-btn--full" @disabled(app(\App\Services\LegalSettings::class)->needsAcceptance(auth()->user()))><svg data-spinner hidden width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-opacity=".3" stroke-width="2"/><path d="M12 3a9 9 0 0 1 9 9" stroke="currentColor" stroke-width="2"><animateTransform attributeName="transform" type="rotate" from="0 12 12" to="360 12 12" dur="1s" repeatCount="indefinite"/></path></svg><span data-submit-text>Create song</span></button>
+                    <button type="submit" id="create-v2-song-submit" class="sh-btn sh-btn--primary sh-btn--full" @disabled(app(\App\Services\LegalSettings::class)->needsAcceptance(auth()->user()))><svg data-spinner hidden width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-opacity=".3" stroke-width="2"/><path d="M12 3a9 9 0 0 1 9 9" stroke="currentColor" stroke-width="2"><animateTransform attributeName="transform" type="rotate" from="0 12 12" to="360 12 12" dur="1s" repeatCount="indefinite"/></path></svg><span data-submit-text>{{ __('copy.create_song') }}</span></button>
                     <x-legal-creation-note />
                 </div>
             </section>

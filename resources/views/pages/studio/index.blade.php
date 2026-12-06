@@ -1,5 +1,5 @@
 @extends('layouts.app')
-@section('title', $clip->display_title . ' — Clip Studio')
+@section('title', __('copy.studio_title', ['title' => $clip->display_title]))
 
 @section('head_extra')
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -19,7 +19,7 @@ $langNames    = ['ps'=>'Pashto','fa_af'=>'Dari','fa_ir'=>'Farsi','fa'=>'Dari','u
 $langLabel    = $langNames[$clip->language] ?? strtoupper($clip->language);
 $typeLabel    = 'Song';
 if ($audioAsset) {
-    if ($audioAsset->type === 'bed_audio')          $typeLabel = 'Bed Music';
+    if ($audioAsset->type === 'bed_audio')          $typeLabel = __('copy.background_music');
     elseif ($audioAsset->type === 'uploaded_audio') $typeLabel = 'Uploaded Audio';
 }
 $isRtl        = in_array($clip->language, ['ps','fa','fa_af','fa_ir','ur','ar']);
@@ -673,7 +673,7 @@ $displayTitle = $clip->display_title;
 </div>
 
 {{-- LYRICS --}}
-@if($clip->lyrics_input && $typeLabel !== 'Bed Music')
+@if($clip->lyrics_input && $audioAsset?->type !== 'bed_audio')
 <div class="sh-card studio-lyrics-card" id="studio-lyrics">
     <div class="sh-card__header studio-section-header">
         <span class="studio-section-title">

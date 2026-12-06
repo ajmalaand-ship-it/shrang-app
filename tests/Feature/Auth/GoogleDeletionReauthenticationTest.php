@@ -32,6 +32,7 @@ class GoogleDeletionReauthenticationTest extends TestCase
         $this->assertSame('array', config('cache.default'));
         Cache::flush();
         $this->rebuildIsolatedMediaSchema();
+        (require database_path('migrations/2026_05_24_133600_create_credit_reservations_table.php'))->up();
         Http::preventStrayRequests();
         Notification::fake();
         Mail::fake();
@@ -60,7 +61,7 @@ class GoogleDeletionReauthenticationTest extends TestCase
         $before = $identity->fresh()->getAttributes();
         $this->user('google@example.test');
         $this->actingAs($user);
-        $this->finish($this->start())->assertSessionHas('success', 'Google Login verified. You can now delete your account.');
+        $this->finish($this->start())->assertSessionHas('success', 'Google sign-in verified. You can now delete your account.');
         $this->assertAuthenticatedAs($user);
         $this->assertSame($before, $identity->fresh()->getAttributes());
         $this->assertDatabaseCount('social_identities', 1);
@@ -68,7 +69,7 @@ class GoogleDeletionReauthenticationTest extends TestCase
         $this->assertSame(now()->addMinutes(5)->timestamp, $proof['expires_at']);
         $this->assertSame($identity->id, $proof['identity_id']);
         $this->assertSame(['user_id', 'identity_id', 'session', 'expires_at'], array_keys($proof));
-        $this->get('/account')->assertOk()->assertSee('Verify with Google Login')->assertSee('Use password instead')
+        $this->get('/account')->assertOk()->assertSee('Verify with Google sign-in')->assertSee('Use password instead')
             ->assertDontSee('autocomplete="current-password" required class="sh-input', false);
         $this->assertSame('local@example.test', $user->fresh()->email);
     }
@@ -211,7 +212,7 @@ class GoogleDeletionReauthenticationTest extends TestCase
         $this->post(route('account.google.connect'), ['current_password' => 'password']);
         $this->withCookie(config('session.cookie'), session()->getId());
         $state = session('state');
-        $this->finish($state)->assertSessionHas('success', 'Google Login added.');
+        $this->finish($state)->assertSessionHas('success', 'Google sign-in added.');
         $this->delete('/account')->assertSessionHasErrors('password');
         $old = $this->start();
         $this->start();

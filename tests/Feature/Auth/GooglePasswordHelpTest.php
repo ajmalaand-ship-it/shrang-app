@@ -24,7 +24,7 @@ final class GooglePasswordHelpTest extends TestCase
 {
     use BuildsIsolatedMediaSchema;
 
-    private const HINT = 'This account is linked to Google. Tap Google Login to sign in, or Forgot password to set a new password.';
+    private const HINT = 'This account is linked to Google. Choose Continue with Google, or Forgot password to set a new password.';
 
     private const GENERIC = 'These credentials do not match our records.';
 
@@ -93,7 +93,7 @@ final class GooglePasswordHelpTest extends TestCase
             $this->assertGuest();
             $this->assertSame($hash, $user->fresh()->password);
         }
-        $this->get(route('login'))->assertOk()->assertSee('Google Login')->assertSee(route('password.request'));
+        $this->get(route('login'))->assertOk()->assertSee('Continue with Google')->assertSee(route('password.request'));
     }
 
     public function test_normal_wrong_password_unknown_email_and_inactive_google_stay_generic(): void

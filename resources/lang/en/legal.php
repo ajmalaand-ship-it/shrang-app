@@ -19,14 +19,14 @@ These Terms are an agreement between you and Shrang ("Shrang", "we", "us"). By c
 - The free sign-up credits are for one person, once. Creating extra accounts to collect them again is not allowed.
 
 2. What Shrang does
-Shrang turns your words into music. You can paste your own poem or lyrics, or ask Shrang to write lyrics for you. Shrang then creates a song, cover art and short video reels. To do this, Shrang uses artificial intelligence (AI) services from other companies, listed in our Privacy Policy.
+Shrang turns your words into music. You can paste your own poem or lyrics, or ask Shrang to write lyrics for you. Shrang then creates a song, covers and short reels. To do this, Shrang uses artificial intelligence (AI) services from other companies, listed in our Privacy Policy.
 
 3. AI results vary
 Every song is created by AI, and the result is different each time. Please understand before you create:
 - Pronunciation, accent, melody, rhythm, voice and timing may not match what you expect.
 - Results can be less accurate in languages marked Experimental on the Create page, and in longer songs.
 - AI may occasionally change, skip or repeat words.
-- AI-written lyrics and cover art are suggestions. Review them before you share them.
+- AI-written lyrics and covers are suggestions. Review them before you share them.
 - We work constantly to improve quality, but we cannot promise a particular result.
 
 4. Credits, payments and refunds
@@ -86,7 +86,7 @@ This policy explains what Shrang collects, why, who helps us, and your choices. 
 
 1. What we collect
 - Account details: name, email address, and your Google profile name and photo if you sign in with Google.
-- Your content: the lyrics, poems and ideas you submit, and the songs, cover art and reels created from them.
+- Your content: the lyrics, poems and ideas you submit, and the songs, covers and reels created from them.
 - Purchases: what you bought and when. Card details are handled by Stripe, not stored by us.
 - Technical data: IP address, browser, device and activity logs, used to run the service and keep it secure.
 - Support messages: what you send to support@shrang.com or through the contact form.
@@ -96,7 +96,7 @@ This policy explains what Shrang collects, why, who helps us, and your choices. 
 To create your songs, run your account, process payments, send account emails (such as welcome and password reset), answer support, prevent abuse, and improve Shrang. To improve pronunciation for everyone, we keep single words from submitted lyrics with their pronunciation marks, without your name or account. We do not sell your personal data.
 
 3. Who helps us
-To create your songs and run Shrang, we use trusted service providers: AI services that create music, lyrics, cover art and pronunciation (such as Google and OpenAI), a payment processor (Stripe), and providers for email, hosting and security. They receive only what they need to do their job.
+To create your songs and run Shrang, we use trusted service providers: AI services that create music, lyrics, covers and pronunciation (such as Google and OpenAI), a payment processor (Stripe), and providers for email, hosting and security. They receive only what they need to do their job.
 
 4. How long we keep it
 - Songs, covers and reels: 90 days after creation, then deleted. We email you 7 days before.

@@ -1,5 +1,5 @@
 @extends('layouts.app')
-@section('title', 'Buy Credits')
+@section('title', __('copy.credits_title'))
 @section('head_extra')
 @endsection
 @section('content')
@@ -10,8 +10,31 @@
         <p class="sh-text-muted">{{ __('ui.credits.page_sub') }}</p>
     </div>
 
-    @if(session('success') || request('success'))
-        <div class="sh-notice sh-notice--success">{{ __('ui.credits.payment_success') }}</div>
+    @if($checkoutStatus)
+        <div class="sh-notice sh-notice--success" role="status" data-checkout-status="{{ $checkoutStatus }}">{{ __('copy.payment_'.$checkoutStatus) }}</div>
+        @if($checkoutStatus === 'pending' && request()->query('order'))
+            <script>
+                (() => {
+                    let delay = 3000;
+                    const check = async () => {
+                        try {
+                            const response = await fetch(location.href, {cache: 'no-store'});
+                            if (response.redirected) return;
+                            if (response.ok) {
+                                const page = new DOMParser().parseFromString(await response.text(), 'text/html');
+                                if (page.querySelector('[data-checkout-status="confirmed"]')) {
+                                    location.reload();
+                                    return;
+                                }
+                            }
+                        } catch {}
+                        delay = Math.min(delay * 2, 30000);
+                        setTimeout(check, delay);
+                    };
+                    setTimeout(check, delay);
+                })();
+            </script>
+        @endif
     @endif
     @if(request('cancelled'))
         <div class="sh-notice sh-notice--warning">{{ __('ui.credits.payment_cancelled') }}</div>

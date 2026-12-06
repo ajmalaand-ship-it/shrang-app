@@ -48,6 +48,16 @@ Use:
 
 “active/finalizing product”
 
+## Copy style
+
+- Shrang is for creators everywhere and in every supported language.
+- Use plain, warm American English, short sentences, and “you.” Use sentence case for buttons and headings, digits for numbers, and no exclamation marks, including in the Welcome email subject.
+- Use “song” for music with singing and “background music” for instrumental music. Use “cover” and “Upload a cover.” Use “reel” for Shrang output and “video” for a user's upload.
+- Use “Studio,” “My Clips,” “Create a song,” “Continue with Google” for the sign-in button, “Google sign-in” in text, “credits,” “Write for me,” and “Try again.”
+- Use “Shrang” or “the music AI” for AI services. Name AI providers only in the Privacy Policy. Google account sign-in uses its own label.
+- Put user-facing copy in translation keys with English values in resources/lang/en.
+- Text changes must keep the existing page design. Compare before/after screenshots.
+
 ## Mandatory core smoke and diff review — owner rule, 2026-11-30
 
 Before reporting any change as ready, run scripts/smoke.sh and include its PASS list. Never delete or rewrite code unrelated to the task; review the diff for unexpected deletions and list every removed block in the report.

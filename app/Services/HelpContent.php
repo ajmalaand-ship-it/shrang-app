@@ -66,8 +66,24 @@ final class HelpContent
         return HelpArticle::query()->publicIn('en')->where('slug', 'error-message')->with('topic')->first();
     }
 
+    public function articleTitle(HelpArticle $article): string
+    {
+        return match ($article->title) {
+            'Background music (Bed Music)' => __('copy.help_background_title'),
+            'Cover art' => __('copy.help_cover_title'),
+            default => $article->title,
+        };
+    }
+
     public function html(string $body): string
     {
+        $body = strtr($body, [
+            "Shrang uses Google's music AI. Google officially supports singing in a few languages." => __('copy.experimental_music_ai'),
+            '{{experimental_music_ai}}' => __('copy.experimental_music_ai'),
+            'Bed Music' => __('copy.help_background_title'),
+            'cover art' => __('copy.help_cover_lower'),
+            'Create song' => __('copy.create_song'),
+        ]);
         if (preg_match('/\{\{[a-z0-9_]+\}\}/', $body)) {
             $pricing = app(PricingService::class)->context();
             $retention = app(FileRetention::class)->options();

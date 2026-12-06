@@ -69,7 +69,7 @@ final class FeaturePermissionCampaign
             return;
         }
         try {
-            Mail::send((new ShrangTransactionalMail('Can we keep featuring your song on Shrang?', 'emails.feature-permission', [
+            Mail::send((new ShrangTransactionalMail(__('copy.feature_subject'), 'emails.feature-permission', [
                 'songs' => $songs,
             ]))->to($email)->replyTo('support@shrang.com', 'Shrang Support'));
         } catch (\Throwable) {

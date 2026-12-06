@@ -17,10 +17,10 @@
                             <th scope="row"><code>{{ $code }}</code></th>
                             <td>{{ $when }}</td>
                             <td>
-                                {{ $user }}
+                                {{ __($user) }}
                                 @foreach(\App\Services\GenerationErrorCatalog::OUTPUT_MESSAGES as $output => $variants)
                                     @isset($variants[$code])
-                                        <div><strong>{{ ucfirst($output) }}</strong> {{ $variants[$code] }}</div>
+                                        <div><strong>{{ ucfirst($output) }}</strong> {{ __($variants[$code]) }}</div>
                                     @endisset
                                 @endforeach
                             </td>

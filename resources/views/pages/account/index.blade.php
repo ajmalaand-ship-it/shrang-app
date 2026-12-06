@@ -14,13 +14,13 @@
     @endif
 
     <div class="sh-card" style="margin-bottom:1.5rem;">
-        <div class="sh-card__header">Google Login</div>
+        <div class="sh-card__header">{{ __('copy.google_sign_in') }}</div>
         <div class="sh-card__body">
             @error('google')<div class="sh-notice sh-notice--danger">{{ $message }}</div>@enderror
             @if($googleConnected)
-                <p>Google Login is added to your Shrang account.</p>
+                <p>{{ __('copy.google_linked') }}</p>
             @else
-                <p>Confirm your current Shrang password to add Google Login. Your Shrang email will stay the same.</p>
+                <p>{{ __('copy.google_link_prompt') }}</p>
                 <form method="POST" action="{{ route('account.google.connect') }}">
                     @csrf
                     <div class="sh-field">
@@ -28,7 +28,7 @@
                         <input class="sh-input" id="google-current-password" name="current_password" type="password" autocomplete="current-password" required>
                         @error('current_password')<span class="sh-field-error">{{ $message }}</span>@enderror
                     </div>
-                    <button class="sh-btn sh-btn--primary" type="submit">Add Google Login</button>
+                    <button class="sh-btn sh-btn--primary" type="submit">{{ __('copy.google_add') }}</button>
                 </form>
                 <p>Don’t know your Shrang password? Sign out, then choose Forgot password on the sign-in page.</p>
             @endif
@@ -100,7 +100,7 @@
         <div class="sh-card__header">{{ __('ui.account.password_heading') }}</div>
         <div class="sh-card__body">
             @if($googleConnected)
-                <p>Google Login does not require a password. You can optionally set or reset one using an email link.</p>
+                <p>{{ __('copy.google_no_password') }}</p>
                 <form method="POST" action="{{ route('account.password.setup') }}" style="margin-bottom:1rem;">
                     @csrf
                     <button type="submit" class="sh-btn sh-btn--ghost">Set a password</button>
@@ -144,11 +144,11 @@
             @endif
             @if($googleConnected)
                 @if($googleDeletionVerified)
-                    <p role="status">Google Login verified.</p>
+                    <p role="status">{{ __('copy.google_verified') }}</p>
                 @endif
                 <form method="POST" action="{{ route('account.google.verify-deletion') }}">
                     @csrf
-                    <button type="submit" class="sh-btn sh-btn--ghost">Verify with Google Login</button>
+                    <button type="submit" class="sh-btn sh-btn--ghost">{{ __('copy.google_verify') }}</button>
                 </form>
             @endif
             <form id="account-delete-form" method="POST" action="{{ route('account.destroy') }}">

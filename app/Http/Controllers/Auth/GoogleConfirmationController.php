@@ -27,7 +27,7 @@ class GoogleConfirmationController extends Controller
             Auth::login($user, true);
             $request->session()->regenerate();
 
-            $message = 'Google Login added to your Shrang account.';
+            $message = __('copy.google_confirm_added');
             if (in_array($status, ['granted', 'blocked_email', 'blocked_ip'], true)) {
                 $message .= ' '.$bonus->message($status);
             }
@@ -53,6 +53,6 @@ class GoogleConfirmationController extends Controller
 
     private function restart()
     {
-        return redirect()->route('login')->withErrors(['google' => 'Unable to confirm your Shrang account. Restart Google Login, or use password recovery if needed.']);
+        return redirect()->route('login')->withErrors(['google' => __('copy.google_confirm_failed')]);
     }
 }

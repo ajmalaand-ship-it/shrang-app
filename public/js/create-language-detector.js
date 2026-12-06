@@ -209,7 +209,7 @@ function initCreateV2(root) {
         bed.disabled = !isBed; bed.hidden = !isBed;
         form.action = isBed ? form.dataset.bedAction : form.dataset.songAction;
         root.querySelector('#create-v2-progress').hidden = isBed;
-        root.querySelector('#create-v2-page-title').textContent = isBed ? 'Background music' : 'Create song';
+        root.querySelector('#create-v2-page-title').textContent = isBed ? root.dataset.backgroundMusic : root.dataset.createSong;
         updateCost(); persist();
     }
     function updateCost() {
@@ -574,7 +574,7 @@ function initCreateV2(root) {
     form.addEventListener('submit', event => { if (!event.defaultPrevented) finishSubmission(); });
     window.addEventListener('pageshow', event => {
         if (!event.persisted) return;
-        submitting = false; form.removeAttribute('aria-busy'); submit.disabled = false; submit.querySelector('[data-submit-text]').textContent = 'Create song'; submit.querySelector('[data-spinner]').setAttribute('hidden', '');
+        submitting = false; form.removeAttribute('aria-busy'); submit.disabled = false; submit.querySelector('[data-submit-text]').textContent = root.dataset.createSong; submit.querySelector('[data-spinner]').setAttribute('hidden', '');
         root.querySelector('#create-v2-bed-submit').disabled = false;
         root.querySelector('#create-v2-bed-submit').textContent = bedSubmitText;
     });

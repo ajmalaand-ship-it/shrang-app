@@ -28,12 +28,7 @@
     <main>
         @yield('content')
     </main>
-    <footer class="sh-footer">
-        <span>&copy; {{ date('Y') }} Shrang</span>
-        <a href="{{ route('create') }}">{{ __('ui.nav.create') }}</a>
-        <a href="{{ route('discover') }}">{{ __('ui.nav.discover') }}</a>
-        <a href="{{ route('pricing') }}">{{ __('ui.nav.pricing') }}</a>
-    </footer>
+    @include('components.footer')
 
     @auth
     <nav class="sh-bottom-nav">

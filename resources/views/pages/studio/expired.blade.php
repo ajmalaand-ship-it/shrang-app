@@ -1,5 +1,5 @@
 @extends('layouts.app')
-@section('title', $clip->display_title.' — Clip Studio')
+@section('title', __('copy.studio_title', ['title' => $clip->display_title]))
 @section('content')
 <div class="sh-page-wrap sh-page-wrap--narrow">
     <p><a href="{{ route('dashboard') }}">My Clips</a></p>

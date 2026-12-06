@@ -57,7 +57,7 @@ BODY],
 Shrang can sing in many languages, including Pashto, Dari, Farsi, Urdu, Arabic, Hindi, English, Spanish, French, German, Portuguese, Japanese and Korean. You choose the language on the first step of Create. Some languages are marked Experimental — see the next article.
 BODY],
         [3, 'experimental-languages', 'What does "Experimental" mean?', true, <<<'BODY'
-Shrang uses Google's music AI. Google officially supports singing in a few languages. In other languages — for example Pashto, Dari, Urdu and Arabic — Shrang adds its own pronunciation help, and results are often very good, but they can vary more. That is why those languages show Experimental for 60-second and 3-minute songs. For the clearest result, choose 30 seconds.
+{{experimental_music_ai}} In other languages — for example Pashto, Dari, Urdu and Arabic — Shrang adds its own pronunciation help, and results are often very good, but they can vary more. That is why those languages show Experimental for 60-second and 3-minute songs. For the clearest result, choose 30 seconds.
 BODY],
         [3, 'pronunciation-tips', 'Why does the singer pronounce some words wrong?', true, <<<'BODY'
 The singer is an AI. It sometimes misreads a word, especially in Experimental languages and in long songs. What helps:

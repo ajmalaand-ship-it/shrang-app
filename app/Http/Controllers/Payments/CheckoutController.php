@@ -2,6 +2,8 @@
 namespace App\Http\Controllers\Payments;
 use App\Http\Controllers\Controller;
 use App\Models\CreditPackage;
+use App\Models\PaymentOrder;
+use Illuminate\Support\Str;
 use App\Services\CreditService;
 use App\Services\PaymentService;
 use Illuminate\Http\JsonResponse;
@@ -18,8 +20,21 @@ class CheckoutController extends Controller
         $packages = CreditPackage::where("is_active", true)
             ->orderBy("sort_order")
             ->get();
+        $checkoutStatus = null;
+        $orderId = $request->query('order');
+        if ($request->boolean('success') && is_string($orderId) && Str::isUuid($orderId)) {
+            $order = PaymentOrder::where('user_id', $request->user()->id)->whereIn('status', ['pending', 'paid'])->find($orderId);
+            if ($order !== null) {
+                $checkoutStatus = $order->status === 'paid' && $order->paid_at !== null ? 'confirmed' : 'pending';
+            }
+        } elseif ($request->boolean('success') && $orderId === null) {
+            // Previously issued checkout sessions return without a local order identifier.
+            $checkoutStatus = 'pending';
+        }
+
         $balance = $this->creditService->spendableBalance($request->user());
-        return view("pages.credits.index", compact("packages", "balance"));
+
+        return view("pages.credits.index", compact("packages", "balance", "checkoutStatus"));
     }
     public function checkout(Request $request): \Illuminate\Http\RedirectResponse
     {
