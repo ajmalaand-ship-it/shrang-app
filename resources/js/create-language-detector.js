@@ -2,19 +2,43 @@ export function countLyricsCharacters(text, config) {
     return [...withoutLyricsMarks(text, config)].length;
 }
 
-const wordSegmenter = typeof Intl.Segmenter === 'function' ? new Intl.Segmenter(undefined, {granularity: 'word'}) : null;
+const lyricLineBreak = /\r\n|\r(?!\n)|[\n\v\f\u0085\u2028\u2029]/u;
+const lyricStanzaBreak = new RegExp('(?:' + lyricLineBreak.source + ')[\\p{Zs}\\t]*(?:' + lyricLineBreak.source + ')', 'u');
+
+function lyricLineWords(line) {
+    if (/^[\p{Zs}\t]*\[[^\]]+\][\p{Zs}\t]*$/u.test(line)) return 0;
+    const lyrics = line.replace(/\[\s*(?:intro|verse|(?:pre[- ]|post[- ])?chorus|bridge|instrumental(?:\s+break)?|interlude|refrain|hook|solo|outro)(?:\s+[\p{Nd}]+)?\s*\]/giu, ' ');
+    return (lyrics.match(/[\p{L}\p{N}][\p{L}\p{N}\p{M}\u200c\u200d]*(?:['’][\p{L}\p{N}][\p{L}\p{N}\p{M}\u200c\u200d]*)*/gu) || []).length;
+}
 
 export function countLyricsWords(text) {
-    const lyrics = text.replace(/\[\s*(?:intro|verse|(?:pre[- ]|post[- ])?chorus|bridge|instrumental(?:\s+break)?|interlude|refrain|hook|solo|outro)(?:\s+[\p{Nd}]+)?\s*\]/giu, ' ');
-    if (wordSegmenter) {
-        let count = 0;
-        for (const segment of wordSegmenter.segment(lyrics)) {
-            if (segment.isWordLike) count++;
-        }
-        return count;
-    }
+    return text.split(lyricLineBreak).reduce((total, line) => total + lyricLineWords(line), 0);
+}
 
-    return (lyrics.match(/[\p{L}\p{N}][\p{L}\p{N}\p{M}\u200c\u200d]*(?:['’][\p{L}\p{N}][\p{L}\p{N}\p{M}\u200c\u200d]*)*/gu) || []).length;
+export function fittingLyricLines(text, limit) {
+    let words = 0;
+    let lines = 0;
+    for (const stanza of text.split(lyricStanzaBreak)) {
+        const counts = stanza.split(lyricLineBreak).map(lyricLineWords).filter(Boolean);
+        const count = counts.reduce((total, words) => total + words, 0);
+        if (words + count > limit) return lines || fittingLines(stanza, limit);
+        words += count;
+        lines += counts.length;
+    }
+    return lines;
+}
+
+function fittingLines(text, limit) {
+    let words = 0;
+    let lines = 0;
+    for (const line of text.split(lyricLineBreak)) {
+        const count = lyricLineWords(line);
+        if (count === 0) continue;
+        if (lines > 0 && words + count > limit) break;
+        words += count;
+        lines++;
+    }
+    return lines;
 }
 
 function withoutLyricsMarks(text, config) {
@@ -163,6 +187,14 @@ function initCreateV2(root) {
         root.querySelector('#create-v2-step-count').textContent = `Step ${currentStep} of 6`;
         root.querySelector('#create-v2-step-actions').hidden = currentStep === 6;
         root.querySelector('#create-v2-prev').hidden = currentStep === 1;
+        if (currentStep === 5 && !lengths[selectedLanguage()]) {
+            const available = lengthInputs.filter(input => !input.disabled);
+            const best = available.find(input => wordCount <= wordLimits[input.value]) || available.at(-1);
+            if (best) {
+                restoreRadio('song_length', best.value);
+                updateLength();
+            }
+        }
         updateReview();
         if (currentStep === 2) evaluateMismatch(false);
         persist();
@@ -195,7 +227,9 @@ function initCreateV2(root) {
         const chosen = selectedLength();
         wordWarning.hidden = wordCount <= wordLimits[chosen];
         if (wordWarning.hidden) return;
-        wordWarningText.textContent = wordWarningText.dataset.template.replace('__LENGTH__', wordLengths[chosen]);
+        wordWarningText.textContent = chosen === '30'
+            ? '30 seconds will use the first ' + fittingLyricLines(lyrics.value, wordLimits[30]) + ' lines of your lyrics. Choose 60 seconds to use more.'
+            : wordWarningText.dataset.template.replace('__LENGTH__', wordLengths[chosen]);
         const longer = lengthInputs.find(input => Number(input.value) > Number(chosen) && !input.disabled);
         chooseLonger.hidden = !longer;
         if (longer) {
@@ -440,6 +474,10 @@ function initCreateV2(root) {
         input.addEventListener('change', () => go(5));
         input.closest('label').addEventListener('click', () => queueMicrotask(() => { if (currentStep === 4 && input.checked) go(5); }));
     });
+    lengthInputs.forEach(input => input.addEventListener('click', () => {
+        lengths[selectedLanguage()] = input.value;
+        persist();
+    }));
     lengthInputs.forEach(input => input.addEventListener('change', () => {
         lengths[selectedLanguage()] = input.value; updateLength(); persist();
         if (selectedLanguage() === 'ps') capture('pashto_option_selected', {language: 'ps', pashto_option: {30: 'dev_clip_30', 60: 'dev_pro_60', 180: 'dev_pro_180'}[input.value]});

@@ -17,7 +17,7 @@ final class ClipLyricTiming
 
     public static function lyrics(Clip $clip): string
     {
-        return (string) $clip->lyrics_input;
+        return (string) ($clip->ai_metadata['shortened_song']['lyrics'] ?? $clip->lyrics_input);
     }
 
     public function resolve(Clip $clip, string $assetId, string $jobId, string $audio, string $directory, float $duration): array

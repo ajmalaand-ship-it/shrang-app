@@ -110,6 +110,15 @@ class UserController extends Controller
         ));
     }
 
+    public function testAccount(Request $request, User $user): RedirectResponse
+    {
+        $request->validate(['is_test' => ['required', 'boolean']]);
+        $user->is_test = $request->boolean('is_test');
+        $user->save();
+
+        return back()->with('success', 'Test account setting saved.');
+    }
+
     public function toggleBan(User $user): RedirectResponse
     {
         $user->update(['is_active' => ! $user->is_active]);

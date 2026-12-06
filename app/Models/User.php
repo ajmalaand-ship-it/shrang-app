@@ -41,6 +41,7 @@ class User extends Authenticatable implements MustVerifyEmailContract
         return [
             'email_verified_at' => 'datetime',
             'is_active' => 'boolean',
+            'is_test' => 'boolean',
             'credit_balance' => 'integer',
             'password' => 'hashed',
             'has_login_password' => 'boolean',

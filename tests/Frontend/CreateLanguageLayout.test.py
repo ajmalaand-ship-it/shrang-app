@@ -61,13 +61,13 @@ def check_song_details(page, languages, output, width, direction):
             expect(tags.nth(1)).to_have_css('color', 'rgb(255, 207, 128)')
             expect(tags.nth(2)).to_have_css('color', 'rgb(255, 207, 128)')
             expect(page.locator('#create-v2-pashto-notice')).to_be_hidden()
-            expect(page.locator('input[name="song_length"][value="60"]')).to_be_checked()
+            expect(page.locator('input[name="song_length"][value="30"]')).to_be_checked()
         else:
             expect(tags).to_have_text(standard_tags)
             expect(hints).to_have_text(standard_hints)
             expect(tags.nth(1)).to_have_css('color', 'rgb(240, 146, 79)')
             expect(page.locator('#create-v2-pashto-notice')).to_be_hidden()
-            expect(page.locator('input[name="song_length"][value="60"]')).to_be_checked()
+            expect(page.locator('input[name="song_length"][value="30"]')).to_be_checked()
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
         page.locator('[data-step-target="1"]').click()
 
@@ -88,6 +88,9 @@ def check_word_guidance(page, output, width, direction):
     expect(fit).to_have_text('60 words · good for a 3-minute song')
     for _ in range(3):
         next_step.click()
+    expect(page.locator('input[name="song_length"][value="180"]')).to_be_checked()
+    expect(warning).to_be_hidden()
+    page.locator('.create-v2__option-card:has([value="60"])').click()
     expect(warning).to_be_visible()
     expect(warning.locator('[role="status"]')).to_contain_text('Your poem is long for a 60-second song.')
     expect(choose_longer).to_have_text('Choose 3 minutes')
@@ -104,6 +107,7 @@ def check_word_guidance(page, output, width, direction):
 
     page.locator('[data-step-target="5"]').click()
     page.locator('.create-v2__option-card:has([value="30"])').click()
+    expect(warning.locator('[role="status"]')).to_have_text('30 seconds will use the first 3 lines of your lyrics. Choose 60 seconds to use more.')
     expect(choose_longer).to_have_text('Choose 60 seconds')
     choose_longer.click()
     expect(page.locator('input[name="song_length"][value="60"]')).to_be_checked()
@@ -115,6 +119,7 @@ def check_word_guidance(page, output, width, direction):
     editor.fill('دل ' * 47)
     expect(fit).to_have_text('47 words · good for a 60-second song')
     page.locator('[data-step-target="5"]').click()
+    expect(page.locator('input[name="song_length"][value="180"]')).to_be_checked()
     expect(warning).to_be_hidden()
     page.locator('.create-v2__option-card:has([value="60"])').click()
     expect(warning).to_be_hidden()

@@ -58,6 +58,17 @@
     {{-- Actions --}}
     <div style="display:flex;flex-direction:column;gap:1rem;">
 
+        <div class="sh-card">
+            <div class="sh-card__body">
+                <form method="POST" action="{{ route('admin.users.test-account', $user) }}">
+                    @csrf
+                    <input type="hidden" name="is_test" value="0">
+                    <label><input type="checkbox" name="is_test" value="1" @checked($user->is_test)> Test account</label>
+                    <button type="submit" class="sh-btn sh-btn--ghost sh-btn--sm">Save</button>
+                </form>
+            </div>
+        </div>
+
         {{-- Ban / Unban --}}
         <div class="sh-card">
             <div class="sh-card__header">{{ $user->is_active ? 'Ban User' : 'Unban User' }}</div>

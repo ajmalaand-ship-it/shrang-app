@@ -134,7 +134,7 @@
                     <p id="create-v2-word-warning-text" role="status"
                        data-template="{{ __('ui.create_v2.lyrics_length_warning', ['length' => '__LENGTH__'], 'en') }}"></p>
                     <div class="create-v2__mismatch-actions">
-                        <button type="button" class="sh-btn sh-btn--secondary" id="create-v2-choose-longer" hidden></button>
+                        <button type="button" class="sh-btn sh-btn--primary" id="create-v2-choose-longer" hidden></button>
                         <button type="button" class="sh-btn sh-btn--ghost" id="create-v2-shorten-lyrics">{{ __('ui.create_v2.lyrics_shorten', [], 'en') }}</button>
                     </div>
                     <small>{{ __('ui.create_v2.lyrics_length_continue', [], 'en') }}</small>

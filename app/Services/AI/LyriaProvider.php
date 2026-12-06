@@ -26,6 +26,14 @@ class LyriaProvider implements AIProviderInterface
         }
         $prompt = ($params['prompt'] ?? '').$mode['hint'];
 
+        if (isset($params['song_retry_request'])) {
+            $mode = $params['song_retry_request']['mode'];
+            $prompt = $params['song_retry_request']['prompt'];
+        }
+        if (isset($params['record_song_request'])) {
+            ($params['record_song_request'])($mode, $prompt);
+        }
+
         return $this->callApi($mode['provider'], $mode['model'], $prompt, $mode['duration_seconds'], (string) ($params['generation_job_id'] ?? ''), 'song', (int) ($params['provider_retry_number'] ?? 1));
     }
 
@@ -156,7 +164,8 @@ class LyriaProvider implements AIProviderInterface
         };
 
         return ['status' => 'error', 'error' => $code, 'error_category' => $code,
-            'http_status' => $response->status(), 'lyrics' => $lyrics, 'provider' => $this->providerName()];
+            'http_status' => $response->status(), 'lyrics' => $lyrics, 'provider' => $this->providerName(),
+            'provider_block_reason' => is_string($blocked) && strtoupper($blocked) === 'RECITATION' ? 'RECITATION' : null];
     }
 
     private function callDeveloper(string $model, string $prompt, int $durationSeconds, string $key, string $jobId): array

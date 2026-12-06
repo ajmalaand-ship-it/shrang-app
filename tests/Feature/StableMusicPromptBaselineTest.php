@@ -96,6 +96,7 @@ final class StableMusicPromptBaselineTest extends TestCase
             'dari_60s' => ['fa_af', 60, "خانه روشن است\nبهار می‌رسد\nدل آرام است"],
             'english_30s' => ['en', 30, "The morning is still\nThe river is bright\nWe follow the hill"],
             'english_3min' => ['en', 180, "The morning is still\nThe river is bright\n\nWe follow the hill\nAnd wait for the light"],
+            'english_long_30s' => ['en', 30, "[Verse 1]\nThe quiet river carries the golden light across the field\n\n[Chorus]\nWe follow winding paths beneath the trees and see stars\n\nThe gentle evening promises the morning will return in time\nAnd the moon waits for the world to settle down"],
         ];
 
         $actual = [];
@@ -126,10 +127,11 @@ final class StableMusicPromptBaselineTest extends TestCase
             'generation_job_id' => $bed->id, 'user_id' => $owner->id, 'language' => 'en',
             'lyrics' => 'A quiet instrumental bed', 'mood' => 'calm', 'purpose' => 'Background for spoken narration',
         ]), 'handle']);
-        self::assertCount(9, $music);
-        self::assertIsString($music[8]);
-        self::assertStringNotContainsString('Start with an instrumental intro of about ', $music[8]);
-        $actual['bed_music'] = ['lyrics' => '', 'prompt' => $music[8]];
+        $bedPrompt = $music[count($cases)];
+        self::assertCount(count($cases) + 1, $music);
+        self::assertIsString($bedPrompt);
+        self::assertStringNotContainsString('Start with an instrumental intro of about ', $bedPrompt);
+        $actual['bed_music'] = ['lyrics' => '', 'prompt' => $bedPrompt];
         self::assertCount(3, $harakat);
         foreach ($actual as $name => $result) {
             self::assertStringNotContainsString(self::PREVIOUS_INTRO, $result['prompt'], $name);
@@ -264,6 +266,126 @@ final class StableMusicPromptBaselineTest extends TestCase
             $this->get(route('admin.ai.index'))->assertOk()->assertSeeText('Intro seconds must be between 4 and 6.');
             self::assertSame([30 => false, 60 => true], $settings->shortIntroLengths());
             self::assertSame(5, $settings->shortIntroSeconds());
+        }
+    }
+
+    public function test_first_line_over_the_word_guide_is_kept_whole(): void
+    {
+        $first = "A long first line with more words";
+        $source = "[Verse 1]\r\n".$first."\r\n\r\n[Chorus]\r\nShort next line";
+        self::assertSame(
+            ['lyrics' => "[Verse 1]\r\n".$first, 'lines' => 1],
+            \App\Services\SongContentRetry::shorten($source, 5),
+        );
+    }
+
+    public function test_whole_stanzas_take_priority_over_optional_lines(): void
+    {
+        $first = "[Verse 1]\r\nOne two\r\nThree four";
+        $source = $first."\r\n \t\r\n[Chorus]\r\nFive six\r\nSeven eight nine";
+        self::assertSame(['lyrics' => $first, 'lines' => 2], \App\Services\SongContentRetry::shorten($source, 6));
+        self::assertSame(
+            ['lyrics' => "[Verse 1]\r\nOne two", 'lines' => 1],
+            \App\Services\SongContentRetry::shorten($source, 3),
+        );
+    }
+
+    public static function contentRetryCases(): array
+    {
+        return [
+            'shortened on first request' => [true, null, true, null],
+            'shortened on first request then same retry' => [true, 'RECITATION', true, 25],
+            'same then recovered' => [false, 'RECITATION', true, 25],
+            'safety block' => [true, 'SAFETY', false, null],
+            'prohibited content' => [true, 'PROHIBITED_CONTENT', false, null],
+            'second refusal' => [true, 'RECITATION', false, 25],
+        ];
+    }
+
+    #[DataProvider('contentRetryCases')]
+    public function test_song_content_retry_lifecycle(bool $long, ?string $reason, bool $recover, ?int $delay): void
+    {
+        $owner = $this->prepareFixtureOwner();
+        $lyrics = $long
+            ? implode("\n\n", array_fill(0, 4, 'The quiet river carries the golden light across the field'))
+            : "The silent river\nThe golden light";
+        $music = [];
+        $audio = '';
+        if ($recover) {
+            $process = new \Symfony\Component\Process\Process(['/usr/bin/ffmpeg', '-v', 'error', '-f', 'lavfi',
+                '-i', 'sine=frequency=440:duration=3', '-f', 'mp3', 'pipe:1']);
+            $process->mustRun();
+            $audio = base64_encode($process->getOutput());
+        }
+        Http::preventStrayRequests();
+        Http::fake(['https://generativelanguage.googleapis.com/v1beta/models/lyria-*' => function (Request $request) use (&$music, $reason, $recover, $audio) {
+            $music[] = data_get($request->data(), 'contents.0.parts.0.text');
+            if ($recover && ($reason === null || count($music) === 2)) {
+                return Http::response(['candidates' => [['content' => ['parts' => [['inlineData' => ['mimeType' => 'audio/mpeg', 'data' => $audio]]]]]]]);
+            }
+
+            return Http::response(['candidates' => [['finishReason' => $reason]]]);
+        }]);
+        $worker = $this->queueSong('en', 30, $lyrics, 20);
+        $job = GenerationJob::where('job_class', GenerateSongJob::class)->sole();
+        $transport = \Mockery::mock(\Illuminate\Contracts\Queue\Job::class);
+        $transport->shouldReceive('attempts')->andReturn(1);
+        if ($delay === null) {
+            $transport->shouldNotReceive('release');
+        } else {
+            $transport->shouldReceive('release')->once()->with($delay);
+        }
+        $worker->setJob($transport);
+        app()->call([$worker, 'handle']);
+        if ($delay !== null) {
+            $this->assertDatabaseHas('credit_reservations', ['generation_job_id' => $job->id, 'status' => 'held']);
+            $transport = \Mockery::mock(\Illuminate\Contracts\Queue\Job::class);
+            $transport->shouldReceive('attempts')->andReturn(2);
+            $transport->shouldNotReceive('release');
+            $worker->setJob($transport);
+            app()->call([$worker, 'handle']);
+        }
+
+        $job->refresh();
+        self::assertCount($delay === null ? 1 : 2, $music);
+        self::assertSame($music, array_column($job->request_metadata['song_outbound_attempts'], 'prompt'));
+        self::assertSame($lyrics, $job->clip->lyrics_input);
+        if ($recover) {
+            self::assertSame('done', $job->status);
+            if ($delay !== null) {
+                self::assertSame('recovered', $job->request_metadata['song_content_retry']['result']);
+                self::assertSame('same', $job->request_metadata['song_content_retry']['type']);
+                self::assertSame($music[0], $music[1]);
+            } else {
+                self::assertArrayNotHasKey('song_content_retry', $job->request_metadata);
+            }
+            self::assertFalse(\App\Services\GenerationOutcome::real()->whereKey($job->id)->exists());
+            $this->assertDatabaseHas('credit_reservations', ['generation_job_id' => $job->id, 'status' => 'committed']);
+            if ($long) {
+                self::assertSame(3, $job->request_metadata['song_first_lyrics']['lines']);
+                $kept = $job->request_metadata['song_outbound_attempts'][0]['lyrics'];
+                self::assertSame(3, count(\App\Services\Reels\LyricTiming::lines($kept)));
+                self::assertSame($kept, \App\Services\Reels\ClipLyricTiming::lyrics($job->clip));
+                self::assertStringContainsString($kept, $music[0]);
+            }
+            $this->get(route('admin.ai-usage.index'))->assertOk()->assertSeeText('Exclude admin/test accounts')
+                ->assertSeeText('Same prompt 0')->assertSeeText('Shortened lyrics 0');
+            $testAccount = User::factory()->create();
+            $this->post(route('admin.users.test-account', $testAccount), ['is_test' => true])->assertRedirect();
+            self::assertTrue($testAccount->fresh()->is_test);
+            $article = \App\Models\HelpArticle::where('slug', 'lyrics-not-accepted')->where('locale', 'en')->firstOrFail();
+            self::assertStringContainsString('30-second songs work best with short lyrics. For longer lyrics, choose 60 seconds.', $article->body);
+            $this->get(route('admin.ai-usage.index', ['exclude_admin_test' => 0]))->assertOk()
+                ->assertSeeText($delay === null ? 'Same prompt 0' : 'Same prompt 1')->assertSeeText('Shortened lyrics 0');
+        } else {
+            self::assertSame('failed', $job->status);
+            $this->assertDatabaseHas('credit_reservations', ['generation_job_id' => $job->id, 'status' => 'released']);
+            if ($delay !== null) {
+                self::assertSame('failed', $job->request_metadata['song_content_retry']['result']);
+                $state = $this->get(route('progress.show', $job))->assertOk()->viewData('state');
+                self::assertStringContainsString('Tip: try 60 seconds', $state['failure_presentation']['message']);
+                self::assertNotEmpty($state['failure_presentation']['help_url']);
+            }
         }
     }
 

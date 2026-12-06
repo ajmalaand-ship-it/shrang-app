@@ -10,7 +10,7 @@ final class ReelHeader
     {
         $title = self::clean((string) $clip->title);
         if ($title === '' || strcasecmp($title, 'Untitled Clip') === 0) {
-            $line = $allowLyricFallback ? (LyricTiming::lines((string) $clip->lyrics_input)[0]['text'] ?? '') : '';
+            $line = $allowLyricFallback ? (LyricTiming::lines(ClipLyricTiming::lyrics($clip))[0]['text'] ?? '') : '';
             $title = self::clean($line);
         }
 

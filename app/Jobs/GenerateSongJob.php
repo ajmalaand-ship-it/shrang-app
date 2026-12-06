@@ -14,6 +14,7 @@ use App\Services\CreditService;
 use App\Services\GenerationBillingService;
 use App\Services\GenerationFailureDiagnostics;
 use App\Services\SongVoices;
+use App\Services\SongContentRetry;
 use App\Services\GenerationTerminalService;
 use App\Services\MediaStorageService;
 use App\Services\PromptService;
@@ -66,27 +67,50 @@ class GenerateSongJob implements ShouldQueue
         $effectiveMode = LyriaModeResolver::songMode($storedMode, $language, $this->params['generation_mode'] ?? null);
         $mode = LyriaModeResolver::song($storedMode, $language, $this->params['generation_mode'] ?? null);
         $usePashtoPipeline = SingingPipeline::applies($language, $mode['duration_seconds']);
-        $this->recordRequestMetadata($job, $usePashtoPipeline ? [...$mode, 'model' => SingingPipeline::MODEL] : $mode, $effectiveMode);
+        $retry = $job->request_metadata['song_content_retry'] ?? null;
+        if ($retry !== null && (int) $job->attempts !== $retry['attempt']) {
+            $this->handleFailure($job, 'recitation_copyright', $creditService);
+
+            return;
+        }
+        if ($retry === null) {
+            $this->recordRequestMetadata($job, $usePashtoPipeline ? [...$mode, 'model' => SingingPipeline::MODEL] : $mode, $effectiveMode);
+        }
         try {
             $original = (string) ($this->params['lyrics'] ?? '');
-            $lyrics = Clean::withoutTatweel($original);
+            $selection = $job->request_metadata['song_first_lyrics'] ?? null;
+            if ($retry === null && $selection === null && $mode['duration_seconds'] === 30
+                && SongContentRetry::words($original) > $settings->lyricWordLimits()[30]) {
+                $selection = SongContentRetry::shorten($original, $settings->lyricWordLimits()[30]);
+                $job->update(['request_metadata' => [...($job->request_metadata ?? []), 'song_first_lyrics' => $selection]]);
+            }
+            $sourceLyrics = $selection['lyrics'] ?? $original;
+            $lyrics = Clean::withoutTatweel($sourceLyrics);
             $providerParams = [...$this->params, 'lyrics' => $language === 'ps' ? Marks::normaliseZwarakai($lyrics) : $lyrics];
-            if ($usePashtoPipeline) {
+            if ($retry !== null) {
+                $providerParams['lyrics'] = $retry['lyrics'];
+                $providerParams['song_retry_request'] = $retry;
+                $prompt = $retry['prompt'];
+            } elseif ($usePashtoPipeline) {
                 $metadata = $job->request_metadata ?? [];
                 $prepared = $metadata['pashto_singing'] ?? [];
                 $style = (string) ($this->params['style'] ?? '');
                 $style = $promptService->getStylesForLanguage('ps')[$style] ?? '';
                 $voice = $this->params['voice'] ?? null;
                 $seconds = $mode['duration_seconds'];
-                if (($prepared['original'] ?? null) !== $original) {
-                    $prepared = app(SingingPipeline::class)->prepare($original, $seconds, $style, $voice, [
+                if (($prepared['preparation_input'] ?? $prepared['original'] ?? null) !== $sourceLyrics) {
+                    $prepared = app(SingingPipeline::class)->prepare($sourceLyrics, $seconds, $style, $voice, [
                         'user_id' => $job->user_id, 'generation_job_id' => $job->id,
                     ]);
                     $prompt = $prepared['prompt'];
+                    if ($selection !== null) {
+                        $prepared['preparation_input'] = $sourceLyrics;
+                        $prepared['original'] = $original;
+                    }
                     unset($prepared['prompt'], $prepared['after_harakat']);
                     DB::transaction(function () use ($job, $metadata, $prepared, $original): void {
                         if (($metadata['source'] ?? null) !== GenerationOutcome::EXPERIMENT) {
-                            app(WordDictionary::class)->recordSong($job->id, $original, $prepared['after_dictionary'], $prepared['dictionary_words']);
+                            app(WordDictionary::class)->recordSong($job->id, $prepared['preparation_input'] ?? $original, $prepared['after_dictionary'], $prepared['dictionary_words']);
                         }
                         $job->update(['request_metadata' => [...$metadata, 'pashto_singing' => $prepared]]);
                     }, 3);
@@ -102,15 +126,36 @@ class GenerateSongJob implements ShouldQueue
                 }
                 $prompt = $promptService->buildSongPrompt($providerParams);
             }
+            $outbound = null;
+            $providerParams['record_song_request'] = function (array $mode, string $finalPrompt) use ($job, $providerParams, &$outbound): void {
+                $outbound = ['mode' => $mode, 'prompt' => $finalPrompt, 'lyrics' => $providerParams['lyrics']];
+                $metadata = $job->request_metadata ?? [];
+                $metadata['song_outbound_attempts'][] = [...$outbound, 'attempt' => (int) $job->attempts];
+                $job->update(['request_metadata' => $metadata]);
+            };
             $result = $aiService->generateMusic(array_merge($providerParams, ['prompt' => $prompt, 'provider_retry_number' => $job->request_metadata['provider_retry_number'] ?? 1]));
             $this->recordMusicTrace($job, $result['generation_trace'] ?? null, $providerParams['lyrics']);
+            if ($outbound !== null) {
+                $metadata = $job->request_metadata ?? [];
+                $index = array_key_last($metadata['song_outbound_attempts']);
+                $metadata['song_outbound_attempts'][$index]['result'] = $result['status'] === 'done'
+                    ? 'audio_returned'
+                    : GenerationFailureDiagnostics::fromResult($result, $result['error'] ?? '', (int) $job->attempts)['error_code'];
+                $job->update(['request_metadata' => $metadata]);
+            }
             if (is_string($result['lyrics'] ?? null) && $result['lyrics'] !== '') {
                 $metadata = $job->request_metadata ?? [];
                 $metadata['provider_lyrics_text'][] = mb_substr($result['lyrics'], 0, 40000);
                 $job->update(['request_metadata' => $metadata]);
             }
             if ($result['status'] !== 'done') {
-                $this->handleFailure($job, $result['error'] ?? 'AI provider returned non-done status', $creditService, $result);
+                $error = $result['error'] ?? 'AI provider returned non-done status';
+                $diagnostics = GenerationFailureDiagnostics::fromResult($result, $error, (int) $job->attempts);
+                if ($retry === null && $outbound !== null && SongContentRetry::eligible($diagnostics)
+                        && $this->scheduleContentRetry($job, $outbound, $diagnostics)) {
+                    return;
+                }
+                $this->handleFailure($job, $error, $creditService, $result);
 
                 return;
             }
@@ -129,7 +174,7 @@ class GenerateSongJob implements ShouldQueue
                 return;
             }
             AccountWriteGuard::progress($job->id, 'saving');
-            AccountWriteGuard::generationOutput($job->id, function () use ($job, $audioBytes, $original, $result, $mediaStorage, $billing, $audioValidation, $creditService) {
+            AccountWriteGuard::generationOutput($job->id, function () use ($job, $audioBytes, $original, $result, $mediaStorage, $billing, $audioValidation, $creditService, $retry, $selection, $providerParams) {
                 $clip = Clip::findOrFail($job->clip_id);
                 $mediaStorage ??= app(MediaStorageService::class);
                 $storageDisk = $mediaStorage->diskForClip($clip);
@@ -183,6 +228,20 @@ class GenerateSongJob implements ShouldQueue
                     'duration_seconds' => $result['duration_seconds'] ?? null,
                 ]]);
                 $clipUpdate = ['status' => 'ready'];
+                $clipMetadata = $clip->ai_metadata ?? [];
+                if ($selection !== null || isset($retry['lines'])) {
+                    $clipMetadata['shortened_song'] = ['lyrics' => $providerParams['lyrics']];
+                } else {
+                    unset($clipMetadata['shortened_song']);
+                }
+                if ($clipMetadata !== ($clip->ai_metadata ?? [])) {
+                    $clipUpdate['ai_metadata'] = json_encode($clipMetadata, JSON_THROW_ON_ERROR);
+                }
+                if ($retry !== null) {
+                    $metadata = $job->request_metadata ?? [];
+                    $metadata['song_content_retry']['result'] = 'recovered';
+                    $job->update(['request_metadata' => $metadata]);
+                }
                 if (($this->params['is_regeneration'] ?? false) === true && isset($this->params['lyrics'])) {
                     $clipUpdate['lyrics_input'] = $original;
                 }
@@ -247,12 +306,42 @@ class GenerateSongJob implements ShouldQueue
     private function handleFailure(GenerationJob $job, string $error, CreditService $creditService, array $result = []): void
     {
         $diagnostics = GenerationFailureDiagnostics::fromResult($result, $error, (int) $job->attempts);
-        $this->retryOrFailGeneration($this->generationJobId, $diagnostics, (int) $job->attempts);
+        if (isset($job->request_metadata['song_content_retry'])) {
+            app(GenerationTerminalService::class)->failOrDefer($job->id, 'terminal_provider_or_output_failure', null, (int) $job->attempts, $diagnostics);
+        } else {
+            $this->retryOrFailGeneration($this->generationJobId, $diagnostics, (int) $job->attempts);
+        }
         Log::error('GenerateSongJob failed', [
             'generation_job_id' => $this->generationJobId,
             'clip_id' => $job->clip_id,
             'reason_code' => 'terminal_provider_or_output_failure',
         ]);
+    }
+
+    private function scheduleContentRetry(GenerationJob $job, array $outbound, array $diagnostics): bool
+    {
+        if (! $this->job || $this->attempts() >= $this->tries) {
+            return false;
+        }
+
+        $scheduled = false;
+        AccountWriteGuard::generationOutput($job->id, function () use ($job, $outbound, $diagnostics, &$scheduled): void {
+            $current = GenerationJob::findOrFail($job->id);
+            $metadata = $current->request_metadata ?? [];
+            if ($current->attempts !== $job->attempts || isset($metadata['song_content_retry'])) {
+                return;
+            }
+            $metadata['song_content_retry'] = [...$outbound, 'type' => 'same', 'result' => 'scheduled', 'attempt' => (int) $job->attempts + 1,
+                'initial_failure' => $diagnostics['finish_reason'] ?? $diagnostics['block_reason']];
+            $metadata['provider_retry_number'] = (int) ($metadata['provider_retry_number'] ?? 1) + 1;
+            $current->update(['request_metadata' => $metadata, 'progress_stage' => 'queued']);
+            $scheduled = true;
+        });
+        if ($scheduled) {
+            $this->release(25);
+        }
+
+        return $scheduled;
     }
 
     public function failed(?\Throwable $exception): void

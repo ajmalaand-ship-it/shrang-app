@@ -45,6 +45,22 @@
                                     </ul>
                                 </details>
                             @endif
+                            @if($outboundAttempts = $job->request_metadata['song_outbound_attempts'] ?? [])
+                                <details>
+                                    <summary>Lyria requests ({{ count($outboundAttempts) }})</summary>
+                                    @if($selection = $job->request_metadata['song_first_lyrics'] ?? null)
+                                        <p>First request · {{ $selection['lines'] }} lines kept</p>
+                                    @endif
+                                    @if($retry = $job->request_metadata['song_content_retry'] ?? null)
+                                        <p>Retry: {{ $retry['type'] }} · {{ $retry['result'] }} @if(!empty($retry['lines'])) · {{ $retry['lines'] }} lines kept @endif</p>
+                                    @endif
+                                    @foreach($outboundAttempts as $attempt)
+                                        <h4>Attempt {{ $attempt['attempt'] }} · {{ $attempt['mode']['model'] }} · {{ $attempt['result'] ?? 'Request recorded' }}</h4>
+                                        <p>Lyrics</p><pre dir="auto" style="white-space:pre-wrap">{{ $attempt['lyrics'] }}</pre>
+                                        <p>Prompt</p><pre dir="auto" style="white-space:pre-wrap">{{ $attempt['prompt'] }}</pre>
+                                    @endforeach
+                                </details>
+                            @endif
                             @php($sentLyrics = $job->request_metadata['lyrics_sent_to_lyria'] ?? null)
                             @if($singing = $job->request_metadata['pashto_singing'] ?? null)
                                 <details>

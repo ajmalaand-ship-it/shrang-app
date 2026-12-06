@@ -133,6 +133,8 @@ Songs usually take 1–2 minutes, covers 20–40 seconds and reels 30–60 secon
 BODY],
         [7, 'lyrics-not-accepted', 'Your lyrics were not accepted', false, <<<'BODY'
 The music AI sometimes refuses lyrics that look like an existing song or contain words it doesn't allow. Your credits are returned. Try changing a few lines, removing names of real artists or songs, and create again.
+
+30-second songs work best with short lyrics. For longer lyrics, choose 60 seconds.
 BODY],
         [7, 'error-message', 'I see an error message', false, <<<'BODY'
 Every error message says what happened, whether your credits are safe, and what to do. Most problems are temporary: press Try again. Failed songs always return your credits. If it keeps failing, contact us and include the song link — it helps us fix it faster.

@@ -25,6 +25,8 @@ final class GenerationOutcome
                 self::window($failed, 'coalesce(completed_at, updated_at, created_at)', $since, $before);
             })->orWhere(function ($song) use ($since, $before) {
                 $song->where('job_class', GenerateSongJob::class)->where('status', '!=', 'failed')
+                    ->where(fn ($q) => $q->whereNull('request_metadata->song_content_retry->result')
+                        ->orWhere('request_metadata->song_content_retry->result', '!=', 'recovered'))
                     ->where('request_metadata->language', 'ps')
                     ->whereIn('request_metadata->requested_duration', [60, 180])
                     ->where('request_metadata->music_generation_attempts[0]->requested_model_id', 'lyria-3.5')

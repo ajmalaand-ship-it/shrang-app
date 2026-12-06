@@ -31,6 +31,10 @@
         "lyrics": "The morning is still\nThe river is bright\n\nWe follow the hill\nAnd wait for the light",
         "prompt": "Create an original song of about 3 minutes (around 180 seconds), a full-length song with intro, verses, chorus, and a bridge.\nLanguage: English\nTitle: Synthetic sample 7\nLyrics:\nThe morning is still\nThe river is bright\n\nWe follow the hill\nAnd wait for the light\nSing the lyrics exactly as written. Do not translate or rewrite them. Do not imitate any existing artist or song.\nTarget duration: about 3 minutes (around 180 seconds), a full-length song with intro, verses, chorus, and a bridge. Up to 3 minutes."
     },
+    "english_long_30s": {
+        "lyrics": "[Verse]\n[Verse 1]\nThe quiet river carries the golden light across the field\n\n[Chorus]\n[Chorus]\nWe follow winding paths beneath the trees and see stars",
+        "prompt": "Create an original song of about 30 seconds.\nLanguage: English\nTitle: Synthetic sample 8\nStart with an instrumental intro of about 5 seconds in the chosen style and energy, then the vocals begin.\nLyrics:\n[Verse]\n[Verse 1]\nThe quiet river carries the golden light across the field\n\n[Chorus]\n[Chorus]\nWe follow winding paths beneath the trees and see stars\nSing the lyrics exactly as written. Do not translate or rewrite them. Do not imitate any existing artist or song.\nTarget duration: about 30 seconds."
+    },
     "bed_music": {
         "lyrics": "",
         "prompt": "Create original instrumental background music. No vocals. No lyrics.\nDuration: up to 3 minutes (180 seconds).\nMood: calm\nPurpose: Background for spoken narration\nCultural/language inspiration: English\nCreative direction: A quiet instrumental bed\nKeep the music smooth, clean, and suitable for use under narration or video. Do not imitate any existing work. Instrumental only, no vocals. Up to 3 minutes."

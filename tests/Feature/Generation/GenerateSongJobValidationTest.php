@@ -342,6 +342,7 @@ class GenerateSongJobValidationTest extends TestCase
         $settings->shouldReceive('get')->with('pashto_pronunciation', [])->andReturn($enableClip ? ['lengths' => [30 => true]] : []);
         $settings->shouldReceive('get')->with('lyria_song_mode')->andReturn('dev_pro_60');
         $settings->shouldReceive('shortIntroEnabled')->andReturn(false)->byDefault();
+        $settings->shouldReceive('get')->with(AdminSettingsService::LYRIC_WORD_LIMITS, [])->andReturn([]);
 
         return $settings;
     }

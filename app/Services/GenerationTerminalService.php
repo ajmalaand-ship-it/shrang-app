@@ -23,6 +23,9 @@ final class GenerationTerminalService
             $diagnostics ??= GenerationFailureDiagnostics::make(GenerationErrorCatalog::code($reasonCode), $reasonCode, (int) $job->attempts);
             $metadata = $job->request_metadata ?? [];
             $metadata['failure'] = $diagnostics;
+            if (isset($metadata['song_content_retry'])) {
+                $metadata['song_content_retry']['result'] = 'failed';
+            }
             $metadata['failed_progress_stage'] = $job->progress_stage === 'queued'
                 ? ($metadata['last_work_stage'] ?? 'queued')
                 : ($job->progress_stage ?? ($job->status === 'pending' ? 'queued' : 'generating'));

@@ -22,9 +22,28 @@
             <div class="sh-field" style="margin:0;"><label class="sh-label" for="usage-capability">Capability</label><select id="usage-capability" name="capability" class="sh-input"><option value="">All</option>@foreach(['song','bed','voice','cover','transcribe','lyrics'] as $capability)<option value="{{ $capability }}" @selected(($filters['capability'] ?? '') === $capability)>{{ ucfirst($capability) }}</option>@endforeach</select></div>
             <div class="sh-field" style="margin:0;"><label class="sh-label" for="usage-status">Status</label><select id="usage-status" name="status" class="sh-input"><option value="">All</option>@foreach(['success','error','timeout'] as $status)<option value="{{ $status }}" @selected(($filters['status'] ?? '') === $status)>{{ ucfirst($status) }}</option>@endforeach</select></div>
             <div class="sh-field" style="margin:0;"><label class="sh-label" for="usage-from">From</label><input id="usage-from" type="date" name="date_from" class="sh-input" value="{{ $filters['date_from'] ?? '' }}"></div><div class="sh-field" style="margin:0;"><label class="sh-label" for="usage-to">To</label><input id="usage-to" type="date" name="date_to" class="sh-input" value="{{ $filters['date_to'] ?? '' }}"></div>
+            <label><input type="hidden" name="exclude_admin_test" value="0"><input type="checkbox" name="exclude_admin_test" value="1" @checked($exclude)> Exclude admin/test accounts</label>
             <button class="sh-btn sh-btn--primary" type="submit">Filter</button><a href="{{ route('admin.ai-usage.index') }}" class="sh-btn sh-btn--ghost">Clear</a>
         </form>
     </div></div>
+    <div class="sh-card" style="margin-bottom:1.5rem;">
+        <div class="sh-card__header">Song refusals · Last 7 days</div>
+        <div class="sh-card__body">
+            <p>Recovered by retry · Same prompt {{ $recovered['same'] }} · Shortened lyrics {{ $recovered['shortened'] }}</p>
+            <table class="admin-page__table">
+                <thead><tr><th>Length</th><th>Model</th><th>Provider rejections</th></tr></thead>
+                <tbody>
+                @forelse($refusals as $length => $models)
+                    @foreach($models as $model => $count)
+                        <tr><td>{{ is_numeric($length) ? $length.'s' : $length }}</td><td>{{ $model }}</td><td>{{ $count }}</td></tr>
+                    @endforeach
+                @empty
+                    <tr><td colspan="3">No song refusals in this period.</td></tr>
+                @endforelse
+                </tbody>
+            </table>
+        </div>
+    </div>
     <div class="sh-card">
         <div class="sh-card__header">Real job errors <span class="sh-badge">{{ $outcomes->total() }}</span></div>
         <div class="sh-card__body" style="overflow-x:auto">

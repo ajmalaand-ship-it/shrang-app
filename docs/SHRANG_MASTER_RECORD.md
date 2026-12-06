@@ -2,11 +2,43 @@
 
 **Purpose:** The current factual record of Shrang development and operation.
 
-**Last updated:** 2026-12-06 UTC (owner-approved Step 17 support and Help save point).
+**Last updated:** 2026-12-06 UTC (owner-confirmed song save point).
 
 **Verified baseline before Step 13:** `0283a51d679d7e265688ddc0e80cd33295e08ee6`. The Step 13 completion commit contains the changes reviewed below.
 
-**Verified through Git commit:** `4a844a9155c08f1e7b8c312e4cb6996812a9f62f` (starting commit for the owner-approved support and Help save point recorded below).
+**Verified through Git commit:** `636b32e` (starting commit of the owner-approved song save point below).
+
+## 2026-12-06 UTC — Owner-confirmed song save point
+
+Ajmal confirmed that a long Urdu poem used two lines in a 30-second song, generated without a refusal and sounded good. A separate long poem preselected three minutes. Ajmal asked to remove the Studio shortening note and authorized one local save-point commit for the deployed song package.
+
+The Studio note and its test assertion were removed. New clip metadata retains the exact shortened text used for Reel lyric timing. Whole-stanza selection and the Create note, smart default length, same-text RECITATION retry, Admin Jobs outbound requests and AI Usage account exclusion remain in use. Both approved prompt fixtures match the last deployment byte for byte.
+
+The note-removal candidate passed 89 focused PHP tests with 2,049 assertions and all 66 core smoke checks with isolated SQLite memory and fake provider and payment transports. The deployed files are verified against the candidate. Both workers restarted and were active on PIDs 1672108 and 1672109. The save-point manifest and verification evidence are retained privately in `/home/shrang/worktree-evidence/song-save-point/`. No migration or Product Gate closure.
+
+## 2026-12-06 UTC — 30-second whole-stanza selection deployed
+
+Ajmal refined the 30-second lyric selection to keep the longest opening sequence of complete stanzas whose combined words fit the configured guide. Blank lines separate stanzas. If the first lyric stanza itself exceeds the guide, Shrang keeps whole lines from that stanza and always retains at least its first lyric line. Create computes the same kept-line count as the worker. Studio, Reel timing and saved original lyrics continue to use the existing first-request selection records.
+
+Only the approved `english_long_30s` sample changed. The other nine sample blocks and the separate Pashto Rule 3 fixture remained byte-for-byte identical. Verification passed 89 focused PHP tests with 2,053 assertions, JavaScript stanza and fallback cases, and 66 candidate and live smoke checks. Live smoke recorded 1,469 PHP assertions in isolated SQLite memory with fake providers and payments. The deployed candidate came from local HEAD `636b32e` plus the prior live working changes. The temporary archive was removed. Both queue workers restarted and were active on PIDs 1666444 and 1666445. Private evidence is under `/home/shrang/worktree-evidence/song-stanza-selection/`. The changes are uncommitted. No Product Gate closes.
+
+## 2026-12-06 UTC — 30-second first-request lyric selection deployed
+
+Ajmal approved moving 30-second lyric shortening to the first Lyria request. When the full text exceeds the configured 30-second guide, Shrang sends the first whole lines that fit, with stanza breaks and section labels belonging to those lines. It keeps the whole first lyric line if that line exceeds the guide. The same song path handles authored and Write for me lyrics. Shrang preserves the original text, Studio displays how many lines it used, Reel timing reads the exact outbound lyric text for shortened audio, and Admin Jobs retains each outbound prompt and lyric block. The 60- and 180-second provider requests and fitting 30-second requests are unchanged.
+
+The non-blocking 30-second Create note shows the kept-line count and offers 60 seconds or lyric editing. Create and the worker count the same Unicode word runs so the preview agrees with the worker. Contiguous unspaced letters count as one run. New explicit RECITATION recoveries reuse the exact outbound prompt after 25 seconds under the existing reservation and queue-attempt budget. The shortened-retry branch was removed. Historical shortened-retry records remain readable.
+
+The approved stable prompt fixture adds only `english_long_30s`. All nine earlier sample blocks and the separate Pashto Rule 3 fixture matched byte for byte. The archive-based candidate started from `636b32e` plus the previous deployed working changes. It was removed after publishing the explicit file list and preserving evidence privately under `/home/shrang/worktree-evidence/song-first-lyrics/`. No migration was needed. At publication the generation queue was idle. Both workers restarted on PIDs 1661099 and 1661100. Verification passed 88 focused tests with 2,051 assertions, the JavaScript word-count checks, and 66 candidate and live smoke checks with 1,467 live smoke PHP assertions. Smoke used isolated SQLite memory and fake providers and payment transport. The changes are uncommitted. No Product Gate closes.
+
+## 2026-12-06 UTC — Song refusal recovery deployed
+
+Ajmal approved the Part 0 diagnosis and the bounded Gate 3 follow-up for song refusals. In the verified real-user cohort, the 30-second Clip model refused 18 of 33 jobs across nine distinct texts. All nine exceeded the 30-second word guide. The first provider request is preserved by the approved prompt fixtures.
+
+An explicit Lyria RECITATION finish or block can trigger one automatic recovery within the existing queue-attempt budget. Safety-related and unspecified blocks are excluded from recovery. For a 30-second job above the configured guide, the retry uses the first whole lines that fit, retaining their stanza structure. The first sung line stays whole even if it exceeds the guide. Other eligible songs retry the identical provider prompt with a 25-second delay. The reservation follows the same song job. Durable success is marked recovered and a terminal refusal releases the hold. Admin Jobs stores exact outbound lyrics and prompt per attempt. Studio preserves the full authored lyrics and shows the kept-line note, and Reel lyric timing uses the shortened audio's lyric text.
+
+Create v2 preselects the shortest available length that fits the configured word guide and honors an explicit choice. An over-guide 30-second selection displays the non-blocking 60-second and editing options. The progress refusal tip retains the Help link. AI Usage reports seven-day terminal refusals by requested length and model and counts same-prompt and shortened recoveries. Its default-on account filter excludes admin and flagged test accounts. Admin Users has a Test account checkbox.
+
+The archive-based candidate started at local HEAD `636b32e`, served this package only, and was removed after verified publication. Migration `2026_12_06_200000_add_test_account_flag_and_lyrics_help` ran in batch 39, marked the verified test account and appended the approved Help line. No generation job was active at publication. Both workers restarted and were active on replacement PIDs 1655117 and 1655118. Verification passed 86 focused tests and 1,958 assertions, byte-identical prompt fixtures and 66 candidate and live smoke checks. Live smoke reported 1,374 PHP assertions with isolated SQLite memory and fake AI and payment transports. Private evidence is retained under `/home/shrang/worktree-evidence/song-refusal-recovery/`. The deployed changes are uncommitted. No Product Gate closes.
 
 ## 2026-12-06 UTC — Owner-approved Step 17 support and Help save point
 

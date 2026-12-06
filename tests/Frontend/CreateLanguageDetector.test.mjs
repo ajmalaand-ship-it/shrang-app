@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {execFileSync} from 'node:child_process';
-import {countLyricsWords, detectLyricsScript, isMismatch} from '../../resources/js/create-language-detector.js';
+import {countLyricsWords, fittingLyricLines, detectLyricsScript, isMismatch} from '../../resources/js/create-language-detector.js';
 
 // PHP owns the configuration; both implementations exercise the same cases.
 const root = new URL('../../', import.meta.url);
@@ -24,3 +24,9 @@ assert.equal(countLyricsWords('یہ ایک خوبصورت شام ہے۔'), 5);
 assert.equal(countLyricsWords('هَذِهِ أُغْنِيَةٌ، جَمِيلَةٌ!'), 3);
 assert.equal(countLyricsWords('[Instrumental break] こんにちは 世界'), 2);
 assert.equal(countLyricsWords('[Bridge] … [Pre-Chorus]'), 0);
+
+assert.equal(fittingLyricLines('[Verse 1]\r\nA long first line with more words\r\n\r\n[Chorus]\r\nShort next line', 5), 1);
+
+const stanzas = '[Verse 1]\r\nOne two\r\nThree four\r\n \t\r\n[Chorus]\r\nFive six\r\nSeven eight nine';
+assert.equal(fittingLyricLines(stanzas, 6), 2);
+assert.equal(fittingLyricLines(stanzas, 3), 1);
