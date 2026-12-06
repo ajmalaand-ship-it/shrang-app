@@ -40,6 +40,8 @@ class DashboardController extends Controller
             'ar' => 'Arabic', 'hi' => 'Hindi', 'en' => 'English',
         ];
 
-        return view('pages.dashboard.index', compact('clips', 'langNames', 'filter', 'counts'));
+        $fileRetention = app(\App\Services\FileRetention::class)->view();
+
+        return view('pages.dashboard.index', compact('clips', 'langNames', 'filter', 'counts', 'fileRetention'));
     }
 }

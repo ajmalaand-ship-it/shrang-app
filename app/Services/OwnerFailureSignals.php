@@ -48,6 +48,10 @@ class OwnerFailureSignals
                 $issues['queue_unresolved'] = implode("\n", $stuck['queue_unresolved']);
             }
             $issues += app(OwnerGenerationFailureSignal::class)->collect();
+            $retention = app(FileRetention::class);
+            if ($retention->options()['enabled'] && ($retention->state()['stopped'] ?? false)) {
+                $issues['file_expiry'] = 'File expiry stopped after repeated errors. Review the last run in Admin Settings.';
+            }
         } catch (\Throwable) {
             $issues['runtime'] = 'The application could not read its database or generation health information.';
         }

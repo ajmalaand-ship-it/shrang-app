@@ -15,7 +15,7 @@ class DownloadController extends Controller
     public function show(Request $request, MediaAsset $asset): JsonResponse
     {
         $clip = $asset->clip;
-        if (! $clip) {
+        if (! $clip || $clip->filesUnavailable()) {
             abort(404);
         }
         abort_unless($asset->lifecycle_status === 'ready' && ! $asset->is_temp, 404);

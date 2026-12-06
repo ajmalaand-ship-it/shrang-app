@@ -11,7 +11,7 @@ final class ClipShareService
     {
         abort_unless(preg_match('/\A[a-f0-9]{24}\z/', $token), 404);
 
-        return Clip::where('share_token', $token)->where('status', 'ready')->where('moderation_status', 'active')
+        return Clip::where('share_token', $token)->whereNull('file_expiry_started_at')->whereNull('files_expired_at')->where('status', 'ready')->where('moderation_status', 'active')
             ->whereHas('user', fn ($q) => $q->where('is_active', true))->firstOrFail();
     }
 
@@ -21,7 +21,7 @@ final class ClipShareService
             $owner = AccountWriteGuard::lock((string) $clip->user_id);
             abort_unless($owner->is_active, 404);
             $clip = Clip::whereKey($clip->id)->lockForUpdate()->firstOrFail();
-            abort_unless($clip->status === 'ready' && $clip->moderation_status === 'active', 404);
+            abort_unless(! $clip->filesUnavailable() && $clip->status === 'ready' && $clip->moderation_status === 'active', 404);
             if ($clip->visibility === 'public') {
                 return route('player.show', $clip->slug);
             }

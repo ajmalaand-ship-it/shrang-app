@@ -45,7 +45,7 @@
         <div class="dashboard-grid">
             @foreach($clips as $clip)
             @php
-                $assets    = $clip->mediaAssets->keyBy('type');
+                $assets    = $clip->filesUnavailable() ? collect() : $clip->mediaAssets->keyBy('type');
                 $cover     = $assets->get('cover_image');
                 $audio     = $assets->get('song_audio') ?? $assets->get('bed_audio') ?? $assets->get('uploaded_audio');
                 $reel      = $assets->get('reel_video');
@@ -105,6 +105,8 @@
                         <span class="sh-badge dashboard-clip__vis-badge dashboard-clip__vis-badge--{{ $clip->visibility }}">{{ ucfirst($clip->visibility) }}</span>
                     </div>
 
+                    <x-clip-file-expiry :clip="$clip" :retention="$fileRetention"
+                        :download="$clip->allow_download ? $audio?->download_url : null" />
                     {{-- Actions --}}
 
                 </div>

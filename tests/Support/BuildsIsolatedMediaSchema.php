@@ -151,6 +151,8 @@ trait BuildsIsolatedMediaSchema
             $table->timestamp('updated_at')->nullable();
         });
 
+        (require database_path('migrations/2026_12_06_080000_add_clip_file_expiry.php'))->up();
+
         Schema::create('credit_packages', function (Blueprint $table): void {
             $table->uuid('id')->primary();
             $table->string('name');

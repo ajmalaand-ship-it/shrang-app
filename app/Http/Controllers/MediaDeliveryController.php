@@ -19,7 +19,7 @@ class MediaDeliveryController extends Controller
         $storageKey = $this->normalizedStorageKey($path);
 
         $asset = MediaAsset::query()
-            ->with('clip:id,user_id,status,visibility,allow_download,moderation_status')
+            ->with('clip:id,user_id,status,visibility,allow_download,moderation_status,file_expiry_started_at,files_expired_at')
             ->where('storage_key', $storageKey)
             ->whereIn('storage_disk', [config('media.public_disk'), config('media.private_disk')])
             ->where('is_temp', false)
@@ -44,6 +44,7 @@ class MediaDeliveryController extends Controller
     {
         $storageKey = $this->normalizedStorageKey((string) $asset->storage_key);
         $clip = $asset->clip;
+        abort_if($clip?->filesUnavailable(), 404);
         $isReadyPublic = $clip?->visibility === 'public' && $clip->status === 'ready' && $clip->moderation_status === 'active';
         $isPrivateOwner = $clip?->visibility === 'private'
             && $request->user()?->getAuthIdentifier() === $clip->user_id;

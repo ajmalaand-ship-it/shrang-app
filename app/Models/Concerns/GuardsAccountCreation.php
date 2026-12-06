@@ -13,6 +13,13 @@ trait GuardsAccountCreation
         return DB::transaction(function () use ($query) {
             AccountWriteGuard::lock((string) $this->user_id);
 
+            if ($clipId = $this->getAttribute('clip_id')) {
+                $clip = \App\Models\Clip::find($clipId);
+                if ($clip?->filesUnavailable()) {
+                    throw \Illuminate\Validation\ValidationException::withMessages(['clip' => 'This clip’s files are no longer available.']);
+                }
+            }
+
             return parent::performInsert($query);
         });
     }

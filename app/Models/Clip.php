@@ -14,7 +14,7 @@ class Clip extends Model
 
     use HasUuids;
 
-    protected $hidden = ['share_token'];
+    protected $hidden = ['share_token', 'file_expiry_manifest'];
 
     protected $fillable = [
         'user_id', 'title', 'lyrics_input', 'language',
@@ -29,6 +29,12 @@ class Clip extends Model
 
     protected $casts = [
         'ai_metadata' => 'array',
+        'file_retention_reset_at' => 'datetime',
+        'file_retention_exempt' => 'boolean',
+        'file_expiry_started_at' => 'datetime',
+        'files_expired_at' => 'datetime',
+        'file_expiry_reminded_at' => 'datetime',
+        'file_expiry_manifest' => 'array',
         'allow_download' => 'boolean',
         'moderated_at' => 'datetime',
     ];
@@ -104,8 +110,23 @@ class Clip extends Model
         return $this->hasMany(ClipReport::class, 'reported_clip_id');
     }
 
+    protected static function booted(): void
+    {
+        static::updated(function (Clip $clip): void {
+            if ($clip->wasChanged(['visibility', 'allow_shrang_feature', 'moderation_status'])) {
+                \Illuminate\Support\Facades\DB::afterCommit(fn () => app(\App\Services\FileRetention::class)->syncExemptions());
+            }
+        });
+    }
+
+    public function filesUnavailable(): bool
+    {
+        return $this->file_expiry_started_at !== null || $this->files_expired_at !== null;
+    }
+
     public function scopePubliclyAvailable($query)
     {
-        return $query->where('visibility', 'public')->where('status', 'ready')->where('moderation_status', 'active');
+        return $query->where('visibility', 'public')->where('status', 'ready')->where('moderation_status', 'active')
+            ->whereNull('file_expiry_started_at')->whereNull('files_expired_at');
     }
 }

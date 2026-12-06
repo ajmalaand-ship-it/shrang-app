@@ -9,9 +9,7 @@ class SitemapController extends Controller
 {
     public function index(): Response
     {
-        $clips = Clip::where('visibility', 'public')
-            ->where('status', 'ready')
-            ->where('moderation_status', 'active')
+        $clips = Clip::query()->publiclyAvailable()
             ->whereNotNull('slug')
             ->orderByDesc('updated_at')
             ->get(['slug', 'updated_at']);
