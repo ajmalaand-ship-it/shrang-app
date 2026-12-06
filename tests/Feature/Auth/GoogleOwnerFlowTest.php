@@ -40,9 +40,10 @@ final class GoogleOwnerFlowTest extends TestCase
     {
         parent::setUp();
         $this->assertIsolatedTestDatabase();
-        config(['app.key' => str_repeat('G', 32), 'view.compiled' => '/tmp/shrang-google-owner-views', 'services.google.client_id' => 'synthetic-client']);
-        if (! is_dir('/tmp/shrang-google-owner-views')) {
-            mkdir('/tmp/shrang-google-owner-views', 0700);
+        $viewPath = sys_get_temp_dir().'/shrang-google-owner-views';
+        config(['app.key' => str_repeat('G', 32), 'view.compiled' => $viewPath, 'services.google.client_id' => 'synthetic-client']);
+        if (! is_dir($viewPath)) {
+            mkdir($viewPath, 0700);
         }
         $this->rebuildIsolatedMediaSchema();
         (require database_path('migrations/2026_05_24_133637_create_credit_transactions_table.php'))->up();

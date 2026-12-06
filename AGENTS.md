@@ -103,7 +103,6 @@ Stop and ask Ajmal if:
 
 Keep these owner-approved local files outside task diffs and commits. Their presence alone does not trigger the dirty-file stop.
 
-- `tests/Feature/Auth/GoogleOwnerFlowTest.php` and `tests/Feature/Auth/GooglePasswordHelpTest.php` local edits
 - `.claude/settings.local.json`
 - The existing protected local environment backup
 

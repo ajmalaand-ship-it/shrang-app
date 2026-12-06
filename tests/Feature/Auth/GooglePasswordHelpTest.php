@@ -34,9 +34,10 @@ final class GooglePasswordHelpTest extends TestCase
     {
         parent::setUp();
         $this->assertIsolatedTestDatabase();
-        config(['app.key' => str_repeat('P', 32), 'view.compiled' => '/tmp/shrang-google-password-views', 'analytics.posthog_token' => null, 'logging.default' => 'null']);
-        if (! is_dir('/tmp/shrang-google-password-views')) {
-            mkdir('/tmp/shrang-google-password-views', 0700);
+        $viewPath = sys_get_temp_dir().'/shrang-google-password-views';
+        config(['app.key' => str_repeat('P', 32), 'view.compiled' => $viewPath, 'analytics.posthog_token' => null, 'logging.default' => 'null']);
+        if (! is_dir($viewPath)) {
+            mkdir($viewPath, 0700);
         }
         Schema::dropAllTables();
         foreach (glob(database_path('migrations/*.php')) as $path) {
