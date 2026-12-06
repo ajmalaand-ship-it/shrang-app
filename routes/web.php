@@ -54,7 +54,17 @@ Route::get('/lang/{code}', [LanguageController::class, 'switch'])->name('lang.sw
 Route::get('/about', fn () => view('pages.static.about'))->name('about');
 Route::get('/how-it-works', fn () => view('pages.static.how-it-works'))->name('how-it-works');
 Route::get('/pricing', fn () => view('pages.static.pricing'))->name('pricing');
-Route::get('/faq', fn () => view('pages.static.faq'))->name('faq');
+Route::redirect('/faq', '/help', 301)->name('faq');
+Route::get('/help', [\App\Http\Controllers\HelpController::class, 'index'])->name('help.index');
+Route::prefix('/help/helper')->name('help.helper.')->controller(\App\Http\Controllers\HelpHelperController::class)->group(function () {
+    Route::post('/ask', 'ask')->middleware('throttle:60,1')->name('ask');
+    Route::post('/contact', 'contact')->middleware('throttle:20,1')->name('contact');
+    Route::patch('/{id}/feedback', 'feedback')->whereUuid('id')->middleware('throttle:30,1')->name('feedback');
+});
+Route::get('/help/errors/{key}', [\App\Http\Controllers\HelpController::class, 'error'])->name('help.error');
+Route::get('/help/{topic}', [\App\Http\Controllers\HelpController::class, 'topic'])->name('help.topic');
+Route::get('/help/{topic}/{article}', [\App\Http\Controllers\HelpController::class, 'article'])->name('help.article');
+Route::post('/help/{topic}/{article}/helpful', [\App\Http\Controllers\HelpController::class, 'vote'])->name('help.vote');
 Route::get('/terms', fn () => view('pages.static.terms'))->name('terms');
 Route::get('/privacy', fn () => view('pages.static.privacy'))->name('privacy');
 Route::match(['get', 'post'], '/feature-permission/{review}/{choice}', [\App\Http\Controllers\FeaturePermissionController::class, 'answer'])
@@ -121,6 +131,7 @@ Route::middleware(['auth'])->group(function () {
 
     Route::get('/studio/{clip}', [ClipController::class, 'show'])->name('studio.show');
     Route::post('/studio/{clip}/share-link', [ClipController::class, 'shareLink'])->middleware('throttle:30,1')->middleware(\App\Http\Middleware\RequireClipFilesAvailable::class)->name('studio.share');
+    Route::delete('/studio/{clip}/share-link', [ClipController::class, 'stopSharing'])->middleware('throttle:30,1')->name('studio.share.stop');
     Route::patch('/studio/{clip}/feature-permission', [ClipController::class, 'featurePermission'])->name('studio.feature-permission');
     Route::patch('/studio/{clip}/rename', [ClipController::class, 'rename'])->name('studio.rename');
     Route::post('/studio/{clip}/audio/regenerate', [AudioController::class, 'regenerate'])->middleware(['verified.generation', \App\Http\Middleware\RequireCurrentLegalAcceptance::class])->middleware(\App\Http\Middleware\RequireClipFilesAvailable::class)->name('studio.audio.regenerate');

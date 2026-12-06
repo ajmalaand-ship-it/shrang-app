@@ -320,7 +320,7 @@ function initCreateV2(root) {
             const previous = lyrics.value;
             writing = true; error.hidden = true; syncWriter();
             const controller = new AbortController(); const timer = setTimeout(() => controller.abort(), (writerTimeouts[snapshot.song_length] + writerTimeoutMargin) * 1000);
-            let publicFailure = '';
+            let publicFailure = null;
             try {
                 const response = await fetch(root.dataset.lyricsUrl, {
                     method: 'POST', signal: controller.signal, credentials: 'same-origin',
@@ -328,7 +328,7 @@ function initCreateV2(root) {
                     body: JSON.stringify(snapshot),
                 });
                 const result = await response.json();
-                if (!response.ok && typeof result.error_code === 'string' && typeof result.message === 'string') publicFailure = result.message;
+                if (!response.ok && typeof result.error_code === 'string' && typeof result.message === 'string') publicFailure = result;
                 if (!response.ok || typeof result.lyrics !== 'string' || !result.lyrics.trim()) throw new Error('lyrics_unavailable');
                 if (selectedLanguage() !== snapshot.language || Number(selectedLength()) !== snapshot.song_length || lyrics.value !== previous || topic.value.trim() !== snapshot.topic || style.value !== snapshot.style || direction.value !== snapshot.creative_direction || bedMode) throw new Error('context_changed');
                 // The page can predate an Admin limit edit; use the current server limit.
@@ -346,7 +346,15 @@ function initCreateV2(root) {
                 lyrics.dispatchEvent(new Event('input', {bubbles: true}));
                 lyrics.focus();
             } catch {
-                error.textContent = publicFailure || writerText.error; error.hidden = false;
+                error.textContent = publicFailure?.message || writerText.error;
+                const helpUrl = publicFailure?.help_url || error.dataset.defaultHelp;
+                if (helpUrl && error.dataset.helpLabel) {
+                    const link = document.createElement('a');
+                    link.href = helpUrl;
+                    link.textContent = error.dataset.helpLabel;
+                    error.append(' ', link);
+                }
+                error.hidden = false;
             } finally {
                 clearTimeout(timer); writing = false; syncWriter(); persist();
             }

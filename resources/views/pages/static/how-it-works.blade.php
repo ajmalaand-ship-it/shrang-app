@@ -1,6 +1,7 @@
 @extends('layouts.public')
 @section('title', 'How It Works')
 @section('content')
+@php($languages = app(\App\Services\LanguageService::class)->generationLanguages())
 <div class="sh-page-wrap sh-page-wrap--narrow">
     <div style="margin-bottom:2rem;">
         <h1 class="sh-heading">How It Works</h1>
@@ -12,13 +13,13 @@
 <div class="sh-card"><div class="sh-card__body" style="display:flex;gap:1.5rem;align-items:flex-start;">
 <div style="font-size:2rem;flex-shrink:0;">✍️</div>
 <div><h3 class="sh-heading--sm" style="margin-bottom:0.5rem;">Step 1 — Write Your Poetry</h3>
-<p class="sh-text-muted">Enter your poem, lyrics, or any creative text in any supported language. Shrang understands Pashto, Dari, Urdu, Arabic, Hindi, and English — including right-to-left scripts.</p></div>
+<p class="sh-text-muted">Paste your poem or lyrics, or choose Write for me and describe your idea. Shrang supports {{ count($languages) }} languages: {{ implode(', ', array_column($languages, 'english')) }}.</p></div>
 </div></div>
 
 <div class="sh-card"><div class="sh-card__body" style="display:flex;gap:1.5rem;align-items:flex-start;">
 <div style="font-size:2rem;flex-shrink:0;">🎵</div>
 <div><h3 class="sh-heading--sm" style="margin-bottom:0.5rem;">Step 2 — Choose Your Style</h3>
-<p class="sh-text-muted">Select the language and let Shrang handle the rest. Our AI understands cultural musical traditions and creates music that fits your words naturally.</p></div>
+<p class="sh-text-muted">Choose a language, style and voice, and pick a length of 30 seconds, 60 seconds or 3 minutes. Our AI understands cultural musical traditions and creates music that fits your words naturally.</p></div>
 </div></div>
 
 <div class="sh-card"><div class="sh-card__body" style="display:flex;gap:1.5rem;align-items:flex-start;">
@@ -36,7 +37,7 @@
 <div class="sh-card"><div class="sh-card__body" style="display:flex;gap:1.5rem;align-items:flex-start;">
 <div style="font-size:2rem;flex-shrink:0;">📤</div>
 <div><h3 class="sh-heading--sm" style="margin-bottom:0.5rem;">Step 5 — Share & Download</h3>
-<p class="sh-text-muted">Download your song as an MP3, share it with a link, create a reel for social media ({{ $pricing['credit_cost_reel']===0 ? __('ui.pricing_live.free') : __('ui.pricing_live.credits',['credits'=>$pricing['credit_cost_reel']]) }} · {{ __('ui.pricing_live.daily',['limit'=>$pricing['reel_daily_limit']]) }}), or publish it to the Shrang Discover page for the community to enjoy.</p></div>
+<p class="sh-text-muted">Download your song as an MP3, share a private link, or create a reel for social media ({{ $pricing['credit_cost_reel']===0 ? __('ui.pricing_live.free') : __('ui.pricing_live.credits',['credits'=>$pricing['credit_cost_reel']]) }} · {{ __('ui.pricing_live.daily',['limit'=>$pricing['reel_daily_limit']]) }}).</p></div>
 </div></div>
 </div>
 

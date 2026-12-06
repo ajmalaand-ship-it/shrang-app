@@ -38,6 +38,13 @@
         root.querySelectorAll('[data-busy]').forEach(node => { node.hidden = !active; });
         find('[data-failure]').hidden = state.status !== 'failed';
         find('[data-failure-message]').textContent = state.failure_presentation?.message || '';
+        const help = find('[data-failure-help]');
+        if (help) {
+            const url = state.failure_presentation?.help_url;
+            help.hidden = !url;
+            if (url) help.href = url;
+            else help.removeAttribute('href');
+        }
         const credits = find('[data-released]');
         credits.textContent = state.failure_presentation?.credits_message || '';
         credits.hidden = !credits.textContent;

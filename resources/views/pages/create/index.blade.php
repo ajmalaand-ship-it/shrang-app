@@ -5,6 +5,11 @@
 @if($errors->has('accept_legal'))
     <p class="sh-notice sh-notice--danger" role="alert">{{ $errors->first('accept_legal') }}</p>
 @endif
+@if(($createV2 ?? false) && $errors->has('credits'))
+    <p class="sh-notice sh-notice--danger" role="alert">{{ $errors->first('credits') }}
+        @if(session('generation_error_help')) <a href="{{ session('generation_error_help') }}">{{ __('help.how_to_fix') }}</a> @endif
+    </p>
+@endif
 @if($createV2 ?? false)
     @include('pages.create.partials.v2')
 @else
@@ -19,7 +24,9 @@
         <div class="sh-notice sh-notice--success">{{ session('success') }}</div>
     @endif
     @if($errors->has('credits'))
-        <div class="sh-notice sh-notice--danger">{{ $errors->first('credits') }}</div>
+        <div class="sh-notice sh-notice--danger">{{ $errors->first('credits') }}
+            @if(session('generation_error_help')) <a href="{{ session('generation_error_help') }}">{{ __('help.how_to_fix') }}</a> @endif
+        </div>
     @endif
 
 

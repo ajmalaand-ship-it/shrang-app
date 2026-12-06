@@ -94,7 +94,7 @@
                     <p class="create-v2__lyrics-meta"><span id="create-v2-topic-count">0</span> / {{ app(\App\Services\AdminSettingsService::class)->lyricsTopicMaxChars() }}</p>
                     <div class="create-v2__writer-lengths" role="group" aria-label="Lyrics song length">@foreach([30=>'30s',60=>'60s',180=>'3 min'] as $seconds=>$label)<button type="button" class="sh-btn sh-btn--secondary" data-writer-length="{{ $seconds }}" aria-pressed="{{ $initialLength === $seconds ? 'true' : 'false' }}">{{ $label }}</button>@endforeach</div>
                     <button type="button" class="sh-btn sh-btn--primary" id="create-v2-write"><span class="create-v2__spinner" data-writing-spinner hidden aria-hidden="true"></span><span data-writing-text></span></button>
-                    <p id="create-v2-writer-error" class="create-v2__inline-error" role="alert" hidden></p>
+                    <p id="create-v2-writer-error" data-help-label="{{ __('help.how_to_fix') }}" data-default-help="{{ route('help.error', 'unexpected_error') }}" class="create-v2__inline-error" role="alert" hidden></p>
                 </div>
                 @endif
                 <div id="create-v2-lyrics-editor">

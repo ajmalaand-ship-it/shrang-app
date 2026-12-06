@@ -110,7 +110,9 @@ class ReelController extends Controller
             app(GenerationTerminalService::class)->fail($genJob->id, 'billing_reservation_failed', null,
                 GenerationFailureDiagnostics::make($code, $code, 0));
 
-            return redirect()->route('studio.show', $clip)->withErrors(['credits' => $billing['message']]);
+            return redirect()->route('studio.show', $clip)
+                ->with('generation_error_help', \App\Services\GenerationErrorCatalog::helpUrl($code))
+                ->withErrors(['credits' => $billing['message']]);
         }
         try {
             if ($selection) {

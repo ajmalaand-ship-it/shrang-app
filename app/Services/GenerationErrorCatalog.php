@@ -79,6 +79,11 @@ final class GenerationErrorCatalog
         return self::OUTPUT_MESSAGES[$output][$code] ?? self::MESSAGES[$code][0];
     }
 
+    public static function helpUrl(?string $code, ?string $output = null): string
+    {
+        return route('help.error', ['key' => self::code($code)] + ($output === 'cover' ? ['output' => $output] : []));
+    }
+
     public static function admin(?string $code): string
     {
         return self::MESSAGES[self::code($code)][1];

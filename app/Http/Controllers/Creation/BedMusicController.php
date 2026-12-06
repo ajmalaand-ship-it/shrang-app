@@ -62,6 +62,7 @@ class BedMusicController extends Controller
                 GenerationFailureDiagnostics::make($code, $code, 0));
 
             return redirect()->route('create')
+                ->with('generation_error_help', \App\Services\GenerationErrorCatalog::helpUrl($code))
                 ->withErrors(['credits' => $billing['message']]);
         }
 

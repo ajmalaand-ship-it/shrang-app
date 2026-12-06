@@ -149,7 +149,7 @@
             <a href="{{ route('how-it-works') }}" class="sh-nav__drawer-link">{{ __('ui.nav.how_it_works') }}</a>
             <a href="{{ route('discover') }}" class="sh-nav__drawer-link">{{ __('ui.nav.discover') }}</a>
             <a href="{{ route('pricing') }}" class="sh-nav__drawer-link">{{ __('ui.nav.pricing') }}</a>
-            <a href="{{ route('faq') }}" class="sh-nav__drawer-link">{{ __('ui.nav.faq') }}</a>
+            <a href="{{ route('help.index') }}" class="sh-nav__drawer-link">{{ __('help.title') }}</a>
             <div class="sh-nav__drop-divider"></div>
             <a href="{{ route('login') }}" class="sh-nav__drawer-link">{{ __('ui.nav.login') }}</a>
             <a href="{{ route('register') }}" class="sh-btn sh-btn--primary sh-btn--sm" style="margin-top:0.5rem;">{{ __('ui.nav.start_free') }}</a>

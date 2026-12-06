@@ -28,6 +28,12 @@
         const failure = root.querySelector('[data-cover-failure]');
         failure.hidden = !state.automatic_failure_message;
         failure.textContent = state.automatic_failure_message || '';
+        const help = root.querySelector('[data-cover-failure-help]');
+        if (help) {
+            help.hidden = !state.automatic_failure_help_url;
+            if (state.automatic_failure_help_url) help.href = state.automatic_failure_help_url;
+            else help.removeAttribute('href');
+        }
         root.querySelectorAll('[data-new-cover]').forEach(button => {button.disabled = state.active; const price = button.querySelector('[data-cover-button-cost]'); if(price) price.textContent=' · '+(state.cost===0?labels.free:labels.credit_amount.replace(':credits',state.cost));});
         form.querySelector('[name=quoted_cost]').value = state.cost;
         root.querySelector('[data-cover-price]').textContent = labels.price.replace(':credits', state.cost).replace(':balance', Math.max(0, state.spendable - state.cost));

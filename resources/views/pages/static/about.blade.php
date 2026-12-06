@@ -1,6 +1,7 @@
 @extends('layouts.public')
 @section('title', 'About Shrang')
 @section('content')
+@php($languages = app(\App\Services\LanguageService::class)->generationLanguages())
 <div class="sh-page-wrap sh-page-wrap--narrow">
     <div style="margin-bottom:2rem;">
         <h1 class="sh-heading">About Shrang</h1>
@@ -14,14 +15,11 @@
 </div></div>
 
 <div class="sh-card" style="margin-bottom:1.5rem;"><div class="sh-card__body">
-<h2 class="sh-heading--sm" style="margin-bottom:1rem;">Languages We Support</h2>
+<h2 class="sh-heading--sm" style="margin-bottom:1rem;">{{ count($languages) }} Languages We Support</h2>
 <div style="display:flex;gap:0.75rem;flex-wrap:wrap;margin-top:0.75rem;">
-<span class="sh-badge sh-badge--lang">پښتو Pashto</span>
-<span class="sh-badge sh-badge--lang">دری Dari</span>
-<span class="sh-badge sh-badge--lang">اردو Urdu</span>
-<span class="sh-badge sh-badge--lang">العربية Arabic</span>
-<span class="sh-badge sh-badge--lang">हिन्दी Hindi</span>
-<span class="sh-badge sh-badge--lang">English</span>
+@foreach($languages as $language)
+<span class="sh-badge sh-badge--lang">{{ $language['native'] }}{{ $language['native'] !== $language['english'] ? ' '.$language['english'] : '' }}</span>
+@endforeach
 </div>
 </div></div>
 

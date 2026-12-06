@@ -55,7 +55,7 @@
             </div>
             <div class="pub-footer__col">
                 <h4>{{ __('ui.footer.support') }}</h4>
-                <a href="{{ route('faq') }}">{{ __('ui.footer.faq') }}</a>
+                <a href="{{ route('help.index') }}">{{ __('help.title') }}</a>
                 <a href="{{ route('support') }}">{{ __('ui.footer.contact') }}</a>
                 <a href="{{ route('about') }}">{{ __('ui.footer.public_about') }}</a>
             </div>

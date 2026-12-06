@@ -243,8 +243,20 @@ with sync_playwright() as p:
             target=guest.new_page();response=target.goto(args.origin+'/account',wait_until='domcontentloaded');assert response.status==200
             assert urlsplit(target.url).path=='/login', 'Guest context must be logged out'
             response=target.goto(state['share'],wait_until='domcontentloaded');assert response.status==200
-            play(target,'pub');guest.close()
-        item('logged-out /s/{token} playback',shared)
+            play(target,'pub')
+            page.get_by_role('button', name='Stop sharing', exact=True).click()
+            expect(page.get_by_role('dialog')).to_contain_text('Stop sharing this song? The current link will stop working.')
+            page.get_by_role('button', name='Confirm', exact=True).click()
+            expect(page.get_by_text('Sharing stopped.', exact=True)).to_be_visible()
+            expect(page.get_by_role('button', name='Stop sharing', exact=True)).to_be_hidden()
+            revoked = guest.request.get(state['share'])
+            assert revoked.status == 404 and 'This song is no longer shared' in revoked.text()
+            page.get_by_role('button', name='Copy Link', exact=True).click()
+            expect(page.get_by_role('button', name='Copied!', exact=True)).to_be_visible()
+            new_share = page.evaluate('window.smokeClipboard.at(-1)')
+            assert new_share != state['share'] and guest.request.get(new_share).status == 200
+            guest.close()
+        item('logged-out /s/{token} playback; Stop sharing and re-share',shared)
         def regenerate():
             page.locator('.studio-hero__secondary-grid a[href="#studio-audio-regenerate"]').click()
             page.locator('#audio-regeneration-open').click()
@@ -535,7 +547,30 @@ with sync_playwright() as p:
             save_price(8)
             visit('/pricing'); expect(page.locator('main')).to_contain_text('≈ 12 songs')
             expect(page.locator('main')).to_contain_text('20 free credits')
-            visit('/faq'); expect(page.locator('main')).to_contain_text('20 free credits for new accounts')
+            visit('/faq')
+            expect(page).to_have_url(args.origin + '/help')
+            expect(page.get_by_role('heading', name='How can we help?')).to_be_visible()
+            search_help = page.get_by_role('searchbox', name='Search help articles')
+            assert search_help.bounding_box()['height'] >= 44
+            assert page.locator('.help-center').evaluate('(el) => el.scrollWidth <= el.clientWidth')
+            page.route('**/help/helper/ask', lambda route: route.fulfill(json={
+                'status': 'answered', 'answer': 'شرنګ ستاسې له کلمو سندرې جوړوي.',
+                'article': {'title': 'What is Shrang?', 'url': args.origin + '/help/getting-started/what-is-shrang'},
+            }))
+            page.get_by_role('button', name='Ask a question').click()
+            helper = page.get_by_role('dialog', name='Shrang helper · Answers from our help articles')
+            expect(helper).to_be_visible()
+            helper.get_by_role('textbox').fill('شرنګ څه شی دی؟')
+            helper.get_by_role('button', name='Send').click()
+            answer = helper.locator('.help-helper__message--answer p')
+            expect(answer).to_contain_text('شرنګ')
+            assert answer.evaluate('(node) => getComputedStyle(node).direction') == 'rtl'
+            expect(helper.get_by_role('link', name='From: What is Shrang?')).to_be_visible()
+            assert helper.get_by_role('button', name='Close').bounding_box()['height'] >= 44
+            helper.get_by_role('button', name='Close').click()
+            page.unroute('**/help/helper/ask')
+            visit('/help/getting-started/free-credits')
+            expect(page.locator('main')).to_contain_text('New accounts get 20 free credits')
         item('Admin pricing/audits; live package counts; stale quote/credit dialog; signup bonus; restore',pricing_admin)
         if errors or any(code!=200 for code in documents):
             results.append({'width':width,'item':'all pages zero JS/console errors','result':'FAIL','errors':errors,'document_statuses':documents})

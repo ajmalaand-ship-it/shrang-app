@@ -161,8 +161,11 @@ final class FailurePresentationService
             default => null,
         };
 
+        $code = self::safeFailureCode($evidence);
+
         return [
-            'reason_key' => GenerationErrorCatalog::user(self::safeFailureCode($evidence), $output),
+            'reason_key' => GenerationErrorCatalog::user($code, $output),
+            'help_url' => GenerationErrorCatalog::helpUrl($code, $output),
             'billing_key' => $job ? $this->creditMessage($job) : '',
         ];
     }

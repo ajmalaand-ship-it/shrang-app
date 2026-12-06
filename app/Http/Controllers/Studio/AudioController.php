@@ -110,6 +110,7 @@ class AudioController extends Controller
 
             return redirect()
                 ->route('studio.show', $clip)
+                ->with('generation_error_help', \App\Services\GenerationErrorCatalog::helpUrl($billing['error_code'] ?? 'billing_reservation_error'))
                 ->withErrors(['credits' => $billing['message']]);
         }
 

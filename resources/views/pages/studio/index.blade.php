@@ -55,7 +55,9 @@ $displayTitle = $clip->display_title;
         <div class="sh-notice sh-notice--info studio-notice">{{ session('info') }}</div>
     @endif
     @if($errors->has('credits'))
-        <div class="sh-notice sh-notice--danger studio-notice">{{ $errors->first('credits') }}</div>
+        <div class="sh-notice sh-notice--danger studio-notice">{{ $errors->first('credits') }}
+            @if(session('generation_error_help')) <a href="{{ session('generation_error_help') }}">{{ __('help.how_to_fix') }}</a> @endif
+        </div>
     @endif
     @if($errors->has('reel'))<p class="sh-notice sh-notice--warning" role="alert">{{ $errors->first('reel') }}</p>@endif
     <x-clip-file-expiry :clip="$clip" :retention="$fileRetention"
@@ -92,6 +94,7 @@ $displayTitle = $clip->display_title;
         <h2 class="studio-failed__heading">{{ __('ui.studio.failed_heading') }}</h2>
         <p class="studio-failed__body">{{ __('ui.studio.failed_body') }}</p>
         <p class="studio-failed__reason">{{ __($failurePresentation['reason_key']) }}</p>
+        <a href="{{ $failurePresentation['help_url'] }}">{{ __('help.how_to_fix') }}</a>
         @if($failurePresentation['billing_key'])
         <p class="studio-failed__billing">{{ $failurePresentation['billing_key'] }}</p>
         @endif
@@ -310,10 +313,17 @@ $displayTitle = $clip->display_title;
                 @endif
 
                 @if($clip->status === 'ready')
-                    <form method="POST" action="{{ route('studio.share', $clip) }}" class="studio-share-form" style="display:contents" target="_blank">
+                    <form method="POST" action="{{ route('studio.share', $clip) }}" class="studio-share-form" style="display:contents" target="_blank" onsubmit="return studioOpenSharedPlayer(this)">
                         @csrf
                         <button type="button" class="sh-btn sh-btn--ghost studio-hero__action-secondary" onclick="studioShare(this)" @disabled($clip->moderation_status !== 'active')>{{ __('ui.studio.copy_link') }}</button>
                         <button type="submit" class="sh-btn sh-btn--ghost studio-hero__action-secondary" @disabled($clip->moderation_status !== 'active')>Open Player</button>
+                    </form>
+                    <form id="studio-stop-sharing" method="POST" action="{{ route('studio.share.stop', $clip) }}"
+                          @if($clip->moderation_status !== 'active' || (!$clip->share_token && $clip->visibility !== 'public')) hidden @endif
+                          onsubmit="return !!window.ShrangDialog && ShrangDialog.confirmForm(this, @js(__('sharing.confirm_stop')))">
+                        @csrf
+                        @method('DELETE')
+                        <button type="submit" class="sh-btn sh-btn--ghost studio-hero__action-secondary">{{ __('sharing.stop') }}</button>
                     </form>
                     @if(app(\App\Services\LegalSettings::class)->enabled() && (string) auth()->id() === (string) $clip->user_id)
                         <form method="POST" action="{{ route('studio.feature-permission', $clip) }}">
@@ -755,6 +765,7 @@ async function studioShare(btn) {
         var response = await fetch(form.action, {method: 'POST', body: new FormData(form), headers: {'Accept': 'application/json'}});
         if (!response.ok) return;
         var data = await response.json();
+        document.getElementById('studio-stop-sharing').hidden = false;
         if (navigator.clipboard) {
             try { await navigator.clipboard.writeText(data.url); }
             catch { ShrangDialog.copyLink(data.url, btn); return; }
@@ -766,6 +777,21 @@ async function studioShare(btn) {
         }
     } catch { /* A failed link request must never copy an invalid URL. */ }
     finally { btn.disabled = false; }
+}
+
+function studioOpenSharedPlayer(form) {
+    const player = window.open('about:blank', '_blank');
+    if (!player) return true;
+    player.opener = null;
+    fetch(form.action, {method: 'POST', body: new FormData(form), headers: {'Accept': 'application/json'}})
+        .then(async (response) => {
+            if (!response.ok) throw new Error('Share link unavailable');
+            const {url} = await response.json();
+            document.getElementById('studio-stop-sharing').hidden = false;
+            player.location.replace(url);
+        })
+        .catch(() => player.close());
+    return false;
 }
 
 // ── Custom audio player ──────────────────────────────────────────

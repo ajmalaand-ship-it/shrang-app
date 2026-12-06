@@ -12,6 +12,7 @@ $coverDefaults = session('progress_cover', []);
         <form method="POST" action="{{ route('studio.cover.automatic',$clip) }}" data-free-cover @if(!$songCoverState['can_make_free']) hidden @endif>@csrf<button class="sh-btn sh-btn--primary" type="submit">{{ $songCoverState['automatic_failed'] ? __('ui.covers.retry_free', [], 'en') : __('ui.covers.make_free') }}</button></form>
     </div>
     <p data-cover-failure @if(!$songCoverState['automatic_failure_message']) hidden @endif role="status">{{ $songCoverState['automatic_failure_message'] }}</p>
+    <a data-cover-failure-help @if($songCoverState['automatic_failure_help_url'] ?? null) href="{{ $songCoverState['automatic_failure_help_url'] }}" @else hidden @endif>{{ __('help.how_to_fix') }}</a>
     <p data-cover-working @if(!$songCoverState['active']) hidden @endif role="status">{{ __('ui.covers.painting') }}</p>
     <div data-cover-candidate hidden></div>
     <details data-cover-history><summary>{{ __('ui.covers.previous') }}</summary><div data-cover-history-list class="studio-song-covers__history"></div></details>

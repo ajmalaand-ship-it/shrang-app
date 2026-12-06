@@ -2,11 +2,39 @@
 
 **Purpose:** The current factual record of Shrang development and operation.
 
-**Last updated:** 2026-12-06 UTC (owner-approved Step 17 save point).
+**Last updated:** 2026-12-06 UTC (owner-approved Step 17 support and Help save point).
 
 **Verified baseline before Step 13:** `0283a51d679d7e265688ddc0e80cd33295e08ee6`. The Step 13 completion commit contains the changes reviewed below.
 
-**Verified through Git commit:** `cedd21102cbf550b98ba9791e656ca814d5de57b` (reviewed input HEAD), plus the full homepage package in the commit containing this entry.
+**Verified through Git commit:** `4a844a9155c08f1e7b8c312e4cb6996812a9f62f` (starting commit for the owner-approved support and Help save point recorded below).
+
+## 2026-12-06 UTC — Owner-approved Step 17 support and Help save point
+
+Ajmal authorized four local commits covering the deployed support inbox, Help center, Stop sharing, and Shrang helper, in that order. Files shared by multiple packages are in the earliest matching commit. Together, the four commits preserve the deployed application that passed 66 live smoke checks and 1,291 PHP assertions. Before staging, all 84 packaged files matched their latest private deployment checksums. This save-point entry is the only change made after that verification. The owner retains the push step. No Product Gate closes.
+
+## 2026-12-06 UTC — Step 17g Shrang helper deployed
+
+The Help center includes a helper for questions in the visitor’s language. It uses the existing Gemini transport with Gemini 3.5 Flash-Lite, published articles with live settings, and a small allowlist of the signed-in user's account facts. Answered questions cite a published article. The helper can prefill an editable Support contact message, and records feedback. Guests verify with Turnstile and are limited by a keyed IP hash. Defaults are 30 signed-in, 10 visitor and 2,000 total questions per day. Helper transcripts are encrypted and scheduled for removal after 90 days. Admin → Support → Helper controls the switch, model and limits, and displays review, usage and token-based cost estimates using the standard text rates from https://ai.google.dev/gemini-api/docs/pricing.
+
+Migration `2026_12_06_110000_create_help_helper_conversations` ran in batch 38. The private source-archive copy `/home/shrang/worktrees/step17-helper` started from `4a844a9` with the deployed Step 17e and 17f overlays. The isolated focused suite passed 21 tests and 880 assertions, including unchanged music-prompt baselines. Candidate and live smoke each passed 66 checks, including RTL browser rendering. Three authorized live Gemini calls verified an English answer, a Pashto answer and an out-of-scope handoff. Both queue workers restarted on new PIDs. The temporary copy was removed. Evidence is in `/home/shrang/worktree-evidence/step17-helper`. No Product Gate closure, commit or push.
+
+## 2026-12-06 UTC — Step 17e sharing and Help follow-up deployed
+
+Studio has a confirmed Stop sharing action. It revokes the current share token, makes the clip private, removes its Discover and Homepage placements and logs the owner action. The existing permission to feature remains as set by the owner. A revoked share returns a friendly 404, and sharing again issues a new token. Billing links distinguish insufficient credits (Buying credits) and reservation errors (I see an error message).
+
+The temporary source-archive build at `/home/shrang/worktrees/step17-stop-sharing` started from `4a844a9` with the deployed Step 17e and 17f overlays. Focused tests passed 31 tests and 1,029 assertions, including the music-prompt baselines. Candidate and live smoke each passed 66 checks. Browser smoke exercised revocation and re-sharing at 390 and 1440 pixels. Both queue workers restarted on new PIDs. The temporary copy was removed. Evidence is in `/home/shrang/worktree-evidence/step17-stop-sharing`. No migration, Product Gate closure, commit or push.
+
+## 2026-12-06 UTC — Step 17e Help center deployed
+
+The existing FAQ address permanently redirects to /help. The help center has seven topics and 26 published English articles, with locale-aware article routes and search, related articles, and one helpfulness vote per browser visitor per article. Admin → Support → Help articles edits, previews, orders and publishes Markdown articles and assigns catalog keys. Generation errors use their stable codes to resolve “How to fix this” links. Help pricing, package, word-limit and file-retention values come from current settings. The retention article explains the switch status while expiry is off. The helper card is reserved for Step 17g. About and How It Works show the live generation languages, and Support links to Help.
+
+The additive migration `2026_12_06_100000_create_help_center` ran in batch 37. The private source-archive copy `/home/shrang/worktrees/step17-help-center` started from main at `4a844a9` and included the existing uncommitted Step 17f package. Focused tests passed 37 tests and 1,118 assertions, including the unchanged music-prompt fixtures. Isolated candidate and deployed smoke each passed 66 checks at 390 and 1440 pixels with fake transports. Both queue workers returned active with new PIDs. The private test copy was removed. Evidence is available in `/home/shrang/worktree-evidence/step17-help-center`. No Product Gate closes, commit or push.
+
+## 2026-12-06 UTC — Step 17f support inbox deployed
+
+The public contact form previously discarded the submitted message and displayed a success notice. It now stores the ticket before attempting either email. Valid submissions use a dedicated Turnstile action, the six approved subjects and a five-per-hour limit for each keyed IP and email. The form accepts an optional song link. Signed-in context includes the linked account, purchase tier, spendable credits and three latest generation job IDs. Admin → Support → Messages displays the New count, status filters, receipts, a private note and a mail-app reply action. The two messages use the existing Resend transport. Delivery errors are logged without the body and leave the ticket available to Admin.
+
+The additive migration `2026_12_06_090000_create_support_messages` ran in batch 36. The private archive-based copy `/home/shrang/worktrees/step17-support-inbox` started at `4a844a9` on main. Focused support and music-prompt baseline tests passed 12 tests and 698 assertions. Registration Turnstile regression checks passed 20 tests and 299 assertions. Candidate and live smoke each passed 66 checks and 1,291 PHP assertions with isolated SQLite and fake transports. Both queue workers restarted and returned active on new PIDs. The server browser did not obtain a Turnstile token. The owner then submitted the authorized live test through the public form. The saved ticket had two distinct Resend acceptance receipts and was moved to Closed. The visitor confirmation now uses only the transactional layout’s sign-off, which the owner notice already used. Evidence is in `/home/shrang/worktree-evidence/step17-support-inbox`. The private copy was removed. No Product Gate closes, commit or push.
 
 ## 2026-12-06 UTC — Owner-approved Step 17 save point
 
