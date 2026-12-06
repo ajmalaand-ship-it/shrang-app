@@ -25,7 +25,10 @@ test('every event has web context, sanitized URLs and the required public ingest
     assert.equal(event.properties.$current_url,base+'/');
     assert.equal(event.properties.secret,undefined);
     assert.equal(options.capture_heatmaps,true);
-    assert.equal(options.disable_session_recording,false);
+    assert.equal(options.disable_session_recording,true);
+    assert.equal(options.persistence,'memory');
+    assert.equal(options.disable_persistence,true);
+    assert.equal(event.properties.$geoip_disable,true);
     assert.equal(options.session_recording.maskAllInputs,true);
     assert.equal(options.session_recording.recordBody,false);
     assert.equal(options.session_recording.recordHeaders,false);

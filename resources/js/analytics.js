@@ -52,6 +52,8 @@ export function analyticsOptions({ host, userId, base, currentUrl = base, referr
         api_host: host,
         defaults: '2026-08-30',
         person_profiles: 'identified_only',
+        persistence: 'memory',
+        disable_persistence: true,
         // Sanitize automatic acquisition properties before they can also reach flag evaluation.
         mask_personal_data_properties: true,
         custom_personal_data_properties: [...new URL(currentUrl).searchParams.keys()].filter(key => !campaignParameters.has(key)),
@@ -63,9 +65,9 @@ export function analyticsOptions({ host, userId, base, currentUrl = base, referr
             element_attribute_ignorelist: ['value', 'content', 'data-token', 'data-secret', 'data-api-key', 'data-client-secret'],
         },
         capture_heatmaps: true,
-        disable_session_recording: false,
-        disable_surveys: false,
-        disable_web_experiments: false,
+        disable_session_recording: true,
+        disable_surveys: true,
+        disable_web_experiments: true,
         enable_recording_console_log: false,
         capture_exceptions: false,
         disable_capture_url_hashes: true,
@@ -85,7 +87,7 @@ export function analyticsOptions({ host, userId, base, currentUrl = base, referr
             // This token is PostHog's public ingestion token, required by its protocol.
             const projectToken = event.properties?.token;
             const clean = scrub(event, '', base);
-            clean.properties = { ...clean.properties, token: projectToken, platform: 'web' };
+            clean.properties = { ...clean.properties, token: projectToken, platform: 'web', $geoip_disable: true };
             // The SDK also uses acquisition properties for flag requests, outside the event pipeline.
             sdk?.setPersonPropertiesForFlags?.({
                 ...clean.properties.$set,
@@ -115,10 +117,33 @@ export function analyticsOptions({ host, userId, base, currentUrl = base, referr
     };
 }
 
+function clearPreviousPersistence(token, doc, win) {
+    const prefix = `ph_${token}_posthog`;
+    const legacy = key => key === prefix || key.startsWith(`${prefix}_`) || [
+        `__ph_opt_in_out_${token}`, `ph_${token}_window_id`, `ph_${token}_primary_window_exists`,
+    ].includes(key);
+    for (const name of ['localStorage', 'sessionStorage']) {
+        try {
+            const store = win[name];
+            for (const key of Object.keys(store)) {
+                if (legacy(key)) store.removeItem(key);
+            }
+        } catch { /* Browsers may deny storage access. */ }
+    }
+    for (const cookie of (doc.cookie || '').split(';')) {
+        const key = cookie.split('=', 1)[0].trim();
+        if (legacy(key)) {
+            doc.cookie = `${key}=; Max-Age=0; Path=/`;
+            doc.cookie = `${key}=; Max-Age=0; Path=/; Domain=${win.location.hostname}`;
+        }
+    }
+}
+
 export function startAnalytics({ token, host, document: doc = document, window: win = window, loadSdk = () => import('posthog-js') }) {
     if (started) return started;
     if (/^\/(?:reset-password\/|email\/verify\/)/.test(win.location.pathname || '')) return Promise.resolve();
     if (!token || !doc.querySelector('meta[name="shrang-analytics-user"]')) return Promise.resolve();
+    clearPreviousPersistence(token, doc, win);
     let client;
     let loggingOut = false;
     const reset = () => {

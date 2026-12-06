@@ -2,6 +2,6 @@
 import { startAnalytics } from './analytics';
 
 void startAnalytics({
-    token: import.meta.env.VITE_POSTHOG_PROJECT_TOKEN,
-    host: import.meta.env.VITE_POSTHOG_HOST || 'https://us.i.posthog.com',
+    token: document.querySelector('meta[name="shrang-analytics-project"]')?.content,
+    host: document.querySelector('meta[name="shrang-analytics-host"]')?.content || 'https://us.i.posthog.com',
 });

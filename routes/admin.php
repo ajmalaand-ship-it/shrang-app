@@ -67,6 +67,9 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin', 'audit'])->
 
     Route::get('/ai-usage', [AiUsageController::class, 'index'])->name('ai-usage.index');
 
+    Route::post('/settings/file-expiry', [\App\Http\Controllers\Admin\FileExpiryController::class, 'update'])->name('settings.file-expiry.update');
+    Route::get('/settings/file-expiry/preview', [\App\Http\Controllers\Admin\FileExpiryController::class, 'preview'])->name('settings.file-expiry.preview');
+    Route::post('/settings/file-expiry/resume', [\App\Http\Controllers\Admin\FileExpiryController::class, 'resume'])->name('settings.file-expiry.resume');
     Route::get('/settings', [SettingsController::class, 'index'])->name('settings.index');
     Route::post('/settings', [SettingsController::class, 'update'])->name('settings.update');
     Route::post('/settings/email-verification', [SettingsController::class, 'updateEmailVerification'])
@@ -84,6 +87,9 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin', 'audit'])->
     Route::patch('/packages/{package}/state', [CreditPackageController::class, 'setState'])->name('packages.state');
     Route::delete('/packages/{package}', [CreditPackageController::class, 'destroy'])->name('packages.destroy');
     Route::get('/discover', [DiscoverController::class, 'index'])->name('discover.index');
+    Route::get('/discover/permission-emails', [\App\Http\Controllers\Admin\FeaturePermissionController::class, 'preview'])->name('discover.permission-emails');
+    Route::post('/discover/permission-emails', [\App\Http\Controllers\Admin\FeaturePermissionController::class, 'send'])
+        ->middleware('throttle:1,1')->name('discover.permission-emails.send');
     Route::post('/discover/homepage', [DiscoverController::class, 'saveHomepage'])->name('discover.homepage');
     Route::post('/discover/{clip}/feature', [DiscoverController::class, 'feature'])->name('discover.feature');
     Route::delete('/discover/{clip}/unfeature', [DiscoverController::class, 'unfeature'])->name('discover.unfeature');

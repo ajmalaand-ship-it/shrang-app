@@ -29,3 +29,16 @@ Schedule::command('account:deletion-recover --resume')->everyMinute()->withoutOv
 
 // Analytics never blocks Admin requests or the scheduler's other tasks.
 Schedule::command('analytics:refresh')->everyFiveMinutes()->withoutOverlapping(15)->runInBackground();
+
+Schedule::call(fn () => app(\App\Services\FeaturePermissionCampaign::class)->expire())
+    ->name('feature-permission-expiry')->hourly()->withoutOverlapping();
+
+Schedule::call(function (): void {
+    $retention = app(\App\Services\FileRetention::class);
+    if ($retention->options()['enabled'] && ! ($retention->state()['stopped'] ?? false)) {
+        \App\Jobs\ProcessClipFileExpiry::dispatch();
+    }
+})->name('clip-file-expiry')->everyFifteenMinutes()->withoutOverlapping();
+
+Schedule::call(fn () => \App\Jobs\SendClipExpiryReminder::dispatchDue(app(\App\Services\FileRetention::class)))
+    ->name('clip-file-expiry-reminders')->dailyAt('08:00')->withoutOverlapping();
