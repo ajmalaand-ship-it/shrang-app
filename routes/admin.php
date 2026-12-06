@@ -70,6 +70,14 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin', 'audit'])->
     Route::post('/settings/file-expiry', [\App\Http\Controllers\Admin\FileExpiryController::class, 'update'])->name('settings.file-expiry.update');
     Route::get('/settings/file-expiry/preview', [\App\Http\Controllers\Admin\FileExpiryController::class, 'preview'])->name('settings.file-expiry.preview');
     Route::post('/settings/file-expiry/resume', [\App\Http\Controllers\Admin\FileExpiryController::class, 'resume'])->name('settings.file-expiry.resume');
+    Route::post('/support/help-articles/preview', [\App\Http\Controllers\Admin\HelpArticleController::class, 'preview'])->withoutMiddleware('audit')->name('help.articles.preview');
+    Route::resource('/support/help-articles', \App\Http\Controllers\Admin\HelpArticleController::class)
+        ->only(['index', 'create', 'store', 'edit', 'update'])->parameters(['help-articles' => 'article'])->names('help.articles');
+    Route::get('/support/helper', [\App\Http\Controllers\Admin\HelpHelperController::class, 'index'])->name('help.helper.index');
+    Route::patch('/support/helper', [\App\Http\Controllers\Admin\HelpHelperController::class, 'update'])->name('help.helper.update');
+    Route::get('/support/messages', [\App\Http\Controllers\Admin\SupportMessageController::class, 'index'])->name('support.messages.index');
+    Route::get('/support/messages/{message}', [\App\Http\Controllers\Admin\SupportMessageController::class, 'show'])->name('support.messages.show');
+    Route::patch('/support/messages/{message}', [\App\Http\Controllers\Admin\SupportMessageController::class, 'update'])->name('support.messages.update');
     Route::get('/settings', [SettingsController::class, 'index'])->name('settings.index');
     Route::post('/settings', [SettingsController::class, 'update'])->name('settings.update');
     Route::post('/settings/email-verification', [SettingsController::class, 'updateEmailVerification'])

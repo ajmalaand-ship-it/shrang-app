@@ -7,7 +7,7 @@ use Throwable;
 
 class TurnstileVerifier
 {
-    public function passes(mixed $token, ?string $ip): bool
+    public function passes(mixed $token, ?string $ip, ?string $action = null): bool
     {
         $secret = config('turnstile.secret_key');
         if (! is_string($token) || trim($token) === '' || strlen($token) > 2048
@@ -27,7 +27,7 @@ class TurnstileVerifier
             return $response->successful() && is_array($result)
                 && ($result['success'] ?? null) === true
                 && ($result['hostname'] ?? null) === config('turnstile.hostname')
-                && ($result['action'] ?? null) === config('turnstile.action');
+                && ($result['action'] ?? null) === ($action ?? config('turnstile.action'));
         } catch (Throwable) {
             // Fail closed without logging tokens, credentials or remote response details.
             return false;

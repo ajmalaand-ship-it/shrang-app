@@ -78,6 +78,15 @@
             </div>
 
             <div class="admin-sidebar__section">
+                <div class="admin-sidebar__section-label">Support</div>
+                <a href="{{ route('admin.support.messages.index') }}" class="admin-sidebar__link {{ request()->routeIs('admin.support.messages.*') ? 'active' : '' }}">
+                    Messages @if($newSupportCount)<span class="sh-badge">{{ $newSupportCount }} new</span>@endif
+                </a>
+                <a href="{{ route('admin.help.articles.index') }}" class="admin-sidebar__link {{ request()->routeIs('admin.help.articles.*') ? 'active' : '' }}">Help articles</a>
+                <a href="{{ route('admin.help.helper.index') }}" class="admin-sidebar__link {{ request()->routeIs('admin.help.helper.*') ? 'active' : '' }}">Helper</a>
+            </div>
+
+            <div class="admin-sidebar__section">
                 <div class="admin-sidebar__section-label">Settings</div>
                 <a href="{{ route('admin.settings.index') }}" class="admin-sidebar__link {{ request()->routeIs('admin.settings.*') ? 'active' : '' }}">⚙️ Settings</a>
             </div>

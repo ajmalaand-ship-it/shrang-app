@@ -45,6 +45,10 @@ class AppServiceProvider extends ServiceProvider
         \Illuminate\Support\Facades\View::composer(['welcome','auth.register','pages.create.*','pages.studio.*','pages.credits.index','pages.static.*'],function($view){
             $view->with('pricing',app(\App\Services\PricingService::class)->context());
         });
+        \Illuminate\Support\Facades\View::composer('layouts.admin', function ($view): void {
+            $view->with('newSupportCount', \Illuminate\Support\Facades\Schema::hasTable('support_messages')
+                ? \App\Models\SupportMessage::where('status', 'new')->count() : 0);
+        });
         Gate::policy(Clip::class, ClipPolicy::class);
         Gate::policy(\App\Models\GenerationJob::class, \App\Policies\GenerationJobPolicy::class);
         RateLimiter::for('lyrics-writing', fn (Request $request) => Limit::perHour(app(AdminSettingsService::class)->lyricsRateLimit())->by('lyrics:'.$request->user()->id)
