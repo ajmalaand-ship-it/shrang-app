@@ -42,3 +42,6 @@ Schedule::call(function (): void {
 
 Schedule::call(fn () => \App\Jobs\SendClipExpiryReminder::dispatchDue(app(\App\Services\FileRetention::class)))
     ->name('clip-file-expiry-reminders')->dailyAt('08:00')->withoutOverlapping();
+
+Schedule::call(fn () => \App\Models\HelpHelperConversation::where('created_at', '<', now()->subDays(90))->delete())
+    ->name('help-helper-retention')->daily()->withoutOverlapping();

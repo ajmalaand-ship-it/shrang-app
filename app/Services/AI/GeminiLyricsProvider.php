@@ -134,6 +134,50 @@ final class GeminiLyricsProvider implements LyricsProviderInterface
         }
     }
 
+    public function answerHelpQuestion(string $model, string $instruction, array $context): array
+    {
+        if (! config('ai.gemini.api_key')) {
+            return [];
+        }
+
+        try {
+            $response = Http::withHeaders(['x-goog-api-key' => config('ai.gemini.api_key')])
+                ->withoutRedirecting()->connectTimeout(4)->timeout(15)
+                ->post(rtrim(config('ai.gemini.base_url'), '/').'/v1beta/models/'.$model.':generateContent', [
+                    'systemInstruction' => ['parts' => [['text' => $instruction]]],
+                    'contents' => [['role' => 'user', 'parts' => [['text' => json_encode($context, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE)]]]],
+                    'generationConfig' => [
+                        'temperature' => 0.15, 'maxOutputTokens' => 550, 'responseMimeType' => 'application/json',
+                        'thinkingConfig' => str_starts_with($model, 'gemini-2.5')
+                            ? ['thinkingBudget' => 0] : ['thinkingLevel' => 'MINIMAL'],
+                        'responseSchema' => ['type' => 'OBJECT', 'required' => ['status', 'answer', 'article_id', 'excerpt'], 'properties' => [
+                            'status' => ['type' => 'STRING', 'enum' => ['answered', 'handoff']],
+                            'answer' => ['type' => 'STRING'],
+                            'article_id' => ['type' => 'INTEGER', 'nullable' => true],
+                            'excerpt' => ['type' => 'STRING', 'nullable' => true],
+                        ]],
+                    ],
+                ]);
+            if (! $response->successful()) {
+                return [];
+            }
+
+            $parts = $response->json('candidates.0.content.parts', []);
+            $text = collect($parts)->filter(fn ($part) => empty($part['thought']))
+                ->pluck('text')->implode('');
+            return [
+                'result' => $response->json('candidates.0.finishReason') === 'STOP' ? json_decode($text, true) : null,
+                'input_tokens' => $response->json('usageMetadata.promptTokenCount'),
+                'output_tokens' => (int) $response->json('usageMetadata.candidatesTokenCount', 0)
+                    + (int) $response->json('usageMetadata.thoughtsTokenCount', 0),
+                'blocked' => (bool) $response->json('promptFeedback.blockReason')
+                    || in_array($response->json('candidates.0.finishReason'), ['SAFETY', 'BLOCKLIST', 'PROHIBITED_CONTENT', 'SPII'], true),
+            ];
+        } catch (Throwable) {
+            return [];
+        }
+    }
+
     private function thinkingConfig(string $model): array
     {
         // Keep this policy local to lyrics; other Gemini uses retain their own settings.
