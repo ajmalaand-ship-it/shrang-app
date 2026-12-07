@@ -17,7 +17,7 @@ class GoogleLinkController extends Controller
     {
         $request->session()->forget(['google_link_intent', 'state', GoogleDeletionReauthentication::KEY]);
         $request->validate(['current_password' => ['required', 'string', 'current_password:web']],
-            ['current_password.current_password' => 'Unable to confirm your account.']);
+            ['current_password.current_password' => __('ui.validation_messages.unable_to_confirm_your_account')]);
 
         return $this->begin($request, 'link');
     }
@@ -90,11 +90,11 @@ class GoogleLinkController extends Controller
         $request->session()->forget('state');
 
         return redirect()->route('account')->with('success', $deletion
-            ? __('copy.google_deletion_verified') : __('copy.google_link_added'));
+            ? __('ui.product.google_deletion_verified') : __('ui.product.google_link_added'));
     }
 
     private function failed(bool $deletion = false): RedirectResponse
     {
-        return redirect()->route('account')->withErrors(['google' => $deletion ? __('copy.google_deletion_failed') : __('copy.google_link_failed')]);
+        return redirect()->route('account')->withErrors(['google' => $deletion ? __('ui.product.google_deletion_failed') : __('ui.product.google_link_failed')]);
     }
 }

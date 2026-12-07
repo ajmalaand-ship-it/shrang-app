@@ -34,7 +34,7 @@ class RegisterController extends Controller
         ]);
         if (! app(TurnstileVerifier::class)->passes($request->input('cf-turnstile-response'), $request->ip())) {
             throw ValidationException::withMessages([
-                'cf-turnstile-response' => "We couldn't verify this signup. Please try again.",
+                'cf-turnstile-response' => __('ui.validation_messages.we_couldn_t_verify_this_signup_please'),
             ]);
         }
 

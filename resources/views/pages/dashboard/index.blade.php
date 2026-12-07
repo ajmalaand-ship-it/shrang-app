@@ -1,12 +1,12 @@
 @extends('layouts.app')
-@section('title', 'My Clips')
+@section('title', __('seo.dashboard_text_labels.title'))
 @section('content')
 <div class="sh-page-wrap sh-page-wrap--wide">
 
     <div class="dashboard-header">
         <div class="dashboard-header__text">
             <h1 class="sh-heading">{{ __('ui.dashboard.heading') }}</h1>
-            <p class="sh-text-muted">{{ $clips->total() }} clip{{ $clips->total() !== 1 ? 's' : '' }}</p>
+            <p class="sh-text-muted">{{ $clips->total() }} {{ __('ui.dashboard_text_labels.clip') }}{{ $clips->total() !== 1 ? 's' : '' }}</p>
         </div>
         <a href="{{ route('create') }}" class="sh-btn sh-btn--primary">{{ __('ui.dashboard.create_new') }}</a>
     </div>
@@ -50,9 +50,9 @@
                 $audio     = $assets->get('song_audio') ?? $assets->get('bed_audio') ?? $assets->get('uploaded_audio');
                 $reel      = $assets->get('reel_video');
                 $langLabel = $langNames[$clip->language] ?? strtoupper($clip->language);
-                $typeLabel = 'Song';
-                if ($audio?->type === 'bed_audio')          $typeLabel = __('copy.background_music');
-                elseif ($audio?->type === 'uploaded_audio') $typeLabel = 'Uploaded';
+                $typeLabel = __('ui.media_display.song');
+                if ($audio?->type === 'bed_audio')          $typeLabel = __('ui.product.background_music');
+                elseif ($audio?->type === 'uploaded_audio') $typeLabel = __('ui.media_display.uploaded');
             @endphp
             <div class="sh-card dashboard-clip">
 
@@ -82,7 +82,7 @@
                             <svg viewBox="0 0 24 24" fill="currentColor" width="20" height="20"><path d="M8 5v14l11-7z"/></svg>
                         </span>
                     @endif
-                    <span class="dashboard-clip__hover-cta" aria-hidden="true">{{ __('ui.dashboard.open_studio') }} &rarr;</span>
+                    <span class="dashboard-clip__hover-cta" aria-hidden="true">{{ __('ui.dashboard.open_studio') }} {{ __('ui.dashboard_text_labels.rarr') }}</span>
                     <span class="dashboard-clip__title-overlay" dir="auto">{{ $clip->display_title }}</span>
                     <span class="dashboard-clip__dots-overlay" aria-hidden="true">
                         <span class="dashboard-dot {{ $audio ? 'dashboard-dot--on' : '' }}">{{ __('ui.dashboard.chip_audio') }}</span>
@@ -102,7 +102,7 @@
                         @elseif($clip->status === 'failed')
                             <span class="sh-badge sh-badge--failed">{{ __('ui.dashboard.badge_failed') }}</span>
                         @endif
-                        <span class="sh-badge dashboard-clip__vis-badge dashboard-clip__vis-badge--{{ $clip->visibility }}">{{ ucfirst($clip->visibility) }}</span>
+                        <span class="sh-badge dashboard-clip__vis-badge dashboard-clip__vis-badge--{{ $clip->visibility }}">{{ __('ui.clip_visibility.'.$clip->visibility) }}</span>
                     </div>
 
                     <x-clip-file-expiry :clip="$clip" :retention="$fileRetention"

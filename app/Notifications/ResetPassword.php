@@ -10,11 +10,11 @@ class ResetPassword extends BaseResetPassword
     public function toMail($notifiable): ShrangTransactionalMail
     {
         return (new ShrangTransactionalMail(
-            __('copy.reset_subject'),
+            __('pages.mail.reset_subject'),
             'emails.reset-password',
             [
                 'actionUrl' => $this->resetUrl($notifiable),
-                'actionText' => __('copy.reset_button'),
+                'actionText' => __('pages.mail.reset_button'),
                 'expireMinutes' => config('auth.passwords.'.config('auth.defaults.passwords').'.expire'),
             ],
         ))->to($notifiable->routeNotificationFor('mail', $this));

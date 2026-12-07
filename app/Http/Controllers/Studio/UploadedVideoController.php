@@ -29,7 +29,7 @@ class UploadedVideoController extends Controller
 
         if (! $this->settings->get('upload_video_enabled', true)) {
             return redirect()->route('studio.show', $clip)
-                ->with('error', 'Video upload is currently disabled.');
+                ->with('error', __('ui.notices_labels.uploadedvideo_video_upload_is_currently_disabled'));
         }
 
         $maxKb = app(\App\Services\UploadPolicy::class)->videoMaxMb() * 1024;
@@ -58,11 +58,11 @@ class UploadedVideoController extends Controller
             throw $e;
         } catch (Throwable) {
             return redirect()->route('studio.show', $clip)
-                ->with('error', 'Video upload failed. Please try again.');
+                ->with('error', __('ui.notices_labels.uploadedvideo_video_upload_failed_please_try_again'));
         }
 
         return redirect()->route('studio.show', $clip)
-            ->with('success', 'Video uploaded successfully.');
+            ->with('success', __('ui.notices_labels.uploadedvideo_video_uploaded_successfully'));
     }
 
     /**
@@ -83,6 +83,6 @@ class UploadedVideoController extends Controller
         }
 
         return redirect()->route('studio.show', $clip)
-            ->with('success', 'Uploaded video removed.');
+            ->with('success', __('ui.notices_labels.uploadedvideo_uploaded_video_removed'));
     }
 }

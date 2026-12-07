@@ -30,7 +30,7 @@ class LoginController extends Controller
 
         if (RateLimiter::tooManyAttempts($throttleKey, 5)) {
             return back()->withErrors([
-                'email' => 'Too many login attempts. Please try again in '.RateLimiter::availableIn($throttleKey).' seconds.',
+                'email' => __('ui.validation_messages.too_many_login_attempts_please_try_again', ['seconds' => RateLimiter::availableIn($throttleKey)]),
             ])->onlyInput('email');
         }
 
@@ -45,7 +45,7 @@ class LoginController extends Controller
                 $request->session()->regenerateToken();
 
                 return back()->withErrors([
-                    'email' => 'Email verification is required before this account can sign in.',
+                    'email' => __('ui.validation_messages.email_verification_is_required_before_this_account'),
                 ])->onlyInput('email');
             }
 
@@ -63,8 +63,8 @@ class LoginController extends Controller
 
         $attempted = Auth::guard('web')->getLastAttempted();
         $message = $attempted instanceof User && $attempted->socialIdentities()->where('provider', 'google')->exists()
-            ? __('copy.google_linked_login_hint')
-            : 'These credentials do not match our records.';
+            ? __('ui.product.google_linked_login_hint')
+            : __('ui.login_notices.invalid_credentials');
 
         return back()->withErrors([
             'email' => $message,

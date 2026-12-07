@@ -53,7 +53,7 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(\App\Models\GenerationJob::class, \App\Policies\GenerationJobPolicy::class);
         RateLimiter::for('lyrics-intent', fn (Request $request) => Limit::perMinute(6)->by((string) $request->user()->id));
         RateLimiter::for('lyrics-writing', fn (Request $request) => Limit::perHour(app(AdminSettingsService::class)->lyricsRateLimit())->by('lyrics:'.$request->user()->id)
-            ->response(fn () => response()->json(['message' => 'You have reached the hourly lyrics limit. Please try again later, or use your own lyrics.'], 429)->header('Cache-Control', 'no-store')));
+            ->response(fn () => response()->json(['message' => __('ui.create_messages.you_have_reached_the_hourly_lyrics_limit')], 429)->header('Cache-Control', 'no-store')));
         RateLimiter::for('registration', fn (Request $request) => [
             Limit::perMinute(5)->by('minute:'.$request->ip()),
             Limit::perHour(20)->by('hour:'.$request->ip()),

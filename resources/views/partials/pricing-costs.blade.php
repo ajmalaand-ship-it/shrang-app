@@ -3,4 +3,4 @@
 @endforeach
 <p class="sh-text-muted">{{ __('ui.pricing_live.included') }} · {{ __('ui.pricing_live.daily',['limit'=>$pricing['reel_daily_limit']]) }}</p>
 
-<p class="sh-text-muted">{{ __('ui.pricing_live.signup_offer',['bonus'=>$pricing['free_tier_bonus']]) }}</p>
+<p class="sh-text-muted">{{ __('pages.pricing.signup_offer',['bonus'=>$pricing['free_tier_bonus']]) }}</p>

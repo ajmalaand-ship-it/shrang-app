@@ -88,7 +88,7 @@ final class HelpCenterTest extends TestCase
         $this->assertStringContainsString("The music AI couldn't use these lyrics.", GenerationErrorCatalog::user('provider_rejected'));
         $admin = User::factory()->create(['is_active' => true, 'role' => 'admin']);
         $this->actingAs($admin)->get(route('admin.error-messages'))->assertOk()
-            ->assertSeeText("The music AI couldn't use these lyrics.")->assertDontSeeText('copy.error_provider_rejected');
+            ->assertSeeText("The music AI couldn't use these lyrics.")->assertDontSeeText('ui.errors.error_provider_rejected');
     }
 
     public function test_checkout_return_waits_for_its_own_paid_order(): void
@@ -119,13 +119,13 @@ final class HelpCenterTest extends TestCase
             [(new \App\Notifications\ResetPassword('synthetic'))->toMail($user), 'Reset your Shrang password', 'Reset password'],
             [(new \App\Notifications\ConfirmGoogleLogin('123456'))->toMail($user), 'Your Shrang sign-in code', 'Use this code to confirm Google sign-in:'],
             [new \App\Mail\AccountDeletedMail, 'Your Shrang account was deleted', 'Your Shrang account and its files have been deleted.'],
-            [new \App\Mail\ShrangTransactionalMail(__('copy.support_subject'), 'emails.support-confirmation', [
+            [new \App\Mail\ShrangTransactionalMail(__('pages.mail.support_subject'), 'emails.support-confirmation', [
                 'ticket' => (object) ['name' => 'Sample', 'subject' => 'Example'],
             ]), 'We got your message', 'usually reply within 1–2 days.'],
-            [new \App\Mail\ShrangTransactionalMail(__('copy.expiry_subject', ['reminderDays' => 7]), 'emails.clip-expiry-reminder', [
+            [new \App\Mail\ShrangTransactionalMail(__('pages.mail.expiry_subject', ['reminderDays' => 7]), 'emails.clip-expiry-reminder', [
                 'name' => 'Sample', 'date' => 'Jan 1', 'titles' => ['Example'], 'keepDays' => 90,
             ]), 'Your Shrang songs will be deleted in 7 days', "We keep files for 90 days after they're created."],
-            [new \App\Mail\ShrangTransactionalMail(__('copy.feature_subject'), 'emails.feature-permission', [
+            [new \App\Mail\ShrangTransactionalMail(__('pages.mail.feature_subject'), 'emails.feature-permission', [
                 'songs' => [['title' => 'Example', 'keep' => null, 'stop' => null]],
             ]), 'Can we keep featuring your song on Shrang?', 'Choose “Stop featuring” to make a song private.'],
         ];

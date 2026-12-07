@@ -1,12 +1,12 @@
 @extends('layouts.app')
-@section('title', __('copy.studio_title', ['title' => $clip->display_title]))
+@section('title', __('seo.titles.studio_title', ['title' => $clip->display_title]))
 @section('content')
 <div class="sh-page-wrap sh-page-wrap--narrow">
-    <p><a href="{{ route('dashboard') }}">My Clips</a></p>
+    <p><a href="{{ route('dashboard') }}">{{ __('ui.nav.my_clips') }}</a></p>
     <h1 class="sh-heading" dir="auto">{{ $clip->display_title }}</h1>
     <x-clip-file-expiry :clip="$clip" :retention="$fileRetention" />
     @if($clip->lyrics_input)
-        <h2 class="sh-heading--sm">Lyrics</h2>
+        <h2 class="sh-heading--sm">{{ __('ui.studio.timeline_lyrics') }}</h2>
         <p dir="auto" style="white-space:pre-wrap;">{{ $clip->lyrics_input }}</p>
     @endif
     @if(session('success'))<p class="sh-notice sh-notice--success">{{ session('success') }}</p>@endif

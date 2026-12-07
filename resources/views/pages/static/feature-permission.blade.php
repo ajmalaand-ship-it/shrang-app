@@ -3,20 +3,20 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Featuring permission — Shrang</title>
+    <title>{{ __('ui.feature-permission_labels.featuring_permission_shrang') }}</title>
     <link rel="stylesheet" href="{{ asset('css/shrang.css') }}">
 </head>
 <body>
 <main class="sh-page-wrap sh-page-wrap--narrow">
-    <h1 class="sh-heading">Featuring permission</h1>
+    <h1 class="sh-heading">{{ __('ui.feature-permission_labels.featuring_permission') }}</h1>
     <p>{{ $title }}</p>
     @if($saved)
-        <p>{{ $choice === 'keep' ? 'Thank you. Your permission was saved.' : 'Your song is now private and featuring permission was withdrawn.' }}</p>
+        <p>{{ $choice === 'keep' ? __('ui.feature_permission.saved') : __('ui.feature_permission.withdrawn') }}</p>
     @else
-        <p>{{ $choice === 'keep' ? 'Allow Shrang to feature this song?' : 'Make this song private and stop featuring it?' }}</p>
+        <p>{{ $choice === 'keep' ? __('ui.feature_permission.allow') : __('ui.feature_permission.withdraw') }}</p>
         <form method="POST" action="{{ request()->fullUrl() }}">
             @csrf
-            <button class="sh-btn sh-btn--primary" type="submit">{{ $choice === 'keep' ? 'Keep featuring' : 'Stop featuring' }}</button>
+            <button class="sh-btn sh-btn--primary" type="submit">{{ $choice === 'keep' ? __('pages.mail.feature_keep') : __('pages.mail.feature_stop') }}</button>
         </form>
     @endif
 </main>

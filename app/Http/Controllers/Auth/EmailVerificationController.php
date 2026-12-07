@@ -18,7 +18,7 @@ class EmailVerificationController extends Controller
     public function notice(Request $request): View|RedirectResponse
     {
         if ($request->user()->hasVerifiedEmail()) {
-            return redirect()->route('create')->with('info', 'Your email address is already verified.');
+            return redirect()->route('create')->with('info', __('ui.verification_notices.already_verified'));
         }
 
         return view('auth.verify-email');
@@ -32,20 +32,20 @@ class EmailVerificationController extends Controller
             $expired = $request->integer('expires') > 0 && $request->integer('expires') < now()->timestamp;
 
             return redirect()->route('login')->withErrors(['email' => $expired
-                ? 'This Shrang verification link has expired. Please log in to request a new one.'
-                : 'This Shrang verification link is invalid. Please log in to request a new one.']);
+                ? __('ui.verification_links.expired')
+                : __('ui.verification_links.invalid')]);
         }
 
         $user = User::query()->find($id);
         if (! $user
             || ! hash_equals(sha1($user->getEmailForVerification()), $hash)) {
             return redirect()->route('login')->withErrors([
-                'email' => 'This Shrang verification link does not match an account. Please request a new one.',
+                'email' => __('ui.validation_messages.this_shrang_verification_link_does_not_match'),
             ]);
         }
 
         if ($user->hasVerifiedEmail() && $user->signup_bonus_status !== 'pending') {
-            return redirect()->route('login')->with('success', 'Email already verified. You can log in.');
+            return redirect()->route('login')->with('success', __('ui.notices_labels.emailverification_email_already_verified_you_can_log'));
         }
 
         $message = DB::transaction(function () use ($user) {
@@ -63,21 +63,21 @@ class EmailVerificationController extends Controller
         if ((string) $authenticatedUserId === (string) $user->getAuthIdentifier()) {
             return redirect()->route('dashboard')->with(
                 'success',
-                $user->signup_bonus_status === 'legacy' ? 'Email verified successfully. Your account is now verified.' : $message
+                $user->signup_bonus_status === 'legacy' ? __('ui.verification_links.account_verified') : $message
             );
         }
 
-        return redirect()->route('login')->with('success', $user->signup_bonus_status === 'legacy' ? 'Email verified successfully. You can now log in.' : $message);
+        return redirect()->route('login')->with('success', $user->signup_bonus_status === 'legacy' ? __('ui.verification_links.can_log_in') : $message);
     }
 
     public function resend(Request $request): RedirectResponse
     {
         if ($request->user()->hasVerifiedEmail()) {
-            return redirect()->route('create')->with('info', 'Your email address is already verified.');
+            return redirect()->route('create')->with('info', __('ui.verification_notices.already_verified'));
         }
 
         $request->user()->sendEmailVerificationNotification();
 
-        return back()->with('success', 'A new verification email has been sent.');
+        return back()->with('success', __('ui.notices_labels.emailverification_a_new_verification_email_has_been'));
     }
 }

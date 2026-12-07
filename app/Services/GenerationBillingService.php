@@ -34,7 +34,7 @@ class GenerationBillingService
         if ($spendable < $cost) {
             return [
                 'ok' => false,
-                'message' => "Insufficient credits. You need {$cost} credits but have {$spendable}.",
+                'message' => __('ui.credits_messages.insufficient_credits_you_need_cost_credits_but', ['cost' => $cost, 'balance' => $spendable]),
                 'error_code' => 'billing_insufficient_credits',
             ];
         }
@@ -44,7 +44,7 @@ class GenerationBillingService
         } catch (\Throwable) {
             return [
                 'ok' => false,
-                'message' => 'Could not reserve credits. Please try again.',
+                'message' => __('ui.credits_messages.could_not_reserve_credits_please_try_again'),
                 'error_code' => 'billing_reservation_error',
             ];
         }
@@ -52,7 +52,7 @@ class GenerationBillingService
         if (! $reserved) {
             return [
                 'ok' => false,
-                'message' => 'Could not reserve credits. Please try again.',
+                'message' => __('ui.credits_messages.could_not_reserve_credits_please_try_again'),
                 'error_code' => 'billing_reservation_error',
             ];
         }

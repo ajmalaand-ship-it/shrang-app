@@ -37,12 +37,12 @@ class EnsureEmailVerificationAccess
 
         if ($request->routeIs('api.*')) {
             return response()->json([
-                'message' => 'Please verify your email address before using Shrang.',
+                'message' => __('ui.notices_labels.ensureemailverificationaccess_please_verify_your_email_address_before'),
                 'code' => 'email_verification_required',
             ], 403);
         }
 
         return redirect()->route('verification.notice')
-            ->with('error', 'Please verify your email address before using Shrang.');
+            ->with('error', __('ui.notices_labels.ensureemailverificationaccess_please_verify_your_email_address_before'));
     }
 }

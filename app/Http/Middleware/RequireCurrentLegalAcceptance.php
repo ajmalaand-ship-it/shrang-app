@@ -19,7 +19,7 @@ final class RequireCurrentLegalAcceptance
         if ($this->legal->needsAcceptance($user)) {
             $version = $this->legal->version();
             if (! in_array($request->input('accept_legal'), ['1', 1, true], true) || $request->input('legal_version') !== $version) {
-                throw ValidationException::withMessages(['accept_legal' => __('legal.required')]);
+                throw ValidationException::withMessages(['accept_legal' => __('ui.legal.required')]);
             }
 
             $updated = User::whereKey($user->id)
@@ -31,7 +31,7 @@ final class RequireCurrentLegalAcceptance
                 })->update(['terms_version_accepted' => $version, 'terms_accepted_at' => now()]);
 
             if (! $updated && $this->legal->needsAcceptance($user->refresh())) {
-                throw ValidationException::withMessages(['accept_legal' => __('legal.required')]);
+                throw ValidationException::withMessages(['accept_legal' => __('ui.legal.required')]);
             }
         }
 

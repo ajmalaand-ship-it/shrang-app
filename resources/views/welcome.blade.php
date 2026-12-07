@@ -1,14 +1,14 @@
 @extends('layouts.public')
 
-@section('title', __('ui.home.meta_title', ['count' => count($songLanguages)]))
+@section('title', __('seo.home.meta_title', ['count' => count($songLanguages)]))
 
 @section('head_extra')
-    <meta name="description" content="{{ __('ui.home.meta_description', ['count' => count($songLanguages)]) }}">
+    <meta name="description" content="{{ __('seo.home.meta_description', ['count' => count($songLanguages)]) }}">
 @endsection
 
 @section('content')
 
-@if(session('success') === 'Your account has been deleted.')
+@if(session('success') === __('ui.notices_labels.account_your_account_has_been_deleted'))
     <div style="max-width: 1200px; margin: 24px auto 0; padding: 0 24px;">
         <div class="sh-notice sh-notice--success" role="status">{{ session('success') }}</div>
     </div>
@@ -27,8 +27,8 @@
 @if($translatedHomepages)
     <aside class="home-suggestion" data-home-suggestion='@json($translatedHomepages)' hidden>
         <span data-home-suggestion-message></span>
-        <a data-home-suggestion-switch>{{ __('ui.home.suggestion_switch') }}</a>
-        <button type="button" data-home-suggestion-close aria-label="{{ __('ui.home.suggestion_close') }}">×</button>
+        <a data-home-suggestion-switch>{{ __('pages.home.suggestion_switch') }}</a>
+        <button type="button" data-home-suggestion-close aria-label="{{ __('pages.home.suggestion_close') }}">×</button>
     </aside>
 @endif
 
@@ -40,29 +40,29 @@
                     <div class="home-hero__bar" style="animation-delay: {{ $i * 0.05 }}s; height: {{ 24 + (($i * 29) % 69) }}%"></div>
                 @endfor
             </div>
-            <p class="home-section__label">{{ __('ui.home.hero_eyebrow') }}</p>
-            <h1 class="home-hero__headline-en">{{ __('ui.home.hero_headline') }}</h1>
+            <p class="home-section__label">{{ __('pages.home.hero_eyebrow') }}</p>
+            <h1 class="home-hero__headline-en">{{ __('pages.home.hero_headline') }}</h1>
             <div class="home-hero__languages">
                 @foreach($highlightedLanguages as $code => $language)
                     <a href="{{ route('create', ['lang' => $code]) }}"><bdi lang="{{ str_replace('_', '-', $code) }}" dir="auto">{{ $language['native'] }}</bdi></a>
                 @endforeach
                 @if($moreLanguages)
-                    <a href="#song-languages">{{ __('ui.home.more_languages', ['count' => count($moreLanguages)]) }}</a>
+                    <a href="#song-languages">{{ __('pages.home.more_languages', ['count' => count($moreLanguages)]) }}</a>
                 @endif
             </div>
-            <p class="home-hero__sub">{{ __('ui.home.hero_sub', ['count' => $languageCount]) }}</p>
+            <p class="home-hero__sub">{{ __('pages.home.hero_sub', ['count' => $languageCount]) }}</p>
             <div class="home-hero__actions">
                 @auth
-                    <a href="{{ route('create') }}" class="sh-btn sh-btn--primary home-hero__cta">{{ __('ui.home.hero_cta_auth') }}</a>
-                    <a href="{{ route('dashboard') }}" class="home-hero__ghost">{{ __('ui.home.hero_my_clips') }}</a>
+                    <a href="{{ route('create') }}" class="sh-btn sh-btn--primary home-hero__cta">{{ __('pages.home.create_song_cta') }}</a>
+                    <a href="{{ route('dashboard') }}" class="home-hero__ghost">{{ __('pages.home.hero_my_clips') }}</a>
                 @else
-                    <a href="{{ route('register') }}" class="sh-btn sh-btn--primary home-hero__cta">{{ __('ui.home.hero_cta_guest') }}</a>
-                    <a href="#examples" class="home-hero__ghost">{{ __('ui.home.hero_listen') }}</a>
+                    <a href="{{ route('register') }}" class="sh-btn sh-btn--primary home-hero__cta">{{ __('pages.home.create_song_cta') }}</a>
+                    <a href="#examples" class="home-hero__ghost">{{ __('pages.home.hero_listen') }}</a>
                 @endauth
             </div>
-            <p class="home-hero__promise">{{ __('ui.home.hero_promise', ['bonus' => $freeBonus]) }}</p>
+            <p class="home-hero__promise">{{ __('pages.home.hero_promise', ['bonus' => $freeBonus]) }}</p>
             @guest
-                <p class="home-hero__login">{{ __('ui.home.hero_login_prompt') }} <a href="{{ route('login') }}">{{ __('ui.nav.login') }}</a></p>
+                <p class="home-hero__login">{{ __('pages.home.hero_login_prompt') }} <a href="{{ route('login') }}">{{ __('ui.nav.login') }}</a></p>
             @endguest
         </div>
         @if($heroClip)
@@ -82,7 +82,7 @@
                     </div>
                 </a>
                 @if($heroReel)
-                    <button type="button" class="home-hero__sound" id="hero-sound" aria-pressed="false" aria-label="{{ __('ui.home.reel_sound') }}">🔇</button>
+                    <button type="button" class="home-hero__sound" id="hero-sound" aria-pressed="false" aria-label="{{ __('pages.home.reel_sound') }}">🔇</button>
                 @endif
             </div>
         </div>
@@ -93,7 +93,7 @@
 {{-- FEATURED CLIPS --}}
 <section class="home-section home-section--featured" id="examples">
     <div class="home-section__inner">
-        <h2 class="home-section__title">{{ __('ui.home.featured_title') }}</h2>
+        <h2 class="home-section__title">{{ __('pages.home.featured_title') }}</h2>
         <div class="home-featured">
             @forelse($featured as $clip)
             @php
@@ -129,11 +129,11 @@
                 </div>
             </a>
             @empty
-                <p class="home-section__sub">{{ __('ui.home.examples_empty') }}</p>
+                <p class="home-section__sub">{{ __('pages.home.examples_empty') }}</p>
             @endforelse
         </div>
         <div class="home-section__more">
-            <a href="{{ route('discover') }}" class="home-hero__ghost">{{ __('ui.home.featured_explore') }}</a>
+            <a href="{{ route('discover') }}" class="home-hero__ghost">{{ __('pages.home.featured_explore') }}</a>
         </div>
     </div>
 </section>
@@ -141,29 +141,29 @@
 {{-- HOW IT WORKS --}}
 <section class="home-section home-section--dark" id="how">
     <div class="home-section__inner">
-        <h2 class="home-section__title">{{ __('ui.home.how_title') }}</h2>
+        <h2 class="home-section__title">{{ __('pages.home.how_title') }}</h2>
         <div class="home-steps">
             <div class="home-step">
                 <div class="home-step__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" width="26" height="26"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg></div>
                 <div class="home-step__number">1</div>
-                <h4 class="home-step__title">{{ __('ui.home.step1_title') }}</h4>
-                <p class="home-step__text">{{ __('ui.home.step1_text') }}</p>
+                <h4 class="home-step__title">{{ __('pages.home.step1_title') }}</h4>
+                <p class="home-step__text">{{ __('pages.home.step1_text') }}</p>
             </div>
             <div class="home-step">
                 <div class="home-step__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" width="26" height="26"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></div>
                 <div class="home-step__number">2</div>
-                <h4 class="home-step__title">{{ __('ui.home.step2_title') }}</h4>
-                <p class="home-step__text">{{ __('ui.home.step2_text') }}</p>
+                <h4 class="home-step__title">{{ __('pages.home.step2_title') }}</h4>
+                <p class="home-step__text">{{ __('pages.home.step2_text') }}</p>
             </div>
             <div class="home-step">
                 <div class="home-step__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" width="26" height="26"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg></div>
                 <div class="home-step__number">3</div>
-                <h4 class="home-step__title">{{ __('ui.home.step3_title') }}</h4>
-                <p class="home-step__text">{{ __('ui.home.step3_text') }}</p>
+                <h4 class="home-step__title">{{ __('pages.home.step3_title') }}</h4>
+                <p class="home-step__text">{{ __('pages.home.step3_text') }}</p>
             </div>
         </div>
         <div class="home-section__more">
-            <a href="/#how" class="home-hero__ghost">{{ __('ui.home.how_learn_more') }}</a>
+            <a href="/#how" class="home-hero__ghost">{{ __('pages.home.how_learn_more') }}</a>
         </div>
     </div>
 </section>
@@ -171,8 +171,8 @@
 {{-- LANGUAGES --}}
 <section class="home-section" id="song-languages">
     <div class="home-section__inner home-section__center">
-        <h2 class="home-section__title">{{ __('ui.home.langs_title', ['count' => $languageCount]) }}</h2>
-        <p class="home-section__sub">{{ __('ui.home.langs_tagline') }}</p>
+        <h2 class="home-section__title">{{ __('pages.home.langs_title', ['count' => $languageCount]) }}</h2>
+        <p class="home-section__sub">{{ __('pages.home.langs_tagline') }}</p>
         <div class="home-langs">
             @foreach($highlightedLanguages as $code => $language)
                 <a class="home-lang" href="{{ route('create', ['lang' => $code]) }}">
@@ -195,18 +195,18 @@
 {{-- PRICING --}}
 <section class="home-section home-section--dark">
     <div class="home-section__inner">
-        <h2 class="home-section__title">{{ __('ui.home.pricing_title') }}</h2>
+        <h2 class="home-section__title">{{ __('pages.home.pricing_title') }}</h2>
         <p class="home-section__sub">
-            {{ __('ui.home.pricing_sub', ['bonus' => $freeBonus]) }}<br>
-            {{ __('ui.home.pricing_song_note', ['credits' => $pricing['credit_cost_song_60']]) }}
+            {{ __('pages.home.pricing_sub', ['bonus' => $freeBonus]) }}<br>
+            {{ __('pages.home.pricing_song_note', ['credits' => $pricing['credit_cost_song_60']]) }}
         </p>
         <div class="home-pricing">
             <div class="home-pricing__free">
-                <div class="home-pricing__free-badge">{{ __('ui.home.free_badge') }}</div>
-                <div class="home-pricing__free-credits">{{ __('ui.home.free_credits',['bonus'=>$freeBonus]) }}</div>
-                <p class="home-pricing__free-desc">{{ __('ui.home.free_desc',['bonus'=>$freeBonus]) }} @if(app(\App\Services\EmailVerificationPolicy::class)->enabled()){{ __('copy.confirm_for_credits') }}@endif</p>
+                <div class="home-pricing__free-badge">{{ __('pages.home.free_badge') }}</div>
+                <div class="home-pricing__free-credits">{{ __('pages.home.free_credits',['bonus'=>$freeBonus]) }}</div>
+                <p class="home-pricing__free-desc">{{ __('pages.home.free_desc',['bonus'=>$freeBonus]) }} @if(app(\App\Services\EmailVerificationPolicy::class)->enabled()){{ __('ui.product.confirm_for_credits') }}@endif</p>
                 @guest
-                <a href="{{ route('register') }}" class="sh-btn sh-btn--primary" style="margin-top:1rem;">{{ __('ui.home.get_started_free') }}</a>
+                <a href="{{ route('register') }}" class="sh-btn sh-btn--primary" style="margin-top:1rem;">{{ __('pages.home.get_started_free') }}</a>
                 @endguest
             </div>
             <div class="home-pricing__packages">
@@ -221,7 +221,7 @@
             </div>
         </div>
         <div style="text-align:center;margin-top:1.5rem;">
-            <a href="{{ route('pricing') }}" class="home-hero__ghost">{{ __('ui.home.pricing_see_full') }}</a>
+            <a href="{{ route('pricing') }}" class="home-hero__ghost">{{ __('pages.home.pricing_see_full') }}</a>
         </div>
     </div>
 </section>
@@ -229,12 +229,12 @@
 {{-- FINAL CTA --}}
 <section class="home-section home-cta-section">
     <div class="home-section__inner" style="text-align:center;">
-        <h2 class="home-section__title">{{ __('ui.home.cta_title') }}</h2>
-        <p class="home-section__sub">{{ __('ui.home.cta_sub', ['bonus' => $freeBonus]) }}</p>
+        <h2 class="home-section__title">{{ __('pages.home.cta_title') }}</h2>
+        <p class="home-section__sub">{{ __('pages.home.free_desc', ['bonus' => $freeBonus]) }}</p>
         @auth
-            <a href="{{ route('create') }}" class="sh-btn sh-btn--primary sh-btn--lg home-cta__button">{{ __('ui.home.cta_auth') }}</a>
+            <a href="{{ route('create') }}" class="sh-btn sh-btn--primary sh-btn--lg home-cta__button">{{ __('pages.home.create_song_cta') }}</a>
         @else
-            <a href="{{ route('register') }}" class="sh-btn sh-btn--primary sh-btn--lg home-cta__button">{{ __('ui.home.cta_guest') }}</a>
+            <a href="{{ route('register') }}" class="sh-btn sh-btn--primary sh-btn--lg home-cta__button">{{ __('pages.home.create_song_cta') }}</a>
         @endauth
     </div>
 </section>

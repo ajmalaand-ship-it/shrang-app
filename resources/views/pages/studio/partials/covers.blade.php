@@ -1,5 +1,5 @@
 @php
-$coverText = array_replace(__('ui.covers', [], 'en'), __('ui.covers'), [
+$coverText = array_replace_recursive(__('ui.covers', [], 'en'), __('ui.covers'), [
     'no_cover' => __('ui.studio.no_cover_yet'),
     'asset_generated' => __('ui.studio.asset_generated'),
     'state_done' => __('ui.studio.state_done'),

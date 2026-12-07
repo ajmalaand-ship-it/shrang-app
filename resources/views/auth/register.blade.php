@@ -1,5 +1,5 @@
 @extends('layouts.auth')
-@section('title', 'Create account')
+@section('title', __('seo.auth_labels.register'))
 @section('content')
 <h1 class="sh-auth-title">{{ __('ui.auth.register_title') }}</h1>
 <p class="sh-auth-sub">{{ __('ui.auth.register_sub',['bonus'=>$pricing['free_tier_bonus']]) }}</p>

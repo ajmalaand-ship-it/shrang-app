@@ -4,7 +4,7 @@
     $selection = $available ? old($watermarkService::CHOICE, $reelWatermarkDefaults[$watermarkService::CHOICE]) : 'brand';
 @endphp
 <fieldset class="studio-reel-watermark sh-field" @disabled(!$available)>
-    <legend class="sh-label">Reel watermark</legend>
+    <legend class="sh-label">{{ __('ui.studio_text_labels.reel_watermark') }}</legend>
     <div class="sh-radio-group">
         @foreach($watermarkService::OPTIONS as $value => $label)
             <label class="sh-radio">
@@ -15,7 +15,7 @@
     </div>
     @if($available)
         <label class="sh-label studio-reel-watermark-name">
-            My name
+            {{ __('ui.studio_text_labels.my_name') }}
             <input class="sh-input" type="text" name="{{ $watermarkService::NAME }}" maxlength="30" dir="auto"
                 value="{{ old($watermarkService::NAME, $reelWatermarkDefaults[$watermarkService::NAME]) }}">
         </label>
@@ -24,5 +24,5 @@
     @endif
 </fieldset>
 @if(!$available)
-    <p class="studio-video-help"><a href="{{ route('pricing') }}">Available after any credit purchase</a></p>
+    <p class="studio-video-help"><a href="{{ route('pricing') }}">{{ __('ui.studio_text_labels.available_after_any_credit_purchase') }}</a></p>
 @endif

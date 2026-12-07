@@ -30,8 +30,8 @@ class PaymentService
                     'currency' => strtolower($package->currency ?? 'usd'),
                     'unit_amount' => $package->price_cents,
                     'product_data' => [
-                        'name' => $package->name.' — '.number_format($package->credits).' Credits',
-                        'description' => 'Shrang AI Music Credits',
+                        'name' => __('pages.checkout.line_item', ['package' => $package->name, 'credits' => number_format($package->credits)]),
+                        'description' => __('pages.checkout.description'),
                     ],
                 ],
                 'quantity' => 1,

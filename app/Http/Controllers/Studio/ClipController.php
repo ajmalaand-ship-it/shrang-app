@@ -123,7 +123,7 @@ class ClipController extends Controller
         $clip->allow_shrang_feature = $data['allow_shrang_feature'];
         $clip->save();
 
-        return back()->with('success', __('legal.permission_saved'));
+        return back()->with('success', __('ui.legal.permission_saved'));
     }
 
     public function shareLink(Request $request, Clip $clip, \App\Services\ClipShareService $shares)
@@ -140,7 +140,7 @@ class ClipController extends Controller
         $this->authorize('update', $clip);
         $shares->stop($clip, $this->mediaStorage, $this->settings);
 
-        return redirect()->route('studio.show', $clip)->with('success', __('sharing.stopped'));
+        return redirect()->route('studio.show', $clip)->with('success', __('ui.sharing.stopped'));
     }
 
     public function rename(Request $request, Clip $clip): RedirectResponse
@@ -151,7 +151,7 @@ class ClipController extends Controller
         ]);
         $clip->update(['title' => $validated['title']]);
 
-        return redirect()->route('studio.show', $clip)->with('success', 'Clip renamed.');
+        return redirect()->route('studio.show', $clip)->with('success', __('ui.notices_labels.clip_clip_renamed'));
     }
 
     public function destroy(Request $request, Clip $clip): RedirectResponse
@@ -159,11 +159,11 @@ class ClipController extends Controller
         $this->authorize('delete', $clip);
         if (! $this->mediaStorage->deleteClipAssets($clip)) {
             return redirect()->route('studio.show', $clip)
-                ->with('error', 'Clip deletion was stopped because one or more media files could not be removed safely.');
+                ->with('error', __('ui.notices_labels.clip_clip_deletion_was_stopped_because_one'));
         }
         $clip->generationJobs()->delete();
         $clip->delete();
 
-        return redirect()->route('dashboard')->with('success', 'Clip deleted.');
+        return redirect()->route('dashboard')->with('success', __('ui.notices_labels.clip_clip_deleted'));
     }
 }

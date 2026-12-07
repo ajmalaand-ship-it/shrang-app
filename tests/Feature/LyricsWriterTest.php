@@ -148,7 +148,7 @@ final class LyricsWriterTest extends TestCase
             ['status'=>'success', 'text'=>self::TEXT],
         ];
         $this->actingAs($this->user())->postJson(route('create.lyrics'), $this->input())->assertStatus(503)
-            ->assertJsonPath('message', __('copy.error_lyrics_provider_unavailable'));
+            ->assertJsonPath('message', __('ui.errors.error_lyrics_provider_unavailable'));
         self::assertCount(2, $this->fake->calls);
 
         $this->postJson(route('create.lyrics'), $this->input())->assertOk()->assertJsonPath('lyrics', self::TEXT);
@@ -160,7 +160,7 @@ final class LyricsWriterTest extends TestCase
         $this->setting('lyrics_model', 'gemini-flash-latest');
         $this->fake->results = [['status'=>'error', 'error_code'=>'provider_unavailable']];
         $this->actingAs($this->user())->postJson(route('create.lyrics'), $this->input())->assertStatus(503)
-            ->assertJsonPath('message', __('copy.error_lyrics_temporarily_unavailable'));
+            ->assertJsonPath('message', __('ui.errors.error_lyrics_temporarily_unavailable'));
         self::assertSame(['gemini-flash-latest'], array_column($this->fake->calls, 'model'));
     }
 

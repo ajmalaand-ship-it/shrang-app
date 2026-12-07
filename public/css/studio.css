@@ -191,7 +191,7 @@
   gap: 0;
 }
 .studio-settings-card::before {
-  content: 'CLIP SETTINGS';
+  content: attr(data-clip-settings-label);
   display: block;
   font-size: 0.62rem; font-weight: 700;
   letter-spacing: 0.1em; color: var(--st-faint);

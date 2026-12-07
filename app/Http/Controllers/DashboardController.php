@@ -36,8 +36,8 @@ class DashboardController extends Controller
         ];
 
         $langNames = [
-            'ps' => 'Pashto', 'fa' => 'Dari', 'ur' => 'Urdu',
-            'ar' => 'Arabic', 'hi' => 'Hindi', 'en' => 'English',
+            'ps' => __('ui.progress.languages.ps'), 'fa' => __('ui.progress.languages.fa_af'), 'ur' => __('ui.progress.languages.ur'),
+            'ar' => __('ui.progress.languages.ar'), 'hi' => __('ui.progress.languages.hi'), 'en' => __('ui.progress.languages.en'),
         ];
 
         $fileRetention = app(\App\Services\FileRetention::class)->view();

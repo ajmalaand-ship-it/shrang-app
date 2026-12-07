@@ -17,7 +17,7 @@ class AccountDeletedMail extends ShrangTransactionalMail implements ShouldQueue
 
     public function __construct()
     {
-        parent::__construct(__('copy.deleted_subject'), 'emails.account-deleted');
+        parent::__construct(__('pages.mail.deleted_subject'), 'emails.account-deleted');
         $this->afterCommit();
         $this->onQueue('notifications');
     }

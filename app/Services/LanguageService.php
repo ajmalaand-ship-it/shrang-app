@@ -19,7 +19,10 @@ class LanguageService
     /*
      * Interface languages stay separate from music-generation languages.
      */
-    public const INTERFACE = ['en', 'ps', 'fa'];
+    public function interfaceLocales(): array
+    {
+        return array_filter(config('interface.locales'), fn ($locale) => $locale['enabled']);
+    }
 
     public const GENERATION = ['ps', 'en', 'fa_af', 'fa_ir', 'ur', 'ar', 'hi', 'de', 'es', 'fr', 'pt', 'ja', 'ko'];
 
@@ -38,14 +41,14 @@ class LanguageService
     {
         $code = str_replace('-', '_', strtolower(trim($code)));
 
-        return in_array($code, self::INTERFACE, true)
+        return array_key_exists($code, $this->interfaceLocales())
             ? $code
             : 'en';
     }
 
     public function getDirection(string $code): ScriptDirection
     {
-        return in_array($code, self::RTL_LANGUAGES, true)
+        return ($this->isRtl($code) || config('interface.locales.'.$code.'.rtl', false))
             ? ScriptDirection::Rtl
             : ScriptDirection::Ltr;
     }
@@ -57,7 +60,7 @@ class LanguageService
 
     public function generationLanguages(): array
     {
-        $names = \Illuminate\Support\Facades\Lang::get('ui.create_v2.languages', [], 'en');
+        $names = array_replace(__('ui.create_v2.languages', [], 'en'), __('ui.create_v2.languages'));
         $languages = [];
         foreach (self::GENERATION as $code) {
             $languages[$code] = ['native' => $names[$code.'_native'], 'english' => $names[$code.'_english']];

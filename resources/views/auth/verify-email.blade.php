@@ -1,12 +1,12 @@
 @extends('layouts.public')
-@section('title', 'Verify Email — Shrang')
+@section('title', __('seo.auth_labels.verify_email'))
 @section('content')
 <main class="sh-page-wrap">
     <section class="sh-card" style="max-width:640px;margin:4rem auto;">
         <div class="sh-card__body">
-            <h1 class="sh-heading">Verify your email</h1>
+            <h1 class="sh-heading">{{ __('ui.auth_labels.verify_your_email') }}</h1>
             <p class="sh-text">{{ app(\App\Services\SignupBonusService::class)->message('pending') }}</p>
-            <p class="sh-text">Your account is ready, but your email address must be verified before you can use Shrang.</p>
+            <p class="sh-text">{{ __('pages.auth.your_account_is_ready_but_your_email') }}</p>
 
             @if (session('success'))
                 <div class="sh-notice sh-notice--success">{{ session('success') }}</div>
@@ -18,11 +18,11 @@
             <div style="display:flex;gap:0.75rem;flex-wrap:wrap;margin-top:1.5rem;">
                 <form method="POST" action="{{ route('verification.send') }}">
                     @csrf
-                    <button class="sh-btn sh-btn--primary" type="submit">Resend verification email</button>
+                    <button class="sh-btn sh-btn--primary" type="submit">{{ __('ui.auth_labels.resend_verification_email') }}</button>
                 </form>
                 <form method="POST" action="{{ route('logout') }}">
                     @csrf
-                    <button class="sh-btn" type="submit">Log out</button>
+                    <button class="sh-btn" type="submit">{{ __('ui.nav.logout') }}</button>
                 </form>
             </div>
         </div>

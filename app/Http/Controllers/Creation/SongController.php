@@ -65,7 +65,7 @@ class SongController extends Controller
             throw ValidationException::withMessages(['song_length' => __('ui.create_v2.option_unavailable')]);
         }
         if (isset($validated['song_length'], $validated['pashto_mode'])) {
-            throw ValidationException::withMessages(['song_length' => 'Choose one song length.']);
+            throw ValidationException::withMessages(['song_length' => __('ui.validation_messages.choose_one_song_length')]);
         }
         $songLength = $createV2
             ? (int) ($validated['song_length'] ?? (isset($validated['pashto_mode'])
@@ -79,7 +79,7 @@ class SongController extends Controller
         }
         if ($songLength === null) $songLength = LyriaModeResolver::song($settings->get('lyria_song_mode'), $validated['language'], $validated['pashto_mode'] ?? null)['duration_seconds'];
         if ($songLength === 180 && ! $settings->threeMinuteAllowed($validated['language'])) {
-            throw ValidationException::withMessages(['song_length' => 'Three-minute songs are unavailable for this language. Choose a shorter length.']);
+            throw ValidationException::withMessages(['song_length' => __('ui.validation_messages.three_minute_songs_are_unavailable_for_this')]);
         }
         if ($request->has('quoted_cost') && (int)$request->input('quoted_cost') !== $settings->songCreditCost($songLength)) throw ValidationException::withMessages(['credits'=>__('ui.pricing_live.changed')]);
         $generationMode = $songLength !== null ? LyriaModeResolver::SONG_LENGTH_MODES[$songLength] : ($validated['language'] === 'ps' ? 'dev_clip_30' : null);

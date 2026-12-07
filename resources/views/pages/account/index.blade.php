@@ -1,5 +1,5 @@
 @extends('layouts.app')
-@section('title', 'My Account')
+@section('title', __('seo.account_text_labels.title'))
 @section('content')
 <div class="sh-page-wrap sh-page-wrap--narrow">
 
@@ -14,23 +14,23 @@
     @endif
 
     <div class="sh-card" style="margin-bottom:1.5rem;">
-        <div class="sh-card__header">{{ __('copy.google_sign_in') }}</div>
+        <div class="sh-card__header">{{ __('ui.product.google_sign_in') }}</div>
         <div class="sh-card__body">
             @error('google')<div class="sh-notice sh-notice--danger">{{ $message }}</div>@enderror
             @if($googleConnected)
-                <p>{{ __('copy.google_linked') }}</p>
+                <p>{{ __('ui.product.google_linked') }}</p>
             @else
-                <p>{{ __('copy.google_link_prompt') }}</p>
+                <p>{{ __('ui.product.google_link_prompt') }}</p>
                 <form method="POST" action="{{ route('account.google.connect') }}">
                     @csrf
                     <div class="sh-field">
-                        <label class="sh-label" for="google-current-password">Current password</label>
+                        <label class="sh-label" for="google-current-password">{{ __('ui.account.current_pass_label') }}</label>
                         <input class="sh-input" id="google-current-password" name="current_password" type="password" autocomplete="current-password" required>
                         @error('current_password')<span class="sh-field-error">{{ $message }}</span>@enderror
                     </div>
-                    <button class="sh-btn sh-btn--primary" type="submit">{{ __('copy.google_add') }}</button>
+                    <button class="sh-btn sh-btn--primary" type="submit">{{ __('ui.product.google_add') }}</button>
                 </form>
-                <p>Don’t know your Shrang password? Sign out, then choose Forgot password on the sign-in page.</p>
+                <p>{{ __('pages.account.don_t_know_your_shrang_password_sign') }}</p>
             @endif
         </div>
     </div>
@@ -42,7 +42,7 @@
                 <div style="font-size:1.1rem;font-weight:600;">{{ $user->name }}</div>
                 <div class="sh-text-muted">{{ $user->email }}</div>
                 <div style="display:flex;gap:0.5rem;margin-top:0.5rem;flex-wrap:wrap;">
-                    <span class="sh-badge">{{ ucfirst($user->role) }}</span>
+                    <span class="sh-badge">{{ __('ui.account_role.'.$user->role) }}</span>
                     <span class="sh-badge sh-badge--lang">{{ strtoupper($user->preferred_language) }}</span>
                     <span class="sh-badge">{{ __('ui.account.member_since') }} {{ $user->created_at->format('M Y') }}</span>
                 </div>
@@ -83,13 +83,13 @@
                 @csrf
                 @method('PATCH')
                 <div class="sh-field">
-                    <label class="sh-label">App language</label>
+                    <label class="sh-label">{{ __('ui.account_text_labels.app_language') }}</label>
                     <select data-shrang-select hidden tabindex="-1" aria-hidden="true" name="preferred_language" class="sh-select">
-                        <option value="en" {{ $user->preferred_language === 'en' ? 'selected' : '' }}>English</option>
-                        <option value="ps" {{ $user->preferred_language === 'ps' ? 'selected' : '' }}>پښتو — Pashto</option>
-                        <option value="fa" {{ in_array($user->preferred_language, ['fa','fa_af','fa_ir'], true) ? 'selected' : '' }}>دری — Dari</option>
+                        @foreach(app(\App\Services\LanguageService::class)->interfaceLocales() as $code => $language)
+                            <option value="{{ $code }}" @selected($code === $user->preferred_language || ($code === 'fa' && in_array($user->preferred_language, ['fa_af', 'fa_ir'], true)))>{{ __('ui.interface_language_labels.'.($language['account'] ?? $language['label'])) }}</option>
+                        @endforeach
                     </select>
-                    <span class="sh-field-help">The language used for the Shrang interface (menus, buttons, labels).</span>
+                    <span class="sh-field-help">{{ __('pages.account.the_language_used_for_the_shrang_interface') }}</span>
                 </div>
                 <button type="submit" class="sh-btn sh-btn--primary">{{ __('ui.account.save_prefs_btn') }}</button>
             </form>
@@ -100,12 +100,12 @@
         <div class="sh-card__header">{{ __('ui.account.password_heading') }}</div>
         <div class="sh-card__body">
             @if($googleConnected)
-                <p>{{ __('copy.google_no_password') }}</p>
+                <p>{{ __('ui.product.google_no_password') }}</p>
                 <form method="POST" action="{{ route('account.password.setup') }}" style="margin-bottom:1rem;">
                     @csrf
-                    <button type="submit" class="sh-btn sh-btn--ghost">Set a password</button>
+                    <button type="submit" class="sh-btn sh-btn--ghost">{{ __('ui.partials_labels.set_a_password') }}</button>
                 </form>
-                <p>After requesting the link, sign out before opening it. You can also use Forgot password on the sign-in page.</p>
+                <p>{{ __('pages.account.after_requesting_the_link_sign_out_before') }}</p>
             @endif
 
             <form method="POST" action="{{ route('account.password') }}">
@@ -133,7 +133,7 @@
     <div id="delete-account" class="sh-card" style="border-color:rgba(224,92,92,0.3);margin-bottom:1.5rem;">
         <div class="sh-card__header" style="color:var(--sh-danger);">{{ __('ui.account.delete_heading') }}</div>
         <div class="sh-card__body">
-            <p class="sh-text-muted" style="margin-bottom:1rem;">Permanently delete your account and clips. This cannot be undone.</p>
+            <p class="sh-text-muted" style="margin-bottom:1rem;">{{ __('pages.account.permanently_delete_your_account_and_clips_this') }}</p>
             @if(session('deletion_error'))
                 <div id="account-delete-error" class="sh-notice sh-notice--danger" role="alert" tabindex="-1">{{ session('deletion_error') }}</div>
             @elseif($errors->has('account'))
@@ -144,11 +144,11 @@
             @endif
             @if($googleConnected)
                 @if($googleDeletionVerified)
-                    <p role="status">{{ __('copy.google_verified') }}</p>
+                    <p role="status">{{ __('ui.product.google_verified') }}</p>
                 @endif
                 <form method="POST" action="{{ route('account.google.verify-deletion') }}">
                     @csrf
-                    <button type="submit" class="sh-btn sh-btn--ghost">{{ __('copy.google_verify') }}</button>
+                    <button type="submit" class="sh-btn sh-btn--ghost">{{ __('ui.product.google_verify') }}</button>
                 </form>
             @endif
             <form id="account-delete-form" method="POST" action="{{ route('account.destroy') }}">
@@ -156,10 +156,10 @@
                 @method('DELETE')
                 @if($googleConnected)
                     <details id="account-delete-password-option">
-                        <summary>Use password instead</summary>
+                        <summary>{{ __('ui.account_text_labels.use_password_instead') }}</summary>
                 @endif
                 <div class="sh-field">
-                    <label class="sh-label" for="account-delete-password">Current password</label>
+                    <label class="sh-label" for="account-delete-password">{{ __('ui.account.current_pass_label') }}</label>
                     <input type="password" name="password" id="account-delete-password" autocomplete="current-password" @if($googleConnected)disabled @else required @endif class="sh-input">
                 </div>
                 @if($googleConnected)
@@ -172,11 +172,11 @@
 
     <div id="account-delete-backdrop" class="studio-dialog-backdrop" hidden>
         <section id="account-delete-dialog" class="studio-dialog" role="dialog" aria-modal="true" aria-labelledby="account-delete-title" aria-describedby="account-delete-description" tabindex="-1">
-            <h2 id="account-delete-title" class="studio-dialog__title">Delete your account?</h2>
-            <p id="account-delete-description" class="studio-dialog__text">This cannot be undone.</p>
+            <h2 id="account-delete-title" class="studio-dialog__title">{{ __('ui.account_text_labels.delete_your_account') }}</h2>
+            <p id="account-delete-description" class="studio-dialog__text">{{ __('ui.account_text_labels.this_cannot_be_undone') }}</p>
             <div class="studio-dialog__actions">
-                <button id="account-delete-cancel" type="button" class="sh-btn sh-btn--ghost">Cancel</button>
-                <button id="account-delete-confirm" type="button" class="sh-btn sh-btn--danger">Delete My Account</button>
+                <button id="account-delete-cancel" type="button" class="sh-btn sh-btn--ghost">{{ __('ui.common.cancel') }}</button>
+                <button id="account-delete-confirm" type="button" class="sh-btn sh-btn--danger">{{ __('ui.account.delete_btn') }}</button>
             </div>
         </section>
     </div>

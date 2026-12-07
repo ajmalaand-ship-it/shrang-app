@@ -70,7 +70,7 @@ final class GenerationProgressService
         $delayedAfter = $typical ? 2 * $typical['p75'] : 300;
         $delayed = $busy && $elapsed > $delayedAfter;
         $failure = $job->status === 'failed' && $job->clip ? app(FailurePresentationService::class)->forClip($job->clip, $job) : null;
-        $labels = __('ui.progress');
+        $labels = array_replace_recursive(__('ui.progress', [], 'en'), __('ui.progress'));
         $result = $job->clip_id ? route('studio.show', $job->clip_id).match ($kind) {
             'cover' => '#studio-cover', 'reel' => '#studio-reel-player', default => '',
         } : null;

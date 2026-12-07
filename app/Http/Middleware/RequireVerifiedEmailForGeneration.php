@@ -16,7 +16,7 @@ class RequireVerifiedEmailForGeneration
         if ($request->user() && ! $request->user()->hasVerifiedEmail()
             && $this->policy->requiresVerificationForGeneration()) {
             return redirect()->route('verification.notice')
-                ->with('error', 'Verify your email address before starting a generation.');
+                ->with('error', __('ui.notices_labels.requireverifiedemailforgeneration_verify_your_email_address_before_starting'));
         }
 
         return $next($request);

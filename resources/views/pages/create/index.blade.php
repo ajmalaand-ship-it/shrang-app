@@ -1,5 +1,5 @@
 @extends('layouts.app')
-@section('title', __('copy.create_title'))
+@section('title', __('seo.titles.create_title'))
 
 @section('content')
 @if($errors->has('accept_legal'))
@@ -7,7 +7,7 @@
 @endif
 @if(($createV2 ?? false) && $errors->has('credits'))
     <p class="sh-notice sh-notice--danger" role="alert">{{ $errors->first('credits') }}
-        @if(session('generation_error_help')) <a href="{{ session('generation_error_help') }}">{{ __('help.how_to_fix') }}</a> @endif
+        @if(session('generation_error_help')) <a href="{{ session('generation_error_help') }}">{{ __('ui.help.how_to_fix') }}</a> @endif
     </p>
 @endif
 @if($createV2 ?? false)
@@ -25,13 +25,13 @@
     @endif
     @if($errors->has('credits'))
         <div class="sh-notice sh-notice--danger">{{ $errors->first('credits') }}
-            @if(session('generation_error_help')) <a href="{{ session('generation_error_help') }}">{{ __('help.how_to_fix') }}</a> @endif
+            @if(session('generation_error_help')) <a href="{{ session('generation_error_help') }}">{{ __('ui.help.how_to_fix') }}</a> @endif
         </div>
     @endif
 
 
     {{-- Step progress --}}
-    <div class="create-stepper create-stepper--step-1" id="create-stepper" aria-label="Create progress">
+    <div class="create-stepper create-stepper--step-1" id="create-stepper" aria-label="{{ __('ui.create_text_labels.create_progress') }}">
         <div class="create-step create-step--active" data-step="1">
             <span class="create-step__circle">1</span>
             <span class="create-step__label">{{ __('ui.create.step_choose_type') }}</span>
@@ -68,7 +68,7 @@
                     data-action-cost="{{ $songCost }}"
                     data-spendable-balance="{{ $songSpendable }}"
                     data-credit-eligible="{{ $songSpendable >= $songCost ? 'true' : 'false' }}"
-                    data-insufficient-description="Creating a song requires {{ $songCost }} credits. You currently have {{ $songSpendable }} credits."
+                    data-insufficient-description="{{ __('ui.create_messages.creating_a_song_requires_cost_credits_you', ['cost' => $songCost, 'balance' => $songSpendable]) }}"
                     onclick="selectCreateModeFromCard(this)">
                 <span class="create-mode-card__icon">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" width="24" height="24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
@@ -93,7 +93,7 @@
                     data-action-cost="{{ $bedCost }}"
                     data-spendable-balance="{{ $songSpendable }}"
                     data-credit-eligible="{{ $songSpendable >= $bedCost ? 'true' : 'false' }}"
-                    data-insufficient-description="Creating background music requires {{ $bedCost }} credits. You currently have {{ $songSpendable }} credits."
+                    data-insufficient-description="{{ __('ui.create_messages.creating_background_music_requires_cost_credits_you', ['cost' => $bedCost, 'balance' => $songSpendable]) }}"
                     onclick="selectCreateModeFromCard(this)">
                 <span class="create-mode-card__icon">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" width="24" height="24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
@@ -237,7 +237,7 @@
 
 
 
-                <p class="sh-text-muted create-credit-balance">Your balance: <strong>{{ $songSpendable }} credits</strong></p>
+                <p class="sh-text-muted create-credit-balance">{{ __('ui.create_text_labels.your_balance') }} <strong>{{ $songSpendable }} {{ __('ui.home.credits_word') }}</strong></p>
                 <x-legal-acceptance />
 <button type="submit" class="sh-btn sh-btn--primary sh-btn--full create-submit-btn" @disabled(app(\App\Services\LegalSettings::class)->needsAcceptance(auth()->user()))>
                     {{ __('ui.create.create_song_btn') }} <span class="sh-btn-badge">{{ $songCost }} {{ __('ui.create.credits_unit') }}</span>
@@ -283,13 +283,13 @@
                     <label class="sh-label" for="bed-language">{{ __('ui.create.cultural_label') }}</label>
                     <div class="sh-select-wrap">
                         <select data-shrang-select hidden tabindex="-1" aria-hidden="true" id="bed-language" name="language" class="sh-select">
-                            <option value="ps">Pashto</option>
-                            <option value="fa_af">Dari</option>
-                            <option value="fa_ir">Farsi</option>
-                            <option value="ur">Urdu</option>
-                            <option value="ar">Arabic</option>
-                            <option value="hi">Hindi</option>
-                            <option value="en" selected>English / International</option>
+                            <option value="ps">{{ __('ui.progress.languages.ps') }}</option>
+                            <option value="fa_af">{{ __('ui.progress.languages.fa_af') }}</option>
+                            <option value="fa_ir">{{ __('ui.progress.languages.fa_ir') }}</option>
+                            <option value="ur">{{ __('ui.progress.languages.ur') }}</option>
+                            <option value="ar">{{ __('ui.progress.languages.ar') }}</option>
+                            <option value="hi">{{ __('ui.progress.languages.hi') }}</option>
+                            <option value="en" selected>{{ __('ui.create_text_labels.english_international') }}</option>
                         </select>
                     </div>
                 </div>
@@ -365,18 +365,18 @@
 
     <div id="create-credit-dialog-backdrop" class="studio-dialog-backdrop" hidden>
         <section id="create-credit-dialog" class="studio-dialog" role="dialog" aria-modal="true" aria-labelledby="create-credit-dialog-title" aria-describedby="create-credit-dialog-description" tabindex="-1">
-            <h2 id="create-credit-dialog-title" class="studio-dialog__title">You need more credits</h2>
+            <h2 id="create-credit-dialog-title" class="studio-dialog__title">{{ __('ui.create_v2.insufficient_title') }}</h2>
             <p id="create-credit-dialog-description" class="studio-dialog__text"></p>
-            <p class="studio-dialog__text">Add credits to continue creating music.</p>
+            <p class="studio-dialog__text">{{ __('ui.studio_text_labels.add_credits_to_continue_creating_music') }}</p>
 
             <dl class="studio-dialog__credit-summary">
-                <div><dt>Cost</dt><dd id="create-credit-dialog-cost"></dd></div>
-                <div><dt>Your balance</dt><dd>{{ $songSpendable }} credits</dd></div>
+                <div><dt>{{ __('ui.studio_text_labels.cost') }}</dt><dd id="create-credit-dialog-cost"></dd></div>
+                <div><dt>{{ __('ui.credits.balance') }}</dt><dd>{{ $songSpendable }} {{ __('ui.home.credits_word') }}</dd></div>
             </dl>
 
             <div class="studio-dialog__actions">
-                <a href="{{ route('credits') }}" class="sh-btn sh-btn--primary">Get More Credits</a>
-                <button type="button" class="sh-btn sh-btn--ghost" onclick="closeCreateCreditDialog()">Cancel</button>
+                <a href="{{ route('credits') }}" class="sh-btn sh-btn--primary">{{ __('ui.studio_text_labels.get_more_credits') }}</a>
+                <button type="button" class="sh-btn sh-btn--ghost" onclick="closeCreateCreditDialog()">{{ __('ui.common.cancel') }}</button>
             </div>
         </section>
     </div>
@@ -387,14 +387,14 @@
 @unless($createV2 ?? false)
 <script>
 var styles = {
-    ps: {"pashto_folk":"Pashto folk","attan_wedding":"Attan / wedding","rubab_tabla":"Rubab and tabla","slow_ghazal":"Slow Pashto ghazal","sad_migration":"Sad migration song","romantic":"Romantic","patriotic":"Patriotic","modern_emotional":"Modern emotional"},
-    fa_af: {"dari_ghazal":"Dari ghazal","afghan_folk":"Afghan folk","afghan_classical":"Afghan classical","rubab_tabla":"Rubab and tabla","romantic":"Romantic","sad":"Sad and reflective","modern_pop":"Modern Afghan pop"},
-    fa_ir: {"persian_classical":"Persian classical","persian_ghazal":"Persian ghazal","iranian_pop":"Iranian pop","romantic":"Romantic","sad":"Sad and reflective","cinematic":"Cinematic"},
-    fa: {"dari_ghazal":"Dari ghazal","afghan_folk":"Afghan folk","afghan_classical":"Afghan classical","rubab_tabla":"Rubab and tabla","romantic":"Romantic","sad":"Sad and reflective","modern_pop":"Modern Afghan pop"},
-    ur: {"ghazal":"Ghazal","qawwali":"Qawwali","classical":"Classical","romantic":"Romantic","sad":"Sad","pop":"Modern pop"},
-    ar: {"arabic_classical":"Arabic classical","khaleeji":"Khaleeji","romantic":"Romantic","sad":"Sad","pop":"Modern pop"},
-    hi: {"bollywood":"Bollywood","classical":"Hindustani classical","folk":"Indian folk","romantic":"Romantic","sad":"Sad and emotional","devotional":"Devotional"},
-    en: {"pop":"Pop","folk":"Folk","rnb":"R&B / Soul","cinematic":"Cinematic","acoustic":"Acoustic","sad":"Sad and emotional"}
+    ps: {"pashto_folk":@js(__('ui.music_style_labels.pashto_folk')),"attan_wedding":@js(__('ui.music_style_labels.attan_wedding')),"rubab_tabla":@js(__('ui.music_style_labels.rubab_and_tabla')),"slow_ghazal":@js(__('ui.music_style_labels.slow_pashto_ghazal')),"sad_migration":@js(__('ui.music_style_labels.sad_migration_song')),"romantic":@js(__('ui.music_style_labels.romantic')),"patriotic":@js(__('ui.music_style_labels.patriotic')),"modern_emotional":@js(__('ui.music_style_labels.modern_emotional'))},
+    fa_af: {"dari_ghazal":@js(__('ui.music_style_labels.dari_ghazal')),"afghan_folk":@js(__('ui.music_style_labels.afghan_folk')),"afghan_classical":@js(__('ui.music_style_labels.afghan_classical')),"rubab_tabla":@js(__('ui.music_style_labels.rubab_and_tabla')),"romantic":@js(__('ui.music_style_labels.romantic')),"sad":@js(__('ui.music_style_labels.sad_and_reflective')),"modern_pop":@js(__('ui.music_style_labels.modern_afghan_pop'))},
+    fa_ir: {"persian_classical":@js(__('ui.music_style_labels.persian_classical')),"persian_ghazal":@js(__('ui.music_style_labels.persian_ghazal')),"iranian_pop":@js(__('ui.music_style_labels.iranian_pop')),"romantic":@js(__('ui.music_style_labels.romantic')),"sad":@js(__('ui.music_style_labels.sad_and_reflective')),"cinematic":@js(__('ui.create.mood_cinematic'))},
+    fa: {"dari_ghazal":@js(__('ui.music_style_labels.dari_ghazal')),"afghan_folk":@js(__('ui.music_style_labels.afghan_folk')),"afghan_classical":@js(__('ui.music_style_labels.afghan_classical')),"rubab_tabla":@js(__('ui.music_style_labels.rubab_and_tabla')),"romantic":@js(__('ui.music_style_labels.romantic')),"sad":@js(__('ui.music_style_labels.sad_and_reflective')),"modern_pop":@js(__('ui.music_style_labels.modern_afghan_pop'))},
+    ur: {"ghazal":@js(__('ui.music_style_labels.ghazal')),"qawwali":@js(__('ui.music_style_labels.qawwali')),"classical":@js(__('ui.music_style_labels.classical')),"romantic":@js(__('ui.music_style_labels.romantic')),"sad":@js(__('ui.covers.moods.sad')),"pop":@js(__('ui.music_style_labels.modern_pop'))},
+    ar: {"arabic_classical":@js(__('ui.music_style_labels.arabic_classical')),"khaleeji":@js(__('ui.music_style_labels.khaleeji')),"romantic":@js(__('ui.music_style_labels.romantic')),"sad":@js(__('ui.covers.moods.sad')),"pop":@js(__('ui.music_style_labels.modern_pop'))},
+    hi: {"bollywood":@js(__('ui.music_style_labels.bollywood')),"classical":@js(__('ui.music_style_labels.hindustani_classical')),"folk":@js(__('ui.music_style_labels.indian_folk')),"romantic":@js(__('ui.music_style_labels.romantic')),"sad":@js(__('ui.music_style_labels.sad_and_emotional')),"devotional":@js(__('ui.music_style_labels.devotional'))},
+    en: {"pop":@js(__('ui.music_style_labels.pop')),"folk":@js(__('ui.music_style_labels.folk')),"rnb":@js(__('ui.music_style_labels.r_b_soul')),"cinematic":@js(__('ui.create.mood_cinematic')),"acoustic":@js(__('ui.music_style_labels.acoustic')),"sad":@js(__('ui.music_style_labels.sad_and_emotional'))}
 };
 
 function updateStyles(lang) {
@@ -583,7 +583,7 @@ function formatFileSize(bytes) {
         var descriptionElement = document.getElementById('create-credit-dialog-description');
         var costElement = document.getElementById('create-credit-dialog-cost');
         if (descriptionElement) descriptionElement.textContent = description;
-        if (costElement) costElement.textContent = cost + ' credits';
+        if (costElement) costElement.textContent = @js(__('ui.create_v2_text_labels.credit_count')).replace(':count', cost);
         createCreditDialogReturnFocus = document.activeElement;
         backdrop.hidden = false;
         document.body.classList.add('studio-dialog-open');
@@ -605,8 +605,8 @@ function formatFileSize(bytes) {
             if (spendable < cost) {
                 event.preventDefault();
                 var description = form.dataset.actionType === 'bed'
-                    ? 'Creating background music requires ' + cost + ' credits. You currently have ' + spendable + ' credits.'
-                    : 'Creating a song requires ' + cost + ' credits. You currently have ' + spendable + ' credits.';
+                    ? @js(__('ui.create_messages.creating_background_music_requires_cost_credits_you')).replace(':cost', cost).replace(':balance', spendable)
+                    : @js(__('ui.create_messages.creating_a_song_requires_cost_credits_you')).replace(':cost', cost).replace(':balance', spendable);
                 window.openCreateCreditDialog(description, cost);
             }
         });
@@ -662,7 +662,7 @@ function formatFileSize(bytes) {
         if (empty) empty.style.display = 'none';
         if (selected) selected.style.display = 'flex';
         if (filename) filename.textContent = file.name;
-        if (filemeta) filemeta.textContent = formatFileSize(file.size) + ' · {{ __('ui.create.upload_change') }}';
+        if (filemeta) filemeta.textContent = @js(__('ui.media_display.upload_size_and_change', ['change' => __('ui.create.upload_change')])).replace(':size', formatFileSize(file.size));
     }
 
     if (input) {
@@ -716,7 +716,7 @@ document.addEventListener('DOMContentLoaded', function () {
         form.dataset.actionCost = cost; form.dataset.songCost = cost;
         card.dataset.actionCost = cost; card.dataset.modeCredit = label;
         card.dataset.creditEligible = String(balance >= cost);
-        card.dataset.insufficientDescription = 'Creating a song requires ' + cost + ' credits. You currently have ' + balance + ' credits.';
+        card.dataset.insufficientDescription = @js(__('ui.create_messages.creating_a_song_requires_cost_credits_you')).replace(':cost', cost).replace(':balance', balance);
         card.querySelector('.create-credit-badge').textContent = label;
         form.querySelectorAll('.sh-btn-badge').forEach(node => { node.textContent = label; });
         const summary = document.getElementById('create-summary-credit');

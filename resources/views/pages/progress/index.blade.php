@@ -9,7 +9,7 @@ $kind = $state['kind'];
 $duration = $generationJob->request_metadata['requested_duration'] ?? null;
 $language = $generationJob->clip->language;
 @endphp
-<section class="shrang-progress" id="shrang-progress" data-private data-status-url="{{ route('studio.job.status', $generationJob) }}" data-event-url="{{ route('progress.event', $generationJob) }}" data-state='@json($state)' data-labels='@json(__('ui.progress'))'>
+<section class="shrang-progress" id="shrang-progress" data-private data-status-url="{{ route('studio.job.status', $generationJob) }}" data-event-url="{{ route('progress.event', $generationJob) }}" data-state='@json($state)' data-labels="{{ json_encode(array_replace_recursive(__('ui.progress', [], 'en'), __('ui.progress')), JSON_THROW_ON_ERROR) }}">
     <header class="shrang-progress__header"><span>{{ __('ui.progress.kind.'.$kind) }}</span><a data-leave href="{{ route('dashboard') }}" aria-label="{{ __('ui.progress.leave') }}" title="{{ __('ui.progress.leave') }}">×</a></header>
     <div class="shrang-progress__symbol" data-symbol aria-hidden="true"><div class="shrang-progress__ring"></div><div class="shrang-progress__equalizer">@for($i=0;$i<5;$i++)<i></i>@endfor</div><span data-icon></span></div>
     <h1 data-title>{{ $state['title'] }}</h1>
@@ -30,7 +30,7 @@ $language = $generationJob->clip->language;
     </ol>
     <p data-typical class="shrang-progress__typical" hidden></p>
     <p data-delayed class="shrang-progress__delayed" role="status" hidden>{{ __('ui.progress.delayed') }}</p>
-    <div data-failure hidden><p data-failure-message role="alert"></p><a data-failure-help hidden>{{ __('help.how_to_fix') }}</a>@if($state['included_cover'])<p>{{ __('ui.covers.included') }}</p>@endif<p data-released hidden>{{ __('ui.progress.released') }}</p>
+    <div data-failure hidden><p data-failure-message role="alert"></p><a data-failure-help hidden>{{ __('ui.help.how_to_fix') }}</a>@if($state['included_cover'])<p>{{ __('ui.covers.included') }}</p>@endif<p data-released hidden>{{ __('ui.progress.released') }}</p>
         @if($generationJob->user_id === auth()->id())
         <form method="POST" action="{{ route('progress.retry', $generationJob) }}" data-retry>@csrf<button class="sh-btn sh-btn--primary sh-btn--full" type="submit">{{ __('ui.progress.retry') }}</button></form>
         <a class="sh-btn sh-btn--ghost sh-btn--full" href="{{ route('progress.edit', $generationJob) }}">{{ __('ui.progress.edit.'.$kind) }}</a>

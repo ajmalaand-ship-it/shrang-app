@@ -4,11 +4,11 @@
         data-site-key="{{ auth()->guest() && !session('help_helper_verified') ? config('turnstile.site_key') : '' }}"
         data-needs-verification="{{ auth()->guest() && !session('help_helper_verified') ? '1' : '0' }}"
         data-turnstile-action="{{ \App\Services\HelpHelper::TURNSTILE_ACTION }}"
-        data-labels="{{ json_encode(trans('helper') + trans('helper', [], 'en')) }}">
+        data-labels="{{ json_encode(array_replace_recursive(trans('ui.helper', [], 'en'), trans('ui.helper'))) }}">
     <div class="help-helper__sheet">
         <header class="help-helper__header">
-            <h2 id="help-helper-title" class="sh-heading--sm">{{ __('helper.title') }}</h2>
-            <form method="dialog"><button type="submit" class="sh-btn sh-btn--ghost" aria-label="{{ __('helper.close') }}">✕</button></form>
+            <h2 id="help-helper-title" class="sh-heading--sm">{{ __('ui.helper.title') }}</h2>
+            <form method="dialog"><button type="submit" class="sh-btn sh-btn--ghost" aria-label="{{ __('ui.helper.close') }}">✕</button></form>
         </header>
         <div class="help-helper__messages" role="log" aria-live="polite" data-ph-sensitive></div>
         <p class="help-helper__status" role="status" hidden></p>
@@ -17,13 +17,13 @@
             <div data-helper-turnstile hidden></div>
             <div class="help-helper__input">
                 <input type="text" class="sh-input" name="question" maxlength="500" dir="auto" required
-                       aria-label="{{ __('helper.placeholder') }}" placeholder="{{ __('helper.placeholder') }}" data-ph-sensitive>
-                <button type="submit" class="sh-btn sh-btn--primary">{{ __('helper.send') }}</button>
+                       aria-label="{{ __('ui.helper.placeholder') }}" placeholder="{{ __('ui.helper.placeholder') }}" data-ph-sensitive>
+                <button type="submit" class="sh-btn sh-btn--primary">{{ __('ui.helper.send') }}</button>
             </div>
         </form>
         <footer>
-            <span class="sh-text-muted">{{ __('helper.notice') }}</span>
-            <a href="{{ route('support') }}" data-helper-contact>{{ __('helper.contact') }}</a>
+            <span class="sh-text-muted">{{ __('ui.helper.notice') }}</span>
+            <a href="{{ route('support') }}" data-helper-contact>{{ __('ui.helper.contact') }}</a>
         </footer>
         <form method="post" action="{{ route('help.helper.contact') }}" class="help-helper__contact" hidden>
             @csrf

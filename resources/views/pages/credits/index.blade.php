@@ -1,5 +1,5 @@
 @extends('layouts.app')
-@section('title', __('copy.credits_title'))
+@section('title', __('ui.product.credits_title'))
 @section('head_extra')
 @endsection
 @section('content')
@@ -11,7 +11,7 @@
     </div>
 
     @if($checkoutStatus)
-        <div class="sh-notice sh-notice--success" role="status" data-checkout-status="{{ $checkoutStatus }}">{{ __('copy.payment_'.$checkoutStatus) }}</div>
+        <div class="sh-notice sh-notice--success" role="status" data-checkout-status="{{ $checkoutStatus }}">{{ __('ui.product.payment_'.$checkoutStatus) }}</div>
         @if($checkoutStatus === 'pending' && request()->query('order'))
             <script>
                 (() => {
@@ -82,6 +82,10 @@
     </div>
 
     {{-- Credit history --}}
+    @php
+        $transactionTypes = array_replace(__('ui.credit_transaction.types', [], 'en'), __('ui.credit_transaction.types'));
+        $transactionReasons = array_replace(__('ui.credit_transaction.reasons', [], 'en'), __('ui.credit_transaction.reasons'));
+    @endphp
     <h2 class="sh-heading--sm" style="margin-bottom:1rem;">{{ __('ui.credits.history_heading') }}</h2>
     <div class="sh-card">
         <div class="sh-card__body" style="padding:0;">
@@ -100,13 +104,13 @@
                         <td data-label="{{ __('ui.credits.table_date') }}">{{ $tx->created_at->format('d M Y') }}</td>
                         <td data-label="{{ __('ui.credits.table_type') }}">
                             <span class="sh-badge {{ $tx->type === 'credit' ? 'sh-badge--status-ready' : 'sh-badge--status-failed' }}">
-                                {{ ucfirst($tx->type) }}
+                                {{ $transactionTypes[$tx->type] ?? __('ui.credit_transaction.other_type') }}
                             </span>
                         </td>
                         <td data-label="{{ __('ui.credits.table_amount') }}" style="font-weight:600;color:{{ $tx->type === 'credit' ? 'var(--sh-success)' : 'var(--sh-danger)' }};">
                             {{ $tx->type === 'credit' ? '+' : '-' }}{{ number_format($tx->amount) }}
                         </td>
-                        <td data-label="{{ __('ui.credits.table_reason') }}" class="sh-text-muted">{{ str_replace('_', ' ', $tx->reason) }}</td>
+                        <td data-label="{{ __('ui.credits.table_reason') }}" class="sh-text-muted">{{ $transactionReasons[$tx->reason] ?? ($tx->type === 'manual_adjust' ? $transactionTypes['manual_adjust'] : __('ui.credit_transaction.other_reason')) }}</td>
                     </tr>
                     @empty
                     <tr>

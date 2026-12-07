@@ -1,5 +1,5 @@
 @php
-    [$title, $updated, $body] = explode("\n", __('legal.'.$document, ['staff_creation_access' => __('legal.staff_creation_access', [], 'en')], 'en'), 3);
+    [$title, $updated, $body] = explode("\n", __('pages.legal.'.$document, ['staff_creation_access' => __('pages.legal.staff_creation_access')]), 3);
     $sections = preg_split('/(?=^\d+\. )/m', trim($body));
     $intro = trim(array_shift($sections));
 @endphp

@@ -26,6 +26,6 @@ class ForgotPasswordController extends Controller
         }
 
         return back()->with('success',
-            'If an account exists for that email, you will receive password reset instructions.');
+            __('ui.notices_labels.forgotpassword_if_an_account_exists_for_that'));
     }
 }

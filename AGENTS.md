@@ -50,6 +50,8 @@ Use:
 
 ## Copy style
 
+Every new function or wording change must also update the language files and, when needed, the help articles.
+
 - Shrang is for creators everywhere and in every supported language.
 - Use plain, warm American English, short sentences, and “you.” Use sentence case for buttons and headings, digits for numbers, and no exclamation marks, including in the Welcome email subject.
 - Use “song” for music with singing and “background music” for instrumental music. Use “cover” and “Upload a cover.” Use “reel” for Shrang output and “video” for a user's upload.

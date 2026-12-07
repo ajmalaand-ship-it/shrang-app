@@ -108,7 +108,7 @@ final class LyricsWriter
 
             $failure = $this->failure($code);
             if (in_array($code, ['provider_unavailable', 'provider_credentials_unavailable'], true)) {
-                $failure['message'] = __('copy.error_lyrics_temporarily_unavailable');
+                $failure['message'] = __('ui.errors.error_lyrics_temporarily_unavailable');
             }
 
             return $failure;

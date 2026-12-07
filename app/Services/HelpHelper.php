@@ -128,7 +128,7 @@ RULES;
             $locale = 'en';
         }
 
-        return __('helper.'.$status, [], $locale);
+        return __('ui.helper.'.$status, [], $locale);
     }
 
     private function digest(string $value): string
@@ -148,7 +148,7 @@ RULES;
         $text = trim(html_entity_decode(strip_tags(preg_replace('~</(?:li|p|h[1-6])>~i', "$0\n", $html)), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
 
         if ($slug === 'file-retention' && ! app(FileRetention::class)->options()['enabled']) {
-            $text = __('help.expiry_pending')."\n".$text;
+            $text = __('ui.help.expiry_pending')."\n".$text;
         }
 
         return $text;
@@ -175,7 +175,7 @@ RULES;
                 return [
                     'title' => $title ? $this->redactEmail($title) : null,
                     'type' => match ($job->job_class) {
-                        GenerateSongJob::class => 'song', GenerateBedMusicJob::class => __('copy.background_music'),
+                        GenerateSongJob::class => 'song', GenerateBedMusicJob::class => __('ui.product.background_music'),
                         GenerateCoverImageJob::class => 'cover', GenerateReelJob::class => 'reel',
                         default => 'other',
                     },

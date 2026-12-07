@@ -82,7 +82,7 @@ class Clip extends Model
             }
         }
 
-        return 'Untitled Clip';
+        return __('ui.media_display.untitled_clip');
     }
 
     public function feature()

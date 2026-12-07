@@ -43,11 +43,11 @@ class CoverController extends Controller
             throw $e;
         } catch (Throwable) {
             return redirect()->route('studio.show', $clip)
-                ->with('error', 'Cover upload failed. Please try again.');
+                ->with('error', __('ui.notices_labels.cover_cover_upload_failed_please_try_again'));
         }
 
         return redirect()->route('studio.show', $clip)
-            ->with('success', 'Cover image uploaded successfully.');
+            ->with('success', __('ui.notices_labels.cover_cover_image_uploaded_successfully'));
     }
 
     public function store(Request $request, Clip $clip): RedirectResponse
@@ -135,6 +135,6 @@ class CoverController extends Controller
         $clip->update(['cover_image_key' => null]);
 
         return redirect()->route('studio.show', $clip)
-            ->with('success', 'Cover image removed.');
+            ->with('success', __('ui.notices_labels.cover_cover_image_removed'));
     }
 }

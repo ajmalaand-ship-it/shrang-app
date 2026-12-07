@@ -21,7 +21,7 @@ final class HelpHelperController extends Controller
         }
         try {
             if (! $this->verified($request, $turnstile)) {
-                return $this->reply(['status' => 'verify', 'answer' => __('helper.verify')], 422);
+                return $this->reply(['status' => 'verify', 'answer' => __('ui.helper.verify')], 422);
             }
             $reservation = $helper->reserve($request, $question);
             if ($reservation === null) {

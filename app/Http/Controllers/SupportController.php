@@ -24,7 +24,7 @@ final class SupportController extends Controller
         $hashes = $inbox->hashes($input['email'], (string) $request->ip());
         $inbox->assertWithinLimit($hashes);
         if (! $turnstile->passes($request->input('cf-turnstile-response'), $request->ip(), SupportInbox::TURNSTILE_ACTION)) {
-            throw ValidationException::withMessages(['cf-turnstile-response' => 'We could not verify this submission. Please try again.']);
+            throw ValidationException::withMessages(['cf-turnstile-response' => __('ui.validation_messages.we_could_not_verify_this_submission_please')]);
         }
 
         $message = $inbox->save($request, $input, $hashes);

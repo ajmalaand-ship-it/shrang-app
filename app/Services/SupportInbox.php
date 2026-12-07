@@ -70,7 +70,7 @@ final class SupportInbox
         $this->deliver($message, 'owner_mail_id', self::ADDRESS, $message->email,
             '[Shrang support] '.$message->subject.' — '.$message->name, 'emails.support-owner');
         $this->deliver($message, 'confirmation_mail_id', $message->email, self::ADDRESS,
-            __('copy.support_subject'), 'emails.support-confirmation');
+            __('pages.mail.support_subject'), 'emails.support-confirmation');
     }
 
     private function accountContext(User $user): array

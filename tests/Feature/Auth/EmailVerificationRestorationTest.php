@@ -170,7 +170,9 @@ class EmailVerificationRestorationTest extends TestCase
         Mail::assertQueued(WelcomeMail::class, 1);
         Notification::assertSentTo($user, VerifyEmail::class);
         $this->get(route('verification.notice'))
-            ->assertOk()->assertSee('Verify your email')->assertSee('Resend verification email')->assertSee('Log out');
+            ->assertOk()
+            ->assertSee('<title>Verify Email — Shrang</title>', false)
+            ->assertSee('Verify your email')->assertSee('Resend verification email')->assertSee('Log out');
     }
 
     public function test_valid_guest_signed_link_verifies_once_redirects_to_login_and_never_authenticates(): void

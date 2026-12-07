@@ -34,29 +34,19 @@
                 </a>
             @endauth
             <div class="sh-nav__lang" id="sh-lang-wrap">
-                <button class="sh-nav__lang-btn" id="sh-lang-btn" aria-expanded="false" aria-controls="sh-lang-drop" aria-label="Language">
+                <button class="sh-nav__lang-btn" id="sh-lang-btn" aria-expanded="false" aria-controls="sh-lang-drop" aria-label="{{ __('ui.studio.meta_language') }}">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
-                    <span>@switch($locale ?? 'en')
-@case('ps') پښتو @break
-@case('fa') دری @break
-@case('ur') اردو @break
-@case('ar') العربية @break
-@case('hi') हिन्दी @break
-@default EN
-@endswitch</span>
+                    <span>{{ __('ui.interface_language_labels.'.(config('interface.locales.'.($locale ?? 'en').'.short') ?? config('interface.locales.'.($locale ?? 'en').'.label', 'en'))) }}</span>
                 </button>
                 <div class="sh-nav__lang-drop" id="sh-lang-drop">
-                    <a href="{{ route('lang.switch', 'en') }}" class="{{ ($locale ?? 'en') === 'en' ? 'active' : '' }}">English</a>
-                    <a href="{{ route('lang.switch', 'ps') }}" class="{{ ($locale ?? '') === 'ps' ? 'active' : '' }}">پښتو</a>
-                    <a href="{{ route('lang.switch', 'fa') }}" class="{{ ($locale ?? '') === 'fa' ? 'active' : '' }}">دری</a>
-                    <a href="{{ route('lang.switch', 'ur') }}" class="{{ ($locale ?? '') === 'ur' ? 'active' : '' }}">اردو</a>
-                    <a href="{{ route('lang.switch', 'ar') }}" class="{{ ($locale ?? '') === 'ar' ? 'active' : '' }}">العربية</a>
-                    <a href="{{ route('lang.switch', 'hi') }}" class="{{ ($locale ?? '') === 'hi' ? 'active' : '' }}">हिन्दी</a>
+                    @foreach(config('interface.locales') as $code => $language)
+                        <a href="{{ route('lang.switch', $code) }}" class="{{ ($locale ?? 'en') === $code ? 'active' : '' }}">{{ __('ui.interface_language_labels.'.$language['label']) }}</a>
+                    @endforeach
                 </div>
             </div>
             @auth
                 <div class="sh-nav__avatar-wrap" id="sh-avatar-wrap">
-                    <button class="sh-nav__avatar-btn" id="sh-avatar-btn" aria-expanded="false" aria-controls="sh-avatar-drop" aria-label="Account">
+                    <button class="sh-nav__avatar-btn" id="sh-avatar-btn" aria-expanded="false" aria-controls="sh-avatar-drop" aria-label="{{ __('ui.nav.account') }}">
                         {{ strtoupper(substr(auth()->user()->name, 0, 1)) }}
                     </button>
                     <div class="sh-nav__avatar-drop" id="sh-avatar-drop">
@@ -95,7 +85,7 @@
                 <a href="{{ route('login') }}" class="sh-btn sh-btn--ghost sh-btn--sm sh-nav__desktop-only">{{ __('ui.nav.login') }}</a>
                 <a href="{{ route('register') }}" class="sh-btn sh-btn--primary sh-btn--sm sh-nav__desktop-only">{{ __('ui.nav.start_free') }}</a>
             @endauth
-            <button class="sh-nav__burger" id="sh-burger" aria-label="Menu">
+            <button class="sh-nav__burger" id="sh-burger" aria-label="{{ __('ui.components_labels.menu') }}">
                 <span></span><span></span><span></span>
             </button>
         </div>
@@ -109,7 +99,7 @@
                 <span class="sh-nav__drawer-avatar">{{ strtoupper(substr(auth()->user()->name, 0, 1)) }}</span>
                 <div class="sh-nav__drawer-user-info">
                     <strong>{{ auth()->user()->name }}</strong>
-                    <span>{{ auth()->user()->credit_balance }} credits</span>
+                    <span>{{ auth()->user()->credit_balance }} {{ __('ui.home.credits_word') }}</span>
                 </div>
             </div>
             <div class="sh-nav__drop-divider"></div>
@@ -149,19 +139,16 @@
             <a href="/#how" class="sh-nav__drawer-link">{{ __('ui.nav.how_it_works') }}</a>
             <a href="{{ route('discover') }}" class="sh-nav__drawer-link">{{ __('ui.nav.discover') }}</a>
             <a href="{{ route('pricing') }}" class="sh-nav__drawer-link">{{ __('ui.nav.pricing') }}</a>
-            <a href="{{ route('help.index') }}" class="sh-nav__drawer-link">{{ __('help.title') }}</a>
+            <a href="{{ route('help.index') }}" class="sh-nav__drawer-link">{{ __('ui.help.title') }}</a>
             <div class="sh-nav__drop-divider"></div>
             <a href="{{ route('login') }}" class="sh-nav__drawer-link">{{ __('ui.nav.login') }}</a>
             <a href="{{ route('register') }}" class="sh-btn sh-btn--primary sh-btn--sm" style="margin-top:0.5rem;">{{ __('ui.nav.start_free') }}</a>
         @endauth
         <div class="sh-nav__drop-divider"></div>
         <div class="sh-nav__drawer-langs">
-            <a href="{{ route('lang.switch', 'en') }}" class="{{ ($locale ?? 'en') === 'en' ? 'active' : '' }}">English</a>
-            <a href="{{ route('lang.switch', 'ps') }}" class="{{ ($locale ?? '') === 'ps' ? 'active' : '' }}">پښتو</a>
-            <a href="{{ route('lang.switch', 'fa') }}" class="{{ ($locale ?? '') === 'fa' ? 'active' : '' }}">دری</a>
-            <a href="{{ route('lang.switch', 'ur') }}" class="{{ ($locale ?? '') === 'ur' ? 'active' : '' }}">اردو</a>
-            <a href="{{ route('lang.switch', 'ar') }}" class="{{ ($locale ?? '') === 'ar' ? 'active' : '' }}">العربية</a>
-            <a href="{{ route('lang.switch', 'hi') }}" class="{{ ($locale ?? '') === 'hi' ? 'active' : '' }}">हिन्दी</a>
+            @foreach(config('interface.locales') as $code => $language)
+                <a href="{{ route('lang.switch', $code) }}" class="{{ ($locale ?? 'en') === $code ? 'active' : '' }}">{{ __('ui.interface_language_labels.'.$language['label']) }}</a>
+            @endforeach
         </div>
     </div>
 </div>

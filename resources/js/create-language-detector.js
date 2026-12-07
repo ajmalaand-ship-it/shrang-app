@@ -97,6 +97,7 @@ function eventId() {
 
 function initCreateV2(root) {
     const config = JSON.parse(root.dataset.detector);
+    const labels = JSON.parse(root.dataset.labels);
     const styles = JSON.parse(root.dataset.styles);
     const languages = JSON.parse(root.dataset.languages);
     const costs = JSON.parse(root.dataset.lengthCosts);
@@ -220,7 +221,7 @@ function initCreateV2(root) {
             button.classList.toggle('is-current', number === currentStep);
             if (number === currentStep) button.setAttribute('aria-current', 'step'); else button.removeAttribute('aria-current');
         });
-        root.querySelector('#create-v2-step-count').textContent = `Step ${currentStep} of 6`;
+        root.querySelector('#create-v2-step-count').textContent = labels.step_count.replace(':step', currentStep);
         root.querySelector('#create-v2-step-actions').hidden = currentStep === 6;
         root.querySelector('#create-v2-prev').hidden = currentStep === 1;
         if (currentStep === 5 && !lengths[selectedLanguage()]) {
@@ -289,33 +290,33 @@ function initCreateV2(root) {
         root.querySelector('#create-v2-pashto-notice').hidden = !ps;
         root.querySelectorAll('[data-length-tag], [data-length-description]').forEach(label => {
             label.textContent = label.dataset.lengthDescription === '180' && !allowThreeMinutes
-                ? 'Unavailable for this language.'
+                ? labels.review.unavailable
                 : label.dataset[ps && label.dataset.lengthDescription ? 'pashto' : (experimental ? 'experimental' : 'standard')];
         });
         updateWordGuidance(); syncWriter(); updateCost(); updateReview();
     }
     function updateReview() {
-        const styleLabel = style.selectedOptions[0]?.textContent || 'Let Shrang choose';
+        const styleLabel = style.selectedOptions[0]?.textContent || labels.style_default;
         const styleSummary = direction.value.trim() ? `${styleLabel} · ${direction.value.trim()}` : styleLabel;
-        const values = {language: languages[selectedLanguage()].english, lyrics: lyrics.value.trim().split(/\r?\n/)[0] || 'Add your lyrics', style: styleSummary, voice: selectedVoiceInput()?.dataset.voiceLabel || {no_preference: 'Any voice', male: 'Male', female: 'Female'}[selectedVoice()], length: selectedLength() === '180' ? '3 minutes' : `${selectedLength()} seconds`};
+        const values = {language: languages[selectedLanguage()].english, lyrics: lyrics.value.trim().split(/\r?\n/)[0] || labels.review.add_lyrics, style: styleSummary, voice: selectedVoiceInput()?.dataset.voiceLabel || labels.review[selectedVoice()], length: selectedLength() === '180' ? labels.review.minutes : labels.review.seconds.replace(':count', selectedLength())};
         root.querySelectorAll('[data-review-value]').forEach(label => { label.textContent = values[label.dataset.reviewValue]; });
     }
     function updateStyles() {
         const previous = style.dataset.selected || style.value;
-        const choices = {'': 'Let Shrang choose', ...styles[selectedLanguage()]};
+        const choices = {'': labels.style_default, ...styles[selectedLanguage()]};
         style.replaceChildren();
         const cards = root.querySelector('#create-v2-style-cards'); cards.replaceChildren();
         for (const [value, label] of Object.entries(choices)) {
             const option = document.createElement('option'); option.value = value; option.textContent = label; option.selected = value === previous; style.append(option);
             const button = document.createElement('button'); button.type = 'button'; button.className = 'create-v2__style-card'; button.dataset.styleChoice = value;
             const title = document.createElement('strong'); title.textContent = label;
-            const subtitle = document.createElement('small'); subtitle.textContent = value ? `A ${label.toLowerCase()} arrangement for your song.` : 'Best match for your words';
+            const subtitle = document.createElement('small'); subtitle.textContent = value ? labels.style_description.replace(':style', label.toLowerCase()) : labels.style_default_description;
             const check = document.createElement('span'); check.className = 'create-v2__check'; check.setAttribute('aria-hidden', 'true'); check.textContent = '✓';
             button.append(title, subtitle, check); cards.append(button);
         }
         style.dataset.selected = '';
         syncStyleCards(); updateDirectionChips(); updateSuggestions();
-        root.querySelector('#create-v2-style-subtitle').textContent = `Styles for ${languages[selectedLanguage()].english} songs`;
+        root.querySelector('#create-v2-style-subtitle').textContent = labels.styles_for_language.replace(':language', languages[selectedLanguage()].english);
         const selectedCard = root.querySelector('#create-v2-selected-language');
         selectedCard.dataset.language = selectedLanguage();
         root.querySelector('#create-v2-selected-native').textContent = languages[selectedLanguage()].native;
@@ -342,7 +343,7 @@ function initCreateV2(root) {
         container.replaceChildren();
         chips.forEach(text => {
             const button = document.createElement('button'); button.type = 'button'; button.className = 'sh-btn sh-btn--ghost create-v2__sound-chip';
-            button.dataset.soundChip = text; button.textContent = `+ ${text}`; container.append(button);
+            button.dataset.soundChip = text; button.textContent = `+ ${labels.sound_labels[text]}`; container.append(button);
         });
         syncDirectionChips();
     }
@@ -548,7 +549,7 @@ function initCreateV2(root) {
         if (!lyrics.value.trim() || tooLong) {
             lyricsTab = 'have'; syncWriter(); go(2);
             const error = root.querySelector('#create-v2-lyrics-error');
-            error.textContent = tooLong ? `Your lyrics are too long. Keep them within ${maximum} characters (pronunciation marks excluded).` : 'Please add your lyrics to continue.';
+            error.textContent = tooLong ? labels.lyrics_too_long.replace(':maximum', maximum) : labels.lyrics_required;
             error.hidden = false; lyrics.focus(); return false;
         }
         evaluateMismatch();
@@ -710,7 +711,7 @@ function initCreateV2(root) {
                     });
                     form.dataset.bedCost=data.prices.credit_cost_bed;form.dataset.spendableBalance=data.spendable;updateCost();
                     root.querySelector('#create-v2-bed-submit').textContent=root.dataset.bedPriceTemplate.replace('__CREDITS__',data.prices.credit_cost_bed);
-                    root.querySelector('#create-v2-credit-balance').textContent=data.spendable+' credits';
+                    root.querySelector('#create-v2-credit-balance').textContent=labels.credit_count.replace(':count', data.spendable);
                     quoteRefreshing=false;
                     if(Number(form.dataset.actionCost)>oldCost) {message.textContent=root.dataset.priceChanged;message.hidden=false;return;}
                     message.hidden=true;quoteReady=true;form.requestSubmit(trigger);
@@ -721,7 +722,7 @@ function initCreateV2(root) {
         const cost = Number(form.dataset.actionCost);
         if (Number(form.dataset.spendableBalance) < cost) {
             event.preventDefault(); event.stopImmediatePropagation();
-            root.querySelector('#create-v2-credit-required').textContent = `${cost} credits`; dialogTrigger = event.submitter; dialog.hidden = false; dialog.querySelector('[role="dialog"]').focus(); return;
+            root.querySelector('#create-v2-credit-required').textContent = labels.credit_count.replace(':count', cost); dialogTrigger = event.submitter; dialog.hidden = false; dialog.querySelector('[role="dialog"]').focus(); return;
         }
         if (bedMode) { finishSubmission(); event.stopImmediatePropagation(); }
     }, true);
@@ -731,8 +732,8 @@ function initCreateV2(root) {
         submitting = true; form.setAttribute('aria-busy', 'true');
         const button = bedMode ? root.querySelector('#create-v2-bed-submit') : submit;
         button.disabled = true;
-        if (bedMode) button.textContent = 'Creating…';
-        else { button.querySelector('[data-submit-text]').textContent = 'Creating…'; button.querySelector('[data-spinner]').removeAttribute('hidden'); }
+        if (bedMode) button.textContent = labels.creating;
+        else { button.querySelector('[data-submit-text]').textContent = labels.creating; button.querySelector('[data-spinner]').removeAttribute('hidden'); }
     }
     form.addEventListener('submit', event => { if (!event.defaultPrevented) finishSubmission(); });
     window.addEventListener('pageshow', event => {

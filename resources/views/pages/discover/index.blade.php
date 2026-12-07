@@ -1,5 +1,5 @@
 @extends('layouts.public')
-@section('title', 'Discover — Shrang')
+@section('title', __('seo.discover_text_labels.title'))
 @section('content')
 <div class="sh-page-wrap sh-page-wrap--wide">
 
@@ -68,7 +68,7 @@
                 $audio = $clip->mediaAssets()->whereIn('type',['song_audio','bed_audio'])->where('is_primary',true)->where('lifecycle_status','ready')->first();
                 $reel  = $clip->mediaAssets()->where('type','reel_video')->where('is_primary',true)->where('lifecycle_status','ready')->first();
                 $liked = in_array($clip->id, $likedIds);
-                $type  = $audio?->type === 'bed_audio' ? __('copy.background_music') : 'Song';
+                $type  = $audio?->type === 'bed_audio' ? __('ui.product.background_music') : __('ui.media_display.song');
             @endphp
             <div class="discover-card {{ !$cover ? 'discover-card--no-cover' : '' }} {{ $reel ? 'discover-card--has-reel' : '' }}"
                  data-slug="{{ $clip->slug }}"
@@ -99,7 +99,7 @@
 
                 {{-- Info --}}
                 <div class="discover-card__body">
-                    @php $langNames = ["ps"=>"Pashto","fa_af"=>"Dari","fa_ir"=>"Farsi","fa"=>"Dari","ur"=>"Urdu","ar"=>"Arabic","hi"=>"Hindi","en"=>"English"]; @endphp
+                    @php $langNames = ['ps'=>__('ui.progress.languages.ps'), 'fa_af'=>__('ui.progress.languages.fa_af'), 'fa_ir'=>__('ui.progress.languages.fa_ir'), 'fa'=>__('ui.progress.languages.fa_af'), 'ur'=>__('ui.progress.languages.ur'), 'ar'=>__('ui.progress.languages.ar'), 'hi'=>__('ui.progress.languages.hi'), 'en'=>__('ui.progress.languages.en')]; @endphp
                     <div class="discover-card__title" dir="{{ $clip->script_direction ?? 'auto' }}">{{ $clip->public_display_title }}</div>
                     <div class="discover-card__meta-tags">
                         <span>{{ $langNames[$clip->language] ?? strtoupper($clip->language) }}</span>

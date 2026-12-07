@@ -1,5 +1,5 @@
 @if(app(\App\Services\LegalSettings::class)->enabled())
-    <p class="sh-text-muted" style="font-size:0.875rem;">{{ __('legal.note') }}</p>
+    <p class="sh-text-muted" style="font-size:0.875rem;">{{ __('ui.legal.note') }}</p>
     @once
         <script>
             document.addEventListener('DOMContentLoaded', () => {

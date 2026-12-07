@@ -43,7 +43,7 @@ class CheckoutController extends Controller
         ]);
         $package = CreditPackage::findOrFail($validated["package_id"]);
         if (! $package->is_active) {
-            return back()->withErrors(["package" => "Package not available"]);
+            return back()->withErrors(["package" => __('ui.validation_messages.package_not_available')]);
         }
         $url = $this->paymentService->createCheckoutSession($request->user(), $package);
         return redirect()->away($url);
@@ -55,7 +55,7 @@ class CheckoutController extends Controller
         ]);
         $package = CreditPackage::findOrFail($validated["package_id"]);
         if (!$package->is_active) {
-            return response()->json(["error" => "Package not available"], 422);
+            return response()->json(["error" => __('ui.validation_messages.package_not_available')], 422);
         }
         $intent = $this->paymentService->createIntent($request->user(), $package);
         return response()->json($intent);

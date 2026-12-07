@@ -20,14 +20,14 @@ class GoogleConfirmationController extends Controller
         try {
             $user = $confirmation->confirm($request, $request->input('code'));
             if (! $user) {
-                return back()->withErrors(['confirmation' => 'The code is incorrect. Try again.']);
+                return back()->withErrors(['confirmation' => __('ui.validation_messages.the_code_is_incorrect_try_again')]);
             }
             $bonus = app(SignupBonusService::class);
             $status = $bonus->grant($user);
             Auth::login($user, true);
             $request->session()->regenerate();
 
-            $message = __('copy.google_confirm_added');
+            $message = __('ui.product.google_confirm_added');
             if (in_array($status, ['granted', 'blocked_email', 'blocked_ip'], true)) {
                 $message .= ' '.$bonus->message($status);
             }
@@ -43,16 +43,16 @@ class GoogleConfirmationController extends Controller
         try {
             $confirmation->resend($request);
 
-            return back()->with('success', 'We sent a new code to your Shrang email.');
+            return back()->with('success', __('ui.notices_labels.googleconfirmation_we_sent_a_new_code_to'));
         } catch (\Throwable $e) {
             return $confirmation->pending($request)
-                ? back()->withErrors(['confirmation' => 'Unable to resend yet. Wait at least 60 seconds. You can resend up to 3 times.'])
+                ? back()->withErrors(['confirmation' => __('ui.validation_messages.unable_to_resend_yet_wait_at_least')])
                 : $this->restart();
         }
     }
 
     private function restart()
     {
-        return redirect()->route('login')->withErrors(['google' => __('copy.google_confirm_failed')]);
+        return redirect()->route('login')->withErrors(['google' => __('ui.product.google_confirm_failed')]);
     }
 }

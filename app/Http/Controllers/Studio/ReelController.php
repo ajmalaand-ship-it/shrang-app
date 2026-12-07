@@ -36,12 +36,12 @@ class ReelController extends Controller
             ->first();
         if (! $audioAsset) {
             return redirect()->route('studio.show', $clip)
-                ->with('error', 'Audio is not ready yet. Please wait for song generation to complete.');
+                ->with('error', __('ui.notices_labels.reel_audio_is_not_ready_yet_please'));
         }
         $audioPath = Storage::disk($audioAsset->storage_disk)->path($audioAsset->storage_key);
         if (! file_exists($audioPath)) {
             return redirect()->route('studio.show', $clip)
-                ->with('error', 'Audio file is missing from storage. Please regenerate the song.');
+                ->with('error', __('ui.notices_labels.reel_audio_file_is_missing_from_storage'));
         }
         // Get cover path if exists
         $coverAsset = MediaAsset::where('clip_id', $clip->id)
@@ -67,12 +67,12 @@ class ReelController extends Controller
                 ->first();
             if (! $videoAsset || ! $videoAsset->storage_key) {
                 return redirect()->route('studio.show', $clip)
-                    ->with('error', 'No uploaded video found. Please upload a video first.');
+                    ->with('error', __('ui.notices_labels.reel_no_uploaded_video_found_please_upload'));
             }
             $possibleVideo = Storage::disk($videoAsset->storage_disk)->path($videoAsset->storage_key);
             if (! file_exists($possibleVideo)) {
                 return redirect()->route('studio.show', $clip)
-                    ->with('error', 'Uploaded video file is missing from storage. Please upload it again.');
+                    ->with('error', __('ui.notices_labels.reel_uploaded_video_file_is_missing_from'));
             }
             $videoPath = $possibleVideo;
             $template = 'uploaded_video_basic';
@@ -81,7 +81,7 @@ class ReelController extends Controller
             $template = $request->input('template', array_key_first($templates));
             if (! is_string($template) || ! isset($templates[$template])) {
                 return redirect()->route('studio.show', $clip)
-                    ->withErrors(['reel' => 'This reel template is unavailable for this song.']);
+                    ->withErrors(['reel' => __('ui.validation_messages.this_reel_template_is_unavailable_for_this')]);
             }
         }
 
@@ -152,6 +152,6 @@ class ReelController extends Controller
         }
 
         return redirect()->route('studio.show', $clip)
-            ->with('success', 'Reel video removed.');
+            ->with('success', __('ui.notices_labels.reel_reel_video_removed'));
     }
 }

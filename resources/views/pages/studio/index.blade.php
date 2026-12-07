@@ -1,5 +1,5 @@
 @extends('layouts.app')
-@section('title', __('copy.studio_title', ['title' => $clip->display_title]))
+@section('title', __('seo.titles.studio_title', ['title' => $clip->display_title]))
 
 @section('head_extra')
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -15,12 +15,12 @@
     <p class="sh-notice sh-notice--danger" role="alert">{{ $errors->first('accept_legal') }}</p>
 @endif
 @php
-$langNames    = ['ps'=>'Pashto','fa_af'=>'Dari','fa_ir'=>'Farsi','fa'=>'Dari','ur'=>'Urdu','ar'=>'Arabic','hi'=>'Hindi','en'=>'English'];
+$langNames    = ['ps'=>__('ui.progress.languages.ps'),'fa_af'=>__('ui.progress.languages.fa_af'),'fa_ir'=>__('ui.progress.languages.fa_ir'),'fa'=>__('ui.progress.languages.fa_af'),'ur'=>__('ui.progress.languages.ur'),'ar'=>__('ui.progress.languages.ar'),'hi'=>__('ui.progress.languages.hi'),'en'=>__('ui.progress.languages.en')];
 $langLabel    = $langNames[$clip->language] ?? strtoupper($clip->language);
-$typeLabel    = 'Song';
+$typeLabel    = __('ui.media_display.song');
 if ($audioAsset) {
-    if ($audioAsset->type === 'bed_audio')          $typeLabel = __('copy.background_music');
-    elseif ($audioAsset->type === 'uploaded_audio') $typeLabel = 'Uploaded Audio';
+    if ($audioAsset->type === 'bed_audio')          $typeLabel = __('ui.product.background_music');
+    elseif ($audioAsset->type === 'uploaded_audio') $typeLabel = __('ui.media_display.uploaded_audio');
 }
 $isRtl        = in_array($clip->language, ['ps','fa','fa_af','fa_ir','ur','ar']);
 $displayTitle = $clip->display_title;
@@ -56,14 +56,14 @@ $displayTitle = $clip->display_title;
     @endif
     @if($errors->has('credits'))
         <div class="sh-notice sh-notice--danger studio-notice">{{ $errors->first('credits') }}
-            @if(session('generation_error_help')) <a href="{{ session('generation_error_help') }}">{{ __('help.how_to_fix') }}</a> @endif
+            @if(session('generation_error_help')) <a href="{{ session('generation_error_help') }}">{{ __('ui.help.how_to_fix') }}</a> @endif
         </div>
     @endif
     @if($errors->has('reel'))<p class="sh-notice sh-notice--warning" role="alert">{{ $errors->first('reel') }}</p>@endif
     <x-clip-file-expiry :clip="$clip" :retention="$fileRetention"
         :download="$clip->allow_download ? $audioAsset?->download_url : null" />
-    <div id="audio-regeneration-ready" class="sh-notice sh-notice--success studio-notice" style="display:none;">Your regenerated audio is ready.</div>
-    <div id="audio-regeneration-failed" class="sh-notice sh-notice--danger studio-notice" style="display:none;">Audio regeneration could not be completed. Your existing audio is still available.</div>
+    <div id="audio-regeneration-ready" class="sh-notice sh-notice--success studio-notice" style="display:none;">{{ __('ui.studio_text_labels.your_regenerated_audio_is_ready') }}</div>
+    <div id="audio-regeneration-failed" class="sh-notice sh-notice--danger studio-notice" style="display:none;">{{ __('ui.studio_text_labels.audio_regeneration_could_not_be_completed_your') }}</div>
     {{-- cover generation error (shown by polling JS) lives here so errors are not buried --}}
     <div id="cover-gen-error" class="sh-notice sh-notice--danger studio-notice" style="display:none;">{{ __('ui.studio.cover_gen_error') }}</div>
 </div>
@@ -94,7 +94,7 @@ $displayTitle = $clip->display_title;
         <h2 class="studio-failed__heading">{{ __('ui.studio.failed_heading') }}</h2>
         <p class="studio-failed__body">{{ __('ui.studio.failed_body') }}</p>
         <p class="studio-failed__reason">{{ __($failurePresentation['reason_key']) }}</p>
-        <a href="{{ $failurePresentation['help_url'] }}">{{ __('help.how_to_fix') }}</a>
+        <a href="{{ $failurePresentation['help_url'] }}">{{ __('ui.help.how_to_fix') }}</a>
         @if($failurePresentation['billing_key'])
         <p class="studio-failed__billing">{{ $failurePresentation['billing_key'] }}</p>
         @endif
@@ -162,7 +162,7 @@ $displayTitle = $clip->display_title;
 <p class="studio-video-help" style="margin-top:0.75rem;">{{ __('ui.studio.timeline_help') }}</p>
 
 {{-- ASSET STATUS STRIP --}}
-<div class="studio-asset-strip" aria-label="Studio asset status">
+<div class="studio-asset-strip" aria-label="{{ __('ui.studio_text_labels.studio_asset_status') }}">
     <button type="button" class="studio-asset-card studio-asset-card--{{ $audioState }}" onclick="studioJumpToAsset('studio-main-asset')">
         <span class="studio-asset-card__icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></span>
         <span class="studio-asset-card__dot"></span>
@@ -212,7 +212,7 @@ $displayTitle = $clip->display_title;
     <div class="studio-badge-row studio-badge-row--clean">
         <span class="studio-meta-pill">{{ $langLabel }}</span>
         <span class="studio-meta-pill">{{ $typeLabel }}</span>
-        <span class="studio-meta-pill studio-meta-pill--ready">{{ ucfirst($clip->status) }}</span>
+        <span class="studio-meta-pill studio-meta-pill--ready">{{ __('ui.clip_status.'.$clip->status) }}</span>
     </div>
 </div>
 <div class="studio-hero studio-hero--figma" id="studio-main-asset">
@@ -222,8 +222,8 @@ $displayTitle = $clip->display_title;
         @if($reel)
             <div class="studio-reel-player" id="studio-reel-player" onclick="studioReelToggle()">
                 <video class="studio-hero__reel-preview" id="studioReelVideo" src="{{ $reel->delivery_url }}" preload="metadata" playsinline loop></video>
-                <div class="studio-reel-badge">REEL</div>
-                <button class="studio-reel-play-btn" id="studioReelPlayBtn" type="button" aria-label="Play" onclick="event.stopPropagation();studioReelToggle()">
+                <div class="studio-reel-badge">{{ __('ui.home.badge_reel') }}</div>
+                <button class="studio-reel-play-btn" id="studioReelPlayBtn" type="button" aria-label="{{ __('ui.common.play') }}" onclick="event.stopPropagation();studioReelToggle()">
                     <svg id="studioReelIconPlay" viewBox="0 0 24 24" fill="white" width="18" height="18"><polygon points="5,3 19,12 5,21"/></svg>
                     <svg id="studioReelIconPause" viewBox="0 0 24 24" fill="white" width="18" height="18" style="display:none"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
                 </button>
@@ -258,12 +258,12 @@ $displayTitle = $clip->display_title;
         <div class="sh-audio-player studio-hero__audio {{ $reel ? 'studio-hero__audio--hidden' : '' }}" id="studioPlayer">
             <p class="sh-audio-player__label">{{ __('ui.studio.listen_to', ['type' => __('ui.studio.type_' . ($audioAsset && $audioAsset->type === 'bed_audio' ? 'bed' : 'song'))]) }}</p>
             <div class="sh-audio-player__ui">
-                <button class="sh-audio-player__playbtn" id="studioPlayBtn" aria-label="Play">
+                <button class="sh-audio-player__playbtn" id="studioPlayBtn" aria-label="{{ __('ui.common.play') }}">
                     <svg id="studioIconPlay" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
                     <svg id="studioIconPause" viewBox="0 0 24 24" fill="currentColor" style="display:none;" aria-hidden="true"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
                 </button>
                 <div class="sh-audio-player__progress-wrap">
-                    <div class="sh-audio-player__bar" id="studioBar" role="slider" aria-label="Seek" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0">
+                    <div class="sh-audio-player__bar" id="studioBar" role="slider" aria-label="{{ __('ui.player_text_labels.seek') }}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0">
                         <div class="sh-audio-player__bar-fill" id="studioFill"></div>
                         <div class="sh-audio-player__bar-thumb" id="studioThumb"></div>
                     </div>
@@ -316,14 +316,14 @@ $displayTitle = $clip->display_title;
                     <form method="POST" action="{{ route('studio.share', $clip) }}" class="studio-share-form" style="display:contents" target="_blank" onsubmit="return studioOpenSharedPlayer(this)">
                         @csrf
                         <button type="button" class="sh-btn sh-btn--ghost studio-hero__action-secondary" onclick="studioShare(this)" @disabled($clip->moderation_status !== 'active')>{{ __('ui.studio.copy_link') }}</button>
-                        <button type="submit" class="sh-btn sh-btn--ghost studio-hero__action-secondary" @disabled($clip->moderation_status !== 'active')>Open Player</button>
+                        <button type="submit" class="sh-btn sh-btn--ghost studio-hero__action-secondary" @disabled($clip->moderation_status !== 'active')>{{ __('ui.studio_text_labels.open_player') }}</button>
                     </form>
                     <form id="studio-stop-sharing" method="POST" action="{{ route('studio.share.stop', $clip) }}"
                           @if($clip->moderation_status !== 'active' || (!$clip->share_token && $clip->visibility !== 'public')) hidden @endif
-                          onsubmit="return !!window.ShrangDialog && ShrangDialog.confirmForm(this, @js(__('sharing.confirm_stop')))">
+                          onsubmit="return !!window.ShrangDialog && ShrangDialog.confirmForm(this, @js(__('ui.sharing.confirm_stop')))">
                         @csrf
                         @method('DELETE')
-                        <button type="submit" class="sh-btn sh-btn--ghost studio-hero__action-secondary">{{ __('sharing.stop') }}</button>
+                        <button type="submit" class="sh-btn sh-btn--ghost studio-hero__action-secondary">{{ __('ui.sharing.stop') }}</button>
                     </form>
                     @if(app(\App\Services\LegalSettings::class)->enabled() && (string) auth()->id() === (string) $clip->user_id)
                         <form method="POST" action="{{ route('studio.feature-permission', $clip) }}">
@@ -332,9 +332,9 @@ $displayTitle = $clip->display_title;
                             <input type="hidden" name="allow_shrang_feature" value="0">
                             <label class="sh-text">
                                 <input type="checkbox" role="switch" name="allow_shrang_feature" value="1" @checked($clip->allow_shrang_feature)>
-                                {{ __('legal.permission') }}
+                                {{ __('ui.legal.permission') }}
                             </label>
-                            <button type="submit" class="sh-btn sh-btn--ghost sh-btn--sm">Save</button>
+                            <button type="submit" class="sh-btn sh-btn--ghost sh-btn--sm">{{ __('ui.common.save') }}</button>
                         </form>
                     @endif
                 @endif
@@ -347,7 +347,7 @@ $displayTitle = $clip->display_title;
 </div>
 
 {{-- CLIP SETTINGS --}}
-<div class="studio-settings-card">
+<div class="studio-settings-card" data-clip-settings-label="{{ __('ui.studio.clip_settings') }}">
     <form method="POST" action="{{ route('studio.rename', $clip) }}" class="studio-settings-form studio-settings-form--name">
         @csrf
         @method('PATCH')
@@ -380,16 +380,16 @@ $displayTitle = $clip->display_title;
         @if(isset($audioJob) && $audioJob)
             <div class="sh-notice sh-notice--info studio-notice">{{ __('ui.progress.processing') }} <a href="{{ route('progress.show', $audioJob) }}">{{ __('ui.progress.view') }}</a></div>
         @else
-            <p class="studio-video-help" style="margin-top:0;">{{ __('ui.studio.regen_help') }}</p>
+            <p class="studio-video-help" style="margin-top:0;">{{ __('pages.studio.regen_help') }}</p>
 
             @php
                 $styleOptions = [
-                    'ps' => ['pashto_folk'=>'Pashto folk','attan_wedding'=>'Attan / wedding','rubab_tabla'=>'Rubab and tabla','slow_ghazal'=>'Slow Pashto ghazal','sad_migration'=>'Sad migration song','romantic'=>'Romantic','patriotic'=>'Patriotic','modern_emotional'=>'Modern emotional'],
-                    'fa' => ['classical_persian'=>'Classical Persian','afghan_folk'=>'Afghan folk','ghazal'=>'Ghazal','pop'=>'Modern pop','romantic'=>'Romantic','sad'=>'Sad and reflective'],
-                    'ur' => ['ghazal'=>'Ghazal','qawwali'=>'Qawwali','classical'=>'Classical','romantic'=>'Romantic','sad'=>'Sad','pop'=>'Modern pop'],
-                    'ar' => ['arabic_classical'=>'Arabic classical','khaleeji'=>'Khaleeji','romantic'=>'Romantic','sad'=>'Sad','pop'=>'Modern pop'],
-                    'hi' => ['bollywood'=>'Bollywood','classical'=>'Hindustani classical','folk'=>'Indian folk','romantic'=>'Romantic','sad'=>'Sad and emotional','devotional'=>'Devotional'],
-                    'en' => ['pop'=>'Pop','folk'=>'Folk','rnb'=>'R&B / Soul','cinematic'=>'Cinematic','acoustic'=>'Acoustic','sad'=>'Sad and emotional'],
+                    'ps' => ['pashto_folk'=>__('ui.music_style_labels.pashto_folk'),'attan_wedding'=>__('ui.music_style_labels.attan_wedding'),'rubab_tabla'=>__('ui.music_style_labels.rubab_and_tabla'),'slow_ghazal'=>__('ui.music_style_labels.slow_pashto_ghazal'),'sad_migration'=>__('ui.music_style_labels.sad_migration_song'),'romantic'=>__('ui.music_style_labels.romantic'),'patriotic'=>__('ui.music_style_labels.patriotic'),'modern_emotional'=>__('ui.music_style_labels.modern_emotional')],
+                    'fa' => ['classical_persian'=>__('ui.music_style_labels.classical_persian'),'afghan_folk'=>__('ui.music_style_labels.afghan_folk'),'ghazal'=>__('ui.music_style_labels.ghazal'),'pop'=>__('ui.music_style_labels.modern_pop'),'romantic'=>__('ui.music_style_labels.romantic'),'sad'=>__('ui.music_style_labels.sad_and_reflective')],
+                    'ur' => ['ghazal'=>__('ui.music_style_labels.ghazal'),'qawwali'=>__('ui.music_style_labels.qawwali'),'classical'=>__('ui.music_style_labels.classical'),'romantic'=>__('ui.music_style_labels.romantic'),'sad'=>__('ui.covers.moods.sad'),'pop'=>__('ui.music_style_labels.modern_pop')],
+                    'ar' => ['arabic_classical'=>__('ui.music_style_labels.arabic_classical'),'khaleeji'=>__('ui.music_style_labels.khaleeji'),'romantic'=>__('ui.music_style_labels.romantic'),'sad'=>__('ui.covers.moods.sad'),'pop'=>__('ui.music_style_labels.modern_pop')],
+                    'hi' => ['bollywood'=>__('ui.music_style_labels.bollywood'),'classical'=>__('ui.music_style_labels.hindustani_classical'),'folk'=>__('ui.music_style_labels.indian_folk'),'romantic'=>__('ui.music_style_labels.romantic'),'sad'=>__('ui.music_style_labels.sad_and_emotional'),'devotional'=>__('ui.music_style_labels.devotional')],
+                    'en' => ['pop'=>__('ui.music_style_labels.pop'),'folk'=>__('ui.music_style_labels.folk'),'rnb'=>__('ui.music_style_labels.r_b_soul'),'cinematic'=>__('ui.create.mood_cinematic'),'acoustic'=>__('ui.music_style_labels.acoustic'),'sad'=>__('ui.music_style_labels.sad_and_emotional')],
                 ];
                 $currentStyleOptions = $styleOptions[$clip->language] ?? $styleOptions['en'];
             @endphp
@@ -440,7 +440,7 @@ $displayTitle = $clip->display_title;
                                     <input type="radio" name="voice" value="{{ $voice }}" @checked(old('voice', $savedVoice) === $voice)>
                                     <span>{{ !$newVoices && in_array($voice, \App\Services\SongVoices::LEGACY, true)
                                         ? __('ui.studio.voice_'.($voice === 'no_preference' ? 'none' : $voice))
-                                        : __('voices.options.'.$voice.'.0') }}</span>
+                                        : __('ui.voices.options.'.$voice.'.0') }}</span>
                                 </label>
                             @endforeach
                         </div>
@@ -460,7 +460,7 @@ $displayTitle = $clip->display_title;
                             && ! app(\App\Services\AdminSettingsService::class)->threeMinuteAllowed((string) $clip->language);
                     @endphp
                     <button id="audio-regeneration-open" @disabled($regenerationCost===null || $threeMinuteRestricted) type="button" class="sh-btn sh-btn--primary sh-btn--sm" onclick="studioOpenRegenerationDialog()">{{ __('ui.studio.start_regen') }} @if($regenerationCost!==null) · {{ $regenerationCost===0 ? __('ui.pricing_live.free') : __('ui.pricing_live.credits',['credits'=>$regenerationCost]) }} @endif</button>
-                    @if($threeMinuteRestricted)<p role="status">Three-minute songs are unavailable for this language.</p>@elseif($regenerationCost===null)<p role="status">{{ __('ui.pricing_live.duration_unknown') }}</p>@endif
+                    @if($threeMinuteRestricted)<p role="status">{{ __('ui.studio_text_labels.three_minute_songs_are_unavailable_for_this') }}</p>@elseif($regenerationCost===null)<p role="status">{{ __('ui.pricing_live.duration_unknown') }}</p>@endif
                 </div>
                 @if($reel)
                 <p class="studio-video-help" style="margin-top:0.5rem;font-size:0.8rem;">{{ __('ui.studio.regen_reel_warn') }}</p>
@@ -470,28 +470,28 @@ $displayTitle = $clip->display_title;
             <div id="audio-regeneration-dialog-backdrop" class="studio-dialog-backdrop" hidden>
                 <section id="audio-regeneration-dialog" class="studio-dialog" role="dialog" aria-modal="true" aria-labelledby="audio-regeneration-dialog-title" aria-describedby="audio-regeneration-dialog-description" tabindex="-1">
                     @if($regenerationSpendable >= $regenerationCost)
-                        <h2 id="audio-regeneration-dialog-title" class="studio-dialog__title">Regenerate Audio</h2>
-                        <p id="audio-regeneration-dialog-description" class="studio-dialog__text">This will create a new audio version of this song.</p>
+                        <h2 id="audio-regeneration-dialog-title" class="studio-dialog__title">{{ __('ui.studio.regenerate_audio') }}</h2>
+                        <p id="audio-regeneration-dialog-description" class="studio-dialog__text">{{ __('ui.studio_text_labels.this_will_create_a_new_audio_version') }}</p>
                     @else
-                        <h2 id="audio-regeneration-dialog-title" class="studio-dialog__title">You need more credits</h2>
-                        <p id="audio-regeneration-dialog-description" class="studio-dialog__text">Regenerating this audio requires {{ $regenerationCost }} credits. You currently have {{ $regenerationSpendable }} credits.</p>
-                        <p class="studio-dialog__text">Add credits to continue creating music.</p>
+                        <h2 id="audio-regeneration-dialog-title" class="studio-dialog__title">{{ __('ui.create_v2.insufficient_title') }}</h2>
+                        <p id="audio-regeneration-dialog-description" class="studio-dialog__text">{{ __('ui.studio_text_labels.regenerating_this_audio_requires') }} {{ $regenerationCost }} {{ __('ui.studio_text_labels.credits_you_currently_have') }} {{ $regenerationSpendable }} {{ __('ui.studio_text_labels.credits') }}</p>
+                        <p class="studio-dialog__text">{{ __('ui.studio_text_labels.add_credits_to_continue_creating_music') }}</p>
                     @endif
 
                     <dl class="studio-dialog__credit-summary">
-                        <div><dt>Cost</dt><dd>{{ $regenerationCost }} credits</dd></div>
-                        <div><dt>Your balance</dt><dd>{{ $regenerationSpendable }} credits</dd></div>
+                        <div><dt>{{ __('ui.studio_text_labels.cost') }}</dt><dd>{{ $regenerationCost }} {{ __('ui.home.credits_word') }}</dd></div>
+                        <div><dt>{{ __('ui.credits.balance') }}</dt><dd>{{ $regenerationSpendable }} {{ __('ui.home.credits_word') }}</dd></div>
                     </dl>
 
                     <div class="studio-dialog__actions">
                         @if($regenerationSpendable >= $regenerationCost)
                             <x-legal-acceptance form="audio-regeneration-form" />
-                            <button type="submit" form="audio-regeneration-form" class="sh-btn sh-btn--primary" @disabled(app(\App\Services\LegalSettings::class)->needsAcceptance(auth()->user()))>Regenerate Audio</button>
+                            <button type="submit" form="audio-regeneration-form" class="sh-btn sh-btn--primary" @disabled(app(\App\Services\LegalSettings::class)->needsAcceptance(auth()->user()))>{{ __('ui.studio.regenerate_audio') }}</button>
                             <x-legal-creation-note />
                         @else
-                            <a href="{{ route('credits') }}" class="sh-btn sh-btn--primary">Get More Credits</a>
+                            <a href="{{ route('credits') }}" class="sh-btn sh-btn--primary">{{ __('ui.studio_text_labels.get_more_credits') }}</a>
                         @endif
-                        <button type="button" class="sh-btn sh-btn--ghost" onclick="studioCloseRegenerationDialog()">Cancel</button>
+                        <button type="button" class="sh-btn sh-btn--ghost" onclick="studioCloseRegenerationDialog()">{{ __('ui.common.cancel') }}</button>
                     </div>
                 </section>
             </div>
@@ -515,7 +515,7 @@ $displayTitle = $clip->display_title;
     </div>
 
     <div class="sh-card__body">
-        <p class="studio-video-help studio-video-help--compact">{{ __('ui.studio.video_help') }}</p>
+        <p class="studio-video-help studio-video-help--compact">{{ __('pages.studio.video_help') }}</p>
 
         @if($uploadedVideo)
             <div class="studio-video-current-panel">
@@ -523,7 +523,7 @@ $displayTitle = $clip->display_title;
 
                 <div class="studio-video-current-info">
                     <div class="studio-cover-current-title">{{ __('ui.studio.video_current_label') }}</div>
-                    <p class="studio-cover-current-help">{{ __('ui.studio.video_current_help') }}</p>
+                    <p class="studio-cover-current-help">{{ __('pages.studio.video_current_help') }}</p>
 
                     <div class="studio-video-actions">
                         <form method="POST" action="{{ route('studio.video.upload', $clip) }}" enctype="multipart/form-data" class="studio-video-upload-form">
@@ -604,7 +604,7 @@ $displayTitle = $clip->display_title;
         @if(isset($reelJob) && $reelJob && in_array($reelJob->status, ['pending', 'running']))
             <div class="sh-notice sh-notice--info studio-notice">{{ __('ui.progress.processing') }} <a href="{{ route('progress.show', $reelJob) }}">{{ __('ui.progress.view') }}</a></div>
         @else
-            <p class="studio-video-help studio-reel-intro">{{ __('ui.studio.reel_source_help') }}</p>
+            <p class="studio-video-help studio-reel-intro">{{ __('pages.studio.reel_source_help') }}</p>
 
             @if(!($reelWatermarkPaid ?? false))
                 @include('pages.studio.partials.reel-watermark')
@@ -703,11 +703,11 @@ $displayTitle = $clip->display_title;
             </div>
             <div class="studio-meta-item">
                 <span class="studio-meta-label">{{ __('ui.studio.meta_status') }}</span>
-                <span class="studio-meta-value">{{ ucfirst($clip->status) }}</span>
+                <span class="studio-meta-value">{{ __('ui.clip_status.'.$clip->status) }}</span>
             </div>
             <div class="studio-meta-item">
                 <span class="studio-meta-label">{{ __('ui.studio.meta_visibility') }}</span>
-                <span class="studio-meta-value">{{ ucfirst($clip->visibility) }}</span>
+                <span class="studio-meta-value">{{ __('ui.clip_visibility.'.$clip->visibility) }}</span>
             </div>
             @if($latestJob && $latestJob->credits_charged !== null)
             <div class="studio-meta-item">
@@ -727,7 +727,7 @@ $displayTitle = $clip->display_title;
 <div class="sh-card studio-danger-card">
     <div class="sh-card__header">{{ __('ui.studio.danger_zone') }}</div>
     <div class="sh-card__body">
-        <p class="studio-danger-warning">{{ __('ui.studio.danger_warning') }}</p>
+        <p class="studio-danger-warning">{{ __('pages.studio.danger_warning') }}</p>
         <div id="studio-delete-wrap">
             <button type="button" class="sh-btn sh-btn--danger" onclick="studioShowDeleteConfirm()">{{ __('ui.studio.delete_clip_btn') }}</button>
         </div>
@@ -753,7 +753,7 @@ var _csub = document.querySelector(".studio-cover-upload-submit"); if(_csub){ va
 document.getElementById("cover_file") && document.getElementById("cover_file").addEventListener("change", function() {
     var _sub = document.querySelector(".studio-cover-upload-submit");
     if (_sub && this.files && this.files.length) { _sub.classList.add("is-visible"); }
-    var name = this.files[0] ? this.files[0].name : "JPG, PNG, or WebP — max 5MB";
+    var name = this.files[0] ? this.files[0].name : @js(__('ui.studio.cover_size_hint'));
     document.getElementById("cover-file-name").textContent = name;
 });
 
@@ -770,7 +770,7 @@ async function studioShare(btn) {
             try { await navigator.clipboard.writeText(data.url); }
             catch { ShrangDialog.copyLink(data.url, btn); return; }
             var orig = btn.textContent;
-            btn.textContent = 'Copied!';
+            btn.textContent = @js(__('ui.common.copied'));
             setTimeout(function() { btn.textContent = orig; }, 2000);
         } else {
             ShrangDialog.copyLink(data.url, btn);
@@ -825,7 +825,7 @@ function studioOpenSharedPlayer(form) {
     function setPlaying(playing) {
         iconPlay.style.display  = playing ? 'none'  : 'block';
         iconPause.style.display = playing ? 'block' : 'none';
-        playBtn.setAttribute('aria-label', playing ? 'Pause' : 'Play');
+        playBtn.setAttribute('aria-label', playing ? @js(__('ui.common.pause')) : @js(__('ui.common.play')));
     }
 
     playBtn.addEventListener('click', function() {
@@ -968,7 +968,7 @@ function studioOpenSharedPlayer(form) {
             var btn = input.form ? input.form.querySelector('button[type=submit]') : null;
             if (!input.files || input.files.length === 0) {
                 if (btn) { btn.disabled = true; }
-                if (nameEl) { nameEl.textContent = 'MP4, MOV, or WebM \u2014 max ' + MAX_MB + 'MB'; }
+                if (nameEl) { nameEl.textContent = @js(__('ui.studio_javascript.mp4_mov_or_webm_max_maximum')).replace(':maximum', MAX_MB) + 'MB'; }
                 return;
             }
             var f = input.files[0];
@@ -976,9 +976,9 @@ function studioOpenSharedPlayer(form) {
             if (sizeMb > MAX_MB) {
                 input.value = '';
                 if (btn) { btn.disabled = true; }
-                if (nameEl) { nameEl.textContent = 'MP4, MOV, or WebM \u2014 max ' + MAX_MB + 'MB'; }
+                if (nameEl) { nameEl.textContent = @js(__('ui.studio_javascript.mp4_mov_or_webm_max_maximum')).replace(':maximum', MAX_MB) + 'MB'; }
                 if (inlineErr) {
-                    inlineErr.textContent = 'This video is too large. Maximum allowed size is ' + MAX_MB + ' MB.';
+                    inlineErr.textContent = @js(__('ui.studio_javascript.this_video_is_too_large_maximum_allowed')).replace(':size', MAX_MB);
                     inlineErr.style.display = 'block';
                 }
                 return;

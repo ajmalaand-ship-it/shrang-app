@@ -87,6 +87,34 @@ class PricingTest extends TestCase
         return GenerationJob::findOrFail(basename($response->headers->get('Location')));
     }
 
+    public function test_create_title_and_credit_history_use_customer_facing_labels(): void
+    {
+        $user = $this->owner();
+        foreach ([
+            'debit' => 'bed_music_generation',
+            'credit' => 'stripe_payment',
+            'refund' => 'stripe_refund',
+            'manual_adjust' => 'internal_adjustment_code',
+        ] as $type => $reason) {
+            $user->creditTransactions()->create(['type' => $type, 'amount' => 1, 'reason' => $reason]);
+        }
+
+        $this->actingAs($user)->get(route('create'))->assertOk()
+            ->assertSee('<title>Create a song — Shrang</title>', false);
+
+        $this->get(route('credits'))->assertOk()
+            ->assertSeeText('Debit')
+            ->assertSeeText('Refund')
+            ->assertSeeText('Credit adjustment')
+            ->assertSeeText('Background music generation')
+            ->assertSeeText('Credit purchase')
+            ->assertSeeText('Payment refund')
+            ->assertDontSeeText('Manual_adjust')
+            ->assertDontSeeText('internal adjustment code')
+            ->assertDontSeeText('stripe payment')
+            ->assertDontSeeText('bed music generation');
+    }
+
     public function test_each_new_action_reserves_approved_price_and_ignores_generic_song_setting(): void
     {
         $u = $this->owner();

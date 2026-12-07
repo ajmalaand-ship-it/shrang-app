@@ -23,7 +23,7 @@ class HomeController extends Controller
                 $label = $songLanguages[$code]['native'] ?? $code;
                 $translations[strtolower(str_replace('_', '-', $code))] = [
                     'url' => route($name, absolute: false),
-                    'message' => __('ui.home.suggestion_message', ['language' => $label]),
+                    'message' => __('pages.home.suggestion_message', ['language' => $label]),
                 ];
             }
         }

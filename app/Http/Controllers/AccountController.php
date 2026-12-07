@@ -44,25 +44,27 @@ class AccountController extends Controller
                 $user->sendEmailVerificationNotification();
             } catch (\Exception $e) {
                 return redirect()->route('verification.notice')->with('error',
-                    'Your email was updated, but the verification message could not be requested. Please try resending it.');
+                    __('ui.notices_labels.account_your_email_was_updated_but_the'));
             }
 
             return redirect()->route('verification.notice')->with('success',
-                'Profile updated. Please verify your new email address.');
+                __('ui.notices_labels.account_profile_updated_please_verify_your_new'));
         }
 
-        return redirect()->route('account')->with('success', 'Profile updated.');
+        return redirect()->route('account')->with('success', __('ui.notices_labels.account_profile_updated'));
     }
 
     public function updatePreferences(Request $request): RedirectResponse
     {
         $validated = $request->validate([
-            // Interface language (drives the app UI) — only en/ps/fa are real interface locales.
-            'preferred_language' => ['required', 'in:en,ps,fa'],
+            'preferred_language' => [
+                'required',
+                \Illuminate\Validation\Rule::in(array_keys(app(\App\Services\LanguageService::class)->interfaceLocales())),
+            ],
         ]);
         auth()->user()->update($validated);
 
-        return redirect()->route('account')->with('success', 'Preferences saved.');
+        return redirect()->route('account')->with('success', __('ui.notices_labels.account_preferences_saved'));
     }
 
     public function requestPasswordSetup(Request $request): RedirectResponse
@@ -75,7 +77,7 @@ class AccountController extends Controller
             \Illuminate\Support\Facades\Log::warning('Password setup request could not be completed.');
         }
 
-        return redirect()->route('account')->with('success', 'If the request can be completed, a password setup link will arrive by email. Sign out before opening the link.');
+        return redirect()->route('account')->with('success', __('ui.notices_labels.account_if_the_request_can_be_completed'));
     }
 
     public function updatePassword(Request $request): RedirectResponse
@@ -88,7 +90,7 @@ class AccountController extends Controller
             'password' => $validated['password'],
         ]);
 
-        return redirect()->route('account')->with('success', 'Password changed.');
+        return redirect()->route('account')->with('success', __('ui.notices_labels.account_password_changed'));
     }
 
     public function destroy(Request $request): RedirectResponse
@@ -98,9 +100,9 @@ class AccountController extends Controller
             if (! app(GoogleDeletionReauthentication::class)->valid($request)) {
                 $linked = $user->socialIdentities()->where('provider', 'google')->exists();
                 $request->validate(['password' => ['required', 'string', 'current_password']], [
-                    'password.required' => $linked ? __('copy.google_verify_again') : 'Enter your current password.',
-                    'password.string' => 'Incorrect password.',
-                    'password.current_password' => 'Incorrect password.',
+                    'password.required' => $linked ? __('ui.product.google_verify_again') : __('ui.validation_messages.enter_your_current_password'),
+                    'password.string' => __('ui.validation_messages.incorrect_password'),
+                    'password.current_password' => __('ui.validation_messages.incorrect_password'),
                 ]);
             }
             $result = app(AccountDeletionService::class)->delete($user);
@@ -108,27 +110,27 @@ class AccountController extends Controller
             // Only fixed, known user-facing reasons may leave the deletion boundary.
             $reason = $error->errors()['password'][0] ?? $error->errors()['account'][0] ?? '';
             $messages = [
-                'A payment needs review before this account can be deleted.' => 'A payment needs review before this account can be deleted.',
-                'A credit charge needs review before this account can be deleted.' => 'A credit charge needs review before this account can be deleted.',
-                __('copy.google_verify_again') => __('copy.google_verify_again'),
-                'Enter your current password.' => 'Enter your current password.',
-                'Incorrect password.' => 'Incorrect password.',
-                'A payment dispute is still open. Please try again after it is resolved.' => 'A payment dispute is still open. Please try again after it is resolved.',
-                'A refund is still being processed. Please try again after it finishes.' => 'A refund is still being processed. Please try again after it finishes.',
-                'A payment update needs review before this account can be deleted.' => 'A payment update needs review before this account can be deleted.',
+                'A payment needs review before this account can be deleted.' => __('ui.account_messages.a_payment_needs_review_before_this_account'),
+                'A credit charge needs review before this account can be deleted.' => __('ui.account_messages.a_credit_charge_needs_review_before_this'),
+                __('ui.product.google_verify_again') => __('ui.product.google_verify_again'),
+                'Enter your current password.' => __('ui.validation_messages.enter_your_current_password'),
+                'Incorrect password.' => __('ui.validation_messages.incorrect_password'),
+                'A payment dispute is still open. Please try again after it is resolved.' => __('ui.account_messages.a_payment_dispute_is_still_open_please'),
+                'A refund is still being processed. Please try again after it finishes.' => __('ui.account_messages.a_refund_is_still_being_processed_please'),
+                'A payment update needs review before this account can be deleted.' => __('ui.account_messages.a_payment_update_needs_review_before_this'),
             ];
-            $message = $messages[$reason] ?? "We couldn't delete your account right now. Please try again.";
+            $message = $messages[$reason] ?? __('ui.account_deletion.try_again');
             $key = isset($error->errors()['password']) ? 'password' : 'account';
 
             return redirect()->to(route('account').'#delete-account')
                 ->withErrors([$key => $message])->with('deletion_error', $message);
         } catch (\Throwable) {
             return redirect()->to(route('account').'#delete-account')
-                ->with('deletion_error', "We couldn't delete your account right now. Please try again.");
+                ->with('deletion_error', __('ui.account_deletion.try_again'));
         }
         if ($result === 'recovery_required' && $user->fresh()?->is_active) {
             return redirect()->to(route('account').'#delete-account')
-                ->with('deletion_error', "We couldn't delete your account right now. Please try again.");
+                ->with('deletion_error', __('ui.account_deletion.try_again'));
         }
         $request->session()->forget(GoogleDeletionReauthentication::KEY);
         auth()->logout();
@@ -136,9 +138,9 @@ class AccountController extends Controller
         $request->session()->regenerateToken();
 
         if (in_array($result, ['complete', 'accepted'], true) || ! $user->fresh()) {
-            return redirect('/')->with('success', 'Your account has been deleted.');
+            return redirect('/')->with('success', __('ui.notices_labels.account_your_account_has_been_deleted'));
         }
 
-        return redirect('/')->with('error', 'Account access is unavailable. If deletion is awaiting recovery, please contact support.');
+        return redirect('/')->with('error', __('ui.notices_labels.account_account_access_is_unavailable_if_deletion'));
     }
 }

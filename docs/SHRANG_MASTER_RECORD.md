@@ -2,11 +2,23 @@
 
 **Purpose:** The current factual record of Shrang development and operation.
 
-**Last updated:** 2026-12-07 UTC (owner-approved Create, User songs and automatic covers save point).
+**Last updated:** 2026-12-07 UTC (English Batch 2 save point).
 
 **Verified baseline before Step 13:** `0283a51d679d7e265688ddc0e80cd33295e08ee6`. The Step 13 completion commit contains the changes reviewed below.
 
 **Verified through Git commit:** `f02cf60` (owner-approved Admin Showcase and Pashto pronunciation save point).
+
+## 2026-12-07 UTC — English Batch 2 save point
+
+The Create page title shows Shrang once. Credit history uses translated labels for transaction types and known reasons, including “Credit adjustment” for manual adjustments, with readable fallbacks for unrecognized values. Stored credit records and billing behavior are preserved. This package includes the English catalogue work documented below. Evidence is under `/home/shrang/worktree-evidence/english-batch-2-save/`.
+
+## 2026-12-07 UTC — English interface catalogue audit
+
+A second inventory moved remaining visible literals and organized longer, homepage, pricing, consent, and checkout copy in the page catalogue. The public catalogue now contains 1,023 UI, 188 page, and 23 SEO texts. The audit removed 149 unused keys, merged 4 same-purpose duplicate keys, and retained dynamic lookups. Existing Pashto page translations were moved alongside their English keys without changing the translated text. The verification title renders Shrang once. The approved button and upload notice read “Create account” and “Cover uploaded.” Music-prompt baselines and the page designs are preserved. Evidence is under `/home/shrang/worktree-evidence/english-batch-2-close/`.
+
+## 2026-12-07 UTC — English interface catalogue
+
+Public interface copy is consolidated into `resources/lang/en/ui.php`, `pages.php` and `seo.php`. The pass extracted 314 distinct English values, with English as the fallback. Admin copy, database content and music prompts retain their existing sources. To add an interface locale, add the three catalogues, run `php artisan lang:check <locale>`, and enable its entry in `config/interface.php`. The English key test and `scripts/check-interface-copy.py` check catalogue references and common hard-coded copy patterns. Product wording and layouts retain their previous form. Evidence is under `/home/shrang/worktree-evidence/english-batch-2/`.
 
 ## 2026-12-07 UTC — Owner-approved Create, User songs and automatic covers save point
 

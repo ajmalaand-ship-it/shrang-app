@@ -30,7 +30,7 @@ final class LegalLaunchTest extends TestCase
         $this->get('/terms')->assertOk()->assertSee('May 2026');
         $this->get('/privacy')->assertOk()->assertSee('May 2026');
         $this->actingAs($user)->get('/create')->assertOk()->assertDontSee('name="accept_legal"', false)
-            ->assertDontSee(__('legal.note'));
+            ->assertDontSee(__('ui.legal.note'));
         $this->postJson('/create/song')->assertUnprocessable()->assertJsonMissingPath('errors.accept_legal');
 
         $settings = app(AdminSettingsService::class);
@@ -48,7 +48,7 @@ final class LegalLaunchTest extends TestCase
         $v2 = $this->get('/create')->assertOk()->getContent();
         $this->assertTrue(str_contains($v2, 'id="create-v2-song-submit"'), 'V2 submit');
         $this->assertTrue(str_contains($v2, 'name="accept_legal"'), 'V2 checkbox');
-        $this->assertTrue(str_contains($v2, __('legal.note')), 'V2 note');
+        $this->assertTrue(str_contains($v2, __('ui.legal.note')), 'V2 note');
 
         $clip = $this->clip($user, 'private');
         foreach (['/create/song', '/create/bed', route('studio.audio.regenerate', $clip)] as $url) {
@@ -61,7 +61,7 @@ final class LegalLaunchTest extends TestCase
             ->assertUnprocessable()->assertJsonMissingPath('errors.accept_legal');
         $this->assertSame('2026-12', $user->fresh()->terms_version_accepted);
         $this->assertNotNull($user->fresh()->terms_accepted_at);
-        $this->actingAs($user->fresh())->get('/create')->assertOk()->assertDontSee('name="accept_legal"', false)->assertSee(__('legal.note'));
+        $this->actingAs($user->fresh())->get('/create')->assertOk()->assertDontSee('name="accept_legal"', false)->assertSee(__('ui.legal.note'));
 
         $settings->set(LegalSettings::VERSION, '2027-01');
         $this->assertTrue(str_contains($this->get('/create')->assertOk()->getContent(), 'name="accept_legal"'), 'Changed version checkbox');

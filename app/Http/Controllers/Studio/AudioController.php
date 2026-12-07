@@ -66,13 +66,13 @@ class AudioController extends Controller
         if (! $audioAsset) {
             return redirect()
                 ->route('studio.show', $clip)
-                ->with('error', 'No audio was found for this clip.');
+                ->with('error', __('ui.notices_labels.audio_no_audio_was_found_for_this'));
         }
 
         if ($audioAsset->type === 'uploaded_audio') {
             return redirect()
                 ->route('studio.show', $clip)
-                ->with('error', 'Uploaded audio cannot be regenerated. You can upload a new audio file from Create.');
+                ->with('error', __('ui.notices_labels.audio_uploaded_audio_cannot_be_regenerated_you'));
         }
 
         if ($audioAsset->type === 'song_audio') {
@@ -86,7 +86,7 @@ class AudioController extends Controller
         $songLength = $isBedMusic ? null : app(\App\Services\SongLengthResolver::class)->forAudio($audioAsset);
         if (!$isBedMusic && !$songLength) throw ValidationException::withMessages(['credits'=>__('ui.pricing_live.duration_unknown')]);
         if ($songLength === 180 && ! app(AdminSettingsService::class)->threeMinuteAllowed((string) $clip->language)) {
-            throw ValidationException::withMessages(['lyrics' => 'Three-minute songs are unavailable for this language.']);
+            throw ValidationException::withMessages(['lyrics' => __('ui.studio_text_labels.three_minute_songs_are_unavailable_for_this')]);
         }
         if (!$isBedMusic) {
             $validated['song_length'] = $songLength;

@@ -15,7 +15,7 @@ final class LyricsController extends Controller
     public function __invoke(Request $request, LyricsWriter $writer, PromptService $prompts): JsonResponse
     {
         $input = $request->validate([
-            'topic' => ['required', 'string', \App\Services\LyricsCharacterCount::limit(app(\App\Services\AdminSettingsService::class)->lyricsTopicMaxChars()), function ($attribute, $value, $fail) { if (trim($value) === '') $fail('Please describe your song.'); }],
+            'topic' => ['required', 'string', \App\Services\LyricsCharacterCount::limit(app(\App\Services\AdminSettingsService::class)->lyricsTopicMaxChars()), function ($attribute, $value, $fail) { if (trim($value) === '') $fail(__('ui.writer_validation.describe_song')); }],
             'language' => ['required', Rule::in(LanguageService::SUPPORTED)],
             'occasion' => ['nullable', Rule::in(['auto', 'none', ...array_keys(\App\Services\SongOccasions::WORDS)])],
             'song_length' => ['required', 'integer', Rule::in([30, 60, 180])],
@@ -23,7 +23,7 @@ final class LyricsController extends Controller
             'creative_direction' => ['nullable', 'string', 'max:500'],
         ]);
         if ((int) $input['song_length'] === 180 && ! app(\App\Services\AdminSettingsService::class)->threeMinuteAllowed($input['language'])) {
-            throw \Illuminate\Validation\ValidationException::withMessages(['song_length' => 'Three-minute songs are unavailable for this language.']);
+            throw \Illuminate\Validation\ValidationException::withMessages(['song_length' => __('ui.studio_text_labels.three_minute_songs_are_unavailable_for_this')]);
         }
         // Extend only this synchronous request; leave global PHP settings alone.
         set_time_limit(app(\App\Services\AdminSettingsService::class)->lyricsTimeout((int) $input['song_length']) + \App\Services\AdminSettingsService::LYRICS_TIMEOUT_MARGIN);

@@ -20,7 +20,7 @@ class ClipReportController extends Controller
             'reason' => ['required', Rule::in(ClipReport::REASONS)],
             'details' => ['nullable', 'string', 'max:1000', function ($attribute, $value, $fail) use ($request): void {
                 if ($request->input('reason') === 'other' && mb_strlen(trim((string) $value)) < 5) {
-                    $fail('Please provide at least 5 meaningful characters.');
+                    $fail(__('ui.report_validation.minimum_details'));
                 }
             }],
         ]);
@@ -42,6 +42,6 @@ class ClipReportController extends Controller
             }
         }
 
-        return back()->with('success', 'Report submitted for review.');
+        return back()->with('success', __('ui.notices_labels.clipreport_report_submitted_for_review'));
     }
 }

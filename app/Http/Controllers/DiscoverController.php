@@ -68,7 +68,7 @@ class DiscoverController extends Controller
         $asset = $this->mediaService->primaryAssetForClip($clip->id, 'song_audio')
             ?? $this->mediaService->primaryAssetForClip($clip->id, 'bed_audio');
         if (!$asset) {
-            return response()->json(['error' => 'No audio available'], 404);
+            return response()->json(['error' => __('ui.validation_messages.no_audio_available')], 404);
         }
         $this->statsService->incrementDownload($clip);
         $url = $this->mediaService->signedDownloadUrl($asset);

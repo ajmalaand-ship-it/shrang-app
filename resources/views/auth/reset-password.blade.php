@@ -1,5 +1,5 @@
 @extends('layouts.auth')
-@section('title', 'Reset password')
+@section('title', __('seo.auth_labels.reset_password'))
 @section('content')
 <h1 class="sh-auth-title">{{ __('ui.auth.reset_title') }}</h1>
 <p class="sh-auth-sub">{{ __('ui.auth.reset_sub') }}</p>

@@ -24,7 +24,7 @@ class WelcomeMail extends Mailable implements ShouldQueue
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: __('copy.welcome_subject'),
+            subject: __('pages.mail.welcome_subject'),
         );
     }
 
@@ -44,7 +44,7 @@ class WelcomeMail extends Mailable implements ShouldQueue
                 'verificationBonus' => $verificationBonus,
                 'languageCount' => $languageCount,
                 'actionUrl' => rtrim(config('app.url'), '/').'/create',
-                'actionText' => __('copy.welcome_button'),
+                'actionText' => __('pages.mail.welcome_button'),
             ],
         );
     }

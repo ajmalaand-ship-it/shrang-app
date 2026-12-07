@@ -2,6 +2,7 @@
     'use strict';
     const dialog = document.getElementById('sh-action-dialog');
     if (!dialog) return;
+    const labels = JSON.parse(dialog.dataset.labels);
     const title = document.getElementById('sh-action-title');
     const message = document.getElementById('sh-action-message');
     const cancel = document.getElementById('sh-action-cancel');
@@ -25,11 +26,11 @@
     }
     function open(text, source, copy) {
         trigger = source || document.activeElement;
-        title.textContent = copy ? 'Copy link' : 'Confirm action';
+        title.textContent = copy ? labels.copy : labels.confirm;
         message.textContent = text;
         copyField.hidden = !copy;
         confirmButton.hidden = !!copy;
-        cancel.textContent = copy ? 'Close' : 'Cancel';
+        cancel.textContent = copy ? labels.close : labels.cancel;
         dialog.showModal();
         if (copy) { copyInput.focus(); copyInput.select(); }
         else cancel.focus();
@@ -75,7 +76,7 @@
         copyLink: function (url, source) {
             if (dialog.open) return;
             copyInput.value = url;
-            open('Select the link and copy it using your browser or keyboard.', source, true);
+            open(labels.copy_manually, source, true);
         }
     };
     document.querySelectorAll('select[data-show-selected-label]').forEach(function (select, index) {

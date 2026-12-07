@@ -69,8 +69,8 @@ final class HelpContent
     public function articleTitle(HelpArticle $article): string
     {
         return match ($article->title) {
-            'Background music (Bed Music)' => __('copy.help_background_title'),
-            'Cover art' => __('copy.help_cover_title'),
+            'Background music (Bed Music)' => __('ui.product.help_background_title'),
+            'Cover art' => __('ui.product.help_cover_title'),
             default => $article->title,
         };
     }
@@ -78,11 +78,11 @@ final class HelpContent
     public function html(string $body): string
     {
         $body = strtr($body, [
-            "Shrang uses Google's music AI. Google officially supports singing in a few languages." => __('copy.experimental_music_ai'),
-            '{{experimental_music_ai}}' => __('copy.experimental_music_ai'),
-            'Bed Music' => __('copy.help_background_title'),
-            'cover art' => __('copy.help_cover_lower'),
-            'Create song' => __('copy.create_song'),
+            "Shrang uses Google's music AI. Google officially supports singing in a few languages." => __('ui.product.experimental_music_ai'),
+            '{{experimental_music_ai}}' => __('ui.product.experimental_music_ai'),
+            'Bed Music' => __('ui.product.help_background_title'),
+            'cover art' => __('ui.product.help_cover_lower'),
+            'Create song' => __('ui.product.create_song'),
         ]);
         if (preg_match('/\{\{[a-z0-9_]+\}\}/', $body)) {
             $pricing = app(PricingService::class)->context();
@@ -98,10 +98,10 @@ final class HelpContent
             ];
             if (str_contains($body, '{{packages}}')) {
                 $values['{{packages}}'] = CreditPackage::where('is_active', true)->orderBy('sort_order')->orderBy('id')->get()
-                    ->map(fn (CreditPackage $package) => '- '.__('help.credit_package', [
+                    ->map(fn (CreditPackage $package) => '- '.__('ui.help.credit_package', [
                         'credits' => $package->credits, 'currency' => strtoupper($package->currency),
                         'price' => number_format($package->price_cents / 100, 2),
-                    ]))->implode("\n") ?: __('help.no_packages');
+                    ]))->implode("\n") ?: __('ui.help.no_packages');
             }
             $body = strtr($body, $values);
         }

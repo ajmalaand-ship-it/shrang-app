@@ -1,9 +1,9 @@
 @extends('layouts.public')
-@section('title', $clip->public_display_title . ' — Shrang')
+@section('title', __('seo.title_formats.title_shrang', ['title' => $clip->public_display_title]))
 @section('head_extra')
 @if($privateShare ?? false)<meta name="robots" content="noindex">@endif
 <x-og-meta
-    :title="$clip->public_display_title . ' — Shrang'"
+    :title="__('seo.title_formats.title_shrang', ['title' => $clip->public_display_title])"
     :description="$clip->lyrics_public ? Str::limit(preg_replace('/\s+/u', ' ', trim($clip->lyrics_input ?? '')), 160) : ''"
     :imageUrl="$ogImageUrl ?? ''"
     :pageUrl="$shareUrl"
@@ -16,7 +16,7 @@
 
     {{-- Reel / Cover --}}
     @php
-        $langNames = ["ps"=>"Pashto","fa_af"=>"Dari","fa_ir"=>"Farsi","fa"=>"Dari","ur"=>"Urdu","ar"=>"Arabic","hi"=>"Hindi","en"=>"English"];
+        $langNames = ["ps"=>__('ui.progress.languages.ps'),"fa_af"=>__('ui.progress.languages.fa_af'),"fa_ir"=>__('ui.progress.languages.fa_ir'),"fa"=>__('ui.progress.languages.fa_af'),"ur"=>__('ui.progress.languages.ur'),"ar"=>__('ui.progress.languages.ar'),"hi"=>__('ui.progress.languages.hi'),"en"=>__('ui.progress.languages.en')];
         $langLabel = $langNames[$clip->language] ?? strtoupper($clip->language);
     @endphp
     <div class="player-main">
@@ -57,12 +57,12 @@
             @if($audioUrl && !$reelUrl)
                 <div class="sh-audio-player" id="pubPlayer">
                     <div class="sh-audio-player__ui">
-                        <button class="sh-audio-player__playbtn" id="pubPlayBtn" aria-label="Play">
+                        <button class="sh-audio-player__playbtn" id="pubPlayBtn" aria-label="{{ __('ui.common.play') }}">
                             <svg id="pubIconPlay" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
                             <svg id="pubIconPause" viewBox="0 0 24 24" fill="currentColor" style="display:none;" aria-hidden="true"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
                         </button>
                         <div class="sh-audio-player__progress-wrap">
-                            <div class="sh-audio-player__bar" id="pubBar" role="slider" aria-label="Seek" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0">
+                            <div class="sh-audio-player__bar" id="pubBar" role="slider" aria-label="{{ __('ui.player_text_labels.seek') }}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0">
                                 <div class="sh-audio-player__bar-fill" id="pubFill"></div>
                                 <div class="sh-audio-player__bar-thumb" id="pubThumb"></div>
                             </div>
@@ -164,24 +164,24 @@
             @auth
                 @if(auth()->id() !== $clip->user_id)
                     <details class="player-share-box player-share-box--collapsible">
-                        <summary class="player-share-box__summary">Report</summary>
+                        <summary class="player-share-box__summary">{{ __('ui.player_text_labels.report') }}</summary>
                         <form method="POST" action="{{ route('clips.report', $clip->slug) }}" style="margin-top:0.75rem;">
                             @csrf
                             <div class="sh-field">
-                                <label class="sh-label" for="report-reason">Reason</label>
+                                <label class="sh-label" for="report-reason">{{ __('ui.credits.table_reason') }}</label>
                                 <select data-shrang-select hidden tabindex="-1" aria-hidden="true" id="report-reason" name="reason" class="sh-input" required>
-                                    <option value="">Select a reason</option>
-                                    <option value="spam">Spam</option>
-                                    <option value="abuse_harmful">Abuse or harmful content</option>
-                                    <option value="copyright_ownership">Copyright or ownership</option>
-                                    <option value="other">Other</option>
+                                    <option value="">{{ __('ui.player_text_labels.select_a_reason') }}</option>
+                                    <option value="spam">{{ __('ui.player_text_labels.spam') }}</option>
+                                    <option value="abuse_harmful">{{ __('ui.player_text_labels.abuse_or_harmful_content') }}</option>
+                                    <option value="copyright_ownership">{{ __('ui.player_text_labels.copyright_or_ownership') }}</option>
+                                    <option value="other">{{ __('ui.player_text_labels.other') }}</option>
                                 </select>
                             </div>
                             <div class="sh-field">
-                                <label class="sh-label" for="report-details">Details</label>
+                                <label class="sh-label" for="report-details">{{ __('ui.player_text_labels.details') }}</label>
                                 <textarea id="report-details" name="details" class="sh-input" maxlength="1000" rows="3"></textarea>
                             </div>
-                            <button type="submit" class="sh-btn sh-btn--ghost sh-btn--sm">Submit report</button>
+                            <button type="submit" class="sh-btn sh-btn--ghost sh-btn--sm">{{ __('ui.player_text_labels.submit_report') }}</button>
                         </form>
                     </details>
                 @endif
@@ -238,7 +238,7 @@ function copyToClipboard(input, message, button) {
 
         if (button) {
             var originalText = button.textContent;
-            button.textContent = 'Copied';
+            button.textContent = @js(__('ui.player_javascript.copied'));
             button.disabled = true;
 
             setTimeout(function() {
@@ -262,7 +262,7 @@ function copyToClipboard(input, message, button) {
 function copyShareUrl(button) {
     copyToClipboard(
         document.getElementById('share-url-input'),
-        'Share link copied',
+        @js(__('ui.player_javascript.share_link_copied')),
         button || null
     );
 }
@@ -270,7 +270,7 @@ function copyShareUrl(button) {
 function copyEmbed(button) {
     copyToClipboard(
         document.getElementById('embed-input'),
-        'Embed code copied',
+        @js(__('ui.player_javascript.embed_code_copied')),
         button || null
     );
 }
@@ -313,7 +313,7 @@ function showCopied(message) {
     var el = document.getElementById('share-copied');
     if (!el) return;
 
-    el.textContent = message || 'Copied';
+    el.textContent = message || @js(__('ui.player_javascript.copied'));
     el.style.opacity = '1';
 
     clearTimeout(window.shrangCopiedTimer);
@@ -351,7 +351,7 @@ function showCopied(message) {
     function setPlaying(playing) {
         iconPlay.style.display  = playing ? 'none'  : 'block';
         iconPause.style.display = playing ? 'block' : 'none';
-        playBtn.setAttribute('aria-label', playing ? 'Pause' : 'Play');
+        playBtn.setAttribute('aria-label', playing ? @js(__('ui.common.pause')) : @js(__('ui.common.play')));
     }
     playBtn.addEventListener('click', function() {
         if (audio.paused) { audio.play(); } else { audio.pause(); }

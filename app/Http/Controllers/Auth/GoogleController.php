@@ -77,10 +77,10 @@ class GoogleController extends Controller
             }
         } catch (\Exception $e) {
             // Identical guidance for collisions, malformed evidence and provider failures.
-            return redirect()->route('login')->withErrors(['google' => __('copy.google_sign_in_failed')]);
+            return redirect()->route('login')->withErrors(['google' => __('ui.product.google_sign_in_failed')]);
         }
         if (! $user || ! $user->is_active || ! app(EmailVerificationPolicy::class)->maySignIn($user)) {
-            return redirect()->route('login')->withErrors(['google' => 'Unable to sign in with this account.']);
+            return redirect()->route('login')->withErrors(['google' => __('ui.validation_messages.unable_to_sign_in_with_this_account')]);
         }
         Auth::login($user, true);
         $request->session()->regenerate();

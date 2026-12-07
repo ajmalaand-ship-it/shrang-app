@@ -1,46 +1,46 @@
 @extends('layouts.public')
-@section('title', 'Privacy Policy — Shrang')
+@section('title', __('seo.privacy_labels.title'))
 @section('content')
 @if(app(\App\Services\LegalSettings::class)->enabled())
     @include('pages.static.legal-document', ['document' => 'privacy'])
 @else
 <div class="sh-page-wrap sh-page-wrap--narrow">
     <div style="margin-bottom:2rem;">
-        <h1 class="sh-heading">Privacy Policy</h1>
+        <h1 class="sh-heading">{{ __('pages.privacy_labels.privacy_policy') }}</h1>
     </div>
     
-<p class="sh-text-muted" style="margin-bottom:1.5rem;">Last updated: May 2026</p>
+<p class="sh-text-muted" style="margin-bottom:1.5rem;">{{ __('pages.privacy_labels.last_updated_may_2026') }}</p>
 
 <div class="sh-stack">
 <div class="sh-card"><div class="sh-card__body">
-<h3 class="sh-heading--sm" style="margin-bottom:0.75rem;">What We Collect</h3>
-<p class="sh-text-muted">We collect your name, email address, and the lyrics/poetry you submit for music generation. We also collect usage data to improve the service.</p>
+<h3 class="sh-heading--sm" style="margin-bottom:0.75rem;">{{ __('pages.privacy_labels.what_we_collect') }}</h3>
+<p class="sh-text-muted">{{ __('pages.privacy_labels.we_collect_your_name_email_address_and') }}</p>
 </div></div>
 
 <div class="sh-card"><div class="sh-card__body">
-<h3 class="sh-heading--sm" style="margin-bottom:0.75rem;">How We Use Your Data</h3>
-<p class="sh-text-muted">Your data is used to provide the Shrang service — generating music, managing your account, and processing payments. We do not sell your personal data to third parties.</p>
-<p class="sh-text-muted">{{ __('legal.staff_creation_access') }}</p>
+<h3 class="sh-heading--sm" style="margin-bottom:0.75rem;">{{ __('pages.privacy_labels.how_we_use_your_data') }}</h3>
+<p class="sh-text-muted">{{ __('pages.privacy_labels.your_data_is_used_to_provide_the') }}</p>
+<p class="sh-text-muted">{{ __('pages.legal.staff_creation_access') }}</p>
 </div></div>
 
 <div class="sh-card"><div class="sh-card__body">
-<h3 class="sh-heading--sm" style="margin-bottom:0.75rem;">Third-Party Services</h3>
-<p class="sh-text-muted">We use Google (Lyria AI, OAuth), Stripe (payments), and standard cloud hosting. Each has their own privacy policy governing their data use.</p>
+<h3 class="sh-heading--sm" style="margin-bottom:0.75rem;">{{ __('pages.privacy_labels.third_party_services') }}</h3>
+<p class="sh-text-muted">{{ __('pages.privacy_labels.we_use_google_lyria_ai_oauth_stripe') }}</p>
 </div></div>
 
 <div class="sh-card"><div class="sh-card__body">
-<h3 class="sh-heading--sm" style="margin-bottom:0.75rem;">Your Rights</h3>
-<p class="sh-text-muted">You can delete your account and clips at any time from your Account Settings page. We retain keyed hashes of signup inboxes and network addresses, plus bonus decision counts and dates, to prevent repeated free-credit claims after account deletion. These anti-abuse records do not store your raw email or IP address. You can also request a copy of your data by contacting support.</p>
+<h3 class="sh-heading--sm" style="margin-bottom:0.75rem;">{{ __('pages.privacy_labels.your_rights') }}</h3>
+<p class="sh-text-muted">{{ __('pages.privacy_labels.you_can_delete_your_account_and_clips') }}</p>
 </div></div>
 
 <div class="sh-card"><div class="sh-card__body">
-<h3 class="sh-heading--sm" style="margin-bottom:0.75rem;">Cookies</h3>
-<p class="sh-text-muted">We use essential cookies for authentication and session management. We do not use advertising cookies or tracking pixels.</p>
+<h3 class="sh-heading--sm" style="margin-bottom:0.75rem;">{{ __('pages.privacy_labels.cookies') }}</h3>
+<p class="sh-text-muted">{{ __('pages.privacy_labels.we_use_essential_cookies_for_authentication_and') }}</p>
 </div></div>
 
 <div class="sh-card"><div class="sh-card__body">
-<h3 class="sh-heading--sm" style="margin-bottom:0.75rem;">Contact</h3>
-<p class="sh-text-muted">For privacy questions, contact us via the <a href="{{ route('support') }}" style="color:var(--sh-orange);">Support page</a>.</p>
+<h3 class="sh-heading--sm" style="margin-bottom:0.75rem;">{{ __('pages.privacy_labels.contact') }}</h3>
+<p class="sh-text-muted">{!! __('pages.privacy_labels.support_link', ['support' => '<a href="' . e(route('support')) . '">' . e(__('ui.support_labels.support_page')) . '</a>']) !!}</p>
 </div></div>
 </div>
 

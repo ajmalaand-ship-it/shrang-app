@@ -35,7 +35,7 @@
             <fieldset class="sh-stack">
                 <legend>{{ __('create_smart.occasion_music') }}</legend>
                 @foreach($music as $key => $direction)
-                    <label class="sh-label">{{ __('create_smart.occasions.'.$key) }}
+                    <label class="sh-label">{{ __('ui.create_smart.occasions.'.$key) }}
                         <input class="sh-input" name="music[{{ $key }}]" value="{{ old('music.'.$key, $direction) }}" maxlength="180">
                     </label>
                 @endforeach
