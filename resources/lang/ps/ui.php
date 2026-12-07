@@ -52,7 +52,6 @@ return [
 
     // ─── Home / Landing ──────────────────────────────────────────────────────
     'home' => [
-        'meta_title' => 'شرنګ — هر ډول متن په اصلي موسیقۍ واړوئ',
         'badge_reel' => 'REEL',
         'type_song' => 'موسیقي',
         'type_background' => 'بګراوند موسیقي',
@@ -233,9 +232,6 @@ return [
         'download_mp3' => 'اېم‌پي‌تري ډاونلوډ کړئ',
         'regenerating_audio' => 'غږ بیا جوړېږي...',
         'regenerate_audio' => 'غږ بیا جوړ کړئ',
-        'copy_link' => 'لینک کاپي کړئ',
-        'open_public_player' => 'عام پلیر پرانیزئ',
-        'set_public_hint' => 'د عام شریکولو لینکونو د فعالولو لپاره ښکاره‌والی عام ته واړوئ.',
 
         // Visibility row
         'visibility_label' => 'ښکاره‌والی:',
@@ -431,7 +427,6 @@ return [
         'badge_audio' => 'غږ',
         'share_via' => 'شریکول',
         'like' => 'خوښوَل',
-        'hide_embed' => 'د ایمبیډ کوډ پټ کړئ',
         'audio_unavailable' => 'غږ شتون نه لري.',
         'background_music' => 'پس‌منظري موسیقي',
         'song' => 'سندره',
@@ -441,9 +436,7 @@ return [
         'whatsapp' => 'واټس‌اپ',
         'facebook' => 'فېسبوک',
         'link_copied' => 'لینک کاپي شو!',
-        'share_link_label' => 'د شریکولو لینک',
         'copy' => 'کاپي',
-        'show_embed' => 'د اېمبېډ کوډ ښکاره کړئ',
         'made_with' => 'جوړ شوی له',
         'create_own_heading' => 'خپله موسیقي جوړه کړئ',
         'create_own_sub' => 'خپل شعر یا سندرې په موسیقۍ او د شریکولو وړ ریل بدل کړئ.',

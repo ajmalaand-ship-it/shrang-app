@@ -11,7 +11,6 @@ use App\Services\LanguageService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Lang;
-use Illuminate\Support\Facades\Route;
 use Tests\TestCase;
 
 final class WorldHomepageTest extends TestCase
@@ -64,6 +63,7 @@ final class WorldHomepageTest extends TestCase
                 'ur' => ['native' => 'اردو', 'english' => 'Urdu'],
                 'de' => ['native' => 'Deutsch', 'english' => 'German'],
             ]);
+            $mock->shouldReceive('interfaceLocales')->andReturn(['en' => ['label' => 'english']]);
             $mock->shouldReceive('resolveInterface')->andReturn('en');
             $mock->shouldReceive('getDirection')->andReturn(\App\Enums\ScriptDirection::Ltr);
         });
@@ -139,13 +139,12 @@ final class WorldHomepageTest extends TestCase
         Http::assertNothingSent();
     }
 
-    public function test_suggestion_only_gets_a_candidate_when_a_named_translation_route_exists(): void
+    public function test_homepage_uses_the_language_url_without_a_browser_suggestion(): void
     {
-        config(['homepage.translated_routes' => ['ur' => 'test.home-urdu']]);
-        $this->get('/')->assertOk()->assertDontSee('data-home-suggestion');
-        Route::get('/ur-home-test', fn () => 'Synthetic test route')->name('test.home-urdu');
-        Route::getRoutes()->refreshNameLookups();
-        $this->get('/')->assertOk()->assertSee('data-home-suggestion')->assertSee('/ur-home-test');
+        app(LanguageService::class)->setInterfaceEnabled('ps', true);
+        $this->withHeader('Accept-Language', 'ps')->get('/')->assertOk()
+            ->assertSee('lang="en" dir="ltr"', false)->assertDontSee('data-home-suggestion');
+        $this->get('/ps')->assertOk()->assertSee('lang="ps" dir="rtl"', false);
     }
 
     private function clip(User $owner, string $title, string $language, string $visibility = 'public'): Clip

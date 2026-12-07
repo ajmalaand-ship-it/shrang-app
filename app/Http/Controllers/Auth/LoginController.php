@@ -54,6 +54,7 @@ class LoginController extends Controller
             if (array_key_exists('has_login_password', $user->getAttributes()) && $user->has_login_password !== true) {
                 $user->forceFill(['has_login_password' => true])->save();
             }
+            \App\Services\InterfaceLinks::rememberAfterSignIn($request);
             RateLimiter::clear($throttleKey);
 
             return redirect()->intended(route('create'));

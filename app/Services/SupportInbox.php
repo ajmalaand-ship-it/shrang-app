@@ -70,7 +70,9 @@ final class SupportInbox
         $this->deliver($message, 'owner_mail_id', self::ADDRESS, $message->email,
             '[Shrang support] '.$message->subject.' — '.$message->name, 'emails.support-owner');
         $this->deliver($message, 'confirmation_mail_id', $message->email, self::ADDRESS,
-            __('pages.mail.support_subject'), 'emails.support-confirmation');
+            __('pages.mail.support_subject'), 'emails.support-confirmation',
+            ($message->user_id ? User::find($message->user_id)?->preferredLocale() : null) ?? app(\App\Services\LanguageService::class)->resolveInterface(app()->getLocale()),
+            'pages.mail.support_subject');
     }
 
     private function accountContext(User $user): array
@@ -82,10 +84,11 @@ final class SupportInbox
         ];
     }
 
-    private function deliver(SupportMessage $message, string $receipt, string $to, string $replyTo, string $subject, string $view): void
+    private function deliver(SupportMessage $message, string $receipt, string $to, string $replyTo, string $subject, string $view, string $locale = 'en', ?string $subjectKey = null): void
     {
         try {
-            $mail = new ShrangTransactionalMail($subject, $view, ['ticket' => $message]);
+            $mail = new ShrangTransactionalMail($subject, $view, ['ticket' => $message], $subjectKey);
+            $mail->locale($locale);
             $mail->from('noreply@shrang.com', 'Shrang')->to($to);
             // Set, rather than append, Reply-To after Laravel applies the global default.
             $mail->withSymfonyMessage(fn (Email $email) => $email->replyTo($replyTo));

@@ -15,9 +15,10 @@ class AccountDeletedMail extends ShrangTransactionalMail implements ShouldQueue
 
     public $backoff = [60, 300, 900];
 
-    public function __construct()
+    public function __construct(string $recipientLocale = 'en')
     {
-        parent::__construct(__('pages.mail.deleted_subject'), 'emails.account-deleted');
+        parent::__construct(__('pages.mail.deleted_subject'), 'emails.account-deleted', subjectKey: 'pages.mail.deleted_subject');
+        $this->locale($recipientLocale);
         $this->afterCommit();
         $this->onQueue('notifications');
     }

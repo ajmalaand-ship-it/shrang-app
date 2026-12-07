@@ -20,6 +20,8 @@ class HeaderCreditBalanceTest extends TestCase
         $this->assertIsolatedTestDatabase();
         Http::preventStrayRequests();
         config(['analytics.posthog_token' => null]);
+        (require database_path('migrations/2026_05_24_133852_create_admin_settings_table.php'))->up();
+        app(\App\Services\LanguageService::class)->interfaceLocales();
         Schema::create('users', function (Blueprint $t) {
             $t->uuid('id')->primary();
             $t->string('name');
@@ -75,7 +77,7 @@ class HeaderCreditBalanceTest extends TestCase
         DB::enableQueryLog();
         $html = $this->header();
         $this->assertStringNotContainsString('sh-nav__credits-pill', $html);
-        $this->assertStringContainsString('id="sh-lang-btn"', $html);
+        $this->assertStringNotContainsString('id="sh-lang-btn"', $html);
         $this->assertSame([], DB::getQueryLog());
     }
 
@@ -134,17 +136,18 @@ class HeaderCreditBalanceTest extends TestCase
 
     public function test_language_switch_retains_behavior_and_balance(): void
     {
+        app(\App\Services\LanguageService::class)->setInterfaceEnabled('ps', true);
         $user = $this->user();
         $this->actingAs($user);
-        $this->from('/')->get(route('lang.switch', 'ps'))->assertRedirect('/')
+        $this->from('/')->get(route('lang.switch', 'ps'))->assertRedirect('/ps')
             ->assertSessionHas('locale', 'ps');
         $this->assertSame('ps', $user->fresh()->preferred_language);
         $this->assertSame(28, $user->fresh()->credit_balance);
         app()->setLocale('ps');
         $html = $this->header(['locale' => 'ps']);
-        $this->assertSame('28', $this->number($html));
+        $this->assertSame(\App\Services\InterfaceFormat::number(28), $this->number($html));
         $this->assertStringContainsString('کریډېټونه', $html);
-        foreach (['en', 'ps', 'fa', 'ur', 'ar', 'hi'] as $language) {
+        foreach (['en', 'ps'] as $language) {
             $this->assertStringContainsString(route('lang.switch', $language), $html);
         }
     }

@@ -23,11 +23,20 @@ final class HelpContent
     {
         $locale = $this->locale();
         $base = HelpArticle::query()->when($topic, fn ($q) => $q->where('help_topic_id', $topic->id));
-        if ($locale !== 'en' && ! (clone $base)->publicIn($locale)->exists()) {
-            $locale = 'en';
-        }
-
-        return $base->publicIn($locale)->with('topic');
+        return $base->where('published', true)
+            ->where(function (Builder $query) use ($locale): void {
+                $query->where('locale', $locale);
+                if ($locale !== 'en') {
+                    $query->orWhere(function (Builder $fallback) use ($locale): void {
+                        $fallback->where('locale', 'en')->whereNotExists(function ($translated) use ($locale): void {
+                            $translated->selectRaw('1')->from('help_articles as translated')
+                                ->whereColumn('translated.slug', 'help_articles.slug')
+                                ->whereColumn('translated.help_topic_id', 'help_articles.help_topic_id')
+                                ->where('translated.locale', $locale)->where('translated.published', true);
+                        });
+                    });
+                }
+            })->with('topic');
     }
 
     public function article(HelpTopic $topic, string $slug): HelpArticle
@@ -79,7 +88,15 @@ final class HelpContent
     {
         $key = 'pages.studio_help.'.$article->slug;
 
-        return in_array($article->slug, ['downloading-your-song', 'making-a-reel', 'song-privacy', 'error-message'], true) ? __($key) : $article->body;
+        if (! in_array($article->slug, ['downloading-your-song', 'making-a-reel', 'song-privacy', 'error-message'], true)) {
+            return $article->body;
+        }
+
+        if ($article->locale !== 'en' && ! \Illuminate\Support\Facades\Lang::hasForLocale($key, $article->locale)) {
+            return $article->body;
+        }
+
+        return __($key);
     }
 
     public function html(string $body): string

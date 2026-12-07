@@ -13,7 +13,7 @@
 <div style="font-size:2rem;margin-bottom:0.75rem;">📖</div>
 <h3 class="sh-heading--sm" style="margin-bottom:0.5rem;">{{ __('ui.help.title') }}</h3>
 <p class="sh-text-muted" style="margin-bottom:1rem;font-size:0.875rem;">{{ __('pages.support_labels.find_answers_to_common_questions') }}</p>
-<a href="{{ route('help.index') }}" class="sh-btn sh-btn--ghost sh-btn--sm">{{ __('ui.help.find_answers') }}</a>
+<a href="{{ \App\Services\InterfaceLinks::route('help.index') }}" class="sh-btn sh-btn--ghost sh-btn--sm">{{ __('ui.help.find_answers') }}</a>
 </div></div>
 
 <div class="sh-card"><div class="sh-card__body" style="text-align:center;">
@@ -30,7 +30,7 @@
 @if(session('support_sent'))
 <div class="sh-notice sh-notice--success">{{ __('pages.support_labels.we_received_your_message') }}</div>
 @else
-<form method="POST" action="{{ route('support.store') }}">
+<form method="POST" action="{{ \App\Services\InterfaceLinks::route('support.store') }}">
     @csrf
     <div class="sh-field">
         <label class="sh-label" for="support-name">{{ __('pages.support_labels.your_name') }}</label>

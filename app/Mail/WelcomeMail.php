@@ -21,6 +21,13 @@ class WelcomeMail extends Mailable implements ShouldQueue
         public readonly int $credits,
     ) {}
 
+    public function send($mailer)
+    {
+        $this->locale(($this->user->fresh() ?? $this->user)->preferredLocale());
+
+        return parent::send($mailer);
+    }
+
     public function envelope(): Envelope
     {
         return new Envelope(

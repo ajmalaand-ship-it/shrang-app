@@ -23,7 +23,7 @@
 </a>
 <div class="sh-auth-divider">{{ __('ui.auth.or') }}</div>
 
-<form method="POST" action="{{ route('login.store') }}">
+<form method="POST" action="{{ \App\Services\InterfaceLinks::route('login.store') }}">
     @csrf
     <div class="sh-field">
         <label class="sh-label" for="email">{{ __('ui.auth.email_label') }}</label>
@@ -39,9 +39,9 @@
     </div>
     <div class="sh-auth-remember">
         <label><input type="checkbox" name="remember"> {{ __('ui.auth.remember_me') }}</label>
-        <a href="{{ route('password.request') }}">{{ __('ui.auth.forgot') }}</a>
+        <a href="{{ \App\Services\InterfaceLinks::route('password.request') }}">{{ __('ui.auth.forgot') }}</a>
     </div>
     <button type="submit" class="sh-btn sh-btn--primary sh-btn--full">{{ __('ui.auth.login_btn') }}</button>
 </form>
-<p class="sh-auth-footer">{{ __('ui.auth.no_account') }} <a href="{{ route('register') }}">{{ __('ui.auth.signup_free') }}</a></p>
+<p class="sh-auth-footer">{{ __('ui.auth.no_account') }} <a href="{{ \App\Services\InterfaceLinks::route('register') }}">{{ __('ui.auth.signup_free') }}</a></p>
 @endsection

@@ -44,11 +44,11 @@
                 <div style="display:flex;gap:0.5rem;margin-top:0.5rem;flex-wrap:wrap;">
                     <span class="sh-badge">{{ __('ui.account_role.'.$user->role) }}</span>
                     <span class="sh-badge sh-badge--lang">{{ strtoupper($user->preferred_language) }}</span>
-                    <span class="sh-badge">{{ __('ui.account.member_since') }} {{ $user->created_at->format('M Y') }}</span>
+                    <span class="sh-badge">{{ __('ui.account.member_since') }} {{ \App\Services\InterfaceFormat::date($user->created_at, 'M Y') }}</span>
                 </div>
             </div>
             <div style="text-align:center;">
-                <div style="font-size:1.5rem;font-weight:700;color:var(--sh-orange);">{{ number_format($user->credit_balance) }}</div>
+                <div style="font-size:1.5rem;font-weight:700;color:var(--sh-orange);">{{ \App\Services\InterfaceFormat::number($user->credit_balance ?? 0) }}</div>
                 <div class="sh-text-muted" style="font-size:0.8rem;">{{ __('ui.create.credits_unit') }}</div>
                 <a href="{{ route('credits') }}" class="sh-btn sh-btn--primary sh-btn--sm" style="margin-top:0.5rem;">{{ __('ui.account.buy_credits_btn') }}</a>
             </div>
@@ -76,6 +76,8 @@
         </div>
     </div>
 
+    @php $interfaceLanguages = app(\App\Services\LanguageService::class)->interfaceLocales(); @endphp
+    @if(count($interfaceLanguages) > 1)
     <div class="sh-card" style="margin-bottom:1.5rem;">
         <div class="sh-card__header">{{ __('ui.account.prefs_heading') }}</div>
         <div class="sh-card__body">
@@ -95,6 +97,8 @@
             </form>
         </div>
     </div>
+
+    @endif
 
     <div id="password-settings" class="sh-card" style="margin-bottom:1.5rem;">
         <div class="sh-card__header">{{ __('ui.account.password_heading') }}</div>

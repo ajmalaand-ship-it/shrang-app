@@ -21,7 +21,48 @@ class LanguageService
      */
     public function interfaceLocales(): array
     {
-        return array_filter(config('interface.locales'), fn ($locale) => $locale['enabled']);
+        return array_intersect_key(config('interface.locales'), ['en' => true] + $this->enabledInterfaceSettings());
+    }
+
+    public function enabledInterfaceSettings(): array
+    {
+        $request = app('request');
+        $memoize = ! app()->runningInConsole() || app()->runningUnitTests() || $request->route() !== null;
+        if ($memoize && $request->attributes->has('enabled_interface_languages')) {
+            return $request->attributes->get('enabled_interface_languages');
+        }
+
+        $keys = [];
+        foreach (array_diff(array_keys(config('interface.locales')), ['en']) as $code) {
+            $keys['interface_language_'.$code] = $code;
+        }
+        $enabled = [];
+        try {
+            $rows = \App\Models\AdminSetting::query()->whereIn('key', array_keys($keys))->where('value', '1')->pluck('key');
+            foreach ($rows as $key) {
+                $enabled[$keys[$key]] = true;
+            }
+        } catch (\Illuminate\Database\QueryException $e) {
+            // English remains available while the settings table is being installed.
+            if (($e->errorInfo[1] ?? null) !== 1146 && ! str_contains($e->getMessage(), 'no such table: admin_settings')) {
+                throw $e;
+            }
+        }
+        if ($memoize) {
+            $request->attributes->set('enabled_interface_languages', $enabled);
+        }
+
+        return $enabled;
+    }
+
+    public function setInterfaceEnabled(string $code, bool $enabled, ?string $actor = null): void
+    {
+        $key = 'interface_language_'.$code;
+        \App\Models\AdminSetting::updateOrCreate(['key' => $key], [
+            'value' => $enabled ? '1' : '0', 'cast' => 'bool', 'group' => 'language',
+            'label' => 'Interface language '.$code, 'is_public' => false, 'updated_by' => $actor,
+        ]);
+        app('request')->attributes->remove('enabled_interface_languages');
     }
 
     public const GENERATION = ['ps', 'en', 'fa_af', 'fa_ir', 'ur', 'ar', 'hi', 'de', 'es', 'fr', 'pt', 'ja', 'ko'];
@@ -41,9 +82,12 @@ class LanguageService
     {
         $code = str_replace('-', '_', strtolower(trim($code)));
 
-        return array_key_exists($code, $this->interfaceLocales())
-            ? $code
-            : 'en';
+        $code = in_array($code, ['fa_af', 'fa_ir'], true) ? 'fa' : $code;
+        if ($code === 'en' || ! array_key_exists($code, config('interface.locales'))) {
+            return 'en';
+        }
+
+        return isset($this->enabledInterfaceSettings()[$code]) ? $code : 'en';
     }
 
     public function getDirection(string $code): ScriptDirection

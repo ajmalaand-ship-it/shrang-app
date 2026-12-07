@@ -76,8 +76,8 @@ final class SendClipExpiryReminder implements ShouldQueue, ShouldBeUnique
             Clip::whereKey($clips->modelKeys())->toBase()->update(['file_expiry_reminded_at' => now()]);
 
             return [
-                'email' => $owner->email, 'name' => $owner->name, 'titles' => $clips->pluck('display_title')->all(),
-                'date' => Carbon::parse($date)->format('F j, Y'), 'keepDays' => (int) $options['keep_days'],
+                'email' => $owner->email, 'locale' => $owner->preferredLocale(), 'name' => $owner->name, 'titles' => $clips->pluck('display_title')->all(),
+                'date' => Carbon::parse($date)->locale($owner->preferredLocale())->translatedFormat('F j, Y'), 'keepDays' => (int) $options['keep_days'],
                 'reminderDays' => (int) $options['reminder_days'],
             ];
         });
@@ -94,7 +94,9 @@ final class SendClipExpiryReminder implements ShouldQueue, ShouldBeUnique
                     __('pages.mail.expiry_subject', ['reminderDays' => $data['reminderDays']]),
                     'emails.clip-expiry-reminder',
                     $data,
-                ))->to($data['email'])->replyTo('support@shrang.com', 'Shrang Support'));
+                    subjectKey: 'pages.mail.expiry_subject',
+                    subjectParameters: ['reminderDays' => $data['reminderDays']],
+                ))->locale($data['locale'])->to($data['email'])->replyTo('support@shrang.com', 'Shrang Support'));
             });
         } catch (\Throwable) {
             Log::warning('File expiry reminder delivery could not be confirmed.', ['owner_id' => $this->userId]);

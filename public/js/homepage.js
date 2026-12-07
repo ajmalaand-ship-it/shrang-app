@@ -16,25 +16,3 @@ if (heroReel) {
         if (!heroReel.muted) heroReel.play().catch(() => {});
     });
 }
-
-const suggestion = document.querySelector('[data-home-suggestion]');
-if (suggestion) {
-    const translations = JSON.parse(suggestion.dataset.homeSuggestion);
-    const preferred = navigator.language.toLowerCase();
-    const code = [preferred, preferred.split('-')[0]]
-        .find(language => language !== 'en' && !language.startsWith('en-') && Object.hasOwn(translations, language));
-    if (code) {
-        const key = 'shrang.homeLanguageDismissed.' + code;
-        let dismissed = false;
-        try { dismissed = localStorage.getItem(key) === '1'; } catch { /* Optional storage. */ }
-        if (!dismissed) {
-            suggestion.querySelector('[data-home-suggestion-message]').textContent = translations[code].message;
-            suggestion.querySelector('[data-home-suggestion-switch]').href = translations[code].url;
-            suggestion.hidden = false;
-            suggestion.querySelector('[data-home-suggestion-close]').addEventListener('click', () => {
-                suggestion.hidden = true;
-                try { localStorage.setItem(key, '1'); } catch { /* Optional storage. */ }
-            });
-        }
-    }
-}

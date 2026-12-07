@@ -2,7 +2,7 @@
 @section('title', __('ui.help.title').' | Shrang')
 @section('help_content')
 <h1 class="sh-heading">{{ __('ui.help.heading') }}</h1>
-<form action="{{ route('help.index') }}" method="get" role="search" class="help-search">
+<form action="{{ \App\Services\InterfaceLinks::route('help.index') }}" method="get" role="search" class="help-search">
     <input class="sh-input" type="search" name="q" value="{{ $query }}" maxlength="120" aria-label="{{ __('ui.help.search') }}" placeholder="{{ __('ui.help.search') }}">
     <button class="sh-btn sh-btn--primary" type="submit">{{ __('ui.help.search_button') }}</button>
 </form>
@@ -28,7 +28,7 @@
         <h2 class="sh-heading--sm">{{ __('ui.help.browse') }}</h2>
         <div class="help-grid">
             @foreach($topics as $topic)
-                <a class="sh-card help-card" href="{{ route('help.topic', $topic) }}">
+                <a class="sh-card help-card" href="{{ \App\Services\InterfaceLinks::route('help.topic', $topic) }}">
                     <strong>{{ $topic->title }}</strong>
                     <span class="sh-text-muted">{{ $topic->short_text }}</span>
                     <small class="sh-text-muted">{{ trans_choice('ui.help.article_count', $topic->articles_count) }}</small>
@@ -46,10 +46,10 @@
         <h2 class="sh-heading--sm">{{ __('ui.help.error_heading') }}</h2>
         <ul class="help-list">
         @foreach(\App\Services\HelpContent::COMMON_ERRORS as $key)
-            <li><a href="{{ route('help.error', $key) }}">{{ __('ui.help.common_errors.'.$key) }}</a></li>
+            <li><a href="{{ \App\Services\InterfaceLinks::route('help.error', $key) }}">{{ __('ui.help.common_errors.'.$key) }}</a></li>
         @endforeach
         </ul>
-        <a href="{{ route('help.topic', 'fixing-problems') }}">{{ __('ui.help.all_errors') }}</a>
+        <a href="{{ \App\Services\InterfaceLinks::route('help.topic', 'fixing-problems') }}">{{ __('ui.help.all_errors') }}</a>
     </section>
 @endif
 @if($helperEnabled && $query === '')

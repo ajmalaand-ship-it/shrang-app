@@ -7,7 +7,7 @@
     @elseif($retention[1]->contains($clip->id))
         <p class="sh-text-muted">{{ __('ui.components_labels.files_kept_while_featured') }}</p>
     @elseif($date = app(\App\Services\FileRetention::class)->availableUntil($clip, ...$retention))
-        <p class="sh-text-muted" style="font-size:0.875rem;">{{ __('ui.components_labels.available_until') }} {{ $date->format('M j, Y') }}</p>
+        <p class="sh-text-muted" style="font-size:0.875rem;">{{ __('ui.components_labels.available_until') }} {{ \App\Services\InterfaceFormat::date($date, 'M j, Y') }}</p>
         @php $days = max(0, (int) ceil(now()->diffInDays($date, false))); @endphp
         @if($days <= (int) $retention[0]['reminder_days'])
             <p style="font-size:0.875rem;color:var(--sh-amber, #b87516);">

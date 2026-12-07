@@ -24,5 +24,5 @@
     @endif
 </fieldset>
 @if(!$available)
-    <p class="studio-video-help"><a href="{{ route('pricing') }}">{{ __('ui.song_studio.reel_name_purchase') }}</a></p>
+    <p class="studio-video-help"><a href="{{ \App\Services\InterfaceLinks::route('pricing') }}">{{ __('ui.song_studio.reel_name_purchase') }}</a></p>
 @endif

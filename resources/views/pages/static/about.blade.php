@@ -54,7 +54,7 @@
                 <h2 class="sh-heading--sm">{{ __('pages.about.about_contact') }}</h2>
                 <p class="sh-text-muted">{!! __('pages.about.about_contact_body', [
                     'email' => '<a href="mailto:support@shrang.com">support@shrang.com</a>',
-                    'help' => '<a href="'.e(route('help.index')).'">'.e(__('pages.about.about_help')).'</a>',
+                    'help' => '<a href="'.e(\App\Services\InterfaceLinks::route('help.index')).'">'.e(__('pages.about.about_help')).'</a>',
                 ]) !!}</p>
                 <a href="{{ route('create') }}" class="sh-btn sh-btn--primary">{{ __('ui.product.create_song') }}</a>
             </div>

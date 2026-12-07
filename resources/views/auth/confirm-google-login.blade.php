@@ -19,5 +19,5 @@
     <button class="sh-btn" type="submit">{{ __('ui.auth_labels.resend_code') }}</button>
 </form>
 <p>{{ __('pages.auth.wait_at_least_60_seconds_between_resends') }}</p>
-<p><a href="{{ route('auth.google') }}">{{ __('ui.product.google_restart') }}</a> · <a href="{{ route('password.request') }}">{{ __('ui.auth_labels.password_recovery') }}</a></p>
+<p><a href="{{ route('auth.google') }}">{{ __('ui.product.google_restart') }}</a> · <a href="{{ \App\Services\InterfaceLinks::route('password.request') }}">{{ __('ui.auth_labels.password_recovery') }}</a></p>
 @endsection

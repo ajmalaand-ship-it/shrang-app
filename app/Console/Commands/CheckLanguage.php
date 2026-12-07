@@ -35,8 +35,14 @@ final class CheckLanguage extends Command
                 $issues++;
             }
             foreach (array_intersect_key($source, $target) as $key => $english) {
+                if ($locale !== 'en' && $target[$key] === $english) {
+                    $this->line("Same as English: {$group}.{$key}");
+                    $issues++;
+                }
                 if (! is_string($target[$key]) || $this->placeholders($english) !== $this->placeholders($target[$key])) {
-                    $this->line("Broken placeholders: {$group}.{$key}");
+                    $missing = is_string($target[$key]) ? array_diff($this->placeholders($english), $this->placeholders($target[$key])) : $this->placeholders($english);
+                    $detail = $missing ? ' (missing :'.implode(', :', $missing).')' : '';
+                    $this->line("Broken placeholders: {$group}.{$key}{$detail}");
                     $issues++;
                 }
             }

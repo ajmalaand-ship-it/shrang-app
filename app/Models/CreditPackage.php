@@ -20,6 +20,11 @@ class CreditPackage extends Model
         'is_active' => 'boolean',
     ];
 
+    public function displayName(): string
+    {
+        return \App\Services\InterfaceFormat::named('ui.credit_packages.'.$this->getKey(), $this->name);
+    }
+
     public function auditState(): array
     {
         return [

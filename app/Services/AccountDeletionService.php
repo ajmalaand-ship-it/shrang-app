@@ -146,13 +146,14 @@ class AccountDeletionService
                 $manifest = $current->manifest;
                 $this->evidence->minimize($user, $current->id, array_keys($manifest['clips']), $manifest['jobs']);
                 $recipient = $user->email;
+                $recipientLocale = $user->preferredLocale();
                 $user->delete();
                 $current->update(['user_id' => null, 'state' => 'db_committed', 'failure_code' => null]);
                 // Registered once by the locked staged -> committed transition.
                 // Capture only the address; queued mail must never depend on the deleted model.
-                DB::afterCommit(static function () use ($recipient): void {
+                DB::afterCommit(static function () use ($recipient, $recipientLocale): void {
                     try {
-                        Mail::to($recipient)->queue(new AccountDeletedMail);
+                        Mail::to($recipient)->queue(new AccountDeletedMail($recipientLocale));
                     } catch (Throwable) {
                         // Queue failure cannot reverse committed deletion or expose the address.
                         Log::warning('Account deletion confirmation could not be queued.');

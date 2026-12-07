@@ -46,7 +46,7 @@
 
 <div style="text-align:center;margin-top:2rem;">
 <p class="sh-text-muted" style="margin-bottom:1rem;">{{ __('pages.faq.still_questions') }}</p>
-<a href="{{ route('support') }}" class="sh-btn sh-btn--ghost">{{ __('pages.faq.contact_support') }}</a>
+<a href="{{ \App\Services\InterfaceLinks::route('support') }}" class="sh-btn sh-btn--ghost">{{ __('pages.faq.contact_support') }}</a>
 </div>
 
 </div>

@@ -159,7 +159,7 @@ $coverDefaults = session('progress_cover', []);
         <p class="sh-text-muted">
             {{ $langLabel }} · {{ $typeLabel }}
             @if($durationLabel) · {{ $durationLabel }} @endif
-            · {{ $clip->created_at?->translatedFormat('M j, Y') }}
+            · {{ $clip->created_at ? \App\Services\InterfaceFormat::date($clip->created_at, 'M j, Y') : '' }}
         </p>
         <div class="song-studio-actions">
             @if($reelDownload)
@@ -180,7 +180,7 @@ $coverDefaults = session('progress_cover', []);
         <div class="sh-card"><div class="sh-card__body song-studio-info">
             @if($availableUntil)
                 <div>
-                    <strong>{{ __('ui.song_studio.saved_until', ['date' => $availableUntil->translatedFormat('M j, Y')]) }}</strong>
+                    <strong>{{ __('ui.song_studio.saved_until', ['date' => \App\Services\InterfaceFormat::date($availableUntil, 'M j, Y')]) }}</strong>
                     <p>{{ trans_choice('ui.song_studio.days_left', max(0, (int) ceil(now()->diffInDays($availableUntil, false)))) }}</p>
                 </div>
             @elseif($fileRetention[1]->contains($clip->id))

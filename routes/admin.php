@@ -23,6 +23,13 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin', 'audit'])->
 
     Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
 
+    Route::controller(\App\Http\Controllers\Admin\InterfaceLanguageController::class)->group(function (): void {
+        Route::get('/languages', 'index')->name('interface-languages');
+        Route::patch('/languages/{code}', 'update')->name('interface-languages.update');
+        Route::post('/languages/{code}/preview', 'preview')->name('interface-languages.preview');
+        Route::post('/languages/stop-preview', 'stop')->name('interface-languages.stop');
+    });
+
     Route::view('/error-messages', 'pages.admin.error-messages', [
         'messages' => \App\Services\GenerationErrorCatalog::MESSAGES,
     ])->withoutMiddleware('audit')->name('error-messages');

@@ -24,13 +24,6 @@
     $languageName = fn ($code) => $songLanguages[$code === 'fa' ? 'fa_af' : $code]['english'] ?? strtoupper($code);
 @endphp
 
-@if($translatedHomepages)
-    <aside class="home-suggestion" data-home-suggestion='@json($translatedHomepages)' hidden>
-        <span data-home-suggestion-message></span>
-        <a data-home-suggestion-switch>{{ __('pages.home.suggestion_switch') }}</a>
-        <button type="button" data-home-suggestion-close aria-label="{{ __('pages.home.suggestion_close') }}">×</button>
-    </aside>
-@endif
 
 <section class="home-hero @guest home-hero--guest @endguest {{ $heroClip ? 'home-hero--split' : '' }}">
     <div class="home-hero__inner">
@@ -50,25 +43,25 @@
                     <a href="#song-languages">{{ __('pages.home.more_languages', ['count' => count($moreLanguages)]) }}</a>
                 @endif
             </div>
-            <p class="home-hero__sub">{{ __('pages.home.hero_sub', ['count' => $languageCount]) }}</p>
+            <p dir="auto" class="home-hero__sub">{{ __('pages.home.hero_sub', ['count' => $languageCount]) }}</p>
             <div class="home-hero__actions">
                 @auth
                     <a href="{{ route('create') }}" class="sh-btn sh-btn--primary home-hero__cta">{{ __('pages.home.create_song_cta') }}</a>
                     <a href="{{ route('dashboard') }}" class="home-hero__ghost">{{ __('pages.home.hero_my_clips') }}</a>
                 @else
-                    <a href="{{ route('register') }}" class="sh-btn sh-btn--primary home-hero__cta">{{ __('pages.home.create_song_cta') }}</a>
+                    <a href="{{ \App\Services\InterfaceLinks::route('register') }}" class="sh-btn sh-btn--primary home-hero__cta">{{ __('pages.home.create_song_cta') }}</a>
                     <a href="#examples" class="home-hero__ghost">{{ __('pages.home.hero_listen') }}</a>
                 @endauth
             </div>
-            <p class="home-hero__promise">{{ __('pages.home.hero_promise', ['bonus' => $freeBonus]) }}</p>
+            <p dir="auto" class="home-hero__promise">{{ __('pages.home.hero_promise', ['bonus' => $freeBonus]) }}</p>
             @guest
-                <p class="home-hero__login">{{ __('pages.home.hero_login_prompt') }} <a href="{{ route('login') }}">{{ __('ui.nav.login') }}</a></p>
+                <p class="home-hero__login">{{ __('pages.home.hero_login_prompt') }} <a href="{{ \App\Services\InterfaceLinks::route('login') }}">{{ __('ui.nav.login') }}</a></p>
             @endguest
         </div>
         @if($heroClip)
         <div class="home-hero__showcase">
             <div class="home-hero__card">
-                <a href="{{ route('player.show', $heroClip->slug) }}" aria-label="{{ __('ui.home.open_clip', ['title' => $heroClip->public_display_title]) }}">
+                <a href="{{ \App\Services\InterfaceLinks::route('player.show', $heroClip->slug) }}" aria-label="{{ __('ui.home.open_clip', ['title' => $heroClip->public_display_title]) }}">
                     <div class="home-hero__card-media">
                         @if($heroReel)
                             <video id="hero-reel" class="home-hero__card-video" src="{{ $heroReel->delivery_url }}" autoplay muted loop playsinline preload="metadata" @if($heroCover) poster="{{ $heroCover->delivery_url }}" @endif></video>
@@ -102,7 +95,7 @@
                 $reel = $clip->mediaAssets->firstWhere('type', 'reel_video');
                 $type = $audio?->type === 'bed_audio' ? __('ui.home.type_background') : __('ui.home.type_song');
             @endphp
-            <a href="{{ route('player.show', $clip->slug) }}" class="home-featured__card" aria-label="{{ __('ui.home.open_clip', ['title' => $clip->public_display_title]) }}">
+            <a href="{{ \App\Services\InterfaceLinks::route('player.show', $clip->slug) }}" class="home-featured__card" aria-label="{{ __('ui.home.open_clip', ['title' => $clip->public_display_title]) }}">
                 <div class="home-featured__cover">
                     @if($cover)
                         <img src="{{ $cover->delivery_url }}" alt="{{ $clip->public_display_title }}" class="home-featured__img" loading="lazy">
@@ -124,16 +117,16 @@
                         @else
                             <span class="sh-badge">{{ $type }}</span>
                         @endif
-                        <span class="home-featured__likes">♥ {{ number_format($clip->stat?->like_count ?? 0) }}</span>
+                        <span class="home-featured__likes">♥ {{ \App\Services\InterfaceFormat::number($clip->stat?->like_count ?? 0) }}</span>
                     </div>
                 </div>
             </a>
             @empty
-                <p class="home-section__sub">{{ __('pages.home.examples_empty') }}</p>
+                <p dir="auto" class="home-section__sub">{{ __('pages.home.examples_empty') }}</p>
             @endforelse
         </div>
         <div class="home-section__more">
-            <a href="{{ route('discover') }}" class="home-hero__ghost">{{ __('pages.home.featured_explore') }}</a>
+            <a href="{{ \App\Services\InterfaceLinks::route('discover') }}" class="home-hero__ghost">{{ __('pages.home.featured_explore') }}</a>
         </div>
     </div>
 </section>
@@ -163,7 +156,7 @@
             </div>
         </div>
         <div class="home-section__more">
-            <a href="/#how" class="home-hero__ghost">{{ __('pages.home.how_learn_more') }}</a>
+            <a href="{{ \App\Services\InterfaceLinks::route('home', absolute: false) }}#how" class="home-hero__ghost">{{ __('pages.home.how_learn_more') }}</a>
         </div>
     </div>
 </section>
@@ -172,7 +165,7 @@
 <section class="home-section" id="song-languages">
     <div class="home-section__inner home-section__center">
         <h2 class="home-section__title">{{ __('pages.home.langs_title', ['count' => $languageCount]) }}</h2>
-        <p class="home-section__sub">{{ __('pages.home.langs_tagline') }}</p>
+        <p dir="auto" class="home-section__sub">{{ __('pages.home.langs_tagline') }}</p>
         <div class="home-langs">
             @foreach($highlightedLanguages as $code => $language)
                 <a class="home-lang" href="{{ route('create', ['lang' => $code]) }}">
@@ -196,7 +189,7 @@
 <section class="home-section home-section--dark">
     <div class="home-section__inner">
         <h2 class="home-section__title">{{ __('pages.home.pricing_title') }}</h2>
-        <p class="home-section__sub">
+        <p dir="auto" class="home-section__sub">
             {{ __('pages.home.pricing_sub', ['bonus' => $freeBonus]) }}<br>
             {{ __('pages.home.pricing_song_note', ['credits' => $pricing['credit_cost_song_60']]) }}
         </p>
@@ -206,22 +199,22 @@
                 <div class="home-pricing__free-credits">{{ __('pages.home.free_credits',['bonus'=>$freeBonus]) }}</div>
                 <p class="home-pricing__free-desc">{{ __('pages.home.free_desc',['bonus'=>$freeBonus]) }} @if(app(\App\Services\EmailVerificationPolicy::class)->enabled()){{ __('ui.product.confirm_for_credits') }}@endif</p>
                 @guest
-                <a href="{{ route('register') }}" class="sh-btn sh-btn--primary" style="margin-top:1rem;">{{ __('pages.home.get_started_free') }}</a>
+                <a href="{{ \App\Services\InterfaceLinks::route('register') }}" class="sh-btn sh-btn--primary" style="margin-top:1rem;">{{ __('pages.home.get_started_free') }}</a>
                 @endguest
             </div>
             <div class="home-pricing__packages">
                 @foreach($packages as $pkg)
                 <div class="home-pricing__pkg">
-                    <div class="home-pricing__pkg-name">{{ $pkg->name }}</div>
-                    <div class="home-pricing__pkg-credits">{{ number_format($pkg->credits) }} {{ __('ui.home.credits_word') }}</div>
-                    <div class="home-pricing__pkg-price">{{ $pkg->currency === 'USD' ? '$' : $pkg->currency.' ' }}{{ number_format($pkg->price_cents / 100, 2) }}</div>
+                    <div class="home-pricing__pkg-name">{{ $pkg->displayName() }}</div>
+                    <div class="home-pricing__pkg-credits">{{ \App\Services\InterfaceFormat::number($pkg->credits) }} {{ __('ui.home.credits_word') }}</div>
+                    <div class="home-pricing__pkg-price">{{ $pkg->currency === 'USD' ? '$' : $pkg->currency.' ' }}{{ \App\Services\InterfaceFormat::number($pkg->price_cents / 100, 2) }}</div>
                     @include('partials.package-song-count',['packageCredits'=>$pkg->credits])
                 </div>
                 @endforeach
             </div>
         </div>
         <div style="text-align:center;margin-top:1.5rem;">
-            <a href="{{ route('pricing') }}" class="home-hero__ghost">{{ __('pages.home.pricing_see_full') }}</a>
+            <a href="{{ \App\Services\InterfaceLinks::route('pricing') }}" class="home-hero__ghost">{{ __('pages.home.pricing_see_full') }}</a>
         </div>
     </div>
 </section>
@@ -230,11 +223,11 @@
 <section class="home-section home-cta-section">
     <div class="home-section__inner" style="text-align:center;">
         <h2 class="home-section__title">{{ __('pages.home.cta_title') }}</h2>
-        <p class="home-section__sub">{{ __('pages.home.free_desc', ['bonus' => $freeBonus]) }}</p>
+        <p dir="auto" class="home-section__sub">{{ __('pages.home.free_desc', ['bonus' => $freeBonus]) }}</p>
         @auth
             <a href="{{ route('create') }}" class="sh-btn sh-btn--primary sh-btn--lg home-cta__button">{{ __('pages.home.create_song_cta') }}</a>
         @else
-            <a href="{{ route('register') }}" class="sh-btn sh-btn--primary sh-btn--lg home-cta__button">{{ __('pages.home.create_song_cta') }}</a>
+            <a href="{{ \App\Services\InterfaceLinks::route('register') }}" class="sh-btn sh-btn--primary sh-btn--lg home-cta__button">{{ __('pages.home.create_song_cta') }}</a>
         @endauth
     </div>
 </section>

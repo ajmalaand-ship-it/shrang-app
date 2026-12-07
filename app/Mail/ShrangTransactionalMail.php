@@ -12,11 +12,22 @@ class ShrangTransactionalMail extends Mailable
         public readonly string $subjectLine,
         public readonly string $viewName,
         public readonly array $templateData = [],
+        public readonly ?string $subjectKey = null,
+        public readonly array $subjectParameters = [],
     ) {}
+
+    public function send($mailer)
+    {
+        if ($this->locale) {
+            $this->locale(app(\App\Services\LanguageService::class)->resolveInterface($this->locale));
+        }
+
+        return parent::send($mailer);
+    }
 
     public function envelope(): Envelope
     {
-        return new Envelope(subject: $this->subjectLine);
+        return new Envelope(subject: isset($this->subjectKey) ? __($this->subjectKey, $this->subjectParameters) : $this->subjectLine);
     }
 
     public function content(): Content

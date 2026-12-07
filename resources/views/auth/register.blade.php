@@ -19,7 +19,7 @@
 </a>
 <div class="sh-auth-divider">{{ __('ui.auth.or') }}</div>
 
-<form method="POST" action="{{ route('register.store') }}">
+<form method="POST" action="{{ \App\Services\InterfaceLinks::route('register.store') }}">
     @csrf
     <div class="sh-field">
         <label class="sh-label" for="name">{{ __('ui.auth.name') }}</label>
@@ -50,5 +50,5 @@
     <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
     <button type="submit" class="sh-btn sh-btn--primary sh-btn--full" style="margin-top:0.5rem;">{{ __('ui.auth.create_account_btn') }}</button>
 </form>
-<p class="sh-auth-footer">{{ __('ui.auth.already_account') }} <a href="{{ route('login') }}">{{ __('ui.nav.login') }}</a></p>
+<p class="sh-auth-footer">{{ __('ui.auth.already_account') }} <a href="{{ \App\Services\InterfaceLinks::route('login') }}">{{ __('ui.nav.login') }}</a></p>
 @endsection

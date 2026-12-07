@@ -30,6 +30,6 @@ final class SupportController extends Controller
         $message = $inbox->save($request, $input, $hashes);
         $inbox->notify($message);
 
-        return redirect()->route('support')->with('support_sent', true);
+        return redirect()->to(\App\Services\InterfaceLinks::route('support'))->with('support_sent', true);
     }
 }

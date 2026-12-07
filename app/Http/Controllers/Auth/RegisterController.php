@@ -43,7 +43,8 @@ class RegisterController extends Controller
                 'name' => $validated['name'],
                 'email' => $validated['email'],
                 'password' => $validated['password'],
-                'preferred_language' => $validated['language'] ?? 'en',
+                'preferred_language' => app()->getLocale() !== 'en' ? app()->getLocale()
+                    : app(\App\Services\LanguageService::class)->resolveInterface($validated['language'] ?? 'en'),
                 'credit_balance' => 0,
                 'role' => 'user',
                 'is_active' => true,
@@ -53,6 +54,9 @@ class RegisterController extends Controller
             return $user;
         });
         Auth::login($user);
+        if ($request->hasSession()) {
+            $request->session()->forget('interface_auth_choice');
+        }
 
         if (app(EmailVerificationPolicy::class)->enabled()) {
             $user->sendEmailVerificationNotification();
@@ -60,7 +64,7 @@ class RegisterController extends Controller
 
         // Send welcome email queued — does not block registration
         try {
-            Mail::to($user->email)->queue(new WelcomeMail($user, 0));
+            Mail::to($user)->queue(new WelcomeMail($user, 0));
         } catch (\Exception $e) {
             // Email failure must never break registration
             Log::warning('Welcome email could not be queued.');

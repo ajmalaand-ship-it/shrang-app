@@ -31,7 +31,7 @@ class EmailVerificationController extends Controller
         if (! $request->hasValidSignature()) {
             $expired = $request->integer('expires') > 0 && $request->integer('expires') < now()->timestamp;
 
-            return redirect()->route('login')->withErrors(['email' => $expired
+            return redirect()->to(\App\Services\InterfaceLinks::route('login'))->withErrors(['email' => $expired
                 ? __('ui.verification_links.expired')
                 : __('ui.verification_links.invalid')]);
         }
@@ -39,13 +39,13 @@ class EmailVerificationController extends Controller
         $user = User::query()->find($id);
         if (! $user
             || ! hash_equals(sha1($user->getEmailForVerification()), $hash)) {
-            return redirect()->route('login')->withErrors([
+            return redirect()->to(\App\Services\InterfaceLinks::route('login'))->withErrors([
                 'email' => __('ui.validation_messages.this_shrang_verification_link_does_not_match'),
             ]);
         }
 
         if ($user->hasVerifiedEmail() && $user->signup_bonus_status !== 'pending') {
-            return redirect()->route('login')->with('success', __('ui.notices_labels.emailverification_email_already_verified_you_can_log'));
+            return redirect()->to(\App\Services\InterfaceLinks::route('login'))->with('success', __('ui.notices_labels.emailverification_email_already_verified_you_can_log'));
         }
 
         $message = DB::transaction(function () use ($user) {
@@ -67,7 +67,7 @@ class EmailVerificationController extends Controller
             );
         }
 
-        return redirect()->route('login')->with('success', $user->signup_bonus_status === 'legacy' ? __('ui.verification_links.can_log_in') : $message);
+        return redirect()->to(\App\Services\InterfaceLinks::route('login'))->with('success', $user->signup_bonus_status === 'legacy' ? __('ui.verification_links.can_log_in') : $message);
     }
 
     public function resend(Request $request): RedirectResponse

@@ -16,6 +16,7 @@ class SharedInteractionTest extends TestCase
     {
         parent::setUp();
         $this->rebuildIsolatedMediaSchema();
+        app(\App\Services\LanguageService::class)->setInterfaceEnabled('ps', true);
         Http::preventStrayRequests();
         view()->share('errors', new ViewErrorBag());
         $this->actingAs(new User(['name' => 'Synthetic User', 'credit_balance' => 28, 'locale' => 'en']));

@@ -59,7 +59,7 @@ class GoogleController extends Controller
                     'name' => is_string($googleUser->getName()) && $googleUser->getName() !== ''
                         ? mb_substr($googleUser->getName(), 0, 255) : 'Shrang User',
                     'password' => str()->random(32),
-                    'preferred_language' => 'en', 'credit_balance' => 0,
+                    'preferred_language' => app(\App\Services\LanguageService::class)->resolveInterface((string) $request->session()->get('interface_auth_choice', 'en')), 'credit_balance' => 0,
                     'role' => 'user', 'is_active' => true,
                 ]);
                 $user->forceFill(['has_login_password' => false, 'email_verified_at' => $verified ? now() : null, 'signup_bonus_status' => 'pending', 'signup_bonus_ip_hash' => app(SignupBonusService::class)->ipHash($request->ip())])->save();
@@ -77,13 +77,14 @@ class GoogleController extends Controller
             }
         } catch (\Exception $e) {
             // Identical guidance for collisions, malformed evidence and provider failures.
-            return redirect()->route('login')->withErrors(['google' => __('ui.product.google_sign_in_failed')]);
+            return redirect()->to(\App\Services\InterfaceLinks::route('login'))->withErrors(['google' => __('ui.product.google_sign_in_failed')]);
         }
         if (! $user || ! $user->is_active || ! app(EmailVerificationPolicy::class)->maySignIn($user)) {
-            return redirect()->route('login')->withErrors(['google' => __('ui.validation_messages.unable_to_sign_in_with_this_account')]);
+            return redirect()->to(\App\Services\InterfaceLinks::route('login'))->withErrors(['google' => __('ui.validation_messages.unable_to_sign_in_with_this_account')]);
         }
         Auth::login($user, true);
         $request->session()->regenerate();
+        \App\Services\InterfaceLinks::rememberAfterSignIn($request);
 
         return redirect()->route('create')->with('success', app(SignupBonusService::class)->message($user->fresh()->signup_bonus_status));
     }

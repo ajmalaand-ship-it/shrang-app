@@ -8,7 +8,7 @@
     <div class="sh-notice sh-notice--danger">{{ $errors->first() }}</div>
 @endif
 
-<form method="POST" action="{{ route('password.update') }}">
+<form method="POST" action="{{ \App\Services\InterfaceLinks::route('password.update') }}">
     @csrf
     <input type="hidden" name="token" value="{{ $token }}">
     <div class="sh-field">
@@ -30,5 +30,5 @@
     </div>
     <button type="submit" class="sh-btn sh-btn--primary sh-btn--full">{{ __('ui.auth.reset_btn') }}</button>
 </form>
-<p class="sh-auth-footer"><a href="{{ route('login') }}">{{ __('ui.auth.back_to_login') }}</a></p>
+<p class="sh-auth-footer"><a href="{{ \App\Services\InterfaceLinks::route('login') }}">{{ __('ui.auth.back_to_login') }}</a></p>
 @endsection

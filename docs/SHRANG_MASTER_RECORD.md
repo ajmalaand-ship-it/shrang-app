@@ -6,7 +6,17 @@
 
 **Verified baseline before Step 13:** `0283a51d679d7e265688ddc0e80cd33295e08ee6`. The Step 13 completion commit contains the changes reviewed below.
 
-**Verified through Git commit:** `97fadb6` (English Batch 2 save point).
+**Verified through Git commit:** `29c5381` (Studio save point and parent of the interface language save point).
+
+## 2026-12-07 UTC — Interface language controls
+
+Ajmal approved the live language system and authorized this single local save point on main. The deployment and verification details below describe the rollout before this commit.
+
+Admin → Languages controls public availability and reports translation coverage. English is always on. Pashto, Dari, Urdu, Arabic and Hindi are off at launch, with a private noindex preview for Admin, including the sign-in and sign-up views. Disabled preferences remain saved. Interface language choices do not change song languages.
+
+Enabled public locales use their own paths and metadata. English uses the original paths. Private app pages use the viewer's saved preference. The language choice survives password and Google sign-in. Help fills missing articles from English, and user email uses the recipient's enabled locale. Draft translations remain for the copy pass. The unused standalone Pashto and Dari helper catalogues, Pashto voice catalogue and retired browser-language homepage suggestion were removed.
+
+The isolated release suite passed 1,303 tests. Core smoke passed 66 checks and 10 screenshot checks as shrang. Both music-prompt fixtures match byte for byte. English comparisons and Pashto preview screenshots at 390 and 1440 pixels are under `/home/shrang/worktree-evidence/interface-language-system`. The private temporary copy was based on `29c5381`. Public checks confirmed all five localized homepages return 404, the English menu is hidden, and the sitemap excludes the off languages. Both workers restarted on new active processes. No production migration, paid API calls, commit, push or Product Gate closure.
 
 ## 2026-12-07 UTC — Studio owner-approved save point
 

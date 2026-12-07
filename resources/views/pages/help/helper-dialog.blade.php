@@ -1,6 +1,6 @@
 <dialog id="help-helper" class="help-helper" aria-labelledby="help-helper-title"
-        data-ask-url="{{ route('help.helper.ask') }}"
-        data-feedback-url="{{ route('help.helper.feedback', '00000000-0000-0000-0000-000000000000') }}"
+        data-ask-url="{{ \App\Services\InterfaceLinks::route('help.helper.ask') }}"
+        data-feedback-url="{{ \App\Services\InterfaceLinks::route('help.helper.feedback', '00000000-0000-0000-0000-000000000000') }}"
         data-site-key="{{ auth()->guest() && !session('help_helper_verified') ? config('turnstile.site_key') : '' }}"
         data-needs-verification="{{ auth()->guest() && !session('help_helper_verified') ? '1' : '0' }}"
         data-turnstile-action="{{ \App\Services\HelpHelper::TURNSTILE_ACTION }}"
@@ -23,9 +23,9 @@
         </form>
         <footer>
             <span class="sh-text-muted">{{ __('ui.helper.notice') }}</span>
-            <a href="{{ route('support') }}" data-helper-contact>{{ __('ui.helper.contact') }}</a>
+            <a href="{{ \App\Services\InterfaceLinks::route('support') }}" data-helper-contact>{{ __('ui.helper.contact') }}</a>
         </footer>
-        <form method="post" action="{{ route('help.helper.contact') }}" class="help-helper__contact" hidden>
+        <form method="post" action="{{ \App\Services\InterfaceLinks::route('help.helper.contact') }}" class="help-helper__contact" hidden>
             @csrf
             <input type="hidden" name="conversation">
             <input type="hidden" name="question" data-ph-sensitive>

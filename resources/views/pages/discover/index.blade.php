@@ -24,7 +24,7 @@
             <span>{{ __('ui.discover.filters_button') }}</span>
         </button>
 
-        <form method="GET" action="{{ route('discover') }}" class="discover-filters" id="discoverFilters">
+        <form method="GET" action="{{ \App\Services\InterfaceLinks::route('discover') }}" class="discover-filters" id="discoverFilters">
         <div class="discover-filters__row">
             <select data-shrang-select hidden tabindex="-1" aria-hidden="true" name="sort" class="sh-select discover-filters__select" onchange="this.form.submit()">
                 <option value="featured" {{ ($filters['sort'] ?? '') === 'featured' ? 'selected' : '' }}>{{ __('ui.discover.sort_featured') }}</option>
@@ -72,7 +72,7 @@
             @endphp
             <div class="discover-card {{ !$cover ? 'discover-card--no-cover' : '' }} {{ $reel ? 'discover-card--has-reel' : '' }}"
                  data-slug="{{ $clip->slug }}"
-                 data-url="{{ route('player.show', $clip->slug) }}"
+                 data-url="{{ \App\Services\InterfaceLinks::route('player.show', $clip->slug) }}"
                  role="link"
                  tabindex="0">
 
@@ -108,7 +108,7 @@
                         <button class="discover-like-chip {{ $liked ? 'is-liked' : '' }} discover-like-btn"
                                 data-slug="{{ $clip->slug }}"
                                 data-liked="{{ $liked ? '1' : '0' }}">
-                            ♥ <span class="like-count">{{ number_format($clip->like_count ?? 0) }}</span>
+                            ♥ <span class="like-count">{{ \App\Services\InterfaceFormat::number($clip->like_count ?? 0) }}</span>
                         </button>
                     </div>
                     @if($clip->lyrics_public && $clip->lyrics_input)

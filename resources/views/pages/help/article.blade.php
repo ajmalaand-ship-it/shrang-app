@@ -3,13 +3,13 @@
 @section('help_content')
 <div class="help-article">
     <nav class="help-breadcrumb" aria-label="{{ __('ui.help.breadcrumb') }}">
-        <a href="{{ route('help.index') }}">{{ __('ui.help.title') }}</a>
+        <a href="{{ \App\Services\InterfaceLinks::route('help.index') }}">{{ __('ui.help.title') }}</a>
         <span aria-hidden="true">/</span>
-        <a href="{{ route('help.topic', $topic) }}">{{ $topic->title }}</a>
+        <a href="{{ \App\Services\InterfaceLinks::route('help.topic', $topic) }}">{{ $topic->title }}</a>
     </nav>
     <article lang="{{ $article->locale }}" dir="auto">
         <h1 class="sh-heading">{{ app(\App\Services\HelpContent::class)->articleTitle($article) }}</h1>
-        <p class="sh-text-muted">{{ __('ui.help.updated', ['date' => $article->updated_at->translatedFormat('F Y')]) }}</p>
+        <p class="sh-text-muted">{{ __('ui.help.updated', ['date' => \App\Services\InterfaceFormat::date($article->updated_at, 'F Y')]) }}</p>
         @if($expiryPending)
             <p class="sh-text-muted">{{ __('ui.help.expiry_pending') }}</p>
         @endif
@@ -18,7 +18,7 @@
     <section id="helpful">
         <h2 class="sh-heading--sm">{{ __('ui.help.helpful') }}</h2>
         @if($vote === null)
-            <form method="post" action="{{ route('help.vote', [$topic, $article->slug]) }}" class="help-links">
+            <form method="post" action="{{ \App\Services\InterfaceLinks::route('help.vote', [$topic, $article->slug]) }}" class="help-links">
                 @csrf
                 <button class="sh-btn sh-btn--ghost" name="helpful" value="1">{{ __('ui.help.yes') }}</button>
                 <button class="sh-btn sh-btn--ghost" name="helpful" value="0">{{ __('ui.help.no') }}</button>
@@ -27,7 +27,7 @@
             <p role="status">{{ __('ui.help.vote_saved') }}</p>
             @if(! $vote)
                 @if($helperEnabled) @include('pages.help.helper-card') @endif
-                <a href="{{ route('support') }}">{{ __('ui.help.contact') }}</a>
+                <a href="{{ \App\Services\InterfaceLinks::route('support') }}">{{ __('ui.help.contact') }}</a>
             @endif
         @endif
     </section>

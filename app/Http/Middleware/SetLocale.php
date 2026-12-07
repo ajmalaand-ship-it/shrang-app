@@ -2,53 +2,51 @@
 
 namespace App\Http\Middleware;
 
+use App\Services\InterfaceLinks;
 use App\Services\LanguageService;
 use Closure;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\App;
-use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Session;
 use Symfony\Component\HttpFoundation\Response;
 
 class SetLocale
 {
-    public function __construct(private readonly LanguageService $languageService) {}
+    public function __construct(private readonly LanguageService $languages) {}
 
     public function handle(Request $request, Closure $next): Response
     {
-        $locale    = $this->resolveLocale($request);
-        $direction = $this->languageService->getDirection($locale);
-
-        App::setLocale($locale);
-        Session::put('locale', $locale);
-
-        view()->share('locale', $locale);
-        view()->share('direction', $direction->value);
-        view()->share('isRtl', $direction->value === 'rtl');
-
-        return $next($request);
-    }
-
-    private function resolveLocale(Request $request): string
-    {
-        $locale = $request->query('lang');
-        if (is_string($locale) && ! $request->routeIs('create', 'discover')) {
-            return $this->languageService->resolveInterface($locale);
+        [$urlLocale, $route] = InterfaceLinks::split($request->route()?->getName());
+        $user = $request->user();
+        $preview = $user?->isAdmin() ? $request->session()->get('interface_preview') : null;
+        $preview = is_string($preview) && array_key_exists($preview, config('interface.locales')) ? $preview : null;
+        $public = InterfaceLinks::localized($route);
+        if ($urlLocale !== 'en') {
+            abort_unless($this->languages->resolveInterface($urlLocale) === $urlLocale || $preview === $urlLocale, 404);
         }
 
-        if (Auth::check()) {
-            $preferred = Auth::user()->preferred_language ?? '';
-            if ($preferred !== '') {
-                return $this->languageService->resolveInterface($preferred);
+        $locale = $public ? $urlLocale : $this->languages->resolveInterface(
+            (string) ($user?->preferred_language ?: $request->session()->get('locale', 'en'))
+        );
+        if ($preview && ! $request->routeIs('admin.*')) {
+            $locale = $public ? $urlLocale : $preview;
+            $request->attributes->set('interface_preview', true);
+        } elseif (! $user && $public && $urlLocale !== 'en') {
+            $request->session()->put(['locale' => $urlLocale, 'interface_auth_choice' => $urlLocale]);
+        } elseif (! $user && $request->isMethod('GET') && in_array($route, ['login', 'register'], true)) {
+            if ($request->session()->get('interface_auth_choice') !== 'en') {
+                $request->session()->forget('interface_auth_choice');
             }
         }
 
-        if (Session::has('locale')) {
-            return $this->languageService->resolveInterface(
-                (string) Session::get('locale')
-            );
+        app()->setLocale($locale);
+        $direction = $this->languages->getDirection($locale)->value;
+        view()->share(['locale' => $locale, 'direction' => $direction, 'isRtl' => $direction === 'rtl']);
+
+        $response = $next($request);
+        if ($request->attributes->get('interface_preview')) {
+            $response->headers->set('X-Robots-Tag', 'noindex, nofollow');
+            $response->headers->set('Cache-Control', 'private, no-store');
         }
 
-        return config('app.locale', 'en');
+        return $response;
     }
 }

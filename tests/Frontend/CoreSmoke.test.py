@@ -74,11 +74,8 @@ with sync_playwright() as p:
         def check_homepage_controls(member):
             orange = 'rgb(232, 115, 42)'
             expect(page.locator('#sh-nav .sh-nav__logo')).to_be_visible()
-            language = page.locator('#sh-lang-btn')
-            expect(language).to_have_css('border-top-style', 'solid')
-            language.click()
-            expect(page.locator('#sh-lang-drop a').first).to_be_visible()
-            page.keyboard.press('Escape')
+            expect(page.locator('#sh-lang-btn')).to_have_count(0)
+            expect(page.locator('.pub-footer__langs')).to_have_count(0)
             if width == 390:
                 if member:
                     expect(page.locator('.sh-bottom-nav a').first).to_be_visible()

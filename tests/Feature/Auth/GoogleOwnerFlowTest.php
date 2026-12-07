@@ -105,6 +105,16 @@ final class GoogleOwnerFlowTest extends TestCase
         Http::assertNothingSent();
     }
 
+    public function test_google_registration_from_localized_sign_in_keeps_the_interface_language(): void
+    {
+        app(\App\Services\LanguageService::class)->setInterfaceEnabled('ps', true);
+        $this->get('/ps/login')->assertOk()->assertSee('lang="ps" dir="rtl"', false);
+        $this->googleLogin()->assertRedirect(route('create'));
+        $this->assertSame('ps', User::sole()->preferred_language);
+        $this->get('/create')->assertOk()->assertSee('lang="ps" dir="rtl"', false);
+        Http::assertNothingSent();
+    }
+
     public function test_existing_email_requires_original_code_before_link_or_authentication(): void
     {
         $existing = User::factory()->create(['email' => $this->claims['email'], 'credit_balance' => 28, 'is_active' => true]);

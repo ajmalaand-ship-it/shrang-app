@@ -18,6 +18,8 @@ final class CreateV2Test extends TestCase
         parent::setUp();
         $this->assertIsolatedTestDatabase();
         $this->rebuildIsolatedMediaSchema();
+        app(\App\Services\LanguageService::class)->setInterfaceEnabled('ps', true);
+        app(\App\Services\LanguageService::class)->setInterfaceEnabled('fa', true);
         Schema::create('credit_reservations', function (Blueprint $table): void {
             $table->uuid('id')->primary(); $table->uuid('user_id'); $table->uuid('generation_job_id')->unique();
             $table->integer('amount'); $table->string('status'); $table->timestamp('expires_at')->nullable();

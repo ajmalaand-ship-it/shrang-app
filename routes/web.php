@@ -48,30 +48,13 @@ app()->booted(function (): void {
         ->where('path', '.+')
         ->name('media.delivery');
 });
-Route::get('/', [HomeController::class, 'index']);
 Route::get('/sitemap.xml', [SitemapController::class, 'index'])->name('sitemap');
 Route::get('/lang/{code}', [LanguageController::class, 'switch'])->name('lang.switch');
-Route::get('/about', fn () => view('pages.static.about'))->name('about');
 Route::permanentRedirect('/how-it-works', '/#how');
-Route::get('/pricing', fn () => view('pages.static.pricing'))->name('pricing');
 Route::redirect('/faq', '/help', 301)->name('faq');
-Route::get('/help', [\App\Http\Controllers\HelpController::class, 'index'])->name('help.index');
-Route::prefix('/help/helper')->name('help.helper.')->controller(\App\Http\Controllers\HelpHelperController::class)->group(function () {
-    Route::post('/ask', 'ask')->middleware('throttle:60,1')->name('ask');
-    Route::post('/contact', 'contact')->middleware('throttle:20,1')->name('contact');
-    Route::patch('/{id}/feedback', 'feedback')->whereUuid('id')->middleware('throttle:30,1')->name('feedback');
-});
-Route::get('/help/errors/{key}', [\App\Http\Controllers\HelpController::class, 'error'])->name('help.error');
-Route::get('/help/{topic}', [\App\Http\Controllers\HelpController::class, 'topic'])->name('help.topic');
-Route::get('/help/{topic}/{article}', [\App\Http\Controllers\HelpController::class, 'article'])->name('help.article');
-Route::post('/help/{topic}/{article}/helpful', [\App\Http\Controllers\HelpController::class, 'vote'])->name('help.vote');
-Route::get('/terms', fn () => view('pages.static.terms'))->name('terms');
-Route::get('/privacy', fn () => view('pages.static.privacy'))->name('privacy');
 Route::match(['get', 'post'], '/feature-permission/{review}/{choice}', [\App\Http\Controllers\FeaturePermissionController::class, 'answer'])
     ->whereIn('choice', ['keep', 'stop'])->middleware(['signed', 'throttle:20,1'])
     ->name('feature-permission.answer');
-Route::get('/support', fn () => view('pages.static.support'))->name('support');
-Route::post('/support', [SupportController::class, 'store'])->name('support.store');
 Route::middleware(['auth'])->group(function () {
     Route::post('/player/{slug}/report', [ClipReportController::class, 'store'])->middleware('throttle:10,60')->name('clips.report');
     Route::get('/progress/{generationJob}', [\App\Http\Controllers\ProgressController::class, 'show'])->name('progress.show');
@@ -81,25 +64,55 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/studio/job-status/{job}', [JobStatusController::class, 'show'])->name('studio.job.status');
     Route::get('/studio/clip-status/{clip}', [ClipStatusController::class, 'show'])->name('studio.clip.status');
 });
-Route::get('/discover', [DiscoverController::class, 'index'])->name('discover');
 Route::post('/discover/{slug}/play', [DiscoverController::class, 'trackPlay'])->name('discover.play');
 Route::post('/discover/{slug}/like', [DiscoverController::class, 'like'])->name('discover.like');
 Route::post('/discover/{slug}/unlike', [DiscoverController::class, 'unlike'])->name('discover.unlike');
 Route::post('/discover/{slug}/download', [DiscoverController::class, 'download'])->name('discover.download');
 Route::get('/s/{share_token}/media/{asset}', [MediaDeliveryController::class, 'shared'])->name('media.shared');
 Route::get('/s/{share_token}', [PlayerController::class, 'share'])->name('player.share');
-Route::get('/player/{slug}', [PlayerController::class, 'show'])->name('player.show');
+
+$interfaceRoutes = static function (): void {
+    Route::get('/', [HomeController::class, 'index'])->name('home');
+    Route::get('/about', fn () => view('pages.static.about'))->name('about');
+    Route::get('/pricing', fn () => view('pages.static.pricing'))->name('pricing');
+    Route::get('/help', [\App\Http\Controllers\HelpController::class, 'index'])->name('help.index');
+    Route::prefix('/help/helper')->name('help.helper.')->controller(\App\Http\Controllers\HelpHelperController::class)->group(function () {
+        Route::post('/ask', 'ask')->middleware('throttle:60,1')->name('ask');
+        Route::post('/contact', 'contact')->middleware('throttle:20,1')->name('contact');
+        Route::patch('/{id}/feedback', 'feedback')->whereUuid('id')->middleware('throttle:30,1')->name('feedback');
+    });
+    Route::get('/help/errors/{key}', [\App\Http\Controllers\HelpController::class, 'error'])->name('help.error');
+    Route::get('/help/{topic}', [\App\Http\Controllers\HelpController::class, 'topic'])->name('help.topic');
+    Route::get('/help/{topic}/{article}', [\App\Http\Controllers\HelpController::class, 'article'])->name('help.article');
+    Route::post('/help/{topic}/{article}/helpful', [\App\Http\Controllers\HelpController::class, 'vote'])->name('help.vote');
+    Route::get('/terms', fn () => view('pages.static.terms'))->name('terms');
+    Route::get('/privacy', fn () => view('pages.static.privacy'))->name('privacy');
+    Route::get('/support', fn () => view('pages.static.support'))->name('support');
+    Route::post('/support', [SupportController::class, 'store'])->name('support.store');
+    Route::get('/discover', [DiscoverController::class, 'index'])->name('discover');
+    Route::get('/player/{slug}', [PlayerController::class, 'show'])->name('player.show');
+    Route::middleware('guest')->group(function (): void {
+        Route::get('/login', [LoginController::class, 'show'])
+            ->withoutMiddleware('guest')->middleware(\App\Http\Middleware\PreviewGuestPage::class)->name('login');
+        Route::post('/login', [LoginController::class, 'store'])->name('login.store');
+        Route::get('/register', [RegisterController::class, 'show'])
+            ->withoutMiddleware('guest')->middleware(\App\Http\Middleware\PreviewGuestPage::class)->name('register');
+        Route::post('/register', [RegisterController::class, 'store'])->middleware('throttle:registration')->name('register.store');
+        Route::get('/forgot-password', [ForgotPasswordController::class, 'show'])->name('password.request');
+        Route::post('/forgot-password', [ForgotPasswordController::class, 'store'])->name('password.email');
+        Route::get('/reset-password/{token}', [ResetPasswordController::class, 'show'])->name('password.reset');
+        Route::post('/reset-password', [ResetPasswordController::class, 'store'])->name('password.update');
+    });
+};
+$interfaceRoutes();
+foreach (array_keys(config('interface.locales')) as $code) {
+    if ($code !== 'en') {
+        Route::prefix($code)->name('interface.'.$code.'.')->group($interfaceRoutes);
+    }
+}
 
 // Auth — guests only
 Route::middleware('guest')->group(function () {
-    Route::get('/login', [LoginController::class, 'show'])->name('login');
-    Route::post('/login', [LoginController::class, 'store'])->name('login.store');
-    Route::get('/register', [RegisterController::class, 'show'])->name('register');
-    Route::post('/register', [RegisterController::class, 'store'])->middleware('throttle:registration')->name('register.store');
-    Route::get('/forgot-password', [ForgotPasswordController::class, 'show'])->name('password.request');
-    Route::post('/forgot-password', [ForgotPasswordController::class, 'store'])->name('password.email');
-    Route::get('/reset-password/{token}', [ResetPasswordController::class, 'show'])->name('password.reset');
-    Route::post('/reset-password', [ResetPasswordController::class, 'store'])->name('password.update');
     Route::get('/auth/google/confirm', [GoogleConfirmationController::class, 'show'])->middleware('throttle:30,1,google-confirm-page:')->name('auth.google.confirm');
     Route::post('/auth/google/confirm', [GoogleConfirmationController::class, 'verify'])->middleware('throttle:10,1,google-confirm-code:')->name('auth.google.confirm.verify');
     Route::post('/auth/google/confirm/resend', [GoogleConfirmationController::class, 'resend'])->middleware('throttle:5,1,google-confirm-resend:')->name('auth.google.confirm.resend');

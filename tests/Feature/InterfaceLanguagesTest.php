@@ -1,0 +1,119 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\User;
+use App\Services\LanguageService;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Lang;
+use Illuminate\Support\Facades\Notification;
+use Tests\TestCase;
+
+final class InterfaceLanguagesTest extends TestCase
+{
+    protected function setUp(): void
+    {
+        parent::setUp();
+        config(['analytics.posthog_token' => null]);
+        Http::preventStrayRequests();
+        foreach (glob(database_path('migrations/*.php')) as $path) {
+            if (basename($path) !== '2026_06_13_000000_add_uploaded_video_to_media_assets_type.php') {
+                (require $path)->up();
+            }
+        }
+    }
+
+    public function test_disabled_locale_keeps_saved_preference_and_old_links_work(): void
+    {
+        $user = User::factory()->create(['is_active' => true, 'preferred_language' => 'ps']);
+        $this->actingAs($user)->get('/ps')->assertNotFound();
+        $this->get('/lang/ps')->assertRedirect('/');
+        $this->get('/lang/ps?return=%2Fpricing')->assertRedirect('/pricing');
+        $this->get('/account')->assertOk()->assertDontSee('name="preferred_language"', false);
+        $this->get('/')->assertOk()->assertDontSee('id="sh-lang-wrap"', false);
+        $this->get('/create')->assertOk()->assertSee('lang="en" dir="ltr"', false);
+        $this->assertSame('ps', $user->fresh()->preferred_language);
+        $this->assertContains('ps', LanguageService::GENERATION);
+    }
+
+    public function test_admin_can_preview_without_enabling_or_saving_a_preference(): void
+    {
+        $this->post('/admin/languages/ps/preview')->assertRedirect('/login');
+        $admin = User::factory()->create(['is_active' => true, 'role' => 'admin', 'preferred_language' => 'en']);
+        $this->actingAs($admin)->get('/admin/languages')->assertOk()->assertSee('translated');
+        $this->post('/admin/languages/ps/preview')->assertRedirect('/ps');
+        $this->get('/ps')->assertOk()->assertHeader('X-Robots-Tag', 'noindex, nofollow')
+            ->assertSee('lang="ps" dir="rtl"', false)->assertDontSee('hreflang=');
+        foreach (['/ps/login', '/ps/register'] as $path) {
+            $this->get($path)->assertOk()->assertHeader('X-Robots-Tag', 'noindex, nofollow');
+            $this->post($path)->assertRedirect('/dashboard');
+        }
+        $this->get('/create')->assertOk()->assertSee('lang="ps" dir="rtl"', false);
+        $this->assertSame('en', $admin->fresh()->preferred_language);
+        $this->post('/admin/languages/stop-preview')->assertRedirect('/admin/languages');
+        $this->get('/ps')->assertNotFound();
+        $this->patch('/admin/languages/ps', ['enabled' => 1])->assertRedirect();
+        $this->get('/ps')->assertOk()->assertHeaderMissing('X-Robots-Tag');
+        $this->patch('/admin/languages/ps', ['enabled' => 0])->assertRedirect();
+        $this->get('/ps')->assertNotFound();
+    }
+
+    public function test_menu_switch_preserves_page_and_query_and_seo_is_reciprocal(): void
+    {
+        app(LanguageService::class)->setInterfaceEnabled('ps', true);
+        $this->get('/pricing')->assertOk()->assertSee('sh-lang-wrap')->assertSee('hreflang="ps"', false);
+        $this->get('/lang/ps?return=%2Fdiscover%3Flang%3Dur')->assertRedirect('/ps/discover?lang=ur');
+        Lang::addLines(['seo.pricing_labels.title' => 'Localized page title', 'seo.descriptions.pricing' => 'Localized page description'], 'ps');
+        $this->get('/ps/pricing?campaign=test')->assertOk()->assertSee('lang="ps" dir="rtl"', false)
+            ->assertSee('href="'.url('/ps/pricing').'"', false)->assertSee('hreflang="x-default"', false);
+        $this->get('/ps/pricing')->assertSee('<title>Localized page title</title>', false)
+            ->assertSee('Localized page description', false);
+        $this->get('/sitemap.xml')->assertOk()->assertSee(url('/ps/pricing'));
+        $this->get('/pricing?lang=ps')->assertOk()->assertSee('lang="en" dir="ltr"', false);
+    }
+
+    public function test_pashto_signup_uses_pashto_for_the_account_and_welcome_mail(): void
+    {
+        app(LanguageService::class)->setInterfaceEnabled('ps', true);
+        \Illuminate\Support\Facades\Mail::fake();
+        Notification::fake();
+        $this->mock(\App\Services\TurnstileVerifier::class)->shouldReceive('passes')->once()->andReturn(true);
+
+        $this->get('/ps/register')->assertOk()->assertSee('lang="ps" dir="rtl"', false);
+        $this->post('/ps/register', [
+            'name' => 'Test registration', 'email' => 'locale@example.test',
+            'password' => 'test-password', 'password_confirmation' => 'test-password',
+        ])->assertSessionHasNoErrors();
+        $user = User::where('email', 'locale@example.test')->firstOrFail();
+        $this->assertSame('ps', $user->preferred_language);
+        \Illuminate\Support\Facades\Mail::assertQueued(\App\Mail\WelcomeMail::class, fn ($mail) => $mail->locale === 'ps');
+    }
+
+    public function test_localized_password_login_persists_choice_and_mail_uses_enabled_locale(): void
+    {
+        app(LanguageService::class)->setInterfaceEnabled('ps', true);
+        $user = User::factory()->create(['is_active' => true, 'password' => 'password', 'preferred_language' => 'en']);
+        $this->get('/ps/login')->assertOk()->assertSee(url('/ps/login'));
+        $this->post('/ps/login', ['email' => $user->email, 'password' => 'password'])->assertRedirect('/create');
+        $this->get('/create')->assertOk()->assertSee('lang="ps" dir="rtl"', false);
+        $user->refresh();
+        Lang::addLines([
+            'pages.mail.verify_subject' => 'Localized subject',
+            'pages.mail.verify_message' => 'Localized body',
+        ], 'ps');
+        app()->setLocale('en');
+        $transport = \Illuminate\Support\Facades\Mail::mailer('array')->getSymfonyTransport();
+        Notification::sendNow($user, new \App\Notifications\VerifyEmail);
+        $message = $transport->messages()->last()->getOriginalMessage();
+        $this->assertSame('Localized subject', $message->getSubject());
+        $this->assertStringContainsString('Localized body', $message->getHtmlBody());
+        $this->assertSame('ps', $user->preferredLocale());
+        app(LanguageService::class)->setInterfaceEnabled('ps', false);
+        Notification::sendNow($user, new \App\Notifications\VerifyEmail);
+        $message = $transport->messages()->last()->getOriginalMessage();
+        $this->assertSame('Confirm your email for Shrang', $message->getSubject());
+        $this->assertStringNotContainsString('Localized body', $message->getHtmlBody());
+        $this->assertSame('en', $user->preferredLocale());
+        $this->assertSame('ps', $user->fresh()->preferred_language);
+    }
+}

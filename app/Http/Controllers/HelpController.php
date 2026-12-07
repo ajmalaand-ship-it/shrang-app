@@ -82,7 +82,7 @@ final class HelpController extends Controller
     {
         $article = $this->content->forError($key, $request->query('output') === 'cover' ? 'cover' : null);
 
-        return $article ? redirect()->to($article->publicUrl()) : redirect()->route('help.index');
+        return $article ? redirect()->to($article->publicUrl()) : redirect()->to(\App\Services\InterfaceLinks::route('help.index'));
     }
 
     private function visitor(Request $request): string

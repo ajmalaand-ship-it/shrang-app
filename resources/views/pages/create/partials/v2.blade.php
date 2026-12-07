@@ -109,7 +109,7 @@
             <input type="hidden" name="writer_link" value="{{ $safeOld('writer_link') }}" data-ph-sensitive>
             <input type="hidden" name="mismatch_decision" id="create-v2-mismatch-decision" value="{{ $safeOld('mismatch_decision') }}">
             <section class="create-v2__step create-v2__language-section" data-step="1" aria-labelledby="create-v2-heading-1">
-                <h2 id="create-v2-heading-1" tabindex="-1">{{ __('ui.create_v2.language_question') }}</h2><p class="create-v2__subtitle">{{ __('ui.create_v2_text_labels.this_helps_shrang_sing_every_word_in') }}</p>
+                <h2 dir="auto" id="create-v2-heading-1" tabindex="-1">{{ __('ui.create_v2.language_question') }}</h2><p dir="auto" class="create-v2__subtitle">{{ __('ui.create_v2_text_labels.this_helps_shrang_sing_every_word_in') }}</p>
                 <div class="create-v2__selected-language" id="create-v2-selected-language" data-language="{{ $lengthLanguage }}" role="status" aria-live="polite" aria-atomic="true">
                     <span class="create-v2__selected-caption">{{ __('ui.create_v2_text_labels.your_song_language') }}</span>
                     <span class="create-v2__language-native" id="create-v2-selected-native" dir="auto">{{ $v2Languages[$lengthLanguage]['native'] }}</span>
@@ -132,7 +132,7 @@
                     </span>
                     <button type="button" class="sh-btn sh-btn--ghost" data-edit-step="1">{{ __('ui.create_v2.lyrics_language_change') }}</button>
                 </div>
-                <p class="create-v2__subtitle" id="create-v2-lyrics-language-help"
+                <p dir="auto" class="create-v2__subtitle" id="create-v2-lyrics-language-help"
                    data-write-template="{{ __('ui.lyrics_writer.idea_language_help', ['language' => '__LANGUAGE__']) }}"
                    data-template="{{ __('ui.create_v2.lyrics_language_help', ['language' => '__LANGUAGE__']) }}">{{ __('ui.create_v2.lyrics_language_help', ['language' => $v2Languages[$lengthLanguage]['english']]) }}</p>
                 <div data-occasion-tag class="create-v2__mismatch" hidden><p></p><button type="button" class="sh-btn sh-btn--ghost">{{ __('ui.create_smart.remove_occasion') }}</button></div>
@@ -149,7 +149,7 @@
                     <div class="create-v2__writer-lengths" role="group" aria-label="{{ __('ui.create_v2_text_labels.lyrics_song_length') }}">@foreach([30=>__('ui.create_lengths.30s'),60=>__('ui.create_lengths.60s'),180=>__('ui.create_lengths.3min')] as $seconds=>$label)<button type="button" class="sh-btn sh-btn--secondary" data-writer-length="{{ $seconds }}" aria-pressed="{{ $initialLength === $seconds ? 'true' : 'false' }}">{{ $label }}</button>@endforeach</div>
                     <button type="button" class="sh-btn sh-btn--primary" id="create-v2-write"><span class="create-v2__spinner" data-writing-spinner hidden aria-hidden="true"></span><span data-writing-text></span></button>
                     <p id="create-v2-writer-wait" class="create-v2__lyrics-meta" role="status" hidden>{{ __('ui.lyrics_writer.writing_wait') }}</p>
-                    <p id="create-v2-writer-error" data-help-label="{{ __('ui.help.how_to_fix') }}" data-default-help="{{ route('help.error', 'unexpected_error') }}" class="create-v2__inline-error" role="alert" hidden></p>
+                    <p id="create-v2-writer-error" data-help-label="{{ __('ui.help.how_to_fix') }}" data-default-help="{{ \App\Services\InterfaceLinks::route('help.error', 'unexpected_error') }}" class="create-v2__inline-error" role="alert" hidden></p>
                 </div>
                 @endif
                 <div id="create-v2-lyrics-editor">
@@ -170,7 +170,7 @@
             </section>
             <section class="create-v2__step" data-step="3" aria-labelledby="create-v2-heading-3" hidden>
                 <div data-occasion-tag class="create-v2__mismatch" hidden><p></p><button type="button" class="sh-btn sh-btn--ghost">{{ __('ui.create_smart.remove_occasion') }}</button></div>
-                <h2 id="create-v2-heading-3" tabindex="-1">{{ __('ui.create_v2_text_labels.choose_a_music_style') }}</h2><p class="create-v2__subtitle" id="create-v2-style-subtitle">{{ __('ui.create_v2_text_labels.styles_for') }} {{ $v2Languages[$lengthLanguage]['english'] }} {{ __('ui.create_v2_text_labels.songs') }}</p>
+                <h2 id="create-v2-heading-3" tabindex="-1">{{ __('ui.create_v2_text_labels.choose_a_music_style') }}</h2><p dir="auto" class="create-v2__subtitle" id="create-v2-style-subtitle">{{ __('ui.create_v2_text_labels.styles_for') }} {{ $v2Languages[$lengthLanguage]['english'] }} {{ __('ui.create_v2_text_labels.songs') }}</p>
                 <select id="create-v2-style" name="style" class="create-v2__sr-only" tabindex="-1" aria-label="{{ __('ui.create.music_style_label') }}" data-selected="{{ $safeOld('style') }}"></select><div class="create-v2__style-grid" id="create-v2-style-cards"></div>
                 <div class="sh-field create-v2__sound-description">
                     <label class="sh-label" for="create-v2-direction">{{ __('ui.create_v2_text_labels.describe_the_sound') }}</label>
@@ -191,7 +191,7 @@
                 @endif
             </section>
             <section class="create-v2__step" data-step="5" aria-labelledby="create-v2-heading-5" hidden>
-                <h2 id="create-v2-heading-5" tabindex="-1">{{ __('ui.create_v2_text_labels.song_length') }}</h2><p class="create-v2__subtitle">{{ __('ui.create_v2_text_labels.longer_songs_use_more_credits') }}</p>
+                <h2 id="create-v2-heading-5" tabindex="-1">{{ __('ui.create_v2_text_labels.song_length') }}</h2><p dir="auto" class="create-v2__subtitle">{{ __('ui.create_v2_text_labels.longer_songs_use_more_credits') }}</p>
                 <div class="create-v2__mismatch" id="create-v2-word-warning" hidden>
                     <p id="create-v2-word-warning-text" role="status"
                        data-template="{{ __('ui.create_v2.lyrics_length_warning', ['length' => '__LENGTH__']) }}"></p>
@@ -226,7 +226,7 @@
             <section class="create-v2__step" data-step="6" aria-labelledby="create-v2-heading-6" hidden>
                 <h2 id="create-v2-heading-6" tabindex="-1">{{ __('ui.create_v2_text_labels.ready_to_create') }}</h2><div class="create-v2__review">@foreach(['language','lyrics','style','voice','length'] as $index => $field)
                     @php($label = $stepLabels[$index])<div class="create-v2__review-row"><span>{{ $label }}</span><strong data-review-value="{{ $field }}" @if($field === 'lyrics') dir="auto" @endif @if(in_array($field, ['lyrics', 'style'], true)) data-ph-sensitive @endif></strong><button type="button" class="sh-btn sh-btn--ghost" data-edit-step="{{ $loop->iteration }}" aria-label="{{ __('ui.create_review.edit_'.$field) }}">{{ __('ui.common.edit') }}</button></div>@endforeach</div>
-                @if($autoCoverEnabled ?? app(\App\Services\AdminSettingsService::class)->autoCoverEnabled())<p class="create-v2__subtitle" data-cover-included>{{ __('ui.covers.review_included') }}</p>@endif
+                @if($autoCoverEnabled ?? app(\App\Services\AdminSettingsService::class)->autoCoverEnabled())<p dir="auto" class="create-v2__subtitle" data-cover-included>{{ __('ui.covers.review_included') }}</p>@endif
                 <details class="create-v2__more" id="create-v2-more-options" @if($errors->has('title')) open @endif><summary>{{ __('ui.create_v2.more_options') }}</summary><div class="create-v2__more-body">
                     <div class="sh-field"><label class="sh-label" for="create-v2-title">{{ __('ui.create.title_label') }} <span class="sh-label-opt">{{ __('ui.create.title_opt') }}</span></label><input id="create-v2-title" name="title" class="sh-input" maxlength="200" value="{{ $safeOld('title') }}"></div>
                 </div></details>
@@ -238,7 +238,7 @@
             </section>
             <footer class="create-v2__sticky" id="create-v2-step-actions"><button type="button" class="sh-btn sh-btn--secondary" id="create-v2-prev" hidden>{{ __('ui.common.back') }}</button><button type="button" class="sh-btn sh-btn--primary" id="create-v2-next">{{ __('ui.common.next') }} <span aria-hidden="true">→</span></button></footer>
         </fieldset>
-        <fieldset class="create-v2__bed" id="create-v2-bed" disabled hidden><h2>{{ __('ui.create_v2_text_labels.make_background_music') }}</h2><p class="create-v2__subtitle">{{ __('ui.create.bed_desc') }}</p><button type="button" id="create-v2-close-bed" class="sh-btn sh-btn--ghost">{{ __('ui.create_v2_text_labels.back_to_your_song') }}</button>
+        <fieldset class="create-v2__bed" id="create-v2-bed" disabled hidden><h2>{{ __('ui.create_v2_text_labels.make_background_music') }}</h2><p dir="auto" class="create-v2__subtitle">{{ __('ui.create.bed_desc') }}</p><button type="button" id="create-v2-close-bed" class="sh-btn sh-btn--ghost">{{ __('ui.create_v2_text_labels.back_to_your_song') }}</button>
             <div class="sh-field"><label class="sh-label" for="create-v2-bed-purpose">{{ __('ui.create.purpose_label') }}</label><select id="create-v2-bed-purpose" name="purpose" class="sh-input">@foreach(['video background'=>'purpose_video','podcast intro'=>'purpose_podcast','narration bed'=>'purpose_narration','emotional scene'=>'purpose_emotional','social media reel'=>'purpose_reel'] as $value=>$key)<option value="{{ $value }}" @selected($safeOld('purpose', 'video background') === $value)>{{ __('ui.create.'.$key) }}</option>@endforeach</select></div>
             <div class="sh-field"><label class="sh-label" for="create-v2-bed-mood">{{ __('ui.create.mood_label') }}</label><select id="create-v2-bed-mood" name="mood" class="sh-input">@foreach(['calm'=>'mood_calm','hopeful'=>'mood_hopeful','cinematic'=>'mood_cinematic','sad'=>'mood_sad','motivational'=>'mood_motivational','dramatic'=>'mood_dramatic'] as $value=>$key)<option value="{{ $value }}" @selected($safeOld('mood', 'calm') === $value)>{{ __('ui.create.'.$key) }}</option>@endforeach</select></div>
             <div class="sh-field"><label class="sh-label" for="create-v2-bed-language">{{ __('ui.create.cultural_label') }}</label><select id="create-v2-bed-language" name="language" class="sh-input">@foreach(['ps'=>__('ui.create_bed_languages.pashto'),'fa_af'=>__('ui.create_bed_languages.dari'),'fa_ir'=>__('ui.create_bed_languages.farsi'),'ur'=>__('ui.create_bed_languages.urdu'),'ar'=>__('ui.create_bed_languages.arabic'),'hi'=>__('ui.create_bed_languages.hindi'),'en'=>__('ui.create_bed_languages.english_international')] as $value=>$label)<option value="{{ $value }}" @selected($safeOld('language', 'en') === $value)>{{ $label }}</option>@endforeach</select></div>

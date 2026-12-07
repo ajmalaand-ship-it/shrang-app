@@ -45,7 +45,7 @@
         <div class="sh-card__body" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:1rem;">
             <div>
                 <div class="sh-label">{{ __('ui.credits.current_balance') }}</div>
-                <div style="font-size:2.5rem;font-weight:700;color:var(--sh-orange);">{{ number_format($balance) }}</div>
+                <div style="font-size:2.5rem;font-weight:700;color:var(--sh-orange);">{{ \App\Services\InterfaceFormat::number($balance) }}</div>
                 <div class="sh-text-muted" style="font-size:0.85rem;">{{ __('ui.credits.available') }}</div>
             </div>
             <div style="font-size:0.85rem;color:var(--sh-text-muted);line-height:2;">
@@ -60,12 +60,12 @@
         @foreach($packages as $package)
         <div class="sh-card credits-package">
             <div class="sh-card__body" style="text-align:center;">
-                <div class="credits-package__name">{{ $package->name }}</div>
+                <div class="credits-package__name">{{ $package->displayName() }}</div>
                 <div class="credits-package__credits">
-                    {{ number_format($package->credits) }}
+                    {{ \App\Services\InterfaceFormat::number($package->credits) }}
                     <span class="sh-text-muted" style="font-size:1rem;font-weight:400;"> {{ __('ui.credits.credits_unit') }}</span>
                 </div>
-                <div class="credits-package__price">${{ number_format($package->price_cents / 100, 2) }}</div>
+                <div class="credits-package__price">{{ \App\Services\InterfaceFormat::price($package->price_cents, $package->currency) }}</div>
                 <div class="sh-text-muted" style="font-size:0.8rem;margin-bottom:1.25rem;">
                     @include('partials.package-song-count',['packageCredits'=>$package->credits])
                 </div>
@@ -73,7 +73,7 @@
                     @csrf
                     <input type="hidden" name="package_id" value="{{ $package->id }}">
                     <button type="submit" class="sh-btn sh-btn--primary sh-btn--full">
-                        {{ __('ui.credits.buy_package', ['name' => $package->name]) }}
+                        {{ __('ui.credits.buy_package', ['name' => $package->displayName()]) }}
                     </button>
                 </form>
             </div>
@@ -101,14 +101,14 @@
                 <tbody>
                     @forelse(auth()->user()->creditTransactions()->latest()->take(20)->get() as $tx)
                     <tr>
-                        <td data-label="{{ __('ui.credits.table_date') }}">{{ $tx->created_at->format('d M Y') }}</td>
+                        <td data-label="{{ __('ui.credits.table_date') }}">{{ \App\Services\InterfaceFormat::date($tx->created_at, 'd M Y') }}</td>
                         <td data-label="{{ __('ui.credits.table_type') }}">
                             <span class="sh-badge {{ $tx->type === 'credit' ? 'sh-badge--status-ready' : 'sh-badge--status-failed' }}">
                                 {{ $transactionTypes[$tx->type] ?? __('ui.credit_transaction.other_type') }}
                             </span>
                         </td>
                         <td data-label="{{ __('ui.credits.table_amount') }}" style="font-weight:600;color:{{ $tx->type === 'credit' ? 'var(--sh-success)' : 'var(--sh-danger)' }};">
-                            {{ $tx->type === 'credit' ? '+' : '-' }}{{ number_format($tx->amount) }}
+                            {{ $tx->type === 'credit' ? '+' : '-' }}{{ \App\Services\InterfaceFormat::number($tx->amount) }}
                         </td>
                         <td data-label="{{ __('ui.credits.table_reason') }}" class="sh-text-muted">{{ $transactionReasons[$tx->reason] ?? ($tx->type === 'manual_adjust' ? $transactionTypes['manual_adjust'] : __('ui.credit_transaction.other_reason')) }}</td>
                     </tr>

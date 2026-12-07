@@ -1,0 +1,19 @@
+@php $alternates = \App\Services\InterfaceLinks::alternates(request()); @endphp
+@if(request()->attributes->get('interface_preview'))
+    <meta name="robots" content="noindex, nofollow">
+@else
+    @if(isset($alternates[app()->getLocale()]))
+        <link rel="canonical" href="{{ $alternates[app()->getLocale()] }}">
+    @endif
+    @foreach(count($alternates) > 2 ? $alternates : [] as $language => $address)
+        <link rel="alternate" hreflang="{{ $language }}" href="{{ $address }}">
+    @endforeach
+@endif
+
+@php [, $interfacePage] = \App\Services\InterfaceLinks::split(request()->route()?->getName()); @endphp
+@if($alternates && $interfacePage !== 'home')
+    <meta name="description" content="{{ __('seo.descriptions.'.str_replace('.', '_', $interfacePage), [
+        'title' => $article->title ?? $clip->public_display_title ?? '',
+        'topic' => $topic->title ?? '',
+    ]) }}">
+@endif

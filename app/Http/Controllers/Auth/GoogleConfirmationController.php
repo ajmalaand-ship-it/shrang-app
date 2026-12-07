@@ -26,6 +26,7 @@ class GoogleConfirmationController extends Controller
             $status = $bonus->grant($user);
             Auth::login($user, true);
             $request->session()->regenerate();
+            \App\Services\InterfaceLinks::rememberAfterSignIn($request);
 
             $message = __('ui.product.google_confirm_added');
             if (in_array($status, ['granted', 'blocked_email', 'blocked_ip'], true)) {
@@ -53,6 +54,6 @@ class GoogleConfirmationController extends Controller
 
     private function restart()
     {
-        return redirect()->route('login')->withErrors(['google' => __('ui.product.google_confirm_failed')]);
+        return redirect()->to(\App\Services\InterfaceLinks::route('login'))->withErrors(['google' => __('ui.product.google_confirm_failed')]);
     }
 }

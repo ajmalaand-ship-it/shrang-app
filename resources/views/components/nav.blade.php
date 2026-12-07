@@ -1,6 +1,7 @@
+@php $interfaceLanguages = app(\App\Services\LanguageService::class)->interfaceLocales(); @endphp
 <nav class="sh-nav @auth sh-nav--authenticated @endauth" id="sh-nav">
     <div class="sh-nav__inner">
-        <a href="/" class="sh-nav__logo">
+        <a href="{{ \App\Services\InterfaceLinks::route('home', absolute: false) }}" class="sh-nav__logo">
             <img src="/favicons/shrang-mark-flat.png" alt="Shrang" class="sh-nav__logo-icon" width="32" height="32">
             @if(! ($worldHome ?? false) && ($locale ?? 'en') === 'ps')
                 <span class="sh-nav__logo-text sh-nav__logo-text--ar">شرنګ</span>
@@ -11,12 +12,12 @@
         <ul class="sh-nav__links">
             @auth
                 <li><a href="{{ route('create') }}" class="{{ request()->routeIs('create*') ? 'active' : '' }}">{{ __('ui.nav.create') }}</a></li>
-                <li><a href="{{ route('discover') }}" class="{{ request()->routeIs('discover*') ? 'active' : '' }}">{{ __('ui.nav.discover') }}</a></li>
+                <li><a href="{{ \App\Services\InterfaceLinks::route('discover') }}" class="{{ request()->routeIs('discover*', 'interface.*.discover*') ? 'active' : '' }}">{{ __('ui.nav.discover') }}</a></li>
                 <li><a href="{{ route('dashboard') }}" class="{{ request()->routeIs('dashboard') ? 'active' : '' }}">{{ __('ui.nav.my_clips') }}</a></li>
             @else
-                <li><a href="/#how">{{ __('ui.nav.how_it_works') }}</a></li>
-                <li><a href="{{ route('discover') }}" class="{{ request()->routeIs('discover*') ? 'active' : '' }}">{{ __('ui.nav.discover') }}</a></li>
-                <li><a href="{{ route('pricing') }}" class="{{ request()->routeIs('pricing') ? 'active' : '' }}">{{ __('ui.nav.pricing') }}</a></li>
+                <li><a href="{{ \App\Services\InterfaceLinks::route('home', absolute: false) }}#how">{{ __('ui.nav.how_it_works') }}</a></li>
+                <li><a href="{{ \App\Services\InterfaceLinks::route('discover') }}" class="{{ request()->routeIs('discover*', 'interface.*.discover*') ? 'active' : '' }}">{{ __('ui.nav.discover') }}</a></li>
+                <li><a href="{{ \App\Services\InterfaceLinks::route('pricing') }}" class="{{ request()->routeIs('pricing', 'interface.*.pricing') ? 'active' : '' }}">{{ __('ui.nav.pricing') }}</a></li>
             @endauth
         </ul>
         <div class="sh-nav__right">
@@ -30,20 +31,22 @@
                 @endphp
                 <a href="{{ route('credits') }}" class="sh-nav__credits-pill">
                     <span class="sh-nav__credits-label">{{ __('ui.nav.credits') }}:</span>
-                    <strong><bdi>{{ number_format($headerCreditBalance) }}</bdi></strong>
+                    <strong><bdi>{{ \App\Services\InterfaceFormat::number($headerCreditBalance) }}</bdi></strong>
                 </a>
             @endauth
+            @if(count($interfaceLanguages) > 1)
             <div class="sh-nav__lang" id="sh-lang-wrap">
                 <button class="sh-nav__lang-btn" id="sh-lang-btn" aria-expanded="false" aria-controls="sh-lang-drop" aria-label="{{ __('ui.studio.meta_language') }}">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
                     <span>{{ __('ui.interface_language_labels.'.(config('interface.locales.'.($locale ?? 'en').'.short') ?? config('interface.locales.'.($locale ?? 'en').'.label', 'en'))) }}</span>
                 </button>
                 <div class="sh-nav__lang-drop" id="sh-lang-drop">
-                    @foreach(config('interface.locales') as $code => $language)
-                        <a href="{{ route('lang.switch', $code) }}" class="{{ ($locale ?? 'en') === $code ? 'active' : '' }}">{{ __('ui.interface_language_labels.'.$language['label']) }}</a>
+                    @foreach($interfaceLanguages as $code => $language)
+                        <a href="{{ route('lang.switch', ['code' => $code, 'return' => request()->getRequestUri()]) }}" class="{{ ($locale ?? 'en') === $code ? 'active' : '' }}">{{ __('ui.interface_language_labels.'.$language['label']) }}</a>
                     @endforeach
                 </div>
             </div>
+            @endif
             @auth
                 <div class="sh-nav__avatar-wrap" id="sh-avatar-wrap">
                     <button class="sh-nav__avatar-btn" id="sh-avatar-btn" aria-expanded="false" aria-controls="sh-avatar-drop" aria-label="{{ __('ui.nav.account') }}">
@@ -67,7 +70,7 @@
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
                             {{ __('ui.nav.account_settings') }}
                         </a>
-                        <a href="{{ route('support') }}">
+                        <a href="{{ \App\Services\InterfaceLinks::route('support') }}">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
                             {{ __('ui.nav.support') }}
                         </a>
@@ -82,8 +85,8 @@
                     </div>
                 </div>
             @else
-                <a href="{{ route('login') }}" class="sh-btn sh-btn--ghost sh-btn--sm sh-nav__desktop-only">{{ __('ui.nav.login') }}</a>
-                <a href="{{ route('register') }}" class="sh-btn sh-btn--primary sh-btn--sm sh-nav__desktop-only">{{ __('ui.nav.start_free') }}</a>
+                <a href="{{ \App\Services\InterfaceLinks::route('login') }}" class="sh-btn sh-btn--ghost sh-btn--sm sh-nav__desktop-only">{{ __('ui.nav.login') }}</a>
+                <a href="{{ \App\Services\InterfaceLinks::route('register') }}" class="sh-btn sh-btn--primary sh-btn--sm sh-nav__desktop-only">{{ __('ui.nav.start_free') }}</a>
             @endauth
             <button class="sh-nav__burger" id="sh-burger" aria-label="{{ __('ui.components_labels.menu') }}">
                 <span></span><span></span><span></span>
@@ -107,7 +110,7 @@
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
                 {{ __('ui.nav.create') }}
             </a>
-            <a href="{{ route('discover') }}" class="sh-nav__drawer-link {{ request()->routeIs('discover*') ? 'active' : '' }}">
+            <a href="{{ \App\Services\InterfaceLinks::route('discover') }}" class="sh-nav__drawer-link {{ request()->routeIs('discover*', 'interface.*.discover*') ? 'active' : '' }}">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
                 {{ __('ui.nav.discover') }}
             </a>
@@ -123,7 +126,7 @@
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
                 {{ __('ui.nav.account') }}
             </a>
-            <a href="{{ route('support') }}" class="sh-nav__drawer-link {{ request()->routeIs('support') ? 'active' : '' }}">
+            <a href="{{ \App\Services\InterfaceLinks::route('support') }}" class="sh-nav__drawer-link {{ request()->routeIs('support', 'interface.*.support') ? 'active' : '' }}">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
                 {{ __('ui.nav.support') }}
             </a>
@@ -136,20 +139,22 @@
                 </button>
             </form>
         @else
-            <a href="/#how" class="sh-nav__drawer-link">{{ __('ui.nav.how_it_works') }}</a>
-            <a href="{{ route('discover') }}" class="sh-nav__drawer-link">{{ __('ui.nav.discover') }}</a>
-            <a href="{{ route('pricing') }}" class="sh-nav__drawer-link">{{ __('ui.nav.pricing') }}</a>
-            <a href="{{ route('help.index') }}" class="sh-nav__drawer-link">{{ __('ui.help.title') }}</a>
+            <a href="{{ \App\Services\InterfaceLinks::route('home', absolute: false) }}#how" class="sh-nav__drawer-link">{{ __('ui.nav.how_it_works') }}</a>
+            <a href="{{ \App\Services\InterfaceLinks::route('discover') }}" class="sh-nav__drawer-link">{{ __('ui.nav.discover') }}</a>
+            <a href="{{ \App\Services\InterfaceLinks::route('pricing') }}" class="sh-nav__drawer-link">{{ __('ui.nav.pricing') }}</a>
+            <a href="{{ \App\Services\InterfaceLinks::route('help.index') }}" class="sh-nav__drawer-link">{{ __('ui.help.title') }}</a>
             <div class="sh-nav__drop-divider"></div>
-            <a href="{{ route('login') }}" class="sh-nav__drawer-link">{{ __('ui.nav.login') }}</a>
-            <a href="{{ route('register') }}" class="sh-btn sh-btn--primary sh-btn--sm" style="margin-top:0.5rem;">{{ __('ui.nav.start_free') }}</a>
+            <a href="{{ \App\Services\InterfaceLinks::route('login') }}" class="sh-nav__drawer-link">{{ __('ui.nav.login') }}</a>
+            <a href="{{ \App\Services\InterfaceLinks::route('register') }}" class="sh-btn sh-btn--primary sh-btn--sm" style="margin-top:0.5rem;">{{ __('ui.nav.start_free') }}</a>
         @endauth
         <div class="sh-nav__drop-divider"></div>
+        @if(count($interfaceLanguages) > 1)
         <div class="sh-nav__drawer-langs">
-            @foreach(config('interface.locales') as $code => $language)
-                <a href="{{ route('lang.switch', $code) }}" class="{{ ($locale ?? 'en') === $code ? 'active' : '' }}">{{ __('ui.interface_language_labels.'.$language['label']) }}</a>
+            @foreach($interfaceLanguages as $code => $language)
+                <a href="{{ route('lang.switch', ['code' => $code, 'return' => request()->getRequestUri()]) }}" class="{{ ($locale ?? 'en') === $code ? 'active' : '' }}">{{ __('ui.interface_language_labels.'.$language['label']) }}</a>
             @endforeach
         </div>
+        @endif
     </div>
 </div>
 <div class="sh-nav__overlay" id="sh-overlay"></div>

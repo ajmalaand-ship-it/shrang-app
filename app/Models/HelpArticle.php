@@ -30,6 +30,6 @@ final class HelpArticle extends Model
 
     public function publicUrl(): string
     {
-        return route('help.article', ['topic' => $this->topic, 'article' => $this->slug]);
+        return \App\Services\InterfaceLinks::route('help.article', ['topic' => $this->topic, 'article' => $this->slug]);
     }
 }

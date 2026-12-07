@@ -12,6 +12,20 @@ final class HelpTopic extends Model
         return 'slug';
     }
 
+    public function getTitleAttribute(string $value): string
+    {
+        $key = 'pages.help_topics.'.$this->slug.'.title';
+
+        return \Illuminate\Support\Facades\Lang::has($key) ? __($key) : $value;
+    }
+
+    public function getShortTextAttribute(string $value): string
+    {
+        $key = 'pages.help_topics.'.$this->slug.'.summary';
+
+        return \Illuminate\Support\Facades\Lang::has($key) ? __($key) : $value;
+    }
+
     public function articles(): HasMany
     {
         return $this->hasMany(HelpArticle::class);

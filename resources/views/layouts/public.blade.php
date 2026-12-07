@@ -12,7 +12,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="google-site-verification" content="nqSEyOMBTJZYxW6itl0sSyXmPOgVwLKwpu-CnUx9QQw">
+    @include('components.interface-alternates')
+    @if(! \App\Services\InterfaceLinks::localized(\App\Services\InterfaceLinks::split(request()->route()?->getName())[1]) && ! request()->attributes->get('interface_preview'))
     <link rel="canonical" href="{{ url()->current() }}">
+    @endif
     <title>@yield('title', 'Shrang')</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
@@ -43,7 +46,7 @@
             </span>
             <span class="sh-bottom-nav__label">{{ __('ui.nav.create') }}</span>
         </a>
-        <a href="{{ route('discover') }}" class="sh-bottom-nav__item {{ request()->routeIs('discover*') ? 'active' : '' }}">
+        <a href="{{ \App\Services\InterfaceLinks::route('discover') }}" class="sh-bottom-nav__item {{ request()->routeIs('discover*', 'interface.*.discover*') ? 'active' : '' }}">
             <span class="sh-bottom-nav__icon">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
             </span>

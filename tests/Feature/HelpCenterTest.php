@@ -54,7 +54,7 @@ final class HelpCenterTest extends TestCase
             '© '.date('Y').' Shrang. All rights reserved.', '/favicons/shrang-mark-flat.png', 'href="/#how"'] as $text) {
             $this->assertStringContainsString($text, $homeFooter);
         }
-        $this->assertSame(6, substr_count($homeFooter, '/lang/'));
+        $this->assertSame(0, substr_count($homeFooter, '/lang/'));
 
         foreach (['/help', '/about', '/terms', '/privacy', '/support', '/discover', '/pricing',
             '/login', '/register', '/forgot-password'] as $url) {
@@ -193,8 +193,9 @@ final class HelpCenterTest extends TestCase
             ->assertSessionHas('success', 'Article saved and published.');
         $this->assertSame(3, (int) $article->fresh()->sort_order);
         $this->get($article->publicUrl())->assertSee('Cover');
-        $this->get($article->publicUrl().'?lang=fa')->assertSee($fields['title']);
-        $this->get('/help?lang=fa&q=Couverture')->assertSee($fields['title']);
+        app(\App\Services\LanguageService::class)->setInterfaceEnabled('fa', true);
+        $this->get('/fa'.parse_url($article->publicUrl(), PHP_URL_PATH))->assertSee($fields['title']);
+        $this->get('/fa/help?q=Couverture')->assertSee($fields['title']);
         $this->put(route('admin.help.articles.update', $article), $fields)->assertSessionHas('success', 'Article saved as a draft.');
         $this->assertFalse($article->fresh()->published);
     }

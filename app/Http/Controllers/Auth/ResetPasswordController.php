@@ -31,7 +31,7 @@ class ResetPasswordController extends Controller
             }
         );
         return $status === Password::PASSWORD_RESET
-            ? redirect()->route("login")->with("success", __('ui.notices_labels.resetpassword_password_reset_please_log_in'))
+            ? redirect()->to(\App\Services\InterfaceLinks::route('login'))->with("success", __('ui.notices_labels.resetpassword_password_reset_please_log_in'))
             : back()->withErrors(["email" => __($status)]);
     }
 }

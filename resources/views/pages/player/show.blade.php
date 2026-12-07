@@ -7,13 +7,13 @@
     :title="__('seo.title_formats.title_shrang', ['title' => $clip->public_display_title])"
     :description="$clip->lyrics_public ? Str::limit(preg_replace('/\s+/u', ' ', trim($clip->lyrics_input ?? '')), 160) : ''"
     :imageUrl="$ogImageUrl ?? ''"
-    :pageUrl="route('player.show', $clip->slug)"
+    :pageUrl="\App\Services\InterfaceLinks::route('player.show', $clip->slug)"
 />
 @endsection
 @section('content')
 <div class="sh-page-wrap song-studio" data-song-page>
 
-    <a href="{{ route('discover') }}" class="player-back-link">← {{ __('ui.player.back_to_discover') }}</a>
+    <a href="{{ \App\Services\InterfaceLinks::route('discover') }}" class="player-back-link">← {{ __('ui.player.back_to_discover') }}</a>
 
     {{-- Reel / Cover --}}
     @php
@@ -34,7 +34,7 @@
             <div class="player-meta-row">
                 <span>{{ $langLabel }}</span>
                 <span>{{ $clip->type === 'bed_music' ? __('ui.player.background_music') : __('ui.player.song') }}</span>
-                <span>{{ $clip->created_at ? $clip->created_at->format('M j, Y') : '' }}</span>
+                <span>{{ $clip->created_at ? \App\Services\InterfaceFormat::date($clip->created_at, 'M j, Y') : '' }}</span>
             </div>
 
             {{-- Like --}}
@@ -45,7 +45,7 @@
                         data-liked="{{ $liked ? '1' : '0' }}">
                     <span class="like-icon">♥</span>
                     <span class="like-label">{{ __('ui.player.like') }}</span>
-                    <span class="like-count">{{ number_format($likeCount ?? 0) }}</span>
+                    <span class="like-count">{{ \App\Services\InterfaceFormat::number($likeCount ?? 0) }}</span>
                 </button>
             </div>
 

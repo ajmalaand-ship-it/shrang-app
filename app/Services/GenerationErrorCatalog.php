@@ -81,7 +81,7 @@ final class GenerationErrorCatalog
 
     public static function helpUrl(?string $code, ?string $output = null): string
     {
-        return route('help.error', ['key' => self::code($code)] + ($output === 'cover' ? ['output' => $output] : []));
+        return InterfaceLinks::route('help.error', ['key' => self::code($code)] + ($output === 'cover' ? ['output' => $output] : []));
     }
 
     public static function admin(?string $code): string

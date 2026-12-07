@@ -11,7 +11,7 @@
     <div class="sh-notice sh-notice--danger">{{ $errors->first('email') }}</div>
 @endif
 
-<form method="POST" action="{{ route('password.email') }}">
+<form method="POST" action="{{ \App\Services\InterfaceLinks::route('password.email') }}">
     @csrf
     <div class="sh-field">
         <label class="sh-label" for="email">{{ __('ui.auth.email_label') }}</label>
@@ -21,5 +21,5 @@
     </div>
     <button type="submit" class="sh-btn sh-btn--primary sh-btn--full">{{ __('ui.auth.send_reset_btn') }}</button>
 </form>
-<p class="sh-auth-footer"><a href="{{ route('login') }}">{{ __('ui.auth.back_to_login') }}</a></p>
+<p class="sh-auth-footer"><a href="{{ \App\Services\InterfaceLinks::route('login') }}">{{ __('ui.auth.back_to_login') }}</a></p>
 @endsection

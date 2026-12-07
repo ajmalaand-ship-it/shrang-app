@@ -22,4 +22,7 @@
     </url>
     @endforeach
 
+    @foreach($localized as $address)
+        <url><loc>{{ $address }}</loc></url>
+    @endforeach
 </urlset>

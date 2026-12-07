@@ -7,6 +7,18 @@ use Illuminate\Auth\Notifications\ResetPassword as BaseResetPassword;
 
 class ResetPassword extends BaseResetPassword
 {
+    protected function resetUrl($notifiable)
+    {
+        if (static::$createUrlCallback) {
+            return parent::resetUrl($notifiable);
+        }
+
+        return \App\Services\InterfaceLinks::route('password.reset', [
+            'token' => $this->token,
+            'email' => $notifiable->getEmailForPasswordReset(),
+        ], locale: $notifiable->preferredLocale());
+    }
+
     public function toMail($notifiable): ShrangTransactionalMail
     {
         return (new ShrangTransactionalMail(

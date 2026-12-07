@@ -5,8 +5,8 @@
         <label class="sh-text">
             <input type="checkbox" name="accept_legal" value="1" required @if($form) form="{{ $form }}" @endif>
             {!! __('pages.legal.accept', [
-                'terms' => '<a href="'.e(route('terms')).'" target="_blank" rel="noopener">'.e(__('pages.legal.terms_link')).'</a>',
-                'privacy' => '<a href="'.e(route('privacy')).'" target="_blank" rel="noopener">'.e(__('pages.legal.privacy_link')).'</a>',
+                'terms' => '<a href="'.e(\App\Services\InterfaceLinks::route('terms')).'" target="_blank" rel="noopener">'.e(__('pages.legal.terms_link')).'</a>',
+                'privacy' => '<a href="'.e(\App\Services\InterfaceLinks::route('privacy')).'" target="_blank" rel="noopener">'.e(__('pages.legal.privacy_link')).'</a>',
             ]) !!}
         </label>
     </div>

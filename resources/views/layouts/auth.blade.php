@@ -11,6 +11,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
+    @include('components.interface-alternates')
     <title>@yield('title') {{ __('ui.layouts_labels.shrang') }}</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
@@ -24,7 +25,7 @@
     <main class="sh-auth-body">
     <div class="sh-auth-wrap">
         <div class="sh-auth-card">
-            <a href="/" class="sh-auth-logo">
+            <a href="{{ \App\Services\InterfaceLinks::route('home', absolute: false) }}" class="sh-auth-logo">
                 <img src="/favicons/shrang-mark-flat.png" alt="Shrang" class="sh-auth-logo__icon" width="40" height="40">
                 @if((app()->getLocale()) === 'ps')
                     <span class="sh-auth-logo__text sh-auth-logo__text--ar">شرنګ</span>

@@ -43,10 +43,10 @@ final class FeaturePermissionCampaign
             return;
         }
 
-        [$email, $songs] = DB::transaction(function () use ($userId, $reviews): array {
+        [$email, $songs, $locale] = DB::transaction(function () use ($userId, $reviews): array {
             $owner = AccountWriteGuard::lock($userId);
             if (! $owner->is_active || ! $owner->email) {
-                return [null, []];
+                return [null, [], 'en'];
             }
             $songs = [];
             foreach ($reviews as $record) {
@@ -63,7 +63,7 @@ final class FeaturePermissionCampaign
                 ];
             }
 
-            return [$owner->email, $songs];
+            return [$owner->email, $songs, $owner->preferredLocale()];
         });
         if ($songs === []) {
             return;
@@ -71,7 +71,7 @@ final class FeaturePermissionCampaign
         try {
             Mail::send((new ShrangTransactionalMail(__('pages.mail.feature_subject'), 'emails.feature-permission', [
                 'songs' => $songs,
-            ]))->to($email)->replyTo('support@shrang.com', 'Shrang Support'));
+            ], subjectKey: 'pages.mail.feature_subject'))->locale($locale)->to($email)->replyTo('support@shrang.com', 'Shrang Support'));
         } catch (\Throwable) {
             // A timeout can follow provider acceptance. Preserve the reservation to prevent duplicate invites.
             Log::warning('Feature permission email delivery could not be confirmed.', ['owner_id' => $userId]);

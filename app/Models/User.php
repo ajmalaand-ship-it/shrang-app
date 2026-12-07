@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
-class User extends Authenticatable implements MustVerifyEmailContract
+class User extends Authenticatable implements MustVerifyEmailContract, \Illuminate\Contracts\Translation\HasLocalePreference
 {
     use HasFactory, HasUuids, Notifiable;
 
@@ -72,6 +72,11 @@ class User extends Authenticatable implements MustVerifyEmailContract
     }
 
     public const SHOWCASE_TEAM_ROLES = ['admin', 'super_admin'];
+
+    public function preferredLocale(): string
+    {
+        return app(\App\Services\LanguageService::class)->resolveInterface((string) $this->preferred_language);
+    }
 
     public function isAdmin(): bool
     {
