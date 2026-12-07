@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Http\Controllers\SupportController;
 use App\Models\AiUsageLog;
 use App\Models\GenerationJob;
 use App\Models\WebhookEvent;
@@ -158,16 +157,20 @@ final class SensitiveDiagnosticSourcePreventionTest extends TestCase
         self::assertStringNotContainsString(self::PRIVATE_TEXT, json_encode($usage->getAttributes(), JSON_THROW_ON_ERROR));
     }
 
-    public function test_support_logging_records_event_only_without_submitted_content(): void
+    public function test_support_delivery_failure_logs_only_the_ticket_id_and_delivery_name(): void
     {
-        Log::shouldReceive('info')->once()->with('Support request received');
-        $request = Request::create('/support', 'POST', [
-            'name' => 'Private Person',
-            'email' => 'private@example.test',
-            'subject' => 'Private subject',
-            'message' => self::PRIVATE_TEXT,
+        \Illuminate\Support\Facades\Mail::shouldReceive('send')->twice()->andThrow(new \RuntimeException(self::PRIVATE_TEXT));
+        $message = new \App\Models\SupportMessage([
+            'name' => 'Private Person', 'email' => 'private@example.test',
+            'subject' => 'Other', 'message' => self::PRIVATE_TEXT,
         ]);
-        app(SupportController::class)->store($request);
+        $message->id = (string) \Illuminate\Support\Str::uuid();
+        foreach (['owner_mail_id', 'confirmation_mail_id'] as $delivery) {
+            Log::shouldReceive('error')->once()->with('Support email delivery could not be confirmed.', [
+                'support_message_id' => $message->id, 'delivery' => $delivery,
+            ]);
+        }
+        app(\App\Services\SupportInbox::class)->notify($message);
     }
 
     public function test_provider_http_failure_logs_status_only_and_returns_safe_error(): void

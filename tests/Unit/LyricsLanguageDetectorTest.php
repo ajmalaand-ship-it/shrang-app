@@ -35,6 +35,6 @@ final class LyricsLanguageDetectorTest extends TestCase
         $config = (new LyricsLanguageDetector)->clientConfig();
         self::assertSame(10, $config['minimumLetters']);
         self::assertSame(0.6, $config['dominance']);
-        self::assertSame(['ignoredCharacterRanges', 'minimumLetters', 'dominance', 'labels', 'languageScripts'], array_keys($config));
+        self::assertSame(['ignoredCharacterRanges', 'languageMarkers', 'minimumLetters', 'dominance', 'labels', 'languageScripts'], array_keys($config));
     }
 }

@@ -71,6 +71,8 @@ class ClipSongPolicyTest extends TestCase
         DB::table('admin_settings')->insert([
             ['key' => 'lyria_song_mode', 'value' => 'dev_pro_180', 'cast' => 'string'],
             ['key' => 'credit_cost_song', 'value' => '17', 'cast' => 'int'],
+            // This suite exercises standard Lyria routing. Dedicated singing-pipeline tests exercise Interactions.
+            ['key' => 'pashto_pronunciation', 'value' => json_encode(['lengths' => [30 => false, 60 => false, 180 => false]]), 'cast' => 'json'],
         ]);
         config(['app.key' => 'base64:'.base64_encode(str_repeat('s', 32)), 'ai.gemini.api_key' => 'synthetic-only', 'logging.default' => 'null']);
         Bus::fake();
@@ -81,7 +83,7 @@ class ClipSongPolicyTest extends TestCase
     {
         config(['analytics.posthog_token' => null]);
         $settings = app(AdminSettingsService::class);
-        foreach ([30 => 17, 60 => 17, 180 => 34] as $seconds => $default) {
+        foreach ([30 => 6, 60 => 8, 180 => 10] as $seconds => $default) {
             self::assertSame($default, $settings->songCreditCost($seconds));
         }
         $costs = [30 => 11, 60 => 23, 180 => 47];
@@ -139,11 +141,11 @@ class ClipSongPolicyTest extends TestCase
             $queued = Bus::dispatched(GenerateSongJob::class)->last();
             self::assertSame($mode, (new \ReflectionProperty($queued, 'params'))->getValue($queued)['generation_mode']);
         }
-        $poor = User::factory()->create(['credit_balance' => 33, 'is_active' => true, 'role' => 'admin']);
+        $poor = User::factory()->create(['credit_balance' => 9, 'is_active' => true, 'role' => 'admin']);
         $count = Bus::dispatched(GenerateSongJob::class)->count();
         $this->actingAs($poor)->post(route('create.song'), ['submission_token' => (string) Str::uuid(), 'language' => 'en', 'lyrics' => 'Synthetic', 'song_length' => 180, 'cost' => 0])->assertSessionHasErrors('credits');
         self::assertSame($count, Bus::dispatched(GenerateSongJob::class)->count());
-        self::assertSame(33, (int) $poor->fresh()->credit_balance);
+        self::assertSame(9, (int) $poor->fresh()->credit_balance);
         self::assertSame(0, DB::table('credit_reservations')->where('user_id', $poor->id)->count());
         $v1 = User::factory()->create(['credit_balance' => 200, 'is_active' => true, 'role' => 'user']);
         foreach (['ps', 'en'] as $language) {
@@ -153,7 +155,7 @@ class ClipSongPolicyTest extends TestCase
             $resolved = LyriaModeResolver::song('dev_pro_180', $language, $params['generation_mode']);
             self::assertSame($language === 'ps' ? 30 : 180, $resolved['duration_seconds']);
             $id = (new \ReflectionProperty($queued, 'generationJobId'))->getValue($queued);
-            self::assertSame(17, (int) GenerationJob::findOrFail($id)->credits_reserved);
+            self::assertSame($language === 'ps' ? 6 : 10, (int) GenerationJob::findOrFail($id)->credits_reserved);
         }
         $this->post(route('create.song'), ['submission_token' => (string) Str::uuid(), 'language' => 'en', 'lyrics' => 'Synthetic', 'song_length' => 180])->assertSessionHasErrors('song_length');
     }
@@ -174,8 +176,8 @@ class ClipSongPolicyTest extends TestCase
         $billing = new \App\Services\GenerationBillingService($settings, $credits);
         $result = $billing->checkAndReserve($user, 'song', $created['job']->id, 180);
         self::assertTrue($result['ok']);
-        self::assertSame(34, $result['cost']);
-        self::assertSame(34, (int) DB::table('credit_reservations')->where('generation_job_id', $created['job']->id)->value('amount'));
+        self::assertSame(10, $result['cost']);
+        self::assertSame(10, (int) DB::table('credit_reservations')->where('generation_job_id', $created['job']->id)->value('amount'));
     }
 
     public function test_length_validation_defaults_and_historical_receipt_identity(): void
@@ -211,7 +213,7 @@ class ClipSongPolicyTest extends TestCase
         $queued = Bus::dispatched(GenerateSongJob::class)->last();
         self::assertSame('dev_pro_180', (new \ReflectionProperty($queued, 'params'))->getValue($queued)['generation_mode']);
         $id = (new \ReflectionProperty($queued, 'generationJobId'))->getValue($queued);
-        self::assertSame(34, (int) GenerationJob::findOrFail($id)->credits_reserved);
+        self::assertSame(10, (int) GenerationJob::findOrFail($id)->credits_reserved);
     }
 
     public function test_step8a_languages_validate_queue_and_build_correct_sixty_second_prompts(): void
@@ -305,7 +307,7 @@ class ClipSongPolicyTest extends TestCase
             $id = (new \ReflectionProperty($queued, 'generationJobId'))->getValue($queued);
             $this->runJob($queued);
             $job = GenerationJob::findOrFail($id);
-            self::assertSame('done', $job->status);
+            self::assertSame('done', $job->status, \App\Services\FailurePresentationService::safeFailureCode($job->error_message) ?? '');
             self::assertSame($selection ?? 'dev_clip_30', $job->request_metadata['mode']);
             self::assertSame($model, $job->request_metadata['effective_model']);
             self::assertSame($seconds, $job->request_metadata['requested_duration']);
@@ -350,12 +352,16 @@ class ClipSongPolicyTest extends TestCase
         $user = User::factory()->create(['credit_balance' => 200, 'is_active' => true]);
         $this->actingAs($user)->post(route('create.song'), ['submission_token' => (string) Str::uuid(), 'lyrics' => 'مينه', 'language' => 'ps', 'legal' => '1'])->assertRedirect()->assertSessionHasNoErrors();
         $queued = Bus::dispatched(GenerateSongJob::class)->last();
-        Http::fake(['*' => Http::response(['modelVersion' => 'lyria-3-clip-preview', 'candidates' => [['content' => ['parts' => [['inlineData' => ['data' => base64_encode($this->syntheticAudio())]]]]]]])]);
+        $audio = $this->syntheticAudio();
+        Http::fake(fn () => Http::response(['modelVersion' => 'lyria-3-clip-preview', 'candidates' => [['content' => ['parts' => [['inlineData' => ['data' => base64_encode($audio), 'mimeType' => 'audio/mpeg']]]]]]]));
         $validation = Mockery::mock(AudioValidationService::class)->makePartial();
         $validation->shouldReceive('decode')->once()->andThrow(new \RuntimeException('Synthetic storage boundary interruption'));
         try {
-            $this->runJob($queued, $validation);
-            self::fail('Interruption not surfaced');
+            // Simulate a worker interruption before the outer retry handler can run.
+            (new \ReflectionMethod($queued, 'generateWithTemporaryStorage'))->invoke(
+                $queued, app(AIService::class), app(PromptService::class), app(CreditService::class), $validation,
+            );
+            self::fail('The simulated worker interruption did not reach the retry boundary');
         } catch (\RuntimeException $e) {
             self::assertSame('Synthetic storage boundary interruption', $e->getMessage());
         }
@@ -382,7 +388,7 @@ class ClipSongPolicyTest extends TestCase
         Http::fake(['*' => Http::response(['error' => ['code' => 503]], 503)]);
         $this->runJob(Bus::dispatched(GenerateSongJob::class)->last());
         self::assertSame('released', DB::table('credit_reservations')->value('status'));
-        self::assertSame(17, DB::table('credit_reservations')->value('amount'));
+        self::assertSame(6, DB::table('credit_reservations')->value('amount'));
         self::assertSame(0, DB::table('credit_transactions')->count());
         self::assertSame(200, $user->fresh()->credit_balance);
         $trace = GenerationJob::firstOrFail()->request_metadata['music_generation_attempts'][0];
@@ -398,7 +404,7 @@ class ClipSongPolicyTest extends TestCase
         foreach (['en', 'ps', 'fa'] as $locale) {
             $this->actingAs(new User(['name' => 'Synthetic check', 'credit_balance' => 100, 'locale' => 'ps']));
             app()->setLocale($locale);
-            $html = view('pages.create.index', ['direction' => $locale === 'en' ? 'ltr' : 'rtl', 'isRtl' => $locale !== 'en', 'songCost' => 17, 'bedCost' => 5, 'songSpendable' => 100, 'lyricsMax' => 3000])->render();
+            $html = view('pages.create.index', ['direction' => $locale === 'en' ? 'ltr' : 'rtl', 'isRtl' => $locale !== 'en', 'songCost' => 17, 'bedCost' => 5, 'songSpendable' => 100, 'lyricsMax' => 3000, 'legacySongCosts' => app(\App\Services\PricingService::class)->legacySongPrices()])->render();
             self::assertStringContainsString(__('ui.create.pashto_duration_label'), $html);
             self::assertStringNotContainsString('ui.create.pashto_duration_', $html);
             self::assertStringNotContainsString('name="duration"', $html); // There was no longer-duration picker before this package.
@@ -414,7 +420,7 @@ class ClipSongPolicyTest extends TestCase
         $sent = $original;
         $user = User::factory()->create(['credit_balance' => 200, 'is_active' => true]);
         $this->actingAs($user)->post(route('create.song'), ['submission_token' => (string) Str::uuid(), 'lyrics' => $original, 'language' => 'ps', 'legal' => '1'])->assertRedirect()->assertSessionHasNoErrors();
-        Http::fake(['*' => Http::response(['modelVersion' => 'lyria-3-clip-preview', 'candidates' => [['content' => ['parts' => [['inlineData' => ['data' => base64_encode($this->syntheticAudio())]]]]]]])]);
+        Http::fake(['*' => Http::response(['modelVersion' => 'lyria-3-clip-preview', 'candidates' => [['content' => ['parts' => [['inlineData' => ['data' => base64_encode($this->syntheticAudio()), 'mimeType' => 'audio/mpeg']]]]]]])]);
         $queued = Bus::dispatched(GenerateSongJob::class)->last();
         $this->runJob($queued);
         $job = GenerationJob::firstOrFail();
@@ -448,7 +454,7 @@ class ClipSongPolicyTest extends TestCase
         $this->post(route('studio.audio.regenerate', $clip), ['submission_token' => (string) Str::uuid()])->assertSessionHasNoErrors()->assertRedirect();
         $queued = Bus::dispatched(GenerateSongJob::class)->last();
         $params = (new \ReflectionProperty($queued, 'params'))->getValue($queued);
-        Http::fake(['*' => Http::response(['modelVersion' => 'lyria-3-clip-preview', 'candidates' => [['content' => ['parts' => [['inlineData' => ['data' => base64_encode($this->syntheticAudio())]]]]]]])]);
+        Http::fake(['*' => Http::response(['modelVersion' => 'lyria-3-clip-preview', 'candidates' => [['content' => ['parts' => [['inlineData' => ['data' => base64_encode($this->syntheticAudio()), 'mimeType' => 'audio/mpeg']]]]]]])]);
         $this->runJob($queued);
         $this->get(route('studio.show', $clip))->assertOk()->assertDontSee('data-retained-singing-version', false);
         self::assertSame(1, Http::recorded()->filter(fn ($pair) => str_contains($pair[0]->url(), 'lyria-3-clip-preview:generateContent'))->count());

@@ -106,7 +106,7 @@ class GenerateCoverImageJob implements ShouldQueue
                         throw new \RuntimeException('Cover provider returned invalid image data');
                     }
                     $filename = $managed ? 'covers/'.$this->clipId.'/'.$genJob->id.'.'.$ext : 'covers/'.$this->clipId.'.'.$ext;
-                    $storageDisk = $managed ? config('media.private_disk') : $mediaStorage->diskForClip($clip);
+                    $storageDisk = $managed ? config('media.private_disk') : $mediaStorage->writeDisk();
                     if (! Storage::disk($storageDisk)->put($filename, $decodedImage)) {
                         throw new \RuntimeException('storage_error');
                     }

@@ -7,7 +7,6 @@ use App\Models\Clip;
 use App\Models\ClipReport;
 use App\Models\MediaAsset;
 use App\Models\User;
-use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
@@ -29,7 +28,12 @@ final class ModerationWorkflowTest extends TestCase
         self::assertSame('sqlite', config('database.default'));
         self::assertSame(':memory:', config('database.connections.sqlite.database'));
         Schema::dropAllTables();
-        $this->schema();
+        foreach (glob(database_path('migrations/*.php')) as $migration) {
+            if (basename($migration) !== '2026_06_13_000000_add_uploaded_video_to_media_assets_type.php') {
+                (require $migration)->up();
+            }
+        }
+        DB::table('audit_logs')->delete();
         $this->useIsolatedMediaDisks();
     }
 
@@ -146,7 +150,7 @@ final class ModerationWorkflowTest extends TestCase
         foreach (['discover.play', 'discover.like', 'discover.unlike', 'discover.download'] as $route) {
             $this->post(route($route, $clip->slug))->assertNotFound();
         }
-        $this->actingAs($owner)->patch(route('studio.visibility', $clip), ['visibility' => 'public'])->assertSessionHas('error', 'This clip is currently restricted by moderation and cannot be published.');
+        $this->actingAs($owner)->postJson('/studio/'.$clip->id.'/share-link')->assertNotFound();
         $originalResolvedAt = $resolved->resolved_at;
         $originalReason = $resolved->moderator_note;
         $this->actingAs($admin)->post(route('admin.moderation.restore', $report), ['restore_reason' => 'restriction removed'])->assertSessionHasNoErrors();
@@ -322,7 +326,12 @@ final class ModerationWorkflowTest extends TestCase
 
     private function clip(User $owner, array $overrides = []): Clip
     {
-        return Clip::create($overrides + ['user_id' => $owner->id, 'title' => 'Safe target', 'language' => 'en', 'script_direction' => 'ltr', 'status' => 'ready', 'visibility' => 'public', 'slug' => (string) Str::uuid(), 'allow_download' => true, 'moderation_status' => 'active']);
+        $clip = Clip::create($overrides + ['user_id' => $owner->id, 'title' => 'Safe target', 'language' => 'en', 'script_direction' => 'ltr', 'status' => 'ready', 'visibility' => 'public', 'slug' => (string) Str::uuid(), 'allow_download' => true, 'moderation_status' => 'active']);
+        if ($clip->visibility === 'public') {
+            $this->placeOnDiscover($clip);
+        }
+
+        return $clip;
     }
 
     private function report(User $reporter, Clip $clip): ClipReport
@@ -330,100 +339,4 @@ final class ModerationWorkflowTest extends TestCase
         return ClipReport::create(['reporter_user_id' => $reporter->id, 'reported_clip_id' => $clip->id, 'reason' => 'spam', 'status' => 'pending', 'open_dedupe_key' => hash('sha256', $reporter->id.'|'.$clip->id)]);
     }
 
-    private function schema(): void
-    {
-        Schema::create('users', fn (Blueprint $t) => $this->userSchema($t));
-        Schema::create('clips', fn (Blueprint $t) => $this->clipSchema($t));
-        Schema::create('clip_reports', fn (Blueprint $t) => $this->reportSchema($t));
-        // Hide/restore now re-places a clip's media files, so the real media_assets table must exist.
-        Schema::create('media_assets', function (Blueprint $t) {
-            $t->uuid('id')->primary();
-            $t->uuid('clip_id');
-            $t->uuid('user_id')->nullable();
-            $t->string('type')->default('cover_image');
-            $t->string('storage_disk')->default('public');
-            $t->string('storage_key');
-            $t->string('cdn_url')->nullable();
-            $t->string('lifecycle_status')->default('ready');
-            $t->string('deletion_error')->nullable();
-            $t->unsignedBigInteger('file_size_bytes')->default(0);
-            $t->string('checksum_sha256', 64)->nullable();
-            $t->boolean('is_primary')->default(false);
-            $t->boolean('is_temp')->default(false);
-            $t->timestamps();
-        });
-        Schema::create('audit_logs', function (Blueprint $t) {
-            $t->id();
-            $t->uuid('actor_id')->nullable();
-            $t->string('actor_type');
-            $t->string('action');
-            $t->string('target_type')->nullable();
-            $t->uuid('target_id')->nullable();
-            $t->json('before')->nullable();
-            $t->json('after')->nullable();
-            $t->string('ip_address')->nullable();
-            $t->string('user_agent')->nullable();
-            $t->timestamp('created_at');
-        });
-    }
-
-    private function userSchema(Blueprint $t): void
-    {
-        $t->uuid('id')->primary();
-        $t->string('name');
-        $t->string('email')->unique();
-        $t->string('password');
-        $t->string('role')->default('user');
-        $t->boolean('is_active')->default(true);
-        $t->string('preferred_language')->default('en');
-        $t->string('locale')->default('en');
-        $t->integer('credit_balance')->default(0);
-        $t->timestamp('email_verified_at')->nullable();
-        $t->rememberToken();
-        $t->timestamps();
-    }
-
-    private function clipSchema(Blueprint $t): void
-    {
-        $t->uuid('id')->primary();
-        $t->uuid('user_id');
-        $t->string('title');
-        $t->text('lyrics_input')->nullable();
-        $t->string('language');
-        $t->string('script_direction');
-        $t->string('status');
-        $t->string('visibility');
-        $t->json('ai_metadata')->nullable();
-        $t->string('cover_image_key')->nullable();
-        $t->string('slug')->unique();
-        $t->boolean('allow_download')->default(true);
-        $t->boolean('lyrics_public')->default(false);
-        $t->string('moderation_status')->default('active');
-        $t->uuid('moderation_report_id')->nullable();
-        $t->uuid('moderated_by_admin_id')->nullable();
-        $t->string('moderation_reason', 1000)->nullable();
-        $t->timestamp('moderated_at')->nullable();
-        $t->timestamps();
-    }
-
-    private function reportSchema(Blueprint $t): void
-    {
-        $t->uuid('id')->primary();
-        $t->uuid('reporter_user_id');
-        $t->uuid('reported_clip_id');
-        $t->string('reason');
-        $t->text('details')->nullable();
-        $t->string('status')->default('pending');
-        $t->string('open_dedupe_key', 64)->nullable()->unique();
-        $t->uuid('reviewed_by_admin_id')->nullable();
-        $t->timestamp('reviewed_at')->nullable();
-        $t->uuid('resolved_by_admin_id')->nullable();
-        $t->timestamp('resolved_at')->nullable();
-        $t->string('decision')->nullable();
-        $t->text('moderator_note')->nullable();
-        $t->uuid('restored_by_admin_id')->nullable();
-        $t->timestamp('restored_at')->nullable();
-        $t->string('restore_reason', 1000)->nullable();
-        $t->timestamps();
-    }
 }

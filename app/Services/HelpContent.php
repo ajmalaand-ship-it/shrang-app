@@ -75,6 +75,13 @@ final class HelpContent
         };
     }
 
+    public function body(HelpArticle $article): string
+    {
+        $key = 'pages.studio_help.'.$article->slug;
+
+        return in_array($article->slug, ['downloading-your-song', 'making-a-reel', 'song-privacy', 'error-message'], true) ? __($key) : $article->body;
+    }
+
     public function html(string $body): string
     {
         $body = strtr($body, [

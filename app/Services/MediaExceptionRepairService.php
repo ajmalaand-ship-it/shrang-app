@@ -16,7 +16,7 @@ final class MediaExceptionRepairService
         if (! $asset->clip || $asset->is_temp || $asset->lifecycle_status !== 'ready') {
             throw new RuntimeException('ambiguous_asset_state');
         }
-        $targetDisk = $this->storage->diskForClip($asset->clip);
+        $targetDisk = $this->storage->expectedDiskForAsset($asset);
         if ($asset->storage_disk === $targetDisk && $asset->storage_key === $targetKey) {
             return 'already_repaired';
         }
@@ -64,7 +64,7 @@ final class MediaExceptionRepairService
             $asset->update(array_merge($verified, [
                 'storage_disk' => $targetDisk,
                 'storage_key' => $targetKey,
-                'cdn_url' => '/storage/'.$targetKey,
+                'cdn_url' => $asset->cdn_url === null && $targetDisk === $this->storage->writeDisk() ? null : '/storage/'.$targetKey,
                 'deletion_error' => null,
             ]));
         } catch (\Throwable $e) {
@@ -79,7 +79,7 @@ final class MediaExceptionRepairService
     {
         $asset->loadMissing('clip:id,visibility,moderation_status');
         if (! $asset->clip || $asset->is_temp || $asset->lifecycle_status !== 'ready'
-            || $asset->storage_disk !== $this->storage->diskForClip($asset->clip)) {
+            || $asset->storage_disk !== $this->storage->expectedDiskForAsset($asset)) {
             throw new RuntimeException('ambiguous_asset_state');
         }
         $verified = $this->storage->verifiedAttributes($asset->storage_disk, $asset->storage_key);
@@ -101,7 +101,7 @@ final class MediaExceptionRepairService
         if (! $missing->clip || $missing->is_temp || $missing->lifecycle_status !== 'ready') {
             throw new RuntimeException('ambiguous_asset_state');
         }
-        $targetDisk = $this->storage->diskForClip($missing->clip);
+        $targetDisk = $this->storage->expectedDiskForAsset($missing);
         $target = Storage::disk($targetDisk);
         $source = Storage::disk($sourceAsset->storage_disk);
         if (! $source->exists($sourceAsset->storage_key)) throw new RuntimeException('alternate_copy_missing');
@@ -117,7 +117,7 @@ final class MediaExceptionRepairService
             if ($missing->storage_disk === $targetDisk
                 && (int) $missing->file_size_bytes === (int) $verified['file_size_bytes']
                 && $missing->checksum_sha256 === $verified['checksum_sha256']) return 'already_restored';
-            if ($apply) $missing->update(array_merge($verified, ['storage_disk' => $targetDisk, 'cdn_url' => '/storage/'.$missing->storage_key, 'deletion_error' => null]));
+            if ($apply) $missing->update(array_merge($verified, ['storage_disk' => $targetDisk, 'cdn_url' => $missing->cdn_url === null && $targetDisk === $this->storage->writeDisk() ? null : '/storage/'.$missing->storage_key, 'deletion_error' => null]));
             return $apply ? 'restored_from_existing_verified_copy' : 'safe_restore_from_existing_verified_copy';
         }
         if (! $apply) return 'safe_restore_from_asset';
@@ -130,7 +130,7 @@ final class MediaExceptionRepairService
         try {
             $verified = $this->storage->verifiedAttributes($targetDisk, $missing->storage_key);
             if ($verified['checksum_sha256'] !== $sourceChecksum) throw new RuntimeException('destination_verification_failed');
-            $missing->update(array_merge($verified, ['storage_disk' => $targetDisk, 'cdn_url' => '/storage/'.$missing->storage_key, 'deletion_error' => null]));
+            $missing->update(array_merge($verified, ['storage_disk' => $targetDisk, 'cdn_url' => $missing->cdn_url === null && $targetDisk === $this->storage->writeDisk() ? null : '/storage/'.$missing->storage_key, 'deletion_error' => null]));
         } catch (\Throwable $e) {
             $target->delete($missing->storage_key);
             throw $e;

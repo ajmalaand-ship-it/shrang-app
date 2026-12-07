@@ -263,7 +263,7 @@ class EmailVerificationRestorationTest extends TestCase
         $this->assertSame('emails.welcome', $welcomeContent->view);
         $welcomeHtml = view($welcomeContent->view, $welcomeContent->with)->render();
         $this->assertInstanceOf(ShouldQueue::class, $welcome);
-        $this->assertStringContainsString('Welcome to Shrang, Mail Test!', $welcomeHtml);
+        $this->assertStringContainsString('Hi Mail Test, welcome to Shrang.', $welcomeHtml);
         $this->assertStringContainsString('20 free credits', $welcomeHtml);
         $this->assertStringContainsString('/create', $welcomeHtml);
 
@@ -273,8 +273,8 @@ class EmailVerificationRestorationTest extends TestCase
         $this->assertInstanceOf(ShouldQueue::class, $verification);
         $this->assertCount(1, $verificationMail->to);
         $this->assertTrue($verificationMail->hasTo($user->email));
-        $this->assertStringContainsString('Verify your email', $verificationHtml);
-        $this->assertStringContainsString('Verify Email Address', $verificationHtml);
+        $this->assertStringContainsString('Confirm your email', $verificationHtml);
+        $this->assertStringContainsString('Confirm email', $verificationHtml);
         $this->assertStringContainsString('/email/verify/'.$user->id, $verificationHtml);
         $this->assertStringContainsString('signature=', $verificationHtml);
 
@@ -283,7 +283,7 @@ class EmailVerificationRestorationTest extends TestCase
         $resetHtml = view($resetMail->viewName, $resetMail->templateData)->render();
         $this->assertNotInstanceOf(ShouldQueue::class, $reset);
         $this->assertStringContainsString('Reset your password', $resetHtml);
-        $this->assertStringContainsString('Reset Password', $resetHtml);
+        $this->assertStringContainsString('Reset password', $resetHtml);
         $this->assertStringContainsString('/reset-password/safe-test-token', $resetHtml);
         $this->assertStringContainsString('60 minutes', $resetHtml);
 
@@ -292,7 +292,7 @@ class EmailVerificationRestorationTest extends TestCase
         foreach ([$welcomeHtml, $verificationHtml, $resetHtml] as $html) {
             $this->assertStringContainsString(rtrim(config('app.url'), '/').'/favicons/shrang-mark-flat.png', $html);
             $this->assertStringNotContainsString('shrang-mark-flat-2x.png', $html);
-            $this->assertStringContainsString('The Shrang Team', $html);
+            $this->assertStringContainsString('The Shrang team', $html);
             $this->assertStringContainsString('shrang.com', $html);
             $this->assertStringNotContainsString('Laravel', $html);
         }
@@ -312,7 +312,7 @@ class EmailVerificationRestorationTest extends TestCase
             $mail = $notification->toMail($user);
             $html = view($mail->viewName, $mail->templateData)->render();
 
-            return str_contains($html, 'Reset Password')
+            return str_contains($html, 'Reset password')
                 && str_contains($html, '/reset-password/')
                 && ! str_contains($html, 'Laravel');
         });

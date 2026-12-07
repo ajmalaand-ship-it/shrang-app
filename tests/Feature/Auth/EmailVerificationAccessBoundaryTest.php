@@ -21,6 +21,7 @@ class EmailVerificationAccessBoundaryTest extends TestCase
         parent::setUp();
 
         $this->rebuildIsolatedMediaSchema();
+        (require database_path('migrations/2026_05_24_133600_create_credit_reservations_table.php'))->up();
         $this->useIsolatedMediaDisks();
     }
 
@@ -94,6 +95,7 @@ class EmailVerificationAccessBoundaryTest extends TestCase
         $this->enableVerificationRestriction();
         $owner = User::factory()->create();
         $clip = $this->createClip($owner, 'public', 'public-master-on');
+        $this->placeOnDiscover($clip);
         $asset = $this->createAsset($owner, $clip, 'public-master-on');
         $unverified = User::factory()->unverified()->create();
 

@@ -82,10 +82,10 @@ class UploadedMediaService
         $disk = null;
         try {
             DB::transaction(function () use ($clip, $file, $type, $cover, $key, $mime, $metadata, &$disk): void {
-                // Serialize competing uploads and resolve current visibility after acquiring the lock.
+                // Serialize competing uploads and check that the clip still exists.
                 AccountWriteGuard::lock((string) $clip->user_id);
                 $current = Clip::query()->lockForUpdate()->findOrFail($clip->id);
-                $disk = $this->storage->diskForClip($current);
+                $disk = $this->storage->writeDisk();
                 if (! Storage::disk($disk)->putFileAs(dirname($key), $file, basename($key))) {
                     throw new RuntimeException('Media upload storage failed.');
                 }

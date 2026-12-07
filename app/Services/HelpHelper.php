@@ -72,7 +72,7 @@ RULES;
         try {
             $published = $this->help->published()->get()->keyBy('id');
             $sources = $published->map(fn ($item) => [
-                'id' => $item->id, 'title' => $item->title, 'body' => $this->articleText($item->body, $item->slug),
+                'id' => $item->id, 'title' => $item->title, 'body' => $this->articleText($this->help->body($item), $item->slug),
             ]);
             if ($sources->isNotEmpty() && isset(HelpHelperSettings::MODELS[$model])) {
                 $context = ['question' => $this->redactEmail($conversation->question), 'articles' => $sources->values()->all()];

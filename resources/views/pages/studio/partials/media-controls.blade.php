@@ -1,0 +1,20 @@
+<div class="song-studio-controls" dir="ltr" data-media-controls="{{ $mediaId }}">
+    <input type="range" min="0" max="0" step="0.01" value="0" data-seek aria-label="{{ __('ui.player_text_labels.seek') }}" disabled>
+    <div class="song-studio-times"><span data-current-time>0:00</span><span data-total-time>0:00</span></div>
+    <div class="song-studio-transport">
+        <button type="button" class="sh-btn sh-btn--ghost" data-skip="-10" aria-label="{{ __('ui.song_studio.back_ten') }}">↶ 10</button>
+        <button type="button" class="sh-audio-player__playbtn" data-play aria-label="{{ __('ui.common.play') }}" data-play-label="{{ __('ui.common.play') }}" data-pause-label="{{ __('ui.common.pause') }}">
+            <svg viewBox="0 0 24 24" aria-hidden="true" data-play-icon><path fill="currentColor" d="M8 5v14l11-7z"/></svg>
+            <svg viewBox="0 0 24 24" aria-hidden="true" data-pause-icon hidden><path fill="currentColor" d="M6 19h4V5H6zm8-14v14h4V5z"/></svg>
+        </button>
+        <button type="button" class="sh-btn sh-btn--ghost" data-skip="10" aria-label="{{ __('ui.song_studio.forward_ten') }}">10 ↷</button>
+        @if($isReel ?? false)
+            <button type="button" class="sh-btn sh-btn--ghost song-studio-fullscreen" data-fullscreen hidden
+                aria-label="{{ __('ui.studio.reel_fullscreen') }}" data-exit-label="{{ __('ui.studio.reel_exit_fullscreen') }}">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/>
+                </svg>
+            </button>
+        @endif
+    </div>
+</div>

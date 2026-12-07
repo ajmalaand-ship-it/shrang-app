@@ -53,7 +53,7 @@ final class ReelWatermarkTest extends TestCase
         CreditTransaction::create(['user_id' => $owner->id, 'type' => 'credit', 'amount' => 20, 'reason' => 'signup_bonus']);
         $clip = $this->ready($owner);
         $this->actingAs($owner)->get(route('studio.show', $clip))->assertOk()
-            ->assertSee('Available after any credit purchase')->assertSee(route('pricing'));
+            ->assertSee('Buy any credit pack to choose this.')->assertSee(route('pricing'));
 
         $job = $this->submit($owner, $clip, [ReelWatermark::CHOICE => 'clean', 'paid' => true, ReelWatermark::NAME => 'https://test.invalid']);
         $this->assertArrayNotHasKey(ReelWatermark::CHOICE, $job->retry_request['input']);
@@ -67,8 +67,12 @@ final class ReelWatermarkTest extends TestCase
     {
         $owner = $this->owner();
         $order = $this->purchase($owner);
+        $this->enableTemplate('vinyl_spin');
         $watermark = app(ReelWatermark::class);
-        $clean = $this->submit($owner, $this->ready($owner));
+        $clip = $this->ready($owner);
+        $this->actingAs($owner)->get(route('studio.show', $clip))->assertOk()
+            ->assertSee('Name on the reel')->assertDontSee('Buy any credit pack to choose this.');
+        $clean = $this->submit($owner, $clip);
         $this->assertSame(['mode' => 'clean'], $watermark->forJob($clean));
 
         $named = $this->submit($owner, $this->ready($owner), [ReelWatermark::CHOICE => 'name', ReelWatermark::NAME => 'احمد جان']);
@@ -181,8 +185,16 @@ final class ReelWatermarkTest extends TestCase
                 'storage_key' => $key, 'mime_type' => 'video/mp4', 'lifecycle_status' => 'ready',
                 'is_primary' => true, 'metadata' => ['template' => $template],
             ]);
+            $cover = $clip->mediaAssets()->where('type', 'cover_image')->sole();
+            $cover->forceFill(['updated_at' => now()->addMinute()])->save();
+
             $this->actingAs($owner)->get(route('studio.show', $clip))->assertOk()
-                ->assertSee(route('media.delivery', ['path' => $key]));
+                ->assertSee(route('media.delivery', ['path' => $key]))
+                ->assertSeeInOrder([
+                    'id="studio-reel-creation"',
+                    '<div class="sh-card__body">',
+                    '<p>Make a new reel to use this cover.</p>',
+                ], false);
             $this->get(route('media.delivery', ['path' => $key]), ['Range' => 'bytes=0-4'])
                 ->assertStatus(206)->assertHeader('Content-Type', 'video/mp4');
             $this->get(route('media.delivery', ['path' => $key, 'download' => 1]))

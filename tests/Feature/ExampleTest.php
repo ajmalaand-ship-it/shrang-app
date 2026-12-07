@@ -13,6 +13,7 @@ class ExampleTest extends TestCase
     {
         parent::setUp();
         $this->rebuildIsolatedMediaSchema();
+        (require database_path('migrations/2026_12_06_060000_add_legal_acceptance_and_feature_permission.php'))->up();
     }
 
     /**

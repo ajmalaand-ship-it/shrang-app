@@ -8,7 +8,8 @@ use App\Models\Clip;
 use App\Models\ClipFeature;
 use App\Models\MediaAsset;
 use App\Models\User;
-use App\Services\ClipShareService;
+use App\Jobs\GenerateReelJob;
+use App\Models\GenerationJob;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\DB;
@@ -64,161 +65,115 @@ final class ClipSharingPrivacyTest extends TestCase
             'file_size_bytes' => 23, 'is_temp' => false, 'is_primary' => true, 'lifecycle_status' => 'ready']);
     }
 
-    private function url(Clip $clip): string
-    {
-        return app(ClipShareService::class)->ownerUrl($clip);
-    }
-
-    public function test_tokens_are_lazy_random_unique_stable_and_owner_only(): void
+    public function test_studio_and_its_media_are_owner_only_and_old_share_mutations_are_gone(): void
     {
         [$clip, $owner] = $this->clip();
-        $this->actingAs($owner)->get(route('studio.show', $clip))->assertOk();
-        self::assertNull($clip->fresh()->share_token);
-        $response = $this->postJson(route('studio.share', $clip))->assertOk();
-        $this->post(route('studio.share', $clip))->assertRedirect($response->json('url'));
-        $token = $clip->fresh()->share_token;
-        self::assertTrue(is_string($token) && preg_match('/\A[a-f0-9]{24}\z/', $token) === 1);
-        self::assertFalse(str_contains($clip->id, $token));
-        self::assertFalse(array_key_exists('share_token', $clip->fresh()->toArray()));
-        self::assertTrue(str_ends_with($response->json('url'), '/s/'.$token));
-        self::assertTrue($this->postJson(route('studio.share', $clip))->json('url') === $response->json('url'));
-        [$other] = $this->clip();
-        $this->url($other);
-        self::assertTrue($token !== $other->fresh()->share_token);
-        $this->actingAs($other->user)->postJson(route('studio.share', $clip))->assertForbidden();
-        $this->app['auth']->forgetGuards();
-        $this->postJson(route('studio.share', $clip))->assertUnauthorized();
-    }
+        $audio = $this->asset($clip);
+        $this->get(route('studio.show', $clip))->assertRedirect(route('login'));
+        $this->get($audio->delivery_url)->assertNotFound();
 
-    public function test_owner_can_stop_sharing_and_reissue_a_new_link(): void
-    {
-        [$clip, $owner] = $this->clip();
-        $asset = $this->asset($clip);
-        $clip->forceFill(['allow_shrang_feature' => true])->save();
-        $oldUrl = $this->url($clip);
-        $oldToken = $clip->fresh()->share_token;
-        $oldMedia = route('media.shared', ['share_token' => $oldToken, 'asset' => $asset->id]);
         [, $other] = $this->clip();
-        $this->actingAs($other)->delete(route('studio.share.stop', $clip))->assertForbidden();
-        $this->actingAs($owner)->delete(route('studio.share.stop', $clip))
-            ->assertRedirect(route('studio.show', $clip))->assertSessionHas('success', 'Sharing stopped.');
-        self::assertNull($clip->fresh()->share_token);
-        self::assertTrue((bool) $clip->fresh()->allow_shrang_feature);
-        $this->app['auth']->forgetGuards();
-        $this->get($oldUrl)->assertNotFound()->assertSee('This song is no longer shared')
-            ->assertDontSee($clip->title)->assertHeader('X-Robots-Tag', 'noindex');
-        $this->get($oldMedia)->assertNotFound();
-        $newUrl = $this->url($clip);
-        self::assertNotSame($oldUrl, $newUrl);
-        $this->get($newUrl)->assertOk();
-        $this->get($oldUrl)->assertNotFound();
-        $this->assertDatabaseHas('audit_logs', ['action' => 'clip.sharing.stopped', 'actor_id' => $owner->id, 'target_id' => $clip->id]);
+        $this->actingAs($other)->get(route('studio.show', $clip))->assertForbidden();
+        $this->get($audio->delivery_url)->assertNotFound();
+
+        $this->actingAs($owner)->get(route('studio.show', $clip))->assertOk()
+            ->assertSee($audio->delivery_url, false)->assertSee('This page opens only from your account.')
+            ->assertDontSee('Copy Link')->assertDontSee('Stop sharing')->assertDontSee('/share-link', false);
+        $this->post('/studio/'.$clip->id.'/share-link')->assertNotFound();
+        $this->delete('/studio/'.$clip->id.'/share-link')->assertNotFound();
+        $this->assertNull($clip->fresh()->share_token);
     }
 
-    public function test_stop_sharing_unpublishes_and_clears_featured_placements(): void
+    public function test_old_share_links_and_unplaced_public_slugs_do_not_disclose_media_or_metadata(): void
+    {
+        [$clip] = $this->clip('public');
+        $clip->forceFill(['share_token' => '0123456789abcdef01234567', 'lyrics_input' => 'Synthetic private lyrics'])->save();
+        $file = $this->asset($clip);
+        foreach ([route('player.share', $clip->share_token), route('player.show', $clip->slug)] as $url) {
+            $this->get($url)->assertNotFound()->assertSee('This song is no longer shared here.')
+                ->assertSee('Create your own song')->assertDontSee($clip->title)->assertDontSee('Synthetic private lyrics')
+                ->assertDontSee($file->storage_key)->assertHeader('X-Robots-Tag', 'noindex');
+        }
+        $this->get(route('media.shared', ['share_token' => $clip->share_token, 'asset' => $file->id]))
+            ->assertNotFound()->assertHeader('X-Robots-Tag', 'noindex');
+        $this->get($file->delivery_url)->assertNotFound();
+        Storage::disk('public')->assertExists($file->storage_key);
+        $this->assertSame('0123456789abcdef01234567', $clip->fresh()->share_token);
+    }
+
+    public function test_homepage_and_discover_placements_authorize_private_disk_media_until_removed(): void
     {
         [$clip, $owner] = $this->clip();
-        $oldShare = $this->url($clip);
-        $clip->forceFill(['visibility' => 'public', 'allow_shrang_feature' => true, 'file_retention_exempt' => true])->save();
-        $asset = $this->asset($clip);
-        $publicUrl = route('player.show', $clip->slug);
-        ClipFeature::create(['clip_id' => $clip->id, 'featured_by' => $owner->id]);
-        $key = 'homepage_featured_world';
-        \App\Models\AdminSetting::create(['key' => $key, 'cast' => 'json', 'value' => json_encode([
-            'hero' => $clip->id, 'songs' => [$clip->id, 'other-song'],
-        ])]);
-        $homepage = app(\App\Services\HomepageContent::class);
-        self::assertSame($clip->id, $homepage->selection('world')['hero']);
+        $file = $this->asset($clip);
+        $cover = $this->asset($clip, 'cover_image');
+        $clip->forceFill(['visibility' => 'public', 'allow_shrang_feature' => true])->save();
+        $setting = \App\Models\AdminSetting::create(['key' => 'homepage_featured_world', 'cast' => 'json',
+            'value' => json_encode(['hero' => null, 'songs' => [$clip->id]])]);
+        $url = route('player.show', $clip->slug);
+        $this->get($url)->assertOk()->assertSee($file->delivery_url, false)->assertSee($cover->delivery_url, false)
+            ->assertDontSee('embed-input', false)->assertDontSee('share-url-input', false);
+        $this->get($file->delivery_url, ['Range' => 'bytes=2-8'])->assertStatus(206)
+            ->assertHeader('Content-Range', 'bytes 2-8/23');
+        $this->get($cover->delivery_url)->assertOk();
+        $this->assertStringContainsString($clip->slug, $this->get(route('sitemap'))->getContent());
+        $setting->delete();
+        app(\App\Services\AdminSettingsService::class)->flush('homepage_featured_world');
+        $this->get($url)->assertNotFound();
+        $this->get($file->delivery_url)->assertNotFound();
 
-        $this->actingAs($owner)->delete(route('studio.share.stop', $clip))->assertRedirect();
-        $clip->refresh();
-        self::assertSame('private', $clip->visibility);
-        self::assertTrue((bool) $clip->allow_shrang_feature);
-        self::assertFalse($clip->file_retention_exempt);
-        self::assertNotNull($clip->file_retention_reset_at);
-        self::assertSame('media_private', $asset->fresh()->storage_disk);
-        Storage::disk('public')->assertMissing($asset->storage_key);
-        Storage::disk('media_private')->assertExists($asset->storage_key);
-        $this->assertDatabaseMissing('clip_features', ['clip_id' => $clip->id]);
-        self::assertSame(['hero' => null, 'songs' => ['other-song']], $homepage->selection('world'));
-        $this->get($publicUrl)->assertNotFound()->assertSee('This song is no longer shared');
-        $this->get($oldShare)->assertNotFound();
-        $this->assertDatabaseHas('audit_logs', ['action' => 'clip.sharing.stopped', 'target_id' => $clip->id]);
+        $admin = User::factory()->create(['role' => 'admin', 'is_active' => true]);
+        $placement = ClipFeature::create(['clip_id' => $clip->id, 'featured_by' => $admin->id, 'featured_at' => now()]);
+        $this->get($url)->assertOk();
+        $this->get($file->delivery_url)->assertOk();
+        $placement->delete();
+        $this->get($url)->assertNotFound();
+        $this->get($file->delivery_url)->assertNotFound();
+        $this->actingAs($owner)->get($file->delivery_url)->assertOk();
+        $this->assertSame('media_private', $file->fresh()->storage_disk);
+        Storage::disk('public')->assertMissing($file->storage_key);
     }
 
-    public function test_guest_share_page_and_media_keep_og_and_privacy_headers(): void
+    public function test_admin_visibility_without_a_placement_cannot_publish_the_player_and_is_audited(): void
     {
-        [$clip] = $this->clip(); $audio = $this->asset($clip); $cover = $this->asset($clip, 'cover_image');
-        $url = $this->url($clip);
-        $response = $this->get($url)->assertOk()->assertHeader('X-Robots-Tag', 'noindex')->assertHeader('Referrer-Policy', 'no-referrer');
-        self::assertTrue(str_contains($response->headers->get('Cache-Control'), 'no-store'));
-        self::assertTrue(str_contains($response->getContent(), 'property="og:title"'));
-        self::assertTrue(str_contains($response->getContent(), 'property="og:image"'));
-        self::assertFalse(str_contains($response->getContent(), 'shrang-analytics-user'));
-        $token = $clip->fresh()->share_token;
-        $media = route('media.shared', ['share_token' => $token, 'asset' => $audio->id]);
-        $this->get($media)->assertOk()->assertHeader('X-Robots-Tag', 'noindex');
-        $this->get($media, ['Range' => 'bytes=0-8'])->assertStatus(206);
-        $this->get(route('media.shared', ['share_token' => $token, 'asset' => $cover->id]))->assertOk();
-        $this->get(route('media.delivery', ['path' => $audio->storage_key]))->assertNotFound();
-        $this->get(route('media.delivery', ['path' => $audio->storage_key, 'share_token' => $token]))->assertNotFound();
-        $this->get(route('player.show', $clip->slug))->assertNotFound();
-        $this->get('/s/'.str_repeat('0', 24))->assertNotFound();
-        $this->get('/s/not-a-token')->assertNotFound();
-        [$other] = $this->clip(); $otherAsset = $this->asset($other);
-        $this->get(route('media.shared', ['share_token' => $token, 'asset' => $otherAsset->id]))->assertNotFound();
-    }
-
-    public function test_share_checks_download_moderation_status_lifecycle_and_owner_activity(): void
-    {
-        [$clip, $owner] = $this->clip(); $asset = $this->asset($clip); $url = $this->url($clip);
-        $media = route('media.shared', ['share_token' => $clip->fresh()->share_token, 'asset' => $asset->id]);
-        $this->get($media.'?download=1')->assertOk();
-        $clip->update(['allow_download' => false]);
-        $this->get($media.'?download=1')->assertForbidden(); $this->get($media)->assertOk();
-        $asset->update(['lifecycle_status' => 'retired']); $this->get($media)->assertNotFound();
-        $asset->update(['lifecycle_status' => 'ready', 'is_temp' => true]); $this->get($media)->assertNotFound();
-        $asset->update(['is_temp' => false]);
-        $clip->update(['moderation_status' => 'hidden']); $this->get($url)->assertNotFound(); $this->get($media)->assertNotFound();
-        $clip->update(['moderation_status' => 'active', 'status' => 'processing']); $this->get($url)->assertNotFound();
-        $clip->update(['status' => 'ready']); $owner->update(['is_active' => false]);
-        $this->get($url)->assertNotFound(); $this->get($media)->assertNotFound();
-    }
-
-    public function test_admin_only_publication_is_audited_and_unpublish_preserves_sharing(): void
-    {
-        [$clip, $owner] = $this->clip(); $asset = $this->asset($clip); $share = $this->url($clip);
+        [$clip, $owner] = $this->clip();
+        $file = $this->asset($clip);
         $this->actingAs($owner)->post(route('admin.clips.publish', $clip))->assertForbidden();
         $this->patch('/studio/'.$clip->id.'/visibility', ['visibility' => 'public'])->assertNotFound();
         $admin = User::factory()->create(['role' => 'admin', 'is_active' => true]);
         $this->actingAs($admin)->post(route('admin.clips.publish', $clip))->assertRedirect();
-        self::assertSame('public', $clip->fresh()->visibility); self::assertSame('public', $asset->fresh()->storage_disk);
-        ClipFeature::create(['clip_id' => $clip->id, 'featured_by' => $admin->id]);
-        self::assertSame(0, app(\App\Services\DiscoverService::class)->getFeatured()->total());
-        $clip->forceFill(['allow_shrang_feature' => true])->save();
-        self::assertSame(1, app(\App\Services\DiscoverService::class)->getFeatured()->total());
-        self::assertTrue(str_contains($this->get(route('sitemap'))->getContent(), $clip->slug));
+        $this->assertSame('public', $clip->fresh()->visibility);
+        $this->assertSame('media_private', $file->fresh()->storage_disk);
+        $this->get(route('player.show', $clip->slug))->assertNotFound();
+        $this->get($file->delivery_url)->assertNotFound();
         $this->post(route('admin.clips.unpublish', $clip))->assertRedirect();
-        self::assertSame('private', $clip->fresh()->visibility); self::assertSame('media_private', $asset->fresh()->storage_disk);
-        self::assertSame(0, app(\App\Services\DiscoverService::class)->getFeatured()->total());
-        self::assertFalse(str_contains($this->get(route('sitemap'))->getContent(), $clip->slug));
-        $this->get($share)->assertOk();
-        $this->get(route('media.shared', ['share_token' => $clip->fresh()->share_token, 'asset' => $asset->id]))->assertOk();
-        self::assertSame(2, DB::table('audit_logs')->where('actor_id', $admin->id)->count());
-        $clip->update(['moderation_status' => 'hidden']);
-        $this->post(route('admin.clips.publish', $clip))->assertUnprocessable();
-        self::assertSame('private', $clip->fresh()->visibility);
+        $this->assertSame('private', $clip->fresh()->visibility);
+        $this->assertSame(2, DB::table('audit_logs')->where('actor_id', $admin->id)->count());
     }
 
-    public function test_public_slug_urls_and_data_stay_unchanged_and_need_no_token(): void
+    public function test_pending_and_ready_reels_hide_and_block_audio_remakes_before_credits_are_reserved(): void
     {
-        [$clip, $owner] = $this->clip('public'); $this->asset($clip);
-        $slug = $clip->slug;
-        $response = $this->actingAs($owner)->postJson(route('studio.share', $clip))->assertOk();
-        self::assertTrue($response->json('url') === route('player.show', $slug));
-        self::assertNull($clip->fresh()->share_token);
-        $this->get(route('player.show', $slug))->assertOk();
-        self::assertSame($slug, $clip->fresh()->slug); self::assertSame('public', $clip->fresh()->visibility);
+        [$clip, $owner] = $this->clip();
+        $audio = $this->asset($clip);
+        $audio->update(['duration_seconds' => 30]);
+        $this->actingAs($owner)->get(route('studio.show', $clip))->assertOk()->assertSee('audio-regeneration-open', false);
+        $reelJob = GenerationJob::create([
+            'user_id' => $owner->id, 'clip_id' => $clip->id, 'job_class' => GenerateReelJob::class, 'status' => 'running',
+        ]);
+        $this->get(route('studio.show', $clip))->assertOk()->assertDontSee('id="audio-regeneration-open"', false);
+        $this->post(route('studio.audio.regenerate', $clip), ['submission_token' => (string) Str::uuid()])
+            ->assertSessionHasErrors('reel');
+        $reelJob->update(['status' => 'done']);
+        $reel = $this->asset($clip, 'reel_video');
+        $reel->update(['mime_type' => 'video/mp4']);
+        $this->get(route('studio.show', $clip))->assertOk()->assertSee('studioReelVideo')
+            ->assertDontSee('id="audio-regeneration-open"', false);
+        $this->post(route('studio.audio.regenerate', $clip), ['submission_token' => (string) Str::uuid()])
+            ->assertSessionHasErrors('reel');
+        $this->get($audio->delivery_url, ['Range' => 'bytes=5-12'])->assertStatus(206);
+        $this->get($reel->delivery_url, ['Range' => 'bytes=5-12'])->assertStatus(206)
+            ->assertHeader('Content-Type', 'video/mp4')->assertHeader('Content-Range', 'bytes 5-12/23');
+        $this->assertSame(0, DB::table('credit_reservations')->count());
+        Bus::assertNothingDispatched();
     }
 
     public function test_creation_ignores_forged_public_and_needs_no_legal_field(): void
@@ -245,35 +200,46 @@ final class ClipSharingPrivacyTest extends TestCase
         }
         $response = $this->get(route('studio.show', $clip))->assertOk();
         self::assertFalse(str_contains($response->getContent(), 'name="visibility"'));
-        self::assertTrue(str_contains($response->getContent(), 'studio-share-form'));
-        if ($fixture = getenv('SHRANG_SHARING_BROWSER_FIXTURE')) {
-            file_put_contents($fixture, $response->getContent());
-            chmod($fixture, 0600);
-        }
+        $response->assertDontSee('studio-share-form', false);
         self::assertNull($clip->fresh()->share_token);
     }
 
-    public function test_ready_studio_public_and_shared_players_export_real_audio_playback_fixtures(): void
+    public function test_studio_shows_the_requested_song_length_and_the_actual_uploaded_audio_length(): void
     {
-        [$private,$owner] = $this->clip();
-        $privateAudio = $this->asset($private);
-        $audioPath = Storage::disk($privateAudio->storage_disk)->path($privateAudio->storage_key);
-        (new \Symfony\Component\Process\Process(['/usr/bin/ffmpeg', '-y', '-f', 'lavfi', '-i', 'sine=frequency=440:duration=6', '-codec:a', 'libmp3lame', $audioPath]))->mustRun();
+        [$song, $owner] = $this->clip();
+        $job = GenerationJob::create([
+            'user_id' => $owner->id, 'clip_id' => $song->id, 'job_class' => GenerateSongJob::class,
+            'status' => 'done', 'request_metadata' => ['requested_duration' => 60],
+        ]);
+        $this->asset($song)->update(['generation_job_id' => $job->id, 'duration_seconds' => 42]);
+
+        [$upload] = $this->clip();
+        $upload->update(['user_id' => $owner->id]);
+        $this->asset($upload, 'uploaded_audio')->update(['duration_seconds' => 161]);
+        $this->actingAs($owner)->get(route('studio.show', $song))->assertOk()->assertSee('1 minute');
+        $this->get(route('studio.show', $upload))->assertOk()->assertSee('2:41');
+    }
+
+    public function test_ready_studio_and_showcase_players_use_the_same_seek_controls(): void
+    {
+        [$private, $owner] = $this->clip();
+        $this->asset($private);
         $studio = $this->actingAs($owner)->get(route('studio.show', $private))->assertOk();
-        $studio->assertSee('id="studioAudio"', false)->assertSee('function updateBar()', false)->assertSee("playBtn.addEventListener('click'", false);
-        $studio->assertDontSee('function pollCover()', false)->assertDontSee('function pollReel()', false);
-        $this->withHeader('Range', 'bytes=0-')->get($privateAudio->delivery_url)->assertStatus(206)->assertHeader('Content-Type', 'audio/mpeg');
-        $shareUrl = $this->url($private);
+        $studio->assertSee('id="studioAudio"', false)->assertSee('data-media-controls="studioAudio"', false)
+            ->assertSee('type="range"', false)->assertSee('js/song-studio.js', false);
         auth()->logout();
-        $share = $this->get($shareUrl)->assertOk()->assertSee('id="pubAudio"', false)->assertSee('function updateBar()', false);
         [$public] = $this->clip('public');
-        $publicAudio = $this->asset($public);
-        Storage::disk($publicAudio->storage_disk)->put($publicAudio->storage_key, file_get_contents($audioPath));
-        $player = $this->get(route('player.show', $public->slug))->assertOk()->assertSee('id="pubAudio"', false);
+        $this->asset($public);
+        $this->placeOnDiscover($public);
+        $player = $this->get(route('player.show', $public->slug))->assertOk();
+        $player->assertSee('id="studioAudio"', false)->assertSee('data-media-controls="studioAudio"', false)
+            ->assertSee('type="range"', false)->assertSee('js/song-studio.js', false);
         if ($dir = getenv('SHRANG_PLAYBACK_FIXTURE_DIR')) {
-            if (!is_dir($dir)) mkdir($dir, 0700, true);
-            foreach (['studio'=>$studio, 'public'=>$player, 'share'=>$share] as $kind=>$response) file_put_contents($dir.'/'.$kind.'.html', $response->getContent());
-            file_put_contents($dir.'/audio.mp3', file_get_contents($audioPath));
+            if (! is_dir($dir)) mkdir($dir, 0700, true);
+            (new \Symfony\Component\Process\Process(['/usr/bin/ffmpeg', '-y', '-f', 'lavfi',
+                '-i', 'sine=frequency=440:duration=6', '-codec:a', 'libmp3lame', $dir.'/audio.mp3']))->mustRun();
+            file_put_contents($dir.'/studio.html', $studio->getContent());
+            file_put_contents($dir.'/public.html', $player->getContent());
         }
         Http::assertNothingSent();
     }

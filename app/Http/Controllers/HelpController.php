@@ -54,7 +54,7 @@ final class HelpController extends Controller
         $ids = $article->related_article_ids;
         $relatedById = HelpArticle::where('published', true)->whereKey($ids)->with('topic')->get()->keyBy('id');
         $related = collect($ids)->map(fn ($id) => $relatedById->get($id))->filter();
-        $body = $this->content->html($article->body);
+        $body = $this->content->html($this->content->body($article));
         $helperEnabled = app(\App\Services\HelpHelperSettings::class)->options()['enabled'];
         $expiryPending = $article->slug === 'file-retention' && ! app(FileRetention::class)->options()['enabled'];
 

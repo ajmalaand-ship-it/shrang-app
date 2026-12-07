@@ -19,6 +19,7 @@ class DashboardRouteTest extends TestCase
         parent::setUp();
         $this->assertIsolatedTestDatabase();
         $this->rebuildIsolatedMediaSchema();
+        (require database_path('migrations/2026_05_24_133600_create_credit_reservations_table.php'))->up();
         Http::preventStrayRequests();
     }
 

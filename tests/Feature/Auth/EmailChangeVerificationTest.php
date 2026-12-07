@@ -29,6 +29,7 @@ class EmailChangeVerificationTest extends TestCase
         $this->assertSame('array', config('cache.default'));
         Cache::flush();
         $this->rebuildIsolatedMediaSchema();
+        (require database_path('migrations/2026_05_24_133600_create_credit_reservations_table.php'))->up();
         Notification::fake();
         Mail::fake();
         Queue::fake();

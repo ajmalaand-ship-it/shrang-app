@@ -159,7 +159,9 @@ class SupersededRetireTest extends TestCase
     public function test_a_retired_old_version_is_no_longer_served(): void
     {
         [$clip, , $old] = $this->clipWithOldVersion('covers/n6.png', 'covers/o6.png');
-        $this->get('/storage/covers/o6.png')->assertOk();
+        $this->placeOnDiscover($clip);
+        $this->get('/storage/covers/o6.png')->assertNotFound();
+        $this->actingAs($clip->user)->get('/storage/covers/o6.png')->assertOk();
 
         $this->artisan('media:retire-public', ['--superseded' => true, '--apply' => true, '--manifest' => $this->manifest])->assertSuccessful();
 

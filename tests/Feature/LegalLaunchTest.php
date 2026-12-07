@@ -38,7 +38,7 @@ final class LegalLaunchTest extends TestCase
             'key' => LegalSettings::LIVE, 'value' => '1',
         ])->assertRedirect(route('admin.settings.index'));
         $this->actingAs($user);
-        $this->get('/terms')->assertOk()->assertSeeInOrder(['December 2026', '1. Who can use Shrang', '13. Contact']);
+        $this->get('/terms')->assertOk()->assertSeeInOrder(['December 7, 2026', '1. Who can use Shrang', 'Your Studio page is private.', '13. Contact']);
         $this->get('/privacy')->assertOk()->assertSeeInOrder(['December 2026', '1. What we collect', '9. Changes']);
         $this->assertTrue(str_contains($this->get('/create')->assertOk()->getContent(), 'name="accept_legal"'), 'Initial legacy checkbox');
         \App\Models\AdminSetting::create([

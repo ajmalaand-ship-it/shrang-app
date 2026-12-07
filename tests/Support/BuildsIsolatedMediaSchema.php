@@ -21,6 +21,15 @@ trait BuildsIsolatedMediaSchema
         }
     }
 
+    protected function placeOnDiscover(\App\Models\Clip $clip): void
+    {
+        if (! Schema::hasColumn('clips', 'allow_shrang_feature')) {
+            Schema::table('clips', fn (Blueprint $table) => $table->boolean('allow_shrang_feature')->default(false));
+        }
+        $clip->forceFill(['allow_shrang_feature' => true])->save();
+        \App\Models\ClipFeature::create(['clip_id' => $clip->id, 'featured_by' => $clip->user_id, 'featured_at' => now()]);
+    }
+
     protected function rebuildIsolatedMediaSchema(): void
     {
         if (

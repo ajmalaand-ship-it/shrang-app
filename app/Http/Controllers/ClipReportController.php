@@ -14,6 +14,7 @@ class ClipReportController extends Controller
     public function store(Request $request, string $slug): RedirectResponse
     {
         $clip = Clip::query()->where('slug', $slug)->publiclyAvailable()->firstOrFail();
+        abort_unless(app(\App\Services\DiscoverService::class)->isInShowcase($clip), 404);
         abort_if($clip->user_id === $request->user()->id, 403);
 
         $validated = $request->validate([

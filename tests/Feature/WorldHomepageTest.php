@@ -72,16 +72,20 @@ final class WorldHomepageTest extends TestCase
 
     public function test_world_replacement_copy_comes_from_translation_keys(): void
     {
-        Lang::get('ui.home', [], 'en');
         $keys = [
-            'meta_title', 'meta_description', 'hero_eyebrow', 'hero_headline', 'hero_sub', 'hero_cta_guest',
-            'hero_listen', 'hero_promise', 'featured_title', 'featured_explore', 'how_title', 'step1_title',
-            'step1_text', 'step2_title', 'step2_text', 'step3_title', 'step3_text', 'langs_title', 'langs_tagline',
-            'pricing_title', 'pricing_sub', 'cta_title', 'cta_sub', 'cta_guest', 'footer_tagline',
+            'seo.home.meta_title', 'seo.home.meta_description', 'pages.home.hero_eyebrow',
+            'pages.home.hero_headline', 'pages.home.hero_sub', 'pages.home.create_song_cta',
+            'pages.home.hero_listen', 'pages.home.hero_promise', 'pages.home.featured_title',
+            'pages.home.featured_explore', 'pages.home.how_title', 'pages.home.step1_title',
+            'pages.home.step1_text', 'pages.home.step2_title', 'pages.home.step2_text',
+            'pages.home.step3_title', 'pages.home.step3_text', 'pages.home.langs_title',
+            'pages.home.langs_tagline', 'pages.home.pricing_title', 'pages.home.pricing_sub',
+            'pages.home.cta_title', 'pages.home.free_desc', 'pages.home.footer_tagline',
         ];
         $translations = [];
         foreach ($keys as $key) {
-            $translations['ui.home.'.$key] = 'Translated homepage marker '.$key;
+            Lang::get($key, [], 'en');
+            $translations[$key] = 'Translated homepage marker '.$key;
         }
         Lang::addLines($translations, 'en');
 

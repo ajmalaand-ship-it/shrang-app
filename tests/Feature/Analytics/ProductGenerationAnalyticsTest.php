@@ -28,6 +28,7 @@ class ProductGenerationAnalyticsTest extends GenerationBillingLifecycleTest
         parent::setUp();
         config(['analytics.posthog_token' => 'synthetic-project', 'analytics.posthog_host' => 'https://analytics.test']);
         Http::preventStrayRequests();
+        (require base_path('database/migrations/2026_05_24_133852_create_admin_settings_table.php'))->up();
         Http::fake(['analytics.test/*' => Http::response(['status' => 1])]);
         Schema::table('generation_jobs', function (Blueprint $t) {
             $t->timestamp('started_at')->nullable();
@@ -121,6 +122,9 @@ class ProductGenerationAnalyticsTest extends GenerationBillingLifecycleTest
             $t->boolean('is_active');
         });
         Mail::fake();
+        (require base_path('database/migrations/2026_11_30_100000_add_signup_bonus_protection.php'))->up();
+        (require base_path('database/migrations/2026_11_30_110000_track_google_password_setup.php'))->up();
+        $this->mock(\App\Services\TurnstileVerifier::class)->shouldReceive('passes')->once()->andReturn(true);
         $this->mock(EmailVerificationPolicy::class, fn ($m) => $m->shouldReceive('enabled')->andReturn(false));
         Http::fake(fn () => throw new ConnectionException('PRIVATE'));
         $request = Request::create('/register', 'POST', ['name' => 'PRIVATE_NAME', 'email' => 'private@example.test', 'password' => 'PRIVATE_PASSWORD', 'password_confirmation' => 'PRIVATE_PASSWORD']);
@@ -145,6 +149,9 @@ class ProductGenerationAnalyticsTest extends GenerationBillingLifecycleTest
             $t->boolean('is_active');
         });
         Mail::fake();
+        (require base_path('database/migrations/2026_11_30_100000_add_signup_bonus_protection.php'))->up();
+        (require base_path('database/migrations/2026_11_30_110000_track_google_password_setup.php'))->up();
+        $this->mock(\App\Services\TurnstileVerifier::class)->shouldReceive('passes')->once()->andReturn(true);
         $this->mock(EmailVerificationPolicy::class, fn ($m) => $m->shouldReceive('enabled')->andReturn(false));
         $request = Request::create('/register', 'POST', ['name' => 'PRIVATE_NAME', 'email' => 'private@example.test', 'password' => 'PRIVATE_PASSWORD', 'password_confirmation' => 'PRIVATE_PASSWORD']);
         app(RegisterController::class)->store($request);

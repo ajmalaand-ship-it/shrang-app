@@ -38,7 +38,7 @@ final class CoverSelectionService
                 return;
             }
             $storage = app(MediaStorageService::class);
-            $disk = $storage->diskForClip($clip);
+            $disk = $storage->writeDisk();
             $originalDisk = $asset->storage_disk;
             $copied = false;
             try {
@@ -63,7 +63,7 @@ final class CoverSelectionService
                     }
                 }
                 $storage->retireClipAssets($clip->id, ['cover_image'], $asset->storage_key);
-                $asset->update(['storage_disk' => $disk, 'is_primary' => true, 'lifecycle_status' => 'ready', 'metadata' => [...($asset->metadata ?? []), 'decision' => 'used']]);
+                $asset->update(['storage_disk' => $disk, 'cdn_url' => null, 'is_primary' => true, 'lifecycle_status' => 'ready', 'metadata' => [...($asset->metadata ?? []), 'decision' => 'used']]);
                 $clip->update(['cover_image_key' => $asset->storage_key]);
             } catch (\Throwable $e) {
                 if ($copied) {

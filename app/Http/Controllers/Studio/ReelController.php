@@ -98,9 +98,18 @@ class ReelController extends Controller
         $watermark = app(ReelWatermark::class);
         $selection = $watermark->submitted($request);
         // Create generation job record
-        $genJob = app(PaidSubmissionService::class)->claim(
-            $request, ['template' => $template, 'source' => $source, ...$selection], GenerateReelJob::class, $clip, [GenerateReelJob::class],
-        );
+        $genJob = \Illuminate\Support\Facades\DB::transaction(function () use ($request, $template, $source, $selection, $clip) {
+            \App\Services\AccountWriteGuard::lock((string) $request->user()->id);
+            $audioJob = $clip->generationJobs()->whereIn('job_class', [\App\Jobs\GenerateSongJob::class, \App\Jobs\GenerateBedMusicJob::class])
+                ->whereIn('status', ['pending', 'running'])->latest()->first();
+            if ($audioJob) {
+                return $audioJob;
+            }
+
+            return app(PaidSubmissionService::class)->claim(
+                $request, ['template' => $template, 'source' => $source, ...$selection], GenerateReelJob::class, $clip, [GenerateReelJob::class],
+            );
+        });
         if (! $genJob->wasRecentlyCreated) {
             return redirect()->route('progress.show', $genJob);
         }

@@ -337,7 +337,7 @@ class GenerateReelJob implements ShouldQueue
             AccountWriteGuard::progress($genJob->id, 'saving');
             AccountWriteGuard::generationOutput($genJob->id, function () use ($genJob, $clip, $outputPath, $outputFilename, $probeResult, $fileSize, $billing, $mediaStorage, $template) {
                 $clip->refresh();
-                $destination = $mediaStorage->diskForClip($clip->fresh());
+                $destination = $mediaStorage->writeDisk();
                 $stream = fopen($outputPath, 'rb');
                 try {
                     if (! $stream || ! Storage::disk($destination)->put($outputFilename, $stream)) {

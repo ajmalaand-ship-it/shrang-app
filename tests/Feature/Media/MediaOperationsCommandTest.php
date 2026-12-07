@@ -19,6 +19,7 @@ class MediaOperationsCommandTest extends TestCase
         parent::setUp();
         $this->rebuildIsolatedMediaSchema();
         $this->useIsolatedMediaDisks();
+        config(['temporary.root' => dirname(Storage::disk('media_temp')->path('')).'/runtime-fixture']);
     }
 
     public function test_orphan_report_identifies_synthetic_mismatch_and_is_read_only(): void
@@ -51,9 +52,19 @@ class MediaOperationsCommandTest extends TestCase
             ->expectsOutputToContain('mode=DRY-RUN')->expectsOutputToContain('eligible=1')->expectsOutputToContain('deleted=0')->assertSuccessful();
         Storage::disk('media_temp')->assertExists('overlays/old.tmp');
 
-        $this->artisan('media:cleanup-temp', ['--apply' => true, '--age-hours' => 48])
-            ->expectsOutputToContain('deleted=1')->assertSuccessful();
-        Storage::disk('media_temp')->assertMissing('overlays/old.tmp');
+        if (posix_geteuid() === 0) {
+            $this->artisan('media:cleanup-temp', ['--apply' => true, '--age-hours' => 48])
+                ->expectsOutputToContain('deleted=1')->assertSuccessful();
+            Storage::disk('media_temp')->assertMissing('overlays/old.tmp');
+        } else {
+            try {
+                Artisan::call('media:cleanup-temp', ['--apply' => true, '--age-hours' => 48]);
+                $this->fail('A non-root process must not delete temporary media');
+            } catch (\RuntimeException $exception) {
+                $this->assertSame('Temporary cleanup safety check failed; unsafe files retained.', $exception->getMessage());
+            }
+            Storage::disk('media_temp')->assertExists('overlays/old.tmp');
+        }
         Storage::disk('media_temp')->assertExists('overlays/ready.tmp');
         $this->assertDatabaseHas('media_assets', ['id' => $asset->id]);
     }

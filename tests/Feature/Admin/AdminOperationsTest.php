@@ -107,7 +107,7 @@ final class AdminOperationsTest extends TestCase
         }
 
         $measurement = $this->measure(fn () => $this->actingAs($admin)->get(route('admin.jobs.index'))->assertOk());
-        self::assertSame(5, $measurement['selects']);
+        self::assertSame(6, $measurement['selects']);
         self::assertSame([], $measurement['mutations']);
     }
 
@@ -121,7 +121,7 @@ final class AdminOperationsTest extends TestCase
         $this->usage($admin, $job, 'lyria', 'bed', 'timeout', 'curl error 28 private-url', now());
         $this->usage($admin, $job, 'lyria', 'song', 'error', 'old private error', now()->subDays(8));
 
-        $response = $this->actingAs($admin)->get(route('admin.ai-usage.index'));
+        $response = $this->actingAs($admin)->get(route('admin.ai-usage.index', ['exclude_admin_test' => 0]));
         $response->assertOk()->assertSee('data-admin-stat="real-job-errors"', false)
             ->assertSee('Total AI Calls')->assertSee('Real job errors')->assertSee('0')->assertSee('All time')
             ->assertSee('Provider Cost Data')->assertSee('Average Provider Response Time')
@@ -142,11 +142,11 @@ final class AdminOperationsTest extends TestCase
         $this->usage($admin, $job, 'lyria', 'song', 'success', null, now(), 101);
         $this->usage($admin, $job, 'gemini', 'cover', 'error', 'validation failed', now()->subDays(2), 202);
 
-        $this->actingAs($admin)->get(route('admin.ai-usage.index', ['provider' => 'gemini']))->assertOk()->assertDontSee('202ms')->assertDontSee('101ms');
-        $this->actingAs($admin)->get(route('admin.ai-usage.index', ['capability' => 'song']))->assertOk()->assertSee('101ms')->assertDontSee('202ms');
-        $this->actingAs($admin)->get(route('admin.ai-usage.index', ['status' => 'error']))->assertOk()->assertDontSee('202ms')->assertDontSee('101ms');
-        $this->actingAs($admin)->get(route('admin.ai-usage.index', ['date_from' => now()->format('Y-m-d'), 'date_to' => now()->format('Y-m-d')]))->assertOk()->assertSee('101ms')->assertDontSee('202ms');
-        $this->actingAs($admin)->get(route('admin.ai-usage.index', ['status' => 'invented']))->assertSessionHasErrors('status');
+        $this->actingAs($admin)->get(route('admin.ai-usage.index', ['exclude_admin_test' => 0, 'provider' => 'gemini']))->assertOk()->assertDontSee('202ms')->assertDontSee('101ms');
+        $this->actingAs($admin)->get(route('admin.ai-usage.index', ['exclude_admin_test' => 0, 'capability' => 'song']))->assertOk()->assertSee('101ms')->assertDontSee('202ms');
+        $this->actingAs($admin)->get(route('admin.ai-usage.index', ['exclude_admin_test' => 0, 'status' => 'error']))->assertOk()->assertDontSee('202ms')->assertDontSee('101ms');
+        $this->actingAs($admin)->get(route('admin.ai-usage.index', ['exclude_admin_test' => 0, 'date_from' => now()->format('Y-m-d'), 'date_to' => now()->format('Y-m-d')]))->assertOk()->assertSee('101ms')->assertDontSee('202ms');
+        $this->actingAs($admin)->get(route('admin.ai-usage.index', ['exclude_admin_test' => 0, 'status' => 'invented']))->assertSessionHasErrors('status');
     }
 
     public function test_ai_usage_pagination_timestamp_safe_categories_and_relationship_links(): void
@@ -160,7 +160,7 @@ final class AdminOperationsTest extends TestCase
             $this->usage($admin, $job, 'lyria', 'bed', 'error', 'secret request timed out', now()->subSeconds($index), 300 + $index, 60);
         }
 
-        $response = $this->actingAs($admin)->get(route('admin.ai-usage.index', ['provider' => 'lyria', 'status' => 'error']));
+        $response = $this->actingAs($admin)->get(route('admin.ai-usage.index', ['exclude_admin_test' => 0, 'provider' => 'lyria', 'status' => 'error']));
         $response->assertOk()->assertSee('timed out')->assertDontSee('secret request')
             ->assertSee(now()->format('Y-m-d'))->assertDontSee('Output length: 60s');
         self::assertCount(30, $response->viewData('outcomes')->items());
@@ -182,7 +182,7 @@ final class AdminOperationsTest extends TestCase
             $this->usage($admin, $job, 'lyria', 'song', 'success', null, now()->subMinutes($index));
         }
 
-        $measurement = $this->measure(fn () => $this->actingAs($admin)->get(route('admin.ai-usage.index'))->assertOk());
+        $measurement = $this->measure(fn () => $this->actingAs($admin)->get(route('admin.ai-usage.index', ['exclude_admin_test' => 0]))->assertOk());
         self::assertLessThanOrEqual(11, $measurement['selects']);
         self::assertSame([], $measurement['mutations']);
     }

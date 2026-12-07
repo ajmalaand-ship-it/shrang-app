@@ -131,8 +131,6 @@ Route::middleware(['auth'])->group(function () {
     Route::post('/create/upload', [UploadController::class, 'store'])->name('create.upload');
 
     Route::get('/studio/{clip}', [ClipController::class, 'show'])->name('studio.show');
-    Route::post('/studio/{clip}/share-link', [ClipController::class, 'shareLink'])->middleware('throttle:30,1')->middleware(\App\Http\Middleware\RequireClipFilesAvailable::class)->name('studio.share');
-    Route::delete('/studio/{clip}/share-link', [ClipController::class, 'stopSharing'])->middleware('throttle:30,1')->name('studio.share.stop');
     Route::patch('/studio/{clip}/feature-permission', [ClipController::class, 'featurePermission'])->name('studio.feature-permission');
     Route::patch('/studio/{clip}/rename', [ClipController::class, 'rename'])->name('studio.rename');
     Route::post('/studio/{clip}/audio/regenerate', [AudioController::class, 'regenerate'])->middleware(['verified.generation', \App\Http\Middleware\RequireCurrentLegalAcceptance::class])->middleware(\App\Http\Middleware\RequireClipFilesAvailable::class)->name('studio.audio.regenerate');

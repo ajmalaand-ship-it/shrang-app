@@ -78,7 +78,7 @@ class GenerateBedMusicJob implements ShouldQueue
                     $filename = 'audio/'.$this->generationJobId.'.mp3';
                     $clip = Clip::findOrFail($job->clip_id);
                     $mediaStorage ??= app(MediaStorageService::class);
-                    $storageDisk = $mediaStorage->diskForClip($clip);
+                    $storageDisk = $mediaStorage->writeDisk();
                     if (! Storage::disk($storageDisk)->put($filename, $audioBytes)) {
                         throw new \RuntimeException('storage_error');
                     }

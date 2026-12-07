@@ -54,6 +54,20 @@ class DiscoverService
         return $query->paginate(24);
     }
 
+    public function isInShowcase(Clip $clip): bool
+    {
+        $eligible = Clip::query()->whereKey($clip->id)->publiclyAvailable()->withFeaturePermission()
+            ->whereDoesntHave('feature', fn ($feature) => $feature->where('is_blocked', true));
+        if ((clone $eligible)->whereHas('feature')->exists()) {
+            return true;
+        }
+        if (! $eligible->exists()) {
+            return false;
+        }
+
+        return app(HomepageContent::class)->hasPlacement($clip);
+    }
+
     public function showcasePlacements(): \Illuminate\Database\Eloquent\Builder
     {
         return ClipFeature::orderForDiscover(ClipFeature::query()->where('is_blocked', false)

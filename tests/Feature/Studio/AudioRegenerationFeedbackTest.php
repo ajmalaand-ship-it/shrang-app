@@ -29,12 +29,14 @@ class AudioRegenerationFeedbackTest extends TestCase
         $this->rebuildIsolatedMediaSchema();
         $this->useIsolatedMediaDisks();
         $this->addBillingSchema();
+        (require base_path('database/migrations/2026_12_06_060000_add_legal_acceptance_and_feature_permission.php'))->up();
         AdminSetting::create([
-            'key' => 'credit_cost_song',
+            'key' => 'credit_cost_song_60',
             'value' => '13',
             'cast' => 'int',
             'group' => 'credits',
         ]);
+        AdminSetting::create(['key' => 'credit_cost_bed', 'value' => '5', 'cast' => 'int', 'group' => 'credits']);
     }
 
     public function test_insufficient_regeneration_is_visible_and_financially_fail_closed(): void
@@ -106,7 +108,7 @@ class AudioRegenerationFeedbackTest extends TestCase
             ->assertDontSee('name="package_id"', false);
         self::assertSame(1, substr_count($studioResponse->getContent(), 'id="audio-regeneration-dialog"'));
 
-        $this->get(route('credits'))->assertOk()->assertSeeText('Buy Credits');
+        $this->get(route('credits'))->assertOk()->assertSeeText('Buy credits');
 
         $this->assertDatabaseCount('generation_jobs', 0);
         $this->assertDatabaseCount('credit_reservations', 0);
@@ -136,8 +138,7 @@ class AudioRegenerationFeedbackTest extends TestCase
 
     public function test_bed_regeneration_uses_the_bed_cost_without_hardcoding_policy(): void
     {
-        AdminSetting::create([
-            'key' => 'credit_cost_bed',
+        AdminSetting::updateOrCreate(['key' => 'credit_cost_bed'], [
             'value' => '7',
             'cast' => 'int',
             'group' => 'credits',
@@ -169,7 +170,7 @@ class AudioRegenerationFeedbackTest extends TestCase
             ->assertOk()
             ->assertSeeText('Your regenerated audio is ready.')
             ->assertSeeText('Audio regeneration could not be completed. Your existing audio is still available.')
-            ->assertSee('window.sessionStorage.setItem(resultKey, d.status)', false)
+            ->assertSee('window.sessionStorage.getItem(key)', false)
             ->assertSee("result === 'done'", false)
             ->assertSee("result === 'failed'", false)
             ->assertSee('window.sessionStorage.removeItem(key)', false)
@@ -353,8 +354,7 @@ class AudioRegenerationFeedbackTest extends TestCase
 
     public function test_create_entry_compares_each_action_cost_against_the_same_spendable_balance(): void
     {
-        AdminSetting::create([
-            'key' => 'credit_cost_bed',
+        AdminSetting::updateOrCreate(['key' => 'credit_cost_bed'], [
             'value' => '7',
             'cast' => 'int',
             'group' => 'credits',
@@ -381,8 +381,7 @@ class AudioRegenerationFeedbackTest extends TestCase
 
     public function test_exact_action_cost_is_eligible_for_song_and_bed(): void
     {
-        AdminSetting::create([
-            'key' => 'credit_cost_bed',
+        AdminSetting::updateOrCreate(['key' => 'credit_cost_bed'], [
             'value' => '13',
             'cast' => 'int',
             'group' => 'credits',
@@ -425,6 +424,7 @@ class AudioRegenerationFeedbackTest extends TestCase
             'storage_key' => 'audio/'.$clip->id.'.mp3',
             'mime_type' => 'audio/mpeg',
             'file_size_bytes' => 2048,
+            'duration_seconds' => 60,
             'is_primary' => true,
             'is_temp' => false,
             'lifecycle_status' => 'ready',

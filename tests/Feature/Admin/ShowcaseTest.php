@@ -136,8 +136,8 @@ final class ShowcaseTest extends TestCase
         foreach ([$team, $discover, $homepage] as $clip) {
             $this->assertSame('public', $clip->fresh()->visibility);
             foreach ($clip->mediaAssets()->get() as $asset) {
-                Storage::disk(config('media.public_disk'))->assertExists($asset->storage_key);
-                Storage::disk(config('media.private_disk'))->assertMissing($asset->storage_key);
+                Storage::disk(config('media.public_disk'))->assertMissing($asset->storage_key);
+                Storage::disk(config('media.private_disk'))->assertExists($asset->storage_key);
             }
         }
 

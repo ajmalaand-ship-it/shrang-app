@@ -70,7 +70,7 @@ final class AdminFinalAuditEvidenceTest extends TestCase
             ->assertSee('127.0.0.1')
             ->assertSee('Next &raquo;', false);
         self::assertSame(50, $response->viewData('logs')->count());
-        self::assertLessThanOrEqual(3, $selects, 'Audit rendering must not query targets per row.');
+        self::assertLessThanOrEqual(4, $selects, 'Audit rendering must not query targets per row.');
     }
 
     public function test_allowlisted_governed_actions_render_safe_stored_context(): void

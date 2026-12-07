@@ -33,6 +33,7 @@ class PublicLyricsPrivacyTest extends TestCase
         Http::preventStrayRequests();
         Queue::fake();
         $this->rebuildIsolatedMediaSchema();
+        (require database_path('migrations/2026_12_06_060000_add_legal_acceptance_and_feature_permission.php'))->up();
         $this->useIsolatedMediaDisks();
         // This privacy fixture has no financial tables; isolate the existing Studio balance dependency.
         $this->mock(\App\Services\CreditService::class)->shouldReceive('spendableBalance')->andReturn(100);
@@ -62,7 +63,7 @@ class PublicLyricsPrivacyTest extends TestCase
             ->assertSee('<meta property="og:title" content="'.self::FIRST_LINE.' — Shrang">', false)
             ->assertSee('<meta name="twitter:title" content="'.self::FIRST_LINE.' — Shrang">', false);
         $this->assertHiddenBody($response->getContent());
-        $response->assertSee('data-title="'.self::FIRST_LINE.'"', false);
+        $response->assertSee('<h1 class="player-info-head__title" dir="auto">'.self::FIRST_LINE.'</h1>', false);
         $this->assertSame(self::FIRST_LINE, $clip->display_title);
         $this->assertSame(self::FIRST_LINE, $clip->fresh()->public_display_title);
         $this->assertSame('', $clip->fresh()->title);
@@ -132,12 +133,13 @@ class PublicLyricsPrivacyTest extends TestCase
         $this->get('/dashboard')->assertOk()->assertDontSee(self::FIRST_LINE);
     }
 
-    public function test_studio_share_and_reel_timing_keep_original_tatweel(): void
+    public function test_studio_showcase_and_reel_timing_keep_original_tatweel(): void
     {
         [$clip, $owner] = $this->clip(publicLyrics: true);
         $original = "دـــل\u{200C}دار";
         $clip->forceFill(['lyrics_input' => $original, 'share_token' => '0123456789abcdef01234567'])->save();
-        $this->get(route('player.share', $clip->share_token))->assertOk()->assertSee($original);
+        $this->get(route('player.share', $clip->share_token))->assertNotFound()->assertDontSee($original);
+        $this->get(route('player.show', $clip->slug))->assertOk()->assertSee($original);
         $this->actingAs($owner)->get(route('studio.show', $clip))->assertOk()->assertSee($original);
 
         self::assertSame($original, ClipLyricTiming::lyrics($clip->fresh()));
@@ -186,7 +188,7 @@ class PublicLyricsPrivacyTest extends TestCase
                 $this->get('/dashboard')->assertOk()->assertSee($expected);
                 $this->assertSame($before, $clip->fresh()->getRawOriginal());
             }
-            $clip = new Clip(['title' => '', 'lyrics_input' => '', 'lyrics_public' => $publicLyrics]);
+            $clip = new Clip(['title' => '', 'lyrics_input' => '', 'allow_shrang_feature' => true, 'lyrics_public' => $publicLyrics]);
             $this->assertSame('Untitled Clip', $clip->display_title);
             $this->assertSame('Untitled Clip', $clip->public_display_title);
             $clip->lyrics_input = "  Synthetic trimmed title  \r\nSynthetic second line";
@@ -207,10 +209,11 @@ class PublicLyricsPrivacyTest extends TestCase
         $clip = Clip::create([
             'user_id' => $owner->id, 'title' => $title,
             'lyrics_input' => self::FIRST_LINE."\n".self::SECOND_LINE,
-            'lyrics_public' => $publicLyrics, 'language' => 'en', 'script_direction' => 'ltr',
+            'allow_shrang_feature' => true, 'lyrics_public' => $publicLyrics, 'language' => 'en', 'script_direction' => 'ltr',
             'status' => 'ready', 'visibility' => 'public', 'moderation_status' => 'active',
             'slug' => 'synthetic-'.Str::uuid(), 'allow_download' => true,
         ]);
+        $clip->forceFill(['allow_shrang_feature' => true])->save();
         DB::table('clip_features')->insert([
             'id' => (string) Str::uuid(), 'clip_id' => $clip->id,
             'is_blocked' => false, 'featured_at' => now(),

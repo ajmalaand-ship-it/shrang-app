@@ -111,7 +111,7 @@ class MediaPrivacyDownloadTest extends TestCase
         bool $allowDownload,
         string $slug,
     ): Clip {
-        return Clip::create([
+        $clip = Clip::create([
             'user_id' => $owner->id,
             'title' => 'Synthetic test clip',
             'status' => 'ready',
@@ -119,6 +119,11 @@ class MediaPrivacyDownloadTest extends TestCase
             'slug' => $slug,
             'allow_download' => $allowDownload,
         ]);
+        if ($visibility === 'public') {
+            $this->placeOnDiscover($clip);
+        }
+
+        return $clip;
     }
 
     private function createAsset(Clip $clip, string $type, string $url): MediaAsset

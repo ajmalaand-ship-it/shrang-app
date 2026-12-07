@@ -10,10 +10,12 @@ use Tests\TestCase;
 
 class SharedInteractionTest extends TestCase
 {
+    use \Tests\Support\BuildsIsolatedMediaSchema;
+
     protected function setUp(): void
     {
         parent::setUp();
-        $this->assertIsolatedTestDatabase();
+        $this->rebuildIsolatedMediaSchema();
         Http::preventStrayRequests();
         view()->share('errors', new ViewErrorBag());
         $this->actingAs(new User(['name' => 'Synthetic User', 'credit_balance' => 28, 'locale' => 'en']));
@@ -32,7 +34,7 @@ class SharedInteractionTest extends TestCase
         foreach (['en', 'ps', 'fa'] as $locale) {
             app()->setLocale($locale);
             $html = view('pages.create.index', ['locale' => $locale, 'direction' => $locale === 'en' ? 'ltr' : 'rtl',
-                'isRtl' => $locale !== 'en', 'songCost' => 10, 'bedCost' => 10, 'songSpendable' => 28, 'lyricsMax' => 3000])->render();
+                'isRtl' => $locale !== 'en', 'songCost' => 10, 'bedCost' => 10, 'songSpendable' => 28, 'lyricsMax' => 3000, 'legacySongCosts' => app(\App\Services\PricingService::class)->legacySongPrices()])->render();
             $this->assertStringContainsString('aria-controls="sh-lang-drop"', $html);
             $this->assertStringContainsString('aria-controls="sh-avatar-drop"', $html);
             $this->assertStringContainsString('data-shrang-select', $html);
@@ -47,7 +49,7 @@ class SharedInteractionTest extends TestCase
 
     public function test_all_audited_handlers_render_for_cancel_confirm_browser_regressions(): void
     {
-        $paths = ['studio/index', 'admin/moderation/index', 'admin/discover/index', 'admin/language-hints/index',
+        $paths = ['studio/index', 'admin/moderation/index', 'admin/discover/index', 'admin/pashto-pronunciation',
             'admin/payments/show', 'admin/users/show', 'admin/ai/index', 'admin/settings/index', 'admin/packages/index'];
         $forms = ''; $scripts = ''; $count = 0;
         $data = ['package' => (object)['name' => 'Owner\'s "quoted" package', 'is_active' => true],
@@ -71,15 +73,10 @@ class SharedInteractionTest extends TestCase
             if (str_starts_with($path, 'admin/')) {
                 preg_match_all('~<script>(.*?)</script>~s', $source, $matches);
                 $scripts .= implode("\n", $matches[1]);
-            } else {
-                $start = strpos($source, 'function studioShare(');
-                $end = strpos($source, '// ── Custom audio player', $start);
-                $scripts .= substr($source, $start, $end - $start);
             }
         }
-        $this->assertSame(18, $count);
+        $this->assertSame(17, $count);
         $this->save('actions', '<html><head><link rel="stylesheet" href="/css/shrang.css"></head><body>'.$forms
-            .'<button id="share" data-url="https://example.test/already-authorized-link" onclick="studioShare(this)">Share</button>'
             .'<select id="plain-select" class="sh-input"><option>Report reason</option></select>'
             .'<script>'.$scripts.';editingPackage={credits:10,price:"1.00"};</script>'
             .view('components.dialogs')->render().'</body></html>');

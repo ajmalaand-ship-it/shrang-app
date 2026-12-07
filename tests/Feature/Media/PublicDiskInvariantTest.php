@@ -70,6 +70,7 @@ class PublicDiskInvariantTest extends TestCase
     {
         [$clip, $live] = $this->clipWithAsset('private', 'active', 'media_private', 'covers/live.png', 'cover_image');
         $old = $this->addAsset($clip, 'media_private', 'covers/old.png', 'cover_image', 'retired', false);
+        $live->update(['cdn_url' => '/storage/'.$live->storage_key]);
 
         app(MediaStorageService::class)->transitionVisibility($clip->fresh(), 'public');
 

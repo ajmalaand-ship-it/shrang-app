@@ -61,6 +61,7 @@ class MediaStorageLifecycleTest extends TestCase
     public function test_private_to_public_transition_restores_public_physical_storage(): void
     {
         [$clip, $asset] = $this->asset('private', 'media_private', 'covers/toggle.png', 'cover_image');
+        $asset->update(['cdn_url' => '/storage/'.$asset->storage_key]);
 
         app(MediaStorageService::class)->transitionVisibility($clip, 'public');
 

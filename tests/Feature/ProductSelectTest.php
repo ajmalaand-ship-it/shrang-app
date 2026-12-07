@@ -9,6 +9,8 @@ use Tests\TestCase;
 
 class ProductSelectTest extends TestCase
 {
+    use \Tests\Support\BuildsIsolatedMediaSchema;
+
     public function test_product_controls_are_hidden_value_carriers_and_admin_is_unchanged(): void
     {
         Http::preventStrayRequests();
@@ -21,7 +23,7 @@ class ProductSelectTest extends TestCase
                 $this->assertStringContainsString('data-shrang-select hidden tabindex="-1" aria-hidden="true"', $select);
                 $count++;
                 if ($path === 'create/index') continue; // Full Create fixture comes from SharedInteractionTest.
-                $html = Blade::render($select, ['user' => new User(['preferred_language' => 'en', 'locale' => 'fa_ir']), 'filters' => []]);
+                $html = Blade::render($select, ['user' => new User(['preferred_language' => 'en', 'locale' => 'fa_ir']), 'filters' => [], 'songLanguages' => app(\App\Services\LanguageService::class)->generationLanguages()]);
                 $forms .= '<form data-page="'.$path.'" id="other-'.($count-5).'" action="/never-send" method="post"><label>Product field</label>'.$html.'<button type="submit">Submit</button><button type="reset">Reset</button></form>';
             }
         }
@@ -37,6 +39,7 @@ class ProductSelectTest extends TestCase
     public function test_full_product_page_fixtures_keep_one_shared_dropdown_script(): void
     {
         Http::preventStrayRequests();
+        $this->rebuildIsolatedMediaSchema();
         $user = new User(['name' => 'Synthetic User', 'email' => 'synthetic@example.test', 'role' => 'user',
             'locale' => 'en', 'preferred_language' => 'en', 'credit_balance' => 28]);
         $user->created_at = now();
@@ -44,7 +47,10 @@ class ProductSelectTest extends TestCase
         view()->share('errors', new \Illuminate\Support\ViewErrorBag());
         $data = ['user' => $user, 'googleConnected' => false, 'songSpendable' => 28, 'locale' => 'en',
             'direction' => 'ltr', 'isRtl' => false, 'filters' => [],
+            'songLanguages' => app(\App\Services\LanguageService::class)->generationLanguages(),
             'clips' => new \Illuminate\Pagination\LengthAwarePaginator([], 0, 12)];
+        $directory = sys_get_temp_dir().'/shrang-interaction-fixtures';
+        if (! is_dir($directory)) mkdir($directory, 0700, true);
         foreach (['account' => 'pages.account.index', 'discover' => 'pages.discover.index', 'support' => 'pages.static.support'] as $name => $view) {
             $html = view($view, $data)->render();
             $this->assertSame(1, substr_count($html, '/js/shrang-select.js'));

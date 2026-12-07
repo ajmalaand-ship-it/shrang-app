@@ -31,10 +31,10 @@
 .studio-hero__visual--cover-moved {display:none;}
 .studio-hero:has(> .studio-hero__visual--cover-moved) {grid-template-columns:minmax(0,1fr);}
 
-.studio-song-covers [data-cover-ready],
-.studio-song-covers [data-cover-failed] { text-align:center; }
+.song-studio [data-cover-ready],
+.song-studio [data-cover-failed] { text-align:center; }
 @media (prefers-reduced-motion: no-preference) {
-    .studio-song-covers [data-cover-shimmer]::after {
+    .studio-song-covers__art [data-cover-shimmer]::after {
         content:""; position:absolute; inset:0; pointer-events:none;
         background:linear-gradient(105deg,transparent 32%,color-mix(in srgb,var(--sh-text) 9%,transparent) 50%,transparent 68%);
         transform:translateX(-100%); animation:studio-cover-shimmer 2.4s ease-in-out infinite;

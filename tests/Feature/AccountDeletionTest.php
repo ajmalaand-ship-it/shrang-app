@@ -725,7 +725,7 @@ class AccountDeletionTest extends TestCase
         $this->assertSame('committed', $reservation->fresh()->status);
         $this->assertSame(100, $txn->fresh()->amount);
         $this->assertNull(DB::table('ai_usage_logs')->value('user_id'));
-        $this->assertSame('account.updated', DB::table('audit_logs')->value('action'));
+        $this->assertDatabaseHas('audit_logs', ['action' => 'account.updated', 'target_id' => $reference]);
         $retained = json_encode([DB::table('payment_orders')->get(), DB::table('credit_transactions')->get(), DB::table('credit_reservations')->get(), DB::table('audit_logs')->get(), DB::table('account_deletions')->get()]);
         foreach ([$user->email, $user->name, 'Synthetic private lyrics'] as $private) {
             $this->assertStringNotContainsString($private, $retained);

@@ -74,7 +74,7 @@ class MediaDeliveryAuthorizationTest extends TestCase
         $response->assertHeader('content-type', 'audio/mpeg');
         $cache = (string) $response->headers->get('cache-control');
         $this->assertStringContainsString('public', $cache);
-        $this->assertStringContainsString('max-age=86400', $cache);
+        $this->assertStringContainsString('max-age=0', $cache);
     }
 
     public function test_owner_and_public_range_playback_return_correct_partial_content(): void
@@ -149,6 +149,9 @@ class MediaDeliveryAuthorizationTest extends TestCase
             'slug' => 'media-delivery-'.str_replace(['/', '.'], '-', $storageKey),
             'allow_download' => $allowDownload,
         ]);
+        if ($visibility === 'public') {
+            $this->placeOnDiscover($clip);
+        }
         $disk = $visibility === 'public' ? 'public' : 'media_private';
         Storage::disk($disk)->put($storageKey, 'synthetic-media-bytes');
         $asset = MediaAsset::create([

@@ -25,7 +25,9 @@ final class CreateV2Test extends TestCase
         });
         AdminSetting::create(['key'=>'credit_cost_song','value'=>'10','cast'=>'int','group'=>'credits']);
         AdminSetting::create(['key'=>'credit_cost_bed','value'=>'5','cast'=>'int','group'=>'credits']);
-        Http::fake(['*'=>Http::response(['status'=>1])]);
+        config(['analytics.posthog_token' => 'synthetic-create-test', 'analytics.posthog_host' => 'https://analytics.test']);
+        Http::preventStrayRequests();
+        Http::fake(['https://analytics.test/*'=>Http::response(['status'=>1])]);
     }
     public function test_flag_defaults_off_for_users_but_admin_always_sees_v2(): void
     {
@@ -41,7 +43,8 @@ final class CreateV2Test extends TestCase
         $dom = new \DOMDocument(); @$dom->loadHTML($response->getContent()); $xpath = new \DOMXPath($dom);
         self::assertSame(1, $xpath->query('//*[@id="create-v2"]//form')->length);
         self::assertSame(6, $xpath->query('//*[@id="create-v2-wizard"]/section[@data-step]')->length);
-        self::assertSame(5, $xpath->query('//*[@data-edit-step]')->length);
+        self::assertSame(5, $xpath->query('//*[@data-step="6"]//*[@data-edit-step]')->length);
+        self::assertSame(1, $xpath->query('//*[@data-step="2"]//*[@data-edit-step="1"]')->length);
         self::assertSame(0, $xpath->query('//*[@data-language-choice]')->length);
         self::assertSame(1, $xpath->query('//*[@id="create-v2-selected-language"]')->length);
         self::assertSame(3, $xpath->query('//input[@name="voice"]')->length);
@@ -213,7 +216,7 @@ final class CreateV2Test extends TestCase
         $user = User::factory()->create(['credit_balance' => 20, 'is_active' => true, 'role' => 'user']);
         $v1 = $this->actingAs($user)->get(route('create', ['lang' => 'en']))->assertOk();
         foreach (['de', 'es', 'fr', 'pt', 'ja', 'ko'] as $code) {
-            $v1->assertDontSee('value="'.$code.'"', false);
+            $v1->assertSee('value="'.$code.'"', false);
         }
     }
 
@@ -264,7 +267,7 @@ final class CreateV2Test extends TestCase
         if ($role === 'user') {
             AdminSetting::create(['key' => AdminSettingsService::CREATE_V2_KEY, 'value' => '1', 'cast' => 'bool', 'group' => 'generation']);
         }
-        $user = User::factory()->create(['credit_balance' => 20, 'is_active' => true, 'role' => $role, 'locale' => $saved, 'preferred_language' => 'en']);
+        $user = User::factory()->create(['credit_balance' => 20, 'is_active' => true, 'role' => $role, 'locale' => $saved, 'preferred_language' => $interface]);
         $response = $this->actingAs($user)->get(route('create', ['lang' => $interface]))->assertOk();
         $dom = new \DOMDocument();
         @$dom->loadHTML($response->getContent());

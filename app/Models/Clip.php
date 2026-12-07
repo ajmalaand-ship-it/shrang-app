@@ -119,6 +119,14 @@ class Clip extends Model
         });
     }
 
+    public function reelPreventsAudioRemake(): bool
+    {
+        return $this->mediaAssets()->where('type', 'reel_video')->where('is_primary', true)
+            ->where('lifecycle_status', 'ready')->where('is_temp', false)->exists()
+            || $this->generationJobs()->where('job_class', \App\Jobs\GenerateReelJob::class)
+                ->whereIn('status', ['pending', 'running'])->exists();
+    }
+
     public function filesUnavailable(): bool
     {
         return $this->file_expiry_started_at !== null || $this->files_expired_at !== null;

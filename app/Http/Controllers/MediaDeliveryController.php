@@ -21,7 +21,7 @@ class MediaDeliveryController extends Controller
         $storageKey = $this->normalizedStorageKey($path);
 
         $asset = MediaAsset::query()
-            ->with('clip:id,user_id,status,visibility,allow_download,moderation_status,file_expiry_started_at,files_expired_at')
+            ->with('clip:id,user_id,language,status,visibility,allow_download,moderation_status,file_expiry_started_at,files_expired_at')
             ->where('storage_key', $storageKey)
             ->whereIn('storage_disk', [config('media.public_disk'), config('media.private_disk')])
             ->where('is_temp', false)
@@ -31,15 +31,9 @@ class MediaDeliveryController extends Controller
         return $this->respond($request, $asset);
     }
 
-    public function shared(Request $request, string $share_token, string $asset, \App\Services\ClipShareService $shares): BinaryFileResponse|Response
+    public function shared(): Response
     {
-        $clip = $shares->resolve($share_token);
-        $asset = MediaAsset::with('clip')->whereKey($asset)->where('clip_id', $clip->id)
-            ->whereIn('storage_disk', [config('media.public_disk'), config('media.private_disk')])
-            ->whereIn('type', ['song_audio', 'bed_audio', 'uploaded_audio', 'cover_image', 'reel_video'])
-            ->where('is_temp', false)->where('lifecycle_status', 'ready')->firstOrFail();
-
-        return $this->respond($request, $asset, true);
+        return response('', 404)->withHeaders(['X-Robots-Tag' => 'noindex', 'Cache-Control' => 'private, no-store']);
     }
 
     public function showcase(Request $request, MediaAsset $asset): BinaryFileResponse|Response
@@ -65,20 +59,20 @@ class MediaDeliveryController extends Controller
         return $this->respond($request, $asset, preview: true);
     }
 
-    private function respond(Request $request, MediaAsset $asset, bool $shared = false, bool $preview = false): BinaryFileResponse|Response
+    private function respond(Request $request, MediaAsset $asset, bool $preview = false): BinaryFileResponse|Response
     {
         $storageKey = $this->normalizedStorageKey((string) $asset->storage_key);
         $clip = $asset->clip;
         abort_if($clip?->filesUnavailable(), 404);
-        $isReadyPublic = $clip?->visibility === 'public' && $clip->status === 'ready' && $clip->moderation_status === 'active';
-        $isPrivateOwner = $clip?->visibility === 'private'
-            && $request->user()?->getAuthIdentifier() === $clip->user_id;
-        $isModeratedOwner = $clip?->moderation_status === 'hidden'
-            && $request->user()?->getAuthIdentifier() === $clip->user_id;
+        $isReadyPublic = $clip?->visibility === 'public' && $clip->status === 'ready' && $clip->moderation_status === 'active'
+            && $asset->is_primary
+            && in_array($asset->type, ['cover_image', 'song_audio', 'bed_audio', 'uploaded_audio', 'reel_video'], true)
+            && app(\App\Services\DiscoverService::class)->isInShowcase($clip);
+        $isOwner = $clip && $request->user()?->getAuthIdentifier() === $clip->user_id;
 
-        abort_unless($preview || $shared || $isReadyPublic || $isPrivateOwner || $isModeratedOwner, 404);
+        abort_unless($preview || $isReadyPublic || $isOwner, 404);
 
-        if (! $preview && ! $shared && ($isPrivateOwner || $isModeratedOwner) && $restriction = $this->verificationAccess->restrictionResponse($request)) {
+        if (! $preview && ! $isReadyPublic && $isOwner && $restriction = $this->verificationAccess->restrictionResponse($request)) {
             return $restriction;
         }
 
@@ -92,11 +86,11 @@ class MediaDeliveryController extends Controller
             'Content-Type' => $asset->mime_type ?: 'application/octet-stream',
             'X-Content-Type-Options' => 'nosniff',
             'Accept-Ranges' => 'bytes',
-            'Pragma' => $isReadyPublic && ! $shared && ! $preview ? '' : 'no-cache',
+            'Pragma' => $isReadyPublic && ! $preview ? '' : 'no-cache',
         ]);
-        if ($isReadyPublic && ! $shared && ! $preview) {
+        if ($isReadyPublic && ! $preview) {
             $response->setPublic();
-            $response->setMaxAge(86400);
+            $response->setMaxAge(0);
             $response->headers->addCacheControlDirective('must-revalidate');
         } else {
             $response->setPrivate();
@@ -105,7 +99,7 @@ class MediaDeliveryController extends Controller
             $response->headers->addCacheControlDirective('no-cache');
             $response->headers->addCacheControlDirective('must-revalidate');
         }
-        if ($shared || $preview) {
+        if ($preview || ! $isReadyPublic) {
             $response->headers->set('X-Robots-Tag', 'noindex');
             $response->headers->set('Referrer-Policy', 'no-referrer');
         }

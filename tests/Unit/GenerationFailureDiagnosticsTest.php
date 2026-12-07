@@ -22,7 +22,7 @@ final class GenerationFailureDiagnosticsTest extends TestCase
             'redis' => [[], 'Redis connection refused', 'redis_unavailable'],
             'storage' => [[], 'Storage write failed', 'storage_error'],
             'worker killed' => [[], 'Job has been attempted too many times (max attempts)', 'worker_killed'],
-            'unknown' => [[], 'unexpected condition', 'unknown'],
+            'unknown' => [[], 'unexpected condition', 'unexpected_error'],
         ];
     }
 

@@ -27,6 +27,7 @@ final class AdminClipIndexTest extends TestCase
         self::assertSame(':memory:', config('database.connections.sqlite.database'));
         Schema::dropAllTables();
         $this->createSchema();
+        (require database_path('migrations/2026_05_24_133852_create_admin_settings_table.php'))->up();
     }
 
     public function test_index_is_admin_only_read_only_and_publication_routes_are_admin_only(): void
@@ -46,7 +47,7 @@ final class AdminClipIndexTest extends TestCase
         $this->actingAs($admin)->get(route('admin.clips.index'))
             ->assertOk()
             ->assertSee(route('admin.clips.index'))
-            ->assertSeeInOrder(['Content', 'Clips', 'Homepage / Discover']);
+            ->assertSeeInOrder(['Content', 'Clips', 'Showcase']);
         $this->actingAs($user)->get(route('admin.clips.index'))->assertForbidden();
     }
 
@@ -159,6 +160,7 @@ final class AdminClipIndexTest extends TestCase
             $clip = $this->clip($admin, 'Small '.$index, 'failed', 'private', 'small-'.$index);
             $this->job($clip, GenerateSongJob::class, 'failed', now()->subMinutes($index));
         }
+        $this->actingAs($admin)->get(route('admin.clips.index'))->assertOk(); // Prime view settings before measuring page size.
         $small = $this->measuredRequest($admin);
 
         foreach (range(6, 105) as $index) {
@@ -168,7 +170,7 @@ final class AdminClipIndexTest extends TestCase
         $large = $this->measuredRequest($admin);
 
         self::assertSame($small['count'], $large['count']);
-        self::assertSame(5, $large['count']);
+        self::assertSame(6, $large['count']); // Includes the shared sidebar schema check.
         self::assertSame([], array_values(array_filter($large['sql'], fn (string $sql) => str_contains($sql, 'ai_usage_logs') || str_contains($sql, 'credit_'))));
         self::assertSame([], array_values(array_filter($large['sql'], fn (string $sql) => preg_match('/^\s*(insert|update|delete|replace|alter|create|drop|truncate)\b/i', $sql) === 1)));
         Queue::assertNothingPushed();

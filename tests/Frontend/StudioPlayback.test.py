@@ -22,11 +22,11 @@ results = []
 with sync_playwright() as p:
     browser = p.chromium.launch(executable_path=os.environ.get('SHRANG_BROWSER_EXECUTABLE', '/root/.cache/ms-playwright/chromium_headless_shell-1223/chrome-headless-shell-linux64/chrome-headless-shell'), headless=True, args=['--no-sandbox', '--disable-gpu'])
     for width in [390, 1440]:
-        for kind in ['studio', 'public', 'share']:
+        for kind in ['studio', 'public']:
             if selection:
-                path = {'studio':'/studio/'+selection['studio'], 'public':'/player/'+selection['public'], 'share':'/s/'+selection['share']}[kind]
+                path = {'studio':'/studio/'+selection['studio'], 'public':'/player/'+selection['public']}[kind]
             else:
-                path = {'studio':'/studio/synthetic', 'public':'/player/synthetic', 'share':'/s/'+'a'*24}[kind]
+                path = {'studio':'/studio/synthetic', 'public':'/player/synthetic'}[kind]
             context = browser.new_context(viewport={'width':width, 'height':940})
             page = context.new_page()
             errors, media = [], []
@@ -54,26 +54,25 @@ with sync_playwright() as p:
                     r.fulfill(status=status, headers={k:v for k,v in headers.items() if k.lower() not in ['connection','transfer-encoding','content-length']}, body=body);return
                 if u.path == path:
                     r.fulfill(status=200, content_type='text/html', body=(args.fixtures/(kind+'.html')).read_text());return
-                if u.path.startswith(('/storage/', '/s/')):
+                if u.path.startswith('/storage/'):
                     body = (args.fixtures/'audio.mp3').read_bytes()
                     media.append({'status':206,'content_type':'audio/mpeg'})
                     r.fulfill(status=206, headers={'Content-Type':'audio/mpeg','Accept-Ranges':'bytes','Content-Range':f'bytes 0-{len(body)-1}/{len(body)}'}, body=body);return
                 r.fulfill(status=200, body='')
             page.route('**/*', route)
             page.goto('https://shrang.com'+path, wait_until='domcontentloaded')
-            prefix = 'studio' if kind == 'studio' else 'pub'
-            audio = page.locator('#'+prefix+'Audio')
+            audio = page.locator('#studioAudio')
+            controls = page.locator('[data-media-controls="studioAudio"]')
             audio.wait_for(state='attached')
-            page.wait_for_function('(id)=>{const a=document.getElementById(id);return a && a.readyState>=1 && Number.isFinite(a.duration) && a.duration>0}', arg=prefix+'Audio')
-            assert audio.evaluate('a=>!!a.currentSrc && (!!a.getAttribute("src") || !!a.querySelector("source")?.getAttribute("src"))')
-            time = page.locator('#'+prefix+'Time')
-            expect(time).not_to_have_text('0:00 / 0:00')
-            page.locator('#'+prefix+'PlayBtn').click()
-            page.wait_for_function('(id)=>{const a=document.getElementById(id);return !a.paused && a.currentTime>1.2}', arg=prefix+'Audio')
-            expect(time).not_to_have_text(re.compile(r'^0:00 /'))
+            page.wait_for_function("document.getElementById('studioAudio').duration > 0")
+            controls.get_by_role('slider').press('ArrowRight')
+            assert audio.evaluate('item => item.currentTime > 0')
+            controls.get_by_role('button',name='Back 10 seconds').click()
+            controls.get_by_role('button',name='Play',exact=True).click()
+            page.wait_for_function("!document.getElementById('studioAudio').paused && document.getElementById('studioAudio').currentTime > 1.2")
             metrics = audio.evaluate('a=>({playing:!a.paused,current_time:a.currentTime,duration:a.duration})')
-            page.locator('#'+prefix+'PlayBtn').click()
-            expect(page.locator('#'+prefix+'PlayBtn')).to_have_attribute('aria-label','Play')
+            controls.get_by_role('button',name='Pause',exact=True).click()
+            expect(controls.get_by_role('button',name='Play',exact=True)).to_be_visible()
             assert audio.evaluate('a=>a.paused')
             assert media and all(m['status'] in [200,206] and m['content_type'].startswith('audio/') for m in media)
             assert not errors, {'kind':kind,'width':width,'errors':errors}

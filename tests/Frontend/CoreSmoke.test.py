@@ -51,7 +51,14 @@ with sync_playwright() as p:
                 results.append({'width':width,'item':name,'result':'PASS'})
                 print(f'PASS {width}: {name}',flush=True)
             except Exception as e:
-                reason=re.sub(r'https?://\S+','[url]',str(e).splitlines()[0])[:250]
+                details = str(e).splitlines() or [type(e).__name__]
+                locator = next((line.strip() for line in details if 'locator(' in line or 'get_by_role(' in line), '')
+                obstruction = next((line.strip() for line in details if 'intercepts pointer events' in line), '')
+                reason=re.sub(r'https?://\S+','[url]',details[0] + ' ' + locator + ' ' + obstruction)[:400]
+                if 'cover → progress' in name:
+                    diagnostic = page.locator('[data-cover-submit]')
+                    if diagnostic.count():
+                        reason += ' [New cover: ' + diagnostic.evaluate("el => JSON.stringify({hidden:el.hidden,disabled:el.disabled})") + ']'
                 if page.locator('#shrang-progress').count():
                     reason += ' [progress: '+page.locator('[data-title]').inner_text()+']'
                 results.append({'width':width,'item':name,'result':'FAIL','reason':reason})
@@ -225,7 +232,7 @@ with sync_playwright() as p:
                 assert metrics['lineHeight'] >= 1.69
                 expect(content.locator('li').first).to_be_visible()
                 if name in ['terms','privacy']:
-                    expect(content).to_contain_text('Last updated: December 2026')
+                    expect(content).to_contain_text('Last updated: December 7, 2026' if name == 'terms' else 'Last updated: December 2026')
                 if name == 'privacy':
                     expect(cards.nth(1)).to_contain_text('Shrang staff may view and listen to your creations, including private ones')
             elif name == 'help':
@@ -391,7 +398,7 @@ with sync_playwright() as p:
             expect(placeholder.locator('[data-cover-placeholder-label]')).to_have_text('Making your cover…')
             expect(placeholder.locator('[data-cover-placeholder-label]')).to_be_visible()
             expect(placeholder).to_have_attribute('data-cover-shimmer', '')
-            expect(widget.locator('[data-new-cover]').first).to_be_hidden()
+            expect(widget.locator('[data-new-cover-form]')).to_have_attribute('hidden', '')
             expect(widget.locator('[data-cover-history]')).to_have_attribute('hidden', '')
             pending_html = page.content() if width == 390 else None
             origin = page.url
@@ -403,7 +410,6 @@ with sync_playwright() as p:
             page.evaluate('window.studioBeforeCover = true')
             expect(selected).to_be_visible(timeout=15000)
             expect(widget.locator('[data-cover-ready]')).to_have_text('Cover ready')
-            expect(page.locator('[data-cover-asset-card] .studio-asset-card__status')).to_have_text('Generated')
             expect(selected).to_have_css('animation-name', 'studio-cover-fade')
             assert page.evaluate('window.studioBeforeCover === true'), 'Studio reloaded while the cover was arriving'
             if width == 390:
@@ -420,88 +426,160 @@ with sync_playwright() as p:
                     }}))
                     failed.goto(origin)
                     expect(failed.locator('[data-cover-failed]')).to_have_text("Cover couldn't be made — tap New cover to try again")
+                    failed.locator('[data-change-card="studio-cover"]').click()
                     retry = failed.locator('[data-free-cover]')
                     expect(retry.get_by_role('button', name='New cover')).to_be_visible()
                     expect(retry).to_have_attribute('action', re.compile(r'/cover/automatic$'))
                 finally:
                     failed.close()
         item('progress ready + automatic Studio open before cover',open_while_cover_pending)
-        def play(target=page,prefix='studio'):
-            audio=target.locator('#'+prefix+'Audio')
-            target.wait_for_function('(id)=>{const a=document.getElementById(id);return a && a.readyState>=1 && a.duration>0}',arg=prefix+'Audio')
-            target.locator('#'+prefix+'PlayBtn').click()
-            target.wait_for_function('(id)=>{const a=document.getElementById(id);return !a.paused && a.currentTime>1.2}',arg=prefix+'Audio')
-            expect(target.locator('#'+prefix+'Time')).not_to_have_text(re.compile(r'^0:00 /'))
-            target.locator('#'+prefix+'PlayBtn').click()
-            target.wait_for_function('(id) => document.getElementById(id).paused', arg=prefix+'Audio')
-            expect(target.locator('#'+prefix+'PlayBtn')).to_have_attribute('aria-label','Play')
-        item('Studio play/time/duration/pause',play)
+        def play(target=page):
+            audio = target.locator('#studioAudio')
+            controls = target.locator('[data-media-controls="studioAudio"]')
+            seek = controls.get_by_role('slider')
+            target.wait_for_function("document.getElementById('studioAudio')?.duration > 0")
+            assert seek.evaluate("el => getComputedStyle(el).direction") == 'ltr'
+            if width == 390:
+                seek.scroll_into_view_if_needed()
+                box = seek.bounding_box()
+                touch = context.new_cdp_session(target)
+                touch.send('Input.dispatchTouchEvent', {
+                    'type':'touchStart', 'touchPoints':[{'x':box['x'] + box['width'] / 2, 'y':box['y'] + box['height'] / 2}],
+                })
+                touch.send('Input.dispatchTouchEvent', {'type':'touchEnd', 'touchPoints':[]})
+                touch.detach()
+                assert audio.evaluate('a => a.currentTime > 0 && a.currentTime < a.duration')
+            seek.click(position={'x': 20, 'y': 10})
+            seek.press('ArrowRight')
+            assert audio.evaluate('a => a.currentTime === a.duration')
+            controls.get_by_role('button', name='Back 10 seconds').click()
+            assert audio.evaluate('a => a.currentTime < a.duration')
+            controls.get_by_role('button', name='Play', exact=True).click()
+            target.wait_for_function("!document.getElementById('studioAudio').paused")
+            controls.get_by_role('button', name='Pause', exact=True).click()
+            target.wait_for_function("document.getElementById('studioAudio').paused")
+        item('Studio song playback and keyboard seeking', play)
+
         def download():
             with page.expect_download() as event:
-                page.get_by_role('link',name=re.compile('Download MP3')).click()
+                page.get_by_role('link',name='Download song (MP3)', exact=True).click()
             result=event.value
             assert result.failure() is None
             file=result.path();assert file and file.stat().st_size>1000
-        item('Download MP3',download)
-        def copy():
-            page.get_by_role('button',name='Copy Link',exact=True).click()
-            expect(page.get_by_role('button',name='Copied!',exact=True)).to_be_visible()
-            state['share']=page.evaluate('window.smokeClipboard.at(-1)')
-            assert urlsplit(state['share']).path.startswith('/s/')
-        item('Copy Link',copy)
-        def open_player():
-            with page.expect_popup() as opened:
-                page.get_by_role('button',name='Open Player',exact=True).click()
-            popup=opened.value;popup.wait_for_load_state('domcontentloaded')
-            expect(popup.locator('#pubPlayBtn')).to_be_visible()
-            play(popup,'pub');popup.close()
-        item('Open Player',open_player)
-        def shared():
-            # New browser context proves logged-out token access, not an owner-session fallback.
-            guest=browser.new_context(viewport={'width':width,'height':1000});guest.route('**/*',outbound);guest.on('page',attach)
-            target=guest.new_page();response=target.goto(args.origin+'/account',wait_until='domcontentloaded');assert response.status==200
-            assert urlsplit(target.url).path=='/login', 'Guest context must be logged out'
-            response=target.goto(state['share'],wait_until='domcontentloaded');assert response.status==200
-            play(target,'pub')
-            page.get_by_role('button', name='Stop sharing', exact=True).click()
-            expect(page.get_by_role('dialog')).to_contain_text('Stop sharing this song? The current link will stop working.')
-            page.get_by_role('button', name='Confirm', exact=True).click()
-            expect(page.get_by_text('Sharing stopped.', exact=True)).to_be_visible()
-            expect(page.get_by_role('button', name='Stop sharing', exact=True)).to_be_hidden()
-            revoked = guest.request.get(state['share'])
-            assert revoked.status == 404 and 'This song is no longer shared' in revoked.text()
-            page.get_by_role('button', name='Copy Link', exact=True).click()
-            expect(page.get_by_role('button', name='Copied!', exact=True)).to_be_visible()
-            new_share = page.evaluate('window.smokeClipboard.at(-1)')
-            assert new_share != state['share'] and guest.request.get(new_share).status == 200
+        item('Download song (MP3)',download)
+
+        def rename_and_copy():
+            page.get_by_role('button', name='Rename song', exact=True).click()
+            renamed = 'د ستورو سندره' if width == 390 else title
+            page.locator('#song-title').fill(renamed)
+            page.locator('#song-title-form').get_by_role('button', name='Save Name').click()
+            expect(page.locator('h1')).to_have_text(renamed)
+            page.get_by_role('button',name='Copy lyrics',exact=True).click()
+            expect(page.locator('[data-lyrics-copied]')).to_be_visible()
+            assert 'A synthetic song' in page.evaluate('window.smokeClipboard.at(-1)')
+            page.get_by_role('button', name='Reel', exact=True).click()
+            expect(page.get_by_role('heading',name='No reel yet')).to_be_visible()
+            expect(page.get_by_role('link',name='Make a reel · Free')).to_have_count(1)
+            expect(page.locator('[data-song-action]')).to_be_hidden()
+            page.locator('#song-panel').evaluate("el => el.setAttribute('dir', 'rtl')")
+            assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+            page.evaluate("window.scrollTo({top:0, behavior:'instant'})")
+            page.screenshot(path=str(Path(os.environ['SHRANG_CORE_SMOKE_LOG']).parent / f'studio-without-reel-{width}.png'),full_page=True)
+            page.get_by_role('button', name='Song', exact=True).click()
+        item('Rename in Studio, copy lyrics and empty reel tab',rename_and_copy)
+
+        def private_studio():
+            guest = browser.new_context(viewport={'width':width,'height':1000})
+            guest.route('**/*',outbound); guest.on('page',attach)
+            target = guest.new_page()
+            target.goto(args.origin + state['studio'])
+            assert urlsplit(target.url).path == '/login'
+            audio_url = page.locator('#studioAudio').get_attribute('src')
+            assert guest.request.get(audio_url).status == 404
             guest.close()
-        item('logged-out /s/{token} playback; Stop sharing and re-share',shared)
+        item('Studio and private song file require the owner',private_studio)
+
+        def retired_links():
+            legacy_context = browser.new_context(viewport={'width':width, 'height':1000})
+            legacy_context.route('**/*',outbound)
+            target = legacy_context.new_page()
+            response = target.goto(args.origin + '/s/01234567890123456789abcd')
+            assert response.status == 404 and response.headers['x-robots-tag'] == 'noindex'
+            expect(target.get_by_role('heading', name='This song is no longer shared here.')).to_be_visible()
+            expect(target.get_by_role('link', name='Create your own song')).to_have_attribute('href', re.compile('/create$'))
+            assert target.locator('audio, video').count() == 0
+            target.screenshot(path=str(Path(os.environ['SHRANG_CORE_SMOKE_LOG']).parent / f'studio-old-link-{width}.png'))
+            assert target.goto(args.origin + '/player/unlisted-song').status == 404
+            expect(target.get_by_role('heading', name='This song is no longer shared here.')).to_be_visible()
+            legacy_context.close()
+            expect(page.get_by_role('button',name='Copy Link',exact=True)).to_have_count(0)
+            expect(page.get_by_role('button',name='Open Player',exact=True)).to_have_count(0)
+        item('Old share and non-Showcase player URLs show a private, noindex 404',retired_links)
+        def open_change_card(panel_id):
+            card = page.locator(f'[data-change-card="{panel_id}"]')
+            expect(card).to_be_visible()
+            card.evaluate("button => button.scrollIntoView({block:'center'})")
+            if card.get_attribute('aria-expanded') != 'true':
+                card.click()
+            expect(card).to_have_attribute('aria-expanded', 'true')
+            expect(page.locator('[data-change-panel]:visible')).to_have_count(1)
+            expect(page.locator(f'#{panel_id}')).to_be_visible()
+            return card
+
+        def studio_picture(name):
+            output = Path(os.environ['SHRANG_CORE_SMOKE_LOG']).parent
+            page.evaluate("window.scrollTo({top:0, behavior:'instant'})")
+            page.screenshot(path=str(output / f'studio-{name}-{width}.png'), full_page=True)
+
         def regenerate():
-            page.locator('.studio-hero__secondary-grid a[href="#studio-audio-regenerate"]').click()
-            page.locator('#audio-regeneration-open').click()
+            version = open_change_card('studio-audio-regenerate')
+            expect(version).to_contain_text('Same lyrics, new music')
+            expect(version).to_contain_text('6 credits')
+            cards = [card.bounding_box() for card in page.locator('[data-change-card]').all()]
+            assert abs(cards[0]['width'] - cards[1]['width']) < 1
+            if width == 390:
+                assert cards[0]['y'] + cards[0]['height'] <= cards[1]['y']
+            else:
+                assert abs(cards[0]['y'] - cards[1]['y']) < 1 and abs(cards[0]['height'] - cards[1]['height']) < 1
+            secondary = page.get_by_role('link', name='Download song (MP3)')
+            expect(secondary).to_have_css('color', 'rgb(245, 240, 232)')
+            assert secondary.bounding_box()['height'] >= 48
+            expect(page.locator('#studio-main-asset')).to_contain_text('30 seconds')
+            studio_picture('new-version-open')
+            regen_submit = page.locator('#audio-regeneration-open')
+            regen_submit.evaluate("button => button.scrollIntoView({block:'center'})")
+            regen_submit.click()
             page.locator('#audio-regeneration-dialog button[type=submit]').click()
             page.wait_for_url('**/progress/*')
             expect(page.locator('#shrang-progress')).to_be_visible()
             ready()
             play()
-            expect(page.locator('[data-cover-working]')).to_be_hidden(timeout=15000)
         item('regenerate audio → progress → ready',regenerate)
         def cover():
-            page.screenshot(path=str(Path(os.environ['SHRANG_CORE_SMOKE_LOG']).parent / f'studio-cover-{width}.png'),full_page=True)
+            open_change_card('studio-audio-regenerate')
+            cover_card = open_change_card('studio-cover')
+            expect(cover_card).to_contain_text('Paint another one or upload yours')
+            expect(cover_card).to_contain_text('3 credits')
+            expect(page.locator('#studio-audio-regenerate')).to_be_hidden()
+            expect(page.locator('[data-cover-advanced] > summary')).to_have_text('Upload a cover')
+            page.locator('[data-cover-advanced] > summary').click()
+            studio_picture('new-cover-open')
+            cover_submit = page.locator('[data-cover-submit]')
+            expect(cover_submit).to_be_visible(timeout=20000)
+            expect(cover_submit).to_be_enabled(timeout=20000)
+            expect(page.locator('[data-selected-cover]')).to_be_visible()
             old_cover = page.locator('[data-selected-cover]').get_attribute('src')
-            page.locator('[data-new-cover]').first.click()
-            expect(page.locator('[data-cover-submit]')).to_be_enabled()
-            page.screenshot(path=str(Path(os.environ['SHRANG_CORE_SMOKE_LOG']).parent / f'cover-sheet-{width}.png'))
-            page.locator('[data-new-cover-form] button[type=submit]').click()
+            cover_submit.evaluate("button => button.scrollIntoView({block:'center'})")
+            cover_submit.click()
             page.wait_for_url('**/progress/*')
             expect(page.locator('#shrang-progress')).to_be_visible()
             ready()
-            assert urlsplit(page.url).fragment=='studio-cover'
+            assert urlsplit(page.url).fragment=='studio-cover', 'Cover progress did not return to the cover options'
             expect(page.locator('[data-cover-candidate]')).to_be_visible()
-            assert page.locator('[data-selected-cover]').get_attribute('src') == old_cover
+            assert page.locator('[data-selected-cover]').get_attribute('src') == old_cover, 'The selected cover changed before choosing a replacement'
             page.locator('[data-cover-candidate] form').last.locator('button').click()
             expect(page.locator('[data-cover-candidate]')).to_be_hidden()
-            assert page.locator('[data-selected-cover]').get_attribute('src') == old_cover
+            assert page.locator('[data-selected-cover]').get_attribute('src') == old_cover, 'The selected cover changed before choosing a replacement'
             advanced = page.locator('[data-cover-advanced]')
             expect(advanced).not_to_have_attribute('open', '')
             expect(advanced.locator('[data-cover-history] summary')).to_be_hidden()
@@ -509,104 +587,120 @@ with sync_playwright() as p:
             advanced.locator('[data-cover-history] summary').click()
             page.locator('[data-cover-history-list] form').first.locator('button').click()
             expect(page.locator('[data-selected-cover]')).to_be_visible()
-            assert page.locator('[data-selected-cover]').get_attribute('src') != old_cover
+            assert page.locator('[data-selected-cover]').get_attribute('src') != old_cover, 'Choosing the replacement did not update the selected cover'
             old_cover = page.locator('[data-selected-cover]').get_attribute('src')
-            page.locator('[data-new-cover]').first.click()
-            expect(page.locator('[data-cover-submit]')).to_be_enabled()
-            page.locator('[data-new-cover-form] button[type=submit]').click()
+            open_change_card('studio-cover')
+            expect(cover_submit).to_be_enabled(timeout=20000)
+            cover_submit.evaluate("button => button.scrollIntoView({block:'center'})")
+            cover_submit.click()
             page.wait_for_url('**/progress/*'); ready()
             expect(page.locator('[data-cover-candidate]')).to_be_visible()
-            assert page.locator('[data-selected-cover]').get_attribute('src') == old_cover
+            assert page.locator('[data-selected-cover]').get_attribute('src') == old_cover, 'The selected cover changed before choosing a replacement'
             page.screenshot(path=str(Path(os.environ['SHRANG_CORE_SMOKE_LOG']).parent / f'cover-candidate-{width}.png'),full_page=True)
             page.locator('[data-cover-candidate] form').first.locator('button').click()
-            assert page.locator('[data-selected-cover]').get_attribute('src') != old_cover
+            assert page.locator('[data-selected-cover]').get_attribute('src') != old_cover, 'Choosing the replacement did not update the selected cover'
             play()
         item('cover → progress → candidate; Use new / Keep old / history; playback',cover)
         def reel():
-            page.locator('.studio-hero__actions a[href="#studio-reel-creation"]').first.click()
+            page.locator('[data-song-action]').click()
             page.locator('#studio-reel-creation form[action$="/reel"] button[type=submit]').first.click()
             page.wait_for_url('**/progress/*')
             expect(page.locator('#shrang-progress')).to_be_visible()
             ready()
-            assert urlsplit(page.url).fragment=='studio-reel-player'
-            fullscreen = page.get_by_role('button', name='Full screen', exact=True)
-            video = page.locator('#studioReelVideo')
-            play_button = page.locator('#studioReelPlayBtn')
-            progress = page.locator('.studio-reel-progress-wrap')
+            expect(page.locator('#audio-regeneration-open')).to_have_count(0)
+            expect(page.get_by_role('link', name='Download reel')).to_be_visible()
+            reel_card = open_change_card('studio-reel-creation')
+            expect(reel_card).to_contain_text('Pick a style or use your own video')
+            expect(reel_card).to_contain_text('Free')
+            expect(page.locator('#studio-reel-creation')).to_contain_text('10 reels per day')
+            expect(page.locator('#studio-reel-creation')).to_contain_text('Name on the reel')
+            expect(page.locator('#studio-reel-creation')).to_contain_text('Choose a style')
+            expect(page.get_by_role('button', name='Make new reel · Free', exact=True)).to_be_visible()
+            studio_picture('new-reel-open')
+            reel_card.evaluate("button => button.scrollIntoView({block:'center'})")
+            reel_card.click()
+            screenshot_size = '390' if width == 390 else '1366x768'
+            if width != 390:
+                page.set_viewport_size({'width': 1366, 'height': 768})
+            page.evaluate("window.scrollTo({top:0, behavior:'instant'})")
+            back_link = page.locator('.studio-context__back')
+            expect(back_link).to_have_css('border-top-width', '0px')
+            assert back_link.bounding_box()['height'] >= 44
+
+            def assert_round(button):
+                box = button.bounding_box()
+                assert abs(box['width'] - box['height']) < 1
+                expect(button).to_have_css('border-top-left-radius', '50%')
+
+            assert_round(page.locator('[data-media-controls="studioAudio"] [data-play]'))
             screenshot_dir = Path(os.environ['SHRANG_CORE_SMOKE_LOG']).parent
-            expect(fullscreen).to_be_enabled()
-            page.wait_for_function("""() => {
-                const video = document.getElementById('studioReelVideo');
-                return video.videoWidth === 1080 && video.videoHeight === 1920;
-            }""")
-
-            def expect_controls(opacity):
-                for control in [page.locator('#studioReelFullscreen'), play_button, progress]:
-                    expect(control).to_have_css('opacity', opacity)
-
+            page.screenshot(path=str(screenshot_dir / f'studio-song-layout-{screenshot_size}.png'))
+            page.get_by_role('button', name='Reel', exact=True).click()
+            video = page.locator('#studioReelVideo')
+            controls = page.locator('[data-media-controls="studioReelVideo"]')
+            play_button = controls.get_by_role('button', name='Play', exact=True)
+            fullscreen = controls.get_by_role('button', name='Full screen', exact=True)
+            seek = controls.get_by_role('slider')
+            page.wait_for_function("document.getElementById('studioReelVideo').videoWidth === 1080")
+            page.evaluate("window.scrollTo({top:0, behavior:'instant'})")
+            assert_round(play_button)
+            assert page.evaluate("""() => {
+                const frame = document.querySelector('[data-reel-frame]').getBoundingClientRect();
+                const column = document.querySelector('[data-song-player]').getBoundingClientRect();
+                const controls = document.querySelector('[data-reel-frame] [data-media-controls]').getBoundingClientRect();
+                const centered = Math.abs(frame.left + frame.right - column.left - column.right) < 2;
+                return Math.abs(frame.width / frame.height - 9 / 16) < 0.01
+                    && centered && scrollY === 0
+                    && (innerWidth < 721 || (frame.top >= 0 && frame.bottom <= innerHeight && controls.bottom <= innerHeight));
+            }"""), 'The centered reel and controls must fit in the desktop viewport'
+            page.screenshot(path=str(screenshot_dir / f'studio-reel-layout-{screenshot_size}.png'))
+            seek.press('ArrowRight')
+            assert video.evaluate('item => item.currentTime > 0')
+            controls.get_by_role('button', name='Back 10 seconds').click()
             play_button.click()
-            expect_controls('0')
-            page.keyboard.press('Shift')
-            expect_controls('1')
-            play_button.click()
-            assert video.evaluate('(video) => video.paused')
-            expect_controls('1')
-
-            for screen_width, screen_height in ([(390, 844)] if width == 390 else [(1920, 1080), (1440, 900)]):
-                page.set_viewport_size({'width':screen_width, 'height':screen_height})
-                fullscreen.click()
-                page.wait_for_function("document.fullscreenElement?.id === 'studio-reel-player'")
-                assert video.evaluate("""(video) => {
-                    const bounds = video.getBoundingClientRect();
-                    const computed = getComputedStyle(video);
-                    return video.paused && computed.objectFit === 'contain' && computed.maxHeight === 'none'
-                        && bounds.x === 0 && bounds.y === 0
-                        && bounds.width === innerWidth && bounds.height === innerHeight;
-                }""")
-                expect_controls('1')
-                shot = screenshot_dir / f'studio-reel-fullscreen-{screen_width}x{screen_height}'
-                page.screenshot(path=str(shot) + '.png')
-                play_button.click()
-                page.wait_for_function("""() => {
-                    const video = document.getElementById('studioReelVideo');
-                    return video.currentTime > 0 && !video.paused && !video.muted && video.volume > 0
-                        && video.captureStream().getAudioTracks().length > 0;
-                }""")
-                expect_controls('0')
-                page.screenshot(path=str(shot) + '-controls-hidden.png')
-
-                if screen_width == 390:
-                    touch = context.new_cdp_session(page)
-                    touch.send('Input.dispatchTouchEvent', {
-                        'type':'touchStart', 'touchPoints':[{'x':195, 'y':422}],
-                    })
-                    touch.send('Input.dispatchTouchEvent', {'type':'touchEnd', 'touchPoints':[]})
-                    touch.detach()
-                else:
-                    page.mouse.move(screen_width // 2, screen_height // 3)
-                expect_controls('1')
-                assert video.evaluate('(video) => !video.paused')
-                page.get_by_role('button', name='Exit full screen', exact=True).click()
-                page.wait_for_function("document.fullscreenElement === null")
-                assert video.evaluate('(video) => !video.paused')
-                play_button.click()
-                assert video.evaluate('(video) => video.paused')
-                expect_controls('1')
-
-            page.set_viewport_size({'width':width, 'height':1000})
+            page.wait_for_function("!document.getElementById('studioReelVideo').paused")
+            expect(controls.get_by_role('button', name='Pause', exact=True)).to_be_visible()
+            expect(controls.locator('[data-pause-icon]')).to_be_visible()
+            expect(controls.locator('[data-play-icon]')).to_be_hidden()
+            targets = controls.locator('[data-skip], [data-play], [data-fullscreen]').all()
+            boxes = [target.bounding_box() for target in targets]
+            assert all(left['x'] + left['width'] <= right['x'] + 1 for left, right in zip(boxes, boxes[1:]))
+            page.screenshot(path=str(screenshot_dir / f'studio-reel-playing-{width}.png'))
+            expect(controls).to_have_css('opacity', '0')
+            bounds = video.bounding_box()
+            reveal_x = bounds['x'] + bounds['width'] / 2
+            reveal_y = (max(70, bounds['y']) + min(900, bounds['y'] + bounds['height'])) / 2
             if width == 390:
-                # Exercise the iPhone video API branch with an instrumented native method.
-                context.add_init_script("""Object.defineProperties(HTMLVideoElement.prototype, {
+                touch = context.new_cdp_session(page)
+                touch.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': [{'x': reveal_x, 'y': reveal_y}]})
+                touch.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []})
+                touch.detach()
+            else:
+                page.mouse.move(2, 200)
+                video.hover(position={'x': 24, 'y': bounds['height'] / 2})
+            expect(controls).to_have_css('opacity', '1')
+            assert video.evaluate('item => !item.paused')
+            fullscreen.click()
+            page.wait_for_function("document.fullscreenElement?.id === 'studio-reel-player'")
+            expect(video).to_have_css('object-fit', 'contain')
+            controls.get_by_role('button', name='Exit full screen', exact=True).click()
+            page.wait_for_function("document.fullscreenElement === null")
+            page.get_by_role('button', name='Song', exact=True).click()
+            assert video.evaluate('item => item.paused')
+            play()
+            if width == 390:
+                page.evaluate("""Object.defineProperties(HTMLVideoElement.prototype, {
                     webkitSupportsFullscreen: {value: true},
                     webkitEnterFullscreen: {value: function() {
                         this.dataset.nativeFullscreen = navigator.userActivation.isActive ? 'yes' : 'no';
                     }}
                 });""")
-                page.reload()
-                page.get_by_role('button', name='Full screen', exact=True).click()
+                page.get_by_role('button', name='Reel', exact=True).click()
+                fullscreen.click()
                 expect(video).to_have_attribute('data-native-fullscreen', 'yes')
                 assert page.evaluate('document.fullscreenElement === null')
-                assert video.evaluate('(video) => video.paused && !video.muted')
+            else:
+                page.set_viewport_size({'width': width, 'height': 1000})
         item('reel button → progress → ready',reel)
         def bed():
             visit('/create')
@@ -618,7 +712,7 @@ with sync_playwright() as p:
         item('background music → progress → ready',bed)
         def clips():
             visit('/dashboard')
-            expect(page.locator('main')).to_contain_text(title)
+            expect(page.locator('main')).to_contain_text('د ستورو سندره' if width == 390 else title)
         item('My Clips lists created song',clips)
         def discover():
             visit('/discover')
@@ -648,7 +742,7 @@ with sync_playwright() as p:
             visit('/login');expect(page.locator('input[name=email]')).to_be_visible()
         item('logout',logout)
         def public():
-            visit('/player/core-smoke-public');play(page,'pub')
+            visit('/player/core-smoke-homepage');play(page)
         item('public player playback',public)
         item('Admin login',lambda:login(os.environ['SHRANG_SMOKE_ADMIN']))
         if width == 1440:
@@ -671,7 +765,7 @@ with sync_playwright() as p:
                 page.wait_for_function("document.querySelector('[data-showcase-audio]').currentTime > 0")
                 page.get_by_role('button', name='Close preview').click()
                 output = Path(os.environ['SHRANG_CORE_SMOKE_LOG']).parent / 'admin-user-songs-1440.png'
-                page.evaluate('window.scrollTo(0, 0)')
+                page.evaluate("window.scrollTo({top:0, behavior:'instant'})")
                 page.screenshot(path=str(output), animations='disabled')
             link = page.locator('.admin-sidebar__nav').get_by_role('link', name='Showcase', exact=True)
             expect(link).to_be_visible()

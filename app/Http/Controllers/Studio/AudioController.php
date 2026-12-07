@@ -26,6 +26,9 @@ class AudioController extends Controller
     public function regenerate(Request $request, Clip $clip): RedirectResponse
     {
         $this->authorize('update', $clip);
+        if ($clip->reelPreventsAudioRemake()) {
+            return redirect()->route('studio.show', $clip)->withErrors(['reel' => __('ui.song_studio.remake_blocked')]);
+        }
 
         $audioAsset = $clip->mediaAssets()
             ->whereIn('type', ['song_audio', 'bed_audio', 'uploaded_audio'])
@@ -95,10 +98,16 @@ class AudioController extends Controller
         $jobClass = $isBedMusic ? GenerateBedMusicJob::class : GenerateSongJob::class;
         $billingType = $isBedMusic ? 'bed' : 'song';
 
-        $genJob = app(PaidSubmissionService::class)->claim(
-            $request, $validated,
-            $jobClass, $clip, [GenerateSongJob::class, GenerateBedMusicJob::class],
-        );
+        $genJob = \Illuminate\Support\Facades\DB::transaction(function () use ($request, $validated, $jobClass, $clip) {
+            \App\Services\AccountWriteGuard::lock((string) $request->user()->id);
+            if ($clip->reelPreventsAudioRemake()) {
+                throw ValidationException::withMessages(['reel' => __('ui.song_studio.remake_blocked')]);
+            }
+
+            return app(PaidSubmissionService::class)->claim(
+                $request, $validated, $jobClass, $clip, [GenerateSongJob::class, GenerateBedMusicJob::class],
+            );
+        });
         if (! $genJob->wasRecentlyCreated) {
             return redirect()->route('progress.show', $genJob);
         }

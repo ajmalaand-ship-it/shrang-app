@@ -6,7 +6,6 @@ use App\Models\Clip;
 use App\Models\ClipLike;
 use App\Services\ClipStatsService;
 use App\Services\MediaService;
-use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Request;
 
 class PlayerController extends Controller
@@ -21,18 +20,12 @@ class PlayerController extends Controller
         $clip = Clip::where('slug', $slug)
             ->publiclyAvailable()
             ->first();
-        return $clip ? $this->renderPlayer($request, $clip) : $this->unavailable();
+        return $clip && app(\App\Services\DiscoverService::class)->isInShowcase($clip) ? $this->renderPlayer($request, $clip) : $this->unavailable();
     }
 
-    public function share(Request $request, string $share_token, \App\Services\ClipShareService $shares): \Illuminate\Http\Response
+    public function share(): \Illuminate\Http\Response
     {
-        try {
-            $clip = $shares->resolve($share_token);
-        } catch (ModelNotFoundException) {
-            return $this->unavailable();
-        }
-
-        return $this->renderPlayer($request, $clip, $share_token);
+        return $this->unavailable();
     }
 
     private function unavailable(): \Illuminate\Http\Response
@@ -42,12 +35,9 @@ class PlayerController extends Controller
         ]);
     }
 
-    private function renderPlayer(Request $request, Clip $clip, ?string $shareToken = null): \Illuminate\Http\Response
+    private function renderPlayer(Request $request, Clip $clip): \Illuminate\Http\Response
     {
-        $privateShare = $shareToken !== null;
-        $mediaUrl = fn ($asset, bool $download = false) => $shareToken !== null
-            ? route('media.shared', ['share_token' => $shareToken, 'asset' => $asset->id, ...($download ? ['download' => 1] : [])])
-            : ($download ? $this->mediaService->signedDownloadUrl($asset) : $this->mediaService->publicUrl($asset));
+        $mediaUrl = fn ($asset, bool $download = false) => ($download ? $this->mediaService->signedDownloadUrl($asset) : $this->mediaService->publicUrl($asset));
         $audioAsset = $this->mediaService->primaryAssetForClip($clip->id, 'song_audio')
             ?? $this->mediaService->primaryAssetForClip($clip->id, 'bed_audio')
             ?? $this->mediaService->primaryAssetForClip($clip->id, 'uploaded_audio');
@@ -62,8 +52,6 @@ class PlayerController extends Controller
         $reelDownloadUrl = $clip->allow_download && $reelAsset
             ? $mediaUrl($reelAsset, true)
             : null;
-        $shareUrl = $shareToken !== null ? route('player.share', ['share_token' => $shareToken]) : route('player.show', $clip->slug);
-        $embedCode = '<iframe src="'.$shareUrl.'" width="100%" height="180" frameborder="0" allow="autoplay"></iframe>';
 
         $guestToken = $this->statsService->getGuestToken($request);
         $likeCount = $clip->stat?->like_count ?? 0;
@@ -82,21 +70,16 @@ class PlayerController extends Controller
         $ogImageUrl = $coverUrl;
 
         return response()->view('pages.player.show', compact(
-            'privateShare',
             'clip',
             'audioUrl',
             'coverUrl',
             'reelUrl',
             'downloadUrl',
             'reelDownloadUrl',
-            'shareUrl',
-            'embedCode',
             'ogImageUrl',
             'liked',
             'likeCount',
             'guestToken'
-        ))->withHeaders($privateShare ? [
-            'X-Robots-Tag' => 'noindex', 'Cache-Control' => 'private, no-store, no-cache, max-age=0', 'Referrer-Policy' => 'no-referrer',
-        ] : []);
+        ));
     }
 }

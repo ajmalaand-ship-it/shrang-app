@@ -149,6 +149,40 @@ final class HomepageContent
         return ['heroClip' => $hero, 'featured' => $featured];
     }
 
+    public function hasPlacement(Clip $clip): bool
+    {
+        foreach (array_unique([self::WORLD, $clip->language === 'fa' ? 'fa_af' : $clip->language]) as $scope) {
+            $selection = $this->selection($scope);
+            $eligible = $this->eligible($scope)->whereKey($clip->id);
+            if (($selection['hero'] === $clip->id && $this->withReel(clone $eligible)->exists())
+                || (in_array($clip->id, $selection['songs'], true) && $this->songs($eligible)->exists())) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    public function addSitemapPlacements(Builder $placements): void
+    {
+        $prefix = 'homepage_featured_';
+        $settings = \App\Models\AdminSetting::query()->where('key', 'like', $prefix.'%')->pluck('key');
+        foreach ($settings as $key) {
+            $scope = substr($key, strlen($prefix));
+            if (! in_array($scope, [self::WORLD, ...LanguageService::GENERATION], true)) {
+                continue;
+            }
+            $selection = $this->selection($scope);
+            $eligible = $this->eligible($scope)->select('clips.id');
+            if ($selection['hero']) {
+                $placements->orWhereIn('clips.id', $this->withReel(clone $eligible)->whereKey($selection['hero']));
+            }
+            if ($songs = array_values(array_filter($selection['songs']))) {
+                $placements->orWhereIn('clips.id', $this->songs($eligible)->whereKey($songs));
+            }
+        }
+    }
+
     private function key(string $scope): string
     {
         return 'homepage_featured_'.$scope;

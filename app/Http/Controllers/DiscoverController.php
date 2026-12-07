@@ -40,12 +40,14 @@ class DiscoverController extends Controller
     public function trackPlay(Request $request, string $slug): JsonResponse
     {
         $clip = Clip::where('slug', $slug)->publiclyAvailable()->firstOrFail();
+        abort_unless(app(\App\Services\DiscoverService::class)->isInShowcase($clip), 404);
         $this->statsService->incrementPlay($clip);
         return response()->json(['ok' => true]);
     }
     public function like(Request $request, string $slug): JsonResponse
     {
         $clip = Clip::where('slug', $slug)->publiclyAvailable()->firstOrFail();
+        abort_unless(app(\App\Services\DiscoverService::class)->isInShowcase($clip), 404);
         $guestToken = $this->statsService->getGuestToken($request);
         $userId = auth()->id();
         $ok = $this->statsService->like($clip, $userId, $guestToken, $request->ip());
@@ -56,6 +58,7 @@ class DiscoverController extends Controller
     public function unlike(Request $request, string $slug): JsonResponse
     {
         $clip = Clip::where('slug', $slug)->publiclyAvailable()->firstOrFail();
+        abort_unless(app(\App\Services\DiscoverService::class)->isInShowcase($clip), 404);
         $guestToken = $this->statsService->getGuestToken($request);
         $userId = auth()->id();
         $ok = $this->statsService->unlike($clip, $userId, $guestToken);
@@ -65,6 +68,7 @@ class DiscoverController extends Controller
     public function download(Request $request, string $slug): JsonResponse
     {
         $clip = Clip::where('slug', $slug)->publiclyAvailable()->where('allow_download', true)->firstOrFail();
+        abort_unless(app(\App\Services\DiscoverService::class)->isInShowcase($clip), 404);
         $asset = $this->mediaService->primaryAssetForClip($clip->id, 'song_audio')
             ?? $this->mediaService->primaryAssetForClip($clip->id, 'bed_audio');
         if (!$asset) {

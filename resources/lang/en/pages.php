@@ -1,13 +1,30 @@
 <?php
 
 return [
+    'studio_help' => [
+        'downloading-your-song' => 'Open your song from My Clips. In Studio, choose **Download song (MP3)** or **Download reel**. Reels download as MP4 videos. Studio shows how long your files are available. Download what you want to keep.',
+        'making-a-reel' => <<<'TEXT'
+Open your song from My Clips and choose **Make a reel** in Studio. Pick a template or open **Use your own video**. Reels are vertical videos. You can make up to {{reels_per_day}} a day. Songs without singing can use Vinyl Spin and Now Playing.
+
+Choose **New reel** to try another template or use a new cover. You can play the song or reel, rename the song, or copy the lyrics from Studio. If you already have a reel or one is being made, you cannot make a new version of the song.
+
+Free accounts' reels show a small "Made with shrang.com" badge. After any purchase you can choose a clean reel or show your own name instead.
+TEXT,
+        'song-privacy' => <<<'TEXT'
+Your Studio page opens only from your account. Older share links no longer open your song. To send a file, download the song or reel. On supported phones, you can also use **Send song to an app** or **Send reel to an app**.
+
+To let Shrang feature your song on Discover or the homepage, open **More options** in Studio and save your permission.
+TEXT,
+        'error-message' => 'The error message tells you what happened and what to do. Failed songs return your credits. If it keeps happening, contact support with the song title and approximate time you created it.',
+    ],
+
     'legal' => [
         'terms_link' => 'Terms of Service',
         'privacy_link' => 'Privacy Policy',
         'accept' => 'I agree to the :terms and :privacy. I understand that AI results vary, and that credits for completed songs are not refunded.',
     'terms' => <<<'TEXT'
 Terms of Service
-Last updated: December 2026
+Last updated: December 7, 2026
 
 These Terms are an agreement between you and Shrang ("Shrang", "we", "us"). By creating an account or using shrang.com, you agree to them. If you do not agree, please do not use Shrang.
 
@@ -40,7 +57,7 @@ Every song is created by AI, and the result is different each time. Please under
 - You keep all rights to the lyrics and poems you submit.
 - You confirm that you wrote them, or that you have permission to use them.
 - You allow Shrang to process your words, including sending them to our AI service providers, only to create and deliver your songs.
-- Your creations are private by default. They become visible to others only if you share a link. We feature a creation on Discover or the homepage only with your permission.
+- Your creations are private by default. Your Studio page is private. You can download your files or send them to another app. Shrang features songs on Discover or the homepage only with your permission. We feature a creation on Discover or the homepage only with your permission.
 - You may use the songs you create for personal, non-commercial purposes. For commercial use, contact support@shrang.com.
 
 6. Not allowed
@@ -177,7 +194,7 @@ TEXT,
     'about_name_body' => "Shrang is a Pashto word for a bright, happy sound — the ring of bangles on a wrist, the chime of anklets in a dance. It's the music of small things touching, a sound that's simply pleasant to hear. That's what we want every song made with Shrang to feel like.",
     'about_belief' => 'What we believe',
     'about_rights' => 'Your words are yours. You keep the rights to the lyrics you write.',
-    'about_privacy' => 'Your songs are private until you choose to share them.',
+    'about_privacy' => 'Your songs are private unless Shrang features them with your permission.',
     'about_ai' => 'We are honest about AI. Results vary, and we tell you where a language is still experimental.',
     'about_prices' => 'Fair prices. Pay only for what you make — no subscription.',
     'about_who' => 'Who uses Shrang',
@@ -282,7 +299,7 @@ TEXT,
         'sub' => 'Start free. Buy credits when you need more. No subscriptions, no hidden fees.',
         'heading' => 'Simple, Transparent Pricing',
         'free_to_start' => 'Free to Start',
-        'free_studio' => 'Full studio features — download, share, reel',
+        'free_studio' => 'Full Studio features — download songs and make reels',
         'packages' => 'Credit Packages',
         'get_started' => 'Get Started',
         'costs_heading' => 'Credit Costs',

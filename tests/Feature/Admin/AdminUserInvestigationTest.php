@@ -103,7 +103,7 @@ final class AdminUserInvestigationTest extends TestCase
         self::assertSame(30, $response->viewData('users')->perPage());
         self::assertSame(31, $response->viewData('users')->total());
         self::assertSame(0, $clipModels);
-        self::assertSame(2, $queries);
+        self::assertSame(3, $queries); // Includes the shared sidebar lookup.
     }
 
     public function test_detail_renders_current_summary_histories_empty_states_and_only_safe_links(): void
@@ -194,7 +194,7 @@ final class AdminUserInvestigationTest extends TestCase
         app(UserController::class)->show($admin)->render();
         $tracking = false;
 
-        self::assertSame(8, $queries);
+        self::assertSame(9, $queries); // Includes the shared sidebar lookup.
         self::assertSame(15, $clipModels);
     }
 

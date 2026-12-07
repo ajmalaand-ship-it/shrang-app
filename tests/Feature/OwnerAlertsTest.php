@@ -43,6 +43,13 @@ final class OwnerAlertsTest extends TestCase
         foreach (['public', 'media_private', 'media_temp'] as $disk) {
             config(['filesystems.disks.'.$disk.'.root' => storage_path()]);
         }
+        $this->app->instance(\App\Services\OwnerStorageSignal::class, new class extends \App\Services\OwnerStorageSignal
+        {
+            protected function space(string $path): ?array
+            {
+                return [1000, 900];
+            }
+        });
         config(['logging.default' => 'null']);
         Mail::fake();
         $this->admin = User::factory()->create(['role' => 'admin', 'is_active' => true, 'email' => 'owner@example.test']);

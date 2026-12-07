@@ -2,11 +2,35 @@
 
 **Purpose:** The current factual record of Shrang development and operation.
 
-**Last updated:** 2026-12-07 UTC (English Batch 2 save point).
+**Last updated:** 2026-12-07 UTC (Studio owner-approved save point).
 
 **Verified baseline before Step 13:** `0283a51d679d7e265688ddc0e80cd33295e08ee6`. The Step 13 completion commit contains the changes reviewed below.
 
-**Verified through Git commit:** `f02cf60` (owner-approved Admin Showcase and Pashto pronunciation save point).
+**Verified through Git commit:** `97fadb6` (English Batch 2 save point).
+
+## 2026-12-07 UTC — Studio owner-approved save point
+
+Ajmal checked Studio on a computer and phone, approved the deployed design, and authorized one local commit on main. This save point includes the unified Studio player, removal of user share links, the repaired test suite, the Terms wording, and the final phone and laptop presentation. The earlier entries preserve the deployment and test evidence. No Product Gate closes.
+
+## 2026-12-07 UTC — Studio laptop layout
+
+The desktop Studio reel is centered and height-limited to fit with its controls at 1366×768. The phone reel keeps its previous width. My Clips is a borderless link with a 44 px minimum target, both play buttons are circular, and the cover-change reminder uses the reel panel’s padding. Playback, generation and pricing behavior retain their existing rules.
+
+The focused Studio tests and smoke evidence, including both player modes at 1366×768 and 390 px, are under `/home/shrang/worktree-evidence/studio-laptop-fit`. No paid calls, worker changes, migration, commit or push.
+
+## 2026-12-07 UTC — Studio presentation and Terms wording
+
+Studio presents cover, reel and song-version work in equal action cards with one full-width options panel open at a time. The desktop reel fills the player column and retains its two-second control fade. Studio shows the selected length for generated songs and the actual duration for uploaded audio. Secondary controls use higher contrast and a 48 px minimum height. Reel style and name labels use the owner’s approved wording. Generation, pricing and access rules retain their existing behavior.
+
+The Terms now use the owner-approved Studio privacy and file-sharing sentence and show December 7, 2026. Other legal wording is retained. The isolated full suite passed 1,297 tests with zero failures or skips. Verification and screenshots at both screen widths are recorded under `/home/shrang/worktree-evidence/studio-polish`. No paid calls, migration, commit, push or Product Gate closure.
+
+## 2026-12-07 UTC — Song Studio and retired share links
+
+Ajmal closed the proposed User songs Hide work and directed that existing media files be left alone. Song owners use Studio for playback, naming, downloads, covers, reels, lyrics and featuring permission. Song and reel playback use the same left-to-right seek control. A ready or pending reel blocks audio regeneration on both the page and the server. Native sharing, where supported, sends a file. The existing Showcase player uses the same playback controls.
+
+Old share tokens have no application access. Unlisted public player links return a noindex message without song details. Showcase placement and the existing permission rules govern public playback. New media writes use the private disk and are served through application authorization, including HTTP byte ranges. No backfill, movement or cleanup of old files was part of this release. Legal pages are unchanged. The Help center describes Studio, downloads and native file sharing.
+
+The test repairs from the previous package were retained. The isolated full suite passed 1,296 tests with zero failures or skips. Smoke passed 66 checks plus 10 layout screenshots as shrang. Both approved prompt fixtures matched byte for byte. Live retired links returned 404 with noindex, the live Showcase player returned 200 and its audio range returned 206. Both workers restarted on new PIDs. The 390 px and 1440 px screenshots and verification evidence are under `/home/shrang/worktree-evidence/unified-studio`. No paid API call, migration, commit, push or Product Gate closure.
 
 ## 2026-12-07 UTC — English Batch 2 save point
 

@@ -19,6 +19,7 @@ final class DashboardCompactRegressionTest extends TestCase
         self::assertSame('sqlite', config('database.default'));
         self::assertSame(':memory:', config('database.connections.sqlite.database'));
         Schema::dropAllTables();
+        (require database_path('migrations/2026_05_24_133852_create_admin_settings_table.php'))->up();
         // Account-owned inserts lock the owning user; every clip has one in the real schema.
         Schema::create('users', function (Blueprint $table): void {
             $table->uuid('id')->primary();
@@ -98,7 +99,7 @@ final class DashboardCompactRegressionTest extends TestCase
 
         app(DashboardController::class)->index($request);
 
-        self::assertCount(6, $queries);
+        self::assertCount(7, $queries); // Includes the file-expiry setting.
         self::assertSame([], array_values(array_filter($queries, fn (string $sql): bool => str_contains($sql, 'generation_jobs') || str_contains($sql, 'ai_usage_logs')
             || str_contains($sql, 'credit_reservations') || str_contains($sql, 'credit_transactions')
         )));

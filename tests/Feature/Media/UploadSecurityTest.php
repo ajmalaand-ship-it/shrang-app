@@ -114,14 +114,14 @@ class UploadSecurityTest extends TestCase
     }
 
     #[DataProvider('images')]
-    public function test_valid_cover_uses_detected_safe_suffix_and_visibility(string $ext, string $visibility): void
+    public function test_valid_cover_uses_detected_safe_suffix_and_private_storage(string $ext, string $visibility): void
     {
         [$clip, $owner] = $this->clip($visibility);
         $this->actingAs($owner)->post(route('studio.cover.upload', $clip), [
             'cover_file' => $this->image('synthetic.'.$ext, 16, 16),
         ])->assertRedirect()->assertSessionHasNoErrors()->assertSessionHas('success');
         $asset = MediaAsset::sole();
-        $disk = $visibility === 'public' ? 'public' : 'media_private';
+        $disk = 'media_private';
         $this->assertSame($disk, $asset->storage_disk);
         $this->assertStringEndsWith('.'.($ext === 'jpeg' ? 'jpg' : $ext), $asset->storage_key);
         $this->assertStringNotContainsString('synthetic', $asset->storage_key);
@@ -153,7 +153,7 @@ class UploadSecurityTest extends TestCase
             ->assertSessionHasNoErrors()->assertSessionHas('success');
         $asset = MediaAsset::sole();
         $this->assertStringEndsWith('.'.$ext, $asset->storage_key);
-        $this->assertSame($visibility === 'public' ? 'public' : 'media_private', $asset->storage_disk);
+        $this->assertSame('media_private', $asset->storage_disk);
         $this->assertGreaterThan(0, $asset->width);
         $this->assertGreaterThan(0, $asset->duration_seconds);
         Queue::assertNothingPushed();
@@ -309,8 +309,8 @@ class UploadSecurityTest extends TestCase
         $this->assertSame(2, MediaAsset::where('lifecycle_status', 'retired')->count());
         $primary = MediaAsset::where('is_primary', true)->firstOrFail();
         $this->assertSame($primary->storage_key, $clip->fresh()->cover_image_key);
-        $this->assertCount(1, Storage::disk('public')->allFiles());
-        $this->assertCount(2, Storage::disk('media_private')->allFiles());
+        $this->assertSame([], Storage::disk('public')->allFiles());
+        $this->assertCount(3, Storage::disk('media_private')->allFiles());
     }
 
     public function test_configured_video_limit_rejects_before_probe_and_hint_matches(): void
@@ -349,12 +349,12 @@ class UploadSecurityTest extends TestCase
     public function test_failed_cleanup_is_logged_and_visible_to_existing_read_only_audit(): void
     {
         [$clip, $owner] = $this->clip();
-        $disk = Storage::disk('public');
-        $privateDisk = Storage::disk('media_private');
+        $disk = Storage::disk('media_private');
+        $publicDisk = Storage::disk('public');
         $failed = Mockery::mock($disk);
         $failed->shouldReceive('delete')->once()->andReturn(false);
-        Storage::shouldReceive('disk')->with('public')->andReturn($failed);
-        Storage::shouldReceive('disk')->with('media_private')->andReturn($privateDisk);
+        Storage::shouldReceive('disk')->with('media_private')->andReturn($failed);
+        Storage::shouldReceive('disk')->with('public')->andReturn($publicDisk);
         \Illuminate\Support\Facades\Log::shouldReceive('error')->once()->with('Upload cleanup requires review', [
             'clip_id' => $clip->id, 'failure_code' => 'upload_cleanup_failed',
         ]);

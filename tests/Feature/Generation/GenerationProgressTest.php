@@ -377,6 +377,9 @@ class GenerationProgressTest extends TestCase
         $clip = Clip::create(['user_id' => $user->id, 'title' => 'Synthetic ready', 'lyrics_input' => 'Synthetic test text', 'language' => 'en', 'script_direction' => 'ltr', 'status' => 'ready', 'visibility' => 'private', 'slug' => (string) Str::uuid()]);
         Storage::disk('media_private')->put('synthetic/audio', 'synthetic audio fixture');
         MediaAsset::create(['user_id' => $user->id, 'clip_id' => $clip->id, 'type' => $action === 'bed-regeneration' ? 'bed_audio' : 'song_audio', 'storage_disk' => 'media_private', 'storage_key' => 'synthetic/audio', 'duration_seconds'=>60, 'is_primary' => true, 'lifecycle_status' => 'ready']);
+        if ($action === 'reel') {
+            app(\App\Services\AdminSettingsService::class)->set('reel_vinyl_spin_enabled', true);
+        }
         $route = str_contains($action, 'regeneration') ? 'studio.audio.regenerate' : 'studio.'.$action;
 
         return [$user, route($route, $clip), $input, $class, $mediaType];

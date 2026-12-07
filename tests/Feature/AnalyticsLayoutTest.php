@@ -7,6 +7,12 @@ use Tests\TestCase;
 
 class AnalyticsLayoutTest extends TestCase
 {
+    protected function setUp(): void
+    {
+        parent::setUp();
+        config(['analytics.posthog_token' => 'synthetic-layout-test']);
+    }
+
     public function test_guest_layouts_load_analytics_once_without_replacing_existing_css(): void
     {
         foreach (['app', 'auth', 'public'] as $layout) {

@@ -9,7 +9,12 @@ class SitemapController extends Controller
 {
     public function index(): Response
     {
-        $clips = Clip::query()->publiclyAvailable()
+        $clips = Clip::query()->publiclyAvailable()->withFeaturePermission()
+            ->whereDoesntHave('feature', fn ($feature) => $feature->where('is_blocked', true))
+            ->where(function ($placements): void {
+                $placements->whereHas('feature');
+                app(\App\Services\HomepageContent::class)->addSitemapPlacements($placements);
+            })
             ->whereNotNull('slug')
             ->orderByDesc('updated_at')
             ->get(['slug', 'updated_at']);

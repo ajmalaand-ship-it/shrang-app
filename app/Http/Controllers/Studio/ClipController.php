@@ -28,6 +28,10 @@ class ClipController extends Controller
         if ($clip->filesUnavailable()) {
             return view('pages.studio.expired', compact('clip', 'fileRetention'));
         }
+        $inShowcase = $clip->visibility === 'public' && app(\App\Services\DiscoverService::class)->isInShowcase($clip);
+        $availableUntil = $fileRetention[0]['enabled']
+            ? app(\App\Services\FileRetention::class)->availableUntil($clip, ...$fileRetention)
+            : null;
         $latestJob = $clip->generationJobs()->latest()->first();
         $failurePresentation = $clip->status === 'failed'
             ? $this->failurePresenter->forClip($clip)
@@ -60,12 +64,9 @@ class ClipController extends Controller
             ->where('is_primary', true)
             ->where('lifecycle_status', 'ready')
             ->first();
-        $coverJob = $clip->generationJobs()
-            ->where('job_class', 'LIKE', '%GenerateCoverImageJob%')
-            ->latest()
-            ->first();
         $reelJob = $clip->generationJobs()
-            ->where('job_class', 'LIKE', '%GenerateReelJob%')
+            ->where('job_class', \App\Jobs\GenerateReelJob::class)
+            ->orderByRaw("CASE WHEN status IN ('pending', 'running') THEN 0 ELSE 1 END")
             ->latest()
             ->first();
         $audioJob = $clip->generationJobs()
@@ -98,7 +99,7 @@ class ClipController extends Controller
         $reelWatermarkPaid = $audioAsset && $watermark->hasCompletedPurchase((string) $request->user()->id);
         $reelWatermarkDefaults = $watermark->defaults($request->user());
 
-        return view('pages.studio.index', compact('showGooglePasswordReminder','reelDailyUsed','songCoverState','coverNewCost','coverSpendable','clip', 'fileRetention', 'latestJob', 'failurePresentation', 'audioAsset', 'coverAsset', 'uploadedVideo', 'uploadedVideoEnabled', 'reel', 'reelJob', 'coverJob', 'audioJob', 'regenerationCost', 'regenerationSpendable', 'lyricTemplates', 'reelWatermarkPaid', 'reelWatermarkDefaults'));
+        return view('pages.studio.index', compact('inShowcase', 'availableUntil', 'showGooglePasswordReminder','reelDailyUsed','songCoverState','coverNewCost','coverSpendable','clip', 'fileRetention', 'latestJob', 'failurePresentation', 'audioAsset', 'coverAsset', 'uploadedVideo', 'uploadedVideoEnabled', 'reel', 'reelJob', 'audioJob', 'regenerationCost', 'regenerationSpendable', 'lyricTemplates', 'reelWatermarkPaid', 'reelWatermarkDefaults'));
     }
 
     public function dismissPasswordReminder(Request $request, Clip $clip)
@@ -115,32 +116,14 @@ class ClipController extends Controller
         return $request->expectsJson() ? response()->json(['dismissed' => true]) : redirect()->route('studio.show', $clip);
     }
 
-    public function featurePermission(Request $request, Clip $clip, \App\Services\LegalSettings $legal)
+    public function featurePermission(Request $request, Clip $clip)
     {
-        abort_unless($legal->enabled(), 404);
         abort_unless((string) $clip->user_id === (string) $request->user()->id, 403);
         $data = $request->validate(['allow_shrang_feature' => ['required', 'boolean']]);
         $clip->allow_shrang_feature = $data['allow_shrang_feature'];
         $clip->save();
 
         return back()->with('success', __('ui.legal.permission_saved'));
-    }
-
-    public function shareLink(Request $request, Clip $clip, \App\Services\ClipShareService $shares)
-    {
-        $this->authorize('view', $clip);
-        $url = $shares->ownerUrl($clip);
-        $response = $request->expectsJson() ? response()->json(['url' => $url]) : redirect()->to($url);
-
-        return $response->header('Cache-Control', 'private, no-store')->header('Referrer-Policy', 'no-referrer');
-    }
-
-    public function stopSharing(Clip $clip, \App\Services\ClipShareService $shares): RedirectResponse
-    {
-        $this->authorize('update', $clip);
-        $shares->stop($clip, $this->mediaStorage, $this->settings);
-
-        return redirect()->route('studio.show', $clip)->with('success', __('ui.sharing.stopped'));
     }
 
     public function rename(Request $request, Clip $clip): RedirectResponse

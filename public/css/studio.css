@@ -57,13 +57,15 @@
   gap: 0.5rem;
   margin-bottom: 1.5rem;
 }
-.studio-context .sh-btn--ghost.sh-btn--sm {
-  background: none; border: none;
-  color: var(--st-muted); font-size: 0.8rem;
-  padding: 0; cursor: pointer;
-  font-family: var(--st-font); text-decoration: none;
+.studio-context__back {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--st-text);
+  font-size: 0.8rem;
+  text-decoration: none;
 }
-.studio-context .sh-btn--ghost.sh-btn--sm:hover { color: var(--st-text); }
+.studio-context__back:hover { text-decoration: underline; }
 .studio-context__text  { color: var(--st-muted); font-size: 0.8rem; }
 .studio-context__label { font-weight: 500; }
 
@@ -1628,3 +1630,101 @@
     }
 }
 /* === End Studio Cover Tabs Mobile Fix === */
+
+/* Song Studio and Showcase player */
+.song-studio { max-width: 1080px; margin-inline: auto; }
+.song-studio [hidden] { display: none !important; }
+.song-studio-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(1rem, 4vw, 3rem); align-items: start; }
+.song-studio-grid > * { min-width: 0; }
+.song-studio-switch { display: flex; gap: .5rem; margin-block-end: .75rem; }
+.song-studio-switch button { flex: 1 1 0; }
+.song-studio-switch [aria-pressed=true] { border-color: var(--sh-accent, #e8733f); }
+.song-studio-identity { display: flex; align-items: flex-start; gap: .5rem; }
+.song-studio-identity h1 { margin: 0; overflow-wrap: anywhere; }
+.song-studio-identity button { flex: none; }
+.song-studio-actions { display: grid; gap: .65rem; margin-block: 1.25rem; }
+.song-studio-info { display: grid; gap: .9rem; }
+.song-studio-info p { margin: .25rem 0 0; }
+.song-studio-controls { padding: .65rem .75rem; }
+.song-studio-controls input[type=range] {
+  width: 100%; margin: 0; accent-color: var(--sh-accent, #e8733f); height: 1.75rem; cursor: pointer;
+  direction: ltr;
+}
+.song-studio-times, .song-studio-transport { display: flex; justify-content: space-between; align-items: center; }
+.song-studio-times { font-variant-numeric: tabular-nums; font-size: .875rem; }
+.song-studio-transport { justify-content: center; gap: .5rem; position: relative; }
+.song-studio-transport .sh-audio-player__playbtn, .song-studio-transport .sh-btn { min-width: 2.75rem; min-height: 2.75rem; }
+.song-studio-transport .sh-audio-player__playbtn svg { width: 1.35rem; height: 1.35rem; }
+.song-studio .studio-song-covers__art, .song-studio-public-cover { aspect-ratio: 1; width: 100%; margin: 0; border-radius: .85rem; object-fit: cover; }
+.song-studio-public-cover { display: block; }
+.song-studio-reel { position: relative; aspect-ratio: 9 / 16; width: min(100%, 350px); margin-inline: auto; border-radius: .85rem; overflow: hidden; background: #17151a; }
+.song-studio-reel video { height: 100%; width: 100%; object-fit: contain; display: block; }
+.song-studio-reel--empty { display: grid; align-items: center; }
+.song-studio-reel--empty img { width: 100%; max-height: 100%; object-fit: contain; }
+.song-studio-reel .song-studio-controls { position: absolute; inset: auto 0 0; color: #fff; background: rgb(14 13 16 / 92%); transition: opacity .2s; }
+.song-studio-reel .sh-btn--ghost { color: inherit; }
+.song-studio-reel.reel-controls-hidden .song-studio-controls { opacity: 0; pointer-events: none; }
+.song-studio-reel:fullscreen { width: 100%; height: 100%; border-radius: 0; }
+.song-studio-reel .song-studio-transport .sh-btn { padding-inline: .55rem; }
+.song-studio-below { display: grid; gap: 1rem; margin-block-start: 2rem; }
+.song-studio-below summary { cursor: pointer; font-weight: 600; }
+.song-studio-below > details { padding: 1rem; }
+.song-studio-below > details > :not(summary) { margin-block-start: .75rem; }
+.song-studio-below .studio-song-covers { display: block; }
+.song-studio-below input[type=file] { max-width: 100%; }
+.song-studio-below .studio-lyrics { overflow-wrap: anywhere; white-space: pre-wrap; }
+@media (max-width: 720px) {
+  .song-studio-grid { grid-template-columns: minmax(0, 1fr); }
+  .song-studio-reel { width: min(100%, 260px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .song-studio-reel .song-studio-controls { transition: none; }
+}
+
+/* Owner Studio actions */
+.studio-wrap .song-studio-reel { width: 100%; }
+.studio-wrap .song-studio-reel:fullscreen { width: 100%; }
+.studio-wrap .sh-btn--ghost:not(:disabled) { color: #f5f0e8; border: 1px solid #766858; min-height: 48px; }
+.studio-wrap .sh-btn--ghost:hover,
+.studio-wrap .sh-btn--ghost:focus-visible { border-color: var(--sh-orange); }
+.studio-wrap .song-studio-switch [aria-pressed=true] { border-color: var(--sh-orange); }
+.studio-wrap .song-studio-transport .sh-audio-player__playbtn {
+  width: 48px;
+  height: 48px;
+  flex: 0 0 48px;
+  border-radius: 50%;
+}
+.song-studio-change-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+.studio-wrap .song-studio-change-card {
+  display: flex;
+  justify-content: space-between;
+  text-align: start;
+  white-space: normal;
+  border-radius: .85rem;
+  padding: 1rem;
+  min-height: 88px;
+  background: var(--sh-dark-2);
+}
+.song-studio-change-card__copy { display: grid; gap: .3rem; }
+.song-studio-change-card__copy strong { font-size: 1rem; }
+.song-studio-change-card__copy span { color: var(--sh-text-muted); font-weight: 400; font-size: .875rem; }
+.song-studio-change-card__price { white-space: nowrap; flex: none; }
+.studio-wrap .song-studio-change-card[aria-expanded=true] { border-color: var(--sh-orange); }
+#studio-reel-creation .studio-reel-style__label { text-transform: none; letter-spacing: normal; }
+.song-studio-below .studio-song-covers { max-width: none; width: 100%; margin: 0; }
+.song-studio-below [data-change-panel] { scroll-margin-block: 5rem; }
+@media (min-width: 721px) {
+  .studio-wrap .song-studio-reel[data-reel-frame]:not(:fullscreen) {
+    /* Keep room above the frame for the header, breadcrumb and tabs. */
+    width: min(100%, calc((100dvh - 15rem) * 9 / 16));
+  }
+}
+@media (max-width: 720px) {
+  .studio-wrap .song-studio-reel:not(:fullscreen) { width: min(100%, 260px); }
+  .song-studio-change-cards { grid-template-columns: minmax(0, 1fr); }
+}
+
+.song-studio-cover-form { display: grid; gap: .65rem; }
+.song-studio-cover-form fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+.song-studio-cover-form legend { font-weight: 600; margin-bottom: .5rem; }
+.song-studio-cover-form p { margin: 0; }

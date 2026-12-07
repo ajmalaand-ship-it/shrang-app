@@ -98,7 +98,7 @@ final class AdminNavigationDashboardTest extends TestCase
             foreach ([$user, $admin, $when] as $message) {
                 self::assertNotSame('', trim($message));
             }
-            $response->assertSeeTextInOrder([$code, $when, $user, $admin,
+            $response->assertSeeTextInOrder([$code, $when, $catalog::user($code), $admin,
                 $catalog::retryable($code) || $code === 'invalid_lyrics' ? 'Yes' : 'No']);
         }
 

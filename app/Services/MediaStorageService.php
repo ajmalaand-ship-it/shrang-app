@@ -11,11 +11,7 @@ use RuntimeException;
 
 final class MediaStorageService
 {
-    /**
-     * The one rule for where a clip's files live: the public disk only when the clip
-     * is public AND not hidden by moderation. Apache may serve that disk directly, so
-     * anything else must be on the private disk, which only Laravel can serve.
-     */
+    /** Legacy placement rule for assets already managed on the public disk. */
     public function diskFor(?string $visibility, ?string $moderationStatus): string
     {
         return $visibility === 'public' && $moderationStatus === 'active'
@@ -34,12 +30,23 @@ final class MediaStorageService
         return $clip->moderation_status ?? Clip::query()->whereKey($clip->getKey())->value('moderation_status');
     }
 
+    /** New assets stay private even when Showcase authorizes public playback. */
+    public function writeDisk(): string
+    {
+        return (string) config('media.private_disk', 'media_private');
+    }
+
     /** Where an existing asset belongs: retired versions are never public. */
     public function expectedDiskForAsset(MediaAsset $asset): string
     {
-        return $asset->lifecycle_status === 'retired'
+        return $asset->lifecycle_status === 'retired' || $this->usesPrivateDelivery($asset)
             ? (string) config('media.private_disk', 'media_private')
             : $this->diskForClip($asset->clip);
+    }
+
+    private function usesPrivateDelivery(MediaAsset $asset): bool
+    {
+        return $asset->storage_disk === $this->writeDisk() && $asset->cdn_url === null;
     }
 
     public function deliveryUrl(MediaAsset $asset, bool $download = false): string
@@ -80,12 +87,12 @@ final class MediaStorageService
 
     public function canonicalAssetAttributes(Clip $clip, string $key): array
     {
-        $disk = $this->diskForClip($clip);
+        $disk = $this->writeDisk();
 
         return array_merge([
             'storage_disk' => $disk,
             'storage_key' => $key,
-            'cdn_url' => '/storage/'.$key,
+            'cdn_url' => null,
             'lifecycle_status' => 'ready',
             'deletion_error' => null,
         ], $this->verifiedAttributes($disk, $key));
@@ -138,7 +145,9 @@ final class MediaStorageService
         try {
             foreach ($clip->mediaAssets()->where('is_temp', false)->get() as $asset) {
                 // Retired versions always stay private, whatever the clip's state.
-                $assetTarget = $asset->lifecycle_status === 'retired' ? (string) config('media.private_disk', 'media_private') : $targetDisk;
+                $assetTarget = $asset->lifecycle_status === 'retired'
+                    || $this->usesPrivateDelivery($asset)
+                    ? $this->writeDisk() : $targetDisk;
                 if ($asset->storage_disk === $assetTarget) {
                     continue;
                 }

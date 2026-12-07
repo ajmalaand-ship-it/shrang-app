@@ -191,7 +191,7 @@ class GenerateSongJob implements ShouldQueue
             AccountWriteGuard::generationOutput($job->id, function () use ($job, $audioBytes, $original, $result, $mediaStorage, $billing, $audioValidation, $creditService, $retry, $selection, $providerParams) {
                 $clip = Clip::findOrFail($job->clip_id);
                 $mediaStorage ??= app(MediaStorageService::class);
-                $storageDisk = $mediaStorage->diskForClip($clip);
+                $storageDisk = $mediaStorage->writeDisk();
                 $filename = 'audio/'.$this->generationJobId.'.mp3';
                 $written = Storage::disk($storageDisk)->put($filename, $audioBytes);
                 if ($written === false) {
