@@ -8,14 +8,16 @@ use App\Services\GenerationOutcome;
 
 final class PoemLearningLanguage
 {
+    public const MARKERS = ['ps' => 'ټډړږښګڼېۍځڅ', 'ur' => 'ٹڈڑےںھ'];
+
     public static function looksPashto(?string $poem): bool
     {
         if ($poem === null || trim($poem) === '') {
             return false;
         }
 
-        $pashto = preg_match_all('/[ټډړږښګڼېۍځڅ]/u', $poem);
-        $urdu = preg_match_all('/[ٹڈڑےںھ]/u', $poem);
+        $pashto = preg_match_all('/['.self::MARKERS['ps'].']/u', $poem);
+        $urdu = preg_match_all('/['.self::MARKERS['ur'].']/u', $poem);
 
         // Require at least one Pashto marker and reject an Urdu majority among the language markers.
         return $pashto !== false && $urdu !== false && $pashto >= 1 && $pashto >= $urdu;

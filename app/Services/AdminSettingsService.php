@@ -218,13 +218,14 @@ class AdminSettingsService
         return filter_var($this->get('lyrics_enabled', true), FILTER_VALIDATE_BOOLEAN);
     }
 
-    public const LYRICS_TIMEOUTS = [30 => 30, 60 => 45, 180 => 90];
+    public const LYRICS_TIMEOUTS = [30 => 30, 60 => 45, 180 => 56];
+    public const LYRICS_MAX_TIMEOUT = 56;
     public const LYRICS_TIMEOUT_MARGIN = 20;
 
     public function lyricsTimeout(int $seconds): int
     {
         if (! isset(self::LYRICS_TIMEOUTS[$seconds])) throw new \InvalidArgumentException('Unsupported lyrics length.');
-        return max(5, min(180, (int) $this->get('lyrics_timeout_'.$seconds, self::LYRICS_TIMEOUTS[$seconds])));
+        return max(5, min(self::LYRICS_MAX_TIMEOUT, (int) $this->get('lyrics_timeout_'.$seconds, self::LYRICS_TIMEOUTS[$seconds])));
     }
 
     public function lyricsTimeouts(): array

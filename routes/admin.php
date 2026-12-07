@@ -15,6 +15,8 @@ use App\Http\Controllers\Admin\PaymentController;
 use App\Http\Controllers\Admin\PashtoPronunciationController;
 use App\Http\Controllers\Admin\SettingsController;
 use App\Http\Controllers\Admin\UserController;
+use App\Http\Controllers\Admin\UserSongController;
+use App\Http\Controllers\MediaDeliveryController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin', 'audit'])->group(function () {
@@ -59,7 +61,11 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin', 'audit'])->
     Route::get('/clips', [ClipController::class, 'index'])->name('clips.index');
     Route::post('/clips/{clip}/publish', [ClipController::class, 'publish'])->name('clips.publish');
     Route::post('/clips/{clip}/unpublish', [ClipController::class, 'unpublish'])->name('clips.unpublish');
-    Route::get('/moderation', [ModerationController::class, 'index'])->name('moderation.index');
+    Route::redirect('/moderation', '/admin/user-songs', 301)->name('moderation.index');
+    Route::get('/user-songs', [UserSongController::class, 'index'])->withoutMiddleware('audit')->name('user-songs.index');
+    Route::get('/user-songs/{job}/preview/{kind}', [MediaDeliveryController::class, 'userSong'])
+        ->whereIn('kind', ['play', 'cover'])->withoutMiddleware('audit')->name('user-songs.preview');
+    Route::get('/user-songs/reports', [ModerationController::class, 'index'])->name('moderation.reports');
     Route::post('/moderation/{report}/review', [ModerationController::class, 'startReview'])->withoutMiddleware('audit')->name('moderation.review');
     Route::post('/moderation/{report}/dismiss', [ModerationController::class, 'dismiss'])->withoutMiddleware('audit')->name('moderation.dismiss');
     Route::post('/moderation/{report}/hide', [ModerationController::class, 'hide'])->withoutMiddleware('audit')->name('moderation.hide');
@@ -86,6 +92,9 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin', 'audit'])->
     Route::post('/settings/email-verification', [SettingsController::class, 'updateEmailVerification'])
         ->name('settings.email-verification.update');
 
+    Route::get('/lyrics-writer', [\App\Http\Controllers\Admin\LyricsWriterSettingsController::class, 'index'])->name('lyrics-writer.index');
+    Route::post('/lyrics-writer/model', [\App\Http\Controllers\Admin\LyricsWriterSettingsController::class, 'updateModel'])->name('lyrics-writer.model');
+    Route::post('/lyrics-writer', [\App\Http\Controllers\Admin\LyricsWriterSettingsController::class, 'update'])->name('lyrics-writer.update');
     Route::get('/ai', [AiSettingsController::class, 'index'])->name('ai.index');
     Route::post('/ai', [AiSettingsController::class, 'update'])->name('ai.update');
 

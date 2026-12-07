@@ -35,6 +35,33 @@ final class LyricsLanguageDetector
         return null;
     }
 
+    public function language(string $lyrics, ?string $selected = null): ?string
+    {
+        $script = $this->detect($lyrics, $selected)['script'] ?? null;
+        if ($script !== 'arabic') {
+            return match ($script) {
+                'latin' => 'latin', 'devanagari' => 'hi', 'japanese' => 'ja', 'hangul' => 'ko', default => null,
+            };
+        }
+
+        $markers = $this->markers();
+        $pashto = preg_match('/['.$markers['ps'].']/u', $lyrics);
+        $urdu = preg_match('/['.$markers['ur'].']/u', $lyrics);
+        return match (true) {
+            $pashto && $urdu => null,
+            (bool) $pashto => 'ps',
+            (bool) $urdu => 'ur',
+            (bool) preg_match('/['.$markers['fa'].']/u', $lyrics) => 'fa',
+            (bool) preg_match('/['.$markers['ar'].']/u', $lyrics) => 'ar',
+            default => null,
+        };
+    }
+
+    private function markers(): array
+    {
+        return \App\Services\Pashto\PoemLearningLanguage::MARKERS + ['fa' => 'پچژگ', 'ar' => 'ة'];
+    }
+
     public function mismatches(?array $detected, string $selected): bool
     {
         $expected = self::LANGUAGE_SCRIPTS[$selected] ?? null;
@@ -47,6 +74,7 @@ final class LyricsLanguageDetector
     {
         return [
             'ignoredCharacterRanges' => LyricsCharacterCount::IGNORED,
+            'languageMarkers' => $this->markers(),
             'minimumLetters' => 10,
             'dominance' => 0.6,
             'labels' => self::LABELS,

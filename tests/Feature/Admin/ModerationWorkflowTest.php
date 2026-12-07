@@ -94,11 +94,11 @@ final class ModerationWorkflowTest extends TestCase
         $owner = $this->user();
         $clip = $this->clip($owner);
         $report = $this->report($user, $clip);
-        $this->actingAs($user)->get(route('admin.moderation.index'))->assertForbidden();
-        $this->actingAs($admin)->get(route('admin.moderation.index', ['status' => 'pending', 'reason' => 'spam', 'search' => substr($clip->id, 0, 8)]))->assertOk()->assertSee('Moderation')->assertDontSee('storage/');
+        $this->actingAs($user)->get(route('admin.moderation.reports'))->assertForbidden();
+        $this->actingAs($admin)->get(route('admin.moderation.reports', ['status' => 'pending', 'reason' => 'spam', 'search' => substr($clip->id, 0, 8)]))->assertOk()->assertSee('Moderation')->assertDontSee('storage/');
         DB::table('clips')->where('id', $clip->id)->delete();
         DB::table('users')->where('id', $user->id)->delete();
-        $this->actingAs($admin)->get(route('admin.moderation.index'))->assertOk()->assertSee('Content unavailable')->assertSee('User unavailable');
+        $this->actingAs($admin)->get(route('admin.moderation.reports'))->assertOk()->assertSee('Content unavailable')->assertSee('User unavailable');
         self::assertNotNull(ClipReport::find($report->id));
     }
 
@@ -292,7 +292,7 @@ final class ModerationWorkflowTest extends TestCase
         self::assertSame('hidden', $clip->fresh()->moderation_status);
         self::assertSame('media_private', $asset->fresh()->storage_disk);
         Storage::disk('public')->assertExists('audio/h6.mp3');
-        $this->get(route('admin.moderation.index'))->assertOk()->assertSee('do not treat the clip as fully hidden');
+        $this->get(route('admin.moderation.reports'))->assertOk()->assertSee('do not treat the clip as fully hidden');
     }
 
     /** @return array{0: User, 1: User, 2: Clip, 3: ClipReport} */

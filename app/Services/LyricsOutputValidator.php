@@ -43,6 +43,8 @@ final class LyricsOutputValidator
             $lines[] = $line;
             if ($line !== '') $body[] = $line;
         }
+        if (preg_match('/happy\s+birthday\s+to\s+you/iu', $text)) return null;
+        if ($seconds !== 180 && count($body) !== match ($seconds) { 30 => 4, 60 => 8, default => -1 }) return null;
         if ($seconds === 180) {
             $bodies[] = $body;
             if ($labels !== LyricsPromptService::SONG_SECTIONS) return null;

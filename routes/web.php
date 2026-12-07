@@ -123,6 +123,7 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
     Route::get('/create', [CreateController::class, 'index'])->name('create');
     Route::post('/create/product-event', ProductEventController::class)->middleware('throttle:60,1')->name('create.product-event');
+    Route::post('/create/lyrics/intent', \App\Http\Controllers\Creation\LyricIntentController::class)->middleware(['verified', 'throttle:lyrics-intent'])->name('create.lyrics.intent');
     Route::post('/create/lyrics', \App\Http\Controllers\Creation\LyricsController::class)->middleware(['verified', 'throttle:lyrics-writing'])->name('create.lyrics');
     Route::get('/create/pricing', \App\Http\Controllers\Creation\PricingController::class)->name('create.pricing');
     Route::post('/create/song', [SongController::class, 'store'])->middleware(['verified.generation', \App\Http\Middleware\RequireCurrentLegalAcceptance::class])->name('create.song');

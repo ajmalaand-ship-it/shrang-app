@@ -48,6 +48,7 @@ final class GenerationRetryService
         $replay->setLaravelSession($request->session());
         $replay->setRouteResolver(fn () => app('router')->getRoutes()->getByName($route));
         $replay->attributes->set(PreserveSongLyrics::class, array_intersect_key($input, ['lyrics' => true]));
+        $replay->attributes->set('writer_source', $input['writer_source'] ?? null);
         $replay->attributes->set(SongVoices::class, $input['voice'] ?? null);
         $clip = $job->clip;
         abort_unless($clip && $clip->user_id === $request->user()->id, 404);

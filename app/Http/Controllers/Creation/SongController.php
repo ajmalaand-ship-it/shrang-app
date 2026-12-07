@@ -49,6 +49,8 @@ class SongController extends Controller
             'creative_direction' => ['nullable', 'string', 'max:500'],
             'song_length' => ['nullable', 'integer', Rule::in(array_keys(LyriaModeResolver::SONG_LENGTH_MODES))],
             'pashto_mode' => ['nullable', Rule::in(array_values(LyriaModeResolver::SONG_LENGTH_MODES))],
+            'occasion' => ['nullable', Rule::in(['auto', 'none', ...array_keys(\App\Services\SongOccasions::WORDS)])],
+            'writer_link' => ['nullable', 'string', 'max:100000'],
             'mismatch_decision' => ['nullable', 'in:continued,switched'],
         ]);
 
@@ -85,6 +87,22 @@ class SongController extends Controller
         $detectedScript = app(LyricsLanguageDetector::class)->detect($validated['lyrics'], $validated['language']);
 
         $user = $request->user();
+        $writerSource = $request->attributes->get('writer_source');
+        if (! empty($validated['writer_link'])) {
+            try {
+                $source = \Illuminate\Support\Facades\Crypt::decrypt($validated['writer_link']);
+                if (($source['owner'] ?? null) === $user->id && ($source['language'] ?? null) === $validated['language'] && ($source['expires'] ?? 0) >= now()->timestamp) {
+                    unset($source['owner'], $source['expires']);
+                    $writerSource = $source;
+                }
+            } catch (\Illuminate\Contracts\Encryption\DecryptException) {
+                // An old draft can still be submitted as a song.
+            }
+        }
+        unset($validated['writer_link']);
+        if ($writerSource !== null) {
+            $validated['writer_source'] = $writerSource;
+        }
         $job = app(PaidSubmissionService::class)->claim(
             $request, $validated, GenerateSongJob::class,
             create: function (string $id) use ($user, $validated) {
@@ -103,6 +121,15 @@ class SongController extends Controller
         if (! $job->wasRecentlyCreated) {
             return redirect()->route('progress.show', $job);
         }
+        $occasion = app(\App\Services\SongOccasions::class);
+        $theme = $validated['occasion'] ?? 'auto';
+        if ($theme === 'auto') {
+            $theme = $occasion->detect($writerSource['idea'] ?? '') ?? $occasion->detect($validated['lyrics']) ?? 'none';
+        }
+        $job->update(['request_metadata' => [...($job->request_metadata ?? []),
+            'detected_language' => app(LyricsLanguageDetector::class)->language($validated['lyrics'], $validated['language']),
+            'has_writer_source' => $writerSource !== null,
+        ]]);
         $result = ['job' => $job, 'clip' => $job->clip];
 
         $billing = $this->billing->checkAndReserve($user, 'song', $result['job']->id, $songLength);
@@ -125,6 +152,7 @@ class SongController extends Controller
                 'language' => $validated['language'], 'title' => $validated['title'] ?? '', 'style' => $validated['style'] ?? '',
                 'voice' => $validated['voice'] ?? 'no_preference', 'creative_direction' => $validated['creative_direction'] ?? '',
                 'generation_mode' => $generationMode,
+                'occasion' => $theme,
                 'detected_script' => $detectedScript['script'] ?? null,
             ])->onQueue('ai-generation');
         } catch (\Throwable) {
@@ -132,8 +160,6 @@ class SongController extends Controller
 
             return redirect()->route('progress.show', $result['job']);
         }
-
-        app(\App\Services\SongCoverService::class)->start($result['job'], ['title'=>$validated['title']??'', 'lyrics'=>$validated['lyrics'], 'language'=>$validated['language'], 'style'=>'painting', 'song_style'=>$validated['style']??'', 'sound_description'=>$validated['creative_direction']??'']);
 
         app(ProductAnalytics::class)->capture('song_submitted', (string) $user->id, 'song-submitted:'.$result['job']->id, now()->toIso8601String(), [
             'generation_type' => 'song', 'language' => $validated['language'],

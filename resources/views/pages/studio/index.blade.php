@@ -118,8 +118,8 @@ $displayTitle = $clip->display_title;
 @php
     $audioState = $audioAsset ? 'done' : ($clip->status === 'processing' ? 'processing' : 'missing');
     if ($coverAsset) { $coverState = 'done'; }
-    elseif (isset($coverJob) && $coverJob && in_array($coverJob->status, ['pending','running'])) { $coverState = 'processing'; }
-    elseif (isset($coverJob) && $coverJob && $coverJob->status === 'failed') { $coverState = 'failed'; }
+    elseif ($songCoverState['automatic_pending'] || (isset($coverJob) && $coverJob && in_array($coverJob->status, ['pending','running']))) { $coverState = 'processing'; }
+    elseif (isset($coverJob) && $coverJob && $coverJob->status === 'failed' && ($coverJob->request_metadata['cover_mode'] ?? null) !== 'automatic') { $coverState = 'failed'; }
     else { $coverState = 'missing'; }
     if ($reel) { $reelState = 'done'; }
     elseif (isset($reelJob) && $reelJob && in_array($reelJob->status, ['pending','running'])) { $reelState = 'processing'; }
@@ -147,12 +147,12 @@ $displayTitle = $clip->display_title;
         <span class="studio-timeline__state">{{ $stateLabels[$audioState] }}</span>
     </div>
     <div class="studio-timeline__line {{ $audioState === 'done' ? 'studio-timeline__line--done' : '' }}"></div>
-    <div class="studio-timeline__step studio-timeline__step--{{ $coverState }}">
+    <div class="studio-timeline__step studio-timeline__step--{{ $coverState }}" data-cover-timeline>
         <div class="studio-timeline__dot"></div>
         <span class="studio-timeline__label">{{ __('ui.studio.timeline_cover') }}</span>
         <span class="studio-timeline__state">{{ $stateLabels[$coverState] }}</span>
     </div>
-    <div class="studio-timeline__line {{ $coverState === 'done' ? 'studio-timeline__line--done' : '' }}"></div>
+    <div class="studio-timeline__line {{ $coverState === 'done' ? 'studio-timeline__line--done' : '' }}" data-cover-timeline-line></div>
     <div class="studio-timeline__step studio-timeline__step--{{ $reelState }}">
         <div class="studio-timeline__dot"></div>
         <span class="studio-timeline__label">{{ __('ui.studio.timeline_reel') }}</span>
@@ -172,7 +172,7 @@ $displayTitle = $clip->display_title;
         </span>
     </button>
 
-    <button type="button" class="studio-asset-card studio-asset-card--{{ $coverState }}" onclick="studioJumpToAsset('studio-cover')">
+    <button type="button" class="studio-asset-card studio-asset-card--{{ $coverState }}" data-cover-asset-card onclick="studioJumpToAsset('studio-cover')">
         <span class="studio-asset-card__icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg></span>
         <span class="studio-asset-card__dot"></span>
         <span class="studio-asset-card__body">

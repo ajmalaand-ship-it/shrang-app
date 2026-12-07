@@ -20,6 +20,7 @@
 <div class="sh-card"><div class="sh-card__body">
 <h3 class="sh-heading--sm" style="margin-bottom:0.75rem;">How We Use Your Data</h3>
 <p class="sh-text-muted">Your data is used to provide the Shrang service — generating music, managing your account, and processing payments. We do not sell your personal data to third parties.</p>
+<p class="sh-text-muted">{{ __('legal.staff_creation_access') }}</p>
 </div></div>
 
 <div class="sh-card"><div class="sh-card__body">

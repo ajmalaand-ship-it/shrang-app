@@ -26,7 +26,7 @@ class AiSettingsController extends Controller
             'lyrics_diacritics_languages' => $this->settings->lyricsDiacriticsLanguages(),
             'lyrics_enabled' => $this->settings->lyricsEnabled(),
             'lyrics_provider' => $this->settings->get('lyrics_provider', 'gemini'),
-            'lyrics_model' => $this->settings->get('lyrics_model', 'gemini-flash-latest'),
+            'lyrics_model' => app(\App\Services\LyricsWriterSettings::class)->model(),
             'lyrics_rate_limit_per_hour' => $this->settings->lyricsRateLimit(),
             'lyrics_provider_overrides' => $this->settings->get('lyrics_provider_overrides', []),
         ];
@@ -154,7 +154,7 @@ class AiSettingsController extends Controller
     {
         $request->merge(['lyrics_diacritics_languages' => $request->input('lyrics_diacritics_languages', [])]);
         $validated = $request->validate([
-            ...array_fill_keys(array_map(fn ($seconds) => 'lyrics_timeout_'.$seconds, array_keys(AdminSettingsService::LYRICS_TIMEOUTS)), ['required', 'integer', 'min:5', 'max:180']),
+            ...array_fill_keys(array_map(fn ($seconds) => 'lyrics_timeout_'.$seconds, array_keys(AdminSettingsService::LYRICS_TIMEOUTS)), ['required', 'integer', 'min:5', 'max:'.AdminSettingsService::LYRICS_MAX_TIMEOUT]),
             'lyrics_topic_max_chars' => ['required', 'integer', 'min:1', 'max:10000'],
             'lyrics_max_chars' => ['required', 'integer', 'min:1', 'max:10000'],
             'lyrics_diacritics_languages' => ['sometimes', 'array'],
@@ -166,12 +166,14 @@ class AiSettingsController extends Controller
             'lyrics_provider_overrides' => ['sometimes', 'array:'.implode(',', \App\Services\LanguageService::SUPPORTED)],
             'lyrics_provider_overrides.*' => ['nullable', 'in:gemini'],
         ]);
+        app(\App\Services\LyricsWriterSettings::class)->verifyModel($validated['lyrics_model']);
         $validated['lyrics_diacritics_languages'] = array_values($validated['lyrics_diacritics_languages'] ?? []);
         $validated['lyrics_provider_overrides'] = array_filter($validated['lyrics_provider_overrides'] ?? [], fn ($provider) => $provider === 'gemini');
         \Illuminate\Support\Facades\DB::transaction(function () use ($validated, $request) {
             $before = [];
-            foreach ($validated as $key => $value) {
-                $before[$key] = $this->settings->get($key);
+            foreach ($validated as $inputKey => $value) {
+                $key = $inputKey === 'lyrics_model' ? \App\Services\LyricsWriterSettings::MODEL_KEY : $inputKey;
+                $before[$inputKey] = $this->settings->get($key);
                 \App\Models\AdminSetting::firstOrCreate(['key' => $key], [
                     'value' => '', 'cast' => is_array($value) ? 'json' : ($key === 'lyrics_enabled' ? 'bool' : (in_array($key, ['lyrics_rate_limit_per_hour', 'lyrics_topic_max_chars', 'lyrics_max_chars', 'lyrics_timeout_30', 'lyrics_timeout_60', 'lyrics_timeout_180'], true) ? 'int' : 'string')),
                     'group' => 'ai', 'label' => str_replace('_', ' ', ucfirst($key)), 'is_public' => false,
@@ -183,7 +185,9 @@ class AiSettingsController extends Controller
                 'target_type' => 'lyrics_settings', 'before' => $before, 'after' => $validated, 'created_at' => now(),
             ]);
         });
-        foreach (array_keys($validated) as $key) $this->settings->flush($key);
+        foreach (array_keys($validated) as $key) {
+            $this->settings->flush($key === 'lyrics_model' ? \App\Services\LyricsWriterSettings::MODEL_KEY : $key);
+        }
         return redirect()->route('admin.ai.index')->with('success', 'Lyrics settings updated.');
     }
 }

@@ -108,14 +108,21 @@ final class CoverSelectionService
         $auto = $audioId ? GenerationJob::where('parent_generation_job_id', $audioId)->orderByDesc('cover_sequence')->first() : null;
         $active = $clip->generationJobs()->where('job_class', GenerateCoverImageJob::class)->whereIn('status', ['pending', 'running'])->exists();
 
+        // Studio can open between the song commit and the cover claim.
+        $awaitingAutomatic = ! $auto && ($audio?->request_metadata['auto_cover_included'] ?? false)
+            && $audio->completed_at?->gt(now()->subMinute()) && app(AdminSettingsService::class)->autoCoverEnabled();
+        // Cover persistence commits just before the worker selects the new asset.
+        $awaitingSelection = $auto?->status === 'done' && $auto->completed_at?->gt(now()->subSeconds(10))
+            && ($auto->request_metadata['replaces_cover_id'] ?? null) === $current?->id;
+        $automaticPending = $awaitingAutomatic || $awaitingSelection || in_array($auto?->status, ['pending', 'running'], true);
+        $active = $active || $automaticPending;
+
         return ['current' => $current ? ['id' => $current->id, 'url' => $current->delivery_url, 'made_for_song' => (bool) ($current->metadata['cover_version'] ?? false)] : null,
             'candidate' => $candidate ? $this->version($clip, $candidate) : null,
             'versions' => $assets->map(fn ($a) => [...$this->version($clip, $a), 'selected' => (bool) $a->is_primary])->values()->all(),
+            'automatic_pending' => $automaticPending,
             'automatic_failed' => $auto?->status === 'failed',
-            'automatic_failure_help_url' => $auto?->status === 'failed' ? GenerationErrorCatalog::helpUrl($auto->error_message, 'cover') : null,
-            'automatic_failure_message' => $auto?->status === 'failed'
-                ? trim(GenerationErrorCatalog::user($auto->error_message, 'cover').' '.app(FailurePresentationService::class)->creditMessage($auto)) : null,
-            'active' => $active, 'can_make_free' => ! $current && (($auto?->status === 'failed') || (! $auto && ($audio?->request_metadata['auto_cover_included'] ?? false)))];
+            'active' => $active, 'can_make_free' => ! $active && ! $current && (($auto?->status === 'failed') || (! $auto && ($audio?->request_metadata['auto_cover_included'] ?? false)))];
     }
 
     private function version(Clip $clip, MediaAsset $asset): array

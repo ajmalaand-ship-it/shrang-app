@@ -1,0 +1,32 @@
+<?php
+
+return [
+    'title' => 'User songs',
+    'all' => 'All',
+    'reported' => 'Reported (:count)',
+    'manage_reports' => 'Review reports',
+    'all_languages' => 'All languages',
+    'all_types' => 'All types',
+    'language' => 'Language',
+    'type' => 'Type',
+    'search' => 'Search by user or lyrics',
+    'filter' => 'Filter',
+    'unavailable' => '—',
+    'no_lyrics' => 'Lyrics unavailable',
+    'empty' => 'No jobs match these filters.',
+    'seconds' => ':count s',
+    'minutes' => ':count min',
+    'original_lyrics' => 'Original lyrics',
+    'job_details' => 'Open job details',
+    'play' => 'Play preview',
+    'close_preview' => 'Close preview',
+    'types' => ['song' => 'Song', 'bed' => 'Background music', 'cover' => 'Cover', 'reel' => 'Reel'],
+    'statuses' => ['done' => 'Completed', 'failed' => 'Failed', 'pending' => 'Waiting', 'running' => 'Working', 'cancelled' => 'Canceled'],
+    'reasons' => [
+        'refused' => 'The request was refused.',
+        'timeout' => 'Generation took too long.',
+        'busy' => 'The service was unavailable.',
+        'output' => 'Generation returned no usable result.',
+        'failed' => 'Generation could not finish.',
+    ],
+];

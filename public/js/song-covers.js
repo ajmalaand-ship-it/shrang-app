@@ -3,7 +3,7 @@
     const root = document.querySelector('[data-cover-widget]');
     if (!root) return;
     const labels = JSON.parse(root.dataset.labels);
-    let state = JSON.parse(root.dataset.state), timer, controller;
+    let state = JSON.parse(root.dataset.state), timer, controller, readyTimer;
     const csrf = document.querySelector('meta[name="csrf-token"]')?.content || '';
     const sheet = root.querySelector('#new-cover-sheet');
     const form = root.querySelector('[data-new-cover-form]');
@@ -19,37 +19,51 @@
         const img = root.querySelector('[data-selected-cover]');
         img.hidden = !state.current;
         if (state.current && img.getAttribute('src') !== state.current.url) img.src = state.current.url;
-        root.querySelector('[data-cover-placeholder]').hidden = !!state.current;
+        const placeholder = root.querySelector('[data-cover-placeholder]');
+        placeholder.hidden = !!state.current;
+        placeholder.toggleAttribute('data-cover-shimmer', state.automatic_pending);
+        const placeholderLabel = root.querySelector('[data-cover-placeholder-label]');
+        const placeholderText = state.automatic_pending ? labels.making_cover : labels.no_cover;
+        if (placeholderLabel.textContent !== placeholderText) placeholderLabel.textContent = placeholderText;
+        const freeRetry = state.automatic_failed && state.can_make_free;
+        root.querySelector('[data-cover-failed]').hidden = !freeRetry;
         root.querySelector('[data-made-for-song]').hidden = !state.current?.made_for_song;
-        root.querySelector('[data-cover-working]').hidden = !state.active;
+        root.querySelector('[data-cover-working]').hidden = !state.active || (state.automatic_pending && !state.current);
         const freeCover = root.querySelector('[data-free-cover]');
         freeCover.hidden = !state.can_make_free;
-        freeCover.querySelector('button').textContent = state.automatic_failed ? labels.retry_free : labels.make_free;
-        const failure = root.querySelector('[data-cover-failure]');
-        failure.hidden = !state.automatic_failure_message;
-        failure.textContent = state.automatic_failure_message || '';
-        const help = root.querySelector('[data-cover-failure-help]');
-        if (help) {
-            help.hidden = !state.automatic_failure_help_url;
-            if (state.automatic_failure_help_url) help.href = state.automatic_failure_help_url;
-            else help.removeAttribute('href');
-        }
-        root.querySelectorAll('[data-new-cover]').forEach(button => {button.disabled = state.active; const price = button.querySelector('[data-cover-button-cost]'); if(price) price.textContent=' · '+(state.cost===0?labels.free:labels.credit_amount.replace(':credits',state.cost));});
+        freeCover.querySelector('button').textContent = freeRetry ? labels.new_cover : labels.make_free;
+        root.querySelectorAll('[data-new-cover]').forEach(button => {button.hidden = state.automatic_pending || freeRetry; button.disabled = state.active; const price = button.querySelector('[data-cover-button-cost]'); if(price) price.textContent=' · '+(state.cost===0?labels.free:labels.credit_amount.replace(':credits',state.cost));});
         form.querySelector('[name=quoted_cost]').value = state.cost;
         root.querySelector('[data-cover-price]').textContent = labels.price.replace(':credits', state.cost).replace(':balance', Math.max(0, state.spendable - state.cost));
         submit.disabled = state.active || state.spendable < state.cost;
-        const candidate = root.querySelector('[data-cover-candidate]'); candidate.replaceChildren(); candidate.hidden = !state.candidate;
+        const candidate = root.querySelector('[data-cover-candidate]'); candidate.replaceChildren(); candidate.hidden = state.automatic_pending || !state.candidate;
         if (state.candidate) {
             const picture = node('img'); picture.src = state.candidate.preview_url; picture.alt = labels.candidate;
             candidate.append(node('h3', labels.candidate), picture, action(state.candidate.use_url, labels.use, true), action(state.candidate.keep_url, labels.keep));
         }
         const history = root.querySelector('[data-cover-history-list]'); history.replaceChildren();
         const previous = state.versions.filter(version => !version.selected && version.id !== state.candidate?.id);
-        root.querySelector('[data-cover-history]').hidden = !previous.length;
+        const historyOptions = root.querySelector('[data-cover-history]');
+        historyOptions.hidden = state.automatic_pending || !previous.length;
+        if (historyOptions.hidden) historyOptions.open = false;
         previous.forEach(version => {
             const card = node('div'); const picture = node('img'); picture.src = version.preview_url; picture.alt = labels.art;
             card.append(picture, action(version.use_url, labels.use_history)); history.append(card);
         });
+    }
+    function finishAutomaticCover() {
+        const status = state.current ? 'done' : 'missing';
+        const assetLabel = state.current ? labels.asset_generated : labels.state_missing;
+        const timeline = document.querySelector('[data-cover-timeline]');
+        const card = document.querySelector('[data-cover-asset-card]');
+        const options = root.querySelector('[data-cover-options-status]');
+        timeline.classList.replace('studio-timeline__step--processing', 'studio-timeline__step--' + status);
+        timeline.querySelector('.studio-timeline__state').textContent = state.current ? labels.state_done : labels.state_missing;
+        document.querySelector('[data-cover-timeline-line]').classList.toggle('studio-timeline__line--done', !!state.current);
+        card.classList.replace('studio-asset-card--processing', 'studio-asset-card--' + status);
+        card.querySelector('.studio-asset-card__status').textContent = assetLabel;
+        options.classList.replace('studio-section-status--processing', 'studio-section-status--' + status);
+        options.textContent = assetLabel;
     }
     async function refresh() {
         if (document.hidden || controller) return false;
@@ -59,7 +73,30 @@
             const response = await fetch(root.dataset.statusUrl, {headers:{Accept:'application/json'},credentials:'same-origin',cache:'no-store',signal:request.signal});
             if (!response.ok) return false;
             const data = await response.json(); if (!data.song_cover) return false;
-            state = data.song_cover; render(); return true;
+            const previous = state;
+            state = data.song_cover;
+            if (previous.automatic_pending && !state.automatic_pending) {
+                root.querySelector('[data-cover-advanced]').open = false;
+                finishAutomaticCover();
+            }
+            render();
+            if (previous.automatic_pending && state.current && state.current.id !== previous.current?.id) {
+                const img = root.querySelector('[data-selected-cover]');
+                const coverId = state.current.id;
+                img.decode().then(() => {
+                    if (state.current?.id !== coverId) return;
+                    const note = root.querySelector('[data-cover-ready]');
+                    img.classList.add('studio-song-covers__arrived');
+                    note.hidden = false;
+                    note.textContent = labels.cover_ready;
+                    clearTimeout(readyTimer);
+                    readyTimer = setTimeout(() => {
+                        note.hidden = true;
+                        img.classList.remove('studio-song-covers__arrived');
+                    }, 4000);
+                }).catch(() => {});
+            }
+            return true;
         } catch (_) { return false; }
         finally { clearTimeout(timeout); controller = null; schedule(); }
     }

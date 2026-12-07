@@ -83,10 +83,13 @@ final class StableMusicPromptBaselineTest extends TestCase
             },
         ]);
 
+        $writerOutput = implode("\n", array_fill(0, 4, self::WRITTEN));
         $this->mock(LyricsProviderInterface::class)->shouldReceive('write')->once()
-            ->andReturn(['status' => 'success', 'text' => self::WRITTEN]);
+            ->andReturn(['status' => 'success', 'text' => $writerOutput]);
         $written = $this->postJson(route('create.lyrics'), ['topic' => 'Synthetic evening scene', 'language' => 'ps', 'song_length' => 60])
             ->assertOk()->json('lyrics');
+        // The user can edit the returned draft before submitting the protected song.
+        $written = implode("\n", array_slice(explode("\n", $written), 0, 2));
         $cases = [
             'pashto_30s' => ['ps', 30, self::PASHTO],
             'pashto_60s' => ['ps', 60, self::PASHTO],
@@ -327,6 +330,7 @@ final class StableMusicPromptBaselineTest extends TestCase
             return Http::response(['candidates' => [['finishReason' => $reason]]]);
         }]);
         $worker = $this->queueSong('en', 30, $lyrics, 20);
+        Queue::assertNotPushed(\App\Jobs\GenerateCoverImageJob::class);
         $job = GenerationJob::where('job_class', GenerateSongJob::class)->sole();
         $transport = \Mockery::mock(\Illuminate\Contracts\Queue\Job::class);
         $transport->shouldReceive('attempts')->andReturn(1);
@@ -338,6 +342,7 @@ final class StableMusicPromptBaselineTest extends TestCase
         $worker->setJob($transport);
         app()->call([$worker, 'handle']);
         if ($delay !== null) {
+            Queue::assertNotPushed(\App\Jobs\GenerateCoverImageJob::class);
             $this->assertDatabaseHas('credit_reservations', ['generation_job_id' => $job->id, 'status' => 'held']);
             $transport = \Mockery::mock(\Illuminate\Contracts\Queue\Job::class);
             $transport->shouldReceive('attempts')->andReturn(2);
@@ -352,6 +357,9 @@ final class StableMusicPromptBaselineTest extends TestCase
         self::assertSame($lyrics, $job->clip->lyrics_input);
         if ($recover) {
             self::assertSame('done', $job->status);
+            Queue::assertPushed(\App\Jobs\GenerateCoverImageJob::class, 1);
+            Queue::assertPushedOn('cover-generation', \App\Jobs\GenerateCoverImageJob::class);
+            self::assertSame(1, GenerationJob::where('parent_generation_job_id', $job->id)->count());
             if ($delay !== null) {
                 self::assertSame('recovered', $job->request_metadata['song_content_retry']['result']);
                 self::assertSame('same', $job->request_metadata['song_content_retry']['type']);
@@ -378,6 +386,8 @@ final class StableMusicPromptBaselineTest extends TestCase
             $this->get(route('admin.ai-usage.index', ['exclude_admin_test' => 0]))->assertOk()
                 ->assertSeeText($delay === null ? 'Same prompt 0' : 'Same prompt 1')->assertSeeText('Shortened lyrics 0');
         } else {
+            Queue::assertNotPushed(\App\Jobs\GenerateCoverImageJob::class);
+            self::assertSame(0, GenerationJob::where('parent_generation_job_id', $job->id)->count());
             self::assertSame('failed', $job->status);
             $this->assertDatabaseHas('credit_reservations', ['generation_job_id' => $job->id, 'status' => 'released']);
             if ($delay !== null) {
@@ -387,6 +397,57 @@ final class StableMusicPromptBaselineTest extends TestCase
                 self::assertNotEmpty($state['failure_presentation']['help_url']);
             }
         }
+    }
+
+    public function test_create_language_guard_and_writer_lineage(): void
+    {
+        $owner = $this->prepareFixtureOwner();
+        \Illuminate\Support\Facades\DB::table('admin_settings')->updateOrInsert(['key'=>'create_v2_enabled'], ['value'=>'1', 'cast'=>'bool', 'label'=>'Create']);
+        $this->actingAs(User::factory()->create(['is_active'=>true, 'email_verified_at'=>now(), 'credit_balance'=>1000]));
+        $lyrics = "یہ لڑکا آج گھر میں ایک نیا گانا لکھے گا۔\nمیں یہ نغمہ سب کے لیے گاؤں گا۔";
+        $detector = app(\App\Services\LyricsLanguageDetector::class);
+        self::assertSame('ur', $detector->language($lyrics, 'ps'));
+        self::assertSame('ps', $detector->language('د ښار څنګ ته ښکلی سهار راغی', 'ur'));
+        self::assertNull($detector->language('د ښار څنګ ته یہ لڑکا آئے گا', 'ps'));
+        $occasions = app(\App\Services\SongOccasions::class);
+        self::assertSame('birthday', $occasions->detect('Create a super hit Pakistani Pashto birthday song'));
+        self::assertStringContainsString('dholki', $occasions->direction('hi', 'wedding'));
+
+        $writerOutput = implode("\n", array_fill(0, 2, self::WRITTEN));
+        $this->mock(LyricsProviderInterface::class)->shouldReceive('write')->once()
+            ->withArgs(fn ($prompt, $model) => str_contains($prompt, 'exactly 4 short lines') && $model === \App\Services\LyricsWriterSettings::MODEL)
+            ->andReturn(['status' => 'success', 'text' => $writerOutput]);
+        $response = $this->postJson(route('create.lyrics'), ['topic'=>'Synthetic birthday idea', 'language'=>'ps', 'song_length'=>30])->assertOk();
+        Http::preventStrayRequests();
+        Http::fake(['https://generativelanguage.googleapis.com/v1beta/models/lyria-*' => Http::response(['candidates'=>[]])]);
+        $this->post(route('create.song'), [
+            'submission_token' => (string) Str::uuid(), 'language' => 'ps', 'song_length' => 30,
+            'lyrics' => $lyrics, 'writer_link' => $response->json('writer_link'),
+        ])->assertSessionHasNoErrors()->assertRedirect();
+        $job = GenerationJob::where('job_class', GenerateSongJob::class)->sole();
+        self::assertSame('Synthetic birthday idea', $job->retry_request['input']['writer_source']['idea']);
+        self::assertSame($writerOutput, $job->retry_request['input']['writer_source']['lyrics']);
+        self::assertStringNotContainsString('Synthetic birthday idea', $job->getRawOriginal('retry_request'));
+        app()->call([Queue::pushed(GenerateSongJob::class)->last(), 'handle']);
+        $job->refresh();
+        self::assertTrue($job->request_metadata['pashto_skipped_for_language']);
+        self::assertSame('ur', $job->request_metadata['detected_language']);
+        self::assertArrayNotHasKey('pashto_singing', $job->request_metadata);
+        Http::assertSent(fn (Request $request) => str_contains((string) data_get($request->data(), 'contents.0.parts.0.text'), 'Bright, happy, upbeat, celebratory'));
+        $this->actingAs($owner)->get(route('admin.jobs.index', ['search' => $job->id]))->assertOk()->assertSeeText('Idea → AI lyrics → Song');
+        $this->get(route('admin.user-songs.index'))->assertOk()->assertSeeText('Idea → AI lyrics → Song');
+        $this->get(route('admin.lyrics-writer.index'))->assertOk()->assertSee('landay or charbeta');
+        $this->post(route('admin.lyrics-writer.update'), [
+            'language'=>'ps', 'notes'=>'Synthetic musical notes', 'examples'=>'',
+            'music'=>['wedding'=>'Synthetic wedding rhythm'],
+        ])->assertSessionHasNoErrors()->assertRedirect();
+        self::assertSame('Synthetic wedding rhythm', $occasions->direction('ps', 'wedding'));
+        $writer = app(\App\Services\LyricsPromptService::class);
+        $prompt = $writer->build(['language'=>'ps', 'song_length'=>30, 'topic'=>'Wedding']);
+        self::assertStringContainsString('Synthetic musical notes', $prompt);
+        self::assertStringContainsString('Synthetic wedding rhythm', $prompt);
+        $styled = $writer->build(['language'=>'ps', 'song_length'=>30, 'topic'=>'Wedding', 'style'=>'slow_ghazal']);
+        self::assertStringNotContainsString('Synthetic wedding rhythm', $styled);
     }
 
     private function queueSong(string $language, int $seconds, string $lyrics, int $index): GenerateSongJob

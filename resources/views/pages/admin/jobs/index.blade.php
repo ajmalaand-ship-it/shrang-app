@@ -61,6 +61,30 @@
                                     @endforeach
                                 </details>
                             @endif
+                            @if(array_key_exists('detected_language', $job->request_metadata ?? []))
+                                <p>{{ __('create_smart.detected') }} {{ $job->request_metadata['detected_language'] ?? __('create_smart.unsure') }}</p>
+                                @if($job->request_metadata['pashto_skipped_for_language'] ?? false)<p>{{ __('create_smart.skipped') }}</p>@endif
+                            @endif
+                            @if($job->request_metadata['has_writer_source'] ?? false)
+                                @php
+                                    $writerSource = $job->retry_request['input']['writer_source'] ?? null;
+                                @endphp
+                                @if($writerSource)
+                                    <details>
+                                        <summary>{{ __('create_smart.writer_chain') }}</summary>
+                                        <p>{{ __('create_smart.idea_label') }}</p>
+                                        <pre dir="auto" class="user-song-original-lyrics">{{ $writerSource['idea'] }}</pre>
+                                        <p>{{ __('create_smart.ai_lyrics') }}</p>
+                                        <pre dir="auto" class="user-song-original-lyrics">{{ $writerSource['lyrics'] }}</pre>
+                                    </details>
+                                @endif
+                            @endif
+                            @if(($filters['search'] ?? '') === $job->id && $job->clip?->user_id === $job->user_id && filled($job->clip?->lyrics_input))
+                                <details>
+                                    <summary>{{ __('user_songs.original_lyrics') }}</summary>
+                                    <pre dir="auto" class="user-song-original-lyrics">{{ $job->clip->lyrics_input }}</pre>
+                                </details>
+                            @endif
                             @php($sentLyrics = $job->request_metadata['lyrics_sent_to_lyria'] ?? null)
                             @if($singing = $job->request_metadata['pashto_singing'] ?? null)
                                 <details>

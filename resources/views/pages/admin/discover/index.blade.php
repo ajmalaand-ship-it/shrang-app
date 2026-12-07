@@ -7,7 +7,7 @@
     $sourceLabels = ['shrang' => __('showcase.shrang'), 'users' => __('showcase.users')];
 @endphp
 
-<div class="sh-stack" data-showcase
+<div class="sh-stack" data-showcase data-admin-media-preview
      data-reorder="{{ route('admin.discover.reorder') }}"
      data-homepage="{{ route('admin.discover.homepage') }}"
      data-scope="{{ $scope }}" data-saved="{{ __('showcase.saved') }}" data-error="{{ __('showcase.save_error') }}">
@@ -150,13 +150,7 @@
         @endif
     </div>
 
-    <div class="sh-card showcase-player" data-preview-panel hidden>
-        <div class="sh-card__body showcase-actions">
-            <strong data-playing-title dir="auto"></strong>
-            <audio controls preload="none" data-showcase-audio aria-label="{{ __('showcase.preview') }}"></audio>
-            <button class="sh-btn sh-btn--sm sh-btn--ghost" type="button" data-preview-close>{{ __('showcase.close') }}</button>
-        </div>
-    </div>
+    @include('pages.admin.partials.media-preview')
 </div>
 <script src="{{ asset('js/admin-showcase.js') }}?v={{ filemtime(public_path('js/admin-showcase.js')) }}" defer></script>
 @endsection

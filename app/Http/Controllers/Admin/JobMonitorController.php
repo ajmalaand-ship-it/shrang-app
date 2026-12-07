@@ -15,11 +15,11 @@ use App\Services\GenerationAttentionState;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
-use Illuminate\View\View;
+use Illuminate\Http\Response;
 
 class JobMonitorController extends Controller
 {
-    public function index(Request $request, GenerationAttentionState $attentionState, FailurePresentationService $failurePresenter): View
+    public function index(Request $request, GenerationAttentionState $attentionState, FailurePresentationService $failurePresenter): Response
     {
         $filters = $request->validate([
             'source' => ['nullable', Rule::in(['live', GenerationOutcome::EXPERIMENT])],
@@ -57,13 +57,13 @@ class JobMonitorController extends Controller
             ->get(['generation_job_id', 'provider', 'capability', 'status', 'error_code', 'latency_ms', 'created_at'])
             ->groupBy('generation_job_id');
 
-        return view('pages.admin.jobs.index', [
+        return response()->view('pages.admin.jobs.index', [
             'jobs' => $jobs,
             'attemptNotes' => $attemptNotes,
             'filters' => $filters,
             'providers' => ['lyria', 'gemini', 'ffmpeg'],
             'jobTypes' => $this->jobTypes(),
-        ]);
+        ])->header('Cache-Control', 'private, no-store');
     }
 
     public function retry(GenerationJob $job): RedirectResponse

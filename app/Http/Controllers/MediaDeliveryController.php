@@ -3,7 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Http\Middleware\EnsureEmailVerificationAccess;
+use App\Models\GenerationJob;
 use App\Models\MediaAsset;
+use App\Services\UserSongFeed;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
@@ -48,6 +50,17 @@ class MediaDeliveryController extends Controller
             ->whereIn('type', ['cover_image', 'song_audio'])
             ->whereIn('storage_disk', [config('media.public_disk'), config('media.private_disk')])
             ->where('is_temp', false)->where('is_primary', true)->where('lifecycle_status', 'ready')->firstOrFail();
+
+        return $this->respond($request, $asset, preview: true);
+    }
+
+    public function userSong(Request $request, GenerationJob $job, string $kind): BinaryFileResponse|Response
+    {
+        abort_unless($request->user()?->isAdmin(), 403);
+        $job = UserSongFeed::query()->whereKey($job->id)
+            ->with(['clip.mediaAssets' => UserSongFeed::assets(...)])->firstOrFail();
+        $asset = UserSongFeed::asset($job, $kind);
+        abort_unless($asset, 404);
 
         return $this->respond($request, $asset, preview: true);
     }

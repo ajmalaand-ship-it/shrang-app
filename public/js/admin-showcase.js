@@ -6,8 +6,6 @@
     const token = document.querySelector('meta[name="csrf-token"]').content;
     const scope = page.querySelector('[data-homepage-scope]');
     const order = page.querySelector('[data-showcase-order]');
-    const audio = page.querySelector('[data-showcase-audio]');
-    const preview = page.querySelector('[data-preview-panel]');
     let saving = false;
     let dragged = null;
     const savedKey = 'showcase-saved';
@@ -77,17 +75,7 @@
     page.addEventListener('click', event => {
         const button = event.target.closest('button');
         if (!button) return;
-        if (button.dataset.preview) {
-            audio.src = button.dataset.preview;
-            page.querySelector('[data-playing-title]').textContent = button.dataset.previewTitle;
-            preview.hidden = false;
-            audio.play().catch(() => {});
-        } else if (button.hasAttribute('data-preview-close')) {
-            audio.pause();
-            audio.removeAttribute('src');
-            audio.load();
-            preview.hidden = true;
-        } else if (button.dataset.place) {
+        if (button.dataset.place) {
             changeSlot(selectedSlot(), button.dataset.place);
         } else if (button.dataset.clearSlot !== undefined) {
             changeSlot(button.dataset.clearSlot, null);

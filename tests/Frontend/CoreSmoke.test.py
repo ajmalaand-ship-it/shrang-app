@@ -226,6 +226,8 @@ with sync_playwright() as p:
                 expect(content.locator('li').first).to_be_visible()
                 if name in ['terms','privacy']:
                     expect(content).to_contain_text('Last updated: December 2026')
+                if name == 'privacy':
+                    expect(cards.nth(1)).to_contain_text('Shrang staff may view and listen to your creations, including private ones')
             elif name == 'help':
                 expect(main.locator('.help-search')).to_be_visible()
                 assert main.locator('.help-grid .sh-card').count() >= 5
@@ -249,6 +251,106 @@ with sync_playwright() as p:
             visit('/create');page.evaluate('sessionStorage.clear()');page.reload()
             expect(page.locator('[data-step="1"]')).to_be_visible()
             page.locator('#create-v2-next').click()
+            evidence = Path(os.environ['SHRANG_CORE_SMOKE_LOG']).parent
+            def shot(name):
+                page.screenshot(path=str(evidence / f'create-{name}-{width}.png'), animations='disabled')
+            editor = page.locator('#create-v2-lyrics')
+            idea_hint = page.locator('#create-v2-lyrics-idea')
+            poem_hint = page.locator('#create-v2-idea-poem')
+            lang_hint = page.locator('#create-v2-mismatch')
+            request = 'یو ماشومه لس کلنه کیږي . د زوکړې د کلیزې په اړه یې یوه ښایسته سندره ولیکه. نوم زرغونه دی'
+            poem = 'ښکلی سهار راغی\nژوند نوی رنګ لري\nهيله راسره ده'
+            checks = []
+            def classify(route):
+                text = route.request.post_data_json['text']
+                checks.append(text)
+                label = 'idea' if text == request else 'lyrics' if text == poem else 'unsure'
+                route.fulfill(json={'intent': label})
+            pattern = '**/create/lyrics/intent'
+            page.route(pattern, classify)
+            page.locator('[data-edit-step="1"]').first.click()
+            page.locator('label:has(input[name="language"][value="ps"])').click()
+            for sample in ['dd', 'ورو ورو سپوږمۍ راخېژي', 'ښکلی سهار راغی\nژوند', poem]:
+                editor.fill(sample)
+                expect(idea_hint).to_be_hidden()
+                expect(lang_hint).to_be_hidden()
+                page.locator('#create-v2-next').click()
+                expect(page.locator('[data-step="3"]')).to_be_visible()
+                page.locator('#create-v2-prev').click()
+                assert checks == []
+            editor.fill('یہ لڑکا آج گھر میں ایک نیا گانا لکھے گا۔')
+            expect(lang_hint).to_be_hidden()
+            expect(page.locator('#create-v2-mismatch-text')).to_have_text('This looks like Urdu. Switch to Urdu?')
+            shot('language')
+            editor.fill('Create a super hit Pakistani Pashto birthday song for my friend.')
+            expect(lang_hint).to_be_hidden()
+            expect(page.locator('#create-v2-mismatch-text')).to_have_text('Songs sound best when lyrics are written in Pashto script.')
+            shot('script')
+            editor.fill(request)
+            expect(idea_hint).to_be_hidden()
+            assert checks == []
+            page.locator('#create-v2-next').click()
+            expect(idea_hint).to_be_visible()
+            shot('idea')
+            page.locator('#create-v2-keep-lyrics').click()
+            expect(page.locator('[data-step="3"]')).to_be_visible()
+            page.locator('#create-v2-prev').click()
+            page.locator('#create-v2-next').click()
+            expect(page.locator('[data-step="3"]')).to_be_visible()
+            assert checks == [request]
+            page.locator('#create-v2-prev').click()
+            page.locator('#create-v2-tab-write').click()
+            page.locator('#create-v2-topic').fill(poem)
+            expect(poem_hint).to_be_hidden()
+            page.locator('#create-v2-write').click()
+            expect(poem_hint).to_be_visible()
+            shot('poem')
+            page.locator('#create-v2-use-poem').click()
+            expect(editor).to_have_value(poem)
+            assert checks == [request, poem]
+            page.unroute(pattern, classify)
+            page.locator('[data-edit-step="1"]').first.click()
+            page.locator('label:has(input[name="language"][value="en"])').click()
+            editor.fill('Birthday wishes for the morning\nLet the candles shine tonight')
+            tag = page.locator('[data-step="2"] [data-occasion-tag]')
+            expect(tag).to_contain_text('Birthday')
+            shot('occasion')
+            tag.get_by_role('button', name='Remove occasion').click()
+            expect(tag).to_be_hidden()
+            screenshot_dir = Path(os.environ['SHRANG_CORE_SMOKE_LOG']).parent
+            page.locator('#create-v2-tab-have').click()
+            help_line = page.locator('#create-v2-lyrics-language-help')
+            expect(help_line).to_have_text('Paste or write your poem in English.')
+            expect(page.locator('#create-v2-tab-have small')).to_have_text('Paste or type your own words')
+            expect(page.locator('#create-v2-tab-write small')).to_have_text('No lyrics yet? Click here')
+            page.screenshot(path=str(screenshot_dir / f'lyrics-have-{width}.png'))
+            page.locator('#create-v2-tab-write').click()
+            expect(help_line).to_have_text("Describe your idea and we'll write the lyrics in English.")
+            expect(page.locator('#create-v2-tab-have small')).to_have_text('Already have lyrics? Click here')
+            expect(page.locator('#create-v2-tab-write small')).to_have_text('Tell us your idea')
+            page.screenshot(path=str(screenshot_dir / f'lyrics-write-{width}.png'))
+            page.evaluate('''() => {
+                const fetch = window.fetch;
+                window.fetch = (url, ...args) => String(url).endsWith('/create/lyrics')
+                    ? new Promise(resolve => {
+                        window.finishSmokeLyrics = () => {
+                            window.fetch = fetch;
+                            resolve(new Response('{}', {status:503}));
+                        };
+                    })
+                    : fetch(url, ...args);
+            }''')
+            page.locator('#create-v2-topic').fill('A synthetic birthday idea')
+            write_button = page.locator('#create-v2-write')
+            write_button.click()
+            expect(write_button).to_be_disabled()
+            expect(write_button).to_have_text('Writing your lyrics…')
+            expect(page.locator('#create-v2-writer-wait')).to_have_text('This can take up to a minute for longer songs.')
+            page.screenshot(path=str(screenshot_dir / f'lyrics-waiting-{width}.png'))
+            page.evaluate('window.finishSmokeLyrics()')
+            expect(write_button).to_be_enabled()
+            page.locator('#create-v2-tab-have').click()
+            expect(help_line).to_have_text('Paste or write your poem in English.')
             short_lyrics = 'A synthetic song about winter light\nA new beginning shining bright'
             longer_lyrics = '\n\n'.join([short_lyrics] * 3)
             page.locator('#create-v2-lyrics').fill(longer_lyrics)
@@ -280,7 +382,50 @@ with sync_playwright() as p:
             page.wait_for_url(re.compile(r'/studio/[^/#?]+(?:#.*)?$'),timeout=10000)
             expect(page.locator('#studio-main-asset')).to_be_visible()
             state['studio']=urlsplit(page.url).path
-        item('progress ready + automatic Studio open',ready)
+        def open_while_cover_pending():
+            ready()
+            widget = page.locator('[data-cover-widget]')
+            placeholder = widget.locator('[data-cover-placeholder]')
+            selected = widget.locator('[data-selected-cover]')
+            expect(page.locator('#studioAudio')).to_be_attached()
+            expect(placeholder.locator('[data-cover-placeholder-label]')).to_have_text('Making your cover…')
+            expect(placeholder.locator('[data-cover-placeholder-label]')).to_be_visible()
+            expect(placeholder).to_have_attribute('data-cover-shimmer', '')
+            expect(widget.locator('[data-new-cover]').first).to_be_hidden()
+            expect(widget.locator('[data-cover-history]')).to_have_attribute('hidden', '')
+            pending_html = page.content() if width == 390 else None
+            origin = page.url
+            evidence = Path(os.environ['SHRANG_CORE_SMOKE_LOG']).parent
+            if width == 390:
+                widget.scroll_into_view_if_needed()
+                expect(placeholder.locator('[data-cover-placeholder-label]')).to_be_in_viewport()
+                page.screenshot(path=str(evidence / 'studio-cover-pending-390.png'))
+            page.evaluate('window.studioBeforeCover = true')
+            expect(selected).to_be_visible(timeout=15000)
+            expect(widget.locator('[data-cover-ready]')).to_have_text('Cover ready')
+            expect(page.locator('[data-cover-asset-card] .studio-asset-card__status')).to_have_text('Generated')
+            expect(selected).to_have_css('animation-name', 'studio-cover-fade')
+            assert page.evaluate('window.studioBeforeCover === true'), 'Studio reloaded while the cover was arriving'
+            if width == 390:
+                page.screenshot(path=str(evidence / 'studio-cover-ready-390.png'))
+                page.emulate_media(reduced_motion='reduce')
+                expect(selected).to_have_css('animation-name', 'none')
+                page.emulate_media(reduced_motion='no-preference')
+                failed = context.new_page()
+                try:
+                    failed.route(origin, lambda route: route.fulfill(status=200, content_type='text/html', body=pending_html))
+                    failed.route('**/studio/clip-status/**', lambda route: route.fulfill(json={'song_cover': {
+                        'current': None, 'candidate': None, 'versions': [], 'cost': 3, 'spendable': 10,
+                        'automatic_pending': False, 'active': False, 'automatic_failed': True, 'can_make_free': True,
+                    }}))
+                    failed.goto(origin)
+                    expect(failed.locator('[data-cover-failed]')).to_have_text("Cover couldn't be made — tap New cover to try again")
+                    retry = failed.locator('[data-free-cover]')
+                    expect(retry.get_by_role('button', name='New cover')).to_be_visible()
+                    expect(retry).to_have_attribute('action', re.compile(r'/cover/automatic$'))
+                finally:
+                    failed.close()
+        item('progress ready + automatic Studio open before cover',open_while_cover_pending)
         def play(target=page,prefix='studio'):
             audio=target.locator('#'+prefix+'Audio')
             target.wait_for_function('(id)=>{const a=document.getElementById(id);return a && a.readyState>=1 && a.duration>0}',arg=prefix+'Audio')
@@ -288,7 +433,7 @@ with sync_playwright() as p:
             target.wait_for_function('(id)=>{const a=document.getElementById(id);return !a.paused && a.currentTime>1.2}',arg=prefix+'Audio')
             expect(target.locator('#'+prefix+'Time')).not_to_have_text(re.compile(r'^0:00 /'))
             target.locator('#'+prefix+'PlayBtn').click()
-            assert audio.evaluate('a=>a.paused')
+            target.wait_for_function('(id) => document.getElementById(id).paused', arg=prefix+'Audio')
             expect(target.locator('#'+prefix+'PlayBtn')).to_have_attribute('aria-label','Play')
         item('Studio play/time/duration/pause',play)
         def download():
@@ -339,6 +484,7 @@ with sync_playwright() as p:
             expect(page.locator('#shrang-progress')).to_be_visible()
             ready()
             play()
+            expect(page.locator('[data-cover-working]')).to_be_hidden(timeout=15000)
         item('regenerate audio → progress → ready',regenerate)
         def cover():
             page.screenshot(path=str(Path(os.environ['SHRANG_CORE_SMOKE_LOG']).parent / f'studio-cover-{width}.png'),full_page=True)
@@ -356,7 +502,11 @@ with sync_playwright() as p:
             page.locator('[data-cover-candidate] form').last.locator('button').click()
             expect(page.locator('[data-cover-candidate]')).to_be_hidden()
             assert page.locator('[data-selected-cover]').get_attribute('src') == old_cover
-            page.locator('[data-cover-history] summary').click()
+            advanced = page.locator('[data-cover-advanced]')
+            expect(advanced).not_to_have_attribute('open', '')
+            expect(advanced.locator('[data-cover-history] summary')).to_be_hidden()
+            advanced.locator('summary').first.click()
+            advanced.locator('[data-cover-history] summary').click()
             page.locator('[data-cover-history-list] form').first.locator('button').click()
             expect(page.locator('[data-selected-cover]')).to_be_visible()
             assert page.locator('[data-selected-cover]').get_attribute('src') != old_cover
@@ -501,10 +651,28 @@ with sync_playwright() as p:
             visit('/player/core-smoke-public');play(page,'pub')
         item('public player playback',public)
         item('Admin login',lambda:login(os.environ['SHRANG_SMOKE_ADMIN']))
+        if width == 1440:
+            visit('/admin/lyrics-writer')
+            expect(page.locator('[name="notes"]')).to_have_value(re.compile('rhyme and radif'))
+            expect(page.locator('[name="examples"]')).to_have_value('')
+            page.screenshot(path=str(Path(os.environ['SHRANG_CORE_SMOKE_LOG']).parent / 'lyrics-writer-1440.png'))
         for label,path in [('dashboard','/admin'),('jobs','/admin/jobs')]:
             item('Admin '+label,lambda path=path:visit(path))
         def showcase():
             visit('/admin/clips')
+            songs_link = page.locator('.admin-sidebar__nav').get_by_role('link', name='User songs', exact=True)
+            songs_link.click()
+            expect(songs_link).to_have_attribute('aria-current', 'page')
+            if width == 1440:
+                song = page.locator('[data-user-song]').filter(has_text='Synthetic public song for the admin preview')
+                expect(song).to_be_visible()
+                expect(song.get_by_role('link')).to_have_attribute('href', re.compile(r'/admin/jobs\?search=.*#job-'))
+                song.get_by_role('button', name='Play preview').click()
+                page.wait_for_function("document.querySelector('[data-showcase-audio]').currentTime > 0")
+                page.get_by_role('button', name='Close preview').click()
+                output = Path(os.environ['SHRANG_CORE_SMOKE_LOG']).parent / 'admin-user-songs-1440.png'
+                page.evaluate('window.scrollTo(0, 0)')
+                page.screenshot(path=str(output), animations='disabled')
             link = page.locator('.admin-sidebar__nav').get_by_role('link', name='Showcase', exact=True)
             expect(link).to_be_visible()
             expect(link).not_to_have_attribute('aria-current', 'page')
@@ -553,7 +721,7 @@ with sync_playwright() as p:
             expect(hero).to_contain_text('From Discover')
             slot.get_by_role('button', name='Remove').click()
             expect(slot).to_contain_text('From Discover')
-        item('Admin clips and Showcase autosave', showcase)
+        item('Admin clips, User songs preview and Showcase autosave', showcase)
         def pashto_admin_settings():
             visit('/admin/settings')
             visit('/admin/pashto-pronunciation')

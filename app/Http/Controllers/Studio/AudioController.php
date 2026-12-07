@@ -150,8 +150,6 @@ class AudioController extends Controller
             return redirect()->route('progress.show', $genJob);
         }
 
-        if (!$isBedMusic) app(\App\Services\SongCoverService::class)->start($genJob, ['title'=>$clip->title, 'lyrics'=>$lyricsForRegeneration, 'language'=>$clip->language, 'style'=>'painting', 'song_style'=>$validated['style']??'', 'sound_description'=>$validated['creative_direction']??'']);
-
         return redirect()
             ->route('progress.show', $genJob);
     }

@@ -66,7 +66,17 @@ class GenerateSongJob implements ShouldQueue
         $language = (string) ($this->params['language'] ?? 'en');
         $effectiveMode = LyriaModeResolver::songMode($storedMode, $language, $this->params['generation_mode'] ?? null);
         $mode = LyriaModeResolver::song($storedMode, $language, $this->params['generation_mode'] ?? null);
-        $usePashtoPipeline = SingingPipeline::applies($language, $mode['duration_seconds']);
+        $original = (string) ($this->params['lyrics'] ?? '');
+        $detected = app(\App\Services\LyricsLanguageDetector::class)->language($original, $language);
+        $skipPashto = $language === 'ps' && $detected !== null && $detected !== 'ps';
+        $usePashtoPipeline = ! $skipPashto && SingingPipeline::applies($language, $mode['duration_seconds']);
+        $job->update(['request_metadata' => [...($job->request_metadata ?? []), 'detected_language' => $detected,
+            'pashto_skipped_for_language' => $skipPashto]]);
+        $occasion = app(\App\Services\SongOccasions::class);
+        $theme = $this->params['occasion'] ?? 'auto';
+        $occasionDirection = empty($this->params['style']) && empty($this->params['creative_direction'])
+            ? $occasion->direction($language, $theme === 'auto' ? $occasion->detect($original) : $theme)
+            : null;
         $retry = $job->request_metadata['song_content_retry'] ?? null;
         if ($retry !== null && (int) $job->attempts !== $retry['attempt']) {
             $this->handleFailure($job, 'recitation_copyright', $creditService);
@@ -77,7 +87,6 @@ class GenerateSongJob implements ShouldQueue
             $this->recordRequestMetadata($job, $usePashtoPipeline ? [...$mode, 'model' => SingingPipeline::MODEL] : $mode, $effectiveMode);
         }
         try {
-            $original = (string) ($this->params['lyrics'] ?? '');
             $selection = $job->request_metadata['song_first_lyrics'] ?? null;
             if ($retry === null && $selection === null && $mode['duration_seconds'] === 30
                 && SongContentRetry::words($original) > $settings->lyricWordLimits()[30]) {
@@ -86,7 +95,10 @@ class GenerateSongJob implements ShouldQueue
             }
             $sourceLyrics = $selection['lyrics'] ?? $original;
             $lyrics = Clean::withoutTatweel($sourceLyrics);
-            $providerParams = [...$this->params, 'lyrics' => $language === 'ps' ? Marks::normaliseZwarakai($lyrics) : $lyrics];
+            $providerParams = [...$this->params, 'lyrics' => $language === 'ps' && ! $skipPashto ? Marks::normaliseZwarakai($lyrics) : $lyrics];
+            if ($occasionDirection !== null) {
+                $providerParams['creative_direction'] = $occasionDirection;
+            }
             if ($retry !== null) {
                 $providerParams['lyrics'] = $retry['lyrics'];
                 $providerParams['song_retry_request'] = $retry;
@@ -95,7 +107,7 @@ class GenerateSongJob implements ShouldQueue
                 $metadata = $job->request_metadata ?? [];
                 $prepared = $metadata['pashto_singing'] ?? [];
                 $style = (string) ($this->params['style'] ?? '');
-                $style = $promptService->getStylesForLanguage('ps')[$style] ?? '';
+                $style = $occasionDirection ?? ($promptService->getStylesForLanguage('ps')[$style] ?? '');
                 $voice = $this->params['voice'] ?? null;
                 $seconds = $mode['duration_seconds'];
                 if (($prepared['preparation_input'] ?? $prepared['original'] ?? null) !== $sourceLyrics) {
@@ -249,7 +261,16 @@ class GenerateSongJob implements ShouldQueue
                 }
                 ($billing ?? app(GenerationBillingService::class))->completeAfterDurableOutput($this->generationJobId, 'song_audio', $clipUpdate);
                 \Illuminate\Support\Facades\DB::afterCommit(function () use ($job) {
-                    try { app(\App\Services\SongCoverService::class)->audioCompleted($job->fresh()); }
+                    try {
+                        app(\App\Services\SongCoverService::class)->audioCompleted($job->fresh(), [
+                            'title' => $this->params['title'] ?? '',
+                            'lyrics' => $this->params['lyrics'] ?? '',
+                            'language' => $this->params['language'] ?? 'en',
+                            'style' => 'painting',
+                            'song_style' => $this->params['style'] ?? '',
+                            'sound_description' => $this->params['creative_direction'] ?? '',
+                        ]);
+                    }
                     catch (\Throwable $e) { Log::warning('Automatic cover selection deferred', ['failure_code'=>'cover_selection_deferred','exception'=>$e::class]); }
                 });
                 // Diagnostic success log

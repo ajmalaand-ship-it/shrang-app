@@ -56,6 +56,13 @@ class ProgressController extends Controller
             $input['purpose'] ??= $input['creative_direction'] ?? '';
         }
 
+        if ($kind === 'song' && isset($input['writer_source'])) {
+            $input['writer_link'] = \Illuminate\Support\Facades\Crypt::encrypt([
+                ...$input['writer_source'], 'owner' => $generationJob->user_id, 'expires' => now()->addDay()->timestamp,
+            ]);
+            unset($input['writer_source']);
+        }
+
         // Flash only to this owner's session; no URL text or analytics properties.
         return redirect()->route('create')->withInput($input);
     }

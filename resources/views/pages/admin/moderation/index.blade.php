@@ -5,11 +5,11 @@
 <div class="sh-page-wrap admin-page">
     <header class="sh-section">
         <h1 class="sh-heading">Moderation</h1>
-        <form method="GET" action="{{ route('admin.moderation.index') }}" style="display:flex;gap:.75rem;flex-wrap:wrap;align-items:end;margin-top:1rem;">
+        <form method="GET" action="{{ route('admin.moderation.reports') }}" style="display:flex;gap:.75rem;flex-wrap:wrap;align-items:end;margin-top:1rem;">
             <div class="sh-field" style="margin:0"><label class="sh-label" for="mod-status">Status</label><select id="mod-status" name="status" class="sh-input"><option value="">All</option>@foreach(['pending'=>'Pending','in_review'=>'In review','resolved'=>'Resolved','dismissed'=>'Dismissed'] as $v=>$l)<option value="{{ $v }}" @selected(($filters['status'] ?? '') === $v)>{{ $l }}</option>@endforeach</select></div>
             <div class="sh-field" style="margin:0"><label class="sh-label" for="mod-reason">Reason</label><select id="mod-reason" name="reason" class="sh-input"><option value="">All</option>@foreach(['spam'=>'Spam','abuse_harmful'=>'Abuse or harmful content','copyright_ownership'=>'Copyright or ownership','other'=>'Other'] as $v=>$l)<option value="{{ $v }}" @selected(($filters['reason'] ?? '') === $v)>{{ $l }}</option>@endforeach</select></div>
             <div class="sh-field" style="margin:0"><label class="sh-label" for="mod-search">Clip title or reference</label><input id="mod-search" type="search" name="search" maxlength="100" value="{{ $filters['search'] ?? '' }}" class="sh-input"></div>
-            <button class="sh-btn sh-btn--primary">Filter</button><a class="sh-btn sh-btn--ghost" href="{{ route('admin.moderation.index') }}">Clear</a>
+            <button class="sh-btn sh-btn--primary">Filter</button><a class="sh-btn sh-btn--ghost" href="{{ route('admin.moderation.reports') }}">Clear</a>
         </form>
     </header>
     <div class="sh-card"><div class="sh-card__header">Reports <span class="sh-badge">{{ $reports->total() }}</span></div><div class="sh-card__body" style="padding:0;overflow-x:auto"><table class="admin-table">

@@ -54,7 +54,7 @@ class AutomaticCoverTest extends TestCase
         Cache::flush();
     }
 
-    public function test_default_on_disable_and_parallel_included_job_without_extra_reservation(): void
+    public function test_queues_one_included_cover_only_after_song_completion(): void
     {
         DB::table('admin_settings')->where('key', 'auto_cover_enabled')->delete();
         Cache::flush();
@@ -62,7 +62,9 @@ class AutomaticCoverTest extends TestCase
         [$user,$url,$input] = $this->fixture('song');
         $this->actingAs($user)->post($url, $input)->assertSessionHasNoErrors();
         $audio = GenerationJob::where('job_class', GenerateSongJob::class)->firstOrFail();
-        $cover = app(SongCoverService::class)->forAudio($audio);
+        Bus::assertNotDispatched(GenerateCoverImageJob::class);
+        $this->assertNull(app(SongCoverService::class)->start($audio, $input));
+        $cover = $this->completeAudio($audio, $input);
         $this->assertTrue(app(SongCoverService::class)->isIncluded($cover));
         $this->assertSame(0, $cover->credits_reserved);
         $this->assertDatabaseCount('credit_reservations', 1);
@@ -70,6 +72,7 @@ class AutomaticCoverTest extends TestCase
         Bus::assertDispatched(GenerateSongJob::class, fn ($job) => $job->queue === 'ai-generation');
         app(SongCoverService::class)->start($audio, $input);
         $this->assertDatabaseCount('generation_jobs', 2);
+        Bus::assertDispatchedTimes(GenerateCoverImageJob::class, 1);
         DB::table('admin_settings')->insert(['key' => 'auto_cover_enabled', 'value' => '0', 'cast' => 'bool']);
         Cache::flush();
         $this->assertNull(app(SongCoverService::class)->start($audio, $input));
@@ -82,19 +85,17 @@ class AutomaticCoverTest extends TestCase
         [$user,$url,$input] = $this->fixture('song');
         $this->actingAs($user)->post($url, $input);
         $audio = GenerationJob::where('job_class', GenerateSongJob::class)->firstOrFail();
-        $cover = app(SongCoverService::class)->forAudio($audio);
+        $cover = $this->completeAudio($audio, $input);
         app(GenerationTerminalService::class)->fail($cover->id, 'terminal_provider_or_output_failure');
-        $this->assertSame('pending', $audio->fresh()->status);
+        $this->assertSame('done', $audio->fresh()->status);
         $clip = $audio->clip->fresh();
-        $this->assertNotSame('failed', $clip->status);
-        $audio->update(['status' => 'done', 'completed_at' => now(), 'audio_saved_at' => now()]);
-        Storage::disk('media_private')->put('test/audio', 'synthetic');
-        MediaAsset::create(['user_id' => $user->id, 'clip_id' => $clip->id, 'generation_job_id' => $audio->id, 'type' => 'song_audio', 'storage_disk' => 'media_private', 'storage_key' => 'test/audio', 'is_primary' => true, 'lifecycle_status' => 'ready']);
-        $clip->update(['status' => 'ready']);
+        $this->assertSame('ready', $clip->status);
         $state = app(CoverSelectionService::class)->state($clip);
+        $this->assertNull($state['current']);
         $this->assertTrue($state['can_make_free']);
         $this->assertTrue($state['automatic_failed']);
-        $this->assertStringNotContainsString('credits', $state['automatic_failure_message']);
+        $this->assertFalse($state['automatic_pending']);
+        $this->assertFalse(\App\Services\GenerationOutcome::real()->whereKey($cover->id)->exists());
         $a = app(SongCoverService::class)->recover($clip);
         $b = app(SongCoverService::class)->recover($clip);
         $this->assertSame($a->id, $b->id);
@@ -104,30 +105,21 @@ class AutomaticCoverTest extends TestCase
         $this->assertDatabaseCount('credit_transactions', 0);
     }
 
-    public function test_audio_ready_has_at_most_sixty_seconds_cover_grace_and_real_stages(): void
+    public function test_audio_is_ready_before_cover_claim_or_completion(): void
     {
         $this->enable();
         [$user,$url,$input] = $this->fixture('song');
         $this->actingAs($user)->post($url, $input);
         $audio = GenerationJob::where('job_class', GenerateSongJob::class)->firstOrFail();
-        $audio->update(['status' => 'done', 'progress_stage' => 'done', 'completed_at' => now(), 'audio_saved_at' => now()]);
+        $audio->update(['status' => 'done', 'completed_at' => now()]);
         $service = app(GenerationProgressService::class);
-        $p = $service->payload($audio);
-        $this->assertSame('running', $p['display_status']);
-        $this->assertSame('done', $audio->fresh()->status);
-        $this->assertCount(5, $p['steps']);
-        $this->assertSame('waiting', $p['steps'][2]['state']);
-        $cover = app(SongCoverService::class)->forAudio($audio);
+        $this->assertSame('done', $service->payload($audio)['display_status']);
+        $this->assertSame(route('studio.show', $audio->clip_id), $service->payload($audio)['result_url']);
+
+        $cover = $this->completeAudio($audio, $input);
         $cover->update(['status' => 'running', 'progress_stage' => 'generating']);
-        $this->assertSame('current', $service->payload($audio)['steps'][2]['state']);
-        $this->travel(59)->seconds();
-        $this->assertSame('running', $service->payload($audio)['display_status']);
-        $this->travel(1)->seconds();
         $this->assertSame('done', $service->payload($audio)['display_status']);
-        $this->travelBack();
-        $cover->update(['status' => 'failed']);
-        $this->assertSame('done', $service->payload($audio)['display_status']);
-        $this->assertSame('failed', $service->payload($audio)['steps'][2]['state']);
+        $this->assertTrue(app(CoverSelectionService::class)->state($audio->clip->fresh())['automatic_pending']);
     }
 
     public function test_cover_candidates_are_private_keep_old_and_switch_history_without_charge(): void
@@ -175,13 +167,13 @@ class AutomaticCoverTest extends TestCase
         $this->assertStringContainsString('Synthetic mountains', $prompt);
     }
 
-    public function test_automatic_cover_can_finish_before_audio_and_selects_after_audio_without_charge(): void
+    public function test_automatic_cover_is_selected_after_it_finishes_without_charge(): void
     {
         $this->enable();
         [$user,$url,$input] = $this->fixture('song');
         $this->actingAs($user)->post($url, $input);
         $audio = GenerationJob::where('job_class', GenerateSongJob::class)->firstOrFail();
-        $cover = app(SongCoverService::class)->forAudio($audio);
+        $cover = $this->completeAudio($audio, $input);
         $path = Storage::disk('media_private')->path('test-cover.png');
         if (! is_dir(dirname($path))) {
             mkdir(dirname($path), 0700, true);
@@ -194,12 +186,7 @@ class AutomaticCoverTest extends TestCase
         $this->assertSame('done', $cover->fresh()->status);
         $this->assertSame(0, $cover->fresh()->credits_charged);
         $asset = MediaAsset::where('generation_job_id', $cover->id)->firstOrFail();
-        $this->assertSame('retired', $asset->lifecycle_status);
         $this->assertStringContainsString($cover->id, $asset->storage_key);
-        Storage::disk('media_private')->put('test/audio', 'synthetic');
-        MediaAsset::create(['user_id' => $user->id, 'clip_id' => $audio->clip_id, 'generation_job_id' => $audio->id, 'type' => 'song_audio', 'storage_disk' => 'media_private', 'storage_key' => 'test/audio', 'is_primary' => true, 'lifecycle_status' => 'ready']);
-        $audio->update(['status' => 'done']);
-        app(SongCoverService::class)->audioCompleted($audio);
         $this->assertTrue($asset->fresh()->is_primary);
         $this->assertSame('ready', $asset->fresh()->lifecycle_status);
         $this->assertDatabaseCount('credit_transactions', 0);
@@ -211,6 +198,8 @@ class AutomaticCoverTest extends TestCase
         $this->enable();
         [$user,$url,$input] = $this->fixture('song');
         $this->actingAs($user)->post($url, $input);
+        $audio = GenerationJob::where('job_class', GenerateSongJob::class)->firstOrFail();
+        $cover = $this->completeAudio($audio, $input);
         $worker = Bus::dispatched(GenerateCoverImageJob::class)->first();
         $transport = \Mockery::mock(Job::class);
         $transport->shouldReceive('attempts')->andReturn(1);
@@ -221,9 +210,8 @@ class AutomaticCoverTest extends TestCase
         $mock->shouldReceive('generateCover')->andReturn(['status' => 'error', 'http_status' => 503]);
         app()->call([$worker, 'handle']);
         $audio = GenerationJob::where('job_class', GenerateSongJob::class)->firstOrFail();
-        $cover = app(SongCoverService::class)->forAudio($audio);
         $this->assertSame('queued', $cover->fresh()->progress_stage);
-        $this->assertSame('pending', $audio->fresh()->status);
+        $this->assertSame('done', $audio->fresh()->status);
         $this->assertDatabaseCount('credit_transactions', 0);
     }
 
@@ -237,6 +225,22 @@ class AutomaticCoverTest extends TestCase
         $this->assertDatabaseHas('audit_logs', ['action' => 'cover.settings.updated']);
         $this->post(route('admin.ai.update'), ['key' => 'cover_settings', 'auto_cover_enabled' => 1, 'credit_cost_cover_new' => -1, 'cover_model' => 'invalid'])->assertSessionHasErrors(['credit_cost_cover_new', 'cover_model']);
         $this->actingAs(User::factory()->create(['is_active' => true]))->post(route('admin.ai.update'), ['key' => 'cover_settings'])->assertForbidden();
+    }
+
+    private function completeAudio(GenerationJob $audio, array $input): GenerationJob
+    {
+        $audio->update(['status' => 'done', 'completed_at' => now(), 'audio_saved_at' => now()]);
+        $audio->clip->update(['status' => 'ready']);
+        Storage::disk('media_private')->put('test/audio', 'synthetic');
+        MediaAsset::create([
+            'user_id' => $audio->user_id, 'clip_id' => $audio->clip_id, 'generation_job_id' => $audio->id,
+            'type' => 'song_audio', 'storage_disk' => 'media_private', 'storage_key' => 'test/audio',
+            'is_primary' => true, 'lifecycle_status' => 'ready',
+        ]);
+        $service = app(SongCoverService::class);
+        $service->audioCompleted($audio, $input);
+
+        return $service->forAudio($audio);
     }
 
     private function fixture(string $action): array

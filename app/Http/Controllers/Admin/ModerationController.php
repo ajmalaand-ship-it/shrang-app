@@ -22,6 +22,7 @@ final class ModerationController extends Controller
 
     public function index(Request $request): View
     {
+        abort_unless(ClipReport::exists(), 404);
         $filters = $request->validate(['status' => ['nullable', Rule::in(ClipReport::STATUSES)], 'reason' => ['nullable', Rule::in(ClipReport::REASONS)], 'search' => ['nullable', 'string', 'max:100']]);
         $search = trim((string) ($filters['search'] ?? ''));
         $reports = ClipReport::query()->with(['reporter:id,name,email', 'clip:id,user_id,title,slug,visibility,status,moderation_status', 'reviewer:id,name', 'resolver:id,name', 'restorer:id,name'])

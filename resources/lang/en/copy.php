@@ -32,6 +32,7 @@ return [
     'error_reel_provider_credentials_unavailable' => 'Reel creation is paused for a few minutes. Please try again shortly.',
     'error_reel_no_audio' => 'We couldn\'t use your song\'s audio for the reel. Check your song and try again.',
     'error_lyrics_provider_rejected' => 'We couldn\'t write lyrics from this idea. Try describing it in a different way.',
+    'error_lyrics_temporarily_unavailable' => 'Lyrics are temporarily unavailable. Please try again.',
     'error_lyrics_provider_unavailable' => 'Lyrics writing is paused for a few minutes. Please try again shortly.',
     'error_lyrics_provider_credentials_unavailable' => 'Lyrics writing is paused for a few minutes. Please try again shortly.',
     'mail_signature' => '— The Shrang team',

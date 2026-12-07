@@ -15,7 +15,9 @@ final class SongCoverService
 {
     public function start(GenerationJob $audio, array $input): ?GenerationJob
     {
-        if (! app(AdminSettingsService::class)->autoCoverEnabled() || $audio->job_class !== GenerateSongJob::class) {
+        if ($audio->status !== 'done' || $audio->job_class !== GenerateSongJob::class
+            || ! ($audio->request_metadata['auto_cover_included'] ?? false)
+            || ! app(AdminSettingsService::class)->autoCoverEnabled()) {
             return null;
         }
         try {
@@ -88,10 +90,12 @@ final class SongCoverService
         return GenerationJob::where('parent_generation_job_id', $audio->id)->orderByDesc('cover_sequence')->first();
     }
 
-    public function audioCompleted(GenerationJob $audio): void
+    public function audioCompleted(GenerationJob $audio, array $input): void
     {
         $cover = $this->forAudio($audio);
-        if ($cover && $cover->status === 'done') {
+        if (! $cover) {
+            $this->start($audio, $input);
+        } elseif ($cover->status === 'done') {
             $asset = MediaAsset::where('generation_job_id', $cover->id)->where('type', 'cover_image')->first();
             if ($asset) {
                 app(CoverSelectionService::class)->selectAutomatic($cover, $asset);

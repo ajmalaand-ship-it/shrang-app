@@ -130,6 +130,11 @@ final class CoreSmokeServer
         ]);
         // An existing synthetic public clip lets the guest player be checked independently of creation.
         $public = Clip::create(['user_id' => $this->user->id, 'title' => 'Public smoke clip', 'language' => 'en', 'status' => 'ready', 'visibility' => 'public', 'moderation_status' => 'active', 'slug' => 'core-smoke-public']);
+        $public->update(['lyrics_input' => 'Synthetic public song for the admin preview']);
+        GenerationJob::create([
+            'user_id' => $this->user->id, 'clip_id' => $public->id, 'job_class' => GenerateSongJob::class,
+            'status' => 'done', 'request_metadata' => ['language' => 'en', 'requested_duration' => 30],
+        ]);
         Storage::disk('public')->put('audio/smoke-public.mp3', $this->audio);
         MediaAsset::create(['user_id' => $this->user->id, 'clip_id' => $public->id, 'type' => 'song_audio', 'storage_disk' => 'public', 'storage_key' => 'audio/smoke-public.mp3', 'mime_type' => 'audio/mpeg', 'duration_seconds' => 6, 'file_size_bytes' => strlen($this->audio), 'is_primary' => true, 'is_temp' => false, 'lifecycle_status' => 'ready']);
         $homepage = Clip::create([
@@ -176,7 +181,7 @@ final class CoreSmokeServer
         }
     }
 
-    private function finishPendingJobs(): void
+    private function finishPendingJobs(bool $studioPolling = false): void
     {
         foreach ([GenerateSongJob::class, GenerateBedMusicJob::class, GenerateCoverImageJob::class, GenerateReelJob::class] as $class) {
             foreach (Bus::dispatched($class) as $worker) {
@@ -184,7 +189,9 @@ final class CoreSmokeServer
                 $property = $reflection->hasProperty('generationJobId') ? 'generationJobId' : 'params';
                 $value = $reflection->getProperty($property)->getValue($worker);
                 $id = is_array($value) ? $value['generation_job_id'] : $value;
-                if (isset($this->completed[$id])) {
+                $automatic = $worker instanceof GenerateCoverImageJob
+                    && GenerationJob::findOrFail($id)->parent_generation_job_id !== null;
+                if ($automatic !== $studioPolling || isset($this->completed[$id])) {
                     continue;
                 }
                 if ($worker instanceof GenerateReelJob) {
@@ -302,6 +309,8 @@ final class CoreSmokeServer
         }
         if ($method === 'GET' && str_starts_with($path, '/studio/job-status/')) {
             $this->finishPendingJobs();
+        } elseif ($method === 'GET' && str_starts_with($path, '/studio/clip-status/')) {
+            $this->finishPendingJobs(studioPolling: true);
         }
         $kernel = $this->app->make(Kernel::class);
         $response = $kernel->handle($request);

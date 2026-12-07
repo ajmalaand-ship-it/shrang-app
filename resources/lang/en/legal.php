@@ -78,6 +78,7 @@ These Terms are governed by the laws that apply where Shrang is operated. This d
 13. Contact
 Questions about these Terms: support@shrang.com
 TEXT,
+    'staff_creation_access' => "Shrang staff may view and listen to your creations, including private ones, to give support, keep the service safe, and improve how songs are made. We never publish or share your private creations.",
     'privacy' => <<<'TEXT'
 Privacy Policy
 Last updated: December 2026
@@ -94,6 +95,7 @@ This policy explains what Shrang collects, why, who helps us, and your choices. 
 
 2. How we use it
 To create your songs, run your account, process payments, send account emails (such as welcome and password reset), answer support, prevent abuse, and improve Shrang. To improve pronunciation for everyone, we keep single words from submitted lyrics with their pronunciation marks, without your name or account. We do not sell your personal data.
+:staff_creation_access
 
 3. Who helps us
 To create your songs and run Shrang, we use trusted service providers: AI services that create music, lyrics, covers and pronunciation (such as Google and OpenAI), a payment processor (Stripe), and providers for email, hosting and security. They receive only what they need to do their job.

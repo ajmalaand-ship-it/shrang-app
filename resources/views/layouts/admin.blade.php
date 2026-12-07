@@ -43,7 +43,9 @@
             <div class="admin-sidebar__section">
                 <div class="admin-sidebar__section-label">Content</div>
                 <a href="{{ route('admin.clips.index') }}" class="admin-sidebar__link {{ request()->routeIs('admin.clips.*') ? 'active' : '' }}">🎵 Clips</a>
-                <a href="{{ route('admin.moderation.index') }}" class="admin-sidebar__link {{ request()->routeIs('admin.moderation.*') ? 'active' : '' }}">🛡️ Moderation</a>
+                <a href="{{ route('admin.user-songs.index') }}"
+                   class="admin-sidebar__link {{ request()->routeIs('admin.user-songs.*', 'admin.moderation.reports') ? 'active' : '' }}"
+                   @if(request()->routeIs('admin.user-songs.*', 'admin.moderation.reports')) aria-current="page" @endif>{{ __('user_songs.title') }}</a>
                 <a href="{{ route('admin.discover.index') }}"
                    class="admin-sidebar__link {{ request()->routeIs('admin.discover.*') ? 'active' : '' }}"
                    @if(request()->routeIs('admin.discover.*')) aria-current="page" @endif>{{ __('showcase.title') }}</a>
@@ -64,7 +66,7 @@
             <div class="admin-sidebar__section">
                 <div class="admin-sidebar__section-label">AI &amp; Providers</div>
                 <a href="{{ route('admin.ai-usage.index') }}" class="admin-sidebar__link {{ request()->routeIs('admin.ai-usage.*') ? 'active' : '' }}">🤖 AI Usage</a>
-                <a href="{{ route('admin.ai.index') }}" class="admin-sidebar__link {{ request()->routeIs('admin.ai.*') ? 'active' : '' }}">🤖 AI / Models</a>
+                <a href="{{ route('admin.ai.index') }}" class="admin-sidebar__link {{ request()->routeIs('admin.ai.*', 'admin.lyrics-writer.*') ? 'active' : '' }}">🤖 AI / Models</a>
             </div>
 
             <div class="admin-sidebar__section">

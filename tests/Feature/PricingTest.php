@@ -97,7 +97,8 @@ class PricingTest extends TestCase
             $job = $this->responseJob($this->post(route('create.song'), ['submission_token' => (string) Str::uuid(), 'lyrics' => 'Synthetic winter song', 'language' => 'en', 'song_length' => $length]));
             $this->assertDatabaseHas('credit_reservations', ['generation_job_id' => $job->id, 'amount' => $cost]);
             $this->assertSame($length, $job->request_metadata['requested_duration']);
-            $this->assertSame(0, GenerationJob::where('parent_generation_job_id', $job->id)->firstOrFail()->credits_reserved);
+            $this->assertTrue($job->request_metadata['auto_cover_included']);
+            $this->assertFalse(GenerationJob::where('parent_generation_job_id', $job->id)->exists());
         }
         $bed = $this->responseJob($this->post(route('create.bed'), ['submission_token' => (string) Str::uuid(), 'language' => 'en', 'description' => 'Synthetic instrumental']));
         $this->assertSame(6, $bed->credits_reserved);

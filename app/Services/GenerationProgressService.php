@@ -30,24 +30,14 @@ final class GenerationProgressService
         if (! is_string($mode) || ! is_string($cohort)) {
             return null;
         }
-        $withCover = (bool)($metadata['auto_cover_included'] ?? false);
-        $range = Cache::remember('progress:timing:v2:'.hash('sha256', $job->job_class.'|'.$cohort.'|'.$mode.'|'.(int)$withCover), 300, function () use ($job, $mode, $cohort, $withCover) {
+        $range = Cache::remember('progress:timing:v3:'.hash('sha256', $job->job_class.'|'.$cohort.'|'.$mode), 300, function () use ($job, $mode, $cohort) {
             $durations = GenerationJob::query()->where('job_class', $job->job_class)->where('status', 'done')
                 ->whereBetween('completed_at', [now()->subDays(30), now()])
                 ->where('request_metadata->progress_kind', $cohort)
                 ->where(function ($query) use ($mode) {
                     $query->where('request_metadata->progress_mode', $mode)
                         ->orWhere(fn ($q) => $q->whereNull('request_metadata->progress_mode')->where('request_metadata->mode', $mode));
-                })->get()->filter(fn($row)=>(bool)($row->request_metadata['auto_cover_included']??false)===$withCover)->map(function($row)use($withCover){
-                    $end=$row->completed_at;
-                    if($withCover){
-                        $cover=app(SongCoverService::class)->forAudio($row);
-                        $cap=($row->audio_saved_at??$end)->copy()->addSeconds(60);
-                        $coverEnd=$cover?->completed_at??$cap;
-                        $end=$end->max($coverEnd->min($cap));
-                    }
-                    return $row->created_at->diffInSeconds($end,false);
-                })
+                })->get()->map(fn (GenerationJob $row) => $row->created_at->diffInSeconds($row->completed_at, false))
                 ->filter(fn ($seconds) => $seconds >= 0)->sort()->values();
             $n = $durations->count();
 
@@ -72,11 +62,7 @@ final class GenerationProgressService
             default => $job->progress_stage ?? ($job->status === 'pending' ? 'queued' : 'generating'),
         };
         $cover = $kind === 'song' && ($job->request_metadata['auto_cover_included'] ?? false) ? app(SongCoverService::class)->forAudio($job) : null;
-        $withCover = $kind === 'song' && (($job->request_metadata['auto_cover_included'] ?? false) || $cover);
-        $audioSavedAt = $job->audio_saved_at ?? $job->completed_at;
-        $graceExpired = $audioSavedAt && $audioSavedAt->lte(now()->subSeconds(60));
-        $waitingForCover = $withCover && $job->status === 'done' && (!$cover || in_array($cover->status,['pending','running'],true)) && !$graceExpired;
-        $displayStatus = $waitingForCover ? 'running' : $job->status;
+        $displayStatus = $job->status;
         $busy = in_array($displayStatus, ['pending', 'running'], true);
         $end = $busy ? now() : ($job->completed_at ?? now());
         $elapsed = max(0, (int) $job->created_at->diffInSeconds($end, false));
@@ -85,21 +71,6 @@ final class GenerationProgressService
         $delayed = $busy && $elapsed > $delayedAfter;
         $failure = $job->status === 'failed' && $job->clip ? app(FailurePresentationService::class)->forClip($job->clip, $job) : null;
         $labels = __('ui.progress');
-        $steps = null;
-        if ($withCover) {
-            $audioDone = $job->status === 'done';
-            $saving = $job->progress_stage === 'saving';
-            $coverState = match($cover?->status) {
-                'done'=>'done', 'failed'=>'failed', 'running'=>in_array($cover->progress_stage,['generating','saving'],true)?'current':'waiting', default=>'waiting',
-            };
-            $steps = [
-                ['id'=>'queued','label'=>__('ui.covers.received'),'state'=>$job->status==='pending'?'current':'done'],
-                ['id'=>'generating','label'=>__('ui.covers.composing'),'state'=>$audioDone || $saving?'done':($job->status==='failed'?'failed':($job->status==='running'?'current':'waiting'))],
-                ['id'=>'painting','label'=>__('ui.covers.painting'),'state'=>$coverState],
-                ['id'=>'saving','label'=>__('ui.covers.saving_song'),'state'=>$audioDone?'done':($saving?'current':'waiting')],
-                ['id'=>'done','label'=>__('ui.covers.ready_play'),'state'=>$audioDone && !$waitingForCover?'done':'waiting'],
-            ];
-        }
         $result = $job->clip_id ? route('studio.show', $job->clip_id).match ($kind) {
             'cover' => '#studio-cover', 'reel' => '#studio-reel-player', default => '',
         } : null;
@@ -118,11 +89,11 @@ final class GenerationProgressService
         }
 
         return [
-            'id' => $job->id, 'status' => $job->status, 'display_status'=>$displayStatus, 'audio_status'=>$job->status, 'cover_status'=>$cover?->status, 'steps'=>$steps, 'included_cover'=>app(SongCoverService::class)->isIncluded($job), 'progress_stage' => $stage,
+            'id' => $job->id, 'status' => $job->status, 'display_status'=>$displayStatus, 'audio_status'=>$job->status, 'cover_status'=>$cover?->status, 'steps'=>null, 'included_cover'=>app(SongCoverService::class)->isIncluded($job), 'progress_stage' => $stage,
             'failed_stage' => $job->request_metadata['failed_progress_stage'] ?? 'generating',
             'kind' => $kind, 'elapsed_seconds' => $elapsed, 'created_at' => $job->created_at->toIso8601String(),
             'typical_range' => $typical, 'delayed_after_seconds' => $delayedAfter, 'delayed' => $delayed,
-            'status_text' => $waitingForCover ? ($cover?->status==='running' ? __('ui.covers.painting') : __('ui.covers.waiting_cover')) : ($delayed ? $labels['still_working'] : ($labels['stages'][$stage] ?? $labels['composing'][$kind])),
+            'status_text' => $delayed ? $labels['still_working'] : ($labels['stages'][$stage] ?? $labels['composing'][$kind]),
             'title' => $labels[$displayStatus === 'done' ? 'ready' : ($displayStatus === 'failed' ? 'failed' : 'creating')][$kind],
             'failure_presentation' => $failure ? ['message' => $failureMessage, 'help_url' => $failure['help_url'], 'credits_released' => $this->released($job), 'credits_message' => __($failure['billing_key'])] : null,
             'result_url' => $job->status === 'done' ? $result : null,

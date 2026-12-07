@@ -3,6 +3,7 @@
 namespace App\Jobs;
 
 use App\Models\Clip;
+use App\Models\GenerationJob;
 use App\Models\MediaAsset;
 use App\Services\AccountWriteGuard;
 use App\Services\AI\GeminiProvider;
@@ -47,7 +48,23 @@ class GenerateCoverImageJob implements ShouldQueue
 
     private function generateWithTemporaryStorage(PromptService $promptService, GeminiProvider $gemini, GenerationBillingService $billing, MediaStorageService $mediaStorage): void
     {
-        $genJob = AccountWriteGuard::startGeneration((string) ($this->params['generation_job_id'] ?? ''));
+        $jobId = (string) ($this->params['generation_job_id'] ?? '');
+        $cover = GenerationJob::find($jobId);
+        // Old queue entries may have been published before the song was finished.
+        if (($cover?->request_metadata['cover_mode'] ?? null) === 'automatic') {
+            $parentStatus = GenerationJob::whereKey($cover->parent_generation_job_id)->value('status');
+            if (in_array($parentStatus, ['pending', 'running'], true)) {
+                $this->release(30);
+
+                return;
+            }
+            if ($parentStatus !== 'done') {
+                app(GenerationTerminalService::class)->failOrDefer($jobId, 'cover_parent_not_completed');
+
+                return;
+            }
+        }
+        $genJob = AccountWriteGuard::startGeneration($jobId);
         if (! $genJob) {
             return;
         }

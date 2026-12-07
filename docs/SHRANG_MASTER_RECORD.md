@@ -2,11 +2,57 @@
 
 **Purpose:** The current factual record of Shrang development and operation.
 
-**Last updated:** 2026-12-07 UTC (Pashto dictionary learning language guard).
+**Last updated:** 2026-12-07 UTC (owner-approved Create, User songs and automatic covers save point).
 
 **Verified baseline before Step 13:** `0283a51d679d7e265688ddc0e80cd33295e08ee6`. The Step 13 completion commit contains the changes reviewed below.
 
-**Verified through Git commit:** `98fadda` (owner-approved English copy, footer, content design and About save point).
+**Verified through Git commit:** `f02cf60` (owner-approved Admin Showcase and Pashto pronunciation save point).
+
+## 2026-12-07 UTC — Owner-approved Create, User songs and automatic covers save point
+
+Ajmal approved the live work in the browser and authorized this single save-point commit on main. It includes the Admin User songs page and Privacy disclosure, automatic covers after successful songs, Studio cover states, and the Create language, lyric intent, occasion, writer, and saved-idea changes documented below. The live writer uses Gemini 3.1 Pro Preview with a single Flash fallback. The entries below preserve the earlier deployment history.
+
+## 2026-12-07 UTC — Create intent checks on action
+
+Create only checks for a lyrics-box request when Next is clicked and for poem-shaped text in the idea box when Write lyrics is clicked. Local rules skip ordinary lyrics. Ambiguous or unavailable classification continues the requested action. The private, authenticated Flash check is limited to 3 seconds and 6 requests per account per minute. Language and script hints wait for 20 letters and a 700 ms pause. Both music-prompt baselines are unchanged. Evidence is under `/home/shrang/worktree-evidence/create-next-intent/`.
+
+## 2026-12-07 UTC — Everyday spelling in lyric drafts
+
+The lyrics writer now asks for normal everyday spelling in every language, without full vowel marking, and uses only places and personal details explicitly supplied by the user. Ordinary spelling marks are preserved. The Pashto harakat pipeline and the music prompts retain their prior behavior. Evidence is under `/home/shrang/worktree-evidence/lyrics-everyday-spelling/`.
+
+## 2026-12-07 UTC — Gemini Pro lyrics writer
+
+The dedicated writer setting selects Gemini 3.1 Pro Preview for all supported languages and leaves reel lyric timing on its separate legacy setting. A different saved model must answer one small text probe before it replaces the current selection. Flash remains the single backup for an alternate model, and safety refusals remain final. The writer budgets for 30, 60 and 180 second songs are 30, 45 and 56 seconds, with 19/31/39 seconds for Pro and 10/13/16 seconds for Flash at those defaults. The free writer limit remains 10 requests per account per hour. Writer attempt diagnostics include HTTP status, seconds, finish reason and backup use without user ideas.
+
+Create shows a language-specific idea instruction on the writer tab and separate button and wait text during the request. Evidence and screenshot comparisons are under `/home/shrang/worktree-evidence/lyrics-pro/`. Both music-prompt baselines are unchanged.
+
+## 2026-12-07 UTC — Lyrics writer model recovery
+
+The configured provider listed Gemini 4 Argon, but its generateContent endpoint returned HTTP 404 NOT_FOUND when probed with the reported input. One logged admin attempt failed before output and no non-admin, non-test account was recorded with the pause message between deployment and the initial audit. The message was error copy, with no shared circuit breaker state. Historical usage rows did not store HTTP status.
+
+The writer defaults to Gemini Flash again. If an alternate model is configured, the writer reserves time for one Flash fallback after a model, transport, timeout or output validation failure. Safety refusals remain terminal. A pause message requires observed unavailability from both models. Writer logs now record allowlisted HTTP and provider status, finish reason and latency without request text or provider bodies. Other features and both music-prompt fixtures are preserved. Evidence is under `/home/shrang/worktree-evidence/lyrics-writer-recovery/`.
+
+## 2026-12-07 UTC — Create suggestions and lyrics writer
+
+Create offers advisory language and placement suggestions. Song jobs record detectable language and bypass Pashto-only preparation on clear mismatches without changing the selected language. Occasion music defaults apply when no style or creative direction is chosen, and users can remove the default. Admin can edit the music map and per-language writer guidance. Pashto has default rhyme, radif, natural-word and form notes, with examples left blank.
+
+The lyric writer defaults to Gemini 4 Argon and validates four or eight short lines for 30 or 60 seconds. The three-minute structure remains verse/chorus/verse/chorus/bridge/chorus. The owner-bound encrypted writer link stores the idea and original generated lyrics in the encrypted song retry record. Admin Jobs and User songs show the link. The Gemini model list was read using the existing key. Prompt fixtures remain unchanged. Package evidence is under `/home/shrang/worktree-evidence/create-smarter/`. No migration or commit.
+
+## 2026-12-07 UTC — Studio automatic cover states
+
+Studio labels the waiting placeholder and hides New cover and history while the automatic cover runs. The selected cover fades in with a brief readiness note, and reduced-motion preferences disable both animations. A failed automatic cover keeps the placeholder and offers the existing no-credit retry through New cover. Previous covers are inside the collapsed Upload or remove a cover section. No billing, generation prompt, or queue behavior changes. Private browser evidence is under `/home/shrang/worktree-evidence/studio-cover-states/`.
+
+## 2026-12-07 UTC — Automatic covers after song completion
+
+Create and regeneration publish the existing zero-credit cover child to the cover worker only after durable song success. The deterministic child ID protects provider retries and same-prompt content retries from duplicate covers. Progress now finishes with audio, and Studio shows its existing player and placeholder while polling for the cover. Automatic cover failures remain logged, preserve existing audio and the free cover recovery option, and are excluded from real-error totals. Song prompts and billing rules are unchanged.
+
+The read-only 30-day count, through 01:27 UTC, found 40 completed automatic covers linked to 40 terminally failed songs, including 27 refusals. The previous parallel queue and 60-second progress grace are superseded. Evidence is under `/home/shrang/worktree-evidence/cover-after-song/`. No migration or commit.
+
+## 2026-12-07 UTC — Admin User songs and Privacy disclosure
+
+Admin User songs replaces the Moderation menu, with a permanent redirect for the former URL. The paginated feed excludes staff and test accounts and links each job to its exact Admin Jobs row. With explicit owner approval, authenticated admins can preview private media and read full original lyrics in the job details. Preview requests have private, no-store responses and do not record plays, change visibility or publish media. The December Privacy Policy now explicitly discloses this staff access in How we use it, using the existing page design.
+
+Production had no reports when checked. Public reporting and moderation actions are preserved. The Reported filter and link to the report queue appear when reports exist. Verification and before/after screenshots are recorded under `/home/shrang/worktree-evidence/admin-user-songs/`. No migration or commit.
 
 ## Showcase and Pashto pronunciation save point
 

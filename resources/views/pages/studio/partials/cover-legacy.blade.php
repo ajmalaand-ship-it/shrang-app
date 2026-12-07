@@ -5,7 +5,7 @@
             <svg class="studio-section-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" width="17" height="17"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
             {{ __('ui.studio.cover_heading') }}
         </span>
-        <span class="studio-section-status studio-section-status--{{ $coverState }}">
+        <span class="studio-section-status studio-section-status--{{ $coverState }}" data-cover-options-status>
             {{ $assetStatusLabels['cover'] }}
             @if($coverJob && in_array($coverJob->status, ['pending', 'running']))<a href="{{ route('progress.show', $coverJob) }}">{{ __('ui.progress.view') }}</a>@endif
         </span>
@@ -74,7 +74,7 @@
         {{-- Generate With AI tab --}}
         @php($progressCover = session('progress_cover', []))
         <div class="studio-cover-tabpane" data-cover-pane="ai">
-            <button type="button" class="sh-btn sh-btn--ghost" data-new-cover>{{ __('ui.covers.new_cover') }}</button>
+            <button type="button" class="sh-btn sh-btn--ghost" data-new-cover @if($automaticPending || $freeRetry) hidden @endif @disabled($songCoverState['active'])>{{ __('ui.covers.new_cover') }}</button>
         </div>
 
     </div>

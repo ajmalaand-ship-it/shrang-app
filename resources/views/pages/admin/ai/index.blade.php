@@ -2,6 +2,10 @@
 @section("title", "AI Settings")
 @section("content")
 <div class="sh-page-wrap admin-page">
+    <nav class="showcase-actions" aria-label="{{ __('create_smart.ai_settings') }}">
+        <a class="sh-btn sh-btn--primary" href="{{ route('admin.ai.index') }}" aria-current="page">{{ __('create_smart.ai_settings') }}</a>
+        <a class="sh-btn sh-btn--ghost" href="{{ route('admin.lyrics-writer.index') }}">{{ __('create_smart.writer_admin') }}</a>
+    </nav>
     <form method="POST" action="{{ route('admin.ai.update') }}" class="sh-card"><div class="sh-card__body">
         @csrf <input type="hidden" name="key" value="cover_settings">
         <h2>{{ __('ui.covers.settings') }}</h2>
@@ -114,10 +118,10 @@
                 <div class="sh-field"><label class="sh-label" for="lyrics-topic-max">Topic character limit (pronunciation marks excluded)</label><input class="sh-input" id="lyrics-topic-max" name="lyrics_topic_max_chars" type="number" min="1" max="10000" required value="{{ old('lyrics_topic_max_chars', $lyricsSettings['lyrics_topic_max_chars']) }}"></div>
                 <div class="sh-field"><label class="sh-label" for="lyrics-max">Lyrics character limit (pronunciation marks excluded)</label><input class="sh-input" id="lyrics-max" name="lyrics_max_chars" type="number" min="1" max="10000" required value="{{ old('lyrics_max_chars', $lyricsSettings['lyrics_max_chars']) }}"></div>
                 @foreach(\App\Services\AdminSettingsService::LYRICS_TIMEOUTS as $seconds=>$default)
-                <div class="sh-field"><label class="sh-label" for="lyrics-timeout-{{ $seconds }}">Writing timeout for {{ $seconds === 180 ? '3-minute' : $seconds.'-second' }} songs (seconds)</label><input class="sh-input" id="lyrics-timeout-{{ $seconds }}" name="lyrics_timeout_{{ $seconds }}" type="number" min="5" max="180" required value="{{ old('lyrics_timeout_'.$seconds, $lyricsSettings['lyrics_timeout_'.$seconds]) }}"></div>
+                <div class="sh-field"><label class="sh-label" for="lyrics-timeout-{{ $seconds }}">Writing timeout for {{ $seconds === 180 ? '3-minute' : $seconds.'-second' }} songs (seconds)</label><input class="sh-input" id="lyrics-timeout-{{ $seconds }}" name="lyrics_timeout_{{ $seconds }}" type="number" min="5" max="{{ \App\Services\AdminSettingsService::LYRICS_MAX_TIMEOUT }}" required value="{{ old('lyrics_timeout_'.$seconds, $lyricsSettings['lyrics_timeout_'.$seconds]) }}"></div>
                 @endforeach
                 <fieldset><legend>Write pronunciation marks for</legend>@foreach(\App\Services\LyricsPromptService::LANGUAGES as $code=>$label)@if(!in_array($code, ['fa','ps'], true))<label><input type="checkbox" name="lyrics_diacritics_languages[]" value="{{ $code }}" @checked(in_array($code, old('lyrics_diacritics_languages', $lyricsSettings['lyrics_diacritics_languages']), true))> {{ $label }}</label> @endif @endforeach</fieldset>
-                <div class="sh-field"><label class="sh-label" for="lyrics-model">Model</label><input class="sh-input" id="lyrics-model" name="lyrics_model" maxlength="100" required value="{{ old('lyrics_model', $lyricsSettings['lyrics_model']) }}"></div>
+                <div class="sh-field"><label class="sh-label" for="lyrics-model">Model</label><input class="sh-input" id="lyrics-model" name="lyrics_model" maxlength="100" required value="{{ old('lyrics_model', $lyricsSettings['lyrics_model']) }}">@error('lyrics_model')<p class="sh-field-error" role="alert">{{ $message }}</p>@enderror</div>
                 <div class="sh-field"><label class="sh-label" for="lyrics-rate">Requests per hour per user</label><input class="sh-input" id="lyrics-rate" name="lyrics_rate_limit_per_hour" type="number" min="1" max="1000" required value="{{ old('lyrics_rate_limit_per_hour', $lyricsSettings['lyrics_rate_limit_per_hour']) }}"></div>
                 <details><summary>Per-language provider overrides (optional)</summary>
                     @foreach(\App\Services\LyricsPromptService::LANGUAGES as $code => $label)

@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\GenerationJob;
 use App\Jobs\GenerateSongJob;
+use App\Jobs\GenerateCoverImageJob;
 use Illuminate\Database\Eloquent\Builder;
 
 final class GenerationOutcome
@@ -21,7 +22,10 @@ final class GenerationOutcome
     {
         return self::live(GenerationJob::query())->where(function ($q) use ($since, $before) {
             $q->where(function ($failed) use ($since, $before) {
-                $failed->where('status', 'failed');
+                $failed->where('status', 'failed')->where(fn ($job) => $job
+                    ->where('job_class', '!=', GenerateCoverImageJob::class)
+                    ->orWhereNull('request_metadata->cover_mode')
+                    ->orWhere('request_metadata->cover_mode', '!=', 'automatic'));
                 self::window($failed, 'coalesce(completed_at, updated_at, created_at)', $since, $before);
             })->orWhere(function ($song) use ($since, $before) {
                 $song->where('job_class', GenerateSongJob::class)->where('status', '!=', 'failed')
