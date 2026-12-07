@@ -13,6 +13,7 @@ class DiscoverService
         $query = Clip::query()
             ->join('clip_features', 'clips.id', '=', 'clip_features.clip_id')
             ->leftJoin('clip_stats', 'clips.id', '=', 'clip_stats.clip_id')
+            ->withFeaturePermission()
             ->where('clips.visibility', 'public')
             ->where('clips.status', 'ready')
             ->whereNull('clips.file_expiry_started_at')->whereNull('clips.files_expired_at')
@@ -47,28 +48,15 @@ class DiscoverService
             'played' => $query->orderByDesc('clip_stats.play_count'),
             'downloaded' => $query->orderByDesc('clip_stats.download_count'),
             'latest' => $query->orderByDesc('clip_features.featured_at'),
-            default => $query->orderByDesc('clip_features.is_pinned')->orderBy('clip_features.sort_order')->orderByDesc('clip_features.featured_at'),
+            default => ClipFeature::orderForDiscover($query),
         };
 
         return $query->paginate(24);
     }
 
-    public function getPublicClipsForAdmin(string $search = '')
+    public function showcasePlacements(): \Illuminate\Database\Eloquent\Builder
     {
-        return Clip::query()->publiclyAvailable()
-            ->whereDoesntHave('feature')
-            ->when($search, fn ($q) => $q->where('title', 'like', '%'.$search.'%'))
-            ->with(['mediaAssets' => fn ($q) => $q->where('type', 'cover_image')->where('is_primary', true)->where('lifecycle_status', 'ready')])
-            ->latest()
-            ->paginate(20);
-    }
-
-    public function getFeaturedForAdmin()
-    {
-        return ClipFeature::with(['clip.mediaAssets' => fn ($q) => $q->where('type', 'cover_image')->where('is_primary', true)->where('lifecycle_status', 'ready')])
-            ->orderByDesc('is_pinned')
-            ->orderBy('sort_order')
-            ->orderByDesc('featured_at')
-            ->paginate(30);
+        return ClipFeature::orderForDiscover(ClipFeature::query()->where('is_blocked', false)
+            ->whereHas('clip', fn ($clip) => $clip->showcaseSongs()->where('clips.visibility', 'public')));
     }
 }

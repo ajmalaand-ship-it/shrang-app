@@ -1,42 +1,72 @@
 <?php
+
 namespace App\Http\Controllers\Admin;
+
 use App\Http\Controllers\Controller;
 use App\Models\Clip;
 use App\Models\ClipFeature;
+use App\Models\User;
+use App\Services\AccountWriteGuard;
 use App\Services\DiscoverService;
+use App\Services\FileRetention;
 use App\Services\HomepageContent;
 use App\Services\LanguageService;
-use App\Services\LegalSettings;
-use Illuminate\Support\Facades\DB;
+use App\Services\ShowcasePublication;
+use App\Services\ShowcaseSearch;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
-use Illuminate\Support\Str;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
-class DiscoverController extends Controller
-{
-    public function __construct(private readonly DiscoverService $discoverService) {}
-    public function index(Request $request, HomepageContent $homepage, LanguageService $languages)
-    {
-        $featured  = $this->discoverService->getFeaturedForAdmin();
-        $available = $this->discoverService->getPublicClipsForAdmin($request->get('search', ''));
-        $scopes = [HomepageContent::WORLD => __('ui.home.world_page')] + array_map(fn ($language) => $language['english'], $languages->generationLanguages());
-        $scope = $request->query('homepage', HomepageContent::WORLD);
-        if (! is_string($scope) || ! isset($scopes[$scope])) {
-            $scope = HomepageContent::WORLD;
-        }
-        $selection = $homepage->selection($scope);
-        $clipSearch = $request->query('homepage_search');
-        $eligible = $homepage->eligible($scope);
-        $matches = fn ($query) => $query->when(is_string($clipSearch) && $clipSearch !== '',
-            fn ($query) => $query->where('title', 'like', '%'.mb_substr($clipSearch, 0, 100).'%'));
-        $heroQuery = $homepage->withReel(clone $eligible);
-        $heroes = (clone $heroQuery)->whereKey($selection['hero'] ? [$selection['hero']] : [])->get()
-            ->concat($matches($heroQuery)->latest()->limit(80)->get())->unique('id');
-        $songQuery = $homepage->songs($eligible);
-        $songs = (clone $songQuery)->whereKey($selection['songs'])->get()
-            ->concat($matches($songQuery)->latest()->limit(80)->get())->unique('id');
 
-        return view('pages.admin.discover.index', compact('featured', 'available', 'scope', 'scopes', 'selection', 'heroes', 'songs'));
+final class DiscoverController extends Controller
+{
+    public function index(Request $request, DiscoverService $discover, HomepageContent $homepage, LanguageService $languages, ShowcaseSearch $search)
+    {
+        $scopes = [HomepageContent::WORLD => __('ui.home.world_page')]
+            + array_map(fn ($language) => $language['english'], $languages->generationLanguages());
+        $filters = $request->validate([
+            'tab' => ['nullable', Rule::in(['discover', 'homepage'])],
+            'homepage' => ['nullable', Rule::in(array_keys($scopes))],
+            'source' => ['nullable', Rule::in(['shrang', 'users'])],
+            'language' => ['nullable', Rule::in(array_keys($languages->generationLanguages()))],
+            'search' => ['nullable', 'string', 'max:100'],
+        ]);
+        $tab = $filters['tab'] ?? ($request->has('homepage') ? 'homepage' : 'discover');
+        $scope = $filters['homepage'] ?? HomepageContent::WORLD;
+        $source = $filters['source'] ?? 'shrang';
+        $picker = Clip::query()->showcaseSongs();
+        if ($tab === 'homepage') {
+            $picker->whereIn('clips.id', $homepage->eligible($scope, includePrivate: true)->select('clips.id'));
+        }
+
+        $picker->when($filters['language'] ?? null, fn (Builder $query, string $language) =>
+            $query->whereIn('clips.language', $language === 'fa_af' ? ['fa_af', 'fa'] : [$language]));
+        if (isset($filters['search'])) {
+            $search->apply($picker, $filters['search']);
+        }
+
+        $bySource = fn (string $type) => (clone $picker)->whereHas('user', fn (Builder $user) =>
+            $type === 'shrang'
+                ? $user->whereIn('role', User::SHOWCASE_TEAM_ROLES)
+                : $user->whereNotIn('role', User::SHOWCASE_TEAM_ROLES));
+        $counts = ['shrang' => $bySource('shrang')->count(), 'users' => $bySource('users')->count()];
+        $available = $bySource($source)->with(['user:id,name,role', 'feature', 'mediaAssets' => fn ($assets) =>
+            $assets->whereIn('type', ['cover_image', 'reel_video', 'song_audio'])
+                ->where('is_primary', true)->where('is_temp', false)->where('lifecycle_status', 'ready')])
+            ->latest('clips.created_at')->orderBy('clips.id')->paginate(18)->withQueryString();
+        $featured = $tab === 'discover' ? $discover->showcasePlacements()->with('clip')->get() : collect();
+
+        $selection = $homepage->selection($scope);
+        $slots = $tab === 'homepage' ? $homepage->songs($homepage->eligible($scope))
+            ->whereKey(array_values(array_filter([$selection['hero'], ...$selection['songs']])))->get()->keyBy('id') : collect();
+        if ($selection['hero'] && ! $homepage->withReel($homepage->eligible($scope))->whereKey($selection['hero'])->exists()) {
+            $selection['hero'] = null;
+        }
+
+        return view('pages.admin.discover.index', compact(
+            'available', 'counts', 'featured', 'scope', 'scopes', 'selection', 'slots', 'source', 'tab', 'filters'
+        ));
     }
 
     public function saveHomepage(Request $request, HomepageContent $homepage)
@@ -44,63 +74,107 @@ class DiscoverController extends Controller
         $data = $request->validate([
             'scope' => ['required', Rule::in([HomepageContent::WORLD, ...LanguageService::GENERATION])],
             'hero' => ['nullable', 'uuid'],
-            'songs' => ['nullable', 'array', 'max:'.HomepageContent::EXAMPLE_LIMIT],
-            'songs.*' => ['nullable', 'uuid'],
+            'songs' => ['nullable', 'array', 'list', 'max:'.HomepageContent::EXAMPLE_LIMIT],
+            'songs.*' => ['nullable', 'uuid', 'distinct'],
+            'publish' => ['nullable', 'uuid'],
         ]);
         $scope = $data['scope'];
         $hero = $data['hero'] ?? null;
-        $songs = array_values(array_filter($data['songs'] ?? []));
-        $eligible = $homepage->eligible($scope);
+        $songs = $data['songs'] ?? [];
+        $lastFilled = array_key_last(array_filter($songs));
+        $songs = $lastFilled === null ? [] : array_slice($songs, 0, $lastFilled + 1);
+        $ids = array_values(array_filter($songs));
+        $eligible = $homepage->songs($homepage->eligible($scope, includePrivate: true));
         if ($hero !== null && ! $homepage->withReel(clone $eligible)->whereKey($hero)->exists()) {
             throw ValidationException::withMessages(['hero' => __('ui.home.invalid_hero')]);
         }
-        if ($homepage->songs($eligible)->whereKey($songs)->count() !== count($songs)) {
+        if ((clone $eligible)->whereKey($ids)->count() !== count($ids)) {
             throw ValidationException::withMessages(['songs' => __('ui.home.invalid_songs')]);
         }
-        $homepage->save($scope, $hero, $songs, (string) $request->user()->id);
+        $publishIds = array_key_exists('publish', $data) ? array_filter([$data['publish']]) : null;
+        $homepage->save($scope, $hero, $songs, (string) $request->user()->id, $publishIds);
 
-        return redirect()->route('admin.discover.index', ['homepage' => $scope])
-            ->with('success', __('ui.home.featured_saved'));
+        return $this->saved($request, ['tab' => 'homepage', 'homepage' => $scope]);
     }
-    public function feature(Clip $clip, LegalSettings $legal)
+
+    public function feature(Request $request, Clip $clip, ShowcasePublication $publication)
     {
-        return DB::transaction(function () use ($clip, $legal) {
-            $clip = Clip::whereKey($clip->id)->lockForUpdate()->firstOrFail();
-            if (! $legal->canFeature($clip)) {
-                return back()->with('error', __('legal.no_permission'));
+        try {
+            $publication->place(function ($publish) use ($request, $clip): void {
+                AccountWriteGuard::lock((string) $clip->user_id);
+                $song = Clip::query()->showcaseSongs()->whereKey($clip->id)->lockForUpdate()->first();
+                if ($song === null) {
+                    throw ValidationException::withMessages(['song' => __('showcase.unavailable')]);
+                }
+
+                $publish($song);
+                $song->feature()->firstOrCreate([], [
+                    'featured_by' => $request->user()->id,
+                    'featured_at' => now(),
+                    'sort_order' => (int) ClipFeature::max('sort_order') + 1,
+                ]);
+            });
+        } catch (ValidationException $error) {
+            if ($request->expectsJson()) {
+                throw $error;
             }
 
-            return $this->addToDiscover($clip);
-        }, 3);
+            return back()->with('error', $error->validator->errors()->first());
+        }
+
+        return $this->saved($request);
     }
 
-    private function addToDiscover(Clip $clip)
+    public function unfeature(Request $request, Clip $clip)
     {
-        if ($clip->filesUnavailable() || $clip->visibility !== 'public' || $clip->status !== 'ready' || $clip->moderation_status !== 'active') {
-            return back()->with('error', 'Only public ready clips can be featured.');
-        }
-        ClipFeature::firstOrCreate(['clip_id' => $clip->id], [
-            'id' => Str::uuid(), 'featured_by' => auth()->id(),
-            'is_pinned' => false, 'is_blocked' => false, 'featured_at' => now(),
+        $clip->feature()->delete();
+        app(FileRetention::class)->syncExemptions();
+
+        return $this->saved($request);
+    }
+
+    public function reorder(Request $request, DiscoverService $discover)
+    {
+        $data = $request->validate([
+            'order' => ['required', 'array', 'list'],
+            'order.*' => ['required', 'uuid', 'distinct'],
         ]);
-        return back()->with('success', 'Clip added to Discover.');
+
+        DB::transaction(function () use ($data, $discover): void {
+            $features = $discover->showcasePlacements()->reorder()->orderBy('id')
+                ->lockForUpdate()->get()->keyBy('clip_id');
+            if ($features->count() !== count($data['order']) || array_diff($data['order'], $features->keys()->all()) !== []) {
+                throw ValidationException::withMessages(['order' => __('showcase.order_changed')]);
+            }
+            foreach ($data['order'] as $position => $id) {
+                $features[$id]->update(['sort_order' => $position]);
+            }
+        }, 3);
+
+        return $this->saved($request);
     }
-    public function unfeature(Clip $clip)
-    {
-        ClipFeature::where('clip_id', $clip->id)->delete();
-        app(\App\Services\FileRetention::class)->syncExemptions();
-        return back()->with('success', 'Clip removed from Discover.');
-    }
+
     public function pin(Clip $clip)
     {
-        $f = ClipFeature::where('clip_id', $clip->id)->firstOrFail();
-        $f->update(['is_pinned' => !$f->is_pinned]);
-        return back()->with('success', $f->is_pinned ? 'Pinned.' : 'Unpinned.');
+        $feature = ClipFeature::where('clip_id', $clip->id)->firstOrFail();
+        $feature->update(['is_pinned' => ! $feature->is_pinned]);
+
+        return back()->with('success', __('showcase.saved'));
     }
+
     public function block(Clip $clip)
     {
-        $f = ClipFeature::where('clip_id', $clip->id)->firstOrFail();
-        $f->update(['is_blocked' => !$f->is_blocked]);
-        return back()->with('success', $f->is_blocked ? 'Blocked.' : 'Unblocked.');
+        $feature = ClipFeature::where('clip_id', $clip->id)->firstOrFail();
+        $feature->update(['is_blocked' => ! $feature->is_blocked]);
+
+        return back()->with('success', __('showcase.saved'));
+    }
+
+    private function saved(Request $request, array $parameters = [])
+    {
+        return $request->expectsJson()
+            ? response()->json(['message' => __('showcase.saved')])
+            : ($parameters === [] ? back() : redirect()->route('admin.discover.index', $parameters))
+                ->with('success', __('showcase.saved'));
     }
 }

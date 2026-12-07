@@ -36,7 +36,20 @@ final class SingingPipeline
         $harakat = $marking['text'];
         $withDictionary = $this->dictionary->apply($harakat, $entries);
         $letterText = SingingLetters::apply($withDictionary, $controls['letters'], $controls['sounds'], $swapCount);
-        $lyrics = Marks::normaliseZwarakai(Clean::withoutTatweel(SongShape::apply($letterText, $seconds)));
+        $hasOverrides = (bool) array_filter(array_column($entries, 'sing_as'));
+        if ($hasOverrides) {
+            // Track source tokens by position so letters changed by a sound swap still match their own override.
+            $sourceWords = WordDictionary::words($withDictionary);
+            $position = 0;
+            $letterText = Marks::normaliseZwarakai(Clean::withoutTatweel($letterText));
+            $lyrics = SongShape::apply(preg_replace_callback(WordDictionary::WORD, function (array $match) use ($entries, $sourceWords, &$position): string {
+                $source = $sourceWords[$position++] ?? '';
+
+                return $entries[WordDictionary::key($source)]['sing_as'] ?? $match[0];
+            }, $letterText), $seconds);
+        } else {
+            $lyrics = Marks::normaliseZwarakai(Clean::withoutTatweel(SongShape::apply($letterText, $seconds)));
+        }
         unset($marking['text']);
 
         return [

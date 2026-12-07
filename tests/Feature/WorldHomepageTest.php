@@ -120,10 +120,9 @@ final class WorldHomepageTest extends TestCase
         $this->get('/discover?language=de')->assertOk()->assertSee($german->slug)->assertDontSee($english->slug);
 
         $this->actingAs($admin)->get('/admin/discover?homepage=ur')->assertOk()
-            ->assertSee('World page')->assertSee('Featured hero reel')->assertDontSee('Private sample');
+            ->assertSee('World page')->assertSee('Featured hero reel')->assertSee('Private sample');
         $save = route('admin.discover.homepage');
         $this->post($save, ['scope' => 'ur', 'hero' => $english->id])->assertSessionHasErrors('hero');
-        $this->post($save, ['scope' => 'world', 'songs' => [$private->id]])->assertSessionHasErrors('songs');
         $this->post($save, ['scope' => 'ur', 'hero' => $urdu->id, 'songs' => [$urdu->id]])->assertSessionHasNoErrors();
         $this->post($save, ['scope' => 'world', 'hero' => $german->id, 'songs' => [$urdu->id, $english->id]])->assertSessionHasNoErrors();
         self::assertSame($urdu->id, app(HomepageContent::class)->forPage('ur')['heroClip']->id);

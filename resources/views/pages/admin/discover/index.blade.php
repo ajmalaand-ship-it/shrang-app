@@ -1,164 +1,162 @@
 @extends('layouts.admin')
-@section('title', 'Discover Management')
+@section('title', __('showcase.title'))
 @section('content')
-<div class="sh-section">
-    <a class="sh-btn sh-btn--ghost" href="{{ route('admin.discover.permission-emails') }}">Preview feature-permission emails</a>
-</div>
-@php $legal = app(\App\Services\LegalSettings::class); @endphp
+@php
+    $homepageTab = $tab === 'homepage';
+    $pageParams = $homepageTab ? ['tab' => $tab, 'homepage' => $scope] : [];
+    $sourceLabels = ['shrang' => __('showcase.shrang'), 'users' => __('showcase.users')];
+@endphp
 
-<section class="sh-card" id="homepage-featured" style="margin-bottom:1.5rem;">
-    <h2 class="sh-card__header">{{ __('ui.home.featured_admin') }}</h2>
-    <div class="sh-card__body">
-        <form method="GET" action="{{ route('admin.discover.index') }}#homepage-featured" class="sh-field sh-field--row">
-            <label class="sh-label">
-                {{ __('ui.home.featured_scope') }}
-                <select class="sh-select" name="homepage">
-                    @foreach($scopes as $code => $label)
-                        <option value="{{ $code }}" @selected($scope === $code)>{{ $label }}</option>
+<div class="sh-stack" data-showcase
+     data-reorder="{{ route('admin.discover.reorder') }}"
+     data-homepage="{{ route('admin.discover.homepage') }}"
+     data-scope="{{ $scope }}" data-saved="{{ __('showcase.saved') }}" data-error="{{ __('showcase.save_error') }}">
+    <nav class="showcase-actions" aria-label="{{ __('showcase.title') }}">
+        <a class="sh-btn {{ $homepageTab ? 'sh-btn--ghost' : 'sh-btn--primary' }}" href="{{ route('admin.discover.index') }}"
+           @unless($homepageTab) aria-current="page" @endunless>{{ __('showcase.discover') }}</a>
+        <a class="sh-btn {{ $homepageTab ? 'sh-btn--primary' : 'sh-btn--ghost' }}" href="{{ route('admin.discover.index', ['tab' => 'homepage']) }}"
+           @if($homepageTab) aria-current="page" @endif>{{ __('showcase.homepage') }}</a>
+        <span class="sh-text-muted" role="status" data-showcase-status>{{ session('success') }}</span>
+    </nav>
+
+    <div class="showcase-columns">
+        <section class="sh-card">
+            <h2 class="sh-card__header">{{ __('showcase.picker') }}</h2>
+            <div class="sh-card__body sh-stack">
+                <nav class="showcase-actions" aria-label="{{ __('showcase.source') }}">
+                    @foreach($sourceLabels as $key => $label)
+                        <a href="{{ route('admin.discover.index', $pageParams + ['source' => $key] + Arr::only($filters, ['language', 'search'])) }}"
+                           class="sh-btn sh-btn--sm {{ $source === $key ? 'sh-btn--primary' : 'sh-btn--ghost' }}"
+                           @if($source === $key) aria-current="page" @endif>{{ __('showcase.source_count', ['source' => $label, 'count' => $counts[$key]]) }}</a>
                     @endforeach
-                </select>
-            </label>
-            <label class="sh-label">
-                {{ __('ui.home.featured_search') }}
-                <input class="sh-input" name="homepage_search" maxlength="100" value="{{ is_string(request('homepage_search')) ? request('homepage_search') : '' }}">
-            </label>
-            <button class="sh-btn sh-btn--ghost">{{ __('ui.home.featured_search') }}</button>
-        </form>
-        <form method="POST" action="{{ route('admin.discover.homepage') }}">
-            @csrf
-            <input type="hidden" name="scope" value="{{ $scope }}">
-            <label class="sh-label" for="homepage-hero">{{ __('ui.home.featured_hero') }}</label>
-            <select class="sh-select" name="hero" id="homepage-hero">
-                <option value="">{{ __('ui.home.featured_default') }}</option>
-                @foreach($heroes as $clip)
-                    <option value="{{ $clip->id }}" @selected(old('hero', $selection['hero']) === $clip->id) @disabled(!$legal->canFeature($clip) && $selection['hero'] !== $clip->id)>{{ $clip->public_display_title }} · {{ $scopes[$clip->language === 'fa' ? 'fa_af' : $clip->language] ?? strtoupper($clip->language) }}@unless($legal->canFeature($clip)) · {{ __('legal.no_permission') }}@endunless</option>
-                @endforeach
-            </select>
-            @error('hero')<p class="sh-field-error" role="alert">{{ $message }}</p>@enderror
-            <div class="sh-field sh-field--row" style="margin-top:1rem;">
-                @for($slot = 0; $slot < \App\Services\HomepageContent::EXAMPLE_LIMIT; $slot++)
-                    <label class="sh-label">
-                        {{ __('ui.home.featured_slot', ['number' => $slot + 1]) }}
-                        <select class="sh-select" name="songs[{{ $slot }}]">
-                            <option value="">{{ __('ui.home.featured_default') }}</option>
-                            @foreach($songs as $clip)
-                                <option value="{{ $clip->id }}" @selected(old('songs.'.$slot, $selection['songs'][$slot] ?? null) === $clip->id) @disabled(!$legal->canFeature($clip) && !in_array($clip->id, $selection['songs'], true))>{{ $clip->public_display_title }} · {{ $scopes[$clip->language === 'fa' ? 'fa_af' : $clip->language] ?? strtoupper($clip->language) }}@unless($legal->canFeature($clip)) · {{ __('legal.no_permission') }}@endunless</option>
+                </nav>
+                <form method="GET" action="{{ route('admin.discover.index') }}" class="showcase-actions">
+                    @foreach($pageParams + ['source' => $source] as $key => $value)
+                        <input type="hidden" name="{{ $key }}" value="{{ $value }}">
+                    @endforeach
+                    <label class="sh-label">{{ __('showcase.language') }}
+                        <select name="language" class="sh-select">
+                            <option value="">{{ __('showcase.all_languages') }}</option>
+                            @foreach(Arr::except($scopes, ['world']) as $code => $label)
+                                <option value="{{ $code }}" @selected(($filters['language'] ?? null) === $code)>{{ $label }}</option>
                             @endforeach
                         </select>
                     </label>
-                @endfor
-            </div>
-            @error('songs')<p class="sh-field-error" role="alert">{{ $message }}</p>@enderror
-            @error('songs.*')<p class="sh-field-error" role="alert">{{ $message }}</p>@enderror
-            <button class="sh-btn sh-btn--primary">{{ __('ui.home.featured_save') }}</button>
-        </form>
-    </div>
-</section>
-
-<div class="sh-grid" style="grid-template-columns:1fr 340px;gap:1.5rem;align-items:start;">
-
-    {{-- Featured clips --}}
-    <div class="sh-card">
-        <div class="sh-card__header">
-            Featured on Discover
-            <span class="sh-badge">{{ $featured->total() }}</span>
-        </div>
-        <div class="sh-card__body" style="padding:0;">
-            <table class="admin-table">
-                <thead>
-                    <tr>
-                        <th>Clip</th>
-                        <th>Language</th>
-                        <th>Actions</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @forelse($featured as $feature)
-                    @php $clip = $feature->clip; @endphp
-                    <tr>
-                        <td>
-                            <div style="display:flex;align-items:center;gap:0.75rem;">
-                                @php $cover = $clip->mediaAssets->first(); @endphp
-                                @if($cover)
-                                    <img src="{{ $cover->delivery_url }}" alt="{{ $clip->title }}" style="width:48px;height:48px;object-fit:cover;border-radius:0.375rem;flex-shrink:0;">
-                                @else
-                                    <div style="width:48px;height:48px;background:#1c1208;border-radius:0.375rem;flex-shrink:0;display:flex;align-items:center;justify-content:center;">
-                                        <svg viewBox="0 0 24 24" fill="none" stroke="var(--sh-orange)" stroke-width="1.5" width="20" height="20"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
-                                    </div>
-                                @endif
-                                <div style="min-width:0;">
-                                    <div style="font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:220px;">{{ $clip->display_title }}</div>
-                                    <div style="font-size:0.75rem;color:var(--sh-text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:220px;">{{ $clip->slug }}</div>
-                                </div>
-                            </div>
-                        </td>
-                        <td><span class="sh-badge sh-badge--lang">{{ strtoupper($clip->language) }}</span></td>
-                        <td>
-                            <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
-                                <form method="POST" action="{{ route('admin.discover.pin', $clip) }}" style="display:inline;">
-                                    @csrf @method('PATCH')
-                                    <button class="sh-btn sh-btn--sm sh-btn--ghost">{{ $feature->is_pinned ? 'Unpin' : 'Pin' }}</button>
-                                </form>
-                                <form method="POST" action="{{ route('admin.discover.block', $clip) }}" style="display:inline;">
-                                    @csrf @method('PATCH')
-                                    <button class="sh-btn sh-btn--sm sh-btn--ghost">{{ $feature->is_blocked ? 'Unblock' : 'Block' }}</button>
-                                </form>
-                                <form method="POST" action="{{ route('admin.discover.unfeature', $clip) }}" onsubmit="return !!window.ShrangDialog && ShrangDialog.confirmForm(this, 'Remove from Discover?')" style="display:inline;">
-                                    @csrf @method('DELETE')
-                                    <button class="sh-btn sh-btn--sm sh-btn--danger">Remove</button>
-                                </form>
-                            </div>
-                        </td>
-                    </tr>
-                    @empty
-                    <tr><td colspan="3" style="text-align:center;color:var(--sh-text-muted);padding:2rem;">No featured clips yet.</td></tr>
-                    @endforelse
-                </tbody>
-            </table>
-            <div style="padding:1rem;">{{ $featured->links() }}</div>
-        </div>
-    </div>
-
-    {{-- Add clips --}}
-    <div class="sh-card">
-        <div class="sh-card__header">Add Public Clip to Discover</div>
-        <div class="sh-card__body">
-            <form method="GET" action="{{ route('admin.discover.index') }}" style="margin-bottom:1rem;">
-                <div style="display:flex;gap:0.5rem;">
-                    <input type="text" name="search" class="sh-input" placeholder="Search by title" value="{{ request('search') }}">
-                    <button type="submit" class="sh-btn sh-btn--ghost">Search</button>
-                </div>
-            </form>
-            @forelse($available as $clip)
-            <div style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem;padding:0.75rem 0;border-bottom:1px solid var(--sh-border);">
-                <div style="display:flex;align-items:center;gap:0.5rem;min-width:0;">
-                    @php $availCover = $clip->mediaAssets->first(); @endphp
-                    @if($availCover)
-                        <img src="{{ $availCover->delivery_url }}" style="width:40px;height:40px;object-fit:cover;border-radius:0.25rem;flex-shrink:0;">
-                    @else
-                        <div style="width:40px;height:40px;background:#1c1208;border-radius:0.25rem;flex-shrink:0;display:flex;align-items:center;justify-content:center;">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="var(--sh-orange)" stroke-width="1.5" width="16" height="16"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
-                        </div>
-                    @endif
-                    <div style="flex:1;min-width:0;">
-                        <div style="font-size:0.875rem;font-weight:500;">{{ $clip->display_title }}</div>
-                    </div>
-                </div>
-                @if($legal->canFeature($clip))
-                <form method="POST" action="{{ route('admin.discover.feature', $clip) }}">
-                    @csrf
-                    <button class="sh-btn sh-btn--sm sh-btn--primary">+ Feature</button>
+                    <label class="sh-label">{{ __('showcase.search') }}
+                        <input class="sh-input" type="search" name="search" maxlength="100" value="{{ $filters['search'] ?? '' }}">
+                    </label>
+                    <button class="sh-btn sh-btn--ghost">{{ __('showcase.filter') }}</button>
                 </form>
-                @else
-                    <span class="sh-text-muted">{{ __('legal.no_permission') }}</span>
-                @endif
+
+                <div class="showcase-grid">
+                    @forelse($available as $clip)
+                        @php
+                            $audio = $clip->mediaAssets->firstWhere('type', 'song_audio');
+                            $cover = $clip->mediaAssets->firstWhere('type', 'cover_image');
+                            $onDiscover = $clip->visibility === 'public' && $clip->feature && !$clip->feature->is_blocked;
+                        @endphp
+                        <article class="sh-card showcase-song">
+                            <div class="showcase-cover">
+                                @if($cover)
+                                    <img loading="lazy" src="{{ route('admin.discover.preview', $cover) }}" alt="">
+                                @else
+                                    <img loading="lazy" src="/favicons/shrang-mark-flat.png" class="showcase-cover-placeholder" alt="">
+                                @endif
+                                <button type="button" class="sh-btn sh-btn--sm sh-btn--primary" data-preview="{{ route('admin.discover.preview', $audio) }}"
+                                        data-preview-title="{{ $clip->display_title }}"
+                                        aria-label="{{ __('showcase.preview_title', ['title' => $clip->display_title]) }}">▶</button>
+                            </div>
+                            <div class="sh-card__body sh-stack sh-stack--sm">
+                                <h3 class="sh-heading--sm" dir="auto">{{ $clip->display_title }}</h3>
+                                <p class="sh-text-muted">{{ $scopes[$clip->language === 'fa' ? 'fa_af' : $clip->language] ?? strtoupper($clip->language) }}
+                                    · {{ $audio->duration_seconds !== null ? __('showcase.duration', ['seconds' => $audio->duration_seconds]) : __('showcase.unknown_duration') }}
+                                    · {{ in_array($clip->user->role, \App\Models\User::SHOWCASE_TEAM_ROLES, true) ? __('showcase.shrang_source') : $clip->user->name }}</p>
+                                @if($homepageTab)
+                                    <button type="button" class="sh-btn sh-btn--sm sh-btn--primary" data-place="{{ $clip->id }}"
+                                            data-hero="{{ $clip->mediaAssets->contains('type', 'reel_video') ? '1' : '0' }}">{{ __('showcase.place') }}</button>
+                                @else
+                                    <form method="POST" action="{{ route('admin.discover.feature', $clip) }}" data-autosave>
+                                        @csrf
+                                        <button class="sh-btn sh-btn--sm {{ $onDiscover ? 'sh-btn--ghost' : 'sh-btn--primary' }}" @disabled($onDiscover)>
+                                            {{ __($onDiscover ? 'showcase.on_discover' : 'showcase.add_discover') }}
+                                        </button>
+                                    </form>
+                                @endif
+                            </div>
+                        </article>
+                    @empty
+                        <p class="sh-text-muted">{{ __('showcase.empty_picker') }}</p>
+                    @endforelse
+                </div>
+                {{ $available->links() }}
             </div>
-            @empty
-            <p class="sh-text-muted">No public clips available to feature.</p>
-            @endforelse
-            <div style="margin-top:1rem;">{{ $available->links() }}</div>
-        </div>
+        </section>
+
+        @if($homepageTab)
+            <section class="sh-card">
+                <h2 class="sh-card__header">{{ __('showcase.homepage') }}</h2>
+                <div class="sh-card__body sh-stack">
+                    <form method="GET" action="{{ route('admin.discover.index') }}" class="sh-stack sh-stack--sm">
+                        <input type="hidden" name="tab" value="homepage">
+                        <label class="sh-label">{{ __('showcase.page') }}
+                            <select name="homepage" class="sh-select" data-homepage-scope>
+                                @foreach($scopes as $code => $label)
+                                    <option value="{{ $code }}" @selected($scope === $code)>{{ $label }}</option>
+                                @endforeach
+                            </select>
+                        </label>
+                    </form>
+                    <p class="sh-text-muted">{{ __('showcase.slot_hint') }}</p>
+                    @foreach(['hero', 0, 1, 2, 3] as $position)
+                        @php
+                            $hero = $position === 'hero';
+                            $slot = $slots->get($hero ? $selection['hero'] : ($selection['songs'][$position] ?? null));
+                        @endphp
+                        <div class="showcase-slot sh-stack sh-stack--sm" data-slot="{{ $position }}" data-song="{{ $slot?->id }}">
+                            <label class="sh-label">
+                                <input type="radio" name="showcase-slot" value="{{ $position }}" @checked($hero)>
+                                {{ $hero ? __('showcase.hero') : __('showcase.slot', ['number' => $position + 1]) }}
+                            </label>
+                            <span dir="auto">{{ $slot?->display_title ?? __('showcase.fallback') }}</span>
+                            @if($slot)
+                                <button type="button" class="sh-btn sh-btn--sm sh-btn--ghost" data-clear-slot="{{ $position }}">{{ __('showcase.remove') }}</button>
+                            @endif
+                        </div>
+                    @endforeach
+                </div>
+            </section>
+        @else
+            <section class="sh-card">
+                <h2 class="sh-card__header">{{ __('showcase.live_list') }}</h2>
+                <div class="sh-card__body sh-stack sh-stack--sm" data-showcase-order>
+                    @forelse($featured as $feature)
+                        <div class="showcase-slot showcase-order-row" data-order-id="{{ $feature->clip_id }}" draggable="true">
+                            <span aria-hidden="true">⠿</span>
+                            <span dir="auto">{{ $feature->clip->display_title }}</span>
+                            <div class="showcase-actions">
+                                <button type="button" class="sh-btn sh-btn--sm sh-btn--ghost" data-move="up" aria-label="{{ __('showcase.move_up') }}" @disabled($loop->first)>↑</button>
+                                <button type="button" class="sh-btn sh-btn--sm sh-btn--ghost" data-move="down" aria-label="{{ __('showcase.move_down') }}" @disabled($loop->last)>↓</button>
+                                <form method="POST" action="{{ route('admin.discover.unfeature', $feature->clip) }}" data-autosave>
+                                    @csrf @method('DELETE')
+                                    <button class="sh-btn sh-btn--sm sh-btn--ghost">{{ __('showcase.remove') }}</button>
+                                </form>
+                            </div>
+                        </div>
+                    @empty
+                        <p class="sh-text-muted">{{ __('showcase.empty_discover') }}</p>
+                    @endforelse
+                </div>
+            </section>
+        @endif
     </div>
 
+    <div class="sh-card showcase-player" data-preview-panel hidden>
+        <div class="sh-card__body showcase-actions">
+            <strong data-playing-title dir="auto"></strong>
+            <audio controls preload="none" data-showcase-audio aria-label="{{ __('showcase.preview') }}"></audio>
+            <button class="sh-btn sh-btn--sm sh-btn--ghost" type="button" data-preview-close>{{ __('showcase.close') }}</button>
+        </div>
+    </div>
 </div>
+<script src="{{ asset('js/admin-showcase.js') }}?v={{ filemtime(public_path('js/admin-showcase.js')) }}" defer></script>
 @endsection

@@ -194,6 +194,8 @@ final class ClipSharingPrivacyTest extends TestCase
         $this->actingAs($admin)->post(route('admin.clips.publish', $clip))->assertRedirect();
         self::assertSame('public', $clip->fresh()->visibility); self::assertSame('public', $asset->fresh()->storage_disk);
         ClipFeature::create(['clip_id' => $clip->id, 'featured_by' => $admin->id]);
+        self::assertSame(0, app(\App\Services\DiscoverService::class)->getFeatured()->total());
+        $clip->forceFill(['allow_shrang_feature' => true])->save();
         self::assertSame(1, app(\App\Services\DiscoverService::class)->getFeatured()->total());
         self::assertTrue(str_contains($this->get(route('sitemap'))->getContent(), $clip->slug));
         $this->post(route('admin.clips.unpublish', $clip))->assertRedirect();

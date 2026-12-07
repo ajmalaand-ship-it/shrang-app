@@ -44,7 +44,9 @@
                 <div class="admin-sidebar__section-label">Content</div>
                 <a href="{{ route('admin.clips.index') }}" class="admin-sidebar__link {{ request()->routeIs('admin.clips.*') ? 'active' : '' }}">🎵 Clips</a>
                 <a href="{{ route('admin.moderation.index') }}" class="admin-sidebar__link {{ request()->routeIs('admin.moderation.*') ? 'active' : '' }}">🛡️ Moderation</a>
-                <a href="{{ route('admin.discover.index') }}" class="admin-sidebar__link {{ request()->routeIs('admin.discover.*') ? 'active' : '' }}">🔍 Homepage / Discover</a>
+                <a href="{{ route('admin.discover.index') }}"
+                   class="admin-sidebar__link {{ request()->routeIs('admin.discover.*') ? 'active' : '' }}"
+                   @if(request()->routeIs('admin.discover.*')) aria-current="page" @endif>{{ __('showcase.title') }}</a>
             </div>
 
             <div class="admin-sidebar__section">

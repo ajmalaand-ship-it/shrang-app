@@ -58,10 +58,18 @@
     .pashto-controls .check-results > div { padding: .65rem; background: var(--sh-dark-3); border-radius: var(--sh-radius); }
     .pashto-controls .check-results .outgoing { border: 1px solid var(--sh-orange); }
     .pashto-controls pre { margin: .35rem 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .pashto-controls [data-feedback] { margin-block: .35rem; }
+    .pashto-controls .actions > a[aria-current=true] { border-color: var(--sh-orange); }
+    .pashto-controls .dictionary-alphabet .sh-btn { min-width: 44px; }
     .pashto-controls .yours { color: var(--sh-orange-light); }
 </style>
 
-<div class="admin-page pashto-controls">
+<div class="admin-page pashto-controls" data-pronunciation-url="{{ route('admin.pashto-pronunciation.index') }}">
+    <nav class="actions" aria-label="Pashto pronunciation sections">
+        @foreach(['where-it-runs' => 'Where it runs', 'letter-sounds' => 'Letter sounds', 'harakat-rules' => 'Harakat AI rules', 'dictionary' => 'Word dictionary'] as $tab => $label)
+            <a class="sh-btn sh-btn--ghost" data-pashto-tab="{{ $tab }}" href="#{{ $tab }}">{{ $label }}</a>
+        @endforeach
+    </nav>
     <details class="sh-card pronunciation-help" id="pashto-pronunciation-help"
              data-storage-key="shrang.pashto-pronunciation.help.{{ auth()->id() }}" open>
         <summary><strong>How this page works</strong></summary>
@@ -73,7 +81,7 @@
         <p>Changes apply to new songs only. <a href="{{ route('admin.jobs.index') }}">Admin → Jobs</a> shows what each song used.</p>
     </details>
 
-    <p class="sh-card path">Poem → Clean → <strong>Harakat + your rules</strong> → <strong>Dictionary</strong> → <strong>Letter sounds</strong> → Song shape → Prompt → Lyria 3.5</p>
+    <p class="sh-card path">Poem → Clean → <strong>Harakat + your rules</strong> → <strong>Dictionary</strong> → <strong>Letter sounds</strong> → Sing it as → Song shape → Prompt → Lyria 3.5</p>
 
     @if($errors->any() && ! session('pashto_error_card'))
         <ul class="sh-notice sh-notice--danger">
@@ -81,8 +89,9 @@
         </ul>
     @endif
 
-    <section id="where-it-runs" class="sh-card" aria-labelledby="where-it-runs-heading">
+    <section data-pashto-panel="where-it-runs" id="where-it-runs" class="sh-card" aria-labelledby="where-it-runs-heading">
         <h2 id="where-it-runs-heading">Where it runs</h2>
+        <p>Skipped {{ $skippedPoems }} poems that did not look like Pashto.</p>
         @include('pages.admin.partials.pashto-card-message', ['card' => 'where-it-runs'])
         <p class="sh-text-muted">Choose which Pashto songs use pronunciation preparation and how Lyria gets their letters.</p>
         <form method="POST" action="{{ route('admin.pashto-pronunciation.settings') }}">
@@ -118,7 +127,7 @@
     @include('pages.admin.partials.pashto-letter-sounds')
     @include('pages.admin.partials.pashto-harakat-rules')
 
-    <section id="dictionary" class="sh-card" aria-labelledby="dictionary-heading">
+    <section data-pashto-panel="dictionary" id="dictionary" class="sh-card" aria-labelledby="dictionary-heading">
         <h2 id="dictionary-heading">Word dictionary</h2>
         @php
             $wordNotice = $editingEntry ? ['type' => 'success', 'message' => 'Editing '.$editingEntry->word.'. Save word to apply the correction.']
@@ -127,25 +136,35 @@
         @include('pages.admin.partials.pashto-card-message', ['card' => 'dictionary', 'localNotice' => $wordNotice])
         <p class="sh-text-muted">Exact spelling for single words. Your version always wins over the AI.</p>
         @include('pages.admin.partials.pashto-word-form', ['entry' => $editingEntry])
-        <form method="GET" class="actions" action="{{ route('admin.pashto-pronunciation.index') }}#dictionary">
+        <form method="GET" class="actions" data-dictionary-filter action="{{ route('admin.pashto-pronunciation.index') }}#dictionary">
             <label for="pashto-search">Search words</label>
             <input id="pashto-search" class="sh-input" style="width:auto" name="search" type="search"
                 value="{{ $search }}" maxlength="80" lang="ps" dir="rtl">
             <input type="hidden" name="source" value="{{ $source }}">
+            <input type="hidden" name="letter" value="{{ $letter }}">
             <button class="sh-btn sh-btn--ghost">Search</button>
             @if($search !== '')
-                <a class="sh-btn sh-btn--ghost" href="{{ route('admin.pashto-pronunciation.index', ['source' => $source]) }}#dictionary">Clear search</a>
+                <a class="sh-btn sh-btn--ghost" href="{{ route('admin.pashto-pronunciation.index', ['source' => $source, 'letter' => $letter]) }}#dictionary">Clear search</a>
             @endif
         </form>
         <div class="actions">
-            @foreach(['all' => 'All', 'learned' => 'Learned', 'admin' => 'Yours', 'waiting' => 'Waiting to learn'] as $filter => $label)
+            @foreach(['waiting' => 'Waiting to learn', 'learned' => 'Learned', 'admin' => 'Corrected by admin', 'recent' => 'Recently added', 'blocked' => 'Not guided'] as $filter => $label)
                 <a class="sh-btn {{ $source === $filter ? 'sh-btn--primary' : 'sh-btn--ghost' }}"
                     @if($source === $filter) aria-current="true" @endif
-                    href="{{ route('admin.pashto-pronunciation.index', ['source' => $filter, 'search' => $search]) }}#dictionary">
-                    {{ $label }} ({{ $filter === 'waiting' ? $waitingCount : ($filter === 'all' ? $counts->sum() : ($counts[$filter] ?? 0)) }})
+                    href="{{ route('admin.pashto-pronunciation.index', ['source' => $filter, 'search' => $search, 'letter' => $letter]) }}#dictionary">
+                    {{ $label }} ({{ match ($filter) { 'waiting' => $waitingCount, 'recent' => $counts->sum(), 'blocked' => $blockedCount, default => $counts[$filter] ?? 0 } }})
                 </a>
             @endforeach
         </div>
+        <nav class="actions dictionary-alphabet" aria-label="Filter by first Pashto letter">
+            @foreach(['', ...$alphabet] as $character)
+                <a class="sh-btn sh-btn--sm {{ $letter === $character ? 'sh-btn--primary' : 'sh-btn--ghost' }}"
+                    @if($letter === $character) aria-current="true" @endif
+                    href="{{ route('admin.pashto-pronunciation.index', ['source' => $source, 'search' => $search, 'letter' => $character]) }}#dictionary">
+                    @if($character === '') All letters @else <bdi lang="ps">{{ $character }}</bdi> @endif
+                </a>
+            @endforeach
+        </nav>
         @if($source === 'waiting')
             @include('pages.admin.partials.pashto-waiting-words')
         @else
@@ -154,12 +173,29 @@
                 <thead><tr><th>Word</th><th>With harakat</th><th>Source</th><th>Used in songs</th><th>Action</th></tr></thead>
                 <tbody>
                     @forelse($words as $entry)
-                        <tr @class(['saved-word' => $highlightedWord === $entry->word])>
-                            <td><bdi lang="ps" dir="rtl">{{ $entry->word }}</bdi></td>
-                            <td><bdi lang="ps" dir="rtl">{{ $entry->marked }}</bdi></td>
-                            <td><span class="sh-badge {{ $entry->source === 'admin' ? 'yours' : 'sh-badge--status-ready' }}">{{ $entry->source === 'admin' ? 'Yours' : 'Learned' }}</span></td>
-                            <td>{{ $entry->used_in_songs }}</td>
-                            <td><a class="sh-btn sh-btn--ghost" href="{{ route('admin.pashto-pronunciation.index', array_replace(request()->only('search', 'source', 'page'), ['correct' => $entry->word])) }}#dictionary">Correct</a></td>
+                        <tr data-word-row="{{ $entry->word }}" @class(['saved-word' => $highlightedWord === $entry->word])>
+                            <td>
+                                <bdi lang="ps" dir="rtl">{{ $entry->typed_word ?? $entry->word }}</bdi>
+                                @if($entry->sing_as)<span> → sings as <bdi lang="ps" dir="rtl">{{ $entry->sing_as }}</bdi></span>@endif
+                            </td>
+                            <td><bdi lang="ps" dir="rtl">{{ $entry->marked ?: '—' }}</bdi></td>
+                            <td><span class="sh-badge {{ $entry->source === 'admin' ? 'yours' : 'sh-badge--status-ready' }}">{{ match ($entry->source) { 'admin' => 'Corrected by admin', 'blocked' => 'Not guided', default => 'Learned' } }}</span></td>
+                            <td>{{ $entry->used_in_songs ?? '—' }}</td>
+                            <td>
+                                @if($source === 'blocked')
+                                    <form method="POST" action="{{ route('admin.pashto-pronunciation.words.undo-guidance') }}">
+                                        @csrf
+                                        @method('DELETE')
+                                        <input type="hidden" name="word" value="{{ $entry->word }}">
+                                        <button class="sh-btn sh-btn--ghost">Undo</button>
+                                    </form>
+                                @else
+                                    <div class="actions">
+                                        <a class="sh-btn sh-btn--ghost" href="{{ route('admin.pashto-pronunciation.index', array_replace(request()->only('search', 'source', 'letter', 'page'), ['correct' => $entry->word])) }}#word-editor" data-correct-word>Correct</a>
+                                        @include('pages.admin.partials.pashto-remove-guidance', ['entry' => $entry])
+                                    </div>
+                                @endif
+                            </td>
                         </tr>
                     @empty
                         <tr><td colspan="5">No dictionary words found.</td></tr>
@@ -168,11 +204,11 @@
             </table>
         </div>
         @endif
-        {{ $words->fragment('dictionary')->links() }}
+        {{ $words->appends(request()->except('correct', 'page'))->fragment('dictionary')->links() }}
         <p class="sh-text-muted">A word is learned when its most common marking is seen in at least 3 different poems and has more observations than any alternative.</p>
     </section>
 
-    <section id="check" class="sh-card" aria-labelledby="check-heading">
+    <section data-pashto-panel="harakat-rules" id="check" class="sh-card" aria-labelledby="check-heading">
         <h2 id="check-heading">Check before songs</h2>
         @include('pages.admin.partials.pashto-card-message', ['card' => 'check', 'localNotice' => $checkNotice ?? null])
         <p class="sh-text-muted">Check up to 40 lines using your saved controls. Up to 10 checks per hour.</p>
@@ -208,7 +244,7 @@
         @endisset
     </section>
 
-    <section id="recent-pashto-songs" class="sh-card" aria-labelledby="recent-pashto-songs-heading">
+    <section data-pashto-panel="where-it-runs" id="recent-pashto-songs" class="sh-card" aria-labelledby="recent-pashto-songs-heading">
         <h2 id="recent-pashto-songs-heading">Recent Pashto songs</h2>
         <p class="sh-text-muted">See which jobs used the pipeline and how much of their text was marked.</p>
         <div class="table-scroll">
@@ -253,63 +289,5 @@
         <a class="sh-btn sh-btn--ghost" href="{{ route('admin.audit-log.index') }}">Open full Audit Log</a>
     </section>
 </div>
-<script>
-    (() => {
-        const page = document.querySelector('.pashto-controls');
-        const help = page.querySelector('#pashto-pronunciation-help');
-        try {
-            if (localStorage.getItem(help.dataset.storageKey) === 'closed') help.open = false;
-            help.addEventListener('toggle', () => {
-                if (!help.open) {
-                    try { localStorage.setItem(help.dataset.storageKey, 'closed'); } catch { /* Browser storage is optional. */ }
-                }
-            });
-        } catch {
-            // The help can still be toggled when browser storage is unavailable.
-        }
-        const show = (card, message, type = 'success') => {
-            const area = document.getElementById('pashto-message-' + card);
-            if (!area) return;
-            const notice = document.createElement('p');
-            notice.className = 'sh-notice sh-notice--' + type;
-            notice.textContent = message;
-            area.replaceChildren(notice);
-        };
-        page.addEventListener('pashto-message', event => {
-            show(event.detail.card, event.detail.message, event.detail.type);
-        });
-        page.addEventListener('invalid', event => {
-            const card = event.target.closest('section')?.id;
-            if (card) show(card, event.target.validationMessage, 'danger');
-        }, true);
-        page.addEventListener('change', event => {
-            const toggle = event.target.closest('[data-rule-switch]');
-            if (!toggle) return;
-            toggle.nextElementSibling.textContent = toggle.checked ? 'On' : 'Off';
-            toggle.form.requestSubmit();
-        });
-        const addRule = page.querySelector('#pashto-new-rule');
-        page.querySelector('#pashto-cancel-new-rule').addEventListener('click', () => {
-            addRule.querySelectorAll('textarea, input[name="example"]').forEach(field => { field.value = ''; });
-            addRule.open = false;
-            addRule.querySelector('summary').focus();
-        });
-        page.addEventListener('click', event => {
-            const edit = event.target.closest('[data-edit-pashto-rule]');
-            if (edit && !edit.parentElement.open) {
-                show('harakat-rules', 'Editing rule ' + edit.dataset.editPashtoRule + '. Save rule to apply changes.');
-            }
-        });
-        page.addEventListener('submit', event => {
-            const form = event.target;
-            if (!form.matches('[data-confirm-word]')) return;
-            if (!window.confirm(form.dataset.confirmWord)) {
-                event.preventDefault();
-                show('dictionary', 'Cancelled. No word was removed.', 'danger');
-                return;
-            }
-            form.elements.confirmed.value = '1';
-        });
-    })();
-</script>
+<script src="{{ asset('js/admin-pashto-pronunciation.js') }}?v={{ filemtime(public_path('js/admin-pashto-pronunciation.js')) }}" defer></script>
 @endsection

@@ -77,12 +77,17 @@ final class LegalLaunchTest extends TestCase
         $public = $this->clip($owner, 'public');
         $existing = $this->clip($owner, 'public');
 
+        $existing->forceFill(['allow_shrang_feature' => true])->save();
+        $existing->mediaAssets()->create([
+            'user_id' => $owner->id, 'type' => 'song_audio', 'storage_disk' => 'public', 'storage_key' => 'fixtures/existing.mp3',
+            'is_primary' => true, 'lifecycle_status' => 'ready',
+        ]);
         $this->actingAs($admin)->post(route('admin.discover.feature', $existing))->assertRedirect();
         $this->assertDatabaseHas('clip_features', ['clip_id' => $existing->id]);
         app(AdminSettingsService::class)->set(LegalSettings::LIVE, '1');
 
         $this->from(route('admin.discover.index'))->post(route('admin.discover.feature', $public))
-            ->assertSessionHas('error', __('legal.no_permission'));
+            ->assertSessionHas('error', __('showcase.unavailable'));
         $this->post(route('admin.clips.publish', $private))->assertUnprocessable();
         $this->patch(route('studio.feature-permission', $public), ['allow_shrang_feature' => 1])->assertForbidden();
         $this->assertSame('private', $private->fresh()->visibility);

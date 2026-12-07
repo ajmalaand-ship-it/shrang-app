@@ -44,6 +44,7 @@ final class WordDictionaryTest extends TestCase
         (require database_path('migrations/2026_05_24_133957_create_audit_logs_table.php'))->up();
         (require database_path('migrations/2026_12_04_100000_create_pashto_word_dictionary.php'))->up();
         (require database_path('migrations/2026_12_05_120000_add_poem_fingerprint_to_pashto_word_songs.php'))->up();
+        (require database_path('migrations/2026_12_06_230000_add_typed_word_and_sing_as_to_pashto_words.php'))->up();
         $this->dictionary = app(WordDictionary::class);
     }
 
@@ -72,7 +73,7 @@ final class WordDictionaryTest extends TestCase
         ];
         foreach ($originals as $job => $original) {
             DB::table('generation_jobs')->insert(['id' => $job]);
-            $this->dictionary->recordSong($job, $original, $job === 'partial' ? 'شپه' : 'شَپَه شَپَه');
+            $this->dictionary->recordSong($job, $original.' ټ', $job === 'partial' ? 'شپه' : 'شَپَه شَپَه');
 
             if ($job === 'repeat') {
                 self::assertSame([], $this->dictionary->lookup('شپه'));
@@ -87,6 +88,77 @@ final class WordDictionaryTest extends TestCase
 
         self::assertSame(['word' => 'شپه', 'marked' => 'شَپَه', 'source' => 'learned'], $this->dictionary->lookup('شپه')['شپه']);
         $this->assertDatabaseHas('pashto_words', ['word' => 'شپه', 'seen_count' => 3]);
+        Http::assertNothingSent();
+    }
+
+    public function test_learning_requires_pashto_markers_without_an_urdu_majority(): void
+    {
+        $poems = [
+            'urdu' => 'نام پانچ چار چاند کوئی گا گلی پیار',
+            'urdu-majority' => 'ټ ٹ ڈ ڑ ے ں ھ',
+            'pashto' => 'زه ټوله شپه ویښ یم',
+        ];
+        foreach ($poems as $id => $poem) {
+            DB::table('generation_jobs')->insert([
+                'id' => $id, 'job_class' => GenerateSongJob::class,
+                'request_metadata' => json_encode(['pashto_singing' => ['original' => $poem]]),
+            ]);
+        }
+
+        self::assertSame(0, $this->dictionary->recordSong('urdu', $poems['urdu'], 'نَام'));
+        self::assertSame(0, $this->dictionary->recordSong('urdu-majority', $poems['urdu-majority'], 'نَام'));
+        $this->assertDatabaseCount('pashto_word_songs', 0);
+        self::assertSame(1, $this->dictionary->recordSong('pashto', 'شپه', 'شَپَه', fullPoem: $poems['pashto']));
+        $this->assertDatabaseHas('pashto_word_candidates', ['word' => 'شپه', 'song_count' => 1]);
+        $this->actingAs($this->admin())->get(route('admin.pashto-pronunciation.index'))
+            ->assertOk()->assertSeeText('Skipped 2 poems that did not look like Pashto.');
+        Http::assertNothingSent();
+    }
+
+    public function test_cleanup_only_removes_waiting_words_with_exclusively_rejected_sources(): void
+    {
+        foreach (['bad' => 'نام پانچ چار', 'good' => 'زه ټوله شپه ویښ یم', 'unknown' => null] as $job => $poem) {
+            DB::table('generation_jobs')->insert([
+                'id' => $job, 'job_class' => GenerateSongJob::class,
+                'request_metadata' => json_encode(['pashto_singing' => ['original' => $poem]]),
+            ]);
+        }
+        $readings = [
+            'نام' => ['bad'],
+            'چار' => ['bad', 'good'],
+            'پیار' => ['bad', 'unknown'],
+            'ګل' => ['bad'],
+            'غر' => ['bad'],
+            'کور' => ['bad'],
+        ];
+        foreach ($readings as $word => $jobs) {
+            DB::table('pashto_word_candidates')->insert(['word' => $word, 'marked' => $word, 'song_count' => count($jobs)]);
+            foreach ($jobs as $job) {
+                DB::table('pashto_word_songs')->insert([
+                    'generation_job_id' => $job, 'word' => $word, 'marked' => $word, 'used' => false,
+                ]);
+            }
+        }
+        $this->dictionary->save('ګل', 'ګُل', singAs: 'ګول');
+        $this->dictionary->removeGuidance('غر');
+        DB::table('pashto_words')->insert(['word' => 'کور', 'marked' => 'کُور', 'source' => 'learned']);
+        $protected = DB::table('pashto_words')->orderBy('word')->get()->toArray();
+        self::assertSame(0, Artisan::call('pashto:clean-waiting-words'));
+        $preview = json_decode(Artisan::output(), true, flags: JSON_THROW_ON_ERROR);
+        self::assertSame(1, $preview['rejected_poems_with_learning_observations']);
+        self::assertSame(['نام'], $preview['sample']);
+        $this->assertDatabaseHas('pashto_word_candidates', ['word' => 'نام']);
+
+        self::assertSame(0, Artisan::call('pashto:clean-waiting-words', ['--apply' => true]));
+        self::assertSame(1, json_decode(Artisan::output(), true, flags: JSON_THROW_ON_ERROR)['waiting_words']);
+        $this->assertDatabaseMissing('pashto_word_candidates', ['word' => 'نام']);
+        $this->assertDatabaseMissing('pashto_word_songs', ['word' => 'نام']);
+        foreach (['چار', 'پیار', 'ګل', 'غر', 'کور'] as $word) {
+            $this->assertDatabaseHas('pashto_word_candidates', ['word' => $word]);
+        }
+        self::assertEquals($protected, DB::table('pashto_words')->orderBy('word')->get()->toArray());
+        self::assertSame(0, Artisan::call('pashto:clean-waiting-words', ['--apply' => true]));
+        self::assertSame(0, json_decode(Artisan::output(), true, flags: JSON_THROW_ON_ERROR)['waiting_words']);
         Http::assertNothingSent();
     }
 
@@ -138,8 +210,8 @@ final class WordDictionaryTest extends TestCase
         $text = str_repeat('غَر ', 21).'دِل کور کور کور';
         self::assertSame(88.0, Completeness::measure(WordDictionary::plain($text), $text)['completeness']);
         DB::table('generation_jobs')->insert(['id' => 'partial']);
-        self::assertSame(2, $this->dictionary->recordSong('partial', WordDictionary::plain($text), $text));
-        self::assertSame(0, $this->dictionary->recordSong('partial', WordDictionary::plain($text), $text));
+        self::assertSame(2, $this->dictionary->recordSong('partial', WordDictionary::plain($text).' ټ', $text));
+        self::assertSame(0, $this->dictionary->recordSong('partial', WordDictionary::plain($text).' ټ', $text));
         $this->assertDatabaseHas('pashto_word_candidates', ['word' => 'غر', 'marked' => 'غَر', 'song_count' => 1]);
         $this->assertDatabaseHas('pashto_word_candidates', ['word' => 'دل', 'marked' => 'دِل', 'song_count' => 1]);
         $this->assertDatabaseMissing('pashto_word_candidates', ['word' => 'کور']);
@@ -150,7 +222,7 @@ final class WordDictionaryTest extends TestCase
         foreach (['غَر', 'غَر', 'غَر', 'غُر', 'غُر', 'غُر'] as $i => $marked) {
             $job = 'reading-'.$i;
             DB::table('generation_jobs')->insert(['id' => $job, 'created_at' => now()]);
-            $this->dictionary->recordSong($job, "غر $job", $marked);
+            $this->dictionary->recordSong($job, "غر ټ $job", $marked);
         }
         $this->assertDatabaseMissing('pashto_words', ['word' => 'غر', 'source' => 'learned']);
         $page = route('admin.pashto-pronunciation.index', ['source' => 'waiting']);
@@ -179,11 +251,11 @@ final class WordDictionaryTest extends TestCase
             $table->string('language');
         });
         $jobs = [
-            'one' => ['pashto_singing' => ['original' => 'غر کور', 'after_dictionary' => 'غَر کور', 'letters_swapped' => 1], 'lyrics_sent_to_lyria' => 'سَر'],
-            'two' => ['pashto_singing' => ['original' => 'غر شپه', 'after_harakat' => 'غَر', 'letters_swapped' => 3]],
-            'three' => ['pashto_singing' => ['original' => 'غر دل', 'lyrics' => 'غَر', 'letters_swapped' => 0]],
+            'one' => ['pashto_singing' => ['original' => 'غر کور ټ', 'after_dictionary' => 'غَر کور', 'letters_swapped' => 1], 'lyrics_sent_to_lyria' => 'سَر'],
+            'two' => ['pashto_singing' => ['original' => 'غر شپه ټ', 'after_harakat' => 'غَر', 'letters_swapped' => 3]],
+            'three' => ['pashto_singing' => ['original' => 'غر دل ټ', 'lyrics' => 'غَر', 'letters_swapped' => 0]],
             'swapped' => ['pashto_singing' => ['original' => 'څه', 'lyrics' => 'سَه', 'letters_swapped' => 1]],
-            'unknown' => ['pashto_singing' => ['original' => 'غر کور', 'lyrics' => 'غَر']],
+            'unknown' => ['pashto_singing' => ['original' => 'غر کور ټ', 'lyrics' => 'غَر']],
             'missing' => [],
             'experiment' => ['source' => 'admin_experiment', 'lyrics_sent_to_lyria' => 'دِل'],
         ];
@@ -235,7 +307,7 @@ final class WordDictionaryTest extends TestCase
         foreach (['بۀ', "به\u{0654}", 'بۀ'] as $index => $marked) {
             $job = 'synthetic-zwarakai-'.$index;
             DB::table('generation_jobs')->insert(['id' => $job]);
-            $this->dictionary->recordSong($job, "غر $job", $marked);
+            $this->dictionary->recordSong($job, "غر ټ $job", $marked);
         }
         $this->assertDatabaseHas('pashto_words', ['word' => 'به', 'marked' => 'بۀ', 'source' => 'learned', 'seen_count' => 3]);
         $this->assertSame('نۀ بۀ', $this->dictionary->apply('نه به', $this->dictionary->lookup("نه\u{0654} به")));
@@ -250,7 +322,7 @@ final class WordDictionaryTest extends TestCase
         $this->dictionary->save('شپه', 'شُپَه');
         foreach (['one', 'two', 'three'] as $job) {
             DB::table('generation_jobs')->insert(['id' => $job]);
-            $this->dictionary->recordSong($job, "شپه $job", 'شَپَه', array_values($this->dictionary->lookup('شپه')));
+            $this->dictionary->recordSong($job, "شپه ټ $job", 'شَپَه', array_values($this->dictionary->lookup('شپه')));
         }
 
         self::assertSame(['word' => 'شپه', 'marked' => 'شُپَه', 'source' => 'admin'], $this->dictionary->lookup('شپه')['شپه']);
@@ -305,7 +377,7 @@ final class WordDictionaryTest extends TestCase
         $this->post(route('admin.pashto-pronunciation.words.save'), ['word' => 'شپه', 'marked' => 'شُپه'])
             ->assertRedirect()->assertSessionHasNoErrors();
         $this->get(route('admin.pashto-pronunciation.index', ['source' => 'admin', 'search' => 'شپه', 'correct' => 'شپه']))
-            ->assertOk()->assertSee('Add or correct a word')->assertSee('Yours (1)')->assertSee('Delete word')->assertDontSee('Back to learned')->assertSee('value="شُپه"', false);
+            ->assertOk()->assertSee('Add or correct a word')->assertSee('Corrected by admin (1)')->assertSee('Delete word')->assertDontSee('Back to learned')->assertSee('value="شُپه"', false);
 
         $this->post(route('admin.pashto-pronunciation.preview'), [
             'text' => "غر شپه، شپه\nشپه!", 'seconds' => 30,
@@ -507,9 +579,9 @@ final class WordDictionaryTest extends TestCase
         $this->assertDatabaseHas('pashto_words', [...$first, 'source' => 'admin']);
         $this->assertDatabaseHas('pashto_words', [...$second, 'source' => 'admin']);
         $this->get($index)->assertOk()->assertSee($first['marked'])->assertSee($second['marked'])
-            ->assertSee('All (2)')->assertSee('Yours (2)')->assertSee('Learned (0)');
+            ->assertSee('Recently added (2)')->assertSee('Corrected by admin (2)')->assertSee('Learned (0)');
         $this->get(route('admin.pashto-pronunciation.index', ['search' => $second['marked'], 'source' => 'admin']))
-            ->assertOk()->assertSee($second['marked'])->assertDontSee($first['marked'])->assertSee('Yours (1)');
+            ->assertOk()->assertSee($second['marked'])->assertDontSee($first['marked'])->assertSee('Corrected by admin (1)');
 
         $url = route('admin.pashto-pronunciation.words.correct', ['word' => $first['word']]);
         $this->get(route('admin.pashto-pronunciation.index', ['correct' => $first['word']]))
@@ -572,7 +644,7 @@ final class WordDictionaryTest extends TestCase
         $this->assertDatabaseHas('pashto_words', ['word' => 'جوپې', 'marked' => 'جُوپِې', 'source' => 'admin']);
         $page = $this->get($index)->assertOk()
             ->assertSee('Saved. Note: this breaks rule 2 (zer before ې).')
-            ->assertSee('sh-notice--warning')->assertSee('<tr class="saved-word">', false);
+            ->assertSee('sh-notice--warning')->assertSee('class="saved-word"', false);
         self::assertSame(['جوپې', 'اوبه'], $page->viewData('words')->pluck('word')->all());
         $prepared = app(SingingPipeline::class)->prepare('جوپې', 60, '', null, []);
         self::assertSame('جُوپِې', $prepared['after_dictionary']);
@@ -592,7 +664,7 @@ final class WordDictionaryTest extends TestCase
         $this->post(route('admin.pashto-pronunciation.words.save'), [
             'word' => "  كـو \u{200C}رى ", 'marked' => $version,
         ])->assertRedirect()->assertSessionHasNoErrors();
-        $this->assertDatabaseHas('pashto_words', ['word' => 'کوری', 'marked' => $version, 'source' => 'admin']);
+        $this->assertDatabaseHas('pashto_words', ['word' => 'کوری', 'typed_word' => "  كـو \u{200C}رى ", 'marked' => $version, 'source' => 'admin']);
         $this->post(route('admin.pashto-pronunciation.words.save'), [
             'word' => 'جوپې', 'marked' => 'جُوپِي',
         ])->assertRedirect(route('admin.pashto-pronunciation.index').'#dictionary')
@@ -601,6 +673,105 @@ final class WordDictionaryTest extends TestCase
             ->assertSee('Word has ې, your version has ي.')->assertSee('value="جُوپِي"', false);
         $this->assertDatabaseMissing('pashto_words', ['word' => 'جوپې']);
         Http::assertNothingSent();
+    }
+
+    public function test_ajax_dictionary_filters_warnings_and_final_sing_as(): void
+    {
+        $this->actingAs($this->admin());
+        $save = route('admin.pashto-pronunciation.words.save');
+        $index = route('admin.pashto-pronunciation.index');
+        $this->travelTo(now()->subMinute());
+        $this->postJson($save, ['word' => 'اوبه'])->assertOk()->assertJsonPath('type', 'success');
+        $this->postJson($save, ['word' => 'invalid!'])->assertUnprocessable()
+            ->assertJsonValidationErrors('word');
+        $this->travelBack();
+
+        DB::table('pashto_word_candidates')->insert([
+            ['word' => 'مڼه', 'marked' => 'مَڼه', 'song_count' => 2],
+            ['word' => 'جوپې', 'marked' => 'جُوپِې', 'song_count' => 1],
+        ]);
+        $this->get($index.'?source=waiting')->assertSeeText('Waiting to learn (2)');
+        $this->putJson(route('admin.pashto-pronunciation.words.correct', 'مڼه'), [
+            'word' => 'مڼه', 'marked' => 'مَڼه', 'sing_as' => 'منړه',
+        ])->assertOk()->assertJsonPath('word', 'مڼه');
+        $this->get($index.'?source=waiting')->assertSeeText('Waiting to learn (1)')->assertDontSee('data-word-row="مڼه"', false);
+        $this->get($index.'?'.http_build_query(['source' => 'admin', 'letter' => 'م']))
+            ->assertSeeText('sings as')->assertSeeText('منړه')->assertDontSee('data-word-row="اوبه"', false);
+        $this->get($index.'?source=recent')->assertSeeInOrder(['مڼه', 'اوبه']);
+
+        $this->postJson($save, ['word' => 'جوپې', 'marked' => 'جُوپِې'])->assertOk()
+            ->assertJsonPath('type', 'warning')->assertJsonPath('message', 'Saved. Note: this breaks rule 2 (zer before ې).');
+        $this->assertDatabaseHas('pashto_words', ['word' => 'جوپې', 'marked' => 'جُوپِې']);
+        $this->get($index.'?'.http_build_query(['search' => 'جُوپِي']))->assertSeeText('جوپې');
+
+        app(AdminSettingsService::class)->updatePashtoPronunciation($this->app['auth']->id(), fn (array $saved) => [
+            ...$saved, 'sounds' => [
+                ['letter' => 'م', 'note' => null, 'eastern' => 'ب', 'kandahari' => null, 'enabled' => true],
+                ['letter' => 'ن', 'note' => null, 'eastern' => 'ل', 'kandahari' => null, 'enabled' => true],
+            ],
+        ]);
+        $prepared = app(SingingPipeline::class)->prepare('مڼه', 60, '', null, []);
+        self::assertSame(1, $prepared['letters_swapped']);
+        self::assertSame('مَڼه', $prepared['after_dictionary']);
+        self::assertSame("[Verse]
+منړه", $prepared['lyrics']);
+        self::assertStringEndsWith("Lyrics:
+[Verse]
+منړه", $prepared['prompt']);
+        Http::assertNothingSent();
+    }
+
+    public function test_not_guided_removes_normalized_readings_and_blocks_learning_until_undo(): void
+    {
+        $this->actingAs($this->admin());
+        $page = route('admin.pashto-pronunciation.index');
+        $remove = route('admin.pashto-pronunciation.words.not-guided');
+        $undo = route('admin.pashto-pronunciation.words.undo-guidance');
+        $this->dictionary->save('شپه', 'شَپَه', singAs: 'منړه');
+        DB::table('pashto_words')->insert(['word' => 'شپۀ', 'marked' => 'شَپَۀ', 'source' => 'learned']);
+        DB::table('pashto_word_candidates')->insert([
+            ['word' => 'شپه', 'marked' => 'شُپه', 'song_count' => 1],
+            ['word' => 'کور', 'marked' => 'کُور', 'song_count' => 1],
+        ]);
+        foreach (['waiting', 'learned', 'admin', 'recent'] as $source) {
+            $this->get($page.'?source='.$source)->assertOk()->assertSee('Confirm removal');
+        }
+        $prepared = app(SingingPipeline::class)->prepare('شپه', 60, '', null, []);
+        self::assertStringEndsWith("Lyrics:
+[Verse]
+منړه", $prepared['prompt']);
+
+        $this->postJson($remove, ['word' => 'شپۀ'])->assertUnprocessable()->assertJsonValidationErrors('confirmed');
+        $this->postJson($remove, ['word' => 'شپۀ', 'confirmed' => '1'])->assertOk()
+            ->assertJsonPath('message', 'Saved. Shrang will stop guiding this word.');
+        $this->assertDatabaseMissing('pashto_words', ['word' => 'شپه', 'source' => 'admin']);
+        $this->assertDatabaseMissing('pashto_words', ['word' => 'شپۀ', 'source' => 'learned']);
+        $this->assertDatabaseHas('pashto_words', ['word' => 'شپه', 'source' => WordDictionary::NOT_GUIDED]);
+        $this->get($page.'?source=waiting')->assertDontSee('data-word-row="شپه"', false);
+        $this->get($page.'?source=blocked&'.http_build_query(['search' => 'شَپَۀ']))
+            ->assertSeeText('Not guided (1)')->assertSeeText('Undo');
+        $this->assertSame([], $this->dictionary->lookup('شپۀ'));
+        $after = app(SingingPipeline::class)->prepare('شَپَه', 60, '', null, []);
+        self::assertStringNotContainsString('منړه', $after['prompt']);
+        self::assertStringEndsWith("Lyrics:
+[Verse]
+شَپَه", $after['prompt']);
+
+        foreach (['blocked-a', 'blocked-b', 'blocked-c'] as $job) {
+            DB::table('generation_jobs')->insert(['id' => $job]);
+            $this->assertSame(0, $this->dictionary->recordSong($job, 'شپه ټ '.$job, 'شَپَه'));
+        }
+        $this->dictionary->recountWord('شپه');
+        $this->assertDatabaseMissing('pashto_words', ['word' => 'شپه', 'source' => 'learned']);
+        $this->postJson(route('admin.pashto-pronunciation.words.save'), ['word' => 'شپه', 'marked' => 'شَپَه'])
+            ->assertUnprocessable()->assertJsonValidationErrors('word');
+
+        $this->deleteJson($undo, ['word' => 'شپۀ'])->assertOk()
+            ->assertJsonPath('message', 'Saved. Shrang can learn this word again.');
+        $this->get($page.'?source=blocked')->assertSeeText('Not guided (0)');
+        $this->get($page.'?source=waiting')->assertSee('data-word-row="شپه"', false);
+        DB::table('generation_jobs')->insert(['id' => 'after-undo']);
+        $this->assertSame(1, $this->dictionary->recordSong('after-undo', 'شپه نوې', 'شَپَه'));
     }
 
     public function test_word_removal_requires_confirmation_and_only_offers_back_to_learned_when_available(): void
@@ -742,7 +913,7 @@ final class WordDictionaryTest extends TestCase
         self::assertNull($audit('rule.deleted')->after['value']);
 
         DB::table('generation_jobs')->insert(['id' => 'audit-job']);
-        $this->dictionary->recordSong('audit-job', 'غر', 'غَر');
+        $this->dictionary->recordSong('audit-job', 'څه غر', 'غَر');
         $this->post(route('admin.pashto-pronunciation.words.approve'), ['word' => 'غر', 'marked' => 'غَر'])
             ->assertSessionHasNoErrors();
         self::assertSame('غَر', $audit('word.approved')->after['value']['marked']);

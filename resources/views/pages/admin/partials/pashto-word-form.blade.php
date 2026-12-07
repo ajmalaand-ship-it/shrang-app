@@ -1,22 +1,26 @@
-<div id="word-editor" class="word-box">
+<div id="word-editor" class="word-box" data-edit-word="{{ $entry?->word }}">
     <h3>Add or correct a word</h3>
     <form method="POST" action="{{ $entry ? route('admin.pashto-pronunciation.words.correct', ['word' => $entry->word]) : route('admin.pashto-pronunciation.words.save') }}#word-editor">
         @csrf
         @if($entry) @method('PUT') @endif
         <div class="word-fields">
             <label>Word
-                <input class="sh-input" name="word" value="{{ $entry?->word ?? old('word') }}"
+                <input class="sh-input" name="word" value="{{ $entry->typed_word ?? $entry?->word ?? old('word') }}"
                     lang="ps" dir="rtl" maxlength="80" required @readonly($entry !== null)>
             </label>
-            <label>Your version (with harakat)
+            <label>Your version with harakat (optional)
                 <input class="sh-input" name="marked" value="{{ old('marked', $entry?->marked) }}"
-                    lang="ps" dir="rtl" maxlength="300" required>
+                    lang="ps" dir="rtl" maxlength="300">
+            </label>
+            <label>Sing it as (optional)
+                <input class="sh-input" name="sing_as" value="{{ old('sing_as', $entry->sing_as ?? '') }}"
+                    lang="ps" dir="rtl" maxlength="300" placeholder="منړه">
             </label>
         </div>
         <div class="actions">
             <button class="sh-btn sh-btn--primary">Save word</button>
             @if($entry)
-                <a class="sh-btn sh-btn--ghost" href="{{ route('admin.pashto-pronunciation.index', request()->only('search', 'source', 'page')) }}#word-editor">Clear</a>
+                <a class="sh-btn sh-btn--ghost" href="{{ route('admin.pashto-pronunciation.index', request()->only('search', 'source', 'letter', 'page')) }}#word-editor">Clear</a>
             @endif
         </div>
     </form>

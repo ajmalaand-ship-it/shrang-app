@@ -1,11 +1,11 @@
-<section id="harakat-rules" class="sh-card" aria-labelledby="harakat-rules-heading">
-    <h2 id="harakat-rules-heading">Rules for the harakat AI</h2>
+<section data-pashto-panel="harakat-rules" id="harakat-rules" class="sh-card" aria-labelledby="harakat-rules-heading">
+    <h2 id="harakat-rules-heading">Harakat AI rules</h2>
     @include('pages.admin.partials.pashto-card-message', ['card' => 'harakat-rules'])
     @php($ruleError = session('pashto_error_card') === 'harakat-rules')
-    <p class="sh-text-muted">Rules guide the AI for every word in every song.</p>
+    <p class="sh-text-muted">Before singing, an AI adds vowel marks (harakat) to Pashto lyrics. These rules tell that AI how to do it.</p>
     <ol class="rule-list" role="list">
         @foreach($controls['rules'] as $id => $rule)
-            <li class="rule">
+            <li class="rule" data-rule-id="{{ $id }}">
                 <h3 class="rule-heading">
                     Rule {{ $loop->iteration }}
                     @if(in_array($id, $builtInRules, true))<span class="rule-built-in">Built-in</span>@endif

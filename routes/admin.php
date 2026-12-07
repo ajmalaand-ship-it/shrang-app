@@ -35,6 +35,8 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin', 'audit'])->
             Route::delete('/rules/{rule}', 'deleteRule')->name('rules.delete');
             Route::post('/words', 'saveWord')->name('words.save');
             Route::post('/words/approve', 'approveWord')->name('words.approve');
+            Route::post('/words/not-guided', 'removeGuidance')->name('words.not-guided');
+            Route::delete('/words/not-guided', 'restoreGuidance')->name('words.undo-guidance');
             Route::put('/words/{word}', 'saveWord')->name('words.correct');
             Route::delete('/words', 'backToLearned')->name('words.learned');
             Route::delete('/words/admin', 'backToLearned')->name('words.delete');
@@ -99,6 +101,8 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin', 'audit'])->
     Route::get('/discover/permission-emails', [\App\Http\Controllers\Admin\FeaturePermissionController::class, 'preview'])->name('discover.permission-emails');
     Route::post('/discover/permission-emails', [\App\Http\Controllers\Admin\FeaturePermissionController::class, 'send'])
         ->middleware('throttle:1,1')->name('discover.permission-emails.send');
+    Route::get('/discover/preview/{asset}', [\App\Http\Controllers\MediaDeliveryController::class, 'showcase'])->name('discover.preview');
+    Route::patch('/discover/reorder', [DiscoverController::class, 'reorder'])->name('discover.reorder');
     Route::post('/discover/homepage', [DiscoverController::class, 'saveHomepage'])->name('discover.homepage');
     Route::post('/discover/{clip}/feature', [DiscoverController::class, 'feature'])->name('discover.feature');
     Route::delete('/discover/{clip}/unfeature', [DiscoverController::class, 'unfeature'])->name('discover.unfeature');

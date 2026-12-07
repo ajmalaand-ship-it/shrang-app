@@ -2,11 +2,51 @@
 
 **Purpose:** The current factual record of Shrang development and operation.
 
-**Last updated:** 2026-12-06 UTC (About page name section).
+**Last updated:** 2026-12-07 UTC (Pashto dictionary learning language guard).
 
 **Verified baseline before Step 13:** `0283a51d679d7e265688ddc0e80cd33295e08ee6`. The Step 13 completion commit contains the changes reviewed below.
 
-**Verified through Git commit:** `acdbf5f` (owner-approved song save point, with later deployed packages recorded below).
+**Verified through Git commit:** `98fadda` (owner-approved English copy, footer, content design and About save point).
+
+## Showcase and Pashto pronunciation save point
+
+The deployed Showcase and Pashto pronunciation packages below are saved together in one owner-authorized commit. Their live smoke runs passed 66 core checks and 10 screenshot checks. The recorded rollout notes describe the deployments before this save point.
+
+## 2026-12-07 UTC — Pashto dictionary learning language guard
+
+Learning requires at least one Pashto-specific letter and rejects poems where the listed Urdu markers outnumber Pashto markers. The guard runs only in dictionary learning and its backfill. Song prompts and both baseline fixtures retained exact bytes. Where it runs displays the distinct skipped-poem count from saved originals.
+
+The owner authorized a dry run and cleanup of Waiting words observed only in rejected poems. The cleanup preserves all stored dictionary entries, mixed or unknown sources, usage history, and already generated songs. The dry run found 4 rejected poems, 3 with learning observations, and 100 qualifying Waiting words. The production cleanup removed those 100 Waiting words. The verification run found no remaining matches and confirmed every stored dictionary row was unchanged. Dry-run, apply, backup and smoke evidence is under `/home/shrang/worktree-evidence/pashto-learning-language/`. No migration or commit.
+
+## 2026-12-07 UTC — Pashto dictionary Not guided list
+
+The Word dictionary has an in-place Remove confirmation and a Not guided filter with Undo. Removing a word deletes matching admin and learned readings and suppresses their normalized spelling in dictionary lookup, waiting and learning. Undo clears the suppression and lets observations contribute to learning again. Stored lyrics, historical song records and automatic harakat are preserved. The existing dictionary source column stores the suppression, with no migration.
+
+Private verification evidence is under `/home/shrang/worktree-evidence/pashto-not-guided/`. Both prompt baselines retained exact bytes. No commit or Product Gate closure.
+
+## 2026-12-06 UTC — Pashto pronunciation tabs and explicit singing spellings
+
+The Admin pronunciation screen now has four URL-backed tabs, inline saves with exact validation feedback, and dictionary origin, recency, first-letter and normalized search filters. The old word editor required a marked spelling even for a plain entry and changed page context on save or validation error. The canonical key still drives dictionary matching. The typed word is preserved separately, plain entries are accepted, and built-in rule warnings do not block saving.
+
+Ajmal approved the additive migration `2026_12_06_230000_add_typed_word_and_sing_as_to_pashto_words`. The nullable “Sing it as” spelling overrides the matched word after harakat and letter sounds. Existing rows need no backfill. Both prompt baselines retained exact bytes. Private evidence is under `/home/shrang/worktree-evidence/pashto-admin-tabs/`. No commit or Product Gate closure.
+
+## 2026-12-06 UTC — Showcase private-song eligibility and Pashto search
+
+Ajmal superseded the previous public-only picker rule. Showcase now lists ready songs by the Shrang team and songs with the owner's feature permission, whether private or public. Choosing an eligible private song for Discover or a homepage slot publishes it through the existing verified media move in the same transaction as its placement. Public Discover and homepage results still require public visibility. Feature permission remains required for user songs. The Terms were retained.
+
+Showcase searches titles and lyrics with Pashto letter and diacritic normalization. It also accepts the specific spelling variant in the owner's wave-song query. A read-only check matched the two existing private renditions and verified their source media files. Publication was exercised using isolated fixtures. Evidence is under `/home/shrang/worktree-evidence/showcase-private-search/`. No migration or commit.
+
+## 2026-12-06 UTC — Showcase menu state and public-song picker
+
+The translated Showcase link in the Admin Content menu marks the current page. Showcase cards show Shrang or the creator's display name. Both pickers and previews exclude private songs, including private Shrang songs. This supersedes the earlier automatic publication of private Shrang songs from Showcase.
+
+The live December Terms say, “We feature a creation on Discover or the homepage only with your permission.” Ajmal confirmed that Discover must continue to require feature permission for public user songs. The proposed permission exception and separate public-user filter are deferred. The Terms themselves were left untouched. Private verification evidence is under `/home/shrang/worktree-evidence/admin-showcase-fixes/`.
+
+## 2026-12-06 UTC — Admin Showcase for Discover and homepage
+
+Showcase replaces Discover Management at `/admin/discover`. It uses the existing feature rows and homepage settings to curate approved public user songs and songs made by Shrang. Adding a private Shrang song publishes it through the existing media move. Preview media is delivered through the admin-only route, with eligibility checked on every request. Discover and homepage selections exclude placements when permission is withdrawn, the song becomes private or the song is deleted. Homepage slots reuse the current Discover fallback and the public templates retain their layout. The old email-preview shortcut was removed from the menu page. No permission emails were sent.
+
+Private evidence is under `/home/shrang/worktree-evidence/admin-showcase/`. No migration, commit or Product Gate closure.
 
 ## 2026-12-06 UTC — About page name section
 

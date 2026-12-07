@@ -44,7 +44,7 @@ final class AdminNavigationDashboardTest extends TestCase
         foreach (['People', 'Content', 'Generation', 'Credits &amp; Payments', 'AI &amp; Providers', 'Language', 'Operations', 'Settings'] as $label) {
             $response->assertSee($label, false);
         }
-        $response->assertSee('Homepage / Discover');
+        $response->assertSee('Showcase');
         $response->assertSee('AI / Models');
         $response->assertSee('Jobs');
         $response->assertDontSee('Generation Jobs');
@@ -72,6 +72,9 @@ final class AdminNavigationDashboardTest extends TestCase
             'admin.notes.index',
             'admin.analytics.index',
             'admin.audit-log.index',
+            'admin.support.messages.index',
+            'admin.help.articles.index',
+            'admin.help.helper.index',
             'admin.settings.index',
         ];
 

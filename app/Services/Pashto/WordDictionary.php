@@ -2,6 +2,7 @@
 
 namespace App\Services\Pashto;
 
+use App\Services\ShowcaseSearch;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -9,6 +10,8 @@ use Illuminate\Validation\ValidationException;
 final class WordDictionary
 {
     public const WORD = '/\p{L}[\p{L}\p{M}]*(?:[\x{200C}\x{200D}]+\p{L}[\p{L}\p{M}]*)*/u';
+
+    public const NOT_GUIDED = 'blocked';
 
     public static function plain(string $word): string
     {
@@ -36,7 +39,11 @@ final class WordDictionary
     {
         $marked = self::normalise($marked);
         $warnings = [];
-        foreach (['final-vowel-jazm' => 'rule 1 (jazm on a final vowel)', 'zer-before-e' => 'rule 2 (zer before ې)'] as $id => $label) {
+        foreach ([
+            'final-vowel-jazm' => 'rule 1 (jazm on a final vowel)',
+            'zer-before-e' => 'rule 2 (zer before ې)',
+            PronunciationRules::ZWARAKAI => 'rule 3 (zabar before final ۀ)',
+        ] as $id => $label) {
             if (Harakat::withoutDisallowedMarks($marked, [$id => ['enabled' => true]]) !== $marked) {
                 $warnings[] = $label;
             }
@@ -64,10 +71,15 @@ final class WordDictionary
             }
         }
 
-        return DB::table('pashto_words')->whereIn('word', array_unique($words))->get(['word', 'marked', 'source'])
+        return $this->withoutNotGuided(DB::table('pashto_words as reading')
+            ->where('reading.source', '!=', self::NOT_GUIDED)->whereIn('reading.word', array_unique($words)), 'reading.word')
+            ->get(['word', 'marked', 'source', 'sing_as'])
             ->sortBy(fn ($row) => [$row->source === 'admin', $row->word === self::key($row->word)])
             ->keyBy(fn ($row) => self::key($row->word))->map(function ($row) {
                 $row->marked = Marks::normaliseZwarakai($row->marked);
+                if ($row->sing_as === null) {
+                    unset($row->sing_as);
+                }
 
                 return (array) $row;
             })->all();
@@ -78,9 +90,19 @@ final class WordDictionary
         return preg_replace_callback(self::WORD, fn ($match) => $dictionary[self::key($match[0])]['marked'] ?? $match[0], $text);
     }
 
-    public function save(string $word, string $marked, ?string $existingWord = null): string
+    public function save(string $word, ?string $marked, ?string $existingWord = null, ?string $singAs = null): string
     {
         $plain = self::key($word);
+        if ($plain === '' || array_filter(mb_str_split($plain), fn ($letter) => ! Marks::isLetter($letter))) {
+            throw ValidationException::withMessages(['word' => 'Enter one word using Pashto letters.']);
+        }
+        if ($singAs !== null && (self::words($singAs) !== [$singAs]
+            || array_filter(mb_str_split(self::key($singAs)), fn ($letter) => ! Marks::isLetter($letter))
+            || Clean::withoutTatweel($singAs) !== $singAs)) {
+            throw ValidationException::withMessages(['sing_as' => 'Enter one Pashto spelling without spaces, punctuation or tatweel.']);
+        }
+
+        $marked = $marked === null || trim($marked) === '' ? trim($word) : $marked;
         $version = self::key($marked);
         if ($plain !== $version) {
             $letters = mb_str_split($plain);
@@ -98,15 +120,17 @@ final class WordDictionary
             };
             throw ValidationException::withMessages(['marked' => $reason]);
         }
-        if ($plain === '' || array_filter(mb_str_split($plain), fn ($letter) => ! Marks::isLetter($letter))) {
-            throw ValidationException::withMessages(['word' => 'Enter one word using Pashto letters.']);
-        }
-
         $key = $existingWord ?? $plain;
-        DB::table('pashto_words')->upsert(
-            [['word' => $key, 'marked' => Marks::normaliseZwarakai($marked), 'source' => 'admin', 'created_at' => now(), 'updated_at' => now()]],
-            ['word', 'source'], ['marked', 'updated_at'],
-        );
+        DB::transaction(function () use ($word, $key, $marked, $singAs): void {
+            $this->ensureGuided($key);
+            DB::table('pashto_words')->upsert(
+                [[
+                    'word' => $key, 'typed_word' => $word, 'marked' => Marks::normaliseZwarakai($marked),
+                    'sing_as' => $singAs, 'source' => 'admin', 'created_at' => now(), 'updated_at' => now(),
+                ]],
+                ['word', 'source'], ['typed_word', 'marked', 'sing_as', 'updated_at'],
+            );
+        }, 3);
 
         return $key;
     }
@@ -128,15 +152,65 @@ final class WordDictionary
         }, 3);
     }
 
+    public function withoutNotGuided(Builder $query, string $column): Builder
+    {
+        [$expression, $bindings] = app(ShowcaseSearch::class)->expression($query->getConnection(), $column);
+
+        return $query->whereNotExists(fn (Builder $blocked) => $blocked->selectRaw('1')
+            ->from('pashto_words as blocked')
+            ->where('blocked.source', self::NOT_GUIDED)
+            ->whereRaw("blocked.word = $expression", $bindings));
+    }
+
+    private function isNotGuided(string $word): bool
+    {
+        return DB::table('pashto_words')->where('word', ShowcaseSearch::normalize($word))
+            ->where('source', self::NOT_GUIDED)->lockForUpdate()->first(['word']) !== null;
+    }
+
+    private function ensureGuided(string $word): void
+    {
+        if ($this->isNotGuided($word)) {
+            throw ValidationException::withMessages(['word' => 'Undo this word in Not guided before adding it again.']);
+        }
+    }
+
+    public function removeGuidance(string $word): void
+    {
+        $key = ShowcaseSearch::normalize($word);
+        if ($key === '' || self::words($word) !== [$word] || array_filter(mb_str_split($key), fn ($letter) =>
+            ! Marks::isLetter($letter) && ! in_array($letter, ["\u{200C}", "\u{200D}"], true))) {
+            throw ValidationException::withMessages(['word' => 'Choose a valid Pashto word.']);
+        }
+
+        DB::transaction(function () use ($key, $word): void {
+            $rows = DB::table('pashto_words');
+            $rows->insertOrIgnore([
+                'word' => $key, 'source' => self::NOT_GUIDED, 'marked' => '', 'typed_word' => $word,
+                'created_at' => now(), 'updated_at' => now(),
+            ]);
+            [$expression, $bindings] = app(ShowcaseSearch::class)->expression($rows->getConnection(), 'word');
+            $readings = $rows->whereIn('source', ['admin', 'learned']);
+            $matches = (clone $readings)->whereRaw("$expression = ?", [...$bindings, $key])->distinct()->pluck('word');
+            $readings->whereIn('word', $matches)->delete();
+        }, 3);
+    }
+
+    public function restoreGuidance(string $word): void
+    {
+        DB::table('pashto_words')->where('word', ShowcaseSearch::normalize($word))->where('source', self::NOT_GUIDED)->delete();
+    }
+
     public function waiting(): Builder
     {
-        return DB::table('pashto_word_candidates as candidate')->whereNotExists(fn ($query) => $query
-            ->selectRaw('1')->from('pashto_words as entry')->whereColumn('entry.word', 'candidate.word'));
+        return $this->withoutNotGuided(DB::table('pashto_word_candidates as candidate')->whereNotExists(fn ($query) => $query
+            ->selectRaw('1')->from('pashto_words as entry')->whereColumn('entry.word', 'candidate.word')), 'candidate.word');
     }
 
     public function approve(string $word, string $marked): void
     {
         DB::transaction(function () use ($word, $marked): void {
+            $this->ensureGuided($word);
             if (! $this->waiting()->where('candidate.word', $word)->where('candidate.marked', $marked)->exists()
                 || ! DB::table('pashto_words')->insertOrIgnore([
                     'word' => $word, 'marked' => $marked, 'source' => 'admin',
@@ -160,8 +234,12 @@ final class WordDictionary
         return $poem === '' ? null : hash('sha256', $poem);
     }
 
-    public function recordSong(string $job, ?string $original, string $preSwapText, array $used = []): int
+    public function recordSong(string $job, ?string $original, string $preSwapText, array $used = [], ?string $fullPoem = null): int
     {
+        if (! PoemLearningLanguage::looksPashto($fullPoem ?? $original)) {
+            return 0;
+        }
+
         $fingerprint = self::poemFingerprint($original);
         $readings = [];
         foreach (self::words(Clean::apply($preSwapText)) as $marked) {
@@ -183,7 +261,7 @@ final class WordDictionary
                 // Conflicting readings within one song cannot cast a vote.
                 $marked = count($variants) === 1 ? array_key_first($variants) : null;
                 $used = isset($usedWords[$word]);
-                if ($marked === null && ! $used) {
+                if (($marked === null && ! $used) || $this->isNotGuided($word)) {
                     continue;
                 }
 
@@ -214,6 +292,9 @@ final class WordDictionary
 
     public function recountWord(string $word): void
     {
+        if ($this->isNotGuided($word)) {
+            return;
+        }
         $candidates = DB::table('pashto_word_candidates')->where('word', $word);
         $candidates->lockForUpdate()->get();
         $observations = DB::table('pashto_word_songs')->where('word', $word)

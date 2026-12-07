@@ -62,8 +62,9 @@ final class AuditLogPresenter
                 'Example' => $value['example'] ?? null,
             ],
             'word' => [
-                'Word' => $value['word'] ?? null,
+                'Word' => $value['typed_word'] ?? $value['word'] ?? null,
                 'With harakat' => $value['marked'] ?? null,
+                'Sing it as' => $value['sing_as'] ?? null,
                 'Source' => isset($value['source']) ? ucfirst($value['source']) : null,
             ],
             'settings' => [

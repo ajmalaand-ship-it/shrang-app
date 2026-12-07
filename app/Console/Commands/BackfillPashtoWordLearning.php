@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Jobs\GenerateSongJob;
 use App\Models\GenerationJob;
 use App\Services\GenerationOutcome;
+use App\Services\Pashto\PoemLearningLanguage;
 use App\Services\Pashto\SwapRecovery;
 use App\Services\Pashto\WordDictionary;
 use Illuminate\Console\Command;
@@ -77,9 +78,13 @@ final class BackfillPashtoWordLearning extends Command
                 }
             }
 
+            $original = $this->firstText($prepared['original'] ?? null);
+            if (! PoemLearningLanguage::looksPashto($original)) {
+                continue;
+            }
             $stats['used']++;
             if ($apply) {
-                $stats['new_observations'] += $dictionary->recordSong($job->id, $this->firstText($prepared['original'] ?? null), $text, $prepared['dictionary_words'] ?? []);
+                $stats['new_observations'] += $dictionary->recordSong($job->id, $original, $text, $prepared['dictionary_words'] ?? []);
             }
         }
 

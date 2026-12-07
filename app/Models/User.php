@@ -71,6 +71,8 @@ class User extends Authenticatable implements MustVerifyEmailContract
         return $this->hasMany(SocialIdentity::class);
     }
 
+    public const SHOWCASE_TEAM_ROLES = ['admin', 'super_admin'];
+
     public function isAdmin(): bool
     {
         return $this->role === 'admin';

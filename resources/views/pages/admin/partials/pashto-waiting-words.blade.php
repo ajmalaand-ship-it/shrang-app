@@ -8,7 +8,7 @@
                     $first = $readings[0];
                     $other = $readings[1] ?? null;
                 @endphp
-                <tr>
+                <tr data-word-row="{{ $entry->word }}">
                     <td><bdi lang="ps" dir="rtl">{{ $entry->word }}</bdi></td>
                     <td><bdi lang="ps" dir="rtl">{{ $first->marked }}</bdi></td>
                     <td>seen in {{ $first->song_count }} {{ $first->song_count === 1 ? 'poem' : 'poems' }}</td>
@@ -21,7 +21,8 @@
                                 <input type="hidden" name="marked" value="{{ $first->marked }}">
                                 <button class="sh-btn sh-btn--primary">Approve</button>
                             </form>
-                            <a class="sh-btn sh-btn--ghost" href="{{ route('admin.pashto-pronunciation.index', array_replace(request()->only('search', 'source', 'page'), ['correct' => $entry->word])) }}#word-editor">Correct</a>
+                            <a class="sh-btn sh-btn--ghost" href="{{ route('admin.pashto-pronunciation.index', array_replace(request()->only('search', 'source', 'letter', 'page'), ['correct' => $entry->word])) }}#word-editor" data-correct-word>Correct</a>
+                            @include('pages.admin.partials.pashto-remove-guidance', ['entry' => $entry])
                         </div>
                     </td>
                 </tr>

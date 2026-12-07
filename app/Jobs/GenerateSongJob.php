@@ -110,12 +110,14 @@ class GenerateSongJob implements ShouldQueue
                     unset($prepared['prompt'], $prepared['after_harakat']);
                     DB::transaction(function () use ($job, $metadata, $prepared, $original): void {
                         if (($metadata['source'] ?? null) !== GenerationOutcome::EXPERIMENT) {
-                            app(WordDictionary::class)->recordSong($job->id, $prepared['preparation_input'] ?? $original, $prepared['after_dictionary'], $prepared['dictionary_words']);
+                            app(WordDictionary::class)->recordSong($job->id, $prepared['preparation_input'] ?? $original, $prepared['after_dictionary'], $prepared['dictionary_words'], fullPoem: $original);
                         }
                         $job->update(['request_metadata' => [...$metadata, 'pashto_singing' => $prepared]]);
                     }, 3);
                 } else {
-                    $prepared['lyrics'] = Marks::normaliseZwarakai(Clean::withoutTatweel($prepared['lyrics']));
+                    if (! array_filter(array_column($prepared['dictionary_words'] ?? [], 'sing_as'))) {
+                        $prepared['lyrics'] = Marks::normaliseZwarakai(Clean::withoutTatweel($prepared['lyrics']));
+                    }
                     $prompt = PashtoPrompt::build($prepared['lyrics'], $seconds, $style, $voice, $promptService->songIntro($seconds));
                 }
                 $providerParams['lyrics'] = $prepared['lyrics'];

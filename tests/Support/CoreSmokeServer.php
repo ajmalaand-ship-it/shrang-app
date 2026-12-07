@@ -119,6 +119,15 @@ final class CoreSmokeServer
             }
         });
         Route::get('/__smoke/checkout', fn () => response('<h1>Checkout start</h1><p>Fake Stripe transport. No payment taken.</p>'));
+        \Illuminate\Support\Facades\DB::table('pashto_word_candidates')->insert([
+            ['word' => 'مڼه', 'marked' => 'مَڼه', 'song_count' => 2],
+            ['word' => 'ام', 'marked' => 'اَم', 'song_count' => 1],
+            ['word' => 'شپه', 'marked' => 'شُپه', 'song_count' => 2],
+            ['word' => 'سهار', 'marked' => 'سَهار', 'song_count' => 1],
+        ]);
+        \Illuminate\Support\Facades\DB::table('pashto_words')->insert([
+            ['word' => 'اوبه', 'marked' => 'اُوبه', 'source' => 'learned', 'created_at' => now()->subMinute(), 'updated_at' => now()],
+        ]);
         // An existing synthetic public clip lets the guest player be checked independently of creation.
         $public = Clip::create(['user_id' => $this->user->id, 'title' => 'Public smoke clip', 'language' => 'en', 'status' => 'ready', 'visibility' => 'public', 'moderation_status' => 'active', 'slug' => 'core-smoke-public']);
         Storage::disk('public')->put('audio/smoke-public.mp3', $this->audio);
@@ -127,6 +136,7 @@ final class CoreSmokeServer
             'user_id' => $this->user->id, 'title' => 'Homepage smoke reel', 'language' => 'en', 'status' => 'ready',
             'visibility' => 'public', 'moderation_status' => 'active', 'slug' => 'core-smoke-homepage',
         ]);
+        $homepage->forceFill(['allow_shrang_feature' => true])->save();
         $disk = Storage::disk('public');
         $reelKey = 'reels/smoke-public.mp4';
         $disk->makeDirectory('reels');
@@ -138,7 +148,25 @@ final class CoreSmokeServer
             'storage_key' => $reelKey, 'mime_type' => 'video/mp4', 'duration_seconds' => 2,
             'file_size_bytes' => $disk->size($reelKey), 'is_primary' => true, 'is_temp' => false, 'lifecycle_status' => 'ready',
         ]);
+        $homepage->mediaAssets()->create([
+            'user_id' => $this->user->id, 'type' => 'song_audio', 'storage_disk' => 'public',
+            'storage_key' => 'audio/smoke-homepage.mp3', 'mime_type' => 'audio/mpeg',
+            'duration_seconds' => 6, 'is_primary' => true, 'lifecycle_status' => 'ready',
+        ]);
+        $disk->put('audio/smoke-homepage.mp3', $this->audio);
         ClipFeature::create(['clip_id' => $homepage->id, 'featured_by' => $this->admin->id, 'is_pinned' => true, 'featured_at' => now()]);
+        $showcase = Clip::create([
+            'user_id' => $this->admin->id, 'title' => 'Shrang smoke song', 'language' => 'en', 'status' => 'ready',
+            'visibility' => 'private', 'moderation_status' => 'active', 'slug' => 'core-smoke-showcase',
+        ]);
+        $showcaseDisk = config('media.private_disk');
+        Storage::disk($showcaseDisk)->put('audio/smoke-showcase.mp3', $this->audio);
+        $showcase->mediaAssets()->create([
+            'user_id' => $this->admin->id, 'type' => 'song_audio', 'storage_disk' => $showcaseDisk,
+            'storage_key' => 'audio/smoke-showcase.mp3', 'mime_type' => 'audio/mpeg', 'duration_seconds' => 6,
+            'is_primary' => true, 'lifecycle_status' => 'ready',
+        ]);
+
     }
 
     public function restoreTransport(): void

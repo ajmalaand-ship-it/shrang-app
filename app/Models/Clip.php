@@ -124,9 +124,28 @@ class Clip extends Model
         return $this->file_expiry_started_at !== null || $this->files_expired_at !== null;
     }
 
+    public function scopeWithFeaturePermission(\Illuminate\Database\Eloquent\Builder $query): void
+    {
+        $query->whereHas('user', fn ($user) => $user->where('is_active', true)
+            ->where(fn ($owner) => $owner->whereIn('role', User::SHOWCASE_TEAM_ROLES)->orWhere('clips.allow_shrang_feature', true)));
+    }
+
+    public function scopeShowcaseSongs(\Illuminate\Database\Eloquent\Builder $query): void
+    {
+        $query->readyForShowcase()->withFeaturePermission()
+            ->whereDoesntHave('feature', fn ($feature) => $feature->where('is_blocked', true))
+            ->whereHas('mediaAssets', fn ($asset) => $asset->where('type', 'song_audio')
+                ->where('is_primary', true)->where('is_temp', false)->where('lifecycle_status', 'ready'));
+    }
+
     public function scopePubliclyAvailable($query)
     {
-        return $query->where('visibility', 'public')->where('status', 'ready')->where('moderation_status', 'active')
+        return $query->where('visibility', 'public')->readyForShowcase();
+    }
+
+    public function scopeReadyForShowcase($query)
+    {
+        return $query->where('status', 'ready')->where('moderation_status', 'active')
             ->whereNull('file_expiry_started_at')->whereNull('files_expired_at');
     }
 }
