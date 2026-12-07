@@ -18,7 +18,7 @@ class CreateController extends Controller
         $user = $request->user();
         $createV2 = $user->isAdmin() || $settings->createV2Enabled();
         $defaultSongLanguage = match (app()->getLocale()) {
-            'ps' => 'ps',
+            'ps', 'ur', 'ar', 'hi' => app()->getLocale(),
             'fa' => 'fa_af',
             default => 'en',
         };

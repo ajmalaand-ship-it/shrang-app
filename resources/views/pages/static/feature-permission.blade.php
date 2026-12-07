@@ -1,7 +1,8 @@
 <!doctype html>
-<html lang="en">
+<html lang="{{ app()->isLocale('ur') ? 'ur' : 'en' }}"@if(app()->isLocale('ur')) dir="rtl"@endif>
 <head>
     <meta charset="utf-8">
+    @include('components.urdu-font')
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{{ __('ui.feature-permission_labels.featuring_permission_shrang') }}</title>
     <link rel="stylesheet" href="{{ asset('css/shrang.css') }}">

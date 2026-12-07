@@ -1,4 +1,4 @@
-@extends(app()->isLocale('ps') ? 'errors.pashto' : 'errors::minimal')
+@extends(match (app()->getLocale()) { 'ps' => 'errors.pashto', 'ur' => 'errors.urdu', default => 'errors::minimal' })
 
 @section('title', __('seo.error_titles.service_unavailable'))
 @section('code', '503')

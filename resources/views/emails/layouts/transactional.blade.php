@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="{{ app()->isLocale('ps') ? 'ps' : 'en' }}"@if(app()->isLocale('ps')) dir="rtl"@endif>
+<html lang="{{ in_array(app()->getLocale(), ['ps', 'ur'], true) ? app()->getLocale() : 'en' }}"@if(in_array(app()->getLocale(), ['ps', 'ur'], true)) dir="rtl"@endif>
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{{ app()->isLocale('ps') ? (isset($subjectKey) ? __($subjectKey, $subjectParameters ?? []) : ($subjectLine ?? __('ui.home.brand'))) : ($subjectLine ?? 'Shrang') }}</title>
+    <title>{{ in_array(app()->getLocale(), ['ps', 'ur'], true) ? (isset($subjectKey) ? __($subjectKey, $subjectParameters ?? []) : ($subjectLine ?? __('ui.home.brand'))) : ($subjectLine ?? 'Shrang') }}</title>
 </head>
 <body style="margin:0;padding:0;background:#171310;color:#2a211c;font-family:Arial,Helvetica,sans-serif;">
 <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#171310;padding:32px 12px;">
@@ -17,7 +17,7 @@
                     </td>
                 </tr>
                 <tr>
-                    <td style="background:#ffffff;border-radius:12px;padding:34px 32px;">
+                    <td @if(in_array(app()->getLocale(), ['ps', 'ur'], true))dir="rtl" align="right"@endif style="background:#ffffff;border-radius:12px;padding:34px 32px;">
                         @yield('content')
 
                         @isset($actionUrl)

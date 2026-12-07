@@ -6,17 +6,17 @@
         <h1 class="sh-heading">{{ __('pages.pricing.heading') }}</h1>
     </div>
 
-<p dir="auto" class="sh-text-muted" style="font-size:1.1rem;max-width:640px;margin-bottom:2rem;">{{ __('pages.pricing.sub') }}</p>
+<p class="sh-text-muted" style="font-size:1.1rem;max-width:640px;margin-bottom:2rem;">{{ __('pages.pricing.sub') }}</p>
 
 <div class="sh-card" style="margin-bottom:2rem;border-color:rgba(232,115,42,0.3);">
 <div class="sh-card__header" style="color:var(--sh-orange);">{{ __('pages.pricing.free_to_start') }}</div>
 <div class="sh-card__body">
-<p dir="auto" class="sh-text-muted" style="margin-bottom:1rem;">{{ __('pages.pricing.free_intro',['bonus'=>$pricing['free_tier_bonus']]) }} @if(app(\App\Services\EmailVerificationPolicy::class)->enabled()){{ __('ui.product.confirm_for_credits') }}@endif</p>
+<p class="sh-text-muted" style="margin-bottom:1rem;">{{ __('pages.pricing.free_intro',['bonus'=>$pricing['free_tier_bonus']]) }} @if(app(\App\Services\EmailVerificationPolicy::class)->enabled()){{ __('ui.product.confirm_for_credits') }}@endif</p>
 <ul style="list-style:none;display:flex;flex-direction:column;gap:0.5rem;">
-<li style="display:flex;gap:0.75rem;"><span style="color:var(--sh-orange);">✓</span><span dir="auto" class="sh-text-muted">{{ __('pages.pricing.free_songs',['songs'=>$pricing['credit_cost_song_60']>0?intdiv($pricing['free_tier_bonus'],$pricing['credit_cost_song_60']):__('ui.pricing_live.free'),'credits'=>$pricing['credit_cost_song_60']]) }}</span></li>
-<li style="display:flex;gap:0.75rem;"><span style="color:var(--sh-orange);">✓</span><span dir="auto" class="sh-text-muted">{{ __('pages.pricing.free_beds',['beds'=>$pricing['credit_cost_bed']>0?intdiv($pricing['free_tier_bonus'],$pricing['credit_cost_bed']):__('ui.pricing_live.free'),'credits'=>$pricing['credit_cost_bed']]) }}</span></li>
-<li style="display:flex;gap:0.75rem;"><span style="color:var(--sh-orange);">✓</span><span dir="auto" class="sh-text-muted">{{ __('ui.pricing_live.included') }}</span></li>
-<li style="display:flex;gap:0.75rem;"><span style="color:var(--sh-orange);">✓</span><span dir="auto" class="sh-text-muted">{{ __('pages.pricing.free_studio') }}</span></li>
+<li style="display:flex;gap:0.75rem;"><span style="color:var(--sh-orange);">✓</span><span class="sh-text-muted">{{ __('pages.pricing.free_songs',['songs'=>$pricing['credit_cost_song_60']>0?intdiv($pricing['free_tier_bonus'],$pricing['credit_cost_song_60']):__('ui.pricing_live.free'),'credits'=>$pricing['credit_cost_song_60']]) }}</span></li>
+<li style="display:flex;gap:0.75rem;"><span style="color:var(--sh-orange);">✓</span><span class="sh-text-muted">{{ __('pages.pricing.free_beds',['beds'=>$pricing['credit_cost_bed']>0?intdiv($pricing['free_tier_bonus'],$pricing['credit_cost_bed']):__('ui.pricing_live.free'),'credits'=>$pricing['credit_cost_bed']]) }}</span></li>
+<li style="display:flex;gap:0.75rem;"><span style="color:var(--sh-orange);">✓</span><span class="sh-text-muted">{{ __('ui.pricing_live.included') }}</span></li>
+<li style="display:flex;gap:0.75rem;"><span style="color:var(--sh-orange);">✓</span><span class="sh-text-muted">{{ __('pages.pricing.free_studio') }}</span></li>
 </ul>
 </div></div>
 

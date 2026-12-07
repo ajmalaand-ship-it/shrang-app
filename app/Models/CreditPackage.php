@@ -24,7 +24,7 @@ class CreditPackage extends Model
     {
         $name = \App\Services\InterfaceFormat::named('ui.credit_packages.'.$this->getKey(), $this->name);
 
-        return app()->isLocale('ps') && $name === $this->name
+        return in_array(app()->getLocale(), ['ps', 'ur'], true) && $name === $this->name
             ? \App\Services\InterfaceFormat::named('ui.home_package_names.'.$name, $name)
             : $name;
     }

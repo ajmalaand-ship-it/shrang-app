@@ -10,7 +10,7 @@ final class InterfaceFormat
 {
     public static function number(int|float $value, int $decimals = 0): string
     {
-        if (in_array(app()->getLocale(), ['en', 'ps'], true) || ! class_exists(NumberFormatter::class)) {
+        if (in_array(app()->getLocale(), ['en', 'ps', 'ur'], true) || ! class_exists(NumberFormatter::class)) {
             return number_format($value, $decimals);
         }
 
@@ -24,7 +24,7 @@ final class InterfaceFormat
     public static function price(int $cents, string $currency): string
     {
         if (app()->getLocale() !== 'en' && class_exists(NumberFormatter::class)) {
-            $formatter = new NumberFormatter(app()->isLocale('ps') ? 'en_US' : app()->getLocale(), NumberFormatter::CURRENCY);
+            $formatter = new NumberFormatter(in_array(app()->getLocale(), ['ps', 'ur'], true) ? 'en_US' : app()->getLocale(), NumberFormatter::CURRENCY);
             if ($amount = $formatter->formatCurrency($cents / 100, strtoupper($currency))) {
                 return $amount;
             }
@@ -35,7 +35,7 @@ final class InterfaceFormat
 
     public static function date(CarbonInterface $date, string $pattern): string
     {
-        if (app()->isLocale('ps') && in_array($pattern, ['M j, Y', 'd M Y'], true)) {
+        if (in_array(app()->getLocale(), ['ps', 'ur'], true) && in_array($pattern, ['M j, Y', 'd M Y'], true)) {
             $pattern = 'j F Y';
         }
 

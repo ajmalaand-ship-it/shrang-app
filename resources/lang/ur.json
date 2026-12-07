@@ -1,0 +1,17 @@
+{
+    "Please refresh the page and try again.": "صفحہ ریفریش کریں اور دوبارہ کوشش کریں۔",
+    "Account deletion cannot proceed while work is still processing. Please try again later.": "ابھی کام جاری ہے، اس لیے اکاؤنٹ ڈیلیٹ نہیں ہو سکتا۔ تھوڑی دیر بعد دوبارہ کوشش کریں۔",
+    "This account is unavailable.": "یہ اکاؤنٹ دستیاب نہیں۔",
+    "An upload is already in progress. Please try again shortly.": "ایک فائل پہلے ہی اپ لوڈ ہو رہی ہے۔ تھوڑی دیر بعد دوبارہ کوشش کریں۔",
+    "Media upload failed validation.": "فائل اپ لوڈ کرنے کی شرطیں پوری نہیں ہوئیں۔",
+    "Enter the name to display on your reel.": "وہ نام درج کریں جو آپ کی ریل پر دکھے۔",
+    "Support is receiving several requests at once. Please try again shortly.": "مدد کے لیے ایک ساتھ کئی درخواستیں آ رہی ہیں۔ تھوڑی دیر بعد دوبارہ کوشش کریں۔",
+    "Home": "ہوم پیج",
+    "Forbidden": "اجازت نہیں",
+    "Unauthorized": "لاگ ان ضروری ہے",
+    "Page Expired": "صفحے کی مدت ختم ہو گئی",
+    "Too Many Requests": "بہت زیادہ درخواستیں آ گئی ہیں",
+    "Not Found": "صفحہ نہیں ملا",
+    "Server Error": "سرور میں مسئلہ آ گیا",
+    "Service Unavailable": "سروس ابھی دستیاب نہیں"
+}

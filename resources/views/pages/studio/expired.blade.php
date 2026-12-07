@@ -3,11 +3,11 @@
 @section('content')
 <div class="sh-page-wrap sh-page-wrap--narrow">
     <p><a href="{{ route('dashboard') }}">{{ __('ui.nav.my_clips') }}</a></p>
-    <h1 class="sh-heading" dir="auto">{{ $clip->display_title }}</h1>
+    <h1 class="sh-heading{{ ($clip->language !== 'en' || app()->isLocale('ur')) ? ' sh-song-text' : '' }}"@if(($clip->language !== 'en' || app()->isLocale('ur'))) lang="{{ str_replace('_', '-', $clip->language) }}"@endif dir="auto">{{ $clip->display_title }}</h1>
     <x-clip-file-expiry :clip="$clip" :retention="$fileRetention" />
     @if($clip->lyrics_input)
         <h2 class="sh-heading--sm">{{ __('ui.studio.timeline_lyrics') }}</h2>
-        <p dir="auto" style="white-space:pre-wrap;">{{ $clip->lyrics_input }}</p>
+        <p class="sh-song-text" lang="{{ str_replace('_', '-', $clip->language) }}" dir="auto" style="white-space:pre-wrap;">{{ $clip->lyrics_input }}</p>
     @endif
     @if(session('success'))<p class="sh-notice sh-notice--success">{{ session('success') }}</p>@endif
     @if(session('error'))<p class="sh-notice sh-notice--danger">{{ session('error') }}</p>@endif

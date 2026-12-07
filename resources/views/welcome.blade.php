@@ -37,13 +37,13 @@
             <h1 class="home-hero__headline-en">{{ __('pages.home.hero_headline') }}</h1>
             <div class="home-hero__languages">
                 @foreach($highlightedLanguages as $code => $language)
-                    <a href="{{ route('create', ['lang' => $code]) }}"><bdi lang="{{ str_replace('_', '-', $code) }}" dir="auto">{{ $language['native'] }}</bdi>@if(($isRtl ?? false) && $language['native'] !== $language['english']) / <bdi>{{ $language['english'] }}</bdi>@endif</a>
+                    <a href="{{ route('create', ['lang' => $code]) }}"><bdi lang="{{ str_replace('_', '-', $code) }}" dir="{{ app(\App\Services\LanguageService::class)->getDirection($code)->value }}">{{ $language['native'] }}</bdi>@if(($isRtl ?? false) && $language['native'] !== $language['english']) / <bdi>{{ $language['english'] }}</bdi>@endif</a>
                 @endforeach
                 @if($moreLanguages)
                     <a href="#song-languages">{{ __('pages.home.more_languages', ['count' => count($moreLanguages)]) }}</a>
                 @endif
             </div>
-            <p dir="auto" class="home-hero__sub">{{ __('pages.home.hero_sub', ['count' => $languageCount]) }}</p>
+            <p class="home-hero__sub">{{ __('pages.home.hero_sub', ['count' => $languageCount]) }}</p>
             <div class="home-hero__actions">
                 @auth
                     <a href="{{ route('create') }}" class="sh-btn sh-btn--primary home-hero__cta">{{ __('pages.home.create_song_cta') }}</a>
@@ -53,7 +53,7 @@
                     <a href="#examples" class="home-hero__ghost">{{ __('pages.home.hero_listen') }}</a>
                 @endauth
             </div>
-            <p dir="auto" class="home-hero__promise">{{ __('pages.home.hero_promise', ['bonus' => $freeBonus]) }}</p>
+            <p class="home-hero__promise">{{ __('pages.home.hero_promise', ['bonus' => $freeBonus]) }}</p>
             @guest
                 <p class="home-hero__login">{{ __('pages.home.hero_login_prompt') }} <a href="{{ \App\Services\InterfaceLinks::route('login') }}">{{ __('ui.nav.login') }}</a></p>
             @endguest
@@ -109,7 +109,7 @@
                     @endif
                 </div>
                 <div class="home-featured__info">
-                    <div class="home-featured__title" dir="{{ $clip->script_direction ?? 'auto' }}">{{ $clip->public_display_title }}</div>
+                    <div class="home-featured__title{{ ($clip->language !== 'en' || app()->isLocale('ur')) ? ' sh-song-text' : '' }}"@if(($clip->language !== 'en' || app()->isLocale('ur'))) lang="{{ str_replace('_', '-', $clip->language) }}"@endif dir="{{ $clip->script_direction ?? 'auto' }}">{{ $clip->public_display_title }}</div>
                     <div class="home-featured__meta">
                         <span class="sh-badge sh-badge--lang">{{ $languageName($clip->language) }}</span>
                         @if($reel)
@@ -122,7 +122,7 @@
                 </div>
             </a>
             @empty
-                <p dir="auto" class="home-section__sub">{{ __('pages.home.examples_empty') }}</p>
+                <p class="home-section__sub">{{ __('pages.home.examples_empty') }}</p>
             @endforelse
         </div>
         <div class="home-section__more">
@@ -165,11 +165,11 @@
 <section class="home-section" id="song-languages">
     <div class="home-section__inner home-section__center">
         <h2 class="home-section__title">{{ __('pages.home.langs_title', ['count' => $languageCount]) }}</h2>
-        <p dir="auto" class="home-section__sub">{{ __('pages.home.langs_tagline') }}</p>
+        <p class="home-section__sub">{{ __('pages.home.langs_tagline') }}</p>
         <div class="home-langs">
             @foreach($highlightedLanguages as $code => $language)
                 <a class="home-lang" href="{{ route('create', ['lang' => $code]) }}">
-                    <bdi class="home-lang__script" lang="{{ str_replace('_', '-', $code) }}" dir="auto">{{ $language['native'] }}</bdi>
+                    <bdi class="home-lang__script" lang="{{ str_replace('_', '-', $code) }}" dir="{{ app(\App\Services\LanguageService::class)->getDirection($code)->value }}">{{ $language['native'] }}</bdi>
                     @if(! ($isRtl ?? false) || $language['native'] !== $language['english'])<span class="home-lang__name">{{ $language['english'] }}</span>@endif
                 </a>
             @endforeach
@@ -177,7 +177,7 @@
         <div class="home-langs home-langs--compact">
             @foreach($moreLanguages as $code => $language)
                 <a class="home-lang home-lang--compact" href="{{ route('create', ['lang' => $code]) }}">
-                    <bdi lang="{{ str_replace('_', '-', $code) }}" dir="auto">{{ $language['native'] }}</bdi>
+                    <bdi lang="{{ str_replace('_', '-', $code) }}" dir="{{ app(\App\Services\LanguageService::class)->getDirection($code)->value }}">{{ $language['native'] }}</bdi>
                     @if($language['native'] !== $language['english']) <span class="home-lang__name">{{ $language['english'] }}</span> @endif
                 </a>
             @endforeach
@@ -189,7 +189,7 @@
 <section class="home-section home-section--dark">
     <div class="home-section__inner">
         <h2 class="home-section__title">{{ __('pages.home.pricing_title') }}</h2>
-        <p dir="auto" class="home-section__sub">
+        <p class="home-section__sub">
             {{ __('pages.home.pricing_sub', ['bonus' => $freeBonus]) }}<br>
             {{ __('pages.home.pricing_song_note', ['credits' => $pricing['credit_cost_song_60']]) }}
         </p>
@@ -223,7 +223,7 @@
 <section class="home-section home-cta-section">
     <div class="home-section__inner" style="text-align:center;">
         <h2 class="home-section__title">{{ __('pages.home.cta_title') }}</h2>
-        <p dir="auto" class="home-section__sub">{{ __('pages.home.free_desc', ['bonus' => $freeBonus]) }}</p>
+        <p class="home-section__sub">{{ __('pages.home.free_desc', ['bonus' => $freeBonus]) }}</p>
         @auth
             <a href="{{ route('create') }}" class="sh-btn sh-btn--primary sh-btn--lg home-cta__button">{{ __('pages.home.create_song_cta') }}</a>
         @else

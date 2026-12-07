@@ -249,11 +249,13 @@ function initCreateV2(root) {
         root.querySelector('#create-v2-page-title').textContent = isBed ? root.dataset.backgroundMusic : root.dataset.createSong;
         updateCost(); persist();
     }
+    const formatNumber = document.documentElement.lang === 'ur'
+        ? new Intl.NumberFormat('en-US').format : String;
     function updateCost() {
         const cost = Number(costs[selectedLength()]);
         form.dataset.actionCost = String(bedMode ? Number(form.dataset.bedCost) : cost);
         form.querySelector('[name=quoted_cost]').value = form.dataset.actionCost;
-        root.querySelector('#create-v2-uses-balance').textContent = root.dataset.usesTemplate.replace('__CREDITS__', cost).replace('__BALANCE__', Math.max(0, Number(form.dataset.spendableBalance) - cost));
+        root.querySelector('#create-v2-uses-balance').textContent = root.dataset.usesTemplate.replace('__CREDITS__', cost).replace('__BALANCE__', formatNumber(Math.max(0, Number(form.dataset.spendableBalance) - cost)));
     }
     function updateWordGuidance() {
         const target = lengthInputs.find(input => wordCount <= wordLimits[input.value]);
@@ -324,12 +326,20 @@ function initCreateV2(root) {
         for (const id of ['create-v2-selected-english', 'create-v2-lyrics-language-english']) {
             root.querySelector('#'+id).hidden = hideDuplicate;
         }
-        const emptyDirection = config.languageScripts[selectedLanguage()] === 'arabic' ? 'rtl' : 'ltr';
+        const language = selectedLanguage();
+        const emptyDirection = config.languageScripts[language] === 'arabic' ? 'rtl' : 'ltr';
         lyrics.dataset.emptyDirection = emptyDirection;
-        if (topic) topic.dataset.emptyDirection = emptyDirection;
-        root.querySelector('#create-v2-selected-native').textContent = languages[selectedLanguage()].native;
+        lyrics.dataset.songLanguage = language;
+        if (topic) {
+            topic.dataset.emptyDirection = emptyDirection;
+            topic.dataset.songLanguage = language;
+        }
+        for (const id of ['create-v2-selected-native', 'create-v2-lyrics-language-native']) {
+            const nativeName = root.querySelector('#' + id);
+            nativeName.dir = emptyDirection;
+            nativeName.textContent = names.native;
+        }
         root.querySelector('#create-v2-selected-english').textContent = languages[selectedLanguage()].english;
-        root.querySelector('#create-v2-lyrics-language-native').textContent = languages[selectedLanguage()].native;
         root.querySelector('#create-v2-lyrics-language-english').textContent = languages[selectedLanguage()].english;
         const lyricsHelp = root.querySelector('#create-v2-lyrics-language-help');
         lyricsHelp.textContent = lyricsHelp.dataset.template.replace('__LANGUAGE__', languages[selectedLanguage()].english);
@@ -719,7 +729,7 @@ function initCreateV2(root) {
                     });
                     form.dataset.bedCost=data.prices.credit_cost_bed;form.dataset.spendableBalance=data.spendable;updateCost();
                     root.querySelector('#create-v2-bed-submit').textContent=root.dataset.bedPriceTemplate.replace('__CREDITS__',data.prices.credit_cost_bed);
-                    root.querySelector('#create-v2-credit-balance').textContent=labels.credit_count.replace(':count', data.spendable);
+                    root.querySelector('#create-v2-credit-balance').textContent=labels.credit_count.replace(':count', formatNumber(data.spendable));
                     quoteRefreshing=false;
                     if(Number(form.dataset.actionCost)>oldCost) {message.textContent=root.dataset.priceChanged;message.hidden=false;return;}
                     message.hidden=true;quoteReady=true;form.requestSubmit(trigger);

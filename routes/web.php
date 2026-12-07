@@ -98,9 +98,11 @@ $interfaceRoutes = static function (): void {
         Route::get('/register', [RegisterController::class, 'show'])
             ->withoutMiddleware('guest')->middleware(\App\Http\Middleware\PreviewGuestPage::class)->name('register');
         Route::post('/register', [RegisterController::class, 'store'])->middleware('throttle:registration')->name('register.store');
-        Route::get('/forgot-password', [ForgotPasswordController::class, 'show'])->name('password.request');
+        Route::get('/forgot-password', [ForgotPasswordController::class, 'show'])
+            ->withoutMiddleware('guest')->middleware(\App\Http\Middleware\PreviewGuestPage::class)->name('password.request');
         Route::post('/forgot-password', [ForgotPasswordController::class, 'store'])->name('password.email');
-        Route::get('/reset-password/{token}', [ResetPasswordController::class, 'show'])->name('password.reset');
+        Route::get('/reset-password/{token}', [ResetPasswordController::class, 'show'])
+            ->withoutMiddleware('guest')->middleware(\App\Http\Middleware\PreviewGuestPage::class)->name('password.reset');
         Route::post('/reset-password', [ResetPasswordController::class, 'store'])->name('password.update');
     });
 };

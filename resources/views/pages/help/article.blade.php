@@ -7,7 +7,7 @@
         <span aria-hidden="true">/</span>
         <a href="{{ \App\Services\InterfaceLinks::route('help.topic', $topic) }}">{{ $topic->title }}</a>
     </nav>
-    <article lang="{{ app(\App\Services\HelpContent::class)->articleLocale($article) }}" dir="auto">
+    <article lang="{{ app(\App\Services\HelpContent::class)->articleLocale($article) }}">
         <h1 class="sh-heading">{{ app(\App\Services\HelpContent::class)->articleTitle($article) }}</h1>
         <p class="sh-text-muted">{{ __('ui.help.updated', ['date' => \App\Services\InterfaceFormat::date($article->updated_at, 'F Y')]) }}</p>
         @if($expiryPending)

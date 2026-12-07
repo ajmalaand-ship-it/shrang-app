@@ -189,11 +189,11 @@ try:
                     const english = row.querySelector('.create-v2__language-english');
                     const textRect = node => { const range = document.createRange(); range.selectNodeContents(node); return range.getBoundingClientRect(); };
                     const n = textRect(native), e = textRect(english), c = row.querySelector('.create-v2__check').getBoundingClientRect(), r = row.getBoundingClientRect();
-                    return {code:row.querySelector('input').value, rowDir:getComputedStyle(row).direction, nameDir:getComputedStyle(native).direction, auto:native.getAttribute('dir'), left:n.left-r.left, padding:parseFloat(getComputedStyle(row).paddingLeft), nativeRight:n.right, englishLeft:e.left, englishRight:e.right, checkLeft:c.left, checkGap:r.right-c.right};
+                    return {code:row.querySelector('input').value, rowDir:getComputedStyle(row).direction, nameDir:getComputedStyle(native).direction, nativeDir:native.getAttribute('dir'), left:n.left-r.left, padding:parseFloat(getComputedStyle(row).paddingLeft), nativeRight:n.right, englishLeft:e.left, englishRight:e.right, checkLeft:c.left, checkGap:r.right-c.right};
                 })''')
                 assert len(measurements) == 13
                 for item in measurements:
-                    assert item['rowDir'] == 'ltr' and item['auto'] == 'auto', item['code']
+                    assert item['rowDir'] == 'ltr' and item['nativeDir'] == item['nameDir'], item['code']
                     assert abs(item['left']-item['padding']) < 2, item['code']
                     assert item['nativeRight'] < item['englishLeft'] < item['englishRight'] < item['checkLeft'], item['code']
                     assert abs(item['checkGap']-item['padding']) < 2, item['code']

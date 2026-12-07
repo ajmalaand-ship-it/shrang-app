@@ -27,7 +27,7 @@
     <div class="sh-card player-card">
         <div class="sh-card__body">
             <div class="player-info-head">
-                <h1 class="player-info-head__title" dir="auto">{{ $clip->public_display_title }}</h1>
+                <h1 class="player-info-head__title{{ ($clip->language !== 'en' || app()->isLocale('ur')) ? ' sh-song-text' : '' }}"@if(($clip->language !== 'en' || app()->isLocale('ur'))) lang="{{ str_replace('_', '-', $clip->language) }}"@endif dir="auto">{{ $clip->public_display_title }}</h1>
             </div>
 
             {{-- Metadata --}}
@@ -119,7 +119,7 @@
             <span>{{ $clip->script_direction === 'rtl' ? __('ui.player.lyrics_poem') : __('ui.player.lyrics_heading') }}</span>
         </div>
         <div class="sh-card__body">
-            <div class="studio-lyrics {{ $clip->script_direction === 'rtl' ? 'studio-lyrics--rtl' : 'studio-lyrics--ltr' }}" dir="{{ $clip->script_direction }}">{{ $clip->lyrics_input }}</div>
+            <div class="studio-lyrics {{ $clip->script_direction === 'rtl' ? 'studio-lyrics--rtl' : 'studio-lyrics--ltr' }}{{ ($clip->language !== 'en' || app()->isLocale('ur')) ? ' sh-song-text' : '' }}"@if(($clip->language !== 'en' || app()->isLocale('ur'))) lang="{{ str_replace('_', '-', $clip->language) }}"@endif dir="{{ $clip->script_direction }}">{{ $clip->lyrics_input }}</div>
         </div>
     </div>
     @endif

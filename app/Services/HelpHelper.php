@@ -72,7 +72,7 @@ RULES;
         try {
             $published = $this->help->published()->get()->keyBy('id');
             $sources = $published->map(fn ($item) => [
-                'id' => $item->id, 'title' => app()->isLocale('ps') ? $this->help->articleTitle($item) : $item->title, 'body' => $this->articleText($this->help->body($item), $item->slug),
+                'id' => $item->id, 'title' => in_array(app()->getLocale(), ['ps', 'ur'], true) ? $this->help->articleTitle($item) : $item->title, 'body' => $this->articleText($this->help->body($item), $item->slug),
             ]);
             if ($sources->isNotEmpty() && isset(HelpHelperSettings::MODELS[$model])) {
                 $context = ['question' => $this->redactEmail($conversation->question), 'articles' => $sources->values()->all()];
@@ -115,14 +115,14 @@ RULES;
 
         return [
             'id' => $conversation->id, 'answer' => $text, 'status' => $status,
-            'article' => $article ? ['title' => app()->isLocale('ps') ? $this->help->articleTitle($article) : $article->title, 'url' => $article->publicUrl()] : null,
+            'article' => $article ? ['title' => in_array(app()->getLocale(), ['ps', 'ur'], true) ? $this->help->articleTitle($article) : $article->title, 'url' => $article->publicUrl()] : null,
         ];
     }
 
     public function fallback(string $status, string $question): string
     {
         $locale = app()->getLocale();
-        if (preg_match('/[ټځڅډړږښڼېۍ]/u', $question)) {
+        if ($locale !== 'ur' && preg_match('/[ټځڅډړږښڼېۍ]/u', $question)) {
             $locale = 'ps';
         } elseif (! preg_match('/\p{Arabic}/u', $question) && in_array($locale, ['fa', 'ps'], true)) {
             $locale = 'en';

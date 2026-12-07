@@ -169,7 +169,7 @@ final class WelcomeLanguagePolishTest extends TestCase
         $this->assertSame($hint, $xpath->evaluate('string(//*[@data-length-description="60"])'));
     }
 
-    public function test_email_and_create_use_same_thirteen_languages_and_only_native_name_has_auto_direction(): void
+    public function test_email_and_create_use_same_thirteen_languages_and_native_names_have_their_own_direction(): void
     {
         $languages = app(LanguageService::class)->generationLanguages();
         $this->assertCount(13, $languages);
@@ -184,7 +184,8 @@ final class WelcomeLanguagePolishTest extends TestCase
         foreach ($rows as $row) {
             $this->assertSame('ltr', $row->getAttribute('dir'));
             $spans = $row->getElementsByTagName('span');
-            $this->assertSame('auto', $spans->item(0)->getAttribute('dir'));
+            $code = $row->getElementsByTagName('input')->item(0)->getAttribute('value');
+            $this->assertSame(app(LanguageService::class)->getDirection($code)->value, $spans->item(0)->getAttribute('dir'));
             $this->assertSame('', $spans->item(1)->getAttribute('dir'));
             $this->assertSame('create-v2__check', $spans->item(2)->getAttribute('class'));
         }

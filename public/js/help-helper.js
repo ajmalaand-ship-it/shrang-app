@@ -72,7 +72,7 @@
         const section = document.createElement('div');
         section.className = 'help-helper__message help-helper__message--' + kind;
         const paragraph = document.createElement('p');
-        paragraph.dir = 'auto';
+        if (kind === 'question') paragraph.dir = 'auto';
         paragraph.textContent = text;
         section.append(paragraph);
         log.append(section);
@@ -107,13 +107,13 @@
         section.append(votes);
     }
 
-    function answer(data) {
+    function answer(data, questionDirection) {
         const section = message(data.answer, 'answer');
+        if (data.status === 'answered') section.firstElementChild.dir = questionDirection;
         if (data.article) {
             const source = document.createElement('a');
             source.href = data.article.url;
             source.textContent = labels.from + ': ' + data.article.title;
-            source.dir = 'auto';
             section.append(source);
         }
         if (data.status !== 'answered') {
@@ -154,7 +154,8 @@
             showStatus(labels.verify);
             return;
         }
-        message(question, 'question');
+        const questionMessage = message(question, 'question');
+        const questionDirection = getComputedStyle(questionMessage.firstElementChild).direction;
         input.value = '';
         input.disabled = send.disabled = true;
         showStatus(labels.working);
@@ -175,7 +176,7 @@
             last = {status: 'unavailable', answer: labels.unavailable, question};
         } finally {
             showStatus('');
-            answer(last);
+            answer(last, questionDirection);
             input.disabled = send.disabled = false;
             if (dialog.open) input.focus();
         }

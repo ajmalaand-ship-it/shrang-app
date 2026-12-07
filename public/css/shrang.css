@@ -3655,3 +3655,93 @@ main > .sh-interface-preview { position: sticky; top: 56px; z-index: 35; }
     .admin-interface-languages__row { gap: .5rem; padding-inline: .75rem; }
     .admin-interface-languages__row h2 { font-size: .95rem; }
 }
+
+@font-face {
+    font-family: "Noto Nastaliq Urdu";
+    src: url("./urdu/noto-nastaliq-urdu.woff2") format("woff2");
+    font-style: normal;
+    font-weight: 400 700;
+    font-display: optional;
+    unicode-range: U+0600-06FF, U+0750-077F, U+0870-08FF, U+200C-200E, U+FB50-FDFF, U+FE70-FEFC;
+}
+
+html[lang="ur"] {
+    --sh-font-urdu: "Noto Nastaliq Urdu", Vazirmatn, Tahoma, sans-serif;
+    --sh-font-rtl: var(--sh-font-urdu);
+    --sh-font-poetry: var(--sh-font-urdu);
+    --sh-font-en: var(--sh-font-urdu);
+}
+
+html[lang="ur"] body,
+html[lang="ur"] :is(p, li, label, summary, .sh-input, .sh-textarea, .sh-select) {
+    line-height: 2.2;
+}
+
+html[lang="ur"] :is(h1, h2, h3, h4, .sh-btn, .help-center button, .help-center input, .sh-nav__link, .sh-bottom-nav__label) {
+    line-height: 2;
+}
+
+html[lang="ur"] :is(.sh-btn, .sh-nav__link, .sh-bottom-nav__label) {
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+html[lang="ur"] :is(.sh-field-help, .sh-badge, .sh-btn-badge, .sh-nav__credits-pill, .sh-bottom-nav__label, .create-v2__help, .create-v2__review-row, .create-v2__length-tag, .create-v2__style-card small, .create-v2__voice-card small, .discover-card__meta-tags, .home-hero__badge, .home-pricing__free-badge, .credits-package__price, .home-pricing__pkg-price, .studio-timeline__state, time, .song-studio-controls [data-time], .home-lang__script) {
+    font-family: Vazirmatn, Tahoma, sans-serif;
+    line-height: 1.6;
+}
+
+html[lang="ur"] .help-center,
+html[lang="ur"] .help-helper__message p,
+html[lang="ur"] .help-helper input:dir(rtl) {
+    font-family: var(--sh-font-urdu);
+}
+
+html[lang="ur"] :is(.sh-input, .sh-select) {
+    height: auto;
+}
+
+html[lang="ur"] .create-v2__review-row > strong {
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+.sh-song-text[lang="ur"],
+.player-lyrics-card .sh-song-text[lang="ur"],
+.create-v2 textarea[data-song-language="ur"] {
+    font-family: "Noto Nastaliq Urdu", Vazirmatn, Tahoma, sans-serif;
+    line-height: 2.2;
+    overflow-wrap: anywhere;
+}
+
+:is(h1, h2, h3).sh-song-text[lang="ur"] {
+    line-height: 2;
+}
+
+/* Song content keeps its own typography inside any interface. */
+.sh-song-text {
+    --sh-font-rtl: Vazirmatn, Tahoma, Arial, sans-serif;
+    font-family: Inter, Vazirmatn, Tahoma, Arial, sans-serif;
+}
+.sh-song-text:is(:lang(ps), :lang(fa), :lang(ar)),
+.sh-song-text:is(:lang(ps), :lang(fa), :lang(ar)):dir(rtl) {
+    font-family: var(--sh-font-rtl);
+}
+.sh-song-text[lang="ur"] {
+    --sh-font-rtl: "Noto Nastaliq Urdu", Vazirmatn, Tahoma, sans-serif;
+}
+:is(.discover-card__title, .home-featured__title).sh-song-text[lang="ur"]:dir(rtl) {
+    line-height: 2.2 !important;
+}
+.create-v2 .create-v2__selected-language {
+    padding-inline-end: 3rem;
+    text-align: start;
+}
+.create-v2 .create-v2__selected-language .create-v2__language-native {
+    padding-inline-end: 0;
+    text-align: match-parent;
+}
+
+html[lang="ur"] .create-v2 textarea[data-song-language]:not([data-song-language="ur"]) {
+    font-family: Vazirmatn, Tahoma, sans-serif;
+}

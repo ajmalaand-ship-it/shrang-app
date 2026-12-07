@@ -88,7 +88,7 @@ final class HelpContent
     public function articleTitle(HelpArticle $article): string
     {
         $translation = 'help.articles.'.$article->slug.'.title';
-        if ($this->usesPashtoFallback($article) && \Illuminate\Support\Facades\Lang::hasForLocale($translation, 'ps')) {
+        if ($this->usesTranslatedFallback($article) && \Illuminate\Support\Facades\Lang::hasForLocale($translation, app()->getLocale())) {
             return __($translation);
         }
 
@@ -107,7 +107,7 @@ final class HelpContent
     {
         $key = 'pages.studio_help.'.$article->slug;
 
-        if ($this->usesPashtoFallback($article)) {
+        if ($this->usesTranslatedFallback($article)) {
             $translation = __('help.articles.'.$article->slug.'.body');
             if ($translation !== '' && $translation !== 'help.articles.'.$article->slug.'.body') {
                 return $translation;
@@ -133,14 +133,14 @@ final class HelpContent
 
     public function articleLocale(HelpArticle $article): string
     {
-        return $this->usesPashtoFallback($article)
-            && \Illuminate\Support\Facades\Lang::hasForLocale('help.articles.'.$article->slug.'.title', 'ps')
-            ? 'ps' : $article->locale;
+        return $this->usesTranslatedFallback($article)
+            && \Illuminate\Support\Facades\Lang::hasForLocale('help.articles.'.$article->slug.'.title', app()->getLocale())
+            ? app()->getLocale() : $article->locale;
     }
 
     public function translatedMatches(string $query): array
     {
-        if (! app()->isLocale('ps')) {
+        if (! in_array(app()->getLocale(), ['ps', 'ur'], true)) {
             return [];
         }
 
@@ -152,14 +152,14 @@ final class HelpContent
         }, ARRAY_FILTER_USE_BOTH));
     }
 
-    private function usesPashtoFallback(HelpArticle $article): bool
+    private function usesTranslatedFallback(HelpArticle $article): bool
     {
-        return app()->isLocale('ps') && $article->locale === 'en';
+        return in_array(app()->getLocale(), ['ps', 'ur'], true) && $article->locale === 'en';
     }
 
     public function html(string $body): string
     {
-        if (app()->isLocale('ps')) {
+        if (in_array(app()->getLocale(), ['ps', 'ur'], true)) {
             $body = str_replace('](/privacy)', ']('.InterfaceLinks::route('privacy', absolute: false).')', $body);
         }
 
@@ -184,10 +184,15 @@ final class HelpContent
             ];
             if (str_contains($body, '{{packages}}')) {
                 $values['{{packages}}'] = CreditPackage::where('is_active', true)->orderBy('sort_order')->orderBy('id')->get()
-                    ->map(fn (CreditPackage $package) => '- '.__('ui.help.credit_package', [
-                        'credits' => $package->credits, 'currency' => strtoupper($package->currency),
-                        'price' => number_format($package->price_cents / 100, 2),
-                    ]))->implode("\n") ?: __('ui.help.no_packages');
+                    ->map(fn (CreditPackage $package) => '- '.(app()->isLocale('ur')
+                        ? __('help.package_price', [
+                            'credits' => InterfaceFormat::number($package->credits),
+                            'price' => InterfaceFormat::price($package->price_cents, $package->currency),
+                        ])
+                        : __('ui.help.credit_package', [
+                            'credits' => $package->credits, 'currency' => strtoupper($package->currency),
+                            'price' => number_format($package->price_cents / 100, 2),
+                        ])))->implode("\n") ?: __('ui.help.no_packages');
             }
             $body = strtr($body, $values);
         }

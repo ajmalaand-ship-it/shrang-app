@@ -2,11 +2,31 @@
 
 **Purpose:** The current factual record of Shrang development and operation.
 
-**Last updated:** 2026-12-07 UTC (owner-approved complete Pashto save point).
+**Last updated:** 2026-12-07 UTC (complete Urdu Admin preview).
 
 **Verified baseline before Step 13:** `0283a51d679d7e265688ddc0e80cd33295e08ee6`. The Step 13 completion commit contains the changes reviewed below.
 
-**Verified through Git commit:** `04a825cdd51a46f42c6401be9eca52066c71a3cb` (owner-approved first-half Pashto and RTL save point).
+**Verified baseline before the Urdu save point:** `ea4e67525ea88a231610eeb3216fc471d667f08d` (complete Pashto save point).
+
+## 2026-12-07 UTC — Complete Urdu save point
+
+Ajmal approved a single local commit containing the Urdu interface preview and final corrections. Public Urdu remains off. Shrang copy follows the page direction across translated Help, headings, pricing and helper status text. Generated Help replies follow the question direction. Urdu and Pashto transactional email bodies explicitly use right-to-left direction, and Urdu email subjects begin in Urdu. Admin routes render in English while retaining the administrator's product preference or preview.
+
+Song titles and lyrics use the song language's font across My Clips, Discover, the homepage, Studio and the player. Urdu song text uses Noto Nastaliq Urdu. Pashto song text uses Vazirmatn, which is also loaded when a left-to-right page contains Pashto songs. A fresh Create wizard defaults to the interface's song language, preserves explicit language choices, and aligns the selected native and translated names on the same side. The Urdu wording review corrected the homepage, retention date, failed filter, pricing, About, legal, help dates, send-file wording and profile and support messages.
+
+The build started at `ea4e675` with the previous live Urdu files overlaid. The isolated full suite passed 1,303 tests and core smoke passed 76 checks. Urdu and Pashto have zero missing or extra catalogue entries and zero broken placeholders. The isolated checks covered all 26 Help articles and eight transactional email types in each language. Browser checks at 390 and 1440 px covered My Clips, Help, Create, the homepage, Discover, Studio and the player. Live English pages returned 200 and public Urdu URLs returned 404 after deployment. The live CSS, font and scripts matched the verified package. Both workers restarted on new active PIDs. The six requested screenshots and the smoke PASS list are stored privately under `/home/shrang/worktree-evidence/urdu-final`. No paid calls, migrations, production database writes, push or Product Gate closure.
+
+## 2026-12-07 UTC — Urdu Admin preview
+
+Ajmal requested a complete Urdu interface from the English source and kept public Urdu off. The localized catalogue includes 1,323 UI, page and SEO entries, all 26 Help articles and seven topics, authentication and validation messages, eight user email templates, and the full Terms and Privacy texts with the English-precedence notice. The Urdu word list records the approved wording.
+
+Urdu pages and Urdu song titles and lyrics use the self-hosted Noto Nastaliq Urdu variable font, weights 400–700, under the SIL Open Font License. The WOFF2 file is 239,060 bytes. Other interface and reel fonts retain their existing sources and settings.
+
+Isolated checks covered 128 browser states at 390 and 1440 px, including all six Create steps. All eight user-facing emails rendered through the array test transport. The Urdu catalogue has zero missing or extra entries and zero broken placeholders. Twenty-four names or neutral patterns intentionally match English. The full suite passed 1,303 tests and core smoke passed 76 checks. Both approved music-prompt fixture files matched their Git baseline byte for byte.
+
+The preview package is live. Public Urdu homepage, login, sign-up, pricing, Help, Terms and Privacy returned 404 after publication. The font, CSS, and Create script returned the deployed bytes over HTTPS. Both workers restarted on new active PIDs.
+
+The private, unregistered build copy began at `ea4e675`. Evidence is under `/home/shrang/worktree-evidence/urdu-interface`. This uncommitted preview is an owner-requested translation package. No paid API calls, push, migrations or Product Gate closure.
 
 ## 2026-12-07 UTC — Complete Pashto save point
 

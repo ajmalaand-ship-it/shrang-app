@@ -50,6 +50,7 @@ Use:
 
 ## Copy style
 Use the [Pashto word list](docs/PASHTO_WORD_LIST.md) for Pashto interface copy.
+Use the [Urdu word list](docs/URDU_WORD_LIST.md) for Urdu interface copy.
 
 Every new function or wording change must also update the language files and, when needed, the help articles.
 
