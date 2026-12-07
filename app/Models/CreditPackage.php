@@ -22,7 +22,11 @@ class CreditPackage extends Model
 
     public function displayName(): string
     {
-        return \App\Services\InterfaceFormat::named('ui.credit_packages.'.$this->getKey(), $this->name);
+        $name = \App\Services\InterfaceFormat::named('ui.credit_packages.'.$this->getKey(), $this->name);
+
+        return app()->isLocale('ps') && $name === $this->name
+            ? \App\Services\InterfaceFormat::named('ui.home_package_names.'.$name, $name)
+            : $name;
     }
 
     public function auditState(): array

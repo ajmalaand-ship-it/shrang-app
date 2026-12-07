@@ -80,7 +80,7 @@
                 </span>
                 <span class="create-mode-card__side">
                     <span class="create-credit-badge create-credit-badge--orange">{{ $songCost }} {{ __('ui.create.credits_unit') }}</span>
-                    <span class="create-mode-card__arrow">→</span>
+                    <span class="create-mode-card__arrow">{{ \App\Services\InterfaceFormat::navigationArrow(true) }}</span>
                 </span>
             </button>
 
@@ -105,7 +105,7 @@
                 </span>
                 <span class="create-mode-card__side">
                     <span class="create-credit-badge create-credit-badge--amber">{{ $bedCost }} {{ __('ui.create.credits_unit') }}</span>
-                    <span class="create-mode-card__arrow">→</span>
+                    <span class="create-mode-card__arrow">{{ \App\Services\InterfaceFormat::navigationArrow(true) }}</span>
                 </span>
             </button>
 
@@ -132,7 +132,7 @@
     {{-- STEP 2: Fill details --}}
     <section class="create-step-panel" id="create-step-2" style="display:none;">
         <div class="create-form-summary">
-            <button type="button" class="create-back-link" onclick="backToCreateModes()">← {{ __('ui.create.back') }}</button>
+            <button type="button" class="create-back-link" onclick="backToCreateModes()">{{ \App\Services\InterfaceFormat::navigationArrow(false) }} {{ __('ui.create.back') }}</button>
             <div class="create-form-summary__text">
                 <strong id="create-summary-title">{{ __('ui.create.song') }}</strong>
                 <span id="create-summary-intent">{{ __('ui.create.intent_song') }}</span>

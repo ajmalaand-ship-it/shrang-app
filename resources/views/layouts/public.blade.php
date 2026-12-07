@@ -31,6 +31,7 @@
 @include('components.nav')
 
 <main class="pub-main">
+        @include('components.interface-preview-bar')
     @yield('content')
 </main>
 

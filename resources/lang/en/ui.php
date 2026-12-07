@@ -1,6 +1,24 @@
 <?php
 
 return [
+    'home_package_names' => [
+        'Starter' => 'Starter',
+        'Creator' => 'Creator',
+        'Pro' => 'Pro',
+        'Studio' => 'Studio',
+    ],
+    'reel_template_labels' => [
+        'lyric_wave' => 'Lyric Wave',
+        'vinyl_spin' => 'Vinyl Spin',
+        'now_playing' => 'Now Playing',
+        'cinematic_poster' => 'Cinematic Poster',
+        'bold_words' => 'Bold Words',
+    ],
+    'reel_name_labels' => [
+        'clean' => 'Clean',
+        'brand' => 'Made with shrang.com',
+        'name' => 'My name',
+    ],
     'song_studio' => [
         'player' => 'Song player',
         'reel_tab' => 'Reel',
@@ -74,6 +92,9 @@ return [
         'settings'=>'Cover','auto_setting'=>'Automatic cover included with songs','cost_setting'=>'New cover credit cost','model_setting'=>'Cover image model','settings_saved'=>'Cover settings saved.','save'=>'Save cover settings','on'=>'On','off'=>'Off',
     ],
     'progress' => [
+        'long_lyrics_tip' => 'Tip: try 60 seconds — it handles longer lyrics much better.',
+        'credits_held' => 'Any held credits will be returned automatically.',
+        'credits_returned' => 'Your credits were returned.',
         'kind' => ['song' => 'New song', 'bed' => 'Background music', 'cover' => 'Cover', 'reel' => 'Reel'],
         'creating' => ['song' => 'Creating your song', 'bed' => 'Creating your background music', 'cover' => 'Painting your cover', 'reel' => 'Making your reel'],
         'ready' => ['song' => 'Your song is ready', 'bed' => 'Your background music is ready', 'cover' => 'Your cover is ready', 'reel' => 'Your reel is ready'],
@@ -690,6 +711,7 @@ return [
     'poem' => 'This looks like lyrics. Use it as your song?',
     'move_poem' => 'Use as lyrics',
     'occasion_tag' => ':occasion — :direction',
+    'occasion_sound' => 'Suggested music for this occasion',
     'remove_occasion' => 'Remove occasion',
     'occasions' => ['birthday' => '🎉 Birthday', 'wedding' => 'Wedding', 'eid' => 'Eid', 'mother' => 'Mother’s Day', 'lullaby' => 'Lullaby', 'graduation' => 'Graduation'],
     ],
@@ -799,6 +821,7 @@ return [
     'dashboard_text_labels' => [
         'rarr' => '→',
         'clip' => 'clip',
+        'clip_count' => '{1} :count clip|[0,0] :count clips|[2,*] :count clips',
     ],
     'player_text_labels' => [
         'submit_report' => 'Submit report',

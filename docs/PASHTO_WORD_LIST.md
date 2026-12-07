@@ -1,0 +1,45 @@
+# Shrang Pashto word list
+
+Write everyday Pashto as people use it on social media. Use short sentences and translate the meaning. Address readers as «تاسو». Use common loanwords in Pashto script where they sound natural. Keep proper names such as Google and WhatsApp and leave the logo artwork unchanged. Write Shrang as شرنګ in text. Use digits 123. Preserve placeholders such as `:count` and `:language`. Use the correct letters ی، ي، ې، ۍ، ئ، ګ، ک، ږ، ښ، ځ، څ. Leave out harakat and exclamation marks. Check older drafts against the current English text and rewrite dated or difficult copy.
+
+| English | Pashto |
+| --- | --- |
+| Song | سندره |
+| Songs | سندرې |
+| Clip | کلیپ |
+| Clips | کلیپونه |
+| My Clips | زما کلیپونه |
+| Create a song | سندره جوړه کړئ |
+| Lyrics | شعر |
+| Write lyrics for me | شعر راته ولیکئ |
+| Reel | ریل |
+| Cover | د سندرې انځور |
+| Credits | کریډیټ |
+| Studio | سټوډیو |
+| Discover | سندرې واورئ |
+| Music style | د موسیقۍ ډول |
+| Voice | غږ |
+| Duet | غبرګ غږونه |
+| Choir | ډله ییز غږونه |
+| Background music | د بګراونډ موسیقي |
+| Download | ډاونلوډ |
+| Upload | اپلوډ |
+| Pricing | بیې |
+| Free | وړیا |
+| Log in | ننوتل |
+| Sign up | حساب جوړول |
+| Delete | ډیلیټ |
+| Save | خوندي کول |
+| Private | خصوصي |
+| Help | مرسته |
+| Starter pack | سټارټر |
+| Ballad | ارامه سندره |
+| One 60-second song | د 60 ثانیو یوه سندره |
+
+## Tone examples
+
+- Your song is ready = سندره مو تیاره ده
+- Making your cover… = د سندرې انځور مو جوړېږي…
+- No reel yet = تر اوسه ریل نشته
+- Download your song to keep it. = سندره ډاونلوډ کړئ چې درسره پاتې شي.
+- Something went wrong. Please try again. = ستونزه راغله. یو ځل بیا هڅه وکړئ.

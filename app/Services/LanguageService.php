@@ -104,10 +104,11 @@ class LanguageService
 
     public function generationLanguages(): array
     {
-        $names = array_replace(__('ui.create_v2.languages', [], 'en'), __('ui.create_v2.languages'));
+        $original = __('ui.create_v2.languages', [], 'en');
+        $names = array_replace($original, __('ui.create_v2.languages'));
         $languages = [];
         foreach (self::GENERATION as $code) {
-            $languages[$code] = ['native' => $names[$code.'_native'], 'english' => $names[$code.'_english']];
+            $languages[$code] = ['native' => $original[$code.'_native'], 'english' => $names[$code.'_english']];
         }
 
         return $languages;

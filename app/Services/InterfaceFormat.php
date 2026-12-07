@@ -10,7 +10,7 @@ final class InterfaceFormat
 {
     public static function number(int|float $value, int $decimals = 0): string
     {
-        if (app()->getLocale() === 'en' || ! class_exists(NumberFormatter::class)) {
+        if (in_array(app()->getLocale(), ['en', 'ps'], true) || ! class_exists(NumberFormatter::class)) {
             return number_format($value, $decimals);
         }
 
@@ -24,7 +24,7 @@ final class InterfaceFormat
     public static function price(int $cents, string $currency): string
     {
         if (app()->getLocale() !== 'en' && class_exists(NumberFormatter::class)) {
-            $formatter = new NumberFormatter(app()->getLocale(), NumberFormatter::CURRENCY);
+            $formatter = new NumberFormatter(app()->isLocale('ps') ? 'en_US' : app()->getLocale(), NumberFormatter::CURRENCY);
             if ($amount = $formatter->formatCurrency($cents / 100, strtoupper($currency))) {
                 return $amount;
             }
@@ -35,7 +35,28 @@ final class InterfaceFormat
 
     public static function date(CarbonInterface $date, string $pattern): string
     {
+        if (app()->isLocale('ps') && in_array($pattern, ['M j, Y', 'd M Y'], true)) {
+            $pattern = 'j F Y';
+        }
+
         return $date->copy()->locale(app()->getLocale())->translatedFormat($pattern);
+    }
+
+    public static function navigationArrow(bool $forward): string
+    {
+        return $forward === self::isRtl() ? '←' : '→';
+    }
+
+    public static function navigationLabel(string $key, bool $forward): string
+    {
+        $label = __($key);
+
+        return self::isRtl() ? str_replace(['←', '→'], self::navigationArrow($forward), $label) : $label;
+    }
+
+    private static function isRtl(): bool
+    {
+        return app(LanguageService::class)->getDirection(app()->getLocale())->value === 'rtl';
     }
 
     public static function named(string $key, string $fallback): string

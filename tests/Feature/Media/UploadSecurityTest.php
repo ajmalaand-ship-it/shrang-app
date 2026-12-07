@@ -329,7 +329,7 @@ class UploadSecurityTest extends TestCase
         app()->setLocale('en');
         $this->assertStringContainsString('1MB', $policy->videoHint());
         app()->setLocale('ps');
-        $this->assertStringContainsString('۱اېم', $policy->videoHint());
+        $this->assertStringContainsString('1 MB', $policy->videoHint());
     }
 
     public function test_upload_throttle_rejects_excess_before_processing(): void

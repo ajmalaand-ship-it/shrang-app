@@ -43,7 +43,7 @@ $coverDefaults = session('progress_cover', []);
 
 {{-- Studio context --}}
 <div class="studio-context">
-    <a href="{{ route('dashboard') }}" class="studio-context__back">{{ __('ui.studio.back_my_clips') }}</a>
+    <a href="{{ route('dashboard') }}" class="studio-context__back">{{ \App\Services\InterfaceFormat::navigationLabel('ui.studio.back_my_clips', false) }}</a>
     <div class="studio-context__text">
         <span class="studio-context__label">{{ __('ui.studio.heading') }}</span>
         <span class="studio-context__sub">{{ __('ui.studio.context_sub') }}</span>

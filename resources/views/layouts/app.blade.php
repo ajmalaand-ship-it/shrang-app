@@ -13,6 +13,9 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="google-site-verification" content="nqSEyOMBTJZYxW6itl0sSyXmPOgVwLKwpu-CnUx9QQw">
     @include('components.interface-alternates')
+    @if(request()->routeIs('create', 'progress.show', 'studio.show', 'dashboard') && app()->getLocale() !== 'en')
+        <meta name="description" content="{{ __('seo.descriptions.'.str_replace('.', '_', request()->route()->getName())) }}">
+    @endif
     @if(! \App\Services\InterfaceLinks::localized(\App\Services\InterfaceLinks::split(request()->route()?->getName())[1]) && ! request()->attributes->get('interface_preview'))
     <link rel="canonical" href="{{ url()->current() }}">
     @endif
@@ -29,6 +32,7 @@
 <body>
     @include('components.nav')
     <main>
+        @include('components.interface-preview-bar')
         @yield('content')
     </main>
     @include('components.footer')

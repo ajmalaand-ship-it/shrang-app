@@ -16,7 +16,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{{ asset('css/shrang.css') }}?v={{ filemtime(public_path('css/shrang.css')) }}">
 </head>
-<body class="admin-body">
+<body class="admin-body{{ request()->routeIs('admin.interface-languages') ? ' admin-body--language-settings' : '' }}">
 
 <div class="admin-layout">
 
@@ -108,6 +108,7 @@
 
     {{-- Main content --}}
     <div class="admin-main">
+    @include('components.interface-preview-bar')
         <header class="admin-topbar">
             <h1 class="admin-topbar__title">@yield('title', 'Admin')</h1>
             <div class="admin-topbar__user">

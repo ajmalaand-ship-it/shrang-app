@@ -1,33 +1,32 @@
 @extends('layouts.admin')
 @section('title', __('interface_admin.title'))
 @section('content')
-    <h1 class="sh-heading">{{ __('interface_admin.title') }}</h1>
-    @if(session()->has('interface_preview'))
-        <form method="post" action="{{ route('admin.interface-languages.stop') }}">
-            @csrf
-            <button class="sh-btn sh-btn--secondary">{{ __('interface_admin.stop') }}</button>
-        </form>
-    @endif
-    <div class="sh-stack">
+    <div class="admin-interface-languages sh-card">
         @foreach(config('interface.locales') as $code => $language)
-            <section class="sh-card sh-card--padded">
-                <h2 class="sh-heading--sm">{{ __('ui.interface_language_labels.'.$language['label']) }}</h2>
-                <p>{{ __('interface_admin.coverage', ['percent' => $coverage[$code]]) }}</p>
+            @php
+                $name = __('interface_admin.languages.'.$code);
+                $isEnabled = isset($enabled[$code]);
+            @endphp
+            <section class="admin-interface-languages__row">
+                <h2 class="sh-heading--sm">{{ $name }}</h2>
+                <span class="admin-interface-languages__coverage" title="{{ __('interface_admin.coverage', ['percent' => $coverage[$code]]) }}">{{ __('interface_admin.coverage_percent', ['percent' => $coverage[$code]]) }}</span>
                 @if($code === 'en')
-                    <span class="sh-badge">{{ __('interface_admin.on') }}</span>
+                    <button type="button" class="admin-interface-languages__switch" role="switch" aria-checked="true" aria-label="{{ __('interface_admin.availability', ['language' => $name]) }}" disabled>{{ __('interface_admin.on') }}</button>
                 @else
-                    <form method="post" action="{{ route('admin.interface-languages.update', $code) }}">
+                    <form method="post" action="{{ route('admin.interface-languages.update', $code) }}"
+                          @unless($isEnabled) data-enable-confirm="{{ __('interface_admin.confirm_enable', ['language' => $name]) }}" onsubmit="return window.confirm(this.dataset.enableConfirm)" @endunless>
                         @csrf
                         @method('PATCH')
-                        <button class="sh-btn sh-btn--secondary" role="switch" aria-checked="{{ isset($enabled[$code]) ? 'true' : 'false' }}" name="enabled" value="{{ isset($enabled[$code]) ? 0 : 1 }}">
-                            {{ __(isset($enabled[$code]) ? 'interface_admin.on' : 'interface_admin.off') }}
+                        <button class="admin-interface-languages__switch" role="switch" aria-checked="{{ $isEnabled ? 'true' : 'false' }}"
+                                aria-label="{{ __('interface_admin.availability', ['language' => $name]) }}" name="enabled" value="{{ $isEnabled ? 0 : 1 }}">
+                            {{ __($isEnabled ? 'interface_admin.on' : 'interface_admin.off') }}
                         </button>
                     </form>
-                    <form method="post" action="{{ route('admin.interface-languages.preview', $code) }}">
-                        @csrf
-                        <button class="sh-btn sh-btn--secondary">{{ __('interface_admin.preview') }}</button>
-                    </form>
                 @endif
+                <form method="post" action="{{ route('admin.interface-languages.preview', $code) }}">
+                    @csrf
+                    <button class="sh-btn sh-btn--secondary sh-btn--sm" aria-label="{{ __('interface_admin.preview_language', ['language' => $name]) }}">{{ __('interface_admin.preview') }}</button>
+                </form>
             </section>
         @endforeach
     </div>

@@ -175,12 +175,12 @@ final class FailurePresentationService
         $reservations = CreditReservation::query()->where('generation_job_id', $job->id)
             ->where('amount', '>', 0)->pluck('status');
         if ($reservations->contains('held')) {
-            return 'Any held credits will be returned automatically.';
+            return __('ui.progress.credits_held');
         }
         if ($reservations->isNotEmpty()
             && $reservations->every(fn ($status) => in_array($status, ['released', 'expired'], true))
             && ! CreditTransaction::query()->where('reference_id', $job->id)->where('type', 'debit')->exists()) {
-            return 'Your credits were returned.';
+            return __('ui.progress.credits_returned');
         }
 
         return '';

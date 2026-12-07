@@ -37,7 +37,7 @@
             <h1 class="home-hero__headline-en">{{ __('pages.home.hero_headline') }}</h1>
             <div class="home-hero__languages">
                 @foreach($highlightedLanguages as $code => $language)
-                    <a href="{{ route('create', ['lang' => $code]) }}"><bdi lang="{{ str_replace('_', '-', $code) }}" dir="auto">{{ $language['native'] }}</bdi></a>
+                    <a href="{{ route('create', ['lang' => $code]) }}"><bdi lang="{{ str_replace('_', '-', $code) }}" dir="auto">{{ $language['native'] }}</bdi>@if(($isRtl ?? false) && $language['native'] !== $language['english']) / <bdi>{{ $language['english'] }}</bdi>@endif</a>
                 @endforeach
                 @if($moreLanguages)
                     <a href="#song-languages">{{ __('pages.home.more_languages', ['count' => count($moreLanguages)]) }}</a>
@@ -126,7 +126,7 @@
             @endforelse
         </div>
         <div class="home-section__more">
-            <a href="{{ \App\Services\InterfaceLinks::route('discover') }}" class="home-hero__ghost">{{ __('pages.home.featured_explore') }}</a>
+            <a href="{{ \App\Services\InterfaceLinks::route('discover') }}" class="home-hero__ghost">{{ \App\Services\InterfaceFormat::navigationLabel('pages.home.featured_explore', true) }}</a>
         </div>
     </div>
 </section>
@@ -156,7 +156,7 @@
             </div>
         </div>
         <div class="home-section__more">
-            <a href="{{ \App\Services\InterfaceLinks::route('home', absolute: false) }}#how" class="home-hero__ghost">{{ __('pages.home.how_learn_more') }}</a>
+            <a href="{{ \App\Services\InterfaceLinks::route('home', absolute: false) }}#how" class="home-hero__ghost">{{ \App\Services\InterfaceFormat::navigationLabel('pages.home.how_learn_more', true) }}</a>
         </div>
     </div>
 </section>
@@ -170,7 +170,7 @@
             @foreach($highlightedLanguages as $code => $language)
                 <a class="home-lang" href="{{ route('create', ['lang' => $code]) }}">
                     <bdi class="home-lang__script" lang="{{ str_replace('_', '-', $code) }}" dir="auto">{{ $language['native'] }}</bdi>
-                    <span class="home-lang__name">{{ $language['english'] }}</span>
+                    @if(! ($isRtl ?? false) || $language['native'] !== $language['english'])<span class="home-lang__name">{{ $language['english'] }}</span>@endif
                 </a>
             @endforeach
         </div>
@@ -214,7 +214,7 @@
             </div>
         </div>
         <div style="text-align:center;margin-top:1.5rem;">
-            <a href="{{ \App\Services\InterfaceLinks::route('pricing') }}" class="home-hero__ghost">{{ __('pages.home.pricing_see_full') }}</a>
+            <a href="{{ \App\Services\InterfaceLinks::route('pricing') }}" class="home-hero__ghost">{{ \App\Services\InterfaceFormat::navigationLabel('pages.home.pricing_see_full', true) }}</a>
         </div>
     </div>
 </section>

@@ -9,7 +9,7 @@
         @foreach($watermarkService::OPTIONS as $value => $label)
             <label class="sh-radio">
                 <input type="radio" name="{{ $watermarkService::CHOICE }}" value="{{ $value }}" @checked($selection === $value)>
-                {{ $label }}
+                {{ \App\Services\InterfaceFormat::named('ui.reel_name_labels.'.$value, $label) }}
             </label>
         @endforeach
     </div>

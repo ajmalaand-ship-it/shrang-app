@@ -22,6 +22,7 @@
     @include('components.analytics')
 </head>
 <body class="sh-auth-page">
+    @include('components.interface-preview-bar')
     <main class="sh-auth-body">
     <div class="sh-auth-wrap">
         <div class="sh-auth-card">

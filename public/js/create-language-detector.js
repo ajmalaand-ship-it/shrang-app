@@ -319,6 +319,14 @@ function initCreateV2(root) {
         root.querySelector('#create-v2-style-subtitle').textContent = labels.styles_for_language.replace(':language', languages[selectedLanguage()].english);
         const selectedCard = root.querySelector('#create-v2-selected-language');
         selectedCard.dataset.language = selectedLanguage();
+        const names = languages[selectedLanguage()];
+        const hideDuplicate = root.dataset.hideDuplicateLanguageNames === '1' && names.native === names.english;
+        for (const id of ['create-v2-selected-english', 'create-v2-lyrics-language-english']) {
+            root.querySelector('#'+id).hidden = hideDuplicate;
+        }
+        const emptyDirection = config.languageScripts[selectedLanguage()] === 'arabic' ? 'rtl' : 'ltr';
+        lyrics.dataset.emptyDirection = emptyDirection;
+        if (topic) topic.dataset.emptyDirection = emptyDirection;
         root.querySelector('#create-v2-selected-native').textContent = languages[selectedLanguage()].native;
         root.querySelector('#create-v2-selected-english').textContent = languages[selectedLanguage()].english;
         root.querySelector('#create-v2-lyrics-language-native').textContent = languages[selectedLanguage()].native;

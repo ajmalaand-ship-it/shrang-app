@@ -10,6 +10,10 @@ return [
         'meta_description' => 'Turn poems and lyrics into finished songs with covers and reels. Write your own words or let Shrang write them — in :count languages.',
     ],
     'descriptions' => [
+        'create' => 'Write your own lyrics or let Shrang write them. Then make a song.',
+        'progress_show' => 'Follow the progress of your song, cover, or reel.',
+        'studio_show' => 'Play and download your song. Make a cover or reel.',
+        'dashboard' => 'Find your songs and reels and open them in Studio.',
         'discover' => 'Discover songs made with Shrang.',
         'player_show' => 'Listen to :title on Shrang.',
         'pricing' => 'See what songs, covers, and reels cost with Shrang credits.',

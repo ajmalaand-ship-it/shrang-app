@@ -13,7 +13,7 @@
 @section('content')
 <div class="sh-page-wrap song-studio" data-song-page>
 
-    <a href="{{ \App\Services\InterfaceLinks::route('discover') }}" class="player-back-link">← {{ __('ui.player.back_to_discover') }}</a>
+    <a href="{{ \App\Services\InterfaceLinks::route('discover') }}" class="player-back-link">{{ \App\Services\InterfaceFormat::navigationArrow(false) }} {{ __('ui.player.back_to_discover') }}</a>
 
     {{-- Reel / Cover --}}
     @php

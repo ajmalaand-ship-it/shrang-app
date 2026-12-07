@@ -2,11 +2,29 @@
 
 **Purpose:** The current factual record of Shrang development and operation.
 
-**Last updated:** 2026-12-07 UTC (Studio owner-approved save point).
+**Last updated:** 2026-12-07 UTC (owner-approved first-half Pashto save point).
 
 **Verified baseline before Step 13:** `0283a51d679d7e265688ddc0e80cd33295e08ee6`. The Step 13 completion commit contains the changes reviewed below.
 
-**Verified through Git commit:** `29c5381` (Studio save point and parent of the interface language save point).
+**Verified through Git commit:** `6d2fe7c07f703c9d6a52c9715c817a7196aef738` (owner-approved interface language save point).
+
+## 2026-12-07 UTC — RTL preview corrections
+
+Ajmal approved the live first-half Pashto package and RTL fixes for a single local save point on main. Public Pashto stays off. The verification and deployment notes below describe the rollout before this commit.
+
+Ajmal requested shared RTL navigation and song-input fixes. Back and next follow page direction. Studio and public playback controls keep their left-to-right layout. Homepage and Create use the original native names alongside the interface-language names, with duplicate labels suppressed in RTL and Create search matching both. Empty lyrics and idea fields follow the selected song language. Pashto uses comma grouping, decimal points and day–month–year dates. The Pashto word list records the revised Starter, Ballad and 60-second song wording.
+
+Admin Languages uses padded rows with coverage, availability and Preview. Turning on a language prompts for confirmation. The existing private preview now has a persistent indicator and Exit on the shared layouts. Pashto remains publicly off. The homepage, login and sign-up returned 404 on their public Pashto URLs after publication. English public copy and metadata matched on home, login, sign-up, pricing, Discover and Help.
+
+The isolated full suite passed 1,303 tests and core smoke passed 76 checks. Isolated browser checks at 390 and 1440 px covered homepage, Create, Studio, Admin Languages and the preview sign-in and sign-up pages. Both workers restarted and were active on new PIDs. There were no paid calls, production data writes, migrations, commit, push or Product Gate closure. Evidence is private under `/home/shrang/worktree-evidence/rtl-preview-fixes`. The private unregistered build copy was based on `6d2fe7c` with the deployed uncommitted Pashto files overlaid and was removed after evidence preservation.
+
+## 2026-12-07 UTC — Pashto first-half Admin preview
+
+The Pashto menu, footer, homepage, Create steps, Progress, Studio, My Clips, login, sign-up and generation messages are live in Admin preview for Ajmal's review. Public Pashto availability stays off. The existing Admin preview remains private and noindex. The package adds 663 Pashto texts and rewrites 173 drafts. The [Pashto word list](PASHTO_WORD_LIST.md) records the owner's terminology and examples. Existing English strings match the approved save point. Untranslated screens outside the first-half scope still use fallback copy.
+
+The isolated suite passed 1,303 tests and core smoke passed 76 checks. Browser evidence covers 390 and 1440 px, all six Create steps, the Studio reel tab and the song, cover and reel failure screens. The catalogue check found zero broken placeholders. Live public checks returned 404 for the Pashto homepage, login and sign-up. English homepage, login and sign-up text and metadata matched before and after publication. Both workers are active on new PIDs. There were no paid provider calls, migrations, production data changes, push or Product Gate closure. Pashto remains uncommitted at the owner's direction.
+
+Evidence is private under `/home/shrang/worktree-evidence/pashto-first-half`. The temporary build copy at `/home/shrang/worktrees/pashto-first-half` was based on the interface language save point for this package. It used local Git metadata for historical test fixtures and was never registered as a worktree.
 
 ## 2026-12-07 UTC — Interface language controls
 
