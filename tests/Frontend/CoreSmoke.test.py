@@ -1034,7 +1034,7 @@ with sync_playwright() as p:
             helper.get_by_role('button', name='Close').click()
             page.unroute('**/help/helper/ask')
             visit('/help/getting-started/free-credits')
-            expect(page.locator('main')).to_contain_text('New accounts get 20 free credits')
+            expect(page.locator('main')).to_contain_text('Eligible new accounts can get 20 free credits')
         item('Admin pricing/audits; live package counts; stale quote/credit dialog; signup bonus; restore',pricing_admin)
         if errors or any(code!=200 for code in documents):
             results.append({'width':width,'item':'all pages zero JS/console errors','result':'FAIL','errors':errors,'document_statuses':documents})

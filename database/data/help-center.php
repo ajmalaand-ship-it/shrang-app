@@ -17,17 +17,17 @@ Shrang turns your words into songs. Paste a poem or lyrics — or describe an id
 Shrang works on phone and computer, in many languages.
 BODY],
         [1, 'create-your-first-song', 'Create your first song', true, <<<'BODY'
-1. Sign up or log in, then press Create.
+1. Sign up or log in and choose **Create a song**.
 2. Choose the language of your song.
-3. Paste your lyrics, or choose Write for me and describe what the song is about.
+3. Paste your lyrics, or choose **Write lyrics for me** and describe your idea.
 4. Pick a music style and a voice, or let Shrang choose.
-5. Choose the length: 30 seconds, 60 seconds or 3 minutes.
-6. Check the summary and press Create song.
+5. Choose an available length: 30 seconds, 60 seconds, or 3 minutes.
+6. Check your choices and choose **Create a song**.
 
-You can leave the page while Shrang works. Your song will be waiting in My Clips.
+You can leave the page while Shrang works. Open your finished song from **My Clips**.
 BODY],
         [1, 'free-credits', 'Free credits when you sign up', false, <<<'BODY'
-New accounts get {{signup_bonus}} free credits — enough for your first songs. Free credits are for one person, once; creating extra accounts to collect them again is not allowed. Free credits have no cash value.
+Eligible new accounts can get {{signup_bonus}} free credits. If Shrang asks you to confirm your email, do that first. Free credits are available once per person. An inbox that already got them or a network that has reached its free-credit limit may be ineligible. Do not create extra accounts to collect more. Free credits have no cash value.
 BODY],
         [2, 'writing-lyrics', 'Writing lyrics that sing well', false, <<<'BODY'
 - Keep it short: short songs sound clearer. See the word guide under the lyrics box.
@@ -35,8 +35,8 @@ BODY],
 - Use normal spelling. Decorative stretch marks and symbols are removed automatically.
 - Use words you wrote or have permission to use.
 BODY],
-        [2, 'write-for-me', 'Let Shrang write the lyrics (Write for me)', true, <<<'BODY'
-No lyrics? Choose Write for me on the lyrics step, describe what the song is about — for example "spring in Jalalabad" or "a wedding song for my brother" — and press Write lyrics. Shrang writes lyrics in your chosen language. You can edit them freely before you create the song. Writing lyrics is free.
+        [2, 'write-for-me', 'Let Shrang write the lyrics', true, <<<'BODY'
+On the lyrics step, choose **Write lyrics for me**. Describe your idea, such as “spring in Jalalabad” or “a wedding song for my brother.” Choose the button that starts with **Write lyrics in**, followed by your song language. Shrang writes the lyrics in that language. You can edit them before making your song. Writing lyrics is free.
 BODY],
         [2, 'style-and-voice', 'Choosing a style and a voice', false, <<<'BODY'
 Each language has its own styles, such as Ghazal or Attan for Pashto and Pop or Ballad for English. "Let Shrang choose" picks the best match for your words. You can also describe the sound, for example "soft rubab, slow and emotional".
@@ -73,13 +73,13 @@ BODY],
 - Song, 30 seconds: {{song_30}} credits
 - Song, 60 seconds: {{song_60}} credits
 - Song, 3 minutes: {{song_180}} credits
-- Every song includes cover art.
+- Every song includes a cover.
 - Background music: {{bed_music}} credits
 - New cover for a song: {{new_cover}} credits
-- Reels: free, up to {{reels_per_day}} a day
-- Write for me (lyrics): free
+- Reel: {{reel_cost}} credits, up to {{reels_per_day}} a day
+- **Write lyrics for me**: free
 
-The cost is always shown before you confirm.
+Shrang shows the price before you confirm.
 BODY],
         [4, 'buying-credits', 'Buying credits', false, <<<'BODY'
 Open Credits from the menu and choose a package:
@@ -107,7 +107,7 @@ BODY],
 Shrang is a creation tool, not a storage service. Your songs, covers and reels can be downloaded for {{keep_days}} days after they are created. We email you {{reminder_days}} days before files are deleted, and My Clips shows "Available until" on each item. After that, the files are deleted and can't be recovered. Your song's title and lyrics stay in your account.
 BODY],
         [5, 'cover-art', 'Cover art', false, <<<'BODY'
-Every song comes with cover art made for it automatically. Want a different look? Open the song in Studio and choose New cover ({{new_cover}} credits); you can keep the old or use the new one. If cover art fails, your song is still fine — it gets a default artwork and you can press "Try cover again" for free.
+A cover is included when you create a song. If the included cover could not be made, the song stays available. Open it in **Studio** and choose **New cover** to try the included cover again for free. If you already have a cover and want a different one, **New cover** costs {{new_cover}} credits. Choose **Use new cover** or **Keep old cover**.
 BODY],
         [5, 'making-a-reel', 'Making a reel', false, <<<'BODY'
 Reels are short vertical videos of your song, ready for Instagram, TikTok and YouTube Shorts. Open the song in Studio, choose Reel, and pick a template: Lyric Wave, Vinyl Spin, Now Playing, Cinematic Poster or Bold Words. Reels are free, up to {{reels_per_day}} a day. Songs without singing can use Vinyl Spin and Now Playing.
@@ -123,7 +123,9 @@ Your songs are private. Only you can see them, unless you share a link. Anyone w
 Shrang shows a song on Discover or the homepage only if you allow it, using "Allow Shrang to feature this song" in Studio.
 BODY],
         [6, 'deleting-your-account', 'Deleting your account', false, <<<'BODY'
-Go to Account Settings and choose Delete account. Your account and files are deleted. We keep only the records the law requires, such as payments. Deleting cannot be undone, so download your songs first.
+Open **Account** and choose **Delete My Account**. Follow the verification steps shown for your account and confirm. Your account and files are deleted. Download the files you want to keep first, because deletion cannot be undone.
+
+We may keep basic records, such as payments, where the law requires. We also retain coded records to prevent repeated free-credit claims. See the [Privacy Policy](/privacy) for details.
 BODY],
         [6, 'your-data-and-privacy', 'Your data and privacy', false, <<<'BODY'
 We do not sell your data. To get a copy of your data, or to correct or delete it, write to support@shrang.com. Read the full [Privacy Policy](/privacy) for details.

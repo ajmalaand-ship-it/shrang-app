@@ -57,7 +57,7 @@ Every song is created by AI, and the result is different each time. Please under
 - You keep all rights to the lyrics and poems you submit.
 - You confirm that you wrote them, or that you have permission to use them.
 - You allow Shrang to process your words, including sending them to our AI service providers, only to create and deliver your songs.
-- Your creations are private by default. Your Studio page is private. You can download your files or send them to another app. Shrang features songs on Discover or the homepage only with your permission. We feature a creation on Discover or the homepage only with your permission.
+- Your creations are private by default. Your Studio page is private. You can download your files or send them to another app. We feature a creation on Discover or the homepage only with your permission.
 - You may use the songs you create for personal, non-commercial purposes. For commercial use, contact support@shrang.com.
 
 6. Not allowed

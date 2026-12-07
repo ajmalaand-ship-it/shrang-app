@@ -75,7 +75,7 @@ final class ReelWatermark
         $choice = $validated[self::CHOICE] ?? $defaults[self::CHOICE];
         $name = $validated[self::NAME] ?? $defaults[self::NAME];
         if ($choice === 'name' && $name === null) {
-            throw ValidationException::withMessages([self::NAME => 'Enter the name to display on your reel.']);
+            throw ValidationException::withMessages([self::NAME => __('Enter the name to display on your reel.')]);
         }
 
         return [self::CHOICE => $choice, self::NAME => $name];

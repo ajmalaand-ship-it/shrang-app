@@ -39,7 +39,7 @@ class UploadedMediaService
         $lock = Cache::lock('media-upload:user:'.$clip->user_id, 120);
         if (! $lock->get()) {
             throw ValidationException::withMessages([
-                $type === 'cover_image' ? 'cover_file' : 'video_file' => 'An upload is already in progress. Please try again shortly.',
+                $type === 'cover_image' ? 'cover_file' : 'video_file' => __('An upload is already in progress. Please try again shortly.'),
             ]);
         }
         try {
@@ -57,7 +57,7 @@ class UploadedMediaService
         $extensions = $cover ? ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp']
             : ['video/mp4' => 'mp4', 'video/quicktime' => 'mov', 'video/webm' => 'webm'];
         if (! isset($extensions[$mime])) {
-            throw ValidationException::withMessages([$field => 'Media upload failed validation.']);
+            throw ValidationException::withMessages([$field => __('Media upload failed validation.')]);
         }
         // Inspect PHP's request-scoped upload before anything reaches managed media storage.
         if ($cover) {
@@ -65,14 +65,14 @@ class UploadedMediaService
             $metadata = ['width' => (int) ($size[0] ?? 0), 'height' => (int) ($size[1] ?? 0)];
             // Bound decoded-image memory to about 153 MiB RGBA within the 256 MiB web budget.
             if (($size['mime'] ?? null) !== $mime || $metadata['width'] * $metadata['height'] > 40_000_000) {
-                throw ValidationException::withMessages([$field => 'Media upload failed validation.']);
+                throw ValidationException::withMessages([$field => __('Media upload failed validation.')]);
             }
         } else {
             $metadata = $this->videoMetadata($file);
         }
         if ($metadata['width'] <= 0 || $metadata['height'] <= 0
             || (! $cover && $metadata['duration_seconds'] <= 0)) {
-            throw ValidationException::withMessages([$field => 'Media upload failed validation.']);
+            throw ValidationException::withMessages([$field => __('Media upload failed validation.')]);
         }
         if (! $cover) {
             $metadata['duration_seconds'] = (int) round($metadata['duration_seconds']);

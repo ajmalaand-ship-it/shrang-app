@@ -1,4 +1,4 @@
-@extends('errors::minimal')
+@extends(app()->isLocale('ps') ? 'errors.pashto' : 'errors::minimal')
 
 @section('title', __('seo.error_titles.service_unavailable'))
 @section('code', '503')

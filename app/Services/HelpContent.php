@@ -12,6 +12,16 @@ final class HelpContent
 {
     public const QUICK_LINKS = ['song-failed-credits', 'credit-costs', 'downloading-your-song', 'pronunciation-tips'];
 
+    // Replace the old published defaults while allowing subsequent Admin edits.
+    private const LEGACY_ARTICLE_HASHES = [
+        'create-your-first-song' => '14d585721efc9e7c57d827aaf246f32a76e223d5a0b8139756555ab81112469b',
+        'free-credits' => 'a2c4edb02eb006ab54307edc62b497fbc964c237af2f531bcf0dada42ee86d9b',
+        'write-for-me' => 'dfac1329c4381aed82fbb72ae2cf54d95d148db9965212c1774aff75a49329db',
+        'credit-costs' => '11b2d2a8597c5c6868e8a1a9948da7495b812930d24e4a84f9a307012ed934ec',
+        'cover-art' => '384dac57dee5b2fda9a2b4e23da27eb2acc099a6e02627f355aafa1a671aa22e',
+        'deleting-your-account' => '25a78d1c79f85d27317bb0230ec4f95aee5cc0fafcb603ba06fa74a973bfb8ef',
+    ];
+
     public const COMMON_ERRORS = ['provider_rejected', 'timeout', 'no_image', 'unexpected_error'];
 
     public function locale(): string
@@ -77,6 +87,15 @@ final class HelpContent
 
     public function articleTitle(HelpArticle $article): string
     {
+        $translation = 'help.articles.'.$article->slug.'.title';
+        if ($this->usesPashtoFallback($article) && \Illuminate\Support\Facades\Lang::hasForLocale($translation, 'ps')) {
+            return __($translation);
+        }
+
+        if ($article->locale === 'en' && $article->slug === 'write-for-me' && $article->title === 'Let Shrang write the lyrics (Write for me)') {
+            return 'Let Shrang write the lyrics';
+        }
+
         return match ($article->title) {
             'Background music (Bed Music)' => __('ui.product.help_background_title'),
             'Cover art' => __('ui.product.help_cover_title'),
@@ -87,6 +106,19 @@ final class HelpContent
     public function body(HelpArticle $article): string
     {
         $key = 'pages.studio_help.'.$article->slug;
+
+        if ($this->usesPashtoFallback($article)) {
+            $translation = __('help.articles.'.$article->slug.'.body');
+            if ($translation !== '' && $translation !== 'help.articles.'.$article->slug.'.body') {
+                return $translation;
+            }
+        }
+
+        if ($article->locale === 'en' && (self::LEGACY_ARTICLE_HASHES[$article->slug] ?? null) === hash('sha256', trim($article->body))) {
+            $articles = require database_path('data/help-center.php');
+
+            return array_column($articles['articles'], 4, 1)[$article->slug];
+        }
 
         if (! in_array($article->slug, ['downloading-your-song', 'making-a-reel', 'song-privacy', 'error-message'], true)) {
             return $article->body;
@@ -99,8 +131,38 @@ final class HelpContent
         return __($key);
     }
 
+    public function articleLocale(HelpArticle $article): string
+    {
+        return $this->usesPashtoFallback($article)
+            && \Illuminate\Support\Facades\Lang::hasForLocale('help.articles.'.$article->slug.'.title', 'ps')
+            ? 'ps' : $article->locale;
+    }
+
+    public function translatedMatches(string $query): array
+    {
+        if (! app()->isLocale('ps')) {
+            return [];
+        }
+
+        return array_keys(array_filter(__('help.articles'), function (array $article, string $slug) use ($query): bool {
+            $body = $article['body'] ?: __('pages.studio_help.'.$slug);
+
+            return mb_stripos($article['title']."
+".$body, $query) !== false;
+        }, ARRAY_FILTER_USE_BOTH));
+    }
+
+    private function usesPashtoFallback(HelpArticle $article): bool
+    {
+        return app()->isLocale('ps') && $article->locale === 'en';
+    }
+
     public function html(string $body): string
     {
+        if (app()->isLocale('ps')) {
+            $body = str_replace('](/privacy)', ']('.InterfaceLinks::route('privacy', absolute: false).')', $body);
+        }
+
         $body = strtr($body, [
             "Shrang uses Google's music AI. Google officially supports singing in a few languages." => __('ui.product.experimental_music_ai'),
             '{{experimental_music_ai}}' => __('ui.product.experimental_music_ai'),
@@ -115,7 +177,7 @@ final class HelpContent
             $values = [
                 '{{song_30}}' => $pricing['credit_cost_song_30'], '{{song_60}}' => $pricing['credit_cost_song_60'],
                 '{{song_180}}' => $pricing['credit_cost_song_180'], '{{bed_music}}' => $pricing['credit_cost_bed'],
-                '{{new_cover}}' => $pricing['credit_cost_cover_new'], '{{reels_per_day}}' => $pricing['reel_daily_limit'],
+                '{{new_cover}}' => $pricing['credit_cost_cover_new'], '{{reel_cost}}' => $pricing['credit_cost_reel'], '{{reels_per_day}}' => $pricing['reel_daily_limit'],
                 '{{signup_bonus}}' => $pricing['free_tier_bonus'], '{{keep_days}}' => $retention['keep_days'],
                 '{{reminder_days}}' => $retention['reminder_days'],
                 '{{words_30}}' => $words[30], '{{words_60}}' => $words[60], '{{words_180}}' => $words[180],

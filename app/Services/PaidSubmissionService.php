@@ -45,7 +45,7 @@ class PaidSubmissionService
     {
         $token = $request->validate(
             ['submission_token' => ['required', 'uuid']],
-            ['submission_token.required' => 'Please refresh the page and try again.', 'submission_token.uuid' => 'Please refresh the page and try again.'],
+            ['submission_token.required' => __('Please refresh the page and try again.'), 'submission_token.uuid' => __('Please refresh the page and try again.')],
         )['submission_token'];
         ksort($input);
         $id = Uuid::uuid5(Uuid::NAMESPACE_URL, json_encode([

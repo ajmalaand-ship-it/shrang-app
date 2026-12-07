@@ -3,9 +3,12 @@
     $sections = preg_split('/(?=^\d+\. )/m', trim($body));
     $intro = trim(array_shift($sections));
 @endphp
-<article class="sh-page-wrap sh-page-wrap--narrow sh-content-page" lang="en" dir="ltr">
+<article class="sh-page-wrap sh-page-wrap--narrow sh-content-page" lang="{{ app()->isLocale('ps') ? 'ps' : 'en' }}" dir="{{ app()->isLocale('ps') ? 'rtl' : 'ltr' }}">
     <header class="sh-section sh-content-page__intro">
         <h1 class="sh-heading">{{ $title }}</h1>
+        @if(app()->isLocale('ps'))
+            <p class="sh-text-muted">{{ __('legal.translation_notice') }}</p>
+        @endif
         <p class="sh-text-muted">{{ $updated }}</p>
         @foreach(explode("\n", $intro) as $line)
             @if($line !== '')

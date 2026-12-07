@@ -8,7 +8,10 @@
     <div style="margin-bottom:2rem;">
         <h1 class="sh-heading">{{ __('pages.terms_labels.terms_of_service') }}</h1>
     </div>
-    
+    @if(app()->isLocale('ps'))
+        <p class="sh-text-muted">{{ __('legal.translation_notice') }}</p>
+    @endif
+
 <p class="sh-text-muted" style="margin-bottom:1.5rem;">{{ __('pages.privacy_labels.last_updated_may_2026') }}</p>
 
 <div class="sh-stack">

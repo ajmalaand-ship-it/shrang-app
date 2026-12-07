@@ -122,6 +122,6 @@ LUA;
 
     private function blocked(): never
     {
-        throw ValidationException::withMessages(['account' => 'Account deletion cannot proceed while work is still processing. Please try again later.']);
+        throw ValidationException::withMessages(['account' => __('Account deletion cannot proceed while work is still processing. Please try again later.')]);
     }
 }

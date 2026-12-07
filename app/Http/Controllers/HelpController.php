@@ -24,8 +24,10 @@ final class HelpController extends Controller
         $published = $this->content->published();
         if ($query !== '') {
             $term = '%'.strtr($query, ['!' => '!!', '%' => '!%', '_' => '!_']).'%';
+            $translated = $this->content->translatedMatches($query);
             $articles = $published->where(fn ($q) => $q->whereRaw("LOWER(title) LIKE LOWER(?) ESCAPE '!'", [$term])
-                ->orWhereRaw("LOWER(body) LIKE LOWER(?) ESCAPE '!'", [$term]))
+                ->orWhereRaw("LOWER(body) LIKE LOWER(?) ESCAPE '!'", [$term])
+                ->when($translated, fn ($q) => $q->orWhere(fn ($q) => $q->where('locale', 'en')->whereIn('slug', $translated))))
                 ->orderBy('sort_order')->orderBy('id')->paginate(15)->withQueryString();
 
             return view('pages.help.index', compact('query', 'articles', 'helperEnabled'));

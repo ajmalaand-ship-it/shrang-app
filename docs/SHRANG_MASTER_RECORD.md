@@ -2,11 +2,29 @@
 
 **Purpose:** The current factual record of Shrang development and operation.
 
-**Last updated:** 2026-12-07 UTC (owner-approved first-half Pashto save point).
+**Last updated:** 2026-12-07 UTC (owner-approved complete Pashto save point).
 
 **Verified baseline before Step 13:** `0283a51d679d7e265688ddc0e80cd33295e08ee6`. The Step 13 completion commit contains the changes reviewed below.
 
-**Verified through Git commit:** `6d2fe7c07f703c9d6a52c9715c817a7196aef738` (owner-approved interface language save point).
+**Verified through Git commit:** `04a825cdd51a46f42c6401be9eca52066c71a3cb` (owner-approved first-half Pashto and RTL save point).
+
+## 2026-12-07 UTC — Complete Pashto save point
+
+Ajmal authorized a single local commit of the completed Pashto interface, Help, user email and legal translations, with the final terminology fixes. Pricing's Studio feature line now refers to downloads and reels in both languages. Terms section 5 has one permission statement about Discover and the homepage. The six approved Help articles reflect current buttons, free-credit eligibility, cover recovery, configurable reel pricing and retained account-deletion records. Previously published English defaults receive the revised copy without replacing later Admin edits.
+
+The live Admin Audit Log shows an authenticated `PATCH admin/languages/ps` at 21:23:17 UTC before the previous publication found Pashto on. The audit actor matches the setting's recorded actor. The generic audit event does not include the submitted state. The evidence points to an Admin switch change and did not identify a test or deployment enabling Pashto. Pashto is off, and public Pashto homepage, login, Help, Terms and Privacy returned 404 after publication.
+
+All 1,303 isolated tests passed. Core smoke passed 76 checks. The Pashto catalogue has zero missing or extra entries and zero broken placeholders. Nineteen native-name and formatting values intentionally match English. The final browser checks passed at 390 and 1440 px, and the six revised English articles were verified live. Both workers restarted on new active PIDs. No paid calls, production data writes or migrations, push or Product Gate closure. Private evidence is under `/home/shrang/worktree-evidence/pashto-final-copy`. The unregistered build copy began at `04a825c` with the live second-half Pashto files overlaid.
+
+## 2026-12-07 UTC — Pashto second-half Admin preview
+
+The Pashto UI, page and SEO catalogues have all 1,323 entries. Nineteen intentionally match the English catalogue because they contain native language names or neutral formatting. The checks found zero missing keys and zero broken placeholders. The package removes 144 obsolete Pashto entries and adds the seven Help topic labels and 26 article translations while retaining existing authored articles and the English sources. Pashto Help search uses the translated copy. The full Pashto Terms and Privacy pages carry the owner's English-text precedence notice.
+
+All eight user-facing email types rendered with Pashto subjects and bodies and were delivered only to the isolated array mail transport. Internal operator notifications retain their existing English copy. The full suite passed 1,303 tests. Core smoke passed 76 checks for the first-half save point and 76 for the full Pashto preview. Browser checks covered 58 preview pages and states at 390 and 1440 px. Public English copy matched on 12 checked pages. The English Help wording review is in the private evidence.
+
+The post-publication check found the public Pashto switch on. It was set to off as Ajmal requested, and public checks of the homepage, login, sign-up, Help, Terms and Privacy returned 404. Both workers restarted and were active on new PIDs. No other production setting or business record was written. There were no paid calls, migrations, pushes or Product Gate closure. The second half is live for Admin preview and uncommitted.
+
+Evidence is under `/home/shrang/worktree-evidence/pashto-second-half`. The private unregistered build copy was based on `04a825c` and was removed after preserving evidence.
 
 ## 2026-12-07 UTC — RTL preview corrections
 

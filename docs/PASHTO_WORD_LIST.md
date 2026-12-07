@@ -15,6 +15,14 @@ Write everyday Pashto as people use it on social media. Use short sentences and 
 | Reel | ریل |
 | Cover | د سندرې انځور |
 | Credits | کریډیټ |
+| Credit pack | پکېج |
+| Credit packs | پکېجونه |
+| Creator pack | کرېټر |
+| Privacy Policy | د محرمیت پالیسي |
+| Website | وېبسایټ |
+| Artificial intelligence | AI |
+| Payment dispute | د پیسو شخړه |
+| Download my song (Help button) | سندره څنګه ډاونلوډ کړم؟ |
 | Studio | سټوډیو |
 | Discover | سندرې واورئ |
 | Music style | د موسیقۍ ډول |

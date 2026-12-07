@@ -288,7 +288,7 @@ class PricingTest extends TestCase
         $this->get(route('register'))->assertOk()->assertSee('New accounts can get 20 free credits.');
         $this->get(route('pricing'))->assertOk()->assertSee('20 free credits');
         $this->get(route('help.article', ['topic' => 'getting-started', 'article' => 'free-credits']))
-            ->assertOk()->assertSee('New accounts get 20 free credits');
+            ->assertOk()->assertSee('Eligible new accounts can get 20 free credits');
         Mail::fake();
         Notification::fake();
         $this->mock(TurnstileVerifier::class)->shouldReceive('passes')->once()->andReturn(true);

@@ -13,7 +13,7 @@ class AccountWriteGuard
     {
         $user = User::query()->whereKey($id)->lockForUpdate()->first();
         if (! $user || $user->deletion_started_at !== null) {
-            throw ValidationException::withMessages(['account' => 'This account is unavailable.']);
+            throw ValidationException::withMessages(['account' => __('This account is unavailable.')]);
         }
 
         return $user;

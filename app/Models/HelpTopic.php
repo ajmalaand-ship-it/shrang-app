@@ -14,14 +14,14 @@ final class HelpTopic extends Model
 
     public function getTitleAttribute(string $value): string
     {
-        $key = 'pages.help_topics.'.$this->slug.'.title';
+        $key = (app()->isLocale('ps') ? 'help.topics.' : 'pages.help_topics.').$this->slug.'.title';
 
         return \Illuminate\Support\Facades\Lang::has($key) ? __($key) : $value;
     }
 
     public function getShortTextAttribute(string $value): string
     {
-        $key = 'pages.help_topics.'.$this->slug.'.summary';
+        $key = (app()->isLocale('ps') ? 'help.topics.' : 'pages.help_topics.').$this->slug.'.summary';
 
         return \Illuminate\Support\Facades\Lang::has($key) ? __($key) : $value;
     }

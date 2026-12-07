@@ -103,7 +103,7 @@
             <div class="player-brand-mark">
                 <span class="player-brand-mark__label">{{ __('ui.player.made_with') }}</span>
                 <a href="/" class="player-brand-mark__logo">
-                    <span class="player-brand-mark__logo-en">Shrang</span>
+                    <span class="player-brand-mark__logo-en">{{ app()->isLocale('ps') ? __('ui.home.brand') : 'Shrang' }}</span>
                 </a>
             </div>
         </div>

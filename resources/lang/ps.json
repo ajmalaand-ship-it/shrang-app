@@ -1,0 +1,17 @@
+{
+    "Please refresh the page and try again.": "پاڼه تازه کړئ او یو ځل بیا هڅه وکړئ.",
+    "Account deletion cannot proceed while work is still processing. Please try again later.": "لا کار روان دی. حساب اوس نه شي ډیلیټ کېدای. لږ وروسته یو ځل بیا هڅه وکړئ.",
+    "This account is unavailable.": "دا حساب اوس کار نه کوي.",
+    "An upload is already in progress. Please try again shortly.": "بل فایل لا اپلوډېږي. لږ وروسته یو ځل بیا هڅه وکړئ.",
+    "Media upload failed validation.": "فایل د اپلوډ شرایط پوره نه کړل.",
+    "Enter the name to display on your reel.": "هغه نوم ولیکئ چې پر ریل یې ښودل غواړئ.",
+    "Support is receiving several requests at once. Please try again shortly.": "اوس د مرستې ګڼې غوښتنې راغلې دي. لږ وروسته یو ځل بیا هڅه وکړئ.",
+    "Home": "کورپاڼه",
+    "Forbidden": "اجازه نشته",
+    "Unauthorized": "ننوتل اړین دي",
+    "Page Expired": "د پاڼې وخت تېر شوی",
+    "Too Many Requests": "ډېرې غوښتنې راغلې دي",
+    "Not Found": "پاڼه پیدا نه شوه",
+    "Server Error": "په سرور کې ستونزه راغله",
+    "Service Unavailable": "خدمت اوس کار نه کوي"
+}

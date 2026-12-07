@@ -1,5 +1,5 @@
 @extends('pages.help.layout')
-@section('title', __('ui.help.title').' | Shrang')
+@section('title', __('seo.title_formats.title_shrang_2', ['title' => __('ui.help.title')]))
 @section('help_content')
 <h1 class="sh-heading">{{ __('ui.help.heading') }}</h1>
 <form action="{{ \App\Services\InterfaceLinks::route('help.index') }}" method="get" role="search" class="help-search">

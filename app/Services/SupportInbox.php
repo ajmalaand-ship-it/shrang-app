@@ -61,7 +61,7 @@ final class SupportInbox
                         ]);
                     })));
         } catch (LockTimeoutException) {
-            abort(429, 'Support is receiving several requests at once. Please try again shortly.');
+            abort(429, __('Support is receiving several requests at once. Please try again shortly.'));
         }
     }
 

@@ -72,7 +72,7 @@ RULES;
         try {
             $published = $this->help->published()->get()->keyBy('id');
             $sources = $published->map(fn ($item) => [
-                'id' => $item->id, 'title' => $item->title, 'body' => $this->articleText($this->help->body($item), $item->slug),
+                'id' => $item->id, 'title' => app()->isLocale('ps') ? $this->help->articleTitle($item) : $item->title, 'body' => $this->articleText($this->help->body($item), $item->slug),
             ]);
             if ($sources->isNotEmpty() && isset(HelpHelperSettings::MODELS[$model])) {
                 $context = ['question' => $this->redactEmail($conversation->question), 'articles' => $sources->values()->all()];
@@ -115,7 +115,7 @@ RULES;
 
         return [
             'id' => $conversation->id, 'answer' => $text, 'status' => $status,
-            'article' => $article ? ['title' => $article->title, 'url' => $article->publicUrl()] : null,
+            'article' => $article ? ['title' => app()->isLocale('ps') ? $this->help->articleTitle($article) : $article->title, 'url' => $article->publicUrl()] : null,
         ];
     }
 
