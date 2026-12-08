@@ -4,6 +4,7 @@
         data-site-key="{{ auth()->guest() && !session('help_helper_verified') ? config('turnstile.site_key') : '' }}"
         data-needs-verification="{{ auth()->guest() && !session('help_helper_verified') ? '1' : '0' }}"
         data-turnstile-action="{{ \App\Services\HelpHelper::TURNSTILE_ACTION }}"
+        data-label-colon="{{ \App\Services\InterfaceFormat::labelColon() }}"
         data-labels="{{ json_encode(array_replace_recursive(trans('ui.helper', [], 'en'), trans('ui.helper'))) }}">
     <div class="help-helper__sheet">
         <header class="help-helper__header">

@@ -1,0 +1,43 @@
+<?php
+
+return [
+    'title' => 'Chansons des comptes',
+    'all' => 'Toutes',
+    'reported' => 'Signalements (:count)',
+    'manage_reports' => 'Examiner les signalements',
+    'all_languages' => 'Toutes les langues',
+    'all_types' => 'Tous les types',
+    'language' => 'Langue',
+    'type' => 'Type',
+    'search' => 'Rechercher par compte ou par paroles',
+    'filter' => 'Filtrer',
+    'unavailable' => '—',
+    'no_lyrics' => 'Paroles indisponibles',
+    'empty' => 'Aucune tâche ne correspond à ces filtres.',
+    'seconds' => ':count s',
+    'minutes' => ':count min',
+    'original_lyrics' => 'Paroles originales',
+    'job_details' => 'Ouvrir les détails de la tâche',
+    'play' => 'Écouter l’aperçu',
+    'close_preview' => 'Fermer l’aperçu',
+    'types' => [
+        'song' => 'Chanson',
+        'bed' => 'Musique de fond',
+        'cover' => 'Pochette',
+        'reel' => 'Reel',
+    ],
+    'statuses' => [
+        'done' => 'Terminé',
+        'failed' => 'Échec',
+        'pending' => 'En attente',
+        'running' => 'En cours',
+        'cancelled' => 'Annulé',
+    ],
+    'reasons' => [
+        'refused' => 'La demande a été refusée.',
+        'timeout' => 'La création a pris trop de temps.',
+        'busy' => 'Le service était indisponible.',
+        'output' => 'La création n’a donné aucun résultat utilisable.',
+        'failed' => 'La création n’a pas abouti.',
+    ],
+];

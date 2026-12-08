@@ -100,9 +100,15 @@
      @if((\App\Services\LanguageService::interfaceProfile()['group_create_counts'] ?? false) || \App\Services\LanguageService::interfaceProfile()['plural'] === 'arabic')
      data-number-locale="{{ str_replace('_', '-', \App\Services\LanguageService::interfaceProfile()['number']) }}"
      @endif
+     @if($singularCountUnits = \App\Services\LanguageService::interfaceProfile()['singular_count_units'] ?? [])
+     data-singular-count-units="{{ json_encode($singularCountUnits, JSON_THROW_ON_ERROR) }}"
+     @endif
      @if(\App\Services\LanguageService::interfaceProfile()['create_count_units'] ?? false)
      data-character-unit="{{ __('create.character_unit') }}"
      data-short-lyrics-warning="{{ __('create.short_lyrics_warning') }}"
+     @endif
+     @if(\App\Services\LanguageService::interfaceProfile()['preserve_style_label_case'] ?? false)
+     data-preserve-style-label-case
      @endif
      data-create-song="{{ __('ui.product.create_song') }}" data-background-music="{{ __('ui.product.background_music') }}"
      data-smart="{{ json_encode(array_replace_recursive(__('ui.create_smart', [], 'en'), __('ui.create_smart')), JSON_THROW_ON_ERROR) }}" data-occasion-words='@json(\App\Services\SongOccasions::WORDS)' data-occasion-directions='@json($occasionDirections)'

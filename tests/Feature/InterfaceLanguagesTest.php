@@ -113,6 +113,31 @@ final class InterfaceLanguagesTest extends TestCase
         $this->assertArrayNotHasKey('pt', app(LanguageService::class)->interfaceLocales());
     }
 
+    public function test_french_preview_is_private_and_formats_french_text(): void
+    {
+        $this->get('/fr')->assertNotFound();
+        $this->get('/fr/help')->assertNotFound();
+        $this->get('/sitemap.xml')->assertDontSee('/fr/');
+        $this->get('/')->assertDontSee('hreflang="fr"', false);
+
+        $admin = User::factory()->create(['is_active' => true, 'role' => 'admin']);
+        $this->actingAs($admin)->post('/admin/languages/fr/preview')->assertRedirect('/fr');
+        $this->get('/fr')->assertOk()->assertHeader('X-Robots-Tag', 'noindex, nofollow')
+            ->assertSee('lang="fr" dir="ltr"', false)->assertSee('Aperçu'."\u{00A0}".': Français')
+            ->assertSeeInOrder(['Vos mots deviennent une chanson.', 'Français', 'English'])
+            ->assertDontSee('hreflang=');
+        $this->get('/admin/languages')->assertOk()->assertSee('>French</h2>', false);
+        $this->get('/fr/help/getting-started/what-is-shrang')->assertOk()->assertSee('Qu’est-ce que Shrang');
+        $this->get('/fr/introuvable')->assertNotFound()->assertSee('Page introuvable');
+
+        $this->assertSame('7 mars 2027', \App\Services\InterfaceFormat::date(\Carbon\CarbonImmutable::parse('2027-03-07'), 'M j, Y'));
+        $this->assertSame("2,99\u{00A0}$\u{00A0}US", \App\Services\InterfaceFormat::price(299, 'USD'));
+        $this->assertSame("1\u{00A0}000", \App\Services\InterfaceFormat::number(1000));
+        $this->assertSame('0 clip', \App\Services\ArabicCount::choice('ui.dashboard_text_labels.clip_count', 0));
+        $this->assertSame('1 crédit', \App\Services\ArabicCount::label('ui.pricing_live.credits', ['credits' => 1]));
+        $this->assertSame('21 crédits', \App\Services\ArabicCount::label('ui.pricing_live.credits', ['credits' => 21]));
+    }
+
     public function test_menu_switch_preserves_page_and_query_and_seo_is_reciprocal(): void
     {
         app(LanguageService::class)->setInterfaceEnabled('ps', true);

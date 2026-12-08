@@ -258,8 +258,16 @@ function initCreateV2(root) {
         const index = choice <= 2 ? choice : choice <= 10 ? 3 : choice < 100 ? 4 : 5;
         return forms[index].replace(':count', formatNumber(count));
     }
+    const singularUnits = JSON.parse(root.dataset.singularCountUnits || '{}');
+    const singularWords = Object.keys(singularUnits);
+    const singularPattern = singularWords.length
+        ? new RegExp('(?<![\\d.,]|\\d\\s)([01]\\s+)(' + singularWords.join('|') + ')\\b', 'gu')
+        : null;
+    const agreeWithCounts = text => singularPattern
+        ? text.replace(singularPattern, (_, count, word) => count + singularUnits[word])
+        : text;
     function creditCount(count, fallback = formatNumber(count)) {
-        return arabicCounts ? arabicCount(arabicCounts.points, count) : labels.credit_count.replace(':count', fallback);
+        return arabicCounts ? arabicCount(arabicCounts.points, count) : agreeWithCounts(labels.credit_count.replace(':count', fallback));
     }
     const groupCounts = arabicCounts || root.dataset.characterUnit;
     const characterCount = value => groupCounts ? formatNumber(countLyricsCharacters(value, config)) : countLyricsCharacters(value, config);
@@ -267,16 +275,16 @@ function initCreateV2(root) {
         const cost = Number(costs[selectedLength()]);
         form.dataset.actionCost = String(bedMode ? Number(form.dataset.bedCost) : cost);
         form.querySelector('[name=quoted_cost]').value = form.dataset.actionCost;
-        root.querySelector('#create-v2-uses-balance').textContent = root.dataset.usesTemplate
+        root.querySelector('#create-v2-uses-balance').textContent = agreeWithCounts(root.dataset.usesTemplate
             .replace('__CREDITS__', arabicCounts ? creditCount(cost) : cost)
             .replace('__BALANCE__', arabicCounts
                 ? creditCount(Math.max(0, Number(form.dataset.spendableBalance) - cost))
-                : formatNumber(Math.max(0, Number(form.dataset.spendableBalance) - cost)));
+                : formatNumber(Math.max(0, Number(form.dataset.spendableBalance) - cost))));
     }
     function updateWordGuidance() {
         const target = lengthInputs.find(input => wordCount <= wordLimits[input.value]);
         const fitText = target ? wordFit.dataset.fit.replace('__LENGTH__', wordLengths[target.value]) : wordFit.dataset.long;
-        wordFit.textContent = fitText.replace('__COUNT__', groupCounts ? formatNumber(wordCount) : wordCount);
+        wordFit.textContent = agreeWithCounts(fitText.replace('__COUNT__', groupCounts ? formatNumber(wordCount) : wordCount));
         wordFit.hidden = wordCount === 0;
 
         const chosen = selectedLength();
@@ -332,7 +340,7 @@ function initCreateV2(root) {
             const option = document.createElement('option'); option.value = value; option.textContent = label; option.selected = value === previous; style.append(option);
             const button = document.createElement('button'); button.type = 'button'; button.className = 'create-v2__style-card'; button.dataset.styleChoice = value;
             const title = document.createElement('strong'); title.textContent = label;
-            const subtitle = document.createElement('small'); subtitle.textContent = value ? (labels.style_descriptions?.[label] ?? labels.style_description.replace(':style', label.toLowerCase())) : labels.style_default_description;
+            const subtitle = document.createElement('small'); subtitle.textContent = value ? (labels.style_descriptions?.[label] ?? labels.style_description.replace(':style', root.hasAttribute('data-preserve-style-label-case') ? label : label.toLowerCase())) : labels.style_default_description;
             const check = document.createElement('span'); check.className = 'create-v2__check'; check.setAttribute('aria-hidden', 'true'); check.textContent = '✓';
             button.append(title, subtitle, check); cards.append(button);
         }

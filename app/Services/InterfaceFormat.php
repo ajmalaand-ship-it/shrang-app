@@ -21,6 +21,18 @@ final class InterfaceFormat
         return $formatter->format($value) ?: number_format($value, $decimals);
     }
 
+    public static function agreeWithCounts(string $text): string
+    {
+        $units = LanguageService::interfaceProfile()['singular_count_units'] ?? [];
+        if ($units === []) {
+            return $text;
+        }
+
+        $pattern = '/(?<![\d.,]|\d\h)([01]\h+)('.implode('|', array_map(fn ($word) => preg_quote($word, '/'), array_keys($units))).')\b/u';
+
+        return preg_replace_callback($pattern, fn ($match) => $match[1].$units[$match[2]], $text) ?? $text;
+    }
+
     public static function price(int $cents, string $currency): string
     {
         if (app()->getLocale() !== 'en' && class_exists(NumberFormatter::class)) {
@@ -52,6 +64,11 @@ final class InterfaceFormat
         }
 
         return $date->copy()->locale($locale)->translatedFormat($pattern);
+    }
+
+    public static function labelColon(): string
+    {
+        return LanguageService::interfaceProfile()['label_colon'] ?? ':';
     }
 
     public static function navigationArrow(bool $forward): string

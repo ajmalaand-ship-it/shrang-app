@@ -3602,6 +3602,7 @@ html[dir="rtl"] .sh-directional-arrow { transform: scaleX(-1); }
     font-size: .875rem;
 }
 main > .sh-interface-preview { position: sticky; top: 56px; z-index: 35; }
+main > .sh-interface-preview ~ .create-v2 { scroll-margin-top: 6.5rem; }
 .sh-interface-preview .sh-btn { min-height: 36px; padding: .25rem .75rem; }
 
 .admin-interface-languages { max-width: 860px; }

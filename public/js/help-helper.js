@@ -113,7 +113,7 @@
         if (data.article) {
             const source = document.createElement('a');
             source.href = data.article.url;
-            source.textContent = labels.from + ': ' + data.article.title;
+            source.textContent = labels.from + dialog.dataset.labelColon + ' ' + data.article.title;
             section.append(source);
         }
         if (data.status !== 'answered') {

@@ -222,7 +222,7 @@ final class HelpContent
                             'price' => number_format($package->price_cents / 100, 2),
                         ])))->implode("\n") ?: __('ui.help.no_packages');
             }
-            $body = strtr($body, $values);
+            $body = InterfaceFormat::agreeWithCounts(strtr($body, $values));
         }
 
         return Str::markdown($body, [

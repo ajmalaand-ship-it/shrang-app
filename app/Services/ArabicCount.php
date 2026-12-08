@@ -80,7 +80,7 @@ final class ArabicCount
             return trans_choice($key, self::pluralCount($songs), $parameters);
         }
 
-        return __($key, $parameters);
+        return InterfaceFormat::agreeWithCounts(__($key, $parameters));
     }
 
     public static function points(?int $count, string $fallbackLabel, bool $group = false): string
@@ -89,7 +89,7 @@ final class ArabicCount
             return $count === null ? '—' : self::phrase('points', $count);
         }
 
-        return ($group ? InterfaceFormat::number($count ?? 0) : $count).' '.__($fallbackLabel);
+        return InterfaceFormat::agreeWithCounts(($group ? InterfaceFormat::number($count ?? 0) : $count).' '.__($fallbackLabel));
     }
 
     public static function choice(string $key, int $count, array $parameters = []): string
