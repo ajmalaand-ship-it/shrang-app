@@ -31,7 +31,7 @@
                 <a class="sh-card help-card" href="{{ \App\Services\InterfaceLinks::route('help.topic', $topic) }}">
                     <strong>{{ $topic->title }}</strong>
                     <span class="sh-text-muted">{{ $topic->short_text }}</span>
-                    <small class="sh-text-muted">{{ trans_choice('ui.help.article_count', $topic->articles_count) }}</small>
+                    <small class="sh-text-muted">{{ \App\Services\ArabicCount::choice('ui.help.article_count', $topic->articles_count) }}</small>
                 </a>
             @endforeach
         </div>

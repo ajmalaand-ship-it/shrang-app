@@ -17,6 +17,7 @@ final class InterfaceCatalogue
                 'song_studio.audio_time', 'dashboard_text_labels.rarr', 'create_smart.occasion_tag',
                 'interface_language_labels.pashto', 'interface_language_labels.dari',
                 'interface_language_labels.urdu', 'interface_language_labels.hindi',
+                'interface_language_labels.arabic', 'reel_name_labels.brand',
                 'interface_language_labels.footer_arabic', 'media_display.upload_size_and_change',
             ], true)
         );

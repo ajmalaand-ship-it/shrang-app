@@ -2,7 +2,7 @@
 @section('title', __('seo.auth_labels.register'))
 @section('content')
 <h1 class="sh-auth-title">{{ __('ui.auth.register_title') }}</h1>
-<p class="sh-auth-sub">{{ __('ui.auth.register_sub',['bonus'=>$pricing['free_tier_bonus']]) }}</p>
+<p class="sh-auth-sub">{{ \App\Services\ArabicCount::label('ui.auth.register_sub', ['bonus'=>$pricing['free_tier_bonus']]) }}</p>
 
 @if($errors->any())
     <div class="sh-notice sh-notice--danger">{{ $errors->first() }}</div>

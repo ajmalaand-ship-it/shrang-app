@@ -85,7 +85,7 @@ return [
         'making_cover' => 'Making your cover…', 'cover_ready' => 'Cover ready',
         'cover_failed' => "Cover couldn't be made — tap New cover to try again",
         'style'=>'Style','mood'=>'Mood','describe'=>'Describe it (optional)','keep_note'=>'Your current cover stays until you choose the new one.',
-        'price'=>'Uses :credits credits · Balance after: :balance','price_changed'=>'The cover price changed. Open New cover again to review the current price.',
+        'price'=>'Uses :credits credits · Balance after: :balance credits','price_changed'=>'The cover price changed. Open New cover again to review the current price.',
         'load_error'=>'Cover options could not be loaded. Please close and try again.','use_history'=>'Use this cover','use'=>'Use new cover','keep'=>'Keep old cover','candidate'=>'Your new cover','previous'=>'Previous covers','selected'=>'Current cover','other_options'=>'Upload or remove a cover','close'=>'Close',
         'styles'=>['painting'=>'Painting','watercolor'=>'Watercolor','illustration'=>'Illustration','photo_like'=>'Photo-like','minimal'=>'Minimal','folk_art'=>'Folk art'],
         'moods'=>['warm'=>'Warm','calm'=>'Calm','sad'=>'Sad','joyful'=>'Joyful','dramatic'=>'Dramatic','night'=>'Night'],

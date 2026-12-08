@@ -114,7 +114,7 @@ return [
         'mood' => 'موڈ',
         'describe' => 'بتائیں کیسا کور چاہیے (ضروری نہیں)',
         'keep_note' => 'جب تک آپ نیا کور نہیں چنتے، موجودہ کور برقرار رہے گا۔',
-        'price' => ':credits کریڈٹس لگیں گے · :balance باقی رہیں گے',
+        'price' => ':credits کریڈٹس لگیں گے · :balance کریڈٹس باقی رہیں گے',
         'price_changed' => 'کور کی قیمت بدل گئی ہے۔ نئی قیمت دیکھنے کے لیے «نیا کور» دوبارہ کھولیں۔',
         'load_error' => 'کور کے آپشنز نہیں کھل سکے۔ بند کریں اور دوبارہ کوشش کریں۔',
         'use_history' => 'یہ کور استعمال کریں',
@@ -423,7 +423,7 @@ return [
         'pashto_length_hint_30' => 'مختصر اور صاف۔ سوشل میڈیا کے لیے اچھا ہے۔',
         'pashto_length_hint_60' => 'ایک پورا مختصر گانا۔ تلفظ بہتر ہو رہا ہے، مگر ابھی پوری طرح درست نہیں۔',
         'pashto_length_hint_180' => 'پورا گانا۔ تلفظ اور لہجے میں زیادہ فرق ہو سکتا ہے۔',
-        'uses_balance' => ':credits کریڈٹس لگیں گے · :balance باقی رہیں گے',
+        'uses_balance' => ':credits کریڈٹس لگیں گے · :balance کریڈٹس باقی رہیں گے',
         'pashto_notice' => 'پشتو گانے ابھی محدود ہیں۔ ہم تلفظ بہتر کر رہے ہیں۔',
         'pashto_option_pashto_only' => 'یہ دورانیے صرف پشتو گانوں کے لیے ہیں۔',
         'option_unavailable' => 'گانے کا یہ آپشن ابھی دستیاب نہیں۔',
@@ -1073,7 +1073,7 @@ return [
         'creating_background_music_requires_cost_credits_you' => 'بیک گراؤنڈ میوزک بنانے کے لیے :cost کریڈٹس چاہیے۔ آپ کے پاس :balance کریڈٹس ہیں۔',
     ],
     'credits_messages' => [
-        'insufficient_credits_you_need_cost_credits_but' => 'کریڈٹس کافی نہیں ہیں۔ :cost چاہیے، آپ کے پاس :balance ہیں۔',
+        'insufficient_credits_you_need_cost_credits_but' => 'کریڈٹس کافی نہیں ہیں۔ :cost کریڈٹس چاہیے، آپ کے پاس :balance کریڈٹس ہیں۔',
         'could_not_reserve_credits_please_try_again' => 'کریڈٹس روکے نہیں جا سکے۔ دوبارہ کوشش کریں۔',
     ],
     'create_choices' => [

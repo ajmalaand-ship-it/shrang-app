@@ -34,7 +34,7 @@ class GenerationBillingService
         if ($spendable < $cost) {
             return [
                 'ok' => false,
-                'message' => __('ui.credits_messages.insufficient_credits_you_need_cost_credits_but', ['cost' => $cost, 'balance' => $spendable]),
+                'message' => \App\Services\ArabicCount::label('ui.credits_messages.insufficient_credits_you_need_cost_credits_but', ['cost' => $cost, 'balance' => $spendable]),
                 'error_code' => 'billing_insufficient_credits',
             ];
         }

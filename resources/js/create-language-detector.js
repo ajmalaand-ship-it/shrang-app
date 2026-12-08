@@ -249,25 +249,42 @@ function initCreateV2(root) {
         root.querySelector('#create-v2-page-title').textContent = isBed ? root.dataset.backgroundMusic : root.dataset.createSong;
         updateCost(); persist();
     }
-    const formatNumber = ['ur', 'fa'].includes(document.documentElement.lang)
+    const formatNumber = ['ur', 'fa', 'ar'].includes(document.documentElement.lang)
         ? new Intl.NumberFormat('en-US').format : String;
+    const arabicCounts = JSON.parse(root.dataset.arabicCounts || 'null');
+    function arabicCount(forms, count) {
+        const ending = count % 100;
+        const choice = count >= 100 && ending >= 3 ? ending : count;
+        const index = choice <= 2 ? choice : choice <= 10 ? 3 : choice < 100 ? 4 : 5;
+        return forms[index].replace(':count', formatNumber(count));
+    }
+    function creditCount(count, fallback = formatNumber(count)) {
+        return arabicCounts ? arabicCount(arabicCounts.points, count) : labels.credit_count.replace(':count', fallback);
+    }
+    const characterCount = value => arabicCounts ? formatNumber(countLyricsCharacters(value, config)) : countLyricsCharacters(value, config);
     function updateCost() {
         const cost = Number(costs[selectedLength()]);
         form.dataset.actionCost = String(bedMode ? Number(form.dataset.bedCost) : cost);
         form.querySelector('[name=quoted_cost]').value = form.dataset.actionCost;
-        root.querySelector('#create-v2-uses-balance').textContent = root.dataset.usesTemplate.replace('__CREDITS__', cost).replace('__BALANCE__', formatNumber(Math.max(0, Number(form.dataset.spendableBalance) - cost)));
+        root.querySelector('#create-v2-uses-balance').textContent = root.dataset.usesTemplate
+            .replace('__CREDITS__', arabicCounts ? creditCount(cost) : cost)
+            .replace('__BALANCE__', arabicCounts
+                ? creditCount(Math.max(0, Number(form.dataset.spendableBalance) - cost))
+                : formatNumber(Math.max(0, Number(form.dataset.spendableBalance) - cost)));
     }
     function updateWordGuidance() {
         const target = lengthInputs.find(input => wordCount <= wordLimits[input.value]);
         const fitText = target ? wordFit.dataset.fit.replace('__LENGTH__', wordLengths[target.value]) : wordFit.dataset.long;
-        wordFit.textContent = fitText.replace('__COUNT__', wordCount);
+        wordFit.textContent = fitText.replace('__COUNT__', arabicCounts ? formatNumber(wordCount) : wordCount);
         wordFit.hidden = wordCount === 0;
 
         const chosen = selectedLength();
         wordWarning.hidden = wordCount <= wordLimits[chosen];
         if (wordWarning.hidden) return;
         wordWarningText.textContent = chosen === '30'
-            ? '30 seconds will use the first ' + fittingLyricLines(lyrics.value, wordLimits[30]) + ' lines of your lyrics. Choose 60 seconds to use more.'
+            ? (arabicCounts
+                ? wordWarningText.dataset.arabicShort.replace('__LINES__', arabicCount(arabicCounts.lines, fittingLyricLines(lyrics.value, wordLimits[30])))
+                : '30 seconds will use the first ' + fittingLyricLines(lyrics.value, wordLimits[30]) + ' lines of your lyrics. Choose 60 seconds to use more.')
             : wordWarningText.dataset.template.replace('__LENGTH__', wordLengths[chosen]);
         const longer = lengthInputs.find(input => Number(input.value) > Number(chosen) && !input.disabled);
         chooseLonger.hidden = !longer;
@@ -464,7 +481,7 @@ function initCreateV2(root) {
                 root.querySelector(`#create-v2-tab-${next}`).click(); root.querySelector(`#create-v2-tab-${next}`).focus();
             });
         }
-        const updateTopicCount = () => { root.querySelector('#create-v2-topic-count').textContent = countLyricsCharacters(topic.value, config); };
+        const updateTopicCount = () => { root.querySelector('#create-v2-topic-count').textContent = characterCount(topic.value); };
         updateTopicCount();
         topic.addEventListener('input', () => { ideaPoem.hidden = true; updateTopicCount(); error.hidden = true; topic.dataset.arabic = String(/\p{Script=Arabic}/u.test(topic.value)); persist(); });
         root.querySelectorAll('[data-writer-length]').forEach(button => button.addEventListener('click', () => {
@@ -504,13 +521,13 @@ function initCreateV2(root) {
                 if (selectedLanguage() !== snapshot.language || Number(selectedLength()) !== snapshot.song_length || lyrics.value !== previous || topic.value.trim() !== snapshot.topic || style.value !== snapshot.style || direction.value !== snapshot.creative_direction || field('occasion').value !== snapshot.occasion || bedMode) throw new Error('context_changed');
                 // The page can predate an Admin limit edit; use the current server limit.
                 if (Number.isSafeInteger(result.lyrics_max_chars) && result.lyrics_max_chars > 0) {
-                    lyrics.dataset.characterLimit = String(result.lyrics_max_chars);
+                    lyrics.dataset.characterLimit = arabicCounts ? formatNumber(result.lyrics_max_chars) : String(result.lyrics_max_chars);
                     lyrics.removeAttribute('maxlength');
                     const limitLabel = root.querySelector('#create-v2-lyrics-limit');
-                    if (limitLabel) limitLabel.textContent = String(result.lyrics_max_chars);
+                    if (limitLabel) limitLabel.textContent = arabicCounts ? formatNumber(result.lyrics_max_chars) : String(result.lyrics_max_chars);
                     else {
                         const counter = root.querySelector('#create-v2-lyrics-count');
-                        counter.parentElement.replaceChildren(counter, ' / ', String(result.lyrics_max_chars));
+                        counter.parentElement.replaceChildren(counter, ' / ', arabicCounts ? formatNumber(result.lyrics_max_chars) : String(result.lyrics_max_chars));
                     }
                 }
                 lyrics.value = result.lyrics; field('writer_link').value = result.writer_link || ''; written = true; syncWriter();
@@ -534,7 +551,7 @@ function initCreateV2(root) {
     function updateLyrics() {
         wordCount = countLyricsWords(lyrics.value);
         updateWordGuidance();
-        root.querySelector('#create-v2-lyrics-count').textContent = countLyricsCharacters(lyrics.value, config);
+        root.querySelector('#create-v2-lyrics-count').textContent = characterCount(lyrics.value);
         lyrics.dir = 'auto'; lyrics.dataset.arabic = String(/\p{Script=Arabic}/u.test(lyrics.value));
         root.querySelector('#create-v2-lyrics-error').hidden = true;
         syncWriter(); updateReview();
@@ -725,11 +742,11 @@ function initCreateV2(root) {
                 .then(data => {
                     [30,60,180].forEach(seconds => { costs[seconds] = data.prices['credit_cost_song_'+seconds];
                         const input = form.querySelector('[name=song_length][value="'+seconds+'"]');
-                        input?.closest('label')?.querySelector('.create-v2__option-cost')?.replaceChildren(document.createTextNode(costs[seconds]+' credits'));
+                        input?.closest('label')?.querySelector('.create-v2__option-cost')?.replaceChildren(document.createTextNode(arabicCounts ? creditCount(costs[seconds]) : costs[seconds]+' credits'));
                     });
                     form.dataset.bedCost=data.prices.credit_cost_bed;form.dataset.spendableBalance=data.spendable;updateCost();
-                    root.querySelector('#create-v2-bed-submit').textContent=root.dataset.bedPriceTemplate.replace('__CREDITS__',data.prices.credit_cost_bed);
-                    root.querySelector('#create-v2-credit-balance').textContent=labels.credit_count.replace(':count', formatNumber(data.spendable));
+                    root.querySelector('#create-v2-bed-submit').textContent=root.dataset.bedPriceTemplate.replace('__CREDITS__', arabicCounts ? creditCount(data.prices.credit_cost_bed) : data.prices.credit_cost_bed);
+                    root.querySelector('#create-v2-credit-balance').textContent=creditCount(data.spendable);
                     quoteRefreshing=false;
                     if(Number(form.dataset.actionCost)>oldCost) {message.textContent=root.dataset.priceChanged;message.hidden=false;return;}
                     message.hidden=true;quoteReady=true;form.requestSubmit(trigger);
@@ -740,7 +757,7 @@ function initCreateV2(root) {
         const cost = Number(form.dataset.actionCost);
         if (Number(form.dataset.spendableBalance) < cost) {
             event.preventDefault(); event.stopImmediatePropagation();
-            root.querySelector('#create-v2-credit-required').textContent = labels.credit_count.replace(':count', cost); dialogTrigger = event.submitter; dialog.hidden = false; dialog.querySelector('[role="dialog"]').focus(); return;
+            root.querySelector('#create-v2-credit-required').textContent = creditCount(cost, cost); dialogTrigger = event.submitter; dialog.hidden = false; dialog.querySelector('[role="dialog"]').focus(); return;
         }
         if (bedMode) { finishSubmission(); event.stopImmediatePropagation(); }
     }, true);

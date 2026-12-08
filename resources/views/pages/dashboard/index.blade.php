@@ -6,7 +6,7 @@
     <div class="dashboard-header">
         <div class="dashboard-header__text">
             <h1 class="sh-heading">{{ __('ui.dashboard.heading') }}</h1>
-            <p class="sh-text-muted">{{ trans_choice('ui.dashboard_text_labels.clip_count', $clips->total()) }}</p>
+            <p class="sh-text-muted">{{ \App\Services\ArabicCount::choice('ui.dashboard_text_labels.clip_count', $clips->total()) }}</p>
         </div>
         <a href="{{ route('create') }}" class="sh-btn sh-btn--primary">{{ __('ui.dashboard.create_new') }}</a>
     </div>
@@ -49,7 +49,7 @@
                 $cover     = $assets->get('cover_image');
                 $audio     = $assets->get('song_audio') ?? $assets->get('bed_audio') ?? $assets->get('uploaded_audio');
                 $reel      = $assets->get('reel_video');
-                $langLabel = $langNames[$clip->language] ?? (in_array(app()->getLocale(), ['ps', 'ur', 'fa'], true)
+                $langLabel = $langNames[$clip->language] ?? (in_array(app()->getLocale(), ['ps', 'ur', 'fa', 'ar'], true)
                     ? \App\Services\InterfaceFormat::named('ui.progress.languages.'.$clip->language, strtoupper($clip->language))
                     : strtoupper($clip->language));
                 $typeLabel = __('ui.media_display.song');
@@ -85,7 +85,7 @@
                         </span>
                     @endif
                     <span class="dashboard-clip__hover-cta" aria-hidden="true">{{ __('ui.dashboard.open_studio') }} {{ \App\Services\InterfaceFormat::navigationLabel('ui.dashboard_text_labels.rarr', true) }}</span>
-                    <span class="dashboard-clip__title-overlay{{ ($clip->language !== 'en' || in_array(app()->getLocale(), ['ur', 'fa'], true)) ? ' sh-song-text' : '' }}"@if(($clip->language !== 'en' || in_array(app()->getLocale(), ['ur', 'fa'], true))) lang="{{ str_replace('_', '-', $clip->language) }}"@endif dir="auto">{{ $clip->display_title }}</span>
+                    <span class="dashboard-clip__title-overlay{{ ($clip->language !== 'en' || in_array(app()->getLocale(), ['ur', 'fa', 'ar'], true)) ? ' sh-song-text' : '' }}"@if(($clip->language !== 'en' || in_array(app()->getLocale(), ['ur', 'fa', 'ar'], true))) lang="{{ str_replace('_', '-', $clip->language) }}"@endif dir="auto">{{ $clip->display_title }}</span>
                     <span class="dashboard-clip__dots-overlay" aria-hidden="true">
                         <span class="dashboard-dot {{ $audio ? 'dashboard-dot--on' : '' }}">{{ __('ui.dashboard.chip_audio') }}</span>
                         <span class="dashboard-dot {{ $cover ? 'dashboard-dot--on' : '' }}">{{ __('ui.dashboard.chip_cover') }}</span>

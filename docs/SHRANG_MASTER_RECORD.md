@@ -2,11 +2,31 @@
 
 **Purpose:** The current factual record of Shrang development and operation.
 
-**Last updated:** 2026-12-08 UTC (complete Dari save point).
+**Last updated:** 2026-12-08 UTC (complete Arabic save point).
 
 **Verified baseline before Step 13:** `0283a51d679d7e265688ddc0e80cd33295e08ee6`. The Step 13 completion commit contains the changes reviewed below.
 
 **Verified baseline before the Urdu save point:** `ea4e67525ea88a231610eeb3216fc471d667f08d` (complete Pashto save point).
+
+## 2026-12-08 UTC — Complete Arabic save point
+
+Ajmal approved the completed Arabic interface and final local commit. The Arabic word list now calls for normal tanwin. Arabic pricing, the homepage language count and search title, Studio, Create, Help and the Terms sentence follow the approved wording. My Clips shows the count and noun together, including 133 مقطعًا. Studio preserves the pluralized cover cost after its JavaScript refresh. The count review also restored omitted credit units in English, Pashto and Urdu labels. Help shows the localized word for free when the reel price is zero and retains the daily limit. Paid reel prices still show the credit amount and unit.
+
+At the start of this package, public Arabic was on. Only the Arabic setting was turned off. The public Arabic routes returned 404, and the other interface languages kept their existing availability.
+
+The isolated build began at `59912a2` with the previously published Arabic files overlaid. Arabic, Dari, Urdu and Pashto catalogue checks passed. Both approved music-prompt fixtures matched Git byte for byte. The isolated route checks and Chromium at 390 and 1440 px verified the approved Arabic labels, the cover price after JS loaded, and zero and paid reel prices in Help across the supported translated interfaces. The full suite passed 1,313 tests and core smoke passed 76 checks.
+
+The package is live for Admin preview. Both workers restarted gracefully and returned active. The only production setting change was turning Arabic off. No paid provider calls, migration, push or Product Gate closure. Evidence is in `/home/shrang/worktree-evidence/arabic-final`.
+
+## 2026-12-08 UTC — Arabic Admin preview
+
+Ajmal requested the complete Arabic interface at `/ar` for Admin preview only. Arabic remains off for public users. Other interface switches and the song language catalogue retain their existing settings. The Arabic word list records شرنغ as the local brand, the bilingual homepage search title, Modern Standard Arabic terminology and the date and count formats.
+
+The package translates 1,323 UI, page and SEO entries, all 26 Help articles and seven topics, the Help helper, eight user emails, authentication, form and error messages, and Terms and Privacy with the English-precedence notice. Arabic pages use Vazirmatn and right-to-left direction. Authored song titles and lyrics retain their song language’s font. Arabic uses Western digits and the specified Gregorian month names. Count phrases use Laravel plural choices and contextual dual forms.
+
+The isolated archive build began at `59912a20bf80658664ea5d321cc161400a4f5d8b`. The full suite passed 1,313 tests and 16,228 assertions. Catalogue checks for Arabic, Pashto, Urdu and Dari passed, and both approved music-prompt fixtures matched Git byte for byte. A separate isolated Admin preview and array-mail check passed 222 assertions. Chromium checked 154 states across 390 and 1440 px, including all six Create steps, and confirmed the Arabic glyphs in Vazirmatn.
+
+Core smoke passed 76 checks. The package is live for Admin preview. Before and after publication, Arabic public pages returned 404 and the other interface language URLs kept their existing availability. Both workers restarted gracefully and returned active. No paid calls, production business-data writes, migrations, commit, push or Product Gate closure. Evidence is in `/home/shrang/worktree-evidence/arabic-interface`.
 
 ## 2026-12-08 UTC — Complete Dari save point
 

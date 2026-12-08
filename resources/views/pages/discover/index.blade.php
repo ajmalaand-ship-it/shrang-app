@@ -26,19 +26,19 @@
 
         <form method="GET" action="{{ \App\Services\InterfaceLinks::route('discover') }}" class="discover-filters" id="discoverFilters">
         <div class="discover-filters__row">
-            <select data-shrang-select hidden tabindex="-1" aria-hidden="true" name="sort" class="sh-select discover-filters__select" onchange="this.form.submit()">
+            <select data-shrang-select hidden tabindex="-1" aria-hidden="true" name="sort" @if(app()->isLocale('ar')) aria-label="{{ __('filters.sort') }}" @endif class="sh-select discover-filters__select" onchange="this.form.submit()">
                 <option value="featured" {{ ($filters['sort'] ?? '') === 'featured' ? 'selected' : '' }}>{{ __('ui.discover.sort_featured') }}</option>
                 <option value="latest" {{ ($filters['sort'] ?? '') === 'latest' ? 'selected' : '' }}>{{ __('ui.discover.sort_latest') }}</option>
                 <option value="liked" {{ ($filters['sort'] ?? '') === 'liked' ? 'selected' : '' }}>{{ __('ui.discover.sort_liked') }}</option>
                 <option value="played" {{ ($filters['sort'] ?? '') === 'played' ? 'selected' : '' }}>{{ __('ui.discover.sort_played') }}</option>
                 <option value="downloaded" {{ ($filters['sort'] ?? '') === 'downloaded' ? 'selected' : '' }}>{{ __('ui.discover.sort_downloaded') }}</option>
             </select>
-            <select data-shrang-select hidden tabindex="-1" aria-hidden="true" name="type" class="sh-select discover-filters__select" onchange="this.form.submit()">
+            <select data-shrang-select hidden tabindex="-1" aria-hidden="true" name="type" @if(app()->isLocale('ar')) aria-label="{{ __('filters.type') }}" @endif class="sh-select discover-filters__select" onchange="this.form.submit()">
                 <option value="" {{ empty($filters['type']) ? 'selected' : '' }}>{{ __('ui.discover.type_all') }}</option>
                 <option value="song" {{ ($filters['type'] ?? '') === 'song' ? 'selected' : '' }}>{{ __('ui.discover.type_songs') }}</option>
                 <option value="bed" {{ ($filters['type'] ?? '') === 'bed' ? 'selected' : '' }}>{{ __('ui.discover.type_bed') }}</option>
             </select>
-            <select data-shrang-select hidden tabindex="-1" aria-hidden="true" name="lang" class="sh-select discover-filters__select" onchange="this.form.submit()">
+            <select data-shrang-select hidden tabindex="-1" aria-hidden="true" name="lang" @if(app()->isLocale('ar')) aria-label="{{ __('filters.lang') }}" @endif class="sh-select discover-filters__select" onchange="this.form.submit()">
                 <option value="" {{ empty($filters['language']) ? 'selected' : '' }}>{{ __('ui.discover.lang_all') }}</option>
                 @foreach($songLanguages as $code => $language)
                     <option value="{{ $code }}" @selected(($filters['language'] ?? '') === $code)>{{ $language['english'] }}</option>
@@ -49,9 +49,9 @@
     </div>
 
     <div class="discover-result-count">
-        {{ trans_choice('ui.discover.result_count', $clips->total(), ['count' => $clips->total()]) }}
+        {{ \App\Services\ArabicCount::choice('ui.discover.result_count', $clips->total(), ['count' => $clips->total()]) }}
         @if(count(array_filter($filters)) > 0)
-            <span>· {{ trans_choice('ui.discover.filter_count', count(array_filter($filters)), ['count' => count(array_filter($filters))]) }}</span>
+            <span>· {{ \App\Services\ArabicCount::choice('ui.discover.filter_count', count(array_filter($filters)), ['count' => count(array_filter($filters))]) }}</span>
         @endif
     </div>
 
@@ -100,9 +100,9 @@
                 {{-- Info --}}
                 <div class="discover-card__body">
                     @php $langNames = ['ps'=>__('ui.progress.languages.ps'), 'fa_af'=>__('ui.progress.languages.fa_af'), 'fa_ir'=>__('ui.progress.languages.fa_ir'), 'fa'=>__('ui.progress.languages.fa_af'), 'ur'=>__('ui.progress.languages.ur'), 'ar'=>__('ui.progress.languages.ar'), 'hi'=>__('ui.progress.languages.hi'), 'en'=>__('ui.progress.languages.en')]; @endphp
-                    <div class="discover-card__title{{ ($clip->language !== 'en' || in_array(app()->getLocale(), ['ur', 'fa'], true)) ? ' sh-song-text' : '' }}"@if(($clip->language !== 'en' || in_array(app()->getLocale(), ['ur', 'fa'], true))) lang="{{ str_replace('_', '-', $clip->language) }}"@endif dir="{{ $clip->script_direction ?? 'auto' }}">{{ $clip->public_display_title }}</div>
+                    <div class="discover-card__title{{ ($clip->language !== 'en' || in_array(app()->getLocale(), ['ur', 'fa', 'ar'], true)) ? ' sh-song-text' : '' }}"@if(($clip->language !== 'en' || in_array(app()->getLocale(), ['ur', 'fa', 'ar'], true))) lang="{{ str_replace('_', '-', $clip->language) }}"@endif dir="{{ $clip->script_direction ?? 'auto' }}">{{ $clip->public_display_title }}</div>
                     <div class="discover-card__meta-tags">
-                        <span>{{ $langNames[$clip->language] ?? strtoupper($clip->language) }}</span>
+                        <span>{{ $langNames[$clip->language] ?? (app()->isLocale('ar') ? ($songLanguages[$clip->language]['english'] ?? strtoupper($clip->language)) : strtoupper($clip->language)) }}</span>
                         <span>{{ $type }}</span>
                         @if($clip->is_pinned) <span>{{ __('ui.discover.featured_badge') }}</span> @endif
                         <button class="discover-like-chip {{ $liked ? 'is-liked' : '' }} discover-like-btn"
@@ -112,7 +112,7 @@
                         </button>
                     </div>
                     @if($clip->lyrics_public && $clip->lyrics_input)
-                        <div class="discover-card__excerpt {{ $clip->script_direction === 'rtl' ? 'sh-script-rtl' : '' }}{{ ($clip->language !== 'en' || in_array(app()->getLocale(), ['ur', 'fa'], true)) ? ' sh-song-text' : '' }}"@if(($clip->language !== 'en' || in_array(app()->getLocale(), ['ur', 'fa'], true))) lang="{{ str_replace('_', '-', $clip->language) }}"@endif dir="{{ $clip->script_direction }}">
+                        <div class="discover-card__excerpt {{ $clip->script_direction === 'rtl' ? 'sh-script-rtl' : '' }}{{ ($clip->language !== 'en' || in_array(app()->getLocale(), ['ur', 'fa', 'ar'], true)) ? ' sh-song-text' : '' }}"@if(($clip->language !== 'en' || in_array(app()->getLocale(), ['ur', 'fa', 'ar'], true))) lang="{{ str_replace('_', '-', $clip->language) }}"@endif dir="{{ $clip->script_direction }}">
                             {{ Str::limit($clip->lyrics_input, 80) }}
                         </div>
                     @endif

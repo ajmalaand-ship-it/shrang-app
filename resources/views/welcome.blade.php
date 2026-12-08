@@ -1,9 +1,9 @@
 @extends('layouts.public')
 
-@section('title', __('seo.home.meta_title', ['count' => count($songLanguages)]))
+@section('title', \App\Services\ArabicCount::label('seo.home.meta_title', ['count' => count($songLanguages)]))
 
 @section('head_extra')
-    <meta name="description" content="{{ __('seo.home.meta_description', ['count' => count($songLanguages)]) }}">
+    <meta name="description" content="{{ \App\Services\ArabicCount::label('seo.home.meta_description', ['count' => count($songLanguages)]) }}">
 @endsection
 
 @section('content')
@@ -43,7 +43,7 @@
                     <a href="#song-languages">{{ __('pages.home.more_languages', ['count' => count($moreLanguages)]) }}</a>
                 @endif
             </div>
-            <p class="home-hero__sub">{{ __('pages.home.hero_sub', ['count' => $languageCount]) }}</p>
+            <p class="home-hero__sub">{{ \App\Services\ArabicCount::label('pages.home.hero_sub', ['count' => $languageCount]) }}</p>
             <div class="home-hero__actions">
                 @auth
                     <a href="{{ route('create') }}" class="sh-btn sh-btn--primary home-hero__cta">{{ __('pages.home.create_song_cta') }}</a>
@@ -53,7 +53,7 @@
                     <a href="#examples" class="home-hero__ghost">{{ __('pages.home.hero_listen') }}</a>
                 @endauth
             </div>
-            <p class="home-hero__promise">{{ __('pages.home.hero_promise', ['bonus' => $freeBonus]) }}</p>
+            <p class="home-hero__promise">{{ \App\Services\ArabicCount::label('pages.home.hero_promise', ['bonus' => $freeBonus]) }}</p>
             @guest
                 <p class="home-hero__login">{{ __('pages.home.hero_login_prompt') }} <a href="{{ \App\Services\InterfaceLinks::route('login') }}">{{ __('ui.nav.login') }}</a></p>
             @endguest
@@ -109,7 +109,7 @@
                     @endif
                 </div>
                 <div class="home-featured__info">
-                    <div class="home-featured__title{{ ($clip->language !== 'en' || in_array(app()->getLocale(), ['ur', 'fa'], true)) ? ' sh-song-text' : '' }}"@if(($clip->language !== 'en' || in_array(app()->getLocale(), ['ur', 'fa'], true))) lang="{{ str_replace('_', '-', $clip->language) }}"@endif dir="{{ $clip->script_direction ?? 'auto' }}">{{ $clip->public_display_title }}</div>
+                    <div class="home-featured__title{{ ($clip->language !== 'en' || in_array(app()->getLocale(), ['ur', 'fa', 'ar'], true)) ? ' sh-song-text' : '' }}"@if(($clip->language !== 'en' || in_array(app()->getLocale(), ['ur', 'fa', 'ar'], true))) lang="{{ str_replace('_', '-', $clip->language) }}"@endif dir="{{ $clip->script_direction ?? 'auto' }}">{{ $clip->public_display_title }}</div>
                     <div class="home-featured__meta">
                         <span class="sh-badge sh-badge--lang">{{ $languageName($clip->language) }}</span>
                         @if($reel)
@@ -164,7 +164,7 @@
 {{-- LANGUAGES --}}
 <section class="home-section" id="song-languages">
     <div class="home-section__inner home-section__center">
-        <h2 class="home-section__title">{{ __('pages.home.langs_title', ['count' => $languageCount]) }}</h2>
+        <h2 class="home-section__title">{{ \App\Services\ArabicCount::label('pages.home.langs_title', ['count' => $languageCount]) }}</h2>
         <p class="home-section__sub">{{ __('pages.home.langs_tagline') }}</p>
         <div class="home-langs">
             @foreach($highlightedLanguages as $code => $language)
@@ -190,14 +190,14 @@
     <div class="home-section__inner">
         <h2 class="home-section__title">{{ __('pages.home.pricing_title') }}</h2>
         <p class="home-section__sub">
-            {{ __('pages.home.pricing_sub', ['bonus' => $freeBonus]) }}<br>
-            {{ __('pages.home.pricing_song_note', ['credits' => $pricing['credit_cost_song_60']]) }}
+            {{ \App\Services\ArabicCount::label('pages.home.pricing_sub', ['bonus' => $freeBonus]) }}<br>
+            {{ \App\Services\ArabicCount::label('pages.home.pricing_song_note', ['credits' => $pricing['credit_cost_song_60']]) }}
         </p>
         <div class="home-pricing">
             <div class="home-pricing__free">
                 <div class="home-pricing__free-badge">{{ __('pages.home.free_badge') }}</div>
-                <div class="home-pricing__free-credits">{{ __('pages.home.free_credits',['bonus'=>$freeBonus]) }}</div>
-                <p class="home-pricing__free-desc">{{ __('pages.home.free_desc',['bonus'=>$freeBonus]) }} @if(app(\App\Services\EmailVerificationPolicy::class)->enabled()){{ __('ui.product.confirm_for_credits') }}@endif</p>
+                <div class="home-pricing__free-credits">{{ \App\Services\ArabicCount::label('pages.home.free_credits', ['bonus'=>$freeBonus]) }}</div>
+                <p class="home-pricing__free-desc">{{ \App\Services\ArabicCount::label('pages.home.free_desc', ['bonus'=>$freeBonus]) }} @if(app(\App\Services\EmailVerificationPolicy::class)->enabled()){{ __('ui.product.confirm_for_credits') }}@endif</p>
                 @guest
                 <a href="{{ \App\Services\InterfaceLinks::route('register') }}" class="sh-btn sh-btn--primary" style="margin-top:1rem;">{{ __('pages.home.get_started_free') }}</a>
                 @endguest
@@ -206,7 +206,7 @@
                 @foreach($packages as $pkg)
                 <div class="home-pricing__pkg">
                     <div class="home-pricing__pkg-name">{{ $pkg->displayName() }}</div>
-                    <div class="home-pricing__pkg-credits">{{ \App\Services\InterfaceFormat::number($pkg->credits) }} {{ __('ui.home.credits_word') }}</div>
+                    <div class="home-pricing__pkg-credits">{{ \App\Services\ArabicCount::points($pkg->credits, 'ui.home.credits_word', group: true) }}</div>
                     <div class="home-pricing__pkg-price">{{ $pkg->currency === 'USD' ? '$' : $pkg->currency.' ' }}{{ \App\Services\InterfaceFormat::number($pkg->price_cents / 100, 2) }}</div>
                     @include('partials.package-song-count',['packageCredits'=>$pkg->credits])
                 </div>
@@ -223,7 +223,7 @@
 <section class="home-section home-cta-section">
     <div class="home-section__inner" style="text-align:center;">
         <h2 class="home-section__title">{{ __('pages.home.cta_title') }}</h2>
-        <p class="home-section__sub">{{ __('pages.home.free_desc', ['bonus' => $freeBonus]) }}</p>
+        <p class="home-section__sub">{{ \App\Services\ArabicCount::label('pages.home.free_desc', ['bonus' => $freeBonus]) }}</p>
         @auth
             <a href="{{ route('create') }}" class="sh-btn sh-btn--primary sh-btn--lg home-cta__button">{{ __('pages.home.create_song_cta') }}</a>
         @else

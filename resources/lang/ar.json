@@ -1,0 +1,18 @@
+{
+    "Shrang User": "مستخدم شرنغ",
+    "Please refresh the page and try again.": "حدّث الصفحة وحاول مرة أخرى.",
+    "Account deletion cannot proceed while work is still processing. Please try again later.": "هناك عمل قيد المعالجة، لذلك لا يمكن حذف الحساب الآن. حاول مرة أخرى لاحقًا.",
+    "This account is unavailable.": "هذا الحساب غير متاح.",
+    "An upload is already in progress. Please try again shortly.": "هناك ملف قيد الرفع. حاول مرة أخرى بعد قليل.",
+    "Media upload failed validation.": "الملف لا يستوفي شروط الرفع.",
+    "Enter the name to display on your reel.": "أدخل الاسم الذي تريد عرضه على الريل.",
+    "Support is receiving several requests at once. Please try again shortly.": "يتلقى فريق المساعدة عدة طلبات الآن. حاول مرة أخرى بعد قليل.",
+    "Home": "الصفحة الرئيسية",
+    "Forbidden": "ليس لديك إذن بالدخول",
+    "Unauthorized": "يلزم تسجيل الدخول",
+    "Page Expired": "انتهت صلاحية الصفحة",
+    "Too Many Requests": "أرسلت طلبات كثيرة",
+    "Not Found": "الصفحة غير موجودة",
+    "Server Error": "خطأ في الخادم",
+    "Service Unavailable": "الخدمة غير متاحة"
+}

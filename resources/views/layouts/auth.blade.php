@@ -29,7 +29,7 @@
         <div class="sh-auth-card">
             <a href="{{ \App\Services\InterfaceLinks::route('home', absolute: false) }}" class="sh-auth-logo">
                 <img src="/favicons/shrang-mark-flat.png" alt="{{ __('ui.home.brand') }}" class="sh-auth-logo__icon" width="40" height="40">
-                @if(in_array(app()->getLocale(), ['ps', 'ur', 'fa'], true))
+                @if(in_array(app()->getLocale(), ['ps', 'ur', 'fa', 'ar'], true))
                     <span class="sh-auth-logo__text sh-auth-logo__text--ar">{{ __('ui.home.brand') }}</span>
                 @else
                     <span class="sh-auth-logo__text sh-auth-logo__text--en">Shrang</span>

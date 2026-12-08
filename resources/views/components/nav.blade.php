@@ -3,7 +3,7 @@
     <div class="sh-nav__inner">
         <a href="{{ \App\Services\InterfaceLinks::route('home', absolute: false) }}" class="sh-nav__logo">
             <img src="/favicons/shrang-mark-flat.png" alt="{{ __('ui.home.brand') }}" class="sh-nav__logo-icon" width="32" height="32">
-            @if(in_array(app()->getLocale(), ['ur', 'fa'], true) || (! ($worldHome ?? false) && app()->isLocale('ps')))
+            @if(in_array(app()->getLocale(), ['ur', 'fa', 'ar'], true) || (! ($worldHome ?? false) && app()->isLocale('ps')))
                 <span class="sh-nav__logo-text sh-nav__logo-text--ar">{{ __('ui.home.brand') }}</span>
             @else
                 <span class="sh-nav__logo-text sh-nav__logo-text--en">{{ __('ui.home.brand') }}</span>
@@ -50,14 +50,14 @@
             @auth
                 <div class="sh-nav__avatar-wrap" id="sh-avatar-wrap">
                     <button class="sh-nav__avatar-btn" id="sh-avatar-btn" aria-expanded="false" aria-controls="sh-avatar-drop" aria-label="{{ __('ui.nav.account') }}">
-                        {{ app()->isLocale('ps')
+                        {{ in_array(app()->getLocale(), ['ps', 'ar'], true)
                             ? mb_strtoupper(mb_substr(auth()->user()->name, 0, 1))
                             : strtoupper(substr(auth()->user()->name, 0, 1)) }}
                     </button>
                     <div class="sh-nav__avatar-drop" id="sh-avatar-drop">
                         <div class="sh-nav__drop-header">
                             <strong>{{ auth()->user()->name }}</strong>
-                            <span>{{ app()->isLocale('fa') ? \App\Services\InterfaceFormat::number((int) auth()->user()->credit_balance) : auth()->user()->credit_balance }} {{ __('ui.credits.unit') }}</span>
+                            <span>@if(app()->isLocale('ar')){{ \App\Services\ArabicCount::phrase('points', (int) auth()->user()->credit_balance) }}@else{{ app()->isLocale('fa') ? \App\Services\InterfaceFormat::number((int) auth()->user()->credit_balance) : auth()->user()->credit_balance }} {{ __('ui.credits.unit') }}@endif</span>
                         </div>
                         <div class="sh-nav__drop-divider"></div>
                         <a href="{{ route('dashboard') }}">
@@ -104,7 +104,7 @@
                 <span class="sh-nav__drawer-avatar">{{ strtoupper(substr(auth()->user()->name, 0, 1)) }}</span>
                 <div class="sh-nav__drawer-user-info">
                     <strong>{{ auth()->user()->name }}</strong>
-                    <span>{{ auth()->user()->credit_balance }} {{ __('ui.home.credits_word') }}</span>
+                    <span>@if(app()->isLocale('ar')){{ \App\Services\ArabicCount::phrase('points', (int) auth()->user()->credit_balance) }}@else{{ auth()->user()->credit_balance }} {{ __('ui.home.credits_word') }}@endif</span>
                 </div>
             </div>
             <div class="sh-nav__drop-divider"></div>

@@ -565,7 +565,7 @@ return [
         'mood' => 'احساس',
         'describe' => 'ووایئ چې څنګه انځور غواړئ (اختیاري)',
         'keep_note' => 'اوسنی انځور تر هغو پاتې کېږي چې نوی وټاکئ.',
-        'price' => ':credits کریډیټ کارېږي · :balance پاتې کېږي',
+        'price' => ':credits کریډیټ کارېږي · :balance کریډیټ پاتې کېږي',
         'price_changed' => 'د انځور بیه بدله شوه. د نوې بیې لپاره «د سندرې نوی انځور» بیا خلاص کړئ.',
         'load_error' => 'د انځور انتخابونه خلاص نه شول. دا کړکۍ بنده کړئ او یو ځل بیا هڅه وکړئ.',
         'use_history' => 'دا انځور وکاروئ',
@@ -1094,7 +1094,7 @@ return [
         'account_account_access_is_unavailable_if_deletion' => 'حساب ته اوس نه شئ ننوتلی. که د ډیلیټ کار د بیا رغېدو په تمه وي، له موږ نه مرسته وغواړئ.',
     ],
     'credits_messages' => [
-        'insufficient_credits_you_need_cost_credits_but' => 'کریډیټ مو بسنه نه کوي. :cost کریډیټ په کار دي او تاسو :balance لرئ.',
+        'insufficient_credits_you_need_cost_credits_but' => 'کریډیټ مو بسنه نه کوي. :cost کریډیټ په کار دي او تاسو :balance کریډیټ لرئ.',
         'could_not_reserve_credits_please_try_again' => 'د دې کار لپاره کریډیټ جلا نه شول. یو ځل بیا هڅه وکړئ.',
     ],
     'music_style_labels' => [

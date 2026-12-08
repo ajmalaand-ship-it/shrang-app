@@ -6,5 +6,5 @@
 @endsection
 
 @section('after_action')
-<p style="margin:0 0 16px;line-height:1.65;">{{ __('pages.mail.reset_expiry', ['expireMinutes' => $expireMinutes]) }}</p>
+<p style="margin:0 0 16px;line-height:1.65;">{{ \App\Services\ArabicCount::label('pages.mail.reset_expiry', ['expireMinutes' => $expireMinutes]) }}</p>
 @endsection

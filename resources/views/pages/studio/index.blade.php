@@ -29,6 +29,9 @@ $displayTitle = $clip->display_title;
 
 @php
 $coverText = array_replace_recursive(__('ui.covers', [], 'en'), __('ui.covers'), ['no_cover' => __('ui.studio.no_cover_yet')]);
+if ($pointForms = \App\Services\ArabicCount::browserForms('points')) {
+    $coverText['point_forms'] = $pointForms;
+}
 $automaticPending = $songCoverState['automatic_pending'];
 $freeRetry = $songCoverState['automatic_failed'] && $songCoverState['can_make_free'];
 $coverDefaults = session('progress_cover', []);
@@ -126,7 +129,7 @@ $coverDefaults = session('progress_cover', []);
     $coverUrl = $coverAsset?->delivery_url;
     $reelUrl = $reel?->delivery_url;
     $reelPending = $reelJob && in_array($reelJob->status, ['pending', 'running']);
-    $reelPrice = $pricing['credit_cost_reel'] === 0 ? __('ui.pricing_live.free') : __('ui.pricing_live.credits', ['credits' => $pricing['credit_cost_reel']]);
+    $reelPrice = $pricing['credit_cost_reel'] === 0 ? __('ui.pricing_live.free') : \App\Services\ArabicCount::label('ui.pricing_live.credits', ['credits' => $pricing['credit_cost_reel']]);
     $makeReelLabel = __('ui.song_studio.make_reel', ['price' => $reelPrice]);
     $songLength = $audioAsset?->type === 'song_audio' ? app(\App\Services\SongLengthResolver::class)->forAudio($audioAsset) : null;
     $seconds = (int) round($audioAsset?->duration_seconds ?? 0);
@@ -135,7 +138,7 @@ $coverDefaults = session('progress_cover', []);
         : ($seconds > 0 ? __('ui.song_studio.audio_time', ['minutes' => intdiv($seconds, 60), 'seconds' => sprintf('%02d', $seconds % 60)]) : null);
     $canRegenerate = $audioAsset && $audioAsset->type !== 'uploaded_audio' && !$reel && !$reelPending;
     $creditLabel = fn ($cost) => $cost === null ? ''
-        : ($cost === 0 ? __('ui.pricing_live.free') : __('ui.pricing_live.credits', ['credits' => $cost]));
+        : ($cost === 0 ? __('ui.pricing_live.free') : \App\Services\ArabicCount::label('ui.pricing_live.credits', ['credits' => $cost]));
     $audioDownload = $clip->allow_download ? $audioAsset?->download_url : null;
     $reelDownload = $clip->allow_download ? $reel?->download_url : null;
     $sendAsset = $clip->allow_download ? ($reel ?: $audioAsset) : null;
@@ -145,14 +148,14 @@ $coverDefaults = session('progress_cover', []);
     @include('pages.studio.partials.player')
     <div>
         <div class="song-studio-identity">
-            <h1 class="studio-hero__title{{ ($clip->language !== 'en' || in_array(app()->getLocale(), ['ur', 'fa'], true)) ? ' sh-song-text' : '' }}"@if(($clip->language !== 'en' || in_array(app()->getLocale(), ['ur', 'fa'], true))) lang="{{ str_replace('_', '-', $clip->language) }}"@endif dir="auto">{{ $displayTitle }}</h1>
+            <h1 class="studio-hero__title{{ ($clip->language !== 'en' || in_array(app()->getLocale(), ['ur', 'fa', 'ar'], true)) ? ' sh-song-text' : '' }}"@if(($clip->language !== 'en' || in_array(app()->getLocale(), ['ur', 'fa', 'ar'], true))) lang="{{ str_replace('_', '-', $clip->language) }}"@endif dir="auto">{{ $displayTitle }}</h1>
             <button type="button" class="sh-btn sh-btn--ghost sh-btn--sm" data-song-edit aria-controls="song-title-form" aria-expanded="{{ $errors->has('title') ? 'true' : 'false' }}" aria-label="{{ __('ui.song_studio.rename') }}">✎</button>
         </div>
         <form id="song-title-form" method="POST" action="{{ route('studio.rename', $clip) }}" data-song-rename @if(!$errors->has('title')) hidden @endif>
             @csrf
             @method('PATCH')
             <label class="sh-label" for="song-title">{{ __('ui.studio.clip_name_label') }}</label>
-            <input class="sh-input{{ ($clip->language !== 'en' || in_array(app()->getLocale(), ['ur', 'fa'], true)) ? ' sh-song-text' : '' }}"@if(($clip->language !== 'en' || in_array(app()->getLocale(), ['ur', 'fa'], true))) lang="{{ str_replace('_', '-', $clip->language) }}"@endif id="song-title" name="title" maxlength="200" required value="{{ old('title', $clip->title) }}">
+            <input class="sh-input{{ ($clip->language !== 'en' || in_array(app()->getLocale(), ['ur', 'fa', 'ar'], true)) ? ' sh-song-text' : '' }}"@if(($clip->language !== 'en' || in_array(app()->getLocale(), ['ur', 'fa', 'ar'], true))) lang="{{ str_replace('_', '-', $clip->language) }}"@endif id="song-title" name="title" maxlength="200" required value="{{ old('title', $clip->title) }}">
             @error('title')<p class="sh-field-error">{{ $message }}</p>@enderror
             <button class="sh-btn sh-btn--ghost" type="submit">{{ __('ui.studio.save_name') }}</button>
         </form>
@@ -181,7 +184,7 @@ $coverDefaults = session('progress_cover', []);
             @if($availableUntil)
                 <div>
                     <strong>{{ __('ui.song_studio.saved_until', ['date' => \App\Services\InterfaceFormat::date($availableUntil, 'M j, Y')]) }}</strong>
-                    <p>{{ trans_choice('ui.song_studio.days_left', max(0, (int) ceil(now()->diffInDays($availableUntil, false)))) }}</p>
+                    <p>{{ \App\Services\ArabicCount::choice('ui.song_studio.days_left', max(0, (int) ceil(now()->diffInDays($availableUntil, false)))) }}</p>
                 </div>
             @elseif($fileRetention[1]->contains($clip->id))
                 <div>{{ __('ui.components_labels.files_kept_while_featured') }}</div>
@@ -227,7 +230,7 @@ $coverDefaults = session('progress_cover', []);
         @if($reel && $coverAsset?->updated_at?->gt($reel->created_at))
             <p>{{ __('ui.song_studio.cover_changed') }}</p>
         @endif
-        <p class="sh-text-muted" data-reel-price>{{ __('ui.pricing_live.daily', ['limit'=>$pricing['reel_daily_limit']]) }}</p>
+        <p class="sh-text-muted" data-reel-price>{{ \App\Services\ArabicCount::label('ui.pricing_live.daily', ['limit'=>$pricing['reel_daily_limit']]) }}</p>
         @if(isset($reelJob) && $reelJob && in_array($reelJob->status, ['pending', 'running']))
             <div class="sh-notice sh-notice--info studio-notice">{{ __('ui.progress.processing') }} <a href="{{ route('progress.show', $reelJob) }}">{{ __('ui.progress.view') }}</a></div>
         @else
@@ -341,7 +344,7 @@ $coverDefaults = session('progress_cover', []);
                         @include('pages.studio.partials.reel-watermark')
                     @endif
                     <button type="submit" class="sh-btn sh-btn--ghost sh-btn--sm">
-                        {{ $reel ? __('ui.studio.recreate_from_video') : __('ui.studio.create_from_video') }} · {{ $pricing['credit_cost_reel']===0 ? __('ui.pricing_live.free') : __('ui.pricing_live.credits',['credits'=>$pricing['credit_cost_reel']]) }}
+                        {{ $reel ? __('ui.studio.recreate_from_video') : __('ui.studio.create_from_video') }} · {{ $pricing['credit_cost_reel']===0 ? __('ui.pricing_live.free') : \App\Services\ArabicCount::label('ui.pricing_live.credits', ['credits'=>$pricing['credit_cost_reel']]) }}
                     </button>
                 </form>
             @endif
@@ -398,7 +401,7 @@ $coverDefaults = session('progress_cover', []);
 
                 <div class="sh-field" style="margin-bottom:0.75rem;">
                     <label class="sh-label studio-regen-lyrics-label">{{ __('ui.studio.regen_lyrics_label') }}</label>
-                    <textarea name="lyrics" class="sh-textarea {{ $isRtl ? 'sh-textarea--rtl' : 'sh-textarea--ltr' }}{{ ($clip->language !== 'en' || in_array(app()->getLocale(), ['ur', 'fa'], true)) ? ' sh-song-text' : '' }}"@if(($clip->language !== 'en' || in_array(app()->getLocale(), ['ur', 'fa'], true))) lang="{{ str_replace('_', '-', $clip->language) }}"@endif dir="{{ $isRtl ? 'rtl' : 'ltr' }}" rows="6">{{ old('lyrics', $clip->lyrics_input) }}</textarea>
+                    <textarea name="lyrics" class="sh-textarea {{ $isRtl ? 'sh-textarea--rtl' : 'sh-textarea--ltr' }}{{ ($clip->language !== 'en' || in_array(app()->getLocale(), ['ur', 'fa', 'ar'], true)) ? ' sh-song-text' : '' }}"@if(($clip->language !== 'en' || in_array(app()->getLocale(), ['ur', 'fa', 'ar'], true))) lang="{{ str_replace('_', '-', $clip->language) }}"@endif dir="{{ $isRtl ? 'rtl' : 'ltr' }}" rows="6">{{ old('lyrics', $clip->lyrics_input) }}</textarea>
                 </div>
 
 
@@ -453,7 +456,7 @@ $coverDefaults = session('progress_cover', []);
                             && $songLength === 180
                             && ! app(\App\Services\AdminSettingsService::class)->threeMinuteAllowed((string) $clip->language);
                     @endphp
-                    <button id="audio-regeneration-open" @disabled($regenerationCost===null || $threeMinuteRestricted) type="button" class="sh-btn sh-btn--primary sh-btn--sm" onclick="studioOpenRegenerationDialog()">{{ __('ui.studio.start_regen') }} @if($regenerationCost!==null) · {{ $regenerationCost===0 ? __('ui.pricing_live.free') : __('ui.pricing_live.credits',['credits'=>$regenerationCost]) }} @endif</button>
+                    <button id="audio-regeneration-open" @disabled($regenerationCost===null || $threeMinuteRestricted) type="button" class="sh-btn sh-btn--primary sh-btn--sm" onclick="studioOpenRegenerationDialog()">{{ __('ui.studio.start_regen') }} @if($regenerationCost!==null) · {{ $regenerationCost===0 ? __('ui.pricing_live.free') : \App\Services\ArabicCount::label('ui.pricing_live.credits', ['credits'=>$regenerationCost]) }} @endif</button>
                     @if($threeMinuteRestricted)<p role="status">{{ __('ui.studio_text_labels.three_minute_songs_are_unavailable_for_this') }}</p>@elseif($regenerationCost===null)<p role="status">{{ __('ui.pricing_live.duration_unknown') }}</p>@endif
                 </div>
                 @if($reel)
@@ -468,13 +471,13 @@ $coverDefaults = session('progress_cover', []);
                         <p id="audio-regeneration-dialog-description" class="studio-dialog__text">{{ __('ui.studio_text_labels.this_will_create_a_new_audio_version') }}</p>
                     @else
                         <h2 id="audio-regeneration-dialog-title" class="studio-dialog__title">{{ __('ui.create_v2.insufficient_title') }}</h2>
-                        <p id="audio-regeneration-dialog-description" class="studio-dialog__text">{{ __('ui.studio_text_labels.regenerating_this_audio_requires') }} {{ $regenerationCost }} {{ __('ui.studio_text_labels.credits_you_currently_have') }} {{ $regenerationSpendable }} {{ __('ui.studio_text_labels.credits') }}</p>
+                        <p id="audio-regeneration-dialog-description" class="studio-dialog__text">@if(app()->isLocale('ar')){{ \App\Services\ArabicCount::label('counts.studio_regeneration_cost', ['cost' => $regenerationCost, 'balance' => $regenerationSpendable]) }}@else{{ __('ui.studio_text_labels.regenerating_this_audio_requires') }} {{ $regenerationCost }} {{ __('ui.studio_text_labels.credits_you_currently_have') }} {{ $regenerationSpendable }} {{ __('ui.studio_text_labels.credits') }}@endif</p>
                         <p class="studio-dialog__text">{{ __('ui.studio_text_labels.add_credits_to_continue_creating_music') }}</p>
                     @endif
 
                     <dl class="studio-dialog__credit-summary">
-                        <div><dt>{{ __('ui.studio_text_labels.cost') }}</dt><dd>{{ $regenerationCost }} {{ __('ui.home.credits_word') }}</dd></div>
-                        <div><dt>{{ __('ui.credits.balance') }}</dt><dd>{{ $regenerationSpendable }} {{ __('ui.home.credits_word') }}</dd></div>
+                        <div><dt>{{ __('ui.studio_text_labels.cost') }}</dt><dd>{{ \App\Services\ArabicCount::points($regenerationCost, 'ui.home.credits_word') }}</dd></div>
+                        <div><dt>{{ __('ui.credits.balance') }}</dt><dd>{{ \App\Services\ArabicCount::points($regenerationSpendable, 'ui.home.credits_word') }}</dd></div>
                     </dl>
 
                     <div class="studio-dialog__actions">
@@ -496,7 +499,7 @@ $coverDefaults = session('progress_cover', []);
     @if($clip->lyrics_input && $audioAsset?->type !== 'bed_audio')
         <details id="studio-lyrics" class="sh-card" open>
             <summary>{{ __('ui.studio.lyrics_heading') }}</summary>
-            <div class="studio-lyrics{{ ($clip->language !== 'en' || in_array(app()->getLocale(), ['ur', 'fa'], true)) ? ' sh-song-text' : '' }}"@if(($clip->language !== 'en' || in_array(app()->getLocale(), ['ur', 'fa'], true))) lang="{{ str_replace('_', '-', $clip->language) }}"@endif dir="auto" data-song-lyrics>{{ $clip->lyrics_input }}</div>
+            <div class="studio-lyrics{{ ($clip->language !== 'en' || in_array(app()->getLocale(), ['ur', 'fa', 'ar'], true)) ? ' sh-song-text' : '' }}"@if(($clip->language !== 'en' || in_array(app()->getLocale(), ['ur', 'fa', 'ar'], true))) lang="{{ str_replace('_', '-', $clip->language) }}"@endif dir="auto" data-song-lyrics>{{ $clip->lyrics_input }}</div>
             <button type="button" class="sh-btn sh-btn--ghost" data-copy-lyrics>{{ __('ui.song_studio.copy_lyrics') }}</button>
             <span role="status" data-lyrics-copied hidden>{{ __('ui.common.copied') }}</span>
         </details>

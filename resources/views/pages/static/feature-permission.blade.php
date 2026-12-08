@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="{{ in_array(app()->getLocale(), ['ur', 'fa'], true) ? app()->getLocale() : 'en' }}"@if(in_array(app()->getLocale(), ['ur', 'fa'], true)) dir="rtl"@endif>
+<html lang="{{ in_array(app()->getLocale(), ['ur', 'fa', 'ar'], true) ? app()->getLocale() : 'en' }}"@if(in_array(app()->getLocale(), ['ur', 'fa', 'ar'], true)) dir="rtl"@endif>
 <head>
     <meta charset="utf-8">
     @include('components.urdu-font')
-    @if(app()->isLocale('fa'))
+    @if(in_array(app()->getLocale(), ['fa', 'ar'], true))
         <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;700&display=swap">
     @endif
     <meta name="viewport" content="width=device-width, initial-scale=1">

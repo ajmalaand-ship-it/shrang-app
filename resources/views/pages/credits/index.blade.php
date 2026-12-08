@@ -62,8 +62,8 @@
             <div class="sh-card__body" style="text-align:center;">
                 <div class="credits-package__name">{{ $package->displayName() }}</div>
                 <div class="credits-package__credits">
-                    {{ \App\Services\InterfaceFormat::number($package->credits) }}
-                    <span class="sh-text-muted" style="font-size:1rem;font-weight:400;"> {{ __('ui.credits.credits_unit') }}</span>
+                    @if(app()->isLocale('ar')){{ \App\Services\ArabicCount::phrase('points', $package->credits) }}@else{{ \App\Services\InterfaceFormat::number($package->credits) }}
+                    <span class="sh-text-muted" style="font-size:1rem;font-weight:400;"> {{ __('ui.credits.credits_unit') }}</span>@endif
                 </div>
                 <div class="credits-package__price">{{ \App\Services\InterfaceFormat::price($package->price_cents, $package->currency) }}</div>
                 <div class="sh-text-muted" style="font-size:0.8rem;margin-bottom:1.25rem;">

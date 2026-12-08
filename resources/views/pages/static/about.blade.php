@@ -20,7 +20,7 @@
         <section class="sh-card">
             <div class="sh-card__body">
                 <h2 class="sh-heading--sm">{{ __('pages.about.about_languages') }}</h2>
-                <p class="sh-text-muted">{{ __('pages.about.about_languages_body', ['count' => $count]) }}</p>
+                <p class="sh-text-muted">{{ \App\Services\ArabicCount::label('pages.about.about_languages_body', ['count' => $count]) }}</p>
             </div>
         </section>
 

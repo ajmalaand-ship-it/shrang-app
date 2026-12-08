@@ -95,8 +95,8 @@ final class SignupBonusService
         return match ($status) {
             'blocked_email' => __('ui.verification_notices.blocked_email'),
             'blocked_ip' => __('ui.verification_notices.blocked_ip'),
-            'pending' => __('ui.verification_notices.pending', ['credits' => $this->settings->get('free_tier_bonus', 20)]),
-            'granted' => __('ui.verification_notices.granted', ['credits' => $this->settings->get('free_tier_bonus', 20)]),
+            'pending' => \App\Services\ArabicCount::label('ui.verification_notices.pending', ['credits' => $this->settings->get('free_tier_bonus', 20)]),
+            'granted' => \App\Services\ArabicCount::label('ui.verification_notices.granted', ['credits' => $this->settings->get('free_tier_bonus', 20)]),
             default => __('ui.verification_notices.welcome'),
         };
     }

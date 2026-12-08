@@ -76,7 +76,7 @@ BODY],
 - Every song includes a cover.
 - Background music: {{bed_music}} credits
 - New cover for a song: {{new_cover}} credits
-- Reel: {{reel_cost}} credits, up to {{reels_per_day}} a day
+- Reel: {{reel_price}}, up to {{reels_per_day}} a day
 - **Write lyrics for me**: free
 
 Shrang shows the price before you confirm.

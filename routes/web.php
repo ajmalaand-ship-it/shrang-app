@@ -176,3 +176,8 @@ Route::middleware(['auth'])->group(function () {
     Route::patch('/account/password', [AccountController::class, 'updatePassword'])->name('account.password');
     Route::delete('/account', [AccountController::class, 'destroy'])->name('account.destroy');
 });
+
+// Localize missing Arabic URLs after the same availability check as other Arabic pages.
+Route::prefix('ar')->group(function (): void {
+    Route::fallback(fn () => response()->view('errors.404', status: 404))->name('interface.ar.not-found');
+});

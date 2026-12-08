@@ -93,7 +93,7 @@ final class SendClipExpiryReminder implements ShouldQueue, ShouldBeUnique
                     return;
                 }
                 Mail::send((new ShrangTransactionalMail(
-                    __('pages.mail.expiry_subject', ['reminderDays' => $data['reminderDays']]),
+                    \App\Services\ArabicCount::label('pages.mail.expiry_subject', ['reminderDays' => $data['reminderDays']]),
                     'emails.clip-expiry-reminder',
                     $data,
                     subjectKey: 'pages.mail.expiry_subject',

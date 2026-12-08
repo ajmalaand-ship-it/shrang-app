@@ -30,7 +30,7 @@ class LoginController extends Controller
 
         if (RateLimiter::tooManyAttempts($throttleKey, 5)) {
             return back()->withErrors([
-                'email' => __('ui.validation_messages.too_many_login_attempts_please_try_again', ['seconds' => RateLimiter::availableIn($throttleKey)]),
+                'email' => \App\Services\ArabicCount::label('ui.validation_messages.too_many_login_attempts_please_try_again', ['seconds' => RateLimiter::availableIn($throttleKey)]),
             ])->onlyInput('email');
         }
 

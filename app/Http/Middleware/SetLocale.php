@@ -18,7 +18,7 @@ class SetLocale
         $user = $request->user();
         $preview = $user?->isAdmin() ? $request->session()->get('interface_preview') : null;
         $preview = is_string($preview) && array_key_exists($preview, config('interface.locales')) ? $preview : null;
-        $public = InterfaceLinks::localized($route);
+        $public = InterfaceLinks::localized($route) || $request->routeIs('interface.ar.not-found');
         if ($urlLocale !== 'en') {
             abort_unless($this->languages->resolveInterface($urlLocale) === $urlLocale || $preview === $urlLocale, 404);
         }

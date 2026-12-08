@@ -9,7 +9,7 @@ final class LocalizedBrandHeaders
 {
     public static function callbacks(): array
     {
-        if (! in_array(app()->getLocale(), ['ps', 'ur', 'fa'], true)) {
+        if (! in_array(app()->getLocale(), ['ps', 'ur', 'fa', 'ar'], true)) {
             return [];
         }
 

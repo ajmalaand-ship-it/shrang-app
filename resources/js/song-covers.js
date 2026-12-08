@@ -15,6 +15,13 @@
         const button = node('button', text, 'sh-btn ' + (primary ? 'sh-btn--primary' : 'sh-btn--ghost')); button.type = 'submit';
         form.append(token, button); return form;
     }
+    function creditLabel(count, fallback = count) {
+        if (!labels.point_forms) return fallback;
+        const ending = count % 100;
+        const choice = count >= 100 && ending >= 3 ? ending : count;
+        const index = choice <= 2 ? choice : choice <= 10 ? 3 : choice < 100 ? 4 : 5;
+        return labels.point_forms[index].replace(':count', new Intl.NumberFormat('en-US').format(count));
+    }
     function render() {
         const img = root.querySelector('[data-selected-cover]');
         img.hidden = !state.current;
@@ -32,9 +39,10 @@
         const freeCover = root.querySelector('[data-free-cover]');
         freeCover.hidden = !state.can_make_free;
         freeCover.querySelector('button').textContent = freeRetry ? labels.new_cover : labels.make_free;
-        root.querySelectorAll('[data-new-cover]').forEach(button => {button.hidden = state.automatic_pending || freeRetry; button.disabled = state.active; const price = button.querySelector('[data-cover-button-cost]'); if(price) price.textContent=' · '+(state.cost===0?labels.free:labels.credit_amount.replace(':credits',state.cost));});
+        root.querySelectorAll('[data-new-cover]').forEach(button => {button.hidden = state.automatic_pending || freeRetry; button.disabled = state.active; const price = button.querySelector('[data-cover-button-cost]'); if(price) price.textContent=' · '+(state.cost===0?labels.free:labels.credit_amount.replace(':credits',creditLabel(state.cost)));});
         form.querySelector('[name=quoted_cost]').value = state.cost;
-        root.querySelector('[data-cover-price]').textContent = labels.price.replace(':credits', state.cost).replace(':balance', Math.max(0, state.spendable - state.cost));
+        root.querySelector('[data-cover-price]').textContent = labels.price.replace(':credits', creditLabel(state.cost))
+            .replace(':balance', creditLabel(Math.max(0, state.spendable - state.cost)));
         submit.disabled = state.active || state.spendable < state.cost;
         const candidate = root.querySelector('[data-cover-candidate]'); candidate.replaceChildren(); candidate.hidden = state.automatic_pending || !state.candidate;
         if (state.candidate) {

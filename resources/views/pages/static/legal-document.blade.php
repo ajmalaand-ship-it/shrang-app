@@ -3,10 +3,10 @@
     $sections = preg_split('/(?=^\d+\. )/m', trim($body));
     $intro = trim(array_shift($sections));
 @endphp
-<article class="sh-page-wrap sh-page-wrap--narrow sh-content-page" lang="{{ in_array(app()->getLocale(), ['ps', 'ur', 'fa'], true) ? app()->getLocale() : 'en' }}" dir="{{ in_array(app()->getLocale(), ['ps', 'ur', 'fa'], true) ? 'rtl' : 'ltr' }}">
+<article class="sh-page-wrap sh-page-wrap--narrow sh-content-page" lang="{{ in_array(app()->getLocale(), ['ps', 'ur', 'fa', 'ar'], true) ? app()->getLocale() : 'en' }}" dir="{{ in_array(app()->getLocale(), ['ps', 'ur', 'fa', 'ar'], true) ? 'rtl' : 'ltr' }}">
     <header class="sh-section sh-content-page__intro">
         <h1 class="sh-heading">{{ $title }}</h1>
-        @if(in_array(app()->getLocale(), ['ps', 'ur', 'fa'], true))
+        @if(in_array(app()->getLocale(), ['ps', 'ur', 'fa', 'ar'], true))
             <p class="sh-text-muted">{{ __('legal.translation_notice') }}</p>
         @endif
         <p class="sh-text-muted">{{ $updated }}</p>

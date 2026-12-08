@@ -52,8 +52,9 @@ Use:
 Use the [Pashto word list](docs/PASHTO_WORD_LIST.md) for Pashto interface copy.
 Use the [Urdu word list](docs/URDU_WORD_LIST.md) for Urdu interface copy.
 Use the [Dari word list](docs/DARI_WORD_LIST.md) for Dari interface copy.
+Use the [Arabic word list](docs/ARABIC_WORD_LIST.md) for Arabic interface copy.
 
-Write the product name in the language's own script. Use شرنګ in Pashto, شرنگ in Urdu and Dari/Farsi, and شرنغ when Arabic is translated. Keep Shrang on English and Hindi pages for now. On the Pashto, Urdu and Dari homepages, the search title includes the local name followed by “(Shrang)” once. Keep shrang.com, email addresses, and the reel watermark “Made with shrang.com” in English letters. Preserve the logo artwork.
+Write the product name in the language's own script. Use شرنګ in Pashto, شرنگ in Urdu and Dari/Farsi, and شرنغ in Arabic. Keep Shrang on English and Hindi pages for now. On the Pashto, Urdu, Dari and Arabic homepages, the search title includes the local name followed by “(Shrang)” once. Keep shrang.com, email addresses, and the reel watermark “Made with shrang.com” in English letters. Preserve the logo artwork.
 
 Every new function or wording change must also update the language files and, when needed, the help articles.
 

@@ -64,11 +64,11 @@
                     data-mode="song"
                     data-mode-label="{{ __('ui.create.song') }}"
                     data-mode-intent="{{ __('ui.create.intent_song') }}"
-                    data-mode-credit="{{ $songCost }} {{ __('ui.create.credits_unit') }}"
+                    data-mode-credit="{{ \App\Services\ArabicCount::points($songCost, 'ui.create.credits_unit') }}"
                     data-action-cost="{{ $songCost }}"
                     data-spendable-balance="{{ $songSpendable }}"
                     data-credit-eligible="{{ $songSpendable >= $songCost ? 'true' : 'false' }}"
-                    data-insufficient-description="{{ __('ui.create_messages.creating_a_song_requires_cost_credits_you', ['cost' => $songCost, 'balance' => $songSpendable]) }}"
+                    data-insufficient-description="{{ \App\Services\ArabicCount::label('ui.create_messages.creating_a_song_requires_cost_credits_you', ['cost' => $songCost, 'balance' => $songSpendable]) }}"
                     onclick="selectCreateModeFromCard(this)">
                 <span class="create-mode-card__icon">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" width="24" height="24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
@@ -79,7 +79,7 @@
                     <span class="create-mode-card__desc">{{ __('ui.create.song_desc') }}</span>
                 </span>
                 <span class="create-mode-card__side">
-                    <span class="create-credit-badge create-credit-badge--orange">{{ $songCost }} {{ __('ui.create.credits_unit') }}</span>
+                    <span class="create-credit-badge create-credit-badge--orange">{{ \App\Services\ArabicCount::points($songCost, 'ui.create.credits_unit') }}</span>
                     <span class="create-mode-card__arrow">{{ \App\Services\InterfaceFormat::navigationArrow(true) }}</span>
                 </span>
             </button>
@@ -89,11 +89,11 @@
                     data-mode="bed"
                     data-mode-label="{{ __('ui.create.bed') }}"
                     data-mode-intent="{{ __('ui.create.intent_bed') }}"
-                    data-mode-credit="{{ $bedCost }} {{ __('ui.create.credits_unit') }}"
+                    data-mode-credit="{{ \App\Services\ArabicCount::points($bedCost, 'ui.create.credits_unit') }}"
                     data-action-cost="{{ $bedCost }}"
                     data-spendable-balance="{{ $songSpendable }}"
                     data-credit-eligible="{{ $songSpendable >= $bedCost ? 'true' : 'false' }}"
-                    data-insufficient-description="{{ __('ui.create_messages.creating_background_music_requires_cost_credits_you', ['cost' => $bedCost, 'balance' => $songSpendable]) }}"
+                    data-insufficient-description="{{ \App\Services\ArabicCount::label('ui.create_messages.creating_background_music_requires_cost_credits_you', ['cost' => $bedCost, 'balance' => $songSpendable]) }}"
                     onclick="selectCreateModeFromCard(this)">
                 <span class="create-mode-card__icon">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" width="24" height="24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
@@ -104,7 +104,7 @@
                     <span class="create-mode-card__desc">{{ __('ui.create.bed_desc') }}</span>
                 </span>
                 <span class="create-mode-card__side">
-                    <span class="create-credit-badge create-credit-badge--amber">{{ $bedCost }} {{ __('ui.create.credits_unit') }}</span>
+                    <span class="create-credit-badge create-credit-badge--amber">{{ \App\Services\ArabicCount::points($bedCost, 'ui.create.credits_unit') }}</span>
                     <span class="create-mode-card__arrow">{{ \App\Services\InterfaceFormat::navigationArrow(true) }}</span>
                 </span>
             </button>
@@ -137,7 +137,7 @@
                 <strong id="create-summary-title">{{ __('ui.create.song') }}</strong>
                 <span id="create-summary-intent">{{ __('ui.create.intent_song') }}</span>
             </div>
-            <span class="create-credit-badge create-credit-badge--orange" id="create-summary-credit">{{ $songCost }} {{ __('ui.create.credits_unit') }}</span>
+            <span class="create-credit-badge create-credit-badge--orange" id="create-summary-credit">{{ \App\Services\ArabicCount::points($songCost, 'ui.create.credits_unit') }}</span>
         </div>
 
         {{-- CREATE SONG FORM --}}
@@ -237,10 +237,10 @@
 
 
 
-                <p class="sh-text-muted create-credit-balance">{{ __('ui.create_text_labels.your_balance') }} <strong>{{ $songSpendable }} {{ __('ui.home.credits_word') }}</strong></p>
+                <p class="sh-text-muted create-credit-balance">{{ __('ui.create_text_labels.your_balance') }} <strong>{{ \App\Services\ArabicCount::points($songSpendable, 'ui.home.credits_word') }}</strong></p>
                 <x-legal-acceptance />
 <button type="submit" class="sh-btn sh-btn--primary sh-btn--full create-submit-btn" @disabled(app(\App\Services\LegalSettings::class)->needsAcceptance(auth()->user()))>
-                    {{ __('ui.create.create_song_btn') }} <span class="sh-btn-badge">{{ $songCost }} {{ __('ui.create.credits_unit') }}</span>
+                    {{ __('ui.create.create_song_btn') }} <span class="sh-btn-badge">{{ \App\Services\ArabicCount::points($songCost, 'ui.create.credits_unit') }}</span>
                 </button>
                 <x-legal-creation-note />
             </form>
@@ -313,7 +313,7 @@
 
                 <x-legal-acceptance />
 <button type="submit" class="sh-btn sh-btn--primary sh-btn--full create-submit-btn" @disabled(app(\App\Services\LegalSettings::class)->needsAcceptance(auth()->user()))>
-                    {{ __('ui.create.generate_music_btn') }} <span class="sh-btn-badge">{{ $bedCost }} {{ __('ui.create.credits_unit') }}</span>
+                    {{ __('ui.create.generate_music_btn') }} <span class="sh-btn-badge">{{ \App\Services\ArabicCount::points($bedCost, 'ui.create.credits_unit') }}</span>
                 </button>
                 <x-legal-creation-note />
             </form>
@@ -371,7 +371,7 @@
 
             <dl class="studio-dialog__credit-summary">
                 <div><dt>{{ __('ui.studio_text_labels.cost') }}</dt><dd id="create-credit-dialog-cost"></dd></div>
-                <div><dt>{{ __('ui.credits.balance') }}</dt><dd>{{ $songSpendable }} {{ __('ui.home.credits_word') }}</dd></div>
+                <div><dt>{{ __('ui.credits.balance') }}</dt><dd>{{ \App\Services\ArabicCount::points($songSpendable, 'ui.home.credits_word') }}</dd></div>
             </dl>
 
             <div class="studio-dialog__actions">
@@ -575,6 +575,13 @@ function formatFileSize(bytes) {
         });
     }
 
+    const createPointForms = @js(\App\Services\ArabicCount::browserForms('points'));
+    function formatCreatePoints(cost, fallback) {
+        if (!createPointForms) return fallback;
+        const count = Number(cost);
+        const index = count <= 2 ? count : count <= 10 ? 3 : count < 100 ? 4 : 5;
+        return createPointForms[index].replace(':count', new Intl.NumberFormat('en-US').format(count));
+    }
     var createCreditDialogReturnFocus = null;
     window.openCreateCreditDialog = function(description, cost) {
         var backdrop = document.getElementById('create-credit-dialog-backdrop');
@@ -583,7 +590,7 @@ function formatFileSize(bytes) {
         var descriptionElement = document.getElementById('create-credit-dialog-description');
         var costElement = document.getElementById('create-credit-dialog-cost');
         if (descriptionElement) descriptionElement.textContent = description;
-        if (costElement) costElement.textContent = @js(__('ui.create_v2_text_labels.credit_count')).replace(':count', cost);
+        if (costElement) costElement.textContent = formatCreatePoints(cost, @js(__('ui.create_v2_text_labels.credit_count')).replace(':count', cost));
         createCreditDialogReturnFocus = document.activeElement;
         backdrop.hidden = false;
         document.body.classList.add('studio-dialog-open');
@@ -695,9 +702,9 @@ function formatFileSize(bytes) {
     }
 
     @if($errors->has('mood') || $errors->has('purpose') || $errors->has('description'))
-        selectCreateMode('bed', @json(__('ui.create.bed')), @json(__('ui.create.intent_bed')), @json($bedCost . ' ' . __('ui.create.credits_unit')));
+        selectCreateMode('bed', @json(__('ui.create.bed')), @json(__('ui.create.intent_bed')), @json(\App\Services\ArabicCount::points($bedCost, 'ui.create.credits_unit')));
     @elseif($errors->any())
-        selectCreateMode('song', @json(__('ui.create.song')), @json(__('ui.create.intent_song')), @json($songCost . ' ' . __('ui.create.credits_unit')));
+        selectCreateMode('song', @json(__('ui.create.song')), @json(__('ui.create.intent_song')), @json(\App\Services\ArabicCount::points($songCost, 'ui.create.credits_unit')));
     @endif
 })();
 </script>
@@ -712,11 +719,15 @@ document.addEventListener('DOMContentLoaded', function () {
     if (!language || !form || !card) return;
     function syncPrice() {
         const cost = prices[language.value], balance = Number(form.dataset.spendableBalance);
-        const label = cost + ' ' + @json(__('ui.create.credits_unit'));
+        const pointForms = @js(\App\Services\ArabicCount::browserForms('points'));
+        const pointLabel = amount => pointForms
+            ? pointForms[amount <= 2 ? amount : amount <= 10 ? 3 : amount < 100 ? 4 : 5].replace(':count', new Intl.NumberFormat('en-US').format(amount))
+            : String(amount);
+        const label = pointForms ? pointLabel(cost) : cost + ' ' + @json(__('ui.create.credits_unit'));
         form.dataset.actionCost = cost; form.dataset.songCost = cost;
         card.dataset.actionCost = cost; card.dataset.modeCredit = label;
         card.dataset.creditEligible = String(balance >= cost);
-        card.dataset.insufficientDescription = @js(__('ui.create_messages.creating_a_song_requires_cost_credits_you')).replace(':cost', cost).replace(':balance', balance);
+        card.dataset.insufficientDescription = @js(__('ui.create_messages.creating_a_song_requires_cost_credits_you')).replace(':cost', pointLabel(cost)).replace(':balance', pointLabel(balance));
         card.querySelector('.create-credit-badge').textContent = label;
         form.querySelectorAll('.sh-btn-badge').forEach(node => { node.textContent = label; });
         const summary = document.getElementById('create-summary-credit');

@@ -27,7 +27,7 @@ final class ReelDailyLimit
         $limit = $this->limit();
         $row = DB::table('reel_daily_usage')->where('user_id', $userId)->where('utc_day', $day)->lockForUpdate()->first();
         if ((int) ($row->used ?? 0) >= $limit) {
-            throw ValidationException::withMessages(['reel' => __('ui.pricing_live.reel_limit', ['limit' => $limit])]);
+            throw ValidationException::withMessages(['reel' => \App\Services\ArabicCount::label('ui.pricing_live.reel_limit', ['limit' => $limit])]);
         }
         if ($row) {
             DB::table('reel_daily_usage')->where('user_id', $userId)->where('utc_day', $day)->increment('used');

@@ -43,7 +43,7 @@
                 <div class="sh-text-muted">{{ $user->email }}</div>
                 <div style="display:flex;gap:0.5rem;margin-top:0.5rem;flex-wrap:wrap;">
                     <span class="sh-badge">{{ __('ui.account_role.'.$user->role) }}</span>
-                    <span class="sh-badge sh-badge--lang">{{ in_array(app()->getLocale(), ['ps', 'ur', 'fa'], true) ? (app(\App\Services\LanguageService::class)->generationLanguages()[$user->preferred_language]['english'] ?? __('ui.interface_language_labels.'.config('interface.locales.'.$user->preferred_language.'.label', 'english'))) : strtoupper($user->preferred_language) }}</span>
+                    <span class="sh-badge sh-badge--lang">{{ in_array(app()->getLocale(), ['ps', 'ur', 'fa', 'ar'], true) ? (app(\App\Services\LanguageService::class)->generationLanguages()[$user->preferred_language]['english'] ?? __('ui.interface_language_labels.'.config('interface.locales.'.$user->preferred_language.'.label', 'english'))) : strtoupper($user->preferred_language) }}</span>
                     <span class="sh-badge">{{ __('ui.account.member_since') }} {{ \App\Services\InterfaceFormat::date($user->created_at, 'M Y') }}</span>
                 </div>
             </div>

@@ -16,7 +16,7 @@
             <fieldset><legend>{{ __('ui.covers.style') }}</legend><div class="studio-song-covers__chips">@foreach(['painting','watercolor','illustration','photo_like','minimal','folk_art'] as $style)<label><input type="radio" name="style" value="{{ $style }}" @checked(($coverDefaults['style']??'painting')===$style)><span>{{ __('ui.covers.styles.'.$style) }}</span></label>@endforeach</div></fieldset>
             <fieldset><legend>{{ __('ui.covers.mood') }}</legend><div class="studio-song-covers__chips">@foreach(['warm','calm','sad','joyful','dramatic','night'] as $mood)<label><input type="radio" name="mood" value="{{ $mood }}" @checked(($coverDefaults['mood']??'warm')===$mood)><span>{{ __('ui.covers.moods.'.$mood) }}</span></label>@endforeach</div></fieldset>
             <label class="sh-label" for="new-cover-description">{{ __('ui.covers.describe') }}</label><input id="new-cover-description" class="sh-input" name="visual_direction" maxlength="500" value="{{ $coverDefaults['visual_direction']??'' }}" data-ph-sensitive>
-            <p>{{ __('ui.covers.keep_note') }}</p><p data-cover-price>{{ __('ui.covers.price',['credits'=>$coverNewCost,'balance'=>max(0,$coverSpendable-$coverNewCost)]) }}</p>
+            <p>{{ __('ui.covers.keep_note') }}</p><p data-cover-price>{{ \App\Services\ArabicCount::label('ui.covers.price', ['credits'=>$coverNewCost,'balance'=>max(0,$coverSpendable-$coverNewCost)]) }}</p>
             <button type="submit" class="sh-btn sh-btn--primary sh-btn--full" data-cover-submit @disabled($coverSpendable<$coverNewCost)>{{ __('ui.covers.make_new') }}</button>
         </form>
     </div>

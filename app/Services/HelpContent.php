@@ -140,7 +140,7 @@ final class HelpContent
 
     public function translatedMatches(string $query): array
     {
-        if (! in_array(app()->getLocale(), ['ps', 'ur', 'fa'], true)) {
+        if (! in_array(app()->getLocale(), ['ps', 'ur', 'fa', 'ar'], true)) {
             return [];
         }
 
@@ -154,12 +154,12 @@ final class HelpContent
 
     private function usesTranslatedFallback(HelpArticle $article): bool
     {
-        return in_array(app()->getLocale(), ['ps', 'ur', 'fa'], true) && $article->locale === 'en';
+        return in_array(app()->getLocale(), ['ps', 'ur', 'fa', 'ar'], true) && $article->locale === 'en';
     }
 
     public function html(string $body): string
     {
-        if (in_array(app()->getLocale(), ['ps', 'ur', 'fa'], true)) {
+        if (in_array(app()->getLocale(), ['ps', 'ur', 'fa', 'ar'], true)) {
             $body = str_replace('](/privacy)', ']('.InterfaceLinks::route('privacy', absolute: false).')', $body);
         }
 
@@ -172,20 +172,41 @@ final class HelpContent
         ]);
         if (preg_match('/\{\{[a-z0-9_]+\}\}/', $body)) {
             $pricing = app(PricingService::class)->context();
+            // Already published articles may still use the original token with a separate unit.
+            $body = str_replace([
+                '{{reel_cost}} credits', '{{reel_cost}} کریډیټ', '{{reel_cost}} کریڈٹس',
+                '{{reel_cost}} کریدیت', '{{reel_cost}}',
+            ], '{{reel_price}}', $body);
+            $reelPrice = $pricing['credit_cost_reel'] === 0
+                ? __('ui.pricing_live.free')
+                : ArabicCount::label('ui.pricing_live.credits', ['credits' => $pricing['credit_cost_reel']]);
             $retention = app(FileRetention::class)->options();
             $words = app(AdminSettingsService::class)->lyricWordLimits();
             $values = [
                 '{{song_30}}' => $pricing['credit_cost_song_30'], '{{song_60}}' => $pricing['credit_cost_song_60'],
                 '{{song_180}}' => $pricing['credit_cost_song_180'], '{{bed_music}}' => $pricing['credit_cost_bed'],
-                '{{new_cover}}' => $pricing['credit_cost_cover_new'], '{{reel_cost}}' => $pricing['credit_cost_reel'], '{{reels_per_day}}' => $pricing['reel_daily_limit'],
+                '{{new_cover}}' => $pricing['credit_cost_cover_new'], '{{reel_price}}' => $reelPrice, '{{reels_per_day}}' => $pricing['reel_daily_limit'],
                 '{{signup_bonus}}' => $pricing['free_tier_bonus'], '{{keep_days}}' => $retention['keep_days'],
                 '{{reminder_days}}' => $retention['reminder_days'],
                 '{{words_30}}' => $words[30], '{{words_60}}' => $words[60], '{{words_180}}' => $words[180],
             ];
+            if (app()->isLocale('ar')) {
+                $units = [
+                    'song_30' => 'points', 'song_60' => 'points', 'song_180' => 'points',
+                    'bed_music' => 'points', 'new_cover' => 'points',
+                    'reels_per_day' => 'reels', 'signup_bonus' => 'free_points_object',
+                    'keep_days' => 'days', 'reminder_days' => 'days',
+                    'words_30' => 'words', 'words_60' => 'words', 'words_180' => 'words',
+                ];
+                foreach ($units as $token => $unit) {
+                    $key = '{{'.$token.'}}';
+                    $values[$key] = ArabicCount::phrase($unit, (int) $values[$key]);
+                }
+            }
             if (str_contains($body, '{{packages}}')) {
                 $values['{{packages}}'] = CreditPackage::where('is_active', true)->orderBy('sort_order')->orderBy('id')->get()
-                    ->map(fn (CreditPackage $package) => '- '.(in_array(app()->getLocale(), ['ur', 'fa'], true)
-                        ? __('help.package_price', [
+                    ->map(fn (CreditPackage $package) => '- '.(in_array(app()->getLocale(), ['ur', 'fa', 'ar'], true)
+                        ? \App\Services\ArabicCount::label('help.package_price', [
                             'credits' => InterfaceFormat::number($package->credits),
                             'price' => InterfaceFormat::price($package->price_cents, $package->currency),
                         ])

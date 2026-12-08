@@ -30,7 +30,7 @@ class PaymentService
                     'currency' => strtolower($package->currency ?? 'usd'),
                     'unit_amount' => $package->price_cents,
                     'product_data' => [
-                        'name' => __('pages.checkout.line_item', ['package' => $package->name, 'credits' => number_format($package->credits)]),
+                        'name' => \App\Services\ArabicCount::label('pages.checkout.line_item', ['package' => app()->isLocale('ar') ? $package->displayName() : $package->name, 'credits' => number_format($package->credits)]),
                         'description' => __('pages.checkout.description'),
                     ],
                 ],

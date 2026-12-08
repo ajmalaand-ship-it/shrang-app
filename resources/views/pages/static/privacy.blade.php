@@ -8,7 +8,7 @@
     <div style="margin-bottom:2rem;">
         <h1 class="sh-heading">{{ __('pages.privacy_labels.privacy_policy') }}</h1>
     </div>
-    @if(in_array(app()->getLocale(), ['ps', 'ur', 'fa'], true))
+    @if(in_array(app()->getLocale(), ['ps', 'ur', 'fa', 'ar'], true))
         <p class="sh-text-muted">{{ __('legal.translation_notice') }}</p>
     @endif
 
