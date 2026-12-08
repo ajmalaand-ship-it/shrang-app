@@ -1,17 +1,16 @@
 @php $previewLocale = request()->user()?->isAdmin() ? session('interface_preview') : null; @endphp
 @if(is_string($previewLocale) && array_key_exists($previewLocale, config('interface.locales')))
     @php
-        $previewLabel = match ($previewLocale) {
-            'fa', 'ar', 'hi' => __('interface_admin.previewing', [], $previewLocale),
-            'ur' => __('interface_admin.urdu_preview', [], 'ur'),
-            default => __('interface_admin.previewing', ['language' => __('interface_admin.languages.'.$previewLocale, [], 'en')], 'en'),
-        };
+        $previewProfile = \App\Services\LanguageService::interfaceProfile($previewLocale);
+        $previewLanguage = ($previewProfile['preview_in_english'] ?? false) ? 'en' : $previewLocale;
+        $previewLabel = __($previewProfile['preview_key'] ?? 'interface_admin.previewing',
+            ['language' => $previewProfile['admin_name'] ?? $previewProfile['name']], $previewLanguage);
     @endphp
-    <aside class="sh-interface-preview" dir="{{ in_array($previewLocale, ['ur', 'fa', 'ar'], true) ? 'rtl' : 'ltr' }}">
+    <aside class="sh-interface-preview" dir="{{ $previewProfile['direction'] }}">
         <span>{{ $previewLabel }}</span>
         <form method="post" action="{{ route('admin.interface-languages.stop') }}">
             @csrf
-            <button type="submit" class="sh-btn sh-btn--ghost">{{ __('interface_admin.exit', [], in_array($previewLocale, ['ur', 'fa', 'ar', 'hi'], true) ? $previewLocale : 'en') }}</button>
+            <button type="submit" class="sh-btn sh-btn--ghost">{{ __('interface_admin.exit', [], $previewLanguage) }}</button>
         </form>
     </aside>
 @endif

@@ -13,7 +13,7 @@
 @php [, $interfacePage] = \App\Services\InterfaceLinks::split(request()->route()?->getName()); @endphp
 @if($alternates && $interfacePage !== 'home')
     <meta name="description" content="{{ __('seo.descriptions.'.str_replace('.', '_', $interfacePage), [
-        'title' => isset($article) && in_array(app()->getLocale(), ['ps', 'ur', 'fa', 'ar', 'hi'], true) ? app(\App\Services\HelpContent::class)->articleTitle($article) : ($article->title ?? $clip->public_display_title ?? ''),
+        'title' => isset($article) && \App\Services\LanguageService::usesTranslatedInterface() ? app(\App\Services\HelpContent::class)->articleTitle($article) : ($article->title ?? $clip->public_display_title ?? ''),
         'topic' => $topic->title ?? '',
     ]) }}">
 @endif

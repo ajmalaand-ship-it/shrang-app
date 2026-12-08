@@ -79,7 +79,7 @@ final class SendClipExpiryReminder implements ShouldQueue, ShouldBeUnique
 
             return [
                 'email' => $owner->email, 'locale' => $locale, 'name' => $owner->name, 'titles' => $clips->pluck('display_title')->all(),
-                'date' => \App\Services\InterfaceFormat::date(Carbon::parse($date), in_array($locale, ['ps', 'ur'], true) ? 'j F Y' : 'F j, Y', $locale), 'keepDays' => (int) $options['keep_days'],
+                'date' => \App\Services\InterfaceFormat::date(Carbon::parse($date), (\App\Services\LanguageService::interfaceProfile($locale)['date'] === 'day_first') ? 'j F Y' : 'F j, Y', $locale), 'keepDays' => (int) $options['keep_days'],
                 'reminderDays' => (int) $options['reminder_days'],
             ];
         });

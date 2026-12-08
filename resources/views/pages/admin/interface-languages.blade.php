@@ -4,7 +4,7 @@
     <div class="admin-interface-languages sh-card">
         @foreach(config('interface.locales') as $code => $language)
             @php
-                $name = __('interface_admin.languages.'.$code);
+                $name = $language['admin_name'] ?? $language['name'];
                 $isEnabled = isset($enabled[$code]);
             @endphp
             <section class="admin-interface-languages__row">

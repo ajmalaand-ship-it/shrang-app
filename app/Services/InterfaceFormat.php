@@ -10,11 +10,11 @@ final class InterfaceFormat
 {
     public static function number(int|float $value, int $decimals = 0): string
     {
-        if (in_array(app()->getLocale(), ['en', 'ps', 'ur', 'fa', 'ar', 'hi'], true) || ! class_exists(NumberFormatter::class)) {
+        if (config('interface.locales.'.app()->getLocale().'.number') === 'en_US' || ! class_exists(NumberFormatter::class)) {
             return number_format($value, $decimals);
         }
 
-        $formatter = new NumberFormatter(app()->getLocale(), NumberFormatter::DECIMAL);
+        $formatter = new NumberFormatter(config('interface.locales.'.app()->getLocale().'.number', app()->getLocale()), NumberFormatter::DECIMAL);
         $formatter->setAttribute(NumberFormatter::MIN_FRACTION_DIGITS, $decimals);
         $formatter->setAttribute(NumberFormatter::MAX_FRACTION_DIGITS, $decimals);
 
@@ -24,7 +24,7 @@ final class InterfaceFormat
     public static function price(int $cents, string $currency): string
     {
         if (app()->getLocale() !== 'en' && class_exists(NumberFormatter::class)) {
-            $formatter = new NumberFormatter(in_array(app()->getLocale(), ['ps', 'ur', 'fa', 'ar', 'hi'], true) ? 'en_US' : app()->getLocale(), NumberFormatter::CURRENCY);
+            $formatter = new NumberFormatter(config('interface.locales.'.app()->getLocale().'.number', app()->getLocale()), NumberFormatter::CURRENCY);
             if ($amount = $formatter->formatCurrency($cents / 100, strtoupper($currency))) {
                 return $amount;
             }
@@ -36,14 +36,18 @@ final class InterfaceFormat
     public static function date(CarbonInterface $date, string $pattern, ?string $locale = null): string
     {
         $locale ??= app()->getLocale();
-        if (in_array($locale, ['fa', 'ar', 'hi'], true)) {
+        $format = LanguageService::interfaceProfile($locale)['date'];
+        if (is_array($format)) {
+            $pattern = $format[in_array($pattern, ['F Y', 'M Y'], true) ? 'month' : 'day'];
+        }
+        if ($format === 'months') {
             $months = __('dates.months', [], $locale);
             $monthAndYear = $months[$date->month - 1].' '.$date->year;
 
             return in_array($pattern, ['F Y', 'M Y'], true) ? $monthAndYear : $date->day.' '.$monthAndYear;
         }
 
-        if (in_array($locale, ['ps', 'ur'], true) && in_array($pattern, ['M j, Y', 'd M Y'], true)) {
+        if ($format === 'day_first' && in_array($pattern, ['M j, Y', 'd M Y'], true)) {
             $pattern = 'j F Y';
         }
 

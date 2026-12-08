@@ -1,0 +1,32 @@
+<?php
+
+return [
+    'title' => 'Canciones de usuarios',
+    'all' => 'Todas',
+    'reported' => 'Con reportes (:count)',
+    'manage_reports' => 'Revisar reportes',
+    'all_languages' => 'Todos los idiomas',
+    'all_types' => 'Todos los tipos',
+    'language' => 'Idioma',
+    'type' => 'Tipo',
+    'search' => 'Buscar por usuario o letra',
+    'filter' => 'Filtrar',
+    'unavailable' => '—',
+    'no_lyrics' => 'Letra no disponible',
+    'empty' => 'No hay trabajos que coincidan con estos filtros.',
+    'seconds' => ':count s',
+    'minutes' => ':count min',
+    'original_lyrics' => 'Letra original',
+    'job_details' => 'Abrir los detalles del trabajo',
+    'play' => 'Reproducir vista previa',
+    'close_preview' => 'Cerrar la vista previa',
+    'types' => ['song' => 'Canción', 'bed' => 'Música de fondo', 'cover' => 'Portada', 'reel' => 'Reel'],
+    'statuses' => ['done' => 'Terminado', 'failed' => 'Fallido', 'pending' => 'En espera', 'running' => 'En proceso', 'cancelled' => 'Cancelado'],
+    'reasons' => [
+        'refused' => 'Se rechazó la solicitud.',
+        'timeout' => 'El proceso tardó demasiado.',
+        'busy' => 'El servicio no estaba disponible.',
+        'output' => 'El proceso no devolvió un resultado que se pudiera usar.',
+        'failed' => 'No se pudo completar el proceso.',
+    ],
+];

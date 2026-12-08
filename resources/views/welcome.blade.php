@@ -36,11 +36,11 @@
             <p class="home-section__label">{{ __('pages.home.hero_eyebrow') }}</p>
             <h1 class="home-hero__headline-en">{{ __('pages.home.hero_headline') }}</h1>
             <div class="home-hero__languages">
-                @foreach($highlightedLanguages as $code => $language)
+                @foreach($heroLanguages as $code => $language)
                     <a href="{{ route('create', ['lang' => $code]) }}"><bdi lang="{{ str_replace('_', '-', $code) }}" dir="{{ app(\App\Services\LanguageService::class)->getDirection($code)->value }}">{{ $language['native'] }}</bdi>@if(($isRtl ?? false) && $language['native'] !== $language['english']) / <bdi>{{ $language['english'] }}</bdi>@endif</a>
                 @endforeach
                 @if($moreLanguages)
-                    <a href="#song-languages">{{ __('pages.home.more_languages', ['count' => count($moreLanguages)]) }}</a>
+                    <a href="#song-languages">{{ __('pages.home.more_languages', ['count' => $languageCount - count($heroLanguages)]) }}</a>
                 @endif
             </div>
             <p class="home-hero__sub">{{ \App\Services\ArabicCount::label('pages.home.hero_sub', ['count' => $languageCount]) }}</p>

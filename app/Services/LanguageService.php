@@ -19,6 +19,18 @@ class LanguageService
     /*
      * Interface languages stay separate from music-generation languages.
      */
+    public static function interfaceProfile(?string $locale = null): array
+    {
+        return config('interface.locales.'.($locale ?? app()->getLocale()), config('interface.locales.en'));
+    }
+
+    public static function usesTranslatedInterface(?string $locale = null): bool
+    {
+        $locale ??= app()->getLocale();
+
+        return $locale !== 'en' && array_key_exists($locale, config('interface.locales'));
+    }
+
     public function interfaceLocales(): array
     {
         return array_intersect_key(config('interface.locales'), ['en' => true] + $this->enabledInterfaceSettings());
@@ -92,7 +104,7 @@ class LanguageService
 
     public function getDirection(string $code): ScriptDirection
     {
-        return ($this->isRtl($code) || config('interface.locales.'.$code.'.rtl', false))
+        return (config('interface.locales.'.$code.'.direction') ?? ($this->isRtl($code) ? 'rtl' : 'ltr')) === 'rtl'
             ? ScriptDirection::Rtl
             : ScriptDirection::Ltr;
     }

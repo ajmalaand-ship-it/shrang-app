@@ -38,7 +38,7 @@ final class WorldHomepageTest extends TestCase
 
         $this->withSession(['locale' => 'ps'])->get('/')->assertOk()
             ->assertSee('lang="en" dir="ltr"', false)
-            ->assertSeeInOrder(['AI music studio for everyone', 'Turn your words into songs — in your language.', 'پښتو', 'دری', 'اردو', 'العربية', 'हिन्दी', 'English', '+ '.($languageCount - 6).' more'])
+            ->assertSeeInOrder(['AI music studio for everyone', 'Turn your words into songs — in your language.', 'English', 'پښتو', 'دری', 'اردو', 'العربية', 'हिन्दी', '+ '.($languageCount - 6).' more'])
             ->assertSee("<title>Shrang — AI Song Maker in $languageCount Languages</title>", false)
             ->assertSee('<meta name="description" content="Turn poems and lyrics into finished songs with covers and reels. Write your own words or let Shrang write them — in '.$languageCount.' languages.">', false)
             ->assertSee("Paste a poem, write your own lyrics, or let Shrang write them for you. Get a finished song with a cover and a ready-to-post reel — in $languageCount languages, in minutes.")

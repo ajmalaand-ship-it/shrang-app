@@ -36,7 +36,7 @@ final class CheckLanguage extends Command
                 $issues++;
             }
             foreach (array_intersect_key($source, $target) as $key => $english) {
-                if ($locale !== 'en' && $target[$key] === $english && ! InterfaceCatalogue::allowsIdentical($group, $key)) {
+                if ($locale !== 'en' && $target[$key] === $english && ! InterfaceCatalogue::allowsIdentical($group, $key, $locale)) {
                     $this->line("Same as English: {$group}.{$key}");
                     $issues++;
                 }

@@ -13,8 +13,9 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="google-site-verification" content="nqSEyOMBTJZYxW6itl0sSyXmPOgVwLKwpu-CnUx9QQw">
     @include('components.interface-alternates')
-    @include('components.urdu-font')
-    @include('components.hindi-font')
+    @include('components.interface-font')
+    @include('components.urdu-font', ['interfaceFontLoaded' => true])
+    @include('components.hindi-font', ['interfaceFontLoaded' => true])
     @if(! \App\Services\InterfaceLinks::localized(\App\Services\InterfaceLinks::split(request()->route()?->getName())[1]) && ! request()->attributes->get('interface_preview'))
     <link rel="canonical" href="{{ url()->current() }}">
     @endif

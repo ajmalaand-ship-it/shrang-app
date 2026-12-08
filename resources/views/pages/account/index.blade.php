@@ -43,8 +43,14 @@
                 <div class="sh-text-muted">{{ $user->email }}</div>
                 <div style="display:flex;gap:0.5rem;margin-top:0.5rem;flex-wrap:wrap;">
                     <span class="sh-badge">{{ __('ui.account_role.'.$user->role) }}</span>
-                    <span class="sh-badge sh-badge--lang">{{ in_array(app()->getLocale(), ['ps', 'ur', 'fa', 'ar', 'hi'], true) ? (app(\App\Services\LanguageService::class)->generationLanguages()[$user->preferred_language]['english'] ?? __('ui.interface_language_labels.'.config('interface.locales.'.$user->preferred_language.'.label', 'english'))) : strtoupper($user->preferred_language) }}</span>
-                    <span class="sh-badge">{{ __('ui.account.member_since') }} {{ \App\Services\InterfaceFormat::date($user->created_at, 'M Y') }}</span>
+                    <span class="sh-badge sh-badge--lang">{{ \App\Services\LanguageService::usesTranslatedInterface() ? (app(\App\Services\LanguageService::class)->generationLanguages()[$user->preferred_language]['english'] ?? \App\Services\LanguageService::interfaceProfile($user->preferred_language)['name']) : strtoupper($user->preferred_language) }}</span>
+                    @php
+                        $membershipDate = \App\Services\InterfaceFormat::date($user->created_at, 'M Y');
+                    @endphp
+                    <span class="sh-badge">
+                        {{ \Illuminate\Support\Facades\Lang::hasForLocale('dates.member_since', app()->getLocale())
+                            ? __('dates.member_since', ['date' => $membershipDate])
+                            : __('ui.account.member_since').' '.$membershipDate }}</span>
                 </div>
             </div>
             <div style="text-align:center;">
@@ -88,7 +94,7 @@
                     <label class="sh-label">{{ __('ui.account_text_labels.app_language') }}</label>
                     <select data-shrang-select hidden tabindex="-1" aria-hidden="true" name="preferred_language" class="sh-select">
                         @foreach(app(\App\Services\LanguageService::class)->interfaceLocales() as $code => $language)
-                            <option value="{{ $code }}" @selected($code === $user->preferred_language || ($code === 'fa' && in_array($user->preferred_language, ['fa_af', 'fa_ir'], true)))>{{ $code === 'fa' ? __('ui.interface_language_labels.dari', [], 'fa') : __('ui.interface_language_labels.'.($language['account'] ?? $language['label'])) }}</option>
+                            <option value="{{ $code }}" @selected($code === $user->preferred_language || ($code === 'fa' && in_array($user->preferred_language, ['fa_af', 'fa_ir'], true)))>{{ $language['account_name'] ?? $language['name'] }}</option>
                         @endforeach
                     </select>
                     <span class="sh-field-help">{{ __('pages.account.the_language_used_for_the_shrang_interface') }}</span>

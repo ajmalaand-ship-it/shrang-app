@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="{{ in_array(app()->getLocale(), ['ps', 'ur', 'fa', 'ar', 'hi'], true) ? app()->getLocale() : 'en' }}"@if(in_array(app()->getLocale(), ['ps', 'ur', 'fa', 'ar'], true)) dir="rtl"@elseif(app()->isLocale('hi')) dir="ltr"@endif>
+<html lang="{{ \App\Services\LanguageService::usesTranslatedInterface() ? app()->getLocale() : 'en' }}"@if(\App\Services\LanguageService::usesTranslatedInterface()) dir="{{ \App\Services\LanguageService::interfaceProfile()['direction'] }}"@endif>
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -13,7 +13,7 @@
             }
         </style>
     @endif
-    <title>{{ in_array(app()->getLocale(), ['ps', 'ur', 'fa', 'ar', 'hi'], true) ? (isset($subjectKey) ? \App\Services\ArabicCount::label($subjectKey, $subjectParameters ?? []) : ($subjectLine ?? __('ui.home.brand'))) : ($subjectLine ?? 'Shrang') }}</title>
+    <title>{{ \App\Services\LanguageService::usesTranslatedInterface() ? (isset($subjectKey) ? \App\Services\ArabicCount::label($subjectKey, $subjectParameters ?? []) : ($subjectLine ?? __('ui.home.brand'))) : ($subjectLine ?? 'Shrang') }}</title>
 </head>
 <body style="margin:0;padding:0;background:#171310;color:#2a211c;font-family:{{ app()->isLocale('hi') ? 'Inter, Noto Sans Devanagari, Mangal, Arial, Helvetica, sans-serif' : 'Arial,Helvetica,sans-serif' }};">
 <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#171310;padding:32px 12px;">
@@ -27,7 +27,7 @@
                     </td>
                 </tr>
                 <tr>
-                    <td @if(in_array(app()->getLocale(), ['ps', 'ur', 'fa', 'ar'], true))dir="rtl" align="right"@endif style="background:#ffffff;border-radius:12px;padding:34px 32px;">
+                    <td @if(\App\Services\LanguageService::interfaceProfile()['direction'] === 'rtl')dir="rtl" align="right"@endif style="background:#ffffff;border-radius:12px;padding:34px 32px;">
                         @yield('content')
 
                         @isset($actionUrl)

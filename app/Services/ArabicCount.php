@@ -57,7 +57,7 @@ final class ArabicCount
 
     public static function label(string $key, array $parameters): string
     {
-        if (app()->isLocale('ar')) {
+        if (LanguageService::interfaceProfile()['plural'] === 'arabic') {
             foreach (self::PARAMETERS[$key] ?? [] as $name => $unit) {
                 $count = str_replace(',', '', (string) ($parameters[$name] ?? ''));
                 if (ctype_digit($count)) {
@@ -66,7 +66,7 @@ final class ArabicCount
             }
         }
 
-        if (app()->isLocale('ar') && $key === 'pages.pricing.free_songs') {
+        if (LanguageService::interfaceProfile()['plural'] === 'arabic' && $key === 'pages.pricing.free_songs') {
             $songs = (int) $parameters['songs'];
             $parameters['songs'] = number_format($songs);
 
@@ -78,7 +78,7 @@ final class ArabicCount
 
     public static function points(?int $count, string $fallbackLabel, bool $group = false): string
     {
-        if (app()->isLocale('ar')) {
+        if (LanguageService::interfaceProfile()['plural'] === 'arabic') {
             return $count === null ? '—' : self::phrase('points', $count);
         }
 
@@ -87,7 +87,7 @@ final class ArabicCount
 
     public static function choice(string $key, int $count, array $parameters = []): string
     {
-        if (app()->isLocale('ar')) {
+        if (LanguageService::interfaceProfile()['plural'] === 'arabic') {
             $parameters['count'] = number_format($count);
             $count = self::pluralCount($count);
         }
@@ -105,7 +105,7 @@ final class ArabicCount
 
     public static function browserForms(string $unit): ?array
     {
-        if (! app()->isLocale('ar')) {
+        if (LanguageService::interfaceProfile()['plural'] !== 'arabic') {
             return null;
         }
 

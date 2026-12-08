@@ -60,6 +60,35 @@ final class InterfaceLanguagesTest extends TestCase
         $this->get('/ps')->assertNotFound();
     }
 
+    public function test_spanish_is_private_in_preview_and_uses_its_profile(): void
+    {
+        $this->get('/es')->assertNotFound();
+        $this->get('/es/pricing')->assertNotFound();
+        $this->get('/sitemap.xml')->assertDontSee('/es/');
+        $admin = User::factory()->create(['is_active' => true, 'role' => 'admin']);
+        $this->actingAs($admin)->post('/admin/languages/es/preview')->assertRedirect('/es');
+        $this->get('/es')->assertOk()->assertHeader('X-Robots-Tag', 'noindex, nofollow')
+            ->assertSee('lang="es" dir="ltr"', false)
+            ->assertSee('Tus palabras, hechas canción.')
+            ->assertDontSee('hreflang=');
+        $this->get('/es/about')->assertOk()->assertSee('el alegre tintineo de pulseras y tobilleras');
+        $this->get('/es/pricing')->assertOk()->assertSee('2 canciones de 60 segundos (8 créditos por canción)');
+        $this->get('/admin/languages')->assertOk()->assertSee('>Spanish</h2>', false);
+        $this->get('/es/no-existe')->assertNotFound()->assertSee('No encontramos la página');
+        $create = $this->get('/create')->assertOk()->assertSee('data-language="es"', false)
+            ->assertSee('Pega o escribe tu poema en español.')
+            ->assertSee('Estilos para canciones en español');
+        $this->assertMatchesRegularExpression('/id="create-v2-selected-english"\s+hidden/', $create->getContent());
+        $this->assertSame('Un arreglo pop para tu canción.', __('style_descriptions.pop'));
+        $this->assertSame('Un arreglo de balada para tu canción.', __('style_descriptions.ballad'));
+        $this->get('/es')->assertSeeInOrder(['Tus palabras, hechas canción.', 'Español', 'پښتو']);
+        $date = \Carbon\CarbonImmutable::parse('2027-03-07');
+        $this->assertSame('7 de marzo de 2027', \App\Services\InterfaceFormat::date($date, 'M j, Y'));
+        $this->assertSame('1,000', \App\Services\InterfaceFormat::number(1000));
+        $this->assertSame('$2.99', \App\Services\InterfaceFormat::price(299, 'USD'));
+        $this->assertArrayNotHasKey('es', app(LanguageService::class)->interfaceLocales());
+    }
+
     public function test_menu_switch_preserves_page_and_query_and_seo_is_reciprocal(): void
     {
         app(LanguageService::class)->setInterfaceEnabled('ps', true);

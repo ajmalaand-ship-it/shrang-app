@@ -4,8 +4,12 @@ namespace App\Services;
 
 final class InterfaceCatalogue
 {
-    public static function allowsIdentical(string $group, string $key): bool
+    public static function allowsIdentical(string $group, string $key, ?string $locale = null): bool
     {
+        if (in_array($group.'.'.$key, config('interface.locales.'.$locale.'.matching_terms', []), true)) {
+            return true;
+        }
+
         if ($group === 'seo') {
             return in_array($key, ['title_formats.title_shrang', 'title_formats.title_shrang_2'], true);
         }

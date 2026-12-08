@@ -22,7 +22,7 @@ final class InterfaceLanguageController
                 $target = $catalogue($code, $group);
                 $total += count($source);
                 foreach ($source as $key => $text) {
-                    $translated += isset($target[$key]) && ($code === 'en' || $target[$key] !== $text || InterfaceCatalogue::allowsIdentical($group, $key));
+                    $translated += isset($target[$key]) && ($code === 'en' || $target[$key] !== $text || InterfaceCatalogue::allowsIdentical($group, $key, $code));
                 }
             }
             $coverage[$code] = intdiv(100 * $translated, $total);

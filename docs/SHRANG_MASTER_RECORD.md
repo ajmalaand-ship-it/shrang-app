@@ -2,11 +2,29 @@
 
 **Purpose:** The current factual record of Shrang development and operation.
 
-**Last updated:** 2026-12-08 UTC (public sitemap parity).
+**Last updated:** 2026-12-08 UTC (complete Spanish interface and shared language profiles).
 
 **Verified baseline before Step 13:** `0283a51d679d7e265688ddc0e80cd33295e08ee6`. The Step 13 completion commit contains the changes reviewed below.
 
 **Verified baseline before the Urdu save point:** `ea4e67525ea88a231610eeb3216fc471d667f08d` (complete Pashto save point).
+
+## 2026-12-08 UTC — Complete Spanish interface and shared language profiles
+
+Ajmal approved the final Spanish wording and one local commit. Spanish uses the approved homepage headline, the 60-second pricing sentence, feminine visibility wording in Studio, and lowercase language names in sentences. Music style names and descriptions follow the Spanish word list. Admin displays Spanish in English. Create hides identical native and translated names in every locale. Each homepage puts its own language first in the row beneath the heading.
+
+The package covers the Spanish Admin preview and the shared language profiles described below. The isolated build started at `9ade8d2f3530fd9aaa05d51b8d928c7f9aa12cdb`. The full suite passed 1,317 tests and 19,023 assertions. Core smoke passed 76 checks. Chromium verified the updated Spanish homepage, Pricing and Create at 390 and 1440 px. The approved music-prompt fixtures match the starting commit byte for byte.
+
+The package is live. Public Spanish URLs returned 404 and the enabled interfaces matched their starting values. No paid calls, production setting changes, migrations, push or Product Gate closure. Evidence is in `/home/shrang/worktree-evidence/spanish-final-20261208`.
+
+## 2026-12-08 UTC — Spanish Admin preview and interface language profiles
+
+Ajmal requested a Spanish interface at `/es`, off for the public. Spanish uses neutral language, Inter, left-to-right text, Western number formatting and dates such as 7 de marzo de 2027. The native menu label is Español and the brand remains Shrang. The Spanish word list records the approved copy, including the translation notice for Terms and Privacy.
+
+The interface profiles in `config/interface.php` carry the native name, direction, font, number and date format, plural mode, brand and relevant display defaults. Routes, the language menu, Admin preview and shared locale handling use these entries. Song-language support remains separate. Instructions for adding a profile and catalogue are in `docs/INTERFACE_LANGUAGE_PROFILES.md`.
+
+Spanish matches all 1,324 English UI, page and SEO entries with zero missing keys or broken placeholders. It includes all 26 Help articles and seven topics, helper text, all eight transactional emails, authentication and form copy, full Terms and Privacy and errors. The isolated array-mail and route checks passed 303 assertions. Chromium checked 140 states at 390 and 1440 px, including all six Create steps, all Help articles, the assistant and menus. The approved music-prompt fixtures match the starting commit byte for byte.
+
+The isolated build began at `9ade8d2f3530fd9aaa05d51b8d928c7f9aa12cdb`. The full suite passed 1,317 tests and 19,013 assertions. Core smoke passed 76 checks. The live package is available in Admin preview. Public Spanish routes returned 404, Spanish is absent from the sitemap, and the enabled locale list matched before and after. Both workers restarted on new active processes. Authenticated Spanish preview, test emails and the 500 template were checked in isolation. No paid calls, production setting changes, migrations, commit, push or Product Gate closure. Evidence is in `/home/shrang/worktree-evidence/spanish-interface-20261208`.
 
 ## 2026-12-08 UTC — Public sitemap parity
 

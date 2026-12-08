@@ -9,11 +9,11 @@ final class LocalizedBrandHeaders
 {
     public static function callbacks(): array
     {
-        if (! in_array(app()->getLocale(), ['ps', 'ur', 'fa', 'ar', 'hi'], true)) {
+        if (! \App\Services\LanguageService::usesTranslatedInterface()) {
             return [];
         }
 
-        $brand = __('ui.home.brand');
+        $brand = \App\Services\LanguageService::interfaceProfile()['brand'];
         $support = __('ui.nav.support');
 
         return [static function (Email $email) use ($brand, $support): void {

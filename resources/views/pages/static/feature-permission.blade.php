@@ -1,5 +1,9 @@
 <!doctype html>
-<html lang="{{ in_array(app()->getLocale(), ['ur', 'fa', 'ar', 'hi'], true) ? app()->getLocale() : 'en' }}"@if(in_array(app()->getLocale(), ['ur', 'fa', 'ar'], true)) dir="rtl"@elseif(app()->isLocale('hi')) dir="ltr"@endif>
+@php
+    $permissionLocale = \App\Services\LanguageService::interfaceProfile()['permission_document'] ?? app()->getLocale();
+    $permissionDirection = \App\Services\LanguageService::interfaceProfile($permissionLocale)['direction'];
+@endphp
+<html lang="{{ $permissionLocale }}"@if($permissionLocale !== 'en') dir="{{ $permissionDirection }}"@endif>
 <head>
     <meta charset="utf-8">
     @include('components.urdu-font')

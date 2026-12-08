@@ -249,8 +249,8 @@ function initCreateV2(root) {
         root.querySelector('#create-v2-page-title').textContent = isBed ? root.dataset.backgroundMusic : root.dataset.createSong;
         updateCost(); persist();
     }
-    const formatNumber = ['ur', 'fa', 'ar', 'hi'].includes(document.documentElement.lang)
-        ? new Intl.NumberFormat('en-US').format : String;
+    const formatNumber = root.dataset.numberLocale
+        ? new Intl.NumberFormat(root.dataset.numberLocale).format : String;
     const arabicCounts = JSON.parse(root.dataset.arabicCounts || 'null');
     function arabicCount(forms, count) {
         const ending = count % 100;
@@ -261,7 +261,7 @@ function initCreateV2(root) {
     function creditCount(count, fallback = formatNumber(count)) {
         return arabicCounts ? arabicCount(arabicCounts.points, count) : labels.credit_count.replace(':count', fallback);
     }
-    const groupCounts = arabicCounts || root.dataset.hindiShortWarning;
+    const groupCounts = arabicCounts || root.dataset.characterUnit;
     const characterCount = value => groupCounts ? formatNumber(countLyricsCharacters(value, config)) : countLyricsCharacters(value, config);
     function updateCost() {
         const cost = Number(costs[selectedLength()]);
@@ -285,8 +285,8 @@ function initCreateV2(root) {
         wordWarningText.textContent = chosen === '30'
             ? (arabicCounts
                 ? wordWarningText.dataset.arabicShort.replace('__LINES__', arabicCount(arabicCounts.lines, fittingLyricLines(lyrics.value, wordLimits[30])))
-                : root.dataset.hindiShortWarning
-                    ? root.dataset.hindiShortWarning.replace(':count', formatNumber(fittingLyricLines(lyrics.value, wordLimits[30])))
+                : root.dataset.shortLyricsWarning
+                    ? root.dataset.shortLyricsWarning.replace(':count', formatNumber(fittingLyricLines(lyrics.value, wordLimits[30])))
                     : '30 seconds will use the first ' + fittingLyricLines(lyrics.value, wordLimits[30]) + ' lines of your lyrics. Choose 60 seconds to use more.')
             : wordWarningText.dataset.template.replace('__LENGTH__', wordLengths[chosen]);
         const longer = lengthInputs.find(input => Number(input.value) > Number(chosen) && !input.disabled);
@@ -332,17 +332,17 @@ function initCreateV2(root) {
             const option = document.createElement('option'); option.value = value; option.textContent = label; option.selected = value === previous; style.append(option);
             const button = document.createElement('button'); button.type = 'button'; button.className = 'create-v2__style-card'; button.dataset.styleChoice = value;
             const title = document.createElement('strong'); title.textContent = label;
-            const subtitle = document.createElement('small'); subtitle.textContent = value ? labels.style_description.replace(':style', label.toLowerCase()) : labels.style_default_description;
+            const subtitle = document.createElement('small'); subtitle.textContent = value ? (labels.style_descriptions?.[label] ?? labels.style_description.replace(':style', label.toLowerCase())) : labels.style_default_description;
             const check = document.createElement('span'); check.className = 'create-v2__check'; check.setAttribute('aria-hidden', 'true'); check.textContent = '✓';
             button.append(title, subtitle, check); cards.append(button);
         }
         style.dataset.selected = '';
         syncStyleCards(); updateDirectionChips(); updateSuggestions();
-        root.querySelector('#create-v2-style-subtitle').textContent = labels.styles_for_language.replace(':language', languages[selectedLanguage()].english);
+        root.querySelector('#create-v2-style-subtitle').textContent = labels.styles_for_language.replace(':language', languages[selectedLanguage()].in_sentence);
         const selectedCard = root.querySelector('#create-v2-selected-language');
         selectedCard.dataset.language = selectedLanguage();
         const names = languages[selectedLanguage()];
-        const hideDuplicate = root.dataset.hideDuplicateLanguageNames === '1' && names.native === names.english;
+        const hideDuplicate = names.native === names.english;
         for (const id of ['create-v2-selected-english', 'create-v2-lyrics-language-english']) {
             root.querySelector('#'+id).hidden = hideDuplicate;
         }
@@ -364,7 +364,7 @@ function initCreateV2(root) {
         root.querySelector('#create-v2-selected-english').textContent = languages[selectedLanguage()].english;
         root.querySelector('#create-v2-lyrics-language-english').textContent = languages[selectedLanguage()].english;
         const lyricsHelp = root.querySelector('#create-v2-lyrics-language-help');
-        lyricsHelp.textContent = lyricsHelp.dataset.template.replace('__LANGUAGE__', languages[selectedLanguage()].english);
+        lyricsHelp.textContent = lyricsHelp.dataset.template.replace('__LANGUAGE__', languages[selectedLanguage()].in_sentence);
         filterLanguages();
         updateLength();
     }
@@ -438,7 +438,7 @@ function initCreateV2(root) {
         const writingTab = lyricsTab === 'write';
         const help = root.querySelector('#create-v2-lyrics-language-help');
         const template = writingTab ? help.dataset.writeTemplate : help.dataset.template;
-        help.textContent = template.replace('__LANGUAGE__', languages[selectedLanguage()].english);
+        help.textContent = template.replace('__LANGUAGE__', languages[selectedLanguage()].in_sentence);
         root.querySelector('#create-v2-writer-wait').hidden = !writing;
         root.querySelector('#create-v2-writer').hidden = !writingTab;
         root.querySelector('#create-v2-lyrics-editor').hidden = writingTab && !lyrics.value.trim();
@@ -453,7 +453,7 @@ function initCreateV2(root) {
         button.disabled = writing || checking;
         button.setAttribute('aria-busy', String(writing));
         button.querySelector('[data-writing-spinner]').hidden = !writing;
-        button.querySelector('[data-writing-text]').textContent = writing ? writerText.writing : (written ? writerText.again : writerText.button.replace('__LANGUAGE__', languages[selectedLanguage()].english));
+        button.querySelector('[data-writing-text]').textContent = writing ? writerText.writing : (written ? writerText.again : writerText.button.replace('__LANGUAGE__', languages[selectedLanguage()].in_sentence));
     }
     if (writerEnabled) {
         const error = root.querySelector('#create-v2-writer-error');
@@ -526,10 +526,10 @@ function initCreateV2(root) {
                 if (selectedLanguage() !== snapshot.language || Number(selectedLength()) !== snapshot.song_length || lyrics.value !== previous || topic.value.trim() !== snapshot.topic || style.value !== snapshot.style || direction.value !== snapshot.creative_direction || field('occasion').value !== snapshot.occasion || bedMode) throw new Error('context_changed');
                 // The page can predate an Admin limit edit; use the current server limit.
                 if (Number.isSafeInteger(result.lyrics_max_chars) && result.lyrics_max_chars > 0) {
-                    lyrics.dataset.characterLimit = arabicCounts ? formatNumber(result.lyrics_max_chars) : String(result.lyrics_max_chars);
+                    lyrics.dataset.characterLimit = groupCounts ? formatNumber(result.lyrics_max_chars) : String(result.lyrics_max_chars);
                     lyrics.removeAttribute('maxlength');
                     const limitLabel = root.querySelector('#create-v2-lyrics-limit');
-                    if (limitLabel) limitLabel.textContent = arabicCounts ? formatNumber(result.lyrics_max_chars) : String(result.lyrics_max_chars);
+                    if (limitLabel) limitLabel.textContent = groupCounts ? formatNumber(result.lyrics_max_chars) : String(result.lyrics_max_chars);
                     else {
                         const counter = root.querySelector('#create-v2-lyrics-count');
                         counter.parentElement.replaceChildren(counter, ' / ', groupCounts ? formatNumber(result.lyrics_max_chars) : String(result.lyrics_max_chars));
@@ -574,8 +574,8 @@ function initCreateV2(root) {
         const different = detected && target !== 'latin' && target !== selected && !(detected.language === 'fa' && selected.startsWith('fa'));
         if ((!different && !latin) || decision.value === 'continued') { mismatch.hidden = true; return null; }
         const pair = `${detected.language}:${selected}`;
-        const selectedLabel = languages[selected].english;
-        const detectedLabel = languages[target]?.english || detected.label;
+        const selectedLabel = languages[selected].in_sentence;
+        const detectedLabel = languages[target]?.in_sentence || detected.label;
         root.querySelector('#create-v2-mismatch-text').textContent = latin
             ? smart.latin.replace(':language', selectedLabel) : smart.mismatch.replaceAll(':detected', detectedLabel);
         root.querySelector('#create-v2-switch').hidden = latin || !languages[target];
@@ -748,7 +748,7 @@ function initCreateV2(root) {
                 .then(data => {
                     [30,60,180].forEach(seconds => { costs[seconds] = data.prices['credit_cost_song_'+seconds];
                         const input = form.querySelector('[name=song_length][value="'+seconds+'"]');
-                        input?.closest('label')?.querySelector('.create-v2__option-cost')?.replaceChildren(document.createTextNode(arabicCounts || root.dataset.hindiShortWarning ? creditCount(costs[seconds]) : costs[seconds]+' credits'));
+                        input?.closest('label')?.querySelector('.create-v2__option-cost')?.replaceChildren(document.createTextNode(creditCount(costs[seconds])));
                     });
                     form.dataset.bedCost=data.prices.credit_cost_bed;form.dataset.spendableBalance=data.spendable;updateCost();
                     root.querySelector('#create-v2-bed-submit').textContent=root.dataset.bedPriceTemplate.replace('__CREDITS__', arabicCounts ? creditCount(data.prices.credit_cost_bed) : data.prices.credit_cost_bed);

@@ -1,0 +1,18 @@
+{
+    "Shrang User": "Usuario de Shrang",
+    "Please refresh the page and try again.": "Actualiza la página e inténtalo de nuevo.",
+    "Account deletion cannot proceed while work is still processing. Please try again later.": "No puedes eliminar tu cuenta mientras haya trabajos en proceso. Inténtalo más tarde.",
+    "This account is unavailable.": "Esta cuenta no está disponible.",
+    "An upload is already in progress. Please try again shortly.": "Ya hay un archivo subiendo. Inténtalo de nuevo en breve.",
+    "Media upload failed validation.": "El archivo no cumple los requisitos para subirlo.",
+    "Enter the name to display on your reel.": "Escribe el nombre que quieres mostrar en el reel.",
+    "Support is receiving several requests at once. Please try again shortly.": "El equipo de ayuda está recibiendo muchas solicitudes. Inténtalo de nuevo en breve.",
+    "Home": "Inicio",
+    "Forbidden": "No tienes permiso para ver esta página",
+    "Unauthorized": "Inicia sesión para continuar",
+    "Page Expired": "Venció el plazo de la página",
+    "Too Many Requests": "Demasiadas solicitudes",
+    "Not Found": "No encontramos la página",
+    "Server Error": "Error del servidor",
+    "Service Unavailable": "Servicio no disponible"
+}

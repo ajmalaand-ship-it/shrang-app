@@ -38,11 +38,11 @@
             <div class="sh-nav__lang" id="sh-lang-wrap">
                 <button class="sh-nav__lang-btn" id="sh-lang-btn" aria-expanded="false" aria-controls="sh-lang-drop" aria-label="{{ __('ui.studio.meta_language') }}">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
-                    <span>{{ __('ui.interface_language_labels.'.(config('interface.locales.'.($locale ?? 'en').'.short') ?? config('interface.locales.'.($locale ?? 'en').'.label', 'en'))) }}</span>
+                    <span>{{ \App\Services\LanguageService::interfaceProfile()['short'] ?? \App\Services\LanguageService::interfaceProfile()['name'] }}</span>
                 </button>
                 <div class="sh-nav__lang-drop" id="sh-lang-drop">
                     @foreach($interfaceLanguages as $code => $language)
-                        <a href="{{ route('lang.switch', ['code' => $code, 'return' => request()->getRequestUri()]) }}" class="{{ ($locale ?? 'en') === $code ? 'active' : '' }}">{{ $code === 'fa' ? __('ui.interface_language_labels.dari', [], 'fa') : __('ui.interface_language_labels.'.$language['label']) }}</a>
+                        <a href="{{ route('lang.switch', ['code' => $code, 'return' => request()->getRequestUri()]) }}" class="{{ ($locale ?? 'en') === $code ? 'active' : '' }}">{{ $language['name'] }}</a>
                     @endforeach
                 </div>
             </div>
@@ -153,7 +153,7 @@
         @if(count($interfaceLanguages) > 1)
         <div class="sh-nav__drawer-langs">
             @foreach($interfaceLanguages as $code => $language)
-                <a href="{{ route('lang.switch', ['code' => $code, 'return' => request()->getRequestUri()]) }}" class="{{ ($locale ?? 'en') === $code ? 'active' : '' }}">{{ $code === 'fa' ? __('ui.interface_language_labels.dari', [], 'fa') : __('ui.interface_language_labels.'.$language['label']) }}</a>
+                <a href="{{ route('lang.switch', ['code' => $code, 'return' => request()->getRequestUri()]) }}" class="{{ ($locale ?? 'en') === $code ? 'active' : '' }}">{{ $language['name'] }}</a>
             @endforeach
         </div>
         @endif

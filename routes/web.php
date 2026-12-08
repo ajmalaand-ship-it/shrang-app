@@ -177,12 +177,10 @@ Route::middleware(['auth'])->group(function () {
     Route::delete('/account', [AccountController::class, 'destroy'])->name('account.destroy');
 });
 
-// Localize missing Arabic URLs after the same availability check as other Arabic pages.
-Route::prefix('ar')->group(function (): void {
-    Route::fallback(fn () => response()->view('errors.404', status: 404))->name('interface.ar.not-found');
-});
-
-// Keep Hindi not-found pages behind the locale availability and preview checks.
-Route::prefix('hi')->group(function (): void {
-    Route::fallback(fn () => response()->view('errors.404', status: 404))->name('interface.hi.not-found');
-});
+foreach (config('interface.locales') as $code => $profile) {
+    if ($profile['localized_not_found'] ?? false) {
+        Route::prefix($code)->group(function () use ($code): void {
+            Route::fallback(fn () => response()->view('errors.404', status: 404))->name('interface.'.$code.'.not-found');
+        });
+    }
+}

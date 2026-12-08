@@ -1,6 +1,11 @@
 @php
     $lyricsWriterEnabled = app(\App\Services\AdminSettingsService::class)->lyricsEnabled();
     $v2Languages = app(\App\Services\LanguageService::class)->generationLanguages();
+    $lowercaseLanguage = \App\Services\LanguageService::interfaceProfile()['lowercase_language_in_sentences'] ?? false;
+    foreach ($v2Languages as &$name) {
+        $name['in_sentence'] = $lowercaseLanguage ? mb_strtolower($name['english']) : $name['english'];
+    }
+    unset($name);
     $occasionMusic = app(\App\Services\SongOccasions::class);
     $occasionDirections = [];
     $v2Styles = [];
@@ -42,9 +47,16 @@
         'R&B' => 'ui.music_style_labels.r_b',
         'Rock' => 'ui.music_style_labels.rock',
     ];
+    $styleDescriptions = [];
+    foreach ($styleLabels as $key) {
+        $description = 'style_descriptions.'.substr($key, strlen('ui.music_style_labels.'));
+        if (\Illuminate\Support\Facades\Lang::hasForLocale($description, app()->getLocale())) {
+            $styleDescriptions[__($key)] = __($description);
+        }
+    }
     foreach (array_keys($v2Languages) as $code) {
         $occasionDirections[$code] = $occasionMusic->forLanguage($code);
-        if (in_array(app()->getLocale(), ['ps', 'ur', 'fa', 'ar', 'hi'], true)) {
+        if (\App\Services\LanguageService::usesTranslatedInterface()) {
             foreach ($occasionDirections[$code] as $occasion => $directionLabel) {
                 if ($directionLabel) {
                     $occasionDirections[$code][$occasion] = __('ui.create_smart.occasion_sound');
@@ -60,8 +72,7 @@
     $supportLevels = app(\App\Services\AdminSettingsService::class)->songLanguageSupport();
     $lengthSupport = $supportLevels[$lengthLanguage];
     $emptyTextDirection = app(\App\Services\LanguageService::class)->getDirection($lengthLanguage)->value;
-    $hideDuplicateLanguageNames = ($isRtl ?? false) || app()->isLocale('hi');
-    $hideDuplicateLanguageName = $hideDuplicateLanguageNames && $v2Languages[$lengthLanguage]['native'] === $v2Languages[$lengthLanguage]['english'];
+    $hideDuplicateLanguageName = $v2Languages[$lengthLanguage]['native'] === $v2Languages[$lengthLanguage]['english'];
 
     $threeMinuteLanguages = app(\App\Services\AdminSettingsService::class)->threeMinuteLanguages();
     $initialLength = (int) old('song_length', old('pashto_mode') ? array_search(old('pashto_mode'), \App\Services\AI\LyriaModeResolver::SONG_LENGTH_MODES, true) : ($lengthLanguage === 'ps' ? 30 : 60));
@@ -82,15 +93,17 @@
         'sound_labels' => array_combine(
             array_values(__('ui.create_sound_chips', [], 'en')),
             array_values(array_replace(__('ui.create_sound_chips', [], 'en'), __('ui.create_sound_chips')))
-        ),'step_count' => __('ui.create_v2_text_labels.step_count'), 'style_default' => __('ui.create_v2_text_labels.style_default'), 'style_description' => __('ui.create_v2_text_labels.style_description'), 'style_default_description' => __('ui.create_v2_text_labels.style_default_description'), 'styles_for_language' => __('ui.create_v2_text_labels.styles_for_language'), 'lyrics_too_long' => __('ui.create_v2_text_labels.lyrics_too_long'), 'lyrics_required' => __('ui.create_v2_text_labels.please_add_your_lyrics_to_continue'), 'creating' => __('ui.create_v2_text_labels.creating'), 'credit_count' => __('ui.create_v2_text_labels.credit_count')], JSON_THROW_ON_ERROR) }}"
+        ),'step_count' => __('ui.create_v2_text_labels.step_count'), 'style_default' => __('ui.create_v2_text_labels.style_default'), 'style_description' => __('ui.create_v2_text_labels.style_description'), 'style_descriptions' => $styleDescriptions, 'style_default_description' => __('ui.create_v2_text_labels.style_default_description'), 'styles_for_language' => __('ui.create_v2_text_labels.styles_for_language'), 'lyrics_too_long' => __('ui.create_v2_text_labels.lyrics_too_long'), 'lyrics_required' => __('ui.create_v2_text_labels.please_add_your_lyrics_to_continue'), 'creating' => __('ui.create_v2_text_labels.creating'), 'credit_count' => __('ui.create_v2_text_labels.credit_count')], JSON_THROW_ON_ERROR) }}"
      @if(app()->isLocale('ar'))
      data-arabic-counts="{{ json_encode(['points' => \App\Services\ArabicCount::browserForms('points'), 'lines' => \App\Services\ArabicCount::browserForms('lines')], JSON_THROW_ON_ERROR) }}"
      @endif
-     @if(app()->isLocale('hi'))
-     data-character-unit="{{ __('create.character_unit') }}"
-     data-hindi-short-warning="{{ __('create.short_lyrics_warning') }}"
+     @if((\App\Services\LanguageService::interfaceProfile()['group_create_counts'] ?? false) || \App\Services\LanguageService::interfaceProfile()['plural'] === 'arabic')
+     data-number-locale="{{ str_replace('_', '-', \App\Services\LanguageService::interfaceProfile()['number']) }}"
      @endif
-     data-hide-duplicate-language-names="{{ $hideDuplicateLanguageNames ? '1' : '0' }}"
+     @if(\App\Services\LanguageService::interfaceProfile()['create_count_units'] ?? false)
+     data-character-unit="{{ __('create.character_unit') }}"
+     data-short-lyrics-warning="{{ __('create.short_lyrics_warning') }}"
+     @endif
      data-create-song="{{ __('ui.product.create_song') }}" data-background-music="{{ __('ui.product.background_music') }}"
      data-smart="{{ json_encode(array_replace_recursive(__('ui.create_smart', [], 'en'), __('ui.create_smart')), JSON_THROW_ON_ERROR) }}" data-occasion-words='@json(\App\Services\SongOccasions::WORDS)' data-occasion-directions='@json($occasionDirections)'
      data-detector='@json($languageDetectorConfig)' data-styles='@json($v2Styles)' data-languages='@json($v2Languages)' data-three-minute-languages='@json($threeMinuteLanguages)' data-language-support='@json($supportLevels)'
@@ -109,7 +122,7 @@
     <header class="create-v2__header">
         <button type="button" class="sh-btn sh-btn--ghost create-v2__back-arrow" id="create-v2-top-back" aria-label="{{ __('ui.common.back') }}"><svg class="sh-directional-arrow" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m14 5-7 7 7 7M7 12h14"/></svg></button>
         <h1 class="create-v2__title" id="create-v2-page-title">{{ __('ui.product.create_song') }}</h1>
-        <span class="create-v2__credits-pill"><span aria-hidden="true">✦</span> @if(app()->isLocale('ar')){{ \App\Services\ArabicCount::phrase('points', $songSpendable) }}@else{{ in_array(app()->getLocale(), ['ur', 'fa', 'ar', 'hi'], true) ? \App\Services\InterfaceFormat::number($songSpendable) : $songSpendable }} {{ __('ui.home.credits_word') }}@endif</span>
+        <span class="create-v2__credits-pill"><span aria-hidden="true">✦</span> @if(app()->isLocale('ar')){{ \App\Services\ArabicCount::phrase('points', $songSpendable) }}@else{{ (\App\Services\LanguageService::interfaceProfile()['group_create_counts'] ?? false) ? \App\Services\InterfaceFormat::number($songSpendable) : $songSpendable }} {{ __('ui.home.credits_word') }}@endif</span>
     </header>
     <nav class="create-v2__progress" aria-label="{{ __('ui.create_text_labels.create_progress') }}" id="create-v2-progress">
         <div class="create-v2__segments">@foreach($stepLabels as $label)<button type="button" data-step-target="{{ $loop->iteration }}" aria-label="{{ __('ui.create_choices.step_step_label', ['step' => $loop->iteration, 'label' => $label]) }}" @if($loop->first) aria-current="step" @else disabled @endif><span class="create-v2__segment"></span><span class="create-v2__step-label">{{ $label }}</span></button>@endforeach</div>
@@ -137,7 +150,7 @@
                 <h3 class="create-v2__choose-heading">{{ __('ui.create_v2_text_labels.choose_another_language') }}</h3>
                 <label class="create-v2__search"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><input type="search" id="create-v2-language-search" placeholder="{{ __('ui.create_v2_text_labels.search_languages') }}" aria-label="{{ __('ui.create_v2_text_labels.search_languages') }}" autocomplete="off"></label>
                 <div class="create-v2__language-list">
-                    @foreach($v2Languages as $code => $names)<label class="create-v2__language-row" dir="ltr" @if($lengthLanguage === $code) hidden @endif data-search="{{ $names['native'].' '.$names['english'] }}"><input type="radio" name="language" value="{{ $code }}" @checked($lengthLanguage === $code)><span class="create-v2__language-native" dir="{{ app(\App\Services\LanguageService::class)->getDirection($code)->value }}">{{ $names['native'] }}</span><span class="create-v2__language-english" @if(($isRtl ?? false) && $names['native'] === $names['english']) hidden @endif>{{ $names['english'] }}</span><span class="create-v2__check" aria-hidden="true">✓</span></label>@endforeach
+                    @foreach($v2Languages as $code => $names)<label class="create-v2__language-row" dir="ltr" @if($lengthLanguage === $code) hidden @endif data-search="{{ $names['native'].' '.$names['english'] }}"><input type="radio" name="language" value="{{ $code }}" @checked($lengthLanguage === $code)><span class="create-v2__language-native" dir="{{ app(\App\Services\LanguageService::class)->getDirection($code)->value }}">{{ $names['native'] }}</span><span class="create-v2__language-english" @if($names['native'] === $names['english']) hidden @endif>{{ $names['english'] }}</span><span class="create-v2__check" aria-hidden="true">✓</span></label>@endforeach
                 </div><p id="create-v2-language-empty" class="create-v2__empty" role="status" hidden>{{ __('ui.create_v2_text_labels.no_language_found_try_its_english_name') }}</p>
                 <button type="button" class="sh-btn sh-btn--ghost create-v2__bed-link" id="create-v2-open-bed">{{ __('ui.create_v2_text_labels.make_background_music_instead') }} <span aria-hidden="true">{{ \App\Services\InterfaceFormat::navigationArrow(true) }}</span></button>
             </section>
@@ -152,7 +165,7 @@
                 </div>
                 <p class="create-v2__subtitle" id="create-v2-lyrics-language-help"
                    data-write-template="{{ __('ui.lyrics_writer.idea_language_help', ['language' => '__LANGUAGE__']) }}"
-                   data-template="{{ __('ui.create_v2.lyrics_language_help', ['language' => '__LANGUAGE__']) }}">{{ __('ui.create_v2.lyrics_language_help', ['language' => $v2Languages[$lengthLanguage]['english']]) }}</p>
+                   data-template="{{ __('ui.create_v2.lyrics_language_help', ['language' => '__LANGUAGE__']) }}">{{ __('ui.create_v2.lyrics_language_help', ['language' => $v2Languages[$lengthLanguage]['in_sentence']]) }}</p>
                 <div data-occasion-tag class="create-v2__mismatch" hidden><p></p><button type="button" class="sh-btn sh-btn--ghost">{{ __('ui.create_smart.remove_occasion') }}</button></div>
                 @if($lyricsWriterEnabled)
                 <div class="create-v2__lyrics-tabs" role="tablist" aria-label="{{ __('ui.create_smart.source') }}">
@@ -162,7 +175,7 @@
                 <div id="create-v2-writer" class="create-v2__writer" role="tabpanel" aria-labelledby="create-v2-tab-write" hidden>
                     <label class="sh-label" for="create-v2-topic">{{ __('ui.lyrics_writer.topic') }}</label>
                     <textarea id="create-v2-topic" class="sh-textarea" rows="3" data-character-limit="{{ app(\App\Services\AdminSettingsService::class)->lyricsTopicMaxChars() }}" dir="auto" data-empty-direction="{{ $emptyTextDirection }}" placeholder="{{ __('ui.lyrics_writer.placeholder') }}" data-ph-sensitive></textarea>
-                    <p class="create-v2__lyrics-meta" @if(app()->isLocale('ar')) dir="ltr" @endif><span id="create-v2-topic-count">0</span> / {{ in_array(app()->getLocale(), ['ar', 'hi'], true) ? \App\Services\InterfaceFormat::number(app(\App\Services\AdminSettingsService::class)->lyricsTopicMaxChars()) : app(\App\Services\AdminSettingsService::class)->lyricsTopicMaxChars() }}@if(app()->isLocale('hi')) {{ __('create.character_unit') }}@endif</p>
+                    <p class="create-v2__lyrics-meta" @if(app()->isLocale('ar')) dir="ltr" @endif><span id="create-v2-topic-count">0</span> / {{ (\App\Services\LanguageService::interfaceProfile()['group_character_counts'] ?? false) ? \App\Services\InterfaceFormat::number(app(\App\Services\AdminSettingsService::class)->lyricsTopicMaxChars()) : app(\App\Services\AdminSettingsService::class)->lyricsTopicMaxChars() }}@if(\App\Services\LanguageService::interfaceProfile()['create_count_units'] ?? false) {{ __('create.character_unit') }}@endif</p>
                     <div id="create-v2-idea-poem" class="create-v2__mismatch" hidden><p>{{ __('ui.create_smart.poem') }}</p><button type="button" class="sh-btn sh-btn--secondary" id="create-v2-use-poem">{{ __('ui.create_smart.move_poem') }}</button> <button type="button" class="sh-btn sh-btn--ghost" id="create-v2-keep-idea">{{ __('ui.create_smart.keep_idea') }}</button></div>
                     <div class="create-v2__writer-lengths" role="group" aria-label="{{ __('ui.create_v2_text_labels.lyrics_song_length') }}">@foreach([30=>__('ui.create_lengths.30s'),60=>__('ui.create_lengths.60s'),180=>__('ui.create_lengths.3min')] as $seconds=>$label)<button type="button" class="sh-btn sh-btn--secondary" data-writer-length="{{ $seconds }}" aria-pressed="{{ $initialLength === $seconds ? 'true' : 'false' }}">{{ $label }}</button>@endforeach</div>
                     <button type="button" class="sh-btn sh-btn--primary" id="create-v2-write"><span class="create-v2__spinner" data-writing-spinner hidden aria-hidden="true"></span><span data-writing-text></span></button>
@@ -180,7 +193,7 @@
                 @endif
                 <div class="create-v2__mismatch" id="create-v2-mismatch" role="status" hidden><p id="create-v2-mismatch-text"></p><div class="create-v2__mismatch-actions"><button type="button" class="sh-btn sh-btn--secondary" id="create-v2-switch">{{ __('ui.create_smart.switch') }}</button><button type="button" class="sh-btn sh-btn--ghost" id="create-v2-continue"></button></div></div>
                 <label for="create-v2-lyrics" class="create-v2__sr-only">{{ __('ui.create_v2_text_labels.your_lyrics') }}</label><textarea id="create-v2-lyrics" name="lyrics" class="sh-textarea create-v2__lyrics" rows="12" data-character-limit="{{ $lyricsMax }}" dir="auto" data-empty-direction="{{ $emptyTextDirection }}" placeholder="{{ __('ui.create_smart.placeholder') }}" data-ph-sensitive>{{ $safeOld('lyrics') }}</textarea>
-                <p class="create-v2__lyrics-meta" @if(app()->isLocale('ar')) dir="ltr" @endif><span id="create-v2-lyrics-count">0</span> / <span id="create-v2-lyrics-limit">{{ in_array(app()->getLocale(), ['ar', 'hi'], true) ? \App\Services\InterfaceFormat::number($lyricsMax) : $lyricsMax }}</span>@if(app()->isLocale('hi')) {{ __('create.character_unit') }}@endif</p><p id="create-v2-lyrics-error" class="create-v2__inline-error" role="alert" hidden>{{ __('ui.create_v2_text_labels.please_add_your_lyrics_to_continue') }}</p>
+                <p class="create-v2__lyrics-meta" @if(app()->isLocale('ar')) dir="ltr" @endif><span id="create-v2-lyrics-count">0</span> / <span id="create-v2-lyrics-limit">{{ (\App\Services\LanguageService::interfaceProfile()['group_character_counts'] ?? false) ? \App\Services\InterfaceFormat::number($lyricsMax) : $lyricsMax }}</span>@if(\App\Services\LanguageService::interfaceProfile()['create_count_units'] ?? false) {{ __('create.character_unit') }}@endif</p><p id="create-v2-lyrics-error" class="create-v2__inline-error" role="alert" hidden>{{ __('ui.create_v2_text_labels.please_add_your_lyrics_to_continue') }}</p>
                 <p class="create-v2__lyrics-meta" id="create-v2-word-fit" hidden
                    data-fit="{{ __('ui.create_v2.lyrics_word_fit', ['count' => '__COUNT__', 'length' => '__LENGTH__']) }}"
                    data-long="{{ __('ui.create_v2.lyrics_word_fit_long', ['count' => '__COUNT__']) }}"></p>
@@ -188,7 +201,7 @@
             </section>
             <section class="create-v2__step" data-step="3" aria-labelledby="create-v2-heading-3" hidden>
                 <div data-occasion-tag class="create-v2__mismatch" hidden><p></p><button type="button" class="sh-btn sh-btn--ghost">{{ __('ui.create_smart.remove_occasion') }}</button></div>
-                <h2 id="create-v2-heading-3" tabindex="-1">{{ __('ui.create_v2_text_labels.choose_a_music_style') }}</h2><p class="create-v2__subtitle" id="create-v2-style-subtitle">{{ __('ui.create_v2_text_labels.styles_for_language', ['language' => $v2Languages[$lengthLanguage]['english']]) }}</p>
+                <h2 id="create-v2-heading-3" tabindex="-1">{{ __('ui.create_v2_text_labels.choose_a_music_style') }}</h2><p class="create-v2__subtitle" id="create-v2-style-subtitle">{{ __('ui.create_v2_text_labels.styles_for_language', ['language' => $v2Languages[$lengthLanguage]['in_sentence']]) }}</p>
                 <select id="create-v2-style" name="style" class="create-v2__sr-only" tabindex="-1" aria-label="{{ __('ui.create.music_style_label') }}" data-selected="{{ $safeOld('style') }}"></select><div class="create-v2__style-grid" id="create-v2-style-cards"></div>
                 <div class="sh-field create-v2__sound-description">
                     <label class="sh-label" for="create-v2-direction">{{ __('ui.create_v2_text_labels.describe_the_sound') }}</label>
@@ -266,7 +279,7 @@
             <x-legal-creation-note />
         </fieldset>
     </form>
-    <div id="create-v2-credit-backdrop" class="create-v2__dialog-backdrop" hidden><section class="create-v2__dialog" role="dialog" aria-modal="true" aria-labelledby="create-v2-credit-title" tabindex="-1"><span class="create-v2__dialog-handle" aria-hidden="true"></span><h2 id="create-v2-credit-title">{{ __('ui.create_v2_text_labels.not_enough_credits') }}</h2><dl><div><dt>{{ __('ui.create_v2.required') }}</dt><dd id="create-v2-credit-required"></dd></div><div><dt>{{ __('ui.credits.balance') }}</dt><dd id="create-v2-credit-balance">@if(app()->isLocale('ar')){{ \App\Services\ArabicCount::phrase('points', $songSpendable) }}@else{{ in_array(app()->getLocale(), ['ur', 'fa', 'ar', 'hi'], true) ? \App\Services\InterfaceFormat::number($songSpendable) : $songSpendable }} {{ __('ui.home.credits_word') }}@endif</dd></div></dl><a href="{{ route('credits') }}" class="sh-btn sh-btn--primary sh-btn--full">{{ __('ui.create_v2.buy_credits') }}</a><button type="button" class="sh-btn sh-btn--ghost sh-btn--full" id="create-v2-credit-cancel">{{ __('ui.common.cancel') }}</button></section></div>
+    <div id="create-v2-credit-backdrop" class="create-v2__dialog-backdrop" hidden><section class="create-v2__dialog" role="dialog" aria-modal="true" aria-labelledby="create-v2-credit-title" tabindex="-1"><span class="create-v2__dialog-handle" aria-hidden="true"></span><h2 id="create-v2-credit-title">{{ __('ui.create_v2_text_labels.not_enough_credits') }}</h2><dl><div><dt>{{ __('ui.create_v2.required') }}</dt><dd id="create-v2-credit-required"></dd></div><div><dt>{{ __('ui.credits.balance') }}</dt><dd id="create-v2-credit-balance">@if(app()->isLocale('ar')){{ \App\Services\ArabicCount::phrase('points', $songSpendable) }}@else{{ (\App\Services\LanguageService::interfaceProfile()['group_create_counts'] ?? false) ? \App\Services\InterfaceFormat::number($songSpendable) : $songSpendable }} {{ __('ui.home.credits_word') }}@endif</dd></div></dl><a href="{{ route('credits') }}" class="sh-btn sh-btn--primary sh-btn--full">{{ __('ui.create_v2.buy_credits') }}</a><button type="button" class="sh-btn sh-btn--ghost sh-btn--full" id="create-v2-credit-cancel">{{ __('ui.common.cancel') }}</button></section></div>
     <noscript><p class="sh-notice">{{ __('ui.create_v2_text_labels.enable_javascript_to_use_the_step_by') }}</p></noscript>
 </div>
 <script type="module" src="{{ asset('js/create-language-detector.js') }}?v={{ filemtime(public_path('js/create-language-detector.js')) }}"></script>

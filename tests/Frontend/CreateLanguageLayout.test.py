@@ -189,13 +189,17 @@ try:
                     const english = row.querySelector('.create-v2__language-english');
                     const textRect = node => { const range = document.createRange(); range.selectNodeContents(node); return range.getBoundingClientRect(); };
                     const n = textRect(native), e = textRect(english), c = row.querySelector('.create-v2__check').getBoundingClientRect(), r = row.getBoundingClientRect();
-                    return {code:row.querySelector('input').value, rowDir:getComputedStyle(row).direction, nameDir:getComputedStyle(native).direction, nativeDir:native.getAttribute('dir'), left:n.left-r.left, padding:parseFloat(getComputedStyle(row).paddingLeft), nativeRight:n.right, englishLeft:e.left, englishRight:e.right, checkLeft:c.left, checkGap:r.right-c.right};
+                    return {code:row.querySelector('input').value, rowDir:getComputedStyle(row).direction, nameDir:getComputedStyle(native).direction, nativeDir:native.getAttribute('dir'), englishHidden:english.hidden, duplicate:native.textContent === english.textContent, left:n.left-r.left, padding:parseFloat(getComputedStyle(row).paddingLeft), nativeRight:n.right, englishLeft:e.left, englishRight:e.right, checkLeft:c.left, checkGap:r.right-c.right};
                 })''')
                 assert len(measurements) == 13
                 for item in measurements:
                     assert item['rowDir'] == 'ltr' and item['nativeDir'] == item['nameDir'], item['code']
                     assert abs(item['left']-item['padding']) < 2, item['code']
-                    assert item['nativeRight'] < item['englishLeft'] < item['englishRight'] < item['checkLeft'], item['code']
+                    assert item['englishHidden'] == item['duplicate'], item['code']
+                    if item['englishHidden']:
+                        assert item['nativeRight'] < item['checkLeft'], item['code']
+                    else:
+                        assert item['nativeRight'] < item['englishLeft'] < item['englishRight'] < item['checkLeft'], item['code']
                     assert abs(item['checkGap']-item['padding']) < 2, item['code']
                     assert item['nameDir'] == ('rtl' if item['code'] in ['ar','fa_af','fa_ir','ur','ps'] else 'ltr'), item['code']
                 page.evaluate("document.querySelectorAll('.create-v2__language-row').forEach(row => row.hidden = row.dataset.layoutWasHidden === 'true')")
@@ -214,7 +218,7 @@ try:
                 check_song_details(page, languages, output, width, direction)
                 check_word_guidance(page, output, width, direction)
                 assert not errors
-                print(f'PASS {width}/{direction}: all 13 language rows native-left/English/check-right; native RTL retained; Arabic/Dari/Farsi/Urdu/Pashto search and selection; lyrics chip and draft preservation; Pashto/Urdu/English lengths; word count, advisory, draft and Admin limit; no overflow/JS exceptions')
+                print(f'PASS {width}/{direction}: all 13 language rows native-left/check-right with distinct translations only; native RTL retained; Arabic/Dari/Farsi/Urdu/Pashto search and selection; lyrics chip and draft preservation; Pashto/Urdu/English lengths; word count, advisory, draft and Admin limit; no overflow/JS exceptions')
                 context.close()
         browser.close()
 except Exception as e:
