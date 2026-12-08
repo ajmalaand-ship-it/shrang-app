@@ -103,6 +103,8 @@ final class ClipSharingPrivacyTest extends TestCase
 
     public function test_homepage_and_discover_placements_authorize_private_disk_media_until_removed(): void
     {
+        (require database_path('migrations/2026_12_06_100000_create_help_center.php'))->up();
+
         [$clip, $owner] = $this->clip();
         $file = $this->asset($clip);
         $cover = $this->asset($clip, 'cover_image');

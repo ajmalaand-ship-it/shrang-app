@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Models\Clip;
+use App\Models\HelpTopic;
 use App\Models\User;
 use App\Services\LanguageService;
 use Illuminate\Support\Facades\Http;
@@ -70,6 +72,79 @@ final class InterfaceLanguagesTest extends TestCase
             ->assertSee('Localized page description', false);
         $this->get('/sitemap.xml')->assertOk()->assertSee(url('/ps/pricing'));
         $this->get('/pricing?lang=ps')->assertOk()->assertSee('lang="en" dir="ltr"', false);
+    }
+
+    public function test_sitemap_lists_the_same_public_pages_for_every_enabled_language(): void
+    {
+        $enabled = ['en', 'ps', 'fa', 'ur', 'ar'];
+        foreach (array_slice($enabled, 1) as $locale) {
+            app(LanguageService::class)->setInterfaceEnabled($locale, true);
+        }
+
+        $topic = HelpTopic::where('slug', 'getting-started')->firstOrFail();
+        foreach (['unpublished' => ['en', false], 'pashto-only' => ['ps', true]] as $slug => [$locale, $published]) {
+            $topic->articles()->create([
+                'title' => $slug, 'slug' => $slug, 'body' => 'Example.', 'locale' => $locale,
+                'published' => $published, 'related_article_ids' => [], 'error_keys' => [],
+            ]);
+        }
+        $owner = User::factory()->create(['is_active' => true, 'role' => 'admin']);
+        $featured = Clip::create([
+            'user_id' => $owner->id, 'slug' => 'listed-song', 'title' => 'Listed song', 'language' => 'en',
+            'status' => 'ready', 'visibility' => 'public', 'moderation_status' => 'active',
+        ]);
+        $featured->feature()->create(['featured_by' => $owner->id, 'featured_at' => now()]);
+        $private = Clip::create([
+            'user_id' => $owner->id, 'slug' => 'unlisted-song', 'title' => 'Unlisted song', 'language' => 'en',
+            'status' => 'ready', 'visibility' => 'private', 'moderation_status' => 'active',
+        ]);
+        $private->feature()->create(['featured_by' => $owner->id, 'featured_at' => now()]);
+        $private->forceFill(['share_token' => 'synthetic-old-share-token'])->save();
+
+        $response = $this->get('/sitemap.xml')->assertOk()->assertHeader('Content-Type', 'application/xml');
+        $xml = simplexml_load_string($response->getContent());
+        $inventory = array_fill_keys($enabled, []);
+        foreach ($xml->url as $entry) {
+            $url = (string) $entry->loc;
+            $path = parse_url($url, PHP_URL_PATH) ?? '';
+            preg_match('~^/(ps|fa|ur|ar|hi)(/.*)?$~', $path, $localized);
+            $locale = $localized[1] ?? 'en';
+            $this->assertContains($locale, $enabled);
+            $page = $localized ? ($localized[2] ?? '') : $path;
+            $this->assertArrayNotHasKey($page, $inventory[$locale], "Duplicate sitemap page: {$url}");
+            $inventory[$locale][$page] = $url;
+        }
+
+        $englishPages = array_keys($inventory['en']);
+        sort($englishPages);
+        foreach ($enabled as $locale) {
+            $pages = array_keys($inventory[$locale]);
+            sort($pages);
+            $this->assertSame($englishPages, $pages, "Sitemap pages for {$locale} must match English.");
+        }
+        $this->assertCount(44, $englishPages);
+        foreach (['/pricing', '/about', '/support', '/terms', '/privacy', '/help', '/help/getting-started',
+            '/help/getting-started/what-is-shrang', '/login', '/register', '/player/listed-song'] as $page) {
+            $this->assertContains($page, $englishPages);
+        }
+        foreach (['/dashboard', '/account', '/create', '/admin/languages', '/player/unlisted-song',
+            '/s/synthetic-old-share-token', '/help/getting-started/unpublished', '/help/getting-started/pashto-only'] as $page) {
+            $this->assertNotContains($page, $englishPages);
+        }
+
+        foreach ($englishPages as $page) {
+            foreach ($enabled as $locale) {
+                $url = $inventory[$locale][$page];
+                $document = $this->get($url)->assertOk()->assertHeaderMissing('X-Robots-Tag')
+                    ->assertDontSee('<meta name="robots" content="noindex', false);
+                $document->assertSee('<link rel="canonical" href="'.$url.'">', false);
+                foreach ($enabled as $alternate) {
+                    $document->assertSee('hreflang="'.$alternate.'" href="'.$inventory[$alternate][$page].'"', false);
+                }
+                $document->assertSee('hreflang="x-default" href="'.$inventory['en'][$page].'"', false);
+            }
+        }
+        Http::assertNothingSent();
     }
 
     public function test_pashto_signup_uses_pashto_for_the_account_and_welcome_mail(): void

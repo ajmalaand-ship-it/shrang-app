@@ -111,6 +111,8 @@ class PublicLyricsPrivacyTest extends TestCase
 
     public function test_private_and_moderation_hidden_clips_stay_off_public_surfaces(): void
     {
+        (require database_path('migrations/2026_12_06_100000_create_help_center.php'))->up();
+
         foreach ([['visibility' => 'private'], ['moderation_status' => 'hidden']] as $attributes) {
             [$clip, , $audio] = $this->clip(publicLyrics: true);
             $clip->update($attributes);

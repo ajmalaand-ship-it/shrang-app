@@ -2,11 +2,19 @@
 
 **Purpose:** The current factual record of Shrang development and operation.
 
-**Last updated:** 2026-12-08 UTC (complete Hindi interface and Showcase file protection).
+**Last updated:** 2026-12-08 UTC (public sitemap parity).
 
 **Verified baseline before Step 13:** `0283a51d679d7e265688ddc0e80cd33295e08ee6`. The Step 13 completion commit contains the changes reviewed below.
 
 **Verified baseline before the Urdu save point:** `ea4e67525ea88a231610eeb3216fc471d667f08d` (complete Pashto save point).
+
+## 2026-12-08 UTC — Public sitemap parity
+
+Ajmal requested the same crawlable URL inventory for every enabled interface language. English previously listed 24 URLs while Pashto, Dari, Urdu and Arabic each listed 65. The shared sitemap inventory now includes the public landing pages, every Help topic, published English Help articles that each locale can serve through its existing fallback, and eligible Showcase players. Locale-only articles without an English counterpart stay outside the shared sitemap, where every entry must have a working equivalent in every enabled language.
+
+Live sitemap counts were en 65, ps 65, fa 65, ur 65, ar 65. All 325 URLs returned HTTP 200 with the correct self-canonical and reciprocal hreflang, plus English as x-default. Googlebot is allowed by robots.txt and the indexed pages carried no noindex directive. Production Apache previously served a standalone robots.txt without a sitemap declaration. Its existing public path now links to the repository robots.txt, which advertises the sitemap. Old share URLs, private pages and previews are excluded.
+
+The isolated build began at `74769f47b4ea46ea76fa4355f919f52a23841144`. The new parity test failed on the baseline and passed with the fix. The full suite passed 1,316 tests and 18,966 assertions. Core smoke passed 76 checks with isolated SQLite and fake transports. Language switches matched before and after deployment. No paid API calls, production database writes, migrations, worker restarts, push or Product Gate closure. Evidence is under `/home/shrang/worktree-evidence/sitemap-parity-20261208`.
 
 ## 2026-12-08 UTC — Complete Hindi interface and Showcase file protection
 
