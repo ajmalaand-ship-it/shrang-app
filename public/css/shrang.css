@@ -2245,6 +2245,10 @@ input[type="password"] {
 .create-v2 .create-v2__review-row > span { font-size: .75rem; color: var(--sh-text-muted); }
 .create-v2 .create-v2__review-row > strong { font-size: .8rem; font-weight: 500; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .create-v2 .create-v2__review-row > button { font-size: .75rem; min-width: 44px; padding: .4rem; color: var(--sh-orange); }
+@media (max-width: 480px) {
+    html[lang="de"] .create-v2 .create-v2__review-row { grid-template-columns: 65px minmax(0, 1fr) max-content; }
+    html[lang="de"] .create-v2 .create-v2__review-row > strong { white-space: normal; overflow-wrap: anywhere; }
+}
 .create-v2 .create-v2__more { margin-top: 1rem; border: 1px solid var(--sh-border); border-radius: var(--sh-radius); background: var(--sh-dark-2); }
 .create-v2 .create-v2__more > summary { cursor: pointer; padding: 1rem; font-size: .85rem; min-height: 50px; }
 .create-v2 .create-v2__more-body { padding: 0 1rem 1rem; display: grid; gap: 1rem; }

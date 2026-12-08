@@ -2,15 +2,29 @@
 
 **Purpose:** The current factual record of Shrang development and operation.
 
-**Last updated:** 2026-12-08 UTC (complete French interface).
+**Last updated:** 2026-12-08 UTC (complete German interface).
 
 **Verified baseline before Step 13:** `0283a51d679d7e265688ddc0e80cd33295e08ee6`. The Step 13 completion commit contains the changes reviewed below.
 
 **Verified baseline before the Urdu save point:** `ea4e67525ea88a231610eeb3216fc471d667f08d` (complete Pashto save point).
 
+## 2026-12-08 UTC — Complete German interface
+
+Ajmal approved the German completion commit. All homepage and pricing packs say „Etwa … Songs“. Studio says that only the account holder can open the page. Section 6 of the Terms names artists and other real people in the impersonation rule. Ghasel and „Song vorstellen“ are accepted terms. German remains off for the public.
+
+The German catalogue and focused preview checks passed. The isolated full suite passed 1,320 tests, core smoke passed 76 checks, and both music-prompt baselines match byte for byte. No language switches changed. No paid calls, production data writes, push or Product Gate closure. Evidence is in `/home/shrang/worktree-evidence/de-ja-final-20261208/german`.
+
+## 2026-12-08 UTC — German Admin preview
+
+**Verified build baseline:** `bbb934c6d5e3524c427f6a4e690829a5041773d0` (French completion). At that checkpoint German was available for Admin preview at `/de` as an uncommitted package. Its shared profile uses Deutsch, Inter, German prices, numbers and dates. The word list records the approved terminology. The package covers all 1,325 catalogue entries, seven Help topics, 26 articles, eight transactional emails, account and form messages, Terms, Privacy and errors.
+
+German is off for the public. A read-only check found the existing French, Portuguese, Spanish and Hindi switches on, and their public routes served those languages. English, Pashto, Dari, Urdu and Arabic were also public. This package made no switch changes.
+
+The isolated catalogue, all German Help routes, legal documents and eight rendered email checks passed. Chromium checked buttons, menus, badges and all six Create steps at 390 and 1440 px. The mobile review layout allows long words to wrap and gives the Edit buttons room. The full suite passed 1,320 tests and 19,173 assertions. Core smoke passed 76 checks. Both approved music-prompt baselines match byte for byte. No paid calls, production data writes, push or Product Gate closure. Evidence is in `/home/shrang/worktree-evidence/fr-de-final-20261208/german`.
+
 ## 2026-12-08 UTC — Complete French interface
 
-Ajmal approved the French completion commit with five copy fixes. French labels add a non-breaking space before colons in the navigation and Help source. My Clips uses feminine visibility badges, the homepage invites visitors to listen to other songs, Create quotes music style names, and About lists included languages in the approved sentence. Public French remains off.
+Ajmal approved the French completion commit with five copy fixes. French labels add a non-breaking space before colons in the navigation and Help source. My Clips uses feminine visibility badges, the homepage invites visitors to listen to other songs, Create quotes music style names, and About lists included languages in the approved sentence. A later live check confirmed French is public.
 
 The isolated build started at `3b0844e852d5b7ff046ab020df832f90c9eda8a6`. The French catalogue and browser preview checks passed at 390 and 1440 px. The full suite passed 1,319 tests and 19,125 assertions. Core smoke passed 76 checks. Both music-prompt baselines match byte for byte. No paid calls, language switch changes, production data writes, push or Product Gate closure. Evidence is in `/home/shrang/worktree-evidence/fr-de-final-20261208/french`.
 

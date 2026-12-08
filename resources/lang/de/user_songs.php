@@ -1,0 +1,43 @@
+<?php
+
+return [
+    'title' => 'Songs aus Konten',
+    'all' => 'Alle',
+    'reported' => 'Gemeldet (:count)',
+    'manage_reports' => 'Meldungen prüfen',
+    'all_languages' => 'Alle Sprachen',
+    'all_types' => 'Alle Arten',
+    'language' => 'Sprache',
+    'type' => 'Art',
+    'search' => 'Nach Konto oder Songtext suchen',
+    'filter' => 'Filtern',
+    'unavailable' => '–',
+    'no_lyrics' => 'Songtext nicht verfügbar',
+    'empty' => 'Keine passenden Aufträge.',
+    'seconds' => ':count s',
+    'minutes' => ':count Min.',
+    'original_lyrics' => 'Ursprünglicher Songtext',
+    'job_details' => 'Auftragsdetails öffnen',
+    'play' => 'Vorschau abspielen',
+    'close_preview' => 'Vorschau schließen',
+    'types' => [
+        'song' => 'Song',
+        'bed' => 'Hintergrundmusik',
+        'cover' => 'Cover',
+        'reel' => 'Reel',
+    ],
+    'statuses' => [
+        'done' => 'Abgeschlossen',
+        'failed' => 'Fehlgeschlagen',
+        'pending' => 'Wartet',
+        'running' => 'In Arbeit',
+        'cancelled' => 'Abgebrochen',
+    ],
+    'reasons' => [
+        'refused' => 'Die Anfrage wurde abgelehnt.',
+        'timeout' => 'Das Erstellen dauerte zu lange.',
+        'busy' => 'Der Dienst war nicht verfügbar.',
+        'output' => 'Bei der Erstellung kam kein verwendbares Ergebnis heraus.',
+        'failed' => 'Das Erstellen konnte nicht abgeschlossen werden.',
+    ],
+];

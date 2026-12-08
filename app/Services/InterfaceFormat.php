@@ -35,6 +35,11 @@ final class InterfaceFormat
 
     public static function price(int $cents, string $currency): string
     {
+        $usdSuffix = LanguageService::interfaceProfile()['usd_suffix'] ?? null;
+        if ($usdSuffix !== null && strtoupper($currency) === 'USD') {
+            return self::number($cents / 100, 2).$usdSuffix;
+        }
+
         if (app()->getLocale() !== 'en' && class_exists(NumberFormatter::class)) {
             $formatter = new NumberFormatter(config('interface.locales.'.app()->getLocale().'.number', app()->getLocale()), NumberFormatter::CURRENCY);
             if ($amount = $formatter->formatCurrency($cents / 100, strtoupper($currency))) {

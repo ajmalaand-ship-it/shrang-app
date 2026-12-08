@@ -138,6 +138,30 @@ final class InterfaceLanguagesTest extends TestCase
         $this->assertSame('21 crédits', \App\Services\ArabicCount::label('ui.pricing_live.credits', ['credits' => 21]));
     }
 
+    public function test_german_preview_is_private_and_uses_german_formats(): void
+    {
+        $this->get('/de')->assertNotFound();
+        $this->get('/de/help')->assertNotFound();
+        $this->get('/sitemap.xml')->assertDontSee('/de/');
+        $this->get('/')->assertDontSee('hreflang="de"', false);
+
+        $admin = User::factory()->create(['is_active' => true, 'role' => 'admin']);
+        $this->actingAs($admin)->post('/admin/languages/de/preview')->assertRedirect('/de');
+        $this->get('/de')->assertOk()->assertHeader('X-Robots-Tag', 'noindex, nofollow')
+            ->assertSee('lang="de" dir="ltr"', false)
+            ->assertSee('Vorschau: Deutsch')
+            ->assertSeeInOrder(['Aus deinen Worten wird ein Song.', 'Deutsch', 'English']);
+        $this->get('/admin/languages')->assertOk()
+            ->assertViewHas('coverage', fn (array $coverage) => $coverage['de'] === 100);
+        $this->get('/de/help/getting-started/what-is-shrang')->assertOk()->assertSee('Was ist Shrang?');
+        $this->get('/de/fehlt')->assertNotFound()->assertSee('Seite nicht gefunden');
+
+        $this->assertArrayNotHasKey('de', app(LanguageService::class)->interfaceLocales());
+        $this->assertSame('7. März 2027', \App\Services\InterfaceFormat::date(\Carbon\CarbonImmutable::parse('2027-03-07'), 'M j, Y'));
+        $this->assertSame("2,99\u{00A0}US-$", \App\Services\InterfaceFormat::price(299, 'USD'));
+        $this->assertSame('1.000', \App\Services\InterfaceFormat::number(1000));
+    }
+
     public function test_menu_switch_preserves_page_and_query_and_seo_is_reciprocal(): void
     {
         app(LanguageService::class)->setInterfaceEnabled('ps', true);
