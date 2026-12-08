@@ -2,11 +2,39 @@
 
 **Purpose:** The current factual record of Shrang development and operation.
 
-**Last updated:** 2026-12-08 UTC (complete Arabic save point).
+**Last updated:** 2026-12-08 UTC (complete Hindi interface and Showcase file protection).
 
 **Verified baseline before Step 13:** `0283a51d679d7e265688ddc0e80cd33295e08ee6`. The Step 13 completion commit contains the changes reviewed below.
 
 **Verified baseline before the Urdu save point:** `ea4e67525ea88a231610eeb3216fc471d667f08d` (complete Pashto save point).
+
+## 2026-12-08 UTC — Complete Hindi interface and Showcase file protection
+
+Ajmal approved one local commit of the complete Hindi interface and Showcase expiry fixes. Hindi My Clips, Pricing, Create and About use the requested wording. All six interface languages put the formatted My Clips expiry date inside a localized label.
+
+Previously, the expiry query required the permission flag even for eligible team-owned songs displayed without it. An isolated negative control deleted audio, cover and reel for team-owned Discover, homepage example and homepage hero fixtures. The pre-deployment read-only check found 20 affected Discover songs, none due at the time of the check. The fix uses the same eligibility permission scope as Showcase. My Clips and Studio show the saved status instead of an expiry date for protected songs. When the last Showcase placement ends, the existing retention reset now grants at least 30 days while preserving a later deadline. The retention Help article explains the rule in every interface language.
+
+The isolated build began at `8742b9e49a342c0467dc365f87a3539515f3c04f` with the existing Hindi package. All six catalogue checks, all 1,315 tests with 16,297 assertions, 76 core smoke checks and 18 browser viewport checks passed. The retention test covers all three media types and keeps files through day 29 with a 2-day normal retention setting. Live verification found 21 Discover songs and 22 total Showcase songs protected. The two queue workers restarted gracefully on new active PIDs.
+
+Hindi was on when this work began. Only the Hindi switch was turned off. Public Hindi routes returned 404 after deployment, and the other language switches retained their initial values. No paid calls, migrations, manual expiry run, push or Product Gate closure. Evidence is under `/home/shrang/worktree-evidence/hindi-showcase-final-20261208`.
+
+## 2026-12-08 UTC — Hindi copy review in Admin preview
+
+Ajmal approved the Hindi wording for Experimental and Lyric Wave and supplied the exact About name section. The copy review improved agreement, sentence flow, everyday wording and number labels across the Hindi catalogue, Help, Create, Studio, pricing, SEO and Terms. The Lyric Wave label already contained the full spelling in the source. All 14 Hindi catalogue files passed the UTF-8 and Devanagari mark scan. The Hindi word list records both terms. AGENTS now clarifies that project-only scope includes the temporary build copy under /home/shrang/worktrees/.
+
+The private unregistered build started at `8742b9e49a342c0467dc365f87a3539515f3c04f` with the existing Hindi preview. Hindi, Arabic, Dari, Urdu and Pashto catalogue checks passed. The focused suite passed 76 tests and 996 assertions, including disabled public Hindi, authenticated Admin preview, exact About copy and the Terms and Create labels. Chromium checked 26 states at 390 and 1440 px, including all six Create steps. Both approved music prompt fixtures match HEAD. Core smoke passed 76 checks. Evidence is in `/home/shrang/worktree-evidence/hindi-copy-review-20261208`.
+
+The tested copy is live for Admin preview. The public Hindi routes returned 404 before and after publication, and the enabled interface list matched. The authenticated preview was verified in isolation. No paid calls, production business-data writes, switch changes, commits, pushes or Product Gate closure.
+
+## 2026-12-08 UTC — Hindi Admin preview
+
+Ajmal requested the complete Hindi interface at `/hi` for Admin preview. Public Hindi remains off. Other interface settings and song-language availability retain their existing values. Hindi product copy uses श्रंग. The homepage search title uses श्रंग (Shrang), and the Hindi word list records the approved language, number, date and typography rules.
+
+The English-source translation covers all 1,323 UI, page and SEO entries, 26 Help articles and seven topics, the Help helper, eight user emails, authentication, forms, errors, and the full Terms and Privacy pages with the English-precedence notice. Hindi is left to right. Self-hosted Noto Sans Devanagari covers weights 400–700 in a 120,056-byte WOFF2 file under SIL OFL 1.1. Inter remains the Latin and Western-digit face. Hindi song titles and lyrics use the Hindi font in every interface language.
+
+The isolated archive build began from `8742b9e49a342c0467dc365f87a3539515f3c04f`. Hindi has zero missing entries and zero broken placeholders. Pashto, Urdu, Dari and Arabic catalogue checks also passed. Both approved music-prompt fixtures match Git byte for byte. The isolated route and mail check passed 241 assertions and delivered all eight emails through the array transport. Chromium checked 160 states across 390 and 1440 px, including all six Create steps, and verified the Hindi song font in English and Arabic players.
+
+The full suite passed 1,313 tests and core smoke passed 76 checks. The package is live for Admin preview. Public Hindi endpoints returned 404 before and after publication. Both workers restarted gracefully and returned active. No paid calls, setting changes, production business-data writes, migrations, commit, push or Product Gate closure. Evidence is under `/home/shrang/worktree-evidence/hindi-interface`.
 
 ## 2026-12-08 UTC — Complete Arabic save point
 

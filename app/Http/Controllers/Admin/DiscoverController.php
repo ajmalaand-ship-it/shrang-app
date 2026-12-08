@@ -8,7 +8,6 @@ use App\Models\ClipFeature;
 use App\Models\User;
 use App\Services\AccountWriteGuard;
 use App\Services\DiscoverService;
-use App\Services\FileRetention;
 use App\Services\HomepageContent;
 use App\Services\LanguageService;
 use App\Services\ShowcasePublication;
@@ -125,10 +124,9 @@ final class DiscoverController extends Controller
         return $this->saved($request);
     }
 
-    public function unfeature(Request $request, Clip $clip)
+    public function unfeature(Request $request, Clip $clip, ShowcasePublication $publication)
     {
-        $clip->feature()->delete();
-        app(FileRetention::class)->syncExemptions();
+        $publication->place(fn () => $clip->feature()->delete());
 
         return $this->saved($request);
     }
@@ -162,10 +160,12 @@ final class DiscoverController extends Controller
         return back()->with('success', __('showcase.saved'));
     }
 
-    public function block(Clip $clip)
+    public function block(Clip $clip, ShowcasePublication $publication)
     {
-        $feature = ClipFeature::where('clip_id', $clip->id)->firstOrFail();
-        $feature->update(['is_blocked' => ! $feature->is_blocked]);
+        $publication->place(function () use ($clip): void {
+            $feature = ClipFeature::where('clip_id', $clip->id)->firstOrFail();
+            $feature->update(['is_blocked' => ! $feature->is_blocked]);
+        });
 
         return back()->with('success', __('showcase.saved'));
     }

@@ -655,6 +655,7 @@ return [
     'credit_package' => ':credits credits — :currency :price',
     'no_packages' => 'No credit packages are available right now.',
     'expiry_pending' => 'Automatic file expiry is currently off. The schedule below applies when file expiry is active.',
+    'showcase_retention' => 'We keep the audio, cover, and reel while your song is on Discover or the homepage. If its original expiry date has passed, you have at least :days more days to download them after the song is removed.',
     ],
     'helper' => [
     'card' => "Ask Shrang's helper",
@@ -805,8 +806,8 @@ return [
         'verify_your_email' => 'Verify your email',
     ],
     'components_labels' => [
-        'available_until' => 'Available until',
-        'files_kept_while_featured' => 'Files kept while featured',
+        'available_until' => 'Available until :date',
+        'files_kept_while_featured' => 'Saved while it is on Discover',
         'file_expiry_in_progress' => 'File expiry in progress',
         'expired_files_deleted' => 'Expired — files deleted',
         'menu' => 'Menu',

@@ -50,7 +50,7 @@
             @auth
                 <div class="sh-nav__avatar-wrap" id="sh-avatar-wrap">
                     <button class="sh-nav__avatar-btn" id="sh-avatar-btn" aria-expanded="false" aria-controls="sh-avatar-drop" aria-label="{{ __('ui.nav.account') }}">
-                        {{ in_array(app()->getLocale(), ['ps', 'ar'], true)
+                        {{ in_array(app()->getLocale(), ['ps', 'ar', 'hi'], true)
                             ? mb_strtoupper(mb_substr(auth()->user()->name, 0, 1))
                             : strtoupper(substr(auth()->user()->name, 0, 1)) }}
                     </button>

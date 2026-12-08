@@ -140,7 +140,7 @@ final class HelpContent
 
     public function translatedMatches(string $query): array
     {
-        if (! in_array(app()->getLocale(), ['ps', 'ur', 'fa', 'ar'], true)) {
+        if (! in_array(app()->getLocale(), ['ps', 'ur', 'fa', 'ar', 'hi'], true)) {
             return [];
         }
 
@@ -154,12 +154,12 @@ final class HelpContent
 
     private function usesTranslatedFallback(HelpArticle $article): bool
     {
-        return in_array(app()->getLocale(), ['ps', 'ur', 'fa', 'ar'], true) && $article->locale === 'en';
+        return in_array(app()->getLocale(), ['ps', 'ur', 'fa', 'ar', 'hi'], true) && $article->locale === 'en';
     }
 
     public function html(string $body): string
     {
-        if (in_array(app()->getLocale(), ['ps', 'ur', 'fa', 'ar'], true)) {
+        if (in_array(app()->getLocale(), ['ps', 'ur', 'fa', 'ar', 'hi'], true)) {
             $body = str_replace('](/privacy)', ']('.InterfaceLinks::route('privacy', absolute: false).')', $body);
         }
 
@@ -205,7 +205,7 @@ final class HelpContent
             }
             if (str_contains($body, '{{packages}}')) {
                 $values['{{packages}}'] = CreditPackage::where('is_active', true)->orderBy('sort_order')->orderBy('id')->get()
-                    ->map(fn (CreditPackage $package) => '- '.(in_array(app()->getLocale(), ['ur', 'fa', 'ar'], true)
+                    ->map(fn (CreditPackage $package) => '- '.(in_array(app()->getLocale(), ['ur', 'fa', 'ar', 'hi'], true)
                         ? \App\Services\ArabicCount::label('help.package_price', [
                             'credits' => InterfaceFormat::number($package->credits),
                             'price' => InterfaceFormat::price($package->price_cents, $package->currency),

@@ -170,7 +170,7 @@
             @foreach($highlightedLanguages as $code => $language)
                 <a class="home-lang" href="{{ route('create', ['lang' => $code]) }}">
                     <bdi class="home-lang__script" lang="{{ str_replace('_', '-', $code) }}" dir="{{ app(\App\Services\LanguageService::class)->getDirection($code)->value }}">{{ $language['native'] }}</bdi>
-                    @if(! ($isRtl ?? false) || $language['native'] !== $language['english'])<span class="home-lang__name">{{ $language['english'] }}</span>@endif
+                    @if((! ($isRtl ?? false) && ! app()->isLocale('hi')) || $language['native'] !== $language['english'])<span class="home-lang__name">{{ $language['english'] }}</span>@endif
                 </a>
             @endforeach
         </div>

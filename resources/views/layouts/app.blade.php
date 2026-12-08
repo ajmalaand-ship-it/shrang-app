@@ -14,6 +14,7 @@
     <meta name="google-site-verification" content="nqSEyOMBTJZYxW6itl0sSyXmPOgVwLKwpu-CnUx9QQw">
     @include('components.interface-alternates')
     @include('components.urdu-font')
+    @include('components.hindi-font')
     @if(request()->routeIs('create', 'progress.show', 'studio.show', 'dashboard') && app()->getLocale() !== 'en')
         <meta name="description" content="{{ __('seo.descriptions.'.str_replace('.', '_', request()->route()->getName())) }}">
     @endif

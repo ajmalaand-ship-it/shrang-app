@@ -738,6 +738,7 @@ return [
         'credit_package' => ':credits · :currency :price',
         'no_packages' => 'لا تتوفر باقات نقاط حاليًا.',
         'expiry_pending' => 'الحذف التلقائي للملفات متوقف حاليًا. يبدأ تطبيق الجدول أدناه عند تفعيله.',
+        'showcase_retention' => 'نحتفظ بالصوت والغلاف والريل ما دامت أغنيتك معروضة في «اكتشف الأغاني» أو على الصفحة الرئيسية. إذا مرّ موعد انتهاء الحفظ، فلديك :days يومًا إضافيًا على الأقل لتنزيل الملفات بعد إزالة الأغنية من العرض.',
     ],
     'helper' => [
         'card' => 'اسأل مساعد شرنغ',
@@ -908,8 +909,8 @@ return [
         'verify_your_email' => 'أكد بريدك الإلكتروني',
     ],
     'components_labels' => [
-        'available_until' => 'متاح حتى',
-        'files_kept_while_featured' => 'تُحفظ الملفات ما دامت معروضة',
+        'available_until' => 'متاح حتى :date',
+        'files_kept_while_featured' => 'تُحفظ الملفات ما دام العمل معروضًا في «اكتشف الأغاني»',
         'file_expiry_in_progress' => 'جار حذف الملفات',
         'expired_files_deleted' => 'انتهت المدة وحُذفت الملفات',
         'menu' => 'القائمة',

@@ -1,11 +1,21 @@
 <!doctype html>
-<html lang="{{ in_array(app()->getLocale(), ['ps', 'ur', 'fa', 'ar'], true) ? app()->getLocale() : 'en' }}"@if(in_array(app()->getLocale(), ['ps', 'ur', 'fa', 'ar'], true)) dir="rtl"@endif>
+<html lang="{{ in_array(app()->getLocale(), ['ps', 'ur', 'fa', 'ar', 'hi'], true) ? app()->getLocale() : 'en' }}"@if(in_array(app()->getLocale(), ['ps', 'ur', 'fa', 'ar'], true)) dir="rtl"@elseif(app()->isLocale('hi')) dir="ltr"@endif>
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{{ in_array(app()->getLocale(), ['ps', 'ur', 'fa', 'ar'], true) ? (isset($subjectKey) ? \App\Services\ArabicCount::label($subjectKey, $subjectParameters ?? []) : ($subjectLine ?? __('ui.home.brand'))) : ($subjectLine ?? 'Shrang') }}</title>
+    @if(app()->isLocale('hi'))
+        <style>
+            @font-face {
+                font-family: 'Noto Sans Devanagari';
+                src: url('{{ asset('css/hindi/noto-sans-devanagari.woff2') }}') format('woff2');
+                font-weight: 400 700;
+                font-display: swap;
+            }
+        </style>
+    @endif
+    <title>{{ in_array(app()->getLocale(), ['ps', 'ur', 'fa', 'ar', 'hi'], true) ? (isset($subjectKey) ? \App\Services\ArabicCount::label($subjectKey, $subjectParameters ?? []) : ($subjectLine ?? __('ui.home.brand'))) : ($subjectLine ?? 'Shrang') }}</title>
 </head>
-<body style="margin:0;padding:0;background:#171310;color:#2a211c;font-family:Arial,Helvetica,sans-serif;">
+<body style="margin:0;padding:0;background:#171310;color:#2a211c;font-family:{{ app()->isLocale('hi') ? 'Inter, Noto Sans Devanagari, Mangal, Arial, Helvetica, sans-serif' : 'Arial,Helvetica,sans-serif' }};">
 <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#171310;padding:32px 12px;">
     <tr>
         <td align="center">

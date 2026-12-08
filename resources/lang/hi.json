@@ -1,0 +1,18 @@
+{
+    "Shrang User": "श्रंग यूज़र",
+    "Please refresh the page and try again.": "पेज रीफ़्रेश करें और फिर से कोशिश करें।",
+    "Account deletion cannot proceed while work is still processing. Please try again later.": "कुछ काम अभी चल रहा है। इस दौरान अकाउंट डिलीट नहीं कर सकते। थोड़ी देर में फिर से कोशिश करें।",
+    "This account is unavailable.": "यह अकाउंट उपलब्ध नहीं है।",
+    "An upload is already in progress. Please try again shortly.": "एक फ़ाइल अभी अपलोड हो रही है। थोड़ी देर में फिर से कोशिश करें।",
+    "Media upload failed validation.": "फ़ाइल अपलोड की शर्तें पूरी नहीं करती।",
+    "Enter the name to display on your reel.": "वह नाम डालें जिसे रील पर दिखाना है।",
+    "Support is receiving several requests at once. Please try again shortly.": "टीम को एक साथ कई अनुरोध मिल रहे हैं। थोड़ी देर में फिर से कोशिश करें।",
+    "Home": "होमपेज",
+    "Forbidden": "आपको इसकी अनुमति नहीं है",
+    "Unauthorized": "पहले लॉग इन करें",
+    "Page Expired": "पेज की समय सीमा खत्म हो गई",
+    "Too Many Requests": "बहुत ज़्यादा अनुरोध भेजे गए",
+    "Not Found": "पेज नहीं मिला",
+    "Server Error": "सर्वर में गड़बड़ी",
+    "Service Unavailable": "सेवा अभी उपलब्ध नहीं है"
+}

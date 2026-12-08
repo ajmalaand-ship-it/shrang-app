@@ -428,6 +428,7 @@ return [
         'credit_package' => ':credits کریډیټ · :currency :price',
         'no_packages' => 'اوس د کریډیټ کوم پکېج نشته.',
         'expiry_pending' => 'اوس فایلونه په خپله نه ډیلیټ کېږي. لاندې وختونه هغه مهال پلي کېږي چې دا کار فعال شي.',
+        'showcase_retention' => 'تر څو چې سندره مو د «سندرې واورئ» پر پاڼه یا پر کورپاڼه ښکاري، غږ، انځور او ریل یې ساتو. که پخوانۍ نېټه تېره وي، د سندرې له لرې کېدو وروسته لږ تر لږه :days نورې ورځې د ډاونلوډ لپاره لرئ.',
     ],
     'product' => [
         'create_song' => 'سندره جوړه کړئ',
@@ -461,8 +462,8 @@ return [
         'help_cover_lower' => 'د سندرې انځور',
     ],
     'components_labels' => [
-        'available_until' => 'تر دې نېټې شته',
-        'files_kept_while_featured' => 'فایلونه تر هغو ساتل کېږي چې سندره په شرنګ کې خپره وي',
+        'available_until' => 'تر :date پورې شته',
+        'files_kept_while_featured' => 'تر هغو ساتل کېږي چې د «سندرې واورئ» پر پاڼه ښکاري',
         'file_expiry_in_progress' => 'د فایلونو د ساتلو موده پای ته رسېدلې',
         'expired_files_deleted' => 'موده ختمه شوه. فایلونه ډیلیټ شول.',
         'menu' => 'مینو',

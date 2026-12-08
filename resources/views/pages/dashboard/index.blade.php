@@ -49,7 +49,7 @@
                 $cover     = $assets->get('cover_image');
                 $audio     = $assets->get('song_audio') ?? $assets->get('bed_audio') ?? $assets->get('uploaded_audio');
                 $reel      = $assets->get('reel_video');
-                $langLabel = $langNames[$clip->language] ?? (in_array(app()->getLocale(), ['ps', 'ur', 'fa', 'ar'], true)
+                $langLabel = $langNames[$clip->language] ?? (in_array(app()->getLocale(), ['ps', 'ur', 'fa', 'ar', 'hi'], true)
                     ? \App\Services\InterfaceFormat::named('ui.progress.languages.'.$clip->language, strtoupper($clip->language))
                     : strtoupper($clip->language));
                 $typeLabel = __('ui.media_display.song');

@@ -14,6 +14,8 @@ final class FileRetention
 
     public const STATE = 'file_expiry_run_state';
 
+    public const MINIMUM_SHOWCASE_GRACE_DAYS = 30;
+
     private const DEFAULTS = ['enabled' => false, 'keep_days' => 90, 'reminder_days' => 7, 'activated_at' => null];
 
     public function options(bool $lock = false): array
@@ -50,7 +52,7 @@ final class FileRetention
         $songIds = $selections->flatMap(fn (array $selection) => $selection['songs'] ?? []);
         $hasAsset = fn ($assets, $type) => $assets->where('type', $type)->where('is_primary', true)->where('lifecycle_status', 'ready');
 
-        return Clip::where('allow_shrang_feature', true)->publiclyAvailable()
+        return Clip::query()->publiclyAvailable()->withFeaturePermission()
             ->whereDoesntHave('feature', fn ($feature) => $feature->where('is_blocked', true))
             ->where(fn ($query) => $query->whereHas('feature')
                 ->orWhere(fn ($hero) => $hero->whereIn('id', $heroIds)
@@ -62,18 +64,20 @@ final class FileRetention
 
     public function syncExemptions(?array $options = null): Collection
     {
-        $options ??= $this->options();
-        if (! $options['activated_at']) {
-            return collect();
-        }
+        return DB::transaction(function () use ($options): Collection {
+            $options ??= $this->options(lock: true);
+            if (! $options['activated_at']) {
+                return collect();
+            }
 
-        $ids = $this->featuredIds();
-        Clip::where('file_retention_exempt', true)->whereNotIn('id', $ids)->toBase()->update([
-            'file_retention_exempt' => false, 'file_retention_reset_at' => now(),
-        ]);
-        Clip::where('file_retention_exempt', false)->whereIn('id', $ids)->toBase()->update(['file_retention_exempt' => true]);
+            $ids = $this->featuredIds();
+            Clip::where('file_retention_exempt', true)->whereNotIn('id', $ids)->toBase()->update([
+                'file_retention_exempt' => false, 'file_retention_reset_at' => now(),
+            ]);
+            Clip::where('file_retention_exempt', false)->whereIn('id', $ids)->toBase()->update(['file_retention_exempt' => true]);
 
-        return $ids;
+            return $ids;
+        }, 3);
     }
 
     public function availableUntil(Clip $clip, array $options, Collection $featured): ?Carbon
@@ -88,12 +92,12 @@ final class FileRetention
         if ($clip->file_retention_exempt) {
             $reset = now();
         }
-        $start = $created->max($activation);
-        if ($reset) {
-            $start = $start->max($reset);
-        }
+        $keepDays = (int) $options['keep_days'];
+        $normalDate = $created->max($activation)->copy()->addDays($keepDays);
 
-        return $start->copy()->addDays((int) $options['keep_days']);
+        return $reset
+            ? $normalDate->max($reset->copy()->addDays(max($keepDays, self::MINIMUM_SHOWCASE_GRACE_DAYS)))
+            : $normalDate;
     }
 
     public function view(): array

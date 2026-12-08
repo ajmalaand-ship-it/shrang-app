@@ -8,7 +8,7 @@
         <p class="sh-text-muted">{{ __('ui.components_labels.files_kept_while_featured') }}</p>
     @elseif($date = app(\App\Services\FileRetention::class)->availableUntil($clip, ...$retention))
         @php $formattedDate = \App\Services\InterfaceFormat::date($date, 'M j, Y'); @endphp
-        <p class="sh-text-muted" style="font-size:0.875rem;">{{ in_array(app()->getLocale(), ['ur', 'ar'], true) ? __('retention.available_until', ['date' => $formattedDate]) : __('ui.components_labels.available_until').' '.$formattedDate }}</p>
+        <p class="sh-text-muted" style="font-size:0.875rem;">{{ __('ui.components_labels.available_until', ['date' => $formattedDate]) }}</p>
         @php $days = max(0, (int) ceil(now()->diffInDays($date, false))); @endphp
         @if($days <= (int) $retention[0]['reminder_days'])
             <p style="font-size:0.875rem;color:var(--sh-amber, #b87516);">

@@ -53,8 +53,9 @@ Use the [Pashto word list](docs/PASHTO_WORD_LIST.md) for Pashto interface copy.
 Use the [Urdu word list](docs/URDU_WORD_LIST.md) for Urdu interface copy.
 Use the [Dari word list](docs/DARI_WORD_LIST.md) for Dari interface copy.
 Use the [Arabic word list](docs/ARABIC_WORD_LIST.md) for Arabic interface copy.
+Use the [Hindi word list](docs/HINDI_WORD_LIST.md) for Hindi interface copy.
 
-Write the product name in the language's own script. Use شرنګ in Pashto, شرنگ in Urdu and Dari/Farsi, and شرنغ in Arabic. Keep Shrang on English and Hindi pages for now. On the Pashto, Urdu, Dari and Arabic homepages, the search title includes the local name followed by “(Shrang)” once. Keep shrang.com, email addresses, and the reel watermark “Made with shrang.com” in English letters. Preserve the logo artwork.
+Write the product name in the language's own script. Use شرنګ in Pashto, شرنگ in Urdu and Dari/Farsi, شرنغ in Arabic, and श्रंग in Hindi. Keep Shrang on English pages. On the Pashto, Urdu, Dari, Arabic and Hindi homepages, the search title includes the local name followed by “(Shrang)” once. Keep shrang.com, email addresses, and the reel watermark “Made with shrang.com” in English letters. Preserve the logo artwork.
 
 Every new function or wording change must also update the language files and, when needed, the help articles.
 
@@ -135,6 +136,8 @@ Keep these owner-approved local files outside task diffs and commits. Their pres
 - Capacity recovery/worktree policy is protected. The later deployed owner-alert system covers important high-disk conditions; consult the Master Record for its scope and remaining limits. This policy does not authorize deployment or a new monitoring project.
 
 ## One temporary build copy
+
+"Work only in /home/shrang/laravel-app" includes the temporary copy in /home/shrang/worktrees/.
 
 For every change, build and test in one temporary copy outside the live folder. When tests pass, move the change into `/home/shrang/laravel-app`, preserve required evidence, then delete the temporary copy and remove its worktree if registered. Keep only the newest smoke evidence folder. After a task, keep only the newest evidence folder in /home/shrang/worktree-evidence/; delete older ones. Preserve backups of removed features, user files, logs and environment files. Never leave test debris in Shrang folders. Keep the existing worktree protections and leave `.claude/`, environment files, and backups untouched.
 

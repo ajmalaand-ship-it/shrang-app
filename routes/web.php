@@ -181,3 +181,8 @@ Route::middleware(['auth'])->group(function () {
 Route::prefix('ar')->group(function (): void {
     Route::fallback(fn () => response()->view('errors.404', status: 404))->name('interface.ar.not-found');
 });
+
+// Keep Hindi not-found pages behind the locale availability and preview checks.
+Route::prefix('hi')->group(function (): void {
+    Route::fallback(fn () => response()->view('errors.404', status: 404))->name('interface.hi.not-found');
+});

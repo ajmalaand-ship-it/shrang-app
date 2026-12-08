@@ -25,7 +25,7 @@ final class ClipExpiryRunner
         $result = ['ran_at' => now()->toDateTimeString(), 'clips' => 0, 'bytes' => 0, 'errors' => 0, 'stopped' => false];
         $failures = (int) ($state['consecutive_errors'] ?? 0);
         try {
-            $featured = $this->retention->syncExemptions($options);
+            $featured = $this->retention->syncExemptions();
             $due = $this->due($options, $featured)->take(self::BATCH);
             if ($due->isNotEmpty()) {
                 $disks = $this->files->disks();

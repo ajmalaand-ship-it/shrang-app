@@ -249,7 +249,7 @@ function initCreateV2(root) {
         root.querySelector('#create-v2-page-title').textContent = isBed ? root.dataset.backgroundMusic : root.dataset.createSong;
         updateCost(); persist();
     }
-    const formatNumber = ['ur', 'fa', 'ar'].includes(document.documentElement.lang)
+    const formatNumber = ['ur', 'fa', 'ar', 'hi'].includes(document.documentElement.lang)
         ? new Intl.NumberFormat('en-US').format : String;
     const arabicCounts = JSON.parse(root.dataset.arabicCounts || 'null');
     function arabicCount(forms, count) {
@@ -261,7 +261,8 @@ function initCreateV2(root) {
     function creditCount(count, fallback = formatNumber(count)) {
         return arabicCounts ? arabicCount(arabicCounts.points, count) : labels.credit_count.replace(':count', fallback);
     }
-    const characterCount = value => arabicCounts ? formatNumber(countLyricsCharacters(value, config)) : countLyricsCharacters(value, config);
+    const groupCounts = arabicCounts || root.dataset.hindiShortWarning;
+    const characterCount = value => groupCounts ? formatNumber(countLyricsCharacters(value, config)) : countLyricsCharacters(value, config);
     function updateCost() {
         const cost = Number(costs[selectedLength()]);
         form.dataset.actionCost = String(bedMode ? Number(form.dataset.bedCost) : cost);
@@ -275,7 +276,7 @@ function initCreateV2(root) {
     function updateWordGuidance() {
         const target = lengthInputs.find(input => wordCount <= wordLimits[input.value]);
         const fitText = target ? wordFit.dataset.fit.replace('__LENGTH__', wordLengths[target.value]) : wordFit.dataset.long;
-        wordFit.textContent = fitText.replace('__COUNT__', arabicCounts ? formatNumber(wordCount) : wordCount);
+        wordFit.textContent = fitText.replace('__COUNT__', groupCounts ? formatNumber(wordCount) : wordCount);
         wordFit.hidden = wordCount === 0;
 
         const chosen = selectedLength();
@@ -284,7 +285,9 @@ function initCreateV2(root) {
         wordWarningText.textContent = chosen === '30'
             ? (arabicCounts
                 ? wordWarningText.dataset.arabicShort.replace('__LINES__', arabicCount(arabicCounts.lines, fittingLyricLines(lyrics.value, wordLimits[30])))
-                : '30 seconds will use the first ' + fittingLyricLines(lyrics.value, wordLimits[30]) + ' lines of your lyrics. Choose 60 seconds to use more.')
+                : root.dataset.hindiShortWarning
+                    ? root.dataset.hindiShortWarning.replace(':count', formatNumber(fittingLyricLines(lyrics.value, wordLimits[30])))
+                    : '30 seconds will use the first ' + fittingLyricLines(lyrics.value, wordLimits[30]) + ' lines of your lyrics. Choose 60 seconds to use more.')
             : wordWarningText.dataset.template.replace('__LENGTH__', wordLengths[chosen]);
         const longer = lengthInputs.find(input => Number(input.value) > Number(chosen) && !input.disabled);
         chooseLonger.hidden = !longer;
@@ -346,6 +349,8 @@ function initCreateV2(root) {
         const language = selectedLanguage();
         const emptyDirection = config.languageScripts[language] === 'arabic' ? 'rtl' : 'ltr';
         lyrics.dataset.emptyDirection = emptyDirection;
+        if (language === 'hi') lyrics.lang = 'hi';
+        else lyrics.removeAttribute('lang');
         lyrics.dataset.songLanguage = language;
         if (topic) {
             topic.dataset.emptyDirection = emptyDirection;
@@ -527,7 +532,8 @@ function initCreateV2(root) {
                     if (limitLabel) limitLabel.textContent = arabicCounts ? formatNumber(result.lyrics_max_chars) : String(result.lyrics_max_chars);
                     else {
                         const counter = root.querySelector('#create-v2-lyrics-count');
-                        counter.parentElement.replaceChildren(counter, ' / ', arabicCounts ? formatNumber(result.lyrics_max_chars) : String(result.lyrics_max_chars));
+                        counter.parentElement.replaceChildren(counter, ' / ', groupCounts ? formatNumber(result.lyrics_max_chars) : String(result.lyrics_max_chars));
+                        if (root.dataset.characterUnit) counter.parentElement.append(' ' + root.dataset.characterUnit);
                     }
                 }
                 lyrics.value = result.lyrics; field('writer_link').value = result.writer_link || ''; written = true; syncWriter();
@@ -742,7 +748,7 @@ function initCreateV2(root) {
                 .then(data => {
                     [30,60,180].forEach(seconds => { costs[seconds] = data.prices['credit_cost_song_'+seconds];
                         const input = form.querySelector('[name=song_length][value="'+seconds+'"]');
-                        input?.closest('label')?.querySelector('.create-v2__option-cost')?.replaceChildren(document.createTextNode(arabicCounts ? creditCount(costs[seconds]) : costs[seconds]+' credits'));
+                        input?.closest('label')?.querySelector('.create-v2__option-cost')?.replaceChildren(document.createTextNode(arabicCounts || root.dataset.hindiShortWarning ? creditCount(costs[seconds]) : costs[seconds]+' credits'));
                     });
                     form.dataset.bedCost=data.prices.credit_cost_bed;form.dataset.spendableBalance=data.spendable;updateCost();
                     root.querySelector('#create-v2-bed-submit').textContent=root.dataset.bedPriceTemplate.replace('__CREDITS__', arabicCounts ? creditCount(data.prices.credit_cost_bed) : data.prices.credit_cost_bed);

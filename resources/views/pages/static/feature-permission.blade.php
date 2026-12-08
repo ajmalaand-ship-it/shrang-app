@@ -1,8 +1,9 @@
 <!doctype html>
-<html lang="{{ in_array(app()->getLocale(), ['ur', 'fa', 'ar'], true) ? app()->getLocale() : 'en' }}"@if(in_array(app()->getLocale(), ['ur', 'fa', 'ar'], true)) dir="rtl"@endif>
+<html lang="{{ in_array(app()->getLocale(), ['ur', 'fa', 'ar', 'hi'], true) ? app()->getLocale() : 'en' }}"@if(in_array(app()->getLocale(), ['ur', 'fa', 'ar'], true)) dir="rtl"@elseif(app()->isLocale('hi')) dir="ltr"@endif>
 <head>
     <meta charset="utf-8">
     @include('components.urdu-font')
+    @include('components.hindi-font')
     @if(in_array(app()->getLocale(), ['fa', 'ar'], true))
         <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;700&display=swap">
     @endif

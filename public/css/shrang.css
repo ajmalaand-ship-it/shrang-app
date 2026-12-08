@@ -3745,3 +3745,29 @@ html[lang="ur"] .create-v2__review-row > strong {
 html[lang="ur"] .create-v2 textarea[data-song-language]:not([data-song-language="ur"]) {
     font-family: Vazirmatn, Tahoma, sans-serif;
 }
+
+@font-face {
+    font-family: "Noto Sans Devanagari";
+    src: url("hindi/noto-sans-devanagari.woff2") format("woff2");
+    font-style: normal;
+    font-weight: 400 700;
+    font-display: swap;
+    unicode-range: U+0900-097F, U+1CD0-1CF4, U+1CF7-1CF9, U+200C-200D, U+20A8, U+20B9, U+20F0, U+25CC, U+A830-A839, U+A8E0-A8FF, U+11B00-11B0A;
+}
+
+html:lang(hi) {
+    --sh-font-en: Inter, "Noto Sans Devanagari", Mangal, sans-serif;
+}
+
+html:lang(hi) :is(button, input, select, textarea, .sh-btn, .home-hero__headline, .home-hero__headline-en) {
+    font-family: var(--sh-font-en);
+    line-height: 1.55;
+}
+
+.sh-song-text[lang="hi"],
+bdi[lang="hi"],
+.player-lyrics-card .sh-song-text[lang="hi"],
+.create-v2 :is(.create-v2__language-native[lang="hi"], input[lang="hi"], textarea[lang="hi"]) {
+    font-family: Inter, "Noto Sans Devanagari", Mangal, sans-serif !important;
+    line-height: 1.55;
+}

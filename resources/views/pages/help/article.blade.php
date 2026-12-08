@@ -14,6 +14,9 @@
             <p class="sh-text-muted">{{ __('ui.help.expiry_pending') }}</p>
         @endif
         <div class="help-body">{!! $body !!}</div>
+        @if($article->slug === 'file-retention')
+            <p>{{ __('ui.help.showcase_retention', ['days' => \App\Services\FileRetention::MINIMUM_SHOWCASE_GRACE_DAYS]) }}</p>
+        @endif
     </article>
     <section id="helpful">
         <h2 class="sh-heading--sm">{{ __('ui.help.helpful') }}</h2>

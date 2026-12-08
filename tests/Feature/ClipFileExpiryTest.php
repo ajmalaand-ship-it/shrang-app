@@ -121,11 +121,92 @@ final class ClipFileExpiryTest extends TestCase
         $this->travel(95)->days();
         app(ClipExpiryRunner::class)->run();
         Storage::disk('media_private')->assertExists($key);
+        // An older placement may be removed before the first expiry reconciliation.
+        $clip->fresh()->forceFill(['file_retention_exempt' => false])->save();
         $this->actingAs($admin)->delete(route('admin.discover.unfeature', $clip))->assertRedirect();
         $retention = app(FileRetention::class);
         $this->assertSame(now()->addDays(90)->toDateString(), $retention->availableUntil($clip->fresh(), ...$retention->view())->toDateString());
         app(ClipExpiryRunner::class)->run();
         Storage::disk('media_private')->assertExists($key);
+    }
+
+    public function test_team_showcase_keeps_audio_cover_and_reel_and_grants_at_least_thirty_days_after_removal(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin', 'is_active' => true]);
+        $homepage = app(\App\Services\HomepageContent::class);
+        $this->actingAs($admin)->post(route('admin.settings.file-expiry.update'), [
+            'enabled' => '1', 'keep_days' => '2', 'reminder_days' => '1',
+        ])->assertRedirect(route('admin.settings.index'));
+        [$discoverSong, $discoverAudio] = $this->clip($admin, now()->subYear(), 'public');
+        [$homepageSong, $homepageAudio] = $this->clip($admin, now()->subYear(), 'public');
+        [$homepageHero, $homepageHeroAudio] = $this->clip($admin, now()->subYear(), 'public');
+        $files = [];
+        foreach ([[$discoverSong, $discoverAudio], [$homepageSong, $homepageAudio], [$homepageHero, $homepageHeroAudio]] as [$clip, $audio]) {
+            $this->assertFalse((bool) $clip->allow_shrang_feature);
+            $files[$clip->id] = [$audio];
+            foreach (['cover_image' => 'png', 'reel_video' => 'mp4'] as $type => $extension) {
+                $key = ($type === 'cover_image' ? 'covers/' : 'reels/').$clip->id.'.'.$extension;
+                Storage::disk('media_private')->put($key, 'synthetic file');
+                $clip->mediaAssets()->create([
+                    'user_id' => $admin->id, 'type' => $type, 'storage_disk' => 'media_private',
+                    'storage_key' => $key, 'is_primary' => true, 'lifecycle_status' => 'ready',
+                ]);
+                $files[$clip->id][] = $key;
+            }
+        }
+        ClipFeature::create(['clip_id' => $discoverSong->id, 'featured_by' => $admin->id, 'featured_at' => now()]);
+        $homepage->save($homepage::WORLD, $homepageHero->id, [$homepageSong->id], $admin->id);
+
+        $this->travel(4)->days();
+        $runner = app(ClipExpiryRunner::class);
+        $retention = app(FileRetention::class);
+        $runner->run();
+        foreach ($files as $keys) {
+            Storage::disk('media_private')->assertExists($keys);
+        }
+        foreach ([$discoverSong, $homepageSong, $homepageHero] as $clip) {
+            $this->assertNull($clip->fresh()->file_expiry_started_at);
+        }
+        $this->get(route('dashboard'))->assertOk()->assertSee('Saved while it is on Discover')->assertDontSee('Available until');
+        $this->get(route('studio.show', $homepageSong))->assertOk()->assertSee('Saved while it is on Discover');
+
+        $homepage->save($homepage::WORLD, $homepageHero->id, [$homepageSong->id, $discoverSong->id], $admin->id);
+        $this->delete(route('admin.discover.unfeature', $discoverSong))->assertRedirect();
+        $this->assertContains($discoverSong->id, $retention->featuredIds());
+        Clip::whereKey(array_keys($files))->update(['file_retention_exempt' => false]);
+        $homepage->save($homepage::WORLD, null, [], $admin->id);
+        foreach ([$discoverSong, $homepageSong, $homepageHero] as $clip) {
+            $this->assertSame(now()->addDays(30)->toDateTimeString(), $retention->availableUntil($clip->fresh(), ...$retention->view())->toDateTimeString());
+        }
+        $this->travel(29)->days();
+        $runner->run();
+        foreach ($files as $keys) {
+            Storage::disk('media_private')->assertExists($keys);
+        }
+        $this->travel(2)->days();
+        $runner->run();
+        foreach ($files as $keys) {
+            Storage::disk('media_private')->assertMissing($keys);
+        }
+    }
+
+    public function test_my_clips_renders_the_whole_expiry_label_in_each_interface_language(): void
+    {
+        $this->travelTo(\Illuminate\Support\Carbon::parse('2026-12-07 12:00:00'));
+        $admin = User::factory()->create(['role' => 'admin', 'is_active' => true]);
+        $this->clip($admin, now());
+        $this->activate($admin);
+        $this->get(route('dashboard'))->assertOk()->assertSee('Available until Mar 7, 2027');
+        foreach ([
+            'ps' => 'تر 7 مارچ 2027 پورې شته',
+            'fa' => 'تا 7 مارچ 2027 در دسترس است',
+            'ur' => '7 مارچ 2027 تک دستیاب',
+            'ar' => 'متاح حتى 7 مارس 2027',
+            'hi' => '7 मार्च 2027 तक उपलब्ध',
+        ] as $locale => $label) {
+            $this->post("/admin/languages/{$locale}/preview")->assertRedirect();
+            $this->get(route('dashboard'))->assertOk()->assertSee($label);
+        }
     }
 
     public function test_repeated_inventory_errors_stop_processing_without_deleting_files(): void
