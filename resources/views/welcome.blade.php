@@ -109,7 +109,7 @@
                     @endif
                 </div>
                 <div class="home-featured__info">
-                    <div class="home-featured__title{{ ($clip->language !== 'en' || app()->isLocale('ur')) ? ' sh-song-text' : '' }}"@if(($clip->language !== 'en' || app()->isLocale('ur'))) lang="{{ str_replace('_', '-', $clip->language) }}"@endif dir="{{ $clip->script_direction ?? 'auto' }}">{{ $clip->public_display_title }}</div>
+                    <div class="home-featured__title{{ ($clip->language !== 'en' || in_array(app()->getLocale(), ['ur', 'fa'], true)) ? ' sh-song-text' : '' }}"@if(($clip->language !== 'en' || in_array(app()->getLocale(), ['ur', 'fa'], true))) lang="{{ str_replace('_', '-', $clip->language) }}"@endif dir="{{ $clip->script_direction ?? 'auto' }}">{{ $clip->public_display_title }}</div>
                     <div class="home-featured__meta">
                         <span class="sh-badge sh-badge--lang">{{ $languageName($clip->language) }}</span>
                         @if($reel)

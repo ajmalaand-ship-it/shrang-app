@@ -75,9 +75,11 @@ final class SendClipExpiryReminder implements ShouldQueue, ShouldBeUnique
             DB::table('file_expiry_reminders')->insert(['user_id' => $owner->id, 'sent_on' => $today]);
             Clip::whereKey($clips->modelKeys())->toBase()->update(['file_expiry_reminded_at' => now()]);
 
+            $locale = $owner->preferredLocale();
+
             return [
-                'email' => $owner->email, 'locale' => $owner->preferredLocale(), 'name' => $owner->name, 'titles' => $clips->pluck('display_title')->all(),
-                'date' => Carbon::parse($date)->locale($owner->preferredLocale())->translatedFormat(in_array($owner->preferredLocale(), ['ps', 'ur'], true) ? 'j F Y' : 'F j, Y'), 'keepDays' => (int) $options['keep_days'],
+                'email' => $owner->email, 'locale' => $locale, 'name' => $owner->name, 'titles' => $clips->pluck('display_title')->all(),
+                'date' => \App\Services\InterfaceFormat::date(Carbon::parse($date), in_array($locale, ['ps', 'ur'], true) ? 'j F Y' : 'F j, Y', $locale), 'keepDays' => (int) $options['keep_days'],
                 'reminderDays' => (int) $options['reminder_days'],
             ];
         });

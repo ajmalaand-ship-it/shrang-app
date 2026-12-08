@@ -57,7 +57,7 @@ class GoogleController extends Controller
                 $user = User::create([
                     'email' => $email,
                     'name' => is_string($googleUser->getName()) && $googleUser->getName() !== ''
-                        ? mb_substr($googleUser->getName(), 0, 255) : 'Shrang User',
+                        ? mb_substr($googleUser->getName(), 0, 255) : __('Shrang User'),
                     'password' => str()->random(32),
                     'preferred_language' => app(\App\Services\LanguageService::class)->resolveInterface((string) $request->session()->get('interface_auth_choice', 'en')), 'credit_balance' => 0,
                     'role' => 'user', 'is_active' => true,

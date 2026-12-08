@@ -32,6 +32,7 @@ class WelcomeMail extends Mailable implements ShouldQueue
     {
         return new Envelope(
             subject: __('pages.mail.welcome_subject'),
+            using: LocalizedBrandHeaders::callbacks(),
         );
     }
 

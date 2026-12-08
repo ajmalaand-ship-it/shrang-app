@@ -2,9 +2,9 @@
 <nav class="sh-nav @auth sh-nav--authenticated @endauth" id="sh-nav">
     <div class="sh-nav__inner">
         <a href="{{ \App\Services\InterfaceLinks::route('home', absolute: false) }}" class="sh-nav__logo">
-            <img src="/favicons/shrang-mark-flat.png" alt="Shrang" class="sh-nav__logo-icon" width="32" height="32">
-            @if(! ($worldHome ?? false) && ($locale ?? 'en') === 'ps')
-                <span class="sh-nav__logo-text sh-nav__logo-text--ar">شرنګ</span>
+            <img src="/favicons/shrang-mark-flat.png" alt="{{ __('ui.home.brand') }}" class="sh-nav__logo-icon" width="32" height="32">
+            @if(in_array(app()->getLocale(), ['ur', 'fa'], true) || (! ($worldHome ?? false) && app()->isLocale('ps')))
+                <span class="sh-nav__logo-text sh-nav__logo-text--ar">{{ __('ui.home.brand') }}</span>
             @else
                 <span class="sh-nav__logo-text sh-nav__logo-text--en">{{ __('ui.home.brand') }}</span>
             @endif
@@ -42,7 +42,7 @@
                 </button>
                 <div class="sh-nav__lang-drop" id="sh-lang-drop">
                     @foreach($interfaceLanguages as $code => $language)
-                        <a href="{{ route('lang.switch', ['code' => $code, 'return' => request()->getRequestUri()]) }}" class="{{ ($locale ?? 'en') === $code ? 'active' : '' }}">{{ __('ui.interface_language_labels.'.$language['label']) }}</a>
+                        <a href="{{ route('lang.switch', ['code' => $code, 'return' => request()->getRequestUri()]) }}" class="{{ ($locale ?? 'en') === $code ? 'active' : '' }}">{{ $code === 'fa' ? __('ui.interface_language_labels.dari', [], 'fa') : __('ui.interface_language_labels.'.$language['label']) }}</a>
                     @endforeach
                 </div>
             </div>
@@ -57,7 +57,7 @@
                     <div class="sh-nav__avatar-drop" id="sh-avatar-drop">
                         <div class="sh-nav__drop-header">
                             <strong>{{ auth()->user()->name }}</strong>
-                            <span>{{ auth()->user()->credit_balance }} {{ __('ui.credits.unit') }}</span>
+                            <span>{{ app()->isLocale('fa') ? \App\Services\InterfaceFormat::number((int) auth()->user()->credit_balance) : auth()->user()->credit_balance }} {{ __('ui.credits.unit') }}</span>
                         </div>
                         <div class="sh-nav__drop-divider"></div>
                         <a href="{{ route('dashboard') }}">
@@ -153,7 +153,7 @@
         @if(count($interfaceLanguages) > 1)
         <div class="sh-nav__drawer-langs">
             @foreach($interfaceLanguages as $code => $language)
-                <a href="{{ route('lang.switch', ['code' => $code, 'return' => request()->getRequestUri()]) }}" class="{{ ($locale ?? 'en') === $code ? 'active' : '' }}">{{ __('ui.interface_language_labels.'.$language['label']) }}</a>
+                <a href="{{ route('lang.switch', ['code' => $code, 'return' => request()->getRequestUri()]) }}" class="{{ ($locale ?? 'en') === $code ? 'active' : '' }}">{{ $code === 'fa' ? __('ui.interface_language_labels.dari', [], 'fa') : __('ui.interface_language_labels.'.$language['label']) }}</a>
             @endforeach
         </div>
         @endif

@@ -44,7 +44,7 @@
     ];
     foreach (array_keys($v2Languages) as $code) {
         $occasionDirections[$code] = $occasionMusic->forLanguage($code);
-        if (in_array(app()->getLocale(), ['ps', 'ur'], true)) {
+        if (in_array(app()->getLocale(), ['ps', 'ur', 'fa'], true)) {
             foreach ($occasionDirections[$code] as $occasion => $directionLabel) {
                 if ($directionLabel) {
                     $occasionDirections[$code][$occasion] = __('ui.create_smart.occasion_sound');
@@ -101,7 +101,7 @@
     <header class="create-v2__header">
         <button type="button" class="sh-btn sh-btn--ghost create-v2__back-arrow" id="create-v2-top-back" aria-label="{{ __('ui.common.back') }}"><svg class="sh-directional-arrow" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m14 5-7 7 7 7M7 12h14"/></svg></button>
         <h1 class="create-v2__title" id="create-v2-page-title">{{ __('ui.product.create_song') }}</h1>
-        <span class="create-v2__credits-pill"><span aria-hidden="true">✦</span> {{ app()->isLocale('ur') ? \App\Services\InterfaceFormat::number($songSpendable) : $songSpendable }} {{ __('ui.home.credits_word') }}</span>
+        <span class="create-v2__credits-pill"><span aria-hidden="true">✦</span> {{ in_array(app()->getLocale(), ['ur', 'fa'], true) ? \App\Services\InterfaceFormat::number($songSpendable) : $songSpendable }} {{ __('ui.home.credits_word') }}</span>
     </header>
     <nav class="create-v2__progress" aria-label="{{ __('ui.create_text_labels.create_progress') }}" id="create-v2-progress">
         <div class="create-v2__segments">@foreach($stepLabels as $label)<button type="button" data-step-target="{{ $loop->iteration }}" aria-label="{{ __('ui.create_choices.step_step_label', ['step' => $loop->iteration, 'label' => $label]) }}" @if($loop->first) aria-current="step" @else disabled @endif><span class="create-v2__segment"></span><span class="create-v2__step-label">{{ $label }}</span></button>@endforeach</div>
@@ -258,7 +258,7 @@
             <x-legal-creation-note />
         </fieldset>
     </form>
-    <div id="create-v2-credit-backdrop" class="create-v2__dialog-backdrop" hidden><section class="create-v2__dialog" role="dialog" aria-modal="true" aria-labelledby="create-v2-credit-title" tabindex="-1"><span class="create-v2__dialog-handle" aria-hidden="true"></span><h2 id="create-v2-credit-title">{{ __('ui.create_v2_text_labels.not_enough_credits') }}</h2><dl><div><dt>{{ __('ui.create_v2.required') }}</dt><dd id="create-v2-credit-required"></dd></div><div><dt>{{ __('ui.credits.balance') }}</dt><dd id="create-v2-credit-balance">{{ app()->isLocale('ur') ? \App\Services\InterfaceFormat::number($songSpendable) : $songSpendable }} {{ __('ui.home.credits_word') }}</dd></div></dl><a href="{{ route('credits') }}" class="sh-btn sh-btn--primary sh-btn--full">{{ __('ui.create_v2.buy_credits') }}</a><button type="button" class="sh-btn sh-btn--ghost sh-btn--full" id="create-v2-credit-cancel">{{ __('ui.common.cancel') }}</button></section></div>
+    <div id="create-v2-credit-backdrop" class="create-v2__dialog-backdrop" hidden><section class="create-v2__dialog" role="dialog" aria-modal="true" aria-labelledby="create-v2-credit-title" tabindex="-1"><span class="create-v2__dialog-handle" aria-hidden="true"></span><h2 id="create-v2-credit-title">{{ __('ui.create_v2_text_labels.not_enough_credits') }}</h2><dl><div><dt>{{ __('ui.create_v2.required') }}</dt><dd id="create-v2-credit-required"></dd></div><div><dt>{{ __('ui.credits.balance') }}</dt><dd id="create-v2-credit-balance">{{ in_array(app()->getLocale(), ['ur', 'fa'], true) ? \App\Services\InterfaceFormat::number($songSpendable) : $songSpendable }} {{ __('ui.home.credits_word') }}</dd></div></dl><a href="{{ route('credits') }}" class="sh-btn sh-btn--primary sh-btn--full">{{ __('ui.create_v2.buy_credits') }}</a><button type="button" class="sh-btn sh-btn--ghost sh-btn--full" id="create-v2-credit-cancel">{{ __('ui.common.cancel') }}</button></section></div>
     <noscript><p class="sh-notice">{{ __('ui.create_v2_text_labels.enable_javascript_to_use_the_step_by') }}</p></noscript>
 </div>
 <script type="module" src="{{ asset('js/create-language-detector.js') }}?v={{ filemtime(public_path('js/create-language-detector.js')) }}"></script>

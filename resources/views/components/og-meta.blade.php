@@ -3,7 +3,7 @@
 <meta property="og:description" content="{{ $description }}">
 <meta property="og:type" content="music.song">
 <meta property="og:url" content="{{ $pageUrl ?: request()->url() }}">
-<meta property="og:site_name" content="Shrang">
+<meta property="og:site_name" content="{{ __('ui.home.brand') }}">
 @if ($imageUrl)
     <meta property="og:image" content="{{ $imageUrl }}">
     <meta property="og:image:secure_url" content="{{ $imageUrl }}">

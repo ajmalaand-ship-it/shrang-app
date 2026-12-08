@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Services\InterfaceCatalogue;
 use App\Services\InterfaceLinks;
 use App\Services\LanguageService;
 use Illuminate\Http\Request;
@@ -21,10 +22,10 @@ final class InterfaceLanguageController
                 $target = $catalogue($code, $group);
                 $total += count($source);
                 foreach ($source as $key => $text) {
-                    $translated += isset($target[$key]) && ($code === 'en' || $target[$key] !== $text);
+                    $translated += isset($target[$key]) && ($code === 'en' || $target[$key] !== $text || InterfaceCatalogue::allowsIdentical($group, $key));
                 }
             }
-            $coverage[$code] = (int) round(100 * $translated / $total);
+            $coverage[$code] = intdiv(100 * $translated, $total);
         }
 
         return view('pages.admin.interface-languages', [

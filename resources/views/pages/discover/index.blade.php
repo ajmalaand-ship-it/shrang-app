@@ -100,7 +100,7 @@
                 {{-- Info --}}
                 <div class="discover-card__body">
                     @php $langNames = ['ps'=>__('ui.progress.languages.ps'), 'fa_af'=>__('ui.progress.languages.fa_af'), 'fa_ir'=>__('ui.progress.languages.fa_ir'), 'fa'=>__('ui.progress.languages.fa_af'), 'ur'=>__('ui.progress.languages.ur'), 'ar'=>__('ui.progress.languages.ar'), 'hi'=>__('ui.progress.languages.hi'), 'en'=>__('ui.progress.languages.en')]; @endphp
-                    <div class="discover-card__title{{ ($clip->language !== 'en' || app()->isLocale('ur')) ? ' sh-song-text' : '' }}"@if(($clip->language !== 'en' || app()->isLocale('ur'))) lang="{{ str_replace('_', '-', $clip->language) }}"@endif dir="{{ $clip->script_direction ?? 'auto' }}">{{ $clip->public_display_title }}</div>
+                    <div class="discover-card__title{{ ($clip->language !== 'en' || in_array(app()->getLocale(), ['ur', 'fa'], true)) ? ' sh-song-text' : '' }}"@if(($clip->language !== 'en' || in_array(app()->getLocale(), ['ur', 'fa'], true))) lang="{{ str_replace('_', '-', $clip->language) }}"@endif dir="{{ $clip->script_direction ?? 'auto' }}">{{ $clip->public_display_title }}</div>
                     <div class="discover-card__meta-tags">
                         <span>{{ $langNames[$clip->language] ?? strtoupper($clip->language) }}</span>
                         <span>{{ $type }}</span>
@@ -112,7 +112,7 @@
                         </button>
                     </div>
                     @if($clip->lyrics_public && $clip->lyrics_input)
-                        <div class="discover-card__excerpt {{ $clip->script_direction === 'rtl' ? 'sh-script-rtl' : '' }}{{ ($clip->language !== 'en' || app()->isLocale('ur')) ? ' sh-song-text' : '' }}"@if(($clip->language !== 'en' || app()->isLocale('ur'))) lang="{{ str_replace('_', '-', $clip->language) }}"@endif dir="{{ $clip->script_direction }}">
+                        <div class="discover-card__excerpt {{ $clip->script_direction === 'rtl' ? 'sh-script-rtl' : '' }}{{ ($clip->language !== 'en' || in_array(app()->getLocale(), ['ur', 'fa'], true)) ? ' sh-song-text' : '' }}"@if(($clip->language !== 'en' || in_array(app()->getLocale(), ['ur', 'fa'], true))) lang="{{ str_replace('_', '-', $clip->language) }}"@endif dir="{{ $clip->script_direction }}">
                             {{ Str::limit($clip->lyrics_input, 80) }}
                         </div>
                     @endif

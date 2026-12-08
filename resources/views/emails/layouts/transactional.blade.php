@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="{{ in_array(app()->getLocale(), ['ps', 'ur'], true) ? app()->getLocale() : 'en' }}"@if(in_array(app()->getLocale(), ['ps', 'ur'], true)) dir="rtl"@endif>
+<html lang="{{ in_array(app()->getLocale(), ['ps', 'ur', 'fa'], true) ? app()->getLocale() : 'en' }}"@if(in_array(app()->getLocale(), ['ps', 'ur', 'fa'], true)) dir="rtl"@endif>
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{{ in_array(app()->getLocale(), ['ps', 'ur'], true) ? (isset($subjectKey) ? __($subjectKey, $subjectParameters ?? []) : ($subjectLine ?? __('ui.home.brand'))) : ($subjectLine ?? 'Shrang') }}</title>
+    <title>{{ in_array(app()->getLocale(), ['ps', 'ur', 'fa'], true) ? (isset($subjectKey) ? __($subjectKey, $subjectParameters ?? []) : ($subjectLine ?? __('ui.home.brand'))) : ($subjectLine ?? 'Shrang') }}</title>
 </head>
 <body style="margin:0;padding:0;background:#171310;color:#2a211c;font-family:Arial,Helvetica,sans-serif;">
 <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#171310;padding:32px 12px;">
@@ -12,12 +12,12 @@
             <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:620px;">
                 <tr>
                     <td align="center" style="padding:0 0 20px;">
-                        <img src="{{ rtrim(config('app.url'), '/') }}/favicons/shrang-mark-flat.png" width="48" height="48" alt="Shrang" style="display:block;border:0;margin:0 auto 10px;">
-                        <div style="font-size:24px;font-weight:700;color:#ffffff;letter-spacing:0.4px;">{{ app()->isLocale('ps') ? __('ui.home.brand') : 'Shrang' }}</div>
+                        <img src="{{ rtrim(config('app.url'), '/') }}/favicons/shrang-mark-flat.png" width="48" height="48" alt="{{ __('ui.home.brand') }}" style="display:block;border:0;margin:0 auto 10px;">
+                        <div style="font-size:24px;font-weight:700;color:#ffffff;letter-spacing:0.4px;">{{ __('ui.home.brand') }}</div>
                     </td>
                 </tr>
                 <tr>
-                    <td @if(in_array(app()->getLocale(), ['ps', 'ur'], true))dir="rtl" align="right"@endif style="background:#ffffff;border-radius:12px;padding:34px 32px;">
+                    <td @if(in_array(app()->getLocale(), ['ps', 'ur', 'fa'], true))dir="rtl" align="right"@endif style="background:#ffffff;border-radius:12px;padding:34px 32px;">
                         @yield('content')
 
                         @isset($actionUrl)
@@ -38,7 +38,7 @@
                 </tr>
                 <tr>
                     <td align="center" style="padding:18px 12px 0;color:#b9aaa0;font-size:12px;line-height:1.5;">
-                        {{ app()->isLocale('ps') ? __('ui.home.brand') : 'Shrang' }} · <a href="{{ rtrim(config('app.url'), '/') }}" style="color:#e99a6c;text-decoration:none;">shrang.com</a>
+                        {{ __('ui.home.brand') }} · <a href="{{ rtrim(config('app.url'), '/') }}" style="color:#e99a6c;text-decoration:none;">shrang.com</a>
                     </td>
                 </tr>
             </table>

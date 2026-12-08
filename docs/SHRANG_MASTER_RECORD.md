@@ -2,11 +2,33 @@
 
 **Purpose:** The current factual record of Shrang development and operation.
 
-**Last updated:** 2026-12-07 UTC (complete Urdu Admin preview).
+**Last updated:** 2026-12-08 UTC (complete Dari save point).
 
 **Verified baseline before Step 13:** `0283a51d679d7e265688ddc0e80cd33295e08ee6`. The Step 13 completion commit contains the changes reviewed below.
 
 **Verified baseline before the Urdu save point:** `ea4e67525ea88a231610eeb3216fc471d667f08d` (complete Pashto save point).
+
+## 2026-12-08 UTC — Complete Dari save point
+
+Ajmal approved a single local commit of the complete Dari interface, localized brand names and revised Urdu homepage heading. The final Dari copy follows the owner's everyday technology word list, including پیست کنید، کاپی کنید، کلیک کنید، اپ، بدون پرداخت ماهانه، برگشت پول and سوال. Studio uses the approved send-file labels and the date calculated from the actual retention period. About uses the approved introduction and explains the name through the happy sound of bangles and anklets. Terms and Privacy retain their conditions, limits and dates.
+
+The isolated build began at `5468b32` with the previously live Dari and brand changes overlaid. The full suite passed 1,303 tests and core smoke passed 76 checks. Dari, Urdu and Pashto passed the catalogue checks. Isolated route checks verified the exact Studio, About, Help and legal copy, including the calculated date 6 مارچ 2027. The package is live. Public language availability matched before and after deployment. Live Dari About, homepage and all 26 Help articles passed the copy checks. The live Urdu headline matched the owner text. Both workers restarted on new active PIDs. Evidence is under `/home/shrang/worktree-evidence/dari-final`. No changes to locale switches, paid calls, migrations, production database writes, push or Product Gate closure.
+
+## 2026-12-08 UTC — Localized brand names
+
+Ajmal replaced the earlier English-letter rule. The product name is شرنګ in Pashto, شرنگ in Urdu and Dari/Farsi, and شرنغ when Arabic is translated. English and Hindi retain their current names. The Pashto, Urdu and Dari homepage search titles show the local name and “(Shrang)” once each. The logo artwork, shrang.com, email addresses and the reel watermark “Made with shrang.com” keep their approved forms.
+
+The new name is in Urdu and Dari interface copy, legal pages, Help, the helper, public page titles and metadata, and user email content and sender names. Pashto shared headers, metadata and sender names use شرنګ. About explains the Pashto word through the happy sound of bangles and anklets. Dari calls Ballad «آهنگ آرام». The word lists and AGENTS record the new decision.
+
+The package was built at `5468b32` with the existing Dari changes overlaid. The isolated full suite passed 1,303 tests and core smoke passed 76 checks. The Pashto, Urdu and Dari catalogue checks passed. Twelve browser screenshots cover Urdu and Dari homepages, login and welcome emails at 390 and 1440 px. Test mail used the array transport. The package is live. Public homepage, login and About checks passed for all three localized interfaces. The language switches kept their pre-deployment states. Both workers restarted on new active PIDs. Evidence is under `/home/shrang/worktree-evidence/local-brand-names`. No paid calls, migrations, production data writes, commit, push or Product Gate closure.
+
+## 2026-12-08 UTC — Dari Admin preview
+
+Ajmal requested a complete Dari interface at `/fa` with public Dari off for Admin preview. The Dari catalogue was translated from English. It covers all 1,323 UI, page and SEO keys, all 26 Help articles and seven topics, the helper, eight user emails, forms, authentication, errors, and the full Terms and Privacy pages with the English-precedence notice. The interface menu label is دری / فارسی. Dari and Farsi remain separate song languages. Dari uses Vazirmatn and right-to-left direction, Western digits and separators, and Afghan names for Gregorian months.
+
+The Urdu homepage now says «اپنے الفاظ سے اپنا گانا بنائیں۔». Admin Languages counts approved native names, brands and formatting patterns that match English. Dari, Urdu and Pashto show 100% catalogue coverage in the isolated Admin check. Urdu and Pashto publication settings were left untouched.
+
+The private build began at `5468b32`. The isolated full suite passed 1,303 tests and core smoke passed 76 checks. Dari has zero missing or extra catalogue keys and zero broken placeholders. Both approved music-prompt fixtures match their Git bytes. Browser checks covered 132 page and Create states at 390 and 1440 px. Eight Dari user emails rendered through the array test transport. The package is live for Admin preview. Public Dari homepage, Pricing, Help, login, sign-up, Privacy and Terms returned 404. English, Pashto and Urdu stayed reachable, and the live Urdu headline matched the owner text. Both workers restarted on new active PIDs. Evidence is under `/home/shrang/worktree-evidence/dari-interface`. No paid calls, migrations, production data writes, commit, push or Product Gate closure.
 
 ## 2026-12-07 UTC — Complete Urdu save point
 

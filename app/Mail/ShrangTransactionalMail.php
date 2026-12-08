@@ -27,7 +27,10 @@ class ShrangTransactionalMail extends Mailable
 
     public function envelope(): Envelope
     {
-        return new Envelope(subject: isset($this->subjectKey) ? __($this->subjectKey, $this->subjectParameters) : $this->subjectLine);
+        return new Envelope(
+            subject: isset($this->subjectKey) ? __($this->subjectKey, $this->subjectParameters) : $this->subjectLine,
+            using: LocalizedBrandHeaders::callbacks(),
+        );
     }
 
     public function content(): Content

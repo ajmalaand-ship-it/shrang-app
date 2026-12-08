@@ -249,7 +249,7 @@ function initCreateV2(root) {
         root.querySelector('#create-v2-page-title').textContent = isBed ? root.dataset.backgroundMusic : root.dataset.createSong;
         updateCost(); persist();
     }
-    const formatNumber = document.documentElement.lang === 'ur'
+    const formatNumber = ['ur', 'fa'].includes(document.documentElement.lang)
         ? new Intl.NumberFormat('en-US').format : String;
     function updateCost() {
         const cost = Number(costs[selectedLength()]);

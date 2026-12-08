@@ -27,7 +27,7 @@
     <div class="sh-card player-card">
         <div class="sh-card__body">
             <div class="player-info-head">
-                <h1 class="player-info-head__title{{ ($clip->language !== 'en' || app()->isLocale('ur')) ? ' sh-song-text' : '' }}"@if(($clip->language !== 'en' || app()->isLocale('ur'))) lang="{{ str_replace('_', '-', $clip->language) }}"@endif dir="auto">{{ $clip->public_display_title }}</h1>
+                <h1 class="player-info-head__title{{ ($clip->language !== 'en' || in_array(app()->getLocale(), ['ur', 'fa'], true)) ? ' sh-song-text' : '' }}"@if(($clip->language !== 'en' || in_array(app()->getLocale(), ['ur', 'fa'], true))) lang="{{ str_replace('_', '-', $clip->language) }}"@endif dir="auto">{{ $clip->public_display_title }}</h1>
             </div>
 
             {{-- Metadata --}}
@@ -103,7 +103,7 @@
             <div class="player-brand-mark">
                 <span class="player-brand-mark__label">{{ __('ui.player.made_with') }}</span>
                 <a href="/" class="player-brand-mark__logo">
-                    <span class="player-brand-mark__logo-en">{{ app()->isLocale('ps') ? __('ui.home.brand') : 'Shrang' }}</span>
+                    <span class="player-brand-mark__logo-en">{{ __('ui.home.brand') }}</span>
                 </a>
             </div>
         </div>
@@ -119,7 +119,7 @@
             <span>{{ $clip->script_direction === 'rtl' ? __('ui.player.lyrics_poem') : __('ui.player.lyrics_heading') }}</span>
         </div>
         <div class="sh-card__body">
-            <div class="studio-lyrics {{ $clip->script_direction === 'rtl' ? 'studio-lyrics--rtl' : 'studio-lyrics--ltr' }}{{ ($clip->language !== 'en' || app()->isLocale('ur')) ? ' sh-song-text' : '' }}"@if(($clip->language !== 'en' || app()->isLocale('ur'))) lang="{{ str_replace('_', '-', $clip->language) }}"@endif dir="{{ $clip->script_direction }}">{{ $clip->lyrics_input }}</div>
+            <div class="studio-lyrics {{ $clip->script_direction === 'rtl' ? 'studio-lyrics--rtl' : 'studio-lyrics--ltr' }}{{ ($clip->language !== 'en' || in_array(app()->getLocale(), ['ur', 'fa'], true)) ? ' sh-song-text' : '' }}"@if(($clip->language !== 'en' || in_array(app()->getLocale(), ['ur', 'fa'], true))) lang="{{ str_replace('_', '-', $clip->language) }}"@endif dir="{{ $clip->script_direction }}">{{ $clip->lyrics_input }}</div>
         </div>
     </div>
     @endif

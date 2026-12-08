@@ -1,8 +1,11 @@
 <!doctype html>
-<html lang="{{ app()->isLocale('ur') ? 'ur' : 'en' }}"@if(app()->isLocale('ur')) dir="rtl"@endif>
+<html lang="{{ in_array(app()->getLocale(), ['ur', 'fa'], true) ? app()->getLocale() : 'en' }}"@if(in_array(app()->getLocale(), ['ur', 'fa'], true)) dir="rtl"@endif>
 <head>
     <meta charset="utf-8">
     @include('components.urdu-font')
+    @if(app()->isLocale('fa'))
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;700&display=swap">
+    @endif
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{{ __('ui.feature-permission_labels.featuring_permission_shrang') }}</title>
     <link rel="stylesheet" href="{{ asset('css/shrang.css') }}">

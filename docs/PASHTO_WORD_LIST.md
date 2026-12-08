@@ -51,3 +51,5 @@ Write everyday Pashto as people use it on social media. Use short sentences and 
 - No reel yet = تر اوسه ریل نشته
 - Download your song to keep it. = سندره ډاونلوډ کړئ چې درسره پاتې شي.
 - Something went wrong. Please try again. = ستونزه راغله. یو ځل بیا هڅه وکړئ.
+
+Use شرنګ (Shrang) in the homepage search title. Keep shrang.com, email addresses, and “Made with shrang.com” on reels in English letters. Preserve the logo artwork.

@@ -51,6 +51,9 @@ Use:
 ## Copy style
 Use the [Pashto word list](docs/PASHTO_WORD_LIST.md) for Pashto interface copy.
 Use the [Urdu word list](docs/URDU_WORD_LIST.md) for Urdu interface copy.
+Use the [Dari word list](docs/DARI_WORD_LIST.md) for Dari interface copy.
+
+Write the product name in the language's own script. Use شرنګ in Pashto, شرنگ in Urdu and Dari/Farsi, and شرنغ when Arabic is translated. Keep Shrang on English and Hindi pages for now. On the Pashto, Urdu and Dari homepages, the search title includes the local name followed by “(Shrang)” once. Keep shrang.com, email addresses, and the reel watermark “Made with shrang.com” in English letters. Preserve the logo artwork.
 
 Every new function or wording change must also update the language files and, when needed, the help articles.
 
@@ -58,7 +61,7 @@ Every new function or wording change must also update the language files and, wh
 - Use plain, warm American English, short sentences, and “you.” Use sentence case for buttons and headings, digits for numbers, and no exclamation marks, including in the Welcome email subject.
 - Use “song” for music with singing and “background music” for instrumental music. Use “cover” and “Upload a cover.” Use “reel” for Shrang output and “video” for a user's upload.
 - Use “Studio,” “My Clips,” “Create a song,” “Continue with Google” for the sign-in button, “Google sign-in” in text, “credits,” “Write for me,” and “Try again.”
-- Use “Shrang” or “the music AI” for AI services. Name AI providers only in the Privacy Policy. Google account sign-in uses its own label.
+- Use the localized product name or the equivalent of “the music AI” for AI services. Name AI providers only in the Privacy Policy. Google account sign-in uses its own label.
 - Put user-facing copy in translation keys with English values in resources/lang/en.
 - Text changes must keep the existing page design. Compare before/after screenshots.
 

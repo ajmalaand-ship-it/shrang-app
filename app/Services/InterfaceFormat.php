@@ -10,7 +10,7 @@ final class InterfaceFormat
 {
     public static function number(int|float $value, int $decimals = 0): string
     {
-        if (in_array(app()->getLocale(), ['en', 'ps', 'ur'], true) || ! class_exists(NumberFormatter::class)) {
+        if (in_array(app()->getLocale(), ['en', 'ps', 'ur', 'fa'], true) || ! class_exists(NumberFormatter::class)) {
             return number_format($value, $decimals);
         }
 
@@ -24,7 +24,7 @@ final class InterfaceFormat
     public static function price(int $cents, string $currency): string
     {
         if (app()->getLocale() !== 'en' && class_exists(NumberFormatter::class)) {
-            $formatter = new NumberFormatter(in_array(app()->getLocale(), ['ps', 'ur'], true) ? 'en_US' : app()->getLocale(), NumberFormatter::CURRENCY);
+            $formatter = new NumberFormatter(in_array(app()->getLocale(), ['ps', 'ur', 'fa'], true) ? 'en_US' : app()->getLocale(), NumberFormatter::CURRENCY);
             if ($amount = $formatter->formatCurrency($cents / 100, strtoupper($currency))) {
                 return $amount;
             }
@@ -33,13 +33,21 @@ final class InterfaceFormat
         return '$'.self::number($cents / 100, 2);
     }
 
-    public static function date(CarbonInterface $date, string $pattern): string
+    public static function date(CarbonInterface $date, string $pattern, ?string $locale = null): string
     {
-        if (in_array(app()->getLocale(), ['ps', 'ur'], true) && in_array($pattern, ['M j, Y', 'd M Y'], true)) {
+        $locale ??= app()->getLocale();
+        if ($locale === 'fa') {
+            $months = __('dates.months', [], $locale);
+            $monthAndYear = $months[$date->month - 1].' '.$date->year;
+
+            return in_array($pattern, ['F Y', 'M Y'], true) ? $monthAndYear : $date->day.' '.$monthAndYear;
+        }
+
+        if (in_array($locale, ['ps', 'ur'], true) && in_array($pattern, ['M j, Y', 'd M Y'], true)) {
             $pattern = 'j F Y';
         }
 
-        return $date->copy()->locale(app()->getLocale())->translatedFormat($pattern);
+        return $date->copy()->locale($locale)->translatedFormat($pattern);
     }
 
     public static function navigationArrow(bool $forward): string

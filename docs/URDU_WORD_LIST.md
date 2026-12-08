@@ -1,6 +1,6 @@
 # Urdu word list
 
-Write simple, warm Urdu as used in Pakistan. Translate from the English text and keep the meaning. Use short sentences, آپ, and polite verbs such as کریں and بنائیں. Where possible, use wording that works for any reader. Common English words may be written in Urdu letters. Keep the brand name Shrang in English, including in page titles and emails.
+Write simple, warm Urdu as used in Pakistan. Translate from the English text and keep the meaning. Use short sentences, آپ, and polite verbs such as کریں and بنائیں. Where possible, use wording that works for any reader. Common English words may be written in Urdu letters. Write the product name as شرنگ, including in page titles and emails.
 
 Use 123, $2.99 and 1,000. Write dates in day, month, year order, for example 7 مارچ 2027. Use Urdu punctuation (۔ ، ؟), the Urdu forms ک ی ہ ھ ے ں ٹ ڈ ڑ گ, and لیے. Leave out vowel marks. Keep placeholders such as `:count`.
 
@@ -41,4 +41,6 @@ Keep the full meaning of Terms and Privacy, including conditions, costs, limits 
 
 یہ ترجمہ آپ کی سہولت کے لیے ہے۔ اگر کوئی فرق ہو تو انگریزی متن معتبر ہوگا۔
 
-On About, explain that Shrang is a Pashto word for a happy sound like چوڑیوں اور پازیب کی جھنکار.
+On About, explain that شرنگ is a Pashto word for a happy sound like چوڑیوں اور پازیب کی جھنکار.
+
+Use شرنگ (Shrang) in the homepage search title. Keep shrang.com, email addresses, and “Made with shrang.com” on reels in English letters. Preserve the logo artwork.

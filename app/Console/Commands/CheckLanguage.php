@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Services\InterfaceCatalogue;
 use Illuminate\Console\Command;
 use Illuminate\Support\Arr;
 
@@ -35,7 +36,7 @@ final class CheckLanguage extends Command
                 $issues++;
             }
             foreach (array_intersect_key($source, $target) as $key => $english) {
-                if ($locale !== 'en' && $target[$key] === $english) {
+                if ($locale !== 'en' && $target[$key] === $english && ! InterfaceCatalogue::allowsIdentical($group, $key)) {
                     $this->line("Same as English: {$group}.{$key}");
                     $issues++;
                 }
