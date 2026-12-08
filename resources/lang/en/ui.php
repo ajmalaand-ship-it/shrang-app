@@ -20,6 +20,7 @@ return [
         'name' => 'My name',
     ],
     'song_studio' => [
+        'private' => 'Private',
         'player' => 'Song player',
         'reel_tab' => 'Reel',
         'download_reel' => 'Download reel',

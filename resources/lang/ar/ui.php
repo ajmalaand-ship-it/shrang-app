@@ -20,6 +20,7 @@ return [
         'name' => 'اسمي',
     ],
     'song_studio' => [
+        'private' => 'خاص',
         'player' => 'مشغل الأغنية',
         'reel_tab' => 'ريل',
         'download_reel' => 'تنزيل الريل',

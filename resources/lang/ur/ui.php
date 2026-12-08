@@ -20,6 +20,7 @@ return [
         'name' => 'میرا نام',
     ],
     'song_studio' => [
+        'private' => 'پرائیویٹ',
         'player' => 'گانے کا پلیئر',
         'reel_tab' => 'ریل',
         'download_reel' => 'ریل ڈاؤن لوڈ کریں',

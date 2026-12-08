@@ -64,6 +64,13 @@ final class ArabicCount
                     $parameters[$name] = self::phrase($unit, (int) $count);
                 }
             }
+        } elseif (LanguageService::interfaceProfile()['localized_counts'] ?? false) {
+            foreach ($parameters as $name => $value) {
+                if (is_int($value) || is_float($value)) {
+                    $precision = is_int($value) || floor($value) === $value ? 0 : 2;
+                    $parameters[$name] = InterfaceFormat::number($value, $precision);
+                }
+            }
         }
 
         if (LanguageService::interfaceProfile()['plural'] === 'arabic' && $key === 'pages.pricing.free_songs') {
@@ -90,6 +97,8 @@ final class ArabicCount
         if (LanguageService::interfaceProfile()['plural'] === 'arabic') {
             $parameters['count'] = number_format($count);
             $count = self::pluralCount($count);
+        } elseif (LanguageService::interfaceProfile()['localized_counts'] ?? false) {
+            $parameters['count'] = InterfaceFormat::number($count);
         }
 
         return trans_choice($key, $count, $parameters);

@@ -4,7 +4,7 @@
         $previewProfile = \App\Services\LanguageService::interfaceProfile($previewLocale);
         $previewLanguage = ($previewProfile['preview_in_english'] ?? false) ? 'en' : $previewLocale;
         $previewLabel = __($previewProfile['preview_key'] ?? 'interface_admin.previewing',
-            ['language' => $previewProfile['admin_name'] ?? $previewProfile['name']], $previewLanguage);
+            ['language' => $previewProfile['name']], $previewLanguage);
     @endphp
     <aside class="sh-interface-preview" dir="{{ $previewProfile['direction'] }}">
         <span>{{ $previewLabel }}</span>

@@ -203,6 +203,13 @@ final class HelpContent
                     $values[$key] = ArabicCount::phrase($unit, (int) $values[$key]);
                 }
             }
+            if (LanguageService::interfaceProfile()['localized_counts'] ?? false) {
+                foreach ($values as $token => $value) {
+                    if (is_numeric($value)) {
+                        $values[$token] = InterfaceFormat::number((int) $value);
+                    }
+                }
+            }
             if (str_contains($body, '{{packages}}')) {
                 $values['{{packages}}'] = CreditPackage::where('is_active', true)->orderBy('sort_order')->orderBy('id')->get()
                     ->map(fn (CreditPackage $package) => '- '.(\Illuminate\Support\Facades\Lang::hasForLocale('help.package_price', app()->getLocale())

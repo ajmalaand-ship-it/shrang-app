@@ -497,6 +497,7 @@ return [
         'optional_password_setup' => 'اختیاري پاسورډ',
     ],
     'song_studio' => [
+        'private' => 'خصوصي',
         'player' => 'سندره واورئ',
         'reel_tab' => 'ریل',
         'download_reel' => 'ریل ډاونلوډ کړئ',

@@ -89,6 +89,30 @@ final class InterfaceLanguagesTest extends TestCase
         $this->assertArrayNotHasKey('es', app(LanguageService::class)->interfaceLocales());
     }
 
+    public function test_portuguese_admin_preview_uses_brazilian_numbers_and_dates(): void
+    {
+        $this->get('/pt')->assertNotFound();
+        $this->get('/pt/help')->assertNotFound();
+        $admin = User::factory()->create(['is_active' => true, 'role' => 'admin']);
+        \App\Models\CreditPackage::create([
+            'name' => 'Starter', 'credits' => 1000, 'price_cents' => 299, 'currency' => 'USD', 'is_active' => true,
+        ]);
+
+        $this->actingAs($admin)->post('/admin/languages/pt/preview')->assertRedirect('/pt');
+        $this->get('/pt')->assertOk()->assertHeader('X-Robots-Tag', 'noindex, nofollow')
+            ->assertSee('lang="pt" dir="ltr"', false)->assertSee('Suas palavras viram música.')
+            ->assertSee('Prévia: Português')->assertDontSee('Prévia: Portuguese')
+            ->assertSeeInOrder(['Suas palavras viram música.', 'Português', 'English', 'پښتو'])
+            ->assertSee('US$'."\u{00A0}".'2,99')->assertSee('1.000 créditos');
+        $this->get('/create')->assertOk()->assertSee('Cole ou escreva seu poema em português.')
+            ->assertSee('Estilos para músicas em português');
+        $this->get('/pt/about')->assertOk()->assertSee('o tilintar alegre de pulseiras e tornozeleiras');
+        $this->get('/pt/help/getting-started/what-is-shrang')->assertOk()->assertSee('O que é o Shrang?');
+        $this->get('/pt/nao-existe')->assertNotFound()->assertSee('Página não encontrada');
+        $this->assertSame('7 de março de 2027', \App\Services\InterfaceFormat::date(\Carbon\CarbonImmutable::parse('2027-03-07'), 'M j, Y'));
+        $this->assertArrayNotHasKey('pt', app(LanguageService::class)->interfaceLocales());
+    }
+
     public function test_menu_switch_preserves_page_and_query_and_seo_is_reciprocal(): void
     {
         app(LanguageService::class)->setInterfaceEnabled('ps', true);

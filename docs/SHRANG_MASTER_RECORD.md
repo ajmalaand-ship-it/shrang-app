@@ -2,11 +2,25 @@
 
 **Purpose:** The current factual record of Shrang development and operation.
 
-**Last updated:** 2026-12-08 UTC (complete Spanish interface and shared language profiles).
+**Last updated:** 2026-12-08 UTC (complete Portuguese interface).
 
 **Verified baseline before Step 13:** `0283a51d679d7e265688ddc0e80cd33295e08ee6`. The Step 13 completion commit contains the changes reviewed below.
 
 **Verified baseline before the Urdu save point:** `ea4e67525ea88a231610eeb3216fc471d667f08d` (complete Pashto save point).
+
+## 2026-12-08 UTC — Complete Portuguese interface
+
+Ajmal approved the final Portuguese copy and one local commit. The preview banner now uses the native language name across locales, and Admin Languages continues to list the names in English. The homepage's language row puts its own language first and English immediately after it, with English first on the English homepage. Studio labels a private song “Privada” and uses the approved download sentence. Portuguese quotes use “ ” in the interface, Help, mail and legal copy.
+
+The build started from `23ea8550091bdc577493b06105ce41a5e0ec373f` and the deployed Portuguese preview files. The isolated suite passed 1,318 tests and 19,074 assertions. The isolated preview and homepage order check passed 66 assertions. Core smoke passed 76 checks and both approved music-prompt baselines are byte-identical. Portuguese remains off for the public. No switch changes, paid calls, production writes, push or Product Gate closure. Private evidence is under `/home/shrang/worktree-evidence/pt-fr-final-20261208/portuguese`.
+
+## 2026-12-08 UTC — Brazilian Portuguese Admin preview
+
+**Verified through Git commit:** `23ea8550091bdc577493b06105ce41a5e0ec373f` (Spanish completion and Portuguese build baseline). The Portuguese package is deployed and uncommitted by owner instruction.
+
+Brazilian Portuguese is available to Admin through the shared language profiles. Public Portuguese remains off, alongside Hindi and Spanish. Live English, Pashto, Dari, Urdu and Arabic were still enabled after deployment. The public Portuguese homepage, Help and Pricing returned 404, and the sitemap contained zero Portuguese URLs. No language switch was changed. Both queue workers are active on new PIDs after the graceful restart.
+
+Portuguese covers 1,324 UI, page and SEO entries, all 26 Help articles and seven topics, eight transactional emails, authentication and form messages, Terms, Privacy and errors. The Portuguese word list records the copy and regional formats. All eight locale checks passed. The isolated suite passed 1,318 tests and 19,072 assertions. The Portuguese route and array-mail check passed 299 assertions. Chromium checked 140 states at 390 and 1440 px, including all six Create steps. Core smoke passed 76 checks and both approved music-prompt baselines matched byte for byte. The authenticated preview was exercised in isolation. No paid API calls, real mail deliveries, migrations, public activation or Product Gate closure. Private evidence is under `/home/shrang/worktree-evidence/portuguese-preview-20261208`.
 
 ## 2026-12-08 UTC — Complete Spanish interface and shared language profiles
 
@@ -14,7 +28,7 @@ Ajmal approved the final Spanish wording and one local commit. Spanish uses the 
 
 The package covers the Spanish Admin preview and the shared language profiles described below. The isolated build started at `9ade8d2f3530fd9aaa05d51b8d928c7f9aa12cdb`. The full suite passed 1,317 tests and 19,023 assertions. Core smoke passed 76 checks. Chromium verified the updated Spanish homepage, Pricing and Create at 390 and 1440 px. The approved music-prompt fixtures match the starting commit byte for byte.
 
-The package is live. Public Spanish URLs returned 404 and the enabled interfaces matched their starting values. No paid calls, production setting changes, migrations, push or Product Gate closure. Evidence is in `/home/shrang/worktree-evidence/spanish-final-20261208`.
+The package is live. Public Spanish URLs returned 404 and the enabled interfaces matched their starting values. No paid calls, production setting changes, migrations, push or Product Gate closure. Evidence is in `/home/shrang/worktree-evidence/portuguese-preview-20261208/spanish-final`.
 
 ## 2026-12-08 UTC — Spanish Admin preview and interface language profiles
 

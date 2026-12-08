@@ -190,7 +190,7 @@ $coverDefaults = session('progress_cover', []);
                 <div>{{ __('ui.components_labels.files_kept_while_featured') }}</div>
             @endif
             <div>
-                <strong>{{ $inShowcase ? __('ui.song_studio.showcase') : __('ui.clip_visibility.private') }}</strong>
+                <strong>{{ $inShowcase ? __('ui.song_studio.showcase') : __('ui.song_studio.private') }}</strong>
                 <p>{{ $inShowcase ? __('ui.song_studio.showcase_description') : __('ui.song_studio.private_description') }}</p>
             </div>
         </div></div>

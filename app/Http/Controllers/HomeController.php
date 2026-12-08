@@ -16,7 +16,13 @@ class HomeController extends Controller
         $highlighted = array_intersect_key($songLanguages, $order);
         uksort($highlighted, fn ($a, $b) => $order[$a] <=> $order[$b]);
         $ownLanguage = LanguageService::interfaceProfile()['song_default'] ?? 'en';
-        $heroLanguages = array_slice(array_intersect_key($songLanguages, [$ownLanguage => true]) + $highlighted, 0, count($highlighted), true);
+        $heroFirst = [];
+        foreach ([$ownLanguage, 'en'] as $code) {
+            if (isset($songLanguages[$code])) {
+                $heroFirst[$code] = $songLanguages[$code];
+            }
+        }
+        $heroLanguages = array_slice($heroFirst + $highlighted, 0, count($highlighted), true);
 
         return view('welcome', [
             ...$content->forPage(HomepageContent::WORLD),

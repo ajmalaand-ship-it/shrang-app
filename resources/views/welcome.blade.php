@@ -207,7 +207,9 @@
                 <div class="home-pricing__pkg">
                     <div class="home-pricing__pkg-name">{{ $pkg->displayName() }}</div>
                     <div class="home-pricing__pkg-credits">{{ \App\Services\ArabicCount::points($pkg->credits, 'ui.home.credits_word', group: true) }}</div>
-                    <div class="home-pricing__pkg-price">{{ $pkg->currency === 'USD' ? '$' : $pkg->currency.' ' }}{{ \App\Services\InterfaceFormat::number($pkg->price_cents / 100, 2) }}</div>
+                    <div class="home-pricing__pkg-price">{{ (\App\Services\LanguageService::interfaceProfile()['localized_home_prices'] ?? false)
+                        ? \App\Services\InterfaceFormat::price($pkg->price_cents, $pkg->currency)
+                        : ($pkg->currency === 'USD' ? '$' : $pkg->currency.' ').\App\Services\InterfaceFormat::number($pkg->price_cents / 100, 2) }}</div>
                     @include('partials.package-song-count',['packageCredits'=>$pkg->credits])
                 </div>
                 @endforeach
