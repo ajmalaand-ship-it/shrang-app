@@ -1,0 +1,30 @@
+<?php
+
+return [
+    'title' => '언어',
+    'coverage' => '번역률 :percent%',
+    'coverage_percent' => ':percent%',
+    'on' => '켜기',
+    'off' => '끄기',
+    'preview' => '미리보기',
+    'stop' => '미리보기 종료',
+    'exit' => '나가기',
+    'previewing' => '미리보기: :language',
+    'confirm_enable' => '모든 사용자에게 이 언어를 공개할까요? :language',
+    'availability' => '공개 설정: :language',
+    'preview_language' => '미리보기: :language',
+    'languages' => [
+        'en' => '영어',
+        'ps' => '파슈토어',
+        'fa' => '다리어',
+        'ur' => '우르두어',
+        'ar' => '아랍어',
+        'hi' => '힌디어',
+        'es' => '스페인어',
+        'pt' => '포르투갈어',
+        'fr' => '프랑스어',
+        'de' => '독일어',
+        'ja' => '일본어',
+        'ko' => '한국어',
+    ],
+];

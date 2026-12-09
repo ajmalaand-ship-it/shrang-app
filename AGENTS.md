@@ -59,6 +59,7 @@ Use the [Portuguese word list](docs/PORTUGUESE_WORD_LIST.md) for Portuguese inte
 Use the [French word list](docs/FRENCH_WORD_LIST.md) for French interface copy.
 Use the [German word list](docs/GERMAN_WORD_LIST.md) for German interface copy.
 Use the [Japanese word list](docs/JAPANESE_WORD_LIST.md) for Japanese interface copy.
+Use the [Korean word list](docs/KOREAN_WORD_LIST.md) for Korean interface copy.
 
 Write the product name in the language's own script. Use شرنګ in Pashto, شرنگ in Urdu and Dari/Farsi, شرنغ in Arabic, and श्रंग in Hindi. Keep Shrang on English pages. On the Pashto, Urdu, Dari, Arabic and Hindi homepages, the search title includes the local name followed by “(Shrang)” once. Keep shrang.com, email addresses, and the reel watermark “Made with shrang.com” in English letters. Preserve the logo artwork.
 

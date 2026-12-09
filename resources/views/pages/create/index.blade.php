@@ -723,7 +723,7 @@ document.addEventListener('DOMContentLoaded', function () {
         const pointLabel = amount => pointForms
             ? pointForms[amount <= 2 ? amount : amount <= 10 ? 3 : amount < 100 ? 4 : 5].replace(':count', new Intl.NumberFormat('en-US').format(amount))
             : String(amount);
-        const label = pointForms ? pointLabel(cost) : cost + ' ' + @json(__('ui.create.credits_unit'));
+        const label = pointForms ? pointLabel(cost) : cost + @json(\App\Services\InterfaceFormat::countSeparator()) + @json(__('ui.create.credits_unit'));
         form.dataset.actionCost = cost; form.dataset.songCost = cost;
         card.dataset.actionCost = cost; card.dataset.modeCredit = label;
         card.dataset.creditEligible = String(balance >= cost);

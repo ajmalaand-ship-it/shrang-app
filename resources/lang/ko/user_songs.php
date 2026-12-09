@@ -1,0 +1,43 @@
+<?php
+
+return [
+    'title' => '사용자 노래',
+    'all' => '전체',
+    'reported' => '신고됨(:count개)',
+    'manage_reports' => '신고 검토',
+    'all_languages' => '모든 언어',
+    'all_types' => '모든 종류',
+    'language' => '언어',
+    'type' => '종류',
+    'search' => '사용자나 가사로 검색',
+    'filter' => '필터',
+    'unavailable' => '—',
+    'no_lyrics' => '가사를 볼 수 없어요',
+    'empty' => '이 조건에 맞는 작업이 없어요.',
+    'seconds' => ':count초',
+    'minutes' => ':count분',
+    'original_lyrics' => '원래 가사',
+    'job_details' => '작업 상세 열기',
+    'play' => '미리 듣기',
+    'close_preview' => '미리보기 닫기',
+    'types' => [
+        'song' => '노래',
+        'bed' => '배경 음악',
+        'cover' => '커버 이미지',
+        'reel' => '릴스',
+    ],
+    'statuses' => [
+        'done' => '완료',
+        'failed' => '실패',
+        'pending' => '대기 중',
+        'running' => '만드는 중',
+        'cancelled' => '취소됨',
+    ],
+    'reasons' => [
+        'refused' => '요청이 거부됐어요.',
+        'timeout' => '만드는 데 너무 오래 걸렸어요.',
+        'busy' => '서비스를 이용할 수 없었어요.',
+        'output' => '사용할 수 있는 결과가 없었어요.',
+        'failed' => '작업을 마치지 못했어요.',
+    ],
+];

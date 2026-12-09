@@ -401,7 +401,7 @@ function initCreateV2(root) {
         wordCount = lyricMeasure.words;
         const emptyDirection = config.languageScripts[language] === 'arabic' ? 'rtl' : 'ltr';
         lyrics.dataset.emptyDirection = emptyDirection;
-        if (language === 'hi' || language === 'ja') lyrics.lang = language;
+        if (language === 'hi' || language === 'ja' || language === 'ko') lyrics.lang = language;
         else lyrics.removeAttribute('lang');
         lyrics.dataset.songLanguage = language;
         if (topic) {

@@ -2,11 +2,25 @@
 
 **Purpose:** The current factual record of Shrang development and operation.
 
-**Last updated:** 2026-12-09 UTC (Japanese completion and CJK lyric lengths).
+**Last updated:** 2026-12-09 UTC (Korean interface completion).
 
 **Verified baseline before Step 13:** `0283a51d679d7e265688ddc0e80cd33295e08ee6`. The Step 13 completion commit contains the changes reviewed below.
 
 **Verified baseline before the Urdu save point:** `ea4e67525ea88a231610eeb3216fc471d667f08d` (complete Pashto save point).
+
+## 2026-12-09 UTC — Complete Korean interface
+
+Ajmal authorized the Korean completion commit with the revised homepage, pack, email verification, About, Create and Studio copy. The Korean style label is 칼리지(걸프 음악). Create uses the locale’s credit-unit spacing, including 170크레딧 and 170クレジット. The Korean catalogue and word list are complete. Korean and Japanese remain available through Admin preview and return HTTP 404 to anonymous visitors.
+
+The full suite passed 1,326 tests and 19,293 assertions. Both locale catalogues matched English. Core smoke passed 76 checks. Isolated browser checks passed at 390 and 1440 px, and both approved music-prompt fixtures match the Japanese completion baseline byte for byte. The Japanese-only font script and Blade component were replaced by the shared East Asian loaders. No paid calls, language switch changes, production data writes, push or Gate closure. Evidence is in `/home/shrang/worktree-evidence/ko-final-20261209`.
+
+## 2026-12-09 UTC — Korean Admin preview
+
+**Verified build baseline:** `a72175c0d57f6fd1f0f89456e49879a27314b2b5` (Japanese completion and lyric lengths). Korean is complete for Admin preview at `/ko`, with no public access. The uncommitted package covers all 1,325 catalogue entries, 26 Help articles in seven topics, eight transactional emails, account and form messages, Terms, Privacy and error pages. The Korean word list records the wording and formats.
+
+Shrang hosts Noto Sans KR Unicode-range WOFF2 subsets under the existing served CSS path. Korean uses word-preserving wrapping on narrow screens. Chromium confirmed the Korean typeface for Hangul and passed the 390 and 1440 px browser checks, including all six Create steps and the `90글자` counter for a 60-second fit. English pricing loaded no Korean font assets. The English homepage loaded the font for its visible Korean language label. Korean Help search returned localized results.
+
+Catalogue, rendering and length regression checks passed. The full suite passed 1,326 tests and 19,293 assertions. Core smoke passed 76 checks. Both approved music-prompt baselines match byte for byte. There were no paid calls, language switch changes, production data writes, push or Gate closure. Evidence is in `/home/shrang/worktree-evidence/ja-ko-final/korean`.
 
 ## 2026-12-09 UTC — Japanese completion and CJK lyric lengths
 
@@ -14,7 +28,7 @@ Ajmal approved the Japanese title, pricing, credit formatting and Terms copy. Cr
 
 The existing song duration limits now use 2.2 Japanese characters or 2 Hangul syllables per word-equivalent. Japanese spaces and punctuation do not count. Latin words retain their word cost. The browser uses the same language rules as the server, which applies them to shortening, progress guidance and incoming lyrics-writer output. Other song languages retain the existing count. In the focused browser fixture, a 178-character Japanese poem went from 8 words and a 30-second fit to 178文字 and a 3-minute fit (81 word-equivalents).
 
-The Japanese catalogue, parity regressions and focus previews passed. The full suite passed 1,325 tests and 19,243 assertions. Core smoke passed 76 checks. Both approved music-prompt fixtures match byte for byte. No paid calls, language switch changes, production data writes, push or Gate closure. Evidence is in `/home/shrang/worktree-evidence/ja-ko-final/japanese`.
+The Japanese catalogue, parity regressions and focus previews passed. The full suite passed 1,325 tests and 19,243 assertions. Core smoke passed 76 checks. Both approved music-prompt fixtures match byte for byte. Both workers restarted gracefully and returned active on new PIDs. No paid calls, language switch changes, production data writes, push or Gate closure. Evidence is in `/home/shrang/worktree-evidence/ja-ko-final/japanese`.
 
 ## 2026-12-08 UTC — Japanese Admin preview
 

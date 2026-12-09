@@ -191,6 +191,30 @@ final class InterfaceLanguagesTest extends TestCase
         $this->assertSame('3件の記事', trans_choice('ui.help.article_count', 3));
     }
 
+    public function test_korean_preview_is_private_and_uses_korean_copy(): void
+    {
+        $this->get('/ko')->assertNotFound();
+        $this->get('/ko/help')->assertNotFound();
+        $this->get('/sitemap.xml')->assertDontSee('/ko/');
+        $this->get('/')->assertDontSee('hreflang="ko"', false);
+
+        $admin = User::factory()->create(['is_active' => true, 'role' => 'admin']);
+        $this->actingAs($admin)->post('/admin/languages/ko/preview')->assertRedirect('/ko');
+        $this->get('/ko')->assertOk()->assertHeader('X-Robots-Tag', 'noindex, nofollow')
+            ->assertSee('lang="ko" dir="ltr"', false)->assertSee('나의 이야기가 노래가 됩니다.');
+        $this->get('/admin/languages')->assertOk()
+            ->assertViewHas('coverage', fn (array $coverage) => $coverage['ko'] === 100);
+        $this->get('/ko/help?'.http_build_query(['q' => '커버 이미지']))->assertOk()
+            ->assertSee('“커버 이미지” 검색 결과')->assertSeeText('커버 이미지');
+        $this->get('/ko/about')->assertOk()->assertSee('Shrang(슈랑)');
+        $this->get('/ko/pricing')->assertOk()->assertSee('미국 달러(USD)');
+
+        $this->assertArrayNotHasKey('ko', app(LanguageService::class)->interfaceLocales());
+        $this->assertSame('2027년 3월 7일', \App\Services\InterfaceFormat::date(\Carbon\CarbonImmutable::parse('2027-03-07'), 'M j, Y'));
+        $this->assertSame('2.99달러', \App\Services\InterfaceFormat::price(299, 'USD'));
+        $this->assertSame('1,000', \App\Services\InterfaceFormat::number(1000));
+    }
+
     public function test_menu_switch_preserves_page_and_query_and_seo_is_reciprocal(): void
     {
         app(LanguageService::class)->setInterfaceEnabled('ps', true);

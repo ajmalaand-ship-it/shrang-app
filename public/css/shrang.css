@@ -26,8 +26,8 @@
     --sh-radius:        0.75rem;
     --sh-radius-lg:     1.25rem;
     --sh-radius-pill:   9999px;
-    --sh-font-en:       'Inter', 'Noto Sans JP', sans-serif;
-    --sh-font-rtl:      'Vazirmatn', 'Noto Sans JP', sans-serif;
+    --sh-font-en:       'Inter', 'Noto Sans JP', 'Noto Sans KR', sans-serif;
+    --sh-font-rtl:      'Vazirmatn', 'Noto Sans JP', 'Noto Sans KR', sans-serif;
     --sh-font-poetry:   'Amiri', serif;
     --sh-transition:    0.2s ease;
 }
@@ -3728,7 +3728,7 @@ html[lang="ur"] .create-v2__review-row > strong {
 /* Song content keeps its own typography inside any interface. */
 .sh-song-text {
     --sh-font-rtl: Vazirmatn, Tahoma, Arial, sans-serif;
-    font-family: Inter, Vazirmatn, Tahoma, Arial, "Noto Sans JP", sans-serif;
+    font-family: Inter, Vazirmatn, Tahoma, Arial, "Noto Sans JP", "Noto Sans KR", sans-serif;
 }
 .sh-song-text:is(:lang(ps), :lang(fa), :lang(ar)),
 .sh-song-text:is(:lang(ps), :lang(fa), :lang(ar)):dir(rtl) {
@@ -3778,3 +3778,9 @@ bdi[lang="hi"],
     font-family: Inter, "Noto Sans Devanagari", Mangal, sans-serif !important;
     line-height: 1.55;
 }
+
+:lang(ko) { word-break: keep-all; overflow-wrap: anywhere; }
+[lang="ko"]:not(html) { font-family: "Noto Sans KR", Inter, sans-serif; }
+html:lang(ko) :is(.sh-btn, .create-v2__review-row > strong) { white-space: normal; }
+html:lang(ko) .create-v2 .create-v2__review-row > strong { overflow-wrap: anywhere; }
+html:lang(ko) .create-v2 .create-v2__review-row { grid-template-columns: 65px minmax(0, 1fr) max-content; }
