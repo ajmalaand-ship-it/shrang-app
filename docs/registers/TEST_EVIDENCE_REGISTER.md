@@ -1,5 +1,9 @@
 # Test Evidence Register
 
+## 2026-12-09 UTC — Admin Song tests
+
+The full suite passed 1,328 tests and 19,332 assertions, and core smoke passed 76 checks. Isolated checks cover anonymous and non-owner denial, private audio delivery, editable out-of-order answers, blind results until completion, dictionary review submission, and adding another group. Chromium verified the review layout, RTL text, word taps and skipped-line controls at 390 and 1440 px. Both approved music-prompt fixtures match `b9928f8` byte for byte. See the full suite, itemized core smoke and read-only pronunciation audit in `/home/shrang/worktree-evidence/admin-song-tests-20261209`.
+
 ## 2026-11-30 UTC — Signup/Google package OWNER CONFIRMED / DONE / commit authorized
 
 Owner manual acceptance covers inbox-reuse bonus protection, new verified Google signup20, Google-linked guidance, welcome eligibility/shared13 languages, uniform language-row layout and Admin blocked count. Retain latest pre-acceptance smoke66 PASS/zero FAIL/619 PHP assertions at390/1440 and126 focused tests/1,453 assertions, plus earlier scoped evidence in reports; no sum/full-repository claim. Tests remain isolated SQLite :memory:/fake transports/null logs. Commit-only source unchanged, prior baseline fixture failures separate. Mandatory fresh post-commit smoke will be reported and stored privately after execution, not pre-claimed. [Master Record](../SHRANG_MASTER_RECORD.md).

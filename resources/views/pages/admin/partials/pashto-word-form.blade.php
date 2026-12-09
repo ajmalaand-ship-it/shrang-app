@@ -1,3 +1,9 @@
+@php
+    $testStore = app(\App\Services\SongTestStore::class);
+    $requestedWord = request()->query('correct');
+    $reportedWord = is_string($requestedWord) && $testStore->allows(auth()->user())
+        && isset($testStore->read()['waiting'][$requestedWord]) ? $requestedWord : null;
+@endphp
 <div id="word-editor" class="word-box" data-edit-word="{{ $entry?->word }}">
     <h3>Add or correct a word</h3>
     <form method="POST" action="{{ $entry ? route('admin.pashto-pronunciation.words.correct', ['word' => $entry->word]) : route('admin.pashto-pronunciation.words.save') }}#word-editor">
@@ -5,7 +11,7 @@
         @if($entry) @method('PUT') @endif
         <div class="word-fields">
             <label>Word
-                <input class="sh-input" name="word" value="{{ $entry->typed_word ?? $entry?->word ?? old('word') }}"
+                <input class="sh-input" name="word" value="{{ $entry->typed_word ?? $entry?->word ?? old('word', $reportedWord) }}"
                     lang="ps" dir="rtl" maxlength="80" required @readonly($entry !== null)>
             </label>
             <label>Your version with harakat (optional)

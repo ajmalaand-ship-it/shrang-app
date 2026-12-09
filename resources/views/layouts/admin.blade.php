@@ -16,6 +16,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{{ asset('css/shrang.css') }}?v={{ filemtime(public_path('css/shrang.css')) }}">
     @include('components.east-asian-fonts')
+    @stack('head')
 </head>
 <body class="admin-body{{ request()->routeIs('admin.interface-languages') ? ' admin-body--language-settings' : '' }}">
 
@@ -73,6 +74,9 @@
             <div class="admin-sidebar__section">
                 <div class="admin-sidebar__section-label">Language</div>
                 <a href="{{ route('admin.interface-languages') }}" class="admin-sidebar__link {{ request()->routeIs('admin.interface-languages*') ? 'active' : '' }}">{{ __('interface_admin.title') }}</a>
+                @if(app(\App\Services\SongTestStore::class)->allows(auth()->user()))
+                    <a href="{{ route('admin.song-tests.index') }}" class="admin-sidebar__link {{ request()->routeIs('admin.song-tests.*') ? 'active' : '' }}">{{ __('song_tests.title') }}</a>
+                @endif
                 <a href="{{ route('admin.pashto-pronunciation.index') }}" class="admin-sidebar__link {{ request()->routeIs('admin.pashto-pronunciation.*') ? 'active' : '' }}">Pashto pronunciation</a>
             </div>
 

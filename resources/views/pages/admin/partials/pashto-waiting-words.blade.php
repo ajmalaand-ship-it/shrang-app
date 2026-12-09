@@ -1,3 +1,17 @@
+@php
+    $songTestStore = app(\App\Services\SongTestStore::class);
+    $reported = $songTestStore->allows(auth()->user()) ? array_keys($songTestStore->read()['waiting'] ?? []) : [];
+@endphp
+@if($reported)
+    <section class="pashto-card">
+        <h3>{{ __('song_tests.reported') }}</h3>
+        <ul dir="rtl" lang="ps">
+            @foreach($reported as $word)
+                <li><a href="{{ route('admin.pashto-pronunciation.index', ['source' => 'all', 'search' => $word, 'correct' => $word]) }}#word-editor">{{ $word }}</a></li>
+            @endforeach
+        </ul>
+    </section>
+@endif
 <div class="table-scroll">
     <table class="admin-page__table">
         <thead><tr><th>Word</th><th>Most common marking</th><th>Poems</th><th>Other marking</th><th>Actions</th></tr></thead>

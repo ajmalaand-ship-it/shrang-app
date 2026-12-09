@@ -2,11 +2,21 @@
 
 **Purpose:** The current factual record of Shrang development and operation.
 
-**Last updated:** 2026-12-09 UTC (Korean interface completion).
+**Last updated:** 2026-12-09 UTC (Admin Song tests).
 
 **Verified baseline before Step 13:** `0283a51d679d7e265688ddc0e80cd33295e08ee6`. The Step 13 completion commit contains the changes reviewed below.
 
 **Verified baseline before the Urdu save point:** `ea4e67525ea88a231610eeb3216fc471d667f08d` (complete Pashto save point).
+
+## 2026-12-09 UTC — Admin Song tests
+
+**Verified starting commit:** `b9928f8` (Korean interface completion). Ajmal requested an owner-only listening review page and authorized one local commit. This is a Gate 7 pronunciation QA package with no Gate closure.
+
+Admin Song tests at `/admin/song-tests` starts with the 12 private timing recordings. The owner can review and edit songs in any order, create later groups from private songs, and view the B/C results and estimated vocal window after answering all songs in a group. The dictionary waiting view shows reported Pashto words for manual review. Sending words leaves the active dictionary and generation settings unchanged. The group seed, blind key and answers are stored privately outside Git.
+
+A read-only audit found that the timing recordings reused historical lyric preparation. The current dictionary includes 13 additional words in the 12-line poem and 5 in the 16-line poem. The 39-line historical source used the original-lyrics bypass. The private audit records the archived forms and today's deterministic dictionary spelling and marks. A fresh AI marking pass was outside the zero-call cap. No paid calls, changes to user-song generation, production database writes, migrations, push or worker restarts.
+
+The full suite passed 1,328 tests and 19,332 assertions. Core smoke passed 76 checks. Verification and the word-by-word audit are in `/home/shrang/worktree-evidence/admin-song-tests-20261209`. Both approved music-prompt fixtures match the starting commit byte for byte.
 
 ## 2026-12-09 UTC — Complete Korean interface
 
