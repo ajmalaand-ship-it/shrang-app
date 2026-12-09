@@ -46,7 +46,7 @@ $coverDefaults = session('progress_cover', []);
 
 {{-- Studio context --}}
 <div class="studio-context">
-    <a href="{{ route('dashboard') }}" class="studio-context__back">{{ \App\Services\InterfaceFormat::navigationLabel('ui.studio.back_my_clips', false) }}</a>
+    <a href="{{ route('dashboard') }}" class="studio-context__back">@include('pages.studio.partials.icon', ['icon' => 'back']) {{ trim(str_replace(['←', '→'], '', __('ui.studio.back_my_clips'))) }}</a>
     <div class="studio-context__text">
         <span class="studio-context__label">{{ __('ui.studio.heading') }}</span>
         <span class="studio-context__sub">{{ __('ui.studio.context_sub') }}</span>
@@ -101,7 +101,7 @@ $coverDefaults = session('progress_cover', []);
 @elseif($clip->status === 'failed')
 <div class="sh-card">
     <div class="sh-card__body studio-failed">
-        <div class="studio-failed__icon">&#9888;</div>
+        <div class="studio-failed__icon">@include('pages.studio.partials.icon', ['icon' => 'warning'])</div>
         <h2 class="studio-failed__heading">{{ __('ui.studio.failed_heading') }}</h2>
         <p class="studio-failed__body">{{ __('ui.studio.failed_body') }}</p>
         <p class="studio-failed__reason">{{ __($failurePresentation['reason_key']) }}</p>
@@ -148,7 +148,7 @@ $coverDefaults = session('progress_cover', []);
     <div>
         <div class="studio-badges">
             @if($inShowcase)
-                <span class="studio-badge studio-badge--featured"><span aria-hidden="true">★</span> {{ __('ui.song_studio.showcase') }}</span>
+                <span class="studio-badge studio-badge--featured">@include('pages.studio.partials.icon', ['icon' => 'star']) {{ __('ui.song_studio.showcase') }}</span>
             @else
                 <span class="studio-badge">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
@@ -159,7 +159,7 @@ $coverDefaults = session('progress_cover', []);
         </div>
         <div class="song-studio-identity">
             <h1 class="studio-hero__title{{ ($clip->language !== 'en' || in_array(app()->getLocale(), ['ur', 'fa', 'ar'], true)) ? ' sh-song-text' : '' }}"@if(($clip->language !== 'en' || in_array(app()->getLocale(), ['ur', 'fa', 'ar'], true))) lang="{{ str_replace('_', '-', $clip->language) }}"@endif dir="auto">{{ $displayTitle }}</h1>
-            <button type="button" class="sh-btn sh-btn--ghost sh-btn--sm" data-song-edit aria-controls="song-title-form" aria-expanded="{{ $errors->has('title') ? 'true' : 'false' }}" aria-label="{{ __('ui.song_studio.rename') }}">✎</button>
+            <button type="button" class="sh-btn sh-btn--ghost sh-btn--sm" data-song-edit aria-controls="song-title-form" aria-expanded="{{ $errors->has('title') ? 'true' : 'false' }}" aria-label="{{ __('ui.song_studio.rename') }}">@include('pages.studio.partials.icon', ['icon' => 'pencil'])</button>
         </div>
         <form id="song-title-form" method="POST" action="{{ route('studio.rename', $clip) }}" data-song-rename @if(!$errors->has('title')) hidden @endif>
             @csrf
@@ -201,7 +201,7 @@ $coverDefaults = session('progress_cover', []);
         <div class="sh-card studio-saving-card"><div class="sh-card__body">
             @if($inShowcase)
                 <div class="studio-feature-note">
-                    <span class="studio-action-icon" aria-hidden="true">★</span>
+                    <span class="studio-action-icon">@include('pages.studio.partials.icon', ['icon' => 'star'])</span>
                     <div>
                         <strong>{{ __($featuredOnDiscover ? 'studio_design.discover' : 'studio_design.homepage') }}</strong>
                         <p>{{ __('studio_design.kept') }}</p>
@@ -260,25 +260,25 @@ $coverDefaults = session('progress_cover', []);
     <div class="song-studio-change-cards">
         @if($reel)
             @include('pages.studio.partials.change-card', [
-                'panel' => 'studio-reel-creation', 'title' => __('studio_design.new_reel_style'), 'icon' => '▣',
+                'panel' => 'studio-reel-creation', 'title' => __('studio_design.new_reel_style'), 'icon' => 'video',
                 'description' => __('ui.song_studio.reel_options'), 'price' => $reelPrice,
             ])
         @endif
         @include('pages.studio.partials.change-card', [
-            'panel' => 'studio-cover', 'title' => __('ui.covers.new_cover'), 'icon' => '▧',
+            'panel' => 'studio-cover', 'title' => __('ui.covers.new_cover'), 'icon' => 'picture',
             'description' => __('ui.song_studio.cover_options'),
             'price' => $creditLabel($freeRetry ? 0 : $coverNewCost),
         ])
         @if($canRegenerate)
             @include('pages.studio.partials.change-card', [
-                'panel' => 'studio-audio-regenerate', 'title' => __('ui.song_studio.new_version'), 'icon' => '↻',
+                'panel' => 'studio-audio-regenerate', 'title' => __('ui.song_studio.new_version'), 'icon' => 'refresh',
                 'description' => __('ui.song_studio.version_options'), 'price' => $creditLabel($regenerationCost),
             ])
         @endif
         @if($reuseCost !== null)
             <form id="studio-reuse-lyrics" hidden method="POST" action="{{ route('studio.reuse-lyrics', $clip) }}">@csrf</form>
             @include('pages.studio.partials.change-card', [
-                'title' => __('studio_design.reuse_title'), 'icon' => '♫',
+                'title' => __('studio_design.reuse_title'), 'icon' => 'plus',
                 'description' => __('studio_design.reuse_description'),
                 'price' => app()->isLocale('ar')
                     ? __('studio_design.from_price', ['credits' => \App\Services\ArabicCount::points($reuseCost, 'ui.home.credits_word')])
@@ -353,7 +353,7 @@ $coverDefaults = session('progress_cover', []);
                             <input type="file" name="video_file" id="video_file_replace" accept=".mp4,.mov,.webm" class="studio-cover-upload-input js-video-input" data-name-target="video-file-name-replace">
 
                             <label for="video_file_replace" class="studio-video-upload-zone studio-video-upload-zone--compact">
-                                <span class="studio-video-upload-icon">↑</span>
+                                <span class="studio-video-upload-icon">@include('pages.studio.partials.icon', ['icon' => 'upload'])</span>
                                 <span class="studio-video-upload-title">{{ __('ui.studio.choose_replace_video') }}</span>
                                 <span class="studio-video-upload-sub" id="video-file-name-replace">{{ app(\App\Services\UploadPolicy::class)->videoHint() }}</span>
                             </label>
@@ -380,7 +380,7 @@ $coverDefaults = session('progress_cover', []);
                 <input type="file" name="video_file" id="video_file" accept=".mp4,.mov,.webm" class="studio-cover-upload-input js-video-input" data-name-target="video-file-name">
 
                 <label for="video_file" class="studio-video-upload-zone">
-                    <span class="studio-video-upload-icon">↑</span>
+                    <span class="studio-video-upload-icon">@include('pages.studio.partials.icon', ['icon' => 'upload'])</span>
                     <span class="studio-video-upload-title">{{ __('ui.studio.video_drop_title') }}</span>
                     <span class="studio-video-upload-sub">
                         {{ app(\App\Services\UploadPolicy::class)->videoHint() }} · <span id="video-file-name">{{ __('ui.studio.video_browse_hint') }}</span>

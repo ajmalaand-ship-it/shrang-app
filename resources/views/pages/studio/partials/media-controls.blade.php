@@ -2,12 +2,24 @@
     <input type="range" min="0" max="0" step="0.01" value="0" data-seek aria-label="{{ __('ui.player_text_labels.seek') }}" disabled>
     <div class="song-studio-times"><span data-current-time>0:00</span><span data-total-time>0:00</span></div>
     <div class="song-studio-transport">
-        <button type="button" class="sh-btn sh-btn--ghost" data-skip="-10" aria-label="{{ __('ui.song_studio.back_ten') }}">↶ 10</button>
+        <button type="button" class="sh-btn sh-btn--ghost" data-skip="-10" aria-label="{{ __('ui.song_studio.back_ten') }}">
+            @if($studioIcons ?? false)
+                @include('pages.studio.partials.icon', ['icon' => 'rewind']) 10
+            @else
+                ↶ 10
+            @endif
+        </button>
         <button type="button" class="sh-audio-player__playbtn" data-play aria-label="{{ __('ui.common.play') }}" data-play-label="{{ __('ui.common.play') }}" data-pause-label="{{ __('ui.common.pause') }}">
             <svg viewBox="0 0 24 24" aria-hidden="true" data-play-icon><path fill="currentColor" d="M8 5v14l11-7z"/></svg>
             <svg viewBox="0 0 24 24" aria-hidden="true" data-pause-icon hidden><path fill="currentColor" d="M6 19h4V5H6zm8-14v14h4V5z"/></svg>
         </button>
-        <button type="button" class="sh-btn sh-btn--ghost" data-skip="10" aria-label="{{ __('ui.song_studio.forward_ten') }}">10 ↷</button>
+        <button type="button" class="sh-btn sh-btn--ghost" data-skip="10" aria-label="{{ __('ui.song_studio.forward_ten') }}">
+            @if($studioIcons ?? false)
+                10 @include('pages.studio.partials.icon', ['icon' => 'forward'])
+            @else
+                10 ↷
+            @endif
+        </button>
         @if($isReel ?? false)
             <button type="button" class="sh-btn sh-btn--ghost song-studio-fullscreen" data-fullscreen hidden
                 aria-label="{{ __('ui.studio.reel_fullscreen') }}" data-exit-label="{{ __('ui.studio.reel_exit_fullscreen') }}">

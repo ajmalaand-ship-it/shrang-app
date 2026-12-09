@@ -65,6 +65,7 @@
   font-size: 0.8rem;
   text-decoration: none;
 }
+.studio-context__back:has(.studio-stroke-icon) { gap: .25rem; }
 .studio-context__back:hover { text-decoration: underline; }
 .studio-context__text  { color: var(--st-muted); font-size: 0.8rem; }
 .studio-context__label { font-weight: 500; }
@@ -1842,3 +1843,8 @@
 @media (max-width: 720px) {
     .studio-wrap .song-studio-grid { grid-template-columns: minmax(0, 1fr); }
 }
+
+.studio-stroke-icon { flex: none; vertical-align: middle; }
+.studio-wrap .song-studio-transport [data-skip]:has(.studio-stroke-icon) { gap: .2rem; }
+/* Keep the orange stroke distinct from the filled badge behind it. */
+.studio-badge--featured .studio-stroke-icon { background: var(--sh-dark); border-radius: 50%; }
