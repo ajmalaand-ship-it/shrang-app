@@ -89,7 +89,7 @@ final class ArabicCount
             return $count === null ? '—' : self::phrase('points', $count);
         }
 
-        return InterfaceFormat::agreeWithCounts(($group ? InterfaceFormat::number($count ?? 0) : $count).' '.__($fallbackLabel));
+        return InterfaceFormat::agreeWithCounts(($group ? InterfaceFormat::number($count ?? 0) : $count).InterfaceFormat::countSeparator().__($fallbackLabel));
     }
 
     public static function choice(string $key, int $count, array $parameters = []): string

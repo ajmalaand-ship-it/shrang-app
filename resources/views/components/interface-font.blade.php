@@ -6,5 +6,8 @@
     <link rel="stylesheet" href="{{ $interfaceFont['font_stylesheet'] }}">
 @endisset
 @isset($interfaceFont['font'])
-    <style>html { {{ $interfaceFont['direction'] === 'rtl' ? '--sh-font-rtl' : '--sh-font-en' }}: {{ $interfaceFont['font'] }}; }</style>
+    @php($fontFamily = app()->isLocale('ja') ? $interfaceFont['font'] : str_replace('sans-serif', 'Noto Sans JP, sans-serif', $interfaceFont['font']))
+    <style>html { {{ $interfaceFont['direction'] === 'rtl' ? '--sh-font-rtl' : '--sh-font-en' }}: {{ $fontFamily }}; }</style>
 @endisset
+
+@include('components.japanese-font')

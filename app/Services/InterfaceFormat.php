@@ -71,6 +71,27 @@ final class InterfaceFormat
         return $date->copy()->locale($locale)->translatedFormat($pattern);
     }
 
+    public static function pageTitle(string $title, bool $appendBrand = false): string
+    {
+        $profile = LanguageService::interfaceProfile();
+        if (isset($profile['title_separator'])) {
+            $brand = $profile['brand'];
+            if ($title === $brand || str_starts_with($title, $brand.$profile['title_separator'])
+                || str_ends_with($title, $profile['title_separator'].$brand)) {
+                return $title;
+            }
+
+            return $title.$profile['title_separator'].$brand;
+        }
+
+        return $appendBrand ? $title.' '.__('ui.layouts_labels.shrang') : $title;
+    }
+
+    public static function countSeparator(): string
+    {
+        return LanguageService::interfaceProfile()['count_separator'] ?? ' ';
+    }
+
     public static function labelColon(): string
     {
         return LanguageService::interfaceProfile()['label_colon'] ?? ':';

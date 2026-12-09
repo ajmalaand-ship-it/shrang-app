@@ -15,6 +15,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{{ asset('css/shrang.css') }}?v={{ filemtime(public_path('css/shrang.css')) }}">
+    @include('components.japanese-font')
 </head>
 <body class="admin-body{{ request()->routeIs('admin.interface-languages') ? ' admin-body--language-settings' : '' }}">
 

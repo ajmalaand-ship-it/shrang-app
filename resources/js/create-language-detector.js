@@ -5,9 +5,12 @@ export function countLyricsCharacters(text, config) {
 const lyricLineBreak = /\r\n|\r(?!\n)|[\n\v\f\u0085\u2028\u2029]/u;
 const lyricStanzaBreak = new RegExp('(?:' + lyricLineBreak.source + ')[\\p{Zs}\\t]*(?:' + lyricLineBreak.source + ')', 'u');
 
-function lyricLineWords(line) {
+const lyricSectionTag = /\[\s*(?:intro|verse|(?:pre[- ]|post[- ])?chorus|bridge|instrumental(?:\s+break)?|interlude|refrain|hook|solo|outro)(?:\s+[\p{Nd}]+)?\s*\]/giu;
+
+function lyricLineWords(line, rule) {
     if (/^[\p{Zs}\t]*\[[^\]]+\][\p{Zs}\t]*$/u.test(line)) return 0;
-    const lyrics = line.replace(/\[\s*(?:intro|verse|(?:pre[- ]|post[- ])?chorus|bridge|instrumental(?:\s+break)?|interlude|refrain|hook|solo|outro)(?:\s+[\p{Nd}]+)?\s*\]/giu, ' ');
+    const lyrics = line.replace(lyricSectionTag, ' ');
+    if (rule) return lyricLineMeasure(lyrics, rule).weight;
     return (lyrics.match(/[\p{L}\p{N}][\p{L}\p{N}\p{M}\u200c\u200d]*(?:['’][\p{L}\p{N}][\p{L}\p{N}\p{M}\u200c\u200d]*)*/gu) || []).length;
 }
 
@@ -15,24 +18,49 @@ export function countLyricsWords(text) {
     return text.split(lyricLineBreak).reduce((total, line) => total + lyricLineWords(line), 0);
 }
 
-export function fittingLyricLines(text, limit) {
+function lyricLineMeasure(lyrics, rule) {
+    let units = 0;
+    let latin = 0;
+    for (const token of lyrics.matchAll(new RegExp(rule.pattern, 'gu'))) {
+        if (token[1]) latin++;
+        else units++;
+    }
+    return {units, latin, weight: units * rule.unit_weight + latin * rule.word_weight};
+}
+
+export function measureLyrics(text, rule) {
+    if (!rule) return {words: countLyricsWords(text)};
+    let units = 0;
+    let latin = 0;
+    for (const line of text.split(lyricLineBreak)) {
+        if (/^[\p{Zs}\t]*\[[^\]]+\][\p{Zs}\t]*$/u.test(line)) continue;
+        const lyrics = line.replace(lyricSectionTag, ' ');
+        const count = lyricLineMeasure(lyrics, rule);
+        units += count.units;
+        latin += count.latin;
+    }
+    return {units, latin, words: Math.ceil(units * rule.unit_weight / rule.word_weight) + latin};
+}
+
+export function fittingLyricLines(text, limit, rule) {
+    limit *= rule?.word_weight ?? 1;
     let words = 0;
     let lines = 0;
     for (const stanza of text.split(lyricStanzaBreak)) {
-        const counts = stanza.split(lyricLineBreak).map(lyricLineWords).filter(Boolean);
+        const counts = stanza.split(lyricLineBreak).map(line => lyricLineWords(line, rule)).filter(Boolean);
         const count = counts.reduce((total, words) => total + words, 0);
-        if (words + count > limit) return lines || fittingLines(stanza, limit);
+        if (words + count > limit) return lines || fittingLines(stanza, limit, rule);
         words += count;
         lines += counts.length;
     }
     return lines;
 }
 
-function fittingLines(text, limit) {
+function fittingLines(text, limit, rule) {
     let words = 0;
     let lines = 0;
     for (const line of text.split(lyricLineBreak)) {
-        const count = lyricLineWords(line);
+        const count = lyricLineWords(line, rule);
         if (count === 0) continue;
         if (lines > 0 && words + count > limit) break;
         words += count;
@@ -151,7 +179,9 @@ function initCreateV2(root) {
     const wordWarning = root.querySelector('#create-v2-word-warning');
     const wordWarningText = root.querySelector('#create-v2-word-warning-text');
     const chooseLonger = root.querySelector('#create-v2-choose-longer');
+    const lengthRules = JSON.parse(root.dataset.lyricLengthRules || '{}');
     let wordCount = 0;
+    let lyricMeasure = null;
     const defaultLength = language => language === 'ps' ? '30' : '60';
     const read = key => { try { return JSON.parse(sessionStorage.getItem(key) || 'null'); } catch { return null; } };
     const write = (key, value) => { try { sessionStorage.setItem(key, JSON.stringify(value)); } catch { /* The form remains usable without storage. */ } };
@@ -275,8 +305,20 @@ function initCreateV2(root) {
     }
     function updateWordGuidance() {
         const target = lengthInputs.find(input => wordCount <= wordLimits[input.value]);
-        const fitText = target ? wordFit.dataset.fit.replace('__LENGTH__', wordLengths[target.value]) : wordFit.dataset.long;
-        wordFit.textContent = fitText.replace('__COUNT__', groupCounts ? formatNumber(wordCount) : wordCount);
+        const native = lyricMeasure?.units !== undefined;
+        const fitText = native
+            ? (target ? wordFit.dataset.nativeFit.replace('__LENGTH__', wordLengths[target.value]) : wordFit.dataset.nativeLong)
+            : target ? wordFit.dataset.fit.replace('__LENGTH__', wordLengths[target.value]) : wordFit.dataset.long;
+        if (native) {
+            const unit = selectedLanguage() === 'ko' ? wordFit.dataset.hangulUnits : wordFit.dataset.japaneseUnits;
+            const count = unit.replace('__COUNT__', formatNumber(lyricMeasure.units));
+            const measure = lyricMeasure.latin
+                ? wordFit.dataset.mixedUnits.replace('__NATIVE__', count).replace('__LATIN__', formatNumber(lyricMeasure.latin))
+                : count;
+            wordFit.textContent = fitText.replace('__MEASURE__', measure);
+        } else {
+            wordFit.textContent = fitText.replace('__COUNT__', groupCounts ? formatNumber(wordCount) : wordCount);
+        }
         wordFit.hidden = wordCount === 0;
 
         const chosen = selectedLength();
@@ -284,10 +326,10 @@ function initCreateV2(root) {
         if (wordWarning.hidden) return;
         wordWarningText.textContent = chosen === '30'
             ? (arabicCounts
-                ? wordWarningText.dataset.arabicShort.replace('__LINES__', arabicCount(arabicCounts.lines, fittingLyricLines(lyrics.value, wordLimits[30])))
+                ? wordWarningText.dataset.arabicShort.replace('__LINES__', arabicCount(arabicCounts.lines, fittingLyricLines(lyrics.value, wordLimits[30], lengthRules[selectedLanguage()])))
                 : root.dataset.shortLyricsWarning
-                    ? root.dataset.shortLyricsWarning.replace(':count', formatNumber(fittingLyricLines(lyrics.value, wordLimits[30])))
-                    : '30 seconds will use the first ' + fittingLyricLines(lyrics.value, wordLimits[30]) + ' lines of your lyrics. Choose 60 seconds to use more.')
+                    ? root.dataset.shortLyricsWarning.replace(':count', formatNumber(fittingLyricLines(lyrics.value, wordLimits[30], lengthRules[selectedLanguage()])))
+                    : '30 seconds will use the first ' + fittingLyricLines(lyrics.value, wordLimits[30], lengthRules[selectedLanguage()]) + ' lines of your lyrics. Choose 60 seconds to use more.')
             : wordWarningText.dataset.template.replace('__LENGTH__', wordLengths[chosen]);
         const longer = lengthInputs.find(input => Number(input.value) > Number(chosen) && !input.disabled);
         chooseLonger.hidden = !longer;
@@ -347,6 +389,8 @@ function initCreateV2(root) {
             root.querySelector('#'+id).hidden = hideDuplicate;
         }
         const language = selectedLanguage();
+        lyricMeasure = measureLyrics(lyrics.value, lengthRules[language]);
+        wordCount = lyricMeasure.words;
         const emptyDirection = config.languageScripts[language] === 'arabic' ? 'rtl' : 'ltr';
         lyrics.dataset.emptyDirection = emptyDirection;
         if (language === 'hi') lyrics.lang = 'hi';
@@ -555,7 +599,8 @@ function initCreateV2(root) {
         });
     }
     function updateLyrics() {
-        wordCount = countLyricsWords(lyrics.value);
+        lyricMeasure = measureLyrics(lyrics.value, lengthRules[selectedLanguage()]);
+        wordCount = lyricMeasure.words;
         updateWordGuidance();
         root.querySelector('#create-v2-lyrics-count').textContent = characterCount(lyrics.value);
         lyrics.dir = 'auto'; lyrics.dataset.arabic = String(/\p{Script=Arabic}/u.test(lyrics.value));

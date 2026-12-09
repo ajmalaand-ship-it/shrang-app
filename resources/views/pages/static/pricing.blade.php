@@ -26,7 +26,7 @@
 <div class="sh-card credits-package">
 <div class="sh-card__body" style="text-align:center;">
 <div class="credits-package__name">{{ $package->displayName() }}</div>
-<div class="credits-package__credits">@if(app()->isLocale('ar')){{ \App\Services\ArabicCount::phrase('points', $package->credits) }}@else{{ \App\Services\InterfaceFormat::number($package->credits) }}<span class="sh-text-muted" style="font-size:1rem;font-weight:400;"> {{ __('ui.home.credits_word') }}</span>@endif</div>
+<div class="credits-package__credits">@if(app()->isLocale('ar')){{ \App\Services\ArabicCount::phrase('points', $package->credits) }}@else{{ \App\Services\InterfaceFormat::number($package->credits) }}<span class="sh-text-muted" style="font-size:1rem;font-weight:400;">{{ \App\Services\InterfaceFormat::countSeparator() }}{{ __('ui.home.credits_word') }}</span>@endif</div>
 <div class="credits-package__price">{{ \App\Services\InterfaceFormat::price($package->price_cents, $package->currency) }}</div>
 @include('partials.package-song-count',['packageCredits'=>$package->credits])
 <a href="{{ \App\Services\InterfaceLinks::route('register') }}" class="sh-btn sh-btn--primary sh-btn--full">{{ __('pages.pricing.get_started') }}</a>

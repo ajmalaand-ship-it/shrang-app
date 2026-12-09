@@ -250,7 +250,7 @@ final class LyricsWriterTest extends TestCase
     public function test_wrong_script_output_retries_once_before_returning_success(): void
     {
         $this->fake->results = [
-            ['status' => 'success', 'text' => "아침 햇살이 마음을 비춰요\n우리 노래는 바람을 따라가요"],
+            ['status' => 'success', 'text' => "햇살이 비춰요\n바람이 불어요"],
             ['status' => 'success', 'text' => self::TEXT],
         ];
         $this->actingAs($this->user())->postJson(route('create.lyrics'), $this->input())->assertOk()->assertJsonPath('lyrics', self::TEXT);
@@ -325,7 +325,7 @@ final class LyricsWriterTest extends TestCase
             ['ps',$arabic,'Pashto'],['fa_af',$arabic,'Afghan Dari'],['fa_ir',$arabic,'Iranian Farsi'],['fa',$arabic,'Afghan Dari'],
             ['ur',$arabic,'Urdu'],['ar',$arabic,'Arabic'],['hi',"सुबह की किरणें मन में आएं\nहम अपने सपनों को गाएं",'Hindi'],
             ['en',self::TEXT,'English'],['de',self::TEXT,'German'],['es',self::TEXT,'Spanish'],['fr',self::TEXT,'French'],['pt',self::TEXT,'Portuguese'],
-            ['ja',"春の風が心を包む\n桜の花が夢を運ぶ",'Japanese'],['ko',"아침 햇살이 마음을 비춰요\n우리 노래는 바람을 따라가요",'Korean'],
+            ['ja',"春風が吹く\n花が夢を運ぶ",'Japanese'],['ko',"햇살이 비춰요\n바람이 불어요",'Korean'],
         ];
     }
 
@@ -472,6 +472,20 @@ final class LyricsWriterTest extends TestCase
         self::assertSame($lyrics, \App\Models\Clip::sole()->lyrics_input);
         $this->post(route('create.song'), ['lyrics'=>$lyrics.'بَ','language'=>'ps','song_length'=>180])->assertSessionHasErrors('lyrics');
         self::assertSame(1, \App\Models\Clip::count());
+    }
+
+    public function test_japanese_and_korean_writer_output_use_the_song_length_budget(): void
+    {
+        $validator = app(LyricsOutputValidator::class);
+        foreach (['ja' => ['花', 16, 17], 'ko' => ['한', 15, 16]] as $language => [$character, $fits, $tooLong]) {
+            $accepted = implode("\n", array_fill(0, 4, str_repeat($character, $fits)));
+            $rejected = implode("\n", array_fill(0, 4, str_repeat($character, $tooLong)));
+            self::assertSame($accepted, $validator->clean($accepted, $language, 30));
+            self::assertNull($validator->clean($rejected, $language, 30));
+            self::assertNull($validator->clean($accepted.' blue sky', $language, 30));
+            $mixed = implode("\n", array_fill(0, 4, str_repeat($character, $fits - 2))).' blue sky';
+            self::assertSame($mixed, $validator->clean($mixed, $language, 30));
+        }
     }
 
     public function test_everyday_spelling_prompt_preserves_native_script_acceptance(): void

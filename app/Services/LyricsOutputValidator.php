@@ -53,6 +53,8 @@ final class LyricsOutputValidator
         }
         $text = trim(implode("\n", $lines));
         if (LyricsCharacterCount::count($text) > $this->settings->lyricsMaxChars()) return null;
+        $lengthRule = SongContentRetry::lengthRules()[$language] ?? null;
+        if ($lengthRule && SongContentRetry::words($text, $language) > $this->settings->lyricWordLimits()[$seconds]) return null;
         // Structural labels are metadata, not another language's lyric content.
         $scriptText = preg_replace('/^\[(?:Verse [12]|Chorus|Bridge)\]$/mu', '', $text);
         preg_match_all('/\p{L}/u', LyricsCharacterCount::withoutMarks($scriptText), $letters);
@@ -63,7 +65,15 @@ final class LyricsOutputValidator
             'japanese' => '/^[\p{Hiragana}\p{Katakana}\p{Han}ー々〆ヵヶ]$/u', 'hangul' => '/^\p{Hangul}$/u', default => null,
         };
         if (! $pattern) return null;
-        foreach ($letters[0] as $letter) if (! preg_match($pattern, $letter)) return null;
-        return $text;
+        $nativeLetters = 0;
+        foreach ($letters[0] as $letter) {
+            if (preg_match($pattern, $letter)) {
+                $nativeLetters++;
+            } elseif (! $lengthRule || ! preg_match('/^\p{Latin}$/u', $letter)) {
+                return null;
+            }
+        }
+
+        return $nativeLetters >= 10 ? $text : null;
     }
 }

@@ -115,6 +115,7 @@
      data-detector='@json($languageDetectorConfig)' data-styles='@json($v2Styles)' data-languages='@json($v2Languages)' data-three-minute-languages='@json($threeMinuteLanguages)' data-language-support='@json($supportLevels)'
      data-lyrics-timeouts='@json(app(\App\Services\AdminSettingsService::class)->lyricsTimeouts())' data-lyrics-timeout-margin="{{ \App\Services\AdminSettingsService::LYRICS_TIMEOUT_MARGIN }}"
      data-intent-url="{{ route('create.lyrics.intent') }}" data-lyrics-url="{{ route('create.lyrics') }}" data-writer-enabled="{{ $lyricsWriterEnabled ? '1' : '0' }}"
+     data-lyric-length-rules='@json(\App\Services\SongContentRetry::lengthRules())'
      data-word-limits='@json(app(\App\Services\AdminSettingsService::class)->lyricWordLimits())'
      data-word-length-labels="{{ json_encode(array_replace_recursive(__('ui.create_v2.lyrics_word_fit_lengths', [], 'en'), __('ui.create_v2.lyrics_word_fit_lengths')), JSON_THROW_ON_ERROR) }}"
      data-choose-longer-labels="{{ json_encode(array_replace_recursive(__('ui.create_v2.lyrics_choose_longer', [], 'en'), __('ui.create_v2.lyrics_choose_longer')), JSON_THROW_ON_ERROR) }}"
@@ -202,7 +203,12 @@
                 <p class="create-v2__lyrics-meta" @if(app()->isLocale('ar')) dir="ltr" @endif><span id="create-v2-lyrics-count">0</span> / <span id="create-v2-lyrics-limit">{{ (\App\Services\LanguageService::interfaceProfile()['group_character_counts'] ?? false) ? \App\Services\InterfaceFormat::number($lyricsMax) : $lyricsMax }}</span>@if(\App\Services\LanguageService::interfaceProfile()['create_count_units'] ?? false) {{ __('create.character_unit') }}@endif</p><p id="create-v2-lyrics-error" class="create-v2__inline-error" role="alert" hidden>{{ __('ui.create_v2_text_labels.please_add_your_lyrics_to_continue') }}</p>
                 <p class="create-v2__lyrics-meta" id="create-v2-word-fit" hidden
                    data-fit="{{ __('ui.create_v2.lyrics_word_fit', ['count' => '__COUNT__', 'length' => '__LENGTH__']) }}"
-                   data-long="{{ __('ui.create_v2.lyrics_word_fit_long', ['count' => '__COUNT__']) }}"></p>
+                   data-long="{{ __('ui.create_v2.lyrics_word_fit_long', ['count' => '__COUNT__']) }}"
+                   data-native-fit="{{ __('create.native_fit', ['measure' => '__MEASURE__', 'length' => '__LENGTH__']) }}"
+                   data-native-long="{{ __('create.native_long', ['measure' => '__MEASURE__']) }}"
+                   data-japanese-units="{{ __('create.japanese_units', ['count' => '__COUNT__']) }}"
+                   data-hangul-units="{{ __('create.hangul_units', ['count' => '__COUNT__']) }}"
+                   data-mixed-units="{{ __('create.mixed_units', ['native' => '__NATIVE__', 'latin' => '__LATIN__']) }}"></p>
                 </div>
             </section>
             <section class="create-v2__step" data-step="3" aria-labelledby="create-v2-heading-3" hidden>

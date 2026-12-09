@@ -162,6 +162,35 @@ final class InterfaceLanguagesTest extends TestCase
         $this->assertSame('1.000', \App\Services\InterfaceFormat::number(1000));
     }
 
+    public function test_japanese_preview_is_private_and_searches_localized_help(): void
+    {
+        $this->get('/ja')->assertNotFound();
+        $this->get('/ja/help')->assertNotFound();
+        $this->get('/sitemap.xml')->assertDontSee('/ja/');
+        $this->get('/')->assertDontSee('hreflang="ja"', false);
+
+        $admin = User::factory()->create(['is_active' => true, 'role' => 'admin']);
+        $this->actingAs($admin)->post('/admin/languages/ja/preview')->assertRedirect('/ja');
+        $this->get('/ja')->assertOk()->assertHeader('X-Robots-Tag', 'noindex, nofollow')
+            ->assertSee('lang="ja" dir="ltr"', false)
+            ->assertSee('プレビュー：日本語')
+            ->assertSee('あなたの言葉が、歌になる。');
+        $this->get('/admin/languages')->assertOk()
+            ->assertViewHas('coverage', fn (array $coverage) => $coverage['ja'] === 100);
+        $this->get('/ja/help?'.http_build_query(['q' => 'カバー画像']))->assertOk()
+            ->assertSee('「カバー画像」の検索結果')
+            ->assertSee('カバー画像について');
+        $this->get('/ja/about')->assertOk()->assertSee('Shrang（シュラング）');
+        $this->get('/ja/missing')->assertNotFound()->assertSee('ページが見つかりません');
+
+        $this->assertArrayNotHasKey('ja', app(LanguageService::class)->interfaceLocales());
+        $this->assertSame('2027年3月7日', \App\Services\InterfaceFormat::date(\Carbon\CarbonImmutable::parse('2027-03-07'), 'M j, Y'));
+        $this->assertSame('2.99米ドル', \App\Services\InterfaceFormat::price(299, 'USD'));
+        $this->assertSame('1,000', \App\Services\InterfaceFormat::number(1000));
+        $this->assertSame('約1曲', __('ui.pricing_live.package_songs', ['songs' => 1]));
+        $this->assertSame('3件の記事', trans_choice('ui.help.article_count', 3));
+    }
+
     public function test_menu_switch_preserves_page_and_query_and_seo_is_reciprocal(): void
     {
         app(LanguageService::class)->setInterfaceEnabled('ps', true);

@@ -1,0 +1,43 @@
+<?php
+
+return [
+    'title' => '利用者の曲',
+    'all' => 'すべて',
+    'reported' => '報告あり（:count件）',
+    'manage_reports' => '報告を確認',
+    'all_languages' => 'すべての言語',
+    'all_types' => 'すべての種類',
+    'language' => '言語',
+    'type' => '種類',
+    'search' => '利用者や歌詞で検索',
+    'filter' => '絞り込む',
+    'unavailable' => '―',
+    'no_lyrics' => '歌詞は利用できません',
+    'empty' => '条件に一致する作成履歴はありません。',
+    'seconds' => ':count秒',
+    'minutes' => ':count分',
+    'original_lyrics' => '元の歌詞',
+    'job_details' => '作成の詳細を開く',
+    'play' => 'プレビューを再生',
+    'close_preview' => 'プレビューを閉じる',
+    'types' => [
+        'song' => '曲',
+        'bed' => 'BGM',
+        'cover' => 'カバー画像',
+        'reel' => 'リール',
+    ],
+    'statuses' => [
+        'done' => '完了',
+        'failed' => '失敗',
+        'pending' => '待機中',
+        'running' => '作成中',
+        'cancelled' => 'キャンセル済み',
+    ],
+    'reasons' => [
+        'refused' => 'リクエストが拒否されました。',
+        'timeout' => '作成に時間がかかりすぎました。',
+        'busy' => 'サービスを利用できませんでした。',
+        'output' => '利用できる結果が返りませんでした。',
+        'failed' => '作成を完了できませんでした。',
+    ],
+];

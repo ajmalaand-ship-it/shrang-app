@@ -89,8 +89,8 @@ class GenerateSongJob implements ShouldQueue
         try {
             $selection = $job->request_metadata['song_first_lyrics'] ?? null;
             if ($retry === null && $selection === null && $mode['duration_seconds'] === 30
-                && SongContentRetry::words($original) > $settings->lyricWordLimits()[30]) {
-                $selection = SongContentRetry::shorten($original, $settings->lyricWordLimits()[30]);
+                && SongContentRetry::words($original, $language) > $settings->lyricWordLimits()[30]) {
+                $selection = SongContentRetry::shorten($original, $settings->lyricWordLimits()[30], $language);
                 $job->update(['request_metadata' => [...($job->request_metadata ?? []), 'song_first_lyrics' => $selection]]);
             }
             $sourceLyrics = $selection['lyrics'] ?? $original;

@@ -26,8 +26,8 @@
     --sh-radius:        0.75rem;
     --sh-radius-lg:     1.25rem;
     --sh-radius-pill:   9999px;
-    --sh-font-en:       'Inter', sans-serif;
-    --sh-font-rtl:      'Vazirmatn', sans-serif;
+    --sh-font-en:       'Inter', 'Noto Sans JP', sans-serif;
+    --sh-font-rtl:      'Vazirmatn', 'Noto Sans JP', sans-serif;
     --sh-font-poetry:   'Amiri', serif;
     --sh-transition:    0.2s ease;
 }
@@ -35,6 +35,8 @@
 /* ── RESET & BASE ────────────────────────────────────────── */
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 html { scroll-behavior: smooth; }
+:lang(ja) { line-break: strict; }
+[lang="ja"]:not(html) { font-family: 'Noto Sans JP', Inter, sans-serif; }
 body {
     background:  var(--sh-dark);
     color:       var(--sh-text);
@@ -3726,7 +3728,7 @@ html[lang="ur"] .create-v2__review-row > strong {
 /* Song content keeps its own typography inside any interface. */
 .sh-song-text {
     --sh-font-rtl: Vazirmatn, Tahoma, Arial, sans-serif;
-    font-family: Inter, Vazirmatn, Tahoma, Arial, sans-serif;
+    font-family: Inter, Vazirmatn, Tahoma, Arial, "Noto Sans JP", sans-serif;
 }
 .sh-song-text:is(:lang(ps), :lang(fa), :lang(ar)),
 .sh-song-text:is(:lang(ps), :lang(fa), :lang(ar)):dir(rtl) {

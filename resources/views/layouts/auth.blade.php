@@ -15,7 +15,7 @@
     @include('components.interface-font')
     @include('components.urdu-font', ['interfaceFontLoaded' => true])
     @include('components.hindi-font', ['interfaceFontLoaded' => true])
-    <title>@yield('title') {{ __('ui.layouts_labels.shrang') }}</title>
+    <title>{{ \App\Services\InterfaceFormat::pageTitle(html_entity_decode($__env->yieldContent('title', e(__('ui.home.brand'))), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'), true) }}</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     @if($isRtl ?? false)

@@ -4,8 +4,9 @@
 <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700&display=swap" rel="stylesheet">
 @endif
 <style>
-.help-center { max-width: 70rem; margin: auto; padding: 2rem clamp(1rem, 4vw, 3rem) 4rem; font-family: Inter, Vazirmatn, sans-serif; }
-[dir="rtl"] .help-center { font-family: Vazirmatn, Inter, sans-serif; }
+html[lang="ja"] .help-center, html[lang="ja"] .help-helper__message p { font-family: var(--sh-font-en); }
+.help-center { max-width: 70rem; margin: auto; padding: 2rem clamp(1rem, 4vw, 3rem) 4rem; font-family: Inter, Vazirmatn, "Noto Sans JP", sans-serif; }
+[dir="rtl"] .help-center { font-family: Vazirmatn, Inter, "Noto Sans JP", sans-serif; }
 .help-center section { margin-block: 2rem; }
 .help-center h2 { margin-block: 0 1rem; }
 .help-center a:not(.sh-btn), .help-center button, .help-center input { min-height: 44px; }
@@ -32,8 +33,8 @@
 .help-helper__header h2 { margin:0; line-height:1.35; }
 .help-helper__messages { overflow-y:auto; padding:1rem; display:flex; flex-direction:column; gap:.9rem; }
 .help-helper__message { align-self:flex-start; background:#242634; border:1px solid #393b4f; border-radius:.8rem; padding:.7rem .9rem; max-width:95%; overflow-wrap:anywhere; }
-.help-helper__message p { margin:0; white-space:pre-wrap; font-family:Inter,Vazirmatn,sans-serif; }
-.help-helper__message p:dir(rtl), .help-helper input:dir(rtl) { font-family:Vazirmatn,Inter,sans-serif; }
+.help-helper__message p { margin:0; white-space:pre-wrap; font-family:Inter,Vazirmatn,"Noto Sans JP",sans-serif; }
+.help-helper__message p:dir(rtl), .help-helper input:dir(rtl) { font-family:Vazirmatn,Inter,"Noto Sans JP",sans-serif; }
 .help-helper__message--question { align-self:flex-end; background:#322850; }
 .help-helper__votes { display:flex; gap:.25rem; }
 .help-helper__votes button[aria-pressed=true] { outline:2px solid #ab98ff; outline-offset:-2px; }

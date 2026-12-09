@@ -1,0 +1,18 @@
+{
+    "Shrang User": "Shrangの利用者",
+    "Please refresh the page and try again.": "ページを更新してもう一度お試しください。",
+    "Account deletion cannot proceed while work is still processing. Please try again later.": "処理中の作業があるため、アカウントを削除できません。後でもう一度お試しください。",
+    "This account is unavailable.": "このアカウントは利用できません。",
+    "An upload is already in progress. Please try again shortly.": "別のアップロードを処理中です。少し待ってからお試しください。",
+    "Media upload failed validation.": "ファイルがアップロードの条件を満たしていません。",
+    "Enter the name to display on your reel.": "リールに表示する名前を入力してください。",
+    "Support is receiving several requests at once. Please try again shortly.": "お問い合わせが混み合っています。少し待ってからお試しください。",
+    "Home": "ホーム",
+    "Forbidden": "このページを表示する権限がありません",
+    "Unauthorized": "ログインして続けてください",
+    "Page Expired": "ページの有効期限が切れました",
+    "Too Many Requests": "リクエストが多すぎます",
+    "Not Found": "ページが見つかりません",
+    "Server Error": "サーバーエラー",
+    "Service Unavailable": "サービスを利用できません"
+}
