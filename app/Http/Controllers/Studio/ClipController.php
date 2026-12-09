@@ -3,7 +3,11 @@
 namespace App\Http\Controllers\Studio;
 
 use App\Http\Controllers\Controller;
+use App\Jobs\GenerateSongJob;
 use App\Models\Clip;
+use App\Services\LanguageService;
+use App\Services\PromptService;
+use App\Services\SongVoices;
 use App\Services\AdminSettingsService;
 use App\Services\CreditService;
 use App\Services\FailurePresentationService;
@@ -29,6 +33,7 @@ class ClipController extends Controller
             return view('pages.studio.expired', compact('clip', 'fileRetention'));
         }
         $inShowcase = $clip->visibility === 'public' && app(\App\Services\DiscoverService::class)->isInShowcase($clip);
+        $featuredOnDiscover = $inShowcase && $clip->feature()->exists();
         $availableUntil = $fileRetention[0]['enabled']
             ? app(\App\Services\FileRetention::class)->availableUntil($clip, ...$fileRetention)
             : null;
@@ -93,13 +98,61 @@ class ClipController extends Controller
                 ->oldest('created_at')->orderBy('id')->value('id');
             $showGooglePasswordReminder = (string) $firstSongId === (string) $clip->id;
         }
+        $reuseLanguage = $this->reuseLanguage($clip);
+        $reuseCost = $reuseLanguage === null ? null
+            : min(array_map($this->settings->songCreditCost(...), $this->settings->threeMinuteAllowed($reuseLanguage) ? [30, 60, 180] : [30, 60]));
+        $songStyle = $songVoice = null;
+        if ($audioAsset?->type === 'song_audio') {
+            $jobs = $clip->generationJobs()->where('job_class', GenerateSongJob::class)->where('status', 'done');
+            if ($audioAsset->generation_job_id) {
+                $jobs->whereKey($audioAsset->generation_job_id);
+            }
+            $sources = $jobs->limit(2)->get(['request_metadata', 'retry_request']);
+            if ($sources->count() === 1) {
+                $source = $sources->first();
+                $style = $source->request_metadata['style'] ?? $source->retry_request['input']['style'] ?? null;
+                if (is_string($style) && trim($style) !== '') {
+                    $label = app(PromptService::class)->getStylesForLanguage($clip->language)[$style] ?? $style;
+                    $key = config('song-style-labels')[$label] ?? null;
+                    $songStyle = $key ? __($key) : $label;
+                }
+                $voice = $source->request_metadata['voice'] ?? $source->retry_request['input']['voice'] ?? null;
+                if (is_string($voice) && SongVoices::normalize($voice) !== SongVoices::DEFAULT) {
+                    $songVoice = __('ui.voices.options.'.SongVoices::normalize($voice).'.0');
+                }
+            }
+        }
+
         $lyricTemplates = \App\Services\Reels\ReelTemplates::available($clip, $audioAsset, $this->settings);
 
         $watermark = app(\App\Services\Reels\ReelWatermark::class);
         $reelWatermarkPaid = $audioAsset && $watermark->hasCompletedPurchase((string) $request->user()->id);
         $reelWatermarkDefaults = $watermark->defaults($request->user());
 
-        return view('pages.studio.index', compact('inShowcase', 'availableUntil', 'showGooglePasswordReminder','reelDailyUsed','songCoverState','coverNewCost','coverSpendable','clip', 'fileRetention', 'latestJob', 'failurePresentation', 'audioAsset', 'coverAsset', 'uploadedVideo', 'uploadedVideoEnabled', 'reel', 'reelJob', 'audioJob', 'regenerationCost', 'regenerationSpendable', 'lyricTemplates', 'reelWatermarkPaid', 'reelWatermarkDefaults'));
+        return view('pages.studio.index', compact('reuseCost', 'songStyle', 'songVoice', 'inShowcase', 'featuredOnDiscover', 'availableUntil', 'showGooglePasswordReminder','reelDailyUsed','songCoverState','coverNewCost','coverSpendable','clip', 'fileRetention', 'latestJob', 'failurePresentation', 'audioAsset', 'coverAsset', 'uploadedVideo', 'uploadedVideoEnabled', 'reel', 'reelJob', 'audioJob', 'regenerationCost', 'regenerationSpendable', 'lyricTemplates', 'reelWatermarkPaid', 'reelWatermarkDefaults'));
+    }
+
+    public function reuseLyrics(Clip $clip): RedirectResponse
+    {
+        $this->authorize('view', $clip);
+        $language = $this->reuseLanguage($clip);
+        abort_if($language === null, 404);
+
+        return to_route('create', ['lang' => $language])->withInput([
+            'lyrics' => $clip->lyrics_input,
+            'language' => $language,
+            'mode' => 'song',
+            '_progress_step' => 3,
+            '_studio_reuse' => true,
+        ]);
+    }
+
+    private function reuseLanguage(Clip $clip): ?string
+    {
+        $language = $clip->language === 'fa' ? 'fa_af' : $clip->language;
+
+        return $clip->status === 'ready' && trim($clip->lyrics_input ?? '') !== ''
+            && in_array($language, LanguageService::GENERATION, true) ? $language : null;
     }
 
     public function dismissPasswordReminder(Request $request, Clip $clip)

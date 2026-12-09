@@ -2,13 +2,13 @@
 
 return [
     'studio_help' => [
-        'downloading-your-song' => 'Abra sua música em Meus clipes. No Estúdio, escolha **Baixar música (MP3)** ou **Baixar reel**. Os reels são baixados como vídeos MP4. No Estúdio, você vê até quando seus arquivos ficam disponíveis. Baixe o que quiser guardar.',
+        'downloading-your-song' => 'Abra sua música em Meus clipes. No Estúdio, escolha **Baixar música (MP3)** ou **Baixar vídeo (MP4)**. Os reels são baixados como vídeos MP4. No Estúdio, você vê até quando seus arquivos ficam disponíveis. Baixe o que quiser guardar.',
         'making-a-reel' => 'Abra sua música em Meus clipes e escolha **Criar reel** no Estúdio. Escolha um modelo ou use **Usar seu próprio vídeo**. Reels são vídeos verticais. Você pode criar até {{reels_per_day}} reels por dia. Músicas sem canto podem usar Vinil girando ou Tocando agora.
 
-Escolha **Novo reel** para experimentar outro modelo ou usar uma nova capa. No Estúdio, você pode ouvir a música, assistir ao reel, renomear a música ou copiar a letra. Se a música já tem um reel ou um reel está sendo criado, não é possível criar uma nova versão da música.
+Escolha **Novo estilo de reel** para experimentar outro modelo ou usar uma nova capa. Se o reel estiver pronto, ele será reproduzido no Estúdio. Você também pode renomear a música ou copiar a letra. Se a música já tem um reel ou um reel está sendo criado, não é possível criar uma nova versão da música.
 
 Os reels de contas grátis incluem uma pequena marca com “Made with shrang.com”. Depois de qualquer compra, você pode escolher um reel sem marca ou mostrar seu nome.',
-        'song-privacy' => 'Você só pode abrir sua página do Estúdio pela sua conta. Links antigos de compartilhamento não abrem mais a música. Para enviar um arquivo, baixe a música ou o reel. Em celulares compatíveis, você também pode usar **Enviar música para um app** ou **Enviar reel para um app**.
+        'song-privacy' => 'Você só pode abrir sua página do Estúdio pela sua conta. Links antigos de compartilhamento não abrem mais a música. Para enviar um arquivo, baixe a música ou o reel. Em celulares compatíveis, você também pode usar **Enviar para um app**.
 
 Para permitir que o Shrang destaque sua música em Descobrir ou na página inicial, abra **Mais opções** no Estúdio e salve sua permissão.',
         'error-message' => 'A mensagem de erro explica o que aconteceu e o que fazer. Se a música falhar, os créditos serão devolvidos. Se continuar acontecendo, fale com nossa equipe e informe o título da música e o horário aproximado da criação.',

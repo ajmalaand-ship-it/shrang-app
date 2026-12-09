@@ -9,44 +9,7 @@
     $occasionMusic = app(\App\Services\SongOccasions::class);
     $occasionDirections = [];
     $v2Styles = [];
-    $styleLabels = [
-        'Pashto folk' => 'ui.music_style_labels.pashto_folk',
-        'Attan / wedding' => 'ui.music_style_labels.attan_wedding',
-        'Rubab and tabla' => 'ui.music_style_labels.rubab_and_tabla',
-        'Slow Pashto ghazal' => 'ui.music_style_labels.slow_pashto_ghazal',
-        'Sad migration song' => 'ui.music_style_labels.sad_migration_song',
-        'Romantic' => 'ui.music_style_labels.romantic',
-        'Patriotic' => 'ui.music_style_labels.patriotic',
-        'Modern emotional' => 'ui.music_style_labels.modern_emotional',
-        'Dari ghazal' => 'ui.music_style_labels.dari_ghazal',
-        'Afghan folk' => 'ui.music_style_labels.afghan_folk',
-        'Afghan classical' => 'ui.music_style_labels.afghan_classical',
-        'Sad and reflective' => 'ui.music_style_labels.sad_and_reflective',
-        'Modern Afghan pop' => 'ui.music_style_labels.modern_afghan_pop',
-        'Persian classical' => 'ui.music_style_labels.persian_classical',
-        'Persian ghazal' => 'ui.music_style_labels.persian_ghazal',
-        'Iranian pop' => 'ui.music_style_labels.iranian_pop',
-        'Cinematic' => 'ui.create.mood_cinematic',
-        'Ghazal' => 'ui.music_style_labels.ghazal',
-        'Qawwali' => 'ui.music_style_labels.qawwali',
-        'Classical' => 'ui.music_style_labels.classical',
-        'Sad' => 'ui.covers.moods.sad',
-        'Modern pop' => 'ui.music_style_labels.modern_pop',
-        'Arabic classical' => 'ui.music_style_labels.arabic_classical',
-        'Khaleeji' => 'ui.music_style_labels.khaleeji',
-        'Bollywood' => 'ui.music_style_labels.bollywood',
-        'Hindustani classical' => 'ui.music_style_labels.hindustani_classical',
-        'Indian folk' => 'ui.music_style_labels.indian_folk',
-        'Sad and emotional' => 'ui.music_style_labels.sad_and_emotional',
-        'Devotional' => 'ui.music_style_labels.devotional',
-        'Pop' => 'ui.music_style_labels.pop',
-        'Folk' => 'ui.music_style_labels.folk',
-        'R&B / Soul' => 'ui.music_style_labels.r_b_soul',
-        'Acoustic' => 'ui.music_style_labels.acoustic',
-        'Ballad' => 'ui.music_style_labels.ballad',
-        'R&B' => 'ui.music_style_labels.r_b',
-        'Rock' => 'ui.music_style_labels.rock',
-    ];
+    $styleLabels = config('song-style-labels');
     $styleDescriptions = [];
     foreach ($styleLabels as $key) {
         $description = 'style_descriptions.'.substr($key, strlen('ui.music_style_labels.'));
@@ -122,7 +85,7 @@
      data-writer-text="{{ json_encode(array_replace_recursive(__('ui.lyrics_writer', [], 'en'), __('ui.lyrics_writer')), JSON_THROW_ON_ERROR) }}"
      data-bed-price-template="{{ \App\Services\ArabicCount::label('ui.create_v2.create_bed_for_credits', ['credits'=>'__CREDITS__']) }}" data-pricing-url="{{ route('create.pricing') }}" data-price-changed="{{ __('ui.pricing_live.changed') }}" data-price-unavailable="{{ __('ui.pricing_live.unavailable') }}" data-length-costs='@json($songLengthCosts)' data-error-step="{{ $errorStep }}" data-error-fields='@json($errors->keys())'
      data-old-fields='@json(array_keys(session()->getOldInput() + (!empty($prefilledSongLanguage) ? ['language' => $prefilledSongLanguage] : [])))' data-draft-key="shrang.createV2.wizard.{{ auth()->id() }}"
-     data-prefill-step="{{ old('_progress_step', '') }}" data-prefill-mode="{{ old('mode', '') }}" data-event-url="{{ route('create.product-event') }}" data-exit-url="{{ route('dashboard') }}"
+     data-studio-reuse="{{ old('_studio_reuse') ? '1' : '0' }}" data-prefill-step="{{ old('_progress_step', '') }}" data-prefill-mode="{{ old('mode', '') }}" data-event-url="{{ route('create.product-event') }}" data-exit-url="{{ route('dashboard') }}"
      data-switch-template="{{ __('ui.create_v2.switch_to') }}" data-continue-template="{{ __('ui.create_v2.continue_with') }}"
      data-mismatch-template="{{ __('ui.create_v2.mismatch', ['detected'=>'__DETECTED__', 'selected'=>'__SELECTED__']) }}"
      data-uses-template="{{ \App\Services\ArabicCount::label('ui.create_v2.uses_balance', ['credits'=>'__CREDITS__', 'balance'=>'__BALANCE__']) }}">

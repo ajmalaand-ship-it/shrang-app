@@ -2,16 +2,16 @@
 
 return [
     'studio_help' => [
-        'downloading-your-song' => 'Open your song from My Clips. In Studio, choose **Download song (MP3)** or **Download reel**. Reels download as MP4 videos. Studio shows how long your files are available. Download what you want to keep.',
+        'downloading-your-song' => 'Open your song from My Clips. In Studio, choose **Download song (MP3)** or **Download video (MP4)**. Reels download as MP4 videos. Studio shows how long your files are available. Download what you want to keep.',
         'making-a-reel' => <<<'TEXT'
 Open your song from My Clips and choose **Make a reel** in Studio. Pick a template or open **Use your own video**. Reels are vertical videos. You can make up to {{reels_per_day}} a day. Songs without singing can use Vinyl Spin and Now Playing.
 
-Choose **New reel** to try another template or use a new cover. You can play the song or reel, rename the song, or copy the lyrics from Studio. If you already have a reel or one is being made, you cannot make a new version of the song.
+Choose **New reel style** to try another template or use a new cover. Studio plays the reel when one is ready. You can also rename the song or copy the lyrics. If you already have a reel or one is being made, you cannot make a new version of the song.
 
 Free accounts' reels show a small "Made with shrang.com" badge. After any purchase you can choose a clean reel or show your own name instead.
 TEXT,
         'song-privacy' => <<<'TEXT'
-Your Studio page opens only from your account. Older share links no longer open your song. To send a file, download the song or reel. On supported phones, you can also use **Send song to an app** or **Send reel to an app**.
+Your Studio page opens only from your account. Older share links no longer open your song. To send a file, download the song or reel. On supported phones, you can also use **Send to an app**.
 
 To let Shrang feature your song on Discover or the homepage, open **More options** in Studio and save your permission.
 TEXT,

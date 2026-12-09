@@ -1,5 +1,9 @@
 # Test Evidence Register
 
+## 2026-12-09 UTC — Studio redesign
+
+The full isolated suite passed 1,330 tests and 19,424 assertions. Core smoke passed 78 checks. The isolated Studio checks cover the sole player and transport controls, retention warning and featured wording, saved music metadata, the private caption and the owner-only Create handoff. Chromium checked 72 layout cases across 12 interface locales, 390 and 1440 px viewports, and audio-only, reel and featured states. Both music-prompt fixtures match the starting commit. Evidence is in `/home/shrang/worktree-evidence/studio-redesign-20261209`. [Master Record](../SHRANG_MASTER_RECORD.md).
+
 ## 2026-12-09 UTC — Three-minute song timing
 
 The full isolated suite passed 1,329 tests and 19,397 assertions. Core smoke passed 76 checks. Fake outbound requests matched the prior marked Pashto lyric text after removing only the generated outer labels. The non-Pashto prompt hashes match after excluding the new 180-second timing line. The short-song and Rule 3 fixture entries remain unchanged. [Master Record](../SHRANG_MASTER_RECORD.md).

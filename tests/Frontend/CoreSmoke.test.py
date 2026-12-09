@@ -474,16 +474,23 @@ with sync_playwright() as p:
             page.get_by_role('button',name='Copy lyrics',exact=True).click()
             expect(page.locator('[data-lyrics-copied]')).to_be_visible()
             assert 'A synthetic song' in page.evaluate('window.smokeClipboard.at(-1)')
-            page.get_by_role('button', name='Reel', exact=True).click()
-            expect(page.get_by_role('heading',name='No reel yet')).to_be_visible()
+            expect(page.locator('[data-media-tab]')).to_have_count(0)
+            expect(page.locator('#studioAudio')).to_be_attached()
             expect(page.get_by_role('link',name='Make a reel · Free')).to_have_count(1)
-            expect(page.locator('[data-song-action]')).to_be_hidden()
-            page.locator('#song-panel').evaluate("el => el.setAttribute('dir', 'rtl')")
+            expect(page.get_by_role('link', name='Download song (MP3)')).to_be_visible()
+            page.get_by_role('button', name='Copy caption').click()
+            expect(page.locator('[data-copy-caption]')).to_have_text('Copied')
+            caption = page.evaluate('window.smokeClipboard.at(-1)')
+            assert caption.startswith(renamed + '\n') and 'shrang.com\n#Shrang #EnglishMusic' in caption
             assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
             page.evaluate("window.scrollTo({top:0, behavior:'instant'})")
             page.screenshot(path=str(Path(os.environ['SHRANG_CORE_SMOKE_LOG']).parent / f'studio-without-reel-{width}.png'),full_page=True)
-            page.get_by_role('button', name='Song', exact=True).click()
-        item('Rename in Studio, copy lyrics and empty reel tab',rename_and_copy)
+            page.get_by_role('button', name=re.compile('New song from these words')).click()
+            expect(page.locator('[data-step="3"]')).to_be_visible()
+            expect(page.locator('#create-v2-lyrics')).to_have_value(re.compile('A synthetic song'))
+            expect(page.locator('[name=language][value=en]')).to_be_checked()
+            visit(state['studio'])
+        item('Studio rename, lyric and caption copy, and reuse at Create style step',rename_and_copy)
 
         def private_studio():
             guest = browser.new_context(viewport={'width':width,'height':1000})
@@ -599,13 +606,13 @@ with sync_playwright() as p:
             play()
         item('cover → progress → candidate; Use new / Keep old / history; playback',cover)
         def reel():
-            page.locator('[data-song-action]').click()
+            page.locator('[data-open-reel]').click()
             page.locator('#studio-reel-creation form[action$="/reel"] button[type=submit]').first.click()
             page.wait_for_url('**/progress/*')
             expect(page.locator('#shrang-progress')).to_be_visible()
             ready()
             expect(page.locator('#audio-regeneration-open')).to_have_count(0)
-            expect(page.get_by_role('link', name='Download reel')).to_be_visible()
+            expect(page.get_by_role('link', name='Download video (MP4)')).to_be_visible()
             reel_card = open_change_card('studio-reel-creation')
             expect(reel_card).to_contain_text('Pick a style or use your own video')
             expect(reel_card).to_contain_text('Free')
@@ -629,10 +636,13 @@ with sync_playwright() as p:
                 assert abs(box['width'] - box['height']) < 1
                 expect(button).to_have_css('border-top-left-radius', '50%')
 
-            assert_round(page.locator('[data-media-controls="studioAudio"] [data-play]'))
+            expect(page.locator('#studioAudio')).to_have_count(0)
+            expect(page.locator('[data-media-tab]')).to_have_count(0)
+            expect(page.get_by_text('REEL · 9:16', exact=True)).to_be_visible()
+            expect(page.get_by_role('link', name='Download song (MP3)')).to_be_visible()
+            expect(page.get_by_role('button', name='Send to an app')).to_be_visible()
+            expect(page.get_by_text('Vertical 9:16', exact=True)).to_be_visible()
             screenshot_dir = Path(os.environ['SHRANG_CORE_SMOKE_LOG']).parent
-            page.screenshot(path=str(screenshot_dir / f'studio-song-layout-{screenshot_size}.png'))
-            page.get_by_role('button', name='Reel', exact=True).click()
             video = page.locator('#studioReelVideo')
             controls = page.locator('[data-media-controls="studioReelVideo"]')
             play_button = controls.get_by_role('button', name='Play', exact=True)
@@ -682,9 +692,6 @@ with sync_playwright() as p:
             expect(video).to_have_css('object-fit', 'contain')
             controls.get_by_role('button', name='Exit full screen', exact=True).click()
             page.wait_for_function("document.fullscreenElement === null")
-            page.get_by_role('button', name='Song', exact=True).click()
-            assert video.evaluate('item => item.paused')
-            play()
             if width == 390:
                 page.evaluate("""Object.defineProperties(HTMLVideoElement.prototype, {
                     webkitSupportsFullscreen: {value: true},
@@ -692,15 +699,27 @@ with sync_playwright() as p:
                         this.dataset.nativeFullscreen = navigator.userActivation.isActive ? 'yes' : 'no';
                     }}
                 });""")
-                page.get_by_role('button', name='Reel', exact=True).click()
                 fullscreen.click()
                 expect(video).to_have_attribute('data-native-fullscreen', 'yes')
                 assert page.evaluate('document.fullscreenElement === null')
             else:
                 page.set_viewport_size({'width': width, 'height': 1000})
-        item('reel button → progress → ready',reel)
+                page.evaluate("window.scrollTo({top:0, behavior:'instant'})")
+                page.screenshot(path=str(screenshot_dir / 'studio-reel-layout-1440.png'), full_page=True)
+        item('reel button → progress → ready; sole video player, seeking and fullscreen',reel)
+        def featured_studio():
+            for locale in ['ar', 'en']:
+                visit('/__smoke/studio-featured/' + locale)
+                expect(page.locator('.studio-badge--featured')).to_be_visible()
+                expect(page.locator('.studio-feature-note')).to_be_visible()
+                expect(page.locator('#studioReelVideo')).to_be_visible()
+                expect(page.locator('html')).to_have_attribute('dir', 'rtl' if locale == 'ar' else 'ltr')
+                assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+                page.screenshot(path=str(Path(os.environ['SHRANG_CORE_SMOKE_LOG']).parent / f'studio-featured-{locale}-{width}.png'), full_page=True)
+        item('Studio featured saving card and RTL layout', featured_studio)
         def bed():
             visit('/create')
+            page.locator('[data-step-target="1"]').click()
             page.locator('#create-v2-open-bed').click()
             page.locator('#create-v2-bed-title').fill(f'Core bed {width}')
             page.locator('#create-v2-bed-description').fill('A calm synthetic instrumental')

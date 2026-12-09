@@ -125,32 +125,57 @@
         if (!rename.hidden) rename.querySelector('input[name="title"]').focus();
     });
 
-    const copy = root.querySelector('[data-copy-lyrics]');
-    copy?.addEventListener('click', async () => {
-        const lyrics = root.querySelector('[data-song-lyrics]');
+    async function copyText(text) {
         try {
-            await navigator.clipboard.writeText(lyrics.textContent.trim());
-            root.querySelector('[data-lyrics-copied]').hidden = false;
+            await navigator.clipboard.writeText(text);
+            return true;
         } catch {
-            const selection = window.getSelection();
-            const range = document.createRange();
-            range.selectNodeContents(lyrics);
-            selection.removeAllRanges();
-            selection.addRange(range);
-            if (document.execCommand('copy')) {
-                selection.removeAllRanges();
-                root.querySelector('[data-lyrics-copied]').hidden = false;
+            const field = document.createElement('textarea');
+            const focused = document.activeElement;
+            field.value = text;
+            field.setAttribute('readonly', '');
+            field.style.position = 'fixed';
+            field.style.opacity = '0';
+            document.body.append(field);
+            field.select();
+            try {
+                return document.execCommand('copy');
+            } catch {
+                return false;
+            } finally {
+                field.remove();
+                focused?.focus();
             }
+        }
+    }
+
+    root.querySelector('[data-copy-lyrics]')?.addEventListener('click', async () => {
+        if (await copyText(root.querySelector('[data-song-lyrics]').textContent.trim())) {
+            root.querySelector('[data-lyrics-copied]').hidden = false;
+        }
+    });
+    root.querySelector('[data-copy-caption]')?.addEventListener('click', async event => {
+        const button = event.currentTarget;
+        const caption = [...root.querySelector('[data-studio-caption]').children]
+            .map(line => line.textContent.trim()).join('\n');
+        if (await copyText(caption)) {
+            button.textContent = button.dataset.copiedLabel;
+            root.querySelector('[data-caption-status]').textContent = button.dataset.copiedLabel;
         }
     });
 
     const send = root.querySelector('[data-send-file]');
-    if (send && navigator.share && navigator.canShare && typeof File === 'function') {
+    if (send) {
+        const notice = root.querySelector('[data-send-error]');
         const filesSupported = file => {
             try { return navigator.canShare({files: [file]}); } catch { return false; }
         };
-        const testFile = new File(['test'], send.dataset.filename, {type: send.dataset.mime});
-        if (!filesSupported(testFile)) return;
+        const shareAvailable = navigator.share && navigator.canShare && typeof File === 'function'
+            && filesSupported(new File(['test'], send.dataset.filename, {type: send.dataset.mime}));
+        if (!shareAvailable) {
+            if (send.hasAttribute('data-send-fallback')) send.addEventListener('click', () => { notice.hidden = false; });
+            return;
+        }
 
         let file;
         const share = async () => {
@@ -174,7 +199,7 @@
                 if (!response.ok) throw new Error();
                 file = new File([await response.blob()], send.dataset.filename, {type: send.dataset.mime});
                 if (!filesSupported(file)) {
-                    send.hidden = true;
+                    send.hidden = !send.hasAttribute('data-send-fallback');
                     notice.hidden = false;
                     return;
                 }

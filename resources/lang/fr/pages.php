@@ -2,13 +2,13 @@
 
 return [
     'studio_help' => [
-        'downloading-your-song' => 'Ouvrez votre chanson dans Mes clips. Dans Studio, choisissez **Télécharger la chanson (MP3)** ou **Télécharger le reel**. Les reels se téléchargent au format MP4. Studio indique jusqu’à quand vos fichiers sont disponibles. Téléchargez ceux que vous souhaitez garder.',
+        'downloading-your-song' => 'Ouvrez votre chanson dans Mes clips. Dans Studio, choisissez **Télécharger la chanson (MP3)** ou **Télécharger la vidéo (MP4)**. Les reels se téléchargent au format MP4. Studio indique jusqu’à quand vos fichiers sont disponibles. Téléchargez ceux que vous souhaitez garder.',
         'making-a-reel' => 'Ouvrez votre chanson dans Mes clips et choisissez **Créer un reel** dans Studio. Choisissez un modèle ou ouvrez **Utiliser votre propre vidéo**. Les reels sont des vidéos verticales. Vous pouvez en créer jusqu’à {{reels_per_day}} par jour. Pour les chansons sans voix, vous pouvez utiliser Disque vinyle et En cours de lecture.
 
-Choisissez **Nouveau reel** pour essayer un autre modèle ou utiliser une nouvelle pochette. Dans Studio, vous pouvez écouter la chanson, lire le reel, renommer la chanson ou copier les paroles. Si un reel existe déjà ou est en cours de création, vous ne pouvez pas créer une nouvelle version de la chanson.
+Choisissez **Nouveau style de reel** pour essayer un autre modèle ou utiliser une nouvelle pochette. Si le reel est prêt, Studio le lit. Vous pouvez aussi renommer la chanson ou copier les paroles. Si un reel existe déjà ou est en cours de création, vous ne pouvez pas créer une nouvelle version de la chanson.
 
 Les reels des comptes gratuits portent la mention « Made with shrang.com ». Après un achat, vous pouvez choisir un reel sans cette mention ou afficher votre propre nom.',
-        'song-privacy' => 'Votre page Studio est accessible uniquement depuis votre compte. Les anciens liens de partage ne donnent plus accès à votre chanson. Pour envoyer un fichier, téléchargez la chanson ou le reel. Sur les téléphones compatibles, vous pouvez aussi choisir **Envoyer la chanson vers une app** ou **Envoyer le reel vers une app**.
+        'song-privacy' => 'Votre page Studio est accessible uniquement depuis votre compte. Les anciens liens de partage ne donnent plus accès à votre chanson. Pour envoyer un fichier, téléchargez la chanson ou le reel. Sur les téléphones compatibles, vous pouvez aussi choisir **Envoyer à une appli**.
 
 Pour autoriser Shrang à mettre votre chanson en avant sur Découvrir ou sur la page d’accueil, ouvrez **Plus d’options** dans Studio et enregistrez votre accord.',
         'error-message' => 'Le message d’erreur vous explique ce qui s’est passé et quoi faire. Si une chanson échoue, vos crédits sont rendus. Si le problème se répète, contactez l’assistance en indiquant le titre de la chanson et l’heure approximative de sa création.',

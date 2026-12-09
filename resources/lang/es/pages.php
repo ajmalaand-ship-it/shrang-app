@@ -2,13 +2,13 @@
 
 return [
     'studio_help' => [
-        'downloading-your-song' => 'Abre tu canción desde Mis clips. En Estudio, elige **Descargar canción (MP3)** o **Descargar reel**. Los reels se descargan como videos MP4. En Estudio puedes ver hasta cuándo están disponibles tus archivos. Descarga lo que quieras conservar.',
+        'downloading-your-song' => 'Abre tu canción desde Mis clips. En Estudio, elige **Descargar canción (MP3)** o **Descargar video (MP4)**. Los reels se descargan como videos MP4. En Estudio puedes ver hasta cuándo están disponibles tus archivos. Descarga lo que quieras conservar.',
         'making-a-reel' => 'Abre tu canción desde Mis clips y elige **Crear un reel** en Estudio. Elige una plantilla o abre **Usar tu propio video**. Los reels son videos verticales. Puedes crear hasta {{reels_per_day}} reels al día. Las canciones sin voz pueden usar Vinilo giratorio o En reproducción.
 
-Elige **Nuevo reel** para probar otra plantilla o usar una portada nueva. Desde Estudio puedes reproducir la canción o el reel, cambiar el nombre de la canción o copiar su letra. Si ya tienes un reel o hay uno en proceso, no puedes crear otra versión de la canción.
+Elige **Nuevo estilo de reel** para probar otra plantilla o usar una portada nueva. Si el reel está listo, Estudio lo reproduce. También puedes cambiar el nombre de la canción o copiar su letra. Si ya tienes un reel o hay uno en proceso, no puedes crear otra versión de la canción.
 
 Los reels de las cuentas gratis muestran una pequeña marca que dice «Made with shrang.com». Después de cualquier compra, puedes elegir un reel sin marca o mostrar tu nombre.',
-        'song-privacy' => 'Solo puedes abrir tu página de Estudio desde tu cuenta. Los enlaces antiguos para compartir ya no abren tu canción. Para enviar un archivo, descarga la canción o el reel. En teléfonos compatibles, también puedes usar **Enviar canción a una app** o **Enviar reel a una app**.
+        'song-privacy' => 'Solo puedes abrir tu página de Estudio desde tu cuenta. Los enlaces antiguos para compartir ya no abren tu canción. Para enviar un archivo, descarga la canción o el reel. En teléfonos compatibles, también puedes usar **Enviar a una app**.
 
 Para permitir que Shrang destaque tu canción en Descubrir o en la página de inicio, abre **Más opciones** en Estudio y guarda tu permiso.',
         'error-message' => 'El mensaje de error te dice qué ocurrió y qué puedes hacer. Si una canción falla, te devolvemos tus créditos. Si sigue pasando, contacta con Ayuda e indica el título de la canción y la hora aproximada en que la creaste.',

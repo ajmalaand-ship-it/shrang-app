@@ -124,7 +124,6 @@ $coverDefaults = session('progress_cover', []);
 {{-- ═══════════════════ READY ═══════════════════ --}}
 @else
 @php
-    $ownerStudio = true;
     $audioUrl = $audioAsset?->delivery_url;
     $coverUrl = $coverAsset?->delivery_url;
     $reelUrl = $reel?->delivery_url;
@@ -145,8 +144,19 @@ $coverDefaults = session('progress_cover', []);
     $sendExtension = $reel ? 'mp4' : ($sendAsset?->mime_type === 'audio/wav' ? 'wav' : 'mp3');
 @endphp
 <div class="song-studio-grid" id="studio-main-asset">
-    @include('pages.studio.partials.player')
+    @include('pages.studio.partials.studio-player')
     <div>
+        <div class="studio-badges">
+            @if($inShowcase)
+                <span class="studio-badge studio-badge--featured"><span aria-hidden="true">★</span> {{ __('ui.song_studio.showcase') }}</span>
+            @else
+                <span class="studio-badge">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+                    {{ __('ui.song_studio.private') }}
+                </span>
+            @endif
+            @if($clip->status === 'ready')<span class="studio-badge studio-badge--ready">{{ __('studio_design.ready') }}</span>@endif
+        </div>
         <div class="song-studio-identity">
             <h1 class="studio-hero__title{{ ($clip->language !== 'en' || in_array(app()->getLocale(), ['ur', 'fa', 'ar'], true)) ? ' sh-song-text' : '' }}"@if(($clip->language !== 'en' || in_array(app()->getLocale(), ['ur', 'fa', 'ar'], true))) lang="{{ str_replace('_', '-', $clip->language) }}"@endif dir="auto">{{ $displayTitle }}</h1>
             <button type="button" class="sh-btn sh-btn--ghost sh-btn--sm" data-song-edit aria-controls="song-title-form" aria-expanded="{{ $errors->has('title') ? 'true' : 'false' }}" aria-label="{{ __('ui.song_studio.rename') }}">✎</button>
@@ -159,60 +169,120 @@ $coverDefaults = session('progress_cover', []);
             @error('title')<p class="sh-field-error">{{ $message }}</p>@enderror
             <button class="sh-btn sh-btn--ghost" type="submit">{{ __('ui.studio.save_name') }}</button>
         </form>
-        <p class="sh-text-muted">
-            {{ $langLabel }} · {{ $typeLabel }}
-            @if($durationLabel) · {{ $durationLabel }} @endif
-            · {{ $clip->created_at ? \App\Services\InterfaceFormat::date($clip->created_at, 'M j, Y') : '' }}
-        </p>
+        <ul class="studio-detail-labels">
+            <li>{{ $langLabel }}</li>
+            @if($typeLabel !== __('ui.media_display.song')) <li>{{ $typeLabel }}</li> @endif
+            @if($durationLabel) <li>{{ $durationLabel }}</li> @endif
+            @if($songStyle) <li>{{ $songStyle }}</li> @endif
+            @if($songVoice) <li>{{ $songVoice }}</li> @endif
+            @if($clip->created_at) <li>{{ \App\Services\InterfaceFormat::date($clip->created_at, 'M j, Y') }}</li> @endif
+        </ul>
         <div class="song-studio-actions">
             @if($reelDownload)
-                <a href="{{ $reelDownload }}" class="sh-btn sh-btn--primary" download>{{ __('ui.song_studio.download_reel') }}</a>
-            @elseif($reelPending)
+                <a href="{{ $reelDownload }}" class="sh-btn sh-btn--primary" download>{{ __('studio_design.download_video') }}</a>
+            @elseif(!$reel && !$reelPending && $audioAsset)
+                <a href="#studio-reel-creation" class="sh-btn sh-btn--primary" data-open-reel>{{ $makeReelLabel }}</a>
+            @endif
+            @if($reelPending)
                 <p role="status">{{ __('ui.studio.creating_reel') }} <a href="{{ route('progress.show', $reelJob) }}">{{ __('ui.progress.view') }}</a></p>
-            @elseif(!$reel && $audioAsset)
-                <a href="#studio-reel-creation" class="sh-btn sh-btn--primary" data-song-action data-open-reel>{{ $makeReelLabel }}</a>
+            @elseif(!$reel && $reelJob?->status === 'failed')
+                <p class="sh-text-muted">{{ __('ui.errors.error_render_failed') }}</p>
             @endif
-            @if($audioDownload)
-                <a href="{{ $audioDownload }}" class="sh-btn sh-btn--ghost" download>{{ $audioAsset->mime_type === 'audio/wav' ? __('ui.common.download') : __('ui.song_studio.download_song') }}</a>
-            @endif
-            @if($sendAsset)
-                <button type="button" class="sh-btn sh-btn--ghost" data-send-file="{{ $sendAsset->delivery_url }}" data-filename="{{ $displayTitle }}.{{ $sendExtension }}" data-mime="{{ $sendAsset->mime_type ?? ($reel ? 'video/mp4' : 'audio/mpeg') }}" data-ready-label="{{ __('ui.song_studio.send_ready') }}" hidden>{{ $reel ? __('ui.song_studio.send_reel') : __('ui.song_studio.send_song') }}</button>
-                <p role="alert" data-send-error hidden>{{ __('ui.song_studio.send_failed') }}</p>
-            @endif
-        </div>
-        <div class="sh-card"><div class="sh-card__body song-studio-info">
-            @if($availableUntil)
-                <div>
-                    <strong>{{ __('ui.song_studio.saved_until', ['date' => \App\Services\InterfaceFormat::date($availableUntil, 'M j, Y')]) }}</strong>
-                    <p>{{ \App\Services\ArabicCount::choice('ui.song_studio.days_left', max(0, (int) ceil(now()->diffInDays($availableUntil, false)))) }}</p>
-                </div>
-            @elseif($fileRetention[1]->contains($clip->id))
-                <div>{{ __('ui.components_labels.files_kept_while_featured') }}</div>
-            @endif
-            <div>
-                <strong>{{ $inShowcase ? __('ui.song_studio.showcase') : __('ui.song_studio.private') }}</strong>
-                <p>{{ $inShowcase ? __('ui.song_studio.showcase_description') : __('ui.song_studio.private_description') }}</p>
+            <div class="studio-secondary-actions">
+                @if($audioDownload)
+                    <a href="{{ $audioDownload }}" class="sh-btn sh-btn--ghost" download>{{ $audioAsset->mime_type === 'audio/wav' ? __('ui.common.download') : __('ui.song_studio.download_song') }}</a>
+                @endif
+                @if($sendAsset)
+                    <button type="button" class="sh-btn sh-btn--ghost" data-send-file="{{ $sendAsset->delivery_url }}" data-send-fallback data-filename="{{ $displayTitle }}.{{ $sendExtension }}" data-mime="{{ $sendAsset->mime_type ?? ($reel ? 'video/mp4' : 'audio/mpeg') }}" data-ready-label="{{ __('ui.song_studio.send_ready') }}">{{ __('studio_design.send') }}</button>
+                @endif
             </div>
+            @if($sendAsset)<p role="alert" data-send-error hidden>{{ __('ui.song_studio.send_failed') }}</p>@endif
+        </div>
+        <div class="sh-card studio-saving-card"><div class="sh-card__body">
+            @if($inShowcase)
+                <div class="studio-feature-note">
+                    <span class="studio-action-icon" aria-hidden="true">★</span>
+                    <div>
+                        <strong>{{ __($featuredOnDiscover ? 'studio_design.discover' : 'studio_design.homepage') }}</strong>
+                        <p>{{ __('studio_design.kept') }}</p>
+                    </div>
+                </div>
+            @else
+                @if($availableUntil)
+                    @php
+                        $remainingDays = max(0, (int) ceil(now()->diffInDays($availableUntil, false)));
+                        $retentionDays = max(1, $fileRetention[0]['keep_days'], $clip->file_retention_reset_at || $clip->file_retention_exempt ? \App\Services\FileRetention::MINIMUM_SHOWCASE_GRACE_DAYS : 0);
+                        $remainingPercent = min(100, round(100 * $remainingDays / $retentionDays));
+                    @endphp
+                    <div class="studio-saving-meta">
+                        <strong>{{ __('ui.song_studio.saved_until', ['date' => \App\Services\InterfaceFormat::date($availableUntil, 'M j, Y')]) }}</strong>
+                        <span>{{ \App\Services\ArabicCount::choice('studio_design.days_left', $remainingDays) }}</span>
+                    </div>
+                    <div class="studio-retention-track{{ $remainingDays <= 7 ? ' studio-retention-track--warning' : '' }}" aria-hidden="true"><span style="inline-size: {{ $remainingPercent }}%"></span></div>
+                @endif
+                <p>{{ __('studio_design.private_note') }}</p>
+            @endif
         </div></div>
     </div>
 </div>
 <div class="song-studio-below">
-    <h2>{{ __('ui.song_studio.change') }}</h2>
+    @if($audioAsset?->type === 'song_audio')
+        @php
+            $tagLanguage = [
+                'ps' => 'Pashto', 'fa' => 'Dari', 'fa_af' => 'Dari', 'fa_ir' => 'Farsi',
+                'ur' => 'Urdu', 'ar' => 'Arabic', 'hi' => 'Hindi', 'en' => 'English',
+                'es' => 'Spanish', 'pt' => 'Portuguese', 'fr' => 'French', 'de' => 'German',
+                'ja' => 'Japanese', 'ko' => 'Korean',
+            ][$clip->language] ?? null;
+        @endphp
+        <section class="studio-post-section" aria-labelledby="studio-post-heading">
+            <h2 id="studio-post-heading">{{ __('studio_design.ready_to_post') }}</h2>
+            <div class="sh-card studio-caption-card"><div class="sh-card__body">
+                <div data-studio-caption data-ph-sensitive>
+                    <p class="studio-caption-title sh-song-text" lang="{{ str_replace('_', '-', $clip->language) }}" dir="auto">{{ $displayTitle }}</p>
+                    <p>{{ __('studio_design.caption') }}</p>
+                    <p class="studio-caption-tags" dir="ltr">#Shrang{{ $tagLanguage ? ' #'.$tagLanguage.'Music' : ' #Music' }}</p>
+                </div>
+                <div class="studio-caption-actions">
+                    @if($reel)
+                        <ul class="studio-detail-labels">
+                            <li>{{ __('studio_design.vertical') }}</li>
+                            <li>{{ __('studio_design.fits') }}</li>
+                        </ul>
+                    @endif
+                    <button class="sh-btn sh-btn--ghost" type="button" data-copy-caption data-copied-label="{{ __('ui.player_javascript.copied') }}">{{ __('studio_design.copy_caption') }}</button>
+                    <span class="studio-caption-status" role="status" data-caption-status></span>
+                </div>
+            </div></div>
+        </section>
+    @endif
+    <h2>{{ __('studio_design.make_more') }}</h2>
     <div class="song-studio-change-cards">
+        @if($reel)
+            @include('pages.studio.partials.change-card', [
+                'panel' => 'studio-reel-creation', 'title' => __('studio_design.new_reel_style'), 'icon' => '▣',
+                'description' => __('ui.song_studio.reel_options'), 'price' => $reelPrice,
+            ])
+        @endif
         @include('pages.studio.partials.change-card', [
-            'panel' => 'studio-cover', 'title' => __('ui.covers.new_cover'),
+            'panel' => 'studio-cover', 'title' => __('ui.covers.new_cover'), 'icon' => '▧',
             'description' => __('ui.song_studio.cover_options'),
             'price' => $creditLabel($freeRetry ? 0 : $coverNewCost),
         ])
-        @if($reel)
+        @if($canRegenerate)
             @include('pages.studio.partials.change-card', [
-                'panel' => 'studio-reel-creation', 'title' => __('ui.song_studio.new_reel_card'),
-                'description' => __('ui.song_studio.reel_options'), 'price' => $reelPrice,
-            ])
-        @elseif($canRegenerate)
-            @include('pages.studio.partials.change-card', [
-                'panel' => 'studio-audio-regenerate', 'title' => __('ui.song_studio.new_version'),
+                'panel' => 'studio-audio-regenerate', 'title' => __('ui.song_studio.new_version'), 'icon' => '↻',
                 'description' => __('ui.song_studio.version_options'), 'price' => $creditLabel($regenerationCost),
+            ])
+        @endif
+        @if($reuseCost !== null)
+            <form id="studio-reuse-lyrics" hidden method="POST" action="{{ route('studio.reuse-lyrics', $clip) }}">@csrf</form>
+            @include('pages.studio.partials.change-card', [
+                'title' => __('studio_design.reuse_title'), 'icon' => '♫',
+                'description' => __('studio_design.reuse_description'),
+                'price' => app()->isLocale('ar')
+                    ? __('studio_design.from_price', ['credits' => \App\Services\ArabicCount::points($reuseCost, 'ui.home.credits_word')])
+                    : \App\Services\ArabicCount::label('studio_design.from_price', ['credits' => $reuseCost]),
             ])
         @endif
     </div>

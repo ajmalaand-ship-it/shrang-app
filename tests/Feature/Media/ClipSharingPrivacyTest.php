@@ -77,11 +77,46 @@ final class ClipSharingPrivacyTest extends TestCase
         $this->get($audio->delivery_url)->assertNotFound();
 
         $this->actingAs($owner)->get(route('studio.show', $clip))->assertOk()
-            ->assertSee($audio->delivery_url, false)->assertSee('This page opens only from your account.')
+            ->assertSee($audio->delivery_url, false)->assertSee('Only you can open this page.')
             ->assertDontSee('Copy Link')->assertDontSee('Stop sharing')->assertDontSee('/share-link', false);
         $this->post('/studio/'.$clip->id.'/share-link')->assertNotFound();
         $this->delete('/studio/'.$clip->id.'/share-link')->assertNotFound();
         $this->assertNull($clip->fresh()->share_token);
+    }
+
+    public function test_studio_reuses_lyrics_for_the_owner_and_shows_only_saved_music_details(): void
+    {
+        [$clip, $owner] = $this->clip();
+        [, $other] = $this->clip();
+        $clip->update(['lyrics_input' => 'Synthetic words to reuse']);
+        $audio = $this->asset($clip);
+        $reel = $this->asset($clip, 'reel_video');
+        $job = GenerationJob::create([
+            'user_id' => $owner->id, 'clip_id' => $clip->id,
+            'job_class' => GenerateSongJob::class, 'status' => 'done',
+            'request_metadata' => ['style' => 'acoustic', 'voice' => 'duet'],
+        ]);
+        $audio->update(['generation_job_id' => $job->id]);
+
+        $this->actingAs($other)->post(route('studio.reuse-lyrics', $clip))->assertForbidden();
+        $this->actingAs($owner)->get(route('studio.show', $clip))->assertOk()
+            ->assertSee('Acoustic')->assertSee('Duet')->assertSee('#Shrang #EnglishMusic')
+            ->assertSee('id="studioReelVideo"', false)->assertDontSee('id="studioAudio"', false)
+            ->assertDontSee('data-media-tab', false);
+        $this->post(route('studio.reuse-lyrics', $clip))
+            ->assertRedirect(route('create', ['lang' => 'en']))
+            ->assertSessionHas('_old_input.lyrics', 'Synthetic words to reuse')
+            ->assertSessionHas('_old_input.language', 'en')
+            ->assertSessionHas('_old_input._progress_step', 3);
+        $this->get(route('create', ['lang' => 'en']))->assertOk()
+            ->assertSee('data-prefill-step="3"', false)->assertSee('Synthetic words to reuse');
+
+        $job->update(['request_metadata' => []]);
+        $reel->update(['is_primary' => false]);
+        $this->get(route('studio.show', $clip))->assertOk()
+            ->assertSee('id="studioAudio"', false)->assertDontSee('id="studioReelVideo"', false)
+            ->assertViewHas('songVoice', fn ($value) => $value === null)
+            ->assertViewHas('songStyle', fn ($value) => $value === null);
     }
 
     public function test_old_share_links_and_unplaced_public_slugs_do_not_disclose_media_or_metadata(): void

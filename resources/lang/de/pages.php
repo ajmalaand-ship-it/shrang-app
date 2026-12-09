@@ -2,13 +2,13 @@
 
 return [
     'studio_help' => [
-        'downloading-your-song' => 'Öffne deinen Song unter „Meine Clips“. Wähle im Studio **Song herunterladen (MP3)** oder **Reel herunterladen**. Reels werden als MP4-Videos heruntergeladen. Im Studio siehst du, wie lange deine Dateien verfügbar sind. Lade herunter, was du behalten willst.',
+        'downloading-your-song' => 'Öffne deinen Song unter „Meine Clips“. Wähle im Studio **Song herunterladen (MP3)** oder **Video herunterladen (MP4)**. Reels werden als MP4-Videos heruntergeladen. Im Studio siehst du, wie lange deine Dateien verfügbar sind. Lade herunter, was du behalten willst.',
         'making-a-reel' => 'Öffne deinen Song unter „Meine Clips“ und wähle im Studio **Reel erstellen**. Wähle eine Vorlage oder öffne **Eigenes Video verwenden**. Reels sind Videos im Hochformat. Du kannst bis zu {{reels_per_day}} am Tag erstellen. Für Songs ohne Gesang eignen sich „Drehende Schallplatte“ und „Läuft gerade“.
 
-Wähle **Neues Reel**, um eine andere Vorlage oder ein neues Cover zu nutzen. Im Studio kannst du den Song oder das Reel abspielen, den Song umbenennen oder den Songtext kopieren. Wenn der Song schon ein Reel hat oder gerade eins entsteht, kannst du keine neue Version des Songs erstellen.
+Wähle **Neuer Reel-Stil**, um eine andere Vorlage oder ein neues Cover zu nutzen. Wenn das Reel fertig ist, spielt das Studio das Reel ab. Du kannst den Song auch umbenennen oder den Songtext kopieren. Wenn der Song schon ein Reel hat oder gerade eins entsteht, kannst du keine neue Version des Songs erstellen.
 
 Reels aus kostenlosen Konten zeigen den Hinweis „Made with shrang.com“. Nach einem Kauf kannst du ein Reel ohne Hinweis wählen oder deinen eigenen Namen anzeigen.',
-        'song-privacy' => 'Deine Studio-Seite öffnet sich nur über dein Konto. Alte Teillinks öffnen deinen Song nicht mehr. Lade den Song oder das Reel herunter, um die Datei zu senden. Auf unterstützten Handys kannst du auch **Song an eine App senden** oder **Reel an eine App senden** nutzen.
+        'song-privacy' => 'Deine Studio-Seite öffnet sich nur über dein Konto. Alte Teillinks öffnen deinen Song nicht mehr. Lade den Song oder das Reel herunter, um die Datei zu senden. Auf unterstützten Handys kannst du auch **An eine App senden** nutzen.
 
 Wenn Shrang deinen Song unter „Entdecken“ oder auf der Startseite vorstellen darf, öffne im Studio **Weitere Optionen** und speichere deine Erlaubnis.',
         'error-message' => 'Die Fehlermeldung erklärt, was passiert ist und was du tun kannst. Wenn ein Song fehlschlägt, bekommst du deine Credits zurück. Falls es wieder passiert, schick dem Support den Songtitel und die ungefähre Uhrzeit der Erstellung.',

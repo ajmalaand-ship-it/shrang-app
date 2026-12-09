@@ -186,7 +186,7 @@ function initCreateV2(root) {
     const read = key => { try { return JSON.parse(sessionStorage.getItem(key) || 'null'); } catch { return null; } };
     const write = (key, value) => { try { sessionStorage.setItem(key, JSON.stringify(value)); } catch { /* The form remains usable without storage. */ } };
     let saved = read(draftKey) || (errorStep ? read(draftKey + '.pending') : null) || {};
-    if (typeof saved !== 'object' || Array.isArray(saved)) saved = {};
+    if (root.dataset.studioReuse === '1' || typeof saved !== 'object' || Array.isArray(saved)) saved = {};
     let lengths = saved.lengths && typeof saved.lengths === 'object' && !Array.isArray(saved.lengths) ? saved.lengths : {};
     let currentStep = errorStep || Number(root.dataset.prefillStep) || Math.min(6, Math.max(1, Number(saved.step) || 1));
     let furthestStep = Math.max(currentStep, Math.min(6, Number(saved.furthest) || 1));

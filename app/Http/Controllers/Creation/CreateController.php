@@ -16,7 +16,7 @@ class CreateController extends Controller
     public function index(Request $request, AdminSettingsService $settings, CreditService $credits, LyricsLanguageDetector $detector, ProductAnalytics $analytics): View
     {
         $user = $request->user();
-        $createV2 = $user->isAdmin() || $settings->createV2Enabled();
+        $createV2 = $user->isAdmin() || $settings->createV2Enabled() || $request->session()->getOldInput('_studio_reuse') === true;
         $profile = LanguageService::interfaceProfile();
         $defaultSongLanguage = $profile['song_default'] ?? 'en';
         $requestedLanguage = $request->query('lang');

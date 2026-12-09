@@ -168,7 +168,8 @@ final class ClipFileExpiryTest extends TestCase
             $this->assertNull($clip->fresh()->file_expiry_started_at);
         }
         $this->get(route('dashboard'))->assertOk()->assertSee('Saved while it is on Discover')->assertDontSee('Available until');
-        $this->get(route('studio.show', $homepageSong))->assertOk()->assertSee('Saved while it is on Discover');
+        $this->get(route('studio.show', $homepageSong))->assertOk()
+            ->assertSee('Listeners can play it on the homepage')->assertSee('Kept safe for as long as it is featured.');
 
         $homepage->save($homepage::WORLD, $homepageHero->id, [$homepageSong->id, $discoverSong->id], $admin->id);
         $this->delete(route('admin.discover.unfeature', $discoverSong))->assertRedirect();
@@ -179,6 +180,9 @@ final class ClipFileExpiryTest extends TestCase
             $this->assertSame(now()->addDays(30)->toDateTimeString(), $retention->availableUntil($clip->fresh(), ...$retention->view())->toDateTimeString());
         }
         $this->travel(29)->days();
+        $this->get(route('studio.show', $homepageSong))->assertOk()
+            ->assertSee('Saved until')->assertSee('studio-retention-track--warning', false)
+            ->assertSee('Only you can open this page.');
         $runner->run();
         foreach ($files as $keys) {
             Storage::disk('media_private')->assertExists($keys);

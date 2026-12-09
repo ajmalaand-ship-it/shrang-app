@@ -1,6 +1,11 @@
 <section id="studio-cover" class="sh-card studio-song-covers" data-change-panel
     @if(!$songCoverState['candidate'] && !$errors->has('cover_file') && !session('progress_cover')) hidden @endif>
     <div class="sh-card__body">
+    @if($reelUrl)
+        <div class="studio-cover-panel-preview">
+            @include('pages.studio.partials.cover-art')
+        </div>
+    @endif
     <div class="studio-song-covers__actions">
         <form method="POST" action="{{ route('studio.cover.automatic',$clip) }}" data-free-cover @if(!$songCoverState['can_make_free']) hidden @endif>@csrf<button class="sh-btn sh-btn--primary" type="submit">{{ $songCoverState['automatic_failed'] ? __('ui.covers.new_cover') : __('ui.covers.make_free') }}</button></form>
     </div>

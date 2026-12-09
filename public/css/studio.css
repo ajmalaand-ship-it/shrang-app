@@ -1728,3 +1728,117 @@
 .song-studio-cover-form fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
 .song-studio-cover-form legend { font-weight: 600; margin-bottom: .5rem; }
 .song-studio-cover-form p { margin: 0; }
+
+/* Song Studio overview */
+.studio-wrap .song-studio-grid {
+    grid-template-columns: minmax(0, .9fr) minmax(0, 1fr);
+    gap: clamp(1.25rem, 4vw, 3.5rem);
+}
+.studio-wrap .song-studio-player {
+    min-width: 0;
+    display: grid;
+    align-content: start;
+}
+.studio-wrap .song-studio-player:has(#studioAudio) {
+    max-width: 440px;
+    width: 100%;
+    margin-inline: auto;
+}
+.studio-reel-label {
+    position: absolute;
+    top: .8rem;
+    left: .8rem;
+    padding: .28rem .55rem;
+    border-radius: .4rem;
+    background: rgb(15 14 12 / 82%);
+    color: #fff;
+    font-size: .72rem;
+    font-weight: 700;
+    direction: ltr;
+}
+.studio-badges, .studio-detail-labels {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .45rem;
+    margin: 0 0 .75rem;
+    padding: 0;
+    list-style: none;
+}
+.studio-badge, .studio-detail-labels li {
+    display: inline-flex;
+    align-items: center;
+    gap: .3rem;
+    min-height: 1.8rem;
+    padding: .22rem .65rem;
+    border-radius: 999px;
+    background: var(--sh-dark-3);
+    color: var(--sh-text);
+    font-size: .82rem;
+}
+.studio-badge { font-weight: 650; }
+.studio-badge--featured { background: var(--sh-orange); color: var(--sh-dark); }
+.studio-badge--ready { background: #163322; color: #acf3bf; }
+.studio-detail-labels { margin-block-start: .8rem; }
+.studio-secondary-actions {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+    gap: .65rem;
+}
+.song-studio-actions .sh-btn, .studio-caption-actions .sh-btn { min-height: 44px; text-align: center; }
+.song-studio-actions > .sh-btn--primary { min-height: 52px; }
+.song-studio-actions p { margin: 0; }
+.studio-saving-card, .studio-caption-card { border-radius: 1rem; }
+.studio-saving-meta, .studio-feature-note {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .5rem .8rem;
+}
+.studio-saving-meta { justify-content: space-between; }
+.studio-saving-meta span, .studio-caption-tags, .song-studio-change-card__price { color: var(--sh-orange-light); }
+.studio-retention-track {
+    height: .28rem;
+    background: var(--sh-dark-4);
+    border-radius: 999px;
+    overflow: hidden;
+    margin-block: .7rem;
+}
+.studio-retention-track span { display: block; height: 100%; border-radius: inherit; background: var(--sh-orange); }
+.studio-retention-track--warning span { background: var(--sh-warning); }
+.studio-saving-card p, .studio-caption-card p { margin: .4rem 0 0; }
+.studio-saving-card p { color: var(--sh-text-muted); }
+.studio-feature-note { flex-wrap: nowrap; }
+.studio-post-section h2, .song-studio-below > h2 { margin: 0 0 .65rem; font-size: clamp(1.15rem, 3vw, 1.45rem); }
+.studio-caption-card > .sh-card__body {
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: .75rem 1.25rem;
+    overflow-wrap: anywhere;
+}
+.studio-caption-card .studio-caption-title { margin: 0; font-size: 1.14rem; font-weight: 650; text-align: start; }
+.studio-caption-tags { unicode-bidi: isolate; text-align: match-parent; }
+.studio-caption-actions { display: grid; justify-items: start; gap: .35rem; }
+.studio-caption-actions .studio-detail-labels { margin: 0; }
+.studio-caption-status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.studio-action-icon {
+    display: grid;
+    place-items: center;
+    flex: 0 0 2.45rem;
+    width: 2.45rem;
+    height: 2.45rem;
+    border-radius: .7rem;
+    background: var(--sh-dark-4);
+    color: var(--sh-orange-light);
+    font-size: 1.2rem;
+}
+.studio-feature-note .studio-action-icon { border-radius: 50%; }
+.studio-wrap .song-studio-change-card { justify-content: start; gap: .65rem; }
+.song-studio-change-card__copy { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; color: var(--sh-text); }
+.song-studio-change-card__price { white-space: normal; text-align: end; }
+.studio-cover-panel-preview { max-inline-size: 12rem; margin-block-end: 1rem; }
+@media (max-width: 720px) {
+    .studio-wrap .song-studio-grid { grid-template-columns: minmax(0, 1fr); }
+}

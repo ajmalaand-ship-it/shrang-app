@@ -160,6 +160,12 @@ final class CoreSmokeServer
         ]);
         $disk->put('audio/smoke-homepage.mp3', $this->audio);
         ClipFeature::create(['clip_id' => $homepage->id, 'featured_by' => $this->admin->id, 'is_pinned' => true, 'featured_at' => now()]);
+        Route::get('/__smoke/studio-featured/{locale}', function (string $locale) use ($homepage) {
+            abort_unless(in_array($locale, ['en', 'ar'], true), 404);
+            app(\App\Services\LanguageService::class)->setInterfaceEnabled('ar', $locale === 'ar', $this->admin->id);
+            $this->user->update(['preferred_language' => $locale]);
+            return redirect()->route('studio.show', $homepage);
+        });
         $showcase = Clip::create([
             'user_id' => $this->admin->id, 'title' => 'Shrang smoke song', 'language' => 'en', 'status' => 'ready',
             'visibility' => 'private', 'moderation_status' => 'active', 'slug' => 'core-smoke-showcase',

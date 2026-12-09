@@ -2,11 +2,21 @@
 
 **Purpose:** The current factual record of Shrang development and operation.
 
-**Last updated:** 2026-12-09 UTC (Three-minute song timing).
+**Last updated:** 2026-12-09 UTC (Studio redesign).
 
 **Verified baseline before Step 13:** `0283a51d679d7e265688ddc0e80cd33295e08ee6`. The Step 13 completion commit contains the changes reviewed below.
 
 **Verified baseline before the Urdu save point:** `ea4e67525ea88a231610eeb3216fc471d667f08d` (complete Pashto save point).
+
+## 2026-12-09 UTC — Studio redesign
+
+Ajmal approved the Studio song page redesign and one local commit. This is a Gate 5 package from `dcafebc`. Studio shows the reel video when one is ready and otherwise shows the cover and audio player. Download, native share, rename, cover and reel panels, song regeneration, lyrics and More options remain available under their existing conditions. The public player keeps its existing presentation.
+
+Studio shows style and voice from the job that produced the selected audio. A legacy clip can use its sole completed song job. Missing style or voice and no-preference voice are omitted. The saving card uses the existing retention deadline and actual Showcase placement. Discover and homepage-only placements use their respective labels.
+
+The localized caption is assembled from the displayed title, static copy and language hashtags. New song from these words opens the Create style step with the original words and song language. Pricing comes from the existing settings. New Studio text and updated Help controls cover all 12 interface languages.
+
+The full isolated suite passed 1,330 tests and 19,424 assertions. Core smoke passed 78 checks. Verification, before and after screenshots, and the diff review are in `/home/shrang/worktree-evidence/studio-redesign-20261209`. Both approved music-prompt fixtures match the starting commit byte for byte. No paid calls, production data writes, migrations, worker restarts, push or Gate closure.
 
 ## 2026-12-09 UTC — Three-minute song timing
 
