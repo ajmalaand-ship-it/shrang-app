@@ -130,6 +130,11 @@ class GenerateSongJob implements ShouldQueue
                     if (! array_filter(array_column($prepared['dictionary_words'] ?? [], 'sing_as'))) {
                         $prepared['lyrics'] = Marks::normaliseZwarakai(Clean::withoutTatweel($prepared['lyrics']));
                     }
+                    // Older prepared three-minute lyrics already include our opening and closing labels.
+                    if ($seconds === 180 && str_starts_with($prepared['lyrics'], "[Intro]\n\n")
+                        && str_ends_with($prepared['lyrics'], "\n\n[Outro]")) {
+                        $prepared['lyrics'] = substr($prepared['lyrics'], strlen("[Intro]\n\n"), -strlen("\n\n[Outro]"));
+                    }
                     $prompt = PashtoPrompt::build($prepared['lyrics'], $seconds, $style, $voice, $promptService->songIntro($seconds));
                 }
                 $providerParams['lyrics'] = $prepared['lyrics'];

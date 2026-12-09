@@ -1,5 +1,9 @@
 # Test Evidence Register
 
+## 2026-12-09 UTC — Three-minute song timing
+
+The full isolated suite passed 1,329 tests and 19,397 assertions. Core smoke passed 76 checks. Fake outbound requests matched the prior marked Pashto lyric text after removing only the generated outer labels. The non-Pashto prompt hashes match after excluding the new 180-second timing line. The short-song and Rule 3 fixture entries remain unchanged. [Master Record](../SHRANG_MASTER_RECORD.md).
+
 ## 2026-12-09 UTC — Admin Song tests
 
 The full suite passed 1,328 tests and 19,332 assertions, and core smoke passed 76 checks. Isolated checks cover anonymous and non-owner denial, private audio delivery, editable out-of-order answers, blind results until completion, dictionary review submission, and adding another group. Chromium verified the review layout, RTL text, word taps and skipped-line controls at 390 and 1440 px. Both approved music-prompt fixtures match `b9928f8` byte for byte. See the full suite, itemized core smoke and read-only pronunciation audit in `/home/shrang/worktree-evidence/admin-song-tests-20261209`.

@@ -8,8 +8,8 @@
         "prompt": "Create a song of about 60 seconds in the musical tradition of the Pashto region. Music style: traditional Pashto folk, rubab, tabla. Use native Pashto singing with clear Pashto diction. Sing the lyrics exactly as written, word for word, in the given order. Follow the written sections. Use only instrumental playing for the intro, breaks and outro when present. Only sing the supplied words.\n\nStart with an instrumental intro of about 5 seconds in the chosen style and energy, then the vocals begin.\nLyrics:\n[Verse]\nهَر وَ کِي\n[Chorus]\nښَار اَو ٹَال"
     },
     "pashto_3min": {
-        "lyrics": "[Intro]\n\n[Verse 1]\nهَر وَ کِي\nښَار اَو ٹَال\n\n[Chorus]\nهَر وَ کِي\nښَار اَو ٹَال\n\n[Outro]",
-        "prompt": "Create a song of about 180 seconds in the musical tradition of the Pashto region. Music style: traditional Pashto folk, rubab, tabla. Use native Pashto singing with clear Pashto diction. Sing the lyrics exactly as written, word for word, in the given order. Follow the written sections. Use only instrumental playing for the intro, breaks and outro when present. Only sing the supplied words.\n\nLyrics:\n[Intro]\n\n[Verse 1]\nهَر وَ کِي\nښَار اَو ٹَال\n\n[Chorus]\nهَر وَ کِي\nښَار اَو ٹَال\n\n[Outro]"
+        "lyrics": "[Verse 1]\nهَر وَ کِي\nښَار اَو ٹَال\n\n[Chorus]\nهَر وَ کِي\nښَار اَو ٹَال",
+        "prompt": "Create a song of about 180 seconds in the musical tradition of the Pashto region. Music style: traditional Pashto folk, rubab, tabla. Use native Pashto singing with clear Pashto diction. Sing the lyrics exactly as written, word for word, in the given order. Follow the written sections. Use only instrumental playing for the intro, breaks and outro when present. Only sing the supplied words.\n\nThe lead singer starts the first line within the first 5 seconds. Sing every line in order. Spread the lyrics over the whole song. After the last line, end within 5 seconds.\nLyrics:\n[Verse 1]\nهَر وَ کِي\nښَار اَو ٹَال\n\n[Chorus]\nهَر وَ کِي\nښَار اَو ٹَال"
     },
     "pashto_write_for_me_60s": {
         "lyrics": "[Verse]\nښَه شَپَه\n[Chorus]\nګَغ اَو ښَار",
@@ -29,7 +29,7 @@
     },
     "english_3min": {
         "lyrics": "The morning is still\nThe river is bright\n\nWe follow the hill\nAnd wait for the light",
-        "prompt": "Create an original song of about 3 minutes (around 180 seconds), a full-length song with intro, verses, chorus, and a bridge.\nLanguage: English\nTitle: Synthetic sample 7\nLyrics:\nThe morning is still\nThe river is bright\n\nWe follow the hill\nAnd wait for the light\nSing the lyrics exactly as written. Do not translate or rewrite them. Do not imitate any existing artist or song.\nTarget duration: about 3 minutes (around 180 seconds), a full-length song with intro, verses, chorus, and a bridge. Up to 3 minutes."
+        "prompt": "Create an original song of about 3 minutes (around 180 seconds), a full-length song with intro, verses, chorus, and a bridge.\nLanguage: English\nTitle: Synthetic sample 7\nThe lead singer starts the first line within the first 5 seconds. Sing every line in order. Spread the lyrics over the whole song. After the last line, end within 5 seconds.\nLyrics:\nThe morning is still\nThe river is bright\n\nWe follow the hill\nAnd wait for the light\nSing the lyrics exactly as written. Do not translate or rewrite them. Do not imitate any existing artist or song.\nTarget duration: about 3 minutes (around 180 seconds), a full-length song with intro, verses, chorus, and a bridge. Up to 3 minutes."
     },
     "english_long_30s": {
         "lyrics": "[Verse]\n[Verse 1]\nThe quiet river carries the golden light across the field\n\n[Chorus]\n[Chorus]\nWe follow winding paths beneath the trees and see stars",

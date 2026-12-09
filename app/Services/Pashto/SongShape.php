@@ -30,7 +30,7 @@ final class SongShape
         if (! $lines) {
             return '';
         }
-        $sections = ['[Intro]'];
+        $sections = $seconds === 180 ? [] : ['[Intro]'];
 
         if (count($lines) > 6) {
             $sections[] = "[Chorus]\n".implode("\n", array_slice($lines, 0, 2));
@@ -70,7 +70,9 @@ final class SongShape
                 $sections[] = $chorus;
             }
         }
-        $sections[] = '[Outro]';
+        if ($seconds !== 180) {
+            $sections[] = '[Outro]';
+        }
 
         return implode("\n\n", $sections);
     }

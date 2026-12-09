@@ -135,8 +135,9 @@ final class SingingPipelineTest extends TestCase
         $verse = "وریځ\nغره\nشپه";
         self::assertSame("[Verse]\nوریځ\n[Chorus]\nغره\nشپه", SongShape::apply($verse, 60));
         $short = SongShape::apply($verse, 180);
-        self::assertStringStartsWith('[Intro]', $short);
-        self::assertStringEndsWith('[Outro]', $short);
+        self::assertStringStartsWith('[Verse 1]', $short);
+        self::assertStringNotContainsString('[Intro]', $short);
+        self::assertStringNotContainsString('[Outro]', $short);
         self::assertSame([], array_diff(preg_split('/\R/u', preg_replace('/^\[.*\]$/m', '', $short), -1, PREG_SPLIT_NO_EMPTY), explode("\n", $verse)));
         $long = "لومړی\nدویم\n\nدرېیم\nڅلورم\nپنځم\n\nشپږم\nاووم";
         $shaped = SongShape::apply($long, 180);

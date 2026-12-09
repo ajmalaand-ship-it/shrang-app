@@ -2,11 +2,17 @@
 
 **Purpose:** The current factual record of Shrang development and operation.
 
-**Last updated:** 2026-12-09 UTC (Admin Song tests).
+**Last updated:** 2026-12-09 UTC (Three-minute song timing).
 
 **Verified baseline before Step 13:** `0283a51d679d7e265688ddc0e80cd33295e08ee6`. The Step 13 completion commit contains the changes reviewed below.
 
 **Verified baseline before the Urdu save point:** `ea4e67525ea88a231610eeb3216fc471d667f08d` (complete Pashto save point).
+
+## 2026-12-09 UTC — Three-minute song timing
+
+Ajmal approved Way B from the timing test for 180-second songs in every language, from starting commit `b6629ff`. The request adds one instruction for an early first line, singing every line in order, spreading the lyrics over the full song and ending shortly after the last line. Generated outer Intro and Outro labels are removed from the Pashto structure. Pronunciation preparation, dictionary, marks, lyric text, interior sections, style, voice and model are preserved. Existing retry requests retain their saved request. Both shorter lengths and instrumental generation are unchanged.
+
+The full isolated suite passed 1,329 tests and 19,397 assertions. Core smoke passed 76 checks. Only the 3-minute entries of the approved music-prompt baseline changed. The 60-second Rule 3 fixture and historical prompt hashes are byte-identical. Verification and the changed lines are in `/home/shrang/worktree-evidence/three-minute-way-b-20261209`. Zero paid calls, no production business data writes, migrations, push or Gate 7 closure.
 
 ## 2026-12-09 UTC — Admin Song tests
 

@@ -28,6 +28,12 @@ final class StableMusicPromptBaselineTest extends TestCase
     private const PASHTO = "هـــر و کـــي\nښار او ټال";
     private const WRITTEN = "ښه شپه\nږغ او ښار";
 
+    // Approved pre-Way-B three-minute lyrics with only the generated outer labels removed.
+    private const PREVIOUS_THREE_MINUTE_LYRICS = [
+        'pashto_3min' => '59c267bf22b66fbdaf46d3abdb54f55cf9149967b444f1d16a0a466adf66ae31',
+        'english_3min' => '4a8a8793cfe2c4294a48f1e108dd87a0649cbc4ec7139bb1a3e5d57f9e7b0778',
+    ];
+
     #[DataProvider('introModes')]
     public function test_current_lyria_lyrics_and_prompts_match_the_approved_baseline(?int $disabled, int $introSeconds): void
     {
@@ -113,6 +119,13 @@ final class StableMusicPromptBaselineTest extends TestCase
             self::assertIsString($lyricBlock);
             self::assertIsString($music[$index]);
             self::assertTrue(str_contains($music[$index], "Lyrics:\n".$lyricBlock), $name.' snapshot must match its request.');
+            if ($seconds === 180) {
+                self::assertSame(self::PREVIOUS_THREE_MINUTE_LYRICS[$name], hash('sha256', $lyricBlock), $name);
+                self::assertStringContainsString(
+                    "The lead singer starts the first line within the first 5 seconds. Sing every line in order. Spread the lyrics over the whole song. After the last line, end within 5 seconds.\nLyrics:\n".$lyricBlock,
+                    $music[$index],
+                );
+            }
             $hasIntro = in_array($seconds, [30, 60], true) && $seconds !== $disabled;
             self::assertSame($hasIntro ? 1 : 0, substr_count($music[$index], 'Start with an instrumental intro of about '), $name);
             if ($hasIntro) {

@@ -119,6 +119,10 @@ class PromptService
 
     public function songIntro(int $seconds): ?string
     {
+        if ($seconds === 180) {
+            return 'The lead singer starts the first line within the first 5 seconds. Sing every line in order. Spread the lyrics over the whole song. After the last line, end within 5 seconds.';
+        }
+
         if (! in_array($seconds, [30, 60], true) || ! $this->settings->shortIntroEnabled($seconds)) {
             return null;
         }

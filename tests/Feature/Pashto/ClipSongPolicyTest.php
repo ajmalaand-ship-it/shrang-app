@@ -334,15 +334,19 @@ class ClipSongPolicyTest extends TestCase
         self::assertSame('en', $params['language']);
     }
 
-    public function test_all_non_pashto_prompts_match_the_pre_change_snapshot_in_every_admin_mode_with_short_intro_off(): void
+    public function test_non_pashto_prompts_match_the_old_snapshot_except_for_three_minute_timing(): void
     {
         app(AdminSettingsService::class)->saveShortIntroLengths([30 => false, 60 => false], User::factory()->create()->id);
         $expected = json_decode(file_get_contents(base_path('tests/Fixtures/clip-non-pashto-prompt-hashes.json')), true);
+        $timing = 'The lead singer starts the first line within the first 5 seconds. Sing every line in order. Spread the lyrics over the whole song. After the last line, end within 5 seconds.';
         foreach ($expected as $case => $hash) {
             [$mode, $language] = explode(':', $case);
             DB::table('admin_settings')->where('key', 'lyria_song_mode')->update(['value' => $mode]);
             app(AdminSettingsService::class)->flush('lyria_song_mode');
             $prompt = app(PromptService::class)->buildSongPrompt(['lyrics' => '[SELECTED LYRICS]', 'language' => $language, 'style' => 'romantic', 'voice' => 'female', 'title' => 'Verification', 'creative_direction' => 'Warm acoustic arrangement.']);
+            $seconds = LyriaModeResolver::song($mode, $language)['duration_seconds'];
+            $prompt = str_replace($timing."\nLyrics:\n", "Lyrics:\n", $prompt, $timingLines);
+            self::assertSame($seconds === 180 ? 1 : 0, $timingLines, $case);
             self::assertSame($hash, hash('sha256', $prompt), $case);
         }
     }

@@ -300,18 +300,17 @@ class GenerateSongJobValidationTest extends TestCase
 
     public static function preparedSongModes(): array
     {
-        return [['dev_pro_60', '[Verse]'], ['dev_pro_180', '[Intro]'], ['dev_clip_30', 'ګَه', true]];
+        return [['dev_pro_60', '[Verse]'], ['dev_pro_180', '[Verse 1]'], ['dev_clip_30', 'ګَه', true]];
     }
 
-    public function test_retry_cleans_a_legacy_cached_pashto_copy_without_marking_again(): void
+    #[DataProvider('legacyPreparedSongs')]
+    public function test_retry_cleans_a_legacy_cached_pashto_copy_without_marking_again(string $mode, string $cached, string $sent): void
     {
         $settings = $this->songSettings();
         $user = (string) Str::uuid();
         $clip = (string) Str::uuid();
         $job = (string) Str::uuid();
         $original = 'هـــر';
-        $cached = "[Verse]\nهَـــر";
-        $sent = "[Verse]\nهَر";
         DB::table('users')->insert(['id' => $user, 'credit_balance' => 100]);
         DB::table('clips')->insert(['id' => $clip, 'user_id' => $user, 'lyrics_input' => $original, 'status' => 'processing']);
         DB::table('generation_jobs')->insert([
@@ -328,13 +327,21 @@ class GenerateSongJobValidationTest extends TestCase
 
             return true;
         }))->andReturn(['status' => 'done', 'audio_data' => 'invalid']);
-        (new GenerateSongJob($job, ['user_id' => $user, 'lyrics' => $original, 'language' => 'ps', 'generation_mode' => 'dev_pro_60']))
+        (new GenerateSongJob($job, ['user_id' => $user, 'lyrics' => $original, 'language' => 'ps', 'generation_mode' => $mode]))
             ->handle($ai, new PromptService($settings), new CreditService($settings), new AudioValidationService);
         $meta = \App\Models\GenerationJob::findOrFail($job)->request_metadata;
         self::assertSame($sent, $meta['lyrics_sent_to_lyria']);
         self::assertSame($cached, $meta['pashto_singing']['lyrics']);
         self::assertSame($original, DB::table('clips')->where('id', $clip)->value('lyrics_input'));
         Http::assertNothingSent();
+    }
+
+    public static function legacyPreparedSongs(): array
+    {
+        return [
+            ['dev_pro_60', "[Verse]\nهَـــر", "[Verse]\nهَر"],
+            ['dev_pro_180', "[Intro]\n\n[Verse 1]\nهَـــر\n\n[Outro]", "[Verse 1]\nهَر"],
+        ];
     }
 
     private function songSettings(bool $enableClip = false): AdminSettingsService
