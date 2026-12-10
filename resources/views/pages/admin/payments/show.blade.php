@@ -20,7 +20,7 @@
                 <tr><td style="color:var(--sh-text-muted);">User</td><td>{{ $payment->user->name }} — {{ $payment->user->email }}</td></tr>
                 <tr><td style="color:var(--sh-text-muted);">Package</td><td>{{ $payment->package_name_snapshot ?? $payment->creditPackage->name ?? '—' }}</td></tr>
                 <tr><td style="color:var(--sh-text-muted);">Amount</td><td>${{ number_format($payment->amount_cents / 100, 2) }} {{ $payment->currency }}</td></tr>
-                <tr><td style="color:var(--sh-text-muted);">Status</td><td><span class="sh-badge sh-badge--status-{{ $payment->status === 'paid' ? 'ready' : 'processing' }}">{{ ucfirst($payment->status) }}</span></td></tr>
+                <tr><td style="color:var(--sh-text-muted);">Status</td><td>@include('pages.admin.payments.status', ['detail' => true])</td></tr>
                 <tr><td style="color:var(--sh-text-muted);">Paid At</td><td>{{ $payment->paid_at ? $payment->paid_at->format('d M Y H:i') : '—' }}</td></tr>
                 <tr><td style="color:var(--sh-text-muted);">Stripe ID</td><td style="font-size:0.8rem;">{{ $payment->stripe_payment_intent_id }}</td></tr>
                 @if($payment->refund_status)

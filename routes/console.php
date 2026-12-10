@@ -18,6 +18,8 @@ if (! config('temporary.system_timer', false)) {
     Schedule::command('media:cleanup-temp --apply')->hourly()->withoutOverlapping();
 }
 
+Schedule::command('payments:close-expired-checkouts')->hourly()->withoutOverlapping()->runInBackground();
+
 // Prune failed jobs daily
 Schedule::command('queue:prune-failed')->daily();
 

@@ -9,6 +9,13 @@
         <span class="sh-badge">{{ $payments->total() }}</span>
     </div>
     <div class="sh-card__body" style="padding:0;">
+        <nav aria-label="{{ __('admin_payments.filter') }}" style="padding: 0.75rem 1rem;">
+            @foreach(['all', 'paid', 'pending', 'not_completed'] as $option)
+                <a href="{{ route('admin.payments.index', $option === 'all' ? [] : ['status' => $option]) }}"
+                   class="sh-btn sh-btn--sm {{ $status === $option ? 'sh-btn--primary' : 'sh-btn--ghost' }}"
+                   @if($status === $option) aria-current="page" @endif>{{ __('admin_payments.'.$option) }}</a>
+            @endforeach
+        </nav>
         <table class="admin-table">
             <thead>
                 <tr>
@@ -34,9 +41,7 @@
                     <td>{{ $payment->package_name_snapshot ?? $payment->creditPackage->name ?? '—' }}</td>
                     <td>${{ number_format($payment->amount_cents / 100, 2) }} {{ $payment->currency }}</td>
                     <td>
-                        <span class="sh-badge sh-badge--status-{{ $payment->status === 'paid' ? 'ready' : ($payment->status === 'failed' ? 'failed' : 'processing') }}">
-                            {{ ucfirst($payment->status) }}
-                        </span>
+                        @include('pages.admin.payments.status', ['detail' => false])
                         @if($payment->refund_status)
                         <span class="sh-badge sh-badge--status-failed" style="margin-left:0.25rem;">{{ ucfirst(str_replace('_', ' ', $payment->refund_status)) }}</span>
                         @endif

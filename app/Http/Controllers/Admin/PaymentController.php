@@ -13,13 +13,22 @@ class PaymentController extends Controller
 {
     public function __construct(private readonly PaymentService $paymentService) {}
 
-    public function index()
+    public function index(Request $request)
     {
-        $payments = PaymentOrder::with(['user', 'creditPackage'])
-            ->latest()
-            ->paginate(30);
+        $status = $request->query('status');
+        $query = PaymentOrder::with(['user', 'creditPackage']);
+        if (in_array($status, ['paid', 'pending'], true)) {
+            $query->where('status', $status);
+        } elseif ($status === 'not_completed') {
+            $query->where('status', 'failed')
+                ->where('stripe_response->'.PaymentOrder::CHECKOUT_OUTCOME_KEY, PaymentOrder::CHECKOUT_EXPIRED_UNPAID);
+        } else {
+            $status = 'all';
+        }
 
-        return view('pages.admin.payments.index', compact('payments'));
+        $payments = $query->latest()->paginate(30)->appends($status === 'all' ? [] : ['status' => $status]);
+
+        return view('pages.admin.payments.index', compact('payments', 'status'));
     }
 
     public function show(PaymentOrder $payment)

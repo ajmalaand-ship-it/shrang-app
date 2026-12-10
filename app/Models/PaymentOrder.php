@@ -12,6 +12,10 @@ class PaymentOrder extends Model
 
     use HasUuids;
 
+    public const CHECKOUT_OUTCOME_KEY = 'checkout_outcome';
+
+    public const CHECKOUT_EXPIRED_UNPAID = 'expired_unpaid';
+
     protected $fillable = [
         'user_id', 'credit_package_id',
         'stripe_payment_intent_id', 'amount_cents',
@@ -27,6 +31,11 @@ class PaymentOrder extends Model
         'paid_at' => 'datetime',
         'refunded_at' => 'datetime',
     ];
+
+    public function checkoutNotCompleted(): bool
+    {
+        return $this->status === 'failed' && ($this->stripe_response[self::CHECKOUT_OUTCOME_KEY] ?? null) === self::CHECKOUT_EXPIRED_UNPAID;
+    }
 
     public function user(): BelongsTo
     {

@@ -92,6 +92,98 @@ final class AdminPaymentReadOnlyTest extends TestCase
         self::assertNull($legacy->fresh()->package_name_snapshot);
     }
 
+    public function test_admin_filters_expired_checkout_orders_without_relabeling_failed_payments(): void
+    {
+        $admin = $this->user('admin', 'Owner');
+        $customer = $this->user('user', 'Customer');
+        $paid = $this->payment($customer);
+        $pending = $this->payment($customer, ['status' => 'pending', 'paid_at' => null]);
+        $failed = $this->payment($customer, ['status' => 'failed', 'paid_at' => null]);
+        $expired = $this->payment($customer, [
+            'status' => 'failed', 'paid_at' => null,
+            'stripe_response' => [PaymentOrder::CHECKOUT_OUTCOME_KEY => PaymentOrder::CHECKOUT_EXPIRED_UNPAID],
+        ]);
+        $orders = compact('paid', 'pending', 'failed') + ['not_completed' => $expired];
+
+        foreach (['all', 'paid', 'pending', 'not_completed'] as $filter) {
+            $response = $this->actingAs($admin)->get(route('admin.payments.index', ['status' => $filter]))
+                ->assertOk()->assertSee('Not completed');
+            foreach ($orders as $status => $order) {
+                $url = route('admin.payments.show', $order);
+                if ($filter === 'all' || $filter === $status) {
+                    $response->assertSee($url, false);
+                } else {
+                    $response->assertDontSee($url, false);
+                }
+            }
+        }
+
+        $this->get(route('admin.payments.show', $expired))->assertOk()
+            ->assertSee('<span class="sh-badge">Not completed</span>', false);
+        $this->get(route('admin.payments.show', $failed))->assertOk()->assertDontSee('Not completed');
+    }
+
+    public function test_checkout_cleanup_reads_stripe_and_only_closes_eligible_unpaid_orders(): void
+    {
+        $this->freezeTime();
+        config(['services.stripe.secret' => 'sk_test_synthetic']);
+        $customer = $this->user('user', 'Customer', 700);
+        $orders = [];
+        foreach (['expired', 'paid', 'open', 'newer', 'race', 'error', 'legacy'] as $state) {
+            $orders[$state] = $this->payment($customer, [
+                'stripe_payment_intent_id' => $state === 'legacy' ? 'pi_legacy' : 'cs_test_'.$state,
+                'status' => 'pending', 'paid_at' => null,
+                'stripe_response' => ['previous' => 'kept'],
+            ]);
+            $orders[$state]->forceFill(['created_at' => now()->subHours($state === 'newer' ? 25 : 26)])->save();
+        }
+        $client = Mockery::mock(\Stripe\HttpClient\ClientInterface::class);
+        $client->shouldReceive('request')->times(6)->andReturnUsing(function ($method, $url, $headers, $params) use ($orders) {
+            self::assertSame('get', $method);
+            $request = basename(parse_url($url, PHP_URL_PATH));
+            if ($request === 'sessions') {
+                self::assertSame('pi_legacy', $params['payment_intent']);
+
+                return [json_encode(['object' => 'list', 'data' => [], 'has_more' => false]), 200, []];
+            }
+            $state = substr($request, strlen('cs_test_'));
+            self::assertArrayHasKey($state, $orders);
+            self::assertNotSame('newer', $state);
+            if ($state === 'error') {
+                return [json_encode(['error' => ['code' => 'resource_missing', 'message' => 'Synthetic lookup failure']]), 404, []];
+            }
+            if ($state === 'race') {
+                $orders[$state]->update(['status' => 'paid', 'paid_at' => now()]);
+            }
+
+            return [json_encode([
+                'object' => 'checkout.session', 'id' => $request,
+                'status' => $state === 'open' ? 'open' : 'expired',
+                'payment_status' => $state === 'paid' ? 'paid' : 'unpaid',
+                'payment_intent' => null,
+            ]), 200, []];
+        });
+
+        \Stripe\ApiRequestor::setHttpClient($client);
+        try {
+            $this->artisan('payments:close-expired-checkouts')
+                ->expectsOutput('Not completed: 1')
+                ->expectsOutput('Stripe lookups failed and will be retried: 1')
+                ->assertExitCode(1);
+        } finally {
+            \Stripe\ApiRequestor::setHttpClient(null);
+        }
+
+        self::assertTrue($orders['expired']->fresh()->checkoutNotCompleted());
+        self::assertSame('kept', $orders['expired']->fresh()->stripe_response['previous']);
+        self::assertSame('paid', $orders['race']->fresh()->status);
+        foreach (['paid', 'open', 'newer', 'error', 'legacy'] as $state) {
+            self::assertSame('pending', $orders[$state]->fresh()->status);
+        }
+        self::assertSame(700, $customer->fresh()->credit_balance);
+        self::assertSame(0, DB::table('credit_transactions')->count());
+    }
+
     public function test_non_admin_cannot_access_or_initiate_payment_refund(): void
     {
         $customer = $this->user('user', 'Customer');
