@@ -13,11 +13,10 @@ from xml.sax.saxutils import escape
 
 WIDTH, HEIGHT = 1080, 1920
 SAFE_RIGHT, SAFE_TOP, SAFE_BOTTOM = 912, 192, 1662
-BADGE_W, BADGE_H, BADGE_Y = 548, 78, 1552
-BADGE_X = 206
+BADGE_W, BADGE_H, BADGE_Y = 236, 52, 300
+BADGE_X = 72
 LOGO = Path(__file__).resolve().parents[2] / "public/favicons/shrang-mark-flat-2x.png"
 INK = (1, 0.95, 0.88, 1)
-ORANGE = (232 / 255, 115 / 255, 42 / 255, 1)
 FFMPEG = "/usr/bin/ffmpeg"
 DEADLINE = time.monotonic() + float(os.environ.get("SHRANG_REEL_ARTWORK_TIMEOUT", "270"))
 
@@ -48,6 +47,7 @@ new_path = bind(cairo, "cairo_new_path", None, ptr)
 fill = bind(cairo, "cairo_fill", None, ptr)
 clip = bind(cairo, "cairo_clip", None, ptr)
 paint = bind(cairo, "cairo_paint", None, ptr)
+paint_alpha = bind(cairo, "cairo_paint_with_alpha", None, ptr, c.c_double)
 rectangle = bind(cairo, "cairo_rectangle", None, ptr, floating, floating, floating, floating)
 stroke = bind(cairo, "cairo_stroke", None, ptr)
 line_width = bind(cairo, "cairo_set_line_width", None, ptr, floating)
@@ -75,12 +75,19 @@ set_wrap = bind(pango, "pango_layout_set_wrap", None, ptr, integer)
 set_alignment = bind(pango, "pango_layout_set_alignment", None, ptr, integer)
 set_markup = bind(pango, "pango_layout_set_markup", None, ptr, string, integer)
 layout_size = bind(pango, "pango_layout_get_pixel_size", None, ptr, ptr, ptr)
-index_pos = bind(pango, "pango_layout_index_to_pos", None, ptr, integer, ptr)
 unref = bind(gobject, "g_object_unref", None, ptr)
 
 
 class Rect(c.Structure):
     _fields_ = [(name, integer) for name in ("x", "y", "w", "h")]
+
+
+def glyph_shadow(context, draw, layout, x, y, opacity):
+    for dx, dy, alpha in ((0, 0, .44), (0, 3, .24), (-3, 0, .20), (3, 0, .20),
+                          (0, -3, .14), (-2, 4, .14), (2, 4, .14)):
+        source(context, 0, 0, 0, alpha * opacity)
+        move(context, x + dx, y + dy)
+        draw(context, layout)
 
 
 class Art:
@@ -103,8 +110,7 @@ class Art:
         fill(self.context)
 
     def text(self, words, area, size, rtl=False, weight="Regular", color=INK,
-             active=None, family="Vazirmatn", alignment=1, pop=1,
-             highlight=ORANGE, highlight_text="#120A05", shadow=False):
+             active=None, family="Vazirmatn", alignment=1, shadow=False):
         if not words:
             return
         x, y, width, height = area
@@ -115,40 +121,22 @@ class Art:
             set_width(layout, width * 1024)
             set_wrap(layout, 2)
             set_alignment(layout, alignment)
-            text = " ".join(words)
+            words = [escape(word) for word in words]
+            markup = " ".join(words)
             size_px = c.c_int()
             while size >= 1:
-                markup = " ".join(
-                    f'<span foreground="{highlight_text}">{escape(word)}</span>' if i == active else escape(word)
-                    for i, word in enumerate(words)
-                )
-                set_markup(layout, f'<span font_family="{family}" weight="{weight}" size="{int(size * 768)}">{markup}</span>'.encode(), -1)
+                style = f'<span font_family="{family}" weight="{weight}" size="{int(size * 768)}">'
+                set_markup(layout, f'{style}{markup}</span>'.encode(), -1)
                 layout_size(layout, None, c.byref(size_px))
                 if size_px.value <= height:
                     break
                 size = int(size * 0.86)
             y += (height - size_px.value) / 2
-            if active is not None:
-                offset = len((" ".join(words[:active]) + (" " if active else "")).encode())
-                rows = {}
-                for character in words[active]:
-                    rect = Rect()
-                    index_pos(layout, offset, c.byref(rect))
-                    offset += len(character.encode())
-                    left, right = sorted((rect.x, rect.x + rect.w))
-                    bounds = rows.setdefault(rect.y, [left, right, rect.h])
-                    bounds[0] = min(left, bounds[0])
-                    bounds[1] = max(right, bounds[1])
-                for row, (left, right, row_height) in rows.items():
-                    left, right = max(0, left / 1024 - 8), min(width, right / 1024 + 8)
-                    box_h = (row_height / 1024 - 4) * pop
-                    box_y = y + (row + row_height / 2) / 1024 - box_h / 2
-                    if right > left and box_h > 0:
-                        self.box(x + left, box_y, right - left, box_h, min(13, box_h / 2, (right - left) / 2), highlight)
             if shadow:
-                source(self.context, 0, 0, 0, .6 * color[3])
-                move(self.context, x + 1, y + 3)
-                layout_show(self.context, layout)
+                glyph_shadow(self.context, layout_show, layout, x, y, color[3])
+            if active is not None:
+                words[active] = f'<span foreground="#E8732A">{words[active]}</span>'
+                set_markup(layout, f'{style}{" ".join(words)}</span>'.encode(), -1)
             source(self.context, *color)
             move(self.context, x, y)
             layout_show(self.context, layout)
@@ -183,20 +171,20 @@ def badge(path, backdrop=None, shade=0):
     variant = badge_variant(backdrop, shade) if backdrop else "white"
     mark = path.with_name("badge-mark.png")
     recolor = ("-channel", "RGB", "-fill", "white", "-colorize", "100", "+channel") if variant == "white" else ()
-    command("/usr/bin/magick", str(LOGO), "-trim", "+repage", "-resize", "54x54", *recolor,
-            "-gravity", "center", "-background", "none", "-extent", "54x54", f"PNG32:{mark}")
+    command("/usr/bin/magick", str(LOGO), "-trim", "+repage", "-resize", "36x36", *recolor,
+            "-gravity", "center", "-background", "none", "-extent", "36x36", f"PNG32:{mark}")
     art = Art(BADGE_W, BADGE_H)
-    art.box(0, 0, BADGE_W, BADGE_H, 39, (.045, .029, .028, .76 if variant == "orange" else .58))
-    art.rounded(.75, .75, BADGE_W - 1.5, BADGE_H - 1.5, 38.25)
+    art.box(0, 0, BADGE_W, BADGE_H, 26, (.045, .029, .028, .60))
+    art.rounded(.75, .75, BADGE_W - 1.5, BADGE_H - 1.5, 25.25)
     source(art.context, 1, 1, 1, .12)
     line_width(art.context, 1.5)
     stroke(art.context)
     picture = surface_load(os.fsencode(mark))
-    source_image(art.context, picture, 15, 12)
-    paint(art.context)
+    source_image(art.context, picture, 9, 8)
+    paint_alpha(art.context, .6)
     surface_destroy(picture)
-    art.text(["Made", "with", "shrang.com"], (73, 0, BADGE_W - 95, BADGE_H),
-             39, weight="Bold", family="Inter")
+    art.text(["shrang.com"], (50, 0, BADGE_W - 60, BADGE_H),
+             34, weight="Bold", family="Inter", color=(*INK[:3], .6))
     art.png(path)
     return variant
 
@@ -206,11 +194,11 @@ def watermark(path, selection, backdrop, shade=0):
     if mode == "brand":
         badge(path, backdrop, shade)
         return
-    art = Art(BADGE_W, BADGE_H)
+    art = Art(548 if mode == "name" else BADGE_W, BADGE_H)
     name = selection.get("name") if mode == "name" else None
     if name:
-        art.box(0, 0, BADGE_W, BADGE_H, 39, (.045, .029, .028, .64))
-        art.text(name.split(), (25, 0, BADGE_W - 50, BADGE_H), 39,
+        art.box(0, 0, 548, BADGE_H, 26, (.045, .029, .028, .64))
+        art.text(name.split(), (25, 0, 498, BADGE_H), 34,
                  rtl=title_rtl(name), weight="Bold", family="Vazirmatn")
     art.png(path)
 
@@ -235,6 +223,9 @@ def header_text(art, text, width, size, weight, rtl, limit, family="Vazirmatn", 
     return layout
 
 
+is_ellipsized = bind(pango, "pango_layout_is_ellipsized", integer, ptr)
+
+
 def draw_header_text(art, layout, x, y, width, step, rtl, opacity, shadow=False, color=INK, center=False):
     for index in range(line_count(layout)):
         line = get_line(layout, index)
@@ -243,10 +234,7 @@ def draw_header_text(art, layout, x, y, width, step, rtl, opacity, shadow=False,
         left = x + ((width - logical.w) / 2 if center else width - logical.w if rtl else 0) - logical.x
         baseline = y + index * step + (step - logical.h) / 2 - logical.y
         if shadow:
-            for dx, dy, alpha in ((0, 2, .27), (1, 3, .15), (-1, 3, .15)):
-                source(art.context, 0, 0, 0, alpha)
-                move(art.context, left + dx, baseline + dy)
-                show_layout_line(art.context, line)
+            glyph_shadow(art.context, show_layout_line, line, left, baseline, opacity)
         source(art.context, *color[:3], opacity)
         move(art.context, left, baseline)
         show_layout_line(art.context, line)
@@ -264,8 +252,6 @@ def lyric_track(directory, cues, rtl, duration):
             if end <= start:
                 continue
             changes.update((start, end))
-            if end - start >= .09:
-                changes.add(start + .045)
 
     changes = sorted(changes)
     for number, (start, end) in enumerate(zip(changes, changes[1:])):
@@ -286,9 +272,8 @@ def lyric_track(directory, cues, rtl, duration):
         def line(i, area, size, color, highlight=False):
             words = cues[i]["words"]
             active = next((n for n, word in enumerate(words) if word["start"] <= point < word["end"]), None) if highlight else None
-            pop = .86 if active is not None and point < words[active]["start"] + .045 else 1
             art.text([word["text"] for word in words], area, size, rtl,
-                     "Heavy" if highlight else "Regular", color, active, pop=pop)
+                     "Heavy" if highlight else "Regular", color, active, shadow=True)
 
         faded = (*INK[:3], .35)
         if index:
@@ -338,14 +323,21 @@ def equalizer(directory, audio):
     return track
 
 
+def finish(graph, design):
+    ending = design.get("ending")
+    if not ending:
+        return graph, []
+    return graph.removesuffix("[v]") + "[reel-main]" + ending["video"], ["-af", ending["audio"]]
+
+
 def render(directory, cover, audio, output, design):
     duration = float(design["duration"])
     from template_artwork import intro_art, intro_filter
 
     plate, logo = (directory / name for name in ("plate.jpg", "badge.png"))
-    title = intro_art(sys.modules[__name__], directory, design["title"], "lyric_wave")
+    title = intro_art(sys.modules[__name__], directory, design)
     command("/usr/bin/magick", cover, "-auto-orient", "-resize", "1188x2112^", "-gravity", "center",
-            "-extent", "1188x2112", "-blur", "0x8", "-modulate", "88,125,100",
+            "-extent", "1188x2112", "-blur", "0x8", "-modulate", "95,125,100",
             "-seed", "1212", "-attenuate", ".09", "+noise", "Gaussian", str(plate))
     watermark(logo, design.get("watermark", {}), plate, .65)
     lyrics = lyric_track(directory, design["cues"], design["direction"] == "rtl", duration)
@@ -353,17 +345,16 @@ def render(directory, cover, audio, output, design):
     graph = (
         "[0:v]zoompan=z='1.06-0.06*cos(on/210)':x='iw/2-iw/zoom/2':y='ih/2-ih/zoom/2':d=1:s=1080x1920:fps=30,"
         "format=yuv420p[cover];"
-        "nullsrc=s=1080x1920:r=1,format=rgba,geq=r=0:g=0:b=0:a='255*if(lte(Y,H/2),0.15+0.40*Y/H,0.35+0.90*(Y/H-0.5))'[fade];"
-        "[cover][fade]overlay[shade];"
-        + intro_filter(2, "shade", "intro") +
-        "[intro][3:v]overlay=0:690[lyrics];[lyrics][4:v]overlay=330:1400[bars];"
-        f"[bars][5:v]overlay={BADGE_X}:{BADGE_Y},format=yuv420p[v]"
+        "[cover][3:v]overlay=0:670:enable='gte(t,2.7)'[lyrics];[lyrics][4:v]overlay=330:1160[bars];"
+        + intro_filter(2, "bars", "intro") +
+        f"[intro][5:v]overlay={BADGE_X}:{BADGE_Y},format=yuv420p[v]"
     )
+    graph, audio_filter = finish(graph, design)
     command(FFMPEG, "-hide_banner", "-v", "error", "-nostdin", "-y", "-filter_complex_threads", "2",
             "-framerate", "30", "-loop", "1", "-i", str(plate), "-i", audio,
             "-framerate", "30", "-i", str(title), "-f", "concat", "-safe", "0", "-i", str(lyrics),
             "-f", "rawvideo", "-pixel_format", "rgba", "-video_size", "252x84", "-framerate", "15", "-i", str(bars),
-            "-framerate", "1", "-i", str(logo), "-filter_complex", graph, "-map", "[v]", "-map", "1:a:0",
+            "-framerate", "1", "-i", str(logo), "-filter_complex", graph, "-map", "[v]", "-map", "1:a:0", *audio_filter,
             "-t", str(duration), "-c:v", "libx264", "-threads", "4", "-preset", "veryfast", "-crf", "22",
             "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", output)
 
@@ -380,11 +371,21 @@ if __name__ == "__main__":
         output, payload = args
         from template_artwork import legacy_title
         legacy_title(sys.modules[__name__], Path(output), json.loads(Path(payload).read_text()))
+    elif action in ("opening", "end-card"):
+        from template_artwork import end_card, intro_art
+        payload = json.loads(Path(args[0]).read_text())
+        if action == "opening":
+            intro_art(sys.modules[__name__], Path(workspace), payload)
+        else:
+            end_card(sys.modules[__name__], Path(workspace), payload)
     elif action == "render":
         cover, audio, output, payload = args
         design = json.loads(Path(payload).read_text())
         if design.get("template", "lyric_wave") == "lyric_wave":
             render(Path(workspace), cover, audio, output, design)
+        elif design.get("template") in ("light_leaks", "floating_sparks", "photo_card"):
+            from photo_artwork import render_photo
+            render_photo(sys.modules[__name__], Path(workspace), cover, audio, output, design)
         else:
             from template_artwork import render_template
             render_template(sys.modules[__name__], Path(workspace), cover, audio, output, design)

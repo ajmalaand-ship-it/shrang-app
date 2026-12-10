@@ -291,16 +291,15 @@ $coverDefaults = session('progress_cover', []);
 .studio-reel-watermark{border:0;padding:0;margin:.75rem 0}
 .studio-reel-watermark-name{display:block;margin-top:.5rem}
 .studio-reel-watermark:not(:has(input[value="name"]:checked)) .studio-reel-watermark-name{display:none}
-.studio-reel-template-thumb{display:block;object-fit:cover;border-radius:.4rem;margin:.3rem auto}
 </style>
 @if($audioAsset)
 <section class="sh-card studio-reel-card studio-reel-card--v2" id="studio-reel-creation" data-change-panel
-    @if(!$errors->has('reel') && !$errors->has('video_file') && !$errors->has(\App\Services\Reels\ReelWatermark::CHOICE) && !$errors->has(\App\Services\Reels\ReelWatermark::NAME)) hidden @endif>
+    @if(!$errors->has('reel') && !$errors->hasAny(\App\Services\Reels\ReelHeader::FIELDS) && !$errors->has('video_file') && !$errors->has(\App\Services\Reels\ReelWatermark::CHOICE) && !$errors->has(\App\Services\Reels\ReelWatermark::NAME)) hidden @endif>
     <div class="sh-card__body">
         @if($reel && $coverAsset?->updated_at?->gt($reel->created_at))
             <p>{{ __('ui.song_studio.cover_changed') }}</p>
         @endif
-        <p class="sh-text-muted" data-reel-price>{{ \App\Services\ArabicCount::label('ui.pricing_live.daily', ['limit'=>$pricing['reel_daily_limit']]) }}</p>
+        <p class="sh-text-muted" data-reel-price>{{ $reelDailyLimit === null ? __('ui.pricing_live.reels_unlimited') : \App\Services\ArabicCount::label('ui.pricing_live.daily', ['limit' => $reelDailyLimit]) }}</p>
         @if(isset($reelJob) && $reelJob && in_array($reelJob->status, ['pending', 'running']))
             <div class="sh-notice sh-notice--info studio-notice">{{ __('ui.progress.processing') }} <a href="{{ route('progress.show', $reelJob) }}">{{ __('ui.progress.view') }}</a></div>
         @else
@@ -322,6 +321,7 @@ $coverDefaults = session('progress_cover', []);
                         @include('pages.studio.partials.lyric-reel-templates')
                     </div>
 
+                    @include('pages.studio.partials.reel-opening')
                     @if($reelWatermarkPaid ?? false)
                         @include('pages.studio.partials.reel-watermark')
                     @endif
@@ -410,6 +410,7 @@ $coverDefaults = session('progress_cover', []);
                     <span class="studio-reel-style__label">{{ __('ui.studio.reel_from_video') }}</span>
                     <p class="studio-video-help studio-reel-small-help">{{ __('ui.studio.reel_uses_song_audio') }}</p>
 
+                    @include('pages.studio.partials.reel-opening')
                     @if($reelWatermarkPaid ?? false)
                         @include('pages.studio.partials.reel-watermark')
                     @endif
@@ -576,6 +577,16 @@ $coverDefaults = session('progress_cover', []);
     @endif
     <details class="sh-card">
         <summary>{{ __('ui.song_studio.more') }}</summary>
+        @if($canSetAdminSongVisibility ?? false)
+            <form method="POST" action="{{ route('studio.admin-song-visibility', $clip) }}">
+                @csrf
+                @method('PATCH')
+                <input type="hidden" name="visibility" value="{{ $clip->visibility === 'public' ? 'private' : 'public' }}">
+                <button type="submit" class="sh-btn sh-btn--ghost sh-btn--sm">
+                    {{ __('admin_song.'.($clip->visibility === 'public' ? 'make_private' : 'make_public')) }}
+                </button>
+            </form>
+        @endif
         <form method="POST" action="{{ route('studio.feature-permission', $clip) }}">
                 @csrf
                 @method('PATCH')

@@ -37,7 +37,7 @@
                     <label class="sh-label">{{ __('showcase.language') }}
                         <select name="language" class="sh-select">
                             <option value="">{{ __('showcase.all_languages') }}</option>
-                            @foreach(Arr::except($scopes, ['world']) as $code => $label)
+                            @foreach($scopes as $code => $label)
                                 <option value="{{ $code }}" @selected(($filters['language'] ?? null) === $code)>{{ $label }}</option>
                             @endforeach
                         </select>
@@ -110,15 +110,21 @@
                     @foreach(['hero', 0, 1, 2, 3] as $position)
                         @php
                             $hero = $position === 'hero';
-                            $slot = $slots->get($hero ? $selection['hero'] : ($selection['songs'][$position] ?? null));
+                            $slotId = $hero ? $selection['hero'] : ($selection['songs'][$position] ?? null);
+                            $slot = $slots->get($slotId);
                         @endphp
-                        <div class="showcase-slot sh-stack sh-stack--sm" data-slot="{{ $position }}" data-song="{{ $slot?->id }}">
+                        <div class="showcase-slot sh-stack sh-stack--sm" data-slot="{{ $position }}" data-song="{{ $slotId }}">
                             <label class="sh-label">
                                 <input type="radio" name="showcase-slot" value="{{ $position }}" @checked($hero)>
                                 {{ $hero ? __('showcase.hero') : __('showcase.slot', ['number' => $position + 1]) }}
                             </label>
-                            <span dir="auto">{{ $slot?->display_title ?? __('showcase.fallback') }}</span>
-                            @if($slot)
+                            @if($hero && $heroUnavailable)
+                                @if($slot)<span dir="auto">{{ $slot->display_title }}</span>@endif
+                                <p class="sh-notice" role="status">{{ __('showcase.hero_unavailable') }}</p>
+                            @else
+                                <span dir="auto">{{ $slot?->display_title ?? __('showcase.fallback') }}</span>
+                            @endif
+                            @if($slotId)
                                 <button type="button" class="sh-btn sh-btn--sm sh-btn--ghost" data-clear-slot="{{ $position }}">{{ __('showcase.remove') }}</button>
                             @endif
                         </div>

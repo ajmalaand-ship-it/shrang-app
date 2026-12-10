@@ -2,10 +2,9 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Clip;
 use App\Models\HelpArticle;
 use App\Models\HelpTopic;
-use App\Services\HomepageContent;
+use App\Services\AdminSongPublication;
 use App\Services\InterfaceLinks;
 use App\Services\LanguageService;
 use Illuminate\Http\Response;
@@ -14,12 +13,7 @@ class SitemapController extends Controller
 {
     public function index(): Response
     {
-        $clips = Clip::query()->publiclyAvailable()->withFeaturePermission()
-            ->whereDoesntHave('feature', fn ($feature) => $feature->where('is_blocked', true))
-            ->where(function ($placements): void {
-                $placements->whereHas('feature');
-                app(HomepageContent::class)->addSitemapPlacements($placements);
-            })
+        $clips = app(AdminSongPublication::class)->published()
             ->whereNotNull('slug')
             ->orderByDesc('updated_at')
             ->get(['slug', 'updated_at']);

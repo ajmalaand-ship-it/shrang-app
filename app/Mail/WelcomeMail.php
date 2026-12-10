@@ -3,7 +3,6 @@
 namespace App\Mail;
 
 use App\Models\User;
-use App\Services\LanguageService;
 use App\Services\SignupBonusService;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -42,7 +41,6 @@ class WelcomeMail extends Mailable implements ShouldQueue
         $bonus = app(SignupBonusService::class);
         $verificationBonus = $current && $bonus->canPromiseVerificationBonus($current)
             ? (int) app(\App\Services\AdminSettingsService::class)->get('free_tier_bonus', 20) : null;
-        $languageCount = count(app(LanguageService::class)->generationLanguages());
 
         return new Content(
             view: 'emails.welcome',
@@ -50,7 +48,6 @@ class WelcomeMail extends Mailable implements ShouldQueue
                 'name' => $this->user->name,
                 'credits' => $this->credits,
                 'verificationBonus' => $verificationBonus,
-                'languageCount' => $languageCount,
                 'actionUrl' => rtrim(config('app.url'), '/').'/create',
                 'actionText' => __('pages.mail.welcome_button'),
             ],

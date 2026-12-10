@@ -18,12 +18,18 @@ class DiscoverController extends Controller
     public function index(Request $request, LanguageService $languages): View
     {
         $filters = $request->only(['type', 'sort']);
+        $search = $request->query('q');
+        if (is_string($search) && trim($search) !== '') {
+            $filters['search'] = mb_substr(trim($search), 0, 120);
+        }
         $songLanguages = $languages->generationLanguages();
         $language = $request->query('lang', $request->query('language'));
         if (is_string($language) && isset($songLanguages[$language])) {
             $filters['language'] = $language;
         }
-        $clips = $this->discoverService->getFeatured($filters)->withQueryString();
+        $locale = app()->getLocale();
+        $languagePriority = $locale === 'en' ? null : config('interface.locales.'.$locale.'.song_default');
+        $clips = $this->discoverService->getFeatured($filters, $languagePriority)->withQueryString();
         $guestToken = $this->statsService->getGuestToken($request);
         $likedIds = [];
         if (auth()->check()) {

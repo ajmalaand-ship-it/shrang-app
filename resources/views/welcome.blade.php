@@ -1,9 +1,9 @@
 @extends('layouts.public')
 
-@section('title', \App\Services\ArabicCount::label('seo.home.meta_title', ['count' => count($songLanguages)]))
+@section('title', __('seo.home.meta_title'))
 
 @section('head_extra')
-    <meta name="description" content="{{ \App\Services\ArabicCount::label('seo.home.meta_description', ['count' => count($songLanguages)]) }}">
+    <meta name="description" content="{{ __('seo.home.meta_description') }}">
 @endsection
 
 @section('content')
@@ -19,7 +19,6 @@
     $heroCover = $heroClip?->mediaAssets->firstWhere('type', 'cover_image');
     $heroReel = $heroClip?->mediaAssets->firstWhere('type', 'reel_video');
     $freeBonus = $pricing['free_tier_bonus'];
-    $languageCount = count($songLanguages);
     $moreLanguages = array_diff_key($songLanguages, $highlightedLanguages);
     $languageName = fn ($code) => $songLanguages[$code === 'fa' ? 'fa_af' : $code]['english'] ?? strtoupper($code);
 @endphp
@@ -30,20 +29,12 @@
         <div class="home-hero__text">
             <div class="home-hero__waveform" aria-hidden="true">
                 @for($i = 0; $i < 40; $i++)
-                    <div class="home-hero__bar" style="animation-delay: {{ $i * 0.05 }}s; height: {{ 24 + (($i * 29) % 69) }}%"></div>
+                    <div class="home-hero__bar" style="--wave-duration: {{ 540 + (($i * 137) % 530) }}ms; --wave-delay: -{{ $i * 47 }}ms; height: {{ 24 + (($i * 29) % 77) }}%"></div>
                 @endfor
             </div>
             <p class="home-section__label">{{ __('pages.home.hero_eyebrow') }}</p>
-            <h1 class="home-hero__headline-en">{{ __('pages.home.hero_headline') }}</h1>
-            <div class="home-hero__languages">
-                @foreach($heroLanguages as $code => $language)
-                    <a href="{{ route('create', ['lang' => $code]) }}"><bdi lang="{{ str_replace('_', '-', $code) }}" dir="{{ app(\App\Services\LanguageService::class)->getDirection($code)->value }}">{{ $language['native'] }}</bdi>@if(($isRtl ?? false) && $language['native'] !== $language['english']) / <bdi>{{ $language['english'] }}</bdi>@endif</a>
-                @endforeach
-                @if($moreLanguages)
-                    <a href="#song-languages">{{ __('pages.home.more_languages', ['count' => $languageCount - count($heroLanguages)]) }}</a>
-                @endif
-            </div>
-            <p class="home-hero__sub">{{ \App\Services\ArabicCount::label('pages.home.hero_sub', ['count' => $languageCount]) }}</p>
+            <h1 class="home-hero__headline">{{ __('pages.home.hero_headline') }}</h1>
+            <p class="home-hero__sub">{{ __('pages.home.hero_sub') }}</p>
             <div class="home-hero__actions">
                 @auth
                     <a href="{{ route('create') }}" class="sh-btn sh-btn--primary home-hero__cta">{{ __('pages.home.create_song_cta') }}</a>
@@ -53,10 +44,6 @@
                     <a href="#examples" class="home-hero__ghost">{{ __('pages.home.hero_listen') }}</a>
                 @endauth
             </div>
-            <p class="home-hero__promise">{{ \App\Services\ArabicCount::label('pages.home.hero_promise', ['bonus' => $freeBonus]) }}</p>
-            @guest
-                <p class="home-hero__login">{{ __('pages.home.hero_login_prompt') }} <a href="{{ \App\Services\InterfaceLinks::route('login') }}">{{ __('ui.nav.login') }}</a></p>
-            @endguest
         </div>
         @if($heroClip)
         <div class="home-hero__showcase">
@@ -80,6 +67,12 @@
             </div>
         </div>
         @endif
+        <div class="home-hero__assurance">
+            <p class="home-hero__promise">{{ \App\Services\ArabicCount::label('pages.home.hero_promise', ['bonus' => $freeBonus]) }}</p>
+            @guest
+                <p class="home-hero__login">{{ __('pages.home.hero_login_prompt') }} <a href="{{ \App\Services\InterfaceLinks::route('login') }}">{{ __('ui.nav.login') }}</a></p>
+            @endguest
+        </div>
     </div>
 </section>
 
@@ -164,13 +157,13 @@
 {{-- LANGUAGES --}}
 <section class="home-section" id="song-languages">
     <div class="home-section__inner home-section__center">
-        <h2 class="home-section__title">{{ \App\Services\ArabicCount::label('pages.home.langs_title', ['count' => $languageCount]) }}</h2>
+        <h2 class="home-section__title">{{ __('pages.home.langs_title') }}</h2>
         <p class="home-section__sub">{{ __('pages.home.langs_tagline') }}</p>
         <div class="home-langs">
             @foreach($highlightedLanguages as $code => $language)
                 <a class="home-lang" href="{{ route('create', ['lang' => $code]) }}">
                     <bdi class="home-lang__script" lang="{{ str_replace('_', '-', $code) }}" dir="{{ app(\App\Services\LanguageService::class)->getDirection($code)->value }}">{{ $language['native'] }}</bdi>
-                    @if((! ($isRtl ?? false) && ! app()->isLocale('hi')) || $language['native'] !== $language['english'])<span class="home-lang__name">{{ $language['english'] }}</span>@endif
+                    @if($language['native'] !== $language['english'])<bdi class="home-lang__name">{{ $language['english'] }}</bdi>@endif
                 </a>
             @endforeach
         </div>
@@ -178,7 +171,7 @@
             @foreach($moreLanguages as $code => $language)
                 <a class="home-lang home-lang--compact" href="{{ route('create', ['lang' => $code]) }}">
                     <bdi lang="{{ str_replace('_', '-', $code) }}" dir="{{ app(\App\Services\LanguageService::class)->getDirection($code)->value }}">{{ $language['native'] }}</bdi>
-                    @if($language['native'] !== $language['english']) <span class="home-lang__name">{{ $language['english'] }}</span> @endif
+                    @if($language['native'] !== $language['english']) <bdi class="home-lang__name">{{ $language['english'] }}</bdi> @endif
                 </a>
             @endforeach
         </div>

@@ -6,8 +6,8 @@ return [
         'create_title' => 'Criar música',
     ],
     'home' => [
-        'meta_title' => 'Shrang — Crie músicas com IA em :count idiomas',
-        'meta_description' => 'Transforme poemas e letras em músicas prontas com capas e reels. Escreva sua letra ou deixe o Shrang escrever em :count idiomas.',
+        'meta_title' => 'Shrang — Crie uma música com suas palavras',
+        'meta_description' => 'Transforme suas palavras em uma música com capa e reel. Cole um poema, escreva sua letra ou peça ajuda ao Shrang para começar.',
     ],
     'descriptions' => [
         'create' => 'Escreva sua letra ou deixe o Shrang escrever. Depois, crie uma música.',

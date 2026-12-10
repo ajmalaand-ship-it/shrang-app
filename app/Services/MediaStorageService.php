@@ -222,9 +222,12 @@ final class MediaStorageService
      * once the surrounding transaction commits, take the retired files off the public disk.
      * $keepKey is the key of the file just written by the caller, which must stay put.
      */
-    public function retireClipAssets(string $clipId, array $types, ?string $keepKey = null): void
+    public function retireClipAssets(string $clipId, array $types, ?string $keepKey = null, ?string $onlyAssetId = null): void
     {
         $query = MediaAsset::query()->where('clip_id', $clipId)->whereIn('type', $types);
+        if ($onlyAssetId !== null) {
+            $query->whereKey($onlyAssetId);
+        }
         $ids = (clone $query)->pluck('id')->all();
         $query->update(['is_primary' => false, 'lifecycle_status' => 'retired']);
         DB::afterCommit(function () use ($ids, $keepKey, $clipId): void {

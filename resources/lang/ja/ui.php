@@ -74,7 +74,7 @@ return [
         'credit_cost_bed' => 'BGM',
         'credit_cost_cover_new' => '新しいカバー画像',
         'credit_cost_reel' => 'リール',
-        'reel_daily_limit' => '1人あたりの1日のリール作成数',
+        'reel_daily_limit' => '1日あたりのリール数（一般ユーザー）',
         'free_tier_bonus' => '新規登録ボーナス',
     ],
     'pricing_live' => [
@@ -86,6 +86,7 @@ return [
         'package_songs' => '約:songs曲',
         'songs_free' => '現在、曲は無料で作れます',
         'daily' => '1日:limit本まで',
+        'reels_unlimited' => 'リール作成数に1日の上限はありません',
         'reel_limit' => '今日は:limit本のリールを作りました。続きは明日作れます。',
         'changed' => '料金が変わりました。現在の料金を確認して、もう一度お試しください。',
         'unavailable' => '料金を更新できませんでした。もう一度お試しください。',
@@ -275,7 +276,6 @@ return [
     ],
     'home' => [
         'brand' => 'Shrang',
-        'world_page' => '共通ホームページ',
         'featured_admin' => 'ホームページの紹介コンテンツ',
         'featured_scope' => 'ホームページ',
         'featured_search' => '公開クリップを検索',
@@ -617,7 +617,7 @@ return [
         'copy' => 'コピー',
         'show_embed' => '埋め込みコードを表示',
         'made_with' => '作成元',
-        'create_own_heading' => '自分の曲を作る',
+        'create_own_heading' => '自分の言葉で曲を作る',
         'create_own_sub' => '詩や歌詞を曲にして、リールで共有できます。',
         'start_creating' => '曲を作る',
         'lyrics_heading' => '歌詞',

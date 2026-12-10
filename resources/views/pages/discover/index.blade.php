@@ -26,6 +26,9 @@
 
         <form method="GET" action="{{ \App\Services\InterfaceLinks::route('discover') }}" class="discover-filters" id="discoverFilters">
         <div class="discover-filters__row">
+            <input type="search" class="sh-input" name="q" maxlength="120" value="{{ $filters['search'] ?? '' }}"
+                aria-label="{{ __('admin_song.search_label') }}" placeholder="{{ __('admin_song.search_label') }}">
+            <button type="submit" class="sh-btn sh-btn--sm sh-btn--primary">{{ __('admin_song.search') }}</button>
             <select data-shrang-select hidden tabindex="-1" aria-hidden="true" name="sort" @if(\Illuminate\Support\Facades\Lang::hasForLocale('filters.sort', app()->getLocale())) aria-label="{{ __('filters.sort') }}" @endif class="sh-select discover-filters__select" onchange="this.form.submit()">
                 <option value="featured" {{ ($filters['sort'] ?? '') === 'featured' ? 'selected' : '' }}>{{ __('ui.discover.sort_featured') }}</option>
                 <option value="latest" {{ ($filters['sort'] ?? '') === 'latest' ? 'selected' : '' }}>{{ __('ui.discover.sort_latest') }}</option>

@@ -155,7 +155,7 @@ final class ClipFileExpiryTest extends TestCase
             }
         }
         ClipFeature::create(['clip_id' => $discoverSong->id, 'featured_by' => $admin->id, 'featured_at' => now()]);
-        $homepage->save($homepage::WORLD, $homepageHero->id, [$homepageSong->id], $admin->id);
+        $homepage->save($homepage::ENGLISH, $homepageHero->id, [$homepageSong->id], $admin->id);
 
         $this->travel(4)->days();
         $runner = app(ClipExpiryRunner::class);
@@ -171,11 +171,11 @@ final class ClipFileExpiryTest extends TestCase
         $this->get(route('studio.show', $homepageSong))->assertOk()
             ->assertSee('Listeners can play it on the homepage')->assertSee('Kept safe for as long as it is featured.');
 
-        $homepage->save($homepage::WORLD, $homepageHero->id, [$homepageSong->id, $discoverSong->id], $admin->id);
+        $homepage->save($homepage::ENGLISH, $homepageHero->id, [$homepageSong->id, $discoverSong->id], $admin->id);
         $this->delete(route('admin.discover.unfeature', $discoverSong))->assertRedirect();
         $this->assertContains($discoverSong->id, $retention->featuredIds());
         Clip::whereKey(array_keys($files))->update(['file_retention_exempt' => false]);
-        $homepage->save($homepage::WORLD, null, [], $admin->id);
+        $homepage->save($homepage::ENGLISH, null, [], $admin->id);
         foreach ([$discoverSong, $homepageSong, $homepageHero] as $clip) {
             $this->assertSame(now()->addDays(30)->toDateTimeString(), $retention->availableUntil($clip->fresh(), ...$retention->view())->toDateTimeString());
         }

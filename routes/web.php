@@ -148,6 +148,7 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/studio/{clip}', [ClipController::class, 'show'])->name('studio.show');
     Route::post('/studio/{clip}/reuse-lyrics', [ClipController::class, 'reuseLyrics'])->name('studio.reuse-lyrics');
     Route::patch('/studio/{clip}/feature-permission', [ClipController::class, 'featurePermission'])->name('studio.feature-permission');
+    Route::patch('/studio/{clip}/admin-song-visibility', [ClipController::class, 'changeAdminSongVisibility'])->name('studio.admin-song-visibility');
     Route::patch('/studio/{clip}/rename', [ClipController::class, 'rename'])->name('studio.rename');
     Route::post('/studio/{clip}/audio/regenerate', [AudioController::class, 'regenerate'])->middleware(['verified.generation', \App\Http\Middleware\RequireCurrentLegalAcceptance::class])->middleware(\App\Http\Middleware\RequireClipFilesAvailable::class)->name('studio.audio.regenerate');
     Route::delete('/studio/{clip}', [ClipController::class, 'destroy'])->name('studio.delete');

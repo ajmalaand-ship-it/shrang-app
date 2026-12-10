@@ -211,6 +211,46 @@ class PricingTest extends TestCase
         $this->travelBack();
     }
 
+    public function test_configured_reel_cap_is_public_and_admins_can_submit_above_it(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin', 'is_active' => true]);
+        $this->actingAs($admin)->get(route('admin.settings.index'))->assertOk()
+            ->assertSee('Reels per day (normal users)')
+            ->assertSee('name="key" value="reel_daily_limit"', false);
+        $this->post(route('admin.settings.update'), ['key' => 'reel_daily_limit', 'value' => 2])
+            ->assertSessionHasNoErrors()->assertRedirect();
+        $this->assertDatabaseHas('admin_settings', ['key' => 'reel_daily_limit', 'value' => '2']);
+        DB::table('reel_daily_usage')->insert(['user_id' => $admin->id, 'utc_day' => now('UTC')->toDateString(), 'used' => 10]);
+        for ($i = 0; $i < 2; $i++) {
+            $clip = $this->ready($admin);
+            $this->get(route('studio.show', $clip))->assertOk()->assertSee('No daily reel limit')->assertDontSee('2 reels per day');
+            $this->responseJob($this->post(route('studio.reel', $clip), ['submission_token' => (string) Str::uuid()]));
+        }
+        $this->assertSame(10, app(ReelDailyLimit::class)->used($admin->id));
+
+        foreach (array_keys(config('interface.locales')) as $locale) {
+            if ($locale !== 'en') {
+                $this->patch('/admin/languages/'.$locale, ['enabled' => 1])->assertRedirect();
+            }
+            app()->setLocale($locale);
+            $label = \App\Services\ArabicCount::label('ui.pricing_live.daily', ['limit' => 2]);
+            $this->assertNotSame('ui.pricing_live.daily', $label);
+            $this->get(($locale === 'en' ? '' : '/'.$locale).'/pricing')->assertOk()->assertSee($label);
+        }
+
+        app()->setLocale('en');
+        $normal = $this->owner(0);
+        $this->actingAs($normal);
+        for ($i = 0; $i < 2; $i++) {
+            $this->responseJob($this->post(route('studio.reel', $this->ready($normal)), ['submission_token' => (string) Str::uuid()]));
+        }
+        $this->post(route('studio.reel', $this->ready($normal)), ['submission_token' => (string) Str::uuid()])
+            ->assertSessionHasErrors(['reel' => "You've made 2 reels today. You can make more tomorrow."]);
+        $this->assertSame(2, app(ReelDailyLimit::class)->used($normal->id));
+        Bus::assertDispatchedTimes(GenerateReelJob::class, 4);
+        Http::assertNothingSent();
+    }
+
     public function test_pricing_admin_edit_is_audited_and_package_math_is_live_on_all_cards(): void
     {
         foreach ([50 => 299, 150 => 799, 400 => 1799, 1000 => 3999] as $credits => $cents) {

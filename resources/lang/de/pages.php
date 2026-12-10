@@ -3,11 +3,11 @@
 return [
     'studio_help' => [
         'downloading-your-song' => 'Öffne deinen Song unter „Meine Clips“. Wähle im Studio **Song herunterladen (MP3)** oder **Video herunterladen (MP4)**. Reels werden als MP4-Videos heruntergeladen. Im Studio siehst du, wie lange deine Dateien verfügbar sind. Lade herunter, was du behalten willst.',
-        'making-a-reel' => 'Öffne deinen Song unter „Meine Clips“ und wähle im Studio **Reel erstellen**. Wähle eine Vorlage oder öffne **Eigenes Video verwenden**. Reels sind Videos im Hochformat. Du kannst bis zu {{reels_per_day}} am Tag erstellen. Für Songs ohne Gesang eignen sich „Drehende Schallplatte“ und „Läuft gerade“.
+        'making-a-reel' => 'Öffne deinen Song unter „Meine Clips“ und wähle im Studio **Reel erstellen**. Wähle eine Vorlage oder öffne **Eigenes Video verwenden**. Reels sind Videos im Hochformat. Du kannst bis zu {{reels_per_day}} am Tag erstellen. Für Songs ohne Gesang eignen sich „Drehende Schallplatte“ und „Läuft gerade“. Fotovorlagen verwenden das Cover deines Songs, auch wenn du dafür ein eigenes Foto hochgeladen hast. Du kannst am Anfang bis zu 2 Zeilen mit je 60 Zeichen hinzufügen.
 
 Wähle **Neuer Reel-Stil**, um eine andere Vorlage oder ein neues Cover zu nutzen. Wenn das Reel fertig ist, spielt das Studio das Reel ab. Du kannst den Song auch umbenennen oder den Songtext kopieren. Wenn der Song schon ein Reel hat oder gerade eins entsteht, kannst du keine neue Version des Songs erstellen.
 
-Reels aus kostenlosen Konten zeigen den Hinweis „Made with shrang.com“. Nach einem Kauf kannst du ein Reel ohne Hinweis wählen oder deinen eigenen Namen anzeigen.',
+Reels von kostenlosen Konten zeigen ein kleines shrang.com-Zeichen und nach der Musik eine kurze Endkarte. Nach einem Kauf kannst du ein Reel ohne Hinweis wählen oder deinen eigenen Namen anzeigen.',
         'song-privacy' => 'Deine Studio-Seite öffnet sich nur über dein Konto. Alte Teillinks öffnen deinen Song nicht mehr. Lade den Song oder das Reel herunter, um die Datei zu senden. Auf unterstützten Handys kannst du auch **An eine App senden** nutzen.
 
 Wenn Shrang deinen Song unter „Entdecken“ oder auf der Startseite vorstellen darf, öffne im Studio **Weitere Optionen** und speichere deine Erlaubnis.',
@@ -142,7 +142,6 @@ Wenn sich unser Umgang mit Daten ändert, aktualisieren wir diese Erklärung und
         'welcome_writer' => 'Shrang deinen Songtext schreiben lassen',
         'welcome_background' => 'Hintergrundmusik für Videos und Podcasts erstellen',
         'welcome_reels' => 'Reels zum Teilen erstellen',
-        'welcome_languages' => 'Erstelle Musik in :count Sprachen.',
         'welcome_button' => 'Erstelle deinen ersten Song',
         'welcome_reply' => 'Hast du Fragen? Antworte einfach auf diese E-Mail.',
         'verify_subject' => 'Bestätige deine E-Mail-Adresse für Shrang',
@@ -180,7 +179,7 @@ Wenn sich unser Umgang mit Daten ändert, aktualisieren wir diese Erklärung und
         'about_does' => 'Was Shrang macht',
         'about_does_body' => 'Füge ein Gedicht oder einen Songtext ein. Oder beschreibe eine Idee und lass Shrang den Songtext schreiben. Wähle einen Musikstil und eine Stimme. In 1–2 Minuten hast du einen fertigen Song mit Cover und kurze Reels zum Teilen. Du brauchst weder ein Tonstudio noch Instrumente oder musikalische Vorkenntnisse.',
         'about_languages' => 'Für viele Sprachen gemacht',
-        'about_languages_body' => 'Shrang erstellt Songs in :count Sprachen, darunter Paschtu, Dari, Urdu, Arabisch, Englisch, Spanisch, Französisch, Hindi, Japanisch und Koreanisch. Manche dieser Sprachen kommen in Musikprogrammen kaum vor. Deshalb entwickeln wir eigene Werkzeuge für die Aussprache und verbessern sie Wort für Wort, damit dein Song nach deiner Sprache klingt.',
+        'about_languages_body' => 'Mach einen Song in der Sprache, in der du schreibst, etwa Paschtu, Dari, Urdu, Arabisch, Englisch, Spanisch, Französisch, Hindi, Japanisch oder Koreanisch. Manche dieser Sprachen kommen in Musikprogrammen kaum vor. Deshalb entwickeln wir eigene Werkzeuge für die Aussprache und verbessern sie Wort für Wort, damit dein Song nach deiner Sprache klingt.',
         'about_name' => 'Der Name',
         'about_name_body' => 'Shrang ist ein Wort aus dem Paschtu für einen hellen, fröhlichen Klang: das Klingeln von Armreifen am Handgelenk oder das Klingen von Fußkettchen beim Tanzen. Es ist die Musik kleiner Dinge, die sich berühren. Ein Klang, den man einfach gern hört. So soll sich jeder Song anfühlen, der mit Shrang entsteht.',
         'about_belief' => 'Was uns wichtig ist',
@@ -244,21 +243,21 @@ Wenn sich unser Umgang mit Daten ändert, aktualisieren wir diese Erklärung und
         'support' => 'Support',
     ],
     'home' => [
-        'hero_sub' => 'Füge ein Gedicht ein, schreib deinen eigenen Songtext oder lass Shrang für dich schreiben. In wenigen Minuten hast du einen fertigen Song mit Cover und einem Reel zum Teilen – in :count Sprachen.',
+        'hero_sub' => 'Füge ein Gedicht oder einen Songtext ein oder lass Shrang den Text schreiben. Du bekommst einen Song mit Cover und einem Reel zum Posten.',
         'step1_text' => 'Füge ein Gedicht oder einen Songtext ein. Oder beschreibe eine Idee, aus der Shrang einen Songtext für dich schreibt.',
         'step2_text' => 'Wähle einen Musikstil und eine Stimme. Shrang komponiert die Musik und singt deine Worte.',
         'step3_text' => 'Lade deinen Song, das Cover und ein Reel im Hochformat für Instagram, TikTok oder YouTube Shorts herunter.',
         'pricing_sub' => 'Neue Konten können :bonus kostenlose Credits bekommen. Kaufe nur nach Bedarf. Kein Abo, keine Verpflichtung.',
         'hero_eyebrow' => 'KI-Musikstudio für alle',
-        'hero_listen' => 'Hör dir an, was Shrang macht',
+        'hero_listen' => 'Beispiele anhören',
         'hero_promise' => ':bonus kostenlose Credits · Kein Abo · Deine Songs bleiben privat',
-        'more_languages' => '+ :count weitere',
+        'more_languages' => 'Weitere Sprachen',
         'reel_sound' => 'Ton des Reels',
         'examples_empty' => 'Unter „Entdecken“ findest du öffentliche Songs und Reels.',
         'langs_tagline' => 'Schreib in der Sprache, in der du denkst. Shrang singt deine Worte.',
         'pricing_song_note' => 'Ein Song mit 60 Sekunden und Cover kostet :credits Credits',
         'footer_tagline' => 'Mach aus deinen Worten Songs in deiner Sprache.',
-        'hero_headline' => 'Aus deinen Worten wird ein Song.',
+        'hero_headline' => 'Mach aus deinen Worten Songs.',
         'create_song_cta' => 'Song erstellen',
         'hero_my_clips' => 'Meine Clips',
         'hero_login_prompt' => 'Du hast schon ein Konto?',
@@ -269,7 +268,7 @@ Wenn sich unser Umgang mit Daten ändert, aktualisieren wir diese Erklärung und
         'step2_title' => 'Wähle deinen Klang',
         'step3_title' => 'Teile deinen Song überall',
         'how_learn_more' => 'So funktioniert Shrang →',
-        'langs_title' => 'Erstelle Songs in :count Sprachen',
+        'langs_title' => 'Wähle die Sprache deines Songs',
         'pricing_title' => 'Einfache Preise ohne Abo',
         'free_badge' => 'Kostenlos starten',
         'free_credits' => ':bonus Credits',

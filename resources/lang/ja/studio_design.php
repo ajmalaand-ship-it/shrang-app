@@ -11,7 +11,7 @@ return [
     'homepage' => 'ホームページで聴けます',
     'kept' => '掲載中はファイルが保存されます。',
     'ready_to_post' => '投稿の準備',
-    'caption' => '私の詩が曲になりました。Shrangで作成 · shrang.com',
+    'caption' => 'Shrangで作った新しい曲 · shrang.com',
     'vertical' => '縦長 9:16',
     'fits' => 'リール、TikTok、ショートに対応',
     'copy_caption' => '投稿文をコピー',

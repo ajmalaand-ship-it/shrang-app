@@ -97,8 +97,12 @@ class ReelController extends Controller
 
         $watermark = app(ReelWatermark::class);
         $selection = $watermark->submitted($request);
+        $fields = \App\Services\Reels\ReelHeader::FIELDS;
+        $opening = $request->validate(array_fill_keys($fields, ['nullable', 'string', 'max:60']), [],
+            array_combine($fields, array_map(fn (string $field) => __('reel_photo.'.$field), $fields)));
+        $interfaceLocale = $request->attributes->get('reel_interface_locale', app()->getLocale());
         // Create generation job record
-        $genJob = \Illuminate\Support\Facades\DB::transaction(function () use ($request, $template, $source, $selection, $clip) {
+        $genJob = \Illuminate\Support\Facades\DB::transaction(function () use ($request, $template, $source, $selection, $opening, $interfaceLocale, $clip) {
             \App\Services\AccountWriteGuard::lock((string) $request->user()->id);
             $audioJob = $clip->generationJobs()->whereIn('job_class', [\App\Jobs\GenerateSongJob::class, \App\Jobs\GenerateBedMusicJob::class])
                 ->whereIn('status', ['pending', 'running'])->latest()->first();
@@ -107,7 +111,7 @@ class ReelController extends Controller
             }
 
             return app(PaidSubmissionService::class)->claim(
-                $request, ['template' => $template, 'source' => $source, ...$selection], GenerateReelJob::class, $clip, [GenerateReelJob::class],
+                $request, ['template' => $template, 'source' => $source, ...$selection, ...$opening, 'interface_locale' => $interfaceLocale], GenerateReelJob::class, $clip, [GenerateReelJob::class],
             );
         });
         if (! $genJob->wasRecentlyCreated) {

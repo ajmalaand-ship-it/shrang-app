@@ -110,9 +110,9 @@ BODY],
 A cover is included when you create a song. If the included cover could not be made, the song stays available. Open it in **Studio** and choose **New cover** to try the included cover again for free. If you already have a cover and want a different one, **New cover** costs {{new_cover}} credits. Choose **Use new cover** or **Keep old cover**.
 BODY],
         [5, 'making-a-reel', 'Making a reel', false, <<<'BODY'
-Reels are short vertical videos of your song, ready for Instagram, TikTok and YouTube Shorts. Open the song in Studio, choose Reel, and pick a template: Lyric Wave, Vinyl Spin, Now Playing, Cinematic Poster or Bold Words. Reels are free, up to {{reels_per_day}} a day. Songs without singing can use Vinyl Spin and Now Playing.
+Reels are short vertical videos of your song, ready for Instagram, TikTok and YouTube Shorts. Open the song in Studio, choose Make a reel, and pick a template such as Lyric Wave, Vinyl Spin, Now Playing, Cinematic Poster or Bold Words. Reels are free, up to {{reels_per_day}} a day. The photo styles use your song’s cover, including a photo you uploaded as the cover. Add up to 2 optional opening lines, 60 characters each.
 
-Free accounts' reels show a small "Made with shrang.com" badge. After any purchase you can choose a clean reel or show your own name instead.
+Free accounts show a small shrang.com mark and a short end card after the music. After any purchase you can choose a clean reel or show your own name instead.
 BODY],
         [6, 'signing-in', 'Signing in and passwords', false, <<<'BODY'
 You can sign in with email and password, or with Google. Forgot your password? Press "Forgot password" on the login page and follow the email. If you don't see our email, check your spam folder.

@@ -129,12 +129,12 @@ final class LyricWaveTest extends TestCase
             $renderer->render($workspace, public_path('images/default-reel-bg.png'), $audio, "$workspace/test.mp4", [
                 'title' => 'Synthetic test', 'direction' => 'rtl', 'duration' => 1, 'cues' => [$cue],
             ], 25);
-            $first = $this->orangeCenter("$workspace/lyric-2.png");
-            $second = $this->orangeCenter("$workspace/lyric-4.png");
+            $first = $this->orangeCenter("$workspace/lyric-1.png");
+            $second = $this->orangeCenter("$workspace/lyric-2.png");
             $this->assertGreaterThan($second, $first, 'The first word highlights on the right.');
-            $this->assertSame([912, 485], array_slice(getimagesize("$workspace/intro.png"), 0, 2));
-            $this->assertAssetBounds("$workspace/lyric-2.png", 0, 690, 912, 510);
-            $this->assertAssetBounds("$workspace/badge.png", 206, 1552, 548, 78);
+            $this->assertSame([1080, 1180], array_slice(getimagesize("$workspace/intro.png"), 0, 2));
+            $this->assertAssetBounds("$workspace/lyric-2.png", 0, 670, 912, 510);
+            $this->assertAssetBounds("$workspace/badge.png", 72, 300, 236, 52);
             $this->assertSame('1080x1920', trim((new Process(['/usr/bin/ffprobe', '-v', 'error', '-select_streams', 'v:0',
                 '-show_entries', 'stream=width,height', '-of', 'csv=s=x:p=0', "$workspace/test.mp4"]))->mustRun()->getOutput()));
         } finally {
@@ -142,16 +142,20 @@ final class LyricWaveTest extends TestCase
         }
     }
 
-    public function test_intro_uses_only_two_words_and_never_contains_creator_data(): void
+    public function test_intro_keeps_title_and_only_explicit_opening_lines(): void
     {
         $clip = new Clip(['title' => 'Untitled Clip', 'lyrics_input' => "[Verse]\nFirst lyric line\nNext line"]);
         $user = (new User)->forceFill(['name' => 'Display Name', 'username' => 'synthetic_handle']);
         $clip->setRelation('user', $user);
-        $this->assertSame(['title' => 'First lyric'], ReelHeader::intro($clip));
+        $this->assertSame('First lyric line', ReelHeader::intro($clip)['title']);
         $clip->title = null;
-        $this->assertSame(['title' => 'First lyric'], ReelHeader::intro($clip));
+        $this->assertSame('First lyric line', ReelHeader::intro($clip)['title']);
         $clip->title = 'A Longer Title';
-        $this->assertSame(['title' => 'A Longer'], ReelHeader::intro($clip));
+        $this->assertSame('A Longer Title', ReelHeader::intro($clip)['title']);
+        $this->assertSame([], ReelHeader::intro($clip)['opening_lines']);
+        $this->assertSame(['Poet name', str_repeat('字', 60)], ReelHeader::intro($clip, true, [
+            'opening_line_1' => "Poet\nname", 'opening_line_2' => str_repeat('字', 61),
+        ])['opening_lines']);
         $this->assertSame('A Longer Title', ReelHeader::title($clip));
     }
 
@@ -210,6 +214,41 @@ final class LyricWaveTest extends TestCase
             $timing->resolve($clip->fresh(), 'new-audio-asset', $job->id, $audio, $workspace, 1);
             $this->assertDatabaseHas('ai_usage_logs', ['generation_job_id' => $job->id,
                 'status' => 'error', 'error_code' => 'provider_rate_limited', 'provider_cost_usd' => null]);
+        } finally {
+            File::deleteDirectory($workspace);
+        }
+    }
+
+    public function test_photo_timing_uses_the_same_local_aligner_without_http(): void
+    {
+        $this->rebuildIsolatedMediaSchema();
+        Http::fake();
+        $owner = User::factory()->create();
+        $clip = Clip::create(['user_id' => $owner->id, 'title' => 'Synthetic song',
+            'lyrics_input' => "Known words\nNext line", 'language' => 'ps', 'script_direction' => 'rtl',
+            'status' => 'ready', 'visibility' => 'private', 'slug' => (string) Str::uuid()]);
+        $job = GenerationJob::create(['clip_id' => $clip->id, 'user_id' => $owner->id,
+            'job_class' => GenerateReelJob::class, 'status' => 'running']);
+        $workspace = sys_get_temp_dir().'/photo-timing-'.bin2hex(random_bytes(8));
+        mkdir($workspace, 0700);
+        try {
+            $audio = $workspace.'/test.wav';
+            (new Process(['/usr/bin/ffmpeg', '-v', 'error', '-f', 'lavfi', '-i', 'sine=d=3', $audio]))->mustRun();
+            LocalProcess::fake(function () use ($workspace) {
+                file_put_contents($workspace.'/mms-output.json', json_encode([
+                    ['line_id' => 1, 'start' => .31, 'end' => .93],
+                    ['line_id' => 2, 'start' => 1.76, 'end' => 2.5],
+                ], JSON_THROW_ON_ERROR));
+
+                return LocalProcess::result();
+            });
+            $timing = app(ClipLyricTiming::class);
+            $first = $timing->resolve($clip, 'asset', $job->id, $audio, $workspace, 3, allowProvider: false);
+            $second = $timing->resolve($clip, 'asset', $job->id, $audio, $workspace, 3, allowProvider: false);
+            $this->assertSame([.31, 1.76], array_column($first, 'start'));
+            $this->assertSame($first, $second);
+            LocalProcess::assertRanTimes(fn () => true, 1);
+            Http::assertNothingSent();
         } finally {
             File::deleteDirectory($workspace);
         }

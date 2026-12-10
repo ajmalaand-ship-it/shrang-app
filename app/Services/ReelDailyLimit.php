@@ -2,13 +2,18 @@
 
 namespace App\Services;
 
+use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 final class ReelDailyLimit
 {
-    public function limit(): int
+    public function forUser(User $user): ?int
     {
+        if ($user->isAdmin()) {
+            return null;
+        }
+
         return max(0, (int) app(AdminSettingsService::class)->get('reel_daily_limit', PricingService::DEFAULTS['reel_daily_limit']));
     }
 
@@ -18,13 +23,18 @@ final class ReelDailyLimit
     }
 
     /** Called only inside the submission transaction while holding the user's row lock. */
-    public function consume(string $userId): void
+    public function consume(User $user): void
     {
         if (DB::transactionLevel() === 0) {
             throw new \LogicException('Quota requires submission transaction');
         }
+        $limit = $this->forUser($user);
+        if ($limit === null) {
+            return;
+        }
+
+        $userId = (string) $user->getKey();
         $day = now('UTC')->toDateString();
-        $limit = $this->limit();
         $row = DB::table('reel_daily_usage')->where('user_id', $userId)->where('utc_day', $day)->lockForUpdate()->first();
         if ((int) ($row->used ?? 0) >= $limit) {
             throw ValidationException::withMessages(['reel' => \App\Services\ArabicCount::label('ui.pricing_live.reel_limit', ['limit' => $limit])]);

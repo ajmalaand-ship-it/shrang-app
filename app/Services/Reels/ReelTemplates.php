@@ -16,6 +16,12 @@ final class ReelTemplates
         'bold_words' => 'Bold Words',
     ];
 
+    public const PHOTO = [
+        'light_leaks' => 'Light Leaks',
+        'floating_sparks' => 'Floating Sparks',
+        'photo_card' => 'Photo Card',
+    ];
+
     public static function hasLyrics(Clip $clip, MediaAsset $audio): bool
     {
         return $audio->type === 'song_audio' && LyricTiming::lines(ClipLyricTiming::lyrics($clip)) !== [];
@@ -36,7 +42,7 @@ final class ReelTemplates
 
         return array_filter(self::LYRICS, fn (string $template) =>
             ($hasLyrics || self::supportsWithoutLyrics($template)) && $settings->reelTemplateEnabled($template),
-            ARRAY_FILTER_USE_KEY);
+            ARRAY_FILTER_USE_KEY) + self::PHOTO;
     }
 
     public static function setting(string $template): string

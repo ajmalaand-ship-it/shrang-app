@@ -11,7 +11,7 @@ return [
     'homepage' => 'Auf der Startseite können andere den Song anhören',
     'kept' => 'Die Dateien bleiben gespeichert, solange der Song vorgestellt wird.',
     'ready_to_post' => 'Bereit zum Posten',
-    'caption' => 'Aus meinem Gedicht ist ein Song geworden. Erstellt mit Shrang · shrang.com',
+    'caption' => 'Ein neuer Song, erstellt mit Shrang · shrang.com',
     'vertical' => 'Hochformat 9:16',
     'fits' => 'Für Reels, TikTok und Shorts',
     'copy_caption' => 'Begleittext kopieren',

@@ -100,15 +100,15 @@ final class LegalLaunchTest extends TestCase
             'is_primary' => true, 'lifecycle_status' => 'ready',
         ]);
         $save = route('admin.discover.homepage');
-        $this->postJson($save, ['scope' => 'world', 'songs' => [$public->id]])
+        $this->postJson($save, ['scope' => 'en', 'songs' => [$public->id]])
             ->assertUnprocessable()->assertJsonValidationErrors('songs');
 
         $this->actingAs($owner)->patch(route('studio.feature-permission', $public), ['allow_shrang_feature' => 1])
             ->assertRedirect();
         $this->actingAs($admin)->post(route('admin.discover.feature', $public))->assertRedirect();
         $this->assertDatabaseHas('clip_features', ['clip_id' => $public->id]);
-        $this->post($save, ['scope' => 'world', 'songs' => [$public->id]])->assertRedirect();
-        $this->assertSame([$public->id], app(\App\Services\HomepageContent::class)->selection('world')['songs']);
+        $this->post($save, ['scope' => 'en', 'songs' => [$public->id]])->assertRedirect();
+        $this->assertSame([$public->id], app(\App\Services\HomepageContent::class)->selection('en')['songs']);
     }
 
     private function clip(User $user, string $visibility): Clip

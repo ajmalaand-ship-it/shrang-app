@@ -63,7 +63,7 @@ class PublicLyricsPrivacyTest extends TestCase
             ->assertSee('<meta property="og:title" content="'.self::FIRST_LINE.' — Shrang">', false)
             ->assertSee('<meta name="twitter:title" content="'.self::FIRST_LINE.' — Shrang">', false);
         $this->assertHiddenBody($response->getContent());
-        $response->assertSee('<h1 class="player-info-head__title" dir="auto">'.self::FIRST_LINE.'</h1>', false);
+        $response->assertSee('<h1 class="studio-hero__title sh-song-text" lang="en" dir="auto">'.self::FIRST_LINE.'</h1>', false);
         $this->assertSame(self::FIRST_LINE, $clip->display_title);
         $this->assertSame(self::FIRST_LINE, $clip->fresh()->public_display_title);
         $this->assertSame('', $clip->fresh()->title);

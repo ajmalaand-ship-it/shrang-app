@@ -74,7 +74,7 @@ return [
         'credit_cost_bed' => 'Hintergrundmusik',
         'credit_cost_cover_new' => 'Neues Cover',
         'credit_cost_reel' => 'Reel',
-        'reel_daily_limit' => 'Reels pro Konto und Tag',
+        'reel_daily_limit' => 'Reels pro Tag (reguläre Nutzer)',
         'free_tier_bonus' => 'Startbonus',
     ],
     'pricing_live' => [
@@ -86,6 +86,7 @@ return [
         'package_songs' => 'Etwa :songs Songs',
         'songs_free' => 'Songs sind gerade kostenlos',
         'daily' => ':limit Reels pro Tag',
+        'reels_unlimited' => 'Kein Tageslimit für Reels',
         'reel_limit' => 'Du hast heute :limit Reels erstellt. Morgen kannst du weitere erstellen.',
         'changed' => 'Die Preise haben sich geändert. Prüfe den aktuellen Preis und versuche es erneut.',
         'unavailable' => 'Der Preis ließ sich nicht aktualisieren. Versuche es erneut.',
@@ -275,7 +276,6 @@ return [
     ],
     'home' => [
         'brand' => 'Shrang',
-        'world_page' => 'Internationale Startseite',
         'featured_admin' => 'Highlights auf der Startseite',
         'featured_scope' => 'Startseite',
         'featured_search' => 'Öffentliche Clips suchen',
@@ -617,7 +617,7 @@ return [
         'copy' => 'Kopieren',
         'show_embed' => 'Einbettungscode anzeigen',
         'made_with' => 'Erstellt mit',
-        'create_own_heading' => 'Eigenen Song erstellen',
+        'create_own_heading' => 'Mach aus deinen eigenen Worten einen Song',
         'create_own_sub' => 'Mach aus deinem Gedicht oder Songtext Musik und ein Reel zum Teilen.',
         'start_creating' => 'Song erstellen',
         'lyrics_heading' => 'Songtext',

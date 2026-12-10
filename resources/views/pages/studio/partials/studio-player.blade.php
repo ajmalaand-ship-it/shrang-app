@@ -6,7 +6,11 @@
             @include('pages.studio.partials.media-controls', ['mediaId' => 'studioReelVideo', 'isReel' => true, 'studioIcons' => true])
         </div>
     @else
-        @include('pages.studio.partials.cover-art')
+        @if($publicPlayer ?? false)
+            <img class="song-studio-public-cover" src="{{ $coverUrl ?: asset('images/default-reel-bg.png') }}" alt="">
+        @else
+            @include('pages.studio.partials.cover-art')
+        @endif
         @if($audioUrl)
             <audio id="studioAudio" src="{{ $audioUrl }}" preload="metadata"></audio>
             @include('pages.studio.partials.media-controls', ['mediaId' => 'studioAudio', 'studioIcons' => true])

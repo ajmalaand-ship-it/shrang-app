@@ -22,8 +22,8 @@ final class DiscoverController extends Controller
 {
     public function index(Request $request, DiscoverService $discover, HomepageContent $homepage, LanguageService $languages, ShowcaseSearch $search)
     {
-        $scopes = [HomepageContent::WORLD => __('ui.home.world_page')]
-            + array_map(fn ($language) => $language['english'], $languages->generationLanguages());
+        $labels = array_map(fn ($language) => $language['english'], $languages->generationLanguages());
+        $scopes = [HomepageContent::ENGLISH => $labels[HomepageContent::ENGLISH]] + $labels;
         $filters = $request->validate([
             'tab' => ['nullable', Rule::in(['discover', 'homepage'])],
             'homepage' => ['nullable', Rule::in(array_keys($scopes))],
@@ -32,7 +32,7 @@ final class DiscoverController extends Controller
             'search' => ['nullable', 'string', 'max:100'],
         ]);
         $tab = $filters['tab'] ?? ($request->has('homepage') ? 'homepage' : 'discover');
-        $scope = $filters['homepage'] ?? HomepageContent::WORLD;
+        $scope = $filters['homepage'] ?? HomepageContent::ENGLISH;
         $source = $filters['source'] ?? 'shrang';
         $picker = Clip::query()->showcaseSongs();
         if ($tab === 'homepage') {
@@ -59,19 +59,18 @@ final class DiscoverController extends Controller
         $selection = $homepage->selection($scope);
         $slots = $tab === 'homepage' ? $homepage->songs($homepage->eligible($scope))
             ->whereKey(array_values(array_filter([$selection['hero'], ...$selection['songs']])))->get()->keyBy('id') : collect();
-        if ($selection['hero'] && ! $homepage->withReel($homepage->eligible($scope))->whereKey($selection['hero'])->exists()) {
-            $selection['hero'] = null;
-        }
+        $heroUnavailable = $tab === 'homepage' && $selection['hero'] !== null
+            && ! $homepage->withReel($homepage->eligible($scope))->whereKey($selection['hero'])->exists();
 
         return view('pages.admin.discover.index', compact(
-            'available', 'counts', 'featured', 'scope', 'scopes', 'selection', 'slots', 'source', 'tab', 'filters'
+            'available', 'counts', 'featured', 'scope', 'scopes', 'selection', 'slots', 'heroUnavailable', 'source', 'tab', 'filters'
         ));
     }
 
     public function saveHomepage(Request $request, HomepageContent $homepage)
     {
         $data = $request->validate([
-            'scope' => ['required', Rule::in([HomepageContent::WORLD, ...LanguageService::GENERATION])],
+            'scope' => ['required', Rule::in(LanguageService::GENERATION)],
             'hero' => ['nullable', 'uuid'],
             'songs' => ['nullable', 'array', 'list', 'max:'.HomepageContent::EXAMPLE_LIMIT],
             'songs.*' => ['nullable', 'uuid', 'distinct'],
@@ -84,7 +83,8 @@ final class DiscoverController extends Controller
         $songs = $lastFilled === null ? [] : array_slice($songs, 0, $lastFilled + 1);
         $ids = array_values(array_filter($songs));
         $eligible = $homepage->songs($homepage->eligible($scope, includePrivate: true));
-        if ($hero !== null && ! $homepage->withReel(clone $eligible)->whereKey($hero)->exists()) {
+        if ($hero !== null && $hero !== $homepage->selection($scope)['hero']
+            && ! $homepage->withReel(clone $eligible)->whereKey($hero)->exists()) {
             throw ValidationException::withMessages(['hero' => __('ui.home.invalid_hero')]);
         }
         if ((clone $eligible)->whereKey($ids)->count() !== count($ids)) {

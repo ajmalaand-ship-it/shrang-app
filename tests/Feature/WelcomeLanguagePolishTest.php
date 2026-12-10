@@ -169,13 +169,14 @@ final class WelcomeLanguagePolishTest extends TestCase
         $this->assertSame($hint, $xpath->evaluate('string(//*[@data-length-description="60"])'));
     }
 
-    public function test_email_and_create_use_same_thirteen_languages_and_native_names_have_their_own_direction(): void
+    public function test_welcome_email_uses_words_first_copy_and_create_lists_every_language_with_its_own_direction(): void
     {
         $languages = app(LanguageService::class)->generationLanguages();
         $this->assertCount(13, $languages);
         $this->assertArrayNotHasKey('fa', $languages);
         $html = (new WelcomeMail($this->pending(), 0))->render();
-        $this->assertStringContainsString('Create in '.count($languages).' languages.', $html);
+        $this->assertStringContainsString('Turn your poem or lyrics into a song', $html);
+        $this->assertStringNotContainsString(count($languages).' languages', $html);
         $user = User::factory()->create(['is_active' => true, 'credit_balance' => 100, 'role' => 'admin']);
         $response = $this->actingAs($user)->get(route('create'))->assertOk();
         $dom = new \DOMDocument(); @$dom->loadHTML($response->getContent()); $xpath = new \DOMXPath($dom);

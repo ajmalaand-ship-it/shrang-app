@@ -36,5 +36,6 @@ return [
     'slot' => 'Song :number',
     'slot_hint' => 'Wähle einen Platz und dann einen Song. Für den Hauptplatz brauchst du ein Reel.',
     'place' => 'Auf den gewählten Platz setzen',
-    'fallback' => 'Aus „Entdecken“',
+    'fallback' => 'Wird automatisch gefüllt',
+    'hero_unavailable' => 'Für den ausgewählten Titel ist kein Reel verfügbar. Erstelle ein Reel für diesen Song oder wähle einen anderen Titel.',
 ];

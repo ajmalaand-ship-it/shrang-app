@@ -246,7 +246,13 @@ class GenerateSongJob implements ShouldQueue
                     'provider' => $result['provider'] ?? 'lyria',
                     'duration_seconds' => $result['duration_seconds'] ?? null,
                 ]]);
-                $clipUpdate = ['status' => 'ready'];
+                $publication = app(\App\Services\AdminSongPublication::class)->newSongUpdates(
+                    $clip, $job, (bool) ($this->params['is_regeneration'] ?? false),
+                );
+                $clipUpdate = ['status' => 'ready', ...$publication];
+                if ($publication) {
+                    \Illuminate\Support\Facades\DB::afterCommit(fn () => app(\App\Services\FileRetention::class)->syncExemptions());
+                }
                 $clipMetadata = $clip->ai_metadata ?? [];
                 if ($selection !== null || isset($retry['lines'])) {
                     $clipMetadata['shortened_song'] = ['lyrics' => $providerParams['lyrics']];

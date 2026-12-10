@@ -66,13 +66,15 @@ return [
 
     'pricing_labels'=>[
         'credit_cost_song_30'=>'Song — 30 seconds','credit_cost_song_60'=>'Song — 60 seconds','credit_cost_song_180'=>'Song — 3 minutes',
-        'credit_cost_bed'=>'Background music','credit_cost_cover_new'=>'New cover','credit_cost_reel'=>'Reel','reel_daily_limit'=>'Reels per user per day','free_tier_bonus'=>'Signup bonus',
+        'credit_cost_bed'=>'Background music','credit_cost_cover_new'=>'New cover','credit_cost_reel'=>'Reel','reel_daily_limit'=>'Reels per day (normal users)','free_tier_bonus'=>'Signup bonus',
     ],
     'pricing_live'=>[
         'heading'=>'Pricing','saved'=>'Pricing updated. Existing reservations keep their original price.',
         'credits'=>':credits credits','free'=>'Free','included'=>'Cover included',
         'package_songs'=>'≈ :songs songs','songs_free'=>'Songs are currently free',
-        'daily'=>':limit reels per day','reel_limit'=>"You've made :limit reels today. You can make more tomorrow.",
+        'daily'=>':limit reels per day',
+        'reels_unlimited' => 'No daily reel limit',
+        'reel_limit'=>"You've made :limit reels today. You can make more tomorrow.",
         'changed'=>'Prices changed. Please review the current price and try again.','unavailable'=>'We could not refresh the price. Please try again.',
         'duration_unknown'=>'We could not determine this song’s length. Please try again before regenerating.',
         'confirm'=>'Change this pricing setting? Existing reservations keep their original price.',
@@ -161,7 +163,6 @@ return [
     // ─── Home / Landing ──────────────────────────────────────────────────────
     'home' => [
         'brand' => 'Shrang',
-        'world_page' => 'World page',
         'featured_admin' => 'Homepage featured content',
         'featured_scope' => 'Homepage',
         'featured_search' => 'Search public clips',
@@ -511,7 +512,7 @@ return [
         'audio_unavailable' => 'Audio not available.',
         'background_music' => 'Background music',
         'song' => 'Song',
-        'download_reel' => 'Download Reel',
+        'download_reel' => 'Download reel',
         'download_mp3' => 'Download MP3',
         'share' => 'Share',
         'whatsapp' => 'WhatsApp',
@@ -521,7 +522,7 @@ return [
         'copy' => 'Copy',
         'show_embed' => 'Show embed code',
         'made_with' => 'Made with',
-        'create_own_heading' => 'Create your own song',
+        'create_own_heading' => 'Make a song from your own words',
         'create_own_sub' => 'Turn your poem or lyrics into music and a shareable reel.',
         'start_creating' => 'Create a song',
         'lyrics_heading' => 'Lyrics',

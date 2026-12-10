@@ -74,7 +74,7 @@ final class HelpCenterTest extends TestCase
             $this->assertDoesNotMatchRegularExpression('/Lyria|Gemini|OpenAI|Google.s music/i', html_entity_decode(strip_tags($html)), $url);
         }
         $this->get('/about')->assertOk()->assertSeeText('Shrang turns your words into songs')
-            ->assertSeeText('Shrang creates songs in 13 languages')->assertSeeText('Create a song');
+            ->assertSeeText('Make a song in the language you write in')->assertSeeText('Create a song');
         $article = HelpArticle::where('slug', 'experimental-languages')->first();
         if ($article === null) {
             $article = HelpArticle::where('body', 'like', '%experimental_music_ai%')->firstOrFail();
@@ -114,7 +114,7 @@ final class HelpCenterTest extends TestCase
         \Illuminate\Support\Facades\Mail::fake();
         $user = User::factory()->create(['name' => 'Sample']);
         $messages = [
-            [new \App\Mail\WelcomeMail($user, 20), 'Welcome to Shrang', 'Create in 13 languages.'],
+            [new \App\Mail\WelcomeMail($user, 20), 'Welcome to Shrang', 'Turn your poem or lyrics into a song'],
             [(new \App\Notifications\VerifyEmail)->toMail($user), 'Confirm your email for Shrang', 'Confirm email'],
             [(new \App\Notifications\ResetPassword('synthetic'))->toMail($user), 'Reset your Shrang password', 'Reset password'],
             [(new \App\Notifications\ConfirmGoogleLogin('123456'))->toMail($user), 'Your Shrang sign-in code', 'Use this code to confirm Google sign-in:'],

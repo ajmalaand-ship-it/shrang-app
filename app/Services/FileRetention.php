@@ -46,7 +46,7 @@ final class FileRetention
 
     public function featuredIds(): Collection
     {
-        $selections = AdminSetting::where('key', 'like', 'homepage_featured_%')->pluck('value')
+        $selections = AdminSetting::whereIn('key', HomepageContent::settingKeys())->pluck('value')
             ->map(fn (string $value) => json_decode($value, true) ?: []);
         $heroIds = $selections->pluck('hero')->filter()->values();
         $songIds = $selections->flatMap(fn (array $selection) => $selection['songs'] ?? []);
@@ -55,6 +55,7 @@ final class FileRetention
         return Clip::query()->publiclyAvailable()->withFeaturePermission()
             ->whereDoesntHave('feature', fn ($feature) => $feature->where('is_blocked', true))
             ->where(fn ($query) => $query->whereHas('feature')
+                ->orWhereIn('clips.id', app(AdminSongPublication::class)->published()->select('clips.id'))
                 ->orWhere(fn ($hero) => $hero->whereIn('id', $heroIds)
                     ->whereHas('mediaAssets', fn ($assets) => $hasAsset($assets, 'reel_video')))
                 ->orWhere(fn ($song) => $song->whereIn('id', $songIds)

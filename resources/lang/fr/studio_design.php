@@ -11,7 +11,7 @@ return [
     'homepage' => 'On peut écouter cette chanson sur la page d’accueil',
     'kept' => 'Vos fichiers restent enregistrés tant que la chanson est à la une.',
     'ready_to_post' => 'Prête à publier',
-    'caption' => 'Mon poème est devenu une chanson. Créée avec Shrang · shrang.com',
+    'caption' => 'Une nouvelle chanson créée avec Shrang · shrang.com',
     'vertical' => 'Vertical 9:16',
     'fits' => 'Pour Reels, TikTok et Shorts',
     'copy_caption' => 'Copier la légende',

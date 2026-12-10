@@ -29,9 +29,11 @@ with sync_playwright() as p:
         def outbound(r):
             if r.request.url.startswith(args.origin+'/'): r.continue_();return
             host=urlsplit(r.request.url).hostname or ''
-            # Fonts and client analytics are explicitly stubbed; never sent remotely.
+            # Fonts, signup widget and client analytics stay inside the browser harness.
             if host in ['fonts.googleapis.com','fonts.gstatic.com']:
                 r.fulfill(status=200,content_type='text/css',body='');return
+            if host == 'challenges.cloudflare.com' and urlsplit(r.request.url).path == '/turnstile/v0/api.js':
+                r.fulfill(status=200, content_type='application/javascript', body='');return
             if 'posthog' in host:
                 r.fulfill(status=200,content_type='application/json',body='{}');return
             errors.append(('external','Unexpected outbound transport blocked'))
@@ -133,11 +135,11 @@ with sync_playwright() as p:
 
         def homepage_and_login():
             visit('/')
-            expect(page.get_by_role('heading', name='Turn your words into songs — in your language.')).to_be_visible()
-            expect(page.locator('.home-hero__languages a')).to_have_count(7)
+            expect(page.get_by_role('heading', name='Turn your words into songs.')).to_be_visible()
+            expect(page.locator('.home-hero__languages')).to_have_count(0)
             actions = page.locator('.home-hero__actions')
             signup = actions.get_by_role('link', name='Create a song', exact=True)
-            examples = actions.get_by_role('link', name='Hear what Shrang makes', exact=True)
+            examples = actions.get_by_role('link', name='Hear examples', exact=True)
             expect(actions.get_by_role('link')).to_have_count(2)
             expect(signup).to_have_attribute('href', re.compile(r'/register$'))
             expect(examples).to_have_attribute('href', '#examples')
@@ -153,8 +155,7 @@ with sync_playwright() as p:
             reel = page.locator('#hero-reel')
             wave = page.locator('.home-hero__waveform')
             page.wait_for_function("document.querySelector('#hero-reel')?.currentTime > 0")
-            expect(wave).to_have_class(re.compile('is-playing'))
-            expect(wave.locator('.home-hero__bar').first).to_have_css('animation-name', 'home-reel-wave')
+            expect(wave.locator('.home-hero__bar').first).to_have_css('animation-name', 'home-hero-wave')
             assert reel.evaluate('(video) => video.muted')
             sound = page.get_by_role('button', name='Reel sound')
             assert sound.bounding_box()['height'] >= 44
@@ -164,8 +165,8 @@ with sync_playwright() as p:
             page.emulate_media(reduced_motion='reduce')
             expect(wave.locator('.home-hero__bar').first).to_have_css('animation-name', 'none')
             reel.evaluate('(video) => video.pause()')
-            expect(wave).not_to_have_class(re.compile('is-playing'))
             page.emulate_media(reduced_motion='no-preference')
+            expect(wave.locator('.home-hero__bar').first).to_have_css('animation-name', 'home-hero-wave')
             examples.click()
             assert urlsplit(page.url).fragment == 'examples'
             expect(page.locator('#examples')).to_be_in_viewport()
@@ -249,7 +250,7 @@ with sync_playwright() as p:
         for page_name in ['about','terms','privacy','help']:
             item(f'{page_name} content layout and screenshot', lambda name=page_name: content_layout(name))
         assert context.request.get(args.origin+'/__smoke/legal/0').ok
-        item('login and world homepage (guest and member)', homepage_and_login)
+        item('login and English homepage (guest and member)', homepage_and_login)
         title=f'Core song {width}'
         def create_song():
             visit('/create');page.evaluate('sessionStorage.clear()');page.reload()
@@ -481,9 +482,14 @@ with sync_playwright() as p:
             page.get_by_role('button', name='Copy caption').click()
             expect(page.locator('[data-copy-caption]')).to_have_text('Copied')
             caption = page.evaluate('window.smokeClipboard.at(-1)')
-            assert caption.startswith(renamed + '\n') and 'shrang.com\n#Shrang #EnglishMusic' in caption
+            assert caption == renamed + '\nA new song made with Shrang · shrang.com\n#Shrang #EnglishMusic'
             assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
             page.evaluate("window.scrollTo({top:0, behavior:'instant'})")
+            if width == 1440:
+                player = page.locator('[data-song-player]').bounding_box()
+                identity_box = page.locator('.song-studio-identity').bounding_box()
+                assert 430 <= player['width'] <= 440 and identity_box['x'] > player['x'] + player['width']
+                assert abs(identity_box['y'] - player['y']) < 70
             page.screenshot(path=str(Path(os.environ['SHRANG_CORE_SMOKE_LOG']).parent / f'studio-without-reel-{width}.png'),full_page=True)
             page.get_by_role('button', name=re.compile('New song from these words')).click()
             expect(page.locator('[data-step="3"]')).to_be_visible()
@@ -705,6 +711,11 @@ with sync_playwright() as p:
             else:
                 page.set_viewport_size({'width': width, 'height': 1000})
                 page.evaluate("window.scrollTo({top:0, behavior:'instant'})")
+                frame = page.locator('[data-reel-frame]').bounding_box()
+                player = page.locator('[data-song-player]').bounding_box()
+                identity_box = page.locator('.song-studio-identity').bounding_box()
+                assert 460 <= player['width'] <= 480 and 460 <= frame['width'] <= 480
+                assert frame['height'] >= 800 and identity_box['x'] > frame['x'] + frame['width']
                 page.screenshot(path=str(screenshot_dir / 'studio-reel-layout-1440.png'), full_page=True)
         item('reel button → progress → ready; sole video player, seeking and fullscreen',reel)
         def featured_studio():
@@ -751,15 +762,78 @@ with sync_playwright() as p:
             expect(form.locator('[name=name]')).to_have_value(f'Core saved {width}')
             page.reload();expect(form.locator('[name=name]')).to_have_value(f'Core saved {width}')
         item('Account save + reload',account)
+        def public_player(member):
+            for locale in ['', '/ar']:
+                for reel in [True, False]:
+                    slug = 'core-smoke-homepage' if reel else 'core-smoke-public'
+                    visit(f'{locale}/player/{slug}')
+                    root = page.locator('.public-song')
+                    expect(page.locator('html')).to_have_attribute('dir', 'rtl' if locale else 'ltr')
+                    expect(root.locator('h1')).to_have_attribute('lang', 'en' if reel else 'ar')
+                    expect(root.locator('h1')).to_have_css('direction', 'ltr' if reel else 'rtl')
+                    expect(root.locator('audio')).to_have_count(0 if reel else 1)
+                    expect(root.locator('video')).to_have_count(1 if reel else 0)
+                    expect(root.locator('[data-media-tab], [data-song-edit], .studio-saving-card, [data-change-card]')).to_have_count(0)
+                    expect(root.locator('.player-lyrics-card')).to_be_visible()
+                    expect(root.locator('.studio-context__back')).to_have_attribute('href', args.origin + locale + '/discover')
+                    expect(root.locator('.player-cta a')).to_have_attribute('href', re.compile(r'/create$' if member else r'/register$'))
+                    expect(root.locator('.song-studio-actions [download]')).to_have_count(2 if reel else 1)
+                    expect(root.locator('.song-studio-actions .sh-btn--primary')).to_have_count(1 if reel else 0)
+                    expect(root.locator('.player-brand-mark')).to_be_visible()
+                    if not locale:
+                        expect(root.get_by_role('link', name='Download reel', exact=True)).to_have_count(1 if reel else 0)
+                        expect(root.get_by_role('link', name='Download MP3', exact=True)).to_be_visible()
+
+                    frame = root.locator('.song-studio-reel' if reel else '.song-studio-public-cover')
+                    expect(frame).to_be_visible()
+                    box = frame.bounding_box()
+                    details = root.locator('.public-song__details').bounding_box()
+                    assert abs(box['width'] / box['height'] - (9 / 16 if reel else 1)) < .02
+                    if width == 1440:
+                        assert 455 <= box['width'] <= 465 and abs(details['y'] - box['y']) < 5
+                        assert details['x'] < box['x'] if locale else details['x'] > box['x']
+                    else:
+                        assert box['width'] <= 390 and details['y'] > box['y'] + box['height']
+                    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+                    if not reel:
+                        assert frame.evaluate('img => img.complete && img.naturalWidth > 0')
+                    player = root.locator('video' if reel else 'audio')
+                    controls = root.locator('[data-media-controls]')
+                    expect(controls).to_have_css('direction', 'ltr')
+                    page.wait_for_function('selector => document.querySelector(selector)?.duration > 0', arg='#studioReelVideo' if reel else '#studioAudio')
+                    controls.locator('[data-play]').click()
+                    expect(controls.locator('[data-pause-icon]')).to_be_visible()
+                    assert not player.evaluate('media => media.paused')
+                    controls.locator('[data-play]').click()
+                    expect(controls.locator('[data-play-icon]')).to_be_visible()
+                    assert player.evaluate('media => media.paused')
+                    path = Path(os.environ['SHRANG_CORE_SMOKE_LOG']).parent / (
+                        f"public-player-{'member' if member else 'guest'}-{'ar' if locale else 'en'}-{'reel' if reel else 'audio'}-{width}.png"
+                    )
+                    page.screenshot(path=path, full_page=True, animations='disabled')
+            if member:
+                root.locator('.player-cta a').click()
+                page.wait_for_url(args.origin + '/create')
+            else:
+                root.locator('.player-cta a').click()
+                page.wait_for_url(re.compile(r'/register$'))
+                expect(page.locator('form input[name=email]')).to_be_visible()
+        def member_public_player():
+            visit('/__smoke/public-player/1')
+            public_player(True)
+        item('public song layout and playback, signed in, English and Arabic', member_public_player)
         def logout():
             page.locator('#sh-avatar-btn').click()
             page.locator('#sh-avatar-drop form[action$="/logout"] button[type=submit]').click()
             page.wait_for_url(args.origin+'/')
             visit('/login');expect(page.locator('input[name=email]')).to_be_visible()
         item('logout',logout)
-        def public():
-            visit('/player/core-smoke-homepage');play(page)
-        item('public player playback',public)
+        def guest_public_player():
+            try:
+                public_player(False)
+            finally:
+                visit('/__smoke/public-player/0')
+        item('public song layout and playback, signed out, English and Arabic', guest_public_player)
         item('Admin login',lambda:login(os.environ['SHRANG_SMOKE_ADMIN']))
         if width == 1440:
             visit('/admin/lyrics-writer')
@@ -817,6 +891,9 @@ with sync_playwright() as p:
             expect(picker.get_by_role('button', name='+ Add to Discover')).to_be_enabled()
 
             page.get_by_role('link', name='Homepage', exact=True).click()
+            expect(page.locator('[data-homepage-scope]')).to_have_value('en')
+            expect(page.locator('[data-homepage-scope] option[value="world"]')).to_have_count(0)
+            expect(page.locator('select[name="language"]')).to_have_value('')
             page.get_by_role('link', name=re.compile('Users who allowed')).click()
             page.get_by_role('button', name='Place in selected slot').click()
             hero = page.locator('[data-slot="hero"]')
@@ -828,9 +905,9 @@ with sync_playwright() as p:
             expect(slot).to_contain_text('Homepage smoke reel')
             page.screenshot(path=str(evidence / 'admin-showcase-homepage-1440.png'), full_page=True, animations='disabled')
             hero.get_by_role('button', name='Remove').click()
-            expect(hero).to_contain_text('From Discover')
+            expect(hero).to_contain_text('Filled automatically')
             slot.get_by_role('button', name='Remove').click()
-            expect(slot).to_contain_text('From Discover')
+            expect(slot).to_contain_text('Filled automatically')
         item('Admin clips, User songs preview and Showcase autosave', showcase)
         def pashto_admin_settings():
             visit('/admin/settings')

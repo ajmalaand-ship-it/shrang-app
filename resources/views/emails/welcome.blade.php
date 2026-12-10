@@ -14,7 +14,6 @@
 <li>{{ __('pages.mail.welcome_background') }}</li>
 <li>{{ __('pages.mail.welcome_reels') }}</li>
 </ul>
-<p style="margin:0 0 16px;line-height:1.65;">{{ \App\Services\ArabicCount::label('pages.mail.welcome_languages', ['count' => $languageCount]) }}</p>
 @endsection
 
 @section('after_action')

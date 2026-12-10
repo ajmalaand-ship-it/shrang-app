@@ -36,5 +36,6 @@ return [
     'slot' => 'Chanson :number',
     'slot_hint' => 'Sélectionnez un emplacement, puis choisissez une chanson. L’emplacement principal nécessite un reel.',
     'place' => 'Placer dans l’emplacement sélectionné',
-    'fallback' => 'Depuis Découvrir',
+    'fallback' => 'Rempli automatiquement',
+    'hero_unavailable' => 'La chanson mise en avant n’a pas de reel disponible. Créez un reel pour cette chanson ou choisissez-en une autre.',
 ];

@@ -4,11 +4,11 @@ return [
     'studio_help' => [
         'downloading-your-song' => 'Open your song from My Clips. In Studio, choose **Download song (MP3)** or **Download video (MP4)**. Reels download as MP4 videos. Studio shows how long your files are available. Download what you want to keep.',
         'making-a-reel' => <<<'TEXT'
-Open your song from My Clips and choose **Make a reel** in Studio. Pick a template or open **Use your own video**. Reels are vertical videos. You can make up to {{reels_per_day}} a day. Songs without singing can use Vinyl Spin and Now Playing.
+Open your song from My Clips and choose **Make a reel** in Studio. Pick a template or open **Use your own video**. Reels are vertical videos. You can make up to {{reels_per_day}} a day. Songs without singing can use Vinyl Spin and Now Playing. The photo styles use your song’s cover, including a photo you uploaded as the cover. Add up to 2 optional opening lines, 60 characters each.
 
 Choose **New reel style** to try another template or use a new cover. Studio plays the reel when one is ready. You can also rename the song or copy the lyrics. If you already have a reel or one is being made, you cannot make a new version of the song.
 
-Free accounts' reels show a small "Made with shrang.com" badge. After any purchase you can choose a clean reel or show your own name instead.
+Free accounts show a small shrang.com mark and a short end card after the music. After any purchase you can choose a clean reel or show your own name instead.
 TEXT,
         'song-privacy' => <<<'TEXT'
 Your Studio page opens only from your account. Older share links no longer open your song. To send a file, download the song or reel. On supported phones, you can also use **Send to an app**.
@@ -151,7 +151,6 @@ TEXT,
     'welcome_writer' => 'Let Shrang write lyrics for you',
     'welcome_background' => 'Make background music for videos and podcasts',
     'welcome_reels' => 'Create reels to share',
-    'welcome_languages' => 'Create in :count languages.',
     'welcome_button' => 'Create your first song',
     'welcome_reply' => 'Questions? Just reply to this email.',
     'verify_subject' => 'Confirm your email for Shrang',
@@ -189,7 +188,7 @@ TEXT,
     'about_does' => 'What Shrang does',
     'about_does_body' => 'Paste a poem or lyrics — or describe an idea and let Shrang write the lyrics. Choose a style and a voice, and in a minute or two you have a finished song with cover art, plus short reels to share. No studio, no instruments, no music skills needed.',
     'about_languages' => 'Made for many languages',
-    'about_languages_body' => 'Shrang creates songs in :count languages, from Pashto, Dari, Urdu and Arabic to English, Spanish, French, Hindi, Japanese and Korean. Some of these languages get little attention in music technology, so we build our own pronunciation tools and improve them word by word, so your song sounds like your language.',
+    'about_languages_body' => 'Make a song in the language you write in, whether that’s Pashto, Dari, Urdu, Arabic, English, Spanish, French, Hindi, Japanese, Korean or another supported language. Some of these languages get little attention in music technology, so we build our own pronunciation tools and improve them word by word, so your song sounds like your language.',
     'about_name' => 'The name',
     'about_name_body' => "Shrang is a Pashto word for a bright, happy sound — the ring of bangles on a wrist, the chime of anklets in a dance. It's the music of small things touching, a sound that's simply pleasant to hear. That's what we want every song made with Shrang to feel like.",
     'about_belief' => 'What we believe',
@@ -253,21 +252,21 @@ TEXT,
         'support' => 'Support',
     ],
     'home' => [
-        'hero_sub' => 'Paste a poem, write your own lyrics, or let Shrang write them for you. Get a finished song with a cover and a ready-to-post reel — in :count languages, in minutes.',
+        'hero_sub' => 'Paste a poem or lyrics, or let Shrang write them. Get a song with its cover and a reel, ready to post.',
         'step1_text' => 'Paste a poem or lyrics — or describe an idea and Shrang writes the lyrics for you.',
         'step2_text' => 'Pick a style and a voice. Shrang composes the music and sings your words.',
         'step3_text' => 'Download your song, cover and a vertical reel, ready for Instagram, TikTok and YouTube Shorts.',
         'pricing_sub' => 'New accounts can get :bonus free credits. Top up only when you need more — no subscription, no commitment.',
         'hero_eyebrow' => 'AI music studio for everyone',
-        'hero_listen' => 'Hear what Shrang makes',
+        'hero_listen' => 'Hear examples',
         'hero_promise' => ':bonus free credits · No subscription · Your songs stay private',
-        'more_languages' => '+ :count more',
+        'more_languages' => 'More languages',
         'reel_sound' => 'Reel sound',
         'examples_empty' => 'Explore Discover for public songs and reels.',
         'langs_tagline' => 'Write in the language you think in. Shrang sings it back.',
         'pricing_song_note' => 'One 60-second song with cover = :credits credits',
         'footer_tagline' => 'Turn your words into songs, in your language.',
-        'hero_headline' => 'Turn your words into songs — in your language.',
+        'hero_headline' => 'Turn your words into songs.',
         'create_song_cta' => 'Create a song',
         'hero_my_clips' => 'My Clips',
         'hero_login_prompt' => 'Already have an account?',
@@ -278,7 +277,7 @@ TEXT,
         'step2_title' => 'Choose your sound',
         'step3_title' => 'Share it everywhere',
         'how_learn_more' => 'Learn more about how Shrang works →',
-        'langs_title' => 'Create in :count languages',
+        'langs_title' => 'Choose your song language',
         'pricing_title' => 'Simple, pay-as-you-go pricing',
         'free_badge' => 'Free to Start',
         'free_credits' => ':bonus Credits',

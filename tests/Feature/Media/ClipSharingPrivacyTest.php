@@ -144,7 +144,7 @@ final class ClipSharingPrivacyTest extends TestCase
         $file = $this->asset($clip);
         $cover = $this->asset($clip, 'cover_image');
         $clip->forceFill(['visibility' => 'public', 'allow_shrang_feature' => true])->save();
-        $setting = \App\Models\AdminSetting::create(['key' => 'homepage_featured_world', 'cast' => 'json',
+        $setting = \App\Models\AdminSetting::create(['key' => 'homepage_featured_en', 'cast' => 'json',
             'value' => json_encode(['hero' => null, 'songs' => [$clip->id]])]);
         $url = route('player.show', $clip->slug);
         $this->get($url)->assertOk()->assertSee($file->delivery_url, false)->assertSee($cover->delivery_url, false)
@@ -152,9 +152,10 @@ final class ClipSharingPrivacyTest extends TestCase
         $this->get($file->delivery_url, ['Range' => 'bytes=2-8'])->assertStatus(206)
             ->assertHeader('Content-Range', 'bytes 2-8/23');
         $this->get($cover->delivery_url)->assertOk();
-        $this->assertStringContainsString($clip->slug, $this->get(route('sitemap'))->getContent());
+        $this->get($url)->assertOk()->assertHeader('X-Robots-Tag', 'noindex');
+        $this->assertStringNotContainsString($clip->slug, $this->get(route('sitemap'))->getContent());
         $setting->delete();
-        app(\App\Services\AdminSettingsService::class)->flush('homepage_featured_world');
+        app(\App\Services\AdminSettingsService::class)->flush('homepage_featured_en');
         $this->get($url)->assertNotFound();
         $this->get($file->delivery_url)->assertNotFound();
 
@@ -279,6 +280,32 @@ final class ClipSharingPrivacyTest extends TestCase
             file_put_contents($dir.'/public.html', $player->getContent());
         }
         Http::assertNothingSent();
+    }
+
+    public function test_public_player_shows_only_known_music_details_and_respects_download_permission(): void
+    {
+        [$clip, $owner] = $this->clip('public');
+        $clip->update(['allow_download' => false]);
+        $this->placeOnDiscover($clip);
+        $audio = $this->asset($clip);
+        $reel = $this->asset($clip, 'reel_video');
+        $job = GenerationJob::create([
+            'user_id' => $owner->id, 'clip_id' => $clip->id, 'job_class' => GenerateSongJob::class,
+            'status' => 'done', 'request_metadata' => ['style' => 'acoustic', 'voice' => 'duet'],
+        ]);
+        $audio->update(['generation_job_id' => $job->id, 'duration_seconds' => 90]);
+
+        $url = route('player.show', $clip->slug);
+        $this->get($url)->assertOk()->assertSee('Acoustic')->assertSee('Duet')->assertSee('1:30')
+            ->assertSee('id="studioReelVideo"', false)->assertDontSee('id="studioAudio"', false)
+            ->assertDontSee('Download reel')->assertDontSee('Download MP3');
+
+        $job->update(['request_metadata' => ['style' => 'Private customization text']]);
+        $reel->update(['is_primary' => false]);
+        $clip->update(['allow_download' => true]);
+        $this->actingAs($owner)->get($url)->assertOk()->assertSee('Download MP3')
+            ->assertDontSee('Download reel')->assertDontSee('id="studioReelVideo"', false)
+            ->assertDontSee('Private customization text')->assertDontSee('data-song-edit', false);
     }
 
     public function test_additive_migration_preserves_existing_clips_without_backfill(): void

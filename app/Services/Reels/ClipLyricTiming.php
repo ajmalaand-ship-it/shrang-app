@@ -20,7 +20,7 @@ final class ClipLyricTiming
         return (string) ($clip->ai_metadata['shortened_song']['lyrics'] ?? $clip->lyrics_input);
     }
 
-    public function resolve(Clip $clip, string $assetId, string $jobId, string $audio, string $directory, float $duration): array
+    public function resolve(Clip $clip, string $assetId, string $jobId, string $audio, string $directory, float $duration, bool $allowProvider = true): array
     {
         $lines = LyricTiming::lines(self::lyrics($clip));
         if (! $lines) {
@@ -35,14 +35,20 @@ final class ClipLyricTiming
         try {
             $cache = $clip->refresh()->ai_metadata[self::KEY] ?? [];
             $cache = ($cache['signature'] ?? null) === $signature ? $cache : ['signature' => $signature];
-            if (! isset($cache['gemini'], $cache['mms'])) {
+            if (! $allowProvider) {
+                $cues = $this->merge($lines, $cache, $duration);
+                if ($cues) {
+                    return $cues;
+                }
+            }
+            if (($allowProvider && ! isset($cache['gemini'])) || ! isset($cache['mms'])) {
                 $wave = $directory.'/align.wav';
                 $this->run(['/usr/bin/ffmpeg', '-v', 'error', '-nostdin', '-y', '-i', $audio, '-vn',
                     '-ac', '1', '-ar', '16000', '-c:a', 'pcm_s16le', $wave], 12);
             }
 
             $geminiFailure = null;
-            if (! isset($cache['gemini'])) {
+            if ($allowProvider && ! isset($cache['gemini'])) {
                 $model = (string) app(AdminSettingsService::class)->get('lyrics_model', 'gemini-flash-latest');
                 $started = hrtime(true);
                 $result = app(GeminiLyricsProvider::class)->alignKnownLyrics($wave, $lines, $model, $duration, 65);
@@ -79,8 +85,7 @@ final class ClipLyricTiming
                     $this->save($clip, $jobId, $cache);
                 }
             }
-            $cues = LyricTiming::merge($lines, $cache['gemini'] ?? [], $cache['mms'] ?? [], $duration,
-                (int) config('reels.word_lead_ms'));
+            $cues = $this->merge($lines, $cache, $duration);
             if (! $cues) {
                 throw new \RuntimeException($geminiFailure ?? 'alignment_failed');
             }
@@ -89,6 +94,12 @@ final class ClipLyricTiming
         } finally {
             $lock->release();
         }
+    }
+
+    private function merge(array $lines, array $cache, float $duration): array
+    {
+        return LyricTiming::merge($lines, $cache['gemini'] ?? [], $cache['mms'] ?? [], $duration,
+            (int) config('reels.word_lead_ms'));
     }
 
     private static function tokens(mixed $value): ?int

@@ -60,8 +60,8 @@ class ReelTemplateTest(unittest.TestCase):
                     self.assertTrue(seen)
                     for (x, y, width, height), rtl in seen:
                         self.assertTrue(rtl)
-                        self.assertGreaterEqual(top + y, 192)
-                        self.assertLessEqual(top + y + height, 1662)
+                        self.assertGreaterEqual(top + y, 269)
+                        self.assertLessEqual(top + y + height, 1248)
                         self.assertLessEqual(x + width, 912)
 
                     output = directory / "test.mp4"
@@ -69,8 +69,8 @@ class ReelTemplateTest(unittest.TestCase):
                         templates.render_template(reel, directory, default_cover, str(audio), str(output), design)
                     labels = [call.args[2] for call in drawn.call_args_list]
                     self.assertNotIn("Unexpected Creator", " ".join(labels))
-                    self.assertNotIn("درې", " ".join(labels))
-                    self.assertEqual(labels.count("پښتو سندره"), 2 if template == "now_playing" else 1)
+                    self.assertIn("درې", " ".join(labels))
+                    self.assertIn("پښتو سندره درې", labels)
                     probe = subprocess.check_output(["/usr/bin/ffprobe", "-v", "error", "-show_entries",
                                                      "stream=width,height,codec_name", "-of", "json", str(output)])
                     video, sound = json.loads(probe)["streams"]

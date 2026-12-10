@@ -11,7 +11,7 @@ return [
     'homepage' => '홈페이지에서 이 노래를 들을 수 있어요',
     'kept' => '추천에 올라 있는 동안 파일이 보관돼요.',
     'ready_to_post' => '게시 준비',
-    'caption' => '내 시가 노래가 됐어요. Shrang으로 만들었어요 · shrang.com',
+    'caption' => 'Shrang으로 만든 새 노래 · shrang.com',
     'vertical' => '세로 9:16',
     'fits' => '릴스, 틱톡, 쇼츠에 적합',
     'copy_caption' => '게시글 문구 복사',

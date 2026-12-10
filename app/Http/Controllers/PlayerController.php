@@ -2,10 +2,15 @@
 
 namespace App\Http\Controllers;
 
+use App\Jobs\GenerateSongJob;
 use App\Models\Clip;
 use App\Models\ClipLike;
+use App\Models\MediaAsset;
 use App\Services\ClipStatsService;
+use App\Services\LanguageService;
 use App\Services\MediaService;
+use App\Services\PromptService;
+use App\Services\SongVoices;
 use Illuminate\Http\Request;
 
 class PlayerController extends Controller
@@ -53,6 +58,7 @@ class PlayerController extends Controller
             ? $mediaUrl($reelAsset, true)
             : null;
 
+        $indexableAdminSong = app(\App\Services\AdminSongPublication::class)->published()->whereKey($clip->id)->exists();
         $guestToken = $this->statsService->getGuestToken($request);
         $likeCount = $clip->stat?->like_count ?? 0;
 
@@ -69,7 +75,27 @@ class PlayerController extends Controller
         // Do not use MP4 reel URL as og:image.
         $ogImageUrl = $coverUrl;
 
-        return response()->view('pages.player.show', compact(
+        $recording = $indexableAdminSong ? array_filter([
+            '@context' => 'https://schema.org',
+            '@type' => 'MusicRecording',
+            'name' => $clip->public_display_title,
+            'url' => \App\Services\InterfaceLinks::route('player.show', $clip->slug),
+            'inLanguage' => str_replace('_', '-', $clip->language),
+            'image' => $coverUrl,
+            'duration' => $audioAsset?->duration_seconds ? 'PT'.$audioAsset->duration_seconds.'S' : null,
+            'audio' => $audioUrl ? ['@type' => 'AudioObject', 'contentUrl' => $audioUrl] : null,
+        ]) : null;
+
+        $language = $clip->language === 'fa' ? 'fa_af' : $clip->language;
+        $langLabel = app(LanguageService::class)->generationLanguages()[$language]['english'] ?? strtoupper($language);
+        $seconds = (int) round($audioAsset?->duration_seconds ?? $reelAsset?->duration_seconds ?? 0);
+        $durationLabel = $seconds > 0 ? __('ui.song_studio.audio_time', [
+            'minutes' => intdiv($seconds, 60),
+            'seconds' => sprintf('%02d', $seconds % 60),
+        ]) : null;
+        [$songStyle, $songVoice] = $this->publicSongDetails($clip, $audioAsset);
+
+        $response = response()->view('pages.player.show', compact(
             'clip',
             'audioUrl',
             'coverUrl',
@@ -79,7 +105,44 @@ class PlayerController extends Controller
             'ogImageUrl',
             'liked',
             'likeCount',
-            'guestToken'
+            'guestToken',
+            'indexableAdminSong',
+            'recording',
+            'langLabel',
+            'durationLabel',
+            'songStyle',
+            'songVoice',
         ));
+
+        return $indexableAdminSong ? $response : $response->header('X-Robots-Tag', 'noindex');
+    }
+
+    private function publicSongDetails(Clip $clip, ?MediaAsset $audio): array
+    {
+        if ($audio?->type !== 'song_audio') {
+            return [null, null];
+        }
+
+        $jobs = $clip->generationJobs()->where('job_class', GenerateSongJob::class)->where('status', 'done');
+        if ($audio->generation_job_id) {
+            $jobs->whereKey($audio->generation_job_id);
+        }
+
+        $sources = $jobs->limit(2)->get(['request_metadata', 'retry_request']);
+        if ($sources->count() !== 1) {
+            return [null, null];
+        }
+
+        $source = $sources->first();
+        $style = $source->request_metadata['style'] ?? $source->retry_request['input']['style'] ?? null;
+        $voice = $source->request_metadata['voice'] ?? $source->retry_request['input']['voice'] ?? null;
+        $voice = SongVoices::normalize(is_string($voice) ? $voice : null);
+        $styleLabel = is_string($style) ? (app(PromptService::class)->getStylesForLanguage($clip->language)[$style] ?? $style) : null;
+        $styleKey = config('song-style-labels')[$styleLabel] ?? null;
+
+        return [
+            $styleKey ? __($styleKey) : null,
+            $voice !== SongVoices::DEFAULT ? __('ui.voices.options.'.$voice.'.0') : null,
+        ];
     }
 }

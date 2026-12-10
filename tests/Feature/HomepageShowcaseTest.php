@@ -1,0 +1,304 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Clip;
+use App\Models\ClipFeature;
+use App\Models\CreditPackage;
+use App\Models\User;
+use App\Services\HomepageContent;
+use App\Services\LanguageService;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Lang;
+use Tests\TestCase;
+
+final class HomepageShowcaseTest extends TestCase
+{
+    protected function setUp(): void
+    {
+        parent::setUp();
+        config(['app.key' => 'base64:'.base64_encode(str_repeat('x', 32)), 'analytics.posthog_token' => null]);
+        Http::preventStrayRequests();
+        foreach (glob(database_path('migrations/*.php')) as $path) {
+            if (basename($path) !== '2026_06_13_000000_add_uploaded_video_to_media_assets_type.php') {
+                (require $path)->up();
+            }
+        }
+    }
+
+    public function test_homepage_hero_languages_and_pricing_use_live_data(): void
+    {
+        DB::table('admin_settings')->upsert([
+            ['key' => 'free_tier_bonus', 'value' => '36', 'cast' => 'int', 'label' => 'Bonus'],
+            ['key' => 'credit_cost_song_60', 'value' => '11', 'cast' => 'int', 'label' => 'Song cost'],
+        ], ['key'], ['value']);
+        CreditPackage::create(['name' => 'Example pack', 'credits' => 57, 'price_cents' => 625, 'currency' => 'USD', 'is_active' => true]);
+
+        $this->withSession(['locale' => 'ps'])->get('/')->assertOk()
+            ->assertSee('lang="en" dir="ltr"', false)
+            ->assertSeeInOrder(['AI music studio for everyone', 'Turn your words into songs.', 'Hear examples', 'Choose your song language', 'پښتو', 'دری', 'اردو', 'العربية', 'हिन्दी', 'English'])
+            ->assertDontSee('home-hero__languages', false)
+            ->assertSee('<title>Shrang — Make a song from your words</title>', false)
+            ->assertSee('<meta name="description" content="Turn your words into a song with a cover and a reel. Paste a poem, write your lyrics, or let Shrang help you get started.">', false)
+            ->assertSee('Paste a poem or lyrics, or let Shrang write them. Get a song with its cover and a reel, ready to post.')
+            ->assertSee('Create a song')->assertSee('Hear examples')
+            ->assertSee('36 free credits · No subscription · Your songs stay private')
+            ->assertSeeInOrder(['Songs made with Shrang', 'Explore Discover →', 'From words to a finished song in three steps', 'Bring your words', 'Choose your sound', 'Share it everywhere', 'Choose your song language', 'Simple, pay-as-you-go pricing', 'Every story deserves a song.'])
+            ->assertSee('Paste a poem or lyrics — or describe an idea and Shrang writes the lyrics for you.')
+            ->assertSee('Pick a style and a voice. Shrang composes the music and sings your words.')
+            ->assertSee('Download your song, cover and a vertical reel, ready for Instagram, TikTok and YouTube Shorts.')
+            ->assertSee('Write in the language you think in. Shrang sings it back.')
+            ->assertSee('New accounts can get 36 free credits. Top up only when you need more — no subscription, no commitment.')
+            ->assertSeeInOrder(['Every story deserves a song.', 'New accounts can get 36 free credits.', 'Create a song', 'Turn your words into songs, in your language.'])
+            ->assertSee('One 60-second song with cover = 11 credits')
+            ->assertSee('Example pack')->assertSee('57 credits')->assertSee('$6.25')
+            ->assertSee('/create?lang=ur')->assertSee('/create?lang=ja')
+            ->assertDontSee('شرنګ')->assertDontSee('data-home-suggestion');
+
+        $this->mock(LanguageService::class, function ($mock): void {
+            $mock->shouldReceive('generationLanguages')->once()->andReturn([
+                'ps' => ['native' => 'پښتو', 'english' => 'Pashto'],
+                'en' => ['native' => 'English', 'english' => 'English'],
+                'ur' => ['native' => 'اردو', 'english' => 'Urdu'],
+                'de' => ['native' => 'Deutsch', 'english' => 'German'],
+            ]);
+            $mock->shouldReceive('interfaceLocales')->andReturn(['en' => ['label' => 'english']]);
+            $mock->shouldReceive('resolveInterface')->andReturn('en');
+            $mock->shouldReceive('getDirection')->andReturn(\App\Enums\ScriptDirection::Ltr);
+        });
+        $this->get('/')->assertOk()->assertSee('Choose your song language')->assertSee('Make a song from your words')->assertSee('Deutsch')->assertSee('German')->assertDontSee('4 languages');
+    }
+
+    public function test_homepage_replacement_copy_comes_from_translation_keys(): void
+    {
+        $keys = [
+            'seo.home.meta_title', 'seo.home.meta_description', 'pages.home.hero_eyebrow',
+            'pages.home.hero_headline', 'pages.home.hero_sub', 'pages.home.create_song_cta',
+            'pages.home.hero_listen', 'pages.home.hero_promise', 'pages.home.featured_title',
+            'pages.home.featured_explore', 'pages.home.how_title', 'pages.home.step1_title',
+            'pages.home.step1_text', 'pages.home.step2_title', 'pages.home.step2_text',
+            'pages.home.step3_title', 'pages.home.step3_text', 'pages.home.langs_title',
+            'pages.home.langs_tagline', 'pages.home.pricing_title', 'pages.home.pricing_sub',
+            'pages.home.cta_title', 'pages.home.free_desc', 'pages.home.footer_tagline',
+        ];
+        $translations = [];
+        foreach ($keys as $key) {
+            Lang::get($key, [], 'en');
+            $translations[$key] = 'Translated homepage marker '.$key;
+        }
+        Lang::addLines($translations, 'en');
+
+        $response = $this->get('/')->assertOk();
+        foreach ($translations as $text) {
+            $response->assertSee($text);
+        }
+    }
+
+    public function test_member_gets_existing_buttons_and_language_chip_prefills_create(): void
+    {
+        $this->get('/create?lang=ur')->assertRedirect(route('login'))
+            ->assertSessionHas('url.intended', route('create', ['lang' => 'ur']));
+        $user = User::factory()->create(['role' => 'admin', 'is_active' => true]);
+        $this->actingAs($user)->get('/')->assertOk()
+            ->assertSee('Create a song')->assertSee('My Clips')->assertDontSee('Hear examples');
+        $response = $this->get('/create?lang=ur')->assertOk()->assertViewHas('prefilledSongLanguage', 'ur');
+        self::assertMatchesRegularExpression('/name="language" value="ur"\s+checked/', $response->getContent());
+        $this->get('/create?lang[]=ur')->assertOk()->assertViewHas('prefilledSongLanguage', null);
+    }
+
+    public function test_discover_filters_and_homepage_curation_use_only_eligible_content(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin', 'is_active' => true]);
+        $english = $this->clip($admin, 'English legacy example', 'en');
+        $urdu = $this->clip($admin, 'Urdu curated example', 'ur');
+        $german = $this->clip($admin, 'German curated example', 'de');
+        $private = $this->clip($admin, 'Private sample', 'ur', 'private');
+        foreach ([$english, $german] as $clip) {
+            ClipFeature::create(['clip_id' => $clip->id, 'featured_by' => $admin->id, 'is_pinned' => $clip->is($english), 'featured_at' => now()]);
+        }
+        $this->get('/')->assertOk()->assertSee($english->slug)->assertDontSee($urdu->slug);
+        self::assertSame($english->id, app(HomepageContent::class)->forPage('en')['heroClip']->id);
+        $this->get('/discover')->assertOk()->assertSee($english->slug)->assertSee($german->slug);
+        $this->get('/discover?lang=')->assertOk()->assertSee($english->slug)->assertSee($german->slug);
+        $this->get('/discover?lang=de')->assertOk()->assertSee($german->slug)->assertDontSee($english->slug);
+        $this->get('/discover?language=de')->assertOk()->assertSee($german->slug)->assertDontSee($english->slug);
+
+        $this->actingAs($admin)->get('/admin/discover?homepage=ur')->assertOk()
+            ->assertDontSee('World page')->assertSee('Featured hero reel')->assertSee('Private sample');
+        $save = route('admin.discover.homepage');
+        $this->post($save, ['scope' => 'ur', 'hero' => $english->id])->assertSessionHasErrors('hero');
+        $this->post($save, ['scope' => 'ur', 'hero' => $urdu->id, 'songs' => [$urdu->id]])->assertSessionHasNoErrors();
+        $this->post($save, ['scope' => 'en', 'hero' => $german->id, 'songs' => [$urdu->id, $english->id]])->assertSessionHasNoErrors();
+        self::assertSame($urdu->id, app(HomepageContent::class)->forPage('ur')['heroClip']->id);
+        $root = $this->get('/')->assertOk()->assertSeeInOrder([$german->slug, $urdu->slug, $english->slug])
+            ->assertSee('autoplay muted loop playsinline', false);
+        self::assertSame($german->id, $root->viewData('heroClip')->id);
+        $picker = $this->get('/admin/discover?tab=homepage')->assertOk()->assertDontSee('World page')->assertSee('All languages');
+        self::assertSame('en', $picker->viewData('scope'));
+        $picker->assertSee($urdu->title)->assertSee($german->title);
+        $this->postJson($save, ['scope' => 'world', 'hero' => $german->id])->assertUnprocessable()
+            ->assertJsonValidationErrors('scope');
+        $german->update(['visibility' => 'private']);
+        $this->get('/')->assertOk()->assertDontSee($german->slug);
+        self::assertNull(app(HomepageContent::class)->forPage('en')['heroClip']);
+        $this->assertDatabaseHas('audit_logs', ['action' => 'homepage.featured.updated']);
+        Http::assertNothingSent();
+    }
+
+    public function test_language_homepages_and_discover_use_separate_admin_selections(): void
+    {
+        foreach (['ar', 'ps'] as $locale) {
+            app(LanguageService::class)->setInterfaceEnabled($locale, true);
+        }
+        $admin = User::factory()->create(['role' => 'admin', 'is_active' => true]);
+        $english = $this->clip($admin, 'English general song', 'en');
+        $pashto = $this->clip($admin, 'Pashto Showcase song', 'ps');
+        $arabic = $this->clip($admin, 'Arabic first assigned song', 'ar');
+        $second = $this->clip($admin, 'Arabic second assigned song', 'ar');
+        foreach ([$english, $pashto] as $clip) {
+            ClipFeature::create(['clip_id' => $clip->id, 'featured_by' => $admin->id,
+                'is_pinned' => $clip->is($english), 'featured_at' => now()]);
+        }
+        app(HomepageContent::class)->save('ar', $second->id, [$arabic->id, $second->id], $admin->id);
+
+        $home = $this->get('/ar')->assertOk();
+        self::assertSame($second->id, $home->viewData('heroClip')->id);
+        self::assertSame([$arabic->id, $second->id, $english->id, $pashto->id], $home->viewData('featured')->modelKeys());
+        $this->get('/ar/discover')->assertOk()->assertSee($english->slug)->assertSee($pashto->slug)
+            ->assertDontSee($arabic->slug)->assertDontSee($second->slug);
+        $listedArabic = $this->clip($admin, 'Arabic Discover reel', 'ar');
+        ClipFeature::create(['clip_id' => $listedArabic->id, 'featured_by' => $admin->id, 'sort_order' => 3]);
+        ClipFeature::where('clip_id', $english->id)->update(['sort_order' => 1]);
+        ClipFeature::where('clip_id', $pashto->id)->update(['sort_order' => 2]);
+        foreach (['/discover' => [$english, $pashto, $listedArabic], '/ar/discover' => [$listedArabic, $english, $pashto],
+                     '/ps/discover' => [$pashto, $english, $listedArabic]] as $route => $order) {
+            self::assertSame(array_map(fn (Clip $clip) => $clip->id, $order),
+                $this->get($route)->assertOk()->viewData('clips')->pluck('id')->all());
+        }
+        $this->get('/ar/discover?lang=en')->assertOk()->assertSee($english->slug)->assertDontSee($arabic->slug);
+        $second->mediaAssets()->where('type', 'reel_video')->update(['is_primary' => false]);
+        $heroWithoutReel = $this->get('/ar')->assertOk()->assertDontSee('id="hero-reel"', false);
+        self::assertSame($second->id, $heroWithoutReel->viewData('heroClip')->id);
+        $this->actingAs($admin)->get('/admin/discover?homepage=ar')->assertOk()
+            ->assertSee(__('showcase.hero_unavailable'))->assertSee($second->id);
+
+        $this->get('/ps')->assertOk()->assertSeeInOrder([$pashto->slug, $english->slug]);
+        $this->get('/ps/discover')->assertOk()->assertSeeInOrder([$pashto->slug, $english->slug]);
+        $this->get('/')->assertOk()->assertSeeInOrder([$english->slug, $pashto->slug]);
+        $this->get('/discover')->assertOk()->assertSeeInOrder([$english->slug, $pashto->slug]);
+
+        $pashto->update(['visibility' => 'private']);
+        $this->get('/ps')->assertOk()->assertSee($english->slug)->assertDontSee($pashto->slug);
+        $this->get('/ps/discover')->assertOk()->assertSee($english->slug)->assertDontSee($pashto->slug);
+        Http::assertNothingSent();
+    }
+
+    public function test_hindi_fills_open_slots_from_public_hindi_then_english_and_uses_first_reel(): void
+    {
+        app(LanguageService::class)->setInterfaceEnabled('hi', true);
+        $admin = User::factory()->create(['role' => 'admin', 'is_active' => true]);
+        $homepage = app(HomepageContent::class);
+        $first = $this->clip($admin, 'Hindi audio first', 'hi');
+        $first->mediaAssets()->where('type', 'reel_video')->delete();
+        $local = $this->clip($admin, 'Hindi catalog reel', 'hi');
+        $blocked = $this->clip($admin, 'Hindi blocked reel', 'hi');
+        $private = $this->clip($admin, 'Hindi private reel', 'hi', 'private');
+        foreach ([$local, $blocked, $private] as $clip) {
+            $clip->update(['lyrics_public' => true]);
+            $clip->generationJobs()->create(['user_id' => $admin->id,
+                'job_class' => \App\Jobs\GenerateSongJob::class, 'status' => 'done']);
+        }
+        ClipFeature::create(['clip_id' => $blocked->id, 'is_blocked' => true, 'featured_by' => $admin->id]);
+        $english = $this->clip($admin, 'English page reel', 'en');
+        $pashto = $this->clip($admin, 'Pashto on English page', 'ps');
+        $homepage->save('en', null, [$english->id, $pashto->id], $admin->id);
+        $homepage->save('hi', null, [$first->id], $admin->id);
+
+        $page = $this->get('/hi')->assertOk()->assertSee('id="hero-reel"', false)
+            ->assertDontSee($blocked->slug)->assertDontSee($private->slug);
+        self::assertSame($local->id, $page->viewData('heroClip')->id);
+        self::assertSame([$first->id, $local->id, $english->id, $pashto->id], $page->viewData('featured')->modelKeys());
+    }
+
+    public function test_homepage_uses_the_language_url_without_a_browser_suggestion(): void
+    {
+        app(LanguageService::class)->setInterfaceEnabled('ps', true);
+        $this->withHeader('Accept-Language', 'ps')->get('/')->assertOk()
+            ->assertSee('lang="en" dir="ltr"', false)->assertDontSee('data-home-suggestion');
+        $this->get('/ps')->assertOk()->assertSee('lang="ps" dir="rtl"', false);
+    }
+
+    public function test_admin_catalog_publishes_only_generated_admin_songs_and_allows_studio_privacy(): void
+    {
+        \Illuminate\Support\Facades\Storage::fake('media_private');
+        app(LanguageService::class)->setInterfaceEnabled('ar', true);
+        $admin = User::factory()->create(['role' => 'admin', 'is_active' => true]);
+        $normal = User::factory()->create(['role' => 'user', 'is_active' => true]);
+        $song = $this->clip($admin, 'Admin catalogue title', 'ar', 'private');
+        $other = $this->clip($normal, 'Private member song', 'ar', 'private');
+        foreach ([$song, $other] as $clip) {
+            $clip->generationJobs()->create(['user_id' => $clip->user_id, 'job_class' => \App\Jobs\GenerateSongJob::class,
+                'ai_provider' => 'lyria', 'status' => 'done']);
+            $clip->forceFill(['lyrics_input' => 'Rare example lyric', 'lyrics_public' => false])->save();
+            foreach ($clip->mediaAssets as $asset) {
+                $asset->update(['storage_disk' => 'media_private']);
+                \Illuminate\Support\Facades\Storage::disk('media_private')->put($asset->storage_key, 'synthetic playback bytes');
+            }
+        }
+
+        $this->artisan('songs:publish-admin-library')->expectsOutput('Would publish: 1')->assertSuccessful();
+        $this->assertSame('private', $song->fresh()->visibility);
+        $this->artisan('songs:publish-admin-library', ['--apply' => true])->expectsOutput('Published: 1')->assertSuccessful();
+        $this->assertSame('private', $other->fresh()->visibility);
+
+        $this->get('/ar/discover')->assertOk()->assertDontSee($song->slug)->assertDontSee($other->slug);
+        $this->get('/ar/discover?sort=latest')->assertOk()->assertSee($song->slug)->assertDontSee($other->slug);
+        foreach (['catalogue', 'Rare example lyric'] as $term) {
+            $this->get('/ar/discover?'.http_build_query(['q' => $term]))->assertOk()
+                ->assertSee($song->slug)->assertDontSee($other->slug);
+        }
+        $this->get('/ar/player/'.$song->slug)->assertOk()->assertHeaderMissing('X-Robots-Tag')
+            ->assertSee('Rare example lyric')->assertSee('MusicRecording', false)->assertSee('rel="canonical"', false)
+            ->assertSee('hreflang="en"', false);
+        $this->get('/player/'.$song->slug)->assertSee('Make a song from your own words')->assertSee(route('register'), false);
+        $audio = $song->mediaAssets()->where('type', 'song_audio')->firstOrFail();
+        $this->get($audio->delivery_url, ['Range' => 'bytes=0-3'])->assertStatus(206);
+        $this->get('/player/'.$other->slug)->assertNotFound();
+        $this->get('/sitemap.xml')->assertSee($song->slug)->assertDontSee($other->slug);
+
+        $featuredMemberSong = $this->clip($normal, 'Manually featured member song', 'ar');
+        $featuredMemberSong->forceFill(['allow_shrang_feature' => true])->save();
+        ClipFeature::create(['clip_id' => $featuredMemberSong->id, 'featured_by' => $admin->id, 'featured_at' => now()]);
+        $this->get('/player/'.$featuredMemberSong->slug)->assertOk()->assertHeader('X-Robots-Tag', 'noindex')
+            ->assertDontSee('MusicRecording', false);
+        $this->get('/sitemap.xml')->assertDontSee($featuredMemberSong->slug);
+        $this->get('/ar/discover?q=Manually')->assertSee($featuredMemberSong->slug);
+        $featuredMemberSong->update(['lyrics_input' => 'Private test phrase', 'lyrics_public' => false]);
+        $this->get('/ar/discover?q=Private+test+phrase')->assertDontSee($featuredMemberSong->slug);
+
+        $this->actingAs($admin)->get(route('studio.show', $song))->assertOk()->assertSee(route('studio.admin-song-visibility', $song), false);
+        $this->patch(route('studio.admin-song-visibility', $song), ['visibility' => 'private'])->assertRedirect();
+        $this->get('/sitemap.xml')->assertDontSee($song->slug);
+        $this->get('/ar/player/'.$song->slug)->assertNotFound();
+        $this->artisan('songs:publish-admin-library', ['--apply' => true])->expectsOutput('Published: 0')->assertSuccessful();
+        $this->actingAs($normal)->patch(route('studio.admin-song-visibility', $other), ['visibility' => 'public'])->assertForbidden();
+        Http::assertNothingSent();
+    }
+
+    private function clip(User $owner, string $title, string $language, string $visibility = 'public'): Clip
+    {
+        $clip = Clip::create([
+            'user_id' => $owner->id, 'title' => $title, 'slug' => \Illuminate\Support\Str::slug($title),
+            'language' => $language, 'visibility' => $visibility, 'status' => 'ready', 'moderation_status' => 'active',
+        ]);
+        foreach (['reel_video', 'song_audio'] as $type) {
+            $clip->mediaAssets()->create([
+                'user_id' => $owner->id, 'type' => $type, 'storage_disk' => 'public', 'storage_key' => "$clip->slug/$type",
+                'is_primary' => true, 'lifecycle_status' => 'ready',
+            ]);
+        }
+
+        return $clip;
+    }
+}

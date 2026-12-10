@@ -36,5 +36,6 @@ return [
     'slot' => 'Song :number',
     'slot_hint' => 'Select a slot, then choose a song. The hero needs a reel.',
     'place' => 'Place in selected slot',
-    'fallback' => 'From Discover',
+    'fallback' => 'Filled automatically',
+    'hero_unavailable' => 'The selected hero has no available reel. Make a reel for this song or choose another hero.',
 ];

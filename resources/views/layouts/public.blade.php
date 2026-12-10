@@ -29,7 +29,7 @@
     @yield('head_extra')
     @include('components.analytics')
 </head>
-<body class="public-body{{ ($worldHome ?? false) ? ' public-body--world' : '' }}">
+<body class="public-body{{ ($isHomepage ?? false) ? ' public-body--homepage' : '' }}">
 
 @include('components.nav')
 

@@ -6,8 +6,8 @@ return [
         'create_title' => 'Créer une chanson',
     ],
     'home' => [
-        'meta_title' => 'Shrang — Créez des chansons avec l’IA dans :count langues',
-        'meta_description' => 'Transformez vos poèmes et vos paroles en chansons avec pochettes et reels. Écrivez vos paroles ou laissez Shrang les écrire, dans :count langues.',
+        'meta_title' => 'Shrang — Créez une chanson avec vos mots',
+        'meta_description' => 'Transformez vos mots en chanson avec une pochette et un reel. Collez un poème, écrivez vos paroles ou laissez Shrang vous aider à démarrer.',
     ],
     'descriptions' => [
         'create' => 'Écrivez vos paroles ou laissez Shrang les écrire. Créez ensuite une chanson.',

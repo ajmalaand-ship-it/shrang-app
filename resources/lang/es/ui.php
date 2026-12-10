@@ -74,7 +74,7 @@ return [
         'credit_cost_bed' => 'Música de fondo',
         'credit_cost_cover_new' => 'Nueva portada',
         'credit_cost_reel' => 'Reel',
-        'reel_daily_limit' => 'Reels diarios por persona',
+        'reel_daily_limit' => 'Reels al día (usuarios normales)',
         'free_tier_bonus' => 'Bono de bienvenida',
     ],
     'pricing_live' => [
@@ -86,6 +86,7 @@ return [
         'package_songs' => 'Unas :songs canciones',
         'songs_free' => 'Por ahora, las canciones son gratis',
         'daily' => ':limit reels al día',
+        'reels_unlimited' => 'Sin límite diario de reels',
         'reel_limit' => 'Hoy ya creaste :limit reels. Mañana podrás crear más.',
         'changed' => 'Los precios cambiaron. Revisa el precio actual e inténtalo de nuevo.',
         'unavailable' => 'No se pudo actualizar el precio. Inténtalo de nuevo.',
@@ -275,7 +276,6 @@ return [
     ],
     'home' => [
         'brand' => 'Shrang',
-        'world_page' => 'Página global',
         'featured_admin' => 'Contenido destacado de la página de inicio',
         'featured_scope' => 'Página de inicio',
         'featured_search' => 'Buscar clips públicos',
@@ -617,7 +617,7 @@ return [
         'copy' => 'Copiar',
         'show_embed' => 'Mostrar el código para insertar',
         'made_with' => 'Hecho con',
-        'create_own_heading' => 'Crear tu propia canción',
+        'create_own_heading' => 'Crea una canción con tus propias palabras',
         'create_own_sub' => 'Convierte tu poema o letra en música y en un reel para compartir.',
         'start_creating' => 'Crear una canción',
         'lyrics_heading' => 'Letra',

@@ -69,7 +69,7 @@ final class InterfaceLanguagesTest extends TestCase
         $this->actingAs($admin)->post('/admin/languages/es/preview')->assertRedirect('/es');
         $this->get('/es')->assertOk()->assertHeader('X-Robots-Tag', 'noindex, nofollow')
             ->assertSee('lang="es" dir="ltr"', false)
-            ->assertSee('Tus palabras, hechas canción.')
+            ->assertSee('Convierte tus palabras en canciones.')
             ->assertDontSee('hreflang=');
         $this->get('/es/about')->assertOk()->assertSee('el alegre tintineo de pulseras y tobilleras');
         $this->get('/es/pricing')->assertOk()->assertSee('2 canciones de 60 segundos (8 créditos por canción)');
@@ -81,7 +81,7 @@ final class InterfaceLanguagesTest extends TestCase
         $this->assertMatchesRegularExpression('/id="create-v2-selected-english"\s+hidden/', $create->getContent());
         $this->assertSame('Un arreglo pop para tu canción.', __('style_descriptions.pop'));
         $this->assertSame('Un arreglo de balada para tu canción.', __('style_descriptions.ballad'));
-        $this->get('/es')->assertSeeInOrder(['Tus palabras, hechas canción.', 'Español', 'پښتو']);
+        $this->get('/es')->assertSeeInOrder(['Convierte tus palabras en canciones.', 'پښتو', 'Español']);
         $date = \Carbon\CarbonImmutable::parse('2027-03-07');
         $this->assertSame('7 de marzo de 2027', \App\Services\InterfaceFormat::date($date, 'M j, Y'));
         $this->assertSame('1,000', \App\Services\InterfaceFormat::number(1000));
@@ -100,9 +100,9 @@ final class InterfaceLanguagesTest extends TestCase
 
         $this->actingAs($admin)->post('/admin/languages/pt/preview')->assertRedirect('/pt');
         $this->get('/pt')->assertOk()->assertHeader('X-Robots-Tag', 'noindex, nofollow')
-            ->assertSee('lang="pt" dir="ltr"', false)->assertSee('Suas palavras viram música.')
+            ->assertSee('lang="pt" dir="ltr"', false)->assertSee('Transforme suas palavras em música.')
             ->assertSee('Prévia: Português')->assertDontSee('Prévia: Portuguese')
-            ->assertSeeInOrder(['Suas palavras viram música.', 'Português', 'English', 'پښتو'])
+            ->assertSeeInOrder(['Transforme suas palavras em música.', 'پښتو', 'English', 'Português'])
             ->assertSee('US$'."\u{00A0}".'2,99')->assertSee('1.000 créditos');
         $this->get('/create')->assertOk()->assertSee('Cole ou escreva seu poema em português.')
             ->assertSee('Estilos para músicas em português');
@@ -124,7 +124,7 @@ final class InterfaceLanguagesTest extends TestCase
         $this->actingAs($admin)->post('/admin/languages/fr/preview')->assertRedirect('/fr');
         $this->get('/fr')->assertOk()->assertHeader('X-Robots-Tag', 'noindex, nofollow')
             ->assertSee('lang="fr" dir="ltr"', false)->assertSee('Aperçu'."\u{00A0}".': Français')
-            ->assertSeeInOrder(['Vos mots deviennent une chanson.', 'Français', 'English'])
+            ->assertSeeInOrder(['Transformez vos mots en chansons.', 'English', 'Français'])
             ->assertDontSee('hreflang=');
         $this->get('/admin/languages')->assertOk()->assertSee('>French</h2>', false);
         $this->get('/fr/help/getting-started/what-is-shrang')->assertOk()->assertSee('Qu’est-ce que Shrang');
@@ -150,7 +150,7 @@ final class InterfaceLanguagesTest extends TestCase
         $this->get('/de')->assertOk()->assertHeader('X-Robots-Tag', 'noindex, nofollow')
             ->assertSee('lang="de" dir="ltr"', false)
             ->assertSee('Vorschau: Deutsch')
-            ->assertSeeInOrder(['Aus deinen Worten wird ein Song.', 'Deutsch', 'English']);
+            ->assertSeeInOrder(['Mach aus deinen Worten Songs.', 'English', 'Deutsch']);
         $this->get('/admin/languages')->assertOk()
             ->assertViewHas('coverage', fn (array $coverage) => $coverage['de'] === 100);
         $this->get('/de/help/getting-started/what-is-shrang')->assertOk()->assertSee('Was ist Shrang?');
@@ -174,7 +174,7 @@ final class InterfaceLanguagesTest extends TestCase
         $this->get('/ja')->assertOk()->assertHeader('X-Robots-Tag', 'noindex, nofollow')
             ->assertSee('lang="ja" dir="ltr"', false)
             ->assertSee('プレビュー：日本語')
-            ->assertSee('あなたの言葉が、歌になる。');
+            ->assertSee('あなたの言葉を、曲に。');
         $this->get('/admin/languages')->assertOk()
             ->assertViewHas('coverage', fn (array $coverage) => $coverage['ja'] === 100);
         $this->get('/ja/help?'.http_build_query(['q' => 'カバー画像']))->assertOk()
@@ -201,7 +201,7 @@ final class InterfaceLanguagesTest extends TestCase
         $admin = User::factory()->create(['is_active' => true, 'role' => 'admin']);
         $this->actingAs($admin)->post('/admin/languages/ko/preview')->assertRedirect('/ko');
         $this->get('/ko')->assertOk()->assertHeader('X-Robots-Tag', 'noindex, nofollow')
-            ->assertSee('lang="ko" dir="ltr"', false)->assertSee('나의 이야기가 노래가 됩니다.');
+            ->assertSee('lang="ko" dir="ltr"', false)->assertSee('내 말이 노래가 돼요.');
         $this->get('/admin/languages')->assertOk()
             ->assertViewHas('coverage', fn (array $coverage) => $coverage['ko'] === 100);
         $this->get('/ko/help?'.http_build_query(['q' => '커버 이미지']))->assertOk()
@@ -245,10 +245,16 @@ final class InterfaceLanguagesTest extends TestCase
         }
         $owner = User::factory()->create(['is_active' => true, 'role' => 'admin']);
         $featured = Clip::create([
-            'user_id' => $owner->id, 'slug' => 'listed-song', 'title' => 'Listed song', 'language' => 'en',
+            'user_id' => $owner->id, 'slug' => 'listed-song', 'title' => 'Listed song', 'language' => 'en', 'lyrics_public' => true,
             'status' => 'ready', 'visibility' => 'public', 'moderation_status' => 'active',
         ]);
         $featured->feature()->create(['featured_by' => $owner->id, 'featured_at' => now()]);
+        $featured->generationJobs()->create(['user_id' => $owner->id, 'job_class' => \App\Jobs\GenerateSongJob::class,
+            'ai_provider' => 'lyria', 'status' => 'done']);
+        $featured->mediaAssets()->create(['user_id' => $owner->id, 'storage_disk' => 'media_private',
+            'storage_key' => 'audio/listed-song.mp3', 'type' => 'song_audio', 'is_primary' => true,
+            'is_temp' => false, 'lifecycle_status' => 'ready']);
+
         $private = Clip::create([
             'user_id' => $owner->id, 'slug' => 'unlisted-song', 'title' => 'Unlisted song', 'language' => 'en',
             'status' => 'ready', 'visibility' => 'private', 'moderation_status' => 'active',

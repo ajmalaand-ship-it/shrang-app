@@ -5,13 +5,14 @@ namespace App\Services;
 use App\Models\AdminSetting;
 use App\Models\AuditLog;
 use App\Models\Clip;
+use App\Models\ClipFeature;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 
 final class HomepageContent
 {
-    public const WORLD = 'world';
+    public const ENGLISH = 'en';
 
     public const EXAMPLE_LIMIT = 4;
 
@@ -32,7 +33,7 @@ final class HomepageContent
         return Clip::query()->readyForShowcase()->withFeaturePermission()
             ->when(! $includePrivate, fn (Builder $query) => $query->where('clips.visibility', 'public'))
             ->whereDoesntHave('feature', fn (Builder $query) => $query->where('is_blocked', true))
-            ->when($scope !== self::WORLD, function (Builder $query) use ($scope): void {
+            ->when($scope !== self::ENGLISH, function (Builder $query) use ($scope): void {
                 $query->whereIn('language', $scope === 'fa_af' ? ['fa_af', 'fa'] : [$scope]);
             });
     }
@@ -40,13 +41,13 @@ final class HomepageContent
     public function songs(Builder $clips): Builder
     {
         return $clips->whereHas('mediaAssets', fn (Builder $asset) => $asset->where('type', 'song_audio')
-            ->where('is_primary', true)->where('lifecycle_status', 'ready'));
+            ->where('is_primary', true)->where('is_temp', false)->where('lifecycle_status', 'ready'));
     }
 
     public function withReel(Builder $clips): Builder
     {
         return $clips->whereHas('mediaAssets', fn (Builder $asset) => $asset->where('type', 'reel_video')
-            ->where('is_primary', true)->where('lifecycle_status', 'ready'));
+            ->where('is_primary', true)->where('is_temp', false)->where('lifecycle_status', 'ready'));
     }
 
     public function save(string $scope, ?string $hero, array $songs, string $actor, ?array $publishIds = null): void
@@ -70,7 +71,7 @@ final class HomepageContent
             if ($clips->count() !== count($ids)) {
                 throw \Illuminate\Validation\ValidationException::withMessages(['songs' => __('showcase.unavailable')]);
             }
-            if ($hero !== null && ! $this->withReel(Clip::whereKey($hero))->exists()) {
+            if ($hero !== null && $hero !== ($before['hero'] ?? null) && ! $this->withReel(Clip::whereKey($hero))->exists()) {
                 throw \Illuminate\Validation\ValidationException::withMessages(['hero' => __('ui.home.invalid_hero')]);
             }
             if ($publishIds !== null && $clips->contains(fn (Clip $clip) =>
@@ -101,57 +102,86 @@ final class HomepageContent
     public function forPage(string $scope): array
     {
         $selection = $this->selection($scope);
-        $eligible = $this->eligible($scope)->with(['mediaAssets' => fn ($asset) => $asset
-            ->whereIn('type', ['cover_image', 'reel_video', 'song_audio', 'bed_audio'])
-            ->where('is_primary', true)->where('lifecycle_status', 'ready')])->with('stat');
-        $curated = $this->songs(clone $eligible)->join('clip_features', 'clips.id', '=', 'clip_features.clip_id')
-            ->select('clips.*')->orderByDesc('clip_features.is_pinned')->orderByDesc('clip_features.featured_at');
-        $hero = $selection['hero'] === null ? null : $this->withReel(clone $eligible)->find($selection['hero']);
-        $hero ??= (clone $curated)->first();
+        $eligible = $this->withPageDetails($this->songs($this->eligible($scope)));
+        $choices = (clone $eligible)->whereKey(array_values(array_filter($selection['songs'])))->get()->keyBy('id');
+        $slots = array_map(fn ($id) => $choices->get($id), $selection['songs']);
+        $local = $this->inLanguage($this->publicSongs(clone $eligible), $scope);
+        $needed = self::EXAMPLE_LIMIT - $choices->count();
+        $suggestions = (clone $local)->whereNotIn('clips.id', $choices->modelKeys())->limit($needed)->get();
 
-        if ($selection['hero'] === null && $selection['songs'] === []) {
-            return ['heroClip' => $hero, 'featured' => $curated->limit(self::EXAMPLE_LIMIT)->get()];
-        }
-
-        $choices = $this->songs(clone $eligible)->whereKey(array_values(array_filter($selection['songs'])))->get()->keyBy('id');
-        $examples = new Collection;
-        foreach ($selection['songs'] as $position => $id) {
-            if ($choices->has($id)) {
-                $examples->put($position, $choices[$id]);
+        $english = null;
+        if ($suggestions->count() < $needed) {
+            $used = [...$choices->modelKeys(), ...$suggestions->modelKeys()];
+            if ($scope === self::ENGLISH) {
+                $extra = $this->publicSongs(clone $eligible)->whereNotIn('clips.id', $used)
+                    ->limit($needed - $suggestions->count())->get();
+            } else {
+                $english = $this->forPage(self::ENGLISH);
+                $extra = $english['featured']->whereNotIn('id', $used)->take($needed - $suggestions->count());
             }
-        }
-
-        $fallback = new Collection;
-        if ($examples->count() < self::EXAMPLE_LIMIT) {
-            $remaining = (clone $curated)->whereNotIn('clips.id', $examples->modelKeys());
-            // Try another language first when filling open World slots from existing Discover reels.
-            $reels = $this->withReel(clone $remaining)->limit(48)->get();
-            if ($scope === self::WORLD) {
-                $distinct = $examples->concat($reels)->unique(fn (Clip $clip) => $clip->language === 'fa' ? 'fa_af' : $clip->language);
-                $reels = $distinct->concat($reels)->unique('id')->whereNotIn('id', $examples->modelKeys());
-            }
-            $gap = self::EXAMPLE_LIMIT - $examples->count();
-            $fallback = $reels->take($gap)->values();
-            if ($fallback->count() < $gap) {
-                $fallback = $fallback->concat($remaining->whereNotIn('clips.id', $fallback->modelKeys())
-                    ->limit($gap - $fallback->count())->get());
-            }
+            $suggestions = new Collection([...$suggestions, ...$extra]);
         }
 
         $featured = new Collection;
         for ($position = 0; $position < self::EXAMPLE_LIMIT; $position++) {
-            $clip = $examples->get($position) ?? $fallback->shift();
-            if ($clip !== null) {
+            if ($clip = $slots[$position] ?? $suggestions->shift()) {
                 $featured->push($clip);
+            }
+        }
+
+        if ($selection['hero'] !== null) {
+            $hero = (clone $eligible)->find($selection['hero']);
+        } else {
+            $hero = $featured->first($this->hasReel(...)) ?? $this->withReel(clone $local)->first();
+            if (! $hero && $scope === self::ENGLISH) {
+                $hero = $this->withReel($this->publicSongs(clone $eligible))->first();
+            } elseif (! $hero) {
+                $english ??= $this->forPage(self::ENGLISH);
+                $hero = $english['featured']->first($this->hasReel(...));
+                if (! $hero && $english['heroClip'] && $this->hasReel($english['heroClip'])) {
+                    $hero = $english['heroClip'];
+                }
             }
         }
 
         return ['heroClip' => $hero, 'featured' => $featured];
     }
 
+    private function hasReel(Clip $clip): bool
+    {
+        return $clip->mediaAssets->contains('type', 'reel_video');
+    }
+
+    private function withPageDetails(Builder $clips): Builder
+    {
+        return $clips->with(['mediaAssets' => fn ($asset) => $asset
+            ->whereIn('type', ['cover_image', 'reel_video', 'song_audio', 'bed_audio'])
+            ->where('is_primary', true)->where('is_temp', false)->where('lifecycle_status', 'ready'), 'stat']);
+    }
+
+    private function inLanguage(Builder $clips, string $scope): Builder
+    {
+        return $clips->whereIn('clips.language', $scope === 'fa_af' ? ['fa_af', 'fa'] : [$scope]);
+    }
+
+    private function publicSongs(Builder $clips): Builder
+    {
+        $published = app(AdminSongPublication::class)->published()->select('clips.id');
+
+        return ClipFeature::orderForDiscover($clips->leftJoin('clip_features', 'clips.id', '=', 'clip_features.clip_id')
+            ->select('clips.*')->where(fn (Builder $query) => $query->whereNotNull('clip_features.id')->orWhereIn('clips.id', $published))
+            ->orderByRaw('CASE WHEN clip_features.id IS NULL THEN 1 ELSE 0 END'))
+            ->latest('clips.created_at')->orderBy('clips.id');
+    }
+
+    public static function settingKeys(): array
+    {
+        return array_map(fn (string $scope) => 'homepage_featured_'.$scope, LanguageService::GENERATION);
+    }
+
     public function hasPlacement(Clip $clip): bool
     {
-        foreach (array_unique([self::WORLD, $clip->language === 'fa' ? 'fa_af' : $clip->language]) as $scope) {
+        foreach (array_unique([self::ENGLISH, $clip->language === 'fa' ? 'fa_af' : $clip->language]) as $scope) {
             $selection = $this->selection($scope);
             $eligible = $this->eligible($scope)->whereKey($clip->id);
             if (($selection['hero'] === $clip->id && $this->withReel(clone $eligible)->exists())
@@ -163,15 +193,12 @@ final class HomepageContent
         return false;
     }
 
-    public function addSitemapPlacements(Builder $placements): void
+    public function addPlacementConditions(Builder $placements): void
     {
         $prefix = 'homepage_featured_';
-        $settings = \App\Models\AdminSetting::query()->where('key', 'like', $prefix.'%')->pluck('key');
+        $settings = AdminSetting::query()->whereIn('key', self::settingKeys())->pluck('key');
         foreach ($settings as $key) {
             $scope = substr($key, strlen($prefix));
-            if (! in_array($scope, [self::WORLD, ...LanguageService::GENERATION], true)) {
-                continue;
-            }
             $selection = $this->selection($scope);
             $eligible = $this->eligible($scope)->select('clips.id');
             if ($selection['hero']) {

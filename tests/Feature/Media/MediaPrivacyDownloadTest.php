@@ -71,7 +71,7 @@ class MediaPrivacyDownloadTest extends TestCase
 
         $response->assertOk();
         $this->assertFalse(str_contains($response->getContent(), 'Download MP3'));
-        $this->assertFalse(str_contains($response->getContent(), 'Download Reel'));
+        $this->assertFalse(str_contains($response->getContent(), 'Download reel'));
     }
 
     public function test_non_owner_cannot_receive_private_asset_urls_from_clip_status_api(): void

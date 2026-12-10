@@ -11,7 +11,7 @@ return [
     'homepage' => 'Quienes visiten la página de inicio pueden escucharla',
     'kept' => 'Tus archivos se guardan mientras la canción esté destacada.',
     'ready_to_post' => 'Lista para publicar',
-    'caption' => 'Mi poema ahora es una canción. Hecha con Shrang · shrang.com',
+    'caption' => 'Una canción nueva hecha con Shrang · shrang.com',
     'vertical' => 'Vertical 9:16',
     'fits' => 'Para Reels, TikTok y Shorts',
     'copy_caption' => 'Copiar texto',

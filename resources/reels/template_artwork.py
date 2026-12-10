@@ -4,31 +4,60 @@ import os
 import random
 
 X, TEXT_WIDTH, CENTER = 48, 864, 480
-CREAM = (1, .89, .80, 1)
 INTRO_START = 2.35
 INTRO_END = 3.0
 CINEMATIC_FONT = "Scheherazade New"
 
 
-def two_words(title):
-    return " ".join(title.split()[:2])
+def song_font(language):
+    if language == "ur":
+        return "Noto Nastaliq Urdu, Vazirmatn"
+    if language in ("ar", "fa", "fa_af", "fa_ir", "ps"):
+        return "Vazirmatn"
+    if language == "hi":
+        return "Noto Sans Devanagari, Droid Sans Devanagari"
+    if language == "ja":
+        return "Noto Sans JP Thin, Droid Sans Japanese"
+    if language == "ko":
+        return "Noto Sans KR Thin, Droid Sans Fallback"
+    return "Inter"
 
 
-def intro_art(reel, directory, title, template):
+def intro_art(reel, directory, design):
     path = directory / "intro.png"
-    art = reel.Art(912, 485)
-    title = two_words(title)
-    if title:
-        rtl = reel.title_rtl(title)
-        if template == "cinematic_poster":
-            art.box(348, 240, 264, 3, 1, rgba("D8B97A"))
-            text(reel, art, title, (X, 249, TEXT_WIDTH, 192), 108, 700, rtl, 2,
-                 CINEMATIC_FONT, rgba("F3E2C2"), shadow=True)
-            art.box(348, 452, 264, 3, 1, rgba("D8B97A"))
-        else:
-            text(reel, art, title, (X, 193, TEXT_WIDTH, 152), 86, 900, rtl, 2, shadow=True)
+    art = reel.Art(1080, 1180)
+    title = design.get("title", "")
+    lines = design.get("opening_lines", [])[:2]
+    if title or lines:
+        rtl = design.get("direction") == "rtl"
+        font = song_font(design.get("language"))
+        start = 590 - 55 * len(lines)
+        text(reel, art, title, (108, start, 864, 166), 68, 800, rtl, 2, font, shadow=True, fit=True)
+        for index, line in enumerate(lines):
+            text(reel, art, line, (108, start + 172 + 110 * index, 864, 106),
+                 40, 500, rtl, 2, font, shadow=True, fit=True)
     art.png(path)
     return path
+
+
+def end_card(reel, directory, payload):
+    art = reel.Art(1080, 1920)
+    art.box(0, 0, 1080, 1920, 0, rgba("130D0B"))
+    mark = directory / "end-mark.png"
+    reel.command("/usr/bin/magick", str(reel.LOGO), "-trim", "+repage", "-resize", "140x140",
+                 "-gravity", "center", "-background", "none", "-extent", "140x140", f"PNG32:{mark}")
+    image = reel.surface_load(os.fsencode(mark))
+    reel.source_image(art.context, image, 470, 490)
+    reel.paint(art.context)
+    reel.surface_destroy(image)
+    rtl = payload["direction"] == "rtl"
+    font = song_font(payload["locale"])
+    text(reel, art, payload["brand"], (120, 674, 840, 118), 80, 800, rtl, 1, font)
+    text(reel, art, payload["tagline"], (110, 803, 860, 136), 48, 600, rtl, 2, font)
+    art.box(336, 1010, 408, 95, 48, rgba("F0924F"))
+    text(reel, art, "shrang.com", (336, 1010, 408, 95), 40, 700, family="Inter", color=rgba("1C110D"))
+    still = directory / "end-card.png"
+    art.png(still)
 
 
 def intro_filter(input_index, source, output):
@@ -51,12 +80,22 @@ def gradient(reel, art, pattern, stops):
 
 
 def text(reel, art, value, area, size, weight=400, rtl=False, limit=1, family="Vazirmatn",
-         color=(1, .95, .88, 1), center=True, spacing=0, shadow=False):
+         color=(1, .95, .88, 1), center=True, spacing=0, shadow=False, fit=False):
     if not value:
         return
     x, y, width, height = area
-    step = size * 1.18
     layout = reel.header_text(art, value, width, size, weight, rtl, limit, family, spacing)
+    step = size * 1.18
+    if fit:
+        measured = reel.c.c_int()
+        while True:
+            reel.layout_size(layout, None, reel.c.byref(measured))
+            if size <= 18 or (not reel.is_ellipsized(layout) and measured.value <= height):
+                break
+            reel.unref(layout)
+            size -= 3
+            layout = reel.header_text(art, value, width, size, weight, rtl, limit, family, spacing)
+        step = max(size * 1.18, measured.value / max(1, reel.line_count(layout)))
     try:
         reel.save(art.context)
         reel.rectangle(art.context, x, y, width, height)
@@ -112,15 +151,6 @@ def line(reel, art, points, color, width):
     reel.stroke(art.context)
 
 
-def panel(reel, art, x, y, width, height, radius, fill, border, thickness):
-    art.box(x, y, width, height, radius, fill)
-    inset = thickness / 2
-    art.rounded(x + inset, y + inset, width - thickness, height - thickness, radius - inset)
-    reel.source(art.context, *border)
-    reel.line_width(art.context, thickness)
-    reel.stroke(art.context)
-
-
 def stage_background(reel, directory, cover, template):
     plate = directory / "template-background.jpg"
     if template in ("vinyl_spin", "bold_words"):
@@ -143,7 +173,7 @@ def stage_background(reel, directory, cover, template):
                 reel.surface_destroy(glow.surface)
         raw = directory / "template-plate.png"
         art.png(raw)
-        veil = ".55" if template == "vinyl_spin" else ".85"
+        veil = ".16"
         blur = "0x22" if template == "vinyl_spin" else "0x5"
         reel.command("/usr/bin/magick", cover, "-auto-orient", "-resize", "1080x1920^",
                      "-gravity", "center", "-extent", "1080x1920", "-blur", blur,
@@ -151,7 +181,7 @@ def stage_background(reel, directory, cover, template):
                      "+channel", ")", "-compose", "over", "-composite",
                      "-seed", "1212", "-attenuate", ".09", "+noise", "Gaussian", str(plate))
     else:
-        blur = ("-blur", "0x31", "-modulate", "70,105,100") if template == "now_playing" else ()
+        blur = ("-blur", "0x31", "-modulate", "95,105,100") if template == "now_playing" else ()
         reel.command("/usr/bin/magick", cover, "-auto-orient", "-resize", "1188x2112^", "-gravity", "center",
                      "-extent", "1188x2112", *blur, "-seed", "1212", "-attenuate", ".09", "+noise", "Gaussian", str(plate))
     return plate
@@ -159,7 +189,7 @@ def stage_background(reel, directory, cover, template):
 
 def vinyl(reel, directory, cover):
     art = reel.Art(1080, 1920)
-    text(reel, art, "NOW PLAYING", (X, 1116, TEXT_WIDTH, 38), 28, 700, family="Inter", color=rgba("FFB27A"), spacing=4)
+    text(reel, art, "NOW PLAYING", (X, 922, TEXT_WIDTH, 38), 28, 700, family="Inter", color=rgba("FFB27A"), spacing=4)
     # Tonearm stays stationary above the rotating record.
     circle(reel, art, 835, 303, 42, rgba("1C120E"))
     circle(reel, art, 835, 303, 27, rgba("594333"))
@@ -195,18 +225,16 @@ def vinyl(reel, directory, cover):
 
 def now_playing(reel, directory, cover, design, offset):
     art = reel.Art(1080, 1920)
-    art.box(0, 0, 1080, 1920, 0, rgba("0F0A12", .28))
-    panel(reel, art, 82, 252 + offset, 796, 1108, 78, rgba("17101C", .67), rgba("FFEDFA", .24), 2)
-    label = two_words(design["title"])
-    text(reel, art, label, (126, 968 + offset, 708, 80), 41, 800, reel.title_rtl(label), 1)
-    circle(reel, art, CENTER, 1268 + offset, 39, rgba("FFFFFF"))
-    art.box(CENTER - 12, 1252 + offset, 8, 32, 3, rgba("201621"))
-    art.box(CENTER + 4, 1252 + offset, 8, 32, 3, rgba("201621"))
+    label = " ".join(design["title"].split()[:2])
+    text(reel, art, label, (126, 807 + offset, 708, 62), 41, 800, reel.title_rtl(label), 1, shadow=True)
+    circle(reel, art, CENTER, 976 + offset, 39, rgba("FFFFFF"))
+    art.box(CENTER - 12, 960 + offset, 8, 32, 3, rgba("201621"))
+    art.box(CENTER + 4, 960 + offset, 8, 32, 3, rgba("201621"))
     for direction in [-1, 1]:
         x = CENTER + direction * 118
-        line(reel, art, [(x + direction * 9, 1251 + offset), (x - direction * 11, 1268 + offset),
-                         (x + direction * 9, 1285 + offset)], rgba("FFFFFF", .88), 6)
-        line(reel, art, [(x - direction * 16, 1251 + offset), (x - direction * 16, 1285 + offset)], rgba("FFFFFF", .88), 5)
+        line(reel, art, [(x + direction * 9, 959 + offset), (x - direction * 11, 976 + offset),
+                         (x + direction * 9, 993 + offset)], rgba("FFFFFF", .88), 6)
+        line(reel, art, [(x - direction * 16, 959 + offset), (x - direction * 16, 993 + offset)], rgba("FFFFFF", .88), 5)
     fixture = directory / "art.png"
     art.png(fixture)
     picture = reel.Art(600, 600)
@@ -236,17 +264,6 @@ def progress(reel, directory, duration):
         frames.extend([f"file {path.name}", "option framerate 1", "duration 1"])
     concat.write_text("\n".join(frames) + "\n")
     return concat
-
-
-def cinematic_poster(reel, directory):
-    art = reel.Art(1080, 1920)
-    gradient(reel, art, reel.linear(0, 830, 0, 1740),
-             [(0, rgba("080709", 0)), (.43, rgba("080709", .74)), (1, rgba("080709", .97))])
-    art.box(0, 0, 1080, 180, 0, rgba("000000"))
-    art.box(0, 1740, 1080, 180, 0, rgba("000000"))
-    path = directory / "art.png"
-    art.png(path)
-    return path
 
 
 def cinematic_dust(reel, directory):
@@ -283,13 +300,8 @@ def bold_word(reel, art, word, area, rtl, active):
         reel.line_extents(line, reel.c.byref(ink), None)
         left = x + (width - ink.w - 12 if rtl else 12)
         top = y + (height - ink.h) / 2
-        if active:
-            art.box(left - 12, top - 12, ink.w + 24, ink.h + 24, 21, CREAM)
-        else:
-            reel.source(art.context, 0, 0, 0, .37)
-            reel.move(art.context, left - ink.x, top - ink.y + 3)
-            reel.show_layout_line(art.context, line)
-        reel.source(art.context, *(rgba("2A0C12") if active else rgba("FFF8F2")))
+        reel.glyph_shadow(art.context, reel.show_layout_line, line, left - ink.x, top - ink.y, 1)
+        reel.source(art.context, *(rgba("E8732A") if active else rgba("FFF8F2")))
         reel.move(art.context, left - ink.x, top - ink.y)
         reel.show_layout_line(art.context, line)
     finally:
@@ -303,8 +315,8 @@ def lyric_layer(reel, directory, design, template):
     """Sparse overlays keyed to the approved shared word timing."""
     cues, duration = design["cues"], design["duration"]
     rtl = design["direction"] == "rtl"
-    regions = {"vinyl_spin": (1160, 360), "now_playing": (1370, 184),
-               "cinematic_poster": (1150, 390), "bold_words": (360, 1040)}
+    regions = {"vinyl_spin": (950, 284), "now_playing": (1040, 196),
+               "cinematic_poster": (860, 380), "bold_words": (380, 852)}
     y, height = regions[template]
     blank = directory / "words-blank.png"
     reel.Art(912, height).png(blank)
@@ -337,7 +349,6 @@ def lyric_layer(reel, directory, design, template):
                 if candidates:
                     pair.append(min(candidates, key=lambda i: abs(cues[i]["start"] - point)))
                 pair.sort(key=lambda i: cues[i]["line_id"])
-                art.box(X, 0, TEXT_WIDTH, height, 54, rgba("0A070A", .52))
                 reveal = min(1., (point - cues[index]["start"]) / .30)
                 ease = 1 - (1 - reveal) ** 3
                 for row, member in enumerate(pair):
@@ -350,7 +361,7 @@ def lyric_layer(reel, directory, design, template):
             elif template == "bold_words":
                 if current is not None:
                     page = current // 4 * 4
-                    step = 252
+                    step = 207
                     for row, word in enumerate(words[page:current + 1]):
                         bold_word(reel, art, word["text"], (X + 10, row * step, TEXT_WIDTH - 20, step),
                                   rtl, page + row == current)
@@ -359,7 +370,7 @@ def lyric_layer(reel, directory, design, template):
                 art.text([word["text"] for word in words], (X + 10, 0, TEXT_WIDTH - 20, height), size, rtl,
                          "800",
                          rgba("FFD2AE") if template == "vinyl_spin" else rgba("FFFFFF"),
-                         active=current, shadow=template == "now_playing")
+                         active=current, shadow=True)
             path = directory / f"words-{number}.png"
             art.png(path)
         entries.extend([f"file {path.name}", "option framerate 1000", f"duration {end - start:.6f}"])
@@ -373,9 +384,8 @@ def render_template(reel, directory, cover, audio, output, design):
     template, duration = design["template"], design["duration"]
     plate = stage_background(reel, directory, cover, template)
     logo = directory / "badge.png"
-    shade = {"cinematic_poster": .90, "now_playing": .28}.get(template, 0)
-    reel.watermark(logo, design.get("watermark", {}), plate, shade)
-    title = intro_art(reel, directory, design["title"], template)
+    reel.watermark(logo, design.get("watermark", {}), plate)
+    title = intro_art(reel, directory, design)
     offset = 0 if design["cues"] else 128
     extra = []
     motion_graph = ""
@@ -393,11 +403,12 @@ def render_template(reel, directory, cover, audio, output, design):
         extra += ["-framerate", "30", "-i", str(moving), "-f", "concat", "-safe", "0", "-i", str(progress(reel, directory, duration))]
         motion_graph = (
             "[5:v]loop=-1:1:0,format=rgba,scale=w='600+20*(1-cos(t/4))/2':h=ow:eval=frame[zoom];"
-            f"[art][zoom]overlay=x='480-w/2':y='{616 + offset}-h/2'[photo];"
-            f"[photo][6:v]overlay=156:{1127 + offset}[motion];"
+            f"[art][zoom]overlay=x='480-w/2':y='{505 + offset}-h/2'[photo];"
+            f"[photo][6:v]overlay=156:{873 + offset}[motion];"
         )
     elif template == "cinematic_poster":
-        art = cinematic_poster(reel, directory)
+        art = directory / "art.png"
+        reel.Art(1080, 1920).png(art)
         extra += ["-framerate", "1", "-i", str(cinematic_dust(reel, directory))]
     elif template == "bold_words":
         art = directory / "art.png"
@@ -407,7 +418,7 @@ def render_template(reel, directory, cover, audio, output, design):
                   "-video_size", "252x84", "-framerate", "15", "-i", str(bars)]
         motion_graph = (
             "[5:v]format=rgba,lutrgb=r=255:g=255:b=255,scale=160:33[bars];"
-            "[art][bars]overlay=400:1480[motion];"
+            "[art][bars]overlay=400:1200[motion];"
         )
     else:
         raise ValueError("Unknown reel template")
@@ -418,7 +429,7 @@ def render_template(reel, directory, cover, audio, output, design):
             "[0:v]zoompan=z='1.065+0.075*(1-cos(on/520))':"
             "x='(iw-iw/zoom)*(0.5+0.25*sin(on/385))':"
             "y='(ih-ih/zoom)*(0.48+0.30*sin(on/600))':d=1:s=1080x1920:fps=30,"
-            "format=yuv420p,vignette=PI/5,eq=brightness='0.006*sin(2*PI*t/6)+0.004*sin(2*PI*t/2.7)':eval=frame"
+            "format=yuv420p,eq=brightness='0.006*sin(2*PI*t/6)+0.004*sin(2*PI*t/2.7)':eval=frame"
         )
     if template == "vinyl_spin":
         stage = background + "[base];" + motion_graph + f"[motion][2:v]overlay=0:{offset}[stage];"
@@ -429,18 +440,18 @@ def render_template(reel, directory, cover, audio, output, design):
         stage = background + "[base];[base][2:v]overlay=0:0[art];" + motion_graph + "[motion]null[stage];"
     else:
         stage = background + "[base];[base][2:v]overlay=0:0[stage];"
-    stage += intro_filter(4, "stage", "intro")
-    badge_base = "intro"
+    badge_base = "stage"
     if design["cues"]:
         words, y = lyric_layer(reel, directory, design, template)
         words_input = 5 + extra.count("-i")
         extra += ["-f", "concat", "-safe", "0", "-i", str(words)]
-        stage += f"[intro][{words_input}:v]overlay=0:{y}[words];"
+        stage += f"[stage][{words_input}:v]overlay=0:{y}:enable='gte(t,2.7)'[words];"
         badge_base = "words"
-    graph = stage + f"[{badge_base}][3:v]overlay={reel.BADGE_X}:{reel.BADGE_Y},format=yuv420p[v]"
+    graph = stage + intro_filter(4, badge_base, "intro") + f"[intro][3:v]overlay={reel.BADGE_X}:{reel.BADGE_Y},format=yuv420p[v]"
+    graph, audio_filter = reel.finish(graph, design)
     reel.command(reel.FFMPEG, "-hide_banner", "-v", "error", "-nostdin", "-y", "-filter_complex_threads", "2",
                  "-framerate", "30", "-loop", "1", "-i", str(plate), "-i", audio, "-framerate", "1", "-i", str(art),
                  "-framerate", "1", "-i", str(logo), "-framerate", "30", "-i", str(title), *extra,
-                 "-filter_complex", graph, "-map", "[v]", "-map", "1:a:0", "-t", str(duration),
+                 "-filter_complex", graph, "-map", "[v]", "-map", "1:a:0", *audio_filter, "-t", str(duration),
                  "-c:v", "libx264", "-threads", "4", "-preset", "veryfast", "-crf", "22",
                  "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", output)

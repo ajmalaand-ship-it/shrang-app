@@ -6,8 +6,8 @@ return [
         'create_title' => '曲を作る',
     ],
     'home' => [
-        'meta_title' => 'Shrang｜:count言語に対応するAI作曲サービス',
-        'meta_description' => '詩や歌詞から、カバー画像付きの曲やリールを作れます。自分で書くことも、Shrangに歌詞を書いてもらうこともできます。:count言語に対応しています。',
+        'meta_title' => 'Shrang｜あなたの言葉から曲を作る',
+        'meta_description' => 'あなたの言葉がカバー画像やリール付きの曲になります。詩を貼り付けるか、歌詞を書くところから始めましょう。Shrangに手伝ってもらうこともできます。',
     ],
     'descriptions' => [
         'create' => '自分で歌詞を書くか、Shrangに書いてもらい、曲にできます。',

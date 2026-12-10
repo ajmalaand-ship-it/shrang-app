@@ -6,8 +6,8 @@ return [
     'create_title' => 'Create a song',
     ],
     'home' => [
-        'meta_title' => 'Shrang — AI Song Maker in :count Languages',
-        'meta_description' => 'Turn poems and lyrics into finished songs with covers and reels. Write your own words or let Shrang write them — in :count languages.',
+        'meta_title' => 'Shrang — Make a song from your words',
+        'meta_description' => 'Turn your words into a song with a cover and a reel. Paste a poem, write your lyrics, or let Shrang help you get started.',
     ],
     'descriptions' => [
         'create' => 'Write your own lyrics or let Shrang write them. Then make a song.',

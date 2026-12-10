@@ -3,7 +3,7 @@
     <div class="sh-nav__inner">
         <a href="{{ \App\Services\InterfaceLinks::route('home', absolute: false) }}" class="sh-nav__logo">
             <img src="/favicons/shrang-mark-flat.png" alt="{{ __('ui.home.brand') }}" class="sh-nav__logo-icon" width="32" height="32">
-            @if(in_array(app()->getLocale(), ['ur', 'fa', 'ar'], true) || (! ($worldHome ?? false) && app()->isLocale('ps')))
+            @if(in_array(app()->getLocale(), ['ur', 'fa', 'ar'], true) || (! ($isHomepage ?? false) && app()->isLocale('ps')))
                 <span class="sh-nav__logo-text sh-nav__logo-text--ar">{{ __('ui.home.brand') }}</span>
             @else
                 <span class="sh-nav__logo-text sh-nav__logo-text--en">{{ __('ui.home.brand') }}</span>

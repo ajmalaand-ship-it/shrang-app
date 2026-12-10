@@ -74,7 +74,7 @@ return [
         'credit_cost_bed' => 'بیک گراؤنڈ میوزک',
         'credit_cost_cover_new' => 'نیا کور',
         'credit_cost_reel' => 'ریل',
-        'reel_daily_limit' => 'ہر اکاؤنٹ کے لیے روزانہ ریلیں',
+        'reel_daily_limit' => 'عام صارفین کے لیے روزانہ ریلیں',
         'free_tier_bonus' => 'سائن اپ بونس',
     ],
     'pricing_live' => [
@@ -86,6 +86,7 @@ return [
         'package_songs' => 'لگ بھگ :songs گانے',
         'songs_free' => 'ابھی گانے مفت ہیں',
         'daily' => 'روزانہ :limit ریلیں',
+        'reels_unlimited' => 'ریلیں بنانے کی کوئی روزانہ حد نہیں',
         'reel_limit' => 'آج آپ کی :limit ریلیں بن چکی ہیں۔ مزید ریلیں کل بنا سکتے ہیں۔',
         'changed' => 'قیمتیں بدل گئی ہیں۔ نئی قیمت دیکھیں اور دوبارہ کوشش کریں۔',
         'unavailable' => 'نئی قیمت نہیں مل سکی۔ دوبارہ کوشش کریں۔',
@@ -275,7 +276,6 @@ return [
     ],
     'home' => [
         'brand' => 'شرنگ',
-        'world_page' => 'عالمی صفحہ',
         'featured_admin' => 'ہوم پیج پر دکھایا جانے والا مواد',
         'featured_scope' => 'ہوم پیج',
         'featured_search' => 'پبلک کلپس تلاش کریں',
@@ -617,7 +617,7 @@ return [
         'copy' => 'کاپی کریں',
         'show_embed' => 'ویب سائٹ پر لگانے کا کوڈ دکھائیں',
         'made_with' => 'اس سے بنایا گیا',
-        'create_own_heading' => 'اپنا گانا بنائیں',
+        'create_own_heading' => 'اپنے الفاظ سے گانا بنائیں',
         'create_own_sub' => 'اپنی شاعری یا بول سے گانا اور شیئر کرنے کے لیے ریل بنائیں۔',
         'start_creating' => 'گانا بنائیں',
         'lyrics_heading' => 'بول',

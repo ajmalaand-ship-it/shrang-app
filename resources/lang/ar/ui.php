@@ -74,7 +74,7 @@ return [
         'credit_cost_bed' => 'موسيقى خلفية',
         'credit_cost_cover_new' => 'غلاف جديد',
         'credit_cost_reel' => 'ريل',
-        'reel_daily_limit' => 'حد الريلز لكل مستخدم في اليوم',
+        'reel_daily_limit' => 'عدد الريلز يوميًا للمستخدمين العاديين',
         'free_tier_bonus' => 'مكافأة إنشاء الحساب',
     ],
     'pricing_live' => [
@@ -86,6 +86,7 @@ return [
         'package_songs' => 'تكفي لنحو :songs',
         'songs_free' => 'إنشاء الأغاني مجاني حاليًا',
         'daily' => ':limit في اليوم',
+        'reels_unlimited' => 'لا حد يومي لإنشاء الريلز',
         'reel_limit' => 'أنشأت :limit اليوم. يمكنك إنشاء المزيد غدًا.',
         'changed' => 'تغيرت الأسعار. راجع السعر الحالي وحاول مرة أخرى.',
         'unavailable' => 'تعذر تحديث السعر. حاول مرة أخرى.',
@@ -275,7 +276,6 @@ return [
     ],
     'home' => [
         'brand' => 'شرنغ',
-        'world_page' => 'الصفحة العالمية',
         'featured_admin' => 'المحتوى المميز في الرئيسية',
         'featured_scope' => 'الصفحة الرئيسية',
         'featured_search' => 'ابحث عن مقاطع عامة',
@@ -617,7 +617,7 @@ return [
         'copy' => 'انسخ',
         'show_embed' => 'عرض رمز التضمين',
         'made_with' => 'صُنع باستخدام',
-        'create_own_heading' => 'أنشئ أغنيتك',
+        'create_own_heading' => 'أنشئ أغنية من كلماتك',
         'create_own_sub' => 'حوّل قصيدتك أو كلماتك إلى موسيقى وريل يمكنك مشاركته.',
         'start_creating' => 'أنشئ أغنية',
         'lyrics_heading' => 'الكلمات',

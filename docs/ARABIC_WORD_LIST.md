@@ -2,7 +2,7 @@
 
 Write clear, everyday Modern Standard Arabic for readers across Arab countries. Use short sentences and common app terms. Address the reader directly. Avoid gendered forms where a natural alternative works. Use ك ي ى ة ه with the right hamza, and avoid Persian ک ی. Use normal tanwin, including مجانًا، يومًا، تلقائيًا، نمطًا، صوتًا، أيضًا، سؤالًا، نقاطًا، مقطعًا. Use other vowel marks only where a word could be misread. Use a period, Arabic comma ، and Arabic question mark ؟.
 
-Use شرنغ in product copy, the header, titles and emails. The homepage search title is **شرنغ (Shrang) — إنشاء الأغاني بالذكاء الاصطناعي بـ 13 لغة**, with the actual language count. Keep shrang.com, email addresses and “Made with shrang.com” unchanged. Keep the logo artwork. About describes شرنغ as a Pashto word for الرنين المبهج للأساور والخلاخيل.
+Use شرنغ in product copy, the header, titles and emails. The homepage search title is **شرنغ (Shrang) — اصنع أغنية من كلماتك**. Keep shrang.com, email addresses and “Made with shrang.com” unchanged. Keep the logo artwork. About describes شرنغ as a Pashto word for الرنين المبهج للأساور والخلاخيل.
 
 Use Western digits and separators, as in 123, $2.99 and 1,000. Format dates as 7 مارس 2027. The Gregorian months are يناير، فبراير، مارس، أبريل، مايو، يونيو، يوليو، أغسطس، سبتمبر، أكتوبر، نوفمبر، ديسمبر.
 

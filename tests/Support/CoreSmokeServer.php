@@ -160,6 +160,27 @@ final class CoreSmokeServer
         ]);
         $disk->put('audio/smoke-homepage.mp3', $this->audio);
         ClipFeature::create(['clip_id' => $homepage->id, 'featured_by' => $this->admin->id, 'is_pinned' => true, 'featured_at' => now()]);
+        Route::get('/__smoke/public-player/{enable}', function (string $enable) use ($public, $homepage, $disk) {
+            app(\App\Services\LanguageService::class)->setInterfaceEnabled('ar', $enable === '1', $this->admin->id);
+            if ($enable === '0') {
+                ClipFeature::where('clip_id', $public->id)->delete();
+                $public->forceFill(['allow_shrang_feature' => false])->save();
+                return response('OK');
+            }
+            $public->forceFill([
+                'allow_shrang_feature' => true, 'allow_download' => true, 'lyrics_public' => true,
+                'title' => 'أغنية للاختبار', 'language' => 'ar', 'script_direction' => 'rtl',
+            ])->save();
+            $public->generationJobs()->firstOrFail()->update(['request_metadata' => ['style' => 'arabic_classical', 'voice' => 'duet']]);
+            ClipFeature::firstOrCreate(['clip_id' => $public->id], ['featured_by' => $this->admin->id, 'featured_at' => now()]);
+            $disk->put('covers/smoke-public.png', $this->image);
+            $public->mediaAssets()->firstOrCreate(['type' => 'cover_image'], [
+                'user_id' => $this->user->id, 'storage_disk' => 'public', 'storage_key' => 'covers/smoke-public.png',
+                'mime_type' => 'image/png', 'is_primary' => true, 'lifecycle_status' => 'ready',
+            ]);
+            $homepage->update(['allow_download' => true, 'lyrics_input' => 'Synthetic reel lyrics', 'lyrics_public' => true]);
+            return response('OK');
+        })->whereIn('enable', ['0', '1']);
         Route::get('/__smoke/studio-featured/{locale}', function (string $locale) use ($homepage) {
             abort_unless(in_array($locale, ['en', 'ar'], true), 404);
             app(\App\Services\LanguageService::class)->setInterfaceEnabled('ar', $locale === 'ar', $this->admin->id);

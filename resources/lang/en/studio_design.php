@@ -11,7 +11,7 @@ return [
     'homepage' => 'Listeners can play it on the homepage',
     'kept' => 'Kept safe for as long as it is featured.',
     'ready_to_post' => 'Ready to post',
-    'caption' => 'My poem, now a song. Made with Shrang · shrang.com',
+    'caption' => 'A new song made with Shrang · shrang.com',
     'vertical' => 'Vertical 9:16',
     'fits' => 'Fits Reels, TikTok, Shorts',
     'copy_caption' => 'Copy caption',

@@ -54,7 +54,7 @@ class PaidSubmissionService
 
         return DB::transaction(function () use ($request, $input, $id, $jobClass, $clip, $activeClasses, $create): GenerationJob {
             // Serialize creation only; this does not limit the user's active jobs.
-            User::query()->whereKey($request->user()->id)->lockForUpdate()->firstOrFail();
+            $user = User::query()->whereKey($request->user()->id)->lockForUpdate()->firstOrFail();
             // A current locking read sees the winner even under MySQL REPEATABLE READ.
             $existing = GenerationJob::query()->whereKey($id)->lockForUpdate()->first();
             if ($existing) {
@@ -68,7 +68,9 @@ class PaidSubmissionService
                     return $active;
                 }
             }
-            if ($jobClass === GenerateReelJob::class) app(ReelDailyLimit::class)->consume((string)$request->user()->id);
+            if ($jobClass === GenerateReelJob::class) {
+                app(ReelDailyLimit::class)->consume($user);
+            }
             if ($create) {
                 $job = $create($id);
                 $this->remember($job, $request, $input);

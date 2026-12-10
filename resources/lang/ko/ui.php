@@ -74,7 +74,7 @@ return [
         'credit_cost_bed' => '배경 음악',
         'credit_cost_cover_new' => '새 커버 이미지',
         'credit_cost_reel' => '릴스',
-        'reel_daily_limit' => '1인당 하루 릴스 개수',
+        'reel_daily_limit' => '하루 릴스 개수(일반 사용자)',
         'free_tier_bonus' => '가입 보너스',
     ],
     'pricing_live' => [
@@ -86,6 +86,7 @@ return [
         'package_songs' => '약 :songs곡',
         'songs_free' => '지금은 노래를 무료로 만들 수 있어요',
         'daily' => '하루 :limit개까지',
+        'reels_unlimited' => '하루 릴스 제작 개수에 제한이 없어요',
         'reel_limit' => '오늘 릴스를 :limit개 만들었어요. 내일 더 만들 수 있어요.',
         'changed' => '요금이 바뀌었어요. 현재 요금을 확인한 후 다시 시도해 주세요.',
         'unavailable' => '요금을 새로 불러오지 못했어요. 다시 시도해 주세요.',
@@ -275,7 +276,6 @@ return [
     ],
     'home' => [
         'brand' => 'Shrang',
-        'world_page' => '공통 홈페이지',
         'featured_admin' => '홈페이지 추천 콘텐츠',
         'featured_scope' => '홈페이지',
         'featured_search' => '공개 클립 검색',
@@ -617,7 +617,7 @@ return [
         'copy' => '복사',
         'show_embed' => '삽입 코드 보기',
         'made_with' => '만든 곳',
-        'create_own_heading' => '내 노래 만들기',
+        'create_own_heading' => '내가 쓴 말로 노래 만들기',
         'create_own_sub' => '시나 가사를 음악과 공유할 수 있는 릴스로 만들어 보세요.',
         'start_creating' => '노래 만들기',
         'lyrics_heading' => '가사',

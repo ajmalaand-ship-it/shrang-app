@@ -1,7 +1,6 @@
 @extends('layouts.public')
 @section('title', __('pages.about.about_title'))
 @section('content')
-@php($count = count(app(\App\Services\LanguageService::class)->generationLanguages()))
 <div class="sh-page-wrap sh-page-wrap--narrow sh-content-page">
     <header class="sh-section sh-content-page__intro">
         <h1 class="sh-heading">{{ __('pages.about.about_title') }}</h1>
@@ -20,7 +19,7 @@
         <section class="sh-card">
             <div class="sh-card__body">
                 <h2 class="sh-heading--sm">{{ __('pages.about.about_languages') }}</h2>
-                <p class="sh-text-muted">{{ \App\Services\ArabicCount::label('pages.about.about_languages_body', ['count' => $count]) }}</p>
+                <p class="sh-text-muted">{{ __('pages.about.about_languages_body') }}</p>
             </div>
         </section>
 

@@ -36,5 +36,6 @@ return [
     'slot' => 'Música :number',
     'slot_hint' => 'Selecione uma posição e escolha a música. A posição principal precisa de um reel.',
     'place' => 'Colocar na posição selecionada',
-    'fallback' => 'De Descobrir',
+    'fallback' => 'Preenchido automaticamente',
+    'hero_unavailable' => 'A música em destaque não tem um reel disponível. Crie um reel para esta música ou escolha outra.',
 ];

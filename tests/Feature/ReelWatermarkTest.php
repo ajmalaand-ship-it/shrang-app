@@ -10,6 +10,7 @@ use App\Models\GenerationJob;
 use App\Models\PaymentOrder;
 use App\Models\User;
 use App\Services\AdminSettingsService;
+use App\Services\Reels\ReelEnding;
 use App\Services\Reels\ReelTemplates;
 use App\Services\Reels\ReelWatermark;
 use Illuminate\Support\Facades\Bus;
@@ -117,14 +118,14 @@ final class ReelWatermarkTest extends TestCase
         $clip = $this->ready($owner);
         $page = $this->actingAs($owner)->get(route('studio.show', $clip))->assertOk();
         foreach (array_keys(ReelTemplates::LYRICS) as $template) {
-            $page->assertDontSee('reel-templates/'.$template.'.webp');
+            $page->assertDontSee('data-reel-template="'.$template.'"', false);
         }
         AdminSetting::create(['key' => ReelTemplates::setting('bold_words'), 'value' => '1', 'cast' => 'bool', 'label' => 'Bold Words']);
         app(AdminSettingsService::class)->flush(ReelTemplates::setting('bold_words'));
         $page = $this->get(route('studio.show', $clip))->assertOk();
-        $this->assertTrue(str_contains($page->getContent(), 'reel-templates/bold_words.webp'));
-        $this->assertFalse(str_contains($page->getContent(), 'reel-templates/vinyl_spin.webp'));
-        $this->assertFileExists(public_path('images/reel-templates/bold_words.webp'));
+        $this->assertTrue(str_contains($page->getContent(), 'data-reel-template="bold_words"'));
+        $this->assertFalse(str_contains($page->getContent(), 'data-reel-template="vinyl_spin"'));
+        $page->assertSee($clip->mediaAssets()->where('type', 'cover_image')->sole()->delivery_url);
     }
 
     public function test_picker_and_submission_share_template_eligibility(): void
@@ -170,6 +171,105 @@ final class ReelWatermarkTest extends TestCase
         $this->submit($owner, $bed, ['template' => 'vinyl_spin']);
         $this->submit($owner, $instrumentalSong, ['template' => 'now_playing']);
         Bus::assertDispatchedTimes(GenerateReelJob::class, 2);
+    }
+
+    public function test_photo_reel_accepts_two_localized_opening_lines_and_rejects_overlength_input(): void
+    {
+        $owner = $this->owner();
+        $clip = $this->ready($owner);
+        $page = $this->actingAs($owner)->get(route('studio.show', $clip))->assertOk()
+            ->assertSee('Opening line 1 (optional)')->assertSee('Opening line 2 (optional)');
+        foreach (ReelTemplates::PHOTO as $template => $label) {
+            $page->assertSee($label)->assertSee('value="'.$template.'"', false);
+            $page->assertSee('data-reel-template="'.$template.'"', false);
+        }
+        $this->post(route('studio.reel', $clip), [
+            'template' => 'light_leaks', 'opening_line_1' => str_repeat('字', 61),
+        ])->assertSessionHasErrors('opening_line_1');
+        Bus::assertNotDispatched(GenerateReelJob::class);
+        $line = str_repeat('字', 60);
+        $job = $this->submit($owner, $clip, ['template' => 'light_leaks',
+            'opening_line_1' => $line, 'opening_line_2' => 'A dedication']);
+        $this->assertSame($line, $job->retry_request['input']['opening_line_1']);
+        $this->assertSame('A dedication', $job->retry_request['input']['opening_line_2']);
+        $this->assertSame('en', $job->retry_request['input']['interface_locale']);
+    }
+
+    public function test_legacy_cover_glow_renders_with_and_without_a_cover(): void
+    {
+        $owner = $this->owner();
+        $disk = Storage::disk('media_private');
+        $audioPath = $disk->path('synthetic/legacy-glow.wav');
+        $disk->makeDirectory('synthetic');
+        (new \Symfony\Component\Process\Process([
+            '/usr/bin/ffmpeg', '-y', '-v', 'error', '-f', 'lavfi', '-i', 'sine=d=1.4',
+            '-af', 'apad=pad_dur=1', $audioPath,
+        ]))->mustRun();
+        foreach ([true, false] as $cover) {
+            $clip = $this->ready($owner);
+            $job = $this->submit($owner, $clip, ['opening_line_1' => 'Synthetic dedication']);
+            (new GenerateReelJob($clip->id, $job->id, [
+                'user_id' => $owner->id, 'audio_path' => $audioPath,
+                'cover_path' => $cover ? public_path('images/nc-still.png') : null,
+                'template' => 'cover_glow',
+            ]))->handle(app(\App\Services\GenerationBillingService::class));
+            $this->assertSame('done', $job->fresh()->status);
+            $asset = $clip->mediaAssets()->where('type', 'reel_video')->sole();
+            $this->assertSame('cover_glow', $asset->metadata['template']);
+            $this->assertSame(2, $asset->duration_seconds);
+            [$duration, $audible] = ReelEnding::probe(Storage::disk($asset->storage_disk)->path($asset->storage_key));
+            $this->assertEqualsWithDelta(1.9, $duration, 0.05);
+            $this->assertLessThan(1.0, $duration - $audible);
+        }
+    }
+
+    public function test_showcase_replacement_is_free_and_old_file_is_retained_until_delayed_purge(): void
+    {
+        $this->freezeTime();
+        Bus::fake([GenerateReelJob::class, \App\Jobs\PurgeReplacedShowcaseReel::class]);
+        $owner = $this->owner();
+        $owner->update(['role' => 'admin']);
+        $clip = $this->ready($owner);
+        $clip->update(['visibility' => 'public']);
+        $clip->feature()->create(['featured_by' => $owner->id, 'featured_at' => now()]);
+        $disk = Storage::disk('media_private');
+        $audio = $clip->mediaAssets()->where('type', 'song_audio')->firstOrFail();
+        $cover = $clip->mediaAssets()->where('type', 'cover_image')->firstOrFail();
+        $cover->delete();
+        (new \Symfony\Component\Process\Process([
+            '/usr/bin/ffmpeg', '-y', '-v', 'error', '-f', 'lavfi', '-i', 'sine=d=1.4', $disk->path($audio->storage_key),
+        ]))->mustRun();
+        $original = GenerationJob::create(['user_id' => $owner->id, 'clip_id' => $clip->id,
+            'job_class' => GenerateReelJob::class, 'status' => 'done', 'ai_provider' => 'ffmpeg']);
+        $old = $clip->mediaAssets()->create(['user_id' => $owner->id, 'type' => 'reel_video', 'storage_disk' => 'media_private',
+            'storage_key' => 'reels/old-showcase.mp4', 'generation_job_id' => $original->id,
+            'lifecycle_status' => 'ready', 'is_primary' => true, 'metadata' => ['template' => 'cover_glow']]);
+        $disk->put($old->storage_key, 'old reel bytes');
+
+        $this->artisan('reels:remake-showcase', ['asset' => $old->id])->expectsOutput('Replaced: '.$clip->slug)->assertSuccessful();
+        $this->assertSame(100, $owner->fresh()->credit_balance);
+        $this->assertDatabaseCount('credit_transactions', 0);
+        $this->assertSame('retired', $old->fresh()->lifecycle_status);
+        $disk->assertExists($old->storage_key);
+        $replacement = $clip->mediaAssets()->where('type', 'reel_video')->where('is_primary', true)->sole();
+        $this->assertNotSame($old->storage_key, $replacement->storage_key);
+        $disk->assertExists($replacement->storage_key);
+
+        Bus::assertDispatched(\App\Jobs\PurgeReplacedShowcaseReel::class, function ($purge) use ($old, $replacement, $disk): bool {
+            $this->assertSame(now()->addDays(7)->timestamp, $purge->delay->timestamp);
+            try {
+                $purge->handle(app(\App\Services\MediaStorageService::class));
+                $this->fail('A retired reel was eligible before its retention deadline.');
+            } catch (\RuntimeException $exception) {
+                $this->assertStringContainsString('retention period', $exception->getMessage());
+            }
+            $disk->assertExists($old->storage_key);
+            $this->travel(7)->days();
+            $purge->handle(app(\App\Services\MediaStorageService::class));
+            $disk->assertMissing($old->storage_key);
+            $disk->assertExists($replacement->storage_key);
+            return true;
+        });
     }
 
     public function test_existing_legacy_reels_still_stream_and_download(): void

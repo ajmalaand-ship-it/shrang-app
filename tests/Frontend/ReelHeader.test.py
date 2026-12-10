@@ -33,18 +33,19 @@ class ReelIntroTest(unittest.TestCase):
     def tearDownClass(cls):
         cls.workspace.cleanup()
 
-    def test_intro_uses_two_words_and_title_script_in_the_safe_zone(self):
-        for title, expected, rtl in [
-            ("English title پښتو more", "English title", False),
-            ("پښتو سندره English title", "پښتو سندره", True),
-        ]:
+    def test_intro_uses_full_title_and_optional_lines_in_the_safe_zone(self):
+        for title, rtl in [("English title پښتو more", False), ("پښتو سندره English title", True)]:
             with self.subTest(title=title), patch.object(self.templates, "text", wraps=self.templates.text) as draw:
-                self.templates.intro_art(self.reel, Path(self.workspace.name), title, "lyric_wave")
-                args = draw.call_args.args
-                self.assertEqual(args[2], expected)
-                self.assertEqual(args[6], rtl)
-                self.assertGreaterEqual(args[3][1], 192)
-                self.assertLessEqual(args[3][0] + args[3][2], 912)
+                self.templates.intro_art(self.reel, Path(self.workspace.name), {
+                    "title": title, "opening_lines": ["Poet", "Dedication"],
+                    "direction": "rtl" if rtl else "ltr",
+                })
+                self.assertEqual([call.args[2] for call in draw.call_args_list], [title, "Poet", "Dedication"])
+                for call in draw.call_args_list:
+                    args = call.args
+                    self.assertEqual(args[6], rtl)
+                    self.assertGreaterEqual(args[3][1], 269)
+                    self.assertLessEqual(args[3][1] + args[3][3], 1248)
 
     def test_intro_fades_and_is_absent_after_three_seconds(self):
         path = Path(self.workspace.name) / "synthetic-intro.png"
@@ -70,11 +71,11 @@ class ReelIntroTest(unittest.TestCase):
             subprocess.run(["/usr/bin/magick", "-size", "1080x1920", f"xc:{color}", str(backdrop)], check=True)
             logo = workspace / "badge.png"
             self.assertEqual(self.reel.badge(logo, backdrop), expected)
-            self.assertEqual(struct.unpack(">II", logo.read_bytes()[16:24]), (548, 78))
+            self.assertEqual(struct.unpack(">II", logo.read_bytes()[16:24]), (236, 52))
             mark = workspace / "badge-mark.png"
-            self.assertEqual(struct.unpack(">II", mark.read_bytes()[16:24]), (54, 54))
-        self.assertLessEqual(self.reel.BADGE_X + self.reel.BADGE_W, 912)
-        self.assertLessEqual(self.reel.BADGE_Y + self.reel.BADGE_H, 1662)
+            self.assertEqual(struct.unpack(">II", mark.read_bytes()[16:24]), (36, 36))
+        self.assertLessEqual(self.reel.BADGE_X + self.reel.BADGE_W, 1008)
+        self.assertLessEqual(self.reel.BADGE_Y + self.reel.BADGE_H, 1248)
 
     def test_clean_is_transparent_and_pashto_name_is_rtl_without_the_logo(self):
         folder = Path(self.workspace.name)

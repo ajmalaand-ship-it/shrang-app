@@ -6,8 +6,8 @@ return [
         'create_title' => 'Song erstellen',
     ],
     'home' => [
-        'meta_title' => 'Shrang – Songs mit KI in :count Sprachen erstellen',
-        'meta_description' => 'Mach aus Gedichten und Songtexten fertige Songs mit Covern und Reels. Schreib selbst oder lass Shrang schreiben – in :count Sprachen.',
+        'meta_title' => 'Shrang – Mach einen Song aus deinen Worten',
+        'meta_description' => 'Mach aus deinen Worten einen Song mit Cover und Reel. Füge ein Gedicht ein, schreib deinen Songtext oder lass dir von Shrang beim Einstieg helfen.',
     ],
     'descriptions' => [
         'create' => 'Schreib deinen Songtext selbst oder lass Shrang schreiben. Mach daraus einen Song.',

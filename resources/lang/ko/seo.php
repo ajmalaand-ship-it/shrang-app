@@ -6,8 +6,8 @@ return [
         'create_title' => '노래 만들기',
     ],
     'home' => [
-        'meta_title' => 'Shrang | :count개 언어로 만드는 AI 노래',
-        'meta_description' => '시와 가사로 노래, 커버 이미지, 릴스를 만들어 보세요. 직접 가사를 쓰거나 Shrang에 맡길 수 있어요. :count개 언어를 지원해요.',
+        'meta_title' => 'Shrang | 내 말로 노래 만들기',
+        'meta_description' => '내 말을 커버 이미지와 릴스가 있는 노래로 만들어 보세요. 시를 붙여 넣거나 가사를 써 보세요. Shrang의 도움을 받아도 좋아요.',
     ],
     'descriptions' => [
         'create' => '가사를 직접 쓰거나 Shrang에 맡겨 노래를 만들어 보세요.',

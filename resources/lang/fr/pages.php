@@ -3,11 +3,11 @@
 return [
     'studio_help' => [
         'downloading-your-song' => 'Ouvrez votre chanson dans Mes clips. Dans Studio, choisissez **Télécharger la chanson (MP3)** ou **Télécharger la vidéo (MP4)**. Les reels se téléchargent au format MP4. Studio indique jusqu’à quand vos fichiers sont disponibles. Téléchargez ceux que vous souhaitez garder.',
-        'making-a-reel' => 'Ouvrez votre chanson dans Mes clips et choisissez **Créer un reel** dans Studio. Choisissez un modèle ou ouvrez **Utiliser votre propre vidéo**. Les reels sont des vidéos verticales. Vous pouvez en créer jusqu’à {{reels_per_day}} par jour. Pour les chansons sans voix, vous pouvez utiliser Disque vinyle et En cours de lecture.
+        'making-a-reel' => 'Ouvrez votre chanson dans Mes clips et choisissez **Créer un reel** dans Studio. Choisissez un modèle ou ouvrez **Utiliser votre propre vidéo**. Les reels sont des vidéos verticales. Vous pouvez en créer jusqu’à {{reels_per_day}} par jour. Pour les chansons sans voix, vous pouvez utiliser Disque vinyle et En cours de lecture. Les modèles photo utilisent la pochette de votre chanson, y compris une photo importée. Vous pouvez ajouter jusqu’à 2 lignes au début, de 60 caractères chacune.
 
 Choisissez **Nouveau style de reel** pour essayer un autre modèle ou utiliser une nouvelle pochette. Si le reel est prêt, Studio le lit. Vous pouvez aussi renommer la chanson ou copier les paroles. Si un reel existe déjà ou est en cours de création, vous ne pouvez pas créer une nouvelle version de la chanson.
 
-Les reels des comptes gratuits portent la mention « Made with shrang.com ». Après un achat, vous pouvez choisir un reel sans cette mention ou afficher votre propre nom.',
+Les reels des comptes gratuits affichent une petite marque shrang.com et une carte de fin après la musique. Après un achat, vous pouvez choisir un reel sans cette mention ou afficher votre propre nom.',
         'song-privacy' => 'Votre page Studio est accessible uniquement depuis votre compte. Les anciens liens de partage ne donnent plus accès à votre chanson. Pour envoyer un fichier, téléchargez la chanson ou le reel. Sur les téléphones compatibles, vous pouvez aussi choisir **Envoyer à une appli**.
 
 Pour autoriser Shrang à mettre votre chanson en avant sur Découvrir ou sur la page d’accueil, ouvrez **Plus d’options** dans Studio et enregistrez votre accord.',
@@ -142,7 +142,6 @@ Nous actualiserons cette politique si nos pratiques changent et afficherons la n
         'welcome_writer' => 'Laisser Shrang écrire les paroles pour vous',
         'welcome_background' => 'Créer de la musique de fond pour vos vidéos et podcasts',
         'welcome_reels' => 'Créer des reels à partager',
-        'welcome_languages' => 'Créez dans :count langues.',
         'welcome_button' => 'Créer votre première chanson',
         'welcome_reply' => 'Une question ? Répondez simplement à cet e-mail.',
         'verify_subject' => 'Confirmez votre adresse e-mail pour Shrang',
@@ -180,7 +179,7 @@ Nous actualiserons cette politique si nos pratiques changent et afficherons la n
         'about_does' => 'Que fait Shrang ?',
         'about_does_body' => 'Collez un poème ou des paroles, ou décrivez une idée pour que Shrang écrive les paroles. Choisissez un style musical et une voix. En une minute ou deux, vous avez une chanson avec sa pochette, ainsi que de courts reels à partager. Vous n’avez besoin ni de studio, ni d’instruments, ni de savoir-faire musical.',
         'about_languages' => 'Pensé pour de nombreuses langues',
-        'about_languages_body' => 'Shrang crée des chansons dans :count langues, dont le pachto, le dari, l’ourdou, l’arabe, l’anglais, l’espagnol, le français, l’hindi, le japonais et le coréen. Les outils musicaux prêtent peu d’attention à certaines de ces langues. Nous créons donc nos propres outils de prononciation et les améliorons mot par mot, pour que votre chanson sonne juste dans votre langue.',
+        'about_languages_body' => 'Créez une chanson dans la langue où vous écrivez, comme le pachto, le dari, l’ourdou, l’arabe, l’anglais, l’espagnol, le français, l’hindi, le japonais ou le coréen. Les outils musicaux prêtent peu d’attention à certaines de ces langues. Nous créons donc nos propres outils de prononciation et les améliorons mot par mot, pour que votre chanson sonne juste dans votre langue.',
         'about_name' => 'Pourquoi le nom Shrang ?',
         'about_name_body' => 'Shrang est un mot pachto qui désigne un son vif et joyeux, comme le tintement des bracelets au poignet ou des bracelets de cheville quand on danse. C’est le son délicat de petites choses qui se touchent, tout simplement agréable à entendre. Nous voulons retrouver cette sensation dans chaque chanson créée avec Shrang.',
         'about_belief' => 'Nos valeurs',
@@ -244,21 +243,21 @@ Nous actualiserons cette politique si nos pratiques changent et afficherons la n
         'support' => 'Assistance',
     ],
     'home' => [
-        'hero_sub' => 'Collez un poème, écrivez vos paroles ou laissez Shrang les écrire pour vous. En quelques minutes, obtenez une chanson, une pochette et un reel à publier, dans :count langues.',
+        'hero_sub' => 'Collez un poème ou des paroles, ou laissez Shrang les écrire. Vous obtenez une chanson avec une pochette et un reel prêt à publier.',
         'step1_text' => 'Collez un poème ou des paroles, ou décrivez une idée et Shrang écrit les paroles pour vous.',
         'step2_text' => 'Choisissez un style musical et une voix. Shrang compose la musique et chante vos mots.',
         'step3_text' => 'Téléchargez votre chanson, sa pochette et un reel vertical à publier sur Instagram, TikTok ou YouTube Shorts.',
         'pricing_sub' => 'Les nouveaux comptes peuvent recevoir :bonus crédits gratuits. Rechargez seulement si nécessaire. Sans abonnement ni engagement.',
         'hero_eyebrow' => 'Studio de musique avec IA pour tout le monde',
-        'hero_listen' => 'Écouter les créations Shrang',
+        'hero_listen' => 'Écouter des exemples',
         'hero_promise' => ':bonus crédits gratuits · Sans abonnement · Vos chansons restent privées',
-        'more_languages' => '+ :count autres langues',
+        'more_languages' => 'Autres langues',
         'reel_sound' => 'Son du reel',
         'examples_empty' => 'Ouvrez Découvrir pour trouver des chansons et des reels publics.',
         'langs_tagline' => 'Écrivez dans la langue dans laquelle vous pensez. Shrang chante vos mots.',
         'pricing_song_note' => 'Une chanson de 60 secondes avec pochette coûte :credits crédits',
         'footer_tagline' => 'Transformez vos mots en chansons, dans votre langue.',
-        'hero_headline' => 'Vos mots deviennent une chanson.',
+        'hero_headline' => 'Transformez vos mots en chansons.',
         'create_song_cta' => 'Créer une chanson',
         'hero_my_clips' => 'Mes clips',
         'hero_login_prompt' => 'Vous avez déjà un compte ?',
@@ -269,7 +268,7 @@ Nous actualiserons cette politique si nos pratiques changent et afficherons la n
         'step2_title' => 'Choisissez votre son',
         'step3_title' => 'Partagez partout',
         'how_learn_more' => 'Voir comment fonctionne Shrang →',
-        'langs_title' => 'Créez dans :count langues',
+        'langs_title' => 'Choisissez la langue de votre chanson',
         'pricing_title' => 'Des tarifs simples, à l’usage',
         'free_badge' => 'Commencez gratuitement',
         'free_credits' => ':bonus crédits',

@@ -70,7 +70,7 @@ final class ShowcaseTest extends TestCase
         $this->get($preview($private))->assertForbidden();
         $this->postJson(route('admin.discover.feature', $private))->assertForbidden();
         $this->patchJson(route('admin.discover.reorder'), ['order' => [$private->id]])->assertForbidden();
-        $this->postJson(route('admin.discover.homepage'), ['scope' => 'world', 'hero' => $private->id])->assertForbidden();
+        $this->postJson(route('admin.discover.homepage'), ['scope' => 'en', 'hero' => $private->id])->assertForbidden();
     }
 
     public function test_public_placements_autosave_order_and_hide_songs_that_become_private(): void
@@ -126,11 +126,11 @@ final class ShowcaseTest extends TestCase
         $this->postJson(route('admin.discover.feature', $team))->assertOk();
         $this->postJson(route('admin.discover.feature', $discover))->assertOk();
         $this->postJson(route('admin.discover.homepage'), [
-            'scope' => 'world', 'hero' => $homepage->id, 'publish' => null,
+            'scope' => 'en', 'hero' => $homepage->id, 'publish' => null,
         ])->assertUnprocessable();
         $this->assertSame('private', $homepage->fresh()->visibility);
         $this->postJson(route('admin.discover.homepage'), [
-            'scope' => 'world', 'hero' => $homepage->id, 'publish' => $homepage->id,
+            'scope' => 'en', 'hero' => $homepage->id, 'publish' => $homepage->id,
         ])->assertOk();
 
         foreach ([$team, $discover, $homepage] as $clip) {
@@ -142,9 +142,9 @@ final class ShowcaseTest extends TestCase
         }
 
         $this->get('/discover')->assertSeeText($team->title)->assertSeeText($discover->title);
-        $this->assertSame($homepage->id, app(HomepageContent::class)->forPage('world')['heroClip']->id);
+        $this->assertSame($homepage->id, app(HomepageContent::class)->forPage('en')['heroClip']->id);
         $this->postJson(route('admin.discover.feature', $unapproved))->assertUnprocessable();
-        $this->postJson(route('admin.discover.homepage'), ['scope' => 'world', 'songs' => [$unapproved->id]])
+        $this->postJson(route('admin.discover.homepage'), ['scope' => 'en', 'songs' => [$unapproved->id]])
             ->assertUnprocessable();
         $this->assertSame('private', $unapproved->fresh()->visibility);
     }
@@ -172,13 +172,13 @@ final class ShowcaseTest extends TestCase
         $this->actingAs($admin)->postJson(route('admin.discover.feature', $approved))->assertOk();
         $this->postJson(route('admin.discover.feature', $fallback))->assertOk();
         $this->postJson(route('admin.discover.homepage'), [
-            'scope' => 'world', 'hero' => $approved->id, 'songs' => [null, $other->id, $approved->id],
+            'scope' => 'en', 'hero' => $approved->id, 'songs' => [null, $other->id, $approved->id],
         ])->assertOk()->assertJsonPath('message', 'Saved');
         $homepage = app(HomepageContent::class);
-        $this->assertSame([null, $other->id, $approved->id], $homepage->selection('world')['songs']);
-        $this->assertSame($approved->id, $homepage->forPage('world')['heroClip']->id);
+        $this->assertSame([null, $other->id, $approved->id], $homepage->selection('en')['songs']);
+        $this->assertSame($approved->id, $homepage->forPage('en')['heroClip']->id);
         $this->get('/')->assertDontSeeText($bed->title);
-        $this->assertSame([$fallback->id, $other->id, $approved->id], $homepage->forPage('world')['featured']->modelKeys());
+        $this->assertSame([$fallback->id, $other->id, $approved->id], $homepage->forPage('en')['featured']->modelKeys());
 
         $this->postJson(route('admin.discover.homepage'), ['scope' => 'ur', 'songs' => [$other->id]])
             ->assertUnprocessable()->assertJsonValidationErrors('songs');
@@ -188,8 +188,8 @@ final class ShowcaseTest extends TestCase
             ->assertRedirect();
         $this->get('/discover')->assertDontSeeText($approved->title);
         $this->get('/')->assertDontSeeText($approved->title);
-        $this->assertSame($fallback->id, $homepage->forPage('world')['heroClip']->id);
-        $this->assertSame([$fallback->id], $homepage->forPage('ur')['featured']->modelKeys());
+        $this->assertNull($homepage->forPage('en')['heroClip']);
+        $this->assertSame([$fallback->id, $other->id], $homepage->forPage('ur')['featured']->modelKeys());
 
         $other->update(['visibility' => 'private']);
         $this->get('/')->assertDontSeeText($other->title);

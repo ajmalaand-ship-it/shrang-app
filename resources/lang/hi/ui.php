@@ -74,7 +74,7 @@ return [
         'credit_cost_bed' => 'बैकग्राउंड म्यूज़िक',
         'credit_cost_cover_new' => 'नया कवर',
         'credit_cost_reel' => 'रील',
-        'reel_daily_limit' => 'हर यूज़र के लिए रोज़ की रील की सीमा',
+        'reel_daily_limit' => 'रोज़ की रीलें (आम यूज़र)',
         'free_tier_bonus' => 'साइन अप बोनस',
     ],
     'pricing_live' => [
@@ -86,6 +86,7 @@ return [
         'package_songs' => 'करीब :songs गाने',
         'songs_free' => 'अभी गाने मुफ़्त हैं',
         'daily' => 'रोज़ :limit रील',
+        'reels_unlimited' => 'रील बनाने की कोई रोज़ की सीमा नहीं है',
         'reel_limit' => 'आज आपने :limit रील बना ली हैं। और रील कल बनाएँ।',
         'changed' => 'कीमत बदल गई है। नई कीमत देखकर फिर से कोशिश करें।',
         'unavailable' => 'कीमत अपडेट नहीं हो सकी। फिर से कोशिश करें।',
@@ -275,7 +276,6 @@ return [
     ],
     'home' => [
         'brand' => 'श्रंग',
-        'world_page' => 'सभी भाषाओं का पेज',
         'featured_admin' => 'होमपेज पर दिखाने वाला कॉन्टेंट',
         'featured_scope' => 'होमपेज',
         'featured_search' => 'पब्लिक क्लिप खोजें',
@@ -617,7 +617,7 @@ return [
         'copy' => 'कॉपी करें',
         'show_embed' => 'एम्बेड कोड दिखाएँ',
         'made_with' => 'इसकी मदद से बना',
-        'create_own_heading' => 'अपना गाना बनाएँ',
+        'create_own_heading' => 'अपने शब्दों से गाना बनाएँ',
         'create_own_sub' => 'अपनी कविता या बोल से म्यूज़िक और शेयर करने लायक रील बनाएँ।',
         'start_creating' => 'गाना बनाएँ',
         'lyrics_heading' => 'बोल',

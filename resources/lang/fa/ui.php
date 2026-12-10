@@ -74,7 +74,7 @@ return [
         'credit_cost_bed' => 'موسیقی پس‌زمینه',
         'credit_cost_cover_new' => 'کاور تازه',
         'credit_cost_reel' => 'ریل',
-        'reel_daily_limit' => 'ریل روزانه برای هر کاربر',
+        'reel_daily_limit' => 'ریل روزانه برای کاربران عادی',
         'free_tier_bonus' => 'هدیه ثبت‌نام',
     ],
     'pricing_live' => [
@@ -86,6 +86,7 @@ return [
         'package_songs' => 'حدود :songs آهنگ',
         'songs_free' => 'ساخت آهنگ فعلا رایگان است',
         'daily' => ':limit ریل در روز',
+        'reels_unlimited' => 'برای ساخت ریل محدودیت روزانه ندارید',
         'reel_limit' => 'امروز :limit ریل ساخته‌اید. فردا می‌توانید ریل‌های بیشتری بسازید.',
         'changed' => 'قیمت‌ها تغییر کرده است. قیمت فعلی را ببینید و دوباره کوشش کنید.',
         'unavailable' => 'قیمت به‌روز نشد. دوباره کوشش کنید.',
@@ -275,7 +276,6 @@ return [
     ],
     'home' => [
         'brand' => 'شرنگ',
-        'world_page' => 'صفحه جهانی',
         'featured_admin' => 'محتوای برگزیده صفحه اصلی',
         'featured_scope' => 'صفحه اصلی',
         'featured_search' => 'جست‌وجوی کلیپ‌های عمومی',
@@ -617,7 +617,7 @@ return [
         'copy' => 'کاپی کنید',
         'show_embed' => 'نمایش کد برای گذاشتن پخش‌کننده در سایت',
         'made_with' => 'ساخته‌شده با',
-        'create_own_heading' => 'آهنگ خود را بسازید',
+        'create_own_heading' => 'با واژه‌های خودتان آهنگ بسازید',
         'create_own_sub' => 'شعر خود را به موسیقی و ریلی برای اشتراک‌گذاری تبدیل کنید.',
         'start_creating' => 'آهنگ بسازید',
         'lyrics_heading' => 'شعر',

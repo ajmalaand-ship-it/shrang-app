@@ -28,7 +28,8 @@ final class LyricWaveRenderer
             throw new \RuntimeException('Reel render budget exhausted.');
         }
         $payload = $directory.'/lyric-wave.json';
-        file_put_contents($payload, json_encode(self::displayText($design), JSON_THROW_ON_ERROR));
+        $display = array_replace(self::displayText($design), array_intersect_key($design, array_flip(['title', 'opening_lines'])));
+        file_put_contents($payload, json_encode($display, JSON_THROW_ON_ERROR));
         chmod($payload, 0600);
         $this->execute(['render', $directory, $cover, $audio, $output, $payload], $timeout);
     }
@@ -52,10 +53,28 @@ final class LyricWaveRenderer
         return $path;
     }
 
+    public function opening(string $directory, array $design): void
+    {
+        $this->artwork('opening', $directory, $design, 8);
+    }
+
+    public function endCard(string $directory, array $design): void
+    {
+        $this->artwork('end-card', $directory, $design, 8);
+    }
+
+    private function artwork(string $action, string $directory, array $design, float $timeout): void
+    {
+        $payload = $directory.'/'.$action.'.json';
+        file_put_contents($payload, json_encode($design, JSON_THROW_ON_ERROR));
+        chmod($payload, 0600);
+        $this->execute([$action, $directory, $payload], $timeout);
+    }
+
     private function execute(array $arguments, float $timeout): void
     {
         $directory = $arguments[1];
-        $process = new Process(['/usr/bin/python3', resource_path('reels/lyric-wave.py'), ...$arguments], env: [
+        $process = new Process(['/usr/bin/python3', resource_path('reels/lyric-wave.py'), ...$arguments], cwd: $directory, env: [
             'TMPDIR' => $directory, 'MAGICK_TEMPORARY_PATH' => $directory,
             'SHRANG_REEL_ARTWORK_TIMEOUT' => (string) $timeout, 'PYTHONDONTWRITEBYTECODE' => '1',
         ]);
