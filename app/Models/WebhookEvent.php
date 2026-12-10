@@ -23,7 +23,7 @@ class WebhookEvent extends Model
     protected $fillable = [
         "source", "event_type", "idempotency_key",
         "payload", "signature_verified", "status",
-        "error_message", "processed_at",
+        "error_message", "processed_at", "created_at",
     ];
     protected $casts = [
         "payload"            => "array",

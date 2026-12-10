@@ -38,7 +38,10 @@
 
 <div class="sh-card"><div class="sh-card__body">
 <h3 class="sh-heading--sm" style="margin-bottom:0.75rem;">{{ __('pages.privacy_labels.cookies') }}</h3>
-<p class="sh-text-muted">{{ __('pages.privacy_labels.we_use_essential_cookies_for_authentication_and') }}</p>
+<p class="sh-text-muted">{{ \App\Services\GoogleMeasurement::enabled() ? __('measurement.policy') : __('pages.privacy_labels.we_use_essential_cookies_for_authentication_and') }}
+@if(\App\Services\GoogleMeasurement::enabled())
+    <button type="button" class="sh-btn sh-btn--ghost" data-measurement-settings>{{ __('measurement.settings') }}</button>
+@endif</p>
 </div></div>
 
 <div class="sh-card"><div class="sh-card__body">

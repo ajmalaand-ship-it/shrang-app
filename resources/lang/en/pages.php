@@ -127,7 +127,7 @@ To create your songs and run Shrang, we use trusted service providers: AI servic
 You can download your files, delete single creations, or delete your whole account in Account Settings. You can ask for a copy of your data, or ask us to correct or delete it, by writing to support@shrang.com. Depending on where you live (for example the EU, UK or California), you may have more rights, and you can complain to your local data protection authority.
 
 6. Cookies
-We use essential cookies to keep you logged in and the site secure. We also use privacy-friendly analytics to understand how Shrang is used, without analytics cookies and without advertising cookies. If we ever add advertising, we will update this policy and ask for your consent where the law requires it.
+:measurement_policy
 
 7. Children
 Shrang is not for children under 13. Users from 13 to 17 need a parent's or guardian's permission. If you believe a child under 13 has an account, contact us and we will delete it.

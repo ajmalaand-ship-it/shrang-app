@@ -51,6 +51,7 @@ class RegisterController extends Controller
             ]);
             $user->forceFill(['has_login_password' => true, 'signup_bonus_status' => 'pending', 'signup_bonus_ip_hash' => app(SignupBonusService::class)->ipHash($request->ip())])->save();
 
+            $user->forceFill(app(\App\Services\GoogleMeasurement::class)->signupAttributes($request))->save();
             return $user;
         });
         Auth::login($user);

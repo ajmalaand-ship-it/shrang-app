@@ -119,7 +119,7 @@ Für die Erstellung deiner Songs und den Betrieb von Shrang nutzen wir ausgewäh
 Du kannst deine Dateien herunterladen, einzelne Kreationen löschen oder in den Kontoeinstellungen dein ganzes Konto löschen. Unter support@shrang.com kannst du eine Kopie deiner Daten anfordern oder um Korrektur oder Löschung bitten. Je nach Wohnort, etwa in der EU, im Vereinigten Königreich oder in Kalifornien, kannst du weitere Rechte haben. Du kannst dich bei deiner Datenschutzbehörde beschweren.
 
 6. Cookies
-Wir verwenden notwendige Cookies, damit du angemeldet bleibst und die Website sicher ist. Um zu verstehen, wie Shrang genutzt wird, verwenden wir datenschutzfreundliche Analysen ohne Analyse- oder Werbe-Cookies. Falls wir Werbung einführen, aktualisieren wir diese Erklärung und holen deine Einwilligung ein, wenn das Gesetz es verlangt.
+:measurement_policy
 
 7. Kinder
 Shrang ist für Kinder unter 13 Jahren nicht vorgesehen. Wer 13 bis 17 Jahre alt ist, braucht die Erlaubnis eines Elternteils oder einer erziehungsberechtigten Person. Wenn du glaubst, dass ein Kind unter 13 Jahren ein Konto hat, melde dich bei uns. Wir löschen das Konto.

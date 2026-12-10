@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}" dir="{{ $direction ?? 'ltr' }}">
 <head>
+@includeWhen(\App\Services\GoogleMeasurement::enabled() && ! request()->is('admin', 'admin/*'), 'components.google-measurement.head')
     {{-- Shrang favicon --}}
     <link rel="icon" href="/favicon.ico" sizes="any">
     <link rel="icon" type="image/png" sizes="16x16" href="/favicons/favicon-16x16.png">
@@ -25,6 +26,7 @@
     @include('components.analytics')
 </head>
 <body class="sh-auth-page">
+@includeWhen(\App\Services\GoogleMeasurement::enabled() && ! request()->is('admin', 'admin/*'), 'components.google-measurement.body')
     @include('components.interface-preview-bar')
     <main class="sh-auth-body">
     <div class="sh-auth-wrap">
@@ -42,5 +44,6 @@
     </div>
     </main>
     @include('components.footer')
+@includeWhen(\App\Services\GoogleMeasurement::enabled() && ! request()->is('admin', 'admin/*'), 'components.google-measurement.banner')
 </body>
 </html>

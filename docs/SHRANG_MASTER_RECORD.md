@@ -2,11 +2,107 @@
 
 **Purpose:** The current factual record of Shrang development and operation.
 
-**Last updated:** 2026-12-09 UTC (Studio redesign).
+**Last updated:** 2026-12-10 UTC (Discover ordering and Google measurement).
 
 **Verified baseline before Step 13:** `0283a51d679d7e265688ddc0e80cd33295e08ee6`. The Step 13 completion commit contains the changes reviewed below.
 
 **Verified baseline before the Urdu save point:** `ea4e67525ea88a231610eeb3216fc471d667f08d` (complete Pashto save point).
+
+## 2026-12-10 UTC — Discover ordering and Google measurement
+
+Ajmal asked for default Featured Discover to use only the Admin Discover list. The English URL follows the saved order, while each localized URL puts its matching songs first and preserves Admin order within both groups. Homepage selections no longer feed Featured Discover. Explicit filters and search use the public catalog and respect visibility, feature permission and lyric privacy. Live checks compared every page of /discover, /ar/discover and /hi/discover to the 36-song Admin list and found exact matches.
+
+The Google Tag Manager implementation is limited to public and user layouts. Consent Mode v2 uses Apache's client IP with the server's local GeoLite2 Country database. The EU/EEA, UK and Switzerland get a localized consent prompt and denied defaults. Unknown locations also default to denied. Accepted or declined consent lasts 180 days, and the Privacy Policy provides a settings button. First-touch campaign parameters are stored only with measurement allowed. Signup and verified Stripe purchases are claimed once for the authenticated visitor in the next successful HTML response, without passing names, emails or card details in those events. The Privacy Policy disclosure was updated in all 12 languages with English authoritative. The implementation is ready in source and verified in isolation. The live schema has not been installed, so the tag, campaign capture and ad-measurement copy remain inactive on the live site pending approval of the migration.
+
+An isolated Arabic browser signup and fake checkout with a locally signed, non-live Stripe webhook verified exactly one sign_up and purchase through refresh and duplicate delivery. Admin had no tag. The installed Stripe credentials are live, so no live or external sandbox transaction was attempted. The isolated full suite passed 1343 tests, 19790 assertions, 0 failures, 0 errors, 0 skipped. Core smoke passed 80 checks, and both queues restarted on new PIDs. Private evidence is in `/home/shrang/worktree-evidence/discover-google-tag-20261210`. No paid API calls, push or Gate closure.
+
+## 2026-12-10 UTC — English homepage Showcase
+
+Ajmal made the English homepage the main Showcase page. The English hero and its four song slots accept eligible songs in any language, with All languages selected by default in Admin. The former World hero and all four former World songs were preserved in English. The shared hero and Song 1 carried over in the same positions, and three existing World placements filled Songs 2–4. The old setting was removed in the same transaction and the move was audited.
+
+Each language homepage preserves its saved settings and fills empty song slots with eligible public songs from its language, then the English page's row. The English row can also fill from the general public catalog. The first available reel supplies an unassigned hero, and Admin still warns if a saved hero loses its reel. Existing permission, moderation, and publication checks still apply. Discover's default page fallback now reads English, and file retention and Showcase reel maintenance read the active language settings.
+
+Live checks on /, /ar, /ps and /hi verified a playable hero reel and four distinct songs per route. The English hero is clip-255, with clip-714, clip-726, clip-738 and clip-717 in its row. The isolated suite passed 1341 tests, 19742 assertions, 0 failures, 0 errors, 0 skipped. Core smoke passed 80 checks, and both queue workers restarted on new PIDs. Private screenshots, selection evidence and the smoke PASS list are in `/home/shrang/worktree-evidence/english-homepage-20261210`. No paid API calls, commit, push or Gate closure.
+
+## 2026-12-10 UTC — Public song player
+
+Ajmal requested a Gate 5 redesign of the existing public song page. It shares Studio's media controls and shows one 9:16 reel or the cover with audio. The details column shows the title in its own script, song labels, likes, permitted downloads and the Shrang mark. The localized Create a song action opens Create for members and signup for guests. Public lyrics and reporting use their existing rules, and Google title, description, structured data, canonical and hreflang stay in place. The old parallel players and tabs were removed with their unused view. Existing download permissions and private-song access were exercised by regression tests.
+
+The isolated full suite passed 1340 tests, 19731 assertions, zero failures, errors or skips. Core smoke passed 80 checks, including 16 public player combinations across 390 and 1440 px, reel and audio, guest and member, and English and Arabic. All 12 interface catalogues were verified. Live guest checks returned HTTP 200 for the Arabic reel and an audio-only song, with HTTP 206 for both media streams. Private screenshots, diff review and the full smoke PASS list are in `/home/shrang/worktree-evidence/public-player-20261210`. No paid API calls, production database changes, commit, push or Gate closure.
+
+## 2026-12-10 UTC — Homepage heroes and Showcase reel replacements
+
+Ajmal reported that the Arabic homepage played Song 1 even though Admin had saved a different Featured hero. The homepage first looked at the song row and used its first item whenever that row was populated. Localized homepages now honor the explicitly saved eligible hero, as does the World homepage. Admin retains and flags a selected hero that lacks a ready reel. An eligible hero without a ready reel displays its cover. The existing fallbacks apply when the hero slot is empty. The Showcase song row keeps its existing order. The homepage Showcase settings caches were flushed, and live checks verified the selected Arabic hero (clip-726), the Pashto homepage (clip-63) and the English homepage (clip-21). All three served playable reels to logged-out visitors.
+
+Thirteen older admin Showcase reels with rendered text were remade from the original sources using the current soft shadow, local rendering and zero credits. Existing template settings were reused where recorded. Cover Glow for clip-63 and clip-65 and Minimal Dark for clip-255 were identified from the originals because their historical records lacked a saved template. Six older letterboxed cover-only reels had no text layer or panel and were left as-is. Each replacement became primary after output validation. All 13 older files were retained privately, with individual seven-day purges queued for December 17 UTC. The isolated suite passed 1,339 tests with 19,716 assertions and zero failures. Core smoke passed 78 checks, and both queue workers restarted on new PIDs. No paid API calls, commit, push or Gate closure. Private evidence and the smoke PASS list are in `/home/shrang/worktree-evidence/showcase-hero-reels-20261210`.
+
+## 2026-12-10 UTC — Public admin song catalog
+
+Ajmal authorized a Gate 5 admin-song publication package and confirmed the seven private Song Tests stay private. Finished songs generated by active admins become public when durable audio is recorded. The owner can make an individual song private again in Studio, and rerunning the historical publication command preserves that choice. Existing Showcase homepage selections and order are unchanged. Discover includes eligible admin songs in their language views and searches admin titles and public lyrics. The existing public player adds localized indexable pages with MusicRecording data for the admin catalog. Unplaced user songs still return 404, explicitly placed member songs retain playback with noindex, and the sitemap excludes user songs. The Terms were preserved.
+
+The one-time publication made 82 admin songs public. It also enabled lyrics for 68 already-public admin songs with audio. Two older records had no audio file and stayed outside the indexable catalog. The sitemap has 2,316 URLs, including 1,800 localized song URLs for 150 admin songs and zero user-song URLs. Logged-out playback and Urdu title/lyric search passed on https://shrang.com/player/clip-6. A private user song and all seven Song Tests returned 404. The isolated suite passed 1,338 tests with 19,693 assertions, core smoke returned 78 PASS lines, and both queue workers restarted on new PIDs. Evidence is in `/home/shrang/worktree-evidence/admin-song-public-20261209`. No paid API calls, migrations, user-song publication, commit, push or Gate closure.
+
+## 2026-12-10 UTC — Language Showcase and reel text
+
+Ajmal requested two corrections to existing Gate 5 flows. Previously, localized homepages always loaded the World Showcase and default Discover had no page-language scope. Home and default Discover now use eligible assignments for that song language first, existing Showcase songs in that language second, and the general Showcase when neither is available. The first assigned song supplies the hero and its reel when ready. The eligibility checks, explicit Discover filters and public media protections remain active.
+
+The opening title and credit lines and the lyrics now sit on the image with a soft shadow. The renderer uses orange letters for the active word and retains the shared timing. The text backplates and dark bands were removed. Twelve private local remakes used the existing 30-second recording and cached local alignment across all active and legacy render paths. No paid API calls or production media replacements. The admin daily reel exemption remains in place.
+
+The isolated suite passed 1,337 tests with 19,646 assertions and zero failures, and core smoke returned 78 PASS lines. Live checks matched all six homepage and Discover routes. Arabic shows the first assigned reel and all three assigned songs. Pashto shows the selected local hero’s cover, four homepage songs and six Discover songs. English shows its English reel and song. Both queue workers are active on new PIDs. The remakes, frame comparison and live checks are in `/home/shrang/worktree-evidence/reel-showcase-20261209`. No commit, push or Gate closure.
+
+## 2026-12-10 UTC — Daily reel limit
+
+Ajmal requested a bounded reel quota correction. Admin accounts have no daily reel limit and do not consume daily usage. Admin Settings shows “Reels per day (normal users)” on the existing audited setting, which defaults to 10. The production value is 10. Normal-user submission, Studio, Pricing, Credits and Help use this setting. Pricing retains the current numerical cap in all 12 interface languages, while Studio shows admins that they have no daily reel limit. Existing UTC reset, idempotency and credit billing remain in use.
+
+The isolated suite passed 1,336 tests with 19,612 assertions, and core smoke returned 78 PASS lines. An active admin at the limit could submit in the isolated test with fake dispatch. The sole active production admin was already at the normal-user cap, and the deployed policy exempts that account. Evidence is in `/home/shrang/worktree-evidence/reel-quota-20261209`. No paid API calls, production generation, usage resets, account writes, commit, push or Gate closure.
+
+## 2026-12-10 UTC — Pending checkout cleanup
+
+Ajmal authorized this bounded Gate 2 correction and one live run. The new Laravel hourly command reads Stripe Checkout for locally pending orders older than 25 hours. It closes confirmed expired unpaid checkouts using the existing failed state and an explicit checkout outcome. Paid, unresolved and standalone PaymentIntent orders remain eligible for their existing paths. Admin Payments has All, Paid, Pending and Not completed filters and a neutral Not completed badge. The hourly event is registered in Laravel and is now included in the live scheduler allowlist with Ajmal’s explicit approval. The scheduler verified the next run for 23:00 EST on December 9 (04:00 UTC on December 10).
+
+The one-time live run closed 48 of 59 pending rows, leaving 11 pending. All 7 paid and 2 refunded rows remained in their existing states. No paid rows were marked and the closed rows had no linked credit transactions. The operation makes only read requests to Stripe and does not grant credits, issue refunds or send emails. The isolated full suite passed 1,335 tests with 19,538 assertions, and core smoke returned 78 PASS lines. Admin before-and-after captures and sanitized evidence are in `/home/shrang/worktree-evidence/payment-expiry-20261209`. No migration, commit, push or Gate closure.
+
+## 2026-12-09 UTC — Reel word highlights and endings
+
+Ajmal requested a Gate 5 correction to the existing reel renderer with a zero paid API budget. Light Leaks, Floating Sparks and Photo Card use the shared word cues and the same orange highlight and dark text as Now Playing. All reel render paths detect the source’s audible ending and finish 0.5 seconds later with a short fade. The free Shrang end card fades over the last four seconds of audible music, or starts when the final timed lyric ends if it finishes later. Paid clean reels use the same ending and omit the card. The preceding free-reel renderer appended 2.5 seconds of silent video. The long owner fixture also had 2.14 seconds of source silence.
+
+Eight private local remakes used the original short and long recordings on the three photo styles and Now Playing. Measured silent picture ranged from 0.500 to 0.675 seconds. The short free cards started at 29.050 seconds when the last lyric finished, and the long free cards started at 174.341 seconds. The long clean remake had no card. Decoded frames verified the highlights and card transitions. All 1,333 isolated tests passed with 19,469 assertions, and core smoke returned 78 PASS lines. The report, measurements and remakes are in `/home/shrang/worktree-evidence/reel-finish-20261209`. No paid API calls, production media replacements, commit, push or Gate closure.
+
+## 2026-12-09 UTC — Reel timing and previews
+
+Camera Moves and Beat Pulse were removed from the reel picker, renderer and translations. No stored settings for those templates existed. Light Leaks, Floating Sparks and Photo Card use shared saved alignment and the same local MMS fallback as the older synced styles. That fallback makes no paid calls for the photo styles. Each line stays until the next acoustic cue starts. Photo Card has a subtle 6-second edge glow behind its photo. Reel choices use larger cover-based previews with a title, a lyric line when available and a selected check mark.
+
+Six replacement reels using the owner's existing Pashto recordings are private in My Clips. Four obsolete test entries were removed after verified backup, including the later versions on Reel test A short as approved. No credits were used. The local aligner found 4 and 10 line starts on the short and long recordings. Decoded reel frames bracketed every onset and verified that the full audio was retained.
+
+All 1,333 isolated tests with 19,465 assertions passed across two runs, and all 24 browser layouts and 78 core smoke checks passed. Evidence and the restricted backup are under `/home/shrang/worktree-evidence/reel-sync-20261209`. No paid calls, commit, push or Gate closure.
+
+## 2026-12-09 UTC — Reel presentation and photo templates
+
+This owner-requested Gate 5 package moves the Shrang mark to the upper-left safe area and adds a 3-second title opening with two optional 60-character lines. Free-account branded reels have a localized, silent 2.5-second end card after the full song. Paid watermark choices and existing stored reels remain supported. The five photo styles use the current cover, including an uploaded cover. Their captions use saved timing where available and even timing otherwise. Camera Moves advances every 6 seconds without saved cue timing. Beat Pulse uses stored BPM when available and 100 BPM otherwise. Photo styles use no alignment API.
+
+Ten owner-only previews are ready in My Clips: Reel test A–E and Reel test A short–E short. These use two existing owner recordings lasting approximately 180.48 and 30.77 seconds. All ten retain the full audio, and the user's credit balance stayed unchanged. The private test copies are the only new production records. The original songs are unchanged.
+
+All 1,332 isolated tests and 19,467 assertions passed across two runs. Core smoke passed 78 checks, all 12 language catalogues passed, and all 48 reel screen combinations passed at 390 and 1440 px. The five photo styles also passed 60-second clean renders. Both music-prompt baselines are unchanged. Evidence is in `/home/shrang/worktree-evidence/reel-photo-20261209`. No paid calls, commit, push or Gate closure.
+
+## 2026-12-09 UTC — Homepage hero redesign
+
+The owner requested a shorter homepage headline and introduction in all 12 interface languages, with an independently animated CSS waveform that rests for reduced motion. The hero language pills were removed. The lower song-language list keeps its native names and puts distinct localized names below them. Below 760 px, the featured reel follows the hero actions. The hero continues to display the configured signup offer, which defaults to 20 credits. Existing member actions, sign-in, reel controls, Showcase content and other homepage sections are preserved.
+
+The 72 browser combinations cover guest and member views at 360, 390 and 1440 px in all interface languages. All 12 language checks, 1,330 isolated tests across two runs and 78 core smoke checks passed. Evidence is in `/home/shrang/worktree-evidence/homepage-hero-20261209`. This Gate 5 package is uncommitted. No paid calls, production data writes, push or Gate closure.
+
+## 2026-12-09 UTC — Studio phone download and share buttons
+
+Download song and Send to an app now stack at full width below 560 px. Their labels wrap within the existing button padding at every width. This is an owner-requested Gate 5 layout fix with no change to download, sharing, translations or generation. The change remains uncommitted.
+
+All 1,330 isolated tests passed across two runs, and core smoke passed 78 checks. All 12 interface languages passed at 360 and 390 px with 125% text, with and without a reel. Browser and smoke evidence is in `/home/shrang/worktree-evidence/studio-phone-actions-20261209`.
+
+## 2026-12-09 UTC — Studio sizing and words-first site copy
+
+Ajmal requested a wider desktop Studio reel and neutral captions, with the package left uncommitted. At 1024 px and above, the Studio player uses a 470 px column and a viewport-height limit for the reel. Phone sizing is unchanged. The ready-to-post caption keeps the title and hashtags around a localized line saying the song was made with Shrang. Featured songs keep their existing badge and saving card.
+
+The site leads with making a song from your words. The homepage title, description, hero and language heading, About paragraph and welcome email remove the total language count in all 12 interface languages. The homepage overflow link keeps its label without a number. Create retains its song-language choices. The checked Help sources and stored articles contained no language-count copy.
+
+All 12 language checks, 1,330 isolated tests with 19,427 assertions across two invocations, and 78 core smoke checks passed. The location inventory and Studio captures are in `/home/shrang/worktree-evidence/studio-caption-site-copy-20261209`. Both music-prompt baselines are byte-identical. No paid calls, production data writes, migrations, commit, push or Gate closure.
 
 ## 2026-12-09 UTC — Studio redesign
 

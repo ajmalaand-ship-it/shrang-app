@@ -34,12 +34,15 @@ class User extends Authenticatable implements MustVerifyEmailContract, \Illumina
         'password_reminder_dismissed_at',
         'reel_watermark_choice',
         'reel_watermark_name',
+        'first_campaign',
+        'google_signup_pending',
     ];
 
     protected function casts(): array
     {
         return [
             'email_verified_at' => 'datetime',
+            'first_campaign' => 'array',
             'is_active' => 'boolean',
             'is_test' => 'boolean',
             'credit_balance' => 'integer',

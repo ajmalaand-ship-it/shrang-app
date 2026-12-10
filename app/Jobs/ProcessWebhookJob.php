@@ -43,7 +43,11 @@ class ProcessWebhookJob implements ShouldQueue
                 $intentId = $payload['data']['object']['id'] ?? null;
                 $sessionId = $payload['data']['object']['payment_details']['order_reference'] ?? null;
                 if ($intentId) {
-                    $topUp->execute($intentId, $sessionId);
+                    if ($event->source === 'stripe' && \App\Services\GoogleMeasurement::enabled()) {
+                        $topUp->execute($intentId, $sessionId, fromStripeWebhook: true);
+                    } else {
+                        $topUp->execute($intentId, $sessionId);
+                    }
                 }
             } elseif (in_array($type, ['charge.refunded', 'refund.updated', 'charge.dispute.created', 'charge.dispute.closed'], true)) {
                 ($adjust ?? app(AdjustPurchasedCreditsAction::class))->execute($event);

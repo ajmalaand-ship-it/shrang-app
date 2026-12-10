@@ -10,9 +10,9 @@ use Illuminate\Support\Facades\Log;
 
 class TopUpCreditsAction
 {
-    public function execute(string $paymentIntentId, ?string $sessionId = null): void
+    public function execute(string $paymentIntentId, ?string $sessionId = null, bool $fromStripeWebhook = false): void
     {
-        DB::transaction(function () use ($paymentIntentId, $sessionId) {
+        DB::transaction(function () use ($paymentIntentId, $sessionId, $fromStripeWebhook) {
             $order = PaymentOrder::where('stripe_payment_intent_id', $paymentIntentId)
                 ->lockForUpdate()
                 ->first();
@@ -69,6 +69,9 @@ class TopUpCreditsAction
                 'reference_id' => $order->id,
             ]);
 
+            if ($fromStripeWebhook && $user && \App\Services\GoogleMeasurement::enabled()) {
+                $order->forceFill(['google_purchase_pending' => true]);
+            }
             $order->update([
                 'status' => 'paid',
                 'paid_at' => now(),

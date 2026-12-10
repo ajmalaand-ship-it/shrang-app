@@ -241,7 +241,7 @@ final class CoreSmokeServer
         }
     }
 
-    public function run(): int
+    public function run(string $browserScript = 'tests/Frontend/CoreSmoke.test.py'): int
     {
         TestEnvironmentSafety::assertLaravelEnvironment($this->app);
         $socket = stream_socket_server('tcp://127.0.0.1:0', $error, $message);
@@ -253,7 +253,7 @@ final class CoreSmokeServer
         config(['app.url' => $origin]);
         URL::forceRootUrl($origin);
         URL::forceScheme('http');
-        $process = new Process(['python', base_path('tests/Frontend/CoreSmoke.test.py'), $origin], base_path(), ['SHRANG_SMOKE_USER' => $this->user->email, 'SHRANG_SMOKE_ADMIN' => $this->admin->email]);
+        $process = new Process(['python', base_path($browserScript), $origin], base_path(), ['SHRANG_SMOKE_USER' => $this->user->email, 'SHRANG_SMOKE_ADMIN' => $this->admin->email]);
         $process->setTimeout(240);
         $process->start();
         try {

@@ -119,7 +119,7 @@ Para crear tus canciones y operar Shrang, usamos proveedores de confianza: servi
 Puedes descargar tus archivos, eliminar creaciones por separado o eliminar toda tu cuenta en Configuración de la cuenta. Puedes pedir una copia de tus datos, solicitar su corrección o pedir que los eliminemos escribiendo a support@shrang.com. Según dónde vivas (por ejemplo, en la Unión Europea, el Reino Unido o California), puedes tener más derechos y presentar una reclamación ante la autoridad local de protección de datos.
 
 6. Cookies
-Usamos cookies esenciales para mantener abierta tu sesión y proteger el sitio. También usamos herramientas de análisis que respetan la privacidad para saber cómo se usa Shrang, sin cookies de análisis ni de publicidad. Si alguna vez añadimos publicidad, actualizaremos esta política y pediremos tu consentimiento cuando la ley lo exija.
+:measurement_policy
 
 7. Menores de edad
 Shrang no está dirigido a menores de 13 años. Quienes tengan entre 13 y 17 años necesitan permiso de su madre, padre o tutor. Si crees que alguien menor de 13 años tiene una cuenta, avísanos y la eliminaremos.

@@ -34,9 +34,11 @@ return Application::configure(basePath: dirname(__DIR__))
                 || ($request->isMethod('PUT') && $request->is('admin/pashto-pronunciation/words/*')),
         ]);
         $middleware->prepend(\App\Http\Middleware\PreserveSongLyrics::class);
+        $middleware->encryptCookies(except: [\App\Services\GoogleMeasurement::CONSENT_COOKIE]);
         $middleware->web(replace: [\Illuminate\Session\Middleware\StartSession::class => \App\Http\Middleware\DeletionAwareSession::class]);
         $middleware->web(append: [
             SetLocale::class,
+            \App\Http\Middleware\CaptureFirstCampaign::class,
             EnsureActiveAccount::class,
             EnsureEmailVerificationAccess::class,
         ]);

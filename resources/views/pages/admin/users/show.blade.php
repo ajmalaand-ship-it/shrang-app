@@ -40,6 +40,17 @@
                 <span class="sh-label">Language</span>
                 <span class="sh-badge sh-badge--lang">{{ strtoupper($user->preferred_language) }}</span>
             </div>
+            @if($user->first_campaign)
+                <div class="admin-table-row">
+                    <span class="sh-label">{{ __('measurement.first_campaign') }}</span>
+                    <dl>
+                        @foreach($user->first_campaign as $parameter => $value)
+                            <dt><bdi>{{ $parameter }}</bdi></dt>
+                            <dd><bdi>{{ $value }}</bdi></dd>
+                        @endforeach
+                    </dl>
+                </div>
+            @endif
             <div class="admin-table-row">
                 <span class="sh-label">Joined</span>
                 <span>{{ $user->created_at->format('d M Y') }}</span>

@@ -1,5 +1,5 @@
 @php
-    [$title, $updated, $body] = explode("\n", __('pages.legal.'.$document, ['staff_creation_access' => __('pages.legal.staff_creation_access')]), 3);
+    [$title, $updated, $body] = explode("\n", __('pages.legal.'.$document, ['staff_creation_access' => __('pages.legal.staff_creation_access'), 'measurement_policy' => \App\Services\GoogleMeasurement::enabled() ? __('measurement.policy') : __('pages.privacy_labels.we_use_essential_cookies_for_authentication_and')]), 3);
     $sections = preg_split('/(?=^\d+\. )/m', trim($body));
     $intro = trim(array_shift($sections));
 @endphp
@@ -40,6 +40,9 @@
                             </ul>
                         @endif
                     @endforeach
+                    @if($document === 'privacy' && str_starts_with($heading, '6.') && \App\Services\GoogleMeasurement::enabled())
+                        <button type="button" class="sh-btn sh-btn--ghost" data-measurement-settings>{{ __('measurement.settings') }}</button>
+                    @endif
                 </div>
             </section>
         @endforeach

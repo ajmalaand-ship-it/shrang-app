@@ -5,6 +5,7 @@
 @endphp
 <html lang="{{ $permissionLocale }}"@if($permissionLocale !== 'en') dir="{{ $permissionDirection }}"@endif>
 <head>
+@includeWhen(\App\Services\GoogleMeasurement::enabled() && ! request()->is('admin', 'admin/*'), 'components.google-measurement.head')
     <meta charset="utf-8">
     @include('components.urdu-font')
     @include('components.hindi-font')
@@ -16,6 +17,7 @@
     <link rel="stylesheet" href="{{ asset('css/shrang.css') }}">
 </head>
 <body>
+@includeWhen(\App\Services\GoogleMeasurement::enabled() && ! request()->is('admin', 'admin/*'), 'components.google-measurement.body')
 <main class="sh-page-wrap sh-page-wrap--narrow">
     <h1 class="sh-heading">{{ __('ui.feature-permission_labels.featuring_permission') }}</h1>
     <p>{{ $title }}</p>
@@ -30,5 +32,6 @@
     @endif
 </main>
 @include('components.footer')
+@includeWhen(\App\Services\GoogleMeasurement::enabled() && ! request()->is('admin', 'admin/*'), 'components.google-measurement.banner')
 </body>
 </html>

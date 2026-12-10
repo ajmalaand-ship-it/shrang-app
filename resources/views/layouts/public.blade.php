@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}" dir="{{ $direction ?? 'ltr' }}">
 <head>
+@includeWhen(\App\Services\GoogleMeasurement::enabled() && ! request()->is('admin', 'admin/*'), 'components.google-measurement.head')
     {{-- Shrang favicon --}}
     <link rel="icon" href="/favicon.ico" sizes="any">
     <link rel="icon" type="image/png" sizes="16x16" href="/favicons/favicon-16x16.png">
@@ -30,6 +31,7 @@
     @include('components.analytics')
 </head>
 <body class="public-body{{ ($isHomepage ?? false) ? ' public-body--homepage' : '' }}">
+@includeWhen(\App\Services\GoogleMeasurement::enabled() && ! request()->is('admin', 'admin/*'), 'components.google-measurement.body')
 
 @include('components.nav')
 
@@ -84,5 +86,6 @@ document.addEventListener('DOMContentLoaded', function() {
 @yield('page_js')
     @include('components.dialogs')
     <script src="{{ asset('js/shrang-select.js') }}?v={{ filemtime(public_path('js/shrang-select.js')) }}" defer></script>
+@includeWhen(\App\Services\GoogleMeasurement::enabled() && ! request()->is('admin', 'admin/*'), 'components.google-measurement.banner')
 </body>
 </html>
