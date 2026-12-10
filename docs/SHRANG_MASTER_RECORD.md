@@ -2,11 +2,21 @@
 
 **Purpose:** The current factual record of Shrang development and operation.
 
-**Last updated:** 2026-12-10 UTC (Admin Analytics database totals).
+**Last updated:** 2026-12-10 UTC (Google Analytics and Ads measurement).
 
 **Verified baseline before Step 13:** `0283a51d679d7e265688ddc0e80cd33295e08ee6`. The Step 13 completion commit contains the changes reviewed below.
 
 **Verified baseline before the Urdu save point:** `ea4e67525ea88a231610eeb3216fc471d667f08d` (complete Pashto save point).
+
+## 2026-12-10 UTC — Google Analytics and Ads measurement
+
+Ajmal requested PostHog retirement and Google-based traffic reporting on the existing Admin Analytics page. Shrang removed the PostHog browser and server instrumentation, its refresh schedule, configuration, dashboard link and provider-only reports. The 7 database cards and 7- or 30-day selector remain. Both Privacy Policy layouts use the updated measurement disclosure in all 12 locales, with English authoritative. Existing PostHog environment entries are unused.
+
+GA4 property 569036333 uses the server’s existing Google service account with the Analytics read-only scope. Admin compares total visitors and sessions for the selected complete property days and the preceding equal period. Top 5 countries, source / medium and landing pages are ranked by sessions. Results and unavailable responses are cached for 1 hour by property and period. Google accepted OAuth and returned SERVICE_DISABLED for the Data API in the credential’s Cloud project. The page shows “Google Analytics: collecting data” until access and data are available. This package makes no Cloud permission changes. Ads results uses Shrang’s first-touch campaign on the account, with signups by creation date and purchases by paid date. USD revenue is gross before refunds. A read-only production database check found 0 attributed campaign rows in the preceding 30 days at verification.
+
+The existing Google Tag Manager container now uses a global gtag function. With measurement consent granted, the first successful authenticated HTML page consumes each pending signup or verified Stripe purchase and sends the Google event plus its Google Ads conversion. Declined consent keeps the event pending. Purchase payloads contain the internal payment ID, USD amount and currency. The outgoing event carries no name, email or card data. An isolated Arabic browser signup and locally signed Stripe test webhook verified both commands for each event, one delivery after granting consent, no duplicates through refresh or repeated webhook delivery, and no tag on Admin.
+
+The private build copy was based on f01af17 on main with the earlier verified Admin database fix overlaid. The isolated full suite passed 1,292 tests with 19,288 assertions and zero failures, errors or skips. Core smoke passed 80 checks. Ajmal authorized removal of the two retired scripts and their manifest entries from the separate live webroot. The smoke PASS list, diff review and before/after screenshots are in `/home/shrang/worktree-evidence/google-analytics-20261210`. No paid API calls, live Stripe requests, production database writes, migration, push or Product Gate closure.
 
 ## 2026-12-10 UTC — Admin Analytics database totals
 

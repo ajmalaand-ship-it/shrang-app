@@ -4,9 +4,10 @@
 @endphp
 <link rel="stylesheet" href="{{ asset('css/google-measurement.css') }}?v={{ filemtime(public_path('css/google-measurement.css')) }}">
 <script>
-(function (w, d, consent, events) {
+(function (w, d, consent, events, config) {
     const dataLayer = w.dataLayer = w.dataLayer || [];
-    function gtag() { dataLayer.push(arguments); }
+    w.gtag = w.gtag || function gtag() { dataLayer.push(arguments); };
+    const gtag = w.gtag;
     function signals(state) {
         return {
             ad_storage: state,
@@ -19,7 +20,15 @@
     gtag('consent', 'default', signals(consent.default));
     gtag('set', 'ads_data_redaction', true);
     if (consent.choice) gtag('consent', 'update', signals(consent.choice));
-    for (const event of events) dataLayer.push(event);
+    if ((consent.choice || consent.default) === 'granted') {
+        for (const {event, ...parameters} of events) {
+            const destination = event === 'sign_up' ? config.signup : config.purchase;
+            if (event === 'sign_up') gtag('event', event);
+            else gtag('event', event, parameters);
+
+            if (destination) gtag('event', 'conversion', {...parameters, send_to: destination});
+        }
+    }
 
     let loaded = false;
     function loadTag() {
@@ -29,7 +38,7 @@
         const tag = d.createElement('script');
         tag.async = true;
         tag.referrerPolicy = 'no-referrer';
-        tag.src = 'https://www.googletagmanager.com/gtm.js?id=GTM-MR3CRWQ5';
+        tag.src = 'https://www.googletagmanager.com/gtm.js?id=' + encodeURIComponent(config.container);
         d.head.appendChild(tag);
     }
     if ((consent.choice || consent.default) === 'granted') loadTag();
@@ -48,12 +57,18 @@
             + (location.protocol === 'https:' ? '; Secure' : '');
         gtag('consent', 'update', signals(choice));
         banner.hidden = true;
-        if (choice === 'granted' && !Array.from(new URLSearchParams(location.search).keys()).some(key => key.startsWith('utm_'))) {
+        if (choice === 'granted' && !config.authenticated && !Array.from(new URLSearchParams(location.search).keys()).some(key => key.startsWith('utm_'))) {
             loadTag();
         } else {
             // Apply the consent choice server-side and unload any tag that was running before decline.
             location.reload();
         }
     });
-})(window, document, {{ \Illuminate\Support\Js::from($measurementConsent) }}, {!! \App\Services\GoogleMeasurement::EVENTS_PLACEHOLDER !!});
+})(window, document, {{ \Illuminate\Support\Js::from($measurementConsent) }}, {!! \App\Services\GoogleMeasurement::EVENTS_PLACEHOLDER !!},
+    {{ \Illuminate\Support\Js::from([
+        'container' => config('analytics.gtm_id'),
+        'signup' => config('analytics.signup_conversion'),
+        'purchase' => config('analytics.purchase_conversion'),
+        'authenticated' => auth()->check(),
+    ]) }});
 </script>

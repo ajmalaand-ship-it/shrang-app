@@ -38,10 +38,14 @@ with sync_playwright() as playwright:
     page.locator('form button[type=submit]').click()
     page.wait_for_url('**/create')
     def events(name):
-        return page.evaluate('(name) => window.dataLayer.filter(item => item.event === name)', name)
-    assert events('sign_up') == [{'event': 'sign_up'}]
+        return page.evaluate("(name) => window.dataLayer.filter(item => item[0] === 'event' && item[1] === name).map(item => item[2] || {})", name)
+
+    assert page.evaluate("typeof window.gtag === 'function'")
+    assert events('sign_up') == [{}]
+    assert events('conversion') == [{'send_to': 'AW-18626482689/VOPCCIyT3skdEIGk5rFF'}]
     page.reload()
     assert events('sign_up') == []
+    assert events('conversion') == []
     assert page.goto(origin + '/credits').ok
     page.locator('form[action$="/credits/buy"] button').first.click()
     page.wait_for_url('**/__smoke/checkout')
@@ -49,6 +53,7 @@ with sync_playwright() as playwright:
     assert order['reference'].startswith('smoke-session-')
     assert page.goto(origin + '/credits?success=1&order=' + order['id']).ok
     assert events('purchase') == []
+    assert events('conversion') == []
 
     payload = json.dumps({'id': 'evt_test_measurement_browser', 'type': 'payment_intent.succeeded',
                           'livemode': False, 'data': {'object': {'id': 'pi_test_measurement_browser',
@@ -60,10 +65,19 @@ with sync_playwright() as playwright:
             'Content-Type': 'application/json', 'Stripe-Signature': f't={timestamp},v1={signature}',
         })
         assert response.ok
-    page.reload()
-    assert events('purchase') == [{'event': 'purchase', 'value': 5.25, 'currency': 'USD', 'transaction_id': order['id']}]
+    context.add_cookies([{'name': 'shrang_measurement_consent', 'value': 'denied', 'url': origin}])
     page.reload()
     assert events('purchase') == []
+    assert events('conversion') == []
+    assert not page.locator('script[src*="googletagmanager.com"]').count()
+    context.add_cookies([{'name': 'shrang_measurement_consent', 'value': 'granted', 'url': origin}])
+    page.reload()
+    purchase = {'value': 5.25, 'currency': 'USD', 'transaction_id': order['id']}
+    assert events('purchase') == [purchase]
+    assert events('conversion') == [{**purchase, 'send_to': 'AW-18626482689/Ya47CI-T3skdEIGk5rFF'}]
+    page.reload()
+    assert events('purchase') == []
+    assert events('conversion') == []
     context.close()
 
     context = browser.new_context()
@@ -77,4 +91,4 @@ with sync_playwright() as playwright:
     assert admin.goto(origin + '/admin').ok
     assert 'GTM-MR3CRWQ5' not in admin.content()
     browser.close()
-print('PASS Arabic visitor → signup once → verified synthetic Stripe test webhook → purchase once → Admin tag absent', flush=True)
+print('PASS Arabic visitor → signup and Ads conversion once → signed Stripe test webhook → purchase and Ads conversion once → Admin tag absent', flush=True)

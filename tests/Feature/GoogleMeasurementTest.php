@@ -29,7 +29,7 @@ final class GoogleMeasurementTest extends TestCase
             }
         }
         config([
-            'analytics.google_measurement' => true, 'analytics.posthog_token' => null,
+            'analytics.google_measurement' => true,
             'services.stripe.key' => 'pk_test_measurement_fixture',
             'services.stripe.secret' => 'sk_test_measurement_fixture',
             'services.stripe.webhook_secret' => 'whsec_measurement_fixture',

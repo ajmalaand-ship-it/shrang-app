@@ -26,7 +26,9 @@ final class CaptureFirstCampaign
                 && str_starts_with((string) $response->headers->get('Content-Type'), 'text/html')
                 && is_string($html = $response->getContent())
                 && ($position = strpos($html, GoogleMeasurement::EVENTS_PLACEHOLDER)) !== false) {
-                $events = app(GoogleMeasurement::class)->events($request);
+                $consent = app(GoogleMeasurement::class)->consent($request);
+                $events = ($consent['choice'] ?? $consent['default']) === 'granted'
+                    ? app(GoogleMeasurement::class)->events($request) : [];
                 $response->setContent(substr_replace($html, Js::from($events)->toHtml(),
                     $position, strlen(GoogleMeasurement::EVENTS_PLACEHOLDER)));
                 $response->headers->set('Cache-Control', 'private, no-store');
