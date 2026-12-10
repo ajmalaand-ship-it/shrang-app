@@ -21,7 +21,7 @@ final class ClipFileExpiryTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        config(['app.key' => 'base64:'.base64_encode(str_repeat('x', 32)), 'analytics.posthog_token' => null]);
+        config(['app.key' => 'base64:'.base64_encode(str_repeat('x', 32))]);
         Http::preventStrayRequests();
         Mail::fake();
         foreach (['media_private', 'public', 'media_temp', 'local'] as $disk) {

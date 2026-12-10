@@ -48,9 +48,6 @@ final class GenerationTerminalService
             }
             ($credits ?? $this->credits)->releaseReservation($generationJobId);
 
-            if (($metadata['cover_mode'] ?? null) === 'automatic') {
-                DB::afterCommit(fn()=>app(ProductAnalytics::class)->capture('auto_cover_failed',$job->user_id,'auto-cover-failed:'.$job->id,now()->toIso8601String(),['generation_type'=>'cover']));
-            }
             return [
                 'generation_job_id' => $generationJobId,
                 'job_type' => class_basename((string) $job->job_class),

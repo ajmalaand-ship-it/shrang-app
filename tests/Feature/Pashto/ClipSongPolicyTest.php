@@ -81,7 +81,6 @@ class ClipSongPolicyTest extends TestCase
 
     public function test_all_languages_and_lengths_reserve_selected_cost_and_reach_provider_with_correct_duration(): void
     {
-        config(['analytics.posthog_token' => null]);
         $settings = app(AdminSettingsService::class);
         foreach ([30 => 6, 60 => 8, 180 => 10] as $seconds => $default) {
             self::assertSame($default, $settings->songCreditCost($seconds));
@@ -134,7 +133,6 @@ class ClipSongPolicyTest extends TestCase
 
     public function test_v2_defaults_insufficient_balance_and_v1_duration_pricing_are_preserved(): void
     {
-        config(['analytics.posthog_token' => null]);
         foreach (['ps' => 'dev_clip_30', 'en' => 'dev_pro_60', 'ja' => 'dev_pro_60'] as $language => $mode) {
             $user = User::factory()->create(['credit_balance' => 200, 'is_active' => true, 'role' => 'admin']);
             $this->actingAs($user)->post(route('create.song'), ['submission_token' => (string) Str::uuid(), 'language' => $language, 'lyrics' => 'Synthetic default'])->assertSessionHasNoErrors();
@@ -182,7 +180,6 @@ class ClipSongPolicyTest extends TestCase
 
     public function test_length_validation_defaults_and_historical_receipt_identity(): void
     {
-        config(['analytics.posthog_token' => null]);
         $user = User::factory()->create(['credit_balance' => 10000, 'is_active' => true, 'role' => 'admin']);
         foreach (\App\Services\LanguageService::SUPPORTED as $language) {
             $base = ['submission_token' => (string) Str::uuid(), 'language' => $language, 'lyrics' => 'Synthetic validation'];
@@ -218,7 +215,6 @@ class ClipSongPolicyTest extends TestCase
 
     public function test_step8a_languages_validate_queue_and_build_correct_sixty_second_prompts(): void
     {
-        config(['analytics.posthog_token' => null]);
         $user = User::factory()->create(['credit_balance' => 1000, 'is_active' => true, 'role' => 'admin']);
         $audio = $this->syntheticAudio();
         $languages = ['de' => 'German', 'es' => 'Spanish', 'fr' => 'French', 'pt' => 'Portuguese', 'ja' => 'Japanese', 'ko' => 'Korean'];
@@ -265,10 +261,6 @@ class ClipSongPolicyTest extends TestCase
             ])->assertRedirect()->assertSessionHasNoErrors();
             $bed = Bus::dispatched(\App\Jobs\GenerateBedMusicJob::class)->last();
             self::assertSame($code, (new \ReflectionProperty($bed, 'params'))->getValue($bed)['language']);
-            $this->postJson(route('create.product-event'), [
-                'event' => 'language_mismatch_warning_shown', 'event_id' => (string) Str::uuid(),
-                'selected_language' => $code, 'detected_script' => $code === 'ko' ? 'hangul' : 'japanese',
-            ])->assertOk();
         }
         Bus::assertDispatchedTimes(GenerateSongJob::class, 6);
         Bus::assertDispatchedTimes(\App\Jobs\GenerateBedMusicJob::class, 6);
@@ -290,7 +282,6 @@ class ClipSongPolicyTest extends TestCase
 
     public function test_v2_duration_selection_reaches_worker_and_provider_while_v1_stays_clip(): void
     {
-        config(['analytics.posthog_token' => null]);
         $audio = $this->syntheticAudio();
         foreach ([['admin', 'dev_pro_60', 60, 'lyria-3-pro-preview'], ['admin', 'dev_clip_30', 30, 'lyria-3-clip-preview'], ['user', null, 30, 'lyria-3-clip-preview']] as [$role, $selection, $seconds, $model]) {
             Http::fake(fn () => Http::response(['modelVersion' => $model, 'candidates' => [['content' => ['parts' => [['inlineData' => ['data' => base64_encode($audio), 'mimeType' => 'audio/mpeg']]]]]]]));

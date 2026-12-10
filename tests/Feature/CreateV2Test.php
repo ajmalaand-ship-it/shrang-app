@@ -27,9 +27,7 @@ final class CreateV2Test extends TestCase
         });
         AdminSetting::create(['key'=>'credit_cost_song','value'=>'10','cast'=>'int','group'=>'credits']);
         AdminSetting::create(['key'=>'credit_cost_bed','value'=>'5','cast'=>'int','group'=>'credits']);
-        config(['analytics.posthog_token' => 'synthetic-create-test', 'analytics.posthog_host' => 'https://analytics.test']);
         Http::preventStrayRequests();
-        Http::fake(['https://analytics.test/*'=>Http::response(['status'=>1])]);
     }
     public function test_flag_defaults_off_for_users_but_admin_always_sees_v2(): void
     {
@@ -327,30 +325,5 @@ final class CreateV2Test extends TestCase
         $this->actingAs($admin)->post(route('create.song'),[...$base,'song_length'=>'31'])->assertSessionHasErrors('song_length');
         $this->post(route('create.song'),[...$base,'submission_token'=>(string)Str::uuid(),'language'=>'en','lyrics'=>'Original English words','pashto_mode'=>'dev_pro_60'])->assertSessionHasErrors('pashto_mode');
         $this->post(route('create.song'),[...$base,'submission_token'=>(string)Str::uuid(),'pashto_mode'=>'unsupported'])->assertSessionHasErrors('pashto_mode');
-    }
-    public function test_script_warning_events_keep_names_and_only_forward_script_metadata(): void
-    {
-        $user = User::factory()->create(['is_active' => true, 'role' => 'admin']);
-        foreach (['language_mismatch_warning_shown', 'mismatch_switched', 'mismatch_continued'] as $event) {
-            $this->actingAs($user)->postJson(route('create.product-event'), [
-                'event' => $event, 'event_id' => (string) Str::uuid(),
-                'detected_script' => 'arabic', 'selected_language' => 'en', 'detected_language' => 'ar', 'lyrics' => 'PRIVATE',
-            ])->assertOk();
-            Http::assertSent(fn ($request) => $request['event'] === $event
-                && ($request['properties']['detected_script'] ?? null) === 'arabic'
-                && ($request['properties']['selected_language'] ?? null) === 'en'
-                && ! array_key_exists('detected_language', $request['properties'])
-                && ! array_key_exists('lyrics', $request['properties']));
-        }
-        $this->postJson(route('create.product-event'), [
-            'event' => 'language_mismatch_warning_shown', 'event_id' => (string) Str::uuid(), 'detected_script' => 'ps',
-        ])->assertUnprocessable()->assertJsonValidationErrors('detected_script');
-    }
-
-    public function test_product_event_never_forwards_lyrics(): void
-    {
-        $user=User::factory()->create(['is_active'=>true,'role'=>'admin']);
-        $this->actingAs($user)->postJson(route('create.product-event'),['event'=>'song_language_selected','event_id'=>(string)Str::uuid(),'language'=>'ps','lyrics'=>'PRIVATE'])->assertOk();
-        Http::assertSent(fn($request)=>$request['event']==='song_language_selected'&&!str_contains($request->body(),'PRIVATE'));
     }
 }

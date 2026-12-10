@@ -15,7 +15,6 @@ use App\Services\LyricsLanguageDetector;
 use App\Services\PaidSubmissionService;
 use App\Services\LanguageService;
 use Illuminate\Validation\Rule;
-use App\Services\ProductAnalytics;
 use App\Services\SongVoices;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -160,13 +159,6 @@ class SongController extends Controller
 
             return redirect()->route('progress.show', $result['job']);
         }
-
-        app(ProductAnalytics::class)->capture('song_submitted', (string) $user->id, 'song-submitted:'.$result['job']->id, now()->toIso8601String(), [
-            'generation_type' => 'song', 'language' => $validated['language'],
-            'selected_language' => $validated['language'],
-            'detected_script' => $detectedScript['script'] ?? null,
-            'pashto_option' => $validated['language'] === 'ps' ? ($generationMode ?? 'dev_clip_30') : null,
-        ]);
 
         return redirect()->route('progress.show', $result['job']);
     }

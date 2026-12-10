@@ -32,10 +32,10 @@ with sync_playwright() as p:
             # Fonts, signup widget and client analytics stay inside the browser harness.
             if host in ['fonts.googleapis.com','fonts.gstatic.com']:
                 r.fulfill(status=200,content_type='text/css',body='');return
+            if host == 'www.googletagmanager.com':
+                r.fulfill(status=200,content_type='application/javascript',body='');return
             if host == 'challenges.cloudflare.com' and urlsplit(r.request.url).path == '/turnstile/v0/api.js':
                 r.fulfill(status=200, content_type='application/javascript', body='');return
-            if 'posthog' in host:
-                r.fulfill(status=200,content_type='application/json',body='{}');return
             errors.append(('external','Unexpected outbound transport blocked'))
             r.abort()
         context.route('**/*',outbound)
@@ -287,6 +287,10 @@ with sync_playwright() as p:
             expect(lang_hint).to_be_hidden()
             expect(page.locator('#create-v2-mismatch-text')).to_have_text('This looks like Urdu. Switch to Urdu?')
             shot('language')
+            expect(lang_hint).to_be_visible()
+            page.locator('#create-v2-continue').click()
+            expect(lang_hint).to_be_hidden()
+            expect(page.locator('#create-v2-mismatch-decision')).to_have_value('continued')
             editor.fill('Create a super hit Pakistani Pashto birthday song for my friend.')
             expect(lang_hint).to_be_hidden()
             expect(page.locator('#create-v2-mismatch-text')).to_have_text('Songs sound best when lyrics are written in Pashto script.')

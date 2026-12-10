@@ -25,7 +25,7 @@ final class HelpHelperTest extends TestCase
         config([
             'app.key' => 'base64:'.base64_encode(str_repeat('h', 32)),
             'ai.gemini.api_key' => 'synthetic-helper', 'ai.gemini.base_url' => 'https://gemini.test',
-            'analytics.posthog_token' => null, 'turnstile.secret_key' => 'synthetic-secret',
+            'turnstile.secret_key' => 'synthetic-secret',
             'turnstile.verify_url' => 'https://turnstile.test', 'turnstile.hostname' => 'shrang.com',
         ]);
         Http::preventStrayRequests();

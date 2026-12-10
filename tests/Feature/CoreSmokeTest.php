@@ -34,7 +34,7 @@ class CoreSmokeTest extends TestCase
         }
         config(['view.compiled' => $compiled]);
         $this->assertStringStartsWith($compiled.'/', $this->app['blade.compiler']->getCompiledPath(resource_path('views/pages/studio/index.blade.php')));
-        config(['analytics.posthog_token' => null, 'logging.default' => 'null', 'mail.default' => 'array',
+        config(['logging.default' => 'null', 'mail.default' => 'array',
             'cache.default' => 'array', 'session.driver' => 'array', 'session.domain' => null, 'session.secure' => false,
             'services.stripe.secret' => '', 'services.stripe.key' => '', 'app.debug' => false, 'app.key' => 'base64:'.base64_encode(str_repeat('S', 32))]);
         Http::preventStrayRequests();

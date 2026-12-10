@@ -166,7 +166,7 @@ class GenerationProgressTest extends TestCase
         $this->assertFalse($service->released($job));
     }
 
-    public function test_edit_prefill_is_private_and_full_and_events_reject_text(): void
+    public function test_edit_prefill_is_private_and_full(): void
     {
         [$user,$url,$input] = $this->fixture('song');
         $input += ['style' => 'folk', 'song_length' => 180, 'voice' => 'female', 'creative_direction' => 'Synthetic direction'];
@@ -176,9 +176,7 @@ class GenerationProgressTest extends TestCase
         $this->get(route('progress.edit', $job))->assertRedirect(route('create'))->assertSessionHasInput('lyrics', $input['lyrics'])->assertSessionHasInput('song_length', 180)->assertSessionHasInput('_progress_step', 2);
         $prefill = $this->get(route('create'))->assertOk()->assertSee('data-prefill-mode="song"', false)->assertSee('Synthetic direction');
         if ($dir = getenv('SHRANG_BROWSER_EVIDENCE_DIR')) file_put_contents($dir.'/progress-edit-song.html', $prefill->getContent());
-        $this->postJson(route('progress.event', $job), ['event' => 'progress_viewed', 'event_id' => (string) Str::uuid(), 'lyrics' => 'sensitive'])->assertOk();
         Http::assertNothingSent();
-        $this->postJson(route('progress.event', $job), ['event' => 'anything', 'event_id' => (string) Str::uuid()])->assertUnprocessable();
     }
 
     #[DataProvider('actions')]
@@ -300,20 +298,6 @@ class GenerationProgressTest extends TestCase
         $this->assertTrue(app(GenerationProgressService::class)->released($job));
         AccountWriteGuard::progress($job->id, 'saving');
         $this->assertSame('failed', $job->fresh()->progress_stage);
-    }
-
-    public function test_progress_events_forward_only_approved_enum_properties(): void
-    {
-        [$user,$url,$input] = $this->fixture('song');
-        $this->actingAs($user)->post($url, $input);
-        $job = GenerationJob::firstOrFail();
-        config(['analytics.posthog_token' => 'synthetic-progress-token']);
-        Http::fake(['*' => Http::response('1')]);
-        foreach (['progress_viewed', 'progress_left_early', 'progress_auto_opened', 'progress_retry_clicked'] as $event) {
-            $this->postJson(route('progress.event', $job), ['event' => $event, 'event_id' => (string) Str::uuid(), 'lyrics' => 'never send', 'title' => 'never send'])->assertOk();
-        }
-        Http::assertSentCount(4);
-        Http::assertSent(fn ($r) => $r['event'] === 'progress_viewed' && $r['properties']['generation_type'] === 'song' && ! array_key_exists('lyrics', $r['properties']) && ! array_key_exists('title', $r['properties']));
     }
 
     public function test_cover_edit_restores_style_mood_and_direction(): void

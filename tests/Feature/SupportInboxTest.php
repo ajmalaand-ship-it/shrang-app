@@ -23,7 +23,6 @@ final class SupportInboxTest extends TestCase
         parent::setUp();
         config([
             'app.key' => 'base64:'.base64_encode(str_repeat('s', 32)),
-            'analytics.posthog_token' => null,
             'turnstile.site_key' => 'synthetic-public-key',
             'turnstile.secret_key' => 'synthetic-secret',
             'turnstile.verify_url' => 'https://turnstile.test/siteverify',

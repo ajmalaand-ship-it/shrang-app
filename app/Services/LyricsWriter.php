@@ -17,7 +17,6 @@ final class LyricsWriter
         private readonly LyricsPromptService $prompts,
         private readonly LyricsOutputValidator $validator,
         private readonly AIUsageTracker $usage,
-        private readonly ProductAnalytics $analytics,
     ) {}
 
     public function write(User $user, array $input): array
@@ -35,10 +34,7 @@ final class LyricsWriter
         $lock = Cache::lock('lyrics-writing:'.$user->id, $budget + AdminSettingsService::LYRICS_TIMEOUT_MARGIN);
         if (! $lock->get()) return $this->failure('lyrics_busy', 429);
         $id = (string) Str::uuid();
-        $properties = ['generation_type' => 'lyrics', 'provider' => $provider, 'language' => $input['language']];
-        $event = fn ($name) => $this->analytics->capture($name, $user->id, $id.':'.$name, now()->toIso8601String(), $properties);
         try {
-            $event('lyrics_write_requested');
             $deadline = microtime(true) + $budget;
             $code = 'timeout';
             foreach ($models as $attempt => $attemptModel) {
@@ -80,7 +76,6 @@ final class LyricsWriter
                     'error_code' => $text !== null ? null : $code,
                 ]);
                 if ($text !== null) {
-                    $event('lyrics_write_succeeded');
                     return ['status' => 200, 'lyrics' => $text];
                 }
                 $failures[$attemptModel] = $code;
@@ -99,7 +94,6 @@ final class LyricsWriter
                 }
                 usleep($delay);
             }
-            $event('lyrics_write_failed');
             $unavailable = ['provider_unavailable', 'provider_credentials_unavailable', 'provider_network', 'provider_500', 'timeout'];
             $bothUnavailable = count($failures) === 2 && array_diff($failures, $unavailable) === [];
             if ($bothUnavailable) {

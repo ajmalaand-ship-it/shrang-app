@@ -119,10 +119,6 @@ export function detectOccasion(text, words) {
     return Object.entries(words).find(([, pattern]) => new RegExp('(?<![\\p{L}\\p{M}])(?:' + pattern + ')(?![\\p{L}\\p{M}])', 'iu').test(normalized))?.[0] || null;
 }
 
-function eventId() {
-    return globalThis.crypto?.randomUUID?.() ?? '00000000-0000-4000-8000-'+Math.random().toString(16).slice(2).padEnd(12, '0').slice(0, 12);
-}
-
 function initCreateV2(root) {
     const config = JSON.parse(root.dataset.detector);
     const labels = JSON.parse(root.dataset.labels);
@@ -192,7 +188,6 @@ function initCreateV2(root) {
     let furthestStep = Math.max(currentStep, Math.min(6, Number(saved.furthest) || 1));
     let bedMode = root.dataset.prefillMode === 'bed' ? true : root.dataset.prefillMode === 'song' ? false : errorStep ? (JSON.parse(root.dataset.errorFields).some(key => ['purpose', 'mood', 'description'].includes(key)) || saved.bedMode === true) : saved.bedMode === true;
     let submitting = false;
-    let warnedPair = null;
     let dialogTrigger = null;
     const field = name => form.querySelector(`[name="${name}"]`);
     function restoreRadio(name, value) {
@@ -226,10 +221,6 @@ function initCreateV2(root) {
             if (input && oldFields.includes(name) && songInput && name !== 'language') input.value = songInput.value;
         });
     }
-    const capture = (event, properties = {}) => fetch(root.dataset.eventUrl, {
-        method: 'POST', headers: {'Content-Type': 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content || '', Accept: 'application/json'},
-        body: JSON.stringify({event, event_id: eventId(), ...properties}), keepalive: true,
-    }).catch(() => {});
     function state() {
         const result = {step: currentStep, furthest: furthestStep, language: selectedLanguage(), style: style.value, voice: selectedVoice(), lengths, lyricsTab, lyricsTopic: topic?.value || '', written, continued: decision.value === 'continued', bedMode, bed: {}};
         fields.forEach(name => { if (field(name)) result[name] = field(name).value; });
@@ -263,7 +254,7 @@ function initCreateV2(root) {
             }
         }
         updateReview();
-        if (currentStep === 2) evaluateMismatch(false);
+        if (currentStep === 2) evaluateMismatch();
         persist();
         if (focus) {
             root.querySelector(`#create-v2-heading-${currentStep}`).focus({preventScroll: true});
@@ -607,7 +598,7 @@ function initCreateV2(root) {
         root.querySelector('#create-v2-lyrics-error').hidden = true;
         syncWriter(); updateReview();
     }
-    function evaluateMismatch(track = true) {
+    function evaluateMismatch() {
         if ((lyrics.value.match(/\p{L}/gu)?.length ?? 0) < 20 || Date.now() - lyricsEditedAt < languageHintDelay) {
             mismatch.hidden = true;
             return null;
@@ -618,15 +609,13 @@ function initCreateV2(root) {
         const target = detected?.language === 'fa' ? 'fa_af' : detected?.language;
         const different = detected && target !== 'latin' && target !== selected && !(detected.language === 'fa' && selected.startsWith('fa'));
         if ((!different && !latin) || decision.value === 'continued') { mismatch.hidden = true; return null; }
-        const pair = `${detected.language}:${selected}`;
         const selectedLabel = languages[selected].in_sentence;
         const detectedLabel = languages[target]?.in_sentence || detected.label;
         root.querySelector('#create-v2-mismatch-text').textContent = latin
             ? smart.latin.replace(':language', selectedLabel) : smart.mismatch.replaceAll(':detected', detectedLabel);
         root.querySelector('#create-v2-switch').hidden = latin || !languages[target];
         root.querySelector('#create-v2-continue').textContent = smart.keep_language.replace(':language', selectedLabel);
-        mismatch.hidden = false; mismatch.dataset.detected = detected.script; mismatch.dataset.target = latin ? '' : target;
-        if (track && pair !== warnedPair) { warnedPair = pair; capture('language_mismatch_warning_shown', {detected_script: detected.script, selected_language: selected}); }
+        mismatch.hidden = false; mismatch.dataset.target = latin ? '' : target;
         return detected;
     }
     function validateLyrics() {
@@ -644,7 +633,7 @@ function initCreateV2(root) {
     function changeLanguage() {
         restoreRadio('song_length', lengths[selectedLanguage()] || defaultLength(selectedLanguage()));
         decision.value = ''; updateStyles(); evaluateMismatch();
-        capture('song_language_selected', {language: selectedLanguage()}); go(2);
+        go(2);
     }
     languageInputs.forEach(input => {
         input.addEventListener('change', changeLanguage);
@@ -698,7 +687,6 @@ function initCreateV2(root) {
     }));
     lengthInputs.forEach(input => input.addEventListener('change', () => {
         lengths[selectedLanguage()] = input.value; updateLength(); persist();
-        if (selectedLanguage() === 'ps') capture('pashto_option_selected', {language: 'ps', pashto_option: {30: 'dev_clip_30', 60: 'dev_pro_60', 180: 'dev_pro_180'}[input.value]});
     }));
     chooseLonger.addEventListener('click', () => {
         const longer = lengthInputs.find(input => input.value === chooseLonger.dataset.length);
@@ -721,14 +709,13 @@ function initCreateV2(root) {
         updateLyrics(); persist();
     });
     root.querySelector('#create-v2-switch').addEventListener('click', () => {
-        capture('mismatch_switched', {detected_script: mismatch.dataset.detected, selected_language: selectedLanguage()});
         if (!mismatch.dataset.target) return;
         restoreRadio('language', mismatch.dataset.target);
         changeLanguage(); decision.value = 'switched'; mismatch.hidden = true; persist();
     });
     root.querySelector('#create-v2-continue').addEventListener('click', () => {
-        const detected = evaluateMismatch(false); if (!detected) return;
-        capture('mismatch_continued', {detected_script: detected.script, selected_language: selectedLanguage()}); decision.value = 'continued'; mismatch.hidden = true; persist();
+        const detected = evaluateMismatch(); if (!detected) return;
+        decision.value = 'continued'; mismatch.hidden = true; persist();
     });
     nextButton.addEventListener('click', async () => {
         if (checking) return;
@@ -828,7 +815,7 @@ function initCreateV2(root) {
         root.querySelector('#create-v2-bed-submit').disabled = false;
         root.querySelector('#create-v2-bed-submit').textContent = bedSubmitText;
     });
-    updateStyles(); updateLyrics(); evaluateMismatch(false); setMode(bedMode); go(currentStep, false);
+    updateStyles(); updateLyrics(); evaluateMismatch(); setMode(bedMode); go(currentStep, false);
 }
 
 if (typeof document !== 'undefined') {

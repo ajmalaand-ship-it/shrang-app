@@ -1,7 +1,7 @@
 <?php
 
 return [
-    'visitors' => 'Visitors (estimate)',
+    'visitors' => 'Visitors',
     'accounts' => 'New accounts',
     'successful_songs' => 'Successful songs',
     'failed_songs' => 'Failed songs',
@@ -10,7 +10,18 @@ return [
     'amount' => 'Purchase amount (USD)',
     'credits' => 'Credits purchased',
     'database_period' => 'Last :days days ending :end. Previous covers the preceding :days days.',
-    'summary_note' => 'The visitor estimate includes anonymous and signed-in activity. Generation success rate covers completed songs, background music, covers and reels. Purchase totals are before refunds.',
-    'posthog_unavailable' => 'Visitor estimates and detailed reports are temporarily unavailable.',
-    'posthog_period' => 'Detailed reports and the visitor estimate cover :days days ending :end. They refresh about every 5 minutes.',
+    'summary_note' => 'Generation success rate covers completed songs, background music, covers and reels. Purchase totals are before refunds.',
+    'sessions' => 'Sessions',
+    'google' => 'Google Analytics',
+    'collecting' => 'Google Analytics: collecting data',
+    'google_period' => 'Traffic reports cover the last :days complete days. Previous covers the preceding :days days.',
+    'countries' => 'Top 5 countries by sessions',
+    'sources' => 'Top 5 traffic sources by sessions (source / medium)',
+    'landing_pages' => 'Top 5 landing pages by sessions',
+    'ads_results' => 'Ads results',
+    'ads_note' => 'Signups and completed purchases in the selected period use the account’s first campaign. Revenue is before refunds.',
+    'no_campaigns' => 'No attributed signups or purchases in this period.',
+    'campaign' => 'Campaign',
+    'signups' => 'Signups',
+    'revenue' => 'Revenue (USD)',
 ];

@@ -28,7 +28,6 @@
     @endif
     <link rel="stylesheet" href="{{ asset('css/shrang.css') }}?v={{ filemtime(public_path('css/shrang.css')) }}">
     @yield('head_extra')
-    @include('components.analytics')
 </head>
 <body class="public-body{{ ($isHomepage ?? false) ? ' public-body--homepage' : '' }}">
 @includeWhen(\App\Services\GoogleMeasurement::enabled() && ! request()->is('admin', 'admin/*'), 'components.google-measurement.body')

@@ -36,13 +36,16 @@
             <label for="analytics-days">Period</label>
             <select name="days" id="analytics-days" class="sh-input"><option value="7" @selected($days === 7)>Last 7 days</option><option value="30" @selected($days === 30)>Last 30 days</option></select>
             <button class="sh-btn sh-btn--primary" type="submit">Apply</button>
-            <a class="sh-btn sh-btn--ghost" href="{{ $posthogUrl }}" target="_blank" rel="noopener noreferrer">Open PostHog</a>
         </form>
-        <p>PostHog holds the detailed reports, session replay and heatmaps.</p>
     </div></section>
     <p>{{ __('admin_analytics.database_period', ['days' => $days, 'end' => $totalsEnd]) }}</p>
     @php
-        $cards = [__('admin_analytics.visitors') => [$analytics['audience']['current'][0] ?? '—', $analytics['audience']['previous'][0] ?? '—']];
+        $cards = [];
+        if ($analytics !== null) {
+            foreach (['visitors', 'sessions'] as $metric) {
+                $cards[__('admin_analytics.'.$metric)] = [$analytics['current'][$metric], $analytics['previous'][$metric]];
+            }
+        }
         foreach (['accounts', 'successful_songs', 'failed_songs', 'success_rate', 'purchases', 'amount', 'credits'] as $metric) {
             $cards[__('admin_analytics.'.$metric)] = [$totals['current'][$metric], $totals['previous'][$metric]];
         }
@@ -54,34 +57,53 @@
     </div>
     <p>{{ __('admin_analytics.summary_note') }}</p>
     @if($analytics === null)
-        <div class="sh-card"><div class="sh-card__body" role="status">{{ __('admin_analytics.posthog_unavailable') }}</div></div>
+        <div class="sh-card"><div class="sh-card__body" role="status">{{ __('admin_analytics.collecting') }}</div></div>
     @else
-        @if($analytics['refresh_delayed'] ?? false)
-            <p role="status">Showing the latest available analytics data. Live refresh is temporarily delayed.</p>
-        @endif
-        <p>Last updated: {{ $analytics['refreshed_at'] }}</p>
-        <p>{{ __('admin_analytics.posthog_period', ['days' => $days, 'end' => $analytics['as_of']]) }}</p>
-        @php($event = fn($name) => $analytics['events']['current'][$name][0] ?? 0)
-        <section class="sh-card sh-section"><div class="sh-card__header">Creation activity</div><div class="sh-card__body"><div class="analytics-table-scroll" role="region" aria-label="Creation activity table" tabindex="0"><table class="sh-table"><thead><tr><th>Type</th><th>Started</th><th>Succeeded</th><th>Failed</th></tr></thead><tbody>
-        @foreach(['song'=>'Song','bed'=>'Bed Music','cover'=>'Cover','reel'=>'Reel'] as $type=>$label)
-            <tr><th>{{ $label }}</th><td>{{ in_array($type,['song','bed']) ? number_format($event($type.'_generation_started')) : '—' }}</td><td>{{ number_format($event($type.'_generation_succeeded')) }}</td><td>{{ number_format($event($type.'_generation_failed')) }}</td></tr>
-        @endforeach
-        </tbody></table></div><p>Counts use server-confirmed outcomes. Cover/Reel started events are not tracked.</p></div></section>
-        <section class="sh-card sh-section"><div class="sh-card__header">People and product</div><div class="sh-card__body">
-            <p>Public clips published: <strong>{{ number_format($event('clip_published_public')) }}</strong></p>
-            <h3>Generation languages</h3><p>Successful Song and Bed generations.</p>
-            <ul>@forelse($analytics['languages'] as $language=>$total)<li>{{ ['ps'=>'Pashto','fa'=>'Farsi','prs'=>'Dari','ur'=>'Urdu','ar'=>'Arabic','hi'=>'Hindi','en'=>'English','other'=>'Other / unknown'][$language] }}: {{ number_format($total) }}</li>@empty<li>No activity in this period.</li>@endforelse</ul>
-            <h3>Platform usage</h3><p>Active users per platform; someone using multiple platforms can appear in each.</p>
-            <ul>@foreach($analytics['platforms'] as $platform=>$total)<li>{{ $platform }}: {{ number_format($total) }}</li>@endforeach</ul>
-        </div></section>
-        <section class="sh-card sh-section"><div class="sh-card__header">New-account funnel</div><div class="sh-card__body">
-            <ol><li>Account created: {{ number_format($analytics['funnel']['account']) }}</li><li>First successful Song after signup: {{ number_format($analytics['funnel']['song']) }}</li><li>Credit purchase after that Song: {{ number_format($analytics['funnel']['purchase']) }}</li></ol>
-            <p>Unique users, in order. Signup and every following step must occur within the selected period. Recent signups have had less time to complete the funnel.</p>
-        </div></section>
-        <section class="sh-card sh-section"><div class="sh-card__header">Web traffic</div><div class="sh-card__body">
-            <p>Pageviews: {{ number_format($analytics['audience']['current'][2]) }} · Visitors: {{ number_format($analytics['audience']['current'][1]) }}</p>
-            <h3>Top page groups</h3><ul>@forelse($analytics['pages'] as $page=>$total)<li>{{ $page }}: {{ number_format($total) }}</li>@empty<li>No pageviews in this period.</li>@endforelse</ul>
-        </div></section>
+        <section class="sh-card sh-section">
+            <div class="sh-card__header">{{ __('admin_analytics.google') }}</div>
+            <div class="sh-card__body">
+                <p>{{ __('admin_analytics.google_period', ['days' => $days]) }}</p>
+                @foreach (['countries', 'sources', 'landing_pages'] as $report)
+                    <h3>{{ __('admin_analytics.'.$report) }}</h3>
+                    <ol>
+                        @forelse ($analytics[$report] as [$label, $sessions])
+                            <li>{{ $label }} · {{ number_format($sessions) }}</li>
+                        @empty
+                            <li>{{ __('admin_analytics.collecting') }}</li>
+                        @endforelse
+                    </ol>
+                @endforeach
+            </div>
+        </section>
     @endif
+    <section class="sh-card sh-section">
+        <div class="sh-card__header">{{ __('admin_analytics.ads_results') }}</div>
+        <div class="sh-card__body">
+            <p>{{ __('admin_analytics.ads_note') }}</p>
+            @if ($campaigns === [])
+                <p>{{ __('admin_analytics.no_campaigns') }}</p>
+            @else
+                <div class="analytics-table-scroll" role="region" aria-label="{{ __('admin_analytics.ads_results') }}" tabindex="0">
+                    <table class="sh-table">
+                        <thead><tr>
+                            @foreach (['campaign', 'signups', 'purchases', 'revenue'] as $column)
+                                <th scope="col">{{ __('admin_analytics.'.$column) }}</th>
+                            @endforeach
+                        </tr></thead>
+                        <tbody>
+                        @foreach ($campaigns as $campaign)
+                            <tr>
+                                <th scope="row">{{ $campaign['campaign'] }}</th>
+                                <td>{{ number_format($campaign['signups']) }}</td>
+                                <td>{{ number_format($campaign['purchases']) }}</td>
+                                <td>{{ number_format($campaign['cents'] / 100, 2) }} USD</td>
+                            </tr>
+                        @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            @endif
+        </div>
+    </section>
 </div>
 @endsection

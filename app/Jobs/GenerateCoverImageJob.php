@@ -178,7 +178,6 @@ class GenerateCoverImageJob implements ShouldQueue
                     $billing->completeAfterDurableOutput($genJob->id, 'cover_image', $managed ? [] : ['cover_image_key' => $filename]);
                     if (($genJob->request_metadata['cover_mode'] ?? null) === 'automatic') {
                         \Illuminate\Support\Facades\DB::afterCommit(function()use($genJob,$asset){
-                            app(\App\Services\ProductAnalytics::class)->capture('auto_cover_succeeded',$genJob->user_id,'auto-cover-succeeded:'.$genJob->id,now()->toIso8601String(),['generation_type'=>'cover']);
                             try { app(\App\Services\CoverSelectionService::class)->selectAutomatic($genJob,$asset); }
                             catch(\Throwable $e){Log::warning('Automatic cover selection deferred',['failure_code'=>'cover_selection_deferred','exception'=>$e::class]);}
                         });

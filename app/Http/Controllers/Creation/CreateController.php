@@ -7,13 +7,12 @@ use App\Services\AdminSettingsService;
 use App\Services\CreditService;
 use App\Services\LyricsLanguageDetector;
 use App\Services\LanguageService;
-use App\Services\ProductAnalytics;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class CreateController extends Controller
 {
-    public function index(Request $request, AdminSettingsService $settings, CreditService $credits, LyricsLanguageDetector $detector, ProductAnalytics $analytics): View
+    public function index(Request $request, AdminSettingsService $settings, CreditService $credits, LyricsLanguageDetector $detector): View
     {
         $user = $request->user();
         $createV2 = $user->isAdmin() || $settings->createV2Enabled() || $request->session()->getOldInput('_studio_reuse') === true;
@@ -24,9 +23,6 @@ class CreateController extends Controller
             ? $requestedLanguage
             : null;
         $defaultSongLanguage = $prefilledSongLanguage ?? $defaultSongLanguage;
-        if ($createV2) {
-            $analytics->capture('create_page_opened', (string) $user->id, 'create-page:'.(string) $request->session()->getId().':'.now()->format('Y-m-d-H'), now()->toIso8601String());
-        }
 
         return view('pages.create.index', [
             'legacySongCosts' => app(\App\Services\PricingService::class)->legacySongPrices(),

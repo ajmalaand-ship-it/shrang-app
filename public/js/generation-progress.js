@@ -5,24 +5,13 @@
     const labels = JSON.parse(root.dataset.labels);
     const presentation = payload => ({...payload, status: payload.display_status || payload.status});
     let state = presentation(JSON.parse(root.dataset.state));
-    const csrf = document.querySelector('meta[name="csrf-token"]')?.content || '';
     const find = selector => root.querySelector(selector);
     let receivedAt = performance.now();
     let pollTimer, openTimer, clockTimer, controller;
-    let left = false, opening = false, disposed = false;
+    let disposed = false;
     const busy = () => ['pending', 'running'].includes(state.status);
     const elapsed = () => state.elapsed_seconds + Math.floor((performance.now() - receivedAt) / 1000);
     const format = seconds => `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
-    const uuid = () => crypto.randomUUID?.() || '00000000-0000-4000-8000-' + Math.random().toString(16).slice(2).padEnd(12, '0').slice(0, 12);
-    function event(name, beacon = false) {
-        const data = {event: name, event_id: uuid(), _token: csrf};
-        if (beacon && navigator.sendBeacon) {
-            navigator.sendBeacon(root.dataset.eventUrl, new Blob([JSON.stringify(data)], {type: 'application/json'}));
-        } else {
-            fetch(root.dataset.eventUrl, {method: 'POST', credentials: 'same-origin', keepalive: true,
-                headers: {'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': csrf}, body: JSON.stringify(data)}).catch(() => {});
-        }
-    }
     function tick() {
         const seconds = busy() ? elapsed() : state.elapsed_seconds;
         find('[data-timer]').textContent = format(seconds);
@@ -79,7 +68,7 @@
             if (state.status === 'done' && state.result_url && !openTimer && !document.hidden) {
                 openTimer = setTimeout(() => {
                     if (disposed || document.hidden) { openTimer = null; return; }
-                    opening = true; event('progress_auto_opened', true); location.assign(state.result_url);
+                    location.assign(state.result_url);
                 }, 1500);
             }
         }
@@ -111,16 +100,14 @@
         if (document.hidden) { clearTimeout(pollTimer); controller?.abort(); clearTimeout(openTimer); openTimer = null; }
         else { if (busy()) poll(); else render(); }
     });
-    function leave() { if (!left && busy() && !opening) { left = true; event('progress_left_early', true); } }
-    root.querySelectorAll('[data-leave]').forEach(link => link.addEventListener('click', leave));
-    window.addEventListener('pagehide', () => { leave(); disposed = true; clearTimeout(pollTimer); clearTimeout(openTimer); clearInterval(clockTimer); controller?.abort(); });
-    window.addEventListener('pageshow', e => { if (e.persisted) { disposed = false; left = false; clockTimer = setInterval(tick, 1000); render(); schedule(); } });
+    window.addEventListener('pagehide', () => { disposed = true; clearTimeout(pollTimer); clearTimeout(openTimer); clearInterval(clockTimer); controller?.abort(); });
+    window.addEventListener('pageshow', e => { if (e.persisted) { disposed = false; clockTimer = setInterval(tick, 1000); render(); schedule(); } });
     find('[data-retry]')?.addEventListener('submit', e => {
         const button = e.currentTarget.querySelector('button');
         if (button.disabled) { e.preventDefault(); return; }
-        button.disabled = true; event('progress_retry_clicked', true);
+        button.disabled = true;
     });
-    find('[data-open]').addEventListener('click', () => { opening = true; clearTimeout(openTimer); });
+    find('[data-open]').addEventListener('click', () => { clearTimeout(openTimer); });
     clockTimer = setInterval(tick, 1000);
-    render(); schedule(); event('progress_viewed');
+    render(); schedule();
 })();

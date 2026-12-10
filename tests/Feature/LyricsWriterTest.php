@@ -35,8 +35,6 @@ final class LyricsWriterTest extends TestCase
         (require base_path('database/migrations/2026_05_24_133957_create_audit_logs_table.php'))->up();
         (require base_path('database/migrations/2026_05_24_133600_create_credit_reservations_table.php'))->up();
         Http::preventStrayRequests();
-        config(['analytics.posthog_token' => 'synthetic-test-only', 'analytics.posthog_host' => 'https://analytics.test']);
-        Http::fake(['https://analytics.test/*' => Http::response(['status' => 1])]);
         $this->fake = new class implements LyricsProviderInterface {
             public array $calls = [];
             public array $results = [];
@@ -97,7 +95,7 @@ final class LyricsWriterTest extends TestCase
         self::assertInstanceOf(\Monolog\Handler\NullHandler::class, \Illuminate\Support\Facades\Log::getLogger()->getHandlers()[0]);
     }
 
-    public function test_free_writer_returns_editable_lyrics_records_usage_and_text_free_events(): void
+    public function test_free_writer_returns_editable_lyrics_records_usage(): void
     {
         $user = $this->user();
         $this->fake->results[] = ['status' => 'success', 'text' => self::TEXT, 'prompt_tokens' => 123, 'output_tokens' => 45];
@@ -112,9 +110,6 @@ final class LyricsWriterTest extends TestCase
         self::assertSame('success', $log->status); self::assertNull($log->generation_job_id);
         self::assertStringNotContainsString('Synthetic private topic', $log->toJson());
         self::assertStringNotContainsString('The morning', $log->toJson());
-        self::assertCount(2, Http::recorded(fn ($request) => str_starts_with($request['event'] ?? '', 'lyrics_write_')));
-        Http::assertSent(fn ($request) => $request['event'] === 'lyrics_write_requested' && !str_contains(json_encode($request->data()), 'Synthetic private topic'));
-        Http::assertSent(fn ($request) => $request['event'] === 'lyrics_write_succeeded' && !str_contains(json_encode($request->data()), 'The morning'));
         self::assertLessThanOrEqual(45, $this->fake->calls[0]['timeout']);
     }
 
@@ -267,13 +262,12 @@ final class LyricsWriterTest extends TestCase
         self::assertStringContainsString('[Verse 1] [Chorus] [Verse 2] [Chorus] [Bridge] [Chorus]', $prompts->build($this->input(['song_length' => 180])));
     }
 
-    public function test_two_rejected_outputs_then_friendly_error_and_failure_event(): void
+    public function test_two_rejected_outputs_then_friendly_error(): void
     {
         $this->fake->results = array_fill(0, 3, ['status' => 'success', 'text' => '```markdown```']);
         $response = $this->actingAs($this->user())->postJson(route('create.lyrics'), $this->input())->assertStatus(503);
         $response->assertJsonMissingPath('lyrics')->assertJsonPath('message', "We couldn't write lyrics from this idea. Try describing it in a different way.");
         self::assertCount(2, $this->fake->calls); self::assertSame(2, AiUsageLog::where('error_code', 'invalid_lyrics')->count());
-        Http::assertSent(fn ($request) => $request['event'] === 'lyrics_write_failed');
     }
 
     #[DataProvider('providerErrors')]

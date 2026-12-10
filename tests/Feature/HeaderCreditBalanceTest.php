@@ -19,7 +19,6 @@ class HeaderCreditBalanceTest extends TestCase
         parent::setUp();
         $this->assertIsolatedTestDatabase();
         Http::preventStrayRequests();
-        config(['analytics.posthog_token' => null]);
         (require database_path('migrations/2026_05_24_133852_create_admin_settings_table.php'))->up();
         app(\App\Services\LanguageService::class)->interfaceLocales();
         Schema::create('users', function (Blueprint $t) {

@@ -383,7 +383,6 @@ class EmailVerificationRestorationTest extends TestCase
     public function test_all_provider_cost_routes_are_blocked_before_jobs_credits_or_dispatch(): void
     {
         $this->setVerificationSettings(master: true, restrict: false, generation: true);
-        config(['analytics.posthog_token' => null]); // This test asserts provider-cost transport, independently of login analytics.
         Bus::fake();
         Http::fake();
         $user = $this->userFactory()->unverified()->create(['credit_balance' => 100]);

@@ -18,7 +18,7 @@ final class HomepageShowcaseTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        config(['app.key' => 'base64:'.base64_encode(str_repeat('x', 32)), 'analytics.posthog_token' => null]);
+        config(['app.key' => 'base64:'.base64_encode(str_repeat('x', 32))]);
         Http::preventStrayRequests();
         foreach (glob(database_path('migrations/*.php')) as $path) {
             if (basename($path) !== '2026_06_13_000000_add_uploaded_video_to_media_assets_type.php') {

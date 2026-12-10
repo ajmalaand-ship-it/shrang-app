@@ -197,7 +197,6 @@ class GenerateSongJobValidationTest extends TestCase
         DB::table('users')->insert(['id' => $user, 'credit_balance' => 100]);
         DB::table('clips')->insert(['id' => $clip, 'user_id' => $user, 'lyrics_input' => $original, 'status' => 'processing']);
         DB::table('generation_jobs')->insert(['id' => $job, 'user_id' => $user, 'clip_id' => $clip, 'job_class' => GenerateSongJob::class, 'status' => 'pending']);
-        config(['analytics.posthog_token' => null]);
         Http::preventStrayRequests();
         Http::fake();
         $prompt = new PromptService($settings);
@@ -246,7 +245,7 @@ class GenerateSongJobValidationTest extends TestCase
     public function test_enabled_pashto_song_sends_prepared_text_but_keeps_original(string $mode, string $tag, bool $enableClip = false): void
     {
         $settings = $this->songSettings($enableClip);
-        config(['ai.pashto.openai_key' => 'fake', 'analytics.posthog_token' => null]);
+        config(['ai.pashto.openai_key' => 'fake']);
         (require database_path('migrations/2026_12_04_100000_create_pashto_word_dictionary.php'))->up();
         (require database_path('migrations/2026_12_05_120000_add_poem_fingerprint_to_pashto_word_songs.php'))->up();
         (require base_path('database/migrations/2026_12_06_230000_add_typed_word_and_sing_as_to_pashto_words.php'))->up();
@@ -317,7 +316,6 @@ class GenerateSongJobValidationTest extends TestCase
             'id' => $job, 'user_id' => $user, 'clip_id' => $clip, 'job_class' => GenerateSongJob::class, 'status' => 'pending',
             'request_metadata' => json_encode(['pashto_singing' => ['original' => $original, 'lyrics' => $cached]]),
         ]);
-        config(['analytics.posthog_token' => null]);
         Http::preventStrayRequests();
         Http::fake();
         $ai = $this->mock(AIService::class);

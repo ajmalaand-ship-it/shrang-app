@@ -20,7 +20,7 @@ final class FeaturePermissionCampaignTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        config(['app.key' => 'base64:'.base64_encode(str_repeat('x', 32)), 'analytics.posthog_token' => null]);
+        config(['app.key' => 'base64:'.base64_encode(str_repeat('x', 32))]);
         Http::preventStrayRequests();
         Mail::fake();
         foreach (glob(database_path('migrations/*.php')) as $path) {

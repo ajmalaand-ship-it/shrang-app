@@ -20,7 +20,7 @@ final class WelcomeLanguagePolishTest extends TestCase
         parent::setUp();
         $this->assertIsolatedTestDatabase();
         $viewPath = sys_get_temp_dir().'/shrang-welcome-polish-views';
-        config(['app.key' => str_repeat('W', 32), 'view.compiled' => $viewPath, 'analytics.posthog_token' => null, 'logging.default' => 'null']);
+        config(['app.key' => str_repeat('W', 32), 'view.compiled' => $viewPath, 'logging.default' => 'null']);
         if (! is_dir($viewPath)) mkdir($viewPath, 0700);
         Schema::dropAllTables();
         foreach (glob(database_path('migrations/*.php')) as $path) {

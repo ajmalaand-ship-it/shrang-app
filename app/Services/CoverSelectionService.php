@@ -24,13 +24,13 @@ final class CoverSelectionService
             if ($audioId !== $job->parent_generation_job_id) {
                 return;
             }
-            $this->use($clip, $asset, false);
+            $this->use($clip, $asset);
         });
     }
 
-    public function use(Clip $clip, MediaAsset $asset, bool $analytics = true): void
+    public function use(Clip $clip, MediaAsset $asset): void
     {
-        DB::transaction(function () use ($clip, $asset, $analytics) {
+        DB::transaction(function () use ($clip, $asset) {
             AccountWriteGuard::lock((string) $clip->user_id);
             $clip = Clip::whereKey($clip->id)->lockForUpdate()->firstOrFail();
             $asset = MediaAsset::whereKey($asset->id)->where('clip_id', $clip->id)->where('type', 'cover_image')->whereIn('lifecycle_status', ['ready', 'retired'])->lockForUpdate()->firstOrFail();
@@ -78,9 +78,6 @@ final class CoverSelectionService
                     }
                 });
             }
-            if ($analytics) {
-                DB::afterCommit(fn () => app(ProductAnalytics::class)->capture('new_cover_used', $clip->user_id, 'cover-used:'.$asset->id.':'.$asset->updated_at->getTimestamp(), now()->toIso8601String(), ['generation_type' => 'cover']));
-            }
         });
     }
 
@@ -93,7 +90,6 @@ final class CoverSelectionService
                 return;
             }
             $asset->update(['metadata' => [...($asset->metadata ?? []), 'decision' => 'kept']]);
-            DB::afterCommit(fn () => app(ProductAnalytics::class)->capture('new_cover_kept_old', $clip->user_id, 'cover-kept:'.$asset->id, now()->toIso8601String(), ['generation_type' => 'cover']));
         });
     }
 

@@ -1,9 +1,8 @@
 <?php
 
 return [
-    'personal_api_key' => env('POSTHOG_PERSONAL_API_KEY'),
-    'project_id' => env('POSTHOG_PROJECT_ID', '609911'),
-    'app_host' => env('POSTHOG_APP_HOST', 'https://us.posthog.com'),
-    'posthog_token' => env('VITE_POSTHOG_PROJECT_TOKEN'),
-    'posthog_host' => env('VITE_POSTHOG_HOST', 'https://us.i.posthog.com'),
+    'ga4_property_id' => env('GA4_PROPERTY_ID', '569036333'),
+    'gtm_id' => env('GOOGLE_TAG_MANAGER_ID', 'GTM-MR3CRWQ5'),
+    'signup_conversion' => env('GOOGLE_ADS_SIGN_UP_CONVERSION', 'AW-18626482689/VOPCCIyT3skdEIGk5rFF'),
+    'purchase_conversion' => env('GOOGLE_ADS_PURCHASE_CONVERSION', 'AW-18626482689/Ya47CI-T3skdEIGk5rFF'),
 ];

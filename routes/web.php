@@ -24,7 +24,6 @@ use App\Http\Controllers\LanguageController;
 use App\Http\Controllers\MediaDeliveryController;
 use App\Http\Controllers\Payments\CheckoutController;
 use App\Http\Controllers\PlayerController;
-use App\Http\Controllers\ProductEventController;
 use App\Http\Controllers\SitemapController;
 use App\Http\Controllers\Studio\AudioController;
 use App\Http\Controllers\Studio\ClipController;
@@ -60,7 +59,6 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/progress/{generationJob}', [\App\Http\Controllers\ProgressController::class, 'show'])->name('progress.show');
     Route::post('/progress/{generationJob}/retry', [\App\Http\Controllers\ProgressController::class, 'retry'])->middleware('verified.generation')->name('progress.retry');
     Route::get('/progress/{generationJob}/edit', [\App\Http\Controllers\ProgressController::class, 'edit'])->name('progress.edit');
-    Route::post('/progress/{generationJob}/event', [\App\Http\Controllers\ProgressController::class, 'event'])->middleware('throttle:60,1')->name('progress.event');
     Route::get('/studio/job-status/{job}', [JobStatusController::class, 'show'])->name('studio.job.status');
     Route::get('/studio/clip-status/{clip}', [ClipStatusController::class, 'show'])->name('studio.clip.status');
 });
@@ -137,7 +135,6 @@ Route::middleware('auth')->group(function () {
 Route::middleware(['auth'])->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
     Route::get('/create', [CreateController::class, 'index'])->name('create');
-    Route::post('/create/product-event', ProductEventController::class)->middleware('throttle:60,1')->name('create.product-event');
     Route::post('/create/lyrics/intent', \App\Http\Controllers\Creation\LyricIntentController::class)->middleware(['verified', 'throttle:lyrics-intent'])->name('create.lyrics.intent');
     Route::post('/create/lyrics', \App\Http\Controllers\Creation\LyricsController::class)->middleware(['verified', 'throttle:lyrics-writing'])->name('create.lyrics');
     Route::get('/create/pricing', \App\Http\Controllers\Creation\PricingController::class)->name('create.pricing');

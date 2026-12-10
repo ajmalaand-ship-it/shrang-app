@@ -114,7 +114,6 @@ class CoverController extends Controller
             app(\App\Services\GenerationTerminalService::class)->fail($generationJob->id, 'queue_dispatch_failed');
         }
 
-        app(\App\Services\ProductAnalytics::class)->capture('new_cover_requested',$request->user()->id,'new-cover-requested:'.$generationJob->id,now()->toIso8601String(),['generation_type'=>'cover']);
         return redirect()->route('progress.show', $generationJob);
     }
 

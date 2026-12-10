@@ -33,7 +33,7 @@ final class ReelWatermarkTest extends TestCase
         if (! is_dir($views)) {
             mkdir($views, 0700, true);
         }
-        config(['view.compiled' => $views, 'app.key' => 'base64:'.base64_encode(str_repeat('W', 32)), 'analytics.posthog_token' => null]);
+        config(['view.compiled' => $views, 'app.key' => 'base64:'.base64_encode(str_repeat('W', 32))]);
         Http::preventStrayRequests();
         Bus::fake([GenerateReelJob::class]);
         Schema::dropAllTables();

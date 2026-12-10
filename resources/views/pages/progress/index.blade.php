@@ -9,7 +9,7 @@ $kind = $state['kind'];
 $duration = $generationJob->request_metadata['requested_duration'] ?? null;
 $language = $generationJob->clip->language;
 @endphp
-<section class="shrang-progress" id="shrang-progress" data-private data-status-url="{{ route('studio.job.status', $generationJob) }}" data-event-url="{{ route('progress.event', $generationJob) }}" data-state='@json($state)' data-labels="{{ json_encode(array_replace_recursive(__('ui.progress', [], 'en'), __('ui.progress')), JSON_THROW_ON_ERROR) }}">
+<section class="shrang-progress" id="shrang-progress" data-private data-status-url="{{ route('studio.job.status', $generationJob) }}" data-state='@json($state)' data-labels="{{ json_encode(array_replace_recursive(__('ui.progress', [], 'en'), __('ui.progress')), JSON_THROW_ON_ERROR) }}">
     <header class="shrang-progress__header"><span>{{ __('ui.progress.kind.'.$kind) }}</span><a data-leave href="{{ route('dashboard') }}" aria-label="{{ __('ui.progress.leave') }}" title="{{ __('ui.progress.leave') }}">×</a></header>
     <div class="shrang-progress__symbol" data-symbol aria-hidden="true"><div class="shrang-progress__ring"></div><div class="shrang-progress__equalizer">@for($i=0;$i<5;$i++)<i></i>@endfor</div><span data-icon></span></div>
     <h1 data-title>{{ $state['title'] }}</h1>

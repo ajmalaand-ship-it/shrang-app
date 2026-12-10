@@ -5,10 +5,8 @@ namespace App\Http\Controllers;
 use App\Models\GenerationJob;
 use App\Services\GenerationProgressService;
 use App\Services\GenerationRetryService;
-use App\Services\ProductAnalytics;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
-use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 class ProgressController extends Controller
@@ -65,14 +63,5 @@ class ProgressController extends Controller
 
         // Flash only to this owner's session; no URL text or analytics properties.
         return redirect()->route('create')->withInput($input);
-    }
-
-    public function event(Request $request, GenerationJob $generationJob, ProductAnalytics $analytics)
-    {
-        $this->authorize('view', $generationJob);
-        $data = $request->validate(['event' => ['required', Rule::in(['progress_viewed', 'progress_left_early', 'progress_auto_opened', 'progress_retry_clicked'])], 'event_id' => ['required', 'uuid']]);
-        $analytics->capture($data['event'], (string) $request->user()->id, 'progress:'.$generationJob->id.':'.$data['event_id'], now()->toIso8601String(), ['generation_type' => app(GenerationProgressService::class)->kind($generationJob)]);
-
-        return response()->json(['ok' => true]);
     }
 }

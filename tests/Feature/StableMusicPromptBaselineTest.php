@@ -233,7 +233,6 @@ final class StableMusicPromptBaselineTest extends TestCase
         config([
             'app.key' => 'base64:'.base64_encode(str_repeat('x', 32)),
             'ai.pashto.openai_key' => 'synthetic', 'ai.gemini.api_key' => 'synthetic',
-            'analytics.posthog_token' => null,
         ]);
         // SQLite's original media enum already covers song and bed output for this fixture.
         $migrations = array_filter(glob(database_path('migrations/*.php')),

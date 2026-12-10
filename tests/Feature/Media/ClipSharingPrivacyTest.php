@@ -30,7 +30,7 @@ final class ClipSharingPrivacyTest extends TestCase
         $this->assertIsolatedTestDatabase();
         $this->rebuildIsolatedMediaSchema();
         $this->useIsolatedMediaDisks();
-        config(['app.key' => 'base64:'.base64_encode(str_repeat('s', 32)), 'analytics.posthog_token' => null, 'logging.default' => 'null']);
+        config(['app.key' => 'base64:'.base64_encode(str_repeat('s', 32)), 'logging.default' => 'null']);
         Http::preventStrayRequests();
         Bus::fake();
         Schema::table('generation_jobs', function (Blueprint $t): void {

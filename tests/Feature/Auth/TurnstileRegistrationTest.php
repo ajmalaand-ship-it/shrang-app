@@ -6,7 +6,6 @@ use App\Mail\WelcomeMail;
 use App\Models\AdminSetting;
 use App\Models\User;
 use App\Notifications\VerifyEmail;
-use App\Services\ProductAnalytics;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
@@ -32,15 +31,13 @@ class TurnstileRegistrationTest extends TestCase
         $this->rebuildIsolatedMediaSchema();
         Cache::flush();
         $this->freezeTime();
-        config(['turnstile.site_key' => 'synthetic-public-site', 'turnstile.secret_key' => self::SECRET,
-            'analytics.posthog_token' => 'synthetic-analytics-token']);
+        config(['turnstile.site_key' => 'synthetic-public-site', 'turnstile.secret_key' => self::SECRET]);
         foreach (['email_verification_enabled' => 1, 'email_verification_restrict_unverified' => 1,
             'email_verification_require_generation' => 1, 'free_tier_bonus' => 28] as $key => $value) {
             AdminSetting::create(['key' => $key, 'value' => (string) $value, 'cast' => 'int', 'group' => 'auth', 'label' => $key]);
         }
         Mail::fake();
         Notification::fake();
-        $this->instance(ProductAnalytics::class, \Mockery::spy(app(ProductAnalytics::class)));
         Http::preventStrayRequests();
         $this->withServerVariables(['REMOTE_ADDR' => '192.0.2.10']);
     }
@@ -63,11 +60,10 @@ class TurnstileRegistrationTest extends TestCase
         Mail::assertNothingSent();
         Mail::assertNothingQueued();
         Notification::assertNothingSent();
-        $this->app->make(ProductAnalytics::class)->shouldNotHaveReceived('capture');
         $this->assertGuest();
     }
 
-    public function test_success_preserves_bonus_verification_mail_authentication_and_account_event(): void
+    public function test_success_preserves_bonus_verification_mail_and_authentication(): void
     {
         Http::fake([self::URL => Http::response($this->valid())]);
         $this->post('/register', $this->form())->assertRedirect(route('verification.notice'));
@@ -77,9 +73,6 @@ class TurnstileRegistrationTest extends TestCase
         $this->assertAuthenticatedAs($user);
         Notification::assertSentTo($user, VerifyEmail::class);
         Mail::assertQueued(WelcomeMail::class, 1);
-        $this->app->make(ProductAnalytics::class)->shouldHaveReceived('capture')->once()->withArgs(
-            fn ($event, $id) => $event === 'account_created' && $id === $user->id
-        );
         Http::assertSent(fn ($r) => $r->url() === self::URL && $r->method() === 'POST'
             && $r['secret'] === self::SECRET && $r['response'] === 'synthetic-response-token'
             && $r['remoteip'] === '192.0.2.10');
