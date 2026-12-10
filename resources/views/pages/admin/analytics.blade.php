@@ -40,33 +40,28 @@
         </form>
         <p>PostHog holds the detailed reports, session replay and heatmaps.</p>
     </div></section>
+    <p>{{ __('admin_analytics.database_period', ['days' => $days, 'end' => $totalsEnd]) }}</p>
+    @php
+        $cards = [__('admin_analytics.visitors') => [$analytics['audience']['current'][0] ?? '—', $analytics['audience']['previous'][0] ?? '—']];
+        foreach (['accounts', 'successful_songs', 'failed_songs', 'success_rate', 'purchases', 'amount', 'credits'] as $metric) {
+            $cards[__('admin_analytics.'.$metric)] = [$totals['current'][$metric], $totals['previous'][$metric]];
+        }
+    @endphp
+    <div class="admin-stats">
+    @foreach($cards as $label => [$current,$previous])
+        <div class="sh-card admin-stat"><div class="sh-card__body"><div class="admin-stat__label">{{ $label }}</div><div class="admin-stat__number">{{ is_int($current) ? number_format($current) : $current }}</div><small>Previous: {{ is_int($previous) ? number_format($previous) : $previous }}</small></div></div>
+    @endforeach
+    </div>
+    <p>{{ __('admin_analytics.summary_note') }}</p>
     @if($analytics === null)
-        <div class="sh-card"><div class="sh-card__body" role="status">Analytics is temporarily unavailable.</div></div>
+        <div class="sh-card"><div class="sh-card__body" role="status">{{ __('admin_analytics.posthog_unavailable') }}</div></div>
     @else
         @if($analytics['refresh_delayed'] ?? false)
             <p role="status">Showing the latest available analytics data. Live refresh is temporarily delayed.</p>
         @endif
         <p>Last updated: {{ $analytics['refreshed_at'] }}</p>
-        <p>Last {{ $days }} days ending {{ $analytics['as_of'] }}. Previous = the preceding {{ $days }} days. Analytics refreshes in the background about every five minutes.</p>
-        @php
-            $event = fn($name,$period='current',$index=0) => $analytics['events'][$period][$name][$index] ?? 0;
-            $cards = [
-                'Active users / visitors'=>[$analytics['audience']['current'][0],$analytics['audience']['previous'][0]],
-                'New accounts'=>[$event('account_created'),$event('account_created','previous')],
-                'Successful Songs'=>[$event('song_generation_succeeded'),$event('song_generation_succeeded','previous')],
-                'Failed Songs'=>[$event('song_generation_failed'),$event('song_generation_failed','previous')],
-                'Generation success rate'=>[$analytics['rate']['current'],$analytics['rate']['previous']],
-                'Credit purchases'=>[$event('credit_purchase_completed'),$event('credit_purchase_completed','previous')],
-                'Purchase amount (USD)'=>[$analytics['money']['current'],$analytics['money']['previous']],
-                'Credits purchased'=>[$event('credit_purchase_completed','current',2),$event('credit_purchase_completed','previous',2)],
-            ];
-        @endphp
-        <div class="admin-stats">
-        @foreach($cards as $label => [$current,$previous])
-            <div class="sh-card admin-stat"><div class="sh-card__body"><div class="admin-stat__label">{{ $label }}</div><div class="admin-stat__number">{{ is_int($current) ? number_format($current) : $current }}</div><small>Previous: {{ is_int($previous) ? number_format($previous) : $previous }}</small></div></div>
-        @endforeach
-        </div>
-        <p>Active users include anonymous visitors and identified users seen in pageviews or product outcomes. Success rate = successful ÷ completed generations across Song, Bed, Cover and Reel; in-progress work is excluded. Purchases are gross completed purchases, before refunds. Analytics can be delayed or incomplete and is not the financial ledger.</p>
+        <p>{{ __('admin_analytics.posthog_period', ['days' => $days, 'end' => $analytics['as_of']]) }}</p>
+        @php($event = fn($name) => $analytics['events']['current'][$name][0] ?? 0)
         <section class="sh-card sh-section"><div class="sh-card__header">Creation activity</div><div class="sh-card__body"><div class="analytics-table-scroll" role="region" aria-label="Creation activity table" tabindex="0"><table class="sh-table"><thead><tr><th>Type</th><th>Started</th><th>Succeeded</th><th>Failed</th></tr></thead><tbody>
         @foreach(['song'=>'Song','bed'=>'Bed Music','cover'=>'Cover','reel'=>'Reel'] as $type=>$label)
             <tr><th>{{ $label }}</th><td>{{ in_array($type,['song','bed']) ? number_format($event($type.'_generation_started')) : '—' }}</td><td>{{ number_format($event($type.'_generation_succeeded')) }}</td><td>{{ number_format($event($type.'_generation_failed')) }}</td></tr>

@@ -2,6 +2,8 @@
 
 namespace Tests\Feature\Admin;
 
+use App\Jobs\GenerateBedMusicJob;
+use App\Jobs\GenerateSongJob;
 use App\Models\User;
 use App\Services\AdminAnalyticsQueries;
 use App\Services\AdminAnalyticsService;
@@ -12,10 +14,12 @@ use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Factory;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Ramsey\Uuid\Uuid;
 use Tests\TestCase;
 
 final class AdminAnalyticsTest extends TestCase
@@ -37,6 +41,24 @@ final class AdminAnalyticsTest extends TestCase
             $t->integer('credit_balance')->default(0);
             $t->rememberToken();
             $t->timestamps();
+        });
+        Schema::create('generation_jobs', function (Blueprint $t) {
+            $t->uuid('id')->primary();
+            $t->uuid('clip_id')->nullable();
+            $t->uuid('user_id');
+            $t->text('retry_request')->nullable();
+            $t->timestamp('created_at');
+            $t->string('job_class');
+            $t->string('status');
+            $t->timestamp('completed_at');
+        });
+        Schema::create('payment_orders', function (Blueprint $t) {
+            $t->id();
+            $t->string('status');
+            $t->integer('amount_cents');
+            $t->string('currency');
+            $t->integer('purchased_credits');
+            $t->timestamp('paid_at')->nullable();
         });
         $this->travelTo(Carbon::parse('2026-09-15T12:00:00Z'));
         $this->fake();
@@ -96,7 +118,7 @@ final class AdminAnalyticsTest extends TestCase
         Http::preventStrayRequests();
         $this->travel(2)->days();
         $response = $this->actingAs($this->user())->get('/admin/analytics?days='.$days)->assertOk();
-        foreach (['Last '.$days.' days', '75.0%', '10.01 USD', '2.99 USD', 'Pashto: 5', 'web: 20', 'android: 0', 'ios: 0', 'Account created: 10', 'First successful Song after signup: 5', 'Credit purchase after that Song: 2', 'Pageviews: 100', 'Visitors: 15', 'Home: 70', 'Last updated: 2026-09-15 12:00:00 UTC'] as $text) {
+        foreach (['Last '.$days.' days', 'Visitors (estimate)', '0.00 USD', 'Pashto: 5', 'web: 20', 'android: 0', 'ios: 0', 'Account created: 10', 'First successful Song after signup: 5', 'Credit purchase after that Song: 2', 'Pageviews: 100', 'Visitors: 15', 'Home: 70', 'Last updated: 2026-09-15 12:00:00 UTC'] as $text) {
             $response->assertSee($text);
         }
         $response->assertDontSee('SYNTHETIC_PRIVATE_KEY')->assertDontSee('Live refresh is temporarily delayed.');
@@ -105,7 +127,67 @@ final class AdminAnalyticsTest extends TestCase
 
     public function test_empty_cache_page_never_queries_posthog(): void
     {
-        $this->actingAs($this->user())->get('/admin/analytics')->assertOk()->assertSee('Analytics is temporarily unavailable.');
+        $this->actingAs($this->user())->get('/admin/analytics')->assertOk()->assertSee('Visitor estimates and detailed reports are temporarily unavailable.');
+        Http::assertNothingSent();
+    }
+
+    #[DataProvider('periods')]
+    public function test_database_cards_use_period_boundaries_and_count_each_failed_song_once(int $days): void
+    {
+        $admin = $this->user();
+        $newUser = $this->user('user');
+        $start = now()->subDays($days);
+        DB::table('users')->where('id', $newUser->id)->update(['created_at' => $start]);
+
+        foreach ([
+            ['failed-song', 'failed', $start, GenerateSongJob::class],
+            ['failed-song', 'failed', now()->subHour(), GenerateSongJob::class],
+            ['recovered-song', 'failed', $start, GenerateSongJob::class],
+            ['recovered-song', 'done', now()->subHour(), GenerateSongJob::class],
+            ['previous-song', 'done', $start->copy()->subSecond(), GenerateSongJob::class],
+            ['future-song', 'failed', now(), GenerateSongJob::class],
+            ['bed', 'done', $start, GenerateBedMusicJob::class],
+        ] as $index => [$clip, $status, $completed, $class]) {
+            DB::table('generation_jobs')->insert([
+                'id' => 'job-'.$index, 'clip_id' => $clip, 'job_class' => $class,
+                'status' => $status, 'completed_at' => $completed,
+                'user_id' => $newUser->id, 'created_at' => $completed,
+            ]);
+        }
+
+        $input = ['language' => 'en', 'lyrics' => 'Synthetic retry'];
+        foreach (['job-0' => 'failed', 'job-2' => 'done'] as $parent => $status) {
+            $token = (string) Uuid::uuid5(Uuid::NAMESPACE_URL, 'shrang:progress-retry:'.$parent);
+            $id = (string) Uuid::uuid5(Uuid::NAMESPACE_URL, json_encode([
+                $newUser->id, 'create/song', $token, $input,
+            ], JSON_THROW_ON_ERROR));
+            $retry = new \App\Models\GenerationJob(['retry_request' => ['route' => 'create.song', 'input' => $input]]);
+            DB::table('generation_jobs')->insert([
+                'id' => $id, 'clip_id' => 'retry-'.$parent, 'job_class' => GenerateSongJob::class,
+                'user_id' => $newUser->id, 'created_at' => now()->subMinutes(30),
+                'status' => $status, 'completed_at' => now()->subMinutes(20),
+                'retry_request' => $retry->getAttributes()['retry_request'],
+            ]);
+        }
+
+        DB::table('payment_orders')->insert([
+            ['status' => 'refunded', 'paid_at' => $start, 'currency' => 'usd', 'amount_cents' => 499, 'purchased_credits' => 50],
+            ['status' => 'paid', 'paid_at' => $start, 'currency' => 'EUR', 'amount_cents' => 799, 'purchased_credits' => 80],
+            ['status' => 'paid', 'paid_at' => $start->copy()->subSecond(), 'currency' => 'USD', 'amount_cents' => 299, 'purchased_credits' => 25],
+            ['status' => 'pending', 'paid_at' => null, 'currency' => 'USD', 'amount_cents' => 999, 'purchased_credits' => 100],
+        ]);
+
+        $response = $this->actingAs($admin)->get('/admin/analytics?days='.$days)->assertOk()
+            ->assertSee('Visitors (estimate)')->assertSee('4.99 USD')->assertSee('66.7%');
+        $totals = $response->viewData('totals');
+        self::assertSame([
+            'accounts' => 1, 'successful_songs' => 1, 'failed_songs' => 1, 'success_rate' => '66.7%',
+            'purchases' => 2, 'amount' => '4.99 USD', 'credits' => 130,
+        ], $totals['current']);
+        self::assertSame([
+            'accounts' => 0, 'successful_songs' => 1, 'failed_songs' => 0, 'success_rate' => '100.0%',
+            'purchases' => 1, 'amount' => '2.99 USD', 'credits' => 25,
+        ], $totals['previous']);
         Http::assertNothingSent();
     }
 
@@ -168,7 +250,7 @@ final class AdminAnalyticsTest extends TestCase
             Log::shouldHaveReceived('warning')->with('Admin analytics background refresh failed; last successful snapshot retained.', ['period_days' => $days])->once();
             $this->actingAs($this->user())->get('/admin/analytics?days='.$days)->assertOk()
                 ->assertSee('Showing the latest available analytics data. Live refresh is temporarily delayed.')
-                ->assertSee($good[$days]['refreshed_at'])->assertSee('10.01 USD')
+                ->assertSee($good[$days]['refreshed_at'])->assertSee('0.00 USD')
                 ->assertDontSee('SYNTHETIC_PRIVATE_KEY')->assertDontSee('RAW_PRIVATE_ERROR')->assertDontSee('private.test');
         }
         Log::shouldNotHaveReceived('error');
@@ -183,7 +265,7 @@ final class AdminAnalyticsTest extends TestCase
         $this->artisan('analytics:refresh')->assertExitCode(1);
         foreach ([7, 30] as $days) {
             self::assertNull(app(AdminAnalyticsService::class)->dashboard($days));
-            $this->actingAs($this->user())->get('/admin/analytics?days='.$days)->assertOk()->assertSee('Analytics is temporarily unavailable.');
+            $this->actingAs($this->user())->get('/admin/analytics?days='.$days)->assertOk()->assertSee('Visitor estimates and detailed reports are temporarily unavailable.');
         }
     }
 

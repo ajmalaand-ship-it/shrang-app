@@ -2,11 +2,19 @@
 
 **Purpose:** The current factual record of Shrang development and operation.
 
-**Last updated:** 2026-12-10 UTC (Discover ordering and Google measurement).
+**Last updated:** 2026-12-10 UTC (Admin Analytics database totals).
 
 **Verified baseline before Step 13:** `0283a51d679d7e265688ddc0e80cd33295e08ee6`. The Step 13 completion commit contains the changes reviewed below.
 
 **Verified baseline before the Urdu save point:** `ea4e67525ea88a231610eeb3216fc471d667f08d` (complete Pashto save point).
+
+## 2026-12-10 UTC — Admin Analytics database totals
+
+Ajmal requested a bounded correction to the existing Admin Analytics summary. The previous New accounts card counted server-side PostHog account_created event rows without deduplication. The seven account, song, generation and purchase summary cards now read Shrang database records for the selected 7- or 30-day window and the preceding comparison window. The PostHog audience card is labeled Visitors (estimate) and its underlying measure and detailed reports remain available from the existing background snapshot.
+
+Song outcomes are grouped by clip and by the existing deterministic Progress retry link when a retry creates another clip. A song with a successful completion in the window counts as successful. Purchase totals use paid timestamps and report gross USD before refunds. A read-only production database query for the 30 days ending December 10 at 21:27 UTC returned 460 accounts, 305 successful songs, 75 failed songs and 7 purchases totaling $25.93, for 450 credits purchased. The generation success rate across songs, background music, covers and reels was 81.5%.
+
+The private build copy was based on f01af17 and was used for this Gate 9 correction only. The isolated full suite passed 1,345 tests and 19,803 assertions with zero failures, errors or skips. Core smoke passed 80 checks. Before and after screenshots at 390 and 1440 pixels, the smoke PASS list and diff review are saved under `/home/shrang/worktree-evidence/admin-analytics-db-20261210`. No paid API calls, production database writes, migration, commit, push or Product Gate closure.
 
 ## 2026-12-10 UTC — Discover ordering and Google measurement
 
