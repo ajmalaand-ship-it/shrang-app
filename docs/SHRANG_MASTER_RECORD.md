@@ -2,11 +2,17 @@
 
 **Purpose:** The current factual record of Shrang development and operation.
 
-**Last updated:** 2026-12-10 UTC (Google Analytics and Ads measurement).
+**Last updated:** 2026-12-11 UTC (Admin Song tests retirement).
 
 **Verified baseline before Step 13:** `0283a51d679d7e265688ddc0e80cd33295e08ee6`. The Step 13 completion commit contains the changes reviewed below.
 
 **Verified baseline before the Urdu save point:** `ea4e67525ea88a231610eeb3216fc471d667f08d` (complete Pashto save point).
+
+## 2026-12-11 UTC — Admin Song tests retirement
+
+Ajmal retired the owner-only Song tests page. Its sidebar entry, 6 routes, controller, view with inline CSS and JavaScript, page-only copy and dedicated tests were removed. The private seed, saved results and media remain in place. The shared store, Pashto pronunciation waiting list and publication command remain available. The cleanup made no database write or schema change.
+
+Five unused PostHog environment assignments from the previous measurement package were removed. The rest of the environment file was preserved byte for byte. Laravel configuration cache was cleared after the environment change. The build started at 8e94f0f. The isolated full suite passed 1,290 tests and 19,250 assertions, and core smoke passed 80 checks. The sidebar was compared at 390 and 1440 px. The smoke PASS list, screenshots and diff review are in `/home/shrang/worktree-evidence/retire-song-tests-20261210`. No paid API calls, push or Product Gate closure.
 
 ## 2026-12-10 UTC — Google Analytics and Ads measurement
 

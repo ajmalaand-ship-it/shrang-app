@@ -74,9 +74,6 @@
             <div class="admin-sidebar__section">
                 <div class="admin-sidebar__section-label">Language</div>
                 <a href="{{ route('admin.interface-languages') }}" class="admin-sidebar__link {{ request()->routeIs('admin.interface-languages*') ? 'active' : '' }}">{{ __('interface_admin.title') }}</a>
-                @if(app(\App\Services\SongTestStore::class)->allows(auth()->user()))
-                    <a href="{{ route('admin.song-tests.index') }}" class="admin-sidebar__link {{ request()->routeIs('admin.song-tests.*') ? 'active' : '' }}">{{ __('song_tests.title') }}</a>
-                @endif
                 <a href="{{ route('admin.pashto-pronunciation.index') }}" class="admin-sidebar__link {{ request()->routeIs('admin.pashto-pronunciation.*') ? 'active' : '' }}">Pashto pronunciation</a>
             </div>
 

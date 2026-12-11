@@ -52,16 +52,6 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin', 'audit'])->
         });
     });
 
-    Route::prefix('song-tests')->name('song-tests.')->withoutMiddleware('audit')
-        ->controller(\App\Http\Controllers\Admin\SongTestController::class)->group(function (): void {
-            Route::get('/', 'index')->name('index');
-            Route::post('/', 'create')->name('create');
-            Route::get('/{group}', 'index')->name('group');
-            Route::post('/{group}/dictionary', 'send')->name('send');
-            Route::post('/{group}/{song}', 'save')->whereNumber('song')->name('save');
-            Route::get('/{group}/{song}/audio', 'audio')->whereNumber('song')->name('audio');
-        });
-
     Route::get('/analytics', [AnalyticsController::class, 'index'])->name('analytics.index');
 
     Route::resource('notes', NoteController::class)->except(['create', 'show']);
