@@ -112,7 +112,7 @@ return [
         'open' => ['song' => 'Open my song', 'bed' => 'Open my song', 'cover' => 'See my cover', 'reel' => 'Watch my reel'],
         'footer' => "You can leave this page — we'll keep working. Your song will be in My Clips.",
         'my_clips' => 'Go to My Clips', 'processing' => 'Processing', 'view' => 'View progress',
-        'languages' => ['ps'=>'Pashto', 'en'=>'English', 'fa_af'=>'Dari', 'fa_ir'=>'Farsi', 'ur'=>'Urdu', 'ar'=>'Arabic', 'hi'=>'Hindi', 'de'=>'German', 'es'=>'Spanish', 'fr'=>'French', 'pt'=>'Portuguese', 'ja'=>'Japanese', 'ko'=>'Korean'],
+        'languages' => ['ps'=>'Pashto', 'en'=>'English', 'fa_af' => config('interface.persian_names.en.fa_af'), 'fa_ir' => config('interface.persian_names.en.fa_ir'), 'ur'=>'Urdu', 'ar'=>'Arabic', 'hi'=>'Hindi', 'de'=>'German', 'es'=>'Spanish', 'fr'=>'French', 'pt'=>'Portuguese', 'ja'=>'Japanese', 'ko'=>'Korean'],
         'length' => ':seconds seconds', 'minutes' => ':minutes min',
     ],
 
@@ -262,8 +262,8 @@ return [
         'languages' => [
             'ps_native' => 'پښتو', 'ps_english' => 'Pashto',
             'en_native' => 'English', 'en_english' => 'English',
-            'fa_af_native' => 'دری', 'fa_af_english' => 'Dari',
-            'fa_ir_native' => 'فارسی', 'fa_ir_english' => 'Farsi',
+            'fa_af_native' => config('interface.persian_names.native.fa_af'), 'fa_af_english' => config('interface.persian_names.en.fa_af'),
+            'fa_ir_native' => config('interface.persian_names.native.fa_ir'), 'fa_ir_english' => config('interface.persian_names.en.fa_ir'),
             'ur_native' => 'اردو', 'ur_english' => 'Urdu',
             'ar_native' => 'العربية', 'ar_english' => 'Arabic',
             'hi_native' => 'हिन्दी', 'hi_english' => 'Hindi',
@@ -1045,7 +1045,7 @@ return [
     'interface_language_labels' => [
         'en' => 'EN',
         'pashto' => 'پښتو',
-        'dari' => 'دری',
+        'dari' => config('interface.persian_names.native.fa_af'),
         'urdu' => 'اردو',
         'arabic' => 'العربية',
         'hindi' => 'हिन्दी',
@@ -1053,7 +1053,7 @@ return [
         'footer_arabic' => 'عربي',
         'footer_hindi' => 'हि',
         'pashto_bilingual' => 'پښتو — Pashto',
-        'dari_bilingual' => 'دری — Dari',
+        'dari_bilingual' => config('interface.persian_names.native.fa_af').' — '.config('interface.persian_names.en.fa_af'),
     ],
     'create_lengths' => [
         '30s' => '30s',
@@ -1101,8 +1101,8 @@ return [
     ],
     'create_bed_languages' => [
         'pashto' => 'Pashto',
-        'dari' => 'Dari',
-        'farsi' => 'Farsi',
+        'dari' => config('interface.persian_names.en.fa_af'),
+        'farsi' => config('interface.persian_names.en.fa_ir'),
         'urdu' => 'Urdu',
         'arabic' => 'Arabic',
         'hindi' => 'Hindi',

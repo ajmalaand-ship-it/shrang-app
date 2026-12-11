@@ -27,6 +27,30 @@ final class HomepageShowcaseTest extends TestCase
         }
     }
 
+    public function test_afghan_pages_include_legacy_songs_and_keep_iranian_songs_separate(): void
+    {
+        app(LanguageService::class)->setInterfaceEnabled('fa', true);
+        $admin = User::factory()->create(['role' => 'admin', 'is_active' => true, 'preferred_language' => 'en']);
+        $afghan = $this->clip($admin, 'Afghan example', 'fa_af');
+        $legacy = $this->clip($admin, 'Legacy example', 'fa');
+        $iranian = $this->clip($admin, 'Iranian example', 'fa_ir');
+
+        $home = $this->get('/fa')->assertOk()->assertSee('دری / فارسی (افغانستان)');
+        self::assertEqualsCanonicalizing([$afghan->id, $legacy->id], $home->viewData('featured')->modelKeys());
+        foreach (['/fa/discover', '/fa/discover?lang=fa_ir'] as $path) {
+            $this->get($path)->assertOk()->assertSee($afghan->slug)->assertSee($legacy->slug)
+                ->assertDontSee($iranian->slug)->assertSee('دری / فارسی (افغانستان)');
+        }
+
+        $this->actingAs($admin)->get('/admin/languages')->assertOk()->assertSee('Dari / Farsi (Afghanistan)')
+            ->assertDontSee('Farsi (Iran)');
+        $this->get('/account')->assertOk()->assertSee('دری / فارسی (افغانستان)');
+        foreach (['/create', '/about', '/discover', '/admin/ai', '/admin/lyrics-writer', '/admin/discover'] as $path) {
+            $this->get($path)->assertOk()->assertSee('Dari / Farsi (Afghanistan)')->assertSee('Farsi (Iran)');
+        }
+        $this->get('/create')->assertSee('فارسی (ایران)');
+    }
+
     public function test_homepage_hero_languages_and_pricing_use_live_data(): void
     {
         DB::table('admin_settings')->upsert([

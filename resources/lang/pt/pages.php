@@ -179,7 +179,7 @@ Vamos atualizar esta política quando nossas práticas mudarem e mostrar a nova 
         'about_does' => 'O que o Shrang faz',
         'about_does_body' => 'Cole um poema ou uma letra, ou conte sua ideia e deixe o Shrang escrever a letra. Escolha um estilo e uma voz. Em 1 a 2 minutos, você terá uma música pronta com capa. Você também pode criar reels curtos para compartilhar. Não precisa de estúdio, instrumentos nem formação musical.',
         'about_languages' => 'Feito para muitos idiomas',
-        'about_languages_body' => 'Crie uma música no idioma em que você escreve, como pachto, dari, urdu, árabe, inglês, espanhol, francês, hindi, japonês ou coreano. Alguns desses idiomas recebem pouca atenção nas tecnologias de música. Por isso, criamos nossas próprias ferramentas de pronúncia e as melhoramos palavra por palavra para que sua música soe bem no seu idioma.',
+        'about_languages_body' => 'Crie uma música no idioma em que você escreve, como pachto, :afghan, :iranian, urdu, árabe, inglês, espanhol, francês, hindi, japonês ou coreano. Alguns desses idiomas recebem pouca atenção nas tecnologias de música. Por isso, criamos nossas próprias ferramentas de pronúncia e as melhoramos palavra por palavra para que sua música soe bem no seu idioma.',
         'about_name' => 'O nome',
         'about_name_body' => 'Shrang é uma palavra em pachto que descreve o tilintar alegre de pulseiras e tornozeleiras. É o som agradável que surge quando elas se tocam. Queremos que suas músicas no Shrang transmitam essa alegria.',
         'about_belief' => 'No que acreditamos',

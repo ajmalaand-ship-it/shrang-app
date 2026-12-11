@@ -21,7 +21,7 @@ enum Language: string
     {
         return match ($this) {
             self::Pashto  => 'پښتو',
-            self::Dari    => 'دری',
+            self::Dari    => config('interface.locales.fa.name'),
             self::Urdu    => 'اردو',
             self::Arabic  => 'العربية',
             self::Hindi   => 'हिन्दी',

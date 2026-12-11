@@ -43,7 +43,16 @@
                 <div class="sh-text-muted">{{ $user->email }}</div>
                 <div style="display:flex;gap:0.5rem;margin-top:0.5rem;flex-wrap:wrap;">
                     <span class="sh-badge">{{ __('ui.account_role.'.$user->role) }}</span>
-                    <span class="sh-badge sh-badge--lang">{{ \App\Services\LanguageService::usesTranslatedInterface() ? (app(\App\Services\LanguageService::class)->generationLanguages()[$user->preferred_language]['english'] ?? \App\Services\LanguageService::interfaceProfile($user->preferred_language)['name']) : strtoupper($user->preferred_language) }}</span>
+                    @php
+                        $preference = $user->preferred_language;
+                        $languageLabel = match (true) {
+                            in_array($preference, ['fa', 'fa_af', 'fa_ir'], true) => config('interface.locales.fa.name'),
+                            \App\Services\LanguageService::usesTranslatedInterface() => app(\App\Services\LanguageService::class)->generationLanguages()[$preference]['english']
+                                ?? \App\Services\LanguageService::interfaceProfile($preference)['name'],
+                            default => strtoupper($preference),
+                        };
+                    @endphp
+                    <span class="sh-badge sh-badge--lang">{{ $languageLabel }}</span>
                     @php
                         $membershipDate = \App\Services\InterfaceFormat::date($user->created_at, 'M Y');
                     @endphp

@@ -2,11 +2,17 @@
 
 **Purpose:** The current factual record of Shrang development and operation.
 
-**Last updated:** 2026-12-11 UTC (OpenAI marking restored).
+**Last updated:** 2026-12-11 UTC (Afghan and Iranian song labels).
 
 **Verified baseline before Step 13:** `0283a51d679d7e265688ddc0e80cd33295e08ee6`. The Step 13 completion commit contains the changes reviewed below.
 
 **Verified baseline before the Urdu save point:** `ea4e67525ea88a231610eeb3216fc471d667f08d` (complete Pashto save point).
+
+## 2026-12-11 UTC — Afghan and Iranian song labels
+
+Ajmal kept the song codes fa_af and fa_ir. The persian_names table in config/interface.php controls their display names. The existing /fa interface is Afghan and its menu uses the Afghan native label. A separate Iranian interface is deferred. The existing /fa homepage and Discover filters include eligible fa_af and legacy fa songs only. A read-only live check found 5 fa_af songs and 1 legacy fa song on Discover. All 4 homepage examples and the hero were fa_af.
+
+The Gate 7 label change used the private detached worktree /home/shrang/worktrees/dari-labels at a56dd66. No prompt, dictionary, pronunciation page, song code or URL changed. All 1,315 isolated tests passed with 20,093 assertions. Core smoke passed 92 checks at 390 and 1440 pixels. Route checks covered /fa, /fa/discover, Create, Account and Admin language settings, AI settings, lyrics writer and Showcase. Mobile label screenshots were compared. Evidence is in /home/shrang/worktree-evidence/dari-labels-a56dd66.
 
 ## 2026-12-11 UTC — OpenAI marking restored
 

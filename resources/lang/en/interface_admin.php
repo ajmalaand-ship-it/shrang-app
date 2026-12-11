@@ -16,7 +16,7 @@ return [
     'languages' => [
         'en' => 'English',
         'ps' => 'Pashto',
-        'fa' => 'Dari',
+        'fa' => config('interface.persian_names.en.fa_af'),
         'ur' => 'Urdu',
         'ar' => 'Arabic',
         'hi' => 'Hindi',

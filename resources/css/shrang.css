@@ -3672,8 +3672,8 @@ main > .sh-interface-preview { position: sticky; top: 56px; z-index: 35; }
     .admin-body--language-settings .admin-layout { grid-template-columns: minmax(0, 1fr); }
     .admin-body--language-settings .admin-sidebar { position: static; height: auto; max-height: 9rem; }
     .admin-body--language-settings .admin-content { padding: 1rem; }
-    .admin-interface-languages__row { gap: .5rem; padding-inline: .75rem; }
-    .admin-interface-languages__row h2 { font-size: .95rem; }
+    .admin-interface-languages__row { grid-template-columns: minmax(0, 1fr) auto auto auto; gap: .5rem; padding-inline: .75rem; }
+    .admin-interface-languages__row h2 { overflow-wrap: anywhere; font-size: .95rem; }
 }
 
 @font-face {

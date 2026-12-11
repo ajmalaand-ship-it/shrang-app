@@ -40,10 +40,12 @@
                 @php
                     $allowed = app(\App\Services\AdminSettingsService::class)->threeMinuteLanguages();
                     $names = app(\App\Services\LanguageService::class)->generationLanguages();
+                    $persianLabels = config('interface.persian_names.en');
+                    $persianLabels['fa'] = $persianLabels['fa_af'].' (legacy)';
                 @endphp
                 <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(10rem,1fr));gap:.5rem">
                     @foreach(\App\Services\LanguageService::SUPPORTED as $code)
-                        <label><input type="checkbox" name="languages[]" value="{{ $code }}" @checked(in_array($code, $allowed, true))> {{ $names[$code]['english'] ?? 'Farsi (legacy)' }}</label>
+                        <label><input type="checkbox" name="languages[]" value="{{ $code }}" @checked(in_array($code, $allowed, true))> {{ $persianLabels[$code] ?? $names[$code]['english'] }}</label>
                     @endforeach
                 </div>
             </fieldset>
@@ -120,12 +122,12 @@
                 @foreach(\App\Services\AdminSettingsService::LYRICS_TIMEOUTS as $seconds=>$default)
                 <div class="sh-field"><label class="sh-label" for="lyrics-timeout-{{ $seconds }}">Writing timeout for {{ $seconds === 180 ? '3-minute' : $seconds.'-second' }} songs (seconds)</label><input class="sh-input" id="lyrics-timeout-{{ $seconds }}" name="lyrics_timeout_{{ $seconds }}" type="number" min="5" max="{{ \App\Services\AdminSettingsService::LYRICS_MAX_TIMEOUT }}" required value="{{ old('lyrics_timeout_'.$seconds, $lyricsSettings['lyrics_timeout_'.$seconds]) }}"></div>
                 @endforeach
-                <fieldset><legend>Write pronunciation marks for</legend>@foreach(\App\Services\LyricsPromptService::LANGUAGES as $code=>$label)@if(!in_array($code, ['fa','ps'], true))<label><input type="checkbox" name="lyrics_diacritics_languages[]" value="{{ $code }}" @checked(in_array($code, old('lyrics_diacritics_languages', $lyricsSettings['lyrics_diacritics_languages']), true))> {{ $label }}</label> @endif @endforeach</fieldset>
+                <fieldset><legend>Write pronunciation marks for</legend>@foreach(\App\Services\LyricsPromptService::LANGUAGES as $code=>$label)@if(!in_array($code, ['fa','ps'], true))<label><input type="checkbox" name="lyrics_diacritics_languages[]" value="{{ $code }}" @checked(in_array($code, old('lyrics_diacritics_languages', $lyricsSettings['lyrics_diacritics_languages']), true))> {{ $persianLabels[$code] ?? $label }}</label> @endif @endforeach</fieldset>
                 <div class="sh-field"><label class="sh-label" for="lyrics-model">Model</label><input class="sh-input" id="lyrics-model" name="lyrics_model" maxlength="100" required value="{{ old('lyrics_model', $lyricsSettings['lyrics_model']) }}">@error('lyrics_model')<p class="sh-field-error" role="alert">{{ $message }}</p>@enderror</div>
                 <div class="sh-field"><label class="sh-label" for="lyrics-rate">Requests per hour per user</label><input class="sh-input" id="lyrics-rate" name="lyrics_rate_limit_per_hour" type="number" min="1" max="1000" required value="{{ old('lyrics_rate_limit_per_hour', $lyricsSettings['lyrics_rate_limit_per_hour']) }}"></div>
                 <details><summary>Per-language provider overrides (optional)</summary>
                     @foreach(\App\Services\LyricsPromptService::LANGUAGES as $code => $label)
-                        <div class="sh-field"><label class="sh-label" for="lyrics-override-{{ $code }}">{{ $label }}</label><select class="sh-input" id="lyrics-override-{{ $code }}" name="lyrics_provider_overrides[{{ $code }}]"><option value="">Use default provider</option><option value="gemini" @selected(old('lyrics_provider_overrides.'.$code, $lyricsSettings['lyrics_provider_overrides'][$code] ?? '') === 'gemini')>Gemini</option></select></div>
+                        <div class="sh-field"><label class="sh-label" for="lyrics-override-{{ $code }}">{{ $persianLabels[$code] ?? $label }}</label><select class="sh-input" id="lyrics-override-{{ $code }}" name="lyrics_provider_overrides[{{ $code }}]"><option value="">Use default provider</option><option value="gemini" @selected(old('lyrics_provider_overrides.'.$code, $lyricsSettings['lyrics_provider_overrides'][$code] ?? '') === 'gemini')>Gemini</option></select></div>
                     @endforeach
                 </details>
                 <button class="sh-btn sh-btn--primary" type="submit">Save lyrics settings</button>

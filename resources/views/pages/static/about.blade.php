@@ -19,7 +19,10 @@
         <section class="sh-card">
             <div class="sh-card__body">
                 <h2 class="sh-heading--sm">{{ __('pages.about.about_languages') }}</h2>
-                <p class="sh-text-muted">{{ __('pages.about.about_languages_body') }}</p>
+                <p class="sh-text-muted">{{ __('pages.about.about_languages_body', [
+                    'afghan' => __('ui.progress.languages.fa_af'),
+                    'iranian' => __('ui.progress.languages.fa_ir'),
+                ]) }}</p>
             </div>
         </section>
 

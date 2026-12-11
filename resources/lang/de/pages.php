@@ -179,7 +179,7 @@ Wenn sich unser Umgang mit Daten ändert, aktualisieren wir diese Erklärung und
         'about_does' => 'Was Shrang macht',
         'about_does_body' => 'Füge ein Gedicht oder einen Songtext ein. Oder beschreibe eine Idee und lass Shrang den Songtext schreiben. Wähle einen Musikstil und eine Stimme. In 1–2 Minuten hast du einen fertigen Song mit Cover und kurze Reels zum Teilen. Du brauchst weder ein Tonstudio noch Instrumente oder musikalische Vorkenntnisse.',
         'about_languages' => 'Für viele Sprachen gemacht',
-        'about_languages_body' => 'Mach einen Song in der Sprache, in der du schreibst, etwa Paschtu, Dari, Urdu, Arabisch, Englisch, Spanisch, Französisch, Hindi, Japanisch oder Koreanisch. Manche dieser Sprachen kommen in Musikprogrammen kaum vor. Deshalb entwickeln wir eigene Werkzeuge für die Aussprache und verbessern sie Wort für Wort, damit dein Song nach deiner Sprache klingt.',
+        'about_languages_body' => 'Mach einen Song in der Sprache, in der du schreibst, etwa Paschtu, :afghan, :iranian, Urdu, Arabisch, Englisch, Spanisch, Französisch, Hindi, Japanisch oder Koreanisch. Manche dieser Sprachen kommen in Musikprogrammen kaum vor. Deshalb entwickeln wir eigene Werkzeuge für die Aussprache und verbessern sie Wort für Wort, damit dein Song nach deiner Sprache klingt.',
         'about_name' => 'Der Name',
         'about_name_body' => 'Shrang ist ein Wort aus dem Paschtu für einen hellen, fröhlichen Klang: das Klingeln von Armreifen am Handgelenk oder das Klingen von Fußkettchen beim Tanzen. Es ist die Musik kleiner Dinge, die sich berühren. Ein Klang, den man einfach gern hört. So soll sich jeder Song anfühlen, der mit Shrang entsteht.',
         'about_belief' => 'Was uns wichtig ist',

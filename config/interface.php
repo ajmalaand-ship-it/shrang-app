@@ -1,6 +1,21 @@
 <?php
 
+$persianNames = [
+    'native' => ['fa_af' => 'دری / فارسی (افغانستان)', 'fa_ir' => 'فارسی (ایران)'],
+    'en' => ['fa_af' => 'Dari / Farsi (Afghanistan)', 'fa_ir' => 'Farsi (Iran)'],
+    'ps' => ['fa_af' => 'دري / فارسي (افغانستان)', 'fa_ir' => 'فارسي (ایران)'],
+    'ar' => ['fa_af' => 'الدارية / الفارسية (أفغانستان)', 'fa_ir' => 'الفارسية (إيران)'],
+    'hi' => ['fa_af' => 'दारी / फ़ारसी (अफ़ग़ानिस्तान)', 'fa_ir' => 'फ़ारसी (ईरान)'],
+    'es' => ['fa_af' => 'Darí / Persa (Afganistán)', 'fa_ir' => 'Persa (Irán)'],
+    'fr' => ['fa_af' => 'Dari / Persan (Afghanistan)', 'fa_ir' => 'Persan (Iran)'],
+    'pt' => ['fa_af' => 'Dari / Persa (Afeganistão)', 'fa_ir' => 'Persa (Irã)'],
+    'ja' => ['fa_af' => 'ダリー語 / ペルシャ語（アフガニスタン）', 'fa_ir' => 'ペルシャ語（イラン）'],
+    'ko' => ['fa_af' => '다리어 / 페르시아어(아프가니스탄)', 'fa_ir' => '페르시아어(이란)'],
+];
+
 return [
+    'persian_names' => $persianNames,
+
     // A new language is disabled until an administrator turns it on.
     'locales' => [
         'en' => [
@@ -17,7 +32,7 @@ return [
         ],
         'fa' => [
             'song_default' => 'fa_af',
-            'name' => 'دری / فارسی', 'admin_name' => 'Dari', 'brand' => 'شرنگ', 'direction' => 'rtl',
+            'name' => $persianNames['native']['fa_af'], 'admin_name' => $persianNames['en']['fa_af'], 'brand' => 'شرنگ', 'direction' => 'rtl',
             'font' => 'Vazirmatn, sans-serif', 'number' => 'en_US', 'date' => 'months', 'plural' => 'standard',
             'error_view' => 'errors.dari', 'display_package_names' => true, 'group_create_counts' => true,
         ],

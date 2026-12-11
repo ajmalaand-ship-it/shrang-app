@@ -36,6 +36,7 @@ class DashboardController extends Controller
         ];
 
         $langNames = [
+            'fa_af' => __('ui.progress.languages.fa_af'), 'fa_ir' => __('ui.progress.languages.fa_ir'),
             'ps' => __('ui.progress.languages.ps'), 'fa' => __('ui.progress.languages.fa_af'), 'ur' => __('ui.progress.languages.ur'),
             'ar' => __('ui.progress.languages.ar'), 'hi' => __('ui.progress.languages.hi'), 'en' => __('ui.progress.languages.en'),
         ];

@@ -1,6 +1,6 @@
 <?php
 
 return [
-    'previewing' => 'پیش‌نمایش: دری / فارسی',
+    'previewing' => 'پیش‌نمایش: :language',
     'exit' => 'خروج',
 ];

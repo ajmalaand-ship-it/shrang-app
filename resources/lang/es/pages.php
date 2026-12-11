@@ -179,7 +179,7 @@ Actualizaremos esta política cuando cambien nuestras prácticas y mostraremos l
         'about_does' => 'Qué hace Shrang',
         'about_does_body' => 'Pega un poema o una letra, o describe tu idea y deja que Shrang escriba la letra. Elige un estilo y una voz. En 1–2 minutos tendrás una canción terminada con portada y podrás crear reels cortos para compartir. No necesitas un estudio, instrumentos ni formación musical.',
         'about_languages' => 'Para muchos idiomas',
-        'about_languages_body' => 'Crea una canción en el idioma en el que escribes, como pastún, darí, urdu, árabe, inglés, español, francés, hindi, japonés o coreano. Algunos reciben poca atención en la tecnología musical. Por eso creamos nuestras propias herramientas de pronunciación y las mejoramos palabra por palabra para que tu canción suene bien en tu idioma.',
+        'about_languages_body' => 'Crea una canción en el idioma en el que escribes, como pastún, :afghan, :iranian, urdu, árabe, inglés, español, francés, hindi, japonés o coreano. Algunos reciben poca atención en la tecnología musical. Por eso creamos nuestras propias herramientas de pronunciación y las mejoramos palabra por palabra para que tu canción suene bien en tu idioma.',
         'about_name' => 'El nombre',
         'about_name_body' => 'Shrang es una palabra en pastún que significa el alegre tintineo de pulseras y tobilleras. Es el sonido agradable que hacen al tocarse. Queremos que las canciones que creas en Shrang transmitan esa misma alegría.',
         'about_belief' => 'En qué creemos',
