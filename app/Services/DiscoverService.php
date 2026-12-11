@@ -9,10 +9,10 @@ use Illuminate\Pagination\LengthAwarePaginator;
 
 class DiscoverService
 {
-    public function getFeatured(array $filters = [], ?string $languagePriority = null): LengthAwarePaginator
+    public function getFeatured(array $filters = [], ?string $fixedLanguage = null): LengthAwarePaginator
     {
         $sort = ($filters['sort'] ?? null) ?: 'featured';
-        $featuredOnly = $sort === 'featured' && empty($filters['search'])
+        $featuredOnly = $fixedLanguage === null && $sort === 'featured' && empty($filters['search'])
             && empty($filters['language']) && empty($filters['type']);
         $placed = $this->showcasePlacements()->reorder()->select('clip_features.clip_id');
         $query = Clip::query()
@@ -22,12 +22,14 @@ class DiscoverService
             ->whereNull('clips.file_expiry_started_at')->whereNull('clips.files_expired_at')
             ->where('clips.moderation_status', 'active')->withFeaturePermission()
             ->where(fn (Builder $query) => $query->whereNull('clip_features.id')->orWhere('clip_features.is_blocked', false))
-            ->where(function (Builder $query) use ($placed, $featuredOnly): void {
-                $query->whereIn('clips.id', $placed);
-                if (! $featuredOnly) {
-                    $query->orWhereIn('clips.id', app(AdminSongPublication::class)->published()->select('clips.id'));
-                    app(HomepageContent::class)->addPlacementConditions($query);
-                }
+            ->when($fixedLanguage === null, function (Builder $english) use ($placed, $featuredOnly): void {
+                $english->where(function (Builder $query) use ($placed, $featuredOnly): void {
+                    $query->whereIn('clips.id', $placed);
+                    if (! $featuredOnly) {
+                        $query->orWhereIn('clips.id', app(AdminSongPublication::class)->published()->select('clips.id'));
+                        app(HomepageContent::class)->addPlacementConditions($query);
+                    }
+                });
             })
             ->select(
                 'clips.*',
@@ -43,19 +45,18 @@ class DiscoverService
                 'clips.title', '(CASE WHEN clips.lyrics_public = true THEN clips.lyrics_input END)',
             ]);
         }
-        if ($featuredOnly && $languagePriority !== null) {
-            $languageCodes = $languagePriority === 'fa_af' ? ['fa_af', 'fa'] : [$languagePriority];
-            $placeholders = implode(', ', array_fill(0, count($languageCodes), '?'));
-            $query->orderByRaw("CASE WHEN clips.language IN ($placeholders) THEN 0 ELSE 1 END", $languageCodes);
+        if ($fixedLanguage !== null) {
+            $this->localSongs($query, $fixedLanguage);
+            ClipFeature::orderForDiscover($query->orderByRaw('CASE WHEN clip_features.id IS NULL THEN 1 ELSE 0 END'));
         }
-        if (! empty($filters['language'])) {
+        if ($fixedLanguage === null && ! empty($filters['language'])) {
             if ($filters['language'] === 'fa_af') {
                 $query->whereIn('clips.language', ['fa_af', 'fa']);
             } else {
                 $query->where('clips.language', $filters['language']);
             }
         }
-        if (! empty($filters['type'])) {
+        if ($fixedLanguage === null && ! empty($filters['type'])) {
             if ($filters['type'] === 'song') {
                 $query->whereHas('mediaAssets', fn ($q) => $q->where('type', 'song_audio')->where('is_primary', true)->where('lifecycle_status', 'ready'));
             } elseif ($filters['type'] === 'bed') {
@@ -67,7 +68,7 @@ class DiscoverService
             'played' => $query->orderByDesc('clip_stats.play_count'),
             'downloaded' => $query->orderByDesc('clip_stats.download_count'),
             'latest' => $query->latest('clips.created_at'),
-            default => ClipFeature::orderForDiscover($query),
+            default => $fixedLanguage === null ? ClipFeature::orderForDiscover($query) : $query->latest('clips.created_at'),
         };
 
         return $query->orderBy('clips.id')->paginate(24);
@@ -84,8 +85,23 @@ class DiscoverService
             return false;
         }
 
-        return app(AdminSongPublication::class)->published()->whereKey($clip->id)->exists()
-            || app(HomepageContent::class)->hasPlacement($clip);
+        if (app(AdminSongPublication::class)->published()->whereKey($clip->id)->exists()
+            || app(HomepageContent::class)->hasPlacement($clip)) {
+            return true;
+        }
+
+        $language = $clip->language === 'fa' ? 'fa_af' : $clip->language;
+        $locale = array_search($language, array_map(fn ($profile) => $profile['song_default'], config('interface.locales')), true);
+
+        return $locale && $locale !== 'en' && app(LanguageService::class)->resolveInterface($locale) === $locale
+            && $this->localSongs($eligible, $language)->exists();
+    }
+
+    private function localSongs(Builder $clips, string $language): Builder
+    {
+        return $clips->whereIn('clips.language', $language === 'fa_af' ? ['fa_af', 'fa'] : [$language])
+            ->whereHas('mediaAssets', fn (Builder $asset) => $asset->where('type', 'song_audio')
+                ->where('is_primary', true)->where('is_temp', false)->where('lifecycle_status', 'ready'));
     }
 
     public function showcasePlacements(): \Illuminate\Database\Eloquent\Builder

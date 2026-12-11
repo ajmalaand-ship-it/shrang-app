@@ -156,6 +156,7 @@ final class HomepageShowcaseTest extends TestCase
         $pashto = $this->clip($admin, 'Pashto Showcase song', 'ps');
         $arabic = $this->clip($admin, 'Arabic first assigned song', 'ar');
         $second = $this->clip($admin, 'Arabic second assigned song', 'ar');
+        $second->forceFill(['created_at' => now()->subMinute()])->save();
         foreach ([$english, $pashto] as $clip) {
             ClipFeature::create(['clip_id' => $clip->id, 'featured_by' => $admin->id,
                 'is_pinned' => $clip->is($english), 'featured_at' => now()]);
@@ -164,37 +165,42 @@ final class HomepageShowcaseTest extends TestCase
 
         $home = $this->get('/ar')->assertOk();
         self::assertSame($second->id, $home->viewData('heroClip')->id);
-        self::assertSame([$arabic->id, $second->id, $english->id, $pashto->id], $home->viewData('featured')->modelKeys());
-        $this->get('/ar/discover')->assertOk()->assertSee($english->slug)->assertSee($pashto->slug)
-            ->assertDontSee($arabic->slug)->assertDontSee($second->slug);
+        self::assertSame([$arabic->id, $second->id], $home->viewData('featured')->modelKeys());
+        $this->get('/ar/discover')->assertOk()->assertSee($arabic->slug)->assertSee($second->slug)
+            ->assertDontSee($english->slug)->assertDontSee($pashto->slug);
+        $this->get('/ar/player/'.$arabic->slug)->assertOk();
         $listedArabic = $this->clip($admin, 'Arabic Discover reel', 'ar');
         ClipFeature::create(['clip_id' => $listedArabic->id, 'featured_by' => $admin->id, 'sort_order' => 3]);
         ClipFeature::where('clip_id', $english->id)->update(['sort_order' => 1]);
         ClipFeature::where('clip_id', $pashto->id)->update(['sort_order' => 2]);
-        foreach (['/discover' => [$english, $pashto, $listedArabic], '/ar/discover' => [$listedArabic, $english, $pashto],
-                     '/ps/discover' => [$pashto, $english, $listedArabic]] as $route => $order) {
+        foreach (['/discover' => [$english, $pashto, $listedArabic], '/ar/discover' => [$listedArabic, $arabic, $second],
+                     '/ps/discover' => [$pashto]] as $route => $order) {
             self::assertSame(array_map(fn (Clip $clip) => $clip->id, $order),
                 $this->get($route)->assertOk()->viewData('clips')->pluck('id')->all());
         }
-        $this->get('/ar/discover?lang=en')->assertOk()->assertSee($english->slug)->assertDontSee($arabic->slug);
+        $this->get('/ar/discover?lang=en&type=bed&sort=latest')->assertOk()->assertSeeInOrder([$listedArabic->slug, $arabic->slug])
+            ->assertDontSee($english->slug)->assertSee('data-discover-all-languages', false)
+            ->assertDontSee('name="lang"', false);
         $second->mediaAssets()->where('type', 'reel_video')->update(['is_primary' => false]);
         $heroWithoutReel = $this->get('/ar')->assertOk()->assertDontSee('id="hero-reel"', false);
         self::assertSame($second->id, $heroWithoutReel->viewData('heroClip')->id);
         $this->actingAs($admin)->get('/admin/discover?homepage=ar')->assertOk()
             ->assertSee(__('showcase.hero_unavailable'))->assertSee($second->id);
 
-        $this->get('/ps')->assertOk()->assertSeeInOrder([$pashto->slug, $english->slug]);
-        $this->get('/ps/discover')->assertOk()->assertSeeInOrder([$pashto->slug, $english->slug]);
+        $this->get('/ps')->assertOk()->assertSee($pashto->slug)->assertDontSee($english->slug);
+        $this->get('/ps/discover')->assertOk()->assertSee($pashto->slug)->assertDontSee($english->slug);
         $this->get('/')->assertOk()->assertSeeInOrder([$english->slug, $pashto->slug]);
         $this->get('/discover')->assertOk()->assertSeeInOrder([$english->slug, $pashto->slug]);
 
         $pashto->update(['visibility' => 'private']);
-        $this->get('/ps')->assertOk()->assertSee($english->slug)->assertDontSee($pashto->slug);
-        $this->get('/ps/discover')->assertOk()->assertSee($english->slug)->assertDontSee($pashto->slug);
+        $this->get('/ps')->assertOk()->assertSee(trans('showcase_public.empty', [], 'ps'))->assertSee('href="'.route('discover').'"', false)
+            ->assertDontSee($english->slug)->assertDontSee($pashto->slug)->assertDontSee('data-showcase-card', false);
+        $this->get('/ps/discover')->assertOk()->assertSee(trans('showcase_public.empty', [], 'ps'))
+            ->assertDontSee($english->slug)->assertDontSee($pashto->slug)->assertDontSee('class="discover-grid"', false);
         Http::assertNothingSent();
     }
 
-    public function test_hindi_fills_open_slots_from_public_hindi_then_english_and_uses_first_reel(): void
+    public function test_hindi_uses_its_own_songs_and_preserves_the_audio_fallback(): void
     {
         app(LanguageService::class)->setInterfaceEnabled('hi', true);
         $admin = User::factory()->create(['role' => 'admin', 'is_active' => true]);
@@ -218,7 +224,9 @@ final class HomepageShowcaseTest extends TestCase
         $page = $this->get('/hi')->assertOk()->assertSee('id="hero-reel"', false)
             ->assertDontSee($blocked->slug)->assertDontSee($private->slug);
         self::assertSame($local->id, $page->viewData('heroClip')->id);
-        self::assertSame([$first->id, $local->id, $english->id, $pashto->id], $page->viewData('featured')->modelKeys());
+        self::assertSame([$first->id, $local->id], $page->viewData('featured')->modelKeys());
+        $page->assertSee('<audio data-showcase-media', false)->assertSee('preload="none"', false)
+            ->assertSee('data-showcase-play', false)->assertDontSee($english->slug)->assertDontSee($pashto->slug);
     }
 
     public function test_homepage_uses_the_language_url_without_a_browser_suggestion(): void
@@ -252,7 +260,7 @@ final class HomepageShowcaseTest extends TestCase
         $this->artisan('songs:publish-admin-library', ['--apply' => true])->expectsOutput('Published: 1')->assertSuccessful();
         $this->assertSame('private', $other->fresh()->visibility);
 
-        $this->get('/ar/discover')->assertOk()->assertDontSee($song->slug)->assertDontSee($other->slug);
+        $this->get('/ar/discover')->assertOk()->assertSee($song->slug)->assertDontSee($other->slug);
         $this->get('/ar/discover?sort=latest')->assertOk()->assertSee($song->slug)->assertDontSee($other->slug);
         foreach (['catalogue', 'Rare example lyric'] as $term) {
             $this->get('/ar/discover?'.http_build_query(['q' => $term]))->assertOk()

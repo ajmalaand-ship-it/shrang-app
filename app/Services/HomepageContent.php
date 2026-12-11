@@ -105,20 +105,14 @@ final class HomepageContent
         $eligible = $this->withPageDetails($this->songs($this->eligible($scope)));
         $choices = (clone $eligible)->whereKey(array_values(array_filter($selection['songs'])))->get()->keyBy('id');
         $slots = array_map(fn ($id) => $choices->get($id), $selection['songs']);
-        $local = $this->inLanguage($this->publicSongs(clone $eligible), $scope);
+        $local = $this->inLanguage($this->publicSongs(clone $eligible, catalogOnly: $scope === self::ENGLISH), $scope);
         $needed = self::EXAMPLE_LIMIT - $choices->count();
         $suggestions = (clone $local)->whereNotIn('clips.id', $choices->modelKeys())->limit($needed)->get();
 
-        $english = null;
-        if ($suggestions->count() < $needed) {
+        if ($scope === self::ENGLISH && $suggestions->count() < $needed) {
             $used = [...$choices->modelKeys(), ...$suggestions->modelKeys()];
-            if ($scope === self::ENGLISH) {
-                $extra = $this->publicSongs(clone $eligible)->whereNotIn('clips.id', $used)
-                    ->limit($needed - $suggestions->count())->get();
-            } else {
-                $english = $this->forPage(self::ENGLISH);
-                $extra = $english['featured']->whereNotIn('id', $used)->take($needed - $suggestions->count());
-            }
+            $extra = $this->publicSongs(clone $eligible)->whereNotIn('clips.id', $used)
+                ->limit($needed - $suggestions->count())->get();
             $suggestions = new Collection([...$suggestions, ...$extra]);
         }
 
@@ -129,19 +123,12 @@ final class HomepageContent
             }
         }
 
-        if ($selection['hero'] !== null) {
-            $hero = (clone $eligible)->find($selection['hero']);
-        } else {
+        $hero = $selection['hero'] ? (clone $eligible)->find($selection['hero']) : null;
+        if (! $hero && ($scope !== self::ENGLISH || $selection['hero'] === null)) {
             $hero = $featured->first($this->hasReel(...)) ?? $this->withReel(clone $local)->first();
-            if (! $hero && $scope === self::ENGLISH) {
-                $hero = $this->withReel($this->publicSongs(clone $eligible))->first();
-            } elseif (! $hero) {
-                $english ??= $this->forPage(self::ENGLISH);
-                $hero = $english['featured']->first($this->hasReel(...));
-                if (! $hero && $english['heroClip'] && $this->hasReel($english['heroClip'])) {
-                    $hero = $english['heroClip'];
-                }
-            }
+            $hero ??= $scope === self::ENGLISH
+                ? $this->withReel($this->publicSongs(clone $eligible))->first()
+                : $featured->first();
         }
 
         return ['heroClip' => $hero, 'featured' => $featured];
@@ -164,12 +151,13 @@ final class HomepageContent
         return $clips->whereIn('clips.language', $scope === 'fa_af' ? ['fa_af', 'fa'] : [$scope]);
     }
 
-    private function publicSongs(Builder $clips): Builder
+    private function publicSongs(Builder $clips, bool $catalogOnly = true): Builder
     {
-        $published = app(AdminSongPublication::class)->published()->select('clips.id');
 
         return ClipFeature::orderForDiscover($clips->leftJoin('clip_features', 'clips.id', '=', 'clip_features.clip_id')
-            ->select('clips.*')->where(fn (Builder $query) => $query->whereNotNull('clip_features.id')->orWhereIn('clips.id', $published))
+            ->select('clips.*')
+            ->when($catalogOnly, fn (Builder $query) => $query->where(fn (Builder $catalog) => $catalog
+                ->whereNotNull('clip_features.id')->orWhereIn('clips.id', app(AdminSongPublication::class)->published()->select('clips.id'))))
             ->orderByRaw('CASE WHEN clip_features.id IS NULL THEN 1 ELSE 0 END'))
             ->latest('clips.created_at')->orderBy('clips.id');
     }

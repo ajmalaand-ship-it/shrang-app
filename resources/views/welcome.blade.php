@@ -46,7 +46,7 @@
             </div>
         </div>
         @if($heroClip)
-        <div class="home-hero__showcase">
+        <div class="home-hero__showcase" data-song-language="{{ $heroClip->language }}">
             <div class="home-hero__card">
                 <a href="{{ \App\Services\InterfaceLinks::route('player.show', $heroClip->slug) }}" aria-label="{{ __('ui.home.open_clip', ['title' => $heroClip->public_display_title]) }}">
                     <div class="home-hero__card-media">
@@ -80,46 +80,61 @@
 <section class="home-section home-section--featured" id="examples">
     <div class="home-section__inner">
         <h2 class="home-section__title">{{ __('pages.home.featured_title') }}</h2>
-        <div class="home-featured">
-            @forelse($featured as $clip)
-            @php
-                $cover = $clip->mediaAssets->firstWhere('type', 'cover_image');
-                $audio = $clip->mediaAssets->first(fn ($asset) => in_array($asset->type, ['song_audio', 'bed_audio'], true));
-                $reel = $clip->mediaAssets->firstWhere('type', 'reel_video');
-                $type = $audio?->type === 'bed_audio' ? __('ui.home.type_background') : __('ui.home.type_song');
-            @endphp
-            <a href="{{ \App\Services\InterfaceLinks::route('player.show', $clip->slug) }}" class="home-featured__card" aria-label="{{ __('ui.home.open_clip', ['title' => $clip->public_display_title]) }}">
-                <div class="home-featured__cover">
-                    @if($cover)
-                        <img src="{{ $cover->delivery_url }}" alt="{{ $clip->public_display_title }}" class="home-featured__img" loading="lazy">
-                    @elseif($reel)
-                        <video class="home-featured__img" src="{{ $reel->delivery_url }}" muted playsinline preload="metadata"></video>
-                    @else
-                        <div class="home-featured__placeholder">
-                            <span>♪</span>
-                            <small>{{ __('ui.home.brand') }}</small>
+        @if($featured->isEmpty())
+            <p class="home-section__sub" data-showcase-empty>{{ app()->getLocale() === 'en' ? __('pages.home.examples_empty') : __('showcase_public.empty') }}</p>
+        @else
+            <div class="home-featured">
+                @foreach($featured as $clip)
+                    @php
+                        $cover = $clip->mediaAssets->firstWhere('type', 'cover_image');
+                        $audio = $clip->mediaAssets->firstWhere('type', 'song_audio');
+                        $reel = $clip->mediaAssets->firstWhere('type', 'reel_video');
+                        $playerUrl = \App\Services\InterfaceLinks::route('player.show', $clip->slug);
+                    @endphp
+                    <article class="home-featured__card" data-showcase-card data-song-language="{{ $clip->language }}">
+                        <div class="home-featured__cover">
+                            @if($reel)
+                                <video class="home-featured__img" data-showcase-media data-src="{{ $reel->delivery_url }}" playsinline preload="none" @if($cover) poster="{{ $cover->delivery_url }}" @endif></video>
+                            @else
+                                @if($cover)
+                                    <img src="{{ $cover->delivery_url }}" alt="{{ $clip->public_display_title }}" class="home-featured__img" loading="lazy">
+                                @else
+                                    <div class="home-featured__placeholder"><span>♪</span><small>{{ __('ui.home.brand') }}</small></div>
+                                @endif
+                                <audio data-showcase-media data-src="{{ $audio?->delivery_url }}" preload="none" hidden></audio>
+                            @endif
+                            <button type="button" class="home-featured__play" data-showcase-play
+                                    data-play="{{ __('ui.common.play') }}" data-pause="{{ __('ui.common.pause') }}"
+                                    aria-label="{{ __('ui.common.play') }}" aria-pressed="false">
+                                <span data-showcase-icon aria-hidden="true">▶</span>
+                                <span data-showcase-label>{{ __('ui.common.play') }}</span>
+                            </button>
+                            <progress class="home-featured__progress" data-showcase-progress value="0" max="1"
+                                      aria-label="{{ __('showcase_public.progress') }}"></progress>
                         </div>
-                    @endif
-                </div>
-                <div class="home-featured__info">
-                    <div class="home-featured__title{{ ($clip->language !== 'en' || in_array(app()->getLocale(), ['ur', 'fa', 'ar'], true)) ? ' sh-song-text' : '' }}"@if(($clip->language !== 'en' || in_array(app()->getLocale(), ['ur', 'fa', 'ar'], true))) lang="{{ str_replace('_', '-', $clip->language) }}"@endif dir="{{ $clip->script_direction ?? 'auto' }}">{{ $clip->public_display_title }}</div>
-                    <div class="home-featured__meta">
-                        <span class="sh-badge sh-badge--lang">{{ $languageName($clip->language) }}</span>
-                        @if($reel)
-                            <span class="sh-badge sh-badge--reel">{{ __('ui.home.badge_reel') }}</span>
-                        @else
-                            <span class="sh-badge">{{ $type }}</span>
-                        @endif
-                        <span class="home-featured__likes">♥ {{ \App\Services\InterfaceFormat::number($clip->stat?->like_count ?? 0) }}</span>
-                    </div>
-                </div>
-            </a>
-            @empty
-                <p class="home-section__sub">{{ __('pages.home.examples_empty') }}</p>
-            @endforelse
-        </div>
+                        <div class="home-featured__info">
+                            <a href="{{ $playerUrl }}" class="home-featured__title{{ ($clip->language !== 'en' || in_array(app()->getLocale(), ['ur', 'fa', 'ar'], true)) ? ' sh-song-text' : '' }}"
+                               lang="{{ str_replace('_', '-', $clip->language) }}" dir="{{ $clip->script_direction ?? 'auto' }}">{{ $clip->public_display_title }}</a>
+                            <div class="home-featured__meta">
+                                <span class="sh-badge sh-badge--lang">{{ $languageName($clip->language) }}</span>
+                                @if($reel)
+                                    <span class="sh-badge sh-badge--reel">{{ __('ui.home.badge_reel') }}</span>
+                                @else
+                                    <span class="sh-badge">{{ __('ui.home.type_song') }}</span>
+                                @endif
+                                <span class="home-featured__likes">♥ {{ \App\Services\InterfaceFormat::number($clip->stat?->like_count ?? 0) }}</span>
+                            </div>
+                        </div>
+                    </article>
+                @endforeach
+            </div>
+        @endif
         <div class="home-section__more">
-            <a href="{{ \App\Services\InterfaceLinks::route('discover') }}" class="home-hero__ghost">{{ \App\Services\InterfaceFormat::navigationLabel('pages.home.featured_explore', true) }}</a>
+            @if($featured->isEmpty() && app()->getLocale() !== 'en')
+                <a href="{{ route('discover') }}" class="home-hero__ghost">{{ __('ui.discover.lang_all') }}</a>
+            @else
+                <a href="{{ \App\Services\InterfaceLinks::route('discover') }}" class="home-hero__ghost">{{ \App\Services\InterfaceFormat::navigationLabel('pages.home.featured_explore', true) }}</a>
+            @endif
         </div>
     </div>
 </section>

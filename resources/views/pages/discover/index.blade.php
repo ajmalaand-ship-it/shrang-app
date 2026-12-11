@@ -1,6 +1,9 @@
 @extends('layouts.public')
 @section('title', __('seo.discover_text_labels.title'))
 @section('content')
+@php
+    $fixedLanguage ??= null;
+@endphp
 <div class="sh-page-wrap sh-page-wrap--wide">
 
     <div class="discover-header discover-header--polished">
@@ -11,6 +14,13 @@
         </div>
 
     </div>
+
+    @if($fixedLanguage)
+        <p class="discover-language-lock">
+            <span class="sh-badge sh-badge--lang">{{ $songLanguages[$fixedLanguage]['english'] }}</span>
+            <a href="{{ route('discover') }}" data-discover-all-languages>{{ __('ui.discover.lang_all') }}</a>
+        </p>
+    @endif
 
     {{-- Filters --}}
     <div class="discover-filter-shell">
@@ -36,6 +46,7 @@
                 <option value="played" {{ ($filters['sort'] ?? '') === 'played' ? 'selected' : '' }}>{{ __('ui.discover.sort_played') }}</option>
                 <option value="downloaded" {{ ($filters['sort'] ?? '') === 'downloaded' ? 'selected' : '' }}>{{ __('ui.discover.sort_downloaded') }}</option>
             </select>
+            @unless($fixedLanguage)
             <select data-shrang-select hidden tabindex="-1" aria-hidden="true" name="type" @if(\Illuminate\Support\Facades\Lang::hasForLocale('filters.sort', app()->getLocale())) aria-label="{{ __('filters.type') }}" @endif class="sh-select discover-filters__select" onchange="this.form.submit()">
                 <option value="" {{ empty($filters['type']) ? 'selected' : '' }}>{{ __('ui.discover.type_all') }}</option>
                 <option value="song" {{ ($filters['type'] ?? '') === 'song' ? 'selected' : '' }}>{{ __('ui.discover.type_songs') }}</option>
@@ -47,6 +58,7 @@
                     <option value="{{ $code }}" @selected(($filters['language'] ?? '') === $code)>{{ $language['english'] }}</option>
                 @endforeach
             </select>
+            @endunless
         </div>
     </form>
     </div>
@@ -61,7 +73,10 @@
     {{-- Clips grid --}}
     @if($clips->isEmpty())
         <div class="sh-card" style="text-align:center;padding:4rem 2rem;">
-            <p class="sh-text-muted">{{ __('ui.discover.no_clips') }}</p>
+            <p class="sh-text-muted">{{ $fixedLanguage && empty($filters['search']) ? __('showcase_public.empty') : __('ui.discover.no_clips') }}</p>
+            @if($fixedLanguage)
+                <a href="{{ route('discover') }}">{{ __('ui.discover.lang_all') }}</a>
+            @endif
         </div>
     @else
         <div class="discover-grid">
@@ -75,6 +90,7 @@
             @endphp
             <div class="discover-card {{ !$cover ? 'discover-card--no-cover' : '' }} {{ $reel ? 'discover-card--has-reel' : '' }}"
                  data-slug="{{ $clip->slug }}"
+                 data-song-language="{{ $clip->language }}"
                  data-url="{{ \App\Services\InterfaceLinks::route('player.show', $clip->slug) }}"
                  role="link"
                  tabindex="0">

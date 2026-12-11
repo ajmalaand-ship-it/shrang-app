@@ -189,7 +189,7 @@ final class ShowcaseTest extends TestCase
         $this->get('/discover')->assertDontSeeText($approved->title);
         $this->get('/')->assertDontSeeText($approved->title);
         $this->assertNull($homepage->forPage('en')['heroClip']);
-        $this->assertSame([$fallback->id, $other->id], $homepage->forPage('ur')['featured']->modelKeys());
+        $this->assertSame([$fallback->id], $homepage->forPage('ur')['featured']->modelKeys());
 
         $other->update(['visibility' => 'private']);
         $this->get('/')->assertDontSeeText($other->title);

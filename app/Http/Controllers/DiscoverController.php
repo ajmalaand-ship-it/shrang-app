@@ -23,13 +23,15 @@ class DiscoverController extends Controller
             $filters['search'] = mb_substr(trim($search), 0, 120);
         }
         $songLanguages = $languages->generationLanguages();
+        $locale = app()->getLocale();
+        $fixedLanguage = $locale === 'en' ? null : config('interface.locales.'.$locale.'.song_default');
         $language = $request->query('lang', $request->query('language'));
-        if (is_string($language) && isset($songLanguages[$language])) {
+        if ($fixedLanguage !== null) {
+            unset($filters['type']);
+        } elseif (is_string($language) && isset($songLanguages[$language])) {
             $filters['language'] = $language;
         }
-        $locale = app()->getLocale();
-        $languagePriority = $locale === 'en' ? null : config('interface.locales.'.$locale.'.song_default');
-        $clips = $this->discoverService->getFeatured($filters, $languagePriority)->withQueryString();
+        $clips = $this->discoverService->getFeatured($filters, $fixedLanguage)->withQueryString();
         $guestToken = $this->statsService->getGuestToken($request);
         $likedIds = [];
         if (auth()->check()) {
@@ -41,7 +43,7 @@ class DiscoverController extends Controller
                 ->whereIn('clip_id', $clips->pluck('id'))
                 ->pluck('clip_id')->toArray();
         }
-        return view('pages.discover.index', compact('clips', 'filters', 'likedIds', 'guestToken', 'songLanguages'));
+        return view('pages.discover.index', compact('clips', 'filters', 'likedIds', 'guestToken', 'songLanguages', 'fixedLanguage'));
     }
     public function trackPlay(Request $request, string $slug): JsonResponse
     {

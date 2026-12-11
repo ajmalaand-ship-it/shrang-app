@@ -2,11 +2,21 @@
 
 **Purpose:** The current factual record of Shrang development and operation.
 
-**Last updated:** 2026-12-11 UTC (Admin Google Analytics visitors).
+**Last updated:** 2026-12-11 UTC (Language Showcase and homepage reels).
 
 **Verified baseline before Step 13:** `0283a51d679d7e265688ddc0e80cd33295e08ee6`. The Step 13 completion commit contains the changes reviewed below.
 
 **Verified baseline before the Urdu save point:** `ea4e67525ea88a231610eeb3216fc471d667f08d` (complete Pashto save point).
+
+## 2026-12-11 UTC — Language Showcase and homepage reels
+
+Ajmal made the English homepage and English Discover the mixed-language entry points. Each localized homepage now uses only its language’s eligible public songs, with its saved Admin hero and example slots first. Empty slots use eligible songs in the same language. The localized Discover lists that language’s songs on the Admin Discover list first in their saved order and then the other eligible public songs in that language. Its language stays fixed when query parameters change. All languages links to English Discover. Dari includes its legacy language code. The existing feature permissions, moderation, visibility, and file expiry checks still determine eligibility. Pages without songs show a localized message and an English Discover link.
+
+Homepage Showcase plays vertical reels after the visitor presses Play. Audio-only songs keep their covers and play audio with the same control. Starting another card pauses the first and the hero, and the card displays playback progress. The hero keeps its existing layout and sound control. The row snaps on mobile. Song titles link to their public player pages.
+
+The read-only counts for homepage Showcase cards and Discover songs are English 4/36, Arabic 4/11, Pashto 4/109, Dari 4/4, Urdu 4/19, Hindi 4/7, Spanish 4/6, and Portuguese, French, German, Japanese and Korean each 0/0. English Showcase included Arabic, English, Hindi and Pashto.
+
+The Gate 5 package started at 2f03ae5 on main. The isolated suite passed 1,291 tests and 19,345 assertions with zero failures, errors or skips. The 80 core smoke checks passed. Verification and the before/after browser evidence are retained under `/home/shrang/worktree-evidence/local-showcase-20261210`. No paid API calls, production database writes, migrations, push or Product Gate closure.
 
 ## 2026-12-11 UTC — Admin Google Analytics visitors
 
