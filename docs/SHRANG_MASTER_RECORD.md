@@ -2,11 +2,19 @@
 
 **Purpose:** The current factual record of Shrang development and operation.
 
-**Last updated:** 2026-12-11 UTC (Admin Song tests retirement).
+**Last updated:** 2026-12-11 UTC (Admin Google Analytics visitors).
 
 **Verified baseline before Step 13:** `0283a51d679d7e265688ddc0e80cd33295e08ee6`. The Step 13 completion commit contains the changes reviewed below.
 
 **Verified baseline before the Urdu save point:** `ea4e67525ea88a231610eeb3216fc471d667f08d` (complete Pashto save point).
+
+## 2026-12-11 UTC — Admin Google Analytics visitors
+
+Ajmal expanded the existing Admin Analytics page with 9 Google Analytics visitor cards below the 7 database cards and above database Ads results. The existing period selector chooses the last 7 or 30 complete GA property days. Realtime covers the last 30 minutes with a 1-minute cache. Historical reports and unavailable results are cached for 1 hour. The cards report visitor and session comparisons, average engagement per active visitor, daily visitors, visitor countries, interface language inferred from page paths, device shares, sources, Ads campaigns and key events, top pages and landings, and the ordered Create-to-purchase journey. Each empty card has its own collecting-data note.
+
+GA4 property 569036333 now returns live Realtime data through the existing read-only service account. The historical, key-event, cost and funnel API requests returned HTTP 200 in read-only verification. The browser visited the public site with measurement consent before opening a process-local authenticated Admin render. The browser confirmed a successful GA collection response and showed 1 realtime visitor in 1 country. The ordered funnel starts at session_start, then matches a page_view on Create, sign_up and purchase. Device shares use mobile, desktop and tablet sessions. Campaign revenue and available cost are shown in USD. The seven database cards and database Ads results are preserved.
+
+The build started at 777429a on main. The isolated full suite passed 1,291 tests and 19,330 assertions with zero failures, errors or skips. Core smoke passed 80 checks. Verification covers empty, populated and failed API responses, both cache lifetimes, and the 390 and 1440 px layouts including a populated 30-day chart. The smoke PASS list, browser evidence and diff review are in `/home/shrang/worktree-evidence/ga-visitors-20261210`. No paid API calls, production database writes, migrations, push or Product Gate closure.
 
 ## 2026-12-11 UTC — Admin Song tests retirement
 

@@ -122,7 +122,7 @@ final class AdminAnalyticsTest extends TestCase
         ]);
 
         $response = $this->actingAs($admin)->get('/admin/analytics?days='.$days)->assertOk()
-            ->assertSee('Google Analytics: collecting data')->assertSee('4.99 USD')->assertSee('66.7%');
+            ->assertSee('Collecting data')->assertSee('4.99 USD')->assertSee('66.7%');
         $response->assertViewHas('campaigns', [['campaign' => 'launch', 'signups' => 1, 'purchases' => 2, 'cents' => 499]]);
         $totals = $response->viewData('totals');
         self::assertSame([
@@ -137,37 +137,56 @@ final class AdminAnalyticsTest extends TestCase
     }
 
     #[DataProvider('periods')]
-    public function test_google_cards_use_requested_dates_top_five_and_one_hour_cache(int $days): void
+    public function test_google_cards_use_the_selected_period_and_both_cache_lifetimes(int $days): void
     {
         $this->fakeGoogle($days);
-        $admin = $this->user();
         $path = '/admin/analytics?days='.$days;
-        $this->actingAs($admin)->get($path)->assertOk()->assertSee('Visitors')->assertSee('Sessions')
-            ->assertSee('321')->assertSee('Previous: 101')->assertSee('United States')->assertSee('google / organic')
-            ->assertSee('/create')->assertDontSee('Google Analytics: collecting data');
-        $this->travel(59)->minutes();
-        $this->get($path)->assertOk()->assertSee('321');
-        Http::assertSentCount(2);
-        $this->travel(2)->minutes();
-        $this->get($path)->assertOk()->assertSee('321');
-        Http::assertSentCount(4);
+        $response = $this->actingAs($this->user())->get($path)->assertOk();
+        $response->assertSeeInOrder(['New accounts', 'Visitors (Google Analytics)', 'Visitors right now', 'Journey funnel', 'Ads results'])
+            ->assertSee('Previous: 101')->assertSee('1:00')->assertSee('United States')->assertSee('Arabic')
+            ->assertSee('75.0%')->assertSee('google / organic')->assertSee('Launch')->assertSee('12.50 USD')
+            ->assertSee('3.25 USD')->assertSee('/create')->assertSee('40.0% of the previous step')
+            ->assertDontSee('Collecting data');
+        self::assertCount($days, $response->viewData('analytics')['daily']);
+        self::assertSame(['visitors' => 11, 'countries' => [['United States', 7]]], $response->viewData('analytics')['realtime']);
+        self::assertSame(3, $response->viewData('analytics')['campaigns'][0]['sign_up']);
+        self::assertSame(1, $response->viewData('analytics')['campaigns'][0]['purchase']);
+        Http::assertSentCount(8);
+
+        $this->travel(59)->seconds();
+        $this->get($path)->assertOk();
+        Http::assertSentCount(8);
+        $this->travel(2)->seconds();
+        $this->get($path)->assertOk();
+        self::assertCount(4, Http::recorded(fn ($request) => str_ends_with($request->url(), ':runRealtimeReport')));
+        self::assertCount(2, Http::recorded(fn ($request) => str_ends_with($request->url(), ':batchRunReports')));
+        $this->travel(60)->minutes();
+        $this->get($path)->assertOk();
+        self::assertCount(4, Http::recorded(fn ($request) => str_ends_with($request->url(), ':batchRunReports')));
     }
 
-    public function test_google_missing_access_and_empty_reports_keep_database_cards_visible(): void
+    public function test_google_errors_and_empty_reports_have_nine_independent_fallbacks(): void
     {
         $admin = $this->user();
-        $this->fakeGoogle(7, 403);
-        $this->actingAs($admin)->get('/admin/analytics')->assertOk()->assertSee('Google Analytics: collecting data')
-            ->assertSee('New accounts')->assertSee('0.00 USD');
-        $this->get('/admin/analytics')->assertOk();
-        Http::assertSentCount(2);
-
-        Cache::flush();
-        $this->fakeGoogle(7, 200, empty: true);
-        $this->get('/admin/analytics')->assertOk()->assertSee('Google Analytics: collecting data')->assertSee('Ads results');
+        foreach ([403, 200] as $status) {
+            Cache::flush();
+            $this->fakeGoogle(7, $status, empty: true);
+            $response = $this->actingAs($admin)->get('/admin/analytics')->assertOk()
+                ->assertSee('New accounts')->assertSee('0.00 USD')->assertSee('Ads results')
+                ->assertSee('Link Google Ads to see cost');
+            self::assertSame(9, substr_count($response->getContent(), 'Collecting data'));
+        }
     }
 
-    private function fakeGoogle(int $days, int $status = 200, bool $empty = false): void
+    public function test_realtime_stays_visible_when_historical_reports_fail(): void
+    {
+        $this->fakeGoogle(7, historicalStatus: 403);
+        $response = $this->actingAs($this->user())->get('/admin/analytics')->assertOk()->assertSee('United States');
+        self::assertSame(8, substr_count($response->getContent(), 'Collecting data'));
+        self::assertSame(11, $response->viewData('analytics')['realtime']['visitors']);
+    }
+
+    private function fakeGoogle(int $days, int $status = 200, bool $empty = false, int $historicalStatus = 200): void
     {
         $file = tempnam(sys_get_temp_dir(), 'ga4-test-');
         $this->beforeApplicationDestroyed(fn () => unlink($file));
@@ -175,23 +194,61 @@ final class AdminAnalyticsTest extends TestCase
         openssl_pkey_export($key, $pem);
         file_put_contents($file, json_encode(['private_key' => $pem, 'client_email' => 'ga-fixture@example.test']));
         config(['ai.vertex.key_path' => $file, 'analytics.ga4_property_id' => '123456789']);
-        $metric = fn ($n) => ['value' => (string) $n];
+        $row = fn (array $labels, array $numbers) => [
+            'dimensionValues' => array_map(fn ($label) => ['value' => $label], $labels),
+            'metricValues' => array_map(fn ($n) => ['value' => (string) $n], $numbers),
+        ];
+        $report = fn (...$rows) => ['rows' => $rows];
         Http::swap(new \Illuminate\Http\Client\Factory);
         Http::preventStrayRequests();
         Http::fake([
             'https://oauth2.googleapis.com/token' => Http::response(['access_token' => 'synthetic', 'expires_in' => 3600]),
-            'https://analyticsdata.googleapis.com/v1beta/properties/123456789:batchRunReports' => function ($request) use ($days, $status, $empty, $metric) {
+            'https://analyticsdata.googleapis.com/*/properties/123456789:*' => function ($request) use ($days, $status, $empty, $historicalStatus, $row, $report) {
                 self::assertTrue($request->hasHeader('Authorization', 'Bearer synthetic'));
-                $reports = $request['requests'];
-                self::assertSame(['startDate' => $days.'daysAgo', 'endDate' => 'yesterday'], $reports[0]['dateRanges'][0]);
-                self::assertSame(['startDate' => (2 * $days).'daysAgo', 'endDate' => ($days + 1).'daysAgo'], $reports[1]['dateRanges'][0]);
-                self::assertSame(['country', 'sessionSourceMedium', 'landingPage'], array_map(fn ($report) => $report['dimensions'][0]['name'], array_slice($reports, 2)));
-                self::assertSame([5, 5, 5], array_column(array_slice($reports, 2), 'limit'));
-                return Http::response(['reports' => $empty ? array_fill(0, 5, []) : [
-                    ['rows' => [['metricValues' => [$metric(321), $metric(450)]]]],
-                    ['rows' => [['metricValues' => [$metric(101), $metric(125)]]]],
-                    ...array_map(fn ($label) => ['rows' => [['dimensionValues' => [['value' => $label]], 'metricValues' => [$metric(55)]]]], ['United States', 'google / organic', '/create']),
-                ]], $status);
+                $method = str($request->url())->afterLast(':')->toString();
+                if ($status !== 200 || ($method !== 'runRealtimeReport' && $historicalStatus !== 200)) {
+                    return Http::response([], $status !== 200 ? $status : $historicalStatus);
+                }
+                if ($method === 'runRealtimeReport') {
+                    return Http::response($empty ? [] : (isset($request['dimensions']) ? $report($row(['United States'], [7])) : $report($row([], [11]))));
+                }
+                if ($method === 'batchRunReports') {
+                    $requests = $request['requests'];
+                    self::assertCount(5, $requests);
+                    self::assertSame(['startDate' => $days.'daysAgo', 'endDate' => 'yesterday'], $requests[0]['dateRanges'][0]);
+                    if (! isset($requests[0]['dimensions'])) {
+                        self::assertSame(['startDate' => 2 * $days.'daysAgo', 'endDate' => ($days + 1).'daysAgo'], $requests[1]['dateRanges'][0]);
+                        $reports = [
+                            $report($row([], [321, 180, 450, 6000, 100])),
+                            $report($row([], [101, 42, 125, 1200, 40])),
+                            $report($row(['20260914'], [321])),
+                            $report($row(['United States'], [301])),
+                            $report($row(['google / organic'], [100])),
+                        ];
+                    } else {
+                        $reports = [
+                            $report($row(['/ar/create'], [31]), $row(['/ar'], [4]), $row(['/create'], [10])),
+                            $report($row(['mobile'], [75]), $row(['desktop'], [20]), $row(['tablet'], [5])),
+                            $report($row(['/create'], [11])),
+                            $report($row(['/'], [44])),
+                            $report($row(['Launch'], [101, 12.5])),
+                        ];
+                    }
+                    return Http::response(['reports' => $empty ? array_fill(0, 5, []) : $reports]);
+                }
+                if ($method === 'runFunnelReport') {
+                    $steps = $request['funnel']['steps'];
+                    self::assertSame('session_start', $steps[0]['filterExpression']['funnelEventFilter']['eventName']);
+                    self::assertSame('page_location', $steps[1]['filterExpression']['funnelEventFilter']['funnelParameterFilterExpression']['funnelParameterFilter']['eventParameterName']);
+                    return Http::response($empty ? [] : ['funnelTable' => $report(
+                        $row(['1. visitors'], [100]), $row(['2. create'], [40]),
+                        $row(['3. sign_up'], [4]), $row(['4. purchase'], [1]),
+                    )]);
+                }
+
+                return Http::response(isset($request['dimensions'][1])
+                    ? $report($row(['Launch', 'sign_up'], [3]), $row(['Launch', 'purchase'], [1]))
+                    : $report($row(['Launch'], [3.25])));
             },
         ]);
     }

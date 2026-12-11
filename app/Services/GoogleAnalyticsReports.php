@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use Carbon\CarbonImmutable;
 use Google\Auth\Credentials\ServiceAccountCredentials;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
@@ -10,100 +11,343 @@ use Throwable;
 
 final class GoogleAnalyticsReports
 {
-    private const DIMENSIONS = [
-        'countries' => 'country',
-        'sources' => 'sessionSourceMedium',
-        'landing_pages' => 'landingPage',
-    ];
+    private ?string $token = null;
 
-    public function dashboard(int $days): ?array
+    public function dashboard(int $days): array
     {
         $property = (string) config('analytics.ga4_property_id');
         if (! ctype_digit($property) || ! in_array($days, [7, 30], true)) {
-            return null;
+            return [];
         }
 
-        try {
-            $cached = Cache::remember("admin-ga4:v1:$property:$days", 3600, function () use ($property, $days) {
-                try {
-                    return ['report' => $this->fetch($property, $days)];
-                } catch (Throwable) {
-                    // Keep missing access and temporary API failures off the Admin page.
-                    return ['report' => null];
-                }
-            });
+        $realtime = $this->cached("admin-ga4:v2:$property:realtime", 60, fn () => $this->realtime($property));
+        $historical = $this->cached("admin-ga4:v2:$property:$days", 3600, fn () => $this->historical($property, $days));
 
-            return $cached['report'] ?? null;
+        return ['realtime' => $realtime] + $historical;
+    }
+
+    private function cached(string $key, int $seconds, callable $fetch): array
+    {
+        try {
+            return Cache::remember($key, $seconds, $fetch);
         } catch (Throwable) {
-            return null;
+            return [];
         }
     }
 
-    private function fetch(string $property, int $days): ?array
+    private function accessToken(): string
     {
-        $path = (string) config('ai.vertex.key_path');
-        if ($path === '' || ! is_readable($path)) {
-            return null;
-        }
-        $credentials = new ServiceAccountCredentials(
-            ['https://www.googleapis.com/auth/analytics.readonly'],
-            json_decode(file_get_contents($path), true, flags: JSON_THROW_ON_ERROR),
-        );
-        $token = $credentials->fetchAuthToken(fn (RequestInterface $request) => Http::timeout(3)
-            ->withoutRedirecting()
-            ->withHeaders($request->getHeaders())
-            ->withBody((string) $request->getBody(), $request->getHeaderLine('Content-Type'))
-            ->send($request->getMethod(), (string) $request->getUri())->toPsrResponse())['access_token'] ?? null;
-        if (! is_string($token) || $token === '') {
-            return null;
+        if ($this->token !== null) {
+            return $this->token;
         }
 
+        $this->token = '';
+        try {
+            $path = (string) config('ai.vertex.key_path');
+            if ($path === '' || ! is_readable($path)) {
+                return '';
+            }
+
+            $credentials = new ServiceAccountCredentials(
+                ['https://www.googleapis.com/auth/analytics.readonly'],
+                json_decode(file_get_contents($path), true, flags: JSON_THROW_ON_ERROR),
+            );
+            $token = $credentials->fetchAuthToken(fn (RequestInterface $request) => Http::timeout(3)
+                ->withoutRedirecting()
+                ->withHeaders($request->getHeaders())
+                ->withBody((string) $request->getBody(), $request->getHeaderLine('Content-Type'))
+                ->send($request->getMethod(), (string) $request->getUri())->toPsrResponse())['access_token'] ?? '';
+            $this->token = is_string($token) ? $token : '';
+        } catch (Throwable) {
+            // Keep credentials and transport diagnostics out of the Admin response.
+        }
+
+        return $this->token;
+    }
+
+    private function request(string $property, string $method, array $body, string $version = 'v1beta'): array
+    {
+        $token = $this->accessToken();
+        if ($token === '') {
+            return [];
+        }
+
+        try {
+            $response = Http::withToken($token)->acceptJson()->timeout(3)->withoutRedirecting()
+                ->post("https://analyticsdata.googleapis.com/$version/properties/$property:$method", $body);
+
+            return $response->successful() && is_array($response->json()) ? $response->json() : [];
+        } catch (Throwable) {
+            return [];
+        }
+    }
+
+    private function realtime(string $property): array
+    {
+        $base = ['metrics' => [['name' => 'activeUsers']]];
+        $report = $this->request($property, 'runRealtimeReport', $base);
+        $visitors = (int) ($report['rows'][0]['metricValues'][0]['value'] ?? 0);
+        if ($visitors <= 0) {
+            return [];
+        }
+
+        $countries = $this->request($property, 'runRealtimeReport', $base + [
+            'dimensions' => [['name' => 'country']],
+            'orderBys' => [['metric' => ['metricName' => 'activeUsers'], 'desc' => true]],
+            'limit' => '10',
+        ]);
+
+        return ['visitors' => $visitors, 'countries' => $this->ranked($countries)];
+    }
+
+    private function historical(string $property, int $days): array
+    {
         $current = ['startDate' => $days.'daysAgo', 'endDate' => 'yesterday'];
-        $previous = ['startDate' => ($days * 2).'daysAgo', 'endDate' => ($days + 1).'daysAgo'];
-        $metrics = [['name' => 'totalUsers'], ['name' => 'sessions']];
-        $requests = [
-            ['dateRanges' => [$current], 'metrics' => $metrics],
-            ['dateRanges' => [$previous], 'metrics' => $metrics],
+        $previous = ['startDate' => (2 * $days).'daysAgo', 'endDate' => ($days + 1).'daysAgo'];
+        $summary = $this->named(['totalUsers', 'newUsers', 'sessions', 'userEngagementDuration', 'activeUsers']);
+        $languageQuery = $this->table($current, 'pagePath', 'screenPageViews', 10000);
+        $campaignQuery = [
+            'dateRanges' => [$current],
+            'dimensions' => $this->named(['sessionCampaignName']),
+            'metrics' => $this->named(['sessions', 'purchaseRevenue']),
+            'dimensionFilter' => $this->dimensionFilter('sessionCampaignName', ['(not set)', '(direct)', '(organic)', '(referral)', '(none)'], true),
+            'orderBys' => [['metric' => ['metricName' => 'sessions'], 'desc' => true], ['dimension' => ['dimensionName' => 'sessionCampaignName']]],
+            'currencyCode' => 'USD',
+            'limit' => '1000',
         ];
-        foreach (self::DIMENSIONS as $dimension) {
-            $requests[] = [
-                'dateRanges' => [$current],
-                'dimensions' => [['name' => $dimension]],
-                'metrics' => [['name' => 'sessions']],
-                'orderBys' => [['metric' => ['metricName' => 'sessions'], 'desc' => true]],
-                'limit' => 5,
-            ];
+        $reports = $this->batch($property, [
+            'current' => ['dateRanges' => [$current], 'metrics' => $summary],
+            'previous' => ['dateRanges' => [$previous], 'metrics' => $summary],
+            'daily' => $this->table($current, 'date', 'totalUsers', $days),
+            'countries' => $this->table($current, 'country', 'totalUsers'),
+            'sources' => $this->table($current, 'sessionSourceMedium', 'sessions'),
+        ]) + $this->batch($property, [
+            'languages' => $languageQuery,
+            'devices' => $this->table($current, 'deviceCategory', 'sessions'),
+            'pages' => $this->table($current, 'pagePath', 'screenPageViews'),
+            'landing_pages' => $this->table($current, 'landingPage', 'sessions'),
+            'campaigns' => $campaignQuery,
+        ]);
+
+        $deviceCounts = array_fill_keys(['mobile', 'desktop', 'tablet'], 0);
+        foreach ($this->ranked($reports['devices'] ?? []) as [$device, $sessions]) {
+            if (array_key_exists($device, $deviceCounts)) {
+                $deviceCounts[$device] = $sessions;
+            }
         }
 
-        $response = Http::withToken($token)->acceptJson()->timeout(4)->withoutRedirecting()
-            ->post("https://analyticsdata.googleapis.com/v1beta/properties/$property:batchRunReports", ['requests' => $requests]);
-        $reports = $response->successful() ? $response->json('reports') : null;
-        if (! is_array($reports) || count($reports) !== count($requests)) {
-            return null;
+        return [
+            'current' => $this->summary($reports['current'] ?? []),
+            'previous' => $this->summary($reports['previous'] ?? []),
+            'daily' => $this->daily($reports['daily'] ?? [], $days),
+            'countries' => $this->ranked($reports['countries'] ?? []),
+            'sources' => $this->ranked($reports['sources'] ?? []),
+            'languages' => $this->languages($this->completeTable($property, $languageQuery, $reports['languages'] ?? [])),
+            'devices' => array_sum($deviceCounts) ? $deviceCounts : [],
+            'pages' => $this->ranked($reports['pages'] ?? []),
+            'landing_pages' => $this->ranked($reports['landing_pages'] ?? []),
+            ...$this->campaigns($property, $current, $this->completeTable($property, $campaignQuery, $reports['campaigns'] ?? [])),
+            'funnel' => $this->funnel($property, $current),
+        ];
+    }
+
+    private function named(array $values): array
+    {
+        return array_map(fn ($name) => ['name' => $name], $values);
+    }
+
+    private function table(array $range, string $dimension, string $metric, int $limit = 10): array
+    {
+        return [
+            'dateRanges' => [$range], 'dimensions' => $this->named([$dimension]), 'metrics' => $this->named([$metric]),
+            'orderBys' => [['metric' => ['metricName' => $metric], 'desc' => true], ['dimension' => ['dimensionName' => $dimension]]],
+            'limit' => (string) $limit,
+        ];
+    }
+
+    private function batch(string $property, array $requests): array
+    {
+        $response = $this->request($property, 'batchRunReports', ['requests' => array_values($requests)]);
+        $reports = $response['reports'] ?? [];
+
+        return is_array($reports) && count($reports) === count($requests) ? array_combine(array_keys($requests), $reports) : [];
+    }
+
+    private function completeTable(string $property, array $query, array $report): array
+    {
+        $rows = $report['rows'] ?? [];
+        while ($rows !== [] && count($rows) < ($report['rowCount'] ?? 0)) {
+            $next = $this->request($property, 'runReport', $query + ['offset' => (string) count($rows)])['rows'] ?? [];
+            if ($next === []) {
+                // A partial table would skew these aggregates.
+                return [];
+            }
+            array_push($rows, ...$next);
         }
 
+        return ['rows' => $rows];
+    }
+
+    private function summary(array $report): array
+    {
+        $values = array_column($report['rows'][0]['metricValues'] ?? [], 'value');
+        if (! ($values[0] ?? 0) && ! ($values[2] ?? 0)) {
+            return [];
+        }
+
+        return [
+            'visitors' => (int) $values[0],
+            'new_visitors' => (int) $values[1],
+            'sessions' => (int) $values[2],
+            'engagement' => ($values[4] ?? 0) > 0 ? (int) round((float) $values[3] / (int) $values[4]) : null,
+        ];
+    }
+
+    private function ranked(array $report): array
+    {
+        $rows = [];
+        foreach ($report['rows'] ?? [] as $row) {
+            $label = $row['dimensionValues'][0]['value'] ?? null;
+            $count = (int) ($row['metricValues'][0]['value'] ?? 0);
+            if (is_string($label) && $label !== '' && $count > 0) {
+                $rows[] = [$label, $count];
+            }
+        }
+
+        return $rows;
+    }
+
+    private function daily(array $report, int $days): array
+    {
+        $counts = array_column($this->ranked($report), 1, 0);
+        if ($counts === []) {
+            return [];
+        }
+
+        // Include zero-traffic dates using the property's reporting timezone.
+        $today = CarbonImmutable::now($report['metadata']['timeZone'] ?? 'UTC')->startOfDay();
         $result = [];
-        foreach (['current', 'previous'] as $index => $period) {
-            $values = $reports[$index]['rows'][0]['metricValues'] ?? [];
-            $result[$period] = [
-                'visitors' => (int) ($values[0]['value'] ?? 0),
-                'sessions' => (int) ($values[1]['value'] ?? 0),
-            ];
-        }
-        if (! array_sum($result['current'])) {
-            return null;
+        for ($day = $today->subDays($days); $day < $today; $day = $day->addDay()) {
+            $result[] = [$day->format('M j'), $counts[$day->format('Ymd')] ?? 0];
         }
 
-        foreach (array_keys(self::DIMENSIONS) as $index => $name) {
-            $result[$name] = [];
-            foreach (array_slice($reports[$index + 2]['rows'] ?? [], 0, 5) as $row) {
-                $label = $row['dimensionValues'][0]['value'] ?? null;
-                if (is_string($label)) {
-                    $result[$name][] = [$label, (int) ($row['metricValues'][0]['value'] ?? 0)];
+        return $result;
+    }
+
+    private function languages(array $report): array
+    {
+        $counts = [];
+        $locales = config('interface.locales', []);
+        foreach ($this->ranked($report) as [$path, $views]) {
+            if (! str_starts_with($path, '/')) {
+                continue;
+            }
+            $prefix = explode('/', $path, 3)[1];
+            $locale = isset($locales[$prefix]) ? $prefix : 'en';
+            $counts[$locale] = ($counts[$locale] ?? 0) + $views;
+        }
+        arsort($counts);
+        $top = [];
+        foreach (array_slice($counts, 0, 10, true) as $locale => $count) {
+            $top[] = [$locales[$locale]['admin_name'] ?? $locales[$locale]['name'] ?? $locale, $count];
+        }
+
+        return $top;
+    }
+
+    private function dimensionFilter(string $name, array $values, bool $negate = false): array
+    {
+        $filter = ['filter' => ['fieldName' => $name, 'inListFilter' => ['values' => $values]]];
+
+        return $negate ? ['notExpression' => $filter] : $filter;
+    }
+
+    private function campaigns(string $property, array $range, array $report): array
+    {
+        $campaigns = [];
+        foreach ($report['rows'] ?? [] as $row) {
+            $label = $row['dimensionValues'][0]['value'] ?? '';
+            if ($label !== '') {
+                $campaigns[$label] = [
+                    'name' => $label,
+                    'sessions' => (int) ($row['metricValues'][0]['value'] ?? 0),
+                    'revenue' => (float) ($row['metricValues'][1]['value'] ?? 0),
+                ];
+            }
+        }
+
+        if ($campaigns === []) {
+            return ['campaigns' => [], 'ad_cost' => false];
+        }
+
+        $hasCost = false;
+        foreach (array_chunk(array_map('strval', array_keys($campaigns)), 100) as $names) {
+            $events = $this->request($property, 'runReport', [
+                'dateRanges' => [$range],
+                'dimensions' => $this->named(['sessionCampaignName', 'eventName']),
+                'metrics' => $this->named(['keyEvents']),
+                'dimensionFilter' => ['andGroup' => ['expressions' => [
+                    $this->dimensionFilter('sessionCampaignName', $names),
+                    $this->dimensionFilter('eventName', ['sign_up', 'purchase']),
+                ]]],
+                'limit' => '200',
+            ]);
+            foreach ($names as $name) {
+                $campaigns[$name]['sign_up'] = $campaigns[$name]['purchase'] = $events === [] ? null : 0;
+            }
+            foreach ($events['rows'] ?? [] as $row) {
+                [$name, $event] = array_column($row['dimensionValues'], 'value');
+                if (isset($campaigns[$name]) && in_array($event, ['sign_up', 'purchase'], true)) {
+                    $campaigns[$name][$event] = (int) ($row['metricValues'][0]['value'] ?? 0);
+                }
+            }
+
+            $costs = $this->request($property, 'runReport', [
+                'dateRanges' => [$range],
+                'dimensions' => $this->named(['sessionGoogleAdsCampaignName']),
+                'metrics' => $this->named(['advertiserAdCost']),
+                'dimensionFilter' => $this->dimensionFilter('sessionGoogleAdsCampaignName', $names),
+                'currencyCode' => 'USD',
+                'limit' => '100',
+            ]);
+            foreach ($costs['rows'] ?? [] as $row) {
+                $name = $row['dimensionValues'][0]['value'] ?? '';
+                if (isset($campaigns[$name])) {
+                    $campaigns[$name]['cost'] = (float) $row['metricValues'][0]['value'];
+                    $hasCost = true;
                 }
             }
         }
 
-        return $result;
+        return ['campaigns' => array_values($campaigns), 'ad_cost' => $hasCost];
+    }
+
+    private function funnel(string $property, array $range): array
+    {
+        $stepEvents = ['visitors' => 'session_start', 'create' => 'page_view', 'sign_up' => 'sign_up', 'purchase' => 'purchase'];
+        $steps = [];
+        foreach ($stepEvents as $step => $event) {
+            $filter = ['funnelEventFilter' => ['eventName' => $event]];
+            if ($step === 'create') {
+                $filter['funnelEventFilter']['funnelParameterFilterExpression'] = ['funnelParameterFilter' => [
+                    'eventParameterName' => 'page_location',
+                    'stringFilter' => ['matchType' => 'FULL_REGEXP', 'value' => '^https?://[^/]+/(?:[a-z]{2}/)?create/?(?:[?#].*)?$'],
+                ]];
+            }
+            $steps[] = ['name' => $step, 'filterExpression' => $filter];
+        }
+
+        $report = $this->request($property, 'runFunnelReport', [
+            'dateRanges' => [$range], 'funnel' => ['steps' => $steps],
+        ], 'v1alpha');
+        $counts = array_fill_keys(array_keys($stepEvents), 0);
+        foreach ($report['funnelTable']['rows'] ?? [] as $row) {
+            $step = preg_replace('/^\d+\.\s*/', '', $row['dimensionValues'][0]['value'] ?? '');
+            if (array_key_exists($step, $counts)) {
+                $counts[$step] = (int) ($row['metricValues'][0]['value'] ?? 0);
+            }
+        }
+
+        return $counts['visitors'] > 0 ? $counts : [];
     }
 }

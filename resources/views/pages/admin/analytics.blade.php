@@ -24,8 +24,30 @@
 .analytics-page .sh-table { width: 100%; min-width: 440px; border-collapse: collapse; }
 .analytics-page .sh-table th, .analytics-page .sh-table td { padding: .875rem 1rem; text-align: right; white-space: nowrap; line-height: 1.5; font-variant-numeric: tabular-nums; }
 .analytics-page .sh-table th:first-child { text-align: left; }
+.ga-grid, .ga-split, .ga-overview { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+.ga-card-wide { grid-column: 1 / -1; }
+.ga-grid .sh-card { min-width: 0; }
+.ga-grid h3 { margin: 0; font-size: 1rem; }
+.ga-grid h4 { margin: 0 0 .5rem; }
+.ga-muted { color: var(--sh-text-muted); }
+.ga-overview, .ga-devices, .ga-grid dd { margin: 0; }
+.ga-devices div { display: grid; grid-template-columns: 1fr auto; gap: .25rem .5rem; }
+.ga-devices meter { grid-column: 1 / -1; width: 100%; margin: 0 0 .5rem; accent-color: var(--sh-orange); }
+.analytics-page .ga-ranking { margin: 0; }
+.ga-ranking li span { display: inline-block; max-width: 75%; }
+.ga-ranking strong { float: right; font-variant-numeric: tabular-nums; }
+.analytics-page .ga-bars { list-style: none; display: flex; gap: .35rem; margin: 0; padding: 0 0 .5rem; overflow-x: auto; }
+.analytics-page .ga-bars li { position: relative; display: grid; grid-template-rows: 8rem auto; flex: 1 0 2rem; text-align: center; margin: 0; padding: 0; }
+.analytics-page .ga-bars-dense li { flex-basis: 1.15rem; }
+.ga-bar { height: var(--ga-height); width: 72%; align-self: end; justify-self: center; background: var(--sh-orange); border-radius: .25rem .25rem 0 0; }
+.ga-sr-only { position: absolute; inset: 0 auto auto 0; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+.analytics-page .ga-campaign-table { min-width: 42rem; }
+.analytics-page .ga-journey { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); list-style: none; padding: 0; margin: 0; gap: .75rem; }
+.analytics-page .ga-journey li { display: grid; gap: .25rem; margin: 0; padding: .75rem; border: 1px solid var(--sh-border); border-radius: .5rem; }
 @media (max-width: 640px) {
     .analytics-content { padding: 1rem; }
+    .ga-grid, .ga-split { grid-template-columns: minmax(0, 1fr); }
+    .analytics-page .ga-bars-dense li { flex-basis: 1.65rem; }
     .analytics-page { padding-inline: 0; }
     .analytics-page .sh-card__body, .analytics-page .sh-card__header { padding: 1rem; }
 }
@@ -41,11 +63,6 @@
     <p>{{ __('admin_analytics.database_period', ['days' => $days, 'end' => $totalsEnd]) }}</p>
     @php
         $cards = [];
-        if ($analytics !== null) {
-            foreach (['visitors', 'sessions'] as $metric) {
-                $cards[__('admin_analytics.'.$metric)] = [$analytics['current'][$metric], $analytics['previous'][$metric]];
-            }
-        }
         foreach (['accounts', 'successful_songs', 'failed_songs', 'success_rate', 'purchases', 'amount', 'credits'] as $metric) {
             $cards[__('admin_analytics.'.$metric)] = [$totals['current'][$metric], $totals['previous'][$metric]];
         }
@@ -56,26 +73,7 @@
     @endforeach
     </div>
     <p>{{ __('admin_analytics.summary_note') }}</p>
-    @if($analytics === null)
-        <div class="sh-card"><div class="sh-card__body" role="status">{{ __('admin_analytics.collecting') }}</div></div>
-    @else
-        <section class="sh-card sh-section">
-            <div class="sh-card__header">{{ __('admin_analytics.google') }}</div>
-            <div class="sh-card__body">
-                <p>{{ __('admin_analytics.google_period', ['days' => $days]) }}</p>
-                @foreach (['countries', 'sources', 'landing_pages'] as $report)
-                    <h3>{{ __('admin_analytics.'.$report) }}</h3>
-                    <ol>
-                        @forelse ($analytics[$report] as [$label, $sessions])
-                            <li>{{ $label }} · {{ number_format($sessions) }}</li>
-                        @empty
-                            <li>{{ __('admin_analytics.collecting') }}</li>
-                        @endforelse
-                    </ol>
-                @endforeach
-            </div>
-        </section>
-    @endif
+    @include('pages.admin.partials.google-analytics')
     <section class="sh-card sh-section">
         <div class="sh-card__header">{{ __('admin_analytics.ads_results') }}</div>
         <div class="sh-card__body">
