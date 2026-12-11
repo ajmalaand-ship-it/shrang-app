@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Payments\PricingCheckoutController;
 use App\Models\User;
 use App\Services\EmailVerificationPolicy;
 use Illuminate\Http\RedirectResponse;
@@ -40,8 +41,12 @@ class LoginController extends Controller
         ], $request->boolean('remember'))) {
             $request->session()->regenerate();
             if (! app(EmailVerificationPolicy::class)->maySignIn($request->user())) {
+                $selection = $request->session()->get(PricingCheckoutController::SESSION_KEY);
                 Auth::logout();
                 $request->session()->invalidate();
+                if ($selection) {
+                    $request->session()->put(PricingCheckoutController::SESSION_KEY, $selection);
+                }
                 $request->session()->regenerateToken();
 
                 return back()->withErrors([
@@ -56,6 +61,12 @@ class LoginController extends Controller
             }
             \App\Services\InterfaceLinks::rememberAfterSignIn($request);
             RateLimiter::clear($throttleKey);
+
+            if ($request->session()->has(PricingCheckoutController::SESSION_KEY)) {
+                $request->session()->forget('url.intended');
+
+                return redirect()->route('pricing.resume');
+            }
 
             return redirect()->intended(route('create'));
         }

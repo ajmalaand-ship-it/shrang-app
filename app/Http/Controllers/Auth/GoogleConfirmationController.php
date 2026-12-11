@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Payments\PricingCheckoutController;
 use App\Services\GoogleAccountConfirmation;
 use App\Services\SignupBonusService;
 use Illuminate\Http\Request;
@@ -33,7 +34,7 @@ class GoogleConfirmationController extends Controller
                 $message .= ' '.$bonus->message($status);
             }
 
-            return redirect()->route('create')->with('success', $message);
+            return redirect()->to(PricingCheckoutController::afterAuth($request, route('create')))->with('success', $message);
         } catch (\Throwable $e) {
             return $this->restart();
         }

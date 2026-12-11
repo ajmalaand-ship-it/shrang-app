@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Payments\PricingCheckoutController;
 use App\Mail\WelcomeMail;
 use App\Models\User;
 use App\Services\EmailVerificationPolicy;
@@ -77,6 +78,6 @@ class RegisterController extends Controller
                 app(SignupBonusService::class)->message('pending'));
         }
 
-        return redirect()->route('create')->with('success', app(SignupBonusService::class)->message('pending'));
+        return redirect()->to(PricingCheckoutController::afterAuth($request, route('create')))->with('success', app(SignupBonusService::class)->message('pending'));
     }
 }

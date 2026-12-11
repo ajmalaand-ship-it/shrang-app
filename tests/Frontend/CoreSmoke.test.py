@@ -757,6 +757,73 @@ with sync_playwright() as p:
             expect(page.locator('h1')).to_have_text('Checkout start')
             expect(page.locator('p')).to_contain_text('No payment taken')
         item('checkout start (fake Stripe; no charge)',checkout)
+
+        def pricing_checkout(prefix):
+            visit(prefix or '/')
+            page.locator('.home-pricing__pkg').first.click()
+            page.wait_for_url(args.origin + prefix + '/pricing')
+            path = args.origin + prefix + '/pricing'
+            expect(page.locator('.sh-nav__credits-pill')).to_have_attribute('href', path)
+            form = page.locator('form[action$="/credits/buy"]').first
+            expect(form.locator('button')).to_be_visible()
+            expect(page.locator('.credits-package a[href*="/credits/gift/pack/"]').first).to_be_visible()
+            evidence = Path(os.environ['SHRANG_CORE_SMOKE_LOG']).parent
+            page.screenshot(path=str(evidence / f'pricing-member-{prefix[1:] or "en"}-{width}.png'), full_page=True)
+            form.locator('button').click()
+            page.wait_for_url('**/__smoke/checkout')
+            expect(page.locator('h1')).to_have_text('Checkout start')
+            visit(prefix + '/pricing')
+            expect(page.locator('.sh-nav__credits-pill')).to_be_visible()
+            visit('/account')
+
+        def pricing_signup(prefix):
+            guest_context = browser.new_context(viewport={'width':width,'height':1000})
+            guest_context.route('**/*', outbound)
+            try:
+                guest = guest_context.new_page()
+                guest.set_default_timeout(8000)
+                guest.goto(args.origin + prefix + '/pricing')
+                select_pack = guest.locator('form[action*="/pricing/start/"]').nth(1)
+                evidence = Path(os.environ['SHRANG_CORE_SMOKE_LOG']).parent
+                guest.screenshot(path=str(evidence / f'pricing-guest-{prefix[1:] or "en"}-{width}.png'), full_page=True)
+                package = select_pack.get_attribute('action').rsplit('/', 1)[1]
+                select_pack.locator('button').click()
+                guest.wait_for_url(args.origin + prefix + '/register')
+                email = f'pricing-{prefix[1:] or "en"}-{width}@example.test'
+                guest.locator('#name').fill('Pricing Smoke')
+                guest.locator('#email').fill(email)
+                guest.locator('#password').fill('Smoke-password-2026')
+                guest.locator('#password_confirmation').fill('Smoke-password-2026')
+                guest.locator('form button[type=submit]').evaluate("""button => {
+                    const token = document.createElement('input');
+                    token.type = 'hidden';
+                    token.name = 'cf-turnstile-response';
+                    token.value = 'smoke-signup';
+                    button.form.append(token);
+                }""")
+                with guest.expect_request(lambda request: request.method == 'POST' and request.url.endswith('/credits/buy')) as payment:
+                    guest.locator('form button[type=submit]').click()
+                    guest.wait_for_url(re.compile(r'/(email/verify|pricing/resume|__smoke/checkout)$'), wait_until='commit')
+                    if urlsplit(guest.url).path == '/email/verify':
+                        guest.goto(f'{args.origin}/__smoke/verify-signup?email={email}', wait_until='commit')
+                assert f'package_id={package}' in (payment.value.post_data or '')
+                guest.wait_for_url('**/__smoke/checkout')
+                expect(guest.locator('h1')).to_have_text('Checkout start')
+                guest.goto(args.origin + prefix + '/pricing')
+                expect(guest.locator('.sh-nav__credits-pill')).to_be_visible()
+                guest.goto(args.origin + '/pricing/resume')
+                guest.wait_for_url('**/pricing')
+                expect(guest.locator('.sh-nav__credits-pill')).to_be_visible()
+            finally:
+                guest_context.close()
+
+        visit('/__smoke/pricing-locales/1')
+        for locale_prefix in ['', '/ar', '/ps']:
+            visit('/__smoke/pricing-verification/' + ('1' if locale_prefix else '0'))
+            item(f'{locale_prefix}/pricing member purchase and session (fake Stripe)', lambda: pricing_checkout(locale_prefix))
+            item(f'{locale_prefix}/pricing signup resumes the selected pack (fake Stripe)', lambda: pricing_signup(locale_prefix))
+        visit('/__smoke/pricing-verification/0')
+        visit('/__smoke/pricing-locales/0')
         def account():
             visit('/account')
             form=page.locator('form[action$="/account/profile"]')

@@ -29,7 +29,7 @@
                             ? $balance
                             : app(\App\Services\CreditService::class)->spendableBalance(auth()->user()));
                 @endphp
-                <a href="{{ route('credits') }}" class="sh-nav__credits-pill">
+                <a href="{{ \App\Services\InterfaceLinks::route('pricing') }}" class="sh-nav__credits-pill">
                     <span class="sh-nav__credits-label">{{ __('ui.nav.credits') }}{{ \App\Services\InterfaceFormat::labelColon() }}</span>
                     <strong><bdi>{{ \App\Services\InterfaceFormat::number($headerCreditBalance) }}</bdi></strong>
                 </a>

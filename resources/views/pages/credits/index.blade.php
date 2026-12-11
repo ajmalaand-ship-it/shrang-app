@@ -70,13 +70,7 @@
                 <div class="sh-text-muted" style="font-size:0.8rem;margin-bottom:1.25rem;">
                     @include('partials.package-song-count',['packageCredits'=>$package->credits])
                 </div>
-                <form method="POST" action="{{ route('credits.buy') }}">
-                    @csrf
-                    <input type="hidden" name="package_id" value="{{ $package->id }}">
-                    <button type="submit" class="sh-btn sh-btn--primary sh-btn--full">
-                        {{ __('ui.credits.buy_package', ['name' => $package->displayName()]) }}
-                    </button>
-                </form>
+                @include('partials.buy-credit-package')
                 @include('partials.gift-price-link')
             </div>
         </div>

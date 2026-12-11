@@ -31,7 +31,14 @@
 <div class="credits-package__credits">@if(app()->isLocale('ar')){{ \App\Services\ArabicCount::phrase('points', $package->credits) }}@else{{ \App\Services\InterfaceFormat::number($package->credits) }}<span class="sh-text-muted" style="font-size:1rem;font-weight:400;">{{ \App\Services\InterfaceFormat::countSeparator() }}{{ __('ui.home.credits_word') }}</span>@endif</div>
 <div class="credits-package__price">{{ \App\Services\InterfaceFormat::price($package->price_cents, $package->currency) }}</div>
 @include('partials.package-song-count',['packageCredits'=>$package->credits])
-<a href="{{ \App\Services\InterfaceLinks::route('register') }}" class="sh-btn sh-btn--primary sh-btn--full">{{ __('pages.pricing.get_started') }}</a>
+@auth
+    @include('partials.buy-credit-package')
+@else
+    <form method="POST" action="{{ \App\Services\InterfaceLinks::route('pricing.start', $package) }}">
+        @csrf
+        <button type="submit" class="sh-btn sh-btn--primary sh-btn--full">{{ __('pages.pricing.get_started') }}</button>
+    </form>
+@endauth
 @include('partials.gift-price-link')
 </div></div>
 @endforeach

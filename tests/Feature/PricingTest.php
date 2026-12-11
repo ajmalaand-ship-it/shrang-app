@@ -87,6 +87,41 @@ class PricingTest extends TestCase
         return GenerationJob::findOrFail(basename($response->headers->get('Location')));
     }
 
+    public function test_pricing_uses_the_localized_checkout_action_for_all_members(): void
+    {
+        $package = CreditPackage::create([
+            'name' => 'Starter', 'credits' => 50, 'price_cents' => 500, 'currency' => 'USD', 'is_active' => true,
+        ]);
+        $member = $this->owner();
+        $this->actingAs($member);
+        foreach (array_keys(config('interface.locales')) as $locale) {
+            if ($locale !== 'en') {
+                app(\App\Services\LanguageService::class)->setInterfaceEnabled($locale, true);
+            }
+            $pricing = \App\Services\InterfaceLinks::route('pricing', locale: $locale);
+            $this->get($pricing)->assertOk()
+                ->assertSee('action="'.route('credits.buy').'"', false)
+                ->assertSee(__('ui.credits.buy_package', ['name' => $package->displayName()], $locale))
+                ->assertSee('href="'.$pricing.'" class="sh-nav__credits-pill"', false)
+                ->assertDontSee('/pricing/start/');
+            $this->assertAuthenticatedAs($member);
+        }
+    }
+
+    public function test_existing_account_can_log_in_and_resume_the_guest_pack(): void
+    {
+        $package = CreditPackage::create([
+            'name' => 'Starter', 'credits' => 50, 'price_cents' => 500, 'currency' => 'USD', 'is_active' => true,
+        ]);
+        $member = $this->owner();
+        $this->post(route('pricing.start', $package))->assertRedirect(route('register'));
+        $this->get(route('login'))->assertOk();
+        $this->post(route('login.store'), ['email' => $member->email, 'password' => 'password'])
+            ->assertRedirect(route('pricing.resume'));
+        $this->get(route('pricing.resume'))->assertOk()->assertSee($package->id);
+        $this->assertAuthenticatedAs($member);
+    }
+
     public function test_checkout_notes_follow_geolite_country_in_every_interface_language(): void
     {
         $this->app->instance(\App\Services\GeoLiteCountry::class, $this->fakeCheckoutCountry());

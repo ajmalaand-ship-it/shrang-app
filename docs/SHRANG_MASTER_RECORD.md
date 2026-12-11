@@ -2,11 +2,17 @@
 
 **Purpose:** The current factual record of Shrang development and operation.
 
-**Last updated:** 2026-12-11 UTC (Gift Shrang credits production activation).
+**Last updated:** 2026-12-11 UTC (Pricing checkout recovery).
 
 **Verified baseline before Step 13:** `0283a51d679d7e265688ddc0e80cd33295e08ee6`. The Step 13 completion commit contains the changes reviewed below.
 
 **Verified baseline before the Urdu save point:** `ea4e67525ea88a231610eeb3216fc471d667f08d` (complete Pashto save point).
+
+## 2026-12-11 UTC — Pricing checkout recovery
+
+Ajmal reported that Pricing sent signed-in buyers to registration. Every pack used the same unconditional registration link and carried no pack selection. Pricing now uses the existing Credits purchase form for signed-in members and keeps the gift link. Guest pack selection stays in the session through sign-up, password or Google sign-in and any required verification, then submits the selected pack to the existing checkout route. The homepage pack cards and header credits chip link to Pricing in the current interface language. The actions reuse existing copy in all 12 languages.
+
+The Gate 2 fix was built in the detached private worktree `/home/shrang/worktrees/pricing-recovery-20261211` from main `dd6a3b4`. The isolated suite passed 1,302 tests and 19,777 assertions with zero failures. Core smoke passed 92 checks. Chromium verified member and guest checkout with the selected pack and authenticated session at 390 and 1440 px on `/pricing`, `/ar/pricing` and `/ps/pricing`. The checks used fake Stripe transport. Hosted Stripe TEST checkout remains unverified. No paid API calls, production data writes, migrations, push or Product Gate closure. The PASS list, screenshots and diff review are retained in `/home/shrang/worktree-evidence/pricing-recovery-20261211`.
 
 ## 2026-12-11 UTC — Gift Shrang credits production activation
 

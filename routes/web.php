@@ -71,6 +71,7 @@ Route::get('/s/{share_token}', [PlayerController::class, 'share'])->name('player
 
 $interfaceRoutes = static function (): void {
     Route::get('/', [HomeController::class, 'index'])->name('home');
+    Route::post('/pricing/start/{package}', [\App\Http\Controllers\Payments\PricingCheckoutController::class, 'start'])->whereUuid('package')->name('pricing.start');
     Route::get('/about', fn () => view('pages.static.about'))->name('about');
     Route::get('/pricing', fn () => response()->view('pages.static.pricing')->header('Cache-Control', 'private, no-store'))->name('pricing');
     Route::get('/help', [\App\Http\Controllers\HelpController::class, 'index'])->name('help.index');
@@ -166,6 +167,7 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/credits/gift/pack/{package}', [\App\Http\Controllers\Payments\GiftController::class, 'create'])->name('gifts.create');
     Route::post('/credits/gift/pack/{package}', [\App\Http\Controllers\Payments\GiftController::class, 'store'])->name('gifts.store');
     Route::get('/credits/gift/{gift}', [\App\Http\Controllers\Payments\GiftController::class, 'show'])->name('gifts.show');
+    Route::get('/pricing/resume', [\App\Http\Controllers\Payments\PricingCheckoutController::class, 'resume'])->name('pricing.resume');
     Route::get('/credits', [CheckoutController::class, 'index'])->name('credits');
     Route::post('/credits/checkout', [CheckoutController::class, 'createIntent'])->name('credits.checkout');
     Route::post('/credits/buy', [CheckoutController::class, 'checkout'])->name('credits.buy');

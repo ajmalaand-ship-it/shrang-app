@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Payments\PricingCheckoutController;
 use App\Models\SocialIdentity;
 use App\Models\User;
 use App\Services\EmailVerificationPolicy;
@@ -87,6 +88,6 @@ class GoogleController extends Controller
         $request->session()->regenerate();
         \App\Services\InterfaceLinks::rememberAfterSignIn($request);
 
-        return redirect()->route('create')->with('success', app(SignupBonusService::class)->message($user->fresh()->signup_bonus_status));
+        return redirect()->to(PricingCheckoutController::afterAuth($request, route('create')))->with('success', app(SignupBonusService::class)->message($user->fresh()->signup_bonus_status));
     }
 }

@@ -56,7 +56,8 @@ class CoreSmokeTest extends TestCase
     {
         $user = User::factory()->create(['email' => 'core-smoke@example.test', 'password' => 'Smoke-password-2026', 'name' => 'Core Smoke', 'is_active' => true, 'credit_balance' => 10000]);
         $admin = User::factory()->create(['email' => 'core-admin@example.test', 'password' => 'Smoke-password-2026', 'is_active' => true, 'role' => 'admin']);
-        CreditPackage::query()->create(['name' => 'Smoke package', 'credits' => 100, 'price_cents' => 500, 'currency' => 'USD', 'is_active' => true]);
+        CreditPackage::query()->create(['name' => 'Smoke package', 'credits' => 100, 'price_cents' => 500, 'currency' => 'USD', 'is_active' => true, 'sort_order' => 1]);
+        $secondPackage = CreditPackage::query()->create(['name' => 'Smoke second package', 'credits' => 200, 'price_cents' => 900, 'currency' => 'USD', 'is_active' => true, 'sort_order' => 2]);
         $server = new CoreSmokeServer($this->app, $user, $admin);
         $server->installFakes();
         $this->beforeApplicationDestroyed(fn () => $server->restoreTransport());
@@ -89,6 +90,38 @@ class CoreSmokeTest extends TestCase
 
             return response('OK');
         })->whereIn('enabled', ['0', '1']);
+        \Illuminate\Support\Facades\Route::get('/__smoke/pricing-locales/{enabled}', function (string $enabled) use ($admin) {
+            foreach (['ar', 'ps'] as $locale) {
+                app(\App\Services\LanguageService::class)->setInterfaceEnabled($locale, $enabled === '1', $admin->id);
+            }
+
+            return response('OK');
+        })->whereIn('enabled', ['0', '1']);
+        $this->instance(\App\Services\TurnstileVerifier::class, new class extends \App\Services\TurnstileVerifier
+        {
+            public function passes(mixed $token, ?string $ip, ?string $action = null): bool
+            {
+                return $token === 'smoke-signup';
+            }
+        });
+        // The loopback browser shares one IP across all six independent signups.
+        \Illuminate\Support\Facades\RateLimiter::for('registration', fn () => \Illuminate\Cache\RateLimiting\Limit::perMinute(10));
+        \Illuminate\Support\Facades\Route::get('/__smoke/pricing-verification/{enabled}', function (string $enabled) {
+            $key = \App\Services\EmailVerificationPolicy::MASTER;
+            DB::table('admin_settings')->updateOrInsert(['key' => $key], ['value' => $enabled, 'cast' => 'bool', 'label' => 'Smoke verification']);
+            app(\App\Services\AdminSettingsService::class)->flush($key);
+
+            return response('OK');
+        })->whereIn('enabled', ['0', '1']);
+        // Signed local link for the existing verification step. No external mail transport.
+        \Illuminate\Support\Facades\Route::get('/__smoke/verify-signup', function () {
+            $user = User::where('email', request()->query('email'))->firstOrFail();
+
+            return redirect()->to(\Illuminate\Support\Facades\URL::temporarySignedRoute('verification.verify', now()->addMinutes(5), [
+                'id' => $user->id,
+                'hash' => sha1($user->getEmailForVerification()),
+            ]));
+        });
         $result = $server->run();
         file_put_contents((getenv('SHRANG_CORE_SMOKE_LOG') ?: sys_get_temp_dir().'/shrang-core-browser.log').'.jobs.json', GenerationJob::get(['job_class', 'status', 'progress_stage', 'error_message'])->toJson());
         $this->assertSame(0, $result, 'Core browser smoke failed; see itemized PASS/FAIL output.');
@@ -101,8 +134,9 @@ class CoreSmokeTest extends TestCase
         $this->assertSame(24,(int)CreditTransaction::where('reason','song_generation')->sum('amount'));
         $this->assertSame(12,(int)CreditTransaction::where('reason','cover_generation')->sum('amount'));
         $this->assertSame(48,(int)CreditTransaction::where('type','debit')->sum('amount'));
-        $this->assertSame(2, PaymentOrder::where('status', 'pending')->count());
-        $this->assertSame(0, CreditTransaction::where('type', 'credit')->count());
+        $this->assertSame(14, PaymentOrder::where('status', 'pending')->count());
+        $this->assertSame(6, PaymentOrder::where('credit_package_id', $secondPackage->id)->count());
+        $this->assertSame(0, CreditTransaction::where('type', 'credit')->where('reason', '!=', 'signup_bonus')->count());
         $this->assertSame(0, PaymentOrder::where('status', 'paid')->count());
         Http::assertNothingSent();
         echo "PASS PHP: real worker output/billing paths with fake providers; no paid orders or external HTTP\n";

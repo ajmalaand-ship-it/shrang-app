@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Payments\PricingCheckoutController;
 use App\Models\User;
 use App\Services\AccountWriteGuard;
 use App\Services\SignupBonusService;
@@ -18,7 +19,7 @@ class EmailVerificationController extends Controller
     public function notice(Request $request): View|RedirectResponse
     {
         if ($request->user()->hasVerifiedEmail()) {
-            return redirect()->route('create')->with('info', __('ui.verification_notices.already_verified'));
+            return redirect()->to(PricingCheckoutController::afterAuth($request, route('create')))->with('info', __('ui.verification_notices.already_verified'));
         }
 
         return view('auth.verify-email');
@@ -63,7 +64,7 @@ class EmailVerificationController extends Controller
         app(\App\Services\CreditGifts::class)->claim($user->fresh());
 
         if ((string) $authenticatedUserId === (string) $user->getAuthIdentifier()) {
-            return redirect()->route('dashboard')->with(
+            return redirect()->to(PricingCheckoutController::afterAuth($request, route('dashboard')))->with(
                 'success',
                 $user->signup_bonus_status === 'legacy' ? __('ui.verification_links.account_verified') : $message
             );

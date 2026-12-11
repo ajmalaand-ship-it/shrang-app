@@ -115,6 +115,19 @@ final class GoogleOwnerFlowTest extends TestCase
         Http::assertNothingSent();
     }
 
+    public function test_google_signin_retains_a_pricing_pack(): void
+    {
+        $package = \App\Models\CreditPackage::create([
+            'name' => 'Starter', 'credits' => 30, 'price_cents' => 500, 'currency' => 'USD', 'is_active' => true,
+        ]);
+        $this->post(route('pricing.start', $package))->assertRedirect(route('register'));
+        $this->googleLogin()->assertRedirect(route('pricing.resume'));
+        $this->assertAuthenticated();
+        $this->get(route('pricing.resume'))->assertOk()->assertSee(route('credits.buy'))->assertSee($package->id);
+        $this->get(route('pricing.resume'))->assertRedirect(route('pricing'));
+        Http::assertNothingSent();
+    }
+
     public function test_existing_email_requires_original_code_before_link_or_authentication(): void
     {
         $existing = User::factory()->create(['email' => $this->claims['email'], 'credit_balance' => 28, 'is_active' => true]);
