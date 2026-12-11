@@ -2,11 +2,17 @@
 
 **Purpose:** The current factual record of Shrang development and operation.
 
-**Last updated:** 2026-12-11 UTC (Harakat provider failover).
+**Last updated:** 2026-12-11 UTC (OpenAI marking restored).
 
 **Verified baseline before Step 13:** `0283a51d679d7e265688ddc0e80cd33295e08ee6`. The Step 13 completion commit contains the changes reviewed below.
 
 **Verified baseline before the Urdu save point:** `ea4e67525ea88a231610eeb3216fc471d667f08d` (complete Pashto save point).
+
+## 2026-12-11 UTC — OpenAI marking restored
+
+Ajmal confirmed renewed OpenAI credit. This Gate 7 follow-up to 23bc7ad restores OpenAI GPT-6.2 Astra as main and Gemini 3.1 Pro Preview as backup for Pashto and Dari. Both Admin lists include every keyed provider, including Claude Fable 5.2. The 15-minute pause affects calls only. The separate OpenAI enable flag was removed.
+
+The private detached Gate 7 worktree harakat-openai-23bc started at 23bc7ad for this fix. All 1,314 isolated tests passed with 20,056 assertions. Core smoke passed 92 checks. Evidence is in /home/shrang/worktree-evidence/harakat-openai-23bc. Pashto prompt fixtures are unchanged. Both settings were saved and verified. The OpenAI pause was cleared. One paid Dari marking call passed in 4.238 seconds without repair. Both workers restarted gracefully and returned active on new PIDs 660263 and 660253.
 
 ## 2026-12-11 UTC — Harakat provider failover
 

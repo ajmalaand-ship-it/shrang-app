@@ -15,7 +15,8 @@ final class HarakatProvidersTest extends TestCase
     {
         parent::setUp();
         config(['cache.default' => 'array', 'ai.gemini.api_key' => 'fake', 'ai.pashto.claude_key' => 'fake',
-            'ai.pashto.openai_key' => 'fake', 'ai.pashto.openai_enabled' => false]);
+            'ai.pashto.openai_key' => 'fake']);
+        config(['ai.pashto.providers' => ['main' => 'gemini', 'backup' => 'claude']]);
         Http::preventStrayRequests();
     }
 
@@ -32,9 +33,10 @@ final class HarakatProvidersTest extends TestCase
         ]);
 
         self::assertSame(['main' => 'gemini', 'backup' => 'claude'], HarakatProviders::order([]));
-        self::assertArrayNotHasKey('openai', HarakatProviders::options());
+        self::assertArrayHasKey('openai', HarakatProviders::options());
         $first = app(Harakat::class)->apply("باغ نو\n\nباغ نو\nباغ نو\nباغ نو", [], language: 'fa_af');
         self::assertSame('provider_quota_exhausted', $first['chunks'][0]['attempts'][0]['code']);
+        self::assertArrayHasKey('gemini', HarakatProviders::options());
 
         $second = app(Harakat::class)->apply('باغ نو', []);
         self::assertSame(['claude'], array_column($second['chunks'][0]['attempts'], 'provider'));

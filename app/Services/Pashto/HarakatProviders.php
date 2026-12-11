@@ -6,7 +6,7 @@ final class HarakatProviders
 {
     public static function defaults(): array
     {
-        return config('ai.pashto.providers', ['main' => 'gemini', 'backup' => 'claude']);
+        return config('ai.pashto.providers', ['main' => 'openai', 'backup' => 'gemini']);
     }
 
     public static function options(): array
@@ -23,7 +23,7 @@ final class HarakatProviders
         $key = match ($provider) {
             'gemini' => config('ai.gemini.api_key'),
             'claude' => config('ai.pashto.claude_key'),
-            'openai' => config('ai.pashto.openai_enabled', false) ? config('ai.pashto.openai_key') : null,
+            'openai' => config('ai.pashto.openai_key'),
             default => null,
         };
 
