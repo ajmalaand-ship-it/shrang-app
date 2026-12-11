@@ -56,6 +56,7 @@
 
     {{-- Packages --}}
     <h2 class="sh-heading--sm" style="margin-bottom:1rem;">{{ __('ui.credits.buy_heading') }}</h2>
+    @include('partials.checkout-payment-notes')
     <div class="credits-packages" style="margin-bottom:2rem;">
         @foreach($packages as $package)
         <div class="sh-card credits-package">

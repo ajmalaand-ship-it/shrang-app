@@ -12,6 +12,8 @@ class PaymentOrder extends Model
 
     use HasUuids;
 
+    public const CHECKOUT_CONTEXT_KEY = 'checkout_context';
+
     public const CHECKOUT_OUTCOME_KEY = 'checkout_outcome';
 
     public const CHECKOUT_EXPIRED_UNPAID = 'expired_unpaid';

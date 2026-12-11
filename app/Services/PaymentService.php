@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\CreditPackage;
 use App\Models\PaymentOrder;
 use App\Models\User;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Stripe\Checkout\Session;
 use Stripe\PaymentIntent;
@@ -20,11 +21,10 @@ class PaymentService
         Stripe::setApiKey(config('services.stripe.secret'));
     }
 
-    public function createCheckoutSession(User $user, CreditPackage $package): string
+    public function createCheckoutSession(User $user, CreditPackage $package, ?Request $request = null): string
     {
-        $order = $this->createPendingOrder($user, $package);
+        $order = $this->createPendingOrder($user, $package, $request);
         $session = $this->createCheckoutSessionAtProvider([
-            'payment_method_types' => ['card'],
             'line_items' => [[
                 'price_data' => [
                     'currency' => strtolower($package->currency ?? 'usd'),
@@ -50,10 +50,10 @@ class PaymentService
         return $session->url;
     }
 
-    public function createIntent(User $user, CreditPackage $package): array
+    public function createIntent(User $user, CreditPackage $package, ?Request $request = null): array
     {
         try {
-            $order = $this->createPendingOrder($user, $package);
+            $order = $this->createPendingOrder($user, $package, $request);
             $intent = $this->createPaymentIntentAtProvider([
                 'amount' => $package->price_cents,
                 'currency' => strtolower($package->currency ?? 'usd'),
@@ -90,8 +90,15 @@ class PaymentService
         return PaymentIntent::create($parameters);
     }
 
-    private function createPendingOrder(User $user, CreditPackage $package): PaymentOrder
+    private function createPendingOrder(User $user, CreditPackage $package, ?Request $request): PaymentOrder
     {
+        $userAgent = $request?->userAgent();
+        $context = array_filter([
+            'country' => $request ? app(GeoLiteCountry::class)->forRequest($request) : null,
+            'device' => filled($userAgent)
+                ? (preg_match('/Mobile|iPad|iPhone|iPod|Android|Tablet|BlackBerry|Opera Mini/i', $userAgent) ? 'mobile' : 'desktop')
+                : null,
+        ]);
         return PaymentOrder::create([
             'user_id' => $user->id,
             'credit_package_id' => $package->id,
@@ -100,6 +107,7 @@ class PaymentService
             'purchased_credits' => $package->credits,
             'package_name_snapshot' => $package->name,
             'status' => 'pending',
+            ...($context === [] ? [] : ['stripe_response' => [PaymentOrder::CHECKOUT_CONTEXT_KEY => $context]]),
         ]);
     }
 

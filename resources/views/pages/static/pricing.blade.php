@@ -21,6 +21,7 @@
 </div></div>
 
 <h2 class="sh-heading--sm" style="margin-bottom:1rem;">{{ __('pages.pricing.packages') }}</h2>
+    @include('partials.checkout-payment-notes')
 <div class="credits-packages" style="margin-bottom:2rem;">
 @foreach(App\Models\CreditPackage::where('is_active',true)->orderBy('sort_order')->get() as $package)
 <div class="sh-card credits-package">

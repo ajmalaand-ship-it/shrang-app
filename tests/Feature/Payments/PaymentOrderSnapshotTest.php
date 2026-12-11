@@ -82,6 +82,8 @@ final class PaymentOrderSnapshotTest extends TestCase
         self::assertTrue($service->checkoutSawPersistedSnapshot);
         $this->assertSnapshot($order, $package);
         self::assertSame('pi_checkout_snapshot', $order->stripe_payment_intent_id);
+        self::assertArrayNotHasKey('payment_method_types', $service->checkoutParameters);
+        self::assertSame('usd', $service->checkoutParameters['line_items'][0]['price_data']['currency']);
         self::assertSame($order->id, $service->checkoutParameters['metadata']['payment_order_id']);
     }
 

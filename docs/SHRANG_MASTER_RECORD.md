@@ -2,11 +2,19 @@
 
 **Purpose:** The current factual record of Shrang development and operation.
 
-**Last updated:** 2026-12-11 UTC (Language Showcase and homepage reels).
+**Last updated:** 2026-12-11 UTC (Dynamic checkout methods and location notes).
 
 **Verified baseline before Step 13:** `0283a51d679d7e265688ddc0e80cd33295e08ee6`. The Step 13 completion commit contains the changes reviewed below.
 
 **Verified baseline before the Urdu save point:** `ea4e67525ea88a231610eeb3216fc471d667f08d` (complete Pashto save point).
+
+## 2026-12-11 UTC — Dynamic checkout methods and location notes
+
+Ajmal removed the card-only restriction on hosted Stripe Checkout so Stripe can offer eligible payment methods from the account configuration. Existing USD package price snapshots, webhook handling and credit grants are preserved. The Credits and Pricing pages show the payment and currency note in all 12 interface languages. They show a plain Afghanistan note only when the same GeoLite lookup used for measurement consent returns AF, in the visitor's current interface language. Pricing responses are private and cannot be stored by shared caches.
+
+Both existing checkout start routes save the available country code and mobile or desktop classification on the payment order. Admin Payments shows these fields on the order detail page. The order contains no raw IP or user agent, and neither field is passed to Stripe. The existing JSON field allows previous orders to remain readable without a migration.
+
+The Gate 2 build started from main 1a70a6b in the private checkout-methods-20261210 worktree. The isolated suite passed 1,293 tests and 19,478 assertions with zero failures. Core smoke passed 80 checks. The 390 px Pricing comparisons passed in English, Pashto and Arabic with Afghan and non-Afghan IP fixtures. Ajmal approved isolated checkout and webhook verification in place of hosted Stripe verification. A signed non-live webhook granted credits once across repeated deliveries. Hosted wallet availability was not observed. Evidence is in `/home/shrang/worktree-evidence/checkout-methods-20261210`. No Stripe or paid API calls, production database writes, migration, push or Product Gate closure.
 
 ## 2026-12-11 UTC — Language Showcase and homepage reels
 

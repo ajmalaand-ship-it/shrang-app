@@ -6,8 +6,6 @@ use App\Models\PaymentOrder;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Schema;
-use Symfony\Component\Process\Process;
-use Throwable;
 
 final class GoogleMeasurement
 {
@@ -46,7 +44,7 @@ final class GoogleMeasurement
         }
 
         $choice = $request->cookie(self::CONSENT_COOKIE);
-        $country = $this->country($request->ip());
+        $country = app(GeoLiteCountry::class)->forRequest($request);
         $needsChoice = in_array($country, self::CONSENT_COUNTRIES, true);
         $state = [
             'default' => $country !== null && ! $needsChoice ? 'granted' : 'denied',
@@ -56,26 +54,6 @@ final class GoogleMeasurement
         $request->attributes->set(self::CONSENT_COOKIE, $state);
 
         return $state;
-    }
-
-    public function country(?string $ip): ?string
-    {
-        $database = '/usr/share/GeoIP/GeoLite2-Country.mmdb';
-        if (! filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_GLOBAL_RANGE) || ! is_readable($database)) {
-            return null;
-        }
-
-        try {
-            $lookup = new Process(['/usr/bin/mmdblookup', '--file', $database, '--ip', $ip, 'country', 'iso_code']);
-            $lookup->setTimeout(0.5);
-            if ($lookup->run() === 0 && preg_match('/"([A-Z]{2})"\s+<utf8_string>/', $lookup->getOutput(), $match)) {
-                return $match[1];
-            }
-        } catch (Throwable) {
-            // An unknown country keeps measurement off until the visitor opts in.
-        }
-
-        return null;
     }
 
     public function campaign(Request $request): array

@@ -45,7 +45,7 @@ class CheckoutController extends Controller
         if (! $package->is_active) {
             return back()->withErrors(["package" => __('ui.validation_messages.package_not_available')]);
         }
-        $url = $this->paymentService->createCheckoutSession($request->user(), $package);
+        $url = $this->paymentService->createCheckoutSession($request->user(), $package, $request);
         return redirect()->away($url);
     }
     public function createIntent(Request $request): JsonResponse
@@ -57,7 +57,7 @@ class CheckoutController extends Controller
         if (!$package->is_active) {
             return response()->json(["error" => __('ui.validation_messages.package_not_available')], 422);
         }
-        $intent = $this->paymentService->createIntent($request->user(), $package);
+        $intent = $this->paymentService->createIntent($request->user(), $package, $request);
         return response()->json($intent);
     }
 }

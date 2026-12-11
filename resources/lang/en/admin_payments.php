@@ -5,5 +5,9 @@ return [
     'all' => 'All',
     'paid' => 'Paid',
     'pending' => 'Pending',
+    'checkout_country' => 'Checkout country',
+    'checkout_device' => 'Checkout device',
+    'mobile' => 'Mobile',
+    'desktop' => 'Desktop',
     'not_completed' => 'Not completed',
 ];

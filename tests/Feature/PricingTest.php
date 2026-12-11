@@ -87,6 +87,103 @@ class PricingTest extends TestCase
         return GenerationJob::findOrFail(basename($response->headers->get('Location')));
     }
 
+    public function test_checkout_notes_follow_geolite_country_in_every_interface_language(): void
+    {
+        $this->app->instance(\App\Services\GeoLiteCountry::class, $this->fakeCheckoutCountry());
+        $admin = User::factory()->create(['role' => 'admin', 'is_active' => true]);
+        $this->actingAs($admin);
+        foreach (array_keys(config('interface.locales')) as $locale) {
+            if ($locale !== 'en') {
+                $this->patch('/admin/languages/'.$locale, ['enabled' => 1])->assertRedirect();
+            }
+            $url = ($locale === 'en' ? '' : '/'.$locale).'/pricing';
+            $paymentNote = __('checkout.payment_methods', [], $locale);
+            $afghanistanNote = __('checkout.afghanistan', [], $locale);
+
+            $this->withServerVariables(['REMOTE_ADDR' => '202.86.16.1'])->get($url)->assertOk()
+                ->assertHeader('Cache-Control', 'no-store, private')
+                ->assertSee($paymentNote)->assertSee($afghanistanNote);
+            $this->withServerVariables(['REMOTE_ADDR' => '8.8.8.8'])->get($url)->assertOk()
+                ->assertSee($paymentNote)->assertDontSee('checkout-afghanistan-note', false);
+        }
+
+        $member = $this->owner();
+        $member->update(['preferred_language' => 'ps']);
+        $this->actingAs($member)->withServerVariables(['REMOTE_ADDR' => '8.8.8.8'])->get(route('credits'))
+            ->assertOk()->assertSee(__('checkout.payment_methods', [], 'ps'))->assertDontSee('checkout-afghanistan-note', false);
+        $this->withServerVariables(['REMOTE_ADDR' => '202.86.16.1'])->get(route('credits'))
+            ->assertOk()->assertSee(__('checkout.afghanistan', [], 'ps'));
+    }
+
+    public function test_checkout_context_is_local_and_signed_test_payment_grants_once(): void
+    {
+        $this->app->instance(\App\Services\GeoLiteCountry::class, $this->fakeCheckoutCountry());
+        $package = CreditPackage::create(['name' => 'Test checkout', 'price_cents' => 299, 'currency' => 'USD', 'credits' => 50, 'is_active' => true]);
+        $buyer = $this->owner(0);
+        $this->app->instance(\App\Services\PaymentService::class, new class extends \App\Services\PaymentService
+        {
+            protected function createCheckoutSessionAtProvider(array $parameters): object
+            {
+                TestCase::assertArrayNotHasKey('payment_method_types', $parameters);
+                TestCase::assertArrayNotHasKey('checkout_context', $parameters['metadata']);
+
+                return (object) ['id' => 'cs_test_checkout_context', 'payment_intent' => null, 'url' => 'https://checkout.example.test/session'];
+            }
+
+            protected function createPaymentIntentAtProvider(array $parameters): object
+            {
+                return (object) ['id' => 'pi_test_direct_context', 'client_secret' => 'synthetic'];
+            }
+        });
+
+        $this->actingAs($buyer)->withServerVariables(['REMOTE_ADDR' => '202.86.16.1'])
+            ->post(route('credits.buy'), ['package_id' => $package->id], ['User-Agent' => 'Mozilla/5.0 (iPhone) Mobile'])
+            ->assertRedirect('https://checkout.example.test/session');
+        $order = \App\Models\PaymentOrder::where('stripe_payment_intent_id', 'cs_test_checkout_context')->sole();
+        $this->assertSame(['checkout_context' => ['country' => 'AF', 'device' => 'mobile']], $order->stripe_response);
+
+        $this->withServerVariables(['REMOTE_ADDR' => '8.8.8.8'])
+            ->postJson(route('credits.checkout'), ['package_id' => $package->id], ['User-Agent' => 'Mozilla/5.0 (Windows NT 10.0)'])
+            ->assertOk();
+        $direct = \App\Models\PaymentOrder::where('stripe_payment_intent_id', 'pi_test_direct_context')->sole();
+        $this->assertSame(['checkout_context' => ['country' => 'US', 'device' => 'desktop']], $direct->stripe_response);
+
+        config(['services.stripe.webhook_secret' => 'synthetic-checkout-webhook']);
+        foreach (['evt_test_checkout_context', 'evt_test_checkout_context', 'evt_test_checkout_context_second'] as $eventId) {
+            $payload = json_encode([
+                'id' => $eventId, 'type' => 'payment_intent.succeeded', 'livemode' => false,
+                'data' => ['object' => ['id' => 'pi_test_checkout_context', 'payment_details' => ['order_reference' => 'cs_test_checkout_context']]],
+            ], JSON_THROW_ON_ERROR);
+            $timestamp = time();
+            $signature = 't='.$timestamp.',v1='.hash_hmac('sha256', "$timestamp.$payload", config('services.stripe.webhook_secret'));
+            $this->call('POST', '/webhooks/stripe', [], [], [], ['HTTP_STRIPE_SIGNATURE' => $signature, 'CONTENT_TYPE' => 'application/json'], $payload)
+                ->assertOk();
+        }
+        $this->assertSame('paid', $order->fresh()->status);
+        $this->assertSame($order->stripe_response, $order->fresh()->stripe_response);
+        $this->assertSame(50, (int) $buyer->fresh()->credit_balance);
+        $this->assertSame(1, $buyer->creditTransactions()->where('payment_order_id', $order->id)->count());
+
+        $admin = User::factory()->create(['role' => 'admin', 'is_active' => true]);
+        $this->actingAs($admin)->get(route('admin.payments.show', $order))->assertOk()
+            ->assertSeeInOrder(['Checkout country', 'AF', 'Checkout device', 'Mobile']);
+    }
+
+    private function fakeCheckoutCountry(): \App\Services\GeoLiteCountry
+    {
+        return new class extends \App\Services\GeoLiteCountry
+        {
+            public function lookup(?string $ip): ?string
+            {
+                return match ($ip) {
+                    '202.86.16.1' => 'AF',
+                    '8.8.8.8' => 'US',
+                    default => null,
+                };
+            }
+        };
+    }
+
     public function test_create_title_and_credit_history_use_customer_facing_labels(): void
     {
         $user = $this->owner();

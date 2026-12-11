@@ -102,7 +102,7 @@ final class AdminCreditPackageSafetyTest extends TestCase
         $package = $this->package(['credits' => 150, 'price_cents' => 799, 'currency' => 'USD', 'is_active' => true]);
         $service = Mockery::mock(PaymentService::class);
         $service->shouldReceive('createCheckoutSession')->once()
-            ->withArgs(fn (User $buyer, CreditPackage $selected): bool => $buyer->is($user) && $selected->is($package) && $selected->price_cents === 799 && $selected->currency === 'USD')
+            ->withArgs(fn (User $buyer, CreditPackage $selected, \Illuminate\Http\Request $request): bool => $buyer->is($user) && $selected->is($package) && $selected->price_cents === 799 && $selected->currency === 'USD')
             ->andReturn('https://checkout.example.test/session');
         $this->app->instance(PaymentService::class, $service);
         $this->actingAs($user)->post(route('credits.buy'), ['package_id' => $package->id])

@@ -72,7 +72,7 @@ Route::get('/s/{share_token}', [PlayerController::class, 'share'])->name('player
 $interfaceRoutes = static function (): void {
     Route::get('/', [HomeController::class, 'index'])->name('home');
     Route::get('/about', fn () => view('pages.static.about'))->name('about');
-    Route::get('/pricing', fn () => view('pages.static.pricing'))->name('pricing');
+    Route::get('/pricing', fn () => response()->view('pages.static.pricing')->header('Cache-Control', 'private, no-store'))->name('pricing');
     Route::get('/help', [\App\Http\Controllers\HelpController::class, 'index'])->name('help.index');
     Route::prefix('/help/helper')->name('help.helper.')->controller(\App\Http\Controllers\HelpHelperController::class)->group(function () {
         Route::post('/ask', 'ask')->middleware('throttle:60,1')->name('ask');
