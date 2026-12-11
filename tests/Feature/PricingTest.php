@@ -87,23 +87,38 @@ class PricingTest extends TestCase
         return GenerationJob::findOrFail(basename($response->headers->get('Location')));
     }
 
-    public function test_pricing_uses_the_localized_checkout_action_for_all_members(): void
+    public function test_homepage_and_pricing_use_the_localized_checkout_actions(): void
     {
         $package = CreditPackage::create([
             'name' => 'Starter', 'credits' => 50, 'price_cents' => 500, 'currency' => 'USD', 'is_active' => true,
         ]);
-        $member = $this->owner();
-        $this->actingAs($member);
-        foreach (array_keys(config('interface.locales')) as $locale) {
+        $locales = array_keys(config('interface.locales'));
+        foreach ($locales as $locale) {
             if ($locale !== 'en') {
                 app(\App\Services\LanguageService::class)->setInterfaceEnabled($locale, true);
             }
+            $home = \App\Services\InterfaceLinks::route('home', locale: $locale);
+            $start = \App\Services\InterfaceLinks::route('pricing.start', $package, locale: $locale);
+            $this->get($home)->assertOk()
+                ->assertSee('action="'.$start.'"', false)
+                ->assertSee(__('pages.pricing.get_started', [], $locale))
+                ->assertSee('href="'.route('gifts.create', $package).'"', false)
+                ->assertDontSee('action="'.route('credits.buy').'"', false);
+        }
+
+        $member = $this->owner();
+        $this->actingAs($member);
+        foreach ($locales as $locale) {
+            $home = \App\Services\InterfaceLinks::route('home', locale: $locale);
             $pricing = \App\Services\InterfaceLinks::route('pricing', locale: $locale);
-            $this->get($pricing)->assertOk()
-                ->assertSee('action="'.route('credits.buy').'"', false)
-                ->assertSee(__('ui.credits.buy_package', ['name' => $package->displayName()], $locale))
-                ->assertSee('href="'.$pricing.'" class="sh-nav__credits-pill"', false)
-                ->assertDontSee('/pricing/start/');
+            foreach ([$home, $pricing] as $url) {
+                $this->get($url)->assertOk()
+                    ->assertSee('action="'.route('credits.buy').'"', false)
+                    ->assertSee(__('ui.credits.buy_package', ['name' => $package->displayName()], $locale))
+                    ->assertSee('href="'.route('gifts.create', $package).'"', false)
+                    ->assertSee('href="'.$pricing.'" class="sh-nav__credits-pill"', false)
+                    ->assertDontSee('/pricing/start/');
+            }
             $this->assertAuthenticatedAs($member);
         }
     }

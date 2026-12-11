@@ -212,14 +212,15 @@
             </div>
             <div class="home-pricing__packages">
                 @foreach($packages as $pkg)
-                <a href="{{ \App\Services\InterfaceLinks::route('pricing') }}" class="home-pricing__pkg" style="color:inherit;text-decoration:none;">
+                <div class="home-pricing__pkg">
                     <div class="home-pricing__pkg-name">{{ $pkg->displayName() }}</div>
                     <div class="home-pricing__pkg-credits">{{ \App\Services\ArabicCount::points($pkg->credits, 'ui.home.credits_word', group: true) }}</div>
                     <div class="home-pricing__pkg-price">{{ (\App\Services\LanguageService::interfaceProfile()['localized_home_prices'] ?? false)
                         ? \App\Services\InterfaceFormat::price($pkg->price_cents, $pkg->currency)
                         : ($pkg->currency === 'USD' ? '$' : $pkg->currency.' ').\App\Services\InterfaceFormat::number($pkg->price_cents / 100, 2) }}</div>
                     @include('partials.package-song-count',['packageCredits'=>$pkg->credits])
-                </a>
+                    @include('partials.pricing-package-actions', ['package' => $pkg])
+                </div>
                 @endforeach
             </div>
         </div>

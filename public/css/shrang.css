@@ -709,6 +709,7 @@ img { max-width: 100%; display: block; }
 .home-pricing__free-desc { color:var(--sh-text-muted); font-size:0.875rem; line-height:1.6; }
 .home-pricing__packages { display:grid; grid-template-columns:repeat(2,1fr); gap:1rem; }
 .home-pricing__pkg { background:var(--sh-dark-3); border:1px solid var(--sh-border); border-radius:var(--sh-radius-lg); padding:1.25rem; }
+.home-pricing__pkg .sh-btn { padding-inline:0.75rem; white-space:normal; line-height:1.25; overflow-wrap:anywhere; }
 .home-pricing__pkg-name { font-weight:600; margin-bottom:0.25rem; }
 .home-pricing__pkg-credits { font-size:0.85rem; color:var(--sh-text-muted); margin-bottom:0.25rem; }
 .home-pricing__pkg-price { font-size:1.25rem; font-weight:700; color:var(--sh-orange); }

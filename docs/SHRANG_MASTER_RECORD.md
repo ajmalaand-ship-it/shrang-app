@@ -2,11 +2,17 @@
 
 **Purpose:** The current factual record of Shrang development and operation.
 
-**Last updated:** 2026-12-11 UTC (Pricing checkout recovery).
+**Last updated:** 2026-12-11 UTC (Homepage pack checkout).
 
 **Verified baseline before Step 13:** `0283a51d679d7e265688ddc0e80cd33295e08ee6`. The Step 13 completion commit contains the changes reviewed below.
 
 **Verified baseline before the Urdu save point:** `ea4e67525ea88a231610eeb3216fc471d667f08d` (complete Pashto save point).
+
+## 2026-12-11 UTC — Homepage pack checkout
+
+Ajmal requested that all 12 language homepages offer the same pack checkout as Pricing. The pages now share the action markup introduced in `4151f86`. Signed-in members buy the selected pack through Credits. Guests select a pack before sign-up or sign-in, and the existing password, Google and required email verification paths resume checkout for that pack. Every paid pack has the existing gift link when gifting is available. The full-pricing link remains. The homepage buttons use the existing site style and wrap long labels on narrow screens.
+
+The Gate 2 package was verified from main `4151f86bde5ecfe2b7dcae1d594cb1fa37361766` in the detached private worktree `/home/shrang/worktrees/home-pricing-20261211`. The isolated suite passed 1,302 tests and 19,921 assertions with zero failures. Core smoke passed 92 checks. Chromium verified member checkout and guest signup through checkout on `/`, `/ar` and `/ps` at 390 and 1440 px with fake Stripe transport. Hosted Stripe TEST checkout remains unverified because test credentials were unavailable. No paid API or live Stripe calls, production database writes, push or Product Gate closure. The PASS list, screenshots and diff review are in `/home/shrang/worktree-evidence/home-pricing-20261211`.
 
 ## 2026-12-11 UTC — Pricing checkout recovery
 

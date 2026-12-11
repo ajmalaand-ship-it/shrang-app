@@ -297,7 +297,7 @@ TEXT,
         'free_to_start' => 'Free to Start',
         'free_studio' => 'Full Studio features — download songs and make reels',
         'packages' => 'Credit Packages',
-        'get_started' => 'Get Started',
+        'get_started' => 'Get started',
         'costs_heading' => 'Credit Costs',
     ],
     'faq' => [

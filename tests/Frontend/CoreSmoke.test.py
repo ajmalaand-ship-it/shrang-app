@@ -758,22 +758,35 @@ with sync_playwright() as p:
             expect(page.locator('p')).to_contain_text('No payment taken')
         item('checkout start (fake Stripe; no charge)',checkout)
 
+        def homepage_pack_actions(home, prefix, action, role):
+            path = args.origin + prefix + '/pricing'
+            expect(home.locator('.home-pricing + div a')).to_have_attribute('href', path)
+            packs = home.locator('.home-pricing__pkg')
+            assert packs.count() >= 2
+            for pack in packs.all():
+                button = pack.locator(action).locator('button')
+                expect(button).to_be_visible()
+                expect(button).to_have_css('background-color', 'rgb(232, 115, 42)')
+                expect(pack.locator('a[href*="/credits/gift/pack/"]')).to_be_visible()
+            assert home.evaluate('document.documentElement.scrollWidth <= innerWidth')
+            evidence = Path(os.environ['SHRANG_CORE_SMOKE_LOG']).parent
+            home.screenshot(path=str(evidence / f'home-pricing-{role}-{prefix[1:] or "en"}-{width}.png'), full_page=True)
+
         def pricing_checkout(prefix):
             visit(prefix or '/')
-            page.locator('.home-pricing__pkg').first.click()
-            page.wait_for_url(args.origin + prefix + '/pricing')
-            path = args.origin + prefix + '/pricing'
-            expect(page.locator('.sh-nav__credits-pill')).to_have_attribute('href', path)
-            form = page.locator('form[action$="/credits/buy"]').first
-            expect(form.locator('button')).to_be_visible()
-            expect(page.locator('.credits-package a[href*="/credits/gift/pack/"]').first).to_be_visible()
-            evidence = Path(os.environ['SHRANG_CORE_SMOKE_LOG']).parent
-            page.screenshot(path=str(evidence / f'pricing-member-{prefix[1:] or "en"}-{width}.png'), full_page=True)
-            form.locator('button').click()
+            action = 'form[action$="/credits/buy"]'
+            homepage_pack_actions(page, prefix, action, 'member')
+            form = page.locator('.home-pricing__pkg').first.locator(action)
+            package = form.locator('input[name="package_id"]').input_value()
+            with page.expect_request(lambda request: request.method == 'POST' and request.url.endswith('/credits/buy')) as payment:
+                form.locator('button').click()
+            assert f'package_id={package}' in (payment.value.post_data or '')
             page.wait_for_url('**/__smoke/checkout')
             expect(page.locator('h1')).to_have_text('Checkout start')
             visit(prefix + '/pricing')
-            expect(page.locator('.sh-nav__credits-pill')).to_be_visible()
+            expect(page.locator('.sh-nav__credits-pill')).to_have_attribute('href', args.origin + prefix + '/pricing')
+            expect(page.locator('.credits-package').first.locator(action).locator('button')).to_be_visible()
+            expect(page.locator('.credits-package a[href*="/credits/gift/pack/"]').first).to_be_visible()
             visit('/account')
 
         def pricing_signup(prefix):
@@ -782,10 +795,10 @@ with sync_playwright() as p:
             try:
                 guest = guest_context.new_page()
                 guest.set_default_timeout(8000)
-                guest.goto(args.origin + prefix + '/pricing')
-                select_pack = guest.locator('form[action*="/pricing/start/"]').nth(1)
-                evidence = Path(os.environ['SHRANG_CORE_SMOKE_LOG']).parent
-                guest.screenshot(path=str(evidence / f'pricing-guest-{prefix[1:] or "en"}-{width}.png'), full_page=True)
+                guest.goto(args.origin + (prefix or '/'))
+                action = 'form[action*="/pricing/start/"]'
+                homepage_pack_actions(guest, prefix, action, 'guest')
+                select_pack = guest.locator('.home-pricing__pkg').nth(1).locator(action)
                 package = select_pack.get_attribute('action').rsplit('/', 1)[1]
                 select_pack.locator('button').click()
                 guest.wait_for_url(args.origin + prefix + '/register')
@@ -820,8 +833,8 @@ with sync_playwright() as p:
         visit('/__smoke/pricing-locales/1')
         for locale_prefix in ['', '/ar', '/ps']:
             visit('/__smoke/pricing-verification/' + ('1' if locale_prefix else '0'))
-            item(f'{locale_prefix}/pricing member purchase and session (fake Stripe)', lambda: pricing_checkout(locale_prefix))
-            item(f'{locale_prefix}/pricing signup resumes the selected pack (fake Stripe)', lambda: pricing_signup(locale_prefix))
+            item(f"{locale_prefix or '/'} homepage member purchase and session (fake Stripe)", lambda: pricing_checkout(locale_prefix))
+            item(f"{locale_prefix or '/'} homepage signup resumes the selected pack (fake Stripe)", lambda: pricing_signup(locale_prefix))
         visit('/__smoke/pricing-verification/0')
         visit('/__smoke/pricing-locales/0')
         def account():
