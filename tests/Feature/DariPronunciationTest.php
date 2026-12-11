@@ -46,9 +46,11 @@ final class DariPronunciationTest extends TestCase
         $this->actingAs($member)->get('/admin/dari-pronunciation')->assertForbidden();
         $this->actingAs($admin)->get('/admin/dari-pronunciation')->assertOk()
             ->assertSee('Admins only')->assertSee('/admin/dari-pronunciation/words', false);
-        $this->postJson('/admin/dari-pronunciation/settings', ['lengths' => [30 => false, 60 => true, 180 => true], 'audience' => 'all'])->assertOk();
+        $this->postJson('/admin/dari-pronunciation/settings', ['lengths' => [30 => false, 60 => true, 180 => true], 'audience' => 'all'])->assertUnprocessable();
+        $this->postJson('/admin/dari-pronunciation/settings', ['lengths' => [30 => false, 60 => true, 180 => true], 'audience' => 'admin'])->assertOk();
         self::assertFalse(SingingPipeline::applies('fa_af', 30, true));
-        self::assertTrue(SingingPipeline::applies('fa_af', 60));
+        self::assertFalse(SingingPipeline::applies('fa_af', 60));
+        self::assertTrue(SingingPipeline::applies('fa_af', 60, true));
         self::assertSame($pashto, $settings->pashtoPronunciation());
         $this->postJson('/admin/dari-pronunciation/rules', ['text' => 'Mark ezafe with zer.', 'enabled' => true])->assertOk();
         self::assertCount(1, $settings->pashtoControls('fa_af')['rules']);
@@ -75,8 +77,8 @@ final class DariPronunciationTest extends TestCase
             },
             'https://generativelanguage.googleapis.com/v1beta/models/lyria-*' => function (Request $request) {
                 $prompt = data_get($request->data(), 'contents.0.parts.0.text');
-                self::assertStringContainsString('Sing in natural Kabuli Dari', $prompt);
-                self::assertStringContainsString('باغِ نو و شېر', $prompt);
+                self::assertStringContainsString("Afghan Kabuli Dari, NOT Iranian Persian", $prompt);
+                self::assertStringContainsString('باغِ نَوْ و شېر', $prompt);
 
                 return Http::response(['candidates' => []]);
             },
@@ -92,7 +94,7 @@ final class DariPronunciationTest extends TestCase
         $report = $song->request_metadata['dari_pronunciation'];
         self::assertSame('marked', $report['status']);
         self::assertFalse($report['fallback']);
-        self::assertSame(1, $report['dictionary_hits']);
+        self::assertSame(2, $report['dictionary_hits']);
         Http::assertSentCount(2);
     }
 
@@ -106,7 +108,7 @@ final class DariPronunciationTest extends TestCase
         ]);
 
         $prepared = app(SingingPipeline::class)->prepare('باغ نو', 60, '', null, [], language: 'fa_af');
-        self::assertSame('باغ نو', $prepared['lyrics']);
+        self::assertSame('باغ نَوْ', $prepared['lyrics']);
         self::assertFalse($prepared['marking']['applied']);
         self::assertTrue($prepared['marking']['fallback']);
         self::assertSame(['openai', 'gemini'], array_column($prepared['marking']['chunks'][0]['attempts'], 'provider'));
@@ -123,10 +125,60 @@ final class DariPronunciationTest extends TestCase
         ]);
 
         $prepared = app(SingingPipeline::class)->prepare('باغ نو', 60, '', null, [], language: 'fa_af');
-        self::assertSame('باغِ نَو', $prepared['lyrics']);
+        self::assertSame('باغِ نَوْ', $prepared['lyrics']);
         self::assertTrue($prepared['marking']['fallback_provider']);
         self::assertFalse($prepared['marking']['fallback']);
         Http::assertSentCount(2);
+    }
+
+    public function test_kabuli_final_heh_and_suggested_readings_reach_the_prompt(): void
+    {
+        Http::fake([
+            'https://api.openai.com/v1/responses' => function (Request $request) {
+                foreach (["Kasra (zer) = 'i'", "Ezafe = '-i'", 'majhul', 'verb prefix', 'Keep ق and غ distinct'] as $rule) {
+                    self::assertStringContainsString($rule, $request['instructions']);
+                }
+
+                return $this->openAi('خندِه در خانِه، بچه بر کوه و راه');
+            },
+        ]);
+        $source = 'خنده در خانه، بچه بر کوه و راه';
+        $prepared = app(SingingPipeline::class)->prepare($source, 60, '', null, [], language: 'fa_af');
+        self::assertSame('خندَه در خانَه، بچَه بر کوه و راه', $prepared['after_harakat']);
+        self::assertSame('خَندَه در خانَه، بَچَه بر کۆه و راه', $prepared['lyrics']);
+        self::assertStringContainsString("Fatha (zabar) before final silent ه = 'a'", $prepared['prompt']);
+        self::assertStringContainsString("Ezafe = '-i'", $prepared['prompt']);
+        self::assertSame($source, $prepared['original']);
+        Http::assertSentCount(1);
+    }
+
+    public function test_final_heh_is_marked_even_when_the_model_response_is_invalid(): void
+    {
+        Http::fake([
+            'https://api.openai.com/v1/responses' => $this->openAi('نوشتم'),
+            'https://generativelanguage.googleapis.com/v1beta/models/gemini-*:generateContent' => Http::response([], 503),
+        ]);
+        $prepared = app(SingingPipeline::class)->prepare('پرده و هْ', 60, '', null, [], language: 'fa_af');
+        self::assertSame('پردَه و هْ', $prepared['lyrics']);
+        self::assertTrue($prepared['marking']['fallback']);
+        Http::assertSentCount(2);
+    }
+
+    public function test_seed_suggestions_can_be_edited_approved_and_deleted(): void
+    {
+        $this->assertDatabaseCount('dari_words', 153);
+        $owner = User::factory()->create(['role' => 'admin', 'is_active' => true]);
+        $this->actingAs($owner)->get('/admin/dari-pronunciation?source=suggest&search=روز')->assertOk()
+            ->assertSee('Suggested')->assertSee('رۆز')->assertSee('Approve');
+        $this->putJson('/admin/dari-pronunciation/words/روز', [
+            'word' => 'روز', 'marked' => 'رُوز', 'sing_as' => 'رۆزْ', 'suggestion' => true,
+        ])->assertOk();
+        $this->assertDatabaseHas('dari_words', ['word' => 'روز', 'source' => WordDictionary::SUGGESTED, 'sing_as' => 'رۆزْ']);
+        $this->postJson('/admin/dari-pronunciation/words/suggestion', ['word' => 'روز'])->assertOk();
+        $this->assertDatabaseHas('dari_words', ['word' => 'روز', 'source' => 'admin', 'sing_as' => 'رۆزْ']);
+        $this->assertDatabaseMissing('dari_words', ['word' => 'روز', 'source' => WordDictionary::SUGGESTED]);
+        $this->deleteJson('/admin/dari-pronunciation/words/suggestion', ['word' => 'روزانه', 'confirmed' => true])->assertOk();
+        $this->assertDatabaseMissing('dari_words', ['word' => 'روزانه']);
     }
 
     public function test_a_reading_learns_after_three_distinct_poems(): void

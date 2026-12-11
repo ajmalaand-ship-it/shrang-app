@@ -161,7 +161,7 @@ class AdminSettingsService
         if ($language === 'fa_af') {
             return [
                 'lengths' => array_replace(array_fill_keys(array_keys(self::PASHTO_LENGTHS), true), array_intersect_key($saved['lengths'] ?? [], self::PASHTO_LENGTHS)),
-                'audience' => $saved['audience'] ?? 'admin',
+                'audience' => 'admin',
             ];
         }
 

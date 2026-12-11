@@ -113,12 +113,10 @@
             <fieldset>
                 <legend>{{ __('admin_pronunciation.audience') }}</legend>
                 <div class="choices">
-                    @foreach(['admin', 'all'] as $audience)
-                        <label class="choice">
-                            <input type="radio" name="audience" value="{{ $audience }}" @checked(old('audience', $settings['audience']) === $audience)>
-                            {{ __('admin_pronunciation.'.$audience) }}
-                        </label>
-                    @endforeach
+                    <label class="choice">
+                        <input type="radio" name="audience" value="admin" checked>
+                        {{ __('admin_pronunciation.admin') }}
+                    </label>
                 </div>
             </fieldset>
             @else
@@ -162,7 +160,7 @@
             @endif
         </form>
         <div class="actions">
-            @foreach(['waiting' => 'Waiting to learn', 'learned' => 'Learned', 'admin' => 'Corrected by admin', 'recent' => 'Recently added', 'blocked' => 'Not guided'] as $filter => $label)
+            @foreach([...($dari ? [\App\Services\Pashto\WordDictionary::SUGGESTED => __('admin_pronunciation.suggested')] : []), 'waiting' => 'Waiting to learn', 'learned' => 'Learned', 'admin' => 'Corrected by admin', 'recent' => 'Recently added', 'blocked' => 'Not guided'] as $filter => $label)
                 <a class="sh-btn {{ $source === $filter ? 'sh-btn--primary' : 'sh-btn--ghost' }}"
                     @if($source === $filter) aria-current="true" @endif
                     href="{{ route($pronunciationRoute.'index', ['source' => $filter, 'search' => $search, 'letter' => $letter]) }}#dictionary">
@@ -193,7 +191,7 @@
                                 @if($entry->sing_as)<span> → sings as <bdi lang="{{ $dari ? 'fa-AF' : 'ps' }}" dir="rtl">{{ $entry->sing_as }}</bdi></span>@endif
                             </td>
                             <td><bdi lang="{{ $dari ? 'fa-AF' : 'ps' }}" dir="rtl">{{ $entry->marked ?: '—' }}</bdi></td>
-                            <td><span class="sh-badge {{ $entry->source === 'admin' ? 'yours' : 'sh-badge--status-ready' }}">{{ match ($entry->source) { 'admin' => 'Corrected by admin', 'blocked' => 'Not guided', default => 'Learned' } }}</span></td>
+                            <td><span class="sh-badge {{ $entry->source === 'admin' ? 'yours' : 'sh-badge--status-ready' }}">{{ match ($entry->source) { 'admin' => 'Corrected by admin', 'blocked' => 'Not guided', \App\Services\Pashto\WordDictionary::SUGGESTED => __('admin_pronunciation.suggested'), default => 'Learned' } }}</span></td>
                             <td>{{ $entry->used_in_songs ?? '—' }}</td>
                             <td>
                                 @if($source === 'blocked')
@@ -206,7 +204,23 @@
                                 @else
                                     <div class="actions">
                                         <a class="sh-btn sh-btn--ghost" href="{{ route($pronunciationRoute.'index', array_replace(request()->only('search', 'source', 'letter', 'page'), ['correct' => $entry->word])) }}#word-editor" data-correct-word>Correct</a>
-                                        @include('pages.admin.partials.pashto-remove-guidance', ['entry' => $entry])
+                                        @if($entry->source === \App\Services\Pashto\WordDictionary::SUGGESTED)
+                                            <form method="POST" action="{{ route($pronunciationRoute.'words.suggestion.approve') }}">
+                                                @csrf
+                                                <input type="hidden" name="word" value="{{ $entry->word }}">
+                                                <button class="sh-btn sh-btn--ghost">{{ __('admin_pronunciation.approve') }}</button>
+                                            </form>
+                                            <form method="POST" action="{{ route($pronunciationRoute.'words.suggestion.delete') }}"
+                                                  data-confirm-word="{{ __('admin_pronunciation.delete_prompt') }}">
+                                                @csrf
+                                                @method('DELETE')
+                                                <input type="hidden" name="word" value="{{ $entry->word }}">
+                                                <input type="hidden" name="confirmed" value="0">
+                                                <button class="sh-btn sh-btn--ghost">{{ __('admin_pronunciation.delete_suggestion') }}</button>
+                                            </form>
+                                        @else
+                                            @include('pages.admin.partials.pashto-remove-guidance', ['entry' => $entry])
+                                        @endif
                                     </div>
                                 @endif
                             </td>

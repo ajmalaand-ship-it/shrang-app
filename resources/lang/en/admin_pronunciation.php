@@ -1,6 +1,13 @@
 <?php
 
 return [
+    'suggested' => 'Suggested',
+    'approve' => 'Approve',
+    'delete_suggestion' => 'Delete suggestion',
+    'delete_prompt' => 'Delete this suggested reading?',
+    'suggestion_approved' => 'Pronunciation approved.',
+    'suggestion_deleted' => 'Suggestion deleted.',
+    'suggestion_changed' => 'This suggestion changed. Reload the dictionary and try again.',
     'title' => 'Dari pronunciation',
     'sections' => 'Dari pronunciation sections',
     'when_help' => 'Choose which Dari songs use Kabuli pronunciation guidance.',

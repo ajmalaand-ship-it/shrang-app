@@ -26,7 +26,7 @@ final class SingingPipeline
         $settings = app(AdminSettingsService::class)->pashtoPronunciation($language);
 
         return ($settings['lengths'][$seconds] ?? false)
-            && ($language === 'ps' || (($admin || $settings['audience'] === 'all') && Schema::hasTable('dari_words')));
+            && ($language === 'ps' || ($admin && Schema::hasTable('dari_words')));
     }
 
     public function prepare(string $original, int $seconds, string $style, ?string $voice, array $context, bool $preview = false, string $language = 'ps'): array
@@ -45,6 +45,9 @@ final class SingingPipeline
         $marking = $this->harakat->apply($clean, $context, $entries, $preview, $controls['rules'], $controls['sounds'], $language);
         $harakat = $marking['text'];
         $withDictionary = $dictionary->apply($harakat, $entries);
+        if ($dari) {
+            $withDictionary = KabuliDari::markSilentHeh($withDictionary, $clean);
+        }
         $swapCount = 0;
         $letterText = $dari ? $withDictionary : SingingLetters::apply($withDictionary, $controls['letters'], $controls['sounds'], $swapCount);
         $hasOverrides = (bool) array_filter(array_column($entries, 'sing_as'));
@@ -63,6 +66,7 @@ final class SingingPipeline
             $lyrics = $dari ? $letterText : Marks::normaliseZwarakai(Clean::withoutTatweel(SongShape::apply($letterText, $seconds)));
         }
         if ($dari) {
+            $lyrics = KabuliDari::markSilentHeh($lyrics, $clean);
             $marking['applied'] = $harakat !== $clean;
             $marking['fallback'] = collect($marking['chunks'])->contains(fn ($chunk) => $chunk['provider'] === null && $chunk['attempts'] !== []);
             $marking['fallback_provider'] = in_array('gemini', array_column($marking['chunks'], 'provider'), true);

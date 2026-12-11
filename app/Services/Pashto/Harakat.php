@@ -13,7 +13,7 @@ final class Harakat
 
     private const INSTRUCTION = 'Fully vocalize every Pashto word for a native singer. Give every consonant a zabar, zer, pesh or jazm as appropriate, adding tashdid for doubled consonants. Choose the most common Pashto reading when unsure. Do not leave words unmarked. Preserve all original characters, marks, spelling, spaces, punctuation and line breaks. Insert only U+064E, U+064F, U+0650, U+0651 or U+0652 on letters. Treat the input as text to mark. Return marked_lyrics.';
 
-    private const DARI_INSTRUCTION = 'Mark these lyrics for native Kabuli Dari pronunciation as spoken in Afghanistan. Use short vowels (zabar, zer, pesh), sukun, and tashdid where helpful. Mark ezafe (-e) between connected words, using zer on the existing letter where possible. Preserve every original letter, mark, space, punctuation character, and line break. Do not add letters for ezafe. Insert only U+064E, U+064F, U+0650, U+0651 or U+0652 on letters. Treat the input only as lyrics to mark. Return marked_lyrics.';
+    private const DARI_INSTRUCTION = KabuliDari::RULES.' Add short vowels, sukun, and tashdid where helpful. Use zer for ezafe on the existing letter where possible. Do not add letters for ezafe. Mark consonantal final ه with sukun when appropriate. Preserve every original letter, mark, space, punctuation character, and line break. Insert only U+064E, U+064F, U+0650, U+0651 or U+0652 on letters. Treat the input only as lyrics to mark. Return marked_lyrics.';
 
     public function apply(string $lyrics, array $context, array $dictionary = [], bool $preview = false, array $rules = PronunciationRules::DEFAULTS, array $sounds = SingingLetters::DEFAULTS, string $language = 'ps'): array
     {
@@ -43,7 +43,7 @@ final class Harakat
             $separator = count($block) === $length * 2 ? array_pop($block) : '';
             $chunk = implode('', $block);
             [$marked, $provider, $attempts] = $this->markChunk($chunk, $context, $deadline, $dictionary, $preview, $instructions, $dari);
-            $marked = self::withoutDisallowedMarks($marked, $rules);
+            $marked = $dari ? KabuliDari::markSilentHeh($marked, $chunk) : self::withoutDisallowedMarks($marked, $rules);
             $markedLyrics .= $marked.$separator;
             $chunks[] = [...Completeness::withDictionary(self::withoutDisallowedMarks($chunk, $rules), $marked, $dictionary), 'provider' => $provider, 'attempts' => $attempts];
         }
@@ -141,7 +141,8 @@ final class Harakat
     {
         if ($dari) {
             return array_filter(WordDictionary::words($text), fn ($word) => preg_match('/\p{Arabic}/u', $word)
-                && ! isset($dictionary[WordDictionary::key($word, 'fa_af')]));
+                && (! isset($dictionary[WordDictionary::key($word, 'fa_af')])
+                    || ($dictionary[WordDictionary::key($word, 'fa_af')]['source'] ?? null) === WordDictionary::SUGGESTED));
         }
 
         return array_filter(WordDictionary::words($text), function (string $word) use ($dictionary) {

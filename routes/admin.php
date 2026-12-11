@@ -42,6 +42,9 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin', 'audit'])->
                 Route::post('/settings', 'settings')->name('settings');
                 if ($section === 'pashto-pronunciation') {
                     Route::post('/sounds', 'sounds')->name('sounds');
+                } else {
+                    Route::post('/words/suggestion', 'reviewSuggestion')->name('words.suggestion.approve');
+                    Route::delete('/words/suggestion', 'reviewSuggestion')->name('words.suggestion.delete');
                 }
                 Route::post('/rules/{rule?}', 'saveRule')->name('rules.save');
                 Route::delete('/rules/{rule}', 'deleteRule')->name('rules.delete');

@@ -13,6 +13,8 @@ final class WordDictionary
 
     public const NOT_GUIDED = 'blocked';
 
+    public const SUGGESTED = 'suggest';
+
     public function __construct(private readonly string $language = 'ps') {}
 
     public function table(string $suffix = 'words'): string
@@ -98,7 +100,9 @@ final class WordDictionary
         return $this->withoutNotGuided(DB::table($this->table('words').' as reading')
             ->where('reading.source', '!=', self::NOT_GUIDED)->whereIn('reading.word', array_unique($words)), 'reading.word')
             ->get(['word', 'marked', 'source', 'sing_as'])
-            ->sortBy(fn ($row) => [$row->source === 'admin', $row->word === $this->wordKey($row->word)])
+            ->sortBy(fn ($row) => [match ($row->source) {
+                'admin' => 2, self::SUGGESTED => 1, default => 0,
+            }, $row->word === $this->wordKey($row->word)])
             ->keyBy(fn ($row) => $this->wordKey($row->word))->map(function ($row) {
                 $row->marked = $this->markedText($row->marked);
                 if ($row->sing_as === null) {
@@ -111,7 +115,14 @@ final class WordDictionary
 
     public function apply(string $text, array $dictionary): string
     {
-        return preg_replace_callback(self::WORD, fn ($match) => $dictionary[$this->wordKey($match[0])]['marked'] ?? $match[0], $text);
+        return preg_replace_callback(self::WORD, function (array $match) use ($dictionary): string {
+            $entry = $dictionary[$this->wordKey($match[0])] ?? null;
+            if ($entry === null || (($entry['source'] ?? null) === self::SUGGESTED && $entry['marked'] === $entry['word'])) {
+                return $match[0];
+            }
+
+            return $entry['marked'];
+        }, $text);
     }
 
     private static function isDariWord(string $word): bool
@@ -120,7 +131,7 @@ final class WordDictionary
             && preg_match('/\A[آاأإؤئءبپتثجچحخدذرزژسشصضطظعغفقکكگلمنوهیيى\x{200C}\x{200D}]+\z/u', $word) === 1;
     }
 
-    public function save(string $word, ?string $marked, ?string $existingWord = null, ?string $singAs = null): string
+    public function save(string $word, ?string $marked, ?string $existingWord = null, ?string $singAs = null, bool $suggestion = false): string
     {
         $plain = $this->wordKey($word);
         if ($this->language === 'fa_af' ? ! self::isDariWord($word)
@@ -129,6 +140,7 @@ final class WordDictionary
         }
         if ($singAs !== null && (self::words($singAs) !== [$singAs]
             || array_filter(mb_str_split($this->wordKey($singAs)), fn ($letter) => ! Marks::isLetter($letter)
+                && ! ($this->language === 'fa_af' && $letter === 'ۆ')
                 && ! ($this->language === 'fa_af' && in_array($letter, ["\u{200C}", "\u{200D}"], true)))
             || Clean::withoutTatweel($singAs) !== $singAs)) {
             throw ValidationException::withMessages(['sing_as' => $this->language === 'fa_af' ? __('admin_pronunciation.one_spelling') : 'Enter one Pashto spelling without spaces, punctuation or tatweel.']);
@@ -156,18 +168,43 @@ final class WordDictionary
             throw ValidationException::withMessages(['marked' => $reason]);
         }
         $key = $existingWord ?? $plain;
-        DB::transaction(function () use ($word, $key, $marked, $singAs): void {
+        DB::transaction(function () use ($word, $key, $marked, $singAs, $suggestion): void {
             $this->ensureGuided($key);
+            $source = $suggestion && $this->language === 'fa_af' ? self::SUGGESTED : 'admin';
+            $suggested = DB::table($this->table())->where(['word' => $key, 'source' => self::SUGGESTED]);
+            if ($source === self::SUGGESTED && $suggested->lockForUpdate()->first() === null) {
+                throw ValidationException::withMessages(['word' => __('admin_pronunciation.suggestion_changed')]);
+            }
             DB::table($this->table('words'))->upsert(
                 [[
                     'word' => $key, 'typed_word' => $word, 'marked' => $this->markedText($marked),
-                    'sing_as' => $singAs, 'source' => 'admin', 'created_at' => now(), 'updated_at' => now(),
+                    'sing_as' => $singAs, 'source' => $source, 'created_at' => now(), 'updated_at' => now(),
                 ]],
                 ['word', 'source'], ['typed_word', 'marked', 'sing_as', 'updated_at'],
             );
+            if ($this->language === 'fa_af' && $source === 'admin') {
+                $suggested->delete();
+            }
         }, 3);
 
         return $key;
+    }
+
+    public function reviewSuggestion(string $word, bool $approve): void
+    {
+        DB::transaction(function () use ($word, $approve): void {
+            $this->ensureGuided($word);
+            $suggestion = DB::table($this->table())->where(['word' => $word, 'source' => self::SUGGESTED]);
+            $row = $suggestion->lockForUpdate()->first();
+            if ($row === null) {
+                throw ValidationException::withMessages(['word' => __('admin_pronunciation.suggestion_changed')]);
+            }
+            if ($approve) {
+                $this->save($row->typed_word ?? $word, $row->marked, $word, $row->sing_as);
+            } else {
+                $suggestion->delete();
+            }
+        }, 3);
     }
 
     public function backToLearned(string $word, bool $expectLearned = true): void
@@ -231,7 +268,7 @@ final class WordDictionary
                 'created_at' => now(), 'updated_at' => now(),
             ]);
             [$expression, $bindings] = app(ShowcaseSearch::class)->expression($rows->getConnection(), 'word');
-            $readings = $rows->whereIn('source', ['admin', 'learned']);
+            $readings = $rows->whereIn('source', ['admin', 'learned', ...($this->language === 'fa_af' ? [self::SUGGESTED] : [])]);
             $matches = $this->language === 'fa_af'
                 ? [$key]
                 : (clone $readings)->whereRaw("$expression = ?", [...$bindings, $key])->distinct()->pluck('word');

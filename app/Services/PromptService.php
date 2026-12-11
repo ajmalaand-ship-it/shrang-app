@@ -168,7 +168,7 @@ class PromptService
             $prompt .= $intro."\n";
         }
         if ($language === 'fa_af' && ($params['dari_pronunciation'] ?? false)) {
-            $prompt .= "Sing in natural Kabuli Dari as spoken in Afghanistan, not Iranian or Tehran Persian. Keep the Afghan long vowels e and o (majhul). Pronounce و as w in words like نو (naw). Keep ق and غ distinct. Follow the vowel marks and sing only the supplied words in order.\n";
+            $prompt .= \App\Services\Pashto\KabuliDari::RULES." In pronunciation spellings, sing ې as ē and ۆ as ō. Follow the vowel marks and sing only the supplied words in order.\n";
         }
         $prompt .= "Lyrics:\n{$lyrics}\n";
         $prompt .= "Sing the lyrics exactly as written. Do not translate or rewrite them. Do not imitate any existing artist or song.\n";

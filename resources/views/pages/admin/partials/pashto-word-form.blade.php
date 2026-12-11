@@ -9,6 +9,9 @@
     <form method="POST" action="{{ $entry ? route($pronunciationRoute.'words.correct', ['word' => $entry->word]) : route($pronunciationRoute.'words.save') }}#word-editor">
         @csrf
         @if($entry) @method('PUT') @endif
+        @if($entry?->source === \App\Services\Pashto\WordDictionary::SUGGESTED)
+            <input type="hidden" name="suggestion" value="1">
+        @endif
         <div class="word-fields">
             <label>Word
                 <input class="sh-input" name="word" value="{{ $entry->typed_word ?? $entry?->word ?? old('word', $reportedWord) }}"

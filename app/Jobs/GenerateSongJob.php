@@ -146,7 +146,7 @@ class GenerateSongJob implements ShouldQueue
                 if ($language === 'fa_af') {
                     $metadata = $job->request_metadata ?? [];
                     $prepared = $metadata['dari_pronunciation'] ?? [];
-                    if ($useDariPipeline && ($prepared['input_hash'] ?? null) !== hash('sha256', $sourceLyrics)) {
+                    if ($useDariPipeline && ($prepared['input_hash'] ?? null) !== hash('sha256', 'kabuli-2:'.$sourceLyrics)) {
                         try {
                             $prepared = app(SingingPipeline::class)->prepare(
                                 $sourceLyrics, $mode['duration_seconds'], '', $providerParams['voice'] ?? null,
@@ -166,9 +166,9 @@ class GenerateSongJob implements ShouldQueue
                             ];
                         } catch (\Throwable $exception) {
                             Log::warning('Dari pronunciation preparation fell back', ['exception' => $exception::class]);
-                            $prepared = ['status' => 'unmarked', 'fallback' => true, 'dictionary_hits' => 0, 'lyrics' => $lyrics];
+                            $prepared = ['status' => 'unmarked', 'fallback' => true, 'dictionary_hits' => 0, 'lyrics' => \App\Services\Pashto\KabuliDari::markSilentHeh($lyrics, $lyrics)];
                         }
-                        $prepared['input_hash'] = hash('sha256', $sourceLyrics);
+                        $prepared['input_hash'] = hash('sha256', 'kabuli-2:'.$sourceLyrics);
                     } elseif (! $useDariPipeline) {
                         $prepared = ['status' => 'disabled', 'fallback' => false, 'dictionary_hits' => 0];
                     }

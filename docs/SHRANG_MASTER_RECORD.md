@@ -2,17 +2,31 @@
 
 **Purpose:** The current factual record of Shrang development and operation.
 
-**Last updated:** 2026-12-11 UTC (Dari pronunciation).
+**Last updated:** 2026-12-11 UTC (Kabuli Dari pronunciation rules).
 
 **Verified baseline before Step 13:** `0283a51d679d7e265688ddc0e80cd33295e08ee6`. The Step 13 completion commit contains the changes reviewed below.
 
 **Verified baseline before the Urdu save point:** `ea4e67525ea88a231610eeb3216fc471d667f08d` (complete Pashto save point).
 
+## 2026-12-11 UTC — Kabuli Dari pronunciation rules
+
+Ajmal approved eight Kabuli rules for the admin-only Dari marking and music prompts. The rules cover silent final heh, short vowels, ezafe, majhul vowels, diphthongs, the verb prefix, the distinction between qaf and ghayn, and Kabuli accent and rhythm. The shared marking path validates provider text against the original letters. It then adds or repairs fatha before likely silent final heh, including when provider marking falls back. The repair preserves explicit consonantal endings and known exceptions. Pashto prompt fixtures and the Iranian Farsi prompt stayed unchanged.
+
+The additive data migration supplies 153 suggested Dari spellings. Suggested hints are used in enabled songs and can be edited, approved or deleted in the Admin dictionary. Admin readings take precedence. The build keeps all three configured song lengths admin-only. The seed migration and worker refresh were not run on production in this package.
+
+The Gate 7 build started at main b4bb202 in /home/shrang/worktrees/kabuli-rules-20261211. The isolated full suite passed 1,310 tests and 20,019 assertions with zero failures or skips. Core smoke passed 92 checks. The Admin suggestions list was verified at 390 and 1440 pixels. After the checks, the bounded live marking check used 3 requests. OpenAI was rate-limited and both Gemini requests timed out. The deterministic fallback supplied the final-heh marks and passed exact source validation. No music was generated. The sample, PASS list, screenshots, and diff review are in /home/shrang/worktree-evidence/kabuli-rules-20261211.
+
+## 2026-12-11 UTC — Dari pronunciation production activation
+
+Ajmal approved the additive Dari dictionary migration and graceful refresh of both queue workers. At main b4bb202, the current database backup checksum passed and the reviewed migration ran alone in batch 43. All three Dari tables are present and empty, and the generation job foreign key is in place. Both workers exited cleanly after Laravel’s restart signal and returned active on new PIDs, 538187 for the default worker and 538029 for the cover worker. The queue snapshots matched exactly across the refresh, including 13 delayed jobs and zero pending or reserved jobs.
+
+A read-only request to the live Admin page returned HTTP 200 and confirmed the Language navigation link and admin-only settings at 30, 60 and 180 seconds. A member request returned HTTP 403. The isolated rerun passed 1,307 tests and 19,985 assertions with zero failures, and core smoke passed 92 checks. No live music generation, paid API calls, push, or Gate closure. Evidence is in /home/shrang/worktree-evidence/dari-activate-20261211.
+
 ## 2026-12-11 UTC — Dari pronunciation
 
 Ajmal approved Kabuli Dari pronunciation help for fa_af. Dari reuses the Pashto preparation, automatic marking, dictionary, learning, and Admin editor. Its independent configuration enables all three lengths for admins by default. Admin → Language → Dari pronunciation controls the audience, durations, marking rules, and initially empty dictionary. Admin Jobs records whether marking ran, dictionary hits, fallback service use, and unmarked fallback. Admin readings take precedence, learning requires the leading reading in at least 3 distinct poems, and “Sing it as” applies last. The enabled Dari prompt guides Kabuli long vowels and pronunciation. The existing Iranian Farsi prompt and Pashto prompt fixtures remain unchanged.
 
-The Gate 7 build started at main f2d6749 in the private detached worktree /home/shrang/worktrees/dari-pronunciation-20261211. The isolated suite passed 1,307 tests and 19,985 assertions with zero failures or skips. Core smoke passed 92 checks. Admin browser comparisons passed at 390 and 1440 px. After isolated verification, 2 live requests marked a short synthetic Dari poem. OpenAI was rate-limited and Gemini returned marks that passed exact source validation. No live music was generated. The additive dictionary migration was exercised only in SQLite. Applying it to production and activating both workers are pending separate authorization. No production database writes, push, or Gate closure. The PASS list, screenshots, marked sample, and diff review are in /home/shrang/worktree-evidence/dari-pronunciation-20261211.
+The Gate 7 build started at main f2d6749 in the private detached worktree /home/shrang/worktrees/dari-pronunciation-20261211. The isolated suite passed 1,307 tests and 19,985 assertions with zero failures or skips. Core smoke passed 92 checks. Admin browser comparisons passed at 390 and 1440 px. After isolated verification, 2 live requests marked a short synthetic Dari poem. OpenAI was rate-limited and Gemini returned marks that passed exact source validation. No live music was generated. The additive dictionary migration was exercised only in SQLite. The later production activation is recorded above. No production database writes, push, or Gate closure. The PASS list, screenshots, marked sample, and diff review are in /home/shrang/worktree-evidence/dari-pronunciation-20261211.
 
 ## 2026-12-11 UTC — Homepage pack checkout
 
