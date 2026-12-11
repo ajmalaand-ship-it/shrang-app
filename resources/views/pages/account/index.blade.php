@@ -46,6 +46,7 @@
                     @php
                         $preference = $user->preferred_language;
                         $languageLabel = match (true) {
+                            $preference === 'fa-ir' => config('interface.locales.fa-ir.name'),
                             in_array($preference, ['fa', 'fa_af', 'fa_ir'], true) => config('interface.locales.fa.name'),
                             \App\Services\LanguageService::usesTranslatedInterface() => app(\App\Services\LanguageService::class)->generationLanguages()[$preference]['english']
                                 ?? \App\Services\LanguageService::interfaceProfile($preference)['name'],

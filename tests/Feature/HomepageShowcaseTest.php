@@ -43,7 +43,7 @@ final class HomepageShowcaseTest extends TestCase
         }
 
         $this->actingAs($admin)->get('/admin/languages')->assertOk()->assertSee('Dari / Farsi (Afghanistan)')
-            ->assertDontSee('Farsi (Iran)');
+            ->assertSee('Farsi (Iran)');
         $this->get('/account')->assertOk()->assertSee('دری / فارسی (افغانستان)');
         foreach (['/create', '/about', '/discover', '/admin/ai', '/admin/lyrics-writer', '/admin/discover'] as $path) {
             $this->get($path)->assertOk()->assertSee('Dari / Farsi (Afghanistan)')->assertSee('Farsi (Iran)');
@@ -316,6 +316,46 @@ final class HomepageShowcaseTest extends TestCase
         $this->artisan('songs:publish-admin-library', ['--apply' => true])->expectsOutput('Published: 0')->assertSuccessful();
         $this->actingAs($normal)->patch(route('studio.admin-song-visibility', $other), ['visibility' => 'public'])->assertForbidden();
         Http::assertNothingSent();
+    }
+
+    public function test_iranian_pages_keep_song_catalogs_and_saved_preferences_separate(): void
+    {
+        $languages = app(LanguageService::class);
+        $languages->setInterfaceEnabled('fa', true);
+        $this->get('/fa-ir')->assertNotFound();
+        $languages->setInterfaceEnabled('fa-ir', true);
+        self::assertSame('fa', $languages->resolveInterface('fa_ir'));
+        self::assertSame('fa-ir', $languages->resolveInterface('fa-ir'));
+        $admin = User::factory()->create(['role' => 'admin', 'is_active' => true, 'preferred_language' => 'fa']);
+        $iran = $this->clip($admin, 'Iran example', 'fa_ir');
+        $afghan = $this->clip($admin, 'Afghan example', 'fa_af');
+        $legacy = $this->clip($admin, 'Legacy example', 'fa');
+        $private = $this->clip($admin, 'Private example', 'fa_ir', 'private');
+
+        $this->withHeader('Accept-Language', 'fa-IR')->get('/')->assertOk()->assertSee('lang="en"', false);
+        $home = $this->get('/fa-ir')->assertOk()->assertSee('lang="fa-ir" dir="rtl"', false)
+            ->assertSee('فارسی (ایران)')->assertSee('Vazirmatn');
+        self::assertSame([$iran->id], $home->viewData('featured')->modelKeys());
+        self::assertSame($iran->id, $home->viewData('heroClip')->id);
+        foreach (['/fa-ir/discover', '/fa-ir/discover?lang=fa_af'] as $path) {
+            $this->get($path)->assertOk()->assertSee($iran->slug)->assertDontSee($afghan->slug)
+                ->assertDontSee($legacy->slug)->assertDontSee($private->slug);
+        }
+        $this->get('/fa/discover')->assertOk()->assertSee($afghan->slug)->assertSee($legacy->slug)->assertDontSee($iran->slug);
+        $this->actingAs($admin)->get('/fa-ir')->assertOk()->assertSee(url('/fa-ir/create'));
+        $this->get('/fa-ir/create')->assertOk()->assertViewHas('defaultSongLanguage', 'fa_ir')
+            ->assertSee('data-draft-key="shrang.createV2.wizard.'.$admin->id.'.fa-ir"', false)
+            ->assertSee('name="language" value="fa_ir" checked', false);
+        $this->get('/fa-ir/dashboard')->assertOk()->assertSee(url('/fa-ir/studio/'.$iran->id));
+        $this->get('/fa-ir/studio/'.$iran->id)->assertOk()->assertSee('lang="fa-ir"', false);
+        $this->get('/fa-ir/account')->assertOk()->assertSee('فارسی (ایران)');
+        self::assertSame('fa', $admin->fresh()->preferred_language);
+        $this->get('/create')->assertViewHas('defaultSongLanguage', 'fa_af');
+        $this->patch('/account/preferences', ['preferred_language' => 'fa-ir'])->assertSessionHasNoErrors();
+        self::assertSame('fa-ir', $admin->fresh()->preferred_language);
+        $this->get('/create')->assertViewHas('defaultSongLanguage', 'fa_ir');
+        $this->get('/lang/fa?return=%2Ffa-ir%2Fcreate')->assertRedirect('/create');
+        $this->get('/lang/fa-ir?return=%2Ffa%2Fpricing')->assertRedirect('/fa-ir/pricing');
     }
 
     private function clip(User $owner, string $title, string $language, string $visibility = 'public'): Clip

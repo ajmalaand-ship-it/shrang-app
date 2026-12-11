@@ -58,7 +58,7 @@
                     'email' => '<a href="mailto:support@shrang.com">support@shrang.com</a>',
                     'help' => '<a href="'.e(\App\Services\InterfaceLinks::route('help.index')).'">'.e(__('pages.about.about_help')).'</a>',
                 ]) !!}</p>
-                <a href="{{ route('create') }}" class="sh-btn sh-btn--primary">{{ __('ui.product.create_song') }}</a>
+                <a href="{{ \App\Services\InterfaceLinks::route('create') }}" class="sh-btn sh-btn--primary">{{ __('ui.product.create_song') }}</a>
             </div>
         </section>
     </div>

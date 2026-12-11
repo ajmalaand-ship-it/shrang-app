@@ -136,8 +136,15 @@ Route::middleware('auth')->group(function () {
 
 // Authenticated
 Route::middleware(['auth'])->group(function () {
-    Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
-    Route::get('/create', [CreateController::class, 'index'])->name('create');
+    $workspacePages = static function (): void {
+        Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+        Route::get('/create', [CreateController::class, 'index'])->name('create');
+        Route::get('/studio/{clip}', [ClipController::class, 'show'])->name('studio.show');
+        Route::get('/account', [AccountController::class, 'show'])->name('account');
+    };
+    $workspacePages();
+    Route::prefix('fa-ir')->name('interface.fa-ir.')->group($workspacePages);
+
     Route::post('/create/lyrics/intent', \App\Http\Controllers\Creation\LyricIntentController::class)->middleware(['verified', 'throttle:lyrics-intent'])->name('create.lyrics.intent');
     Route::post('/create/lyrics', \App\Http\Controllers\Creation\LyricsController::class)->middleware(['verified', 'throttle:lyrics-writing'])->name('create.lyrics');
     Route::get('/create/pricing', \App\Http\Controllers\Creation\PricingController::class)->name('create.pricing');
@@ -145,7 +152,6 @@ Route::middleware(['auth'])->group(function () {
     Route::post('/create/bed', [BedMusicController::class, 'store'])->middleware(['verified.generation', \App\Http\Middleware\RequireCurrentLegalAcceptance::class])->name('create.bed');
     Route::post('/create/upload', [UploadController::class, 'store'])->name('create.upload');
 
-    Route::get('/studio/{clip}', [ClipController::class, 'show'])->name('studio.show');
     Route::post('/studio/{clip}/reuse-lyrics', [ClipController::class, 'reuseLyrics'])->name('studio.reuse-lyrics');
     Route::patch('/studio/{clip}/feature-permission', [ClipController::class, 'featurePermission'])->name('studio.feature-permission');
     Route::patch('/studio/{clip}/admin-song-visibility', [ClipController::class, 'changeAdminSongVisibility'])->name('studio.admin-song-visibility');
@@ -174,7 +180,6 @@ Route::middleware(['auth'])->group(function () {
     Route::post('/account/google/connect', [GoogleLinkController::class, 'start'])->middleware('throttle:5,1,google-link-start:')->name('account.google.connect');
     Route::post('/account/google/verify-deletion', [GoogleLinkController::class, 'startDeletion'])->middleware('throttle:5,1,google-delete-start:')->name('account.google.verify-deletion');
     Route::get('/account/google/callback', [GoogleLinkController::class, 'callback'])->middleware('throttle:10,1,google-link-callback:')->name('account.google.callback');
-    Route::get('/account', [AccountController::class, 'show'])->name('account');
     Route::patch('/account/profile', [AccountController::class, 'updateProfile'])->name('account.profile');
     Route::patch('/account/preferences', [AccountController::class, 'updatePreferences'])->name('account.preferences');
     Route::post('/studio/{clip}/password-reminder/dismiss', [ClipController::class, 'dismissPasswordReminder'])->middleware('throttle:20,1,password-reminder:')->name('studio.password-reminder.dismiss');

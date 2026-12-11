@@ -18,7 +18,7 @@
         <div class="pub-footer__cols">
             <div class="pub-footer__col">
                 <h4>{{ __('ui.footer.product') }}</h4>
-                <a href="{{ route('create') }}">{{ __('ui.product.create_song') }}</a>
+                <a href="{{ \App\Services\InterfaceLinks::route('create') }}">{{ __('ui.product.create_song') }}</a>
                 <a href="{{ \App\Services\InterfaceLinks::route('discover') }}">{{ __('ui.footer.discover') }}</a>
                 <a href="{{ \App\Services\InterfaceLinks::route('pricing') }}">{{ __('ui.footer.pricing') }}</a>
                 <a href="{{ \App\Services\InterfaceLinks::route('home', absolute: false) }}#how">{{ __('ui.footer.how_it_works') }}</a>

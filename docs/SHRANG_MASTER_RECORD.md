@@ -2,11 +2,19 @@
 
 **Purpose:** The current factual record of Shrang development and operation.
 
-**Last updated:** 2026-12-11 UTC (Afghan and Iranian song labels).
+**Last updated:** 2026-12-11 UTC (Iranian Farsi interface).
 
 **Verified baseline before Step 13:** `0283a51d679d7e265688ddc0e80cd33295e08ee6`. The Step 13 completion commit contains the changes reviewed below.
 
 **Verified baseline before the Urdu save point:** `ea4e67525ea88a231610eeb3216fc471d667f08d` (complete Pashto save point).
+
+## 2026-12-11 UTC — Iranian Farsi interface
+
+Ajmal commissioned فارسی (ایران) at /fa-ir. The fa-ir interface uses fa_ir for new songs and its own Create draft storage. /fa remains Afghan Dari. Existing fa_ir song codes and legacy preferences retain their earlier interpretation. No user settings were migrated. The Iranian homepage and Discover list eligible public fa_ir songs only. One eligible song was found during the read-only check. Both locales use the same right-to-left layout and fonts. Search alternates use fa-AF and fa-IR. Language selection remains explicit.
+
+The interface is installed for Admin preview. Public activation through the existing language setting awaits explicit approval for the live write. Both workers restarted gracefully and returned active on PIDs 722228 and 722221.
+
+The private detached Gate 7 worktree /home/shrang/worktrees/iran-interface started at 66687a6. All 1,317 tests passed with 21,044 assertions. Core smoke passed 92 checks. The isolated sitemap check covered all 44 public pages per enabled test locale, including both Persian locales. Screenshots covered 8 pages per locale at 390 and 1440 pixels. The translation comparison counted 107 distinct changed source word forms across 454 occurrences, including spelling and month names. Keys, numeric amounts, placeholders and credit terms match. Evidence and wording list are in /home/shrang/worktree-evidence/iran-interface-66687a6.
 
 ## 2026-12-11 UTC — Afghan and Iranian song labels
 

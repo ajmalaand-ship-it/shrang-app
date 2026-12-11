@@ -92,7 +92,11 @@ class LanguageService
 
     public function resolveInterface(string $code): string
     {
-        $code = str_replace('-', '_', strtolower(trim($code)));
+        // The hyphenated interface locale is distinct from a legacy fa_ir song preference.
+        $code = strtolower(trim($code));
+        if (! array_key_exists($code, config('interface.locales'))) {
+            $code = str_replace('-', '_', $code);
+        }
 
         $code = in_array($code, ['fa_af', 'fa_ir'], true) ? 'fa' : $code;
         if ($code === 'en' || ! array_key_exists($code, config('interface.locales'))) {

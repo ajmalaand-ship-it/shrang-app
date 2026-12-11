@@ -8,16 +8,16 @@
             <h1 class="sh-heading">{{ __('ui.dashboard.heading') }}</h1>
             <p class="sh-text-muted">{{ \App\Services\ArabicCount::choice('ui.dashboard_text_labels.clip_count', $clips->total()) }}</p>
         </div>
-        <a href="{{ route('create') }}" class="sh-btn sh-btn--primary">{{ __('ui.dashboard.create_new') }}</a>
+        <a href="{{ \App\Services\InterfaceLinks::route('create') }}" class="sh-btn sh-btn--primary">{{ __('ui.dashboard.create_new') }}</a>
     </div>
 
     <x-notice class="dashboard-notice" />
 
     {{-- Filter tabs --}}
     <div class="dashboard-filters">
-        <a href="{{ route('dashboard', ['filter' => 'all']) }}" class="dashboard-filters__tab {{ $filter === 'all' ? 'dashboard-filters__tab--active' : '' }}">{{ __('ui.dashboard.filter_all') }} <span class="dashboard-filters__count">{{ $counts['all'] }}</span></a>
-        <a href="{{ route('dashboard', ['filter' => 'ready']) }}" class="dashboard-filters__tab {{ $filter === 'ready' ? 'dashboard-filters__tab--active' : '' }}">{{ __('ui.dashboard.filter_ready') }} <span class="dashboard-filters__count">{{ $counts['ready'] }}</span></a>
-        <a href="{{ route('dashboard', ['filter' => 'failed']) }}" class="dashboard-filters__tab {{ $filter === 'failed' ? 'dashboard-filters__tab--active' : '' }}">{{ __('ui.dashboard.filter_failed') }} <span class="dashboard-filters__count">{{ $counts['failed'] }}</span></a>
+        <a href="{{ \App\Services\InterfaceLinks::route('dashboard', ['filter' => 'all']) }}" class="dashboard-filters__tab {{ $filter === 'all' ? 'dashboard-filters__tab--active' : '' }}">{{ __('ui.dashboard.filter_all') }} <span class="dashboard-filters__count">{{ $counts['all'] }}</span></a>
+        <a href="{{ \App\Services\InterfaceLinks::route('dashboard', ['filter' => 'ready']) }}" class="dashboard-filters__tab {{ $filter === 'ready' ? 'dashboard-filters__tab--active' : '' }}">{{ __('ui.dashboard.filter_ready') }} <span class="dashboard-filters__count">{{ $counts['ready'] }}</span></a>
+        <a href="{{ \App\Services\InterfaceLinks::route('dashboard', ['filter' => 'failed']) }}" class="dashboard-filters__tab {{ $filter === 'failed' ? 'dashboard-filters__tab--active' : '' }}">{{ __('ui.dashboard.filter_failed') }} <span class="dashboard-filters__count">{{ $counts['failed'] }}</span></a>
     </div>
 
     @if($clips->isEmpty())
@@ -37,7 +37,7 @@
                     @endif
                 </p>
                 @if($filter === 'all')
-                    <a href="{{ route('create') }}" class="sh-btn sh-btn--primary">{{ __('ui.dashboard.empty_cta') }}</a>
+                    <a href="{{ \App\Services\InterfaceLinks::route('create') }}" class="sh-btn sh-btn--primary">{{ __('ui.dashboard.empty_cta') }}</a>
                 @endif
             </div>
         </div>
@@ -59,7 +59,7 @@
             <div class="sh-card dashboard-clip">
 
                 {{-- Cover preview --}}
-                <a href="{{ route('studio.show', $clip) }}" class="dashboard-clip__cover-link">
+                <a href="{{ \App\Services\InterfaceLinks::route('studio.show', $clip) }}" class="dashboard-clip__cover-link">
                     @if($cover)
                         <img src="{{ $cover->delivery_url }}" alt="{{ $clip->display_title }}" class="dashboard-clip__cover-img">
                     @else
@@ -85,7 +85,7 @@
                         </span>
                     @endif
                     <span class="dashboard-clip__hover-cta" aria-hidden="true">{{ __('ui.dashboard.open_studio') }} {{ \App\Services\InterfaceFormat::navigationLabel('ui.dashboard_text_labels.rarr', true) }}</span>
-                    <span class="dashboard-clip__title-overlay{{ ($clip->language !== 'en' || in_array(app()->getLocale(), ['ur', 'fa', 'ar'], true)) ? ' sh-song-text' : '' }}"@if(($clip->language !== 'en' || in_array(app()->getLocale(), ['ur', 'fa', 'ar'], true))) lang="{{ str_replace('_', '-', $clip->language) }}"@endif dir="auto">{{ $clip->display_title }}</span>
+                    <span class="dashboard-clip__title-overlay{{ ($clip->language !== 'en' || in_array(app()->getLocale(), ['ur', 'fa', 'fa-ir', 'ar'], true)) ? ' sh-song-text' : '' }}"@if(($clip->language !== 'en' || in_array(app()->getLocale(), ['ur', 'fa', 'fa-ir', 'ar'], true))) lang="{{ str_replace('_', '-', $clip->language) }}"@endif dir="auto">{{ $clip->display_title }}</span>
                     <span class="dashboard-clip__dots-overlay" aria-hidden="true">
                         <span class="dashboard-dot {{ $audio ? 'dashboard-dot--on' : '' }}">{{ __('ui.dashboard.chip_audio') }}</span>
                         <span class="dashboard-dot {{ $cover ? 'dashboard-dot--on' : '' }}">{{ __('ui.dashboard.chip_cover') }}</span>

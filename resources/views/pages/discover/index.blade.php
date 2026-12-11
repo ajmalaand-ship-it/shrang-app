@@ -119,7 +119,7 @@
                 {{-- Info --}}
                 <div class="discover-card__body">
                     @php $langNames = ['ps'=>__('ui.progress.languages.ps'), 'fa_af'=>__('ui.progress.languages.fa_af'), 'fa_ir'=>__('ui.progress.languages.fa_ir'), 'fa'=>__('ui.progress.languages.fa_af'), 'ur'=>__('ui.progress.languages.ur'), 'ar'=>__('ui.progress.languages.ar'), 'hi'=>__('ui.progress.languages.hi'), 'en'=>__('ui.progress.languages.en')]; @endphp
-                    <div class="discover-card__title{{ ($clip->language !== 'en' || in_array(app()->getLocale(), ['ur', 'fa', 'ar'], true)) ? ' sh-song-text' : '' }}"@if(($clip->language !== 'en' || in_array(app()->getLocale(), ['ur', 'fa', 'ar'], true))) lang="{{ str_replace('_', '-', $clip->language) }}"@endif dir="{{ $clip->script_direction ?? 'auto' }}">{{ $clip->public_display_title }}</div>
+                    <div class="discover-card__title{{ ($clip->language !== 'en' || in_array(app()->getLocale(), ['ur', 'fa', 'fa-ir', 'ar'], true)) ? ' sh-song-text' : '' }}"@if(($clip->language !== 'en' || in_array(app()->getLocale(), ['ur', 'fa', 'fa-ir', 'ar'], true))) lang="{{ str_replace('_', '-', $clip->language) }}"@endif dir="{{ $clip->script_direction ?? 'auto' }}">{{ $clip->public_display_title }}</div>
                     <div class="discover-card__meta-tags">
                         <span>{{ $langNames[$clip->language] ?? (\Illuminate\Support\Facades\Lang::hasForLocale('filters.sort', app()->getLocale()) ? ($songLanguages[$clip->language]['english'] ?? strtoupper($clip->language)) : strtoupper($clip->language)) }}</span>
                         <span>{{ $type }}</span>
@@ -131,7 +131,7 @@
                         </button>
                     </div>
                     @if($clip->lyrics_public && $clip->lyrics_input)
-                        <div class="discover-card__excerpt {{ $clip->script_direction === 'rtl' ? 'sh-script-rtl' : '' }}{{ ($clip->language !== 'en' || in_array(app()->getLocale(), ['ur', 'fa', 'ar'], true)) ? ' sh-song-text' : '' }}"@if(($clip->language !== 'en' || in_array(app()->getLocale(), ['ur', 'fa', 'ar'], true))) lang="{{ str_replace('_', '-', $clip->language) }}"@endif dir="{{ $clip->script_direction }}">
+                        <div class="discover-card__excerpt {{ $clip->script_direction === 'rtl' ? 'sh-script-rtl' : '' }}{{ ($clip->language !== 'en' || in_array(app()->getLocale(), ['ur', 'fa', 'fa-ir', 'ar'], true)) ? ' sh-song-text' : '' }}"@if(($clip->language !== 'en' || in_array(app()->getLocale(), ['ur', 'fa', 'fa-ir', 'ar'], true))) lang="{{ str_replace('_', '-', $clip->language) }}"@endif dir="{{ $clip->script_direction }}">
                             {{ Str::limit($clip->lyrics_input, 80) }}
                         </div>
                     @endif
@@ -148,7 +148,7 @@
                 <strong>{{ __('ui.discover.cta_heading') }}</strong>
                 <span>{{ __('ui.discover.cta_sub') }}</span>
             </div>
-            <a href="{{ route('create') }}" class="sh-btn sh-btn--primary">{{ __('ui.discover.cta_button') }}</a>
+            <a href="{{ \App\Services\InterfaceLinks::route('create') }}" class="sh-btn sh-btn--primary">{{ __('ui.discover.cta_button') }}</a>
         </div>
     @endif
 </div>

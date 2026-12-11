@@ -155,7 +155,7 @@
                         <label class="sh-label" for="song-language">{{ __('ui.create.language_label') }}</label>
                         <div class="sh-select-wrap">
                             @php
-                                $userDefaultLang = auth()->user()->locale ?? 'en';
+                                $userDefaultLang = app()->isLocale('fa-ir') ? $defaultSongLanguage : (auth()->user()->locale ?? 'en');
                                 if ($userDefaultLang === 'fa') { $userDefaultLang = 'fa_af'; }
                                 if (!in_array($userDefaultLang, ['ps','fa_af','fa_ir','ur','ar','hi','en'], true)) { $userDefaultLang = 'en'; }
                                 $songLang = old('language', $prefilledSongLanguage ?? $userDefaultLang);

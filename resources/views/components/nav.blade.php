@@ -3,7 +3,7 @@
     <div class="sh-nav__inner">
         <a href="{{ \App\Services\InterfaceLinks::route('home', absolute: false) }}" class="sh-nav__logo">
             <img src="/favicons/shrang-mark-flat.png" alt="{{ __('ui.home.brand') }}" class="sh-nav__logo-icon" width="32" height="32">
-            @if(in_array(app()->getLocale(), ['ur', 'fa', 'ar'], true) || (! ($isHomepage ?? false) && app()->isLocale('ps')))
+            @if(in_array(app()->getLocale(), ['ur', 'fa', 'fa-ir', 'ar'], true) || (! ($isHomepage ?? false) && app()->isLocale('ps')))
                 <span class="sh-nav__logo-text sh-nav__logo-text--ar">{{ __('ui.home.brand') }}</span>
             @else
                 <span class="sh-nav__logo-text sh-nav__logo-text--en">{{ __('ui.home.brand') }}</span>
@@ -11,9 +11,9 @@
         </a>
         <ul class="sh-nav__links">
             @auth
-                <li><a href="{{ route('create') }}" class="{{ request()->routeIs('create*') ? 'active' : '' }}">{{ __('ui.nav.create') }}</a></li>
+                <li><a href="{{ \App\Services\InterfaceLinks::route('create') }}" class="{{ request()->routeIs('create*', 'interface.*.create*') ? 'active' : '' }}">{{ __('ui.nav.create') }}</a></li>
                 <li><a href="{{ \App\Services\InterfaceLinks::route('discover') }}" class="{{ request()->routeIs('discover*', 'interface.*.discover*') ? 'active' : '' }}">{{ __('ui.nav.discover') }}</a></li>
-                <li><a href="{{ route('dashboard') }}" class="{{ request()->routeIs('dashboard') ? 'active' : '' }}">{{ __('ui.nav.my_clips') }}</a></li>
+                <li><a href="{{ \App\Services\InterfaceLinks::route('dashboard') }}" class="{{ request()->routeIs('dashboard', 'interface.*.dashboard') ? 'active' : '' }}">{{ __('ui.nav.my_clips') }}</a></li>
             @else
                 <li><a href="{{ \App\Services\InterfaceLinks::route('home', absolute: false) }}#how">{{ __('ui.nav.how_it_works') }}</a></li>
                 <li><a href="{{ \App\Services\InterfaceLinks::route('discover') }}" class="{{ request()->routeIs('discover*', 'interface.*.discover*') ? 'active' : '' }}">{{ __('ui.nav.discover') }}</a></li>
@@ -57,10 +57,10 @@
                     <div class="sh-nav__avatar-drop" id="sh-avatar-drop">
                         <div class="sh-nav__drop-header">
                             <strong>{{ auth()->user()->name }}</strong>
-                            <span>@if(app()->isLocale('ar')){{ \App\Services\ArabicCount::phrase('points', (int) auth()->user()->credit_balance) }}@else{{ app()->isLocale('fa') ? \App\Services\InterfaceFormat::number((int) auth()->user()->credit_balance) : auth()->user()->credit_balance }} {{ __('ui.credits.unit') }}@endif</span>
+                            <span>@if(app()->isLocale('ar')){{ \App\Services\ArabicCount::phrase('points', (int) auth()->user()->credit_balance) }}@else{{ in_array(app()->getLocale(), ['fa', 'fa-ir'], true) ? \App\Services\InterfaceFormat::number((int) auth()->user()->credit_balance) : auth()->user()->credit_balance }} {{ __('ui.credits.unit') }}@endif</span>
                         </div>
                         <div class="sh-nav__drop-divider"></div>
-                        <a href="{{ route('dashboard') }}">
+                        <a href="{{ \App\Services\InterfaceLinks::route('dashboard') }}">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
                             {{ __('ui.nav.my_clips') }}
                         </a>
@@ -68,7 +68,7 @@
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>
                             {{ __('ui.nav.credits_billing') }}
                         </a>
-                        <a href="{{ route('account') }}">
+                        <a href="{{ \App\Services\InterfaceLinks::route('account') }}">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
                             {{ __('ui.nav.account_settings') }}
                         </a>
@@ -108,7 +108,7 @@
                 </div>
             </div>
             <div class="sh-nav__drop-divider"></div>
-            <a href="{{ route('create') }}" class="sh-nav__drawer-link {{ request()->routeIs('create*') ? 'active' : '' }}">
+            <a href="{{ \App\Services\InterfaceLinks::route('create') }}" class="sh-nav__drawer-link {{ request()->routeIs('create*', 'interface.*.create*') ? 'active' : '' }}">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
                 {{ __('ui.nav.create') }}
             </a>
@@ -116,7 +116,7 @@
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
                 {{ __('ui.nav.discover') }}
             </a>
-            <a href="{{ route('dashboard') }}" class="sh-nav__drawer-link {{ request()->routeIs('dashboard') ? 'active' : '' }}">
+            <a href="{{ \App\Services\InterfaceLinks::route('dashboard') }}" class="sh-nav__drawer-link {{ request()->routeIs('dashboard', 'interface.*.dashboard') ? 'active' : '' }}">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
                 {{ __('ui.nav.my_clips') }}
             </a>
@@ -124,7 +124,7 @@
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>
                 {{ __('ui.nav.credits_billing') }}
             </a>
-            <a href="{{ route('account') }}" class="sh-nav__drawer-link {{ request()->routeIs('account*') ? 'active' : '' }}">
+            <a href="{{ \App\Services\InterfaceLinks::route('account') }}" class="sh-nav__drawer-link {{ request()->routeIs('account*', 'interface.*.account*') ? 'active' : '' }}">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
                 {{ __('ui.nav.account') }}
             </a>

@@ -46,7 +46,7 @@ $coverDefaults = session('progress_cover', []);
 
 {{-- Studio context --}}
 <div class="studio-context">
-    <a href="{{ route('dashboard') }}" class="studio-context__back">@include('pages.studio.partials.icon', ['icon' => 'back']) {{ trim(str_replace(['←', '→'], '', __('ui.studio.back_my_clips'))) }}</a>
+    <a href="{{ \App\Services\InterfaceLinks::route('dashboard') }}" class="studio-context__back">@include('pages.studio.partials.icon', ['icon' => 'back']) {{ trim(str_replace(['←', '→'], '', __('ui.studio.back_my_clips'))) }}</a>
     <div class="studio-context__text">
         <span class="studio-context__label">{{ __('ui.studio.heading') }}</span>
         <span class="studio-context__sub">{{ __('ui.studio.context_sub') }}</span>
@@ -111,7 +111,7 @@ $coverDefaults = session('progress_cover', []);
         @endif
         <p class="studio-failed__suggestion">{{ __('ui.studio.failed_suggestion') }}</p>
         <div class="studio-failed__actions">
-            <a href="{{ route('create') }}" class="sh-btn sh-btn--primary">{{ __('ui.studio.failed_create_new') }}</a>
+            <a href="{{ \App\Services\InterfaceLinks::route('create') }}" class="sh-btn sh-btn--primary">{{ __('ui.studio.failed_create_new') }}</a>
             <form method="POST" action="{{ route('studio.delete', $clip) }}" onsubmit="return !!window.ShrangDialog && ShrangDialog.confirmForm(this, '{{ __('ui.studio.delete_clip_confirm') }}')">
                 @csrf
                 @method('DELETE')
@@ -158,14 +158,14 @@ $coverDefaults = session('progress_cover', []);
             @if($clip->status === 'ready')<span class="studio-badge studio-badge--ready">{{ __('studio_design.ready') }}</span>@endif
         </div>
         <div class="song-studio-identity">
-            <h1 class="studio-hero__title{{ ($clip->language !== 'en' || in_array(app()->getLocale(), ['ur', 'fa', 'ar'], true)) ? ' sh-song-text' : '' }}"@if(($clip->language !== 'en' || in_array(app()->getLocale(), ['ur', 'fa', 'ar'], true))) lang="{{ str_replace('_', '-', $clip->language) }}"@endif dir="auto">{{ $displayTitle }}</h1>
+            <h1 class="studio-hero__title{{ ($clip->language !== 'en' || in_array(app()->getLocale(), ['ur', 'fa', 'fa-ir', 'ar'], true)) ? ' sh-song-text' : '' }}"@if(($clip->language !== 'en' || in_array(app()->getLocale(), ['ur', 'fa', 'fa-ir', 'ar'], true))) lang="{{ str_replace('_', '-', $clip->language) }}"@endif dir="auto">{{ $displayTitle }}</h1>
             <button type="button" class="sh-btn sh-btn--ghost sh-btn--sm" data-song-edit aria-controls="song-title-form" aria-expanded="{{ $errors->has('title') ? 'true' : 'false' }}" aria-label="{{ __('ui.song_studio.rename') }}">@include('pages.studio.partials.icon', ['icon' => 'pencil'])</button>
         </div>
         <form id="song-title-form" method="POST" action="{{ route('studio.rename', $clip) }}" data-song-rename @if(!$errors->has('title')) hidden @endif>
             @csrf
             @method('PATCH')
             <label class="sh-label" for="song-title">{{ __('ui.studio.clip_name_label') }}</label>
-            <input class="sh-input{{ ($clip->language !== 'en' || in_array(app()->getLocale(), ['ur', 'fa', 'ar'], true)) ? ' sh-song-text' : '' }}"@if(($clip->language !== 'en' || in_array(app()->getLocale(), ['ur', 'fa', 'ar'], true))) lang="{{ str_replace('_', '-', $clip->language) }}"@endif id="song-title" name="title" maxlength="200" required value="{{ old('title', $clip->title) }}">
+            <input class="sh-input{{ ($clip->language !== 'en' || in_array(app()->getLocale(), ['ur', 'fa', 'fa-ir', 'ar'], true)) ? ' sh-song-text' : '' }}"@if(($clip->language !== 'en' || in_array(app()->getLocale(), ['ur', 'fa', 'fa-ir', 'ar'], true))) lang="{{ str_replace('_', '-', $clip->language) }}"@endif id="song-title" name="title" maxlength="200" required value="{{ old('title', $clip->title) }}">
             @error('title')<p class="sh-field-error">{{ $message }}</p>@enderror
             <button class="sh-btn sh-btn--ghost" type="submit">{{ __('ui.studio.save_name') }}</button>
         </form>
@@ -472,7 +472,7 @@ $coverDefaults = session('progress_cover', []);
 
                 <div class="sh-field" style="margin-bottom:0.75rem;">
                     <label class="sh-label studio-regen-lyrics-label">{{ __('ui.studio.regen_lyrics_label') }}</label>
-                    <textarea name="lyrics" class="sh-textarea {{ $isRtl ? 'sh-textarea--rtl' : 'sh-textarea--ltr' }}{{ ($clip->language !== 'en' || in_array(app()->getLocale(), ['ur', 'fa', 'ar'], true)) ? ' sh-song-text' : '' }}"@if(($clip->language !== 'en' || in_array(app()->getLocale(), ['ur', 'fa', 'ar'], true))) lang="{{ str_replace('_', '-', $clip->language) }}"@endif dir="{{ $isRtl ? 'rtl' : 'ltr' }}" rows="6">{{ old('lyrics', $clip->lyrics_input) }}</textarea>
+                    <textarea name="lyrics" class="sh-textarea {{ $isRtl ? 'sh-textarea--rtl' : 'sh-textarea--ltr' }}{{ ($clip->language !== 'en' || in_array(app()->getLocale(), ['ur', 'fa', 'fa-ir', 'ar'], true)) ? ' sh-song-text' : '' }}"@if(($clip->language !== 'en' || in_array(app()->getLocale(), ['ur', 'fa', 'fa-ir', 'ar'], true))) lang="{{ str_replace('_', '-', $clip->language) }}"@endif dir="{{ $isRtl ? 'rtl' : 'ltr' }}" rows="6">{{ old('lyrics', $clip->lyrics_input) }}</textarea>
                 </div>
 
 
@@ -570,7 +570,7 @@ $coverDefaults = session('progress_cover', []);
     @if($clip->lyrics_input && $audioAsset?->type !== 'bed_audio')
         <details id="studio-lyrics" class="sh-card" open>
             <summary>{{ __('ui.studio.lyrics_heading') }}</summary>
-            <div class="studio-lyrics{{ ($clip->language !== 'en' || in_array(app()->getLocale(), ['ur', 'fa', 'ar'], true)) ? ' sh-song-text' : '' }}"@if(($clip->language !== 'en' || in_array(app()->getLocale(), ['ur', 'fa', 'ar'], true))) lang="{{ str_replace('_', '-', $clip->language) }}"@endif dir="auto" data-song-lyrics>{{ $clip->lyrics_input }}</div>
+            <div class="studio-lyrics{{ ($clip->language !== 'en' || in_array(app()->getLocale(), ['ur', 'fa', 'fa-ir', 'ar'], true)) ? ' sh-song-text' : '' }}"@if(($clip->language !== 'en' || in_array(app()->getLocale(), ['ur', 'fa', 'fa-ir', 'ar'], true))) lang="{{ str_replace('_', '-', $clip->language) }}"@endif dir="auto" data-song-lyrics>{{ $clip->lyrics_input }}</div>
             <button type="button" class="sh-btn sh-btn--ghost" data-copy-lyrics>{{ __('ui.song_studio.copy_lyrics') }}</button>
             <span role="status" data-lyrics-copied hidden>{{ __('ui.common.copied') }}</span>
         </details>

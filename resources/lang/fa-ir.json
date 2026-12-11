@@ -1,0 +1,18 @@
+{
+    "Shrang User": "کاربر شرنگ",
+    "Please refresh the page and try again.": "صفحه را به‌روز کنید و دوباره تلاش کنید.",
+    "Account deletion cannot proceed while work is still processing. Please try again later.": "کاری هنوز در حال انجام است و حذف حساب ممکن نیست. کمی بعد دوباره تلاش کنید.",
+    "This account is unavailable.": "این حساب در دسترس نیست.",
+    "An upload is already in progress. Please try again shortly.": "فایلی در حال آپلود است. کمی بعد دوباره تلاش کنید.",
+    "Media upload failed validation.": "فایل شرایط آپلود را نداشت.",
+    "Enter the name to display on your reel.": "نامی را وارد کنید که می‌خواهید روی ریل دیده شود.",
+    "Support is receiving several requests at once. Please try again shortly.": "چند درخواست هم‌زمان به پشتیبانی رسیده است. کمی بعد دوباره تلاش کنید.",
+    "Home": "صفحه اصلی",
+    "Forbidden": "اجازه دسترسی ندارید",
+    "Unauthorized": "ورود لازم است",
+    "Page Expired": "اعتبار صفحه تمام شد",
+    "Too Many Requests": "درخواست‌های زیادی فرستاده شد",
+    "Not Found": "صفحه پیدا نشد",
+    "Server Error": "مشکل در سرور",
+    "Service Unavailable": "سرویس در دسترس نیست"
+}

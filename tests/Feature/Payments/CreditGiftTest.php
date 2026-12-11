@@ -171,7 +171,8 @@ final class CreditGiftTest extends TestCase
     public function test_gift_copy_and_terms_are_available_in_all_interface_languages(): void
     {
         $locales = config('interface.locales');
-        $this->assertCount(12, $locales);
+        $this->assertCount(13, $locales);
+        $this->assertArrayHasKey('fa-ir', $locales);
         foreach (array_keys($locales) as $locale) {
             if ($locale !== 'en') {
                 app(LanguageService::class)->setInterfaceEnabled($locale, true);

@@ -6,7 +6,7 @@
         <link rel="canonical" href="{{ $alternates[app()->getLocale()] }}">
     @endif
     @foreach(count($alternates) > 2 ? $alternates : [] as $language => $address)
-        <link rel="alternate" hreflang="{{ $language }}" href="{{ $address }}">
+        <link rel="alternate" hreflang="{{ config('interface.locales.'.$language.'.hreflang', $language) }}" href="{{ $address }}">
     @endforeach
 @endif
 

@@ -46,7 +46,7 @@
 
     @auth
     <nav class="sh-bottom-nav">
-        <a href="{{ route('create') }}" class="sh-bottom-nav__item {{ request()->routeIs('create*') ? 'active' : '' }}">
+        <a href="{{ \App\Services\InterfaceLinks::route('create') }}" class="sh-bottom-nav__item {{ request()->routeIs('create*', 'interface.*.create*') ? 'active' : '' }}">
             <span class="sh-bottom-nav__icon">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
             </span>
@@ -58,13 +58,13 @@
             </span>
             <span class="sh-bottom-nav__label">{{ __('ui.nav.discover') }}</span>
         </a>
-        <a href="{{ route('dashboard') }}" class="sh-bottom-nav__item {{ request()->routeIs('dashboard') ? 'active' : '' }}">
+        <a href="{{ \App\Services\InterfaceLinks::route('dashboard') }}" class="sh-bottom-nav__item {{ request()->routeIs('dashboard', 'interface.*.dashboard') ? 'active' : '' }}">
             <span class="sh-bottom-nav__icon">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
             </span>
             <span class="sh-bottom-nav__label">{{ __('ui.nav.my_clips') }}</span>
         </a>
-        <a href="{{ route('account') }}" class="sh-bottom-nav__item {{ request()->routeIs('account*') ? 'active' : '' }}">
+        <a href="{{ \App\Services\InterfaceLinks::route('account') }}" class="sh-bottom-nav__item {{ request()->routeIs('account*', 'interface.*.account*') ? 'active' : '' }}">
             <span class="sh-bottom-nav__icon">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
             </span>

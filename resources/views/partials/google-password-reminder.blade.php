@@ -2,7 +2,7 @@
     <div class="sh-card__body">
         <p>{{ __('ui.partials_labels.set_a_password_so_you_can_also') }}</p>
         <div style="display:flex;gap:0.75rem;flex-wrap:wrap;align-items:center;">
-            <a class="sh-btn sh-btn--ghost" href="{{ route('account') }}#password-settings">{{ __('ui.partials_labels.set_a_password') }}</a>
+            <a class="sh-btn sh-btn--ghost" href="{{ \App\Services\InterfaceLinks::route('account') }}#password-settings">{{ __('ui.partials_labels.set_a_password') }}</a>
             @if($dismissible ?? false)
                 <form method="POST" action="{{ route('studio.password-reminder.dismiss', $clip) }}" data-password-reminder-dismiss>
                     @csrf

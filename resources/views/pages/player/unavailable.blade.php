@@ -6,6 +6,6 @@
 @section('content')
 <div class="sh-page-wrap sh-page-wrap--narrow">
     <h1 class="sh-heading">{{ __('ui.song_studio.old_link') }}</h1>
-    <a class="sh-btn sh-btn--primary" href="{{ route('create') }}">{{ __('ui.song_studio.create_own') }}</a>
+    <a class="sh-btn sh-btn--primary" href="{{ \App\Services\InterfaceLinks::route('create') }}">{{ __('ui.song_studio.create_own') }}</a>
 </div>
 @endsection

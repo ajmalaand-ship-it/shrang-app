@@ -9,7 +9,7 @@
     <meta charset="utf-8">
     @include('components.urdu-font')
     @include('components.hindi-font')
-    @if(in_array(app()->getLocale(), ['fa', 'ar'], true))
+    @if(in_array(app()->getLocale(), ['fa', 'fa-ir', 'ar'], true))
         <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;700&display=swap">
     @endif
     <meta name="viewport" content="width=device-width, initial-scale=1">

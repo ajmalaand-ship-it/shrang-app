@@ -32,12 +32,12 @@ class LanguageController extends Controller
             try {
                 $previousRequest = Request::create($previous);
                 $matched = Route::getRoutes()->match($previousRequest);
-                [, $name] = InterfaceLinks::split($matched->getName());
+                [$fromLocale, $name] = InterfaceLinks::split($matched->getName());
                 $query = $previousRequest->query();
                 if (! in_array($name, ['discover', 'create'], true)) {
                     unset($query['lang']);
                 }
-                if (InterfaceLinks::localized($name)) {
+                if (InterfaceLinks::localized($name) || $fromLocale !== 'en' || Route::has('interface.'.$locale.'.'.$name)) {
                     $target = InterfaceLinks::route($name, $matched->parameters() + $query, locale: $locale);
                 } elseif ($matched->getName() !== 'lang.switch' && $matched->getName() !== null && ! $matched->isFallback) {
                     $target = $request->getSchemeAndHttpHost().$previousRequest->getPathInfo()

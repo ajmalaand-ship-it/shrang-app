@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="fa" dir="rtl">
+<html lang="{{ app()->getLocale() }}" dir="rtl">
 <head>
     <meta charset="utf-8">
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;700&display=swap">
@@ -13,7 +13,7 @@
             <div class="sh-card">
                 <div class="sh-card__body">
                     <h1 class="sh-heading">@yield('code') · @yield('message')</h1>
-                    <a href="{{ url('/fa') }}">{{ __('Home') }}</a>
+                    <a href="{{ \App\Services\InterfaceLinks::route('home') }}">{{ __('Home') }}</a>
                 </div>
             </div>
         </div>

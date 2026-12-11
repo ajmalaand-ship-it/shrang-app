@@ -31,8 +31,14 @@ return [
             'error_view' => 'errors.pashto', 'preview_in_english' => true, 'permission_document' => 'en',
         ],
         'fa' => [
-            'song_default' => 'fa_af',
+            'song_default' => 'fa_af', 'hreflang' => 'fa-AF',
             'name' => $persianNames['native']['fa_af'], 'admin_name' => $persianNames['en']['fa_af'], 'brand' => 'شرنگ', 'direction' => 'rtl',
+            'font' => 'Vazirmatn, sans-serif', 'number' => 'en_US', 'date' => 'months', 'plural' => 'standard',
+            'error_view' => 'errors.dari', 'display_package_names' => true, 'group_create_counts' => true,
+        ],
+        'fa-ir' => [
+            'song_default' => 'fa_ir', 'hreflang' => 'fa-IR',
+            'name' => $persianNames['native']['fa_ir'], 'admin_name' => $persianNames['en']['fa_ir'], 'brand' => 'شرنگ', 'direction' => 'rtl',
             'font' => 'Vazirmatn, sans-serif', 'number' => 'en_US', 'date' => 'months', 'plural' => 'standard',
             'error_view' => 'errors.dari', 'display_package_names' => true, 'group_create_counts' => true,
         ],

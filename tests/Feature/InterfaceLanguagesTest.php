@@ -24,6 +24,27 @@ final class InterfaceLanguagesTest extends TestCase
         }
     }
 
+    public function test_iranian_catalogue_preserves_dari_keys_placeholders_amounts_and_credit_terms(): void
+    {
+        $files = glob(lang_path('fa/*.php'));
+        $files[] = lang_path('fa.json');
+        $read = static fn (string $file) => str_ends_with($file, '.json')
+            ? json_decode(file_get_contents($file), true, flags: JSON_THROW_ON_ERROR)
+            : \Illuminate\Support\Arr::dot(require $file);
+        $terms = static function (string $text): array {
+            preg_match_all('/:[a-zA-Z_]+|\{\{\w+\}\}|\p{N}+|کریدیت(?: شرنگ)?/u', $text, $matches);
+            sort($matches[0]);
+
+            return $matches[0];
+        };
+        foreach ($files as $file) {
+            $source = $read($file);
+            $translated = $read(str_replace('/lang/fa', '/lang/fa-ir', $file));
+            self::assertSame(array_keys($source), array_keys($translated), basename($file));
+            self::assertSame(array_map($terms, $source), array_map($terms, $translated), basename($file));
+        }
+    }
+
     public function test_disabled_locale_keeps_saved_preference_and_old_links_work(): void
     {
         $user = User::factory()->create(['is_active' => true, 'preferred_language' => 'ps']);
@@ -230,7 +251,7 @@ final class InterfaceLanguagesTest extends TestCase
 
     public function test_sitemap_lists_the_same_public_pages_for_every_enabled_language(): void
     {
-        $enabled = ['en', 'ps', 'fa', 'ur', 'ar'];
+        $enabled = ['en', 'ps', 'fa', 'fa-ir', 'ur', 'ar'];
         foreach (array_slice($enabled, 1) as $locale) {
             app(LanguageService::class)->setInterfaceEnabled($locale, true);
         }
@@ -267,7 +288,7 @@ final class InterfaceLanguagesTest extends TestCase
         foreach ($xml->url as $entry) {
             $url = (string) $entry->loc;
             $path = parse_url($url, PHP_URL_PATH) ?? '';
-            preg_match('~^/(ps|fa|ur|ar|hi)(/.*)?$~', $path, $localized);
+            preg_match('~^/(ps|fa-ir|fa|ur|ar|hi)(/.*)?$~', $path, $localized);
             $locale = $localized[1] ?? 'en';
             $this->assertContains($locale, $enabled);
             $page = $localized ? ($localized[2] ?? '') : $path;
@@ -299,7 +320,8 @@ final class InterfaceLanguagesTest extends TestCase
                     ->assertDontSee('<meta name="robots" content="noindex', false);
                 $document->assertSee('<link rel="canonical" href="'.$url.'">', false);
                 foreach ($enabled as $alternate) {
-                    $document->assertSee('hreflang="'.$alternate.'" href="'.$inventory[$alternate][$page].'"', false);
+                    $tag = ['fa' => 'fa-AF', 'fa-ir' => 'fa-IR'][$alternate] ?? $alternate;
+                    $document->assertSee('hreflang="'.$tag.'" href="'.$inventory[$alternate][$page].'"', false);
                 }
                 $document->assertSee('hreflang="x-default" href="'.$inventory['en'][$page].'"', false);
             }
