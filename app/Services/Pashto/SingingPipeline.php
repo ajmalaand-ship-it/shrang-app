@@ -42,7 +42,8 @@ final class SingingPipeline
             }
         }
         unset($entry);
-        $marking = $this->harakat->apply($clean, $context, $entries, $preview, $controls['rules'], $controls['sounds'], $language);
+        $marking = $this->harakat->apply($clean, $context, $entries, $preview, $controls['rules'], $controls['sounds'], $language,
+            $this->settings->harakatProviders($language));
         $harakat = $marking['text'];
         $withDictionary = $dictionary->apply($harakat, $entries);
         if ($dari) {
@@ -69,7 +70,8 @@ final class SingingPipeline
             $lyrics = KabuliDari::markSilentHeh($lyrics, $clean);
             $marking['applied'] = $harakat !== $clean;
             $marking['fallback'] = collect($marking['chunks'])->contains(fn ($chunk) => $chunk['provider'] === null && $chunk['attempts'] !== []);
-            $marking['fallback_provider'] = in_array('gemini', array_column($marking['chunks'], 'provider'), true);
+            $marking['fallback_provider'] = collect($marking['chunks'])->pluck('attempts')->collapse()
+                ->contains(fn ($attempt) => $attempt['role'] === 'backup' && $attempt['code'] === null);
         }
         unset($marking['text']);
 

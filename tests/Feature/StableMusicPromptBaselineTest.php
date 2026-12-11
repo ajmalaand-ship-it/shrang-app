@@ -234,6 +234,7 @@ final class StableMusicPromptBaselineTest extends TestCase
         $this->assertIsolatedTestDatabase();
         config([
             'app.key' => 'base64:'.base64_encode(str_repeat('x', 32)),
+            'ai.pashto.openai_enabled' => true, 'ai.pashto.providers' => ['main' => 'openai', 'backup' => 'gemini'],
             'ai.pashto.openai_key' => 'synthetic', 'ai.gemini.api_key' => 'synthetic',
         ]);
         // SQLite's original media enum already covers song and bed output for this fixture.

@@ -185,6 +185,13 @@ class AdminSettingsService
         ];
     }
 
+    public function harakatProviders(string $language): array
+    {
+        $saved = $this->get(self::pronunciationKey($language), []);
+
+        return \App\Services\Pashto\HarakatProviders::order($saved['providers'] ?? []);
+    }
+
     public function savePashtoPronunciation(array $lengths, string $letters, string $actor): void
     {
         $this->updatePashtoPronunciation($actor, fn (array $saved) => array_replace($saved, ['lengths' => $lengths, 'letters' => $letters]));

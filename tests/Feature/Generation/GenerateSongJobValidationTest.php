@@ -245,7 +245,8 @@ class GenerateSongJobValidationTest extends TestCase
     public function test_enabled_pashto_song_sends_prepared_text_but_keeps_original(string $mode, string $tag, bool $enableClip = false): void
     {
         $settings = $this->songSettings($enableClip);
-        config(['ai.pashto.openai_key' => 'fake']);
+        config(['ai.pashto.openai_enabled' => true, 'ai.pashto.providers' => ['main' => 'openai', 'backup' => 'gemini'],
+            'ai.pashto.openai_key' => 'fake']);
         (require database_path('migrations/2026_12_04_100000_create_pashto_word_dictionary.php'))->up();
         (require database_path('migrations/2026_12_05_120000_add_poem_fingerprint_to_pashto_word_songs.php'))->up();
         (require base_path('database/migrations/2026_12_06_230000_add_typed_word_and_sing_as_to_pashto_words.php'))->up();

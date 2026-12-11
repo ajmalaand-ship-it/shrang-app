@@ -132,6 +132,20 @@
                 </div>
             </fieldset>
             @endif
+            @if(count($markingProviders) >= 2)
+                <div class="choices">
+                    @foreach(['main', 'backup'] as $role)
+                        <label>
+                            {{ __('admin_pronunciation.'.$role.'_provider') }}
+                            <select class="sh-input" name="{{ $role }}_provider" required>
+                                @foreach($markingProviders as $provider => $label)
+                                    <option value="{{ $provider }}" @selected(old($role.'_provider', $providerChoices[$role] ?? '') === $provider)>{{ $label }}</option>
+                                @endforeach
+                            </select>
+                        </label>
+                    @endforeach
+                </div>
+            @endif
             <button class="sh-btn sh-btn--primary">Save</button>
         </form>
     </section>
@@ -303,6 +317,33 @@
                         </tr>
                     @empty
                         <tr><td colspan="7">{{ $dari ? __('admin_pronunciation.empty') : 'No recent Pashto songs.' }}</td></tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+    </section>
+    <section data-pashto-panel="harakat-rules" class="sh-card" aria-labelledby="recent-marking-heading">
+        <h2 id="recent-marking-heading">{{ __('admin_pronunciation.recent_marking') }}</h2>
+        <div class="table-scroll">
+            <table class="admin-page__table">
+                <thead><tr>
+                    <th>{{ __('admin_pronunciation.provider') }}</th>
+                    <th>{{ __('admin_pronunciation.chunk') }}</th>
+                    <th>{{ __('admin_pronunciation.provider_role') }}</th>
+                    <th>{{ __('admin_pronunciation.seconds') }}</th>
+                    <th>{{ __('admin_pronunciation.result') }}</th>
+                </tr></thead>
+                <tbody>
+                    @forelse($recentMarkingCalls as $call)
+                        <tr>
+                            <td>{{ $markingProviders[$call['provider']] ?? ucfirst($call['provider']) }}</td>
+                            <td>{{ $call['chunk'] }}</td>
+                            <td>{{ __('admin_pronunciation.'.$call['role'].'_role') }}</td>
+                            <td>{{ number_format($call['latency_ms'] / 1000, 2) }}</td>
+                            <td>{{ __('admin_pronunciation.'.($call['code'] ?? ($call['repaired'] ? 'repaired' : 'valid'))) }}</td>
+                        </tr>
+                    @empty
+                        <tr><td colspan="5">{{ __('admin_pronunciation.no_marking_calls') }}</td></tr>
                     @endforelse
                 </tbody>
             </table>

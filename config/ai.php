@@ -1,6 +1,11 @@
 <?php
 return [
-    'pashto' => ['openai_key' => env('OPENAI_API_KEY')],
+    'pashto' => [
+        'openai_key' => env('OPENAI_API_KEY'),
+        'openai_enabled' => env('HARAKAT_OPENAI_ENABLED', false),
+        'claude_key' => env('ANTHROPIC_API_KEY'),
+        'providers' => ['main' => 'gemini', 'backup' => 'claude'],
+    ],
 
     "default_music_provider" => env("AI_MUSIC_PROVIDER", "lyria"),
     "default_lyrics_provider" => env("AI_LYRICS_PROVIDER", "gemini"),

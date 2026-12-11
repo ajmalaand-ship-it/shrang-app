@@ -28,7 +28,8 @@ final class WordDictionaryTest extends TestCase
     {
         parent::setUp();
 
-        config(['app.key' => 'base64:'.base64_encode(str_repeat('x', 32)), 'ai.pashto.openai_key' => 'fake', 'ai.gemini.api_key' => 'fake']);
+        config(['app.key' => 'base64:'.base64_encode(str_repeat('x', 32)), 'ai.pashto.openai_enabled' => true, 'ai.pashto.providers' => ['main' => 'openai', 'backup' => 'gemini'],
+            'ai.pashto.openai_key' => 'fake', 'ai.gemini.api_key' => 'fake']);
         Http::preventStrayRequests();
         Http::fake(['https://api.openai.com/v1/responses' => Http::response([
             'output' => [['content' => [['text' => json_encode(['marked_lyrics' => "غَر شپه، شپه\nشپه!"])]]]],

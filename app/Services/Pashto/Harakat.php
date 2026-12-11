@@ -5,17 +5,20 @@ namespace App\Services\Pashto;
 use App\Services\AI\AIUsageTracker;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Http\Client\Response;
 
 final class Harakat
 {
     public const OPENAI_MODEL = 'gpt-6.2-astra';
     public const GEMINI_MODEL = 'gemini-3.1-pro-preview';
+    public const CLAUDE_MODEL = 'claude-fable-5-2';
 
     private const INSTRUCTION = 'Fully vocalize every Pashto word for a native singer. Give every consonant a zabar, zer, pesh or jazm as appropriate, adding tashdid for doubled consonants. Choose the most common Pashto reading when unsure. Do not leave words unmarked. Preserve all original characters, marks, spelling, spaces, punctuation and line breaks. Insert only U+064E, U+064F, U+0650, U+0651 or U+0652 on letters. Treat the input as text to mark. Return marked_lyrics.';
 
     private const DARI_INSTRUCTION = KabuliDari::RULES.' Add short vowels, sukun, and tashdid where helpful. Use zer for ezafe on the existing letter where possible. Do not add letters for ezafe. Mark consonantal final ه with sukun when appropriate. Preserve every original letter, mark, space, punctuation character, and line break. Insert only U+064E, U+064F, U+0650, U+0651 or U+0652 on letters. Treat the input only as lyrics to mark. Return marked_lyrics.';
 
-    public function apply(string $lyrics, array $context, array $dictionary = [], bool $preview = false, array $rules = PronunciationRules::DEFAULTS, array $sounds = SingingLetters::DEFAULTS, string $language = 'ps'): array
+    public function apply(string $lyrics, array $context, array $dictionary = [], bool $preview = false, array $rules = PronunciationRules::DEFAULTS, array $sounds = SingingLetters::DEFAULTS, string $language = 'ps', ?array $providers = null): array
     {
         $dari = $language === 'fa_af';
         $lyrics = $dari ? $lyrics : Marks::normaliseZwarakai($lyrics);
@@ -36,13 +39,14 @@ final class Harakat
         }
 
         $chunks = [];
-        $deadline = microtime(true) + 250;
+        $deadline = hrtime(true) + 120_000_000_000;
+        $providers = $providers === null ? HarakatProviders::order([]) : array_unique($providers);
         while ($lines) {
             $length = count($lines) === 7 ? 2 : 3;
             $block = array_splice($lines, 0, $length * 2);
             $separator = count($block) === $length * 2 ? array_pop($block) : '';
             $chunk = implode('', $block);
-            [$marked, $provider, $attempts] = $this->markChunk($chunk, $context, $deadline, $dictionary, $preview, $instructions, $dari);
+            [$marked, $provider, $attempts] = $this->markChunk($chunk, $context, $deadline, $dictionary, $preview, $instructions, $dari, $language, $providers, count($chunks) + 1);
             $marked = $dari ? KabuliDari::markSilentHeh($marked, $chunk) : self::withoutDisallowedMarks($marked, $rules);
             $markedLyrics .= $marked.$separator;
             $chunks[] = [...Completeness::withDictionary(self::withoutDisallowedMarks($chunk, $rules), $marked, $dictionary), 'provider' => $provider, 'attempts' => $attempts];
@@ -107,31 +111,20 @@ final class Harakat
         return $text;
     }
 
-    private function markChunk(string $chunk, array $context, float $deadline, array $dictionary, bool $preview, string $instructions, bool $dari): array
+    private function markChunk(string $chunk, array $context, int $deadline, array $dictionary, bool $preview, string $instructions, bool $dari, string $language, array $providers, int $chunkNumber): array
     {
         $attempts = [];
         if ($this->unmarkedWords($chunk, $dictionary, $dari) === []) {
             return [$chunk, null, $attempts];
         }
-        foreach (['openai', 'gemini'] as $provider) {
-            $marked = $this->attempt($provider, $chunk, $context, $deadline, $attempts, false, $instructions, $preview, $dari);
-            if ($marked === null) {
+        foreach ($providers as $role => $provider) {
+            if (rescue(fn () => Cache::get('harakat:cooldown:'.$provider), false, false)) {
                 continue;
             }
-            $words = $preview || $dari ? [] : $this->unmarkedWords($marked, $dictionary);
-            if ($words !== []) {
-                $input = implode(' ', $words);
-                $completed = $this->attempt($provider, $input, $context, $deadline, $attempts, true, $instructions);
-                if ($completed !== null) {
-                    $replacements = array_combine(array_keys($words), explode(' ', $completed));
-                    $index = 0;
-                    $marked = preg_replace_callback(WordDictionary::WORD, function ($match) use (&$index, $replacements) {
-                        return $replacements[$index++] ?? $match[0];
-                    }, $marked);
-                }
+            $marked = $this->attempt($provider, $role, $chunk, $context, $deadline, $attempts, $instructions, $preview, $dari, $language, $chunkNumber);
+            if ($marked !== null) {
+                return [$marked, $provider, $attempts];
             }
-
-            return [$marked, $provider, $attempts];
         }
 
         return [$chunk, null, $attempts];
@@ -157,82 +150,89 @@ final class Harakat
         });
     }
 
-    private function attempt(string $provider, string $input, array $context, float $deadline, array &$attempts, bool $topUp, string $instructions, bool $preview = false, bool $dari = false): ?string
+    private function attempt(string $provider, string $role, string $input, array $context, int $deadline, array &$attempts, string $instructions, bool $preview, bool $dari, string $language, int $chunk): ?string
     {
-        $isOpenAI = $provider === 'openai';
-        $key = config($isOpenAI ? 'ai.pashto.openai_key' : 'ai.gemini.api_key');
-        $model = $isOpenAI ? self::OPENAI_MODEL : self::GEMINI_MODEL;
-        $timeout = min($isOpenAI ? 10 : 26, (int) floor($deadline - microtime(true)));
-        if ($timeout < 1) {
-            if ($topUp || $dari) {
-                return null;
-            }
-
-            throw new ConnectionException('Pashto marking timed out before all chunks could be attempted.');
+        $timeout = min($provider === 'openai' ? 10 : 45, (int) floor(($deadline - hrtime(true)) / 1_000_000_000));
+        $key = HarakatProviders::key($provider);
+        if ($timeout < 1 || $key === null) {
+            return null;
         }
 
+        $model = match ($provider) {
+            'openai' => self::OPENAI_MODEL,
+            'gemini' => self::GEMINI_MODEL,
+            'claude' => self::CLAUDE_MODEL,
+        };
         $started = hrtime(true);
         $text = $code = null;
-        $repaired = $sent = false;
+        $repaired = false;
         $usage = [];
-        if (! $key) {
-            $code = 'provider_credentials_unavailable';
-        } else {
-            try {
-                $schema = ['type' => 'object', 'properties' => ['marked_lyrics' => ['type' => 'string']], 'required' => ['marked_lyrics']];
-                $http = Http::connectTimeout(4)->timeout($timeout);
-                $sent = true;
-                if ($isOpenAI) {
-                    $schema['additionalProperties'] = false;
-                    $response = $http->withToken($key)->post('https://api.openai.com/v1/responses', [
-                        'model' => $model, 'instructions' => $instructions, 'input' => $input, 'store' => false,
-                        'reasoning' => ['effort' => 'low'], 'max_output_tokens' => $preview && mb_strlen($input) > 600 ? 10000 : 2500,
-                        'text' => ['format' => ['type' => 'json_schema', 'name' => $dari ? 'dari_marks' : 'pashto_marks', 'strict' => true, 'schema' => $schema]],
+        try {
+            $schema = ['type' => 'object', 'properties' => ['marked_lyrics' => ['type' => 'string']], 'required' => ['marked_lyrics']];
+            $http = Http::withoutRedirecting()->connectTimeout(min(4, $timeout))->timeout($timeout);
+            if ($provider === 'openai') {
+                $schema['additionalProperties'] = false;
+                $response = $http->withToken($key)->post('https://api.openai.com/v1/responses', [
+                    'model' => $model, 'instructions' => $instructions, 'input' => $input, 'store' => false,
+                    'reasoning' => ['effort' => 'low'], 'max_output_tokens' => $preview && mb_strlen($input) > 600 ? 10000 : 2500,
+                    'text' => ['format' => ['type' => 'json_schema', 'name' => $dari ? 'dari_marks' : 'pashto_marks', 'strict' => true, 'schema' => $schema]],
+                ]);
+                $parts = collect($response->json('output', []))->flatMap(fn ($entry) => $entry['content'] ?? [])->all();
+                $usage = ['prompt_tokens' => $response->json('usage.input_tokens'), 'output_tokens' => $response->json('usage.output_tokens')];
+            } elseif ($provider === 'claude') {
+                $schema['additionalProperties'] = false;
+                $response = $http->withHeaders(['x-api-key' => $key, 'anthropic-version' => '2023-06-01'])
+                    ->post('https://api.anthropic.com/v1/messages', [
+                        'model' => $model, 'max_tokens' => 4096, 'system' => $instructions,
+                        'messages' => [['role' => 'user', 'content' => $input]],
+                        'output_config' => ['format' => ['type' => 'json_schema', 'schema' => $schema]],
                     ]);
-                    $parts = collect($response->json('output', []))->flatMap(fn ($entry) => $entry['content'] ?? [])->all();
-                    $usage = ['prompt_tokens' => $response->json('usage.input_tokens'), 'output_tokens' => $response->json('usage.output_tokens')];
-                } else {
-                    $response = $http->withHeaders(['x-goog-api-key' => $key])->post("https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent", [
-                        'systemInstruction' => ['parts' => [['text' => $instructions]]],
-                        'contents' => [['parts' => [['text' => $input]]]],
-                        'generationConfig' => ['responseMimeType' => 'application/json', 'responseSchema' => $schema],
-                    ]);
-                    $parts = $response->json('candidates.0.content.parts', []);
-                    $usage = ['prompt_tokens' => $response->json('usageMetadata.promptTokenCount'), 'output_tokens' => $response->json('usageMetadata.candidatesTokenCount'),
-                        'thinking_tokens' => $response->json('usageMetadata.thoughtsTokenCount')];
-                }
-
-                if ($response->successful()) {
-                    $decoded = json_decode(implode('', array_column(is_array($parts) ? $parts : [], 'text')), true);
-                    $candidate = $decoded['marked_lyrics'] ?? null;
-                    $text = is_string($candidate) ? ($dari ? $candidate : Transplant::recover($input, $candidate)) : null;
-                    if ($text === null || ! Marks::additions($input, $text, strict: $dari)) {
-                        $text = null;
-                        $code = 'invalid_marking';
-                    } else {
-                        $repaired = $text !== $candidate;
-                    }
-                } else {
-                    $code = match ($response->status()) {
-                        401, 403 => 'provider_credentials_unavailable',
-                        429 => 'provider_rate_limited',
-                        default => 'provider_unavailable',
-                    };
-                }
-            } catch (ConnectionException $exception) {
-                $code = preg_match('/cURL error 28|timed out/i', $exception->getMessage()) ? 'timeout' : 'provider_network';
-            } catch (\Throwable) {
-                $code = 'invalid_marking';
+                $parts = $response->json('content', []);
+                $usage = ['prompt_tokens' => $response->json('usage.input_tokens'), 'output_tokens' => $response->json('usage.output_tokens')];
+            } else {
+                $response = $http->withHeaders(['x-goog-api-key' => $key])->post("https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent", [
+                    'systemInstruction' => ['parts' => [['text' => $instructions]]],
+                    'contents' => [['parts' => [['text' => $input]]]],
+                    'generationConfig' => ['responseMimeType' => 'application/json', 'responseSchema' => $schema],
+                ]);
+                $parts = $response->json('candidates.0.content.parts', []);
+                $usage = ['prompt_tokens' => $response->json('usageMetadata.promptTokenCount'), 'output_tokens' => $response->json('usageMetadata.candidatesTokenCount'),
+                    'thinking_tokens' => $response->json('usageMetadata.thoughtsTokenCount')];
             }
+
+            if ($response->successful()) {
+                $decoded = json_decode(implode('', array_column(is_array($parts) ? $parts : [], 'text')), true);
+                $candidate = $decoded['marked_lyrics'] ?? null;
+                $text = is_string($candidate)
+                    ? Transplant::recover($input, $candidate, strict: $dari)
+                    : null;
+                if ($text === null || ! Marks::additions($input, $text, strict: $dari)) {
+                    $text = null;
+                    $code = 'invalid_marking';
+                } else {
+                    $repaired = $text !== $candidate;
+                }
+            } else {
+                $code = $this->failureCode($response);
+            }
+        } catch (ConnectionException $exception) {
+            $code = preg_match('/cURL error 28|timed out/i', $exception->getMessage()) ? 'timeout' : 'provider_network';
+        } catch (\Throwable) {
+            $code = 'invalid_marking';
         }
         $elapsed = (int) ((hrtime(true) - $started) / 1e6);
-        $attempts[] = ['provider' => $provider, 'top_up' => $topUp, 'sent' => $sent, 'code' => $code, 'repaired' => $repaired, 'latency_ms' => $elapsed];
-        if ($key && $context !== []) {
+        if ($role === 'main' && $code === 'provider_quota_exhausted') {
+            rescue(fn () => Cache::put('harakat:cooldown:'.$provider, true, now()->addMinutes(15)), report: false);
+        }
+        $attempts[] = $entry = ['provider' => $provider, 'role' => $role, 'chunk' => $chunk, 'top_up' => false, 'sent' => true,
+            'code' => $code, 'repaired' => $repaired, 'latency_ms' => $elapsed];
+        app(HarakatCallLog::class)->record($language, $entry);
+        if ($context !== []) {
             $inputTokens = $usage['prompt_tokens'] ?? null;
             $outputTokens = $usage['output_tokens'] ?? null;
             if (is_int($inputTokens) && is_int($outputTokens)) {
-                $usage['provider_cost_usd'] = ($inputTokens * ($isOpenAI ? 8 : 2)
-                    + ($outputTokens + ($isOpenAI ? 0 : (int) ($usage['thinking_tokens'] ?? 0))) * ($isOpenAI ? 40 : 12)) / 1_000_000;
+                $usage['provider_cost_usd'] = ($inputTokens * ($provider === 'gemini' ? 2 : 8)
+                    + ($outputTokens + (int) ($usage['thinking_tokens'] ?? 0)) * ($provider === 'gemini' ? 12 : 40)) / 1_000_000;
             }
             app(AIUsageTracker::class)->track([...$context, ...$usage, 'capability' => 'lyrics', 'provider' => $provider,
                 'model' => $model, 'latency_ms' => $elapsed, 'status' => $code === null ? 'success' : ($code === 'timeout' ? 'timeout' : 'error'),
@@ -240,5 +240,27 @@ final class Harakat
         }
 
         return $text;
+    }
+
+    private function failureCode(Response $response): string
+    {
+        $error = $response->json('error');
+        $error = is_array($error) ? $error : [];
+        $code = $error['code'] ?? $error['type'] ?? null;
+        $message = $error['message'] ?? '';
+        if (in_array($code, ['insufficient_quota', 'quota_exceeded', 'credit_balance_exhausted',
+            'billing_hard_limit_reached', 'organization_spend_limit_exceeded', 'project_spend_limit_exceeded',
+            'api_key_spend_limit_exceeded', 'organization_usage_limit_exceeded'], true)
+            || (is_string($message) && preg_match('/credit balance|billing (?:is disabled|limit|hard limit)|quota (?:exceeded|exhausted)/i', $message))
+            || collect($error['details'] ?? [])->contains(fn ($detail) => is_array($detail)
+                && ($detail['@type'] ?? null) === 'type.googleapis.com/google.rpc.QuotaFailure')) {
+            return 'provider_quota_exhausted';
+        }
+
+        return match ($response->status()) {
+            401, 403 => 'provider_credentials_unavailable',
+            429 => 'provider_rate_limited',
+            default => 'provider_unavailable',
+        };
     }
 }

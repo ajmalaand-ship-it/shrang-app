@@ -2,11 +2,29 @@
 
 **Purpose:** The current factual record of Shrang development and operation.
 
-**Last updated:** 2026-12-11 UTC (Kabuli Dari pronunciation rules).
+**Last updated:** 2026-12-11 UTC (Harakat provider failover).
 
 **Verified baseline before Step 13:** `0283a51d679d7e265688ddc0e80cd33295e08ee6`. The Step 13 completion commit contains the changes reviewed below.
 
 **Verified baseline before the Urdu save point:** `ea4e67525ea88a231610eeb3216fc471d667f08d` (complete Pashto save point).
+
+## 2026-12-11 UTC — Harakat provider failover
+
+Ajmal replaced the quota-alert request with shared marking failover for Pashto and Dari. The earlier provider comparison passed source checks for all three providers. Gemini Pro won 4 of 8 votes. Claude Fable 5.2 and OpenAI GPT-6.2 Astra each won 2. OpenAI was excluded from the active choices because its credit is exhausted. Gemini is now first and Claude is the backup. Both pronunciation pages offer separate provider choices and show the last 20 calls. Existing Dari pronunciation eligibility remains admin-only.
+
+Each chunk gets one attempt per provider in order. A quota or billing error puts that provider on a shared 15-minute cooldown. Gemini has up to 45 seconds per request and the song has a 120-second marking budget. Unmarked chunks keep their source spelling and existing marks, then follow the existing language and dictionary rules. No end-user warning was introduced. The existing Pashto prompt fixtures match the prior bytes.
+
+The Gate 7 build started at main 2ca7efa in /home/shrang/worktrees/harakat-providers-20261211. The isolated full suite passed 1,314 tests and 20,054 assertions. Core smoke passed 92 checks and both Admin pages passed at 390 and 1440 pixels. The two paid requests on a short synthetic Dari sample returned valid Gemini marks in 34.292 seconds and a Claude result that failed validation in 18.490 seconds. The final build uses strict repair for Dari. A faked Claude response verified that recoverable marks can be copied while every source letter is preserved. Live repair was outside the two-request limit. No music was generated.
+
+Both live settings resolved to Gemini and Claude. The main and cover workers restarted gracefully on PIDs 610303 and 610195. Queue snapshots matched, including all 13 delayed jobs and zero pending or reserved jobs. No migration, push, or Gate closure. Evidence and the smoke PASS list are preserved in /home/shrang/worktree-evidence/harakat-providers-20261211.
+
+## 2026-12-11 UTC — Kabuli Dari seed activation and marking diagnostics
+
+Ajmal approved the seed migration and graceful queue refresh on main 2ca7efa. The verified database backup checksum passed. Batch 44 contained only the approved seed migration and production has 153 suggestions with pronunciation hints. The live Admin page returned HTTP 200 with the suggestions and admin-only selected. Both workers exited cleanly after Laravel’s restart signal and returned active on new PIDs 576506 and 576470. Queue snapshots matched, including all 13 delayed jobs.
+
+Today's recorded song marking calls through 14:08 New York time numbered 32, including 14 Pashto and 18 Dari. Five earlier sample requests and two probes are documented separately, and previews without job context are outside the count. The single OpenAI probe on gpt-6.2-astra confirmed HTTP 429 with type insufficient_quota and code credit_balance_exhausted. Later chunks retried OpenAI 17–27 seconds after a 429. Gemini 3.1 Pro Preview has a 26-second request cap and reached it on 10 calls. The single short probe completed in 21.035 seconds on a longer diagnostic budget. The matched 3-minute admin Dari song became ready at 13:44:24 New York time after 233.298 seconds in marking calls and an unmarked fallback.
+
+The isolated rerun passed 1,310 tests and 20,019 assertions with zero failures. Core smoke passed 92 checks. No live music was generated, and no application code, provider settings, or unrelated production data changed. No push or Gate closure. Evidence is in /home/shrang/worktree-evidence/kabuli-activate-20261211.
 
 ## 2026-12-11 UTC — Kabuli Dari pronunciation rules
 

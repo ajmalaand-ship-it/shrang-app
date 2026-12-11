@@ -54,7 +54,8 @@ final class SingingPipelineTest extends TestCase
     #[DataProvider('markingProviders')]
     public function test_rule_three_is_sent_when_enabled_and_removes_zabar(string $provider): void
     {
-        config(['ai.pashto.openai_key' => 'fake', 'ai.gemini.api_key' => 'fake']);
+        config(['ai.pashto.openai_enabled' => true, 'ai.pashto.providers' => ['main' => 'openai', 'backup' => 'gemini'],
+            'ai.pashto.openai_key' => 'fake', 'ai.gemini.api_key' => 'fake']);
         Http::preventStrayRequests();
         $rules = PronunciationRules::DEFAULTS;
         self::assertFalse($rules[PronunciationRules::ZWARAKAI]['enabled']);
@@ -82,7 +83,8 @@ final class SingingPipelineTest extends TestCase
 
     public function test_harakat_accepts_a_response_with_only_the_final_heh_change(): void
     {
-        config(['ai.pashto.openai_key' => 'fake']);
+        config(['ai.pashto.openai_enabled' => true, 'ai.pashto.providers' => ['main' => 'openai', 'backup' => 'gemini'],
+            'ai.pashto.openai_key' => 'fake']);
         Http::preventStrayRequests();
         Http::fake(['https://api.openai.com/v1/responses' => Http::response([
             'output' => [['content' => [['text' => json_encode(['marked_lyrics' => 'نۀ'])]]]],
@@ -197,7 +199,8 @@ final class SingingPipelineTest extends TestCase
     #[DataProvider('markingProviders')]
     public function test_disallowed_marks_are_removed_after_either_provider(string $provider): void
     {
-        config(['ai.pashto.openai_key' => 'fake', 'ai.gemini.api_key' => 'fake']);
+        config(['ai.pashto.openai_enabled' => true, 'ai.pashto.providers' => ['main' => 'openai', 'backup' => 'gemini'],
+            'ai.pashto.openai_key' => 'fake', 'ai.gemini.api_key' => 'fake']);
         Http::preventStrayRequests();
         $original = "پَه نَه پَـه ښَې پَي پَی پَۍ شَو پَا، کُهْل تَب شَهَّ چې وَایې دې تَّې بِتَې";
         $returned = "پَهْ نَهْ پَـهْ ښَېْ پَيْ پَیْ پَۍْ شَوْ پَاْ، کُهْل تَبْ شَهَّْ چِې وَایِې دِې تِّې بِتَې";
@@ -230,9 +233,10 @@ final class SingingPipelineTest extends TestCase
         return [['openai'], ['gemini']];
     }
 
-    public function test_openai_tops_up_only_unmarked_words_before_the_next_chunk(): void
+    public function test_a_valid_partial_response_does_not_trigger_a_top_up(): void
     {
-        config(['ai.pashto.openai_key' => 'fake', 'ai.gemini.api_key' => 'fake']);
+        config(['ai.pashto.openai_enabled' => true, 'ai.pashto.providers' => ['main' => 'openai', 'backup' => 'gemini'],
+            'ai.pashto.openai_key' => 'fake', 'ai.gemini.api_key' => 'fake']);
         Http::preventStrayRequests();
         $seen = [];
         Http::fake(function ($request) use (&$seen) {
@@ -240,21 +244,22 @@ final class SingingPipelineTest extends TestCase
             self::assertSame(Harakat::OPENAI_MODEL, $request['model']);
             $seen[] = $request['input'];
             $marked = match ($request['input']) {
-                "غر\nشپه\nغر" => "غَر\nشپه\nغَر", 'شپه' => 'شَپَه', "شپه\nغر" => "شَپَه\nغَر",
+                "غر\nشپه\nغر" => "غَر\nشپه\nغَر", "شپه\nغر" => "شَپَه\nغَر",
             };
 
             return Http::response(['output' => [['content' => [['text' => json_encode(['marked_lyrics' => $marked])]]]]]);
         });
         $marked = app(Harakat::class)->apply("غر\nشپه\nغر\n\nشپه\nغر", []);
-        self::assertSame(["غر\nشپه\nغر", 'شپه', "شپه\nغر"], $seen);
-        self::assertSame("غَر\nشَپَه\nغَر\n\nشَپَه\nغَر", $marked['text']);
-        self::assertSame(100.0, $marked['completeness']);
+        self::assertSame(["غر\nشپه\nغر", "شپه\nغر"], $seen);
+        self::assertSame("غَر\nشپه\nغَر\n\nشَپَه\nغَر", $marked['text']);
+        self::assertLessThan(100.0, $marked['completeness']);
         self::assertSame(['openai', 'openai'], array_column($marked['chunks'], 'provider'));
     }
 
     public function test_only_both_failed_providers_leave_a_chunk_plain(): void
     {
-        config(['ai.pashto.openai_key' => 'fake', 'ai.gemini.api_key' => 'fake']);
+        config(['ai.pashto.openai_enabled' => true, 'ai.pashto.providers' => ['main' => 'openai', 'backup' => 'gemini'],
+            'ai.pashto.openai_key' => 'fake', 'ai.gemini.api_key' => 'fake']);
         Http::preventStrayRequests();
         Http::fake([
             'https://api.openai.com/*' => fn () => throw new ConnectionException('cURL error 28'),

@@ -1,6 +1,27 @@
 <?php
 
 return [
+    'main_provider' => 'Main provider',
+    'backup_provider' => 'Backup provider',
+    'recent_marking' => 'Last 20 marking calls',
+    'provider' => 'Provider',
+    'chunk' => 'Chunk',
+    'provider_role' => 'Role',
+    'main_role' => 'Main',
+    'backup_role' => 'Backup',
+    'seconds' => 'Seconds',
+    'result' => 'Result',
+    'valid' => 'Valid marks',
+    'repaired' => 'Repaired and validated',
+    'invalid_marking' => 'Invalid marks',
+    'provider_quota_exhausted' => 'Quota or billing error',
+    'provider_rate_limited' => 'Rate limited',
+    'provider_credentials_unavailable' => 'Credentials unavailable',
+    'provider_unavailable' => 'Provider unavailable',
+    'provider_network' => 'Network error',
+    'timeout' => 'Timed out',
+    'no_marking_calls' => 'No marking calls recorded yet.',
+
     'suggested' => 'Suggested',
     'approve' => 'Approve',
     'delete_suggestion' => 'Delete suggestion',

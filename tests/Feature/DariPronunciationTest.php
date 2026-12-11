@@ -22,6 +22,7 @@ final class DariPronunciationTest extends TestCase
         parent::setUp();
         config([
             'app.key' => 'base64:'.base64_encode(str_repeat('x', 32)),
+            'ai.pashto.openai_enabled' => true, 'ai.pashto.providers' => ['main' => 'openai', 'backup' => 'gemini'],
             'ai.pashto.openai_key' => 'synthetic', 'ai.gemini.api_key' => 'synthetic',
         ]);
         $paths = array_filter(glob(database_path('migrations/*.php')),
@@ -60,6 +61,25 @@ final class DariPronunciationTest extends TestCase
         $this->postJson('/admin/dari-pronunciation/words/not-guided', ['word' => 'شیر', 'confirmed' => true])->assertOk();
         self::assertSame([], (new WordDictionary('fa_af'))->lookup('شیر'));
         $this->assertDatabaseHas('dari_words', ['word' => 'شیر', 'source' => WordDictionary::NOT_GUIDED]);
+    }
+
+    public function test_admin_can_choose_two_different_configured_marking_providers(): void
+    {
+        config(['ai.pashto.claude_key' => 'synthetic']);
+        $admin = User::factory()->create(['role' => 'admin', 'is_active' => true]);
+        $this->actingAs($admin)->get('/admin/dari-pronunciation')->assertOk()
+            ->assertSee('Main provider')->assertSee('Backup provider')->assertSee('Claude Fable 5.2');
+        $lengths = ['lengths' => [30 => true, 60 => true, 180 => true], 'audience' => 'admin'];
+        $this->postJson('/admin/dari-pronunciation/settings', $lengths + [
+            'main_provider' => 'claude', 'backup_provider' => 'claude',
+        ])->assertUnprocessable();
+        $this->postJson('/admin/dari-pronunciation/settings', $lengths + [
+            'main_provider' => 'claude', 'backup_provider' => 'gemini',
+        ])->assertOk();
+        self::assertSame(['main' => 'claude', 'backup' => 'gemini'],
+            app(AdminSettingsService::class)->harakatProviders('fa_af'));
+        self::assertSame(['main' => 'openai', 'backup' => 'gemini'],
+            app(AdminSettingsService::class)->harakatProviders('ps'));
     }
 
     public function test_valid_marking_and_admin_override_reach_the_enabled_dari_song(): void

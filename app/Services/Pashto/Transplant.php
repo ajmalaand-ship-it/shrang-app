@@ -4,16 +4,18 @@ namespace App\Services\Pashto;
 
 final class Transplant
 {
-    public static function recover(string $original, string $candidate): ?string
+    public static function recover(string $original, string $candidate, bool $strict = false): ?string
     {
-        $original = Marks::normaliseZwarakai($original);
-        $candidate = Marks::normaliseZwarakai($candidate);
-        if (Marks::additions($original, $candidate) !== null) {
+        if (! $strict) {
+            $original = Marks::normaliseZwarakai($original);
+            $candidate = Marks::normaliseZwarakai($candidate);
+        }
+        if (Marks::additions($original, $candidate, strict: $strict) !== null) {
             return $candidate;
         }
 
-        $source = self::letters($original);
-        $marked = self::letters($candidate);
+        $source = self::letters($original, $strict);
+        $marked = self::letters($candidate, $strict);
         $largest = max(count($source), count($marked));
         // Bound the diff and decline gross edits before allocating its rows.
         if (! $largest || $largest > 1200 || min(count($source), count($marked)) * 10 < $largest * 9) {
@@ -28,7 +30,7 @@ final class Transplant
         $output = mb_str_split($original);
         foreach ($matches as [$left, $right]) {
             $originalLetter = $source[$left];
-            if ($originalLetter['letter'] === 'ه' && $originalLetter['final']
+            if (! $strict && $originalLetter['letter'] === 'ه' && $originalLetter['final']
                 && $marked[$right]['letter'] === 'ۀ' && $marked[$right]['final']) {
                 $output[$originalLetter['offset']] = 'ۀ';
             }
@@ -39,10 +41,10 @@ final class Transplant
         }
         $text = implode('', $output);
 
-        return Marks::additions($original, $text) !== null ? $text : null;
+        return Marks::additions($original, $text, strict: $strict) !== null ? $text : null;
     }
 
-    private static function letters(string $text): array
+    private static function letters(string $text, bool $strict): array
     {
         $letters = [];
         $index = null;
@@ -52,7 +54,7 @@ final class Transplant
                 $index = count($letters);
                 $final = in_array($character, ['ه', 'ۀ'], true) && Marks::isWordEnding($characters, $offset);
                 $letters[] = [
-                    'letter' => $character, 'alignment_letter' => $final ? 'ه' : $character,
+                    'letter' => $character, 'alignment_letter' => ! $strict && $final ? 'ه' : $character,
                     'final' => $final, 'offset' => $offset, 'has_marks' => false, 'marks' => [],
                 ];
             } elseif (preg_match('/\\p{M}/u', $character)) {

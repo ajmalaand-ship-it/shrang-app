@@ -12,6 +12,8 @@ use App\Services\Pashto\PoemLearningLanguage;
 use App\Services\Pashto\PronunciationRules;
 use App\Services\Pashto\SingingLetters;
 use App\Services\Pashto\SingingPipeline;
+use App\Services\Pashto\HarakatCallLog;
+use App\Services\Pashto\HarakatProviders;
 use App\Services\Pashto\WordDictionary;
 use App\Services\ShowcaseSearch;
 use Illuminate\Http\JsonResponse;
@@ -142,6 +144,9 @@ final class PashtoPronunciationController extends Controller
         return view('pages.admin.pashto-pronunciation', [
             'settings' => $this->settings->pashtoPronunciation($language),
             'pronunciationRoute' => $this->routePrefix(), 'dari' => $dari,
+            'markingProviders' => HarakatProviders::options(),
+            'providerChoices' => $this->settings->harakatProviders($language),
+            'recentMarkingCalls' => app(HarakatCallLog::class)->recent($language),
             'controls' => $this->settings->pashtoControls($language),
             'presets' => SingingLetters::PRESETS,
             'defaultLetters' => array_column(SingingLetters::DEFAULTS, 'letter'),
@@ -169,6 +174,8 @@ final class PashtoPronunciationController extends Controller
             'lengths.30' => ['required', 'boolean'],
             'lengths.60' => ['required', 'boolean'],
             'lengths.180' => ['required', 'boolean'],
+            'main_provider' => ['required_with:backup_provider', Rule::in(array_keys(HarakatProviders::options()))],
+            'backup_provider' => ['required_with:main_provider', 'different:main_provider', Rule::in(array_keys(HarakatProviders::options()))],
             ...($dari ? ['audience' => ['required', Rule::in(['admin'])]]
                 : ['letters' => ['required', Rule::in(array_keys(SingingLetters::PRESETS))]]),
         ]);
@@ -178,7 +185,11 @@ final class PashtoPronunciationController extends Controller
                 ...($dari ? ['audience' => $saved['audience'] ?? 'admin'] : ['letters' => $saved['letters'] ?? 'eastern']),
             ];
             $after = ['lengths' => array_map(fn ($value) => (bool) $value, $validated['lengths']), ...($dari ? ['audience' => $validated['audience']] : ['letters' => $validated['letters']])];
-            $this->auditChange($request, 'settings.saved', 'saved song lengths and way of singing', $before, $after);
+            if (isset($validated['main_provider'], $validated['backup_provider'])) {
+                $before['providers'] = $saved['providers'] ?? HarakatProviders::defaults();
+                $after['providers'] = ['main' => $validated['main_provider'], 'backup' => $validated['backup_provider']];
+            }
+            $this->auditChange($request, 'settings.saved', 'saved pronunciation settings', $before, $after);
 
             return array_replace($saved, $after);
         }, $language);

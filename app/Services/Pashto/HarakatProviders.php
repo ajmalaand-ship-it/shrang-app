@@ -1,0 +1,39 @@
+<?php
+
+namespace App\Services\Pashto;
+
+final class HarakatProviders
+{
+    public static function defaults(): array
+    {
+        return config('ai.pashto.providers', ['main' => 'gemini', 'backup' => 'claude']);
+    }
+
+    public static function options(): array
+    {
+        return array_filter([
+            'gemini' => 'Gemini 3.1 Pro Preview',
+            'claude' => 'Claude Fable 5.2',
+            'openai' => 'OpenAI GPT-6.2 Astra',
+        ], fn ($provider) => self::key($provider) !== null, ARRAY_FILTER_USE_KEY);
+    }
+
+    public static function key(string $provider): ?string
+    {
+        $key = match ($provider) {
+            'gemini' => config('ai.gemini.api_key'),
+            'claude' => config('ai.pashto.claude_key'),
+            'openai' => config('ai.pashto.openai_enabled', false) ? config('ai.pashto.openai_key') : null,
+            default => null,
+        };
+
+        return is_string($key) && trim($key) !== '' ? $key : null;
+    }
+
+    public static function order(array $choices): array
+    {
+        $selected = array_intersect_key(array_replace(self::defaults(), $choices), ['main' => true, 'backup' => true]);
+
+        return array_unique(array_filter($selected, fn ($provider) => is_string($provider) && self::key($provider) !== null));
+    }
+}
