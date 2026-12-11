@@ -2,11 +2,17 @@
 
 **Purpose:** The current factual record of Shrang development and operation.
 
-**Last updated:** 2026-12-11 UTC (Homepage pack checkout).
+**Last updated:** 2026-12-11 UTC (Dari pronunciation).
 
 **Verified baseline before Step 13:** `0283a51d679d7e265688ddc0e80cd33295e08ee6`. The Step 13 completion commit contains the changes reviewed below.
 
 **Verified baseline before the Urdu save point:** `ea4e67525ea88a231610eeb3216fc471d667f08d` (complete Pashto save point).
+
+## 2026-12-11 UTC — Dari pronunciation
+
+Ajmal approved Kabuli Dari pronunciation help for fa_af. Dari reuses the Pashto preparation, automatic marking, dictionary, learning, and Admin editor. Its independent configuration enables all three lengths for admins by default. Admin → Language → Dari pronunciation controls the audience, durations, marking rules, and initially empty dictionary. Admin Jobs records whether marking ran, dictionary hits, fallback service use, and unmarked fallback. Admin readings take precedence, learning requires the leading reading in at least 3 distinct poems, and “Sing it as” applies last. The enabled Dari prompt guides Kabuli long vowels and pronunciation. The existing Iranian Farsi prompt and Pashto prompt fixtures remain unchanged.
+
+The Gate 7 build started at main f2d6749 in the private detached worktree /home/shrang/worktrees/dari-pronunciation-20261211. The isolated suite passed 1,307 tests and 19,985 assertions with zero failures or skips. Core smoke passed 92 checks. Admin browser comparisons passed at 390 and 1440 px. After isolated verification, 2 live requests marked a short synthetic Dari poem. OpenAI was rate-limited and Gemini returned marks that passed exact source validation. No live music was generated. The additive dictionary migration was exercised only in SQLite. Applying it to production and activating both workers are pending separate authorization. No production database writes, push, or Gate closure. The PASS list, screenshots, marked sample, and diff review are in /home/shrang/worktree-evidence/dari-pronunciation-20261211.
 
 ## 2026-12-11 UTC — Homepage pack checkout
 

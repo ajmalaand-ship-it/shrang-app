@@ -86,6 +86,12 @@
                                 </details>
                             @endif
                             @php($sentLyrics = $job->request_metadata['lyrics_sent_to_lyria'] ?? null)
+                            @if($dariPronunciation = $job->request_metadata['dari_pronunciation'] ?? null)
+                                <p>{{ __('admin_pronunciation.title') }} · {{ __('admin_pronunciation.'.$dariPronunciation['status']) }} · {{ __('admin_pronunciation.hits', ['count' => $dariPronunciation['dictionary_hits']]) }}
+                                    @if($dariPronunciation['fallback_provider'] ?? false) · {{ __('admin_pronunciation.fallback_provider') }} @endif
+                                    @if($dariPronunciation['fallback']) · {{ __('admin_pronunciation.fallback') }} @endif
+                                </p>
+                            @endif
                             @if($singing = $job->request_metadata['pashto_singing'] ?? null)
                                 <details>
                                     <summary>Pashto singing text

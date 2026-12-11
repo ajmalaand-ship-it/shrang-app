@@ -4,6 +4,7 @@ namespace App\Services\Pashto;
 
 use App\Services\AdminSettingsService;
 use App\Services\PromptService;
+use Illuminate\Support\Facades\Schema;
 
 final class SingingPipeline
 {
@@ -16,45 +17,67 @@ final class SingingPipeline
         private readonly PromptService $prompts,
     ) {}
 
-    public static function applies(string $language, int $seconds): bool
+    public static function applies(string $language, int $seconds, bool $admin = false): bool
     {
-        return $language === 'ps' && (app(AdminSettingsService::class)->pashtoPronunciation()['lengths'][$seconds] ?? false);
+        if (! in_array($language, ['ps', 'fa_af'], true)) {
+            return false;
+        }
+
+        $settings = app(AdminSettingsService::class)->pashtoPronunciation($language);
+
+        return ($settings['lengths'][$seconds] ?? false)
+            && ($language === 'ps' || (($admin || $settings['audience'] === 'all') && Schema::hasTable('dari_words')));
     }
 
-    public function prepare(string $original, int $seconds, string $style, ?string $voice, array $context, bool $preview = false): array
+    public function prepare(string $original, int $seconds, string $style, ?string $voice, array $context, bool $preview = false, string $language = 'ps'): array
     {
-        $clean = Clean::apply($original);
-        $controls = $this->settings->pashtoControls();
-        $entries = $this->dictionary->lookup($clean);
+        $dari = $language === 'fa_af';
+        $dictionary = $dari ? new WordDictionary($language) : $this->dictionary;
+        $clean = $dari ? Clean::withoutTatweel($original) : Clean::apply($original);
+        $controls = $this->settings->pashtoControls($language);
+        $entries = $dictionary->lookup($clean);
         foreach ($entries as &$entry) {
             if ($entry['source'] === 'learned') {
                 $entry['marked'] = Harakat::withoutDisallowedMarks($entry['marked'], $controls['rules']);
             }
         }
         unset($entry);
-        $marking = $this->harakat->apply($clean, $context, $entries, $preview, $controls['rules'], $controls['sounds']);
+        $marking = $this->harakat->apply($clean, $context, $entries, $preview, $controls['rules'], $controls['sounds'], $language);
         $harakat = $marking['text'];
-        $withDictionary = $this->dictionary->apply($harakat, $entries);
-        $letterText = SingingLetters::apply($withDictionary, $controls['letters'], $controls['sounds'], $swapCount);
+        $withDictionary = $dictionary->apply($harakat, $entries);
+        $swapCount = 0;
+        $letterText = $dari ? $withDictionary : SingingLetters::apply($withDictionary, $controls['letters'], $controls['sounds'], $swapCount);
         $hasOverrides = (bool) array_filter(array_column($entries, 'sing_as'));
         if ($hasOverrides) {
             // Track source tokens by position so letters changed by a sound swap still match their own override.
             $sourceWords = WordDictionary::words($withDictionary);
             $position = 0;
-            $letterText = Marks::normaliseZwarakai(Clean::withoutTatweel($letterText));
-            $lyrics = SongShape::apply(preg_replace_callback(WordDictionary::WORD, function (array $match) use ($entries, $sourceWords, &$position): string {
+            $letterText = $dari ? $letterText : Marks::normaliseZwarakai(Clean::withoutTatweel($letterText));
+            $lyrics = preg_replace_callback(WordDictionary::WORD, function (array $match) use ($entries, $sourceWords, $dictionary, &$position): string {
                 $source = $sourceWords[$position++] ?? '';
 
-                return $entries[WordDictionary::key($source)]['sing_as'] ?? $match[0];
-            }, $letterText), $seconds);
+                return $entries[$dictionary->wordKey($source)]['sing_as'] ?? $match[0];
+            }, $letterText);
+            $lyrics = $dari ? $lyrics : SongShape::apply($lyrics, $seconds);
         } else {
-            $lyrics = Marks::normaliseZwarakai(Clean::withoutTatweel(SongShape::apply($letterText, $seconds)));
+            $lyrics = $dari ? $letterText : Marks::normaliseZwarakai(Clean::withoutTatweel(SongShape::apply($letterText, $seconds)));
+        }
+        if ($dari) {
+            $marking['applied'] = $harakat !== $clean;
+            $marking['fallback'] = collect($marking['chunks'])->contains(fn ($chunk) => $chunk['provider'] === null && $chunk['attempts'] !== []);
+            $marking['fallback_provider'] = in_array('gemini', array_column($marking['chunks'], 'provider'), true);
         }
         unset($marking['text']);
 
         return [
             'original' => $original, 'lyrics' => $lyrics,
-            'prompt' => Prompt::build($lyrics, $seconds, $style, $voice, $this->prompts->songIntro($seconds)),
+            'prompt' => $dari ? $this->prompts->buildSongPrompt([
+                'language' => $language, 'lyrics' => $lyrics, 'style' => $style, 'voice' => $voice,
+                'generation_mode' => match ($seconds) {
+                    30 => 'dev_clip_30', 60 => 'dev_pro_60', 180 => 'dev_pro_180', default => null,
+                },
+                'dari_pronunciation' => true,
+            ]) : Prompt::build($lyrics, $seconds, $style, $voice, $this->prompts->songIntro($seconds)),
             'marking' => $marking, 'letters_swapped' => $swapCount, 'dictionary_words' => array_values($entries),
             'after_harakat' => $harakat, 'after_dictionary' => $withDictionary,
         ];

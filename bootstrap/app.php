@@ -30,8 +30,8 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->trimStrings(except: [
             fn (\Illuminate\Http\Request $request) =>
-                ($request->isMethod('POST') && $request->is('admin/pashto-pronunciation/preview', 'admin/pashto-pronunciation/words'))
-                || ($request->isMethod('PUT') && $request->is('admin/pashto-pronunciation/words/*')),
+                ($request->isMethod('POST') && $request->is('admin/pashto-pronunciation/preview', 'admin/pashto-pronunciation/words', 'admin/dari-pronunciation/preview', 'admin/dari-pronunciation/words'))
+                || ($request->isMethod('PUT') && $request->is('admin/pashto-pronunciation/words/*', 'admin/dari-pronunciation/words/*')),
         ]);
         $middleware->prepend(\App\Http\Middleware\PreserveSongLyrics::class);
         $middleware->encryptCookies(except: [\App\Services\GoogleMeasurement::CONSENT_COOKIE]);
@@ -52,14 +52,14 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->render(function (\Illuminate\Validation\ValidationException $error, \Illuminate\Http\Request $request) {
             if ($request->user()?->isAdmin() && ! $request->expectsJson()
-                && ! $request->isMethod('GET') && $request->routeIs('admin.pashto-pronunciation.*')) {
+                && ! $request->isMethod('GET') && $request->routeIs('admin.pashto-pronunciation.*', 'admin.dari-pronunciation.*')) {
                 return app(\App\Http\Controllers\Admin\PashtoPronunciationController::class)->invalidForm($request, $error);
             }
         });
         $exceptions->render(function (\Illuminate\Http\Exceptions\ThrottleRequestsException $error, \Illuminate\Http\Request $request) {
             $admin = $request->user();
             if ($admin?->isAdmin() && $admin->is_active && ! $request->expectsJson()
-                && $request->routeIs('admin.pashto-pronunciation.preview')) {
+                && $request->routeIs('admin.pashto-pronunciation.preview', 'admin.dari-pronunciation.preview')) {
                 return app(\App\Http\Controllers\Admin\PashtoPronunciationController::class)->limitedCheck($request, $error->getHeaders());
             }
         });

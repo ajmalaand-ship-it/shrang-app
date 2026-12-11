@@ -34,23 +34,27 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin', 'audit'])->
         'messages' => \App\Services\GenerationErrorCatalog::MESSAGES,
     ])->withoutMiddleware('audit')->name('error-messages');
 
-    Route::prefix('pashto-pronunciation')->name('pashto-pronunciation.')->controller(PashtoPronunciationController::class)->group(function () {
-        Route::get('/', 'index')->name('index');
-        Route::post('/preview', 'preview')->middleware('throttle:10,60,pashto-check:')->name('preview');
-        Route::withoutMiddleware('audit')->group(function () {
-            Route::post('/settings', 'settings')->name('settings');
-            Route::post('/sounds', 'sounds')->name('sounds');
-            Route::post('/rules/{rule?}', 'saveRule')->name('rules.save');
-            Route::delete('/rules/{rule}', 'deleteRule')->name('rules.delete');
-            Route::post('/words', 'saveWord')->name('words.save');
-            Route::post('/words/approve', 'approveWord')->name('words.approve');
-            Route::post('/words/not-guided', 'removeGuidance')->name('words.not-guided');
-            Route::delete('/words/not-guided', 'restoreGuidance')->name('words.undo-guidance');
-            Route::put('/words/{word}', 'saveWord')->name('words.correct');
-            Route::delete('/words', 'backToLearned')->name('words.learned');
-            Route::delete('/words/admin', 'backToLearned')->name('words.delete');
+    foreach (['pashto-pronunciation', 'dari-pronunciation'] as $section) {
+        Route::prefix($section)->name($section.'.')->controller(PashtoPronunciationController::class)->group(function () use ($section) {
+            Route::get('/', 'index')->name('index');
+            Route::post('/preview', 'preview')->middleware('throttle:10,60,pashto-check:')->name('preview');
+            Route::withoutMiddleware('audit')->group(function () use ($section) {
+                Route::post('/settings', 'settings')->name('settings');
+                if ($section === 'pashto-pronunciation') {
+                    Route::post('/sounds', 'sounds')->name('sounds');
+                }
+                Route::post('/rules/{rule?}', 'saveRule')->name('rules.save');
+                Route::delete('/rules/{rule}', 'deleteRule')->name('rules.delete');
+                Route::post('/words', 'saveWord')->name('words.save');
+                Route::post('/words/approve', 'approveWord')->name('words.approve');
+                Route::post('/words/not-guided', 'removeGuidance')->name('words.not-guided');
+                Route::delete('/words/not-guided', 'restoreGuidance')->name('words.undo-guidance');
+                Route::put('/words/{word}', 'saveWord')->name('words.correct');
+                Route::delete('/words', 'backToLearned')->name('words.learned');
+                Route::delete('/words/admin', 'backToLearned')->name('words.delete');
+            });
         });
-    });
+    }
 
     Route::get('/analytics', [AnalyticsController::class, 'index'])->name('analytics.index');
 

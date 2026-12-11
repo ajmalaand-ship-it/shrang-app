@@ -69,7 +69,10 @@ class GenerateSongJob implements ShouldQueue
         $original = (string) ($this->params['lyrics'] ?? '');
         $detected = app(\App\Services\LyricsLanguageDetector::class)->language($original, $language);
         $skipPashto = $language === 'ps' && $detected !== null && $detected !== 'ps';
-        $usePashtoPipeline = ! $skipPashto && SingingPipeline::applies($language, $mode['duration_seconds']);
+        $usePashtoPipeline = $language === 'ps' && ! $skipPashto && SingingPipeline::applies($language, $mode['duration_seconds']);
+        $useDariPipeline = $language === 'fa_af' && SingingPipeline::applies(
+            $language, $mode['duration_seconds'], $job->user?->isAdmin() ?? false,
+        );
         $job->update(['request_metadata' => [...($job->request_metadata ?? []), 'detected_language' => $detected,
             'pashto_skipped_for_language' => $skipPashto]]);
         $occasion = app(\App\Services\SongOccasions::class);
@@ -140,6 +143,41 @@ class GenerateSongJob implements ShouldQueue
                 $providerParams['lyrics'] = $prepared['lyrics'];
                 $providerParams['pashto_singing'] = true;
             } else {
+                if ($language === 'fa_af') {
+                    $metadata = $job->request_metadata ?? [];
+                    $prepared = $metadata['dari_pronunciation'] ?? [];
+                    if ($useDariPipeline && ($prepared['input_hash'] ?? null) !== hash('sha256', $sourceLyrics)) {
+                        try {
+                            $prepared = app(SingingPipeline::class)->prepare(
+                                $sourceLyrics, $mode['duration_seconds'], '', $providerParams['voice'] ?? null,
+                                ['user_id' => $job->user_id, 'generation_job_id' => $job->id], language: 'fa_af',
+                            );
+                            if (($metadata['source'] ?? null) !== GenerationOutcome::EXPERIMENT) {
+                                (new WordDictionary('fa_af'))->recordSong(
+                                    $job->id, $sourceLyrics, $prepared['after_harakat'], $prepared['dictionary_words'], $original,
+                                );
+                            }
+                            $prepared = [
+                                'status' => $prepared['marking']['applied'] ? 'marked' : 'unmarked',
+                                'fallback' => $prepared['marking']['fallback'],
+                                'fallback_provider' => $prepared['marking']['fallback_provider'],
+                                'dictionary_hits' => count($prepared['dictionary_words']),
+                                'lyrics' => $prepared['lyrics'],
+                            ];
+                        } catch (\Throwable $exception) {
+                            Log::warning('Dari pronunciation preparation fell back', ['exception' => $exception::class]);
+                            $prepared = ['status' => 'unmarked', 'fallback' => true, 'dictionary_hits' => 0, 'lyrics' => $lyrics];
+                        }
+                        $prepared['input_hash'] = hash('sha256', $sourceLyrics);
+                    } elseif (! $useDariPipeline) {
+                        $prepared = ['status' => 'disabled', 'fallback' => false, 'dictionary_hits' => 0];
+                    }
+                    $job->update(['request_metadata' => [...$metadata, 'dari_pronunciation' => $prepared]]);
+                    if ($useDariPipeline) {
+                        $providerParams['lyrics'] = $prepared['lyrics'];
+                        $providerParams['dari_pronunciation'] = true;
+                    }
+                }
                 if ($language !== 'ps' && in_array($mode['duration_seconds'], [30, 60], true)) {
                     $providerParams['lyrics'] = SongShape::tagStanzas($providerParams['lyrics']);
                 }

@@ -75,6 +75,7 @@
                 <div class="admin-sidebar__section-label">Language</div>
                 <a href="{{ route('admin.interface-languages') }}" class="admin-sidebar__link {{ request()->routeIs('admin.interface-languages*') ? 'active' : '' }}">{{ __('interface_admin.title') }}</a>
                 <a href="{{ route('admin.pashto-pronunciation.index') }}" class="admin-sidebar__link {{ request()->routeIs('admin.pashto-pronunciation.*') ? 'active' : '' }}">Pashto pronunciation</a>
+                <a href="{{ route('admin.dari-pronunciation.index') }}" class="admin-sidebar__link {{ request()->routeIs('admin.dari-pronunciation.*') ? 'active' : '' }}">{{ __('admin_pronunciation.title') }}</a>
             </div>
 
             <div class="admin-sidebar__section">

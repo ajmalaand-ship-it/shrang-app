@@ -1,5 +1,5 @@
 @extends('layouts.admin')
-@section('title', 'Pashto pronunciation')
+@section('title', $dari ? __('admin_pronunciation.title') : 'Pashto pronunciation')
 @section('content')
 <style>
     .admin-body:has(.pashto-controls), .pashto-controls :is(input, select, textarea, button, pre) {
@@ -64,24 +64,24 @@
     .pashto-controls .yours { color: var(--sh-orange-light); }
 </style>
 
-<div class="admin-page pashto-controls" data-pronunciation-url="{{ route('admin.pashto-pronunciation.index') }}">
-    <nav class="actions" aria-label="Pashto pronunciation sections">
-        @foreach(['where-it-runs' => 'Where it runs', 'letter-sounds' => 'Letter sounds', 'harakat-rules' => 'Harakat AI rules', 'dictionary' => 'Word dictionary'] as $tab => $label)
+<div class="admin-page pashto-controls" data-pronunciation-url="{{ route($pronunciationRoute.'index') }}">
+    <nav class="actions" aria-label="{{ $dari ? __('admin_pronunciation.sections') : 'Pashto pronunciation sections' }}">
+        @foreach(['where-it-runs' => 'Where it runs', ...($dari ? [] : ['letter-sounds' => 'Letter sounds']), 'harakat-rules' => 'Harakat AI rules', 'dictionary' => 'Word dictionary'] as $tab => $label)
             <a class="sh-btn sh-btn--ghost" data-pashto-tab="{{ $tab }}" href="#{{ $tab }}">{{ $label }}</a>
         @endforeach
     </nav>
     <details class="sh-card pronunciation-help" id="pashto-pronunciation-help"
-             data-storage-key="shrang.pashto-pronunciation.help.{{ auth()->id() }}" open>
+             data-storage-key="shrang.{{ $dari ? 'dari' : 'pashto' }}-pronunciation.help.{{ auth()->id() }}" open>
         <summary><strong>How this page works</strong></summary>
         <ol>
             <li>Rules guide the AI for every word in every song.</li>
             <li>Word dictionary: exact spelling for single words. Your version always wins.</li>
-            <li>Letter sounds: letters the singer doesn't know are swapped before singing.</li>
+            @unless($dari)<li>Letter sounds: letters the singer doesn't know are swapped before singing.</li>@endunless
         </ol>
         <p>Changes apply to new songs only. <a href="{{ route('admin.jobs.index') }}">Admin → Jobs</a> shows what each song used.</p>
     </details>
 
-    <p class="sh-card path">Poem → Clean → <strong>Harakat + your rules</strong> → <strong>Dictionary</strong> → <strong>Letter sounds</strong> → Sing it as → Song shape → Prompt → Lyria 3.5</p>
+    @unless($dari)<p class="sh-card path">Poem → Clean → <strong>Harakat + your rules</strong> → <strong>Dictionary</strong> → <strong>Letter sounds</strong> → Sing it as → Song shape → Prompt → Lyria 3.5</p>@endunless
 
     @if($errors->any() && ! session('pashto_error_card'))
         <ul class="sh-notice sh-notice--danger">
@@ -91,10 +91,10 @@
 
     <section data-pashto-panel="where-it-runs" id="where-it-runs" class="sh-card" aria-labelledby="where-it-runs-heading">
         <h2 id="where-it-runs-heading">Where it runs</h2>
-        <p>Skipped {{ $skippedPoems }} poems that did not look like Pashto.</p>
+        @unless($dari)<p>Skipped {{ $skippedPoems }} poems that did not look like Pashto.</p>@endunless
         @include('pages.admin.partials.pashto-card-message', ['card' => 'where-it-runs'])
-        <p class="sh-text-muted">Choose which Pashto songs use pronunciation preparation and how Lyria gets their letters.</p>
-        <form method="POST" action="{{ route('admin.pashto-pronunciation.settings') }}">
+        <p class="sh-text-muted">{{ $dari ? __('admin_pronunciation.when_help') : 'Choose which Pashto songs use pronunciation preparation and how Lyria gets their letters.' }}</p>
+        <form method="POST" action="{{ route($pronunciationRoute.'settings') }}">
             @csrf
             <fieldset>
                 <legend>Song length</legend>
@@ -109,6 +109,19 @@
                     @endforeach
                 </div>
             </fieldset>
+            @if($dari)
+            <fieldset>
+                <legend>{{ __('admin_pronunciation.audience') }}</legend>
+                <div class="choices">
+                    @foreach(['admin', 'all'] as $audience)
+                        <label class="choice">
+                            <input type="radio" name="audience" value="{{ $audience }}" @checked(old('audience', $settings['audience']) === $audience)>
+                            {{ __('admin_pronunciation.'.$audience) }}
+                        </label>
+                    @endforeach
+                </div>
+            </fieldset>
+            @else
             <fieldset>
                 <legend>Way of singing</legend>
                 <div class="choices">
@@ -120,11 +133,12 @@
                     @endforeach
                 </div>
             </fieldset>
+            @endif
             <button class="sh-btn sh-btn--primary">Save</button>
         </form>
     </section>
 
-    @include('pages.admin.partials.pashto-letter-sounds')
+    @unless($dari) @include('pages.admin.partials.pashto-letter-sounds') @endunless
     @include('pages.admin.partials.pashto-harakat-rules')
 
     <section data-pashto-panel="dictionary" id="dictionary" class="sh-card" aria-labelledby="dictionary-heading">
@@ -136,22 +150,22 @@
         @include('pages.admin.partials.pashto-card-message', ['card' => 'dictionary', 'localNotice' => $wordNotice])
         <p class="sh-text-muted">Exact spelling for single words. Your version always wins over the AI.</p>
         @include('pages.admin.partials.pashto-word-form', ['entry' => $editingEntry])
-        <form method="GET" class="actions" data-dictionary-filter action="{{ route('admin.pashto-pronunciation.index') }}#dictionary">
+        <form method="GET" class="actions" data-dictionary-filter action="{{ route($pronunciationRoute.'index') }}#dictionary">
             <label for="pashto-search">Search words</label>
             <input id="pashto-search" class="sh-input" style="width:auto" name="search" type="search"
-                value="{{ $search }}" maxlength="80" lang="ps" dir="rtl">
+                value="{{ $search }}" maxlength="80" lang="{{ $dari ? 'fa-AF' : 'ps' }}" dir="rtl">
             <input type="hidden" name="source" value="{{ $source }}">
             <input type="hidden" name="letter" value="{{ $letter }}">
             <button class="sh-btn sh-btn--ghost">Search</button>
             @if($search !== '')
-                <a class="sh-btn sh-btn--ghost" href="{{ route('admin.pashto-pronunciation.index', ['source' => $source, 'letter' => $letter]) }}#dictionary">Clear search</a>
+                <a class="sh-btn sh-btn--ghost" href="{{ route($pronunciationRoute.'index', ['source' => $source, 'letter' => $letter]) }}#dictionary">Clear search</a>
             @endif
         </form>
         <div class="actions">
             @foreach(['waiting' => 'Waiting to learn', 'learned' => 'Learned', 'admin' => 'Corrected by admin', 'recent' => 'Recently added', 'blocked' => 'Not guided'] as $filter => $label)
                 <a class="sh-btn {{ $source === $filter ? 'sh-btn--primary' : 'sh-btn--ghost' }}"
                     @if($source === $filter) aria-current="true" @endif
-                    href="{{ route('admin.pashto-pronunciation.index', ['source' => $filter, 'search' => $search, 'letter' => $letter]) }}#dictionary">
+                    href="{{ route($pronunciationRoute.'index', ['source' => $filter, 'search' => $search, 'letter' => $letter]) }}#dictionary">
                     {{ $label }} ({{ match ($filter) { 'waiting' => $waitingCount, 'recent' => $counts->sum(), 'blocked' => $blockedCount, default => $counts[$filter] ?? 0 } }})
                 </a>
             @endforeach
@@ -160,8 +174,8 @@
             @foreach(['', ...$alphabet] as $character)
                 <a class="sh-btn sh-btn--sm {{ $letter === $character ? 'sh-btn--primary' : 'sh-btn--ghost' }}"
                     @if($letter === $character) aria-current="true" @endif
-                    href="{{ route('admin.pashto-pronunciation.index', ['source' => $source, 'search' => $search, 'letter' => $character]) }}#dictionary">
-                    @if($character === '') All letters @else <bdi lang="ps">{{ $character }}</bdi> @endif
+                    href="{{ route($pronunciationRoute.'index', ['source' => $source, 'search' => $search, 'letter' => $character]) }}#dictionary">
+                    @if($character === '') All letters @else <bdi lang="{{ $dari ? 'fa-AF' : 'ps' }}">{{ $character }}</bdi> @endif
                 </a>
             @endforeach
         </nav>
@@ -175,15 +189,15 @@
                     @forelse($words as $entry)
                         <tr data-word-row="{{ $entry->word }}" @class(['saved-word' => $highlightedWord === $entry->word])>
                             <td>
-                                <bdi lang="ps" dir="rtl">{{ $entry->typed_word ?? $entry->word }}</bdi>
-                                @if($entry->sing_as)<span> → sings as <bdi lang="ps" dir="rtl">{{ $entry->sing_as }}</bdi></span>@endif
+                                <bdi lang="{{ $dari ? 'fa-AF' : 'ps' }}" dir="rtl">{{ $entry->typed_word ?? $entry->word }}</bdi>
+                                @if($entry->sing_as)<span> → sings as <bdi lang="{{ $dari ? 'fa-AF' : 'ps' }}" dir="rtl">{{ $entry->sing_as }}</bdi></span>@endif
                             </td>
-                            <td><bdi lang="ps" dir="rtl">{{ $entry->marked ?: '—' }}</bdi></td>
+                            <td><bdi lang="{{ $dari ? 'fa-AF' : 'ps' }}" dir="rtl">{{ $entry->marked ?: '—' }}</bdi></td>
                             <td><span class="sh-badge {{ $entry->source === 'admin' ? 'yours' : 'sh-badge--status-ready' }}">{{ match ($entry->source) { 'admin' => 'Corrected by admin', 'blocked' => 'Not guided', default => 'Learned' } }}</span></td>
                             <td>{{ $entry->used_in_songs ?? '—' }}</td>
                             <td>
                                 @if($source === 'blocked')
-                                    <form method="POST" action="{{ route('admin.pashto-pronunciation.words.undo-guidance') }}">
+                                    <form method="POST" action="{{ route($pronunciationRoute.'words.undo-guidance') }}">
                                         @csrf
                                         @method('DELETE')
                                         <input type="hidden" name="word" value="{{ $entry->word }}">
@@ -191,7 +205,7 @@
                                     </form>
                                 @else
                                     <div class="actions">
-                                        <a class="sh-btn sh-btn--ghost" href="{{ route('admin.pashto-pronunciation.index', array_replace(request()->only('search', 'source', 'letter', 'page'), ['correct' => $entry->word])) }}#word-editor" data-correct-word>Correct</a>
+                                        <a class="sh-btn sh-btn--ghost" href="{{ route($pronunciationRoute.'index', array_replace(request()->only('search', 'source', 'letter', 'page'), ['correct' => $entry->word])) }}#word-editor" data-correct-word>Correct</a>
                                         @include('pages.admin.partials.pashto-remove-guidance', ['entry' => $entry])
                                     </div>
                                 @endif
@@ -212,10 +226,10 @@
         <h2 id="check-heading">Check before songs</h2>
         @include('pages.admin.partials.pashto-card-message', ['card' => 'check', 'localNotice' => $checkNotice ?? null])
         <p class="sh-text-muted">Check up to 40 lines using your saved controls. Up to 10 checks per hour.</p>
-        <form method="POST" action="{{ route('admin.pashto-pronunciation.preview') }}#check">
+        <form method="POST" action="{{ route($pronunciationRoute.'preview') }}#check">
             @csrf
-            <label for="pashto-check-text">Pashto text</label>
-            <textarea id="pashto-check-text" class="sh-input" name="text" rows="4" maxlength="4000" lang="ps" dir="rtl" required>{{ session('pashto_error_card') === 'check' ? old('text') : ($checkText ?? $preview['original'] ?? '') }}</textarea>
+            <label for="pashto-check-text">{{ $dari ? __('admin_pronunciation.text') : 'Pashto text' }}</label>
+            <textarea id="pashto-check-text" class="sh-input" name="text" rows="4" maxlength="4000" lang="{{ $dari ? 'fa-AF' : 'ps' }}" dir="rtl" required>{{ session('pashto_error_card') === 'check' ? old('text') : ($checkText ?? $preview['original'] ?? '') }}</textarea>
             <div class="actions">
                 <label for="pashto-check-length">Song length</label>
                 <select id="pashto-check-length" class="sh-input" style="width:auto" name="seconds">
@@ -232,7 +246,7 @@
                 @foreach(['original' => 'Your text', 'after_harakat' => 'After harakat', 'after_dictionary' => 'After dictionary', 'lyrics' => 'Sent to Lyria'] as $key => $label)
                     <div @class(['outgoing' => $key === 'lyrics'])>
                         <dt>{{ $label }}</dt>
-                        <dd><pre lang="ps" dir="rtl">{{ $preview[$key] }}</pre></dd>
+                        <dd><pre lang="{{ $dari ? 'fa-AF' : 'ps' }}" dir="rtl">{{ $preview[$key] }}</pre></dd>
                     </div>
                 @endforeach
             </dl>
@@ -245,31 +259,36 @@
     </section>
 
     <section data-pashto-panel="where-it-runs" id="recent-pashto-songs" class="sh-card" aria-labelledby="recent-pashto-songs-heading">
-        <h2 id="recent-pashto-songs-heading">Recent Pashto songs</h2>
+        <h2 id="recent-pashto-songs-heading">{{ $dari ? __('admin_pronunciation.recent') : 'Recent Pashto songs' }}</h2>
         <p class="sh-text-muted">See which jobs used the pipeline and how much of their text was marked.</p>
         <div class="table-scroll">
             <table class="admin-page__table">
-                <thead><tr><th>When</th><th>Song</th><th>Length</th><th>Harakat %</th><th>Letters swapped</th><th>Dictionary words</th><th>Job</th></tr></thead>
+                <thead><tr><th>When</th><th>Song</th><th>Length</th>@if($dari)<th>{{ __('admin_pronunciation.marking') }}</th><th>{{ __('admin_pronunciation.fallback') }}</th>@else<th>Harakat %</th><th>Letters swapped</th>@endif<th>Dictionary words</th><th>Job</th></tr></thead>
                 <tbody>
                     @forelse($recent as $job)
                         @php
-                            $singing = $job->request_metadata['pashto_singing'] ?? [];
+                            $singing = $job->request_metadata[$dari ? 'dari_pronunciation' : 'pashto_singing'] ?? [];
                             $coverage = $singing['marking']['completeness'] ?? null;
                             $duration = $job->request_metadata['requested_duration'] ?? null;
                         @endphp
                         <tr>
                             <td>{{ $job->created_at?->format('Y-m-d H:i') }} UTC</td>
-                            <td><bdi lang="ps" dir="rtl">{{ $job->clip?->title ?? '—' }}</bdi></td>
+                            <td><bdi lang="{{ $dari ? 'fa-AF' : 'ps' }}" dir="rtl">{{ $job->clip?->title ?? '—' }}</bdi></td>
                             <td>{{ $lengths[$duration] ?? '—' }}</td>
+                            @if($dari)
+                            <td>{{ isset($singing['status']) ? __('admin_pronunciation.'.$singing['status']) : '—' }}</td>
+                            <td>{{ isset($singing['fallback']) ? __('admin_pronunciation.'.($singing['fallback'] ? 'yes' : 'no')) : '—' }}</td>
+                            @else
                             <td>@if($coverage !== null)
                                 <span class="sh-badge {{ $coverage >= 80 ? 'sh-badge--status-ready' : 'sh-badge--status-failed' }}">{{ $coverage }}%</span>
                             @else—@endif</td>
                             <td>{{ $singing['letters_swapped'] ?? '—' }}</td>
-                            <td>{{ isset($singing['dictionary_words']) ? count($singing['dictionary_words']) : '—' }}</td>
+                            @endif
+                            <td>{{ $dari ? ($singing['dictionary_hits'] ?? '—') : (isset($singing['dictionary_words']) ? count($singing['dictionary_words']) : '—') }}</td>
                             <td><a class="sh-btn sh-btn--ghost" href="{{ route('admin.jobs.index', ['search' => $job->id]) }}#job-{{ $job->id }}">Open job</a></td>
                         </tr>
                     @empty
-                        <tr><td colspan="7">No recent Pashto songs.</td></tr>
+                        <tr><td colspan="7">{{ $dari ? __('admin_pronunciation.empty') : 'No recent Pashto songs.' }}</td></tr>
                     @endforelse
                 </tbody>
             </table>

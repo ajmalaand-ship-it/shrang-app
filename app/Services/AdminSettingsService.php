@@ -155,9 +155,15 @@ class AdminSettingsService
     public const PASHTO_LENGTHS = [30 => false, 60 => true, 180 => true];
     private const PASHTO_PRONUNCIATION = 'pashto_pronunciation';
 
-    public function pashtoPronunciation(): array
+    public function pashtoPronunciation(string $language = 'ps'): array
     {
-        $saved = $this->get(self::PASHTO_PRONUNCIATION, []);
+        $saved = $this->get(self::pronunciationKey($language), []);
+        if ($language === 'fa_af') {
+            return [
+                'lengths' => array_replace(array_fill_keys(array_keys(self::PASHTO_LENGTHS), true), array_intersect_key($saved['lengths'] ?? [], self::PASHTO_LENGTHS)),
+                'audience' => $saved['audience'] ?? 'admin',
+            ];
+        }
 
         return [
             'lengths' => array_replace(self::PASHTO_LENGTHS, array_intersect_key($saved['lengths'] ?? [], self::PASHTO_LENGTHS)),
@@ -165,9 +171,12 @@ class AdminSettingsService
         ];
     }
 
-    public function pashtoControls(): array
+    public function pashtoControls(string $language = 'ps'): array
     {
-        $saved = $this->get(self::PASHTO_PRONUNCIATION, []);
+        $saved = $this->get(self::pronunciationKey($language), []);
+        if ($language === 'fa_af') {
+            return ['letters' => 'off', 'sounds' => [], 'rules' => $saved['rules'] ?? []];
+        }
 
         return [
             'letters' => $saved['letters'] ?? 'eastern',
@@ -181,12 +190,18 @@ class AdminSettingsService
         $this->updatePashtoPronunciation($actor, fn (array $saved) => array_replace($saved, ['lengths' => $lengths, 'letters' => $letters]));
     }
 
-    public function updatePashtoPronunciation(string $actor, \Closure $update): void
+    private static function pronunciationKey(string $language): string
     {
-        DB::transaction(function () use ($actor, $update): void {
-            $setting = AdminSetting::firstOrCreate(['key' => self::PASHTO_PRONUNCIATION], [
+        return $language === 'fa_af' ? 'dari_pronunciation' : self::PASHTO_PRONUNCIATION;
+    }
+
+    public function updatePashtoPronunciation(string $actor, \Closure $update, string $language = 'ps'): void
+    {
+        $key = self::pronunciationKey($language);
+        DB::transaction(function () use ($actor, $update, $key, $language): void {
+            $setting = AdminSetting::firstOrCreate(['key' => $key], [
                 'value' => '{}', 'cast' => 'json', 'group' => 'language',
-                'label' => 'Pashto pronunciation', 'is_public' => false,
+                'label' => $language === 'fa_af' ? 'Dari pronunciation' : 'Pashto pronunciation', 'is_public' => false,
             ]);
             $setting = AdminSetting::whereKey($setting->id)->lockForUpdate()->firstOrFail();
             $saved = json_decode($setting->value, true) ?? [];
@@ -195,7 +210,7 @@ class AdminSettingsService
                 'updated_by' => $actor, 'updated_at' => now(),
             ]);
         }, 3);
-        $this->flush(self::PASHTO_PRONUNCIATION);
+        $this->flush($key);
     }
 
     public function autoCoverEnabled(): bool

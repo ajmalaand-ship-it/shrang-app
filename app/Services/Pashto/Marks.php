@@ -26,10 +26,10 @@ final class Marks
         return preg_match(self::PASHTO_LETTER, $character) === 1;
     }
 
-    public static function additions(string $original, string $marked): ?array
+    public static function additions(string $original, string $marked, bool $strict = false): ?array
     {
-        $source = mb_str_split(self::normaliseZwarakai($original));
-        $candidate = mb_str_split(self::normaliseZwarakai($marked));
+        $source = mb_str_split($strict ? $original : self::normaliseZwarakai($original));
+        $candidate = mb_str_split($strict ? $marked : self::normaliseZwarakai($marked));
         $index = 0;
         $added = [];
         $onLetter = false;
@@ -37,9 +37,9 @@ final class Marks
             if (($source[$index] ?? null) === $character) {
                 $index++;
                 if (! preg_match('/\p{M}/u', $character)) {
-                    $onLetter = self::isLetter($character);
+                    $onLetter = $strict ? preg_match('/\A(?=\p{Arabic})\p{L}\z/u', $character) === 1 : self::isLetter($character);
                 }
-            } elseif (($source[$index] ?? null) === 'ه' && $character === 'ۀ'
+            } elseif (! $strict && ($source[$index] ?? null) === 'ه' && $character === 'ۀ'
                 && self::isWordEnding($source, $index) && self::isWordEnding($candidate, $position)) {
                 $index++;
                 $onLetter = true;

@@ -41,6 +41,8 @@ final class StableMusicPromptBaselineTest extends TestCase
         // The saved production sound rows, pinned without free-form notes. Harakat replies below are fixed.
         $this->get(route('admin.ai.index'))->assertOk()->assertSeeText('Intro before vocals');
         $settings = app(AdminSettingsService::class);
+        // This existing fixture includes the standard Dari path with pronunciation help off.
+        $settings->updatePashtoPronunciation($owner->id, fn () => ['lengths' => [60 => false]], 'fa_af');
         self::assertSame([30 => true, 60 => true], $settings->shortIntroLengths());
         self::assertFalse($settings->pashtoControls()['rules'][PronunciationRules::ZWARAKAI]['enabled']);
         self::assertSame(5, $settings->shortIntroSeconds());

@@ -28,9 +28,41 @@ final class PashtoPronunciationController extends Controller
 {
     public function __construct(private readonly AdminSettingsService $settings) {}
 
+    private function language(): string
+    {
+        return request()->routeIs('admin.dari-pronunciation.*') ? 'fa_af' : 'ps';
+    }
+
+    private function routePrefix(): string
+    {
+        return $this->language() === 'fa_af' ? 'admin.dari-pronunciation.' : 'admin.pashto-pronunciation.';
+    }
+
+    private function target(): string
+    {
+        return $this->language() === 'fa_af' ? 'dari_pronunciation' : 'pashto_pronunciation';
+    }
+
+    private function dictionary(): WordDictionary
+    {
+        $dictionary = new WordDictionary($this->language());
+        if ($this->language() === 'fa_af') {
+            abort_unless(\Illuminate\Support\Facades\Schema::hasTable($dictionary->table()), 503, __('admin_pronunciation.unavailable'));
+        }
+
+        return $dictionary;
+    }
+
+    private function builtInRules(): array
+    {
+        return $this->language() === 'fa_af' ? [] : PronunciationRules::DEFAULTS;
+    }
+
     public function index(Request $request): View
     {
-        $alphabet = mb_str_split('اآبپتټثجځچڅحخدډذرړزژږسشښصضطظعغفقکګلمنڼوهۀیيېۍئ');
+        $language = $this->language();
+        $dari = $language === 'fa_af';
+        $alphabet = mb_str_split($dari ? 'اآبپتثجچحخدذرزژسشصضطظعغفقکگلمنوهی' : 'اآبپتټثجځچڅحخدډذرړزژږسشښصضطظعغفقکګلمنڼوهۀیيېۍئ');
         $filters = $request->validate([
             'search' => ['nullable', 'string', 'max:80'],
             'source' => ['nullable', Rule::in(['all', 'recent', 'learned', 'admin', 'waiting', WordDictionary::NOT_GUIDED])],
@@ -41,13 +73,13 @@ final class PashtoPronunciationController extends Controller
         $search = trim($filters['search'] ?? '');
         $letter = $filters['letter'] ?? '';
         $normalizer = app(ShowcaseSearch::class);
-        $dictionary = app(WordDictionary::class);
-        $blocked = DB::table('pashto_words as entry')->where('entry.source', WordDictionary::NOT_GUIDED)
+        $dictionary = $this->dictionary();
+        $blocked = DB::table($dictionary->table('words').' as entry')->where('entry.source', WordDictionary::NOT_GUIDED)
             ->when($letter !== '', fn ($q) => $q->whereRaw('COALESCE(entry.typed_word, entry.word) LIKE ?', [$letter.'%']));
-        $active = $dictionary->withoutNotGuided(DB::table('pashto_words as entry')
+        $active = $dictionary->withoutNotGuided(DB::table($dictionary->table('words').' as entry')
             ->where('entry.source', '!=', WordDictionary::NOT_GUIDED)
             ->where(fn ($q) => $q->where('entry.source', 'admin')->orWhereNotExists(fn ($override) => $override
-                ->selectRaw('1')->from('pashto_words as correction')
+                ->selectRaw('1')->from($dictionary->table('words').' as correction')
                 ->whereColumn('correction.word', 'entry.word')->where('correction.source', 'admin')))
             ->when($letter !== '', fn ($q) => $q->where('entry.word', 'like', $letter.'%')), 'entry.word');
         if ($search !== '') {
@@ -68,19 +100,19 @@ final class PashtoPronunciationController extends Controller
 
         if ($source === 'waiting') {
             $words = (clone $waiting)->select('candidate.word')->selectRaw('MAX(candidate.song_count) as song_count')
-                ->selectSub(DB::table('pashto_word_songs as observation')
+                ->selectSub(DB::table($dictionary->table('word_songs').' as observation')
                     ->join('generation_jobs as song', 'song.id', '=', 'observation.generation_job_id')
                     ->whereColumn('observation.word', 'candidate.word')->whereNotNull('observation.marked')
                     ->selectRaw('MAX(song.created_at)'), 'observed_at')
                 ->groupBy('candidate.word')->orderByDesc('song_count')->orderByDesc('observed_at')
                 ->orderBy('candidate.word')->paginate(50);
-            $waitingReadings = DB::table('pashto_word_candidates')->whereIn('word', $words->pluck('word'))
+            $waitingReadings = DB::table($dictionary->table('word_candidates'))->whereIn('word', $words->pluck('word'))
                 ->orderByDesc('song_count')->orderBy('marked')->get()->groupBy('word');
         } elseif ($source === WordDictionary::NOT_GUIDED) {
             $words = $blocked->orderByDesc('entry.created_at')->orderBy('entry.word')->paginate(25);
         } else {
             $words = $active->select('entry.*')->selectSub(
-                DB::table('pashto_word_songs')->selectRaw('COUNT(*)')->whereColumn('word', 'entry.word')->where('used', true),
+                DB::table($dictionary->table('word_songs'))->selectRaw('COUNT(*)')->whereColumn('word', 'entry.word')->where('used', true),
                 'used_in_songs',
             )->when(in_array($source, ['learned', 'admin'], true), fn ($q) => $q->where('entry.source', $source))
                 ->when($source === 'recent', fn ($q) => $q->orderByDesc('entry.created_at'))
@@ -90,28 +122,29 @@ final class PashtoPronunciationController extends Controller
 
         $editingWord = $filters['correct'] ?? null;
         $editingEntry = is_string($editingWord)
-            ? $dictionary->withoutNotGuided(DB::table('pashto_words as entry')
+            ? $dictionary->withoutNotGuided(DB::table($dictionary->table('words').' as entry')
                 ->where('entry.word', $editingWord)->where('entry.source', '!=', WordDictionary::NOT_GUIDED), 'entry.word')
                 ->orderBy('entry.source')->first()
             : null;
         if ($editingEntry === null && $source === 'waiting' && is_string($editingWord)) {
-            $editingEntry = app(WordDictionary::class)->waiting()->where('candidate.word', $editingWord)
+            $editingEntry = $this->dictionary()->waiting()->where('candidate.word', $editingWord)
                 ->orderByDesc('candidate.song_count')->orderBy('candidate.marked')
                 ->select('candidate.word', 'candidate.marked')->selectRaw('NULL as source')->first();
         }
         $hasLearned = $editingEntry?->source === 'admin'
-            && DB::table('pashto_words')->where(['word' => $editingEntry->word, 'source' => 'learned'])->exists();
+            && DB::table($dictionary->table('words'))->where(['word' => $editingEntry->word, 'source' => 'learned'])->exists();
 
         $recent = GenerationOutcome::live(GenerationJob::query())->with('clip:id,title')
-            ->where('job_class', GenerateSongJob::class)->where('request_metadata->language', 'ps')
+            ->where('job_class', GenerateSongJob::class)->where('request_metadata->language', $language)
             ->latest()->limit(15)->get();
 
         return view('pages.admin.pashto-pronunciation', [
-            'settings' => $this->settings->pashtoPronunciation(),
-            'controls' => $this->settings->pashtoControls(),
+            'settings' => $this->settings->pashtoPronunciation($language),
+            'pronunciationRoute' => $this->routePrefix(), 'dari' => $dari,
+            'controls' => $this->settings->pashtoControls($language),
             'presets' => SingingLetters::PRESETS,
             'defaultLetters' => array_column(SingingLetters::DEFAULTS, 'letter'),
-            'builtInRules' => array_keys(PronunciationRules::DEFAULTS),
+            'builtInRules' => array_keys($this->builtInRules()),
             'editingEntry' => $editingEntry,
             'editingWord' => $editingWord,
             'hasLearned' => $hasLearned,
@@ -120,31 +153,34 @@ final class PashtoPronunciationController extends Controller
             'source' => $source, 'search' => $search, 'letter' => $letter, 'alphabet' => $alphabet, 'counts' => $counts,
             'words' => $words, 'recent' => $recent,
             'waitingCount' => $waitingCount, 'waitingReadings' => $waitingReadings, 'blockedCount' => $blockedCount,
-            'skippedPoems' => count(array_unique(PoemLearningLanguage::skippedJobs())),
-            'recentChanges' => AuditLog::where('target_type', 'pashto_pronunciation')
+            'skippedPoems' => $dari ? 0 : count(array_unique(PoemLearningLanguage::skippedJobs())),
+            'recentChanges' => AuditLog::where('target_type', $this->target())
                 ->latest('created_at')->orderByDesc('id')->limit(5)->get(),
         ]);
     }
 
     public function settings(Request $request): RedirectResponse|JsonResponse
     {
+        $language = $this->language();
+        $dari = $language === 'fa_af';
         $validated = $request->validate([
             'lengths' => ['required', 'array:30,60,180'],
             'lengths.30' => ['required', 'boolean'],
             'lengths.60' => ['required', 'boolean'],
             'lengths.180' => ['required', 'boolean'],
-            'letters' => ['required', Rule::in(array_keys(SingingLetters::PRESETS))],
+            ...($dari ? ['audience' => ['required', Rule::in(['admin', 'all'])]]
+                : ['letters' => ['required', Rule::in(array_keys(SingingLetters::PRESETS))]]),
         ]);
-        $this->settings->updatePashtoPronunciation($request->user()->id, function (array $saved) use ($request, $validated): array {
+        $this->settings->updatePashtoPronunciation($request->user()->id, function (array $saved) use ($request, $validated, $dari): array {
             $before = [
-                'lengths' => array_replace(AdminSettingsService::PASHTO_LENGTHS, $saved['lengths'] ?? []),
-                'letters' => $saved['letters'] ?? 'eastern',
+                'lengths' => array_replace($dari ? [30 => true, 60 => true, 180 => true] : AdminSettingsService::PASHTO_LENGTHS, $saved['lengths'] ?? []),
+                ...($dari ? ['audience' => $saved['audience'] ?? 'admin'] : ['letters' => $saved['letters'] ?? 'eastern']),
             ];
-            $after = ['lengths' => array_map(fn ($value) => (bool) $value, $validated['lengths']), 'letters' => $validated['letters']];
+            $after = ['lengths' => array_map(fn ($value) => (bool) $value, $validated['lengths']), ...($dari ? ['audience' => $validated['audience']] : ['letters' => $validated['letters']])];
             $this->auditChange($request, 'settings.saved', 'saved song lengths and way of singing', $before, $after);
 
             return array_replace($saved, $after);
-        });
+        }, $language);
 
         return $this->saved('where-it-runs', 'Saved song lengths and way of singing.');
     }
@@ -237,7 +273,7 @@ final class PashtoPronunciationController extends Controller
         $message = $rule === null ? 'Saved new pronunciation rule.' : 'Saved pronunciation rule.';
         $id = $rule ?? (string) Str::uuid();
         $this->settings->updatePashtoPronunciation($request->user()->id, function (array $saved) use ($request, $rule, $id, $validated, &$message): array {
-            $rules = array_replace(PronunciationRules::DEFAULTS, $saved['rules'] ?? []);
+            $rules = array_replace($this->builtInRules(), $saved['rules'] ?? []);
             if ($rule === null && count($rules) >= 30) {
                 throw ValidationException::withMessages(['text' => 'You can save up to 30 rules.']);
             }
@@ -269,25 +305,25 @@ final class PashtoPronunciationController extends Controller
             $saved['rules'] = $rules;
 
             return $saved;
-        });
+        }, $this->language());
 
         return $this->saved('harakat-rules', $message, item: $id);
     }
 
     public function deleteRule(Request $request, string $rule): RedirectResponse|JsonResponse
     {
-        abort_if(array_key_exists($rule, PronunciationRules::DEFAULTS), 403, 'Built-in rules can be switched off, but cannot be deleted.');
+        abort_if(array_key_exists($rule, $this->builtInRules()), 403, 'Built-in rules can be switched off, but cannot be deleted.');
         $this->settings->updatePashtoPronunciation($request->user()->id, function (array $saved) use ($request, $rule): array {
             if (! isset($saved['rules'][$rule])) {
                 throw ValidationException::withMessages(['text' => 'This rule is no longer in the list.']);
             }
-            $rules = array_replace(PronunciationRules::DEFAULTS, $saved['rules']);
+            $rules = array_replace($this->builtInRules(), $saved['rules']);
             $number = array_search($rule, array_keys($rules), true) + 1;
             $this->auditChange($request, 'rule.deleted', "deleted Rule {$number}", $saved['rules'][$rule], null);
             unset($saved['rules'][$rule]);
 
             return $saved;
-        });
+        }, $this->language());
 
         return $this->saved('harakat-rules', 'Saved. Pronunciation rule deleted.');
     }
@@ -297,9 +333,9 @@ final class PashtoPronunciationController extends Controller
         $input = $request->validate([
             'text' => ['required', 'string', 'max:4000', function ($attribute, $value, $fail): void {
                 if (preg_match('//u', $value) !== 1) {
-                    $fail('Enter valid Pashto text.');
+                    $fail($this->language() === 'fa_af' ? __('admin_pronunciation.valid_text') : 'Enter valid Pashto text.');
                 } elseif (count(preg_split('/\R/u', $value)) > 40) {
-                    $fail('Enter up to 40 lines of Pashto text.');
+                    $fail($this->language() === 'fa_af' ? __('admin_pronunciation.max_lines') : 'Enter up to 40 lines of Pashto text.');
                 }
             }],
             'seconds' => ['sometimes', 'required', 'integer', Rule::in(array_keys(AdminSettingsService::PASHTO_LENGTHS))],
@@ -307,8 +343,9 @@ final class PashtoPronunciationController extends Controller
 
         $seconds = (int) ($input['seconds'] ?? 60);
 
-        $preview = $pipeline->prepare($input['text'], $seconds, '', null, [], preview: true);
-        $chunk = $preview['marking']['chunks'][0];
+        $preview = $pipeline->prepare($input['text'], $seconds, '', null, [], preview: true, language: $this->language());
+        $chunks = $preview['marking']['chunks'];
+        $chunk = collect($chunks)->first(fn ($chunk) => ! $chunk['provider'] && $chunk['attempts']) ?? $chunks[0];
         $failed = ! $chunk['provider'] && $chunk['attempts'];
         $reason = match ($chunk['attempts'][array_key_last($chunk['attempts'])]['code'] ?? null) {
             'provider_credentials_unavailable' => 'the marking provider credentials were unavailable',
@@ -329,28 +366,30 @@ final class PashtoPronunciationController extends Controller
         ]);
     }
 
-    public function saveWord(Request $request, WordDictionary $dictionary, ?string $word = null): RedirectResponse|JsonResponse
+    public function saveWord(Request $request, ?string $word = null): RedirectResponse|JsonResponse
     {
+        $dictionary = $this->dictionary();
         $validated = $request->validate([
             'word' => ['required', 'string', 'max:80'],
             'marked' => ['nullable', 'string', 'max:300'],
             'sing_as' => ['nullable', 'string', 'max:300'],
         ]);
-        if ($word !== null && WordDictionary::key($word) !== WordDictionary::key($validated['word'])) {
+        if ($word !== null && $dictionary->wordKey($word) !== $dictionary->wordKey($validated['word'])) {
             throw ValidationException::withMessages(['word' => 'Use Clear to add a different word.']);
         }
-        $savedWord = $word ?? WordDictionary::key($validated['word']);
+        $savedWord = $word ?? $dictionary->wordKey($validated['word']);
         $marked = $validated['marked'] ?? null;
         $this->auditWordChange($request, $savedWord, $word === null ? 'saved' : 'corrected',
             fn () => $dictionary->save($validated['word'], $marked, $word, $validated['sing_as'] ?? null));
-        $warnings = WordDictionary::adminWarnings($marked ?? $validated['word']);
+        $warnings = $this->language() === 'fa_af' ? [] : WordDictionary::adminWarnings($marked ?? $validated['word']);
         $message = $warnings ? 'Saved. Note: this breaks '.implode(' and ', $warnings).'.' : 'Saved word.';
 
         return $this->saved('dictionary', $message, $warnings ? 'warning' : 'success', $savedWord);
     }
 
-    public function approveWord(Request $request, WordDictionary $dictionary): RedirectResponse|JsonResponse
+    public function approveWord(Request $request): RedirectResponse|JsonResponse
     {
+        $dictionary = $this->dictionary();
         $validated = $request->validate([
             'word' => ['required', 'string', 'max:80'],
             'marked' => ['required', 'string', 'max:300'],
@@ -361,21 +400,23 @@ final class PashtoPronunciationController extends Controller
         return $this->saved('dictionary', 'Approved. This word is now yours.', word: $validated['word']);
     }
 
-    public function backToLearned(Request $request, WordDictionary $dictionary): RedirectResponse|JsonResponse
+    public function backToLearned(Request $request): RedirectResponse|JsonResponse
     {
+        $dictionary = $this->dictionary();
         $validated = $request->validate([
             'word' => ['required', 'string', 'max:80'],
             'confirmed' => ['accepted'],
         ], ['confirmed.accepted' => 'Confirm this action before removing the admin word.']);
-        $restore = $request->routeIs('admin.pashto-pronunciation.words.learned');
+        $restore = $request->routeIs($this->routePrefix().'words.learned');
         $this->auditWordChange($request, $validated['word'], $restore ? 'restored' : 'deleted',
             fn () => $dictionary->backToLearned($validated['word'], $restore));
 
         return $this->saved('dictionary', $restore ? 'Saved. The learned version is active.' : 'Saved. Word deleted.');
     }
 
-    public function removeGuidance(Request $request, WordDictionary $dictionary): RedirectResponse|JsonResponse
+    public function removeGuidance(Request $request): RedirectResponse|JsonResponse
     {
+        $dictionary = $this->dictionary();
         $data = $request->validate(['word' => ['required', 'string', 'max:80'], 'confirmed' => ['accepted']]);
         $word = $data['word'];
         DB::transaction(function () use ($request, $dictionary, $word): void {
@@ -388,8 +429,9 @@ final class PashtoPronunciationController extends Controller
         return $this->saved('dictionary', 'Saved. Shrang will stop guiding this word.');
     }
 
-    public function restoreGuidance(Request $request, WordDictionary $dictionary): RedirectResponse|JsonResponse
+    public function restoreGuidance(Request $request): RedirectResponse|JsonResponse
     {
+        $dictionary = $this->dictionary();
         $data = $request->validate(['word' => ['required', 'string', 'max:80']]);
         $word = $data['word'];
         DB::transaction(function () use ($request, $dictionary, $word): void {
@@ -405,10 +447,10 @@ final class PashtoPronunciationController extends Controller
     public function invalidForm(Request $request, ValidationException $error): RedirectResponse
     {
         $card = match (true) {
-            $request->routeIs('admin.pashto-pronunciation.settings') => 'where-it-runs',
-            $request->routeIs('admin.pashto-pronunciation.sounds') => 'letter-sounds',
-            $request->routeIs('admin.pashto-pronunciation.rules.*') => 'harakat-rules',
-            $request->routeIs('admin.pashto-pronunciation.preview') => 'check',
+            $request->routeIs($this->routePrefix().'settings') => 'where-it-runs',
+            $request->routeIs($this->routePrefix().'sounds') => 'letter-sounds',
+            $request->routeIs($this->routePrefix().'rules.*') => 'harakat-rules',
+            $request->routeIs($this->routePrefix().'preview') => 'check',
             default => 'dictionary',
         };
         $word = $request->route('word');
@@ -419,7 +461,7 @@ final class PashtoPronunciationController extends Controller
         $input = $request->except('_token');
         $input['_pashto_rule'] = $request->route('rule');
 
-        return redirect(route('admin.pashto-pronunciation.index', $params).'#'.$card)
+        return redirect(route($this->routePrefix().'index', $params).'#'.$card)
             ->withInput($input)->withErrors($error->errors())
             ->with('pashto_error_card', $card)->with('pashto_form_errors', $error->validator->errors()->all());
     }
@@ -435,8 +477,9 @@ final class PashtoPronunciationController extends Controller
 
     private function auditWordChange(Request $request, string $word, string $verb, \Closure $change): void
     {
-        DB::transaction(function () use ($request, $word, $verb, $change): void {
-            $snapshot = fn () => DB::table('pashto_words')->where('word', $word)
+        $dictionary = $this->dictionary();
+        DB::transaction(function () use ($request, $word, $verb, $change, $dictionary): void {
+            $snapshot = fn () => DB::table($dictionary->table('words'))->where('word', $word)
                 ->orderBy('source')->lockForUpdate()->get(['word', 'marked', 'source', 'typed_word', 'sing_as'])->first();
             $before = $snapshot();
             $change();
@@ -452,8 +495,8 @@ final class PashtoPronunciationController extends Controller
         AuditLog::create([
             'actor_id' => $request->user()->id,
             'actor_type' => 'admin',
-            'action' => 'pashto_pronunciation.'.$action,
-            'target_type' => 'pashto_pronunciation',
+            'action' => $this->target().'.'.$action,
+            'target_type' => $this->target(),
             'before' => ['value' => $before],
             'after' => ['value' => $after, 'admin_name' => $request->user()->name, 'summary' => $summary],
             'ip_address' => $request->ip(),
@@ -468,7 +511,7 @@ final class PashtoPronunciationController extends Controller
             return response()->json(compact('card', 'message', 'type', 'word', 'item'));
         }
 
-        return redirect(route('admin.pashto-pronunciation.index').'#'.$card)
+        return redirect(route($this->routePrefix().'index').'#'.$card)
             ->with('pashto_notice', compact('card', 'message', 'type'))
             ->with('pashto_word_saved', $word);
     }

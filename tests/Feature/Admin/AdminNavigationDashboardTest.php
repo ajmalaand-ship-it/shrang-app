@@ -70,6 +70,7 @@ final class AdminNavigationDashboardTest extends TestCase
             'admin.ai.index',
             'admin.interface-languages',
             'admin.pashto-pronunciation.index',
+            'admin.dari-pronunciation.index',
             'admin.notes.index',
             'admin.analytics.index',
             'admin.audit-log.index',
