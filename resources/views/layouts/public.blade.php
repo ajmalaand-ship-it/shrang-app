@@ -36,6 +36,7 @@
 
 <main class="pub-main">
         @include('components.interface-preview-bar')
+    @include('partials.gift-cards')
     @yield('content')
 </main>
 

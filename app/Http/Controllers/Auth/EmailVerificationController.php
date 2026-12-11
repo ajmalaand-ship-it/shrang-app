@@ -60,6 +60,8 @@ class EmailVerificationController extends Controller
             return $bonus->message($bonus->grant($current));
         });
 
+        app(\App\Services\CreditGifts::class)->claim($user->fresh());
+
         if ((string) $authenticatedUserId === (string) $user->getAuthIdentifier()) {
             return redirect()->route('dashboard')->with(
                 'success',

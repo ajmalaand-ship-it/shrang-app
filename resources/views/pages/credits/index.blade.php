@@ -57,6 +57,7 @@
     {{-- Packages --}}
     <h2 class="sh-heading--sm" style="margin-bottom:1rem;">{{ __('ui.credits.buy_heading') }}</h2>
     @include('partials.checkout-payment-notes')
+    @include('partials.gift-price-note')
     <div class="credits-packages" style="margin-bottom:2rem;">
         @foreach($packages as $package)
         <div class="sh-card credits-package">
@@ -76,6 +77,7 @@
                         {{ __('ui.credits.buy_package', ['name' => $package->displayName()]) }}
                     </button>
                 </form>
+                @include('partials.gift-price-link')
             </div>
         </div>
         @endforeach
@@ -84,6 +86,9 @@
     {{-- Credit history --}}
     @php
         $transactionTypes = array_replace(__('ui.credit_transaction.types', [], 'en'), __('ui.credit_transaction.types'));
+        $transactions = auth()->user()->creditTransactions()->latest()->take(20)->get();
+        $giftIds = $transactions->where('reason', 'credit_gift')->pluck('reference_id');
+        $historyGifts = $giftIds->isEmpty() ? collect() : \App\Models\CreditGift::whereIn('id', $giftIds)->where('recipient_id', auth()->id())->get()->keyBy('id');
         $transactionReasons = array_replace(__('ui.credit_transaction.reasons', [], 'en'), __('ui.credit_transaction.reasons'));
     @endphp
     <h2 class="sh-heading--sm" style="margin-bottom:1rem;">{{ __('ui.credits.history_heading') }}</h2>
@@ -99,7 +104,7 @@
                     </tr>
                 </thead>
                 <tbody>
-                    @forelse(auth()->user()->creditTransactions()->latest()->take(20)->get() as $tx)
+                    @forelse($transactions as $tx)
                     <tr>
                         <td data-label="{{ __('ui.credits.table_date') }}">{{ \App\Services\InterfaceFormat::date($tx->created_at, 'd M Y') }}</td>
                         <td data-label="{{ __('ui.credits.table_type') }}">
@@ -110,7 +115,7 @@
                         <td data-label="{{ __('ui.credits.table_amount') }}" style="font-weight:600;color:{{ $tx->type === 'credit' ? 'var(--sh-success)' : 'var(--sh-danger)' }};">
                             {{ $tx->type === 'credit' ? '+' : '-' }}{{ \App\Services\InterfaceFormat::number($tx->amount) }}
                         </td>
-                        <td data-label="{{ __('ui.credits.table_reason') }}" class="sh-text-muted">{{ $transactionReasons[$tx->reason] ?? ($tx->type === 'manual_adjust' ? $transactionTypes['manual_adjust'] : __('ui.credit_transaction.other_reason')) }}</td>
+                        <td data-label="{{ __('ui.credits.table_reason') }}" class="sh-text-muted">{{ $historyGifts->has($tx->reference_id) && $tx->reason === 'credit_gift' ? __('gifts.ledger', ['name' => $historyGifts[$tx->reference_id]->displaySender()]) : ($transactionReasons[$tx->reason] ?? ($tx->type === 'manual_adjust' ? $transactionTypes['manual_adjust'] : __('ui.credit_transaction.other_reason'))) }}</td>
                     </tr>
                     @empty
                     <tr>

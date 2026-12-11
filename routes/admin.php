@@ -124,6 +124,13 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin', 'audit'])->
     Route::delete('/discover/{clip}/unfeature', [DiscoverController::class, 'unfeature'])->name('discover.unfeature');
     Route::patch('/discover/{clip}/pin', [DiscoverController::class, 'pin'])->name('discover.pin');
     Route::patch('/discover/{clip}/block', [DiscoverController::class, 'block'])->name('discover.block');
+    Route::get('/gifts', function () {
+        abort_unless(\App\Models\CreditGift::available(), 404);
+
+        return view('pages.admin.gifts', [
+            'gifts' => \App\Models\CreditGift::with(['buyer', 'order'])->whereNotNull('confirmed_at')->latest('confirmed_at')->paginate(30),
+        ]);
+    })->name('gifts.index');
     Route::get('/payments', [PaymentController::class, 'index'])->name('payments.index');
     Route::get('/payments/{payment}', [PaymentController::class, 'show'])->name('payments.show');
     Route::post('/payments/{payment}/refund', [PaymentController::class, 'refund'])->name('payments.refund');

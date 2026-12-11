@@ -27,7 +27,7 @@
     @csrf
     <div class="sh-field">
         <label class="sh-label" for="email">{{ __('ui.auth.email_label') }}</label>
-        <input id="email" type="email" name="email" value="{{ old('email') }}"
+        <input id="email" type="email" name="email" value="{{ old('email', session(\App\Models\CreditGift::PREFILL)) }}"
                class="sh-input @error('email') sh-input--error @enderror" required autofocus>
         @error('email')<span class="sh-field-error">{{ $message }}</span>@enderror
     </div>

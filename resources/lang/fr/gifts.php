@@ -1,0 +1,26 @@
+<?php
+
+return [
+    'buy' => '🎁 Acheter pour offrir',
+    'intro' => 'De la famille dans votre pays d’origine ? Offrez-lui des crédits Shrang pour créer des chansons et des reels sur Shrang.',
+    'title' => 'Offrez des crédits Shrang',
+    'recipient_email' => 'E-mail du destinataire',
+    'sender_name' => 'Votre nom (facultatif)',
+    'message' => 'Message (facultatif)',
+    'locale' => 'Langue de l’e-mail',
+    'pay' => 'Continuer vers le paiement',
+    'pack_credits' => ':count crédits Shrang',
+    'limit' => 'Vous pouvez lancer l’achat de 5 cadeaux de crédits Shrang par jour.',
+    'sent' => 'Cadeau envoyé',
+    'next_step' => 'Nous enverrons un e-mail au destinataire. Il pourra utiliser ses crédits Shrang après avoir vérifié son adresse.',
+    'confirming' => 'Confirmation du paiement',
+    'refresh' => 'Revenez dans un instant. Nous enverrons l’e-mail après confirmation du paiement.',
+    'check_status' => 'Vérifier le statut du cadeau',
+    'received' => ':name vous a offert :count crédits Shrang',
+    'email_usage' => 'Les crédits Shrang servent à créer des chansons et des reels sur Shrang. Ils ne sont pas du crédit téléphonique.',
+    'open' => 'Ouvrir votre cadeau de crédits Shrang',
+    'ledger' => 'Cadeau de :name',
+    'deleted_sender' => 'Une personne sur Shrang',
+    'terms' => 'Les crédits Shrang offerts ne peuvent être ni échangés contre de l’argent ni offerts à nouveau. Un cadeau non réclamé est annulé si le paiement est remboursé.',
+    'cancelled' => 'Cadeau annulé',
+];

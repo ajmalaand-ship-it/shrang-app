@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
+use App\Models\CreditGift;
 use App\Models\PaymentOrder;
 use App\Services\PaymentService;
 use Illuminate\Http\Request;
@@ -108,11 +109,13 @@ class PaymentController extends Controller
     private function canRequestFullRefund(PaymentOrder $payment): bool
     {
         return $payment->status === 'paid'
+            && (! isset($payment->stripe_response[CreditGift::ORDER_KEY])
+                || CreditGift::where('payment_order_id', $payment->id)->where('status', 'pending')->exists())
             && (int) $payment->amount_cents > 0
             && $payment->paid_at !== null
             && is_string($payment->stripe_payment_intent_id)
             && preg_match('/^pi_[A-Za-z0-9_]+$/', $payment->stripe_payment_intent_id) === 1
-            && $payment->refund_status === null
+            && in_array($payment->refund_status, isset($payment->stripe_response[CreditGift::ORDER_KEY]) ? [null, 'gift_refund_requested'] : [null], true)
             && $payment->refund_amount_cents === null
             && $payment->stripe_refund_id === null
             && $payment->refunded_at === null;

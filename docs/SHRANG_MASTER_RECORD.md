@@ -2,11 +2,19 @@
 
 **Purpose:** The current factual record of Shrang development and operation.
 
-**Last updated:** 2026-12-11 UTC (Dynamic checkout methods and location notes).
+**Last updated:** 2026-12-11 UTC (Gift Shrang credits).
 
 **Verified baseline before Step 13:** `0283a51d679d7e265688ddc0e80cd33295e08ee6`. The Step 13 completion commit contains the changes reviewed below.
 
 **Verified baseline before the Urdu save point:** `ea4e67525ea88a231610eeb3216fc471d667f08d` (complete Pashto save point).
+
+## 2026-12-11 UTC — Gift Shrang credits
+
+Ajmal requested Shrang credits gifts using existing packs, hosted Stripe Checkout, the signed payment webhook and the credit ledger. Pricing and Credits link to the gift form. A confirmed payment grants the immutable pack to an existing verified email match or waits for that exact email to be verified. Recipients see a one-time gift card and a sender label in credit history. The buyer sees confirmation. The recipient receives one localized email through the existing transactional mail setup. Stripe receives gift references and locale. Shrang stores recipient data and gift messages encrypted. Gift copy and the Terms gift clause are available in all 12 interface languages.
+
+Gift checkout starts are capped at 5 per buyer per UTC day. Gifts buy a new pack. The feature has no wallet-transfer or cash payout path. A refunded unclaimed gift is cancelled. A claimed gift is ineligible for the self-contained Admin refund workflow, and an external refund of a claimed gift goes to manual review. Gifts in Admin Payments lists confirmed gifts, and Analytics counts gifts for the selected period. The feature is available after the additive table migration.
+
+The isolated Gate 2 package started at a889529 on main. The full suite passed 1,299 tests and 19,642 assertions with zero failures. Core smoke passed 80 checks. Signed non-live fixtures proved delivery to a verified existing account, a new email that claimed on verification, duplicate handling, and refund cancellation. Pricing, gift form and confirmation passed at 390 px in English, Pashto and Arabic. The named Canvas was unavailable and the browser check used the written design and existing UI. Evidence is in `/home/shrang/worktree-evidence/gift-credits-20261211`. The protected evidence register was excluded. Production enablement requires the gift-table migration and a webhook worker refresh. No live migration, provider or paid API call, production data write, push, or Product Gate closure.
 
 ## 2026-12-11 UTC — Dynamic checkout methods and location notes
 

@@ -28,6 +28,7 @@
 <div class="sh-card"><div class="sh-card__body">
 <h3 class="sh-heading--sm" style="margin-bottom:0.75rem;">{{ __('pages.terms_labels.3_credits_and_payments') }}</h3>
 <p class="sh-text-muted">{{ __('pages.terms_labels.credits_are_non_refundable_except_where_required') }}</p>
+<p class="sh-text-muted">{{ __('gifts.terms') }}</p>
 </div></div>
 
 <div class="sh-card"><div class="sh-card__body">

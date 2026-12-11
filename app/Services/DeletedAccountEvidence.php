@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\CreditGift;
 use App\Models\PaymentOrder;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -34,6 +35,10 @@ class DeletedAccountEvidence
     {
         $object = (array) ($payload['data']['object'] ?? []);
         $safe = array_intersect_key($object, array_flip(['id', 'payment_intent', 'amount', 'amount_refunded', 'currency', 'status']));
+        if (isset($object['metadata'][CreditGift::ORDER_KEY], $object['metadata']['payment_order_id'])) {
+            $safe['metadata'] = array_intersect_key($object['metadata'], array_flip([CreditGift::ORDER_KEY, 'payment_order_id']));
+            $safe['amount_received'] = $object['amount_received'] ?? null;
+        }
         if (isset($object['payment_details']['order_reference'])) {
             $safe['payment_details'] = ['order_reference' => $object['payment_details']['order_reference']];
         }
@@ -93,6 +98,17 @@ class DeletedAccountEvidence
             DB::table('audit_logs')->where('id', $audit->id)->update($change);
         }
         DB::table('payment_orders')->where('user_id', $user->id)->update(['user_id' => null, 'deleted_account_reference' => $reference, 'stripe_response' => null, 'refund_reason' => null]);
+        if (Schema::hasTable('credit_gifts')) {
+            foreach (CreditGift::where('buyer_id', $user->id)->lockForUpdate()->get() as $gift) {
+                PaymentOrder::whereKey($gift->payment_order_id)->update([
+                    'stripe_response' => json_encode([CreditGift::ORDER_KEY => $gift->id]),
+                ]);
+                $gift->update(['buyer_id' => null, 'sender_name' => null, 'message' => null]);
+            }
+            CreditGift::where('recipient_id', $user->id)->update([
+                'recipient_id' => null, 'recipient_email' => null, 'recipient_email_hash' => null, 'message' => null,
+            ]);
+        }
         foreach (DB::table('credit_transactions')->where('user_id', $user->id)->get() as $transaction) {
             $safeReason = in_array($transaction->reason, ['stripe_payment', 'stripe_refund', 'stripe_dispute_loss', 'stripe_dispute_restored', 'song_generation', 'bed_generation', 'cover_generation', 'reel_generation'], true) ? $transaction->reason : 'account_history';
             DB::table('credit_transactions')->where('id', $transaction->id)->update(['user_id' => null, 'deleted_account_reference' => $reference, 'reason' => $safeReason]);

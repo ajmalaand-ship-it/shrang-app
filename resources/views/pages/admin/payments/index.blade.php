@@ -15,6 +15,9 @@
                    class="sh-btn sh-btn--sm {{ $status === $option ? 'sh-btn--primary' : 'sh-btn--ghost' }}"
                    @if($status === $option) aria-current="page" @endif>{{ __('admin_payments.'.$option) }}</a>
             @endforeach
+            @if(\App\Models\CreditGift::available())
+                <a href="{{ route('admin.gifts.index') }}" class="sh-btn sh-btn--sm sh-btn--ghost">{{ __('gifts.admin_title') }}</a>
+            @endif
         </nav>
         <table class="admin-table">
             <thead>

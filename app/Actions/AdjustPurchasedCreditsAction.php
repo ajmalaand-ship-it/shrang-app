@@ -2,6 +2,7 @@
 
 namespace App\Actions;
 
+use App\Models\CreditGift;
 use App\Models\CreditTransaction;
 use App\Models\PaymentOrder;
 use App\Models\User;
@@ -22,6 +23,17 @@ final class AdjustPurchasedCreditsAction
             }
 
             $order = PaymentOrder::query()->where('stripe_payment_intent_id', $intentId)->lockForUpdate()->first();
+            $giftId = $object['metadata'][CreditGift::ORDER_KEY] ?? null;
+            $giftOrderId = $object['metadata']['payment_order_id'] ?? null;
+            if (! $order && $type === 'charge.refunded' && is_string($giftId) && is_string($giftOrderId)
+                && \Illuminate\Support\Str::isUuid($giftId) && \Illuminate\Support\Str::isUuid($giftOrderId)) {
+                $candidate = PaymentOrder::lockForUpdate()->find($giftOrderId);
+                if (($candidate?->stripe_response[CreditGift::ORDER_KEY] ?? null) === $giftId
+                    && ! str_starts_with($candidate->stripe_payment_intent_id ?? '', 'pi_')) {
+                    $candidate->update(['stripe_payment_intent_id' => $intentId]);
+                    $order = $candidate;
+                }
+            }
             if (! $order) {
                 return;
             }
@@ -46,6 +58,23 @@ final class AdjustPurchasedCreditsAction
 
     private function refund(PaymentOrder $order, WebhookEvent $event, int $amountCents): void
     {
+        if (isset($order->stripe_response[CreditGift::ORDER_KEY])) {
+            $gift = CreditGift::where('payment_order_id', $order->id)->lockForUpdate()->firstOrFail();
+            if ($amountCents > 0 && $gift->status !== 'claimed') {
+                $gift->update(['status' => 'cancelled']);
+            }
+            $full = $amountCents === (int) $order->amount_cents;
+            $order->update([
+                'status' => $full ? 'refunded' : $order->status,
+                'refund_status' => $full && $gift->status === 'cancelled' ? 'refunded' : 'manual_review',
+                'refund_amount_cents' => $amountCents > 0 ? $amountCents : null,
+                'refund_reason' => $gift->status === 'claimed' ? 'A claimed gift refund requires manual review.' : 'Gift refund confirmed by signed Stripe webhook.',
+                'refunded_at' => $full ? ($order->refunded_at ?? now()) : $order->refunded_at,
+            ]);
+
+            return;
+        }
+
         if ($amountCents !== (int) $order->amount_cents) {
             $order->update([
                 'refund_status' => 'manual_review',
@@ -81,6 +110,21 @@ final class AdjustPurchasedCreditsAction
 
     private function disputeClosed(PaymentOrder $order, WebhookEvent $event, string $status): void
     {
+        if (isset($order->stripe_response[CreditGift::ORDER_KEY])) {
+            $gift = CreditGift::where('payment_order_id', $order->id)->lockForUpdate()->firstOrFail();
+            if ($status === 'lost') {
+                if ($gift->status !== 'claimed') {
+                    $gift->update(['status' => 'cancelled']);
+                }
+                $order->update(['refund_status' => $gift->status === 'claimed' ? 'manual_review' : 'dispute_lost',
+                    'refund_reason' => 'Stripe gift dispute closed as lost.']);
+            } elseif ($status === 'won' && $order->refund_status === 'disputed') {
+                $order->update(['refund_status' => 'dispute_won', 'refund_reason' => 'Stripe gift dispute closed as won.']);
+            }
+
+            return;
+        }
+
         if ($status === 'lost') {
             if (! $this->reverseGrant($order, $event, 'stripe_dispute_loss')) {
                 return;

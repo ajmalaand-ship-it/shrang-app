@@ -1,0 +1,26 @@
+<?php
+
+return [
+    'buy' => '🎁 Comprar como presente',
+    'intro' => 'Tem família no seu país? Presenteie com créditos do Shrang para criar músicas e reels no Shrang.',
+    'title' => 'Presenteie com créditos do Shrang',
+    'recipient_email' => 'E-mail de quem vai receber',
+    'sender_name' => 'Seu nome (opcional)',
+    'message' => 'Mensagem (opcional)',
+    'locale' => 'Idioma do e-mail',
+    'pay' => 'Continuar para o pagamento',
+    'pack_credits' => ':count créditos do Shrang',
+    'limit' => 'Você pode iniciar até 5 presentes de créditos do Shrang por dia.',
+    'sent' => 'Presente enviado',
+    'next_step' => 'Vamos enviar um e-mail. A pessoa pode usar os créditos do Shrang depois de verificar o e-mail.',
+    'confirming' => 'Confirmando o pagamento',
+    'refresh' => 'Confira novamente em instantes. Enviaremos o e-mail após confirmar o pagamento.',
+    'check_status' => 'Conferir o status do presente',
+    'received' => ':name deu a você :count créditos do Shrang',
+    'email_usage' => 'Os créditos do Shrang servem para criar músicas e reels no Shrang. Não são saldo de celular.',
+    'open' => 'Abrir seu presente de créditos do Shrang',
+    'ledger' => 'Presente de :name',
+    'deleted_sender' => 'Alguém do Shrang',
+    'terms' => 'Os créditos do Shrang recebidos de presente não podem ser trocados por dinheiro ou repassados. Se houver reembolso, o presente ainda não resgatado será cancelado.',
+    'cancelled' => 'Presente cancelado',
+];

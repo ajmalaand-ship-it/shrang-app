@@ -72,6 +72,9 @@
         <div class="sh-card admin-stat"><div class="sh-card__body"><div class="admin-stat__label">{{ $label }}</div><div class="admin-stat__number">{{ is_int($current) ? number_format($current) : $current }}</div><small>Previous: {{ is_int($previous) ? number_format($previous) : $previous }}</small></div></div>
     @endforeach
     </div>
+    @if($giftCount !== null)
+        <p><a href="{{ route('admin.gifts.index') }}">{{ __('gifts.admin_title') }}</a> · {{ number_format($giftCount) }}</p>
+    @endif
     <p>{{ __('admin_analytics.summary_note') }}</p>
     @include('pages.admin.partials.google-analytics')
     <section class="sh-card sh-section">

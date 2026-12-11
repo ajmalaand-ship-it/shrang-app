@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\CreditGift;
 use App\Services\AdminCampaignResults;
 use App\Services\GoogleAnalyticsReports;
 use App\Services\AdminAnalyticsTotals;
@@ -23,6 +24,7 @@ final class AnalyticsController extends Controller
             'analytics' => $analytics->dashboard($days),
             'totals' => $totals->dashboard($days, $end),
             'totalsEnd' => $end->format('Y-m-d H:i').' UTC',
+            'giftCount' => CreditGift::available() ? CreditGift::where('confirmed_at', '>=', $end->subDays($days))->where('confirmed_at', '<', $end)->count() : null,
             'campaigns' => $campaigns->period($end->subDays($days), $end),
         ]);
     }

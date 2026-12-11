@@ -59,7 +59,8 @@ class RegisterController extends Controller
             $request->session()->forget('interface_auth_choice');
         }
 
-        if (app(EmailVerificationPolicy::class)->enabled()) {
+        $requiresVerification = app(EmailVerificationPolicy::class)->enabled() || app(\App\Services\CreditGifts::class)->awaitsVerification($user);
+        if ($requiresVerification) {
             $user->sendEmailVerificationNotification();
         }
 
@@ -71,7 +72,7 @@ class RegisterController extends Controller
             Log::warning('Welcome email could not be queued.');
         }
 
-        if (app(EmailVerificationPolicy::class)->enabled()) {
+        if ($requiresVerification) {
             return redirect()->route('verification.notice')->with('success',
                 app(SignupBonusService::class)->message('pending'));
         }

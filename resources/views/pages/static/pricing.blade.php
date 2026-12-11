@@ -22,6 +22,7 @@
 
 <h2 class="sh-heading--sm" style="margin-bottom:1rem;">{{ __('pages.pricing.packages') }}</h2>
     @include('partials.checkout-payment-notes')
+    @include('partials.gift-price-note')
 <div class="credits-packages" style="margin-bottom:2rem;">
 @foreach(App\Models\CreditPackage::where('is_active',true)->orderBy('sort_order')->get() as $package)
 <div class="sh-card credits-package">
@@ -31,6 +32,7 @@
 <div class="credits-package__price">{{ \App\Services\InterfaceFormat::price($package->price_cents, $package->currency) }}</div>
 @include('partials.package-song-count',['packageCredits'=>$package->credits])
 <a href="{{ \App\Services\InterfaceLinks::route('register') }}" class="sh-btn sh-btn--primary sh-btn--full">{{ __('pages.pricing.get_started') }}</a>
+@include('partials.gift-price-link')
 </div></div>
 @endforeach
 </div>

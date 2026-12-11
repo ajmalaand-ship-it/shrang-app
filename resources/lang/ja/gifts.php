@@ -1,0 +1,26 @@
+<?php
+
+return [
+    'buy' => '🎁 ギフトとして購入',
+    'intro' => '故郷のご家族へ。Shrangで曲やリールを作れるShrangクレジットを贈りましょう。',
+    'title' => 'Shrangクレジットを贈る',
+    'recipient_email' => '受取人のメールアドレス',
+    'sender_name' => 'あなたの名前（任意）',
+    'message' => 'メッセージ（任意）',
+    'locale' => 'メールの言語',
+    'pay' => '支払いへ進む',
+    'pack_credits' => 'Shrangクレジット :count',
+    'limit' => 'Shrangクレジットのギフト購入を開始できるのは1日5件までです。',
+    'sent' => 'ギフトを送信しました',
+    'next_step' => '受取人にメールを送ります。メールアドレスを確認するとShrangクレジットを使えます。',
+    'confirming' => 'お支払いを確認中',
+    'refresh' => '少し待ってからご確認ください。お支払いが確認でき次第、受取人にメールを送ります。',
+    'check_status' => 'ギフトの状況を確認',
+    'received' => ':nameさんからShrangクレジット :count が届きました',
+    'email_usage' => 'ShrangクレジットはShrangで曲やリールを作るためのものです。携帯電話のチャージには使えません。',
+    'open' => 'Shrangクレジットのギフトを開く',
+    'ledger' => ':nameさんからのギフト',
+    'deleted_sender' => 'Shrangのユーザー',
+    'terms' => '贈られたShrangクレジットは現金に交換したり、再度贈ったりできません。払い戻しが行われると、未受け取りのギフトは取り消されます。',
+    'cancelled' => 'ギフトが取り消されました',
+];

@@ -1,0 +1,221 @@
+<?php
+
+namespace Tests\Feature\Payments;
+
+use App\Mail\CreditGiftMail;
+use App\Models\CreditGift;
+use App\Models\CreditPackage;
+use App\Models\CreditTransaction;
+use App\Models\User;
+use App\Services\LanguageService;
+use App\Services\PaymentService;
+use App\Services\TurnstileVerifier;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\URL;
+use Illuminate\Testing\TestResponse;
+use Tests\TestCase;
+
+final class CreditGiftTest extends TestCase
+{
+    private const SIGNING_SECRET = 'synthetic-gift-webhook-secret';
+
+    private CreditPackage $package;
+
+    private array $checkout = [];
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->assertIsolatedTestDatabase();
+        config([
+            'app.key' => 'base64:'.base64_encode(str_repeat('G', 32)),
+            'services.stripe.secret' => '',
+            'services.stripe.webhook_secret' => self::SIGNING_SECRET,
+        ]);
+        Http::preventStrayRequests();
+        Mail::fake();
+        Notification::fake();
+        Schema::dropAllTables();
+        foreach (glob(database_path('migrations/*.php')) as $migration) {
+            if (! str_ends_with($migration, 'add_uploaded_video_to_media_assets_type.php')) {
+                (require $migration)->up();
+            }
+        }
+        $this->package = CreditPackage::create(['name' => 'Starter', 'price_cents' => 299, 'currency' => 'USD', 'credits' => 50, 'is_active' => true]);
+        $this->app->instance(PaymentService::class, new class(function (array $params): void {
+            $this->checkout = $params;
+        }) extends PaymentService
+        {
+            public function __construct(private readonly \Closure $record) {}
+
+            protected function createCheckoutSessionAtProvider(array $parameters): object
+            {
+                ($this->record)($parameters);
+
+                return (object) ['id' => 'cs_test_'.$parameters['metadata']['payment_order_id'], 'url' => 'https://checkout.example.test/gift'];
+            }
+        });
+    }
+
+    public function test_signed_gift_to_existing_account_credits_recipient_and_shows_card_once(): void
+    {
+        $buyer = $this->account(['name' => 'Jamie']);
+        $recipient = $this->account();
+        $gift = $this->start($buyer, $recipient->email, locale: 'ar');
+        $this->assertNull($gift->status);
+        Mail::assertNothingSent();
+        $this->assertSame($gift->id, $this->checkout['metadata'][CreditGift::ORDER_KEY]);
+        $this->assertSame($this->checkout['metadata'], $this->checkout['payment_intent_data']['metadata']);
+        $this->assertStringNotContainsString($recipient->email, json_encode($this->checkout, JSON_THROW_ON_ERROR));
+        $this->assertStringNotContainsString('Enjoy the songs', json_encode($this->checkout, JSON_THROW_ON_ERROR));
+
+        $this->succeed($gift, 'evt_test_existing_gift')->assertOk();
+        $this->assertSame('claimed', $gift->fresh()->status);
+        $this->assertSame(50, (int) $recipient->fresh()->credit_balance);
+        $this->assertSame(0, (int) $buyer->fresh()->credit_balance);
+        $this->get(route('gifts.show', $gift))->assertOk()->assertSee('Gift sent');
+        Mail::assertSent(CreditGiftMail::class, fn (CreditGiftMail $mail) => $mail->hasTo($recipient->email) && $mail->locale === 'ar');
+
+        $this->actingAs($recipient)->get(route('credits'))->assertOk()
+            ->assertSee('Jamie has gifted you 50 Shrang credits')->assertSee('Gift from Jamie');
+        $this->get(route('credits'))->assertOk()->assertDontSee('gift-received-card', false)->assertSee('Gift from Jamie');
+
+        $admin = $this->account(['role' => 'admin']);
+        $this->actingAs($admin)->get(route('admin.gifts.index'))->assertOk()->assertSee($recipient->email)->assertSee('Claimed');
+    }
+
+    public function test_signed_gift_to_a_new_email_waits_for_registration_and_verification(): void
+    {
+        $buyer = $this->account();
+        $email = 'new-gift-recipient@example.test';
+        $gift = $this->start($buyer, $email);
+        $this->succeed($gift, 'evt_test_pending_gift')->assertOk();
+        $this->assertSame('pending', $gift->fresh()->status);
+        Mail::assertSent(CreditGiftMail::class, fn (CreditGiftMail $mail) => $mail->hasTo($email) && $mail->locale === 'en');
+        $mail = Mail::sent(CreditGiftMail::class)->sole();
+        $this->assertStringContainsString('They are not mobile credit.', $mail->render());
+        $this->assertStringContainsString('Enjoy the songs', $mail->render());
+
+        Auth::logout();
+        $this->get(URL::temporarySignedRoute('gifts.open', now()->addHour(), ['gift' => $gift]))
+            ->assertRedirect(route('register'));
+        $this->get(route('register'))->assertOk()->assertSee('value="'.$email.'"', false);
+
+        $this->mock(TurnstileVerifier::class)->shouldReceive('passes')->andReturnTrue();
+        $this->post(route('register'), ['name' => 'New recipient', 'email' => $email, 'password' => 'SyntheticPassword12',
+            'password_confirmation' => 'SyntheticPassword12', 'language' => 'en'])->assertRedirect();
+        $recipient = User::where('email', $email)->sole();
+        $this->assertFalse($recipient->hasVerifiedEmail());
+        $this->assertSame('pending', $gift->fresh()->status);
+        $this->assertSame(0, $this->grants($gift));
+
+        $this->get(URL::temporarySignedRoute('verification.verify', now()->addHour(),
+            ['id' => $recipient->id, 'hash' => sha1($email)]))->assertRedirect();
+        $this->assertTrue($recipient->fresh()->hasVerifiedEmail());
+        $this->assertSame('claimed', $gift->fresh()->status);
+        $this->assertSame($recipient->id, $gift->fresh()->recipient_id);
+        $this->assertSame(1, $this->grants($gift));
+    }
+
+    public function test_repeated_signed_webhooks_grant_and_send_once(): void
+    {
+        $recipient = $this->account();
+        $gift = $this->start($this->account(), $recipient->email);
+        foreach (['evt_test_gift_repeat', 'evt_test_gift_repeat', 'evt_test_gift_same_payment'] as $id) {
+            $this->succeed($gift, $id)->assertOk();
+        }
+
+        $this->assertSame(1, $this->grants($gift));
+        $this->assertSame(50, (int) $recipient->fresh()->credit_balance);
+        Mail::assertSentCount(1);
+    }
+
+    public function test_refund_of_unclaimed_gift_prevents_claim_or_cash_out(): void
+    {
+        $buyer = $this->account();
+        $email = 'refunded-gift@example.test';
+        $gift = $this->start($buyer, $email);
+        $this->succeed($gift, 'evt_test_refunded_gift')->assertOk();
+        $this->stripeEvent('evt_test_gift_refund', 'charge.refunded', [
+            'id' => 'ch_test_gift_refund', 'payment_intent' => 'pi_test_'.$gift->id, 'amount_refunded' => 299,
+        ])->assertOk();
+
+        $recipient = $this->account(['email' => $email]);
+        $this->actingAs($recipient)->get(route('credits'))->assertOk()->assertDontSee('gift-received-card', false);
+        $this->assertSame('cancelled', $gift->fresh()->status);
+        $this->assertSame('refunded', $gift->order->fresh()->status);
+        $this->assertSame(0, $this->grants($gift));
+        $this->assertSame(0, (int) $buyer->fresh()->credit_balance);
+    }
+
+    public function test_limits_and_validation_are_applied_before_stripe(): void
+    {
+        $route = route('gifts.store', $this->package);
+        $this->post($route)->assertRedirect(route('login'));
+        $buyer = $this->account();
+        $this->actingAs($buyer)->post($route, ['recipient_email' => 'invalid', 'locale' => 'xx', 'message' => str_repeat('x', 201)])
+            ->assertSessionHasErrors(['recipient_email', 'locale', 'message']);
+        $this->assertDatabaseCount('credit_gifts', 0);
+
+        for ($i = 0; $i < 5; $i++) {
+            $this->start($buyer, "limit-$i@example.test");
+        }
+        $this->post($route, ['recipient_email' => 'sixth@example.test', 'locale' => 'en'])->assertSessionHasErrors('gift');
+        $this->assertDatabaseCount('credit_gifts', 5);
+    }
+
+    public function test_gift_copy_and_terms_are_available_in_all_interface_languages(): void
+    {
+        $locales = config('interface.locales');
+        $this->assertCount(12, $locales);
+        foreach (array_keys($locales) as $locale) {
+            if ($locale !== 'en') {
+                app(LanguageService::class)->setInterfaceEnabled($locale, true);
+            }
+            $this->assertFileExists(lang_path($locale.'/gifts.php'));
+            $prefix = $locale === 'en' ? '' : '/'.$locale;
+            $this->get($prefix.'/pricing')->assertOk()->assertSee(__('gifts.intro', [], $locale))->assertSee(__('gifts.buy', [], $locale));
+            $this->get($prefix.'/terms')->assertOk()->assertSee(__('gifts.terms', [], $locale));
+        }
+    }
+
+    private function account(array $attributes = []): User
+    {
+        return User::factory()->create($attributes + ['credit_balance' => 0, 'is_active' => true, 'email_verified_at' => now()]);
+    }
+
+    private function start(User $buyer, string $email, string $locale = 'en'): CreditGift
+    {
+        $this->actingAs($buyer)->post(route('gifts.store', $this->package), [
+            'recipient_email' => $email, 'message' => 'Enjoy the songs', 'locale' => $locale,
+        ])->assertRedirect('https://checkout.example.test/gift');
+
+        return CreditGift::findOrFail($this->checkout['metadata'][CreditGift::ORDER_KEY]);
+    }
+
+    private function succeed(CreditGift $gift, string $eventId): TestResponse
+    {
+        return $this->stripeEvent($eventId, 'payment_intent.succeeded', [
+            'id' => 'pi_test_'.$gift->id, 'currency' => 'usd', 'amount_received' => 299,
+            'metadata' => [CreditGift::ORDER_KEY => $gift->id, 'payment_order_id' => $gift->payment_order_id],
+        ]);
+    }
+
+    private function stripeEvent(string $id, string $type, array $object): TestResponse
+    {
+        $payload = json_encode(['id' => $id, 'type' => $type, 'livemode' => false, 'data' => ['object' => $object]], JSON_THROW_ON_ERROR);
+        $timestamp = time();
+        $signature = 't='.$timestamp.',v1='.hash_hmac('sha256', "$timestamp.$payload", self::SIGNING_SECRET);
+
+        return $this->call('POST', '/webhooks/stripe', [], [], [], ['HTTP_STRIPE_SIGNATURE' => $signature, 'CONTENT_TYPE' => 'application/json'], $payload);
+    }
+
+    private function grants(CreditGift $gift): int
+    {
+        return CreditTransaction::where('payment_order_id', $gift->payment_order_id)->where('reason', 'credit_gift')->count();
+    }
+}

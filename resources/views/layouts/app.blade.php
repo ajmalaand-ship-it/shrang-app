@@ -37,6 +37,7 @@
     @include('components.nav')
     <main>
         @include('components.interface-preview-bar')
+        @include('partials.gift-cards')
         @yield('content')
     </main>
     @include('components.footer')

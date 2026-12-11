@@ -1,0 +1,26 @@
+<?php
+
+return [
+    'buy' => '🎁 Als Geschenk kaufen',
+    'intro' => 'Familie in der Heimat? Schenk ihr Shrang-Credits für Songs und Reels auf Shrang.',
+    'title' => 'Shrang-Credits verschenken',
+    'recipient_email' => 'E-Mail der beschenkten Person',
+    'sender_name' => 'Dein Name (optional)',
+    'message' => 'Nachricht (optional)',
+    'locale' => 'E-Mail-Sprache',
+    'pay' => 'Weiter zur Zahlung',
+    'pack_credits' => ':count Shrang-Credits',
+    'limit' => 'Du kannst bis zu 5 Geschenke mit Shrang-Credits pro Tag starten.',
+    'sent' => 'Geschenk verschickt',
+    'next_step' => 'Wir schicken der beschenkten Person eine E-Mail. Sie kann ihre Shrang-Credits nach Bestätigung ihrer E-Mail-Adresse nutzen.',
+    'confirming' => 'Zahlung wird bestätigt',
+    'refresh' => 'Schau gleich noch einmal nach. Nach der Zahlungsbestätigung schicken wir eine E-Mail.',
+    'check_status' => 'Geschenkstatus prüfen',
+    'received' => ':name hat dir :count Shrang-Credits geschenkt',
+    'email_usage' => 'Shrang-Credits sind für Songs und Reels auf Shrang. Sie sind kein Handyguthaben.',
+    'open' => 'Dein Geschenk mit Shrang-Credits öffnen',
+    'ledger' => 'Geschenk von :name',
+    'deleted_sender' => 'Jemand auf Shrang',
+    'terms' => 'Geschenkte Shrang-Credits lassen sich nicht auszahlen oder weiter verschenken. Bei einer Rückerstattung wird ein noch nicht eingelöstes Geschenk storniert.',
+    'cancelled' => 'Geschenk storniert',
+];

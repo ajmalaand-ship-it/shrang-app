@@ -2,17 +2,19 @@
 
 namespace App\Actions;
 
+use App\Models\CreditGift;
 use App\Models\CreditTransaction;
 use App\Models\PaymentOrder;
 use App\Models\User;
+use App\Services\CreditGifts;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
 class TopUpCreditsAction
 {
-    public function execute(string $paymentIntentId, ?string $sessionId = null, bool $fromStripeWebhook = false): void
+    public function execute(string $paymentIntentId, ?string $sessionId = null, bool $fromStripeWebhook = false, ?array $giftPayment = null): void
     {
-        DB::transaction(function () use ($paymentIntentId, $sessionId, $fromStripeWebhook) {
+        $giftOrderId = DB::transaction(function () use ($paymentIntentId, $sessionId, $fromStripeWebhook, $giftPayment): ?string {
             $order = PaymentOrder::where('stripe_payment_intent_id', $paymentIntentId)
                 ->lockForUpdate()
                 ->first();
@@ -23,25 +25,42 @@ class TopUpCreditsAction
                     ->first();
             }
 
+            if (! $order && $giftPayment !== null) {
+                $order = PaymentOrder::lockForUpdate()->find($giftPayment['order_id']);
+            }
+
             if (! $order) {
                 Log::warning('TopUpCreditsAction: order not found', [
                     'intent' => $paymentIntentId,
                     'session' => $sessionId,
                 ]);
 
-                return;
+                return null;
+            }
+
+            $giftId = $order->stripe_response[CreditGift::ORDER_KEY] ?? null;
+            if ($giftId !== null && (! $fromStripeWebhook || $giftPayment === null
+                || $giftPayment['id'] !== $giftId || $giftPayment['order_id'] !== $order->id
+                || $giftPayment['amount'] !== (int) $order->amount_cents
+                || $giftPayment['currency'] !== strtolower($order->currency)
+                || ($order->stripe_payment_intent_id !== null && str_starts_with($order->stripe_payment_intent_id, 'pi_')
+                    && $order->stripe_payment_intent_id !== $paymentIntentId))) {
+                return null;
+            }
+            if ($giftPayment !== null && $giftId === null) {
+                return null;
             }
 
             if ($order->status === 'paid') {
                 Log::info('TopUpCreditsAction: already processed', ['order_id' => $order->id]);
 
-                return;
+                return $giftId === null ? null : $order->id;
             }
 
-            if ($order->status !== 'pending') {
+            if ($order->status !== 'pending' || ($giftId !== null && $order->refund_status !== null)) {
                 Log::warning('TopUpCreditsAction: order is not grantable', ['order_id' => $order->id, 'status' => $order->status]);
 
-                return;
+                return null;
             }
 
             $purchasedCredits = $order->purchased_credits;
@@ -50,24 +69,28 @@ class TopUpCreditsAction
                 || strtoupper((string) $order->currency) !== 'USD') {
                 Log::error('TopUpCreditsAction: immutable order terms unavailable', ['order_id' => $order->id]);
 
-                return;
+                return null;
             }
 
             $user = User::where('id', $order->user_id)->lockForUpdate()->first();
             if (! $user && $order->deleted_account_reference === null) {
-                return;
+                return null;
             }
 
-            $user?->increment('credit_balance', $purchasedCredits);
+            if ($giftId !== null) {
+                app(CreditGifts::class)->confirm($order);
+            } else {
+                $user?->increment('credit_balance', $purchasedCredits);
 
-            CreditTransaction::create([
-                'user_id' => $user?->id, ...($order->deleted_account_reference !== null ? ['deleted_account_reference' => $order->deleted_account_reference] : []),
-                'payment_order_id' => $order->id,
-                'type' => 'credit',
-                'amount' => $purchasedCredits,
-                'reason' => 'stripe_payment',
-                'reference_id' => $order->id,
-            ]);
+                CreditTransaction::create([
+                    'user_id' => $user?->id, ...($order->deleted_account_reference !== null ? ['deleted_account_reference' => $order->deleted_account_reference] : []),
+                    'payment_order_id' => $order->id,
+                    'type' => 'credit',
+                    'amount' => $purchasedCredits,
+                    'reason' => 'stripe_payment',
+                    'reference_id' => $order->id,
+                ]);
+            }
 
             if ($fromStripeWebhook && $user && \App\Services\GoogleMeasurement::enabled()) {
                 $order->forceFill(['google_purchase_pending' => true]);
@@ -82,6 +105,12 @@ class TopUpCreditsAction
                 'user_id' => $user?->id, ...($order->deleted_account_reference !== null ? ['deleted_account_reference' => $order->deleted_account_reference] : []),
                 'credits' => $purchasedCredits,
             ]);
-        });
+
+            return $giftId === null ? null : $order->id;
+        }, 3);
+
+        if ($giftOrderId !== null) {
+            app(CreditGifts::class)->sendNotification($giftOrderId);
+        }
     }
 }

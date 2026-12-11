@@ -111,6 +111,8 @@ foreach (array_keys(config('interface.locales')) as $code) {
     }
 }
 
+Route::get('/gifts/open/{gift}', [\App\Http\Controllers\Payments\GiftController::class, 'open'])->name('gifts.open');
+
 // Auth — guests only
 Route::middleware('guest')->group(function () {
     Route::get('/auth/google/confirm', [GoogleConfirmationController::class, 'show'])->middleware('throttle:30,1,google-confirm-page:')->name('auth.google.confirm');
@@ -161,6 +163,9 @@ Route::middleware(['auth'])->group(function () {
     Route::post('/studio/{clip}/video/upload', [UploadedVideoController::class, 'upload'])->middleware('throttle:10,1,media-upload:')->middleware(\App\Http\Middleware\RequireClipFilesAvailable::class)->name('studio.video.upload');
     Route::delete('/studio/{clip}/video', [UploadedVideoController::class, 'destroy'])->name('studio.video.delete');
 
+    Route::get('/credits/gift/pack/{package}', [\App\Http\Controllers\Payments\GiftController::class, 'create'])->name('gifts.create');
+    Route::post('/credits/gift/pack/{package}', [\App\Http\Controllers\Payments\GiftController::class, 'store'])->name('gifts.store');
+    Route::get('/credits/gift/{gift}', [\App\Http\Controllers\Payments\GiftController::class, 'show'])->name('gifts.show');
     Route::get('/credits', [CheckoutController::class, 'index'])->name('credits');
     Route::post('/credits/checkout', [CheckoutController::class, 'createIntent'])->name('credits.checkout');
     Route::post('/credits/buy', [CheckoutController::class, 'checkout'])->name('credits.buy');

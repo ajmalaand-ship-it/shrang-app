@@ -1,0 +1,26 @@
+<?php
+
+return [
+    'buy' => '🎁 선물로 구매',
+    'intro' => '고향에 가족이 있나요? Shrang에서 노래와 릴을 만들 수 있도록 Shrang 크레딧을 선물하세요.',
+    'title' => 'Shrang 크레딧 선물하기',
+    'recipient_email' => '받는 사람의 이메일',
+    'sender_name' => '보내는 사람 이름 (선택)',
+    'message' => '메시지 (선택)',
+    'locale' => '이메일 언어',
+    'pay' => '결제 계속하기',
+    'pack_credits' => 'Shrang 크레딧 :count개',
+    'limit' => '하루에 Shrang 크레딧 선물 구매를 5번까지 시작할 수 있어요.',
+    'sent' => '선물을 보냈어요',
+    'next_step' => '받는 사람에게 이메일을 보내요. 이메일 주소를 확인한 뒤 Shrang 크레딧을 사용할 수 있어요.',
+    'confirming' => '결제 확인 중',
+    'refresh' => '잠시 후 다시 확인해 주세요. 결제가 확인되면 받는 사람에게 이메일을 보내요.',
+    'check_status' => '선물 상태 확인',
+    'received' => ':name님이 Shrang 크레딧 :count개를 선물했어요',
+    'email_usage' => 'Shrang 크레딧은 Shrang에서 노래와 릴을 만드는 데 사용해요. 휴대폰 충전 잔액과는 달라요.',
+    'open' => 'Shrang 크레딧 선물 열기',
+    'ledger' => ':name님의 선물',
+    'deleted_sender' => 'Shrang 이용자',
+    'terms' => '선물 받은 Shrang 크레딧은 현금으로 바꾸거나 다른 사람에게 다시 선물할 수 없어요. 결제를 환불하면 아직 받지 않은 선물은 취소돼요.',
+    'cancelled' => '선물이 취소됐어요',
+];

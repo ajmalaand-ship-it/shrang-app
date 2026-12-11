@@ -40,6 +40,9 @@
                             </ul>
                         @endif
                     @endforeach
+                    @if($document === 'terms' && str_starts_with($heading, '4.'))
+                        <p class="sh-text-muted">{{ __('gifts.terms') }}</p>
+                    @endif
                     @if($document === 'privacy' && str_starts_with($heading, '6.') && \App\Services\GoogleMeasurement::enabled())
                         <button type="button" class="sh-btn sh-btn--ghost" data-measurement-settings>{{ __('measurement.settings') }}</button>
                     @endif

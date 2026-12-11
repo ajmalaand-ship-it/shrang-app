@@ -4,6 +4,7 @@ namespace App\Jobs;
 
 use App\Actions\AdjustPurchasedCreditsAction;
 use App\Actions\TopUpCreditsAction;
+use App\Models\CreditGift;
 use App\Models\WebhookEvent;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -43,7 +44,19 @@ class ProcessWebhookJob implements ShouldQueue
                 $intentId = $payload['data']['object']['id'] ?? null;
                 $sessionId = $payload['data']['object']['payment_details']['order_reference'] ?? null;
                 if ($intentId) {
-                    if ($event->source === 'stripe' && \App\Services\GoogleMeasurement::enabled()) {
+                    $object = $payload['data']['object'];
+                    $metadata = $object['metadata'] ?? [];
+                    if ($event->source === 'stripe' && is_string($metadata[CreditGift::ORDER_KEY] ?? null)
+                        && is_string($metadata['payment_order_id'] ?? null)
+                        && \Illuminate\Support\Str::isUuid($metadata[CreditGift::ORDER_KEY])
+                        && \Illuminate\Support\Str::isUuid($metadata['payment_order_id'])) {
+                        $topUp->execute($intentId, $sessionId, fromStripeWebhook: true, giftPayment: [
+                            'id' => $metadata[CreditGift::ORDER_KEY],
+                            'order_id' => $metadata['payment_order_id'],
+                            'amount' => $object['amount_received'] ?? null,
+                            'currency' => $object['currency'] ?? null,
+                        ]);
+                    } elseif ($event->source === 'stripe' && \App\Services\GoogleMeasurement::enabled()) {
                         $topUp->execute($intentId, $sessionId, fromStripeWebhook: true);
                     } else {
                         $topUp->execute($intentId, $sessionId);

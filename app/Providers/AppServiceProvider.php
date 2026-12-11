@@ -49,6 +49,16 @@ class AppServiceProvider extends ServiceProvider
             $view->with('newSupportCount', \Illuminate\Support\Facades\Schema::hasTable('support_messages')
                 ? \App\Models\SupportMessage::where('status', 'new')->count() : 0);
         });
+        \Illuminate\Support\Facades\View::composer(['layouts.app', 'layouts.public'], function ($view): void {
+            $request = request();
+            $user = $request->user();
+            if ($request->isMethod('GET') && $user && ! $request->routeIs('admin.*')
+                && $user->hasVerifiedEmail() && \App\Models\CreditGift::available()) {
+                $gifts = app(\App\Services\CreditGifts::class);
+                $gifts->claim($user);
+                $view->with('unseenCreditGifts', $gifts->takeCards($user));
+            }
+        });
         Gate::policy(Clip::class, ClipPolicy::class);
         Gate::policy(\App\Models\GenerationJob::class, \App\Policies\GenerationJobPolicy::class);
         RateLimiter::for('lyrics-intent', fn (Request $request) => Limit::perMinute(6)->by((string) $request->user()->id));
