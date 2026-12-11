@@ -2,11 +2,17 @@
 
 **Purpose:** The current factual record of Shrang development and operation.
 
-**Last updated:** 2026-12-11 UTC (Iranian Farsi interface).
+**Last updated:** 2026-12-11 UTC (shared Persian brand spelling).
 
 **Verified baseline before Step 13:** `0283a51d679d7e265688ddc0e80cd33295e08ee6`. The Step 13 completion commit contains the changes reviewed below.
 
 **Verified baseline before the Urdu save point:** `ea4e67525ea88a231610eeb3216fc471d667f08d` (complete Pashto save point).
+
+## 2026-12-11 UTC — Shared Persian brand spelling
+
+Ajmal specified شرنگ with Persian گ for both fa and fa-ir. The two profiles now share $persianBrand in config/interface.php. Existing Persian translations already used the correct letter. Navigation, page and search titles, email, Help, cover and reel interface text, the Studio hashtag and reel end cards now use the shared spelling. Iranian end cards use Vazirmatn. Pashto stays شرنګ. No changes to logo artwork, watermark, prompts, song text, pronunciation or language activation. The Iranian interface remains in Admin preview.
+
+The private detached Gate 7 worktree /home/shrang/worktrees/persian-brand started at e65ebd4 for the branding change. All 1,318 tests passed with 21,071 assertions. Core smoke passed 92 checks. Both Persian reel end cards rendered identically and the Pashto card retained ګ. Tests covered the 3 homepage titles, logo text, Help, welcome subjects and reel branding. The before and after translation array hashes matched. Mobile homepage and Help screenshots matched in all 3 locales. The Studio hashtag changed only for the two Persian locales. Evidence is in /home/shrang/worktree-evidence/persian-brand-e65ebd4.
 
 ## 2026-12-11 UTC — Iranian Farsi interface
 

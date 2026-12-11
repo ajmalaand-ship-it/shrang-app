@@ -12,7 +12,7 @@ CINEMATIC_FONT = "Scheherazade New"
 def song_font(language):
     if language == "ur":
         return "Noto Nastaliq Urdu, Vazirmatn"
-    if language in ("ar", "fa", "fa_af", "fa_ir", "ps"):
+    if language in ("ar", "fa", "fa-ir", "fa_af", "fa_ir", "ps"):
         return "Vazirmatn"
     if language == "hi":
         return "Noto Sans Devanagari, Droid Sans Devanagari"

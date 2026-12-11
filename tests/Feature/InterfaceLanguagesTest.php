@@ -24,6 +24,21 @@ final class InterfaceLanguagesTest extends TestCase
         }
     }
 
+    public function test_persian_and_pashto_brand_spellings_on_public_pages_and_media(): void
+    {
+        foreach (['fa' => 'شرنگ', 'fa-ir' => 'شرنگ', 'ps' => 'شرنګ'] as $locale => $brand) {
+            app(LanguageService::class)->setInterfaceEnabled($locale, true);
+            $this->get('/'.$locale)->assertOk()
+                ->assertSee('<title>'.$brand.' (Shrang) — ', false)
+                ->assertSee('alt="'.$brand.'" class="sh-nav__logo-icon"', false)
+                ->assertDontSee($locale === 'ps' ? 'شرنگ' : 'شرنګ');
+            $this->get('/'.$locale.'/help')->assertOk()->assertSee($brand);
+            self::assertSame($brand, __('ui.home.brand', [], $locale));
+            self::assertStringContainsString($brand, __('pages.mail.welcome_subject', [], $locale));
+            self::assertSame($brand, \App\Services\Reels\ReelHeader::endCard($locale)['brand']);
+        }
+    }
+
     public function test_iranian_catalogue_preserves_dari_keys_placeholders_amounts_and_credit_terms(): void
     {
         $files = glob(lang_path('fa/*.php'));

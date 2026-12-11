@@ -241,7 +241,7 @@ $coverDefaults = session('progress_cover', []);
                 <div data-studio-caption data-ph-sensitive>
                     <p class="studio-caption-title sh-song-text" lang="{{ str_replace('_', '-', $clip->language) }}" dir="auto">{{ $displayTitle }}</p>
                     <p>{{ __('studio_design.caption') }}</p>
-                    <p class="studio-caption-tags" dir="ltr">#Shrang{{ $tagLanguage ? ' #'.$tagLanguage.'Music' : ' #Music' }}</p>
+                    <p class="studio-caption-tags" dir="ltr">#{{ in_array(app()->getLocale(), ['fa', 'fa-ir'], true) ? __('ui.home.brand') : 'Shrang' }}{{ $tagLanguage ? ' #'.$tagLanguage.'Music' : ' #Music' }}</p>
                 </div>
                 <div class="studio-caption-actions">
                     @if($reel)

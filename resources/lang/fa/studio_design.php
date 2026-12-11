@@ -1,5 +1,7 @@
 <?php
 
+$brand = config('interface.locales.fa.brand');
+
 return [
     'reel_format' => 'ریل · 9:16',
     'ready' => 'آماده',
@@ -11,7 +13,7 @@ return [
     'homepage' => 'شنونده‌ها می‌توانند آن را در صفحه اصلی پخش کنند',
     'kept' => 'تا وقتی برگزیده باشد، فایل‌هایش محفوظ می‌ماند.',
     'ready_to_post' => 'آمادهٔ نشر',
-    'caption' => 'آهنگ تازه، ساخته‌شده با شرنگ · shrang.com',
+    'caption' => "آهنگ تازه، ساخته‌شده با {$brand} · shrang.com",
     'vertical' => 'عمودی 9:16',
     'fits' => 'مناسب ریلز، تیک‌تاک و شورتس',
     'copy_caption' => 'کاپی متن پست',
