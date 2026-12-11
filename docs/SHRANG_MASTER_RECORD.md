@@ -2,11 +2,17 @@
 
 **Purpose:** The current factual record of Shrang development and operation.
 
-**Last updated:** 2026-12-11 UTC (Gift Shrang credits).
+**Last updated:** 2026-12-11 UTC (Gift Shrang credits production activation).
 
 **Verified baseline before Step 13:** `0283a51d679d7e265688ddc0e80cd33295e08ee6`. The Step 13 completion commit contains the changes reviewed below.
 
 **Verified baseline before the Urdu save point:** `ea4e67525ea88a231610eeb3216fc471d667f08d` (complete Pashto save point).
+
+## 2026-12-11 UTC — Gift Shrang credits production activation
+
+Ajmal approved the additive production migration and graceful queue refresh. At main `1a8470f`, the approved backup manifest and database dump checksum passed preflight. The exact gift-table migration ran by itself in batch 42 and created all three expected foreign keys. Both Redis queue workers exited cleanly after Laravel's restart signal and returned active on new PIDs. The queue snapshots matched, including all 13 scheduled jobs, with zero reserved jobs.
+
+The Credits gift links and gift form returned HTTP 200 in English, Pashto and Arabic using read-only authenticated production route checks. Admin Gifts loaded with HTTP 200. Public Pricing showed the gift links in all three languages over HTTPS. No live checkout was opened. The isolated rerun passed 1,299 tests and 19,642 assertions with zero failures and 80 core smoke checks. The private activation evidence is in `/home/shrang/worktree-evidence/gift-enable-20261211`. No push or Product Gate closure.
 
 ## 2026-12-11 UTC — Gift Shrang credits
 
