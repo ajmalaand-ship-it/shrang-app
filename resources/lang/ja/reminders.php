@@ -1,6 +1,10 @@
 <?php
 
 return [
+    'invalid_domain' => 'メールアドレスを確認するか、受信できる常用のアドレスをお使いください。',
+    'signup_wait' => '10分待ってからもう一度登録してください。',
+    'bounce_rate' => '不達メール',
+    'complaint_rate' => '迷惑メール報告',
     'greeting' => '{name}さん、こんにちは',
     'anonymous' => 'こんにちは',
     'anon_verify_reminder' => 'あと少しで準備が整います',

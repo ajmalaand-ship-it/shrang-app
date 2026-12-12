@@ -12,7 +12,7 @@ return new class extends Migration
         Schema::create('reminder_settings', function (Blueprint $t) {
             $t->id();
             $t->boolean('sending_enabled')->default(false);
-            $t->unsignedInteger('cap')->default(200);
+            $t->unsignedInteger('cap')->default(50);
             $t->json('enabled');
             $t->json('texts');
             $t->string('address')->nullable();

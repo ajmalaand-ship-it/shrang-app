@@ -40,6 +40,9 @@ class GoogleController extends Controller
 
                 return redirect()->route('auth.google.confirm');
             }
+            if (! SocialIdentity::where('provider', 'google')->where('provider_subject', $subject)->exists()) {
+                app(\App\Services\ReminderAddress::class)->checkSignup($email, $request->ip());
+            }
             $user = DB::transaction(function () use ($googleUser, $subject, $email, $verified, $identities, $request) {
                 DB::table('signup_bonus_state')->where('id', 1)->lockForUpdate()->firstOrFail();
                 $identity = SocialIdentity::where('provider', 'google')->where('provider_subject', $subject)->first();
@@ -78,6 +81,8 @@ class GoogleController extends Controller
 
                 return redirect()->route('auth.google.confirm');
             }
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            return redirect()->to(\App\Services\InterfaceLinks::route('login'))->withErrors(['google' => $e->getMessage()]);
         } catch (\Exception $e) {
             // Identical guidance for collisions, malformed evidence and provider failures.
             return redirect()->to(\App\Services\InterfaceLinks::route('login'))->withErrors(['google' => __('ui.product.google_sign_in_failed')]);

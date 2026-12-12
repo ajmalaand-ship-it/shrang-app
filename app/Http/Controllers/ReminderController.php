@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Jobs\SendReminder;
 use App\Models\User;
 use App\Services\EmailExamples;
+use App\Services\MailReputation;
 use App\Services\Reminders;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -60,7 +61,7 @@ class ReminderController extends Controller
             $examples[$type] = ['html' => $mail->render(), 'title' => $mail->subject];
         }
 
-        return view('pages.admin.email', ['examples' => $examples, 'tested' => $this->tested($r), 'lang' => $lang, 'settings' => $settings, 'stats' => $stats, 'summary' => $summary]);
+        return view('pages.admin.email', ['reputation' => app(MailReputation::class)->metrics(), 'examples' => $examples, 'tested' => $this->tested($r), 'lang' => $lang, 'settings' => $settings, 'stats' => $stats, 'summary' => $summary]);
     }
 
     public function save(Request $r)
@@ -79,6 +80,9 @@ class ReminderController extends Controller
                 $sending = (bool) $settings->sending_enabled;
             } elseif ($sending && ! $settings->sending_enabled && ! $this->tested($r)) {
                 throw ValidationException::withMessages(['sending_enabled' => __('reminders.test_first')]);
+            }
+            if ($sending && app(MailReputation::class)->unsafe()) {
+                throw ValidationException::withMessages(['sending_enabled' => __('reminders.bounce_rate').' / '.__('reminders.complaint_rate')]);
             }
             $texts[$d['language']] = $d['texts'];
             DB::table('reminder_settings')->where('id', 1)->update(['sending_enabled' => $sending, 'cap' => $d['cap'], 'address' => $d['address'] ?? null, 'enabled' => json_encode(array_values($enabled)), 'texts' => json_encode($texts)]);
@@ -148,6 +152,10 @@ class ReminderController extends Controller
         if (in_array($event, ['email.sent', 'email.delivered', 'email.opened', 'email.clicked', 'email.bounced'], true)) {
             $field = substr($event, 6).'_at';
             DB::table('email_sends')->where('provider_id', $id)->whereNull($field)->update([$field => now()]);
+        }
+
+        if (in_array($event, ['email.sent', 'email.delivered', 'email.bounced', 'email.complained'], true)) {
+            app(MailReputation::class)->record($id, $event, $r->json('data.created_at'));
         }
 
         return response()->noContent();

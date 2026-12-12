@@ -1,6 +1,10 @@
 <?php
 
 return [
+    'invalid_domain' => 'Confira seu e-mail ou use um endereço permanente que possa receber mensagens.',
+    'signup_wait' => 'Aguarde 10 minutos antes de se cadastrar novamente.',
+    'bounce_rate' => 'Devoluções',
+    'complaint_rate' => 'Reclamações de spam',
     'greeting' => 'Olá, {name}',
     'anonymous' => 'Olá',
     'anon_verify_reminder' => 'Só falta um pequeno passo',

@@ -28,6 +28,7 @@ class ReminderTest extends TestCase
         parent::setUp();
         config(['app.key' => 'base64:'.base64_encode(random_bytes(32))]);
         Mail::fake();
+        $this->app->instance(\App\Services\OwnerAlertState::class, new \App\Services\OwnerAlertState(storage_path('framework/testing/mail-'.Str::uuid())));
         Http::preventStrayRequests();
         $this->travelTo(now('UTC')->setTime(10, 0));
         Schema::dropAllTables();
@@ -126,6 +127,7 @@ class ReminderTest extends TestCase
         $this->user(['email_verified_at' => now(), 'credit_balance' => 20]);
         $this->artisan('reminders:queue');
         Mail::assertNothingSent();
+        $this->assertDatabaseHas('email_suppressions', ['identity' => Reminders::hash('someone@invalid.test'), 'reason' => 'failed_mx']);
         $u = $this->user(['email_verified_at' => now(), 'credit_balance' => 20]);
         $u->creditTransactions()->create(['reason' => 'signup_bonus', 'amount' => 20, 'type' => 'credit']);
         DB::table('reminder_settings')->update(['cap' => 1]);
@@ -205,20 +207,87 @@ class ReminderTest extends TestCase
         $checkout();
         $this->artisan('reminders:queue');
         Mail::assertSent(ReminderMail::class, 1);
+        $paid = $this->user(['email_verified_at' => now()]);
+        DB::table('payment_orders')->insert(['id' => Str::uuid(), 'user_id' => $paid->id, 'amount_cents' => 100, 'stripe_payment_intent_id' => Str::uuid(), 'status' => 'paid', 'paid_at' => now(), 'created_at' => now()->subDay()]);
+        $this->artisan('reminders:queue');
+        $this->assertDatabaseMissing('email_sends', ['user_id' => $paid->id]);
         $this->travel(9)->days();
         $this->artisan('reminders:queue');
-        Mail::assertSent(ReminderMail::class, 2);
+        // The second purchase is due after this user's 14-day signup window.
+        Mail::assertSent(ReminderMail::class, 1);
         $this->travel(16)->days();
-        $checkout();
-        DB::table('payment_orders')->where('user_id', $u->id)->update(['paid_at' => now(), 'status' => 'paid']);
         $this->artisan('reminders:queue');
-        $this->assertDatabaseHas('email_sends', ['type' => 'we_miss_you']);
-        $this->travel(59)->days();
+        $this->assertDatabaseMissing('email_sends', ['type' => 'we_miss_you']);
+        Mail::assertSent(ReminderMail::class, 1);
+    }
+
+    public function test_signup_domain_and_shared_ip_checks(): void
+    {
+        $this->mock(\App\Services\TurnstileVerifier::class)->shouldReceive('passes')->andReturn(true);
+        foreach (['invalid.test', 'Mailinator.com', 'sub.yopmail.com'] as $domain) {
+            $this->post(route('register.store'), [
+                'name' => 'Signup', 'email' => 'person@'.$domain,
+                'password' => 'Test-pass-23', 'password_confirmation' => 'Test-pass-23',
+            ])->assertSessionHasErrors(['email' => __('reminders.invalid_domain')]);
+        }
+        $this->assertDatabaseCount('users', 0);
+        $addresses = new class extends ReminderAddress
+        {
+            protected function hasMx(string $domain): bool
+            {
+                return true;
+            }
+        };
+        foreach (['gmail.com', 'outlook.com', 'yahoo.com', 'hotmail.com', 'icloud.com', 'live.com'] as $domain) {
+            $addresses->checkSignup('person@'.$domain, '192.0.2.1');
+        }
+        $addresses->checkSignup('other@gmail.com', '192.0.2.2');
+        $this->expectException(\Illuminate\Validation\ValidationException::class);
+        $addresses->checkSignup('other@gmail.com', '192.0.2.1');
+    }
+
+    public function test_all_mail_reputation_pauses_only_above_threshold_and_on_any_complaint(): void
+    {
+        $owner = $this->user(['role' => 'admin']);
+        $guard = app(\App\Services\MailReputation::class);
+        DB::table('reminder_settings')->update(['sending_enabled' => true]);
+        for ($i = 0; $i < 100; $i++) {
+            $guard->record("message-$i", 'email.sent');
+        }
+        foreach ([1, 2, 3, 3] as $i) {
+            $guard->record("message-$i", 'email.bounced');
+        }
+        $this->assertTrue((bool) Reminders::settings()->sending_enabled);
+        $this->assertSame(['value' => '3.00%', 'color' => 'amber'], $guard->metrics()['bounce_rate']);
+        Mail::assertNothingQueued();
+        $guard->record('message-4', 'email.bounced');
+        $guard->record('message-4', 'email.bounced');
+        $this->assertFalse((bool) Reminders::settings()->sending_enabled);
+        Mail::assertQueued(ShrangTransactionalMail::class, 1);
+        Mail::assertQueued(ShrangTransactionalMail::class, fn ($mail) => $mail->hasTo($owner->email));
+        $this->travel(8)->days();
+        $this->assertFalse($guard->unsafe());
+        $this->assertFalse((bool) Reminders::settings()->sending_enabled);
+        DB::table('reminder_settings')->update(['sending_enabled' => true]);
+        $guard->record('other', 'email.complained');
+        $guard->record('other', 'email.sent');
+        $guard->record('other', 'email.complained');
+        $this->assertSame('red', $guard->metrics()['complaint_rate']['color']);
+        $this->assertFalse((bool) Reminders::settings()->sending_enabled);
+        Mail::assertQueued(ShrangTransactionalMail::class, 2);
+    }
+
+    public function test_worker_enforces_rolling_signup_limit(): void
+    {
+        $this->assertSame(50, (int) Reminders::settings()->cap);
+        DB::table('reminder_settings')->update(['sending_enabled' => true]);
+        $u = $this->user(['created_at' => now()->subDays(14)]);
+        Queue::fake();
         $this->artisan('reminders:queue');
-        Mail::assertSent(ReminderMail::class, 3);
-        $this->travel(1)->day();
-        $this->artisan('reminders:queue');
-        Mail::assertSent(ReminderMail::class, 4);
+        Queue::assertPushed(SendReminder::class, 1);
+        $this->travel(1)->second();
+        Queue::pushed(SendReminder::class)->first()->handle(app(Reminders::class));
+        Mail::assertNothingSent();
     }
 
     public function test_all_locales_have_copy(): void

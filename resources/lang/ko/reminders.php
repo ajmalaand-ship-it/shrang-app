@@ -1,6 +1,10 @@
 <?php
 
 return [
+    'invalid_domain' => '이메일 주소를 확인하거나 메일을 받을 수 있는 상시 사용 주소를 입력해 주세요.',
+    'signup_wait' => '10분 후에 다시 가입해 주세요.',
+    'bounce_rate' => '반송',
+    'complaint_rate' => '스팸 신고',
     'greeting' => '{name}님, 안녕하세요',
     'anonymous' => '안녕하세요',
     'anon_verify_reminder' => '한 걸음만 더 남았어요',

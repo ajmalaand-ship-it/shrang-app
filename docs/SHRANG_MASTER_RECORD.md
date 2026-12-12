@@ -2,11 +2,23 @@
 
 **Purpose:** The current factual record of Shrang development and operation.
 
-**Last updated:** 2026-12-12 UTC (postal address for email and public pages).
+**Last updated:** 2026-12-12 UTC (signup and reminder reputation safeguards).
 
 **Verified baseline before Step 13:** `0283a51d679d7e265688ddc0e80cd33295e08ee6`. The Step 13 completion commit contains the changes reviewed below.
 
 **Verified baseline before the Urdu save point:** `ea4e67525ea88a231610eeb3216fc471d667f08d` (complete Pashto save point).
+
+## 2026-12-12 UTC — Email reputation safeguards, reminders PAUSED
+
+Gates 1, 4 and 9. Ajmal requested signup protection before enabling reminders. Password and new Google accounts require a usable MX and a domain outside the shared disposable list. Six otherwise valid signup attempts per IP per 10 minutes are allowed across both routes, alongside existing registration limits. Existing sign-in is unchanged. Domain and burst errors are localized in all 13 languages.
+
+Reminders stay paused. The editable daily limit is now 50. The rolling 14-day signup window applies during scheduling and worker reservation. Known bounces and failed reminder MX checks suppress further reminders to the address. Unfinished purchase and We miss you remain off. The latter cannot meet its 30-day inactivity rule inside this window.
+
+Admin Email shows the 7-day rates for unique messages observed through signed Resend sent, delivered, bounced and complained events, including transactional mail. An empty sample shows a dash. Bounce rates from 2% through 3% show amber. Above 3% or any complaint triggers a pause and queued owner alert. A red rate prevents resuming. There is no automatic restart. The hourly check handles changes as messages age out. A private rolling file in owner-alert storage retains hashed message identifiers and timestamps on this host. No new table or migration run was needed.
+
+Dec 10 had two unverified typo domains followed by Gmail signups from the same IPs within three minutes. Local logs show repeated verification requests. No automated reminders were sent. The restricted Resend key cannot read historical messages. Exact causes and affected addresses are unconfirmed. Rates start with observed events after deployment. Verify event subscriptions and reconcile historical bounces and complaints before activation.
+
+Verified from main b71bea0 in the private detached worktree /home/shrang/worktrees/mail-safety with isolated SQLite and fake mail. No live test messages.
 
 ## 2026-12-12 UTC — One public business mailing address
 

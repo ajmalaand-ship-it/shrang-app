@@ -38,6 +38,14 @@
                 <input name="sending_enabled" aria-label="{{ __('reminders.global') }}" class="em-switch master" role="switch" type="checkbox" value="1" @checked($settings->sending_enabled) @disabled(!$tested && !$settings->sending_enabled)>
             </label>
             @if(!$tested && !$settings->sending_enabled)<p id="email-test-help">{{ __('reminders.test_first') }}</p>@endif
+            <div style="display:flex;flex-wrap:wrap;gap:4px 14px;font-size:14px">
+                <span>{{ __('email_admin.last_week') }}</span>
+                @foreach($reputation as $label => $metric)
+                    <span style="color:{{ ['green'=>'#82e3ae','amber'=>'#ffca68','red'=>'#ff8989'][$metric['color']] }}">
+                        {{ __('reminders.'.$label) }} <bdi dir="ltr">{{ $metric['value'] }}</bdi>
+                    </span>
+                @endforeach
+            </div>
             <div class="em-settings">
                 <label>{{ __('reminders.cap') }}<input class="sh-input" required type="number" name="cap" min="0" max="100000" value="{{ old('cap',$settings->cap) }}"></label>
                 <label>{{ __('email_admin.address') }}<textarea class="sh-input" dir="ltr" name="address" rows="4" maxlength="255" style="height:auto;" title="{{ __('reminders.address') }}">{{ old('address', $settings->address) }}</textarea></label>

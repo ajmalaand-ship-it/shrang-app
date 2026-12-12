@@ -43,7 +43,8 @@ class Reminders
 
     public static function blocked(User $u): bool
     {
-        return DB::table('email_suppressions')->whereIn('identity', [$u->id, self::hash($u->email)])->exists();
+        return DB::table('email_sends')->where('recipient', self::hash($u->email))->whereNotNull('bounced_at')->exists()
+            || DB::table('email_suppressions')->whereIn('identity', [$u->id, self::hash($u->email)])->exists();
     }
 
     public static function localHour(?string $country): int
@@ -58,18 +59,33 @@ class Reminders
         return app()->environment('testing') || (filled(config('services.resend.key')) && filled(config('services.resend.webhook_secret')) && config('queue.default') !== 'sync');
     }
 
+    private function canReceive(string $email): bool
+    {
+        if ($this->addresses->valid($email)) {
+            return true;
+        }
+        if ($this->addresses->failedMx($email)) {
+            DB::table('email_suppressions')->insertOrIgnore([
+                'identity' => self::hash($email), 'reason' => 'failed_mx', 'created_at' => now(),
+            ]);
+        }
+
+        return false;
+    }
+
     public function schedule(): void
     {
         if (! Schema::hasTable('reminder_settings') || ! self::configured()) {
             return;
         }
-        DB::table('reminder_settings')->where('sending_enabled', true)->whereNull('cutoff')->update(['cutoff' => now()->subDays(30)]);
+        app(MailReputation::class)->record();
+        DB::table('reminder_settings')->where('sending_enabled', true)->whereNull('cutoff')->update(['cutoff' => now()->subDays(14)]);
         $s = self::settings();
         if (! $s->sending_enabled || ! $s->enabled) {
             return;
         }
         $remaining = $s->cap - DB::table('email_sends')->where('type', '!=', 'preview')->where('reserved_at', '>=', now()->startOfDay())->count();
-        foreach (User::where('role', 'user')->where('is_active', true)->where('is_test', false)->where('created_at', '>=', $s->cutoff)->where('created_at', '<=', now()->subDay())->lazyById() as $u) {
+        foreach (User::where('role', 'user')->where('is_active', true)->where('is_test', false)->where('created_at', '>=', now()->subDays(14))->where('created_at', '<=', now()->subDay())->lazyById() as $u) {
             if ($remaining <= 0) {
                 break;
             }
@@ -77,7 +93,7 @@ class Reminders
                 continue;
             }
             foreach ($s->enabled as $type) {
-                if (($ref = $this->due($u, $type, $s)) !== null && $this->addresses->valid($u->email)) {
+                if (($ref = $this->due($u, $type, $s)) !== null && $this->canReceive($u->email)) {
                     SendReminder::dispatch($u->id, $type, $ref, self::hash($u->email));
                     $remaining--;
                     break;
@@ -88,7 +104,7 @@ class Reminders
 
     private function due(User $u, string $type, object $s): ?string
     {
-        if (! $s->sending_enabled || ! $u->is_active || $u->is_test || $u->role !== 'user' || ! $s->cutoff || $u->created_at < $s->cutoff || ! in_array($type, $s->enabled)) {
+        if (! $s->sending_enabled || ! $u->is_active || $u->is_test || $u->role !== 'user' || ! $s->cutoff || $u->created_at < $s->cutoff || $u->created_at < now()->subDays(14) || $u->created_at > now() || ! in_array($type, $s->enabled)) {
             return null;
         }
         $history = DB::table('email_sends')->where('user_id', $u->id);
@@ -130,7 +146,7 @@ class Reminders
     public function reserve(SendReminder $job): ?array
     {
         $u = User::find($job->user);
-        if (! $u || (! $job->preview && ! self::configured()) || ! $this->addresses->valid($u->email)) {
+        if (! $u || (! $job->preview && ! self::configured()) || self::hash($u->email) !== $job->recipient || ! $this->canReceive($u->email)) {
             return null;
         }
 
@@ -147,7 +163,7 @@ class Reminders
                 }
                 DB::table('email_sends')->insert(['id' => $id, 'user_id' => $u->id, 'type' => 'preview', 'reference' => $id, 'recipient' => $job->recipient, 'reserved_at' => now()]);
             } else {
-                if (self::localHour($u->last_country) !== 10 || $this->due($u, $job->type, $s) !== $job->reference || DB::table('email_sends')->where('type', '!=', 'preview')->where('reserved_at', '>=', now()->startOfDay())->count() >= $s->cap) {
+                if (app(MailReputation::class)->unsafe() || self::localHour($u->last_country) !== 10 || $this->due($u, $job->type, $s) !== $job->reference || DB::table('email_sends')->where('type', '!=', 'preview')->where('reserved_at', '>=', now()->startOfDay())->count() >= $s->cap) {
                     return null;
                 }
                 DB::table('email_sends')->insert(['id' => $id, 'user_id' => $u->id, 'type' => $job->type, 'reference' => $job->reference, 'recipient' => $job->recipient, 'reserved_at' => now()]);

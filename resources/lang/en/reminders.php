@@ -1,6 +1,10 @@
 <?php
 
 return [
+    'invalid_domain' => 'Please check your email address or use a permanent address that can receive mail.',
+    'signup_wait' => 'Please wait 10 minutes before signing up again.',
+    'bounce_rate' => 'Bounces',
+    'complaint_rate' => 'Spam complaints',
     'greeting' => 'Hi {name}',
     'anonymous' => 'Hi there',
     'anon_verify_reminder' => 'Just one small step',

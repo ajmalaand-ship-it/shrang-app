@@ -20,6 +20,15 @@ abstract class TestCase extends BaseTestCase
             fn (ConnectionEstablished $event) => TestEnvironmentSafety::assertConnection($app, $event->connection)
         );
 
+        // Synthetic signup fixtures have no public DNS. Keep the actual disposable list and burst limits.
+        $app->bind(\App\Services\ReminderAddress::class, fn () => new class extends \App\Services\ReminderAddress
+        {
+            protected function hasMx(string $domain): bool
+            {
+                return true;
+            }
+        });
+
         return $app;
     }
 

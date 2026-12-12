@@ -39,6 +39,8 @@ class RegisterController extends Controller
             ]);
         }
 
+        app(\App\Services\ReminderAddress::class)->checkSignup($validated['email'], $request->ip());
+
         $user = DB::transaction(function () use ($validated, $request) {
             $user = User::create([
                 'name' => $validated['name'],

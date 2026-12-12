@@ -1,6 +1,10 @@
 <?php
 
 return [
+    'invalid_domain' => 'Prüfe deine E-Mail-Adresse oder verwende eine dauerhafte Adresse, die E-Mails empfangen kann.',
+    'signup_wait' => 'Bitte warte vor der nächsten Registrierung 10 Minuten.',
+    'bounce_rate' => 'Rückläufer',
+    'complaint_rate' => 'Spam-Beschwerden',
     'greeting' => 'Hallo {name}',
     'anonymous' => 'Hallo',
     'anon_verify_reminder' => 'Nur noch ein kleiner Schritt',
