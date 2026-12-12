@@ -7,6 +7,7 @@ use App\Models\Clip;
 use App\Models\ClipLike;
 use App\Models\MediaAsset;
 use App\Services\ClipStatsService;
+use App\Services\InterfaceLinks;
 use App\Services\LanguageService;
 use App\Services\MediaService;
 use App\Services\PromptService;
@@ -75,11 +76,12 @@ class PlayerController extends Controller
         // Do not use MP4 reel URL as og:image.
         $ogImageUrl = $coverUrl;
 
+        $playerCanonical = InterfaceLinks::playerCanonical($clip);
         $recording = $indexableAdminSong ? array_filter([
             '@context' => 'https://schema.org',
             '@type' => 'MusicRecording',
             'name' => $clip->public_display_title,
-            'url' => \App\Services\InterfaceLinks::route('player.show', $clip->slug),
+            'url' => $playerCanonical,
             'inLanguage' => str_replace('_', '-', $clip->language),
             'image' => $coverUrl,
             'duration' => $audioAsset?->duration_seconds ? 'PT'.$audioAsset->duration_seconds.'S' : null,
@@ -108,6 +110,7 @@ class PlayerController extends Controller
             'guestToken',
             'indexableAdminSong',
             'recording',
+            'playerCanonical',
             'langLabel',
             'durationLabel',
             'songStyle',

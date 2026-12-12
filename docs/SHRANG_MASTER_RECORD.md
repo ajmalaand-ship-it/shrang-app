@@ -2,11 +2,19 @@
 
 **Purpose:** The current factual record of Shrang development and operation.
 
-**Last updated:** 2026-12-12 UTC (checkout email and credit history).
+**Last updated:** 2026-12-12 UTC (song sitemap and canonical links).
 
 **Verified baseline before Step 13:** `0283a51d679d7e265688ddc0e80cd33295e08ee6`. The Step 13 completion commit contains the changes reviewed below.
 
 **Verified baseline before the Urdu save point:** `ea4e67525ea88a231610eeb3216fc471d667f08d` (complete Pashto save point).
+
+## 2026-12-12 UTC — Song sitemap and canonical links
+
+Gate 9. Each indexable public song has one sitemap address. The matching enabled interface uses its configured song language, including fa for fa_af and legacy fa, and fa-ir for fa_ir. English and unmatched or disabled interfaces use the unprefixed player. Localized player links remain accessible and retain hreflang. Their canonical, Open Graph and MusicRecording URLs use the same song address. The existing publication and privacy checks and localized static and Help inventory remain in place.
+
+New songs use ICU Latin transliteration of submitted titles, bounded for the slug column with the existing numeric collision suffix. Missing or unusable titles retain the clip fallback. Renames and existing slugs are untouched. Transliteration is automatic and can approximate pronunciation, particularly for unvowelled text and kanji.
+
+Detached private worktree /home/shrang/worktrees/song-seo from c6e8b43 was protected through verification and retired after publication. All 1,325 tests and 92 smoke checks passed. With all 13 interfaces enabled, the live sitemap went from 3,367 URLs to 775. The same 216 songs now have 216 entries instead of 2,808. All 559 static and Help addresses were unchanged. Five live player examples passed canonical checks across prefixes. Test and smoke evidence is in /home/shrang/worktree-evidence/song-seo-c6e8b43.
 
 ## 2026-12-12 UTC — Checkout email and credit history
 

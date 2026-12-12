@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Clip;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -29,6 +30,18 @@ final class InterfaceLinks
         $translated = 'interface.'.$locale.'.'.$name;
 
         return route($locale !== 'en' && Route::has($translated) ? $translated : $name, $parameters, $absolute);
+    }
+
+    public static function playerCanonical(Clip $clip): string
+    {
+        $language = $clip->language === 'fa' ? 'fa_af' : $clip->language;
+        foreach (app(LanguageService::class)->interfaceLocales() as $locale => $interface) {
+            if ($interface['song_default'] === $language) {
+                return self::route('player.show', $clip->slug, locale: $locale);
+            }
+        }
+
+        return self::route('player.show', $clip->slug, locale: 'en');
     }
 
     public static function alternates(Request $request): array

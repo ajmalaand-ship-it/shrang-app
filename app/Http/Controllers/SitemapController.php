@@ -16,7 +16,7 @@ class SitemapController extends Controller
         $clips = app(AdminSongPublication::class)->published()
             ->whereNotNull('slug')
             ->orderByDesc('updated_at')
-            ->get(['slug', 'updated_at']);
+            ->get(['slug', 'language', 'updated_at']);
 
         $pages = [
             ['route' => 'home', 'frequency' => 'weekly', 'priority' => '1.0'],
@@ -24,12 +24,6 @@ class SitemapController extends Controller
         ];
         foreach (['pricing', 'about', 'support', 'terms', 'privacy', 'help.index', 'login', 'register'] as $route) {
             $pages[] = ['route' => $route];
-        }
-        foreach ($clips as $clip) {
-            $pages[] = [
-                'route' => 'player.show', 'parameters' => $clip->slug,
-                'modified' => $clip->updated_at->toAtomString(), 'frequency' => 'monthly', 'priority' => '0.6',
-            ];
         }
         foreach (HelpTopic::orderBy('sort_order')->pluck('slug') as $topic) {
             $pages[] = ['route' => 'help.topic', 'parameters' => $topic];
@@ -45,6 +39,13 @@ class SitemapController extends Controller
             foreach ($pages as $page) {
                 $entries[] = $page + ['address' => InterfaceLinks::route($page['route'], $page['parameters'] ?? [], locale: $locale)];
             }
+        }
+
+        foreach ($clips as $clip) {
+            $entries[] = [
+                'address' => InterfaceLinks::playerCanonical($clip),
+                'modified' => $clip->updated_at->toAtomString(), 'frequency' => 'monthly', 'priority' => '0.6',
+            ];
         }
 
         $content = view('sitemap', compact('entries'))->render();

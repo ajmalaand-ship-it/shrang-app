@@ -10,7 +10,7 @@
     :title="__('seo.title_formats.title_shrang', ['title' => $clip->public_display_title])"
     :description="$clip->lyrics_public ? Str::limit(preg_replace('/\s+/u', ' ', trim($clip->lyrics_input ?? '')), 160) : ''"
     :imageUrl="$ogImageUrl ?? ''"
-    :pageUrl="\App\Services\InterfaceLinks::route('player.show', $clip->slug)"
+    :pageUrl="$playerCanonical"
 />
 @endsection
 @section('content')

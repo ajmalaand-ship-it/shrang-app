@@ -3,7 +3,7 @@
     <meta name="robots" content="noindex, nofollow">
 @else
     @if(isset($alternates[app()->getLocale()]))
-        <link rel="canonical" href="{{ $alternates[app()->getLocale()] }}">
+        <link rel="canonical" href="{{ $playerCanonical ?? $alternates[app()->getLocale()] }}">
     @endif
     @foreach(count($alternates) > 2 ? $alternates : [] as $language => $address)
         <link rel="alternate" hreflang="{{ config('interface.locales.'.$language.'.hreflang', $language) }}" href="{{ $address }}">

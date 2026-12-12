@@ -264,7 +264,29 @@ final class InterfaceLanguagesTest extends TestCase
         $this->get('/pricing?lang=ps')->assertOk()->assertSee('lang="en" dir="ltr"', false);
     }
 
-    public function test_sitemap_lists_the_same_public_pages_for_every_enabled_language(): void
+    public function test_new_song_slugs_transliterate_titles_and_leave_old_links_alone(): void
+    {
+        $owner = User::factory()->create(['is_active' => true]);
+        $create = fn ($title) => app(\App\Actions\CreateClipAction::class)->execute([
+            'user_id' => $owner->id, 'title' => $title, 'language' => 'ja',
+            'job_class' => \App\Jobs\GenerateSongJob::class,
+        ])['clip'];
+        $old = $create('');
+        $this->assertSame('clip', $old->slug);
+        $old->update(['title' => 'Updated name']);
+        $this->assertSame('clip', $old->fresh()->slug);
+        $this->assertSame('sakura', $create('さくら')->slug);
+        $this->assertSame('sakura-2', $create('さくら')->slug);
+        $this->assertSame('cafe-azul', $create('Café Azul')->slug);
+        foreach (['زما ښکلی وطن', 'آهنگ من', '사랑해', 'मेरा गीत', str_repeat('さ', 200)] as $title) {
+            $slug = $create($title)->slug;
+            $this->assertMatchesRegularExpression('/^[a-z0-9]+(-[a-z0-9]+)*$/', $slug);
+            $this->assertFalse(str_starts_with($slug, 'clip'));
+            $this->assertLessThanOrEqual(255, strlen($slug));
+        }
+    }
+
+    public function test_sitemap_lists_each_song_once_and_localizes_static_and_help_pages(): void
     {
         $enabled = ['en', 'ps', 'fa', 'fa-ir', 'ur', 'ar'];
         foreach (array_slice($enabled, 1) as $locale) {
@@ -311,6 +333,8 @@ final class InterfaceLanguagesTest extends TestCase
             $inventory[$locale][$page] = $url;
         }
 
+        $this->assertSame(url('/player/listed-song'), $inventory['en']['/player/listed-song']);
+        unset($inventory['en']['/player/listed-song']);
         $englishPages = array_keys($inventory['en']);
         sort($englishPages);
         foreach ($enabled as $locale) {
@@ -318,9 +342,9 @@ final class InterfaceLanguagesTest extends TestCase
             sort($pages);
             $this->assertSame($englishPages, $pages, "Sitemap pages for {$locale} must match English.");
         }
-        $this->assertCount(44, $englishPages);
+        $this->assertCount(43, $englishPages);
         foreach (['/pricing', '/about', '/support', '/terms', '/privacy', '/help', '/help/getting-started',
-            '/help/getting-started/what-is-shrang', '/login', '/register', '/player/listed-song'] as $page) {
+            '/help/getting-started/what-is-shrang', '/login', '/register'] as $page) {
             $this->assertContains($page, $englishPages);
         }
         foreach (['/dashboard', '/account', '/create', '/admin/languages', '/player/unlisted-song',
@@ -341,6 +365,24 @@ final class InterfaceLanguagesTest extends TestCase
                 $document->assertSee('hreflang="x-default" href="'.$inventory['en'][$page].'"', false);
             }
         }
+        foreach (['en' => '', 'ps' => '/ps', 'fa_af' => '/fa', 'fa' => '/fa', 'fa_ir' => '/fa-ir', 'de' => ''] as $language => $prefix) {
+            $featured->update(['language' => $language]);
+            $canonical = url($prefix.'/player/listed-song');
+            $map = $this->get('/sitemap.xml')->assertOk()->assertSee('<loc>'.$canonical.'</loc>', false);
+            $this->assertSame(1, substr_count($map->getContent(), '/player/listed-song</loc>'));
+            foreach (['', '/ar', $prefix] as $alias) {
+                $player = $this->get($alias.'/player/listed-song')->assertOk()
+                    ->assertSee('<link rel="canonical" href="'.$canonical.'">', false)
+                    ->assertSee('property="og:url" content="'.$canonical.'"', false);
+                $this->assertSame(1, substr_count($player->getContent(), 'rel="canonical"'));
+            }
+        }
+        app(LanguageService::class)->setInterfaceEnabled('fa-ir', false);
+        $featured->update(['language' => 'fa_ir']);
+        $this->get('/sitemap.xml')->assertOk()->assertDontSee('/fa-ir/')
+            ->assertSee('<loc>'.url('/player/listed-song').'</loc>', false);
+        $this->get('/fa/player/listed-song')->assertOk()
+            ->assertSee('<link rel="canonical" href="'.url('/player/listed-song').'">', false);
         Http::assertNothingSent();
     }
 

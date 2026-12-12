@@ -2,6 +2,7 @@
 
 namespace App\Actions;
 
+use App\Jobs\GenerateSongJob;
 use App\Models\Clip;
 use App\Models\GenerationJob;
 use App\Services\LanguageService;
@@ -15,7 +16,9 @@ class CreateClipAction
     {
         $language = $data['language'] ?? 'en';
         $direction = $this->languageService->getDirection($language)->value;
-        $base = Str::slug($data['title'] ?? 'clip') ?: 'clip';
+        $base = $data['job_class'] === GenerateSongJob::class
+            ? $this->songSlug($data['title'] ?? '')
+            : (Str::slug($data['title'] ?? 'clip') ?: 'clip');
         $slug = $base;
         $i = 2;
         while (Clip::where('slug', $slug)->exists()) {
@@ -50,5 +53,20 @@ class CreateClipAction
             'clip' => $clip,
             'job' => $job,
         ];
+    }
+
+    private function songSlug(string $title): string
+    {
+        // ICU covers scripts that Str::slug can discard, including Hangul and kana.
+        if (function_exists('transliterator_transliterate')) {
+            $title = transliterator_transliterate('Any-Latin; Latin-ASCII', strtr($title, [
+                'ښ' => 'kh', 'ږ' => 'zh', 'ں' => 'n', 'ھ' => 'h', "\u{200C}" => ' ',
+            ])) ?: $title;
+        }
+
+        // Leave room for the uniqueness suffix when transliteration expands the title.
+        $slug = rtrim(substr(Str::slug($title), 0, 240), '-');
+
+        return $slug === '' ? 'clip' : $slug;
     }
 }
