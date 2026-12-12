@@ -48,7 +48,7 @@ class WelcomeMail extends Mailable implements ShouldQueue
                 'name' => $this->user->name,
                 'credits' => $this->credits,
                 'verificationBonus' => $verificationBonus,
-                'actionUrl' => rtrim(config('app.url'), '/').'/create',
+                'actionUrl' => \App\Services\InterfaceLinks::route('create'),
                 'actionText' => __('pages.mail.welcome_button'),
             ],
         );

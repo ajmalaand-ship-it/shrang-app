@@ -6,6 +6,8 @@ The Laravel application sends 13 kinds of user email and 2 internal notices. No 
 
 All template paths below are relative to `resources/views/emails/`. Every user email uses [the shared layout](../resources/views/emails/layouts/transactional.blade.php). For each button, [the action partial](../resources/views/emails/action.blade.php) repeats its destination after “Button not working? Copy this link”. The signature is “With warmth, The Shrang team” and the footer is “Shrang · shrang.com”. All user emails show the left-to-right mailing address from Admin → Email. Only the four automated reminders include “Unsubscribe” and “Email preferences”. File expiry is a service notice.
 
+Admin previews disable all links before the frame loads. In owner test emails, verification, reset, gift and featuring actions have no live target. Reminder preferences use the signed message language and test unsubscribes leave subscriptions unchanged.
+
 The English defaults below preserve the placeholders used by the app. The language catalogs are [pages](../resources/lang/en/pages.php), [gifts](../resources/lang/en/gifts.php) and [reminders](../resources/lang/en/reminders.php). The matching folders for ar, de, es, fa, fa-ir, fr, hi, ja, ko, ps, pt and ur hold the other 12 versions. Admin → Email shows current saved reminder overrides and previews all 13 emails. Test subjects have a localized test label and use example details.
 
 ### Welcome

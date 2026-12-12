@@ -105,13 +105,18 @@
         all('[data-editor]').forEach(el=>el.hidden=el.dataset.editor!==type);
         get('#em-actions').hidden=!editable;
         get('#em-readonly').hidden=editable;
+        const doc = new DOMParser().parseFromString(sample.html,'text/html');
+        // Remove navigation before the frame loads, including keyboard and middle clicks.
+        doc.querySelectorAll('a[href]').forEach(link => {
+            link.removeAttribute('href');
+            link.setAttribute('aria-disabled','true');
+        });
         if(!editable){
-            const doc = new DOMParser().parseFromString(sample.html,'text/html');
             const card = doc.querySelector('p')?.closest('td');
             get('#em-subject').value=sample.title;
             get('#em-body').value=[...(card||doc.body).querySelectorAll('h1,p,li,[data-mail-button]')].map(node=>node.innerText || node.textContent.trim()).filter(Boolean).join('\n\n');
         }
-        frame.srcdoc=sample.html;
+        frame.srcdoc='<!doctype html>'+doc.documentElement.outerHTML;
         updateStatus();
         showTab(tab);
         remember(lang.value);

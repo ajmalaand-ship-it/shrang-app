@@ -101,7 +101,7 @@ class ReminderTest extends TestCase
         $this->artisan('reminders:queue')->assertSuccessful();
         $this->assertDatabaseCount('email_sends', 2);
         Mail::assertSent(ReminderMail::class, 2);
-        $url = URL::signedRoute('reminders.preferences', ['id' => DB::table('email_sends')->where('type', 'verify_reminder')->value('id')]);
+        $url = URL::signedRoute('reminders.preferences', ['id' => DB::table('email_sends')->where('type', 'verify_reminder')->value('id'), 'lang' => 'ps']);
         $mail = Mail::sent(ReminderMail::class)->last();
         $this->assertSame('ps', $mail->contentData['lang']);
         $this->assertTrue($url === $mail->contentData['unsubscribe']);
@@ -392,7 +392,7 @@ class ReminderTest extends TestCase
         $s = Reminders::settings();
         foreach (config('interface.locales') as $lang => $profile) {
             foreach ([...Reminders::TYPES, ...array_keys(EmailExamples::ACCOUNT)] as $type) {
-                $mail = EmailExamples::example($admin, $s, $type, $lang);
+                $mail = EmailExamples::example($admin, $s, $type, $lang, (string) Str::uuid());
                 $html = $mail->render();
                 $this->assertSame(1, substr_count($html, 'data-postal-address dir="ltr"'));
                 $this->assertSame(1, substr_count($html, nl2br(e($address), false)));
@@ -405,7 +405,7 @@ class ReminderTest extends TestCase
                 $this->assertStringNotContainsString('<Test>', $html);
                 $this->assertStringNotContainsString('{name}', $html);
                 $this->assertStringNotContainsString('{credits}', $html);
-                $this->assertSame(in_array($type, Reminders::TYPES), str_contains($html, '#unsubscribe'));
+                $this->assertSame(in_array($type, Reminders::TYPES), str_contains($html, '/email/preferences/'));
                 if (in_array($type, Reminders::TYPES)) {
                     $this->assertStringContainsString(e(__('reminders.stop', [], $lang)), $html);
                     $this->assertStringContainsString(e(__('reminders.preferences', [], $lang)), $html);

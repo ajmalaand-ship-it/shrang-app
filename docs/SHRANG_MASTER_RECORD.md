@@ -2,11 +2,19 @@
 
 **Purpose:** The current factual record of Shrang development and operation.
 
-**Last updated:** 2026-12-12 UTC (email wording, unsubscribe and signup suggestions).
+**Last updated:** 2026-12-12 UTC (user email links and Admin previews).
 
 **Verified baseline before Step 13:** `0283a51d679d7e265688ddc0e80cd33295e08ee6`. The Step 13 completion commit contains the changes reviewed below.
 
 **Verified baseline before the Urdu save point:** `ea4e67525ea88a231610eeb3216fc471d667f08d` (complete Pashto save point).
+
+## 2026-12-12 UTC — User email links and Admin previews
+
+Gates 1, 4 and 9. The four reminders sign the message language into the preferences and one-click unsubscribe URLs. Previously issued links still fall back to the account language. Both pages remain available without login. Welcome and expiry use interface routes to Create and My Clips. Only the shrang.com brand link intentionally opens the homepage.
+
+Admin Email strips navigation before loading each preview. Test messages no longer use homepage placeholders or synthetic verification targets. Sensitive sample buttons are inert. Persisted reminder previews demonstrate preferences without changing subscriptions.
+
+Verified from main 8ae77c8 in the protected detached copy /home/shrang/worktrees/mail-links. Isolated HTTP tests followed 559 links across 13 templates and 13 locales, including button fallbacks and brand links. Chromium checked 74 clicks across the English and Pashto Admin previews. No real email or payment was sent. Automated reminders remain paused.
 
 ## 2026-12-12 UTC — User email review and signup suggestions
 

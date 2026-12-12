@@ -9,7 +9,6 @@ use App\Models\PaymentOrder;
 use App\Models\User;
 use Illuminate\Mail\Mailable;
 use Illuminate\Support\Facades\URL;
-use Illuminate\Support\Str;
 
 final class EmailExamples
 {
@@ -67,15 +66,17 @@ final class EmailExamples
         }
         [$title,$body,$button] = self::personalize($fields, $type, $lang, $user->name ?? '', $sample ? 20 : $user->credit_balance);
         $action = match ($type) {
-            'verify_reminder' => URL::temporarySignedRoute('verification.verify', now()->addMinutes(config('auth.verification.expire', 60)), [
-                'id' => $sample ? (string) Str::uuid() : $user->id,
-                'hash' => sha1($sample ? 'preview.invalid' : $user->getEmailForVerification()),
+            'verify_reminder' => $sample ? '' : URL::temporarySignedRoute('verification.verify', now()->addMinutes(config('auth.verification.expire', 60)), [
+                'id' => $user->id,
+                'hash' => sha1($user->getEmailForVerification()),
             ]),
             'unfinished_purchase' => InterfaceLinks::route('credits', [], true, $lang),
             default => InterfaceLinks::route('create', [], true, $lang),
         };
-        $unsubscribe = $id ? URL::signedRoute('reminders.preferences', ['id' => $id]) : url('/#preferences');
-        $stop = $id ? URL::signedRoute('reminders.preferences', ['id' => $id, 'stop' => 1]) : url('/#unsubscribe');
+        // Only persisted sends have a recipient to manage. Sign the language with the send ID.
+        $params = ['id' => $id, 'lang' => $lang];
+        $unsubscribe = $id ? URL::signedRoute('reminders.preferences', $params) : null;
+        $stop = $id ? URL::signedRoute('reminders.preferences', $params + ['stop' => 1]) : null;
 
         return new ReminderMail(compact('lang', 'profile', 'type', 'title', 'body', 'button', 'action', 'unsubscribe', 'stop', 'isSample'));
     }
@@ -88,21 +89,20 @@ final class EmailExamples
         $old = app()->getLocale();
         try {
             app()->setLocale($lang);
-            $sampleUrl = url('/#email-preview');
             $name = $admin->name ?: __('reminders.anonymous');
             $sender = $lang === 'ps' ? 'مریم' : 'Mariam';
             $song = __('reminders.sample_song');
             $subject = $type === 'credit-gift' ? __('gifts.received', ['name' => $sender, 'count' => 20]) : ArabicCount::label('pages.mail.'.self::ACCOUNT[$type], ['reminderDays' => 3]);
             $data = match ($type) {
-                'welcome' => ['name' => $name, 'credits' => 0, 'verificationBonus' => 20, 'actionUrl' => $sampleUrl, 'actionText' => __('pages.mail.welcome_button')],
-                'verify-email' => ['actionUrl' => $sampleUrl, 'actionText' => __('pages.mail.verify_button')],
-                'reset-password' => ['actionUrl' => $sampleUrl, 'actionText' => __('pages.mail.reset_button'), 'expireMinutes' => config('auth.passwords.'.config('auth.defaults.passwords').'.expire')],
+                'welcome' => ['name' => $name, 'credits' => 0, 'verificationBonus' => 20, 'actionUrl' => InterfaceLinks::route('create'), 'actionText' => __('pages.mail.welcome_button')],
+                'verify-email' => ['actionUrl' => '', 'actionText' => __('pages.mail.verify_button')],
+                'reset-password' => ['actionUrl' => '', 'actionText' => __('pages.mail.reset_button'), 'expireMinutes' => config('auth.passwords.'.config('auth.defaults.passwords').'.expire')],
                 'confirm-google-login' => ['confirmationCode' => '000000'],
                 'account-deleted' => [],
                 'support-confirmation' => ['ticket' => (object) ['name' => $name, 'subject' => 'General question']],
-                'clip-expiry-reminder' => ['name' => $name, 'date' => now()->addDays(3)->toDateString(), 'titles' => [$song], 'keepDays' => 30, 'sampleUrl' => $sampleUrl],
-                'feature-permission' => ['songs' => [['title' => $song, 'keep' => $sampleUrl.'-keep', 'stop' => $sampleUrl.'-stop']]],
-                'credit-gift' => ['gift' => (new CreditGift)->forceFill(['sender_name' => $sender])->setRelation('order', (new PaymentOrder)->forceFill(['purchased_credits' => 20])), 'giftLink' => $sampleUrl],
+                'clip-expiry-reminder' => ['name' => $name, 'date' => now()->addDays(3)->toDateString(), 'titles' => [$song], 'keepDays' => 30],
+                'feature-permission' => ['songs' => [['title' => $song, 'keep' => '', 'stop' => '']]],
+                'credit-gift' => ['gift' => (new CreditGift)->forceFill(['sender_name' => $sender])->setRelation('order', (new PaymentOrder)->forceFill(['purchased_credits' => 20])), 'giftLink' => ''],
             };
 
             return (new ShrangTransactionalMail('['.__('reminders.sample').'] '.$subject,'emails.'.$type,['isSample' => true] + $data))->locale($lang)->from('support@shrang.com',config("interface.locales.$lang.brand"));

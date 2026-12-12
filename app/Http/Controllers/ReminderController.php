@@ -122,7 +122,7 @@ class ReminderController extends Controller
                 DB::table('email_sends')->where('id', $id)->whereNull('unsubscribed_at')->update(['unsubscribed_at' => now()]);
             });
         }
-        $lang = $u?->interface_language ?? $u?->preferredLocale() ?? 'en';
+        $lang = $r->query('lang') ?? $u?->interface_language ?? $u?->preferredLocale() ?? 'en';
         if (! config("interface.locales.$lang")) {
             $lang = 'en';
         }

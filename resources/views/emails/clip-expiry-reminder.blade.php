@@ -1,4 +1,4 @@
-@extends('emails.layouts.transactional', ['actionUrl' => $sampleUrl ?? route('dashboard'), 'actionText' => __('pages.mail.expiry_button')])
+@extends('emails.layouts.transactional', ['actionUrl' => \App\Services\InterfaceLinks::route('dashboard'), 'actionText' => __('pages.mail.expiry_button')])
 
 @section('content')
 <p style="margin:0 0 16px;line-height:1.65;">{{ __('pages.mail.expiry_intro', ['name' => $name, 'date' => $date]) }}</p>

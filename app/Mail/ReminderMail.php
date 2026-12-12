@@ -14,6 +14,10 @@ class ReminderMail extends Mailable
 
     public function headers(): Headers
     {
+        if (! $this->contentData['unsubscribe']) {
+            return new Headers;
+        }
+
         return new Headers(text: ['List-Unsubscribe' => '<'.$this->contentData['unsubscribe'].'>', 'List-Unsubscribe-Post' => 'List-Unsubscribe=One-Click']);
     }
 
