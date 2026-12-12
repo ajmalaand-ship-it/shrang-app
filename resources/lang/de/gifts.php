@@ -18,7 +18,7 @@ return [
     'check_status' => 'Geschenkstatus prüfen',
     'received' => ':name hat dir :count Shrang-Credits geschenkt',
     'email_usage' => 'Shrang-Credits sind für Songs und Reels auf Shrang. Sie sind kein Handyguthaben.',
-    'open' => 'Dein Geschenk mit Shrang-Credits öffnen',
+    'open' => 'Mein Geschenk öffnen',
     'ledger' => 'Geschenk von :name',
     'deleted_sender' => 'Jemand auf Shrang',
     'terms' => 'Geschenkte Shrang-Credits lassen sich nicht auszahlen oder weiter verschenken. Bei einer Rückerstattung wird ein noch nicht eingelöstes Geschenk storniert.',

@@ -2,11 +2,19 @@
 
 **Purpose:** The current factual record of Shrang development and operation.
 
-**Last updated:** 2026-12-12 UTC (signup and reminder reputation safeguards).
+**Last updated:** 2026-12-12 UTC (email wording, unsubscribe and signup suggestions).
 
 **Verified baseline before Step 13:** `0283a51d679d7e265688ddc0e80cd33295e08ee6`. The Step 13 completion commit contains the changes reviewed below.
 
 **Verified baseline before the Urdu save point:** `ea4e67525ea88a231610eeb3216fc471d667f08d` (complete Pashto save point).
+
+## 2026-12-12 UTC — User email review and signup suggestions
+
+Gates 1, 4 and 9. The shared Admin Email mailbox now ends in United States. All user email footers, Terms, Privacy and Support read the same setting. Reviewed 13 email types in 13 languages. Shorter reminders use specific action labels, including the link to credit packs. The four reminders emphasize the existing signed guest unsubscribe action and separate email preferences link. One-click headers remain. Service emails have neither link. See [email inventory](EMAIL_INVENTORY.md).
+
+Registration offers a localized one-tap correction for common Gmail, Outlook, Hotmail, Yahoo and iCloud typos. Only the domain changes, and only on request. The existing server-side checks still apply.
+
+Reminders remain paused with the daily limit at 50. The only requested real messages are eight owner previews, one per reminder in English and Pashto. The protected detached build at /home/shrang/worktrees/mail-polish started at b9bed5c and used SQLite in memory and fake email. Browser checks covered 65 typo corrections and all 169 localized email renders.
 
 ## 2026-12-12 UTC — Email reputation safeguards, reminders PAUSED
 

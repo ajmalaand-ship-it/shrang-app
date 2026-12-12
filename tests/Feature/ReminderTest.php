@@ -115,6 +115,26 @@ class ReminderTest extends TestCase
         $this->assertDatabaseCount('email_suppressions', 2);
     }
 
+    public function test_guest_can_stop_reminders_from_each_signed_footer(): void
+    {
+        foreach (Reminders::TYPES as $type) {
+            $user = $this->user(['credit_balance' => 20])->forceFill(['interface_language' => 'ps']);
+            $user->save();
+            $id = (string) Str::uuid();
+            DB::table('email_sends')->insert([
+                'id' => $id, 'user_id' => $user->id, 'type' => $type, 'reference' => 'signup',
+                'recipient' => Reminders::hash($user->email), 'reserved_at' => now(),
+            ]);
+            $mail = EmailExamples::reminder($user, Reminders::settings(), $type, 'ps', $id, false);
+            $this->assertGuest();
+            $this->get($mail->contentData['unsubscribe'])->assertOk();
+            $this->assertFalse(Reminders::blocked($user));
+            $this->assertStringContainsString(e($mail->contentData['stop']), $mail->render());
+            $this->get($mail->contentData['stop'])->assertOk()->assertSee(__('reminders.off', [], 'ps'));
+            $this->assertTrue(Reminders::blocked($user));
+        }
+    }
+
     public function test_first_song_cap_and_exclusions(): void
     {
         DB::table('reminder_settings')->update(['sending_enabled' => true]);
@@ -387,6 +407,9 @@ class ReminderTest extends TestCase
                 $this->assertStringNotContainsString('{credits}', $html);
                 $this->assertSame(in_array($type, Reminders::TYPES), str_contains($html, '#unsubscribe'));
                 if (in_array($type, Reminders::TYPES)) {
+                    $this->assertStringContainsString(e(__('reminders.stop', [], $lang)), $html);
+                    $this->assertStringContainsString(e(__('reminders.preferences', [], $lang)), $html);
+                    $this->assertSame('List-Unsubscribe=One-Click', $mail->headers()->text['List-Unsubscribe-Post']);
                     $fields = EmailExamples::fields($s, $type, $lang);
                     [$title,$body] = EmailExamples::personalize($fields, $type, $lang, '', 47);
                     $this->assertStringStartsWith(__('reminders.anonymous', [], $lang), $body);

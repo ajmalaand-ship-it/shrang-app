@@ -18,7 +18,7 @@ return [
     'check_status' => '선물 상태 확인',
     'received' => ':name님이 Shrang 크레딧 :count개를 선물했어요',
     'email_usage' => 'Shrang 크레딧은 Shrang에서 노래와 릴을 만드는 데 사용해요. 휴대폰 충전 잔액과는 달라요.',
-    'open' => 'Shrang 크레딧 선물 열기',
+    'open' => '선물 열기',
     'ledger' => ':name님의 선물',
     'deleted_sender' => 'Shrang 이용자',
     'terms' => '선물 받은 Shrang 크레딧은 현금으로 바꾸거나 다른 사람에게 다시 선물할 수 없어요. 결제를 환불하면 아직 받지 않은 선물은 취소돼요.',

@@ -18,7 +18,7 @@ return [
     'check_status' => 'Conferir o status do presente',
     'received' => ':name deu a você :count créditos do Shrang',
     'email_usage' => 'Os créditos do Shrang servem para criar músicas e reels no Shrang. Não são saldo de celular.',
-    'open' => 'Abrir seu presente de créditos do Shrang',
+    'open' => 'Abrir meu presente',
     'ledger' => 'Presente de :name',
     'deleted_sender' => 'Alguém do Shrang',
     'terms' => 'Os créditos do Shrang recebidos de presente não podem ser trocados por dinheiro ou repassados. Se houver reembolso, o presente ainda não resgatado será cancelado.',

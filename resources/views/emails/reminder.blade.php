@@ -9,6 +9,7 @@
 @endif
 @endsection
 @section('footer')
-<p><a style="color:#e99a6c" href="{{ $stop }}">{{ __('reminders.stop') }}</a> ·
-<a style="color:#e99a6c" href="{{ $unsubscribe }}">{{ __('reminders.preferences') }}</a></p>
+<p style="margin:18px 0 0;font-size:16px;line-height:1.6">
+<a style="display:inline-block;padding:10px 18px;background:#fff1e7;color:#783110;border-radius:8px;font-weight:bold;text-decoration:underline" href="{{ $stop }}">{{ __('reminders.stop') }}</a><br>
+<a style="display:inline-block;padding:10px;color:#ffbf94;text-decoration:underline" href="{{ $unsubscribe }}">{{ __('reminders.preferences') }}</a></p>
 @endsection

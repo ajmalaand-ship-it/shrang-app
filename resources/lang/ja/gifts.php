@@ -18,7 +18,7 @@ return [
     'check_status' => 'ギフトの状況を確認',
     'received' => ':nameさんからShrangクレジット :count が届きました',
     'email_usage' => 'ShrangクレジットはShrangで曲やリールを作るためのものです。携帯電話のチャージには使えません。',
-    'open' => 'Shrangクレジットのギフトを開く',
+    'open' => 'ギフトを開く',
     'ledger' => ':nameさんからのギフト',
     'deleted_sender' => 'Shrangのユーザー',
     'terms' => '贈られたShrangクレジットは現金に交換したり、再度贈ったりできません。払い戻しが行われると、未受け取りのギフトは取り消されます。',

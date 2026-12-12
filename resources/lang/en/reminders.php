@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'suggest_email' => 'Did you mean :email?',
     'invalid_domain' => 'Please check your email address or use a permanent address that can receive mail.',
     'signup_wait' => 'Please wait 10 minutes before signing up again.',
     'bounce_rate' => 'Bounces',
@@ -14,12 +15,12 @@ return [
     'gift_intro' => 'A little music is coming your way.',
     'global' => 'Send automated reminders',
     'test_first' => 'Sending is paused. Send yourself a test first, then refresh this page to enable reminders.',
-    'verify_reminder' => ['Just one small step, {name}', 'Hi {name}, welcome to Shrang! We\'re really glad you\'re here. Please confirm your email so we can keep your account safe and your songs saved. It takes just a second, and then your 20 free credits are ready for your first song.', 'Confirm my email'],
-    'first_song' => ['Your first song is waiting for you', 'Hi {name}, your 20 free credits are still here, ready whenever you are. A few lines of a poem, the name of someone you love, or a small memory is enough. Shrang turns your words into a real song in a few minutes. We can\'t wait to hear what you make.', 'Make my first song'],
-    'unfinished_purchase' => ['Did something go wrong?', 'Hi {name}, we noticed you started getting Shrang credits but didn\'t finish. Don\'t worry, nothing was charged. If something didn\'t work, just reply to this email and we\'ll gladly help. Your pack is still here whenever you\'re ready.', 'Continue'],
-    'we_miss_you' => ['We miss your songs, {name}', 'Hi {name}, it\'s been a while! You still have {credits} credits waiting for you. Maybe there\'s a poem, a message for someone you love, or a song for a special day? We\'d love to help you make it.', 'Make a song'],
+    'verify_reminder' => ['Confirm your email for Shrang', "Hi {name},\n\nWelcome to Shrang. Confirm your email to get 20 free credits for your first song.", 'Confirm my email'],
+    'first_song' => ['What will your first song be about?', "Hi {name},\n\nYou still have 20 free credits. Start with a few lines of a poem or a favorite memory.", 'Make my first song'],
+    'unfinished_purchase' => ['Need help buying credits?', "Hi {name},\n\nYour purchase isn’t complete. If you got stuck, reply to this email and we’ll help.", 'View credit packs'],
+    'we_miss_you' => ['Ready for another song?', "Hi {name},\n\nYou have {credits} credits left. Is there someone you’d like to make a song for?", 'Make a song'],
     'preferences' => 'Email preferences',
-    'stop' => 'Unsubscribe from reminders',
+    'stop' => 'Unsubscribe',
     'off' => 'Reminders are off.',
     'email' => 'Email',
     'cap' => 'Daily limit',

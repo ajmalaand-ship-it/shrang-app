@@ -18,7 +18,7 @@ return [
     'check_status' => 'Vérifier le statut du cadeau',
     'received' => ':name vous a offert :count crédits Shrang',
     'email_usage' => 'Les crédits Shrang servent à créer des chansons et des reels sur Shrang. Ils ne sont pas du crédit téléphonique.',
-    'open' => 'Ouvrir votre cadeau de crédits Shrang',
+    'open' => 'Ouvrir mon cadeau',
     'ledger' => 'Cadeau de :name',
     'deleted_sender' => 'Une personne sur Shrang',
     'terms' => 'Les crédits Shrang offerts ne peuvent être ni échangés contre de l’argent ni offerts à nouveau. Un cadeau non réclamé est annulé si le paiement est remboursé.',

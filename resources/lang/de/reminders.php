@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'suggest_email' => 'Meintest du :email?',
     'invalid_domain' => 'Prüfe deine E-Mail-Adresse oder verwende eine dauerhafte Adresse, die E-Mails empfangen kann.',
     'signup_wait' => 'Bitte warte vor der nächsten Registrierung 10 Minuten.',
     'bounce_rate' => 'Rückläufer',
@@ -14,12 +15,12 @@ return [
     'gift_intro' => 'Ein musikalisches Geschenk wartet auf dich.',
     'global' => 'Erinnerungen automatisch senden',
     'test_first' => 'Der Versand ist pausiert. Sende dir zuerst eine Testmail und lade die Seite neu, um Erinnerungen zu aktivieren.',
-    'verify_reminder' => ['Nur noch ein kleiner Schritt, {name}', 'Hallo {name}, willkommen bei Shrang. Schön, dass du da bist. Bitte bestätige deine E-Mail-Adresse, damit wir dein Konto schützen und deine Songs für dich aufbewahren können. Das dauert nur einen Moment. Dann sind deine 20 kostenlosen Credits für deinen ersten Song bereit.', 'Meine E-Mail-Adresse bestätigen'],
-    'first_song' => ['Dein erster Song wartet auf dich', 'Hallo {name}, deine 20 kostenlosen Credits sind noch da. Fang an, wann du möchtest. Ein paar Gedichtzeilen, der Name eines lieben Menschen oder eine kleine Erinnerung reichen schon. Shrang macht in wenigen Minuten einen echten Song aus deinen Worten. Wir freuen uns darauf, ihn zu hören.', 'Meinen ersten Song erstellen'],
-    'unfinished_purchase' => ['Ist etwas schiefgegangen?', 'Hallo {name}, du hast den Kauf von Shrang-Credits angefangen, aber nicht abgeschlossen. Keine Sorge, es wurde nichts abgebucht. Falls etwas nicht geklappt hat, antworte auf diese E-Mail. Wir helfen dir gern. Dein Paket wartet auf dich.', 'Weiter'],
-    'we_miss_you' => ['Deine Songs fehlen uns, {name}', 'Hallo {name}, es ist eine Weile her. Du hast noch {credits} Credits. Vielleicht hast du ein Gedicht, eine Nachricht für einen lieben Menschen oder einen Song für einen besonderen Tag im Kopf? Wir helfen dir gern dabei.', 'Song erstellen'],
+    'verify_reminder' => ['Bestätige deine E-Mail-Adresse für Shrang', "Hallo {name},\n\nWillkommen bei Shrang. Bestätige deine E-Mail-Adresse und hol dir 20 kostenlose Credits für deinen ersten Song.", 'Meine E-Mail-Adresse bestätigen'],
+    'first_song' => ['Wovon soll dein erster Song handeln?', "Hallo {name},\n\nDu hast noch 20 kostenlose Credits. Fang mit ein paar Versen oder einer schönen Erinnerung an.", 'Meinen ersten Song erstellen'],
+    'unfinished_purchase' => ['Brauchst du Hilfe beim Kauf von Credits?', "Hallo {name},\n\nDein Kauf ist noch offen. Wenn du nicht weiterkommst, antworte einfach auf diese E-Mail. Wir helfen dir gern.", 'Credit-Pakete ansehen'],
+    'we_miss_you' => ['Lust auf einen neuen Song?', "Hallo {name},\n\nDu hast noch {credits} Credits. Für wen würdest du gern einen Song schreiben?", 'Song erstellen'],
     'preferences' => 'E-Mail-Einstellungen',
-    'stop' => 'Erinnerungen abbestellen',
+    'stop' => 'Abbestellen',
     'off' => 'Erinnerungen sind deaktiviert.',
     'email' => 'E-Mail',
     'cap' => 'Tageslimit',

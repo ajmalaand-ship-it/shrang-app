@@ -18,7 +18,7 @@ return [
     'check_status' => 'Check gift status',
     'received' => ':name has gifted you :count Shrang credits',
     'email_usage' => 'Shrang credits are for making songs and reels on Shrang. They are not mobile credit.',
-    'open' => 'Open your Shrang credits gift',
+    'open' => 'Open my gift',
     'ledger' => 'Gift from :name',
     'deleted_sender' => 'Someone on Shrang',
     'terms' => 'Gifted Shrang credits cannot be cashed out or gifted again. An unclaimed gift is cancelled if the payment is refunded.',

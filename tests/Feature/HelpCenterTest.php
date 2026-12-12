@@ -115,8 +115,8 @@ final class HelpCenterTest extends TestCase
         $user = User::factory()->create(['name' => 'Sample']);
         $messages = [
             [new \App\Mail\WelcomeMail($user, 20), 'Welcome to Shrang', 'Turn your poem or lyrics into a song'],
-            [(new \App\Notifications\VerifyEmail)->toMail($user), 'Confirm your email for Shrang', 'Confirm email'],
-            [(new \App\Notifications\ResetPassword('synthetic'))->toMail($user), 'Reset your Shrang password', 'Reset password'],
+            [(new \App\Notifications\VerifyEmail)->toMail($user), 'Confirm your email for Shrang', 'Confirm my email'],
+            [(new \App\Notifications\ResetPassword('synthetic'))->toMail($user), 'Reset your Shrang password', 'Choose a new password'],
             [(new \App\Notifications\ConfirmGoogleLogin('123456'))->toMail($user), 'Your Shrang sign-in code', 'Here’s your code to finish Google sign-in.'],
             [new \App\Mail\AccountDeletedMail, 'Your Shrang account was deleted', 'We’ve deleted your account and its files as you asked.'],
             [new \App\Mail\ShrangTransactionalMail(__('pages.mail.support_subject'), 'emails.support-confirmation', [

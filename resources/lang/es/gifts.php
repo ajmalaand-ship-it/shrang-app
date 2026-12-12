@@ -18,7 +18,7 @@ return [
     'check_status' => 'Consultar el estado del regalo',
     'received' => ':name te regaló :count créditos de Shrang',
     'email_usage' => 'Los créditos de Shrang sirven para crear canciones y reels en Shrang. No son saldo de móvil.',
-    'open' => 'Abrir tu regalo de créditos de Shrang',
+    'open' => 'Abrir mi regalo',
     'ledger' => 'Regalo de :name',
     'deleted_sender' => 'Alguien de Shrang',
     'terms' => 'Los créditos de Shrang regalados no se pueden canjear por dinero ni volver a regalar. Si se reembolsa el pago, se cancela el regalo sin reclamar.',

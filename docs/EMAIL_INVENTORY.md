@@ -4,7 +4,7 @@ The Laravel application sends 13 kinds of user email and 2 internal notices. No 
 
 ## User emails
 
-All template paths below are relative to `resources/views/emails/`. Every user email uses [the shared layout](../resources/views/emails/layouts/transactional.blade.php). For each button, [the action partial](../resources/views/emails/action.blade.php) repeats its destination after “Button not working? Copy this link”. The signature is “With warmth, The Shrang team” and the footer is “Shrang · shrang.com”. Only the four automated reminders include “Unsubscribe from reminders” and “Email preferences”. File expiry is a service notice.
+All template paths below are relative to `resources/views/emails/`. Every user email uses [the shared layout](../resources/views/emails/layouts/transactional.blade.php). For each button, [the action partial](../resources/views/emails/action.blade.php) repeats its destination after “Button not working? Copy this link”. The signature is “With warmth, The Shrang team” and the footer is “Shrang · shrang.com”. All user emails show the left-to-right mailing address from Admin → Email. Only the four automated reminders include “Unsubscribe” and “Email preferences”. File expiry is a service notice.
 
 The English defaults below preserve the placeholders used by the app. The language catalogs are [pages](../resources/lang/en/pages.php), [gifts](../resources/lang/en/gifts.php) and [reminders](../resources/lang/en/reminders.php). The matching folders for ar, de, es, fa, fa-ir, fr, hi, ja, ko, ps, pt and ur hold the other 12 versions. Admin → Email shows current saved reminder overrides and previews all 13 emails. Test subjects have a localized test label and use example details.
 
@@ -20,7 +20,7 @@ You have :credits free credits to get started.
 
 Confirm your email to get your :bonus free credits.
 
-It’s good to have you here. Here are a few things you can try whenever you’re ready.
+Here are a few ideas to get you started.
 
 Turn your poem or lyrics into a song
 
@@ -32,7 +32,7 @@ Create reels to share
 
 Questions? Just reply to this email.
 
-**Button** — Create your first song
+**Button** — Make my first song
 
 The credit lines are alternatives. Both are omitted if no offer applies. The button opens Create.
 
@@ -44,11 +44,11 @@ The credit lines are alternatives. Both are omitted if no offer applies. The but
 
 Confirm your email
 
-We’re glad you’re here. Please confirm your email so we can keep your account safe and your songs saved.
+Please confirm your email so we know this account belongs to you.
 
 This link expires in 1 hour. If you didn't create a Shrang account, you can ignore this email.
 
-**Button** — Confirm email
+**Button** — Confirm my email
 
 Signed confirmation for the current address.
 
@@ -60,11 +60,11 @@ Signed confirmation for the current address.
 
 Reset your password
 
-If you’d like a new password, the link below will help you choose one.
+Use the link below to choose a new password.
 
 This link expires in :expireMinutes minutes. If you didn't ask for this, you can ignore this email.
 
-**Button** — Reset password
+**Button** — Choose a new password
 
 A time-limited link opens password reset.
 
@@ -152,45 +152,53 @@ A little music is coming your way.
 
 Shrang credits are for making songs and reels on Shrang. They are not mobile credit.
 
-**Button** — Open your Shrang credits gift
+**Button** — Open my gift
 
 Gift opens through a signed link valid for 90 days from confirmation.
 
 ## Automated reminders
 
-All four use [reminder.blade.php](../resources/views/emails/reminder.blade.php) through SendReminder and ReminderMail. A missing name uses “Hi there” and an unpersonalized subject. Purchase and return reminders include the configured postal address.
+All four use [reminder.blade.php](../resources/views/emails/reminder.blade.php) through SendReminder and ReminderMail. A missing name uses “Hi there” and an unpersonalized subject. The signed Unsubscribe button works without sign-in. Email preferences opens a separate signed page. List-Unsubscribe supports one-click POST. Owner previews never unsubscribe a user.
 
 ### `verify_reminder`
 
-**Subject** — Just one small step, {name}
+**Subject** — Confirm your email for Shrang
 
-Hi {name}, welcome to Shrang! We're really glad you're here. Please confirm your email so we can keep your account safe and your songs saved. It takes just a second, and then your 20 free credits are ready for your first song.
+Hi {name},
+
+Welcome to Shrang. Confirm your email to get 20 free credits for your first song.
 
 **Button** — Confirm my email
 
-This link expires in 1 hour. If you didn't create a Shrang account, you can ignore this email. The worker signs the link at send time. If the 20-credit offer cannot be promised, the message uses the greeting and “We’re glad you’re here. Please confirm your email so we can keep your account safe and your songs saved.”
+This link expires in 1 hour. If you didn't create a Shrang account, you can ignore this email. The worker signs the link at send time. If the 20-credit offer cannot be promised, the message uses the greeting and “Please confirm your email so we know this account belongs to you.”
 
 ### `first_song`
 
-**Subject** — Your first song is waiting for you
+**Subject** — What will your first song be about?
 
-Hi {name}, your 20 free credits are still here, ready whenever you are. A few lines of a poem, the name of someone you love, or a small memory is enough. Shrang turns your words into a real song in a few minutes. We can't wait to hear what you make.
+Hi {name},
+
+You still have 20 free credits. Start with a few lines of a poem or a favorite memory.
 
 **Button** — Make my first song
 
 ### `unfinished_purchase`
 
-**Subject** — Did something go wrong?
+**Subject** — Need help buying credits?
 
-Hi {name}, we noticed you started getting Shrang credits but didn't finish. Don't worry, nothing was charged. If something didn't work, just reply to this email and we'll gladly help. Your pack is still here whenever you're ready.
+Hi {name},
 
-**Button** — Continue
+Your purchase isn’t complete. If you got stuck, reply to this email and we’ll help.
+
+**Button** — View credit packs
 
 ### `we_miss_you`
 
-**Subject** — We miss your songs, {name}
+**Subject** — Ready for another song?
 
-Hi {name}, it's been a while! You still have {credits} credits waiting for you. Maybe there's a poem, a message for someone you love, or a song for a special day? We'd love to help you make it.
+Hi {name},
+
+You have {credits} credits left. Is there someone you’d like to make a song for?
 
 **Button** — Make a song
 

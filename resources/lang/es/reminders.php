@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'suggest_email' => '¿Quisiste decir :email?',
     'invalid_domain' => 'Revisa tu correo o usa una dirección permanente que pueda recibir mensajes.',
     'signup_wait' => 'Espera 10 minutos antes de volver a registrarte.',
     'bounce_rate' => 'Rebotes',
@@ -14,12 +15,12 @@ return [
     'gift_intro' => 'Te espera un regalo musical.',
     'global' => 'Enviar recordatorios automáticos',
     'test_first' => 'El envío está en pausa. Envíate una prueba y actualiza la página para activar los recordatorios.',
-    'verify_reminder' => ['Solo falta un pequeño paso, {name}', 'Hola, {name}, te damos la bienvenida a Shrang. Nos alegra mucho tenerte aquí. Confirma tu correo para que podamos proteger tu cuenta y guardar tus canciones. Solo toma un segundo y tendrás 20 créditos gratis para tu primera canción.', 'Confirmar mi correo'],
-    'first_song' => ['Tu primera canción te espera', 'Hola, {name}, tus 20 créditos gratis siguen aquí para cuando quieras empezar. Bastan unos versos, el nombre de alguien que quieres o un pequeño recuerdo. Shrang convierte tus palabras en una canción de verdad en unos minutos. Nos encantará escucharla.', 'Crear mi primera canción'],
-    'unfinished_purchase' => ['¿Hubo algún problema?', 'Hola, {name}, vimos que empezaste a comprar créditos de Shrang, pero no terminaste. No te preocupes, no se hizo ningún cargo. Si algo falló, responde a este correo y con gusto te ayudaremos. Tu paquete sigue aquí para cuando quieras.', 'Continuar'],
-    'we_miss_you' => ['Extrañamos tus canciones, {name}', 'Hola, {name}, hace tiempo que no te vemos. Aún tienes {credits} créditos. ¿Tienes en mente un poema, un mensaje para alguien que quieres o una canción para un día especial? Nos encantaría ayudarte a crearla.', 'Crear una canción'],
+    'verify_reminder' => ['Confirma tu correo para usar Shrang', "Hola, {name},\n\nTe damos la bienvenida a Shrang. Confirma tu correo y recibe 20 créditos gratis para tu primera canción.", 'Confirmar mi correo'],
+    'first_song' => ['¿De qué hablará tu primera canción?', "Hola, {name},\n\nTodavía tienes 20 créditos gratis. Empieza con unos versos o un recuerdo bonito.", 'Crear mi primera canción'],
+    'unfinished_purchase' => ['¿Necesitas ayuda para comprar créditos?', "Hola, {name},\n\nTu compra quedó pendiente. Si algo salió mal, responde a este correo y te ayudaremos.", 'Ver paquetes de créditos'],
+    'we_miss_you' => ['¿Creamos otra canción?', "Hola, {name},\n\nTe quedan {credits} créditos. ¿A quién te gustaría dedicarle una canción?", 'Crear una canción'],
     'preferences' => 'Preferencias de correo',
-    'stop' => 'Dejar de recibir recordatorios',
+    'stop' => 'Cancelar suscripción',
     'off' => 'Los recordatorios están desactivados.',
     'email' => 'Correo',
     'cap' => 'Límite diario',

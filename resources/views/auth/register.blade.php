@@ -31,6 +31,11 @@
         <label class="sh-label" for="email">{{ __('ui.auth.email_label') }}</label>
         <input id="email" type="email" name="email" value="{{ old('email', session(\App\Models\CreditGift::PREFILL)) }}"
                class="sh-input @error('email') sh-input--error @enderror" required>
+        <div aria-live="polite">
+            <button type="button" id="email-suggestion" hidden
+                    style="padding:10px 0;border:0;background:none;color:inherit;text-decoration:underline;cursor:pointer;font:inherit;text-align:start;overflow-wrap:anywhere"
+                    data-label="{{ __('reminders.suggest_email') }}"></button>
+        </div>
         @error('email')<span class="sh-field-error">{{ $message }}</span>@enderror
     </div>
     <div class="sh-field">
@@ -51,4 +56,36 @@
     <button type="submit" class="sh-btn sh-btn--primary sh-btn--full" style="margin-top:0.5rem;">{{ __('ui.auth.create_account_btn') }}</button>
 </form>
 <p class="sh-auth-footer">{{ __('ui.auth.already_account') }} <a href="{{ \App\Services\InterfaceLinks::route('login') }}">{{ __('ui.nav.login') }}</a></p>
+<script>
+(() => {
+    const field = document.getElementById('email');
+    const suggestion = document.getElementById('email-suggestion');
+    const providers = {
+        'gmail.com': ['gmial.com','gmail.co','gmail.cm','gmai.com','gmal.com','gamil.com','gamail.com','gmail.co.com','gmail.con','gmaill.com','gnail.com','gmail.cmo','gmaik.com'],
+        'hotmail.com': ['hotmial.com','hotmal.com','hotamil.com','hotmail.con','hotmai.com','hotmail.co'],
+        'outlook.com': ['outlok.com','outloook.com','outllook.com','outlook.con','outlook.co'],
+        'yahoo.com': ['yahooo.com','yaho.com','yahoo.con','yahoo.co','yhaoo.com'],
+        'icloud.com': ['iclod.com','icoud.com','icloud.con','icloud.co'],
+    };
+    function update() {
+        const [local, domain, extra] = field.value.split('@');
+        const match = local && domain && extra === undefined &&
+            Object.keys(providers).find(key => providers[key].includes(domain.toLowerCase()));
+        suggestion.hidden = !match;
+        if (!match) return;
+        const [before, after] = suggestion.dataset.label.split(':email');
+        const address = document.createElement('bdi');
+        address.dir = 'ltr';
+        address.textContent = local + '@' + match;
+        suggestion.replaceChildren(before, address, after);
+    }
+    field.addEventListener('input', update);
+    suggestion.addEventListener('click', () => {
+        field.value = suggestion.querySelector('bdi').textContent;
+        field.dispatchEvent(new Event('input', {bubbles:true}));
+        field.focus();
+    });
+    update();
+})();
+</script>
 @endsection

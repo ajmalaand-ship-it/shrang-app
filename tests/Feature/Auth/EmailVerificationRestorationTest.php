@@ -274,7 +274,7 @@ class EmailVerificationRestorationTest extends TestCase
         $this->assertCount(1, $verificationMail->to);
         $this->assertTrue($verificationMail->hasTo($user->email));
         $this->assertStringContainsString('Confirm your email', $verificationHtml);
-        $this->assertStringContainsString('Confirm email', $verificationHtml);
+        $this->assertStringContainsString('Confirm my email', $verificationHtml);
         $this->assertStringContainsString('/email/verify/'.$user->id, $verificationHtml);
         $this->assertStringContainsString('signature=', $verificationHtml);
 
@@ -283,7 +283,7 @@ class EmailVerificationRestorationTest extends TestCase
         $resetHtml = view($resetMail->viewName, $resetMail->templateData)->render();
         $this->assertNotInstanceOf(ShouldQueue::class, $reset);
         $this->assertStringContainsString('Reset your password', $resetHtml);
-        $this->assertStringContainsString('Reset password', $resetHtml);
+        $this->assertStringContainsString('Choose a new password', $resetHtml);
         $this->assertStringContainsString('/reset-password/safe-test-token', $resetHtml);
         $this->assertStringContainsString('60 minutes', $resetHtml);
 
@@ -312,7 +312,7 @@ class EmailVerificationRestorationTest extends TestCase
             $mail = $notification->toMail($user);
             $html = view($mail->viewName, $mail->templateData)->render();
 
-            return str_contains($html, 'Reset password')
+            return str_contains($html, 'Choose a new password')
                 && str_contains($html, '/reset-password/')
                 && ! str_contains($html, 'Laravel');
         });
