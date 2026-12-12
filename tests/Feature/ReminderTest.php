@@ -50,6 +50,33 @@ class ReminderTest extends TestCase
         return User::factory()->create($changes + ['is_active' => true, 'email' => Str::random(10).'@inbox.test', 'created_at' => now()->subDays(4), 'email_verified_at' => null, 'interface_language' => 'ps', 'preferred_language' => 'ps']);
     }
 
+    public function test_admin_email_numbers_exclude_tests_and_group_by_sent_date(): void
+    {
+        $admin = $this->user(['role' => 'admin', 'email_verified_at' => now()]);
+        foreach ([0, 2, 9, 34, 0] as $i => $age) {
+            $sent = now()->subDays($age);
+            DB::table('email_sends')->insert([
+                'id' => Str::uuid(), 'user_id' => $admin->id, 'reference' => (string) $i,
+                'type' => $i === 4 ? 'preview' : 'first_song',
+                'recipient' => Reminders::hash($admin->email),
+                'reserved_at' => $sent, 'sent_at' => $sent, 'delivered_at' => $sent,
+                'opened_at' => $i === 1 ? null : $sent,
+                'clicked_at' => $i > 1 ? $sent : null,
+                'unsubscribed_at' => $i === 2 ? now() : null,
+            ]);
+        }
+        $response = $this->actingAs($admin)->get(route('admin.email'))->assertOk();
+        $response->assertViewHas('summary', ['today' => 1, 'opened' => '50%', 'clicked' => '0%', 'unsubscribed' => 1]);
+        $stats = $response->viewData('stats');
+        $this->assertSame(['first_song'], $stats->keys()->all());
+        $this->assertSame(2, $stats['first_song']->sent_7);
+        $this->assertSame(3, $stats['first_song']->sent_30);
+        $this->assertSame(4, $stats['first_song']->sent_all);
+        $this->assertSame(1, $stats['first_song']->clicked_30);
+        $this->assertSame(13, substr_count($response->getContent(), 'class="em-row" type="button" data-select="'));
+        Mail::assertNothingSent();
+    }
+
     public function test_admin_email_and_preferences_smoke(): void
     {
         $admin = $this->user(['preferred_language' => 'en', 'interface_language' => 'en', 'role' => 'admin', 'email_verified_at' => now()]);

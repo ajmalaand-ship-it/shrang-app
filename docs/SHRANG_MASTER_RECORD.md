@@ -8,6 +8,14 @@
 
 **Verified baseline before the Urdu save point:** `ea4e67525ea88a231610eeb3216fc471d667f08d` (complete Pashto save point).
 
+## 2026-12-12 UTC — Admin Email layout, automated reminders PAUSED
+
+Gates 4 and 9. Admin Email now uses a full-width status bar, four reminder metrics, a grouped selector for 4 reminders and 9 service emails, two collapsed internal notice descriptions and one detail panel with Edit, Preview and Numbers. Only reminders have editable content and switches. The selected email and language are stored per admin in the browser when available. The existing self-test stays in the panel header. No mail content, delivery logic, production settings or database schema changed.
+
+Sent today uses the UTC day. Open and click rates count delivered reminders sent in the last 7 days. The unsubscribe card counts opt-outs in that window. Per-email figures use the date sent over 7 days, 30 days or all time. Test sends are excluded. Account emails have no tracking rows and display an explicit untracked notice.
+
+Private detached worktree /home/shrang/worktrees/reminders from a471b17 protected during verification. All 1,340 isolated tests passed with 22,912 assertions. Core smoke passed 92 checks on a complete rerun after a process interruption. Admin Email passed 1440 and 390 pixel browser checks for English and all five RTL interfaces. Screenshots, results and replacement review are in /home/shrang/worktree-evidence/admin-email-layout-a471b17.
+
 ## 2026-12-12 UTC — User email design and Admin previews, automated reminders PAUSED
 
 Gates 1, 4, 7 and 9. [Email inventory](EMAIL_INVENTORY.md) covers 13 user templates and two plain internal notices. All user emails share the verification layout, hosted mark, localized team signature, language direction, action buttons and copyable fallback links. Only the four automated reminders have unsubscribe and preference links. The worker creates a fresh signed verification link when it sends. It checks the current address and avoids promising a signup bonus when ineligible. English and 12 translations support personalized greetings, missing names and credit balances.

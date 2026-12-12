@@ -1,169 +1,138 @@
 @extends('layouts.admin')
 @section('title', __('reminders.email'))
+@section('admin-content-class','email-content')
 @push('head')
-<style>
-@font-face{font-family:Vazirmatn;src:url('/css/email/vazirmatn.woff2') format('woff2');font-weight:100 900}
-.email-admin {max-width:1200px;margin:auto;display:grid;gap:20px;grid-template-columns:minmax(0,1fr)}
-.email-admin :is(h1,h2,h3,p){margin:0}
-.email-admin .sh-card{min-width:0;overflow:hidden}
-.email-admin .sh-card__body{padding:18px}
-.email-admin .sh-card__header,.email-row{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}
-.email-admin .sh-card__header{padding:16px 18px;border-bottom:1px solid #ffffff1a}
-.email-admin .sh-input{width:100%;box-sizing:border-box;margin-top:6px;font:inherit;line-height:1.55}
-.email-admin textarea{resize:vertical;min-height:54px}
-.email-admin [dir=rtl]{font-family:Vazirmatn,Tahoma,sans-serif;line-height:2}
-.email-admin .email-fields{display:grid;gap:14px;align-content:start;min-width:0}
-.email-admin .email-setting{display:grid;grid-template-columns:minmax(130px,1fr) minmax(0,3fr);gap:15px}
-.email-admin .email-tabs{display:flex;flex-wrap:wrap;gap:6px}
-.email-admin .email-tabs a,.email-admin .email-mode{display:inline-flex;align-items:center;padding:8px 12px;border:1px solid #ffffff30;background:transparent;border-radius:20px;color:inherit;cursor:pointer;text-decoration:none}
-.email-admin [aria-current=page],.email-admin .email-mode[aria-pressed=true]{background:#f48944;color:#24160e;border-color:transparent}
-.email-admin .email-switch{position:relative;appearance:none;flex:none;width:44px;height:25px;background:#66615e;border:1px solid #ffffff30;border-radius:20px;cursor:pointer}
-.email-switch:before{content:'';position:absolute;top:3px;left:3px;background:white;border-radius:50%;width:17px;height:17px}
-.email-admin .email-switch:checked{background:#d65c16}
-.email-switch:checked:before{left:22px}
-.email-switch:disabled{opacity:.5;cursor:default}
-.email-admin .email-grid{display:grid;grid-template-columns:minmax(300px,4fr) minmax(0,6fr);gap:20px;align-items:start}
-.email-admin .email-preview{min-width:0;display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
-.email-preview iframe{border:0;border-radius:12px;width:100%;height:630px;margin:auto;background:#171310}
-.email-preview iframe.phone{max-width:375px}
-.email-admin .email-muted{font-size:14px;line-height:1.5;color:#cec3ba}
-.email-admin .email-status{color:#ffad75;font-weight:600}
-.email-admin .sh-btn{white-space:normal}
-.email-admin details summary{cursor:pointer;list-style:none}
-.email-admin details summary:after{content:'+';color:#ffad75;font-size:20px}
-.email-admin details[open] summary:after{content:'−'}
-@media(max-width:1120px){.email-admin .email-grid{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:600px){.email-admin .email-setting{grid-template-columns:minmax(0,1fr)}.email-admin .sh-card__body{padding:12px}.email-preview iframe{height:530px}}
-</style>
+@include('pages.admin.email.style')
 @endpush
 @section('content')
-@php($types = \App\Services\Reminders::TYPES)
-@php($events = \App\Services\Reminders::EVENTS)
-<form class="email-admin" method="post" action="{{ route('admin.email.save') }}">
-@csrf
-<input type="hidden" name="language" value="{{ $lang }}">
-<div class="email-row"><h1 class="sh-heading">{{ __('reminders.email') }}</h1>
-<p class="email-status">{{ __('email_admin.'.($settings->sending_enabled?'on':'paused')) }}</p></div>
-@if(session('reminder_status'))<p role="status">{{ __('reminders.'.session('reminder_status')) }}</p>@endif
-@if(is_string(request()->query('test')) && \Illuminate\Support\Str::isUuid(request()->query('test')))
-<p role="status" id="email-result" data-status="{{ route('admin.email.result',request()->query('test')) }}">{{ __('email_admin.sending') }}</p>
-@endif
-@foreach($errors->all() as $error)<p role="alert">{{ $error }}</p>@endforeach
-<section class="sh-card">
-<div class="sh-card__header">
-<label class="email-row"><input class="email-switch" role="switch" type="checkbox" name="sending_enabled" value="1" @checked($settings->sending_enabled) @disabled(!$tested && !$settings->sending_enabled)> {{ __('reminders.global') }}</label>
-<button type="submit" class="sh-btn sh-btn--primary">{{ __('reminders.save') }}</button>
-</div>
-<div class="sh-card__body email-fields">
-@if(!$tested && !$settings->sending_enabled)<p class="email-muted" id="email-test-help">{{ __('reminders.test_first') }}</p>@endif
-<div class="email-setting">
-<label>{{ __('reminders.cap') }}<input class="sh-input" required type="number" name="cap" min="0" max="100000" value="{{ old('cap',$settings->cap) }}"></label>
-<label>{{ __('reminders.address') }}<input class="sh-input" name="address" maxlength="255" value="{{ old('address',$settings->address) }}"></label>
-</div></div></section>
-<section class="sh-card"><h2 class="sh-card__header">{{ __('email_admin.stats') }}</h2>
-<div class="sh-card__body" style="overflow:auto">
-<table class="admin-page__table">
-<thead><tr><th>{{ __('reminders.email') }}</th>@foreach($events as $event)<th>{{ __('reminders.'.$event) }}</th>@endforeach</tr></thead>
-<tbody>@foreach($types as $type)
-<tr><th>{{ __('email_admin.'.$type) }}</th>@foreach($events as $event)<td>{{ $stats->get($type)?->$event ?? 0 }}</td>@endforeach</tr>
-@endforeach</tbody></table>
-</div></section>
-<nav class="email-tabs" aria-label="{{ __('email_admin.language') }}">
-@foreach(config('interface.locales') as $code=>$info)
-<a href="{{ route('admin.email',['language'=>$code]) }}" lang="{{ $code }}" @if($lang===$code)aria-current="page"@endif>{{ $info['name'] }}</a>
-@endforeach</nav>
-<h2>{{ __('email_admin.reminders') }}</h2>
-<p class="email-muted">{{ __('email_admin.hint') }} {{ __('email_admin.sample') }}</p>
-@foreach($examples as $type=>$sample)
-@php($editable=in_array($type,$types,true))
-@if($type==='welcome')<h2>{{ __('email_admin.account') }}</h2>@endif
-<section class="sh-card" data-email="{{ $type }}">
-@if($editable)
-<div class="sh-card__header"><h3>{{ __('email_admin.'.$type) }}</h3>
-<input class="email-switch" role="switch" aria-label="{{ __('email_admin.'.$type) }}" type="checkbox" name="enabled[]" value="{{ $type }}" @checked(in_array($type,old('enabled',$settings->enabled)))></div>
-@else
-<details><summary class="sh-card__header">{{ __('email_admin.'.$type) }}</summary>
-@endif
-<div class="sh-card__body email-grid">
-<div class="email-fields">
-@if($editable)
-@foreach(\App\Services\EmailExamples::fields($settings,$type,$lang) as $i=>$text)
-<label>{{ __('reminders.'.['subject','body','button'][$i]) }}
-<textarea class="sh-input" data-field="{{ $i }}" required maxlength="{{ [150,1500,60][$i] }}" rows="{{ $i===1?8:2 }}" lang="{{ $lang }}" dir="{{ config("interface.locales.$lang.direction") }}" name="texts[{{ $type }}][{{ $i }}]">{{ old("texts.$type.$i",$text) }}</textarea></label>
-@endforeach
-@else
-<p class="email-muted">{{ __('reminders.subject') }}</p>
-<strong dir="auto">{{ $sample['title'] }}</strong>
-@endif
-<div class="email-row">
-@if($editable)<button class="sh-btn" type="submit">{{ __('reminders.save') }}</button>@endif
-<button class="sh-btn sh-btn--primary" type="submit" name="preview" value="{{ $type }}">{{ $editable?__('reminders.preview'):__('email_admin.test') }}</button>
-</div></div>
-<div class="email-preview">
-<div class="email-row"><strong>{{ __('email_admin.preview') }}</strong>
-<div>@foreach(['desktop','phone'] as $mode)
-<button class="email-mode" type="button" data-mode="{{ $mode }}" aria-pressed="{{ $mode==='desktop'?'true':'false' }}">{{ __('email_admin.'.$mode) }}</button>
-@endforeach</div></div>
-<iframe title="{{ __('email_admin.'.$type) }}" sandbox="allow-same-origin" srcdoc="{{ $sample['html'] }}"></iframe>
-</div></div>
-@if(!$editable)</details>@endif
-</section>
-@endforeach
+@php
+    $types = \App\Services\Reminders::TYPES;
+    $accounts = array_keys(\App\Services\EmailExamples::ACCOUNT);
+    $events = \App\Services\Reminders::EVENTS;
+    $flags = ['en'=>'🇺🇸','ps'=>'🇦🇫','fa'=>'🇦🇫','fa-ir'=>'🇮🇷','ur'=>'🇵🇰','ar'=>'🇸🇦','hi'=>'🇮🇳','es'=>'🇪🇸','pt'=>'🇧🇷','fr'=>'🇫🇷','de'=>'🇩🇪','ja'=>'🇯🇵','ko'=>'🇰🇷'];
+    $icons = [
+        'verify_reminder'=>['#ffa363','M3 5h18v14H3z M3 6l9 7 9-7 M15 16l2 2 4-5'],
+        'first_song'=>['#bf9aff','M9 17V5l12-3v12 M9 9l12-3 M9 17a3.5 3 0 1 1-7 0 3.5 3 0 1 1 7 0 M21 14a3.5 3 0 1 1-7 0 3.5 3 0 1 1 7 0'],
+        'unfinished_purchase'=>['#f6ca69','M2 3h3l3 13h11l3-10H6 M11 20a1 1 0 1 1-2 0 1 1 0 1 1 2 0 M20 20a1 1 0 1 1-2 0 1 1 0 1 1 2 0'],
+        'we_miss_you'=>['#f58ea9','M12 21L4 13C-2 6 6 0 12 6 18 0 26 6 20 13Z'],
+        'welcome'=>['#72dac3','M12 2l3 7 7 3-7 3-3 7-3-7-7-3 7-3z M20 2v5 M17.5 4.5h5'],
+        'verify-email'=>['#82baff','M12 2l8 3v6q0 7-8 11-8-4-8-11V5z M8 11l3 3 5-6'],
+        'reset-password'=>['#ebaf77','M6 10V8a6 6 0 1 1 12 0v2 M4 10h16v11H4z M12 14v3'],
+        'confirm-google-login'=>['#91d888','M3 5h18v14H3z M7 11v2 M12 11v2 M17 11v2'],
+        'account-deleted'=>['#fc8989','M15 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0 M3 21v-2q0-5 8-5 M15 15l6 6 M21 15l-6 6'],
+        'support-confirmation'=>['#67cfea','M3 4h18v13H9l-6 4z M7 9h10 M7 13h6'],
+        'clip-expiry-reminder'=>['#aaa6ff','M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0 M12 6v6l4 2'],
+        'feature-permission'=>['#efd583','M12 2l3 7 7 1-5 5 1 7-6-4-6 4 1-7-5-5 7-1z'],
+        'credit-gift'=>['#ff94dd','M2 8h20v5H2z M4 13v8h16v-8 M12 8v13 M12 8C1 9 5-3 12 8 19-3 23 9 12 8'],
+        'support-owner'=>['#9fbccd','M3 18V9h17 M14 3l6 6-6 6'],
+        'owner-alert'=>['#de977a','M3 17h18l-2-4V9a7 7 0 0 0-14 0v4z M10 21h4'],
+    ];
+@endphp
+<form id="maildesk" method="post" action="{{ route('admin.email.save') }}">
+    @csrf
+    <input type="hidden" name="language" value="{{ $lang }}">
+    <div class="em-overview">
+        <section class="sh-card em-control {{ $settings->sending_enabled?'active':'' }}">
+            <label class="em-line">
+                <strong>{{ __('email_admin.'.($settings->sending_enabled?'on':'paused')) }}</strong>
+                <input name="sending_enabled" aria-label="{{ __('reminders.global') }}" class="em-switch master" role="switch" type="checkbox" value="1" @checked($settings->sending_enabled) @disabled(!$tested && !$settings->sending_enabled)>
+            </label>
+            @if(!$tested && !$settings->sending_enabled)<p id="email-test-help">{{ __('reminders.test_first') }}</p>@endif
+            <div class="em-settings">
+                <label>{{ __('reminders.cap') }}<input class="sh-input" required type="number" name="cap" min="0" max="100000" value="{{ old('cap',$settings->cap) }}"></label>
+                <label>{{ __('email_admin.address') }}<input class="sh-input" name="address" maxlength="255" title="{{ __('reminders.address') }}" value="{{ old('address',$settings->address) }}"></label>
+                <button class="sh-btn sh-btn--primary" type="submit">{{ __('reminders.save') }}</button>
+            </div>
+        </section>
+        <div class="em-stats">
+            @foreach($summary as $metric=>$number)
+                <div class="sh-card em-metric" @if(in_array($metric,['opened','clicked'])) title="{{ __('email_admin.'.($number==='—'?'none':'rate')) }}" @endif>
+                    <span>{{ __('email_admin.'.$metric) }}</span><strong>{{ $number }}</strong>
+                    <small>{{ __('email_admin.'.($metric==='today'?'utc':'last_week')) }}</small>
+                </div>
+            @endforeach
+        </div>
+    </div>
+    @if(session('reminder_status'))<p role="status" class="sh-notice sh-notice--success">{{ __('reminders.'.session('reminder_status')) }}</p>@endif
+    @foreach($errors->all() as $error)<p role="alert" class="sh-notice sh-notice--danger">{{ $error }}</p>@endforeach
+    <p id="em-dirty" role="status" hidden>{{ __('email_admin.dirty') }}</p>
+    <div class="em-workspace">
+        <button type="button" class="em-mobile sh-btn" id="em-choose" aria-expanded="false" aria-controls="em-list">{{ __('email_admin.choose') }} ▾</button>
+        <nav class="sh-card em-list" id="em-list" aria-label="{{ __('email_admin.choose') }}">
+            @foreach(['reminders'=>$types,'account'=>$accounts,'internal'=>['support-owner','owner-alert']] as $group=>$items)
+                @if($group==='internal')<details><summary>{{ __('email_admin.internal') }} (2)</summary>
+                @else<h2>{{ __('email_admin.'.$group) }} <span>{{ count($items) }}</span></h2>@endif
+                @foreach($items as $type)
+                    @php($internal=$group==='internal')
+                    @php($status=$group==='reminders'?(in_array($type,old('enabled',$settings->enabled))?'on_label':'off_label'):'always')
+                    @if($internal)<div class="em-row" style="--accent:{{ $icons[$type][0] }}">
+                    @else<button class="em-row" type="button" data-select="{{ $type }}" style="--accent:{{ $icons[$type][0] }}" aria-current="{{ $type==='verify_reminder'?'true':'false' }}">@endif
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="{{ $icons[$type][1] }}"/></svg>
+                        <span class="em-desc"><strong>{{ __('email_admin.'.$type) }}</strong><small>{{ __('email_admin.when.'.$type) }}</small></span>
+                        @unless($internal)<span class="em-pill {{ $status }}">{{ __('email_admin.'.$status) }}</span>@endunless
+                    @if($internal)</div>@else</button>@endif
+                @endforeach
+                @if($group==='internal')</details>@endif
+            @endforeach
+        </nav>
+        <section class="sh-card em-detail">
+            <header class="em-line">
+                <div class="em-title"><h2 id="em-title">{{ __('email_admin.verify_reminder') }}</h2><span id="em-pill"></span>
+                    @foreach($types as $type)
+                        <input class="em-switch" data-toggle="{{ $type }}" aria-label="{{ __('email_admin.'.$type) }}" type="checkbox" role="switch" name="enabled[]" value="{{ $type }}" @checked(in_array($type,old('enabled',$settings->enabled))) @if(!$loop->first) hidden @endif>
+                    @endforeach
+                </div>
+                <button class="sh-btn sh-btn--primary" type="submit" name="preview" id="em-test" value="verify_reminder">{{ __('email_admin.test') }}</button>
+            </header>
+            @if(is_string(request()->query('test')) && \Illuminate\Support\Str::isUuid(request()->query('test')))
+                <p role="status" id="email-result" data-status="{{ route('admin.email.result',request()->query('test')) }}">{{ __('email_admin.sending') }}</p>
+            @endif
+            <div class="em-line em-tools">
+                <div class="em-tabs">
+                    @foreach(['edit','preview','numbers'] as $tab)
+                        <button type="button" data-tab="{{ $tab }}" aria-pressed="{{ $loop->first?'true':'false' }}" aria-controls="em-{{ $tab }}">{{ __('email_admin.'.$tab) }}</button>
+                    @endforeach
+                </div>
+                <select class="sh-input" id="em-language" aria-label="{{ __('email_admin.language') }}">
+                    @foreach(config('interface.locales') as $code=>$info)
+                    <option value="{{ $code }}" @selected($lang===$code)>{{ $flags[$code] ?? '' }} {{ $info['name'] }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div id="em-edit" data-panel="edit">
+                @foreach($types as $type)
+                <div class="em-fields" data-editor="{{ $type }}" @if(!$loop->first)hidden @endif>
+                    @foreach(\App\Services\EmailExamples::fields($settings,$type,$lang) as $i=>$text)
+                    <label>{{ __('reminders.'.['subject','body','button'][$i]) }}
+                        <textarea class="sh-input" data-field="{{ $i }}" required maxlength="{{ [150,1500,60][$i] }}" rows="{{ $i===1?8:1 }}" lang="{{ $lang }}" dir="{{ config("interface.locales.$lang.direction") }}" name="texts[{{ $type }}][{{ $i }}]">{{ old("texts.$type.$i",$text) }}</textarea>
+                    </label>
+                    @endforeach
+                </div>
+                @endforeach
+                <div id="em-actions" class="em-line"><p>{{ __('email_admin.hint') }}</p><button class="sh-btn sh-btn--primary">{{ __('reminders.save') }}</button></div>
+                <div id="em-readonly" hidden>
+                    <strong>{{ __('email_admin.readonly') }}</strong>
+                    <label>{{ __('reminders.subject') }}<input class="sh-input" id="em-subject" readonly dir="auto"></label>
+                    <label>{{ __('reminders.body') }}<textarea class="sh-input" id="em-body" readonly rows="10" dir="auto"></textarea></label>
+                </div>
+            </div>
+            <div id="em-preview" data-panel="preview" hidden>
+                <div class="em-line"><p>{{ __('email_admin.sample') }}</p><div class="em-segments">
+                    @foreach(['desktop','phone'] as $mode)<button type="button" data-mode="{{ $mode }}" aria-pressed="{{ $loop->first?'true':'false' }}">{{ __('email_admin.'.$mode) }}</button>@endforeach
+                </div></div>
+                <div id="em-frame-box"><iframe title="{{ __('email_admin.preview') }}" sandbox="allow-same-origin"></iframe></div>
+            </div>
+            <div id="em-numbers" data-panel="numbers" hidden>
+                <div class="em-segments" aria-label="{{ __('email_admin.range') }}">
+                    @foreach([7,30,'all'] as $range)<button type="button" data-days="{{ $range }}" aria-pressed="{{ $loop->first?'true':'false' }}">{{ $range==='all'?__('email_admin.all'):__('email_admin.days',['days'=>$range]) }}</button>@endforeach
+                </div>
+                <div class="em-counts">
+                    @foreach($events as $event)<div class="em-metric"><span>{{ __('reminders.'.$event) }}</span><strong data-count="{{ $event }}"></strong></div>@endforeach
+                </div>
+                <p id="em-explanation"></p>
+            </div>
+        </section>
+    </div>
 </form>
-<script>
-(() => {
-    const name = {{ Js::from(auth()->user()->name ?: __('reminders.anonymous', [], $lang)) }};
-    document.querySelectorAll('[data-email]').forEach(card => {
-        const frame = card.querySelector('iframe');
-        const update = () => {
-            card.querySelectorAll('[data-field]').forEach(field => {
-                const node = frame.contentDocument?.querySelector(['[data-mail-title]', '[data-mail-body]', '[data-mail-button]'][field.dataset.field]);
-                if(node) node.textContent = field.value.replace(/\{(name|credits)\}/g, (_, key) => key === 'name' ? name : '20');
-            });
-        };
-        const resize = () => {
-            const space = frame.parentElement.clientWidth;
-            if(!space) return;
-            const phone = frame.classList.contains('phone');
-            const zoom = phone ? 1 : Math.min(1, space/620);
-            frame.style.zoom = zoom;
-            frame.style.width = phone ? '100%' : Math.max(620,space)+'px';
-            frame.style.height = phone ? '630px' : Math.min(1050,630/zoom)+'px';
-        };
-        new ResizeObserver(resize).observe(frame.parentElement);
-        frame.addEventListener('load', () => {
-            frame.contentDocument.addEventListener('click', event => event.preventDefault());
-            update();
-        });
-        card.addEventListener('input', update);
-        card.querySelectorAll('[data-mode]').forEach(button => button.addEventListener('click', () => {
-            frame.classList.toggle('phone', button.dataset.mode === 'phone');
-            resize();
-            card.querySelectorAll('[data-mode]').forEach(item => item.setAttribute('aria-pressed', String(item === button)));
-        }));
-    });
-    const result=document.querySelector('#email-result');
-    if(!result) return;
-    let attempts=0;
-    async function check(){
-        try {
-            const response=await fetch(result.dataset.status,{headers:{Accept:'application/json'},cache:'no-store'});
-            if(!response.ok) throw Error();
-            const data=await response.json();
-            result.textContent=data.message;
-            if(!data.pending) {
-                if(data.ok) {
-                    document.getElementById('email-test-help')?.remove();
-                    const toggle=document.querySelector('[name=sending_enabled]');
-                    if(toggle.disabled) toggle.disabled=false;
-                }
-                return;
-            }
-        } catch {}
-        if(++attempts<60) setTimeout(check,2000);
-        else result.textContent={{ Js::from(__('email_admin.timeout')) }};
-    }
-    check();
-})();
-</script>
+@include('pages.admin.email.script')
 @endsection

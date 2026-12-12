@@ -31,10 +31,28 @@ class ReminderController extends Controller
         $lang = $r->query('language', 'en');
         abort_unless(is_string($lang) && array_key_exists($lang, config('interface.locales')), 404);
         $settings = Reminders::settings();
-        $stats = DB::table('email_sends')->whereIn('type', Reminders::TYPES)->select('type')->groupBy('type');
+        // Compare the same group of sent reminders for each delivery metric.
+        $now = now();
+        $activity = DB::table('email_sends')->whereIn('type', Reminders::TYPES)
+            ->select('type')->groupBy('type')
+            ->selectRaw('count(case when sent_at >= ? then 1 end) as today', [$now->copy()->startOfDay()])
+            ->selectRaw('count(case when sent_at >= ? and delivered_at is not null then opened_at end) as delivered_opens', [$now->copy()->subDays(7)])
+            ->selectRaw('count(case when sent_at >= ? and delivered_at is not null then clicked_at end) as delivered_clicks', [$now->copy()->subDays(7)])
+            ->selectRaw('count(case when unsubscribed_at >= ? then 1 end) as opt_outs', [$now->copy()->subDays(7)]);
         foreach (Reminders::EVENTS as $event) {
-            $stats->selectRaw("count({$event}_at) as $event");
+            $activity->selectRaw("count({$event}_at) as {$event}_all");
+            foreach ([7, 30] as $days) {
+                $activity->selectRaw("count(case when sent_at >= ? then {$event}_at end) as {$event}_{$days}", [$now->copy()->subDays($days)]);
+            }
         }
+        $stats = $activity->get()->keyBy('type');
+        $delivered = $stats->sum('delivered_7');
+        $summary = [
+            'today' => $stats->sum('today'),
+            'opened' => $delivered ? round(100 * $stats->sum('delivered_opens') / $delivered, 1).'%' : '—',
+            'clicked' => $delivered ? round(100 * $stats->sum('delivered_clicks') / $delivered, 1).'%' : '—',
+            'unsubscribed' => $stats->sum('opt_outs'),
+        ];
 
         $examples = [];
         foreach ([...Reminders::TYPES, ...array_keys(EmailExamples::ACCOUNT)] as $type) {
@@ -42,7 +60,7 @@ class ReminderController extends Controller
             $examples[$type] = ['html' => $mail->render(), 'title' => $mail->subject];
         }
 
-        return view('pages.admin.email', ['examples' => $examples, 'tested' => $this->tested($r), 'lang' => $lang, 'settings' => $settings, 'stats' => $stats->get()->keyBy('type')]);
+        return view('pages.admin.email', ['examples' => $examples, 'tested' => $this->tested($r), 'lang' => $lang, 'settings' => $settings, 'stats' => $stats, 'summary' => $summary]);
     }
 
     public function save(Request $r)
