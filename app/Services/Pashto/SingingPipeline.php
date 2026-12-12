@@ -42,8 +42,9 @@ final class SingingPipeline
             }
         }
         unset($entry);
-        $marking = $this->harakat->apply($clean, $context, $entries, $preview, $controls['rules'], $controls['sounds'], $language,
-            $this->settings->harakatProviders($language));
+        $deadline = hrtime(true) + Harakat::BUDGET_NS;
+        $providers = $this->settings->harakatProviders($language);
+        $marking = $this->harakat->apply($clean, $context, $entries, $preview, $controls['rules'], $controls['sounds'], $language, $providers);
         $harakat = $marking['text'];
         $withDictionary = $dictionary->apply($harakat, $entries);
         if ($dari) {
@@ -68,9 +69,24 @@ final class SingingPipeline
         }
         if ($dari) {
             $lyrics = KabuliDari::markSilentHeh($lyrics, $clean);
-            $marking['applied'] = $harakat !== $clean;
-            $marking['fallback'] = collect($marking['chunks'])->contains(fn ($chunk) => $chunk['provider'] === null && $chunk['attempts'] !== []);
-            $marking['fallback_provider'] = collect($marking['chunks'])->pluck('attempts')->collapse()
+            $lyrics = KabuliDari::verbPrefixes($lyrics);
+            $beforeFill = $lyrics;
+            $attempts = [];
+            $used = array_filter(array_column($marking['chunks'], 'provider'));
+            $initial = collect($marking['chunks'])->pluck('attempts')->collapse();
+            // A backup that already took over should also finish the song.
+            // Do not replay the whole input if both providers failed.
+            if ($used || $initial->isEmpty()) {
+                if ($used && ! in_array($providers['main'] ?? null, $used, true)) {
+                    unset($providers['main']);
+                }
+                $lyrics = $this->harakat->fillDari($lyrics, $providers, $context, $deadline, $attempts);
+            }
+            $marking['top_up'] = $attempts;
+            $marking['missing_count'] = count(KabuliDari::missingWords($lyrics));
+            $marking['applied'] = $harakat !== $clean || $lyrics !== $beforeFill;
+            $marking['fallback'] = $marking['missing_count'] > 0 || collect($marking['chunks'])->contains(fn ($chunk) => $chunk['provider'] === null && $chunk['attempts'] !== []);
+            $marking['fallback_provider'] = $initial->concat($attempts)
                 ->contains(fn ($attempt) => $attempt['role'] === 'backup' && $attempt['code'] === null);
         }
         unset($marking['text']);

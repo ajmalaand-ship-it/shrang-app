@@ -11,6 +11,33 @@ final class KabuliDari
     private const NON_A_ENDINGS = ['آه', 'الله', 'تنبیه', 'توجیه', 'تشبیه', 'چه', 'که', 'ده', 'ره',
         'شبه', 'شکوه', 'انبوه', 'گروه', 'کوه', 'وجه', 'منزه', 'فقیه', 'سفیه', 'شبیه'];
 
+    public static function missingWords(string $text): array
+    {
+        return array_values(array_unique(array_filter(WordDictionary::words($text), static fn ($word) =>
+            preg_match('/\p{Arabic}/u', $word) && ! preg_match(Marks::MARKS, $word)
+            && ! in_array($word, ['را', 'با', 'ما', 'تا', 'این', 'آن', 'او', 'از'], true)
+        )));
+    }
+
+    public static function verbPrefixes(string $text): string
+    {
+        // A joiner explicitly separates the prefix. For closed spellings,
+        // guard common nouns and require a verb ending or a bare past stem.
+        return preg_replace_callback(
+            '/(?<![\p{L}\p{M}])(?<negative>ن\p{M}*)?م\p{M}*[یيې]\p{M}*(?<gap>[\x{200C}\x{200D}]+|\h*)(?<stem>(?=\p{Arabic})\p{L}[\p{L}\p{M}]*)/u',
+            static function (array $match): string {
+                $stem = preg_replace('/\p{M}/u', '', $match['stem']);
+                if (! preg_match('/[\x{200C}\x{200D}]/u', $match['gap'])
+                    && (preg_match('/^(?:وه|هن|ان|ز|همان|ل|عاد|لاد|راث|نا|زبان)(?:م|ی|ت|یم|ید|ند)?$/u', $stem)
+                        || ! preg_match('/^.+(?:م|ی|د|ت|ند|یم|ید)$/u', $stem))) {
+                    return $match[0];
+                }
+
+                return $match['negative'].'مې'.$match['gap'].$match['stem'];
+            }, $text
+        ) ?? $text;
+    }
+
     public static function markSilentHeh(string $text, string $source): string
     {
         $sourceWords = WordDictionary::words($source);

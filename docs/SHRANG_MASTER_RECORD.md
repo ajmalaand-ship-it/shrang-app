@@ -2,11 +2,17 @@
 
 **Purpose:** The current factual record of Shrang development and operation.
 
-**Last updated:** 2026-12-11 UTC (shared Persian brand spelling).
+**Last updated:** 2026-12-12 UTC (Dari marking and Iranian song accent).
 
 **Verified baseline before Step 13:** `0283a51d679d7e265688ddc0e80cd33295e08ee6`. The Step 13 completion commit contains the changes reviewed below.
 
 **Verified baseline before the Urdu save point:** `ea4e67525ea88a231610eeb3216fc471d667f08d` (complete Pashto save point).
+
+## 2026-12-12 UTC — Dari marking and Iranian song accent
+
+After dictionary readings and singing overrides, Afghan Dari collects distinct unmarked words except را، با، ما، تا، این، آن، او، از. One follow-up goes to the marking provider, with the configured backup for failures or incomplete replies within the marking time limit. Exhausted providers leave the source intact and flag fallback. Verb prefixes می and نمی use مې and نمې. A joiner identifies the prefix explicitly. Joined and spaced forms use verb endings and common noun exclusions, so ambiguous spellings can still be misclassified. The existing ې and ۆ spellings remain. Only Iranian vocal prompts gained the standard Tehran accent direction. Pashto fixtures remain byte-identical.
+
+Gate 7 used the private detached worktree /home/shrang/worktrees/dari-fill from 4c3d707, protected through verification and retired after publication. All 1,320 tests passed with 21,089 assertions and 92 core smoke checks passed. The PASS list and suite result are in /home/shrang/worktree-evidence/dari-fill-4c3d707. One authorized OpenAI fill call took 4.095 seconds and took a partially marked Dari sentence from 1 of 5 words marked to 5 of 5, with both prefixes correct. No song was generated. Both workers restarted with new active PIDs.
 
 ## 2026-12-11 UTC — Shared Persian brand spelling
 

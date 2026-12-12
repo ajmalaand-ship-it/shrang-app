@@ -141,7 +141,9 @@ class PromptService
         $style = $params['style'] ?? '';
         $voice = SongVoices::normalize($params['voice'] ?? null);
         $direction = $this->normalizeCreativeDirection((string) ($params['creative_direction'] ?? ''));
-        $langLabel = $this->languageLabels[$language] ?? $language;
+        $langLabel = $language === 'fa_ir'
+            ? 'Iranian Farsi with a standard Tehran accent'
+            : ($this->languageLabels[$language] ?? $language);
         $styleLabel = $this->getStylesForLanguage($language)[$style] ?? $style;
         $seconds = $this->songDurationSeconds($language, $params['generation_mode'] ?? null);
         $lengthPhrase = $seconds >= 180 ? 'about 3 minutes (around 180 seconds), a full-length song with intro, verses, chorus, and a bridge' : ($seconds >= 60 ? "about {$seconds} seconds" : 'about 30 seconds');

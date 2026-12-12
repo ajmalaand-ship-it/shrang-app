@@ -10,6 +10,7 @@ use Illuminate\Http\Client\Response;
 
 final class Harakat
 {
+    public const BUDGET_NS = 120_000_000_000;
     public const OPENAI_MODEL = 'gpt-6.2-astra';
     public const GEMINI_MODEL = 'gemini-3.1-pro-preview';
     public const CLAUDE_MODEL = 'claude-fable-5-2';
@@ -39,7 +40,7 @@ final class Harakat
         }
 
         $chunks = [];
-        $deadline = hrtime(true) + 120_000_000_000;
+        $deadline = hrtime(true) + self::BUDGET_NS;
         $providers = $providers === null ? HarakatProviders::order([]) : array_unique($providers);
         while ($lines) {
             $length = count($lines) === 7 ? 2 : 3;
@@ -111,6 +112,33 @@ final class Harakat
         return $text;
     }
 
+    public function fillDari(string $text, array $providers, array $context, int $deadline, array &$attempts): string
+    {
+        $missing = KabuliDari::missingWords($text);
+        $instructions = KabuliDari::RULES."\nReturn marked_lyrics with exactly one word per line in the same order. "
+            .'For مې and نمې verb prefixes mark the stem, never the long vowel. Keep every letter and joiner unchanged. Add a short vowel or a valid sukun to every word.';
+        foreach (array_unique($providers) as $role => $provider) {
+            if (! $missing) {
+                break;
+            }
+            if (rescue(fn () => Cache::get('harakat:cooldown:'.$provider), false, false)) {
+                continue;
+            }
+            $result = $this->attempt($provider, $role, implode("\n", $missing), $context, $deadline,
+                $attempts, $instructions, false, true, 'fa_af', 1, topUp: true);
+            if ($result === null) {
+                continue;
+            }
+            // Strict validation preserves letters and separators, including repeated words.
+            $readings = array_combine($missing, explode("\n", $result));
+            $text = preg_replace_callback(WordDictionary::WORD, static fn ($m) => $readings[$m[0]] ?? $m[0], $text);
+            $text = KabuliDari::verbPrefixes($text);
+            $missing = KabuliDari::missingWords($text);
+        }
+
+        return $text;
+    }
+
     private function markChunk(string $chunk, array $context, int $deadline, array $dictionary, bool $preview, string $instructions, bool $dari, string $language, array $providers, int $chunkNumber): array
     {
         $attempts = [];
@@ -150,7 +178,7 @@ final class Harakat
         });
     }
 
-    private function attempt(string $provider, string $role, string $input, array $context, int $deadline, array &$attempts, string $instructions, bool $preview, bool $dari, string $language, int $chunk): ?string
+    private function attempt(string $provider, string $role, string $input, array $context, int $deadline, array &$attempts, string $instructions, bool $preview, bool $dari, string $language, int $chunk, bool $topUp = false): ?string
     {
         $timeout = min($provider === 'openai' ? 10 : 45, (int) floor(($deadline - hrtime(true)) / 1_000_000_000));
         $key = HarakatProviders::key($provider);
@@ -211,6 +239,9 @@ final class Harakat
                     $code = 'invalid_marking';
                 } else {
                     $repaired = $text !== $candidate;
+                    if ($topUp && KabuliDari::missingWords(KabuliDari::verbPrefixes($text))) {
+                        $code = 'incomplete_marking';
+                    }
                 }
             } else {
                 $code = $this->failureCode($response);
@@ -224,7 +255,7 @@ final class Harakat
         if ($role === 'main' && $code === 'provider_quota_exhausted') {
             rescue(fn () => Cache::put('harakat:cooldown:'.$provider, true, now()->addMinutes(15)), report: false);
         }
-        $attempts[] = $entry = ['provider' => $provider, 'role' => $role, 'chunk' => $chunk, 'top_up' => false, 'sent' => true,
+        $attempts[] = $entry = ['provider' => $provider, 'role' => $role, 'chunk' => $chunk, 'top_up' => $topUp, 'sent' => true,
             'code' => $code, 'repaired' => $repaired, 'latency_ms' => $elapsed];
         app(HarakatCallLog::class)->record($language, $entry);
         if ($context !== []) {

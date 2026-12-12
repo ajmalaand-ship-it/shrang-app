@@ -325,7 +325,7 @@ class ClipSongPolicyTest extends TestCase
         self::assertSame('en', $params['language']);
     }
 
-    public function test_non_pashto_prompts_match_the_old_snapshot_except_for_three_minute_timing(): void
+    public function test_non_pashto_prompts_match_the_old_snapshot_except_for_three_minute_timing_and_tehran_accent(): void
     {
         app(AdminSettingsService::class)->saveShortIntroLengths([30 => false, 60 => false], User::factory()->create()->id);
         $expected = json_decode(file_get_contents(base_path('tests/Fixtures/clip-non-pashto-prompt-hashes.json')), true);
@@ -338,6 +338,11 @@ class ClipSongPolicyTest extends TestCase
             $seconds = LyriaModeResolver::song($mode, $language)['duration_seconds'];
             $prompt = str_replace($timing."\nLyrics:\n", "Lyrics:\n", $prompt, $timingLines);
             self::assertSame($seconds === 180 ? 1 : 0, $timingLines, $case);
+            if ($language === 'fa_ir') {
+                $prompt = str_replace('Iranian Farsi with a standard Tehran accent',
+                    'Iranian Farsi Persian, with Iranian pronunciation and musical feeling', $prompt, $changes);
+                self::assertSame(1, $changes, $case);
+            }
             self::assertSame($hash, hash('sha256', $prompt), $case);
         }
     }

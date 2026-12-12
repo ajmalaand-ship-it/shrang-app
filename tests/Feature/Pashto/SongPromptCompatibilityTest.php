@@ -23,6 +23,13 @@ class SongPromptCompatibilityTest extends TestCase
             $actual['bed:'.$language] = $service->buildBedPrompt(['lyrics' => 'Synthetic description', 'language' => $language, 'mood' => 'calm', 'purpose' => 'narration']);
         }
         $path = base_path('tests/Fixtures/pashto-prompt-protected.json');
-        self::assertSame(json_decode(file_get_contents($path), true), $actual);
+        $expected = json_decode(file_get_contents($path), true);
+        // Only the Iranian vocal direction changed. Keep the shared baseline intact.
+        $expected['song:fa_ir'] = str_replace(
+            'Iranian Farsi Persian, with Iranian pronunciation and musical feeling',
+            'Iranian Farsi with a standard Tehran accent',
+            $expected['song:fa_ir']
+        );
+        self::assertSame($expected, $actual);
     }
 }

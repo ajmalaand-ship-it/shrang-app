@@ -93,12 +93,16 @@ final class DariPronunciationTest extends TestCase
             'https://api.openai.com/v1/responses' => function (Request $request) {
                 self::assertStringContainsString('Kabuli Dari', $request['instructions']);
 
+                if ($request['input'] === "و\nشېر") {
+                    return $this->openAi("وَ\nشېرْ");
+                }
+
                 return $this->openAi('باغِ نو و شُیر');
             },
             'https://generativelanguage.googleapis.com/v1beta/models/lyria-*' => function (Request $request) {
                 $prompt = data_get($request->data(), 'contents.0.parts.0.text');
                 self::assertStringContainsString("Afghan Kabuli Dari, NOT Iranian Persian", $prompt);
-                self::assertStringContainsString('باغِ نَوْ و شېر', $prompt);
+                self::assertStringContainsString('باغِ نَوْ وَ شېرْ', $prompt);
 
                 return Http::response(['candidates' => []]);
             },
@@ -115,7 +119,7 @@ final class DariPronunciationTest extends TestCase
         self::assertSame('marked', $report['status']);
         self::assertFalse($report['fallback']);
         self::assertSame(2, $report['dictionary_hits']);
-        Http::assertSentCount(2);
+        Http::assertSentCount(3);
     }
 
     public function test_changed_letters_are_rejected_and_unmarked_lyrics_are_preserved(): void
@@ -159,17 +163,45 @@ final class DariPronunciationTest extends TestCase
                     self::assertStringContainsString($rule, $request['instructions']);
                 }
 
+                if ($request['input'] === "در\nبر\nکۆه\nو\nراه") {
+                    return $this->openAi("دَر\nبَر\nکۆهْ\nوَ\nراهْ");
+                }
+
                 return $this->openAi('خندِه در خانِه، بچه بر کوه و راه');
             },
         ]);
         $source = 'خنده در خانه، بچه بر کوه و راه';
         $prepared = app(SingingPipeline::class)->prepare($source, 60, '', null, [], language: 'fa_af');
         self::assertSame('خندَه در خانَه، بچَه بر کوه و راه', $prepared['after_harakat']);
-        self::assertSame('خَندَه در خانَه، بَچَه بر کۆه و راه', $prepared['lyrics']);
+        self::assertSame('خَندَه دَر خانَه، بَچَه بَر کۆهْ وَ راهْ', $prepared['lyrics']);
         self::assertStringContainsString("Fatha (zabar) before final silent ه = 'a'", $prepared['prompt']);
         self::assertStringContainsString("Ezafe = '-i'", $prepared['prompt']);
         self::assertSame($source, $prepared['original']);
-        Http::assertSentCount(1);
+        Http::assertSentCount(2);
+    }
+
+    public function test_dari_fills_unique_missing_words_and_sends_only_the_remainder_to_backup(): void
+    {
+        $source = 'باغ لب باغ را با ما تا این آن او از';
+        Http::fake([
+            'https://api.openai.com/*' => fn (Request $request) => $this->openAi(
+                $request['input'] === "باغ\nلب" ? "باغْ\nلب" : $source.'ْ'
+            ),
+            'https://generativelanguage.googleapis.com/*' => Http::response([
+                'candidates' => [['content' => ['parts' => [['text' => json_encode(['marked_lyrics' => 'لَب'])]]]]],
+            ]),
+        ]);
+        $prepared = app(SingingPipeline::class)->prepare($source, 60, '', null, [], language: 'fa_af');
+        self::assertSame('باغْ لَب باغْ را با ما تا این آن او ازْ', $prepared['lyrics']);
+        self::assertTrue($prepared['marking']['fallback_provider']);
+        self::assertSame(0, $prepared['marking']['missing_count']);
+        Http::assertSentCount(3);
+    }
+
+    public function test_dari_prefixes_preserve_the_stem_marks_and_non_verbs(): void
+    {
+        self::assertSame('مې‌گُویی نَمې‌شَوَد مېرَوَم مې رَفْت میوه میهن میان میدان میز',
+            \App\Services\Pashto\KabuliDari::verbPrefixes('مِی‌گُویی نَمِی‌شَوَد میرَوَم می رَفْت میوه میهن میان میدان میز'));
     }
 
     public function test_final_heh_is_marked_even_when_the_model_response_is_invalid(): void
