@@ -538,8 +538,22 @@ img { max-width: 100%; display: block; }
 .discover-card__cover-icon svg{width:120px;height:120px;display:block;}
 .discover-card__cover-overlay{position:absolute;inset:0;background:linear-gradient(transparent 40%,rgba(0,0,0,0.8));display:flex;flex-direction:column;justify-content:space-between;padding:0.75rem;}
 .discover-card__badges{display:flex;gap:0.4rem;flex-wrap:wrap;}
-.discover-card__play-btn{width:48px;height:48px;border-radius:50%;background:var(--sh-orange);border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;align-self:center;margin:auto;transition:transform var(--sh-transition);}
-.discover-card__play-btn:hover{transform:scale(1.1);}
+.sh-card-play {
+    display: inline-grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: var(--sh-orange);
+    color: #fff;
+    box-shadow: 0 2px 8px #0004;
+    cursor: pointer;
+}
+.sh-card-play:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.sh-card-play[aria-pressed="true"] .sh-card-play__play,
+.sh-card-play[aria-pressed="false"] .sh-card-play__pause { display: none; }
 .discover-card__play-icon{color:#fff;font-size:1.25rem;margin-left:3px;}
 .discover-card__body{padding:1rem;}
 .discover-card__title{font-size:0.9375rem;font-weight:600;margin-bottom:0.4rem;}
@@ -682,8 +696,7 @@ img { max-width: 100%; display: block; }
 .home-featured__likes { margin-left:auto; font-size:0.75rem; color:var(--sh-text-muted); }
 .home-featured__title { display:block; color:inherit; text-decoration:none; }
 .home-featured__title:hover { text-decoration:underline; }
-.home-featured__play { position:absolute; inset-inline-start:.625rem; inset-block-end:.75rem; display:inline-flex; align-items:center; gap:.45rem; min-height:44px; padding:.35rem .75rem; border:1px solid #fff8; border-radius:999px; background:#141414e8; color:#fff; cursor:pointer; font:inherit; }
-.public-body--homepage .home-featured__play:focus-visible { outline-offset:-3px; }
+.home-featured__play { position:absolute; inset-inline-start:.625rem; inset-block-end:.75rem; }
 .home-featured__progress { position:absolute; inset-inline:0; inset-block-end:0; width:100%; height:3px; appearance:none; border:0; background:#181818b3; accent-color:var(--sh-orange); }
 .home-featured__progress::-webkit-progress-bar { background:#181818b3; }
 .home-featured__progress::-webkit-progress-value { background:var(--sh-orange); }
@@ -2986,24 +2999,8 @@ html[dir="rtl"] .player-info-head {
 
 .discover-card__play-btn {
     position: absolute;
-    right: 0.85rem;
-    bottom: 0.85rem;
-    z-index: 3;
-    width: 3rem;
-    height: 3rem;
-    border-radius: 999px;
-    background: var(--sh-orange);
-    color: #fff;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    box-shadow: 0 12px 26px rgba(232,115,42,0.35);
-    pointer-events: none;
-}
-
-html[dir="rtl"] .discover-card__play-btn {
-    right: auto;
-    left: 0.85rem;
+    inset-inline-end: .85rem;
+    bottom: .85rem;
 }
 
 .discover-card__body {
@@ -3205,17 +3202,6 @@ html[dir="rtl"] .discover-card__play-btn {
         line-height: 1.75;
     }
 
-    .discover-card__play-btn {
-        width: 3.35rem;
-        height: 3.35rem;
-        right: 1rem;
-        bottom: 1rem;
-    }
-
-    html[dir="rtl"] .discover-card__play-btn {
-        right: auto;
-        left: 1rem;
-    }
 }
 
 /* Discover: remove waveform, cover-first reel cards, inline like chip */
@@ -3313,17 +3299,6 @@ html[dir="rtl"] .discover-card__media-badge {
         aspect-ratio: 4 / 3;
     }
 
-    .discover-card__play-btn {
-        width: 3rem;
-        height: 3rem;
-        right: 0.85rem;
-        bottom: 0.85rem;
-    }
-
-    html[dir="rtl"] .discover-card__play-btn {
-        right: auto;
-        left: 0.85rem;
-    }
 
     .discover-card__meta-tags {
         justify-content: flex-start;

@@ -2,11 +2,17 @@
 
 **Purpose:** The current factual record of Shrang development and operation.
 
-**Last updated:** 2026-12-12 UTC (song sitemap and canonical links).
+**Last updated:** 2026-12-12 UTC (card playback controls).
 
 **Verified baseline before Step 13:** `0283a51d679d7e265688ddc0e80cd33295e08ee6`. The Step 13 completion commit contains the changes reviewed below.
 
 **Verified baseline before the Urdu save point:** `ea4e67525ea88a231610eeb3216fc471d667f08d` (complete Pashto save point).
+
+## 2026-12-12 UTC — Card playback controls
+
+Home and Discover across all interfaces share the card-play Blade component, global sh-card-play style and homepage.js playback controller. The 48px orange control shows a white play or pause icon and uses translated accessible labels. It replaces the homepage text pill and the decorative Discover icon. The rest of each Discover card still opens its player. Discover retains silent previews and a tap starts audible playback. A second card pauses the first. The previous inline preview script moved into the shared controller, and duplicate position and button rules were consolidated.
+
+Gate 7 and Gate 9 verification used the private detached worktree /home/shrang/worktrees/play-circle from cec67d6, protected through publication and retired afterwards. All 1,326 tests passed. The English, Hindi and Pashto home and Discover pages passed 12 browser checks at 390 and 1440 pixels using local synthetic media. Screenshots, results and the core smoke PASS list are in /home/shrang/worktree-evidence/play-circle-cec67d6.
 
 ## 2026-12-12 UTC — Song sitemap and canonical links
 

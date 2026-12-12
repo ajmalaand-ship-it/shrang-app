@@ -89,7 +89,7 @@
                 $type  = $audio?->type === 'bed_audio' ? __('ui.product.background_music') : __('ui.media_display.song');
             @endphp
             <div class="discover-card {{ !$cover ? 'discover-card--no-cover' : '' }} {{ $reel ? 'discover-card--has-reel' : '' }}"
-                 data-slug="{{ $clip->slug }}"
+                 data-showcase-card data-slug="{{ $clip->slug }}"
                  data-song-language="{{ $clip->language }}"
                  data-url="{{ \App\Services\InterfaceLinks::route('player.show', $clip->slug) }}"
                  role="link"
@@ -102,7 +102,7 @@
                     @endif
 
                     @if($reel)
-                        <video class="discover-card__cover-reel" src="{{ $reel->delivery_url }}" muted loop playsinline preload="metadata" @if($cover) poster="{{ $cover->delivery_url }}" @endif></video>
+                        <video data-showcase-media class="discover-card__cover-reel" src="{{ $reel->delivery_url }}" muted loop playsinline preload="metadata" @if($cover) poster="{{ $cover->delivery_url }}" @endif></video>
                         <span class="discover-card__media-badge">{{ __('ui.player.badge_reel') }}</span>
                     @elseif(!$cover)
                         <div class="discover-card__cover-placeholder">
@@ -111,9 +111,12 @@
                     @endif
 
                     <div class="discover-card__cover-overlay"></div>
-                    <span class="discover-card__play-btn" aria-hidden="true">
-                        <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
-                    </span>
+                    @if(!$reel && $audio)
+                        <audio data-showcase-media data-src="{{ $audio->delivery_url }}" preload="none" hidden></audio>
+                    @endif
+                    @if($reel || $audio)
+                        <x-card-play class="discover-card__play-btn" />
+                    @endif
                 </div>
 
                 {{-- Info --}}
@@ -203,52 +206,6 @@ document.querySelectorAll('.discover-like-btn').forEach(btn => {
         toggle.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
     });
 })();
-
-// ── Reel preview on Discover cards: hover desktop, in-view mobile ──
-(function() {
-    var reels = document.querySelectorAll('.discover-card__cover-reel');
-    if (!reels.length) return;
-
-    reels.forEach(function(video) {
-        var card = video.closest('.discover-card');
-        if (!card) return;
-
-        card.addEventListener('mouseenter', function() {
-            card.classList.add('is-reel-visible');
-            var p = video.play();
-            if (p && p.catch) p.catch(function(){});
-        });
-
-        card.addEventListener('mouseleave', function() {
-            card.classList.remove('is-reel-visible');
-            video.pause();
-            video.currentTime = 0;
-        });
-    });
-
-    if ('IntersectionObserver' in window) {
-        var observer = new IntersectionObserver(function(entries) {
-            entries.forEach(function(entry) {
-                var video = entry.target;
-                var card = video.closest('.discover-card');
-                if (!card) return;
-
-                if (entry.isIntersecting && window.matchMedia('(max-width: 760px)').matches) {
-                    card.classList.add('is-reel-visible');
-                    var p = video.play();
-                    if (p && p.catch) p.catch(function(){});
-                } else if (!entry.isIntersecting) {
-                    card.classList.remove('is-reel-visible');
-                    video.pause();
-                    video.currentTime = 0;
-                }
-            });
-        }, { threshold: 0.65 });
-
-        reels.forEach(function(video) {
-            observer.observe(video);
-        });
-    }
-})();
 </script>
+<script src="{{ asset('js/homepage.js') }}?v={{ filemtime(public_path('js/homepage.js')) }}" defer></script>
 @endsection

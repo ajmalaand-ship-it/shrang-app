@@ -253,6 +253,30 @@ final class HomepageShowcaseTest extends TestCase
             ->assertSee('data-showcase-play', false)->assertDontSee($english->slug)->assertDontSee($pashto->slug);
     }
 
+    public function test_home_and_discover_share_translated_icon_only_card_controls(): void
+    {
+        $owner = User::factory()->create(['role' => 'admin', 'is_active' => true]);
+        foreach (['en', 'hi', 'ps'] as $language) {
+            if ($language !== 'en') {
+                app(LanguageService::class)->setInterfaceEnabled($language, true);
+            }
+            $clip = $this->clip($owner, 'Card '.$language, $language);
+            ClipFeature::create(['clip_id' => $clip->id, 'featured_by' => $owner->id, 'featured_at' => now()]);
+            $clip->update(['lyrics_public' => true]);
+            $clip->generationJobs()->create(['user_id' => $owner->id,
+                'job_class' => \App\Jobs\GenerateSongJob::class, 'status' => 'done']);
+            $prefix = $language === 'en' ? '' : '/'.$language;
+            foreach ([$prefix ?: '/', $prefix.'/discover'] as $url) {
+                $this->get($url)->assertOk()
+                    ->assertSee('class="sh-card-play ', false)
+                    ->assertSee('aria-label="'.__('ui.common.play', [], $language).'" aria-pressed="false"', false)
+                    ->assertSee('data-pause="'.__('ui.common.pause', [], $language).'"', false)
+                    ->assertSee('sh-card-play__pause', false)
+                    ->assertDontSee('data-showcase-label', false);
+            }
+        }
+    }
+
     public function test_homepage_uses_the_language_url_without_a_browser_suggestion(): void
     {
         app(LanguageService::class)->setInterfaceEnabled('ps', true);

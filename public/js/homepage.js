@@ -21,17 +21,13 @@ heroReel?.addEventListener('play', () => pauseShowcase());
 showcaseMedia.forEach((media) => {
     const card = media.closest('[data-showcase-card]');
     const button = card.querySelector('[data-showcase-play]');
-    const icon = button.querySelector('[data-showcase-icon]');
-    const label = button.querySelector('[data-showcase-label]');
     const progress = card.querySelector('[data-showcase-progress]');
 
     const updateButton = () => {
-        const playing = !media.paused && !media.ended;
+        const playing = !media.muted && !media.paused && !media.ended;
         const action = playing ? button.dataset.pause : button.dataset.play;
         button.setAttribute('aria-pressed', String(playing));
         button.setAttribute('aria-label', action);
-        label.textContent = action;
-        icon.textContent = playing ? 'Ⅱ' : '▶';
     };
 
     const updateProgress = () => {
@@ -41,21 +37,64 @@ showcaseMedia.forEach((media) => {
     };
 
     button.addEventListener('click', () => {
-        if (!media.paused && !media.ended) {
+        if (!media.muted && !media.paused && !media.ended) {
             media.pause();
             return;
         }
 
         pauseShowcase(media);
         heroReel?.pause();
+        // A muted Discover preview becomes user-controlled on the first tap.
+        if (media.muted) {
+            media.muted = false;
+            media.loop = false;
+            media.currentTime = 0;
+            card.classList.add('is-reel-visible');
+        }
         if (!media.hasAttribute('src')) media.src = media.dataset.src;
         media.play().catch(updateButton);
+        updateButton();
     });
 
     for (const event of ['play', 'pause', 'ended', 'error']) {
         media.addEventListener(event, updateButton);
     }
+    if (!progress) return;
     for (const event of ['loadedmetadata', 'durationchange', 'timeupdate', 'ended', 'emptied']) {
         media.addEventListener(event, updateProgress);
     }
 });
+
+// Discover previews stay silent and never interrupt a listener's selection.
+const previewReel = (video, visible) => {
+    if (!video.muted) return;
+    const card = video.closest('[data-showcase-card]');
+    if (visible) {
+        if (showcaseMedia.some(item => !item.muted && !item.paused)) return;
+        pauseShowcase(video);
+        card.classList.add('is-reel-visible');
+        video.play().catch(() => {});
+    } else {
+        card.classList.remove('is-reel-visible');
+        video.pause();
+        video.currentTime = 0;
+    }
+};
+
+const reels = document.querySelectorAll('.discover-card__cover-reel');
+reels.forEach(video => {
+    const card = video.closest('[data-showcase-card]');
+    card.addEventListener('mouseenter', () => previewReel(video, true));
+    card.addEventListener('mouseleave', () => previewReel(video, false));
+});
+
+if (reels.length && 'IntersectionObserver' in window) {
+    const observer = new IntersectionObserver(entries => {
+        entries.forEach(entry => {
+            if (!entry.isIntersecting || window.matchMedia('(max-width: 760px)').matches) {
+                previewReel(entry.target, entry.isIntersecting);
+            }
+        });
+    }, {threshold: 0.65});
+    reels.forEach(video => observer.observe(video));
+}

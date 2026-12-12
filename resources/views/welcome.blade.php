@@ -103,12 +103,7 @@
                                 @endif
                                 <audio data-showcase-media data-src="{{ $audio?->delivery_url }}" preload="none" hidden></audio>
                             @endif
-                            <button type="button" class="home-featured__play" data-showcase-play
-                                    data-play="{{ __('ui.common.play') }}" data-pause="{{ __('ui.common.pause') }}"
-                                    aria-label="{{ __('ui.common.play') }}" aria-pressed="false">
-                                <span data-showcase-icon aria-hidden="true">▶</span>
-                                <span data-showcase-label>{{ __('ui.common.play') }}</span>
-                            </button>
+                            <x-card-play class="home-featured__play" />
                             <progress class="home-featured__progress" data-showcase-progress value="0" max="1"
                                       aria-label="{{ __('showcase_public.progress') }}"></progress>
                         </div>
