@@ -80,6 +80,10 @@ final class CreditGifts
 
     private function grant(CreditGift $gift, PaymentOrder $order, User $recipient): void
     {
+        if (CheckoutLocation::restrictedReceiver($recipient)) {
+            return;
+        }
+
         $recipient->increment('credit_balance', $order->purchased_credits);
         CreditTransaction::create([
             'user_id' => $recipient->id,
@@ -114,6 +118,9 @@ final class CreditGifts
             }
 
             try {
+                if (CheckoutLocation::restrictedReceiver($this->matchingAccount($gift->recipient_email))) {
+                    return;
+                }
                 Mail::to($gift->recipient_email)->locale($gift->locale)->send(new CreditGiftMail($gift));
             } catch (\Throwable) {
                 throw new \RuntimeException('Credit gift email delivery failed.');

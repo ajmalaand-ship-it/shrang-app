@@ -1,3 +1,4 @@
+@unless(app(\App\Services\CheckoutLocation::class)->blocked(request()))
 @auth
     @include('partials.buy-credit-package')
 @else
@@ -7,3 +8,4 @@
     </form>
 @endauth
 @include('partials.gift-price-link')
+@endunless

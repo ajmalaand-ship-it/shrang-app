@@ -2,5 +2,10 @@
 
 return [
     'payment_methods' => 'Paga de forma segura con tarjeta, Apple Pay o Google Pay. Los precios están en dólares estadounidenses.',
-    'afghanistan' => 'Es posible que los pagos con tarjeta no funcionen en Afganistán. Hay créditos gratis y pronto un amigo o familiar en el extranjero podrá comprarte créditos.',
+    'afghanistan' => 'Aquí no se aceptan tarjetas de bancos de Irán o Afganistán. Tus familiares o amigos en el extranjero pueden comprarte créditos de Shrang como regalo.',
+    'restricted' => 'La compra de créditos no está disponible en tu país. Puedes seguir creando canciones con tus créditos gratis.',
+    'ask' => 'Pedir que me regalen créditos',
+    'request' => 'Estoy creando canciones en Shrang. ¿Podrías regalarme algunos créditos de Shrang?',
+    'unavailable' => 'No se puede enviar este regalo.',
+    'email' => 'Correo electrónico',
 ];

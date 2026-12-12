@@ -36,6 +36,100 @@ class PricingTest extends TestCase
 {
     use BuildsIsolatedMediaSchema;
 
+    public function test_shared_pack_survives_sign_in_and_does_not_start_a_purchase(): void
+    {
+        $pack = CreditPackage::create(['name' => 'Starter', 'price_cents' => 299, 'currency' => 'USD', 'credits' => 50, 'is_active' => true]);
+        $buyer = $this->owner();
+        $email = 'recipient@example.test';
+        $url = route('gifts.create', ['package' => $pack, 'to' => encrypt('gift:'.$pack->id.':'.$email, false)]);
+        $this->get($url)->assertRedirect();
+        $this->assertSame($url, \App\Http\Controllers\Payments\PricingCheckoutController::afterAuth(request(), route('create')));
+        $this->get($url)->assertRedirect();
+        $this->post(route('login.store'), ['email' => $buyer->email, 'password' => 'password'])->assertRedirect($url);
+        $this->get($url)->assertOk()->assertSee('value="'.$email.'"', false);
+        $this->assertDatabaseCount('payment_orders', 0);
+    }
+
+    public function test_country_checkout_and_gift_request_in_four_languages(): void
+    {
+        $this->app->instance(\App\Services\GeoLiteCountry::class, $this->fakeCheckoutCountry());
+        $pack = CreditPackage::create(['name' => 'Starter', 'price_cents' => 299, 'currency' => 'USD', 'credits' => 50, 'is_active' => true]);
+        $recipient = $this->owner();
+        $buyer = $this->owner();
+        foreach (['en', 'ps', 'fa', 'fa-ir'] as $locale) {
+            if ($locale !== 'en') {
+                app(\App\Services\LanguageService::class)->setInterfaceEnabled($locale, true);
+            }
+            $recipient->update(['preferred_language' => $locale]);
+            $buyer->update(['preferred_language' => $locale]);
+            $this->actingAs($recipient);
+            foreach ([\App\Services\InterfaceLinks::route('pricing', locale: $locale), route('credits')] as $page) {
+                $this->withServerVariables(['REMOTE_ADDR' => '8.8.8.8'])->get($page)->assertOk()
+                    ->assertSee(route('credits.buy'))->assertDontSee('data-copy-gift')->assertDontSee('checkout-restricted-note');
+                $af = $this->withServerVariables(['REMOTE_ADDR' => '202.86.16.1'])->get($page)->assertOk()
+                    ->assertSee(__('checkout.afghanistan', [], $locale))->assertSee(__('checkout.ask', [], $locale))
+                    ->assertSee(route('credits.buy'))->assertSee('https://wa.me/')->assertSee('mailto:?body=');
+                $this->assertSame(1, substr_count($af->getContent(), 'checkout-afghanistan-note'));
+                $this->assertSame(1, preg_match('/data-copy-gift="([^"]+)"/', $af->getContent(), $match));
+                $url = html_entity_decode($match[1]);
+                $this->assertStringStartsWith(route('gifts.create', $pack).'?', $url);
+                $this->assertStringNotContainsString($recipient->email, urldecode($url));
+                $this->withServerVariables(['REMOTE_ADDR' => '192.0.2.1'])->get($page)->assertOk()
+                    ->assertSee(__('checkout.restricted', [], $locale))->assertDontSee(route('credits.buy'))
+                    ->assertDontSee(route('gifts.create', $pack))->assertDontSee('data-copy-gift');
+            }
+            $selection = ['pricing.package' => ['id' => $pack->id, 'locale' => $locale]];
+            $this->withSession($selection)->withServerVariables(['REMOTE_ADDR' => '202.86.16.1'])
+                ->get(route('pricing.resume'))->assertOk()->assertSee(__('checkout.ask', [], $locale))
+                ->assertSee(route('credits.buy'))->assertDontSee('requestSubmit');
+            $this->withSession($selection)->withServerVariables(['REMOTE_ADDR' => '192.0.2.1'])
+                ->get(route('pricing.resume'))->assertOk()->assertSee(__('checkout.restricted', [], $locale))
+                ->assertDontSee(route('credits.buy'))->assertDontSee('data-copy-gift');
+            $this->actingAs($buyer)->withServerVariables(['REMOTE_ADDR' => '8.8.8.8'])->get($url)
+                ->assertOk()->assertSee(__('gifts.title', [], $locale))->assertSee('value="'.$recipient->email.'"', false);
+        }
+    }
+
+    public function test_restricted_checkout_never_reaches_payment_transport(): void
+    {
+        $geo = $this->fakeCheckoutCountry();
+        $this->app->instance(\App\Services\GeoLiteCountry::class, $geo);
+        $pack = CreditPackage::create(['name' => 'Starter', 'price_cents' => 299, 'currency' => 'USD', 'credits' => 50, 'is_active' => true]);
+        $this->app->instance(\App\Services\PaymentService::class, new class extends \App\Services\PaymentService
+        {
+            protected function createCheckoutSessionAtProvider(array $parameters): object
+            {
+                TestCase::fail('Unexpected hosted payment');
+            }
+
+            protected function createPaymentIntentAtProvider(array $parameters): object
+            {
+                TestCase::fail('Unexpected payment intent');
+            }
+        });
+        $this->actingAs($this->owner());
+        foreach ([1, 2, 3, 4, 5] as $number) {
+            $this->withServerVariables(['REMOTE_ADDR' => '192.0.2.'.$number]);
+            $this->post(route('credits.buy'), ['package_id' => $pack->id])->assertRedirect(route('credits'));
+            $this->postJson(route('credits.checkout'), ['package_id' => $pack->id])->assertForbidden();
+            $this->get(route('gifts.create', $pack))->assertRedirect(route('credits'));
+            $this->post(route('gifts.store', $pack), ['recipient_email' => 'friend@example.test', 'locale' => 'en'])
+                ->assertRedirect(route('credits'));
+        }
+        $this->assertDatabaseCount('payment_orders', 0);
+        $this->assertDatabaseCount('credit_gifts', 0);
+        foreach (['43', '40', '14', '09', '30', null] as $region) {
+            $geo->region = $region;
+            $request = \Illuminate\Http\Request::create('/', server: ['REMOTE_ADDR' => '192.0.2.5']);
+            $blocked = ! in_array($region, ['30', null], true);
+            $this->assertSame($blocked, app(\App\Services\CheckoutLocation::class)->blocked($request));
+            $flags = app(\App\Services\UserRegions::class)->signup($request, $this->owner());
+            $this->assertSame($blocked, $flags['signup_restricted_region']);
+            $this->assertSame($blocked, $flags['last_restricted_region']);
+        }
+    }
+
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -216,18 +310,34 @@ class PricingTest extends TestCase
 
         $admin = User::factory()->create(['role' => 'admin', 'is_active' => true]);
         $this->actingAs($admin)->get(route('admin.payments.show', $order))->assertOk()
-            ->assertSeeInOrder(['Checkout country', 'AF', 'Checkout device', 'Mobile']);
+            ->assertSeeInOrder(['Checkout country', 'AF', 'Checkout device', 'Mobile'])->assertDontSee('VPN?');
+        $buyer->forceFill(['signup_country' => 'US'])->save();
+        $this->get(route('admin.payments.index'))->assertOk()->assertSee('VPN?');
+        $this->get(route('admin.payments.show', $order))->assertOk()->assertSee('VPN?');
+        $this->get(route('admin.payments.show', $direct))->assertOk()->assertDontSee('VPN?');
     }
 
     private function fakeCheckoutCountry(): \App\Services\GeoLiteCountry
     {
         return new class extends \App\Services\GeoLiteCountry
         {
+            public ?string $region = '43';
+
+            public function subdivision(\Illuminate\Http\Request $request): ?string
+            {
+                return $this->region;
+            }
+
             public function lookup(?string $ip): ?string
             {
                 return match ($ip) {
                     '202.86.16.1' => 'AF',
                     '8.8.8.8' => 'US',
+                    '192.0.2.1' => 'IR',
+                    '192.0.2.2' => 'CU',
+                    '192.0.2.3' => 'KP',
+                    '192.0.2.4' => 'SY',
+                    '192.0.2.5' => 'UA',
                     default => null,
                 };
             }

@@ -23,7 +23,7 @@
                 <tr><td style="color:var(--sh-text-muted);">Status</td><td>@include('pages.admin.payments.status', ['detail' => true])</td></tr>
                 <tr><td style="color:var(--sh-text-muted);">Paid At</td><td>{{ $payment->paid_at ? $payment->paid_at->format('d M Y H:i') : '—' }}</td></tr>
                 @php($checkoutContext = $payment->stripe_response[\App\Models\PaymentOrder::CHECKOUT_CONTEXT_KEY] ?? [])
-                <tr><td style="color:var(--sh-text-muted);">{{ __('admin_payments.checkout_country') }}</td><td>{{ $checkoutContext['country'] ?? '—' }}</td></tr>
+                <tr><td style="color:var(--sh-text-muted);">{{ __('admin_payments.checkout_country') }}</td><td>@include('pages.admin.payments.country')</td></tr>
                 <tr><td style="color:var(--sh-text-muted);">{{ __('admin_payments.checkout_device') }}</td><td>{{ isset($checkoutContext['device']) ? __('admin_payments.'.$checkoutContext['device']) : '—' }}</td></tr>
                 <tr><td style="color:var(--sh-text-muted);">Stripe ID</td><td style="font-size:0.8rem;">{{ $payment->stripe_payment_intent_id }}</td></tr>
                 @if($payment->refund_status)

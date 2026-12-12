@@ -24,6 +24,7 @@
                 <tr>
                     <th>Date</th>
                     <th>User</th>
+                    <th>{{ __('admin_payments.checkout_country') }}</th>
                     <th>Package</th>
                     <th>Amount</th>
                     <th>Status</th>
@@ -41,6 +42,7 @@
                         </a>
                         <div style="font-size:0.75rem;color:var(--sh-text-muted);">{{ $payment->user->email }}</div>
                     </td>
+                    <td>@include('pages.admin.payments.country')</td>
                     <td>{{ $payment->package_name_snapshot ?? $payment->creditPackage->name ?? '—' }}</td>
                     <td>${{ number_format($payment->amount_cents / 100, 2) }} {{ $payment->currency }}</td>
                     <td>
@@ -53,7 +55,7 @@
                     <td><a href="{{ route('admin.payments.show', $payment) }}" class="sh-btn sh-btn--sm sh-btn--ghost">View</a></td>
                 </tr>
                 @empty
-                <tr><td colspan="6" style="text-align:center;color:var(--sh-text-muted);padding:2rem;">No payments yet.</td></tr>
+                <tr><td colspan="8" style="text-align:center;color:var(--sh-text-muted);padding:2rem;">No payments yet.</td></tr>
                 @endforelse
             </tbody>
         </table>

@@ -14,7 +14,7 @@
                         <label class="sh-label" for="{{ $field }}">{{ __('gifts.'.$field) }}</label>
                         <input class="sh-input" id="{{ $field }}" name="{{ $field }}" type="{{ $type }}" dir="auto"
                             maxlength="{{ $type === 'email' ? 200 : 100 }}" @required($type === 'email')
-                            value="{{ old($field, $field === 'sender_name' ? auth()->user()->name : '') }}">
+                            value="{{ old($field, $field === 'sender_name' ? auth()->user()->name : $receiver) }}">
                         @error($field)<p class="sh-field-error">{{ $message }}</p>@enderror
                     </div>
                 @endforeach

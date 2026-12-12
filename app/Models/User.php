@@ -37,6 +37,7 @@ class User extends Authenticatable implements MustVerifyEmailContract, \Illumina
         'first_campaign',
         'google_signup_pending',
         'signup_country', 'last_country', 'country_checked_on',
+        'signup_restricted_region', 'last_restricted_region',
         'interface_language', 'main_song_language', 'browser_language',
     ];
 

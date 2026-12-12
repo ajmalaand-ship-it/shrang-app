@@ -5,6 +5,7 @@ return [
     'all' => 'All',
     'paid' => 'Paid',
     'pending' => 'Pending',
+    'vpn' => 'VPN?',
     'checkout_country' => 'Checkout country',
     'checkout_device' => 'Checkout device',
     'mobile' => 'Mobile',

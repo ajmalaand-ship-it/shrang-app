@@ -2,11 +2,19 @@
 
 **Purpose:** The current factual record of Shrang development and operation.
 
-**Last updated:** 2026-12-12 UTC (user countries and languages).
+**Last updated:** 2026-12-12 UTC (checkout locations and gift requests).
 
 **Verified baseline before Step 13:** `0283a51d679d7e265688ddc0e80cd33295e08ee6`. The Step 13 completion commit contains the changes reviewed below.
 
 **Verified baseline before the Urdu save point:** `ea4e67525ea88a231610eeb3216fc471d667f08d` (complete Pashto save point).
+
+## 2026-12-12 UTC — Checkout locations and credit gift requests
+
+Gate 2. Ajmal approved keeping checkout available in Afghanistan and replacing the Afghanistan notice. Each pack offers a localized request by WhatsApp, copy link or email. The link preselects the pack and encrypts the receiver email. Anyone opening it after sign-in can see the email. Pricing, Credits, homepage packs and resumed purchases use current GeoLite results. Afghanistan buyers review the pack before continuing.
+
+The owner-approved list blocks new checkout by current IP and blocks gifts to accounts with a matching signup or last country or restricted region. It includes Iran, Cuba, North Korea, Syria, Crimea including Sevastopol, Donetsk and Luhansk. The latter regions depend on a GeoLite Ukraine subdivision match. Unknown results do not establish a restriction. The installed GeoLite files are dated December 2019. New nullable regional flags record signup and daily observations without storing the subdivision or backfilling historical regions. Gift eligibility is checked before checkout and again before grant, including delayed claims. A gift paid before a restriction becomes known stays pending while blocked. Refunds remain manual. Admin Payments shows the checkout country and marks a known mismatch with signup country as “VPN?” without claiming proof.
+
+Verified from main `a20d726958e53cbfcb82f5b49462537c663331be` in the private detached worktree `/home/shrang/worktrees/gift-country`, protected until publication. Isolated SQLite and fake payments passed 1,344 tests with 23,217 assertions, 92 core smoke checks and 28 mobile browser checks across English, Pashto, Dari and Iranian Farsi. The 3 media operations tests ran separately for process visibility. Full suite test names matched. Ajmal approved the two-flag migration. Evidence and diff review are in `/home/shrang/worktree-evidence/gift-country-a20d726`.
 
 ## 2026-12-12 UTC — Admin Email layout, automated reminders PAUSED
 

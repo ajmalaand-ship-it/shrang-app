@@ -5,23 +5,44 @@ namespace App\Http\Controllers\Payments;
 use App\Http\Controllers\Controller;
 use App\Models\CreditGift;
 use App\Models\CreditPackage;
+use App\Services\CheckoutLocation;
 use App\Services\CreditGifts;
 use App\Services\InterfaceLinks;
 use App\Services\LanguageService;
 use App\Services\PaymentService;
+use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Validation\Rule;
-use Illuminate\View\View;
+use Illuminate\Support\Facades\Crypt;
 
 final class GiftController extends Controller
 {
-    public function create(CreditPackage $package): View
+    public function create(Request $request, CreditPackage $package): Response|RedirectResponse
     {
         abort_unless(CreditGift::available() && $package->is_active, 404);
 
-        return view('pages.credits.gift', compact('package'));
+        if (app(CheckoutLocation::class)->blocked($request)) {
+            return redirect()->route('credits');
+        }
+
+        $receiver = '';
+        if (is_string($request->query('to'))) {
+            try {
+                $value = Crypt::decryptString($request->query('to'));
+                $prefix = 'gift:'.$package->id.':';
+                if (str_starts_with($value, $prefix)) {
+                    $receiver = substr($value, strlen($prefix));
+                }
+            } catch (DecryptException) {
+                // The buyer can still fill in the normal gift form.
+            }
+        }
+
+        return response()->view('pages.credits.gift', compact('package', 'receiver'))
+            ->header('Cache-Control', 'private, no-store')
+            ->header('Referrer-Policy', 'no-referrer');
     }
 
     public function store(Request $request, CreditPackage $package, PaymentService $payments): RedirectResponse
@@ -43,7 +64,10 @@ final class GiftController extends Controller
         abort_unless(CreditGift::available(), 404);
         $gift = CreditGift::with('order')->where('buyer_id', $request->user()->id)->findOrFail($gift);
 
-        return response()->view('pages.credits.gift-status', compact('gift'))->header('Cache-Control', 'private, no-store');
+        $unavailable = $gift->status === 'pending' && $gift->recipient_email !== null
+            && CheckoutLocation::restrictedReceiver(app(CreditGifts::class)->matchingAccount($gift->recipient_email));
+
+        return response()->view('pages.credits.gift-status', compact('gift', 'unavailable'))->header('Cache-Control', 'private, no-store');
     }
 
     public function open(Request $request, string $gift, CreditGifts $gifts): RedirectResponse

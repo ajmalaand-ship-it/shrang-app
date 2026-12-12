@@ -63,6 +63,7 @@ class GoogleIdentityLinkingTest extends TestCase
     public function test_new_signup_atomically_creates_identity_and_preserves_local_verification(): void
     {
         (require database_path('migrations/2026_12_12_033000_add_country_and_languages_to_users.php'))->up();
+        (require database_path('migrations/2026_12_12_190000_add_restricted_region_flags_to_users.php'))->up();
         $this->withHeader('Accept-Language', 'en;q=0.2,ps-AF;q=0.9');
         $this->mock(\App\Services\GeoLiteCountry::class)->shouldReceive('forRequest')->andReturn('AF');
         $this->verificationEnabled();
@@ -71,6 +72,7 @@ class GoogleIdentityLinkingTest extends TestCase
         $this->assertDatabaseCount('social_identities', 1);
         $user = User::firstOrFail();
         $this->assertSame('AF', $user->signup_country);
+        $this->assertSame(0, (int) $user->signup_restricted_region);
         $this->assertSame('AF', $user->last_country);
         $this->assertSame('en', $user->interface_language);
         $this->assertSame('ps-AF', $user->browser_language);

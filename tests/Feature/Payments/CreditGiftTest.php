@@ -61,6 +61,39 @@ final class CreditGiftTest extends TestCase
         });
     }
 
+    public function test_restricted_receivers_cannot_be_gifted_or_claim_later(): void
+    {
+        $buyer = $this->account();
+        $recipient = $this->account();
+        foreach (['signup_country', 'last_country'] as $column) {
+            foreach (['IR', 'SY', 'KP', 'CU'] as $country) {
+                $recipient->forceFill([$column => $country])->save();
+                $this->actingAs($buyer)->post(route('gifts.store', $this->package), [
+                    'recipient_email' => strtoupper($recipient->email), 'locale' => 'en',
+                ])->assertSessionHasErrors(['recipient_email' => __('checkout.unavailable')]);
+            }
+            $recipient->forceFill([$column => 'AF'])->save();
+        }
+        foreach (['signup_restricted_region', 'last_restricted_region'] as $flag) {
+            $recipient->forceFill([$flag => true])->save();
+            $this->post(route('gifts.store', $this->package), [
+                'recipient_email' => $recipient->email, 'locale' => 'en',
+            ])->assertSessionHasErrors(['recipient_email' => __('checkout.unavailable')]);
+            $recipient->forceFill([$flag => false])->save();
+        }
+        $this->assertSame([], $this->checkout);
+        $this->assertDatabaseCount('payment_orders', 0);
+        $gift = $this->start($buyer, $recipient->email);
+        $recipient->forceFill(['last_country' => 'IR'])->save();
+        $this->succeed($gift, 'evt_test_changed_country')->assertOk();
+        app(\App\Services\CreditGifts::class)->claim($recipient);
+        $this->assertSame('pending', $gift->fresh()->status);
+        $this->actingAs($buyer)->get(route('gifts.show', $gift))->assertOk()
+            ->assertSee(__('checkout.unavailable'))->assertDontSee(__('gifts.sent'));
+        $this->assertSame(0, (int) $recipient->fresh()->credit_balance);
+        Mail::assertNothingSent();
+    }
+
     public function test_guest_still_registers_and_signed_in_checkout_uses_the_account_email(): void
     {
         $this->get('/pricing')->assertOk();

@@ -70,8 +70,7 @@
                 <div class="sh-text-muted" style="font-size:0.8rem;margin-bottom:1.25rem;">
                     @include('partials.package-song-count',['packageCredits'=>$package->credits])
                 </div>
-                @include('partials.buy-credit-package')
-                @include('partials.gift-price-link')
+                @include('partials.pricing-package-actions')
             </div>
         </div>
         @endforeach

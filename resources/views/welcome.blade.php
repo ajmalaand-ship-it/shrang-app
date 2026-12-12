@@ -196,6 +196,9 @@
             {{ \App\Services\ArabicCount::label('pages.home.pricing_sub', ['bonus' => $freeBonus]) }}<br>
             {{ \App\Services\ArabicCount::label('pages.home.pricing_song_note', ['credits' => $pricing['credit_cost_song_60']]) }}
         </p>
+        @if(app(\App\Services\CheckoutLocation::class)->blocked(request()) || app(\App\Services\GeoLiteCountry::class)->forRequest(request()) === 'AF')
+            @include('partials.checkout-payment-notes')
+        @endif
         <div class="home-pricing">
             <div class="home-pricing__free">
                 <div class="home-pricing__free-badge">{{ __('pages.home.free_badge') }}</div>

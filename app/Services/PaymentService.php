@@ -24,15 +24,32 @@ class PaymentService
         Stripe::setApiKey(config('services.stripe.secret'));
     }
 
+    private function checkLocation(Request $request): void
+    {
+        if (app(CheckoutLocation::class)->blocked($request)) {
+            throw new \Illuminate\Http\Exceptions\HttpResponseException(
+                $request->expectsJson()
+                    ? response()->json(['error' => __('checkout.restricted')], 403)
+                    : redirect()->route('credits')
+            );
+        }
+    }
+
     public function createCheckoutSession(User $user, CreditPackage $package, ?Request $request = null): string
     {
+        $this->checkLocation($request ?? request());
         return $this->hostedCheckout($this->createPendingOrder($user, $package, $request), $package, $user);
     }
 
     public function createGiftCheckout(User $user, CreditPackage $package, Request $request, array $details): string
     {
+        $this->checkLocation($request);
         [$order, $gift] = DB::transaction(function () use ($user, $package, $request, $details): array {
             AccountWriteGuard::lock($user->id);
+            $recipient = app(CreditGifts::class)->matchingAccount($details['recipient_email'], lock: true);
+            if (CheckoutLocation::restrictedReceiver($recipient)) {
+                throw ValidationException::withMessages(['recipient_email' => __('checkout.unavailable')]);
+            }
             $day = now('UTC')->startOfDay();
             if (CreditGift::where('buyer_id', $user->id)->where('created_at', '>=', $day)->where('created_at', '<', $day->copy()->addDay())->count() >= 5) {
                 throw ValidationException::withMessages(['gift' => __('gifts.limit')]);
@@ -91,6 +108,7 @@ class PaymentService
 
     public function createIntent(User $user, CreditPackage $package, ?Request $request = null): array
     {
+        $this->checkLocation($request ?? request());
         try {
             $order = $this->createPendingOrder($user, $package, $request);
             $intent = $this->createPaymentIntentAtProvider([

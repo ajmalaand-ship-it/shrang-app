@@ -43,6 +43,17 @@ final class PricingCheckoutController
 
     public static function afterAuth(Request $request, string $fallback): string
     {
-        return $request->session()->has(self::SESSION_KEY) ? route('pricing.resume') : $fallback;
+        if ($request->session()->has(self::SESSION_KEY)) {
+            return route('pricing.resume');
+        }
+
+        // Google sign-in and verification normally go to Create. Resume local gift links too.
+        $intended = $request->session()->get('url.intended');
+        if (is_string($intended) && (str_starts_with($intended, url('/credits/gift/pack').'/')
+            || str_starts_with($intended, route('credits').'?ask='))) {
+            return $request->session()->pull('url.intended');
+        }
+
+        return $fallback;
     }
 }

@@ -21,7 +21,11 @@ final class UserRegions
 
         $country = $this->geo->forRequest($request);
 
+        $restricted = (new CheckoutLocation($this->geo))->restrictedRegion($request);
+
         return [
+            'signup_restricted_region' => $restricted,
+            'last_restricted_region' => $restricted,
             'signup_country' => $country,
             'last_country' => $country,
             'country_checked_on' => now('UTC')->toDateString(),
@@ -63,6 +67,7 @@ final class UserRegions
         $values = ['country_checked_on' => $today];
         if ($country = $this->geo->forRequest($request)) {
             $values['last_country'] = $country;
+            $values['last_restricted_region'] = (new CheckoutLocation($this->geo))->restrictedRegion($request);
         }
         // A second concurrent page load must not overwrite today's result.
         if (DB::table('users')->where('id', $user->id)
