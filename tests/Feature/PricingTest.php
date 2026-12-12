@@ -36,6 +36,19 @@ class PricingTest extends TestCase
 {
     use BuildsIsolatedMediaSchema;
 
+    public function test_privacy_links_to_db_ip_in_every_interface_language(): void
+    {
+        foreach (array_keys(config('interface.locales')) as $locale) {
+            if ($locale !== 'en') {
+                app(\App\Services\LanguageService::class)->setInterfaceEnabled($locale, true);
+            }
+            $this->assertTrue(\Illuminate\Support\Facades\Lang::hasForLocale('legal.ip_attribution', $locale));
+            $this->get(\App\Services\InterfaceLinks::route('privacy', locale: $locale))->assertOk()
+                ->assertSee('href="https://db-ip.com/"', false)
+                ->assertSee(__('legal.ip_attribution', [], $locale));
+        }
+    }
+
     public function test_gift_switch_does_not_override_location_or_remove_direct_links(): void
     {
         $this->app->instance(\App\Services\GeoLiteCountry::class, $this->fakeCheckoutCountry());
@@ -172,6 +185,8 @@ class PricingTest extends TestCase
             $request = \Illuminate\Http\Request::create('/', server: ['REMOTE_ADDR' => '192.0.2.5']);
             $blocked = ! in_array($region, ['30', null], true);
             $this->assertSame($blocked, app(\App\Services\CheckoutLocation::class)->blocked($request));
+            $other = \Illuminate\Http\Request::create('/', server: ['REMOTE_ADDR' => '192.0.2.6']);
+            $this->assertSame($blocked, app(\App\Services\CheckoutLocation::class)->blocked($other));
             $flags = app(\App\Services\UserRegions::class)->signup($request, $this->owner());
             $this->assertSame($blocked, $flags['signup_restricted_region']);
             $this->assertSame($blocked, $flags['last_restricted_region']);
@@ -394,6 +409,7 @@ class PricingTest extends TestCase
                     '192.0.2.3' => 'KP',
                     '192.0.2.4' => 'SY',
                     '192.0.2.5' => 'UA',
+                    '192.0.2.6' => 'RU',
                     default => null,
                 };
             }

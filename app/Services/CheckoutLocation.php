@@ -13,7 +13,8 @@ final class CheckoutLocation
 
     public function restrictedRegion(Request $request): bool
     {
-        return $this->geo->forRequest($request) === 'UA'
+        // DB-IP records the affected subdivisions under both country codes.
+        return in_array($this->geo->forRequest($request), ['UA', 'RU'], true)
             && in_array($this->geo->subdivision($request), ['43', '40', '14', '09'], true);
     }
 

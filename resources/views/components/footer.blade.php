@@ -38,5 +38,6 @@
     </div>
     <div class="pub-footer__bottom">
         <span>{!! __('ui.footer.copyright', ['year' => date('Y')]) !!}</span>
+        <div>@include('partials.ip-attribution')</div>
     </div>
 </footer>

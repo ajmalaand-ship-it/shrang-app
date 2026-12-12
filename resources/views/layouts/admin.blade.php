@@ -133,6 +133,7 @@
             @endif
 
             @yield('content')
+            <div class="sh-text-muted" style="font-size:.8rem;margin-top:1rem;">@include('partials.ip-attribution')</div>
         </div>
     </div>
 

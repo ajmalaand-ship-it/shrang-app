@@ -2,11 +2,21 @@
 
 **Purpose:** The current factual record of Shrang development and operation.
 
-**Last updated:** 2026-12-12 UTC (GeoLite update status and checkout copy).
+**Last updated:** 2026-12-12 UTC (DB-IP Lite deployment).
 
 **Verified baseline before Step 13:** `0283a51d679d7e265688ddc0e80cd33295e08ee6`. The Step 13 completion commit contains the changes reviewed below.
 
 **Verified baseline before the Urdu save point:** `ea4e67525ea88a231610eeb3216fc471d667f08d` (complete Pashto save point).
+
+## 2026-12-12 UTC — DB-IP Lite replaces GeoLite
+
+Gate 2 and Operations. Ajmal chose DB-IP Lite instead of MaxMind. Country and City MMDB files built December 1, 2026 were checked against the published uncompressed SHA-1 digests and opened using the existing mmdblookup reader. The Country file matched Iran, Afghanistan, the US and the UK. City is needed for the regional rule. DB-IP returns English subdivision names and labels affected locations under both UA and RU. The existing restricted regions are mapped to the same four internal codes. Other regions of those countries remain allowed by this rule. Geolocation is approximate. No historical account values were rewritten.
+
+The shared footer gives linked attribution on Privacy and throughout all 13 interfaces, with attribution also in Admin. Sources are [DB-IP Country Lite](https://db-ip.com/db/download/ip-to-country-lite) and [City Lite](https://db-ip.com/db/download/ip-to-city-lite) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
+The root-owned installed copy of `scripts/update-dbip-lite.py` runs at 04:37 server time on day 3 of each month. It downloads over HTTPS, verifies checksums, opens both databases, checks types and build months and atomically switches the current pair under `/var/lib/shrang-dbip`. The previous pair is retained. The status log at `/var/log/shrang-dbip.log` rotates monthly. Invalid data and a simulated partial refresh did not replace the working pair. The old updater package, configuration and scheduled task were removed. Original GeoLite files dated December 17, 2019 remain unused, with verified private backups.
+
+Verified from main `061fa5743b803935292f543b82e2e627b9654a69` in the protected detached worktree `/home/shrang/worktrees/dbip-lite`. Isolated SQLite tests with fake payment transport passed all 1,347 tests and 23,357 assertions. The 3 media operations tests ran separately for process visibility. All test names and data sets matched the inventory. Checks included 13 mobile Privacy comparisons, 11 local location examples and 92 core smoke checks. See private package evidence in `/home/shrang/worktree-evidence/dbip-lite-061fa57`.
 
 ## 2026-12-12 UTC — GeoLite updater installed, database refresh pending credentials
 
