@@ -61,11 +61,43 @@ final class CreditGiftTest extends TestCase
         });
     }
 
+    public function test_guest_still_registers_and_signed_in_checkout_uses_the_account_email(): void
+    {
+        $this->get('/pricing')->assertOk();
+        $this->post(route('pricing.start', $this->package))->assertRedirect(route('register'));
+        $this->assertSame([], $this->checkout);
+
+        $buyer = $this->account();
+        $this->actingAs($buyer)->post(route('credits.buy'), [
+            'package_id' => $this->package->id,
+            'customer_email' => 'ignored@example.test',
+        ])->assertRedirect();
+        $this->assertSame($buyer->email, $this->checkout['customer_email']);
+    }
+
+    public function test_credits_history_filters_free_reels_before_the_twenty_row_limit(): void
+    {
+        $user = $this->account();
+        $user->creditTransactions()->create(['type' => 'debit', 'amount' => 3, 'reason' => 'song_generation']);
+        $this->travel(1)->minute();
+        for ($i = 0; $i < 20; $i++) {
+            $user->creditTransactions()->create(['type' => 'debit', 'amount' => 0, 'reason' => 'reel_generation']);
+        }
+
+        $this->actingAs($user)->get('/credits')->assertOk()
+            ->assertSeeText(__('ui.credit_transaction.reasons.song_generation'))
+            ->assertDontSeeText(__('ui.credit_transaction.reasons.reel_generation'));
+        $this->assertSame(20, $user->creditTransactions()->where('amount', 0)->count());
+        $this->actingAs($this->account(['role' => 'admin']))->get(route('admin.users.show', $user))
+            ->assertOk()->assertSeeText('reel_generation');
+    }
+
     public function test_signed_gift_to_existing_account_credits_recipient_and_shows_card_once(): void
     {
         $buyer = $this->account(['name' => 'Jamie']);
         $recipient = $this->account();
         $gift = $this->start($buyer, $recipient->email, locale: 'ar');
+        $this->assertSame($buyer->email, $this->checkout['customer_email']);
         $this->assertNull($gift->status);
         Mail::assertNothingSent();
         $this->assertSame($gift->id, $this->checkout['metadata'][CreditGift::ORDER_KEY]);

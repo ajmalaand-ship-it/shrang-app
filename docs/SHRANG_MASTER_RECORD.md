@@ -2,11 +2,19 @@
 
 **Purpose:** The current factual record of Shrang development and operation.
 
-**Last updated:** 2026-12-12 UTC (Kabuli Dari dictionary).
+**Last updated:** 2026-12-12 UTC (checkout email and credit history).
 
 **Verified baseline before Step 13:** `0283a51d679d7e265688ddc0e80cd33295e08ee6`. The Step 13 completion commit contains the changes reviewed below.
 
 **Verified baseline before the Urdu save point:** `ea4e67525ea88a231610eeb3216fc471d667f08d` (complete Pashto save point).
+
+## 2026-12-12 UTC — Checkout email and credit history
+
+Gate 2. Hosted checkout now supplies the signed-in buyer’s account email for purchases and gifts. Guest registration and the separate payment intent flow are unchanged. The user’s Credits page excludes zero amounts before selecting the latest 20 transactions. The database and Admin ledger retain free reel entries.
+
+A read-only reconciliation for the 30 days ending 2026-12-12 01:41:13 UTC matched 7 paid Stripe Checkout sessions to 7 successful payment events, 7 verified processed webhooks, 7 paid orders and 7 distinct ledger grants. Six 50-credit packs and one 150-credit pack totaled 450 credits. No mismatch, missing grant, duplicate grant or paid gift was found. No live payment was created or tested.
+
+Private detached worktree /home/shrang/worktrees/stripe-history from d4e3c38 was protected through verification and retired after publication. Isolated tests used SQLite in memory and fake checkout transport. Pricing and Credits passed browser checks at 390 and 1440 pixels. All 1,324 tests and 92 core smoke checks passed. Evidence is stored in /home/shrang/worktree-evidence/stripe-history-d4e3c38.
 
 ## 2026-12-12 UTC — Kabuli Dari dictionary
 

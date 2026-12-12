@@ -80,7 +80,7 @@
     {{-- Credit history --}}
     @php
         $transactionTypes = array_replace(__('ui.credit_transaction.types', [], 'en'), __('ui.credit_transaction.types'));
-        $transactions = auth()->user()->creditTransactions()->latest()->take(20)->get();
+        $transactions = auth()->user()->creditTransactions()->where('amount', '!=', 0)->latest()->take(20)->get();
         $giftIds = $transactions->where('reason', 'credit_gift')->pluck('reference_id');
         $historyGifts = $giftIds->isEmpty() ? collect() : \App\Models\CreditGift::whereIn('id', $giftIds)->where('recipient_id', auth()->id())->get()->keyBy('id');
         $transactionReasons = array_replace(__('ui.credit_transaction.reasons', [], 'en'), __('ui.credit_transaction.reasons'));
