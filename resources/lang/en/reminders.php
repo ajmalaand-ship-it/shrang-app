@@ -19,7 +19,7 @@ return [
     'off' => 'Reminders are off.',
     'email' => 'Email',
     'cap' => 'Daily limit',
-    'address' => 'Postal address for purchase and return reminders',
+    'address' => 'Mailing address',
     'subject' => 'Subject',
     'body' => 'Message',
     'button' => 'Button',

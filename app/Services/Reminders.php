@@ -20,6 +20,13 @@ class Reminders
 
     public function __construct(private ReminderAddress $addresses) {}
 
+    public static function postalAddress(): ?string
+    {
+        return Schema::hasTable('reminder_settings')
+            ? DB::table('reminder_settings')->where('id', 1)->value('address')
+            : null;
+    }
+
     public static function settings(bool $lock = false): object
     {
         $s = DB::table('reminder_settings')->when($lock, fn ($q) => $q->lockForUpdate())->firstOrFail();

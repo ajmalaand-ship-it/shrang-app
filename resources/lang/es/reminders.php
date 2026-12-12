@@ -19,7 +19,7 @@ return [
     'off' => 'Los recordatorios están desactivados.',
     'email' => 'Correo',
     'cap' => 'Límite diario',
-    'address' => 'Dirección postal para compras y regreso',
+    'address' => 'Dirección postal',
     'subject' => 'Asunto',
     'body' => 'Mensaje',
     'button' => 'Botón',

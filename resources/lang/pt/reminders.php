@@ -19,7 +19,7 @@ return [
     'off' => 'Os lembretes estão desativados.',
     'email' => 'E-mail',
     'cap' => 'Limite diário',
-    'address' => 'Endereço postal para compras e retorno',
+    'address' => 'Endereço postal',
     'subject' => 'Assunto',
     'body' => 'Mensagem',
     'button' => 'Botão',

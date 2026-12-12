@@ -76,9 +76,8 @@ final class EmailExamples
         };
         $unsubscribe = $id ? URL::signedRoute('reminders.preferences', ['id' => $id]) : url('/#preferences');
         $stop = $id ? URL::signedRoute('reminders.preferences', ['id' => $id, 'stop' => 1]) : url('/#unsubscribe');
-        $address = in_array($type, ['unfinished_purchase', 'we_miss_you']) ? $settings->address : null;
 
-        return new ReminderMail(compact('lang', 'profile', 'type', 'title', 'body', 'button', 'action', 'unsubscribe', 'stop', 'address', 'isSample'));
+        return new ReminderMail(compact('lang', 'profile', 'type', 'title', 'body', 'button', 'action', 'unsubscribe', 'stop', 'isSample'));
     }
 
     public static function example(User $admin, object $settings, string $type, string $lang, ?string $id = null): Mailable

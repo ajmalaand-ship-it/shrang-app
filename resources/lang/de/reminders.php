@@ -19,7 +19,7 @@ return [
     'off' => 'Erinnerungen sind deaktiviert.',
     'email' => 'E-Mail',
     'cap' => 'Tageslimit',
-    'address' => 'Postanschrift für Kauf und Rückkehr',
+    'address' => 'Postanschrift',
     'subject' => 'Betreff',
     'body' => 'Nachricht',
     'button' => 'Schaltfläche',

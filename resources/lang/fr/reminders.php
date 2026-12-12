@@ -19,7 +19,7 @@ return [
     'off' => 'Les rappels sont désactivés.',
     'email' => 'E-mail',
     'cap' => 'Limite quotidienne',
-    'address' => 'Adresse postale pour achats et retours',
+    'address' => 'Adresse postale',
     'subject' => 'Objet',
     'body' => 'Message',
     'button' => 'Bouton',

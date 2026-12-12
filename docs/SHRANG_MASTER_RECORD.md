@@ -2,11 +2,19 @@
 
 **Purpose:** The current factual record of Shrang development and operation.
 
-**Last updated:** 2026-12-12 UTC (DB-IP Lite deployment).
+**Last updated:** 2026-12-12 UTC (postal address for email and public pages).
 
 **Verified baseline before Step 13:** `0283a51d679d7e265688ddc0e80cd33295e08ee6`. The Step 13 completion commit contains the changes reviewed below.
 
 **Verified baseline before the Urdu save point:** `ea4e67525ea88a231610eeb3216fc471d667f08d` (complete Pashto save point).
+
+## 2026-12-12 UTC — One public business mailing address
+
+Gates 4 and 9. Ajmal approved publishing the business mailbox. Admin → Email → Postal address is the sole setting, stored in the existing reminder settings row. It supports multiple lines. All 13 user emails read it in the shared footer below the brand and domain. The small gray address uses left-to-right English lines in every locale. Terms and Privacy in both legal layouts and the public Support page use the same setting with a localized mailing address label. The two internal notices are unchanged. No new schema or legal acceptance version.
+
+Automated reminders remain paused. Unfinished purchase and We miss you remain off by owner decision. The daily limit stays at 200. Only two owner Welcome previews are authorized for this package, one in English and one in Pashto.
+
+Verified from main `71f82afa4d19725f885e560ff28552a6eaecd45c` in the protected detached worktree `/home/shrang/worktrees/postal-address`. The isolated SQLite suite passed all 1,348 tests and 24,434 assertions with fake transports. The 3 media operations tests ran separately for process visibility. The inventory matched all test names and data sets. Coverage includes all 169 email and language combinations, both legal layouts, 66 mobile comparisons and 92 core smoke checks. See private evidence in `/home/shrang/worktree-evidence/postal-address-71f82af`.
 
 ## 2026-12-12 UTC — DB-IP Lite replaces GeoLite
 

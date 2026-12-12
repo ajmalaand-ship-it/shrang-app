@@ -52,5 +52,8 @@
                 </div>
             </section>
         @endforeach
+        @if(in_array($document, ['terms', 'privacy'], true))
+            @include('partials.mailing-address')
+        @endif
     </div>
 </article>

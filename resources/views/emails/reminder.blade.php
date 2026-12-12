@@ -11,5 +11,4 @@
 @section('footer')
 <p><a style="color:#e99a6c" href="{{ $stop }}">{{ __('reminders.stop') }}</a> ·
 <a style="color:#e99a6c" href="{{ $unsubscribe }}">{{ __('reminders.preferences') }}</a></p>
-@if($address)<p>{{ $address }}</p>@endif
 @endsection

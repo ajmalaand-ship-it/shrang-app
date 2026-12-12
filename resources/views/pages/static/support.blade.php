@@ -24,6 +24,8 @@
 </div></div>
 </div>
 
+@include('partials.mailing-address')
+
 <div class="sh-card">
 <div class="sh-card__header">{{ __('pages.support_labels.send_a_message') }}</div>
 <div class="sh-card__body">

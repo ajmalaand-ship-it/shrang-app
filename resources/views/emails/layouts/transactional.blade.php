@@ -53,6 +53,7 @@
                 <tr>
                     <td align="center" style="padding:18px 12px 0;color:#b9aaa0;font-size:12px;line-height:1.5;">
                         {{ $profile['brand'] }} · <a href="{{ rtrim(config('app.url'), '/') }}" style="color:#e99a6c;text-decoration:none;">shrang.com</a>
+                        @include('partials.mailing-address', ['emailFooter' => true])
                         @yield('footer')
                     </td>
                 </tr>

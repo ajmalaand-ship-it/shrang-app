@@ -254,14 +254,61 @@ class ReminderTest extends TestCase
         $this->assertFalse(URL::hasValidSignature($request));
     }
 
+    public function test_one_multiline_address_serves_all_public_pages_without_changing_reminders(): void
+    {
+        $admin = $this->user(['role' => 'admin', 'email_verified_at' => now()]);
+        $this->actingAs($admin)->get(route('admin.email'))->assertOk()->assertSee('Postal address')
+            ->assertSee('name="address" rows="4"', false);
+        $before = Reminders::settings();
+        $address = "Shrang\n10 Sample Blvd\nSuite 100 #123\nTest City, VA 00000";
+        $texts = [];
+        foreach (Reminders::TYPES as $type) {
+            $texts[$type] = __("reminders.$type", [], 'en');
+        }
+        $this->post(route('admin.email.save'), [
+            'cap' => $before->cap, 'enabled' => $before->enabled, 'texts' => $texts,
+            'language' => 'en', 'address' => $address,
+        ])->assertRedirect()->assertSessionHasNoErrors();
+        $saved = Reminders::settings();
+        $this->assertSame($address, $saved->address);
+        $this->assertSame($before->cap, $saved->cap);
+        $this->assertSame($before->enabled, $saved->enabled);
+        $this->assertFalse((bool) $saved->sending_enabled);
+        $this->assertEmpty(array_intersect(['unfinished_purchase', 'we_miss_you'], $saved->enabled));
+        $this->app['auth']->forgetGuards();
+
+        foreach (array_keys(config('interface.locales')) as $lang) {
+            if ($lang !== 'en') {
+                app(\App\Services\LanguageService::class)->setInterfaceEnabled($lang, true);
+            }
+            foreach ([false, true] as $live) {
+                app(\App\Services\AdminSettingsService::class)->set(\App\Services\LegalSettings::LIVE, (int) $live);
+                foreach (['terms', 'privacy', 'support'] as $page) {
+                    $html = $this->get(\App\Services\InterfaceLinks::route($page, locale: $lang))
+                        ->assertOk()->assertSee(__('reminders.address', [], $lang))
+                        ->assertSee('data-postal-address dir="ltr"', false)
+                        ->assertSee(nl2br(e($address), false), false)->getContent();
+                    $this->assertSame(1, substr_count($html, 'Suite 100 #123'));
+                }
+            }
+        }
+        Mail::assertNothingSent();
+    }
+
     public function test_every_user_template_is_localized_and_personalized(): void
     {
         $admin = $this->user(['role' => 'admin', 'name' => 'Sam <Test>']);
+        $address = "Shrang\n10 Sample Blvd\nSuite 100 #123\nTest <City>, VA 00000";
+        DB::table('reminder_settings')->where('id', 1)->update(['address' => $address]);
         $s = Reminders::settings();
         foreach (config('interface.locales') as $lang => $profile) {
             foreach ([...Reminders::TYPES, ...array_keys(EmailExamples::ACCOUNT)] as $type) {
                 $mail = EmailExamples::example($admin, $s, $type, $lang);
                 $html = $mail->render();
+                $this->assertSame(1, substr_count($html, 'data-postal-address dir="ltr"'));
+                $this->assertSame(1, substr_count($html, nl2br(e($address), false)));
+                $this->assertStringNotContainsString('<City>', $html);
+                $this->assertLessThan(strpos($html, 'data-postal-address'), strpos($html, 'shrang.com</a>'));
                 $this->assertStringContainsString('lang="'.$lang.'" dir="'.$profile['direction'].'"', $html);
                 $this->assertStringContainsString('alt="Shrang"', $html);
                 $this->assertStringContainsString($profile['brand'], $html);

@@ -40,7 +40,7 @@
             @if(!$tested && !$settings->sending_enabled)<p id="email-test-help">{{ __('reminders.test_first') }}</p>@endif
             <div class="em-settings">
                 <label>{{ __('reminders.cap') }}<input class="sh-input" required type="number" name="cap" min="0" max="100000" value="{{ old('cap',$settings->cap) }}"></label>
-                <label>{{ __('email_admin.address') }}<input class="sh-input" name="address" maxlength="255" title="{{ __('reminders.address') }}" value="{{ old('address',$settings->address) }}"></label>
+                <label>{{ __('email_admin.address') }}<textarea class="sh-input" dir="ltr" name="address" rows="4" maxlength="255" style="height:auto;" title="{{ __('reminders.address') }}">{{ old('address', $settings->address) }}</textarea></label>
                 <button class="sh-btn sh-btn--primary" type="submit">{{ __('reminders.save') }}</button>
             </div>
         </section>

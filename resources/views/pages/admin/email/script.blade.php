@@ -68,6 +68,11 @@
     function preview(){
         const doc = frame.contentDocument;
         if(!doc) return;
+        const address = doc.querySelector('[data-postal-address]');
+        if (address) {
+            address.style.whiteSpace = 'pre-line';
+            address.textContent = get('[name="address"]').value;
+        }
         get('[data-editor="'+selected+'"]')?.querySelectorAll('[data-field]').forEach(field=>{
             const node = doc.querySelector(['[data-mail-title]','[data-mail-body]','[data-mail-button]'][field.dataset.field]);
             if(node) node.textContent=field.value.replace(/\{(name|credits)\}/g,(_,key)=>key==='name'?name:'20');

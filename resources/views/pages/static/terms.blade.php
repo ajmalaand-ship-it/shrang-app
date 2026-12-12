@@ -49,6 +49,7 @@
 <div class="sh-card"><div class="sh-card__body">
 <h3 class="sh-heading--sm" style="margin-bottom:0.75rem;">{{ __('pages.terms_labels.7_contact') }}</h3>
 <p class="sh-text-muted">{!! __('pages.terms_labels.support_link', ['support' => '<a href="' . e(\App\Services\InterfaceLinks::route('support')) . '">' . e(__('ui.support_labels.support_page')) . '</a>']) !!}</p>
+@include('partials.mailing-address')
 </div></div>
 </div>
 
