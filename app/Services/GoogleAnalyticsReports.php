@@ -11,12 +11,12 @@ use Throwable;
 
 final class GoogleAnalyticsReports
 {
-    private ?string $token = null;
+    private array $tokens = [];
 
     public function dashboard(int $days): array
     {
         $property = (string) config('analytics.ga4_property_id');
-        if (! ctype_digit($property) || ! in_array($days, [7, 30], true)) {
+        if (! ctype_digit($property) || ! in_array($days, [7, 30, 90], true)) {
             return [];
         }
 
@@ -35,13 +35,13 @@ final class GoogleAnalyticsReports
         }
     }
 
-    private function accessToken(): string
+    private function accessToken(string $scope = 'analytics.readonly'): string
     {
-        if ($this->token !== null) {
-            return $this->token;
+        if (isset($this->tokens[$scope])) {
+            return $this->tokens[$scope];
         }
 
-        $this->token = '';
+        $this->tokens[$scope] = '';
         try {
             $path = (string) config('ai.vertex.key_path');
             if ($path === '' || ! is_readable($path)) {
@@ -49,7 +49,7 @@ final class GoogleAnalyticsReports
             }
 
             $credentials = new ServiceAccountCredentials(
-                ['https://www.googleapis.com/auth/analytics.readonly'],
+                ['https://www.googleapis.com/auth/'.$scope],
                 json_decode(file_get_contents($path), true, flags: JSON_THROW_ON_ERROR),
             );
             $token = $credentials->fetchAuthToken(fn (RequestInterface $request) => Http::timeout(3)
@@ -57,12 +57,12 @@ final class GoogleAnalyticsReports
                 ->withHeaders($request->getHeaders())
                 ->withBody((string) $request->getBody(), $request->getHeaderLine('Content-Type'))
                 ->send($request->getMethod(), (string) $request->getUri())->toPsrResponse())['access_token'] ?? '';
-            $this->token = is_string($token) ? $token : '';
+            $this->tokens[$scope] = is_string($token) ? $token : '';
         } catch (Throwable) {
             // Keep credentials and transport diagnostics out of the Admin response.
         }
 
-        return $this->token;
+        return $this->tokens[$scope];
     }
 
     private function request(string $property, string $method, array $body, string $version = 'v1beta'): array
@@ -80,6 +80,109 @@ final class GoogleAnalyticsReports
         } catch (Throwable) {
             return [];
         }
+    }
+
+    public function languageTraffic(int $days): array
+    {
+        $property = (string) config('analytics.ga4_property_id');
+        if (! ctype_digit($property)) {
+            return [];
+        }
+
+        return $this->cached("admin-language-ga4:v1:$property:$days", 21600, function () use ($property, $days) {
+            $codes = array_keys(config('interface.locales'));
+            $translated = implode('|', array_diff($codes, ['en']));
+            $requests = [];
+            // Request distinct users for each whole folder. Summing per-page users double-counts visitors.
+            foreach ($codes as $code) {
+                $prefix = $code === 'en' ? "($translated)" : $code;
+                $filter = ['filter' => ['fieldName' => 'pagePath', 'stringFilter' => [
+                    'matchType' => 'PARTIAL_REGEXP', 'value' => "^/$prefix(/|$)", 'caseSensitive' => true,
+                ]]];
+                $requests[$code] = [
+                    'dateRanges' => [['startDate' => $days.'daysAgo', 'endDate' => 'yesterday']],
+                    'metrics' => $this->named(['totalUsers', 'screenPageViews']),
+                    'dimensionFilter' => $code === 'en' ? ['notExpression' => $filter] : $filter,
+                ];
+            }
+            $result = [];
+            foreach (array_chunk($requests, 5, true) as $chunk) {
+                $reports = $this->batch($property, $chunk);
+                if (! $reports) {
+                    return [];
+                }
+                foreach ($reports as $code => $report) {
+                    $metrics = $report['rows'][0]['metricValues'] ?? [];
+                    $result[$code] = ['visitors' => (int) ($metrics[0]['value'] ?? 0), 'views' => (int) ($metrics[1]['value'] ?? 0)];
+                }
+            }
+
+            return $result;
+        });
+    }
+
+    public function serviceEmail(): ?string
+    {
+        try {
+            $path = (string) config('ai.vertex.key_path');
+            if (! is_readable($path)) {
+                return null;
+            }
+            $email = json_decode(file_get_contents($path), true, flags: JSON_THROW_ON_ERROR)['client_email'] ?? null;
+
+            return is_string($email) && filter_var($email, FILTER_VALIDATE_EMAIL) ? $email : null;
+        } catch (Throwable) {
+            return null;
+        }
+    }
+
+    public function searchTraffic(int $days): array
+    {
+        return $this->cached("admin-language-search:v1:shrang.com:$days", 21600, function () use ($days) {
+            $token = $this->accessToken('webmasters.readonly');
+            if ($token === '') {
+                return [];
+            }
+            $base = 'https://www.googleapis.com/webmasters/v3/sites';
+            $request = Http::withToken($token)->acceptJson()->timeout(5)->withoutRedirecting();
+            $sites = $request->get($base);
+            if (! $sites->successful()) {
+                return [];
+            }
+            $allowed = [];
+            foreach ($sites->json('siteEntry', []) as $entry) {
+                if (($entry['permissionLevel'] ?? '') !== 'siteUnverifiedUser') {
+                    $allowed[] = $entry['siteUrl'];
+                }
+            }
+            $site = array_values(array_intersect(['sc-domain:shrang.com', 'https://shrang.com/', 'https://www.shrang.com/'], $allowed))[0] ?? null;
+            if (! $site) {
+                return [];
+            }
+            $today = CarbonImmutable::now('America/Los_Angeles');
+            $rows = array_fill_keys(array_keys(config('interface.locales')), ['clicks' => 0, 'impressions' => 0]);
+            // Only dates and the public property go to Google. Discard returned URLs before caching.
+            for ($offset = 0; ; $offset += 25000) {
+                $response = $request->post($base.'/'.rawurlencode($site).'/searchAnalytics/query', [
+                    'startDate' => $today->subDays($days)->toDateString(), 'endDate' => $today->subDay()->toDateString(),
+                    'dimensions' => ['page'], 'rowLimit' => 25000, 'startRow' => $offset,
+                ]);
+                if (! $response->successful() || ! is_array($response->json())) {
+                    return [];
+                }
+                $pages = $response->json('rows', []);
+                foreach ($pages as $page) {
+                    $path = parse_url($page['keys'][0], PHP_URL_PATH) ?: '/';
+                    $code = explode('/', $path, 3)[1] ?? '';
+                    $code = isset($rows[$code]) ? $code : 'en';
+                    $rows[$code]['clicks'] += (int) $page['clicks'];
+                    $rows[$code]['impressions'] += (int) $page['impressions'];
+                }
+                if (count($pages) < 25000) {
+                    return $rows;
+                }
+            }
+        });
     }
 
     private function realtime(string $property): array

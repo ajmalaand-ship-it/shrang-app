@@ -1,6 +1,22 @@
 <?php
 
 return [
+    'last_90' => 'Last 90 days',
+    'by_language' => 'By language',
+    'language' => 'Language',
+    'views' => 'Page views',
+    'clicks' => 'Search clicks',
+    'impressions' => 'Search impressions',
+    'songs' => 'Songs',
+    'payments' => 'Payments',
+    'top' => 'Highest count',
+    'language_period' => 'Google reports cover the last :days complete days and refresh every 6 hours. English includes pages without a language prefix. Visitors can appear in more than one language.',
+    'language_live' => 'Live counts exclude admin and test accounts. Signups use the signup interface, songs use the song language and payments use the buyer’s current interface. Revenue is before refunds. Stars mark the highest signup and payment counts.',
+    'language_estimate' => 'For :count older signups, the current account language is an estimate.',
+    'disconnected' => 'Not connected',
+    'search_help' => 'Enable the Search Console API and add :email to the shrang.com property.',
+    'search_console' => 'Google Search Console',
+    'ga4' => 'Google Analytics',
     'visitors' => 'Visitors',
     'accounts' => 'New accounts',
     'successful_songs' => 'Successful songs',

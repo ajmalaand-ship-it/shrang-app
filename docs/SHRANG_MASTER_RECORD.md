@@ -2,11 +2,19 @@
 
 **Purpose:** The current factual record of Shrang development and operation.
 
-**Last updated:** 2026-12-12 UTC (user email links and Admin previews).
+**Last updated:** 2026-12-12 UTC (Admin Analytics by language).
 
 **Verified baseline before Step 13:** `0283a51d679d7e265688ddc0e80cd33295e08ee6`. The Step 13 completion commit contains the changes reviewed below.
 
 **Verified baseline before the Urdu save point:** `ea4e67525ea88a231610eeb3216fc471d667f08d` (complete Pashto save point).
+
+## 2026-12-12 UTC — Admin Analytics by language
+
+Admin reporting, Gates 1 and 9. Ajmal requested one table for all 13 interfaces and approved the nullable signup language migration. New password and Google registrations record the interface once. Legacy signups use the available interface or account preference, with the number estimated shown. Live rolling database figures omit admin and test accounts. Songs count distinct retained clips with a completed song job in the period, grouped by song language. Payments group completed orders by the buyer’s current interface and sum gross USD. Stars include positive ties.
+
+The shared selector now supports 7, 30 and 90 days. GA4 counts users across a whole language folder and includes unprefixed paths in English. Search Console groups page results locally by the same prefixes. New Google reports use complete days and separate six-hour caches. Only fixed report parameters and property identifiers go to Google. The existing visitor and Ads panels remain. GA4 returned all 13 rows for each period. Search Console returned SERVICE_DISABLED. Enable its API and give the displayed service account property access before expecting search figures.
+
+Verified from main 8658599 in the protected detached build /home/shrang/worktrees/language-metrics. Isolated Admin tests covered connected and unavailable sources, live totals, exclusions, ranking, caching and language changes. Chromium verified 390 and 1440 px layouts.
 
 ## 2026-12-12 UTC — User email links and Admin previews
 

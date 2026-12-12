@@ -33,6 +33,15 @@
 .ga-overview, .ga-devices, .ga-grid dd { margin: 0; }
 .ga-devices div { display: grid; grid-template-columns: 1fr auto; gap: .25rem .5rem; }
 .ga-devices meter { grid-column: 1 / -1; width: 100%; margin: 0 0 .5rem; accent-color: var(--sh-orange); }
+#by-language .language-table { font-size: .875rem; }
+#by-language .language-table :is(th,td) { padding: .6rem .45rem; }
+#by-language .language-table thead th { white-space: normal; vertical-align: bottom; }
+#by-language .language-table tbody th { white-space: normal; min-width: 6.5rem; max-width: 9rem; }
+#by-language tbody tr + tr { border-top: 1px solid var(--sh-border); }
+#by-language .language-best { background: #1d4035; color: #a2f2cd; font-weight: 700; }
+.analytics-page .language-table th[scope=row] { position: sticky; left: 0; background: var(--sh-surface, #211d1b); }
+.analytics-page .language-table small { margin-inline-start: .4rem; opacity: .75; }
+.analytics-page .search-connection { overflow-wrap: anywhere; }
 .analytics-page .ga-ranking { margin: 0; }
 .ga-ranking li span { display: inline-block; max-width: 75%; }
 .ga-ranking strong { float: right; font-variant-numeric: tabular-nums; }
@@ -56,7 +65,7 @@
     <section class="sh-card sh-section"><div class="sh-card__body">
         <form method="GET" action="{{ route('admin.analytics.index') }}">
             <label for="analytics-days">Period</label>
-            <select name="days" id="analytics-days" class="sh-input"><option value="7" @selected($days === 7)>Last 7 days</option><option value="30" @selected($days === 30)>Last 30 days</option></select>
+            <select name="days" id="analytics-days" class="sh-input"><option value="7" @selected($days === 7)>Last 7 days</option><option value="30" @selected($days === 30)>Last 30 days</option><option value="90" @selected($days === 90)>{{ __('admin_analytics.last_90') }}</option></select>
             <button class="sh-btn sh-btn--primary" type="submit">Apply</button>
         </form>
     </div></section>
@@ -76,6 +85,7 @@
         <p><a href="{{ route('admin.gifts.index') }}">{{ __('gifts.admin_title') }}</a> · {{ number_format($giftCount) }}</p>
     @endif
     <p>{{ __('admin_analytics.summary_note') }}</p>
+    @include('pages.admin.partials.language-analytics')
     @include('pages.admin.partials.google-analytics')
     <section class="sh-card sh-section">
         <div class="sh-card__header">{{ __('admin_analytics.ads_results') }}</div>

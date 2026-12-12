@@ -30,6 +30,7 @@ final class UserRegions
             'last_country' => $country,
             'country_checked_on' => now('UTC')->toDateString(),
             'interface_language' => $user->preferredLocale(),
+            ...(Schema::hasColumn('users', 'signup_interface_language') ? ['signup_interface_language' => $user->preferredLocale()] : []),
             'browser_language' => $this->browserLanguage($request),
         ];
     }

@@ -30,11 +30,19 @@ final class AdminAnalyticsTest extends TestCase
             $t->string('email');
             $t->string('password');
             $t->string('role');
+            $t->boolean('is_test')->default(false);
+            $t->string('preferred_language')->default('en');
+            $t->string('interface_language')->nullable();
+            $t->string('signup_interface_language')->nullable();
             $t->json('first_campaign')->nullable();
             $t->boolean('is_active');
             $t->integer('credit_balance')->default(0);
             $t->rememberToken();
             $t->timestamps();
+        });
+        Schema::create('clips', function (Blueprint $t) {
+            $t->uuid('id')->primary();
+            $t->string('language');
         });
         Schema::create('generation_jobs', function (Blueprint $t) {
             $t->uuid('id')->primary();
@@ -72,7 +80,7 @@ final class AdminAnalyticsTest extends TestCase
 
     public static function periods(): array
     {
-        return [[7], [30]];
+        return [[7], [30], [90]];
     }
 
     #[DataProvider('periods')]
@@ -151,18 +159,62 @@ final class AdminAnalyticsTest extends TestCase
         self::assertSame(['visitors' => 11, 'countries' => [['United States', 7]]], $response->viewData('analytics')['realtime']);
         self::assertSame(3, $response->viewData('analytics')['campaigns'][0]['sign_up']);
         self::assertSame(1, $response->viewData('analytics')['campaigns'][0]['purchase']);
-        Http::assertSentCount(8);
+        Http::assertSentCount(14);
 
         $this->travel(59)->seconds();
         $this->get($path)->assertOk();
-        Http::assertSentCount(8);
+        Http::assertSentCount(14);
         $this->travel(2)->seconds();
         $this->get($path)->assertOk();
         self::assertCount(4, Http::recorded(fn ($request) => str_ends_with($request->url(), ':runRealtimeReport')));
-        self::assertCount(2, Http::recorded(fn ($request) => str_ends_with($request->url(), ':batchRunReports')));
+        self::assertCount(5, Http::recorded(fn ($request) => str_ends_with($request->url(), ':batchRunReports')));
         $this->travel(60)->minutes();
         $this->get($path)->assertOk();
-        self::assertCount(4, Http::recorded(fn ($request) => str_ends_with($request->url(), ':batchRunReports')));
+        self::assertCount(7, Http::recorded(fn ($request) => str_ends_with($request->url(), ':batchRunReports')));
+    }
+
+    public function test_language_table_splits_persian_locales_and_refreshes_local_totals_without_google(): void
+    {
+        $this->fakeGoogle(90);
+        $admin = $this->user();
+        $buyer = $this->user('user');
+        $test = $this->user('user');
+        DB::table('users')->where('id', $test->id)->update(['is_test' => true]);
+        DB::table('users')->where('id', $buyer->id)->update(['signup_interface_language' => 'ps', 'interface_language' => 'ar']);
+        DB::table('users')->update(['created_at' => now()->subDays(50)]);
+        foreach ([$admin, $test, $buyer] as $user) {
+            DB::table('payment_orders')->insert(['user_id' => $user->id, 'status' => 'paid', 'paid_at' => now()->subDay(), 'currency' => 'USD', 'amount_cents' => 799, 'purchased_credits' => 150]);
+            DB::table('clips')->insert(['id' => $user->id, 'language' => 'fa_ir']);
+            foreach ([1, 2] as $i) {
+                DB::table('generation_jobs')->insert(['id' => Uuid::uuid7()->toString(), 'user_id' => $user->id, 'clip_id' => $user->id, 'job_class' => GenerateSongJob::class, 'status' => 'done', 'completed_at' => now()->subDay(), 'created_at' => now()->subDay()]);
+            }
+        }
+        $path = '/admin/analytics?days=90';
+        $response = $this->actingAs($admin)->get($path)->assertOk()->assertSee('By language')->assertSee('$7.99');
+        $rows = $response->viewData('byLanguage')['rows'];
+        self::assertCount(13, $rows);
+        self::assertSame('ps', array_key_first($rows));
+        self::assertSame(1, $rows['ps']['signups']);
+        self::assertSame(799, $rows['ar']['cents']);
+        self::assertSame(1, $rows['fa-ir']['songs']);
+        foreach (['payments', 'songs', 'signups'] as $column) {
+            self::assertSame(1, array_sum(array_column($rows, $column)));
+        }
+        self::assertSame(21, $rows['ps']['visitors']);
+        self::assertSame(42, $rows['ps']['views']);
+        self::assertSame(6, $rows['en']['clicks']);
+        self::assertSame(2, $rows['fa']['impressions']);
+        self::assertSame(9, $rows['fa-ir']['impressions']);
+        self::assertSame(2, substr_count($response->getContent(), 'class="language-best"'));
+        DB::table('users')->where('id', $buyer->id)->update(['interface_language' => 'ja']);
+        self::assertSame(799, $this->get($path)->viewData('byLanguage')['rows']['ja']['cents']);
+        Http::assertSentCount(14);
+        $this->travel(359)->minutes();
+        $this->get($path)->assertOk();
+        self::assertCount(1, Http::recorded(fn ($request) => str_ends_with($request->url(), '/searchAnalytics/query')));
+        $this->travel(2)->minutes();
+        $this->get($path)->assertOk();
+        self::assertCount(2, Http::recorded(fn ($request) => str_ends_with($request->url(), '/searchAnalytics/query')));
     }
 
     public function test_google_errors_and_empty_reports_have_nine_independent_fallbacks(): void
@@ -174,6 +226,10 @@ final class AdminAnalyticsTest extends TestCase
             $response = $this->actingAs($admin)->get('/admin/analytics')->assertOk()
                 ->assertSee('New accounts')->assertSee('0.00 USD')->assertSee('Ads results')
                 ->assertSee('Link Google Ads to see cost');
+            if ($status === 403) {
+                $response->assertSee('Not connected')->assertSee('ga-fixture@example.test');
+                self::assertNull($response->viewData('byLanguage')['rows']['en']['clicks']);
+            }
             self::assertSame(9, substr_count($response->getContent(), 'Collecting data'));
         }
     }
@@ -202,6 +258,15 @@ final class AdminAnalyticsTest extends TestCase
         Http::swap(new \Illuminate\Http\Client\Factory);
         Http::preventStrayRequests();
         Http::fake([
+            'https://www.googleapis.com/webmasters/v3/sites' => Http::response(['siteEntry' => [
+                ['siteUrl' => 'https://shrang.com/', 'permissionLevel' => 'siteRestrictedUser'],
+            ]], $status),
+            'https://www.googleapis.com/webmasters/v3/sites/*' => Http::response(['rows' => [
+                ['keys' => ['https://shrang.com/fa'], 'clicks' => 1, 'impressions' => 2],
+                ['keys' => ['https://shrang.com/fa-ir/create'], 'clicks' => 3, 'impressions' => 9],
+                ['keys' => ['https://shrang.com/pricing'], 'clicks' => 4, 'impressions' => 11],
+                ['keys' => ['https://shrang.com/en'], 'clicks' => 2, 'impressions' => 12],
+            ]]),
             'https://oauth2.googleapis.com/token' => Http::response(['access_token' => 'synthetic', 'expires_in' => 3600]),
             'https://analyticsdata.googleapis.com/*/properties/123456789:*' => function ($request) use ($days, $status, $empty, $historicalStatus, $row, $report) {
                 self::assertTrue($request->hasHeader('Authorization', 'Bearer synthetic'));
@@ -214,6 +279,15 @@ final class AdminAnalyticsTest extends TestCase
                 }
                 if ($method === 'batchRunReports') {
                     $requests = $request['requests'];
+                    if (isset($requests[0]['dimensionFilter'])) {
+                        $reports = [];
+                        foreach ($requests as $query) {
+                            $filter = $query['dimensionFilter']['filter']['stringFilter']['value'] ?? '';
+                            $reports[] = $report($row([], [$filter === '^/ps(/|$)' ? 21 : 2, 42]));
+                        }
+
+                        return Http::response(['reports' => $reports]);
+                    }
                     self::assertCount(5, $requests);
                     self::assertSame(['startDate' => $days.'daysAgo', 'endDate' => 'yesterday'], $requests[0]['dateRanges'][0]);
                     if (! isset($requests[0]['dimensions'])) {

@@ -28,6 +28,18 @@ final class UserRegionsTest extends TestCase
         }
     }
 
+    public function test_signup_language_survives_interface_changes(): void
+    {
+        app(LanguageService::class)->setInterfaceEnabled('ps', true);
+        $user = User::factory()->create(['preferred_language' => 'ps'])->refresh();
+        $regions = app(\App\Services\UserRegions::class);
+        $user->forceFill($regions->signup(request(), $user))->save();
+        $regions->visit(request(), $user, 'en');
+        $this->assertSame('ps', $user->refresh()->signup_interface_language);
+        $this->assertSame('en', $user->interface_language);
+        $this->assertArrayNotHasKey('signup_interface_language', $user->toArray());
+    }
+
     public function test_country_is_daily_and_language_tracks_the_interface_without_changing_preferences(): void
     {
         $user = User::factory()->unverified()->create(['is_active' => true, 'preferred_language' => 'en'])->refresh();
