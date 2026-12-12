@@ -2,11 +2,19 @@
 
 **Purpose:** The current factual record of Shrang development and operation.
 
-**Last updated:** 2026-12-12 UTC (simpler credit purchases).
+**Last updated:** 2026-12-12 UTC (GeoLite update status and checkout copy).
 
 **Verified baseline before Step 13:** `0283a51d679d7e265688ddc0e80cd33295e08ee6`. The Step 13 completion commit contains the changes reviewed below.
 
 **Verified baseline before the Urdu save point:** `ea4e67525ea88a231610eeb3216fc471d667f08d` (complete Pashto save point).
+
+## 2026-12-12 UTC — GeoLite updater installed, database refresh pending credentials
+
+Gate 2 and Operations. The Afghanistan-only checkout note in all 13 interface languages explains that cards issued by Afghan banks cannot be used here and retains the gift request. The Iranian Farsi restricted message now uses رایگان‌تان. Checkout rules are unchanged.
+
+The server has geoipupdate 8.0.0, a root-only configuration, weekly Sunday 04:37 server-local cron and a monthly rotated root-only status log. Country and City are both needed because the regional rule reads Ukrainian subdivisions from City. The job stages the two databases outside the application, checks types, lookups and dates before replacing files, and logs only update status and verified build dates. The supplied values were placeholders. Authentication and download remain pending secure MaxMind provisioning. Both live databases still have the 2019-12-17 build date. Local GeoLite checks returned Iran, Afghanistan, United States and United Kingdom as expected. The test IPs do not establish database freshness.
+
+Verified in the protected detached worktree `/home/shrang/worktrees/geolite-refresh` from main `52ef4ee50053efc766d0f80acaeb9d53208a64a1`. All 1,346 tests and 23,298 assertions passed with isolated SQLite and fake payment transport. The 3 media operations tests ran separately for process visibility. All test names and data sets matched the inventory. The package includes 52 mobile before/after comparisons and 92 core smoke checks. Private evidence is in `/home/shrang/worktree-evidence/geolite-refresh-52ef4ee`.
 
 ## 2026-12-12 UTC — Simpler credit purchases
 

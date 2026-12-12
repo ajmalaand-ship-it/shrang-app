@@ -292,6 +292,13 @@ class PricingTest extends TestCase
             $url = ($locale === 'en' ? '' : '/'.$locale).'/pricing';
             $paymentNote = __('checkout.payment_methods', [], $locale);
             $afghanistanNote = __('checkout.afghanistan', [], $locale);
+            $this->assertDoesNotMatchRegularExpression('/iran|irán|irã|ایران|إيران|ईरान|イラン|이란/iu', $afghanistanNote);
+            if ($locale === 'ps') {
+                $this->assertStringStartsWith('دلته د افغانستان د بانکونو کارتونه نه کار کوي.', $afghanistanNote);
+            }
+            if ($locale === 'fa-ir') {
+                $this->assertStringContainsString('رایگان‌تان', __('checkout.restricted', [], $locale));
+            }
 
             $this->withServerVariables(['REMOTE_ADDR' => '202.86.16.1'])->get($url)->assertOk()
                 ->assertHeader('Cache-Control', 'no-store, private')
