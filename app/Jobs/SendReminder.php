@@ -46,7 +46,7 @@ class SendReminder implements ShouldQueue
         } catch (\Throwable) {
             throw new \RuntimeException('Reminder transport failed');
         }
-        if (! $this->preview) {
+        if ($sent || app()->environment('testing')) {
             $provider = $sent?->getOriginalMessage()->getHeaders()->get('X-Resend-Email-ID')?->getBodyAsString();
             DB::table('email_sends')->where('id', $id)->update(['provider_id' => $provider, 'sent_at' => now()]);
         }

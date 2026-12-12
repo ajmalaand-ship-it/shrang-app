@@ -1,6 +1,8 @@
 <?php
 
 return [
+    'global' => 'Send automated reminders',
+    'test_first' => 'Sending is paused. Send yourself a test first, then refresh this page to enable reminders.',
     'verify_reminder' => ['Confirm your email', 'Confirm your email to finish setting up your account.', 'Confirm email'],
     'first_song' => ['Your first song', 'Your 20 free credits are waiting. Start with a few words and make your first song.', 'Create'],
     'unfinished_purchase' => ['Your checkout', 'You left checkout before paying. You can review your credits whenever you’re ready.', 'View credits'],

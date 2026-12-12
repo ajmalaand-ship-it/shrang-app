@@ -1,6 +1,8 @@
 <?php
 
 return [
+    'global' => 'Envoyer les rappels automatiques',
+    'test_first' => 'Les envois sont suspendus. Envoyez-vous un test puis actualisez la page pour activer les rappels.',
     'verify_reminder' => ['Confirmez votre adresse e-mail', 'Confirmez votre adresse e-mail pour terminer la création de votre compte.', 'Confirmer'],
     'first_song' => ['Votre première chanson', 'Vos 20 crédits gratuits vous attendent. Écrivez quelques mots et créez votre première chanson.', 'Créer'],
     'unfinished_purchase' => ['Votre achat', 'Votre achat est en attente. Consultez vos crédits quand vous le souhaitez.', 'Voir mes crédits'],

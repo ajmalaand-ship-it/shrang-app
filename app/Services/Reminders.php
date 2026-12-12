@@ -56,9 +56,9 @@ class Reminders
         if (! Schema::hasTable('reminder_settings') || ! self::configured()) {
             return;
         }
-        DB::table('reminder_settings')->whereNull('cutoff')->update(['cutoff' => now()->subDays(30)]);
+        DB::table('reminder_settings')->where('sending_enabled', true)->whereNull('cutoff')->update(['cutoff' => now()->subDays(30)]);
         $s = self::settings();
-        if (! $s->enabled) {
+        if (! $s->sending_enabled || ! $s->enabled) {
             return;
         }
         $remaining = $s->cap - DB::table('email_sends')->where('type', '!=', 'preview')->where('reserved_at', '>=', now()->startOfDay())->count();
@@ -81,7 +81,7 @@ class Reminders
 
     private function due(User $u, string $type, object $s): ?string
     {
-        if (! $u->is_active || $u->is_test || $u->role !== 'user' || ! $s->cutoff || $u->created_at < $s->cutoff || ! in_array($type, $s->enabled)) {
+        if (! $s->sending_enabled || ! $u->is_active || $u->is_test || $u->role !== 'user' || ! $s->cutoff || $u->created_at < $s->cutoff || ! in_array($type, $s->enabled)) {
             return null;
         }
         $history = DB::table('email_sends')->where('user_id', $u->id);

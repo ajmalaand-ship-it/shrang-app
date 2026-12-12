@@ -1,6 +1,8 @@
 <?php
 
 return [
+    'global' => 'Enviar recordatorios automáticos',
+    'test_first' => 'El envío está en pausa. Envíate una prueba y actualiza la página para activar los recordatorios.',
     'verify_reminder' => ['Confirma tu correo', 'Confirma tu correo para terminar de configurar tu cuenta.', 'Confirmar correo'],
     'first_song' => ['Tu primera canción', 'Te esperan 20 créditos gratis. Escribe unas palabras y crea tu primera canción.', 'Crear'],
     'unfinished_purchase' => ['Tu compra', 'Tu compra quedó pendiente. Revisa tus créditos cuando quieras.', 'Ver créditos'],

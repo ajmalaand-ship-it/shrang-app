@@ -8,6 +8,14 @@
 
 **Verified baseline before the Urdu save point:** `ea4e67525ea88a231610eeb3216fc471d667f08d` (complete Pashto save point).
 
+## 2026-12-12 UTC — Reminder migration deployed, automated sends PAUSED
+
+Gates 1, 4, 7 and 9. Ajmal approved only the reminder migration and requires automated reminders to stay off until he sends an Admin test and explicitly enables them. Production ran 2026_12_12_050000_create_reminders once. Verified global sending off, no cutoff set, 0 send reservations and 0 suppressions. The daily cap is 200. Verification and first song remain selected behind the global pause. Purchase and return remain off. The scheduler and the worker enforce the pause. Admin self-tests are the sole exception. Saving a preview preserves the global state. An accepted test for the same Admin and address is required to turn sending on. Refresh Admin → Email after testing, select Send automated reminders and save separately. No real emails sent during deployment.
+
+Resend setup remains pending. Use https://shrang.com/webhooks/resend with email.sent, email.delivered, email.opened, email.clicked, email.bounced and email.complained. Configure RESEND_WEBHOOK_SECRET privately. Check historical suppressions and tracking settings before enabling. The earlier first-day projection below assumes activation and is not a current queue count.
+
+Private detached build /home/shrang/worktrees/reminders from b7114a8 protected through verification. All 1,336 tests and 92 smoke checks passed. Both workers restarted gracefully and were verified active on new PIDs. Screenshots, PASS list, migration and state evidence are in /home/shrang/worktree-evidence/reminder-pause-b7114a8. The empty untracked ON file was removed as approved.
+
 ## 2026-12-12 UTC — Resend reminders, implementation pending production activation
 
 Gates 1, 4, 7 and 9. Ajmal requested reminders only. Verification at 24 hours and a first song invitation at 48 hours default on. Unfinished purchase and return reminders default off and require a postal address. Admin → Email owns the switches, 13 sets of localized text, daily limit, queued self-tests and distinct send counts. No promotions. The hourly command starts its permanent signup cutoff 30 days before the first configured run. It uses the first PHP time zone for the last country, falling back to UTC, and dispatches in the local 10 a.m. hour. The initial limit is 200 per UTC day. Delivery reservations are unique and count against the cap even if the provider outcome is uncertain. The worker checks consent, recipient, eligibility and limits again. Failed reservations are not resent automatically.

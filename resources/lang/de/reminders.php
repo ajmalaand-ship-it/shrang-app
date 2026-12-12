@@ -1,6 +1,8 @@
 <?php
 
 return [
+    'global' => 'Erinnerungen automatisch senden',
+    'test_first' => 'Der Versand ist pausiert. Sende dir zuerst eine Testmail und lade die Seite neu, um Erinnerungen zu aktivieren.',
     'verify_reminder' => ['Bestätige deine E-Mail-Adresse', 'Bestätige deine E-Mail-Adresse, um dein Konto einzurichten.', 'Bestätigen'],
     'first_song' => ['Dein erster Song', 'Deine 20 kostenlosen Credits warten auf dich. Schreib ein paar Wörter und erstelle deinen ersten Song.', 'Erstellen'],
     'unfinished_purchase' => ['Dein Kauf', 'Dein Kauf ist noch offen. Du kannst deine Credits jederzeit ansehen.', 'Credits ansehen'],

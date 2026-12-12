@@ -19,6 +19,11 @@
 <form method="post" action="{{ route('admin.email.save') }}">
 @csrf
 <input type="hidden" name="language" value="{{ $lang }}">
+<fieldset style="margin:1rem 0;padding:1rem;border:1px solid #999;border-radius:12px">
+    <label><input type="checkbox" name="sending_enabled" value="1" @checked($settings->sending_enabled) @disabled(!$tested && !$settings->sending_enabled)> {{ __('reminders.global') }}</label>
+    @if(!$tested && !$settings->sending_enabled)<p>{{ __('reminders.test_first') }}</p>@endif
+    <button type="submit" class="sh-btn sh-btn--primary">{{ __('reminders.save') }}</button>
+</fieldset>
 <label>{{ __('reminders.cap') }} <input required type="number" name="cap" min="0" max="100000" value="{{ old('cap',$settings->cap) }}"></label>
 <label>{{ __('reminders.address') }} <input name="address" maxlength="255" value="{{ old('address',$settings->address) }}"></label>
 @foreach($types as $type)

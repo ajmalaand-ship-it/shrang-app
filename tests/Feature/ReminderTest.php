@@ -53,9 +53,17 @@ class ReminderTest extends TestCase
         foreach (Reminders::TYPES as $type) {
             $texts[$type] = __("reminders.$type", [], 'ps');
         }
-        $this->post(route('admin.email.save'), ['cap' => 200, 'language' => 'ps', 'texts' => $texts, 'enabled' => ['verify_reminder'], 'preview' => 'first_song'])->assertRedirect()->assertSessionHasNoErrors();
+        $form = ['cap' => 200, 'language' => 'ps', 'texts' => $texts, 'enabled' => ['verify_reminder'], 'sending_enabled' => 1];
+        $this->post(route('admin.email.save'), $form)->assertSessionHasErrors('sending_enabled');
+        $this->post(route('admin.email.save'), $form + ['preview' => 'first_song'])->assertRedirect()->assertSessionHasNoErrors();
+        $this->assertFalse((bool) Reminders::settings()->sending_enabled);
         Mail::assertSent(ReminderMail::class, fn ($mail) => $mail->hasTo($admin->email));
         $this->user()->forceFill(['interface_language' => 'ps'])->save();
+        $this->artisan('reminders:queue')->assertSuccessful();
+        $this->assertNull(Reminders::settings()->cutoff);
+        Mail::assertSent(ReminderMail::class, 1);
+        $this->post(route('admin.email.save'), $form)->assertSessionHasNoErrors();
+        $this->assertTrue((bool) Reminders::settings()->sending_enabled);
         $this->artisan('reminders:queue')->assertSuccessful();
         $this->artisan('reminders:queue')->assertSuccessful();
         $this->assertDatabaseCount('email_sends', 2);
@@ -76,6 +84,7 @@ class ReminderTest extends TestCase
 
     public function test_first_song_cap_and_exclusions(): void
     {
+        DB::table('reminder_settings')->update(['sending_enabled' => true]);
         $this->user(['is_test' => true]);
         $this->user(['created_at' => now()->subDays(31)]);
         $this->user(['email' => 'test123@inbox.test']);
@@ -97,11 +106,16 @@ class ReminderTest extends TestCase
 
     public function test_queued_worker_rechecks_consent_identity_and_limits(): void
     {
+        DB::table('reminder_settings')->update(['sending_enabled' => true]);
         $u = $this->user();
         Queue::fake();
         $this->artisan('reminders:queue');
         $job = Queue::pushed(SendReminder::class)->first();
         $service = app(Reminders::class);
+        DB::table('reminder_settings')->update(['sending_enabled' => false]);
+        $job->handle($service);
+        Mail::assertNothingSent();
+        DB::table('reminder_settings')->update(['sending_enabled' => true]);
         DB::table('email_suppressions')->insert(['identity' => $u->id, 'reason' => 'unsubscribe', 'created_at' => now()]);
         $job->handle($service);
         Mail::assertNothingSent();
@@ -123,6 +137,7 @@ class ReminderTest extends TestCase
 
     public function test_signed_events_suppress_and_count_once(): void
     {
+        DB::table('reminder_settings')->update(['sending_enabled' => true]);
         $u = $this->user();
         $this->artisan('reminders:queue');
         DB::table('email_sends')->update(['provider_id' => 'fixture']);
@@ -142,6 +157,7 @@ class ReminderTest extends TestCase
 
     public function test_postal_gate_checkout_cooldown_payment_and_inactivity(): void
     {
+        DB::table('reminder_settings')->update(['sending_enabled' => true]);
         $u = $this->user(['credit_balance' => 1, 'email_verified_at' => now()]);
         $settings = DB::table('reminder_settings');
         $settings->update(['enabled' => json_encode(['unfinished_purchase', 'we_miss_you'])]);

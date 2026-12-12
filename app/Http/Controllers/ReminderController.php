@@ -13,6 +13,14 @@ use Resend\WebhookSignature;
 
 class ReminderController extends Controller
 {
+    private function tested(Request $request): bool
+    {
+        return DB::table('email_sends')->where('type', 'preview')
+            ->where('user_id', $request->user()->id)
+            ->where('recipient', Reminders::hash($request->user()->email))
+            ->whereNotNull('sent_at')->exists();
+    }
+
     public function admin(Request $r)
     {
         abort_unless(Schema::hasTable('reminder_settings'), 503);
@@ -24,7 +32,7 @@ class ReminderController extends Controller
             $stats->selectRaw("count({$event}_at) as $event");
         }
 
-        return view('pages.admin.email', ['lang' => $lang, 'settings' => $settings, 'stats' => $stats->get()->keyBy('type')]);
+        return view('pages.admin.email', ['tested' => $this->tested($r), 'lang' => $lang, 'settings' => $settings, 'stats' => $stats->get()->keyBy('type')]);
     }
 
     public function save(Request $r)
@@ -32,13 +40,20 @@ class ReminderController extends Controller
         abort_if($r->has('preview') && ! app()->environment('testing') && config('queue.default') === 'sync', 503);
         $d = $r->validate(['language' => ['required', Rule::in(array_keys(config('interface.locales')))], 'cap' => 'required|integer|min:0|max:100000', 'address' => 'nullable|string|max:255', 'enabled' => 'sometimes|array', 'enabled.*' => Rule::in(Reminders::TYPES), 'texts' => 'required|array:'.implode(',', Reminders::TYPES).'|size:4', 'texts.*' => 'required|array:0,1,2|size:3', 'texts.*.0' => ['required', 'string', 'max:150', 'not_regex:/[\r\n]/'], 'texts.*.1' => 'required|string|max:1500', 'texts.*.2' => 'required|string|max:60', 'preview' => ['sometimes', Rule::in(Reminders::TYPES)]]);
         $enabled = $d['enabled'] ?? [];
+        $sending = $r->boolean('sending_enabled');
         if (array_intersect($enabled, ['unfinished_purchase', 'we_miss_you'])) {
             $r->validate(['address' => 'required|string|min:8']);
         }
-        DB::transaction(function () use ($d, $enabled) {
-            $texts = Reminders::settings(true)->texts;
+        DB::transaction(function () use ($d, $enabled, $sending, $r) {
+            $settings = Reminders::settings(true);
+            $texts = $settings->texts;
+            if (isset($d['preview'])) {
+                $sending = (bool) $settings->sending_enabled;
+            } elseif ($sending && ! $settings->sending_enabled && ! $this->tested($r)) {
+                throw \Illuminate\Validation\ValidationException::withMessages(['sending_enabled' => __('reminders.test_first')]);
+            }
             $texts[$d['language']] = $d['texts'];
-            DB::table('reminder_settings')->where('id', 1)->update(['cap' => $d['cap'], 'address' => $d['address'] ?? null, 'enabled' => json_encode(array_values($enabled)), 'texts' => json_encode($texts)]);
+            DB::table('reminder_settings')->where('id', 1)->update(['sending_enabled' => $sending, 'cap' => $d['cap'], 'address' => $d['address'] ?? null, 'enabled' => json_encode(array_values($enabled)), 'texts' => json_encode($texts)]);
         });
         if (isset($d['preview'])) {
             SendReminder::dispatch($r->user()->id, $d['preview'], 'preview', Reminders::hash($r->user()->email), true, $d['language']);

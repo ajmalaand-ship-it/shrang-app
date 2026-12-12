@@ -1,6 +1,8 @@
 <?php
 
 return [
+    'global' => 'Enviar lembretes automáticos',
+    'test_first' => 'O envio está pausado. Envie um teste para você e atualize a página para ativar os lembretes.',
     'verify_reminder' => ['Confirme seu e-mail', 'Confirme seu e-mail para concluir a configuração da conta.', 'Confirmar e-mail'],
     'first_song' => ['Sua primeira música', 'Seus 20 créditos grátis estão esperando. Escreva algumas palavras e crie sua primeira música.', 'Criar'],
     'unfinished_purchase' => ['Sua compra', 'Sua compra ficou pendente. Confira seus créditos quando quiser.', 'Ver créditos'],
