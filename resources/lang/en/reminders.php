@@ -1,0 +1,27 @@
+<?php
+
+return [
+    'verify_reminder' => ['Confirm your email', 'Confirm your email to finish setting up your account.', 'Confirm email'],
+    'first_song' => ['Your first song', 'Your 20 free credits are waiting. Start with a few words and make your first song.', 'Create'],
+    'unfinished_purchase' => ['Your checkout', 'You left checkout before paying. You can review your credits whenever you’re ready.', 'View credits'],
+    'we_miss_you' => ['We miss you', 'You still have credits. Come back when you’re ready to make another song.', 'Create'],
+    'preferences' => 'Email preferences',
+    'stop' => 'Unsubscribe from reminders',
+    'off' => 'Reminders are off.',
+    'email' => 'Email',
+    'cap' => 'Daily limit',
+    'address' => 'Postal address for purchase and return reminders',
+    'subject' => 'Subject',
+    'body' => 'Message',
+    'button' => 'Button',
+    'preview' => 'Save and send test to me',
+    'save' => 'Save',
+    'saved' => 'Saved',
+    'queued' => 'Test queued',
+    'sent' => 'Sent',
+    'delivered' => 'Delivered',
+    'opened' => 'Opened',
+    'clicked' => 'Clicked',
+    'unsubscribed' => 'Unsubscribed',
+    'bounced' => 'Bounced',
+];

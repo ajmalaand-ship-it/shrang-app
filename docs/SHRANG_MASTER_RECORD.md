@@ -8,6 +8,16 @@
 
 **Verified baseline before the Urdu save point:** `ea4e67525ea88a231610eeb3216fc471d667f08d` (complete Pashto save point).
 
+## 2026-12-12 UTC — Resend reminders, implementation pending production activation
+
+Gates 1, 4, 7 and 9. Ajmal requested reminders only. Verification at 24 hours and a first song invitation at 48 hours default on. Unfinished purchase and return reminders default off and require a postal address. Admin → Email owns the switches, 13 sets of localized text, daily limit, queued self-tests and distinct send counts. No promotions. The hourly command starts its permanent signup cutoff 30 days before the first configured run. It uses the first PHP time zone for the last country, falling back to UTC, and dispatches in the local 10 a.m. hour. The initial limit is 200 per UTC day. Delivery reservations are unique and count against the cap even if the provider outcome is uncertain. The worker checks consent, recipient, eligibility and limits again. Failed reservations are not resent automatically.
+
+Activation remains pending. The additive reminders migration, Resend signing secret configuration, event subscription at POST /webhooks/resend and provider delivery checks were not performed on production. Configure sent, delivered, opened, clicked, bounced and complained events, enable open and click tracking for those metrics and reconcile any historical provider suppressions before starting sends. Counts reflect received events and local unsubscribe actions. The address check uses syntax, MX, obvious bot patterns and a CC0 disposable-email-domains snapshot. Keep resources/disposable.txt current from https://github.com/disposable-email-domains/disposable-email-domains. Passing the checks does not establish inbox ownership.
+
+Read-only 04:00 UTC projection, December 12. Of 1,600 unverified accounts, 18 were flagged and 1,582 passed screening. No recipients at that hour. Before the daily limit, 252 verification reminders and 31 first song invitations qualify across the next local sending windows. In user ID order the first UTC day projects 200 verification reminders and 0 other reminders. Actual results depend on activation time, suppression history and account changes.
+
+Private detached build /home/shrang/worktrees/reminders from b3624a6, protected through verification. All 1,336 isolated tests and 92 core smoke checks passed, including six reminder tests. No live sends or production database changes. The private evidence directory is /home/shrang/worktree-evidence/reminders-b3624a6.
+
 ## 2026-12-12 UTC — User countries and languages
 
 Gates 4, 7 and 9. Email and Google registrations, verified or unverified, record the GeoLite country code and the highest-priority valid browser language tag. Visits and sign-in refresh last country at most once per UTC date and retain the last successful country on a lookup miss. Interface language follows the interface in use without changing the existing email preference. Main song language counts distinct songs with completed song generation jobs, combines legacy fa with fa_af and favors the most recent song on ties. Background music, covers, reels and failed jobs do not contribute.

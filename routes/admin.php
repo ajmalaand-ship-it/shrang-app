@@ -22,6 +22,8 @@ use Illuminate\Support\Facades\Route;
 Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin', 'audit'])->group(function () {
 
     Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
+    Route::get("/email", [\App\Http\Controllers\ReminderController::class, "admin"])->name("email");
+    Route::post("/email", [\App\Http\Controllers\ReminderController::class, "save"])->middleware("throttle:10,1")->name("email.save");
 
     Route::controller(\App\Http\Controllers\Admin\InterfaceLanguageController::class)->group(function (): void {
         Route::get('/languages', 'index')->name('interface-languages');

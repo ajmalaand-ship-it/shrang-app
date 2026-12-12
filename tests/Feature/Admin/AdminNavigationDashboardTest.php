@@ -73,6 +73,7 @@ final class AdminNavigationDashboardTest extends TestCase
             'admin.dari-pronunciation.index',
             'admin.notes.index',
             'admin.analytics.index',
+            'admin.email',
             'admin.audit-log.index',
             'admin.support.messages.index',
             'admin.help.articles.index',

@@ -4,6 +4,7 @@ return [
         "key" => env("POSTMARK_API_KEY"),
     ],
     "resend" => [
+        "webhook_secret" => env("RESEND_WEBHOOK_SECRET"),
         "key" => env("RESEND_API_KEY"),
     ],
     "ses" => [

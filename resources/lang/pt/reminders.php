@@ -1,0 +1,27 @@
+<?php
+
+return [
+    'verify_reminder' => ['Confirme seu e-mail', 'Confirme seu e-mail para concluir a configuração da conta.', 'Confirmar e-mail'],
+    'first_song' => ['Sua primeira música', 'Seus 20 créditos grátis estão esperando. Escreva algumas palavras e crie sua primeira música.', 'Criar'],
+    'unfinished_purchase' => ['Sua compra', 'Sua compra ficou pendente. Confira seus créditos quando quiser.', 'Ver créditos'],
+    'we_miss_you' => ['Sentimos sua falta', 'Você ainda tem créditos. Volte quando quiser criar outra música.', 'Criar'],
+    'preferences' => 'Preferências de e-mail',
+    'stop' => 'Cancelar lembretes',
+    'off' => 'Os lembretes estão desativados.',
+    'email' => 'E-mail',
+    'cap' => 'Limite diário',
+    'address' => 'Endereço postal para compras e retorno',
+    'subject' => 'Assunto',
+    'body' => 'Mensagem',
+    'button' => 'Botão',
+    'preview' => 'Salvar e enviar teste para mim',
+    'save' => 'Salvar',
+    'saved' => 'Salvo',
+    'queued' => 'Teste na fila',
+    'sent' => 'Enviados',
+    'delivered' => 'Entregues',
+    'opened' => 'Abertos',
+    'clicked' => 'Cliques',
+    'unsubscribed' => 'Cancelamentos',
+    'bounced' => 'Devolvidos',
+];

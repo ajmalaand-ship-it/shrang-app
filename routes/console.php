@@ -44,3 +44,8 @@ Schedule::call(fn () => \App\Jobs\SendClipExpiryReminder::dispatchDue(app(\App\S
 
 Schedule::call(fn () => \App\Models\HelpHelperConversation::where('created_at', '<', now()->subDays(90))->delete())
     ->name('help-helper-retention')->daily()->withoutOverlapping();
+
+\Illuminate\Support\Facades\Artisan::command('reminders:queue', function (\App\Services\Reminders $reminders) {
+    $reminders->schedule();
+});
+Schedule::command('reminders:queue')->hourly()->withoutOverlapping()->runInBackground();
