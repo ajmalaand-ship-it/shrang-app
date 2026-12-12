@@ -36,6 +36,8 @@ class User extends Authenticatable implements MustVerifyEmailContract, \Illumina
         'reel_watermark_name',
         'first_campaign',
         'google_signup_pending',
+        'signup_country', 'last_country', 'country_checked_on',
+        'interface_language', 'main_song_language', 'browser_language',
     ];
 
     protected function casts(): array
@@ -55,6 +57,10 @@ class User extends Authenticatable implements MustVerifyEmailContract, \Illumina
     protected static function booted(): void
     {
         static::saving(function (User $user) {
+            if ($user->isDirty('preferred_language') && array_key_exists('interface_language', $user->getAttributes())) {
+                $user->interface_language = $user->preferredLocale();
+            }
+
             // All existing password/reset/rehash paths pass here. Never change a password itself.
             if ($user->exists && $user->isDirty('password') && array_key_exists('has_login_password', $user->getAttributes())) {
                 $user->setAttribute('has_login_password', true);

@@ -44,6 +44,11 @@ class SetLocale
         view()->share(['locale' => $locale, 'direction' => $direction, 'isRtl' => $direction === 'rtl']);
 
         $response = $next($request);
+        $signedIn = $request->user();
+        if ($signedIn && ! $preview && $response->getStatusCode() < 400
+            && (! $user || ($request->isMethod('GET') && $response->isSuccessful() && ! $request->expectsJson()))) {
+            app(\App\Services\UserRegions::class)->visit($request, $signedIn, $user && ! $request->routeIs('admin.*') ? $locale : $signedIn->preferredLocale());
+        }
         if ($request->attributes->get('interface_preview')) {
             $response->headers->set('X-Robots-Tag', 'noindex, nofollow');
             $response->headers->set('Cache-Control', 'private, no-store');

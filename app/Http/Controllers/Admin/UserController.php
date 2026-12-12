@@ -24,18 +24,19 @@ class UserController extends Controller
 
     public function index(Request $request): View
     {
+        $countrySql = 'COALESCE(last_country, signup_country)';
+        $songLanguages = collect(app(\App\Services\LanguageService::class)->generationLanguages())->map(fn ($item) => $item['english']);
+        $interfaces = collect(config('interface.locales'))->map(fn ($item) => $item['admin_name'] ?? $item['name']);
         $filters = $request->validate([
+            'country' => ['nullable', 'regex:/^(?:[A-Z]{2}|unknown)$/D'],
+            'language' => ['nullable', Rule::in([...$songLanguages->keys(), 'unknown'])],
+            'interface' => ['nullable', Rule::in([...$interfaces->keys(), 'unknown'])],
             'search' => ['nullable', 'string', 'max:200'],
             'status' => ['nullable', Rule::in(['active', 'inactive'])],
             'verification' => ['nullable', Rule::in(['verified', 'unverified'])],
         ]);
 
-        $users = User::query()
-            ->select(['id', 'name', 'email', 'role', 'credit_balance', 'is_active', 'email_verified_at', 'created_at'])
-            ->withCount([
-                'clips',
-                'clips as failed_clips_count' => fn (Builder $query) => $query->where('status', 'failed'),
-            ])
+        $query = User::query()
             ->when($filters['search'] ?? null, fn (Builder $query, string $search) => $query
                 ->where(fn (Builder $match) => $match
                     ->where('email', 'like', '%'.$search.'%')
@@ -48,11 +49,40 @@ class UserController extends Controller
                     fn (Builder $verified) => $verified->whereNotNull('email_verified_at'),
                     fn (Builder $unverified) => $unverified->whereNull('email_verified_at'),
                 ))
+            ->when($filters['language'] ?? null, fn (Builder $q, string $value) =>
+                $q->where('main_song_language', $value === 'unknown' ? null : $value))
+            ->when($filters['interface'] ?? null, fn (Builder $q, string $value) =>
+                $q->where('interface_language', $value === 'unknown' ? null : $value));
+
+        $summary = (clone $query)->selectRaw("$countrySql AS country, main_song_language, COUNT(*) AS total")
+            ->groupByRaw("$countrySql, main_song_language")->orderByDesc('total')->get();
+
+        $countries = $summary->pluck('country')->filter()->unique()
+            ->mapWithKeys(fn ($code) => [$code => self::countryName($code)])->sort();
+        if ($filters['country'] ?? null) {
+            $country = $filters['country'] === 'unknown' ? null : $filters['country'];
+            $summary = $summary->whereStrict('country', $country);
+            $query->whereRaw($country === null ? "$countrySql IS NULL" : "$countrySql = ?", $country === null ? [] : [$country]);
+        }
+
+        $users = $query
+            ->select(['id', 'name', 'email', 'role', 'signup_country', 'last_country', 'main_song_language', 'interface_language', 'browser_language', 'credit_balance', 'is_active', 'email_verified_at', 'created_at'])
+            ->withCount([
+                'clips',
+                'clips as failed_clips_count' => fn (Builder $query) => $query->where('status', 'failed'),
+            ])
             ->orderByDesc('created_at')
-            ->paginate(30)
+            ->paginate(30, total: $summary->sum('total'))
             ->withQueryString();
 
-        return view('pages.admin.users.index', compact('users', 'filters'));
+        return view('pages.admin.users.index', compact('users', 'filters', 'summary', 'countries', 'songLanguages', 'interfaces'));
+    }
+
+    private static function countryName(string $code): string
+    {
+        $flag = mb_chr(127397 + ord($code[0])).mb_chr(127397 + ord($code[1]));
+
+        return $flag.' '.\Locale::getDisplayRegion('en_'.$code, 'en');
     }
 
     public function show(User $user): View
@@ -97,7 +127,16 @@ class UserController extends Controller
 
         $creditAdjustmentId = (string) Str::uuid();
 
+        $regions = [
+            'signup' => $user->signup_country ? self::countryName($user->signup_country) : null,
+            'country' => $user->last_country ? self::countryName($user->last_country) : null,
+            'language' => app(\App\Services\LanguageService::class)->generationLanguages()[$user->main_song_language]['english'] ?? null,
+            'interface' => config('interface.locales')[$user->interface_language]['admin_name'] ?? $user->interface_language,
+            'browser' => $user->browser_language,
+        ];
+
         return view('pages.admin.users.show', compact(
+            'regions',
             'user',
             'balance',
             'clipCount',

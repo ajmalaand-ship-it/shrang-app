@@ -14,6 +14,17 @@ use Illuminate\Support\Facades\DB;
 
 class GenerationJob extends Model
 {
+    protected static function booted(): void
+    {
+        static::saved(function (self $job) {
+            if ($job->job_class === \App\Jobs\GenerateSongJob::class && $job->status === 'done'
+                && ($job->wasRecentlyCreated || $job->wasChanged('status')) && $job->user_id && $job->clip_id) {
+                $userId = $job->user_id;
+                DB::afterCommit(fn () => rescue(fn () => app(\App\Services\UserRegions::class)->refreshMainLanguage($userId)));
+            }
+        });
+    }
+
     protected function performUpdate(Builder $query)
     {
         if ($this->isDirty('status') && in_array($this->status, ['pending', 'running'], true)) {

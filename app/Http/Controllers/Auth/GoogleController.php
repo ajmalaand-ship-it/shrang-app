@@ -64,7 +64,8 @@ class GoogleController extends Controller
                     'role' => 'user', 'is_active' => true,
                 ]);
                 $user->forceFill(['has_login_password' => false, 'email_verified_at' => $verified ? now() : null, 'signup_bonus_status' => 'pending', 'signup_bonus_ip_hash' => app(SignupBonusService::class)->ipHash($request->ip())])->save();
-                $user->forceFill(app(\App\Services\GoogleMeasurement::class)->signupAttributes($request))->save();
+                $user->forceFill(app(\App\Services\UserRegions::class)->signup($request, $user))
+                    ->forceFill(app(\App\Services\GoogleMeasurement::class)->signupAttributes($request))->save();
                 if ($verified) {
                     $identities->connect($user, $subject);
                     app(SignupBonusService::class)->grant($user);

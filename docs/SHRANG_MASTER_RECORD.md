@@ -2,11 +2,21 @@
 
 **Purpose:** The current factual record of Shrang development and operation.
 
-**Last updated:** 2026-12-12 UTC (card playback controls).
+**Last updated:** 2026-12-12 UTC (user countries and languages).
 
 **Verified baseline before Step 13:** `0283a51d679d7e265688ddc0e80cd33295e08ee6`. The Step 13 completion commit contains the changes reviewed below.
 
 **Verified baseline before the Urdu save point:** `ea4e67525ea88a231610eeb3216fc471d667f08d` (complete Pashto save point).
+
+## 2026-12-12 UTC — User countries and languages
+
+Gates 4, 7 and 9. Email and Google registrations, verified or unverified, record the GeoLite country code and the highest-priority valid browser language tag. Visits and sign-in refresh last country at most once per UTC date and retain the last successful country on a lookup miss. Interface language follows the interface in use without changing the existing email preference. Main song language counts distinct songs with completed song generation jobs, combines legacy fa with fa_af and favors the most recent song on ties. Background music, covers, reels and failed jobs do not contribute.
+
+Admin Users shows countries and languages with filters and a country by main song language summary. Both Privacy Policy versions disclose country and language use in all 13 interfaces. These fields are hidden from user serialization and are not added to measurement events. No new full IP storage or external lookup service was introduced.
+
+The additive users migration and users:backfill-regions --apply covered 2,140 accounts, including 1,600 unverified accounts. Saved interface preferences yielded 2,140 values. Completed songs yielded 377 main languages. The most recent available checkout country or GeoLite result from account-linked session, like or audit activity yielded 11 last countries. No matching signup IP hash or original Accept-Language evidence was available to fill historical signup country or browser language. The backfill only fills gaps. No historical addresses were reconstructed.
+
+The private detached worktree /home/shrang/worktrees/user-regions from bd942d9 was protected through verification and retired after publication. All 1,330 tests and 92 core smoke checks passed. Admin Users, signup and Privacy were checked at 390 and 1440 pixels. Both workers restarted and were verified active. Screenshots, suite results, PASS list and aggregate counts are in /home/shrang/worktree-evidence/user-regions-bd942d9.
 
 ## 2026-12-12 UTC — Card playback controls
 

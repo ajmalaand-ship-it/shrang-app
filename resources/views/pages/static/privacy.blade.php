@@ -18,6 +18,7 @@
 <div class="sh-card"><div class="sh-card__body">
 <h3 class="sh-heading--sm" style="margin-bottom:0.75rem;">{{ __('pages.privacy_labels.what_we_collect') }}</h3>
 <p class="sh-text-muted">{{ __('pages.privacy_labels.we_collect_your_name_email_address_and') }}</p>
+<p class="sh-text-muted">{{ __('legal.country_language') }}</p>
 </div></div>
 
 <div class="sh-card"><div class="sh-card__body">

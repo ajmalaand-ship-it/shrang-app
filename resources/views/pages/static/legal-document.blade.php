@@ -15,6 +15,9 @@
                 <p class="sh-text-muted">{{ $line }}</p>
             @endif
         @endforeach
+        @if($document === 'privacy')
+            <p class="sh-text-muted">{{ __('legal.country_language') }}</p>
+        @endif
     </header>
 
     <div class="sh-stack sh-stack--lg">

@@ -26,6 +26,12 @@
                     {{ $user->email_verified_at ? 'Verified' : 'Unverified' }}
                 </span>
             </div>
+            @foreach($regions as $label => $value)
+                <div class="admin-table-row">
+                    <span class="sh-label">{{ __('admin_regions.'.$label) }}</span>
+                    <span>{{ $value ?? __('admin_regions.unknown') }}</span>
+                </div>
+            @endforeach
             <div class="admin-table-row">
                 <span class="sh-label">Role</span>
                 <span class="sh-badge">{{ ucfirst($user->role) }}</span>

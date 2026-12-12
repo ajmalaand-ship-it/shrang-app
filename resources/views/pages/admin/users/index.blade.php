@@ -24,9 +24,42 @@
                     <option value="unverified" @selected(($filters["verification"] ?? "") === "unverified")>Unverified</option>
                 </select>
             </div>
+            @foreach(['country' => $countries, 'language' => $songLanguages, 'interface' => $interfaces] as $key => $options)
+                <div class="sh-field" style="margin:0">
+                    <label class="sh-label" for="user-{{ $key }}">{{ __('admin_regions.'.$key) }}</label>
+                    <select id="user-{{ $key }}" class="sh-input" name="{{ $key }}">
+                        <option value="">{{ __('admin_regions.all') }}</option>
+                        @foreach($options as $value => $label)
+                            <option value="{{ $value }}" @selected(($filters[$key] ?? '') === $value)>{{ $label }}</option>
+                        @endforeach
+                        <option value="unknown" @selected(($filters[$key] ?? '') === 'unknown')>{{ __('admin_regions.unknown') }}</option>
+                    </select>
+                </div>
+            @endforeach
             <button type="submit" class="sh-btn sh-btn--ghost">Search</button>
         </form>
     </header>
+    <details class="sh-card sh-section">
+        <summary class="sh-card__header">{{ __('admin_regions.summary') }} ({{ number_format($users->total()) }})</summary>
+        <div class="sh-card__body" style="max-height:16rem;overflow:auto">
+            <table class="admin-page__table">
+                <thead><tr>
+                    <th>{{ __('admin_regions.country') }}</th>
+                    <th>{{ __('admin_regions.language') }}</th>
+                    <th>{{ __('admin_regions.users') }}</th>
+                </tr></thead>
+                <tbody>
+                    @foreach($summary as $row)
+                        <tr>
+                            <td>{{ $countries[$row->country] ?? __('admin_regions.unknown') }}</td>
+                            <td>{{ $songLanguages[$row->main_song_language] ?? __('admin_regions.unknown') }}</td>
+                            <td>{{ number_format($row->total) }}</td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        </div>
+    </details>
     <div class="sh-card">
         <div class="sh-card__body">
             <table class="admin-page__table">
@@ -34,6 +67,10 @@
                     <tr>
                         <th>Name</th>
                         <th>Email</th>
+                        <th>{{ __('admin_regions.country') }}</th>
+                        <th>{{ __('admin_regions.language') }}</th>
+                        <th>{{ __('admin_regions.interface') }}</th>
+                        <th>{{ __('admin_regions.browser') }}</th>
                         <th>Role</th>
                         <th>Credits</th>
                         <th>Clips</th>
@@ -49,6 +86,10 @@
                         <tr>
                             <td>{{ $user->name }}</td>
                             <td>{{ $user->email }}</td>
+                            <td>{{ $countries[$user->last_country ?? $user->signup_country] ?? __('admin_regions.unknown') }}</td>
+                            <td>{{ $songLanguages[$user->main_song_language] ?? __('admin_regions.unknown') }}</td>
+                            <td>{{ $interfaces[$user->interface_language] ?? __('admin_regions.unknown') }}</td>
+                            <td>{{ $user->browser_language ?? __('admin_regions.unknown') }}</td>
                             <td><span class="sh-badge">{{ $user->role }}</span></td>
                             <td>{{ number_format($user->credit_balance) }}</td>
                             <td>{{ number_format($user->clips_count) }}</td>

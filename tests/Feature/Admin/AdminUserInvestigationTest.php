@@ -31,6 +31,7 @@ final class AdminUserInvestigationTest extends TestCase
         self::assertSame(':memory:', config('database.connections.sqlite.database'));
         Schema::dropAllTables();
         $this->createSchema();
+        (require database_path('migrations/2026_12_12_033000_add_country_and_languages_to_users.php'))->up();
     }
 
     public function test_index_preserves_search_columns_view_and_adds_working_filters_and_counts(): void
