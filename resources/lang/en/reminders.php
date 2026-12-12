@@ -1,12 +1,19 @@
 <?php
 
 return [
+    'greeting' => 'Hi {name}',
+    'anonymous' => 'Hi there',
+    'anon_verify_reminder' => 'Just one small step',
+    'anon_we_miss_you' => 'We miss your songs',
+    'sample' => 'Test email',
+    'sample_song' => 'A rainy night',
+    'gift_intro' => 'A little music is coming your way.',
     'global' => 'Send automated reminders',
     'test_first' => 'Sending is paused. Send yourself a test first, then refresh this page to enable reminders.',
-    'verify_reminder' => ['Confirm your email', 'Confirm your email to finish setting up your account.', 'Confirm email'],
-    'first_song' => ['Your first song', 'Your 20 free credits are waiting. Start with a few words and make your first song.', 'Create'],
-    'unfinished_purchase' => ['Your checkout', 'You left checkout before paying. You can review your credits whenever you’re ready.', 'View credits'],
-    'we_miss_you' => ['We miss you', 'You still have credits. Come back when you’re ready to make another song.', 'Create'],
+    'verify_reminder' => ['Just one small step, {name}', 'Hi {name}, welcome to Shrang! We\'re really glad you\'re here. Please confirm your email so we can keep your account safe and your songs saved. It takes just a second, and then your 20 free credits are ready for your first song.', 'Confirm my email'],
+    'first_song' => ['Your first song is waiting for you', 'Hi {name}, your 20 free credits are still here, ready whenever you are. A few lines of a poem, the name of someone you love, or a small memory is enough. Shrang turns your words into a real song in a few minutes. We can\'t wait to hear what you make.', 'Make my first song'],
+    'unfinished_purchase' => ['Did something go wrong?', 'Hi {name}, we noticed you started getting Shrang credits but didn\'t finish. Don\'t worry, nothing was charged. If something didn\'t work, just reply to this email and we\'ll gladly help. Your pack is still here whenever you\'re ready.', 'Continue'],
+    'we_miss_you' => ['We miss your songs, {name}', 'Hi {name}, it\'s been a while! You still have {credits} credits waiting for you. Maybe there\'s a poem, a message for someone you love, or a song for a special day? We\'d love to help you make it.', 'Make a song'],
     'preferences' => 'Email preferences',
     'stop' => 'Unsubscribe from reminders',
     'off' => 'Reminders are off.',

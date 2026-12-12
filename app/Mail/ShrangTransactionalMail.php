@@ -18,7 +18,7 @@ class ShrangTransactionalMail extends Mailable
 
     public function send($mailer)
     {
-        if ($this->locale) {
+        if ($this->locale && empty($this->templateData['isSample'])) {
             $this->locale(app(\App\Services\LanguageService::class)->resolveInterface($this->locale));
         }
 

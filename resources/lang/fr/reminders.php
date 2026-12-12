@@ -1,12 +1,19 @@
 <?php
 
 return [
+    'greeting' => 'Bonjour {name}',
+    'anonymous' => 'Bonjour',
+    'anon_verify_reminder' => 'Encore un petit pas',
+    'anon_we_miss_you' => 'Vos chansons nous manquent',
+    'sample' => 'E-mail de test',
+    'sample_song' => 'Une nuit de pluie',
+    'gift_intro' => 'Un petit cadeau musical vous attend.',
     'global' => 'Envoyer les rappels automatiques',
     'test_first' => 'Les envois sont suspendus. Envoyez-vous un test puis actualisez la page pour activer les rappels.',
-    'verify_reminder' => ['Confirmez votre adresse e-mail', 'Confirmez votre adresse e-mail pour terminer la création de votre compte.', 'Confirmer'],
-    'first_song' => ['Votre première chanson', 'Vos 20 crédits gratuits vous attendent. Écrivez quelques mots et créez votre première chanson.', 'Créer'],
-    'unfinished_purchase' => ['Votre achat', 'Votre achat est en attente. Consultez vos crédits quand vous le souhaitez.', 'Voir mes crédits'],
-    'we_miss_you' => ['Vous nous manquez', 'Il vous reste des crédits. Revenez quand vous voulez créer une autre chanson.', 'Créer'],
+    'verify_reminder' => ['Encore un petit pas, {name}', 'Bonjour {name}, bienvenue sur Shrang. Quel plaisir de vous accueillir. Confirmez votre adresse e-mail pour que nous puissions protéger votre compte et garder vos chansons. En quelques secondes, vos 20 crédits gratuits seront prêts pour votre première chanson.', 'Confirmer mon adresse e-mail'],
+    'first_song' => ['Votre première chanson vous attend', 'Bonjour {name}, vos 20 crédits gratuits sont toujours là. Commencez quand vous voulez. Quelques vers, le nom d’un être cher ou un petit souvenir suffisent. En quelques minutes, Shrang fait de vos mots une vraie chanson. Nous avons hâte de l’écouter.', 'Créer ma première chanson'],
+    'unfinished_purchase' => ['Un souci en chemin ?', 'Bonjour {name}, vous avez commencé à acheter des crédits Shrang sans terminer votre achat. Rassurez-vous, aucun montant n’a été débité. En cas de souci, répondez à cet e-mail. Nous vous aiderons avec plaisir. Votre pack reste disponible.', 'Continuer'],
+    'we_miss_you' => ['Vos chansons nous manquent, {name}', 'Bonjour {name}, cela fait un moment. Il vous reste {credits} crédits. Un poème, un message pour un être cher ou une chanson pour un jour spécial vous trotte dans la tête ? Nous serions ravis de vous aider à le mettre en musique.', 'Créer une chanson'],
     'preferences' => 'Préférences e-mail',
     'stop' => 'Ne plus recevoir de rappels',
     'off' => 'Les rappels sont désactivés.',

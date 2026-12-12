@@ -1,12 +1,19 @@
 <?php
 
 return [
+    'greeting' => 'Hallo {name}',
+    'anonymous' => 'Hallo',
+    'anon_verify_reminder' => 'Nur noch ein kleiner Schritt',
+    'anon_we_miss_you' => 'Deine Songs fehlen uns',
+    'sample' => 'Testmail',
+    'sample_song' => 'Eine Regennacht',
+    'gift_intro' => 'Ein musikalisches Geschenk wartet auf dich.',
     'global' => 'Erinnerungen automatisch senden',
     'test_first' => 'Der Versand ist pausiert. Sende dir zuerst eine Testmail und lade die Seite neu, um Erinnerungen zu aktivieren.',
-    'verify_reminder' => ['Bestätige deine E-Mail-Adresse', 'Bestätige deine E-Mail-Adresse, um dein Konto einzurichten.', 'Bestätigen'],
-    'first_song' => ['Dein erster Song', 'Deine 20 kostenlosen Credits warten auf dich. Schreib ein paar Wörter und erstelle deinen ersten Song.', 'Erstellen'],
-    'unfinished_purchase' => ['Dein Kauf', 'Dein Kauf ist noch offen. Du kannst deine Credits jederzeit ansehen.', 'Credits ansehen'],
-    'we_miss_you' => ['Du fehlst uns', 'Du hast noch Credits. Komm wieder, wenn du Lust auf einen neuen Song hast.', 'Erstellen'],
+    'verify_reminder' => ['Nur noch ein kleiner Schritt, {name}', 'Hallo {name}, willkommen bei Shrang. Schön, dass du da bist. Bitte bestätige deine E-Mail-Adresse, damit wir dein Konto schützen und deine Songs für dich aufbewahren können. Das dauert nur einen Moment. Dann sind deine 20 kostenlosen Credits für deinen ersten Song bereit.', 'Meine E-Mail-Adresse bestätigen'],
+    'first_song' => ['Dein erster Song wartet auf dich', 'Hallo {name}, deine 20 kostenlosen Credits sind noch da. Fang an, wann du möchtest. Ein paar Gedichtzeilen, der Name eines lieben Menschen oder eine kleine Erinnerung reichen schon. Shrang macht in wenigen Minuten einen echten Song aus deinen Worten. Wir freuen uns darauf, ihn zu hören.', 'Meinen ersten Song erstellen'],
+    'unfinished_purchase' => ['Ist etwas schiefgegangen?', 'Hallo {name}, du hast den Kauf von Shrang-Credits angefangen, aber nicht abgeschlossen. Keine Sorge, es wurde nichts abgebucht. Falls etwas nicht geklappt hat, antworte auf diese E-Mail. Wir helfen dir gern. Dein Paket wartet auf dich.', 'Weiter'],
+    'we_miss_you' => ['Deine Songs fehlen uns, {name}', 'Hallo {name}, es ist eine Weile her. Du hast noch {credits} Credits. Vielleicht hast du ein Gedicht, eine Nachricht für einen lieben Menschen oder einen Song für einen besonderen Tag im Kopf? Wir helfen dir gern dabei.', 'Song erstellen'],
     'preferences' => 'E-Mail-Einstellungen',
     'stop' => 'Erinnerungen abbestellen',
     'off' => 'Erinnerungen sind deaktiviert.',

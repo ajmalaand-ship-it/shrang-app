@@ -4,9 +4,13 @@ namespace Tests\Feature;
 
 use App\Jobs\SendReminder;
 use App\Mail\ReminderMail;
+use App\Mail\ShrangTransactionalMail;
 use App\Models\User;
+use App\Notifications\VerifyEmail;
+use App\Services\EmailExamples;
 use App\Services\ReminderAddress;
 use App\Services\Reminders;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
@@ -14,6 +18,7 @@ use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
+use Resend\Exceptions\ErrorException;
 use Tests\TestCase;
 
 class ReminderTest extends TestCase
@@ -194,9 +199,82 @@ class ReminderTest extends TestCase
         foreach (config('interface.locales') as $lang => $profile) {
             $copy = require resource_path("lang/$lang/reminders.php");
             foreach (Reminders::TYPES as $type) {
-                $this->assertCount(3,$copy[$type]);
+                $this->assertCount(3, $copy[$type]);
             }
-            $this->assertSame(in_array($lang,['ps', 'fa', 'fa-ir', 'ar', 'ur']) ? 'rtl' : 'ltr',$profile['direction']);
+            $this->assertSame(in_array($lang, ['ps', 'fa', 'fa-ir', 'ar', 'ur']) ? 'rtl' : 'ltr', $profile['direction']);
         }
+    }
+
+    public function test_reminder_signs_for_current_address_at_send_time_after_original_expired(): void
+    {
+        config(['auth.verification.expire' => 60]);
+        $u = $this->user();
+        DB::table('reminder_settings')->update(['sending_enabled' => true, 'cutoff' => now()->subDays(30)]);
+        $original = (new VerifyEmail)->toMail($u)->templateData['actionUrl'];
+        $job = new SendReminder($u->id, 'verify_reminder', 'signup', Reminders::hash($u->email));
+        $this->travel(1)->day();
+        $this->assertFalse(URL::hasValidSignature(Request::create($original)));
+        $job->handle(app(Reminders::class));
+        $mail = Mail::sent(ReminderMail::class)->sole();
+        $action = $mail->contentData['action'];
+        $request = Request::create($action);
+        $this->assertTrue(URL::hasValidSignature($request));
+        $this->assertSame(now()->addHour()->timestamp, (int) $request->query('expires'));
+        $this->assertSame('email/verify/'.$u->id.'/'.sha1($u->email), $request->path());
+        $this->assertSame(2, substr_count($mail->render(), 'href="'.e($action).'"'));
+        $this->assertStringNotContainsString('20 free credits', $mail->render());
+        $this->travel(61)->minutes();
+        $this->assertFalse(URL::hasValidSignature($request));
+    }
+
+    public function test_every_user_template_is_localized_and_personalized(): void
+    {
+        $admin = $this->user(['role' => 'admin', 'name' => 'Sam <Test>']);
+        $s = Reminders::settings();
+        foreach (config('interface.locales') as $lang => $profile) {
+            foreach ([...Reminders::TYPES, ...array_keys(EmailExamples::ACCOUNT)] as $type) {
+                $mail = EmailExamples::example($admin, $s, $type, $lang);
+                $html = $mail->render();
+                $this->assertStringContainsString('lang="'.$lang.'" dir="'.$profile['direction'].'"', $html);
+                $this->assertStringContainsString('alt="Shrang"', $html);
+                $this->assertStringContainsString($profile['brand'], $html);
+                $this->assertStringContainsString(e(__('pages.mail.mail_signature', [], $lang)), $html);
+                $this->assertStringNotContainsString('<Test>', $html);
+                $this->assertStringNotContainsString('{name}', $html);
+                $this->assertStringNotContainsString('{credits}', $html);
+                $this->assertSame(in_array($type, Reminders::TYPES), str_contains($html, '#unsubscribe'));
+                if (in_array($type, Reminders::TYPES)) {
+                    $fields = EmailExamples::fields($s, $type, $lang);
+                    [$title,$body] = EmailExamples::personalize($fields, $type, $lang, '', 47);
+                    $this->assertStringStartsWith(__('reminders.anonymous', [], $lang), $body);
+                    $this->assertStringNotContainsString('{name}', $title);
+                    if ($type === 'we_miss_you') {
+                        $this->assertStringContainsString('47', $body);
+                    }
+                }
+            }
+        }
+    }
+
+    public function test_admin_test_status_is_private_and_accounts_use_sample_data(): void
+    {
+        $admin = $this->user(['role' => 'admin', 'email_verified_at' => now()]);
+        $this->actingAs($admin);
+        $texts = [];
+        foreach (Reminders::TYPES as $type) {
+            $texts[$type] = __("reminders.$type", [], 'en');
+        }
+        $response = $this->post(route('admin.email.save'), ['cap' => 200, 'language' => 'en', 'texts' => $texts, 'preview' => 'reset-password']);
+        $response->assertSessionHasNoErrors();
+        parse_str(parse_url($response->headers->get('Location'), PHP_URL_QUERY), $parts);
+        $url = route('admin.email.result', $parts['test']);
+        $this->getJson($url)->assertOk()->assertJson(['ok' => true, 'message' => 'Sent to '.$admin->email]);
+        Mail::assertSent(ShrangTransactionalMail::class, fn ($m) => $m->hasTo($admin->email) && ! str_contains($m->render(), '/reset-password/'));
+        $this->actingAs($this->user(['role' => 'admin', 'email_verified_at' => now()]))->getJson($url)->assertNotFound();
+        $this->actingAs($admin);
+        $failed = new SendReminder($admin->id, 'welcome', $parts['test'], Reminders::hash($admin->email), true, 'en');
+        $failed->failed(new ErrorException(['message' => 'private details', 'name' => 'rate_limit_exceeded']));
+        $this->getJson($url)->assertJson(['ok' => false])->assertSee('rate_limit_exceeded')->assertDontSee('private details');
+        $this->assertFalse((bool) Reminders::settings()->sending_enabled);
     }
 }

@@ -1,12 +1,15 @@
-<!doctype html>
-<html lang="{{ $lang }}" dir="{{ $profile['direction'] }}">
-<body style="background:#f8f7f4;color:#242126;font:17px/1.6 Arial,sans-serif;padding:20px">
-<div style="max-width:520px;margin:auto;background:white;padding:28px;border-radius:16px" dir="{{ $profile['direction'] }}">
-<strong style="color:#b74408;font-size:24px">{{ $profile['brand'] }}</strong>
-<h1 style="font-size:22px">{{ $title }}</h1>
-<p style="white-space:pre-line">{{ $body }}</p>
-<a style="display:inline-block;padding:10px 24px;border-radius:24px;background:#b74408;color:white;text-decoration:none" href="{{ $action }}">{{ $button }}</a>
-<p style="font-size:14px"><a href="{{ $stop }}">{{ __('reminders.stop', [], $lang) }}</a><br>
-<a href="{{ $unsubscribe }}">{{ __('reminders.preferences', [], $lang) }}</a></p>
+@extends('emails.layouts.transactional', ['subjectLine' => $title, 'actionUrl' => $action, 'actionText' => $button])
+@section('content')
+<h1 data-mail-title style="margin:0 0 18px;font-size:25px;color:#211914">{{ $title }}</h1>
+<p data-mail-body style="white-space:pre-line;line-height:1.85">{{ $body }}</p>
+@endsection
+@section('after_action')
+@if(($type ?? null) === 'verify_reminder')
+<p>{{ __('pages.mail.verify_expiry') }}</p>
+@endif
+@endsection
+@section('footer')
+<p><a style="color:#e99a6c" href="{{ $stop }}">{{ __('reminders.stop') }}</a> ·
+<a style="color:#e99a6c" href="{{ $unsubscribe }}">{{ __('reminders.preferences') }}</a></p>
 @if($address)<p>{{ $address }}</p>@endif
-</div></body></html>
+@endsection

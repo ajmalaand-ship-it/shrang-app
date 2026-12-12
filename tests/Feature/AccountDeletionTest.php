@@ -548,7 +548,7 @@ class AccountDeletionTest extends TestCase
         Mail::assertQueued(AccountDeletedMail::class, function ($mail) {
             $this->assertSame(0, DB::transactionLevel());
             $this->assertSame('Your Shrang account was deleted', $mail->envelope()->subject);
-            foreach (['Your Shrang account and its files have been deleted.', 'Thank you for making music with us.', '— The Shrang team'] as $text) {
+            foreach (['We’ve deleted your account and its files as you asked.', 'Thank you for the music you made with us.', 'With warmth, The Shrang team'] as $text) {
                 $this->assertStringContainsString($text, $mail->render());
             }
             $this->assertStringNotContainsString('Regards,', $mail->render());

@@ -4,11 +4,15 @@ namespace App\Http\Controllers;
 
 use App\Jobs\SendReminder;
 use App\Models\User;
+use App\Services\EmailExamples;
 use App\Services\Reminders;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Resend\WebhookSignature;
 
 class ReminderController extends Controller
@@ -32,13 +36,19 @@ class ReminderController extends Controller
             $stats->selectRaw("count({$event}_at) as $event");
         }
 
-        return view('pages.admin.email', ['tested' => $this->tested($r), 'lang' => $lang, 'settings' => $settings, 'stats' => $stats->get()->keyBy('type')]);
+        $examples = [];
+        foreach ([...Reminders::TYPES, ...array_keys(EmailExamples::ACCOUNT)] as $type) {
+            $mail = EmailExamples::example($r->user(), $settings, $type, $lang);
+            $examples[$type] = ['html' => $mail->render(), 'title' => $mail->subject];
+        }
+
+        return view('pages.admin.email', ['examples' => $examples, 'tested' => $this->tested($r), 'lang' => $lang, 'settings' => $settings, 'stats' => $stats->get()->keyBy('type')]);
     }
 
     public function save(Request $r)
     {
         abort_if($r->has('preview') && ! app()->environment('testing') && config('queue.default') === 'sync', 503);
-        $d = $r->validate(['language' => ['required', Rule::in(array_keys(config('interface.locales')))], 'cap' => 'required|integer|min:0|max:100000', 'address' => 'nullable|string|max:255', 'enabled' => 'sometimes|array', 'enabled.*' => Rule::in(Reminders::TYPES), 'texts' => 'required|array:'.implode(',', Reminders::TYPES).'|size:4', 'texts.*' => 'required|array:0,1,2|size:3', 'texts.*.0' => ['required', 'string', 'max:150', 'not_regex:/[\r\n]/'], 'texts.*.1' => 'required|string|max:1500', 'texts.*.2' => 'required|string|max:60', 'preview' => ['sometimes', Rule::in(Reminders::TYPES)]]);
+        $d = $r->validate(['language' => ['required', Rule::in(array_keys(config('interface.locales')))], 'cap' => 'required|integer|min:0|max:100000', 'address' => 'nullable|string|max:255', 'enabled' => 'sometimes|array', 'enabled.*' => Rule::in(Reminders::TYPES), 'texts' => 'required|array:'.implode(',', Reminders::TYPES).'|size:4', 'texts.*' => 'required|array:0,1,2|size:3', 'texts.*.0' => ['required', 'string', 'max:150', 'not_regex:/[\r\n]/'], 'texts.*.1' => 'required|string|max:1500', 'texts.*.2' => 'required|string|max:60', 'preview' => ['sometimes', Rule::in([...Reminders::TYPES, ...array_keys(EmailExamples::ACCOUNT)])]]);
         $enabled = $d['enabled'] ?? [];
         $sending = $r->boolean('sending_enabled');
         if (array_intersect($enabled, ['unfinished_purchase', 'we_miss_you'])) {
@@ -50,16 +60,30 @@ class ReminderController extends Controller
             if (isset($d['preview'])) {
                 $sending = (bool) $settings->sending_enabled;
             } elseif ($sending && ! $settings->sending_enabled && ! $this->tested($r)) {
-                throw \Illuminate\Validation\ValidationException::withMessages(['sending_enabled' => __('reminders.test_first')]);
+                throw ValidationException::withMessages(['sending_enabled' => __('reminders.test_first')]);
             }
             $texts[$d['language']] = $d['texts'];
             DB::table('reminder_settings')->where('id', 1)->update(['sending_enabled' => $sending, 'cap' => $d['cap'], 'address' => $d['address'] ?? null, 'enabled' => json_encode(array_values($enabled)), 'texts' => json_encode($texts)]);
         });
         if (isset($d['preview'])) {
-            SendReminder::dispatch($r->user()->id, $d['preview'], 'preview', Reminders::hash($r->user()->email), true, $d['language']);
+            $reference = (string) Str::uuid();
+            Cache::put(SendReminder::statusKey($r->user()->id, $reference), 'sending', now()->addMinutes(15));
+            SendReminder::dispatch($r->user()->id, $d['preview'], $reference, Reminders::hash($r->user()->email), true, $d['language']);
+
+            return redirect()->route('admin.email', ['language' => $d['language'], 'test' => $reference]);
         }
 
-        return redirect()->route('admin.email', ['language' => $d['language']])->with('reminder_status', isset($d['preview']) ? 'queued' : 'saved');
+        return redirect()->route('admin.email', ['language' => $d['language']])->with('reminder_status', 'saved');
+    }
+
+    public function result(Request $request, string $id)
+    {
+        $status = Cache::get(SendReminder::statusKey($request->user()->id, $id));
+        abort_unless(is_string($status), 404);
+        $message = str_starts_with($status, 'resend:') ? __('email_admin.provider_error', ['reason' => substr($status, 7)])
+            : __('email_admin.'.$status, ['email' => $request->user()->email]);
+
+        return response()->json(['message' => $message, 'pending' => $status === 'sending', 'ok' => $status === 'accepted'])->header('Cache-Control', 'private, no-store');
     }
 
     public function preferences(Request $r, string $id)

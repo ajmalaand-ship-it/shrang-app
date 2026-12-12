@@ -1,12 +1,19 @@
 <?php
 
 return [
+    'greeting' => 'Olá, {name}',
+    'anonymous' => 'Olá',
+    'anon_verify_reminder' => 'Só falta um pequeno passo',
+    'anon_we_miss_you' => 'Sentimos falta das suas músicas',
+    'sample' => 'E-mail de teste',
+    'sample_song' => 'Uma noite de chuva',
+    'gift_intro' => 'Um presente musical espera por você.',
     'global' => 'Enviar lembretes automáticos',
     'test_first' => 'O envio está pausado. Envie um teste para você e atualize a página para ativar os lembretes.',
-    'verify_reminder' => ['Confirme seu e-mail', 'Confirme seu e-mail para concluir a configuração da conta.', 'Confirmar e-mail'],
-    'first_song' => ['Sua primeira música', 'Seus 20 créditos grátis estão esperando. Escreva algumas palavras e crie sua primeira música.', 'Criar'],
-    'unfinished_purchase' => ['Sua compra', 'Sua compra ficou pendente. Confira seus créditos quando quiser.', 'Ver créditos'],
-    'we_miss_you' => ['Sentimos sua falta', 'Você ainda tem créditos. Volte quando quiser criar outra música.', 'Criar'],
+    'verify_reminder' => ['Só falta um pequeno passo, {name}', 'Olá, {name}, que bom ter você na Shrang. Confirme seu e-mail para protegermos sua conta e guardarmos suas músicas. Leva só um instante e seus 20 créditos grátis estarão prontos para a primeira música.', 'Confirmar meu e-mail'],
+    'first_song' => ['Sua primeira música está esperando por você', 'Olá, {name}, seus 20 créditos grátis continuam aqui para quando você quiser começar. Bastam alguns versos, o nome de alguém que você ama ou uma lembrança. A Shrang transforma suas palavras em música de verdade em poucos minutos. Queremos muito ouvir o que você vai criar.', 'Criar minha primeira música'],
+    'unfinished_purchase' => ['Algo deu errado?', 'Olá, {name}, vimos que você começou a comprar créditos da Shrang, mas não terminou. Não se preocupe, nada foi cobrado. Se algo não funcionou, responda a este e-mail. Vamos adorar ajudar. Seu pacote continua aqui para quando quiser.', 'Continuar'],
+    'we_miss_you' => ['Sentimos falta das suas músicas, {name}', 'Olá, {name}, faz tempo que não nos vemos. Você ainda tem {credits} créditos. Que tal um poema, uma mensagem para alguém que você ama ou uma música para um dia especial? Vamos adorar ajudar você a criar.', 'Criar uma música'],
     'preferences' => 'Preferências de e-mail',
     'stop' => 'Cancelar lembretes',
     'off' => 'Os lembretes estão desativados.',

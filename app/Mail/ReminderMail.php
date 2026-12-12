@@ -7,7 +7,10 @@ use Illuminate\Mail\Mailables\Headers;
 
 class ReminderMail extends Mailable
 {
-    public function __construct(public array $contentData) {}
+    public function __construct(public array $contentData)
+    {
+        $this->locale($contentData['lang']);
+    }
 
     public function headers(): Headers
     {
@@ -16,6 +19,6 @@ class ReminderMail extends Mailable
 
     public function build(): self
     {
-        return $this->from('support@shrang.com', $this->contentData['profile']['brand'])->subject($this->contentData['title'])->view('emails.reminder', $this->contentData);
+        return $this->from('support@shrang.com', $this->contentData['profile']['brand'])->subject((($this->contentData['isSample'] ?? false) ? '['.__('reminders.sample', [], $this->contentData['lang']).'] ' : '').$this->contentData['title'])->view('emails.reminder', $this->contentData);
     }
 }

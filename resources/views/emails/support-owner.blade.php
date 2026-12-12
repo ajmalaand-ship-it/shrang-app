@@ -1,6 +1,4 @@
-@extends('emails.layouts.transactional')
-
-@section('content')
+<html lang="en"><body>
     <h1>{{ $ticket->subject }}</h1>
     <p>{{ $ticket->name }} · {{ $ticket->email }}</p>
     <p style="white-space:pre-wrap;">{{ $ticket->message }}</p>
@@ -9,4 +7,4 @@
         <p>User {{ $ticket->user_id }} · {{ $ticket->account_context['plan'] }} · {{ $ticket->account_context['credits'] }} available credits</p>
     @endif
     <p><a href="{{ route('admin.support.messages.show', $ticket) }}">Open message in Admin</a></p>
-@endsection
+</body></html>

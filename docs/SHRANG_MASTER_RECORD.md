@@ -8,6 +8,18 @@
 
 **Verified baseline before the Urdu save point:** `ea4e67525ea88a231610eeb3216fc471d667f08d` (complete Pashto save point).
 
+## 2026-12-12 UTC — User email design and Admin previews, automated reminders PAUSED
+
+Gates 1, 4, 7 and 9. [Email inventory](EMAIL_INVENTORY.md) covers 13 user templates and two plain internal notices. All user emails share the verification layout, hosted mark, localized team signature, language direction, action buttons and copyable fallback links. Only the four automated reminders have unsubscribe and preference links. The worker creates a fresh signed verification link when it sends. It checks the current address and avoids promising a signup bonus when ineligible. English and 12 translations support personalized greetings, missing names and credit balances.
+
+Ajmal confirmed switches for reminders only. Admin Email has language tabs, editable reminders, a stats table, desktop and phone previews and queued self-tests for all 13 user emails with private results. Test subjects are labeled and account actions use sample data. The global switch remains off and no automated email was sent. The owner authorized one real test of each user email in English and Pashto after testing. Resend accepted all 26 and the signed delivery events confirmed 26 deliveries with 0 bounces. This confirms the delivery subscription only. Other event types and historical suppression reconciliation remain unverified.
+
+The private detached build /home/shrang/worktrees/reminders based on 7a9177d was protected through verification. The isolated suite passed 1,339 tests with 22,901 assertions. Core smoke passed 92 checks. Admin Email passed at 390 and 1440 pixels in English, Pashto and Dari. Both workers restarted gracefully and were verified active on new PIDs. Public logo and RTL font URLs returned 200. Evidence, replacement review and delivery counts are in /home/shrang/worktree-evidence/email-design-7a9177d.
+
+## 2026-12-12 UTC — Resend signing verified, automated reminders still PAUSED
+
+Production at 7a9177d loaded RESEND_WEBHOOK_SECRET after configuration cache clearing. Both workers restarted gracefully and were active on new PIDs. The public POST https://shrang.com/webhooks/resend accepted a locally signed synthetic email.delivered event with HTTP 204 and rejected an invalid signature with HTTP 403. The test used an unmatched event reference. No mail was sent. The global switch remained off with no cutoff, 0 sends and 0 suppressions. Resend dashboard event subscriptions and actual provider delivery remain unverified. No code or deployment commit was required.
+
 ## 2026-12-12 UTC — Reminder migration deployed, automated sends PAUSED
 
 Gates 1, 4, 7 and 9. Ajmal approved only the reminder migration and requires automated reminders to stay off until he sends an Admin test and explicitly enables them. Production ran 2026_12_12_050000_create_reminders once. Verified global sending off, no cutoff set, 0 send reservations and 0 suppressions. The daily cap is 200. Verification and first song remain selected behind the global pause. Purchase and return remain off. The scheduler and the worker enforce the pause. Admin self-tests are the sole exception. Saving a preview preserves the global state. An accepted test for the same Admin and address is required to turn sending on. Refresh Admin → Email after testing, select Send automated reminders and save separately. No real emails sent during deployment.

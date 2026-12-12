@@ -1,12 +1,19 @@
 <?php
 
 return [
+    'greeting' => 'Hola, {name}',
+    'anonymous' => 'Hola',
+    'anon_verify_reminder' => 'Solo falta un pequeño paso',
+    'anon_we_miss_you' => 'Extrañamos tus canciones',
+    'sample' => 'Correo de prueba',
+    'sample_song' => 'Una noche de lluvia',
+    'gift_intro' => 'Te espera un regalo musical.',
     'global' => 'Enviar recordatorios automáticos',
     'test_first' => 'El envío está en pausa. Envíate una prueba y actualiza la página para activar los recordatorios.',
-    'verify_reminder' => ['Confirma tu correo', 'Confirma tu correo para terminar de configurar tu cuenta.', 'Confirmar correo'],
-    'first_song' => ['Tu primera canción', 'Te esperan 20 créditos gratis. Escribe unas palabras y crea tu primera canción.', 'Crear'],
-    'unfinished_purchase' => ['Tu compra', 'Tu compra quedó pendiente. Revisa tus créditos cuando quieras.', 'Ver créditos'],
-    'we_miss_you' => ['Te extrañamos', 'Aún tienes créditos. Vuelve cuando quieras crear otra canción.', 'Crear'],
+    'verify_reminder' => ['Solo falta un pequeño paso, {name}', 'Hola, {name}, te damos la bienvenida a Shrang. Nos alegra mucho tenerte aquí. Confirma tu correo para que podamos proteger tu cuenta y guardar tus canciones. Solo toma un segundo y tendrás 20 créditos gratis para tu primera canción.', 'Confirmar mi correo'],
+    'first_song' => ['Tu primera canción te espera', 'Hola, {name}, tus 20 créditos gratis siguen aquí para cuando quieras empezar. Bastan unos versos, el nombre de alguien que quieres o un pequeño recuerdo. Shrang convierte tus palabras en una canción de verdad en unos minutos. Nos encantará escucharla.', 'Crear mi primera canción'],
+    'unfinished_purchase' => ['¿Hubo algún problema?', 'Hola, {name}, vimos que empezaste a comprar créditos de Shrang, pero no terminaste. No te preocupes, no se hizo ningún cargo. Si algo falló, responde a este correo y con gusto te ayudaremos. Tu paquete sigue aquí para cuando quieras.', 'Continuar'],
+    'we_miss_you' => ['Extrañamos tus canciones, {name}', 'Hola, {name}, hace tiempo que no te vemos. Aún tienes {credits} créditos. ¿Tienes en mente un poema, un mensaje para alguien que quieres o una canción para un día especial? Nos encantaría ayudarte a crearla.', 'Crear una canción'],
     'preferences' => 'Preferencias de correo',
     'stop' => 'Dejar de recibir recordatorios',
     'off' => 'Los recordatorios están desactivados.',
