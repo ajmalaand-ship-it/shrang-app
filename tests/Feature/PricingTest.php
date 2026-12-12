@@ -36,6 +36,55 @@ class PricingTest extends TestCase
 {
     use BuildsIsolatedMediaSchema;
 
+    public function test_gift_switch_does_not_override_location_or_remove_direct_links(): void
+    {
+        $this->app->instance(\App\Services\GeoLiteCountry::class, $this->fakeCheckoutCountry());
+        $package = CreditPackage::create(['name' => 'Creator', 'credits' => 100, 'price_cents' => 500, 'currency' => 'USD', 'is_active' => true]);
+        $admin = User::factory()->create(['role' => 'admin', 'is_active' => true]);
+        $member = $this->owner();
+        $gift = route('gifts.create', $package);
+        $change = ['key' => \App\Models\CreditGift::EVERYONE, 'value' => 1];
+        $this->withServerVariables(['REMOTE_ADDR' => '8.8.8.8']);
+        $this->get('/pricing')->assertOk()->assertSeeInOrder([__('pages.pricing.free_to_start'), __('checkout.popular')])
+            ->assertDontSee($gift)->assertDontSee(__('gifts.intro'));
+        $this->actingAs($member)->get($gift)->assertOk();
+        $this->post(route('admin.settings.update'), $change)->assertForbidden();
+        $this->actingAs($admin)->get(route('admin.settings.index'))->assertOk()->assertSee('Gift credits for everyone');
+        $this->post(route('admin.settings.update'), $change)->assertRedirect()->assertSessionHasNoErrors();
+        foreach (['/', '/pricing', '/credits'] as $path) {
+            $this->withServerVariables(['REMOTE_ADDR' => '8.8.8.8'])->get($path)->assertOk()->assertSee($gift);
+            $this->withServerVariables(['REMOTE_ADDR' => '192.0.2.1'])->get($path)->assertOk()->assertDontSee($gift)->assertDontSee(__('gifts.intro'));
+            $this->withServerVariables(['REMOTE_ADDR' => '202.86.16.1'])->get($path)->assertOk()
+                ->assertSee(__('checkout.ask'))->assertDontSee(__('gifts.buy'))->assertDontSee(__('gifts.intro'));
+        }
+        $change['value'] = 0;
+        $this->post(route('admin.settings.update'), $change)->assertRedirect();
+        $this->withServerVariables(['REMOTE_ADDR' => '8.8.8.8'])->get('/pricing')->assertOk()
+            ->assertSeeInOrder([__('checkout.popular'), __('pages.pricing.free_to_start')])->assertDontSee($gift);
+    }
+
+    public function test_low_balance_recommends_starter_then_last_paid_active_pack(): void
+    {
+        $this->app->instance(\App\Services\GeoLiteCountry::class, $this->fakeCheckoutCountry());
+        $member = $this->owner(0);
+        $pack = ['credits' => 100, 'price_cents' => 500, 'currency' => 'USD', 'is_active' => true];
+        $creator = CreditPackage::create(['name' => 'Creator', 'sort_order' => 1] + $pack);
+        $starter = CreditPackage::create(['name' => 'Starter', 'sort_order' => 2] + $pack);
+        $this->actingAs($member)->get('/create')->assertOk()->assertSee('data-credit-offer', false)
+            ->assertSee($starter->id)->assertDontSee($creator->id)->assertSee(__('checkout.all_packs'));
+        $order = ['user_id' => $member->id, 'credit_package_id' => $creator->id, 'amount_cents' => 500,
+            'currency' => 'USD', 'purchased_credits' => 100, 'package_name_snapshot' => 'Creator'];
+        $paid = \App\Models\PaymentOrder::create(['status' => 'paid', 'paid_at' => now()] + $order);
+        $pending = \App\Models\PaymentOrder::create(['status' => 'pending', 'credit_package_id' => $starter->id] + $order);
+        $this->get('/create')->assertOk()->assertSee($creator->id)->assertDontSee($starter->id);
+        $this->get(route('credits', ['success' => 1, 'order' => $pending->id]))->assertOk()->assertDontSee('location.replace(target.href)', false);
+        $this->get(route('credits', ['success' => 1, 'order' => $paid->id]))->assertOk()->assertSee('location.replace(target.href)', false);
+        $creator->update(['is_active' => false]);
+        $this->get('/create')->assertOk()->assertSee($starter->id)->assertDontSee($creator->id);
+        $this->withServerVariables(['REMOTE_ADDR' => '192.0.2.1'])->get('/create')
+            ->assertOk()->assertDontSee('data-credit-offer')->assertSee(__('checkout.restricted'));
+    }
+
     public function test_shared_pack_survives_sign_in_and_does_not_start_a_purchase(): void
     {
         $pack = CreditPackage::create(['name' => 'Starter', 'price_cents' => 299, 'currency' => 'USD', 'credits' => 50, 'is_active' => true]);
@@ -196,7 +245,7 @@ class PricingTest extends TestCase
             $this->get($home)->assertOk()
                 ->assertSee('action="'.$start.'"', false)
                 ->assertSee(__('pages.pricing.get_started', [], $locale))
-                ->assertSee('href="'.route('gifts.create', $package).'"', false)
+                ->assertDontSee('href="'.route('gifts.create', $package).'"', false)
                 ->assertDontSee('action="'.route('credits.buy').'"', false);
         }
 
@@ -209,7 +258,7 @@ class PricingTest extends TestCase
                 $this->get($url)->assertOk()
                     ->assertSee('action="'.route('credits.buy').'"', false)
                     ->assertSee(__('ui.credits.buy_package', ['name' => $package->displayName()], $locale))
-                    ->assertSee('href="'.route('gifts.create', $package).'"', false)
+                    ->assertDontSee('href="'.route('gifts.create', $package).'"', false)
                     ->assertSee('href="'.$pricing.'" class="sh-nav__credits-pill"', false)
                     ->assertDontSee('/pricing/start/');
             }

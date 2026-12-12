@@ -5,3 +5,20 @@
         {{ __('ui.credits.buy_package', ['name' => $package->displayName()]) }}
     </button>
 </form>
+@once
+    <script>
+        document.addEventListener('submit', event => {
+            const form = event.target;
+            if (form.action !== @js(route('credits.buy'))) return;
+            try {
+                const key = @js('shrang.returnToCreate.'.auth()->id());
+                const origin = @js('shrang.createOrigin.'.auth()->id());
+                sessionStorage.removeItem(key);
+                if (!form.closest('[data-credit-offer]') && new URL(location.href).searchParams.get('from') !== 'create') return;
+                const url = sessionStorage.getItem(origin);
+                if (url) sessionStorage.setItem(key, JSON.stringify({url, pack: form.elements.package_id.value, expires: Date.now() + 86400000}));
+                sessionStorage.removeItem(origin);
+            } catch { /* No storage is required for checkout. */ }
+        });
+    </script>
+@endonce

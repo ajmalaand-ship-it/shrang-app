@@ -34,7 +34,9 @@ class CheckoutController extends Controller
 
         $balance = $this->creditService->spendableBalance($request->user());
 
-        return view("pages.credits.index", compact("packages", "balance", "checkoutStatus"));
+        $confirmedPackage = $checkoutStatus === 'confirmed' ? $order->credit_package_id : null;
+
+        return view("pages.credits.index", compact("packages", "balance", "checkoutStatus", "confirmedPackage"));
     }
     public function checkout(Request $request): \Illuminate\Http\RedirectResponse
     {

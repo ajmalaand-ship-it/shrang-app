@@ -145,6 +145,10 @@ final class CreditGiftTest extends TestCase
         $this->get(route('gifts.show', $gift))->assertOk()->assertSee('Gift sent');
         Mail::assertSent(CreditGiftMail::class, fn (CreditGiftMail $mail) => $mail->hasTo($recipient->email) && $mail->locale === 'ar');
 
+        $this->actingAs($recipient)->get(route('credits'))->assertOk()->assertDontSee('gift-received-card', false);
+        $this->assertNull($gift->fresh()->seen_at);
+        $this->actingAs($this->account(['role' => 'admin']))->post(route('admin.settings.update'),
+            ['key' => CreditGift::EVERYONE, 'value' => 1])->assertRedirect();
         $this->actingAs($recipient)->get(route('credits'))->assertOk()
             ->assertSee('Jamie has gifted you 50 Shrang credits')->assertSee('Gift from Jamie');
         $this->get(route('credits'))->assertOk()->assertDontSee('gift-received-card', false)->assertSee('Gift from Jamie');
@@ -235,6 +239,8 @@ final class CreditGiftTest extends TestCase
 
     public function test_gift_copy_and_terms_are_available_in_all_interface_languages(): void
     {
+        $this->actingAs($this->account(['role' => 'admin']))->post(route('admin.settings.update'),
+            ['key' => CreditGift::EVERYONE, 'value' => 1])->assertRedirect();
         $locales = config('interface.locales');
         $this->assertCount(13, $locales);
         $this->assertArrayHasKey('fa-ir', $locales);

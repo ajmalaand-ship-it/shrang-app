@@ -56,7 +56,9 @@ class AppServiceProvider extends ServiceProvider
                 && $user->hasVerifiedEmail() && \App\Models\CreditGift::available()) {
                 $gifts = app(\App\Services\CreditGifts::class);
                 $gifts->claim($user);
-                $view->with('unseenCreditGifts', $gifts->takeCards($user));
+                if (\App\Models\CreditGift::showEntryPoints() || app(\App\Services\GeoLiteCountry::class)->forRequest($request) === 'AF') {
+                    $view->with('unseenCreditGifts', $gifts->takeCards($user));
+                }
             }
         });
         Gate::policy(Clip::class, ClipPolicy::class);

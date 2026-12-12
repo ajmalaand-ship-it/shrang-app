@@ -374,8 +374,8 @@
                 <div><dt>{{ __('ui.credits.balance') }}</dt><dd>{{ \App\Services\ArabicCount::points($songSpendable, 'ui.home.credits_word') }}</dd></div>
             </dl>
 
+            @include('pages.create.partials.credit-offer')
             <div class="studio-dialog__actions">
-                <a href="{{ route('credits') }}" class="sh-btn sh-btn--primary">{{ __('ui.studio_text_labels.get_more_credits') }}</a>
                 <button type="button" class="sh-btn sh-btn--ghost" onclick="closeCreateCreditDialog()">{{ __('ui.common.cancel') }}</button>
             </div>
         </section>
@@ -573,6 +573,27 @@ function formatFileSize(bytes) {
             updateStyles(this.value);
             detectDir('song-lyrics', this.value);
         });
+    }
+
+    if (location.hash === '#resume-create') {
+        history.replaceState(null, '', location.pathname);
+        try {
+            const key = @js('shrang.returnToCreate.'.auth()->id().'.legacy');
+            const saved = JSON.parse(sessionStorage.getItem(key));
+            sessionStorage.removeItem(key);
+            if (saved && ['song', 'bed'].includes(saved.mode)) {
+                const form = document.querySelector('.create-form[data-action-type="' + saved.mode + '"]');
+                const card = document.querySelector('.create-mode-card[data-mode="' + saved.mode + '"]');
+                for (const [name, value] of Object.entries(saved.fields)) {
+                    const input = form.elements.namedItem(name);
+                    if (!input || input.type === 'hidden') continue;
+                    input.value = value;
+                    if (name === 'language') input.dispatchEvent(new Event('change'));
+                }
+                selectCreateMode(saved.mode, card.dataset.modeLabel, card.dataset.modeIntent, card.dataset.modeCredit);
+                updateCount();
+            }
+        } catch { /* An expired draft leaves the normal Create form available. */ }
     }
 
     const createPointForms = @js(\App\Services\ArabicCount::browserForms('points'));

@@ -2,11 +2,19 @@
 
 **Purpose:** The current factual record of Shrang development and operation.
 
-**Last updated:** 2026-12-12 UTC (checkout locations and gift requests).
+**Last updated:** 2026-12-12 UTC (simpler credit purchases).
 
 **Verified baseline before Step 13:** `0283a51d679d7e265688ddc0e80cd33295e08ee6`. The Step 13 completion commit contains the changes reviewed below.
 
 **Verified baseline before the Urdu save point:** `ea4e67525ea88a231610eeb3216fc471d667f08d` (complete Pashto save point).
+
+## 2026-12-12 UTC — Simpler credit purchases
+
+Gate 2. Ajmal approved hiding gift entry points by default. Afghanistan visitors see one short request note and the per-pack sharing option. Admin Settings has “Gift credits for everyone” off by default. Enabling it restores the gift box and purchase links elsewhere subject to the existing geographic restrictions. Direct gift pages, claim processing, transaction history and gift terms remain. Hidden gift cards are not marked seen.
+
+Pricing and Credits emphasize approximate song counts and highlight Creator. Members see packs above the free starter or balance information. Guests retain the previous order. Both Create interfaces offer one purchase and a link to all packs when credits run short. The latest paid pack is recommended when still active, otherwise Starter, falling back to the first active pack if Starter is unavailable. Existing checkout and server-confirmed payment status control purchases. A same-tab return uses account-scoped session storage and a matching confirmed pack, expiring after 24 hours. Drafts stay in the browser and generation does not restart automatically.
+
+Verified from main `6f072e940587754cfa8b682eaf2c042f1456c15f` in private detached worktree `/home/shrang/worktrees/simple-buy`, protected through verification. The isolated SQLite suite passed 1,346 tests and 23,283 assertions with zero failures. The 3 media operations tests ran separately for process visibility. All test names and data sets matched the inventory. Core smoke passed 92 checks. The 215 additional browser checks covered all 13 interface languages at 320 and 390 px, US and Afghanistan simulations, signed-in and guest pricing, Credits, the low balance dialog and simulated payment returns. No live Stripe tests. Private evidence and diff review are in `/home/shrang/worktree-evidence/simple-buy-6f072e9`.
 
 ## 2026-12-12 UTC — Checkout locations and credit gift requests
 

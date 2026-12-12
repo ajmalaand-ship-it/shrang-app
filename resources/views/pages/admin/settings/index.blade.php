@@ -19,6 +19,19 @@
             </form>
         </div>
     </div>
+    <div class="sh-card" style="margin-bottom:1.5rem;">
+        <form class="sh-card__body" method="POST" action="{{ route('admin.settings.update') }}">
+            @csrf
+            <input type="hidden" name="key" value="{{ \App\Models\CreditGift::EVERYONE }}">
+            <input type="hidden" name="value" value="0">
+            <label>
+                <input type="checkbox" role="switch" name="value" value="1"
+                       @checked(app(\App\Services\AdminSettingsService::class)->get(\App\Models\CreditGift::EVERYONE, false))>
+                {{ __('admin_payments.gift_everyone') }}
+            </label>
+            <button type="submit" class="sh-btn sh-btn--primary">{{ __('admin_payments.save') }}</button>
+        </form>
+    </div>
     @include('pages.admin.settings.file-expiry')
     @if (session("success"))
         <div class="sh-notice sh-notice--success">{{ session("success") }}</div>

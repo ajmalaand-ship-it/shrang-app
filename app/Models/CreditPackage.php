@@ -20,6 +20,25 @@ class CreditPackage extends Model
         'is_active' => 'boolean',
     ];
 
+    public static function recommendedFor(User $user): ?self
+    {
+        if (! \Illuminate\Support\Facades\Schema::hasTable('credit_packages')) {
+            return null;
+        }
+
+        $active = self::where('is_active', true)->orderBy('sort_order')->get();
+        if ($active->isEmpty()) {
+            return null;
+        }
+
+        $last = PaymentOrder::where('user_id', $user->id)->where('status', 'paid')
+            ->whereNotNull('paid_at')->latest('paid_at')->value('credit_package_id');
+
+        return $active->firstWhere('id', $last)
+            ?? $active->first(fn ($pack) => strcasecmp(trim($pack->name), 'Starter') === 0)
+            ?? $active->first();
+    }
+
     public function displayName(): string
     {
         $name = \App\Services\InterfaceFormat::named('ui.credit_packages.'.$this->getKey(), $this->name);

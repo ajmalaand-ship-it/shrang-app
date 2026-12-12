@@ -24,6 +24,15 @@ class CreditGift extends Model
         'confirmed_at' => 'datetime',
     ];
 
+    public const EVERYONE = 'gift_credits_for_everyone';
+
+    public static function showEntryPoints(): bool
+    {
+        return self::available() && ! app(\App\Services\CheckoutLocation::class)->blocked(request())
+            && app(\App\Services\GeoLiteCountry::class)->forRequest(request()) !== 'AF'
+            && app(\App\Services\AdminSettingsService::class)->get(self::EVERYONE, false);
+    }
+
     public static function available(): bool
     {
         $attributes = request()->attributes;

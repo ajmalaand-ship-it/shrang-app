@@ -12,6 +12,23 @@
 
     @if($checkoutStatus)
         <div class="sh-notice sh-notice--success" role="status" data-checkout-status="{{ $checkoutStatus }}">{{ __('ui.product.payment_'.$checkoutStatus) }}</div>
+        @if($checkoutStatus === 'confirmed')
+            <script>
+                (() => {
+                    try {
+                        const key = @js('shrang.returnToCreate.'.auth()->id());
+                        const entry = JSON.parse(sessionStorage.getItem(key));
+                        if (!entry || entry.pack !== @js($confirmedPackage) || entry.expires < Date.now()) return;
+                        sessionStorage.removeItem(key);
+                        const target = new URL(entry.url, location.origin);
+                        if (target.origin === location.origin && ['/create', '/fa-ir/create'].includes(target.pathname)) {
+                            if (sessionStorage.getItem(key + '.legacy')) target.hash = 'resume-create';
+                            location.replace(target.href);
+                        }
+                    } catch { /* Stay on the confirmation page when storage is unavailable. */ }
+                })();
+            </script>
+        @endif
         @if($checkoutStatus === 'pending' && request()->query('order'))
             <script>
                 (() => {
@@ -37,8 +54,21 @@
         @endif
     @endif
     @if(request('cancelled'))
+        <script>
+            try { sessionStorage.removeItem(@js('shrang.returnToCreate.'.auth()->id())); } catch {}
+        </script>
         <div class="sh-notice sh-notice--warning">{{ __('ui.credits.payment_cancelled') }}</div>
     @endif
+
+    {{-- Packages --}}
+    <h2 class="sh-heading--sm" style="margin-bottom:1rem;">{{ __('ui.credits.buy_heading') }}</h2>
+    @include('partials.checkout-payment-notes')
+    @include('partials.gift-price-note')
+    <div class="credits-packages" style="margin-bottom:2rem;">
+        @foreach($packages as $package)
+            @include('partials.credit-pack')
+        @endforeach
+    </div>
 
     {{-- Current balance --}}
     <div class="sh-card" style="margin-bottom:2rem;">
@@ -52,28 +82,6 @@
                 @include('partials.pricing-costs')
             </div>
         </div>
-    </div>
-
-    {{-- Packages --}}
-    <h2 class="sh-heading--sm" style="margin-bottom:1rem;">{{ __('ui.credits.buy_heading') }}</h2>
-    @include('partials.checkout-payment-notes')
-    @include('partials.gift-price-note')
-    <div class="credits-packages" style="margin-bottom:2rem;">
-        @foreach($packages as $package)
-        <div class="sh-card credits-package">
-            <div class="sh-card__body" style="text-align:center;">
-                <div class="credits-package__name">{{ $package->displayName() }}</div>
-                <div class="credits-package__credits">
-                    @if(app()->isLocale('ar')){{ \App\Services\ArabicCount::phrase('points', $package->credits) }}@else{{ \App\Services\InterfaceFormat::number($package->credits) }}<span class="sh-text-muted" style="font-size:1rem;font-weight:400;">{{ \App\Services\InterfaceFormat::countSeparator() }}{{ __('ui.credits.credits_unit') }}</span>@endif
-                </div>
-                <div class="credits-package__price">{{ \App\Services\InterfaceFormat::price($package->price_cents, $package->currency) }}</div>
-                <div class="sh-text-muted" style="font-size:0.8rem;margin-bottom:1.25rem;">
-                    @include('partials.package-song-count',['packageCredits'=>$package->credits])
-                </div>
-                @include('partials.pricing-package-actions')
-            </div>
-        </div>
-        @endforeach
     </div>
 
     {{-- Credit history --}}

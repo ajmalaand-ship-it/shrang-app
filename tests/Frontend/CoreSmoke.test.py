@@ -767,7 +767,7 @@ with sync_playwright() as p:
                 button = pack.locator(action).locator('button')
                 expect(button).to_be_visible()
                 expect(button).to_have_css('background-color', 'rgb(232, 115, 42)')
-                expect(pack.locator('a[href*="/credits/gift/pack/"]')).to_be_visible()
+                expect(pack.locator('a[href*="/credits/gift/pack/"]')).to_have_count(0)
             assert home.evaluate('document.documentElement.scrollWidth <= innerWidth')
             evidence = Path(os.environ['SHRANG_CORE_SMOKE_LOG']).parent
             home.screenshot(path=str(evidence / f'home-pricing-{role}-{prefix[1:] or "en"}-{width}.png'), full_page=True)
@@ -786,7 +786,7 @@ with sync_playwright() as p:
             visit(prefix + '/pricing')
             expect(page.locator('.sh-nav__credits-pill')).to_have_attribute('href', args.origin + prefix + '/pricing')
             expect(page.locator('.credits-package').first.locator(action).locator('button')).to_be_visible()
-            expect(page.locator('.credits-package a[href*="/credits/gift/pack/"]').first).to_be_visible()
+            expect(page.locator('.credits-package a[href*="/credits/gift/pack/"]')).to_have_count(0)
             visit('/account')
 
         def pricing_signup(prefix):
@@ -1185,6 +1185,13 @@ with sync_playwright() as p:
             expect(stale.locator('#create-v2-uses-balance')).to_contain_text('9 credits')
             stale.locator('#create-v2-song-submit').click()
             expect(stale.locator('#create-v2-credit-required')).to_have_text('9 credits')
+            offer = stale.locator('[data-credit-offer]')
+            expect(offer.locator('form[action$="/credits/buy"] button')).to_be_visible()
+            expect(offer.locator('a')).to_have_text('See all packs')
+            offer.locator('a').click()
+            expect(stale.locator('.credits-package').first).to_be_visible()
+            stale.goto(args.origin+'/create')
+            expect(stale.locator('#create-v2-lyrics')).to_have_value('Synthetic winter light')
             stale.close()
             visit('/pricing'); expect(page.locator('main')).to_contain_text('≈ 11 songs')
             expect(page.locator('main')).to_contain_text('1 song = 60 seconds with cover')
