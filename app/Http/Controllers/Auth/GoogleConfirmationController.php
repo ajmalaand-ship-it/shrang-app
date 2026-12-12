@@ -31,7 +31,7 @@ class GoogleConfirmationController extends Controller
 
             $message = __('ui.product.google_confirm_added');
             if (in_array($status, ['granted', 'blocked_email', 'blocked_ip'], true)) {
-                $message .= ' '.$bonus->message($status);
+                $message .= ' '.$bonus->message($status, $user);
             }
 
             return redirect()->to(PricingCheckoutController::afterAuth($request, route('create')))->with('success', $message);

@@ -280,7 +280,9 @@ Shrangは13歳未満を対象としていません。13歳から17歳までの�
     'pricing' => [
         'song_definition' => '1曲＝60秒・カバー画像付き',
         'signup_offer' => '新規登録で無料の:bonusクレジット',
+        'free_bed' => ':beds曲のBGM（1曲:creditsクレジット）',
         'free_beds' => ':beds曲のBGM（1曲:creditsクレジット）',
+        'free_song' => '現在の60秒の料金なら:songs曲（1曲:creditsクレジット）',
         'free_songs' => '現在の60秒の料金なら:songs曲（1曲:creditsクレジット）',
         'free_intro' => '新規登録で:bonusクレジットを無料で受け取れます。曲にはカバー画像が付きます。',
         'sub' => '無料で始めて、必要なときだけクレジットを購入できます。サブスクや追加の手数料はありません。',

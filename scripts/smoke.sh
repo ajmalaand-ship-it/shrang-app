@@ -69,7 +69,7 @@ if passed:
     print('PASS PHP: login/logout; product pages; Account persistence; Admin authorization/routes')
     print('PASS PHP: normal generation/billing workers with fake AI; fake checkout only; zero paid orders/external HTTP')
     print('PASS PHP: approved action pricing; length-based regeneration; frozen reservations; deletion-safe daily reel cap; pricing audits; live package math; new signup bonus and unchanged existing balances')
-    print('PASS PHP: Google verified ID token to Create with 20 credits; false/missing claim code step; existing-email code before linking; optional password setup and Forgot password')
+    print('PASS PHP: Google verified ID token to Create with 14 credits; false/missing claim code step; existing-email code before linking; optional password setup and Forgot password')
     print('PASS PHP: Google-linked login guidance; generic normal/unknown errors; original login throttle; first-password reset; first-ready-song reminder; durable owner-only dismissal and Account reminder')
     print('PASS PHP: eligible-only welcome bonus promise/live setting; blocked inbox neutral email; 13 language choices in Create; approved blocked message; LTR language-row markup with native auto direction')
     print(f"PASS PHP assertions: {assertions}")

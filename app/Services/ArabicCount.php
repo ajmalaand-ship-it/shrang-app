@@ -13,6 +13,8 @@ final class ArabicCount
         'pages.home.free_credits' => ['bonus' => 'points'],
         'pages.home.free_desc' => ['bonus' => 'free_points_object'],
         'pages.pricing.signup_offer' => ['bonus' => 'free_points'],
+        'pages.pricing.free_song' => ['credits' => 'points'],
+        'pages.pricing.free_bed' => ['credits' => 'points'],
         'pages.pricing.free_beds' => ['beds' => 'tracks', 'credits' => 'points'],
         'pages.pricing.free_songs' => ['credits' => 'points'],
         'pages.pricing.free_intro' => ['bonus' => 'free_points_object'],

@@ -280,7 +280,9 @@ Shrang은 만 13세 미만의 아동을 대상으로 하지 않습니다. 만 13
     'pricing' => [
         'song_definition' => '1곡 = 60초, 커버 이미지 포함',
         'signup_offer' => '가입 시 무료 :bonus크레딧',
+        'free_bed' => '배경 음악 :beds곡(1곡당 :credits크레딧)',
         'free_beds' => '배경 음악 :beds곡(1곡당 :credits크레딧)',
+        'free_song' => '현재 60초 요금 기준 :songs곡(1곡당 :credits크레딧)',
         'free_songs' => '현재 60초 요금 기준 :songs곡(1곡당 :credits크레딧)',
         'free_intro' => '새 계정은 무료 :bonus크레딧을 받을 수 있어요. 노래마다 커버 이미지가 포함돼요.',
         'sub' => '무료로 시작하고 필요할 때만 크레딧을 구매하세요. 구독이나 숨은 수수료는 없어요. 요금은 미국 달러(USD)로 표시돼요.',

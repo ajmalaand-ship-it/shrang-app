@@ -280,6 +280,8 @@ Actualizaremos esta política cuando cambien nuestras prácticas y mostraremos l
     'pricing' => [
         'song_definition' => '1 canción = 60 segundos con portada',
         'signup_offer' => ':bonus créditos gratis para cuentas nuevas',
+        'free_song' => ':songs canción de 60 segundos (:credits créditos)',
+        'free_bed' => ':beds pista de música de fondo (:credits créditos)',
         'free_beds' => ':beds pistas de música de fondo (:credits créditos por pista)',
         'free_songs' => ':songs canciones de 60 segundos (:credits créditos por canción)',
         'free_intro' => 'Las cuentas nuevas pueden recibir :bonus créditos gratis. Cada canción incluye una portada.',

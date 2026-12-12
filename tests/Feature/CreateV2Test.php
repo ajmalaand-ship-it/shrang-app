@@ -38,6 +38,7 @@ final class CreateV2Test extends TestCase
     }
     public function test_wizard_renders_one_form_six_steps_and_no_unapproved_controls(): void
     {
+        app(\App\Services\AdminSettingsService::class)->set(\App\Services\AdminSettingsService::FREE_FULL_SONGS, 1);
         $user = User::factory()->create(['credit_balance' => 200, 'is_active' => true, 'role' => 'admin']);
         $response = $this->actingAs($user)->get(route('create', ['lang' => 'en']))->assertOk();
         $dom = new \DOMDocument(); @$dom->loadHTML($response->getContent()); $xpath = new \DOMXPath($dom);

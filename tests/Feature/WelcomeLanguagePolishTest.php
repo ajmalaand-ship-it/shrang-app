@@ -41,7 +41,7 @@ final class WelcomeLanguagePolishTest extends TestCase
     public function test_eligible_mail_uses_current_bonus_setting_even_after_mail_was_queued(): void
     {
         $mail = new WelcomeMail($this->pending(), 0);
-        $this->assertStringContainsString('Confirm your email to get your 20 free credits.', $mail->render());
+        $this->assertStringContainsString('Confirm your email to get your 14 free credits.', $mail->render());
         app(AdminSettingsService::class)->setPricing('free_tier_bonus', 37, null, 'system');
         $this->assertStringContainsString('Confirm your email to get your 37 free credits.', $mail->render());
         $this->assertStringNotContainsString('20 free credits', $mail->render());
@@ -137,6 +137,8 @@ final class WelcomeLanguagePolishTest extends TestCase
 
     public function test_admin_word_limits_are_saved_and_passed_to_create(): void
     {
+        // The layout fixture exercises the complete set of available lengths.
+        \App\Models\AdminSetting::create(['key' => AdminSettingsService::FREE_FULL_SONGS, 'value' => '1', 'cast' => 'bool', 'label' => 'Full songs']);
         $admin = User::factory()->create(['is_active' => true, 'credit_balance' => 100, 'role' => 'admin']);
         $this->actingAs($admin);
         $settings = app(AdminSettingsService::class);
@@ -171,6 +173,8 @@ final class WelcomeLanguagePolishTest extends TestCase
 
     public function test_welcome_email_uses_words_first_copy_and_create_lists_every_language_with_its_own_direction(): void
     {
+        // The layout fixture exercises the complete set of available lengths.
+        \App\Models\AdminSetting::create(['key' => AdminSettingsService::FREE_FULL_SONGS, 'value' => '1', 'cast' => 'bool', 'label' => 'Full songs']);
         $languages = app(LanguageService::class)->generationLanguages();
         $this->assertCount(13, $languages);
         $this->assertArrayNotHasKey('fa', $languages);

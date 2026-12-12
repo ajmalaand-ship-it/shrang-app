@@ -289,6 +289,8 @@ TEXT,
     'pricing' => [
         'song_definition'=>'1 song = 60 seconds with cover',
         'signup_offer'=>':bonus free credits for new accounts',
+        'free_song' => ':songs 60-second song (:credits credits)',
+        'free_bed' => ':beds background track (:credits credits)',
         'free_beds'=>':beds background tracks (:credits credits each)',
         'free_songs'=>':songs songs at the current 60-second price (:credits credits each)',
         'free_intro'=>'New accounts can get :bonus free credits. A cover is included with each song.',

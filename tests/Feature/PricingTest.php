@@ -76,6 +76,72 @@ class PricingTest extends TestCase
             ->assertSeeInOrder([__('checkout.popular'), __('pages.pricing.free_to_start')])->assertDontSee($gift);
     }
 
+    public function test_free_plan_grants_and_full_length_access(): void
+    {
+        $settings = app(AdminSettingsService::class);
+        $this->assertSame(14, app(\App\Services\SignupBonusService::class)->amount());
+        foreach (array_keys(config('interface.locales')) as $lang) {
+            foreach (['first_song', 'verify_reminder'] as $type) {
+                $fields = \App\Services\EmailExamples::fields((object) [], $type, $lang);
+                $this->assertStringContainsString('{credits}', $fields[1]);
+                $this->assertStringContainsString('14', \App\Services\EmailExamples::personalize($fields, $type, $lang, 'Test', 14)[1]);
+            }
+        }
+        $saved = (object) ['texts' => ['en' => ['first_song' => ['Title', 'You have 20 free credits.', 'Button']]]];
+        $this->assertSame('You have {credits} free credits.', \App\Services\EmailExamples::fields($saved, 'first_song', 'en')[1]);
+        $member = $this->owner(14);
+        $this->assertFalse($settings->canMakeFullSong($member));
+        $this->actingAs($member)->post(route('create.song'), [
+            'submission_token' => (string) Str::uuid(), 'language' => 'en',
+            'lyrics' => 'Synthetic words', 'song_length' => 180,
+        ])->assertSessionHasErrors('song_length');
+        $this->assertDatabaseCount('generation_jobs', 0);
+        $this->assertDatabaseCount('credit_reservations', 0);
+        $old = $this->owner(12);
+        $old->forceFill(['created_at' => now()->subDay(), 'signup_bonus_status' => 'granted'])->save();
+        $old->creditTransactions()->create(['type' => 'credit', 'reason' => 'signup_bonus', 'amount' => 20]);
+        $old->creditTransactions()->create(['type' => 'debit', 'reason' => 'song', 'amount' => 8]);
+        $this->assertTrue($settings->canMakeFullSong($old));
+        $old->creditTransactions()->create(['type' => 'debit', 'reason' => 'song', 'amount' => 12]);
+        $this->assertFalse($settings->canMakeFullSong($old));
+        $admin = User::factory()->create(['role' => 'admin', 'is_active' => true]);
+        $this->actingAs($admin)->post(route('admin.settings.update'), [
+            'key' => AdminSettingsService::FREE_FULL_SONGS, 'value' => 1,
+        ])->assertSessionHasNoErrors();
+        $this->assertTrue($settings->canMakeFullSong($member));
+    }
+
+    public function test_full_song_from_studio_preserves_the_original_choices_before_and_after_purchase(): void
+    {
+        $this->app->instance(\App\Services\GeoLiteCountry::class, $this->fakeCheckoutCountry());
+        $member = $this->owner(14);
+        $pack = CreditPackage::create(['name' => 'Starter', 'credits' => 100, 'price_cents' => 500,
+            'currency' => 'USD', 'is_active' => true, 'sort_order' => 1]);
+        $directory = getenv('SHRANG_WIZARD_BROWSER_DIR');
+        $clip = $this->ready($member, 60, 60);
+        $clip->generationJobs()->first()->update(['request_metadata' => [
+            'requested_duration' => 60, 'style' => 'acoustic', 'voice' => 'female',
+        ]]);
+        $this->actingAs($member)->get(route('studio.show', $clip))->assertOk()->assertSee(__('checkout.make_full'));
+        foreach (['1', '0'] as $locked) {
+            $this->post(route('studio.reuse-lyrics', $clip), ['full_song' => 1])
+                ->assertSessionHasInput('lyrics', 'Synthetic words')->assertSessionHasInput('language', 'en')
+                ->assertSessionHasInput('song_length', 180)->assertSessionHasInput('style', 'acoustic')
+                ->assertSessionHasInput('voice', 'female')->assertSessionHasInput('_progress_step', 6);
+            $page = $this->get('/create')->assertOk()->assertSee('data-paid-length="'.$locked.'"', false)
+                ->assertSee('data-prefill-step="6"', false)->assertSee($pack->id);
+            if ($directory) {
+                file_put_contents($directory.'/blank-'.$locked.'.html', $this->get('/create')->assertOk()->getContent());
+                file_put_contents($directory.'/full-'.$locked.'.html', $page->getContent());
+            }
+            if ($locked === '1') {
+                \App\Models\PaymentOrder::create(['status' => 'paid', 'paid_at' => now(), 'user_id' => $member->id,
+                    'credit_package_id' => $pack->id, 'amount_cents' => 500, 'currency' => 'USD',
+                    'purchased_credits' => 100, 'package_name_snapshot' => 'Starter']);
+            }
+        }
+    }
+
     public function test_low_balance_recommends_starter_then_last_paid_active_pack(): void
     {
         $this->app->instance(\App\Services\GeoLiteCountry::class, $this->fakeCheckoutCountry());
@@ -446,6 +512,7 @@ class PricingTest extends TestCase
 
     public function test_each_new_action_reserves_approved_price_and_ignores_generic_song_setting(): void
     {
+        \App\Models\AdminSetting::create(['key' => AdminSettingsService::FREE_FULL_SONGS, 'value' => '1', 'cast' => 'bool', 'label' => 'Full songs']);
         $u = $this->owner();
         $this->actingAs($u);
         DB::table('admin_settings')->updateOrInsert(['key' => 'credit_cost_song'], ['value' => '999', 'cast' => 'int', 'label' => 'Legacy song']);
@@ -469,6 +536,7 @@ class PricingTest extends TestCase
 
     public function test_regeneration_uses_recorded_length_then_measured_boundaries_and_same_provider_mode(): void
     {
+        \App\Models\AdminSetting::create(['key' => AdminSettingsService::FREE_FULL_SONGS, 'value' => '1', 'cast' => 'bool', 'label' => 'Full songs']);
         $u = $this->owner();
         $this->actingAs($u);
         foreach ([[20, 180, 180, 10], [40, null, 30, 6], [41, null, 60, 8], [120, null, 60, 8], [121, null, 180, 10]] as [$measured,$recorded,$length,$cost]) {
@@ -609,6 +677,7 @@ class PricingTest extends TestCase
 
     public function test_legacy_create_no_generic_price_and_current_quote_endpoint_and_stale_price_validation(): void
     {
+        \App\Models\AdminSetting::create(['key' => AdminSettingsService::FREE_FULL_SONGS, 'value' => '1', 'cast' => 'bool', 'label' => 'Full songs']);
         $u = $this->owner();
         $this->actingAs($u);
         app(AdminSettingsService::class)->set('create_v2_enabled', false);
@@ -650,6 +719,13 @@ class PricingTest extends TestCase
 
     public function test_signup_bonus_uses_audited_setting_only_for_new_accounts_and_live_copy(): void
     {
+        app(\App\Services\LanguageService::class)->setInterfaceEnabled('ps', true);
+        foreach (['/' => '14 free credits', '/pricing' => '14 free credits', '/ps' => '14 وړیا کریډیټ', '/ps/pricing' => '14 وړیا کریډیټ'] as $path => $copy) {
+            $page = $this->get($path)->assertOk()->assertSee($copy);
+            if ($directory = getenv('SHRANG_WIZARD_BROWSER_DIR')) {
+                file_put_contents($directory.'/plan'.str_replace('/', '-', $path).'.html', $page->getContent());
+            }
+        }
         $existing = $this->owner(28);
         app(AdminSettingsService::class)->setPricing('free_tier_bonus', 20, null, 'system');
         $this->assertSame(28, $existing->fresh()->credit_balance);

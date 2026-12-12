@@ -188,6 +188,12 @@ $coverDefaults = session('progress_cover', []);
             @elseif(!$reel && $reelJob?->status === 'failed')
                 <p class="sh-text-muted">{{ __('ui.errors.error_render_failed') }}</p>
             @endif
+            @if($songLength === 60 && $reuseCost !== null && app(\App\Services\AdminSettingsService::class)->threeMinuteAllowed($clip->language === 'fa' ? 'fa_af' : $clip->language))
+                <form method="POST" action="{{ route('studio.reuse-lyrics', $clip) }}">
+                    @csrf
+                    <button name="full_song" value="1" class="sh-btn sh-btn--primary sh-btn--full" style="white-space:normal;height:auto;margin-block:.75rem">{{ __('checkout.make_full') }}</button>
+                </form>
+            @endif
             <div class="studio-secondary-actions">
                 @if($audioDownload)
                     <a href="{{ $audioDownload }}" class="sh-btn sh-btn--ghost" download>{{ $audioAsset->mime_type === 'audio/wav' ? __('ui.common.download') : __('ui.song_studio.download_song') }}</a>

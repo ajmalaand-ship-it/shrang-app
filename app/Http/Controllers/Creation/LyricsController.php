@@ -9,6 +9,7 @@ use App\Services\PromptService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 final class LyricsController extends Controller
 {
@@ -24,6 +25,9 @@ final class LyricsController extends Controller
         ]);
         if ((int) $input['song_length'] === 180 && ! app(\App\Services\AdminSettingsService::class)->threeMinuteAllowed($input['language'])) {
             throw \Illuminate\Validation\ValidationException::withMessages(['song_length' => __('ui.studio_text_labels.three_minute_songs_are_unavailable_for_this')]);
+        }
+        if ((int) $input['song_length'] === 180 && ! app(\App\Services\AdminSettingsService::class)->canMakeFullSong($request->user())) {
+            throw ValidationException::withMessages(['song_length' => __('checkout.unlock_full')]);
         }
         // Extend only this synchronous request; leave global PHP settings alone.
         set_time_limit(app(\App\Services\AdminSettingsService::class)->lyricsTimeout((int) $input['song_length']) + \App\Services\AdminSettingsService::LYRICS_TIMEOUT_MARGIN);

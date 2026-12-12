@@ -280,6 +280,8 @@ Wenn sich unser Umgang mit Daten ändert, aktualisieren wir diese Erklärung und
     'pricing' => [
         'song_definition' => '1 Song = 60 Sekunden mit Cover',
         'signup_offer' => ':bonus kostenlose Credits für neue Konten',
+        'free_song' => ':songs Song mit 60 Sekunden (:credits Credits)',
+        'free_bed' => ':beds Stück Hintergrundmusik (:credits Credits)',
         'free_beds' => ':beds Stücke Hintergrundmusik (je :credits Credits)',
         'free_songs' => ':songs Songs zum aktuellen Preis für 60 Sekunden (je :credits Credits)',
         'free_intro' => 'Neue Konten können :bonus kostenlose Credits bekommen. Zu jedem Song gibt es ein Cover.',

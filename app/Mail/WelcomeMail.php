@@ -40,7 +40,7 @@ class WelcomeMail extends Mailable implements ShouldQueue
         $current = $this->user->fresh();
         $bonus = app(SignupBonusService::class);
         $verificationBonus = $current && $bonus->canPromiseVerificationBonus($current)
-            ? (int) app(\App\Services\AdminSettingsService::class)->get('free_tier_bonus', 20) : null;
+            ? $bonus->amount($current) : null;
 
         return new Content(
             view: 'emails.welcome',

@@ -55,16 +55,26 @@ final class SignupBonusProtectionTest extends TestCase
         return $user;
     }
 
+    public function test_pending_account_keeps_its_pre_rollout_offer(): void
+    {
+        $user = User::factory()->unverified()->create(['credit_balance' => 0, 'is_active' => true]);
+        $user->forceFill(['created_at' => now()->subDay(), 'signup_bonus_status' => 'pending',
+            'signup_bonus_ip_hash' => $this->bonus()->ipHash('192.0.2.2')])->save();
+        $user->markEmailAsVerified();
+        $this->assertSame('granted', $this->bonus()->grant($user));
+        $this->assertSame(20, $user->fresh()->credit_balance);
+    }
+
     public function test_bonus_waits_for_verification_and_is_idempotent_with_one_ledger_entry(): void
     {
         $user = $this->pending('first@example.test', verified: false);
         $this->assertSame('pending', $this->bonus()->grant($user));
         $this->assertSame(0, $user->fresh()->credit_balance);
-        $this->assertSame('Verify your email to get your 20 free credits.', $this->bonus()->message('pending'));
+        $this->assertSame('Verify your email to get your 14 free credits.', $this->bonus()->message('pending'));
         $user->markEmailAsVerified();
         $this->assertSame('granted', $this->bonus()->grant($user));
         $this->assertSame('granted', $this->bonus()->grant($user));
-        $this->assertSame(20, $user->fresh()->credit_balance);
+        $this->assertSame(14, $user->fresh()->credit_balance);
         $this->assertDatabaseCount('credit_transactions', 1);
         $this->assertDatabaseCount('signup_bonus_decisions', 1);
     }
@@ -133,7 +143,7 @@ final class SignupBonusProtectionTest extends TestCase
         $user = $this->pending('verify@example.test', verified: false);
         $url = URL::temporarySignedRoute('verification.verify', now()->addHour(), ['id' => $user->id, 'hash' => sha1($user->email)]);
         $this->get($url)->assertRedirect();
-        $this->assertSame(20, $user->fresh()->credit_balance);
+        $this->assertSame(14, $user->fresh()->credit_balance);
         $this->get($url)->assertRedirect();
         $this->assertDatabaseCount('signup_bonus_decisions', 1);
     }
@@ -174,7 +184,7 @@ final class SignupBonusProtectionTest extends TestCase
             $this->assertSame(0, $user->credit_balance);
             $this->get(route('create'))->assertRedirect(route('verification.notice'));
             $this->get(URL::temporarySignedRoute('verification.verify', now()->addHour(), ['id' => $user->id, 'hash' => sha1($user->email)]))->assertRedirect();
-            $this->assertSame($i < 3 ? 20 : 0, $user->fresh()->credit_balance);
+            $this->assertSame($i < 3 ? 14 : 0, $user->fresh()->credit_balance);
             if ($i === 3) $this->assertSame('blocked_ip', $user->fresh()->signup_bonus_status);
             \Illuminate\Support\Facades\Auth::logout();
         }

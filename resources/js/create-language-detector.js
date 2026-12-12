@@ -138,6 +138,16 @@ function initCreateV2(root) {
     const search = root.querySelector('#create-v2-language-search');
     const dialog = root.querySelector('#create-v2-credit-backdrop');
     const draftKey = root.dataset.draftKey;
+    const needsPack = root.dataset.paidLength === '1';
+    const dialogTitle = dialog.querySelector('#create-v2-credit-title');
+    const balanceTitle = dialogTitle.textContent;
+    function offerFullSong(trigger) {
+        dialogTitle.textContent = root.dataset.unlockFull;
+        dialog.querySelector('#create-v2-credit-required').textContent = creditCount(costs[180]);
+        dialogTrigger = trigger;
+        dialog.hidden = false;
+        dialog.querySelector('[role="dialog"]').focus();
+    }
     const bedSubmitText = root.querySelector('#create-v2-bed-submit').textContent;
     const errorStep = Number(root.dataset.errorStep);
     const oldFields = JSON.parse(root.dataset.oldFields);
@@ -246,7 +256,7 @@ function initCreateV2(root) {
         root.querySelector('#create-v2-step-actions').hidden = currentStep === 6;
         root.querySelector('#create-v2-prev').hidden = currentStep === 1;
         if (currentStep === 5 && !lengths[selectedLanguage()]) {
-            const available = lengthInputs.filter(input => !input.disabled);
+            const available = lengthInputs.filter(input => !input.disabled && !(needsPack && input.value === '180'));
             const best = available.find(input => wordCount <= wordLimits[input.value]) || available.at(-1);
             if (best) {
                 restoreRadio('song_length', best.value);
@@ -525,6 +535,7 @@ function initCreateV2(root) {
         updateTopicCount();
         topic.addEventListener('input', () => { ideaPoem.hidden = true; updateTopicCount(); error.hidden = true; topic.dataset.arabic = String(/\p{Script=Arabic}/u.test(topic.value)); persist(); });
         root.querySelectorAll('[data-writer-length]').forEach(button => button.addEventListener('click', () => {
+            if (needsPack && button.dataset.writerLength === '180') return offerFullSong(button);
             restoreRadio('song_length', button.dataset.writerLength);
             wizard.querySelector('[name="song_length"]:checked').dispatchEvent(new Event('change', {bubbles: true}));
         }));
@@ -681,7 +692,11 @@ function initCreateV2(root) {
         input.addEventListener('change', () => go(5));
         input.closest('label').addEventListener('click', () => queueMicrotask(() => { if (currentStep === 4 && input.checked) go(5); }));
     });
-    lengthInputs.forEach(input => input.addEventListener('click', () => {
+    lengthInputs.forEach(input => input.addEventListener('click', event => {
+        if (needsPack && input.value === '180') {
+            event.preventDefault();
+            return offerFullSong(input);
+        }
         lengths[selectedLanguage()] = input.value;
         persist();
     }));
@@ -747,7 +762,21 @@ function initCreateV2(root) {
     root.querySelector('#create-v2-open-bed').addEventListener('click', () => setMode(true));
     root.querySelector('#create-v2-close-bed').addEventListener('click', () => setMode(false));
     form.addEventListener('input', persist); form.addEventListener('change', persist);
-    function closeDialog() { dialog.hidden = true; dialogTrigger?.focus(); }
+    // Keep the draft on the current step. Only select 180 when leaving for checkout.
+    function rememberFullSong() {
+        if (!needsPack || dialogTitle.textContent !== root.dataset.unlockFull) return;
+        const draft = state();
+        draft.lengths = {...lengths, [selectedLanguage()]: '180'};
+        if (root.dataset.studioReuse === '1' && currentStep === 5) draft.step = 6;
+        write(draftKey, draft);
+    }
+    dialog.addEventListener('submit', rememberFullSong);
+    dialog.querySelector('a')?.addEventListener('click', rememberFullSong);
+    function closeDialog() {
+        dialog.hidden = true;
+        dialogTitle.textContent = balanceTitle;
+        dialogTrigger?.focus();
+    }
     root.querySelector('#create-v2-credit-cancel').addEventListener('click', closeDialog);
     dialog.addEventListener('click', event => { if (event.target === dialog) closeDialog(); });
     dialog.addEventListener('keydown', event => {
@@ -762,6 +791,10 @@ function initCreateV2(root) {
         if (event.target !== form) return;
         if (writing || submitting || (!bedMode && !validateLyrics())) { event.preventDefault(); event.stopImmediatePropagation(); return; }
         if (!bedMode && currentStep !== 6) { event.preventDefault(); event.stopImmediatePropagation(); nextButton.click(); return; }
+        if (!bedMode && needsPack && selectedLength() === '180') {
+            event.preventDefault(); event.stopImmediatePropagation();
+            return offerFullSong(event.submitter);
+        }
         if (!form.checkValidity()) {
             event.preventDefault(); event.stopImmediatePropagation(); if (!bedMode) { go(6); root.querySelector('#create-v2-more-options').open = true; }
             const invalid = form.querySelector(':invalid');
@@ -816,6 +849,13 @@ function initCreateV2(root) {
         root.querySelector('#create-v2-bed-submit').textContent = bedSubmitText;
     });
     updateStyles(); updateLyrics(); evaluateMismatch(); setMode(bedMode); go(currentStep, false);
+    if (needsPack && selectedLength() === '180' && !bedMode) {
+        restoreRadio('song_length', defaultLength(selectedLanguage()));
+        lengths[selectedLanguage()] = selectedLength();
+        updateLength();
+        go(Math.min(currentStep, 5), false);
+        offerFullSong(lengthInputs.find(input => input.value === '180'));
+    }
 }
 
 if (typeof document !== 'undefined') {

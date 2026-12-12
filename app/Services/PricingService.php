@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\DB;
 
 final class PricingService
 {
-    public const DEFAULTS = ['credit_cost_song_30' => 6, 'credit_cost_song_60' => 8, 'credit_cost_song_180' => 10, 'credit_cost_bed' => 6, 'credit_cost_cover_new' => 3, 'credit_cost_reel' => 0, 'reel_daily_limit' => 10, 'free_tier_bonus' => 20];
+    public const DEFAULTS = ['credit_cost_song_30' => 6, 'credit_cost_song_60' => 8, 'credit_cost_song_180' => 10, 'credit_cost_bed' => 6, 'credit_cost_cover_new' => 3, 'credit_cost_reel' => 0, 'reel_daily_limit' => 10, 'free_tier_bonus' => 14];
 
     public function __construct(private readonly AdminSettingsService $settings) {}
 

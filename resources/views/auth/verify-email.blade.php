@@ -5,7 +5,7 @@
     <section class="sh-card" style="max-width:640px;margin:4rem auto;">
         <div class="sh-card__body">
             <h1 class="sh-heading">{{ __('ui.auth_labels.verify_your_email') }}</h1>
-            <p class="sh-text">{{ app(\App\Services\SignupBonusService::class)->message('pending') }}</p>
+            <p class="sh-text">{{ app(\App\Services\SignupBonusService::class)->message('pending', auth()->user()) }}</p>
             <p class="sh-text">{{ __('pages.auth.your_account_is_ready_but_your_email') }}</p>
 
             @if (session('success'))

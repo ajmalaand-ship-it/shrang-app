@@ -34,6 +34,7 @@ class ClipSongPolicyTest extends TestCase
     {
         parent::setUp();
         $this->rebuildIsolatedMediaSchema();
+        app(\App\Services\AdminSettingsService::class)->set(\App\Services\AdminSettingsService::FREE_FULL_SONGS, 1);
         $this->useIsolatedMediaDisks();
         Schema::table('generation_jobs', function (Blueprint $t) {
             $t->string('ai_provider')->nullable();

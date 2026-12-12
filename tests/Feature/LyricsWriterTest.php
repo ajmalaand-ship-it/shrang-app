@@ -29,6 +29,7 @@ final class LyricsWriterTest extends TestCase
         parent::setUp();
         $this->assertIsolatedTestDatabase();
         $this->rebuildIsolatedMediaSchema();
+        app(\App\Services\AdminSettingsService::class)->set(\App\Services\AdminSettingsService::FREE_FULL_SONGS, 1);
         (require base_path('database/migrations/2026_05_24_134033_create_ai_usage_logs_table.php'))->up();
         (require base_path('database/migrations/2026_11_29_210000_add_lyrics_usage_capability_and_model.php'))->up();
         (require base_path('database/migrations/2026_11_30_020000_add_lyrics_attempt_metadata.php'))->up();

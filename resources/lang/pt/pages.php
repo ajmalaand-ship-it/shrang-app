@@ -280,6 +280,8 @@ Vamos atualizar esta política quando nossas práticas mudarem e mostrar a nova 
     'pricing' => [
         'song_definition' => '1 música = 60 segundos com capa',
         'signup_offer' => ':bonus créditos grátis para contas novas',
+        'free_song' => ':songs música de 60 segundos (:credits créditos)',
+        'free_bed' => ':beds faixa de música de fundo (:credits créditos)',
         'free_beds' => ':beds faixas de música de fundo (:credits créditos por faixa)',
         'free_songs' => ':songs músicas de 60 segundos (:credits créditos por música)',
         'free_intro' => 'Contas novas podem receber :bonus créditos grátis. Cada música inclui uma capa.',

@@ -2,11 +2,17 @@
 
 **Purpose:** The current factual record of Shrang development and operation.
 
-**Last updated:** 2026-12-12 UTC (Admin Analytics by language).
+**Last updated:** 2026-12-12 UTC (Free credit plan).
 
 **Verified baseline before Step 13:** `0283a51d679d7e265688ddc0e80cd33295e08ee6`. The Step 13 completion commit contains the changes reviewed below.
 
 **Verified baseline before the Urdu save point:** `ea4e67525ea88a231610eeb3216fc471d667f08d` (complete Pashto save point).
+
+## 2026-12-12 UTC — Free credit plan
+
+Owner decision of December 12, Gates 1 and 9. The editable signup grant defaults to 14. The approved migration records the start time and previous amount for accounts still awaiting verification. It changes no balances, pack prices or action costs. Homepage, registration, pricing, help and email copy use the configured amount. First-song reminders use the actual grant. Reminder delivery controls are unchanged.
+
+The Admin Settings switch “3-minute songs for free users” defaults off. A paid order unlocks 3-minute songs. Earlier accounts retain access with remaining signup credits. For accounts predating grant records, a positive balance is the available evidence. Existing language limits still apply. Create offers a recommended package when a locked length is selected. Studio can reuse a ready 60-second song at 3 minutes with its original lyrics, language, style and voice. The existing checkout return uses the same tab’s session storage. The user still reviews and submits the song.
 
 ## 2026-12-12 UTC — Admin Analytics by language
 

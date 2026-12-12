@@ -22,6 +22,19 @@
     <div class="sh-card" style="margin-bottom:1.5rem;">
         <form class="sh-card__body" method="POST" action="{{ route('admin.settings.update') }}">
             @csrf
+            <input type="hidden" name="key" value="{{ \App\Services\AdminSettingsService::FREE_FULL_SONGS }}">
+            <input type="hidden" name="value" value="0">
+            <label>
+                <input type="checkbox" role="switch" name="value" value="1"
+                       @checked(app(\App\Services\AdminSettingsService::class)->get(\App\Services\AdminSettingsService::FREE_FULL_SONGS, false))>
+                {{ __('checkout.free_full') }}
+            </label>
+            <button type="submit" class="sh-btn sh-btn--primary">{{ __('admin_payments.save') }}</button>
+        </form>
+    </div>
+    <div class="sh-card" style="margin-bottom:1.5rem;">
+        <form class="sh-card__body" method="POST" action="{{ route('admin.settings.update') }}">
+            @csrf
             <input type="hidden" name="key" value="{{ \App\Models\CreditGift::EVERYONE }}">
             <input type="hidden" name="value" value="0">
             <label>

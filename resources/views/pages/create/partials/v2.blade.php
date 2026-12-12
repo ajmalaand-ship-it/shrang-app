@@ -38,6 +38,7 @@
     $hideDuplicateLanguageName = $v2Languages[$lengthLanguage]['native'] === $v2Languages[$lengthLanguage]['english'];
 
     $threeMinuteLanguages = app(\App\Services\AdminSettingsService::class)->threeMinuteLanguages();
+    $paidLength = ! app(\App\Services\AdminSettingsService::class)->canMakeFullSong(auth()->user());
     $initialLength = (int) old('song_length', old('pashto_mode') ? array_search(old('pashto_mode'), \App\Services\AI\LyriaModeResolver::SONG_LENGTH_MODES, true) : ($lengthLanguage === 'ps' ? 30 : 60));
     if (! isset($songLengthCosts[$initialLength])) $initialLength = $lengthLanguage === 'ps' ? 30 : 60;
     if ($initialLength === 180 && ! in_array($lengthLanguage, $threeMinuteLanguages, true)) $initialLength = $lengthLanguage === 'ps' ? 30 : 60;
@@ -85,6 +86,7 @@
      data-writer-text="{{ json_encode(array_replace_recursive(__('ui.lyrics_writer', [], 'en'), __('ui.lyrics_writer')), JSON_THROW_ON_ERROR) }}"
      data-bed-price-template="{{ \App\Services\ArabicCount::label('ui.create_v2.create_bed_for_credits', ['credits'=>'__CREDITS__']) }}" data-pricing-url="{{ route('create.pricing') }}" data-price-changed="{{ __('ui.pricing_live.changed') }}" data-price-unavailable="{{ __('ui.pricing_live.unavailable') }}" data-length-costs='@json($songLengthCosts)' data-error-step="{{ $errorStep }}" data-error-fields='@json($errors->keys())'
      data-old-fields='@json(array_keys(session()->getOldInput() + (!empty($prefilledSongLanguage) ? ['language' => $prefilledSongLanguage] : [])))' data-draft-key="shrang.createV2.wizard.{{ auth()->id() }}{{ app()->isLocale('fa-ir') ? '.fa-ir' : '' }}"
+     data-paid-length="{{ $paidLength ? '1' : '0' }}" data-unlock-full="{{ __('checkout.unlock_full') }}"
      data-studio-reuse="{{ old('_studio_reuse') ? '1' : '0' }}" data-prefill-step="{{ old('_progress_step', '') }}" data-prefill-mode="{{ old('mode', '') }}" data-exit-url="{{ \App\Services\InterfaceLinks::route('dashboard') }}"
      data-switch-template="{{ __('ui.create_v2.switch_to') }}" data-continue-template="{{ __('ui.create_v2.continue_with') }}"
      data-mismatch-template="{{ __('ui.create_v2.mismatch', ['detected'=>'__DETECTED__', 'selected'=>'__SELECTED__']) }}"
@@ -147,7 +149,7 @@
                     <textarea id="create-v2-topic" class="sh-textarea" rows="3" data-character-limit="{{ app(\App\Services\AdminSettingsService::class)->lyricsTopicMaxChars() }}" dir="auto" data-empty-direction="{{ $emptyTextDirection }}" placeholder="{{ __('ui.lyrics_writer.placeholder') }}" data-ph-sensitive></textarea>
                     <p class="create-v2__lyrics-meta" @if(app()->isLocale('ar')) dir="ltr" @endif><span id="create-v2-topic-count">0</span> / {{ (\App\Services\LanguageService::interfaceProfile()['group_character_counts'] ?? false) ? \App\Services\InterfaceFormat::number(app(\App\Services\AdminSettingsService::class)->lyricsTopicMaxChars()) : app(\App\Services\AdminSettingsService::class)->lyricsTopicMaxChars() }}@if(\App\Services\LanguageService::interfaceProfile()['create_count_units'] ?? false) {{ __('create.character_unit') }}@endif</p>
                     <div id="create-v2-idea-poem" class="create-v2__mismatch" hidden><p>{{ __('ui.create_smart.poem') }}</p><button type="button" class="sh-btn sh-btn--secondary" id="create-v2-use-poem">{{ __('ui.create_smart.move_poem') }}</button> <button type="button" class="sh-btn sh-btn--ghost" id="create-v2-keep-idea">{{ __('ui.create_smart.keep_idea') }}</button></div>
-                    <div class="create-v2__writer-lengths" role="group" aria-label="{{ __('ui.create_v2_text_labels.lyrics_song_length') }}">@foreach([30=>__('ui.create_lengths.30s'),60=>__('ui.create_lengths.60s'),180=>__('ui.create_lengths.3min')] as $seconds=>$label)<button type="button" class="sh-btn sh-btn--secondary" data-writer-length="{{ $seconds }}" aria-pressed="{{ $initialLength === $seconds ? 'true' : 'false' }}">{{ $label }}</button>@endforeach</div>
+                    <div class="create-v2__writer-lengths" role="group" aria-label="{{ __('ui.create_v2_text_labels.lyrics_song_length') }}">@foreach([30=>__('ui.create_lengths.30s'),60=>__('ui.create_lengths.60s'),180=>__('ui.create_lengths.3min')] as $seconds=>$label)<button type="button" class="sh-btn sh-btn--secondary" data-writer-length="{{ $seconds }}" aria-pressed="{{ $initialLength === $seconds ? 'true' : 'false' }}">{{ $label }}@if($seconds === 180 && $paidLength) <small>{{ __('checkout.paid') }}</small>@endif</button>@endforeach</div>
                     <button type="button" class="sh-btn sh-btn--primary" id="create-v2-write"><span class="create-v2__spinner" data-writing-spinner hidden aria-hidden="true"></span><span data-writing-text></span></button>
                     <p id="create-v2-writer-wait" class="create-v2__lyrics-meta" role="status" hidden>{{ __('ui.lyrics_writer.writing_wait') }}</p>
                     <p id="create-v2-writer-error" data-help-label="{{ __('ui.help.how_to_fix') }}" data-default-help="{{ \App\Services\InterfaceLinks::route('help.error', 'unexpected_error') }}" class="create-v2__inline-error" role="alert" hidden></p>
@@ -218,7 +220,7 @@
                             <label class="create-v2__option-card">
                                 <input type="radio" name="song_length" value="{{ $seconds }}" @checked($initialLength === $seconds)>
                                 <span class="create-v2__length-main">
-                                    <strong>{{ $seconds === 180 ? __('ui.create_lengths.three_minutes') : trans_choice('ui.create_lengths.seconds', $seconds) }}</strong>
+                                    <strong>{{ $seconds === 180 ? __('ui.create_lengths.three_minutes') : trans_choice('ui.create_lengths.seconds', $seconds) }} @if($seconds === 180 && $paidLength)<small style="color:var(--sh-orange)">{{ __('checkout.paid') }}</small>@endif</strong>
                                     <span class="create-v2__length-tag" data-length-tag="{{ $seconds }}" data-experimental="{{ $experimentalTag }}" data-standard="{{ $tag }}">{{ $lengthSupport === 'experimental' ? $experimentalTag : $tag }}</span>
                                 </span>
                                 <span data-length-description="{{ $seconds }}" data-pashto="{{ $pashtoHint }}" data-experimental="{{ $experimentalHint }}" data-standard="{{ $hint }}">{{ $lengthLanguage === 'ps' ? $pashtoHint : ($lengthSupport === 'experimental' ? $experimentalHint : $hint) }}</span>

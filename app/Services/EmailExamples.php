@@ -39,6 +39,17 @@ final class EmailExamples
             $saved = null;
         }
 
+        if ($saved && in_array($type, ['verify_reminder', 'first_song'], true)) {
+            // Previously saved copies of the original templates have a literal grant.
+            if ($lang === 'en') {
+                $saved[1] = preg_replace('/\b20(?= free credits\b)/i', '{credits}', $saved[1]);
+            }
+            $defaults = __("reminders.$type", [], $lang);
+            if (str_replace(['20', '۲۰'], '{credits}', $saved[1]) === $defaults[1]) {
+                $saved[1] = $defaults[1];
+            }
+        }
+
         return $saved ?? __("reminders.$type", [], $lang);
     }
 
@@ -61,10 +72,14 @@ final class EmailExamples
         $isSample = $sample;
         $profile = config("interface.locales.$lang");
         $fields = self::fields($settings, $type, $lang);
-        if (! $sample && $type === 'verify_reminder' && (! app(SignupBonusService::class)->canPromiseVerificationBonus($user) || (int) app(AdminSettingsService::class)->get('free_tier_bonus', 20) !== 20)) {
+        if (! $sample && $type === 'verify_reminder' && ! app(SignupBonusService::class)->canPromiseVerificationBonus($user)) {
             $fields[1] = __('reminders.greeting', [], $lang)."\n".__('pages.mail.verify_message', [], $lang);
         }
-        [$title,$body,$button] = self::personalize($fields, $type, $lang, $user->name ?? '', $sample ? 20 : $user->credit_balance);
+        $credits = $sample || $type === 'verify_reminder' ? app(SignupBonusService::class)->amount($sample ? null : $user) : $user->credit_balance;
+        if (! $sample && $type === 'first_song') {
+            $credits = $user->creditTransactions()->where('reason', 'signup_bonus')->value('amount') ?? $credits;
+        }
+        [$title,$body,$button] = self::personalize($fields, $type, $lang, $user->name ?? '', (int) $credits);
         $action = match ($type) {
             'verify_reminder' => $sample ? '' : URL::temporarySignedRoute('verification.verify', now()->addMinutes(config('auth.verification.expire', 60)), [
                 'id' => $user->id,
@@ -94,7 +109,7 @@ final class EmailExamples
             $song = __('reminders.sample_song');
             $subject = $type === 'credit-gift' ? __('gifts.received', ['name' => $sender, 'count' => 20]) : ArabicCount::label('pages.mail.'.self::ACCOUNT[$type], ['reminderDays' => 3]);
             $data = match ($type) {
-                'welcome' => ['name' => $name, 'credits' => 0, 'verificationBonus' => 20, 'actionUrl' => InterfaceLinks::route('create'), 'actionText' => __('pages.mail.welcome_button')],
+                'welcome' => ['name' => $name, 'credits' => 0, 'verificationBonus' => app(SignupBonusService::class)->amount(), 'actionUrl' => InterfaceLinks::route('create'), 'actionText' => __('pages.mail.welcome_button')],
                 'verify-email' => ['actionUrl' => '', 'actionText' => __('pages.mail.verify_button')],
                 'reset-password' => ['actionUrl' => '', 'actionText' => __('pages.mail.reset_button'), 'expireMinutes' => config('auth.passwords.'.config('auth.defaults.passwords').'.expire')],
                 'confirm-google-login' => ['confirmationCode' => '000000'],

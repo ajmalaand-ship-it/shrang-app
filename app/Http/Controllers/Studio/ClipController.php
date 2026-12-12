@@ -135,13 +135,35 @@ class ClipController extends Controller
         return view('pages.studio.index', compact('reuseCost', 'songStyle', 'songVoice', 'inShowcase', 'featuredOnDiscover', 'availableUntil', 'showGooglePasswordReminder','canSetAdminSongVisibility','reelDailyLimit','songCoverState','coverNewCost','coverSpendable','clip', 'fileRetention', 'latestJob', 'failurePresentation', 'audioAsset', 'coverAsset', 'uploadedVideo', 'uploadedVideoEnabled', 'reel', 'reelJob', 'audioJob', 'regenerationCost', 'regenerationSpendable', 'lyricTemplates', 'reelWatermarkPaid', 'reelWatermarkDefaults'));
     }
 
-    public function reuseLyrics(Clip $clip): RedirectResponse
+    public function reuseLyrics(Request $request, Clip $clip): RedirectResponse
     {
         $this->authorize('view', $clip);
         $language = $this->reuseLanguage($clip);
         abort_if($language === null, 404);
 
-        return to_route('create', ['lang' => $language])->withInput([
+        $full = [];
+        if ($request->boolean('full_song')) {
+            $audio = $clip->mediaAssets()->where('type', 'song_audio')->where('is_primary', true)
+                ->where('lifecycle_status', 'ready')->firstOrFail();
+            abort_unless($this->settings->threeMinuteAllowed($language)
+                && app(\App\Services\SongLengthResolver::class)->forAudio($audio) === 60, 404);
+
+            $jobs = $clip->generationJobs()->where('job_class', GenerateSongJob::class)->where('status', 'done');
+            if ($audio->generation_job_id) {
+                $jobs->whereKey($audio->generation_job_id);
+            }
+            $source = $jobs->latest()->first();
+            $input = ($source?->request_metadata ?? []) + ($source?->retry_request['input'] ?? []);
+            $full = [
+                'song_length' => 180,
+                'style' => $input['style'] ?? '',
+                'voice' => SongVoices::normalize($input['voice'] ?? null),
+                'creative_direction' => $input['creative_direction'] ?? '',
+                '_progress_step' => 6,
+            ];
+        }
+
+        return to_route('create', ['lang' => $language])->withInput($full + [
             'lyrics' => $clip->lyrics_input,
             'language' => $language,
             'mode' => 'song',

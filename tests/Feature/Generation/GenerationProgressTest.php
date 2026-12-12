@@ -38,6 +38,7 @@ class GenerationProgressTest extends TestCase
         parent::setUp();
         $this->assertIsolatedTestDatabase();
         $this->rebuildIsolatedMediaSchema();
+        app(\App\Services\AdminSettingsService::class)->set(\App\Services\AdminSettingsService::FREE_FULL_SONGS, 1);
         $this->useIsolatedMediaDisks();
         $this->addBillingSchema();
         Schema::table('ai_usage_logs', fn (Blueprint $t) => $t->string('error_code')->nullable());

@@ -80,6 +80,9 @@ class SongController extends Controller
         if ($songLength === 180 && ! $settings->threeMinuteAllowed($validated['language'])) {
             throw ValidationException::withMessages(['song_length' => __('ui.validation_messages.three_minute_songs_are_unavailable_for_this')]);
         }
+        if ($songLength === 180 && ! $settings->canMakeFullSong($request->user())) {
+            throw ValidationException::withMessages(['song_length' => __('checkout.unlock_full')]);
+        }
         if ($request->has('quoted_cost') && (int)$request->input('quoted_cost') !== $settings->songCreditCost($songLength)) throw ValidationException::withMessages(['credits'=>__('ui.pricing_live.changed')]);
         $generationMode = $songLength !== null ? LyriaModeResolver::SONG_LENGTH_MODES[$songLength] : ($validated['language'] === 'ps' ? 'dev_clip_30' : null);
 

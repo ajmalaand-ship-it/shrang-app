@@ -12,6 +12,15 @@ final class SignupBonusService
 
     public function __construct(private readonly AdminSettingsService $settings) {}
 
+    public function amount(?User $user = null): int
+    {
+        if ($user && ($previous = $this->settings->previousSignupBonus($user)) !== null) {
+            return $previous;
+        }
+
+        return max(0, (int) $this->settings->get('free_tier_bonus', PricingService::DEFAULTS['free_tier_bonus']));
+    }
+
     private function keyedHash(string $purpose, string $value): string
     {
         $key = config('app.key');
@@ -55,7 +64,7 @@ final class SignupBonusService
             $outcome = $this->eligibilityOutcome($current);
             // Even blocked inboxes are handled once; deletion/re-registration is not a retry.
             DB::table('signup_bonus_inboxes')->insertOrIgnore(['email_hash' => $hash]);
-            $amount = max(0, (int) $this->settings->get('free_tier_bonus', 20));
+            $amount = $this->amount($current);
             if ($outcome === 'granted' && $amount > 0) {
                 app(CreditService::class)->manualAdjust($current, $amount, 'signup_bonus', 'system');
             } elseif ($outcome === 'granted') {
@@ -86,17 +95,17 @@ final class SignupBonusService
     {
         return $user->signup_bonus_status === 'pending' && ! $user->hasVerifiedEmail()
             && $user->is_active && $user->deletion_started_at === null
-            && (int) $this->settings->get('free_tier_bonus', 20) > 0
+            && $this->amount($user) > 0
             && $this->eligibilityOutcome($user) === 'granted';
     }
 
-    public function message(string $status): string
+    public function message(string $status, ?User $user = null): string
     {
         return match ($status) {
             'blocked_email' => __('ui.verification_notices.blocked_email'),
             'blocked_ip' => __('ui.verification_notices.blocked_ip'),
-            'pending' => \App\Services\ArabicCount::label('ui.verification_notices.pending', ['credits' => $this->settings->get('free_tier_bonus', 20)]),
-            'granted' => \App\Services\ArabicCount::label('ui.verification_notices.granted', ['credits' => $this->settings->get('free_tier_bonus', 20)]),
+            'pending' => \App\Services\ArabicCount::label('ui.verification_notices.pending', ['credits' => $this->amount($user)]),
+            'granted' => \App\Services\ArabicCount::label('ui.verification_notices.granted', ['credits' => $this->amount($user)]),
             default => __('ui.verification_notices.welcome'),
         };
     }

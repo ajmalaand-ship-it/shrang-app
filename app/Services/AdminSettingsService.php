@@ -89,6 +89,40 @@ class AdminSettingsService
         $this->flush(self::SONG_LANGUAGE_SUPPORT);
     }
 
+    public const FREE_FULL_SONGS = 'free_three_minute_songs';
+    public const FREE_PLAN_START = 'free_credit_plan_start';
+
+    public function previousSignupBonus(User $user): ?int
+    {
+        $plan = $this->get(self::FREE_PLAN_START);
+        if (! $plan || ! $user->created_at || $user->created_at->timestamp >= $plan['started_at']) {
+            return null;
+        }
+
+        return $plan['previous_bonus'];
+    }
+
+    public function canMakeFullSong(User $user): bool
+    {
+        if ($this->get(self::FREE_FULL_SONGS, false)) {
+            return true;
+        }
+
+        if ($this->previousSignupBonus($user) !== null && $user->credit_balance > 0) {
+            // Accounts before the signup ledger may have no grant record.
+            $grant = $user->creditTransactions()->where('reason', 'signup_bonus')->value('amount');
+            if ($grant === null && $user->signup_bonus_status === 'legacy') {
+                return true;
+            }
+            if ($grant > $user->creditTransactions()->where('type', 'debit')->sum('amount')) {
+                return true;
+            }
+        }
+
+        return \App\Models\PaymentOrder::where('user_id', $user->id)
+            ->where('status', 'paid')->whereNotNull('paid_at')->where('amount_cents', '>', 0)->exists();
+    }
+
     public const THREE_MINUTE_LANGUAGES = 'three_minute_song_languages';
 
     public function threeMinuteLanguages(): array

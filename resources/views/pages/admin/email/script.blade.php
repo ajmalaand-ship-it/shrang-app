@@ -75,7 +75,7 @@
         }
         get('[data-editor="'+selected+'"]')?.querySelectorAll('[data-field]').forEach(field=>{
             const node = doc.querySelector(['[data-mail-title]','[data-mail-body]','[data-mail-button]'][field.dataset.field]);
-            if(node) node.textContent=field.value.replace(/\{(name|credits)\}/g,(_,key)=>key==='name'?name:'20');
+            if(node) node.textContent=field.value.replace(/\{(name|credits)\}/g,(_,key)=>key==='name'?name:@js((string) app(\App\Services\SignupBonusService::class)->amount()));
         });
         resize();
     }

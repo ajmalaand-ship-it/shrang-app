@@ -58,7 +58,7 @@ class EmailVerificationController extends Controller
                 event(new Verified($current));
             }
 
-            return $bonus->message($bonus->grant($current));
+            return $bonus->message($bonus->grant($current), $current);
         });
 
         app(\App\Services\CreditGifts::class)->claim($user->fresh());

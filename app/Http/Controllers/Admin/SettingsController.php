@@ -53,17 +53,18 @@ class SettingsController extends Controller
 
     public function update(Request $request): RedirectResponse
     {
-        if ($request->input('key') === \App\Models\CreditGift::EVERYONE) {
+        if (in_array($request->input('key'), [\App\Models\CreditGift::EVERYONE, AdminSettingsService::FREE_FULL_SONGS], true)) {
             $value = $request->validate(['value' => ['required', 'boolean']])['value'];
-            $key = \App\Models\CreditGift::EVERYONE;
+            $key = $request->input('key');
+            $fullSongs = $key === AdminSettingsService::FREE_FULL_SONGS;
             AdminSetting::updateOrCreate(['key' => $key], [
                 'value' => $value ? '1' : '0', 'cast' => 'bool', 'group' => 'general',
-                'label' => __('admin_payments.gift_everyone'), 'is_public' => false,
+                'label' => __($fullSongs ? 'checkout.free_full' : 'admin_payments.gift_everyone'), 'is_public' => false,
                 'updated_by' => $request->user()->id,
             ]);
             $this->settings->flush($key);
 
-            return redirect()->route('admin.settings.index')->with('success', __('admin_payments.gift_saved'));
+            return redirect()->route('admin.settings.index')->with('success', __($fullSongs ? 'checkout.saved' : 'admin_payments.gift_saved'));
         }
 
         if ($request->input('key') === \App\Services\LegalSettings::LIVE) {

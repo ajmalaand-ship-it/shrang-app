@@ -280,6 +280,8 @@ Nous actualiserons cette politique si nos pratiques changent et afficherons la n
     'pricing' => [
         'song_definition' => '1 chanson = 60 secondes avec pochette',
         'signup_offer' => ':bonus crédits gratuits pour les nouveaux comptes',
+        'free_song' => ':songs chanson de 60 secondes (:credits crédits)',
+        'free_bed' => ':beds piste de musique de fond (:credits crédits)',
         'free_beds' => ':beds pistes de musique de fond (:credits crédits par piste)',
         'free_songs' => ':songs chansons au tarif actuel de 60 secondes (:credits crédits par chanson)',
         'free_intro' => 'Les nouveaux comptes peuvent recevoir :bonus crédits gratuits. Chaque chanson comprend une pochette.',

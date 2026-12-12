@@ -280,6 +280,8 @@ return [
     'pricing' => [
         'song_definition' => '1 گانا = کور کے ساتھ 60 سیکنڈ',
         'signup_offer' => 'نئے اکاؤنٹس کے لیے :bonus مفت کریڈٹس',
+        'free_song' => '60 سیکنڈ کا :songs گانا (:credits کریڈٹس)',
+        'free_bed' => ':beds بیک گراؤنڈ ٹریک (:credits کریڈٹس)',
         'free_beds' => ':beds بیک گراؤنڈ ٹریک (ہر ایک کے لیے :credits کریڈٹس)',
         'free_songs' => '60 سیکنڈ کے :songs گانے (ہر گانا :credits کریڈٹس)',
         'free_intro' => 'نئے اکاؤنٹس کو :bonus مفت کریڈٹس مل سکتے ہیں۔ ہر گانے کے ساتھ کور شامل ہے۔',

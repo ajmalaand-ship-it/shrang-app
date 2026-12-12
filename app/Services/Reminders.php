@@ -123,7 +123,9 @@ class Reminders
                 return null;
             }
 
-            return $u->created_at <= now()->subDays(2) && $u->credit_balance >= 20 && $u->creditTransactions()->where('reason', 'signup_bonus')->where('amount', 20)->exists() && ! GenerationJob::whereUserId($u->id)->whereJobClass(GenerateSongJob::class)->whereStatus('done')->exists() ? 'signup' : null;
+            $grant = (int) $u->creditTransactions()->where('reason', 'signup_bonus')->value('amount');
+
+            return $u->created_at <= now()->subDays(2) && $grant > 0 && $u->credit_balance >= $grant && ! GenerationJob::whereUserId($u->id)->whereJobClass(GenerateSongJob::class)->whereStatus('done')->exists() ? 'signup' : null;
         }
         if (! filled($s->address)) {
             return null;

@@ -241,9 +241,9 @@ final class AdminSettingsSafetyTest extends TestCase
         AdminSetting::where('key', 'free_tier_bonus')->delete();
         app(AdminSettingsService::class)->flush('free_tier_bonus');
 
-        $fallback = app(AdminSettingsService::class)->get('free_tier_bonus', config('credits.free_tier.registration_bonus', 20));
+        $fallback = app(AdminSettingsService::class)->get('free_tier_bonus', config('credits.free_tier.registration_bonus', 14));
         self::assertSame((int) config('credits.free_tier.registration_bonus'), $fallback);
-        self::assertSame(20, $fallback);
+        self::assertSame(14, $fallback);
     }
 
     public function test_every_supported_ai_mode_can_be_saved_for_song_and_bed_independently(): void

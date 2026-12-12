@@ -94,6 +94,6 @@ class GoogleController extends Controller
         $request->session()->regenerate();
         \App\Services\InterfaceLinks::rememberAfterSignIn($request);
 
-        return redirect()->to(PricingCheckoutController::afterAuth($request, route('create')))->with('success', app(SignupBonusService::class)->message($user->fresh()->signup_bonus_status));
+        return redirect()->to(PricingCheckoutController::afterAuth($request, route('create')))->with('success', app(SignupBonusService::class)->message($user->fresh()->signup_bonus_status, $user));
     }
 }

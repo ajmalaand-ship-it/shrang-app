@@ -1,6 +1,11 @@
 <?php
 
 return [
+    'paid' => 'Kostenpflichtig',
+    'make_full' => 'Vollständige 3-Minuten-Version erstellen',
+    'unlock_full' => 'Kaufe ein Credit-Paket für 3-Minuten-Songs',
+    'free_full' => '3-Minuten-Songs für kostenlose Konten',
+    'saved' => 'Einstellung gespeichert.',
     'payment_methods' => 'Bezahle sicher per Karte, Apple Pay oder Google Pay. Die Preise sind in US-Dollar.',
     'afghanistan' => 'Karten von Banken in Afghanistan werden hier nicht akzeptiert. Freunde oder Verwandte im Ausland können dir Shrang-Credits schenken. Frag sie einfach.',
     'popular' => 'Am beliebtesten',
