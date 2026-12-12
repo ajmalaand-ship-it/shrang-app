@@ -13,7 +13,7 @@ from xml.sax.saxutils import escape
 
 WIDTH, HEIGHT = 1080, 1920
 SAFE_RIGHT, SAFE_TOP, SAFE_BOTTOM = 912, 192, 1662
-BADGE_W, BADGE_H, BADGE_Y = 236, 52, 300
+BADGE_W, BADGE_H, BADGE_Y = 680, 72, 192
 BADGE_X = 72
 LOGO = Path(__file__).resolve().parents[2] / "public/favicons/shrang-mark-flat-2x.png"
 INK = (1, 0.95, 0.88, 1)
@@ -167,24 +167,44 @@ def badge_variant(backdrop, shade=0):
     return "orange" if brightness * (1 - shade) >= .46 else "white"
 
 
-def badge(path, backdrop=None, shade=0):
+def badge(path, backdrop=None, shade=0, label="Made with Shrang", locale="en"):
     variant = badge_variant(backdrop, shade) if backdrop else "white"
     mark = path.with_name("badge-mark.png")
     recolor = ("-channel", "RGB", "-fill", "white", "-colorize", "100", "+channel") if variant == "white" else ()
-    command("/usr/bin/magick", str(LOGO), "-trim", "+repage", "-resize", "36x36", *recolor,
-            "-gravity", "center", "-background", "none", "-extent", "36x36", f"PNG32:{mark}")
+    command("/usr/bin/magick", str(LOGO), "-trim", "+repage", "-resize", "46x46", *recolor,
+            "-gravity", "center", "-background", "none", "-extent", "46x46", f"PNG32:{mark}")
     art = Art(BADGE_W, BADGE_H)
-    art.box(0, 0, BADGE_W, BADGE_H, 26, (.045, .029, .028, .60))
-    art.rounded(.75, .75, BADGE_W - 1.5, BADGE_H - 1.5, 25.25)
-    source(art.context, 1, 1, 1, .12)
-    line_width(art.context, 1.5)
+    rtl = title_rtl(label)
+    # Keep the domain LTR even when the rest of the line reads right to left.
+    caption = label + " · \u2066shrang.com\u2069"
+    font = "Vazirmatn" if rtl else {
+        "hi": "Noto Sans Devanagari, Droid Sans Devanagari",
+        "ja": "Noto Sans JP Thin, Droid Sans Japanese",
+        # Four syllables from the two local Noto Sans KR web subsets (OFL).
+        "ko": "Inter, Reel Badge Hangul",
+    }.get(locale, "Inter")
+    for size in range(36, 21, -1):
+        layout = header_text(art, caption, BADGE_W - 100, size, 650, rtl, 1, font)
+        if not is_ellipsized(layout) or size == 22:
+            break
+        unref(layout)
+    ink = Rect()
+    line = get_line(layout, 0)
+    line_extents(line, c.byref(ink), None)
+    width = min(BADGE_W, ink.w + 100)
+    art.box(0, 0, width, BADGE_H, 36, (.045, .029, .028, .76))
+    art.rounded(1, 1, width - 2, BADGE_H - 2, 35)
+    source(art.context, 1, 1, 1, .22)
+    line_width(art.context, 2)
     stroke(art.context)
     picture = surface_load(os.fsencode(mark))
-    source_image(art.context, picture, 9, 8)
-    paint_alpha(art.context, .6)
+    source_image(art.context, picture, width - 63 if rtl else 17, 13)
+    paint(art.context)
     surface_destroy(picture)
-    art.text(["shrang.com"], (50, 0, BADGE_W - 60, BADGE_H),
-             34, weight="Bold", family="Inter", color=(*INK[:3], .6))
+    source(art.context, 1, 1, 1, 1)
+    move(art.context, (24 if rtl else 76) - ink.x, (BADGE_H - ink.h) / 2 - ink.y)
+    show_layout_line(art.context, line)
+    unref(layout)
     art.png(path)
     return variant
 
@@ -192,7 +212,7 @@ def badge(path, backdrop=None, shade=0):
 def watermark(path, selection, backdrop, shade=0):
     mode = selection.get("mode", "brand")
     if mode == "brand":
-        badge(path, backdrop, shade)
+        badge(path, backdrop, shade, selection.get("label", "Made with Shrang"), selection.get("locale", "en"))
         return
     art = Art(548 if mode == "name" else BADGE_W, BADGE_H)
     name = selection.get("name") if mode == "name" else None

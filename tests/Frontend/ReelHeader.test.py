@@ -71,9 +71,9 @@ class ReelIntroTest(unittest.TestCase):
             subprocess.run(["/usr/bin/magick", "-size", "1080x1920", f"xc:{color}", str(backdrop)], check=True)
             logo = workspace / "badge.png"
             self.assertEqual(self.reel.badge(logo, backdrop), expected)
-            self.assertEqual(struct.unpack(">II", logo.read_bytes()[16:24]), (236, 52))
+            self.assertEqual(struct.unpack(">II", logo.read_bytes()[16:24]), (680, 72))
             mark = workspace / "badge-mark.png"
-            self.assertEqual(struct.unpack(">II", mark.read_bytes()[16:24]), (36, 36))
+            self.assertEqual(struct.unpack(">II", mark.read_bytes()[16:24]), (46, 46))
         self.assertLessEqual(self.reel.BADGE_X + self.reel.BADGE_W, 1008)
         self.assertLessEqual(self.reel.BADGE_Y + self.reel.BADGE_H, 1248)
 

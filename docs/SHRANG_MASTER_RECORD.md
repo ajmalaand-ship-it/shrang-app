@@ -2,11 +2,17 @@
 
 **Purpose:** The current factual record of Shrang development and operation.
 
-**Last updated:** 2026-12-12 UTC (Free credit plan).
+**Last updated:** 2026-12-12 UTC (Reel badge and Studio next steps).
 
 **Verified baseline before Step 13:** `0283a51d679d7e265688ddc0e80cd33295e08ee6`. The Step 13 completion commit contains the changes reviewed below.
 
 **Verified baseline before the Urdu save point:** `ea4e67525ea88a231610eeb3216fc471d667f08d` (complete Pashto save point).
+
+## 2026-12-12 UTC — Reel badge and Studio next steps
+
+Owner decision, Gate 5. New branded renders use the logo, localized “Made with Shrang” and shrang.com in one rounded badge. The interface captured at submission controls the badge language. The upper strip clears foreground art, including the moving Now Playing sleeve and Photo Card. Full-bleed backgrounds remain behind it. The four Korean badge syllables use a local OFL subset of the existing Noto Sans KR web fonts (085 and 086, weight 650). Existing files and the free end card remain unchanged.
+
+The existing paid order and matching credit ledger checks still apply at submission and rendering. Clean is the initial paid setting. Paid users may enable the badge or keep a personal name and saved preferences. Free users can keep the badge or buy a pack when creating or downloading. The same-tab checkout return remembers the selected source, style and opening lines for up to one day. A confirmed matching pack and paid Studio state resume a clean render through the ordinary form, subject to existing limits. For retired styles the offer shows the available replacement. Studio’s “What next?” actions open reel creation, full-length reuse for eligible 60-second songs, cover tools and native file sharing.
 
 ## 2026-12-12 UTC — Free credit plan
 

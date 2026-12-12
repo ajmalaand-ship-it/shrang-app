@@ -54,7 +54,8 @@ final class ReelWatermarkTest extends TestCase
         CreditTransaction::create(['user_id' => $owner->id, 'type' => 'credit', 'amount' => 20, 'reason' => 'signup_bonus']);
         $clip = $this->ready($owner);
         $this->actingAs($owner)->get(route('studio.show', $clip))->assertOk()
-            ->assertSee('Buy any credit pack to choose this.')->assertSee(route('pricing'));
+            ->assertSee('With Shrang badge (free)')->assertSee('Without badge')->assertSee('What next?')
+            ->assertDontSee('name="reel_watermark_choice"', false);
 
         $job = $this->submit($owner, $clip, [ReelWatermark::CHOICE => 'clean', 'paid' => true, ReelWatermark::NAME => 'https://test.invalid']);
         $this->assertArrayNotHasKey(ReelWatermark::CHOICE, $job->retry_request['input']);
@@ -62,6 +63,59 @@ final class ReelWatermarkTest extends TestCase
         $job->retry_request = ['input' => [ReelWatermark::CHOICE => 'name', ReelWatermark::NAME => 'Fake name']];
         $this->assertSame(['mode' => 'brand'], app(ReelWatermark::class)->forJob($job));
         $this->assertNull($owner->fresh()->reel_watermark_name);
+    }
+
+    public function test_badge_and_next_steps_follow_the_interface_not_the_song_language(): void
+    {
+        $owner = $this->owner();
+        $clip = $this->ready($owner);
+        foreach (config('interface.locales') as $locale => $profile) {
+            if ($locale !== 'en') {
+                app(\App\Services\LanguageService::class)->setInterfaceEnabled($locale, true);
+            }
+            $owner->forceFill(['preferred_language' => $locale])->save();
+            $this->assertStringContainsString($profile['brand'], __('reel_photo.made', [], $locale));
+            $page = $this->actingAs($owner)->get(route('studio.show', $clip))->assertOk()
+                ->assertSee(__('reel_photo.next', [], $locale))->assertSee(__('reel_photo.with_badge', [], $locale));
+            if ($directory = getenv('SHRANG_BADGE_BROWSER_DIR')) {
+                file_put_contents($directory.'/studio-'.$locale.'.html', $page->getContent());
+            }
+        }
+    }
+
+    public function test_studio_badge_offer_and_paid_return_reuse_the_selected_style(): void
+    {
+        $owner = $this->owner();
+        $clip = $this->ready($owner);
+        $clip->mediaAssets()->where('type', 'song_audio')->update(['duration_seconds' => 60]);
+        $pack = \App\Models\CreditPackage::create(['name' => 'Starter', 'credits' => 100,
+            'price_cents' => 499, 'currency' => 'USD', 'is_active' => true, 'sort_order' => 1]);
+        $job = $this->submit($owner, $clip, ['template' => 'vinyl_spin', 'opening_line_1' => 'Original line']);
+        $job->update(['status' => 'done']);
+        $clip->mediaAssets()->create(['user_id' => $owner->id, 'type' => 'reel_video',
+            'generation_job_id' => $job->id, 'storage_disk' => 'media_private', 'storage_key' => 'synthetic/video.mp4',
+            'mime_type' => 'video/mp4', 'lifecycle_status' => 'ready', 'is_primary' => true,
+            'metadata' => ['template' => 'vinyl_spin']]);
+        $url = route('studio.show', $clip);
+        $free = $this->get($url)->assertOk()->assertSee('data-download-choice', false)
+            ->assertSee('data-first="Original line"', false)->assertSee('data-upgrade-dialog', false)
+            ->assertSee('name="full_song"', false)->assertSee($pack->id);
+        $order = $this->purchase($owner);
+        $order->update(['credit_package_id' => $pack->id]);
+        $confirmed = $this->get(route('credits', ['success' => 1, 'order' => $order->id]))->assertOk()
+            ->assertSee('data-checkout-status="confirmed"', false)->assertSee('#clean-reel');
+        $paid = $this->get($url)->assertOk()->assertSee('data-paid="1"', false)
+            ->assertSee('value="clean"', false)->assertDontSee('data-upgrade-dialog', false);
+        if ($directory = getenv('SHRANG_BADGE_BROWSER_DIR')) {
+            foreach (compact('free', 'confirmed', 'paid') as $state => $response) {
+                file_put_contents($directory.'/'.$state.'.html', $response->getContent());
+            }
+            file_put_contents($directory.'/studio-path', parse_url($url, PHP_URL_PATH));
+        }
+        $new = $this->submit($owner, $clip, ['template' => 'photo_card', ReelWatermark::CHOICE => 'clean']);
+        $this->assertSame('photo_card', $new->retry_request['input']['template']);
+        $this->assertSame(['mode' => 'clean'], app(ReelWatermark::class)->forJob($new));
+        Http::assertNothingSent();
     }
 
     public function test_paid_choices_are_snapshotted_and_saved_for_the_next_reel(): void
@@ -72,7 +126,8 @@ final class ReelWatermarkTest extends TestCase
         $watermark = app(ReelWatermark::class);
         $clip = $this->ready($owner);
         $this->actingAs($owner)->get(route('studio.show', $clip))->assertOk()
-            ->assertSee('Name on the reel')->assertDontSee('Buy any credit pack to choose this.');
+            ->assertSee('Name on the reel')->assertSee('Show “Made with Shrang”')
+            ->assertDontSee('With Shrang badge (free)');
         $clean = $this->submit($owner, $clip);
         $this->assertSame(['mode' => 'clean'], $watermark->forJob($clean));
 

@@ -99,6 +99,11 @@ class GenerateReelJob implements ShouldQueue
             $input = $genJob->retry_request['input'] ?? [];
             $branding = app(ReelWatermark::class);
             $watermark = $branding->forJob($genJob);
+            if ($watermark['mode'] === 'brand') {
+                $locale = $input['interface_locale'] ?? 'en';
+                $locale = is_string($locale) && isset(config('interface.locales')[$locale]) ? $locale : 'en';
+                $watermark += ['locale' => $locale, 'label' => __('reel_photo.made', [], $locale)];
+            }
             $endCard = $watermark['mode'] === 'brand' && ! $branding->hasCompletedPurchase((string) $genJob->user_id)
                 ? ReelHeader::endCard((string) ($input['interface_locale'] ?? 'en'))
                 : null;
@@ -419,7 +424,7 @@ class GenerateReelJob implements ShouldQueue
         }
 
         return $base.'[reel];movie='.$movie($watermark).'[mark];'
-            .'[reel][mark]overlay=72:300,format=yuv420p[reel-main]'.$endingFilter;
+            .'[reel][mark]overlay=72:192,format=yuv420p[reel-main]'.$endingFilter;
     }
 
     /** Build the FFmpeg command for the MINIMAL DARK template (cover hero on warm charcoal). */

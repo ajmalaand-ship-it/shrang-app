@@ -134,7 +134,7 @@ final class LyricWaveTest extends TestCase
             $this->assertGreaterThan($second, $first, 'The first word highlights on the right.');
             $this->assertSame([1080, 1180], array_slice(getimagesize("$workspace/intro.png"), 0, 2));
             $this->assertAssetBounds("$workspace/lyric-2.png", 0, 670, 912, 510);
-            $this->assertAssetBounds("$workspace/badge.png", 72, 300, 236, 52);
+            $this->assertAssetBounds("$workspace/badge.png", 72, 192, 680, 72);
             $this->assertSame('1080x1920', trim((new Process(['/usr/bin/ffprobe', '-v', 'error', '-select_streams', 'v:0',
                 '-show_entries', 'stream=width,height', '-of', 'csv=s=x:p=0', "$workspace/test.mp4"]))->mustRun()->getOutput()));
         } finally {

@@ -2059,3 +2059,31 @@
 @media (max-width: 720px) {
     .public-song .song-studio-grid { grid-template-columns: minmax(0, 1fr); }
 }
+
+#studio-next-title { font-size: 1rem; margin-block: 0 .65rem; }
+.studio-next { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .55rem; }
+.studio-next form { margin: 0; }
+.studio-next-action {
+    display: flex; align-items: center; justify-content: center; gap: .4rem;
+    inline-size: 100%; block-size: 100%; min-block-size: 52px; padding: .6rem;
+    background: #ffffff08; color: #f5f0e8; border: 1px solid #ffffff26; border-radius: .85rem;
+    font: inherit; font-size: .92rem; font-weight: 600; line-height: 1.35;
+    text-align: center; overflow-wrap: anywhere; text-decoration: none; cursor: pointer;
+}
+.studio-next-action svg { flex-shrink: 0; }
+.studio-next-action:hover, .studio-next-action:focus-visible, .studio-next [data-open-reel] {
+    border-color: #f0924f99; background: #e8732a1a; color: #ffb584;
+}
+.studio-next > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+.studio-badge-choice { display: grid; gap: .45rem; margin-block: .85rem; font-size: .9rem; }
+.studio-badge-dialog {
+    margin: auto; max-block-size: 90dvh; overflow-y: auto;
+    inline-size: min(24rem, 92vw); padding: 1.2rem; border-radius: 1.1rem; text-align: center;
+    background: #211c19; color: #f5f0e8; border: 1px solid #ffffff24;
+}
+.studio-badge-dialog::backdrop { background: #000a; }
+.studio-badge-dialog h2 { font-size: 1.15rem; line-height: 1.45; margin-block: 0 .85rem; }
+.studio-badge-dialog .sh-btn, .studio-badge-choice .sh-btn {
+    inline-size: 100%; white-space: normal; height: auto; min-height: 44px;
+    margin-block-start: .4rem; line-height: 1.4; text-align: center; overflow-wrap: anywhere;
+}

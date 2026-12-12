@@ -8,6 +8,7 @@
 <link rel="stylesheet" href="{{ asset('css/studio.css') }}?v={{ filemtime(public_path('css/studio.css')) }}">
 <link rel="stylesheet" href="{{ asset('css/song-covers.css') }}?v={{ filemtime(public_path('css/song-covers.css')) }}">
 <script src="{{ asset('js/song-covers.js') }}?v={{ filemtime(public_path('js/song-covers.js')) }}" defer></script>
+<script src="{{ asset('js/reel-upgrade.js') }}?v={{ filemtime(public_path('js/reel-upgrade.js')) }}" defer></script>
 <script src="{{ asset('js/song-studio.js') }}?v={{ filemtime(public_path('js/song-studio.js')) }}" defer></script>
 @endsection
 
@@ -178,28 +179,39 @@ $coverDefaults = session('progress_cover', []);
             @if($clip->created_at) <li>{{ \App\Services\InterfaceFormat::date($clip->created_at, 'M j, Y') }}</li> @endif
         </ul>
         <div class="song-studio-actions">
-            @if($reelDownload)
-                <a href="{{ $reelDownload }}" class="sh-btn sh-btn--primary" download>{{ __('studio_design.download_video') }}</a>
-            @elseif(!$reel && !$reelPending && $audioAsset)
-                <a href="#studio-reel-creation" class="sh-btn sh-btn--primary" data-open-reel>{{ $makeReelLabel }}</a>
-            @endif
             @if($reelPending)
                 <p role="status">{{ __('ui.studio.creating_reel') }} <a href="{{ route('progress.show', $reelJob) }}">{{ __('ui.progress.view') }}</a></p>
             @elseif(!$reel && $reelJob?->status === 'failed')
                 <p class="sh-text-muted">{{ __('ui.errors.error_render_failed') }}</p>
             @endif
-            @if($songLength === 60 && $reuseCost !== null && app(\App\Services\AdminSettingsService::class)->threeMinuteAllowed($clip->language === 'fa' ? 'fa_af' : $clip->language))
-                <form method="POST" action="{{ route('studio.reuse-lyrics', $clip) }}">
-                    @csrf
-                    <button name="full_song" value="1" class="sh-btn sh-btn--primary sh-btn--full" style="white-space:normal;height:auto;margin-block:.75rem">{{ __('checkout.make_full') }}</button>
-                </form>
-            @endif
+            <section aria-labelledby="studio-next-title">
+                <h2 id="studio-next-title">{{ __('reel_photo.next') }}</h2>
+                <div class="studio-next">
+                    @if(!$reelPending && $audioAsset)
+                        <a href="#studio-reel-creation" class="studio-next-action" data-open-reel aria-label="{{ $makeReelLabel }}">
+                            @include('pages.studio.partials.icon', ['icon' => 'video']) {{ __('reel_photo.make') }}
+                        </a>
+                    @endif
+                    @if($songLength === 60 && $reuseCost !== null && app(\App\Services\AdminSettingsService::class)->threeMinuteAllowed($clip->language === 'fa' ? 'fa_af' : $clip->language))
+                        <form method="POST" action="{{ route('studio.reuse-lyrics', $clip) }}">
+                            @csrf
+                            <button name="full_song" value="1" class="studio-next-action">@include('pages.studio.partials.icon', ['icon' => 'plus']) {{ __('checkout.make_full') }}</button>
+                        </form>
+                    @endif
+                    <a href="#studio-cover" class="studio-next-action" data-open-cover>
+                        @include('pages.studio.partials.icon', ['icon' => 'picture']) {{ __('reel_photo.cover') }}
+                    </a>
+                    @if($sendAsset)
+                        <button type="button" class="studio-next-action" data-send-file="{{ $sendAsset->delivery_url }}" data-send-fallback data-filename="{{ $displayTitle }}.{{ $sendExtension }}" data-mime="{{ $sendAsset->mime_type ?? ($reel ? 'video/mp4' : 'audio/mpeg') }}" data-ready-label="{{ __('ui.song_studio.send_ready') }}">@include('pages.studio.partials.icon', ['icon' => 'upload']) {{ __('reel_photo.share') }}</button>
+                    @endif
+                </div>
+            </section>
             <div class="studio-secondary-actions">
+                @if($reelDownload)
+                    <a href="{{ $reelDownload }}" class="sh-btn sh-btn--primary" download data-download-reel>{{ __('studio_design.download_video') }}</a>
+                @endif
                 @if($audioDownload)
                     <a href="{{ $audioDownload }}" class="sh-btn sh-btn--ghost" download>{{ $audioAsset->mime_type === 'audio/wav' ? __('ui.common.download') : __('ui.song_studio.download_song') }}</a>
-                @endif
-                @if($sendAsset)
-                    <button type="button" class="sh-btn sh-btn--ghost" data-send-file="{{ $sendAsset->delivery_url }}" data-send-fallback data-filename="{{ $displayTitle }}.{{ $sendExtension }}" data-mime="{{ $sendAsset->mime_type ?? ($reel ? 'video/mp4' : 'audio/mpeg') }}" data-ready-label="{{ __('ui.song_studio.send_ready') }}">{{ __('studio_design.send') }}</button>
                 @endif
             </div>
             @if($sendAsset)<p role="alert" data-send-error hidden>{{ __('ui.song_studio.send_failed') }}</p>@endif
@@ -293,6 +305,9 @@ $coverDefaults = session('progress_cover', []);
         @endif
     </div>
     @include('pages.studio.partials.covers')
+@if($audioAsset)
+    @include('pages.studio.partials.reel-upgrade')
+@endif
 <style>
 .studio-reel-watermark{border:0;padding:0;margin:.75rem 0}
 .studio-reel-watermark-name{display:block;margin-top:.5rem}
@@ -309,10 +324,6 @@ $coverDefaults = session('progress_cover', []);
         @if(isset($reelJob) && $reelJob && in_array($reelJob->status, ['pending', 'running']))
             <div class="sh-notice sh-notice--info studio-notice">{{ __('ui.progress.processing') }} <a href="{{ route('progress.show', $reelJob) }}">{{ __('ui.progress.view') }}</a></div>
         @else
-            @if(!($reelWatermarkPaid ?? false))
-                @include('pages.studio.partials.reel-watermark')
-            @endif
-
             @if(!$coverAsset)
                 <div class="sh-notice sh-notice--info studio-notice studio-reel-no-cover">{{ __('ui.studio.no_cover_notice') }}</div>
             @endif
@@ -328,9 +339,7 @@ $coverDefaults = session('progress_cover', []);
                     </div>
 
                     @include('pages.studio.partials.reel-opening')
-                    @if($reelWatermarkPaid ?? false)
-                        @include('pages.studio.partials.reel-watermark')
-                    @endif
+                    @include('pages.studio.partials.reel-watermark')
                     <button type="submit" class="sh-btn sh-btn--primary sh-btn--sm studio-reel-primary-action">
                         {{ $reel ? __('ui.song_studio.make_new_reel', ['price' => $reelPrice]) : __('ui.studio.create_from_cover').' · '.$reelPrice }}
                     </button>
@@ -417,9 +426,7 @@ $coverDefaults = session('progress_cover', []);
                     <p class="studio-video-help studio-reel-small-help">{{ __('ui.studio.reel_uses_song_audio') }}</p>
 
                     @include('pages.studio.partials.reel-opening')
-                    @if($reelWatermarkPaid ?? false)
-                        @include('pages.studio.partials.reel-watermark')
-                    @endif
+                    @include('pages.studio.partials.reel-watermark')
                     <button type="submit" class="sh-btn sh-btn--ghost sh-btn--sm">
                         {{ $reel ? __('ui.studio.recreate_from_video') : __('ui.studio.create_from_video') }} · {{ $pricing['credit_cost_reel']===0 ? __('ui.pricing_live.free') : \App\Services\ArabicCount::label('ui.pricing_live.credits', ['credits'=>$pricing['credit_cost_reel']]) }}
                     </button>

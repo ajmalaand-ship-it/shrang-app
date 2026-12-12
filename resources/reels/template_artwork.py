@@ -387,6 +387,9 @@ def render_template(reel, directory, cover, audio, output, design):
     reel.watermark(logo, design.get("watermark", {}), plate)
     title = intro_art(reel, directory, design)
     offset = 0 if design["cues"] else 128
+    # Leave the top strip above the sleeve clear throughout its zoom.
+    inset = template == "now_playing" and not offset and design.get("watermark", {}).get("mode", "brand") != "clean"
+    sleeve, center = (490, 540) if inset else (600, 505)
     extra = []
     motion_graph = ""
     if template == "vinyl_spin":
@@ -402,8 +405,8 @@ def render_template(reel, directory, cover, audio, output, design):
         art, moving = now_playing(reel, directory, cover, design, offset)
         extra += ["-framerate", "30", "-i", str(moving), "-f", "concat", "-safe", "0", "-i", str(progress(reel, directory, duration))]
         motion_graph = (
-            "[5:v]loop=-1:1:0,format=rgba,scale=w='600+20*(1-cos(t/4))/2':h=ow:eval=frame[zoom];"
-            f"[art][zoom]overlay=x='480-w/2':y='{505 + offset}-h/2'[photo];"
+            f"[5:v]loop=-1:1:0,format=rgba,scale=w='{sleeve}+20*(1-cos(t/4))/2':h=ow:eval=frame[zoom];"
+            f"[art][zoom]overlay=x='480-w/2':y='{center + offset}-h/2'[photo];"
             f"[photo][6:v]overlay=156:{873 + offset}[motion];"
         )
     elif template == "cinematic_poster":

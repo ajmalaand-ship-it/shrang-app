@@ -1,6 +1,14 @@
 <?php
 
 return [
+    'made' => 'Créé avec Shrang',
+    'with_badge' => 'Avec badge Shrang (gratuit)',
+    'without_badge' => 'Sans badge — inclus dans chaque pack de crédits',
+    'show_badge' => 'Afficher « Créé avec Shrang »',
+    'next' => 'Et maintenant ?',
+    'make' => 'Créer un reel',
+    'cover' => 'Nouvelle pochette',
+    'share' => 'Partager',
     'light_leaks' => 'Voiles de lumière',
     'floating_sparks' => 'Étincelles flottantes',
     'photo_card' => 'Carte photo',

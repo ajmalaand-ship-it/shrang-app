@@ -114,6 +114,7 @@
     root.querySelectorAll('[data-open-reel]').forEach(link => link.addEventListener('click', () => {
         openChangePanel('studio-reel-creation');
     }));
+    root.querySelector('[data-open-cover]')?.addEventListener('click', () => openChangePanel('studio-cover'));
     const linkedPanel = panels.find(panel => '#' + panel.id === location.hash);
     const visiblePanel = panels.find(panel => !panel.hidden);
     openChangePanel((visiblePanel || linkedPanel)?.id);

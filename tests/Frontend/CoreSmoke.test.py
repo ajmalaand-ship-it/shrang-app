@@ -627,7 +627,8 @@ with sync_playwright() as p:
             expect(reel_card).to_contain_text('Pick a style or use your own video')
             expect(reel_card).to_contain_text('Free')
             expect(page.locator('#studio-reel-creation')).to_contain_text('10 reels per day')
-            expect(page.locator('#studio-reel-creation')).to_contain_text('Name on the reel')
+            expect(page.locator('#studio-reel-creation')).to_contain_text('With Shrang badge (free)')
+            expect(page.locator('#studio-reel-creation')).to_contain_text('Without badge')
             expect(page.locator('#studio-reel-creation')).to_contain_text('Choose a style')
             expect(page.get_by_role('button', name='Make new reel · Free', exact=True)).to_be_visible()
             studio_picture('new-reel-open')
@@ -650,7 +651,7 @@ with sync_playwright() as p:
             expect(page.locator('[data-media-tab]')).to_have_count(0)
             expect(page.get_by_text('REEL · 9:16', exact=True)).to_be_visible()
             expect(page.get_by_role('link', name='Download song (MP3)')).to_be_visible()
-            expect(page.get_by_role('button', name='Send to an app')).to_be_visible()
+            expect(page.get_by_role('button', name='Share', exact=True)).to_be_visible()
             expect(page.get_by_text('Vertical 9:16', exact=True)).to_be_visible()
             screenshot_dir = Path(os.environ['SHRANG_CORE_SMOKE_LOG']).parent
             video = page.locator('#studioReelVideo')

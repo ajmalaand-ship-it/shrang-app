@@ -16,6 +16,15 @@
             <script>
                 (() => {
                     try {
+                        const reelKey = @js('shrang.reelUpgrade.'.auth()->id());
+                        const draft = JSON.parse(sessionStorage.getItem(reelKey));
+                        if (draft?.pack && draft.pack === @js($confirmedPackage) && draft.expires > Date.now()
+                            && /^\/(?:fa-ir\/)?studio\/[a-f0-9-]{36}$/i.test(draft.path)) {
+                            draft.confirmed = true;
+                            sessionStorage.setItem(reelKey, JSON.stringify(draft));
+                            location.replace(draft.path + '#clean-reel');
+                            return;
+                        }
                         const key = @js('shrang.returnToCreate.'.auth()->id());
                         const entry = JSON.parse(sessionStorage.getItem(key));
                         if (!entry || entry.pack !== @js($confirmedPackage) || entry.expires < Date.now()) return;
@@ -55,7 +64,10 @@
     @endif
     @if(request('cancelled'))
         <script>
-            try { sessionStorage.removeItem(@js('shrang.returnToCreate.'.auth()->id())); } catch {}
+            try {
+                sessionStorage.removeItem(@js('shrang.reelUpgrade.'.auth()->id()));
+                sessionStorage.removeItem(@js('shrang.returnToCreate.'.auth()->id()));
+            } catch {}
         </script>
         <div class="sh-notice sh-notice--warning">{{ __('ui.credits.payment_cancelled') }}</div>
     @endif
