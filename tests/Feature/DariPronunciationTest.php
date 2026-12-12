@@ -247,6 +247,40 @@ final class DariPronunciationTest extends TestCase
         $this->assertDatabaseHas('dari_words', ['word' => 'باغ', 'source' => 'learned', 'marked' => 'باغِ', 'seen_count' => 3]);
     }
 
+    public function test_kabuli_import_approves_only_new_words_and_preserves_existing_readings(): void
+    {
+        $this->seed(\Database\Seeders\KabuliDariSeeder::class);
+        $approved = DB::table('dari_words')->where('source', 'admin');
+        self::assertSame(795, $approved->count());
+        self::assertSame(795, (clone $approved)->distinct()->count('word'));
+        self::assertSame(0, (clone $approved)->whereIn('word', ['آیینه', 'شیشه', 'که'])->count());
+        $dictionary = new WordDictionary('fa_af');
+        $words = $dictionary->lookup('دیوانه دلسوز می‌خندم');
+        self::assertSame('دېوانَه', $words['دیوانه']['sing_as']);
+        self::assertSame('دِلْسۆزْ', $words['دلسوز']['sing_as']);
+        self::assertSame('مې‌خَنْدَم', $words['می‌خندم']['sing_as']);
+
+        $dictionary->save('دیوانه', 'دِیوانَه');
+        (clone $approved)->where('word', 'قلم')->update(['source' => 'learned']);
+        $this->seed(\Database\Seeders\KabuliDariSeeder::class);
+        self::assertSame('دِیوانَه', $dictionary->lookup('دیوانه')['دیوانه']['marked']);
+        self::assertSame('learned', $dictionary->lookup('قلم')['قلم']['source']);
+        self::assertSame(794, $approved->count());
+    }
+
+    public function test_owner_can_compare_and_choose_a_dari_reading(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin', 'is_active' => true]);
+        $this->actingAs($admin)->get('/admin/dari-pronunciation')->assertOk()
+            ->assertSeeTextInOrder(['Needs owner review (3)', 'Your version', 'AI version', 'shēsha', 'shīsha']);
+        $this->post('/admin/dari-pronunciation/words', [
+            'word' => 'شیشه', 'marked' => 'شیشَه', 'sing_as' => 'شېشَه',
+        ])->assertSessionHasNoErrors()->assertRedirect();
+        $this->assertDatabaseHas('dari_words', ['word' => 'شیشه', 'source' => 'admin', 'sing_as' => 'شېشَه']);
+        $this->get('/admin/dari-pronunciation')->assertOk()
+            ->assertSeeText('Needs owner review (2)')->assertDontSeeText('shīsha');
+    }
+
     private function openAi(string $marked): \GuzzleHttp\Promise\PromiseInterface
     {
         return Http::response(['output' => [['content' => [['text' => json_encode(['marked_lyrics' => $marked])]]]]]);

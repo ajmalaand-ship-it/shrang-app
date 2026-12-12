@@ -1,0 +1,44 @@
+{
+    "آیینه": [
+        {
+            "marked": "آیینَه",
+            "sound": "āyina",
+            "group": "1",
+            "hint": "آیینَه"
+        },
+        {
+            "marked": "آیینَه",
+            "sound": "āyīna",
+            "group": "1",
+            "hint": "آیینَه"
+        }
+    ],
+    "شیشه": [
+        {
+            "marked": "شیشَه",
+            "sound": "shēsha",
+            "group": "1",
+            "hint": "شېشَه"
+        },
+        {
+            "marked": "شیشَه",
+            "sound": "shīsha",
+            "group": "1",
+            "hint": "شیشَه"
+        }
+    ],
+    "که": [
+        {
+            "marked": "کِه",
+            "sound": "ki",
+            "group": "1",
+            "hint": "کِه"
+        },
+        {
+            "marked": "کِه",
+            "sound": "ki",
+            "group": "5",
+            "hint": "کِه"
+        }
+    ]
+}

@@ -2,11 +2,19 @@
 
 **Purpose:** The current factual record of Shrang development and operation.
 
-**Last updated:** 2026-12-12 UTC (Dari marking and Iranian song accent).
+**Last updated:** 2026-12-12 UTC (Kabuli Dari dictionary).
 
 **Verified baseline before Step 13:** `0283a51d679d7e265688ddc0e80cd33295e08ee6`. The Step 13 completion commit contains the changes reviewed below.
 
 **Verified baseline before the Urdu save point:** `ea4e67525ea88a231610eeb3216fc471d667f08d` (complete Pashto save point).
+
+## 2026-12-12 UTC — Kabuli Dari dictionary
+
+Gate 7, fa_af only. Ajmal provided 137 entries. Thirty OpenAI requests covered four owner checks, sixteen vocabulary batches and ten independent checks of the generated candidates. Gemini Pro was not needed. The approved TSV records original letters, harakat, Latin sound, group, script hint and origin. The script-only singing field uses ې and ۆ. Group 8 contains common verb forms. Filtering checked spelling, vowel hints, group, duplicates and common usage. The AI readings are not a human linguistic certification.
+
+Of the supplied words, 25 already existed. The active singing readings differ for روشن، یک، نی، نو. Some matching sounds use different marked fields (خانه، خنده، گوشه، نوروز، دل، گل), and روی also has a separate learned reading. Keep all original rows. The owner review list on the Dari dictionary compares آیینه and شیشه for vowel length and که for group. Choosing a version saves its marked text and singing hint through the existing admin word form. The live dictionary has no separate Latin or group field.
+
+The private detached worktree /home/shrang/worktrees/kabuli-dict started at 03557dd for this import, protected through verification and retired after publication. The explicit KabuliDariSeeder skips all existing sources. The import added 109 owner and 686 generated words, bringing the distinct count from 161 to 956. All 162 previous readings were preserved. Evidence at /home/shrang/worktree-evidence/kabuli-dict-03557dd includes the 30-call ledger, 390/1440 comparisons, all 1,322 tests passing (21,109 assertions) and 92 smoke PASS lines. Pashto baselines and Iranian Farsi were unchanged.
 
 ## 2026-12-12 UTC — Dari marking and Iranian song accent
 

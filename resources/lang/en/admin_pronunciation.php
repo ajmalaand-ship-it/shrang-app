@@ -1,6 +1,11 @@
 <?php
 
 return [
+    'owner_review' => 'Needs owner review',
+    'owner_reading' => 'Your version',
+    'ai_reading' => 'AI version',
+    'reading_group' => 'Group :number',
+    'use_reading' => 'Choose',
     'main_provider' => 'Main provider',
     'backup_provider' => 'Backup provider',
     'recent_marking' => 'Last 20 marking calls',

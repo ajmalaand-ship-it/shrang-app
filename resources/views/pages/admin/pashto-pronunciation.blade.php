@@ -155,6 +155,9 @@
 
     <section data-pashto-panel="dictionary" id="dictionary" class="sh-card" aria-labelledby="dictionary-heading">
         <h2 id="dictionary-heading">Word dictionary</h2>
+        @if($dari)
+            @include('pages.admin.partials.dari-owner-review')
+        @endif
         @php
             $wordNotice = $editingEntry ? ['type' => 'success', 'message' => 'Editing '.$editingEntry->word.'. Save word to apply the correction.']
                 : ($editingWord !== null ? ['type' => 'danger', 'message' => 'This word is no longer in the dictionary.'] : null);
