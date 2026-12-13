@@ -22,6 +22,8 @@ class AdminSettingsService
     }
 
     public const CREATE_V2_KEY = 'create_v2_enabled';
+    public const INDEX_NOW = 'indexnow_enabled';
+
     public const LYRIC_WAVE_KEY = 'reel_lyric_wave_enabled';
 
     public function lyricWaveEnabled(): bool

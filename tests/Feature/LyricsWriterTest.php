@@ -375,7 +375,8 @@ final class LyricsWriterTest extends TestCase
         $this->post(route('admin.ai.update'), [...$values, 'lyrics_timeout_180'=>52, 'lyrics_topic_max_chars'=>1100, 'lyrics_max_chars'=>3200, 'lyrics_diacritics_languages'=>[]])->assertRedirect();
         self::assertSame([], app(AdminSettingsService::class)->lyricsDiacriticsLanguages());
         self::assertSame(1100, app(AdminSettingsService::class)->lyricsTopicMaxChars());
-        self::assertSame(3200, app(AdminSettingsService::class)->lyricsMaxChars());
+        // A stale AI form cannot overwrite the Songs setting.
+        self::assertSame(3000, app(AdminSettingsService::class)->lyricsMaxChars());
         self::assertSame(52, app(AdminSettingsService::class)->lyricsTimeout(180));
         $this->assertDatabaseHas('audit_logs',['action'=>'lyrics.settings.updated']);
         self::assertFalse(AdminSetting::where('key','like','lyrics_%')->where('is_public',true)->exists());

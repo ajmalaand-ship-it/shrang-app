@@ -8,6 +8,8 @@ Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
 
+Schedule::job(new \App\Jobs\NotifyIndexNow)->everyFiveMinutes();
+
 // Release expired credit reservations every 5 minutes
 Schedule::command('credits:release-expired')->everyFiveMinutes();
 

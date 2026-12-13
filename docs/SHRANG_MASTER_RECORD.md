@@ -2,7 +2,11 @@
 
 **Purpose:** The current factual record of Shrang development and operation.
 
-**Last updated:** 2026-12-13 UTC (approved homepage and regional search wording).
+**Last updated:** 2026-12-13 UTC (IndexNow and lyrics setting).
+
+### Search notifications and song settings — Gate 9
+
+Protected temporary detached build index13 from 8daec49. Every five minutes a queued scan compares the indexable public catalog with its previous snapshot. The first scan establishes a baseline. IndexNow defaults on in Songs, up to 20 URLs per batch and 200 attempts per UTC day. Withdrawals send only the sitemap URL. The Songs lyrics limit remains 3,000 characters, excluding pronunciation marks. The AI form no longer edits that shared setting.
 
 ### Public search part 2B — approved copy, Gate 9
 

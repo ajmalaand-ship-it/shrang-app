@@ -2,7 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\Jobs\NotifyIndexNow;
 use App\Models\Clip;
+use Illuminate\Support\Facades\Cache;
 use App\Models\HelpTopic;
 use App\Models\User;
 use App\Services\LanguageService;
@@ -319,10 +321,10 @@ final class InterfaceLanguagesTest extends TestCase
         }
     }
 
-    public function test_exact_duplicate_recordings_remain_playable_and_only_oldest_public_one_is_indexed(): void
+    private function recordingFactory(): \Closure
     {
         $owner = User::factory()->create(['is_active' => true, 'role' => 'admin']);
-        $create = function (string $slug, string $style, int $age) use ($owner) {
+        return function (string $slug, string $style, int $age) use ($owner) {
             $clip = Clip::create([
                 'user_id' => $owner->id, 'slug' => $slug, 'title' => 'Title '.$slug, 'language' => 'en',
                 'lyrics_input' => 'Morning & light', 'lyrics_public' => true,
@@ -337,6 +339,64 @@ final class InterfaceLanguagesTest extends TestCase
 
             return $clip;
         };
+    }
+
+    public function test_indexnow_only_sends_current_indexable_songs_and_sitemap_for_withdrawals(): void
+    {
+        Http::fake(['api.indexnow.org/*' => Http::response('', 202)]);
+        $key = NotifyIndexNow::verification();
+        self::assertTrue($this->get('/'.$key.'.txt')->getContent() === $key);
+        $sync = fn () => app()->call([new NotifyIndexNow, 'handle']);
+        $sync();
+        $create = $this->recordingFactory();
+        $first = $create('original', 'pop', 4);
+        $second = $create('duplicate', 'pop', 2);
+        $create('hidden', 'rock', 1)->update(['visibility' => 'private']);
+        $sync();
+        $sync();
+        $this->travel(5)->minutes();
+        $first->update(['title' => 'New title']);
+        $sync();
+        $first->update(['visibility' => 'private']);
+        $sync();
+        $second->delete();
+        $sync();
+        self::assertSame([
+            [url('/player/original')],
+            [url('/player/original')],
+            [url('/sitemap.xml'), url('/player/duplicate')],
+            [url('/sitemap.xml')],
+        ], Http::recorded()->map(fn ($pair) => $pair[0]['urlList'])->all());
+    }
+
+    public function test_indexnow_budget_and_disabled_switch(): void
+    {
+        Http::fake(['api.indexnow.org/*' => Http::response('', 200)]);
+        $sync = fn () => app()->call([new NotifyIndexNow, 'handle']);
+        $sync();
+        $create = $this->recordingFactory();
+        $create('one', 'pop', 4);
+        $create('two', 'rock', 2);
+        Cache::put('indexnow:sent:'.now('UTC')->toDateString(), 199);
+        $sync();
+        $sync();
+        Http::assertSentCount(1);
+        self::assertCount(1, Http::recorded()->first()[0]['urlList']);
+        $this->travel(1)->day();
+        $sync();
+        Http::assertSentCount(2);
+        $admin = User::factory()->create(['role' => 'admin', 'is_active' => true]);
+        $this->actingAs($admin)->get(route('admin.settings.index'))->assertOk()->assertSee('Tell search engines');
+        $this->post(route('admin.settings.update'), ['key' => 'indexnow_enabled', 'value' => 0])
+            ->assertRedirect(route('admin.settings.index'))->assertSessionHasNoErrors();
+        $create('off', 'folk', 1);
+        $sync();
+        Http::assertSentCount(2);
+    }
+
+    public function test_exact_duplicate_recordings_remain_playable_and_only_oldest_public_one_is_indexed(): void
+    {
+        $create = $this->recordingFactory();
         $later = $create('later', 'pop', 2);
         $first = $create('first', 'pop', 4);
         $create('different', 'rock', 3);

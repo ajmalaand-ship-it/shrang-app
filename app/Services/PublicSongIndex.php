@@ -14,7 +14,7 @@ final class PublicSongIndex
     {
         $songs = $this->publication->published()->whereNotNull('slug')
             ->orderBy('created_at')->orderBy('id')
-            ->get(['id', 'slug', 'language', 'lyrics_input', 'updated_at']);
+            ->get(['id', 'slug', 'title', 'language', 'lyrics_input', 'updated_at']);
 
         return $songs->except($this->duplicates($songs))->sortByDesc('updated_at');
     }

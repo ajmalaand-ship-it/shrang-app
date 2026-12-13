@@ -17,8 +17,10 @@ return [
         'email_verification_require_generation' => ['Require Verification for AI Generation', 'Require a verified email before users can create or regenerate media.'],
         'email_verification_allow_existing_login' => ['Allow Existing Unverified Users to Sign In for Verification', 'Let existing users sign in so they can verify their address.'],
     ],
+    'indexnow' => 'Tell search engines about new public songs',
+    'indexnow_help' => 'Send public song updates to IndexNow. When a song leaves search, send only the sitemap link.',
     'general' => [
-        'lyrics_max_chars' => ['Lyrics limit', 'Maximum length of the lyrics for one song.', 'characters'],
+        'lyrics_max_chars' => ['Lyrics limit', 'Applies to your own lyrics and Write for me. Pronunciation marks do not count.', 'characters'],
         'upload_video_enabled' => ['Video uploads', 'Let people use their own videos in reels.'],
         'upload_video_formats' => ['Video formats', 'Choose at least one format for new uploads.'],
         'upload_video_max_mb' => ['Video size limit', 'Maximum file size for each new video upload.', 'MB'],

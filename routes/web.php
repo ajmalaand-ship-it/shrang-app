@@ -49,6 +49,12 @@ app()->booted(function (): void {
 });
 Route::get('/card-cover/{id}/{width}', [MediaDeliveryController::class, 'card'])
     ->whereUuid('id')->whereIn('width', ['400', '800'])->name('card.cover');
+Route::get('/{verification}.txt', function (string $verification) {
+    abort_unless(hash_equals(\App\Jobs\NotifyIndexNow::verification(), $verification), 404);
+
+    return response($verification, 200, ['Content-Type' => 'text/plain; charset=UTF-8']);
+})->where('verification', '[a-f0-9]{64}');
+
 Route::get('/sitemap.xml', [SitemapController::class, 'index'])->name('sitemap');
 Route::get('/lang/{code}', [LanguageController::class, 'switch'])->name('lang.switch');
 Route::permanentRedirect('/how-it-works', '/#how');

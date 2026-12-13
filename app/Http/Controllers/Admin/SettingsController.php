@@ -53,6 +53,17 @@ class SettingsController extends Controller
 
     public function update(Request $request): RedirectResponse
     {
+        if ($request->input('key') === AdminSettingsService::INDEX_NOW) {
+            $value = $request->validate(['value' => ['required', 'boolean']])['value'];
+            AdminSetting::updateOrCreate(['key' => AdminSettingsService::INDEX_NOW], [
+                'value' => $value ? '1' : '0', 'cast' => 'bool', 'group' => 'general',
+                'label' => __('admin_settings.indexnow'), 'is_public' => false, 'updated_by' => $request->user()->id,
+            ]);
+            $this->settings->flush(AdminSettingsService::INDEX_NOW);
+
+            return redirect()->route('admin.settings.index')->with('success', __('admin_settings.saved'));
+        }
+
         if (in_array($request->input('key'), [\App\Models\CreditGift::EVERYONE, AdminSettingsService::FREE_FULL_SONGS], true)) {
             $value = $request->validate(['value' => ['required', 'boolean']])['value'];
             $key = $request->input('key');

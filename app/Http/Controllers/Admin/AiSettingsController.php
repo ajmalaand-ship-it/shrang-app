@@ -22,7 +22,6 @@ class AiSettingsController extends Controller
         $lyricsSettings = [
             ...array_combine(array_map(fn ($seconds) => 'lyrics_timeout_'.$seconds, array_keys(AdminSettingsService::LYRICS_TIMEOUTS)), array_values($this->settings->lyricsTimeouts())),
             'lyrics_topic_max_chars' => $this->settings->lyricsTopicMaxChars(),
-            'lyrics_max_chars' => $this->settings->lyricsMaxChars(),
             'lyrics_diacritics_languages' => $this->settings->lyricsDiacriticsLanguages(),
             'lyrics_enabled' => $this->settings->lyricsEnabled(),
             'lyrics_provider' => $this->settings->get('lyrics_provider', 'gemini'),
@@ -156,7 +155,6 @@ class AiSettingsController extends Controller
         $validated = $request->validate([
             ...array_fill_keys(array_map(fn ($seconds) => 'lyrics_timeout_'.$seconds, array_keys(AdminSettingsService::LYRICS_TIMEOUTS)), ['required', 'integer', 'min:5', 'max:'.AdminSettingsService::LYRICS_MAX_TIMEOUT]),
             'lyrics_topic_max_chars' => ['required', 'integer', 'min:1', 'max:10000'],
-            'lyrics_max_chars' => ['required', 'integer', 'min:1', 'max:10000'],
             'lyrics_diacritics_languages' => ['sometimes', 'array'],
             'lyrics_diacritics_languages.*' => ['string', 'distinct', \Illuminate\Validation\Rule::in(array_diff(\App\Services\LanguageService::SUPPORTED, ['ps']))],
             'lyrics_enabled' => ['required', 'boolean'],
@@ -175,7 +173,7 @@ class AiSettingsController extends Controller
                 $key = $inputKey === 'lyrics_model' ? \App\Services\LyricsWriterSettings::MODEL_KEY : $inputKey;
                 $before[$inputKey] = $this->settings->get($key);
                 \App\Models\AdminSetting::firstOrCreate(['key' => $key], [
-                    'value' => '', 'cast' => is_array($value) ? 'json' : ($key === 'lyrics_enabled' ? 'bool' : (in_array($key, ['lyrics_rate_limit_per_hour', 'lyrics_topic_max_chars', 'lyrics_max_chars', 'lyrics_timeout_30', 'lyrics_timeout_60', 'lyrics_timeout_180'], true) ? 'int' : 'string')),
+                    'value' => '', 'cast' => is_array($value) ? 'json' : ($key === 'lyrics_enabled' ? 'bool' : (in_array($key, ['lyrics_rate_limit_per_hour', 'lyrics_topic_max_chars', 'lyrics_timeout_30', 'lyrics_timeout_60', 'lyrics_timeout_180'], true) ? 'int' : 'string')),
                     'group' => 'ai', 'label' => str_replace('_', ' ', ucfirst($key)), 'is_public' => false,
                 ]);
                 $this->settings->set($key, $value, $request->user()->id);
