@@ -41,11 +41,6 @@
 .finder,.setting input[type=email]{width:100%}
 .careful{padding:12px}
 }
-#settings-menu{display:none}
 @media(max-width:768px){
- .admin-body:has(.settings-content) .admin-sidebar{min-height:0;height:auto}
- .admin-body:has(.settings-content) .admin-sidebar__logo{justify-content:space-between;padding:10px 16px}
- .admin-sidebar:has(#settings-menu[aria-expanded=false]) :is(.admin-sidebar__nav,.admin-sidebar__footer){display:none}
- #settings-menu{display:inline-flex;padding:8px 12px}
 }
 </style>

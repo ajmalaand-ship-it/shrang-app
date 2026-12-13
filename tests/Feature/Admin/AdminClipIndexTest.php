@@ -47,7 +47,7 @@ final class AdminClipIndexTest extends TestCase
         $this->actingAs($admin)->get(route('admin.clips.index'))
             ->assertOk()
             ->assertSee(route('admin.clips.index'))
-            ->assertSeeInOrder(['Content', 'Clips', 'Showcase']);
+            ->assertSeeInOrder(['Songs', 'User songs', 'Showcase', 'Clips', 'Reports']);
         $this->actingAs($user)->get(route('admin.clips.index'))->assertForbidden();
     }
 

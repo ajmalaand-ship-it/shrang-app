@@ -52,6 +52,53 @@ class CoreSmokeTest extends TestCase
         DB::table('admin_settings')->updateOrInsert(['key' => 'create_v2_enabled'], ['value' => '1', 'cast' => 'bool', 'label' => 'Create v2']);
     }
 
+    public function test_admin_navigation_preserves_bookmarks_and_all_static_pages(): void
+    {
+        $redirects = [
+            'clips' => 'user-songs/clips',
+            'error-messages' => 'jobs/error-messages',
+            'gifts' => 'payments/gifts',
+            'ai-usage' => 'ai/usage',
+            'lyrics-writer' => 'ai/lyrics-writer',
+            'support/helper' => 'support/help-articles/helper',
+            'pashto-pronunciation' => 'pronunciation/pashto',
+            'dari-pronunciation' => 'pronunciation/dari',
+        ];
+        $this->actingAs(User::factory()->create(['role' => 'user', 'is_active' => true]));
+        foreach ($redirects as $old => $new) {
+            $this->get('/admin/'.$old)->assertForbidden();
+        }
+        $this->actingAs(User::factory()->create(['role' => 'admin', 'is_active' => true]));
+        foreach ($redirects as $old => $new) {
+            $this->get('/admin/'.$old.'?search=fixture&page=2')
+                ->assertRedirect('/admin/'.$new.'?search=fixture&page=2');
+        }
+        $this->get('/admin/moderation')->assertStatus(301)->assertRedirect('/admin/user-songs');
+        foreach ([
+            '', '/users', '/analytics', '/notes', '/languages', '/email', '/packages', '/support/messages',
+            '/support/help-articles/create', '/settings', '/settings/file-expiry/preview', '/audit-log',
+        ] as $path) {
+            $this->get('/admin'.$path)->assertOk();
+        }
+        foreach ([
+            ['user-songs', 'user-songs/clips', 'user-songs/reports'],
+            ['jobs', 'jobs/error-messages'], ['payments', 'payments/gifts'],
+            ['ai', 'ai/usage', 'ai/lyrics-writer'], ['discover', 'discover/permission-emails'],
+            ['support/help-articles', 'support/help-articles/helper'],
+            ['pronunciation/pashto', 'pronunciation/dari'],
+        ] as $tabs) {
+            foreach ($tabs as $current) {
+                $response = $this->get('/admin/'.$current)->assertOk();
+                preg_match('/<nav class="admin-tabs".*?<\/nav>/s', $response->getContent(), $nav);
+                self::assertSame(1, substr_count($nav[0], 'aria-current="page"'));
+                foreach ($tabs as $tab) {
+                    self::assertStringContainsString('href="'.url('/admin/'.$tab).'"', $nav[0]);
+                }
+                self::assertStringContainsString('href="'.url('/admin/'.$current).'" aria-current="page"', preg_replace('/\s+/', ' ', $nav[0]));
+            }
+        }
+    }
+
     public function test_core_product_feature_routes_and_browser(): void
     {
         $user = User::factory()->create(['email' => 'core-smoke@example.test', 'password' => 'Smoke-password-2026', 'name' => 'Core Smoke', 'is_active' => true, 'credit_balance' => 10000]);

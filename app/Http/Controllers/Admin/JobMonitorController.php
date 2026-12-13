@@ -12,7 +12,6 @@ use App\Models\AiUsageLog;
 use App\Services\GenerationOutcome;
 use App\Services\FailurePresentationService;
 use App\Services\GenerationAttentionState;
-use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Illuminate\Http\Response;
@@ -64,18 +63,6 @@ class JobMonitorController extends Controller
             'providers' => ['lyria', 'gemini', 'ffmpeg'],
             'jobTypes' => $this->jobTypes(),
         ])->header('Cache-Control', 'private, no-store');
-    }
-
-    public function retry(GenerationJob $job): RedirectResponse
-    {
-        if ($job->status !== 'failed') {
-            return back()->with('error', 'Only failed jobs can be retried.');
-        }
-
-        return back()->with(
-            'error',
-            'This job cannot be safely retried because the complete original generation parameters are unavailable.'
-        );
     }
 
     private function jobTypes(): array

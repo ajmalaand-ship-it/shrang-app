@@ -41,11 +41,11 @@ final class AdminNavigationDashboardTest extends TestCase
         $response = $this->actingAs($admin)->get(route('admin.dashboard'));
 
         $response->assertOk();
-        foreach (['People', 'Content', 'Generation', 'Credits &amp; Payments', 'AI &amp; Providers', 'Language', 'Operations', 'Settings'] as $label) {
+        foreach (['Overview', 'People', 'Songs', 'Money', 'AI &amp; Languages', 'Communication', 'Settings'] as $label) {
             $response->assertSee($label, false);
         }
         $response->assertSee('Showcase');
-        $response->assertSee('AI / Models');
+        $response->assertSee('AI models');
         $response->assertSee('Jobs');
         $response->assertDontSee('Generation Jobs');
         $response->assertDontSee('AI Settings');
@@ -57,30 +57,13 @@ final class AdminNavigationDashboardTest extends TestCase
         preg_match_all('/href="([^"]+)"/', $match[1], $links);
 
         $expectedRoutes = [
-            'admin.dashboard',
-            'admin.users.index',
-            'admin.clips.index',
-            'admin.user-songs.index',
-            'admin.discover.index',
-            'admin.jobs.index',
-            'admin.error-messages',
-            'admin.packages.index',
-            'admin.payments.index',
-            'admin.ai-usage.index',
-            'admin.ai.index',
-            'admin.interface-languages',
-            'admin.pashto-pronunciation.index',
-            'admin.dari-pronunciation.index',
-            'admin.notes.index',
-            'admin.analytics.index',
-            'admin.email',
-            'admin.audit-log.index',
-            'admin.support.messages.index',
-            'admin.help.articles.index',
-            'admin.help.helper.index',
-            'admin.settings.index',
+            'admin.dashboard', 'admin.analytics.index', 'admin.notes.index', 'admin.users.index',
+            'admin.user-songs.index', 'admin.discover.index', 'admin.jobs.index',
+            'admin.payments.index', 'admin.packages.index', 'admin.ai.index',
+            'admin.interface-languages', 'admin.pashto-pronunciation.index', 'admin.email',
+            'admin.support.messages.index', 'admin.help.articles.index', 'admin.settings.index', 'admin.audit-log.index',
         ];
-
+        self::assertSame(array_map(fn ($name) => route($name), $expectedRoutes), $links[1]);
         self::assertCount(count($expectedRoutes), $links[1]);
         self::assertCount(count($links[1]), array_unique($links[1]));
         foreach ($expectedRoutes as $routeName) {
@@ -234,7 +217,7 @@ final class AdminNavigationDashboardTest extends TestCase
     public function test_retired_pronunciation_routes_and_menu_are_gone(): void
     {
         $this->actingAs($this->user('admin'))->get(route('admin.dashboard'))->assertOk()
-            ->assertSee('Pashto pronunciation')->assertDontSee('Language Hints')->assertDontSee('Harakat dictionary');
+            ->assertSee('Pronunciation')->assertSee(route('admin.pashto-pronunciation.index'))->assertDontSee('Language Hints')->assertDontSee('Harakat dictionary');
         foreach (['/admin/language-hints', '/admin/harakat-dictionary', '/admin/pashto-test'] as $path) {
             $this->get($path)->assertNotFound();
             $this->post($path, ['word' => 'شپه'])->assertNotFound();

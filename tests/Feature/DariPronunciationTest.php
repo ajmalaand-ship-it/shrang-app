@@ -45,8 +45,8 @@ final class DariPronunciationTest extends TestCase
             self::assertFalse(SingingPipeline::applies('fa_af', $length));
         }
         self::assertFalse(SingingPipeline::applies('fa_ir', 60, true));
-        $this->actingAs($member)->get('/admin/dari-pronunciation')->assertForbidden();
-        $this->actingAs($admin)->get('/admin/dari-pronunciation')->assertOk()
+        $this->actingAs($member)->get('/admin/pronunciation/dari')->assertForbidden();
+        $this->actingAs($admin)->get('/admin/pronunciation/dari')->assertOk()
             ->assertSee('Admins only')->assertSee('/admin/dari-pronunciation/words', false);
         $this->postJson('/admin/dari-pronunciation/settings', ['lengths' => [30 => false, 60 => true, 180 => true], 'audience' => 'all'])->assertUnprocessable();
         $this->postJson('/admin/dari-pronunciation/settings', ['lengths' => [30 => false, 60 => true, 180 => true], 'audience' => 'admin'])->assertOk();
@@ -68,7 +68,7 @@ final class DariPronunciationTest extends TestCase
     {
         config(['ai.pashto.claude_key' => 'synthetic']);
         $admin = User::factory()->create(['role' => 'admin', 'is_active' => true]);
-        $this->actingAs($admin)->get('/admin/dari-pronunciation')->assertOk()
+        $this->actingAs($admin)->get('/admin/pronunciation/dari')->assertOk()
             ->assertSee('Main provider')->assertSee('Backup provider')->assertSee('Claude Fable 5.2');
         $lengths = ['lengths' => [30 => true, 60 => true, 180 => true], 'audience' => 'admin'];
         $this->postJson('/admin/dari-pronunciation/settings', $lengths + [
@@ -221,7 +221,7 @@ final class DariPronunciationTest extends TestCase
     {
         $this->assertDatabaseCount('dari_words', 153);
         $owner = User::factory()->create(['role' => 'admin', 'is_active' => true]);
-        $this->actingAs($owner)->get('/admin/dari-pronunciation?source=suggest&search=روز')->assertOk()
+        $this->actingAs($owner)->get('/admin/pronunciation/dari?source=suggest&search=روز')->assertOk()
             ->assertSee('Suggested')->assertSee('رۆز')->assertSee('Approve');
         $this->putJson('/admin/dari-pronunciation/words/روز', [
             'word' => 'روز', 'marked' => 'رُوز', 'sing_as' => 'رۆزْ', 'suggestion' => true,
@@ -272,13 +272,13 @@ final class DariPronunciationTest extends TestCase
     public function test_owner_can_compare_and_choose_a_dari_reading(): void
     {
         $admin = User::factory()->create(['role' => 'admin', 'is_active' => true]);
-        $this->actingAs($admin)->get('/admin/dari-pronunciation')->assertOk()
+        $this->actingAs($admin)->get('/admin/pronunciation/dari')->assertOk()
             ->assertSeeTextInOrder(['Needs owner review (3)', 'Your version', 'AI version', 'shēsha', 'shīsha']);
         $this->post('/admin/dari-pronunciation/words', [
             'word' => 'شیشه', 'marked' => 'شیشَه', 'sing_as' => 'شېشَه',
         ])->assertSessionHasNoErrors()->assertRedirect();
         $this->assertDatabaseHas('dari_words', ['word' => 'شیشه', 'source' => 'admin', 'sing_as' => 'شېشَه']);
-        $this->get('/admin/dari-pronunciation')->assertOk()
+        $this->get('/admin/pronunciation/dari')->assertOk()
             ->assertSeeText('Needs owner review (2)')->assertDontSeeText('shīsha');
     }
 

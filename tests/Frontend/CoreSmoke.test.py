@@ -960,6 +960,56 @@ with sync_playwright() as p:
                 visit('/__smoke/public-player/0')
         item('public song layout and playback, signed out, English and Arabic', guest_public_player)
         item('Admin login',lambda:login(os.environ['SHRANG_SMOKE_ADMIN']))
+        def admin_navigation():
+            visit('/admin')
+            menu = page.locator('#admin-menu')
+            nav = page.locator('.admin-sidebar__nav')
+            if width == 390:
+                expect(nav).to_be_hidden()
+                menu.click()
+                expect(nav).to_be_visible()
+                page.keyboard.press('Escape')
+                expect(nav).to_be_hidden()
+                menu.click()
+            else:
+                expect(menu).to_be_hidden()
+            expect(nav.locator('.admin-sidebar__section-label')).to_have_text([
+                'Overview', 'People', 'Songs', 'Money', 'AI & Languages', 'Communication', 'Settings'])
+            expect(nav.locator('a')).to_have_count(17)
+            expect(nav.locator('a svg')).to_have_count(17)
+            expect(page.locator('.admin-sidebar__logo img')).to_have_attribute('src', '/favicons/shrang-mark-flat.png')
+            expect(page.locator('.admin-sidebar__footer a')).to_be_visible()
+            expect(page.locator('.admin-sidebar__logout')).to_be_visible()
+            assert page.locator('#admin-links').evaluate('el => el.scrollWidth <= el.clientWidth')
+            evidence = Path(os.environ['SHRANG_CORE_SMOKE_LOG']).parent
+            page.screenshot(path=str(evidence / f'admin-menu-{width}.png'))
+            nav.get_by_role('link', name='Pronunciation', exact=True).click()
+            expect(page.locator('.admin-tabs [aria-current]')).to_have_text('Pashto')
+            page.locator('.admin-tabs').get_by_text('Dari', exact=True).click()
+            expect(page.locator('.admin-tabs [aria-current]')).to_have_text('Dari')
+            for path in ['user-songs', 'jobs', 'payments', 'ai', 'discover', 'support/help-articles']:
+                visit('/admin/' + path)
+                tabs = page.locator('.admin-tabs a')
+                expected = 3 if path in ['user-songs', 'ai'] else 2
+                expect(tabs).to_have_count(expected)
+                for i in range(expected):
+                    if i:
+                        tabs.nth(i).click()
+                    expect(tabs.nth(i)).to_have_attribute('aria-current', 'page')
+                    expect(page.locator('.admin-sidebar__nav [aria-current]')).to_have_count(1)
+                    assert tabs.nth(i).evaluate('el => el.getBoundingClientRect().right <= innerWidth')
+                    if path == 'user-songs' and i == 0:
+                        page.screenshot(path=str(evidence / f'admin-tabs-{width}.png'))
+            for path in ['settings', 'email', 'languages']:
+                visit('/admin/' + path)
+                if width == 390:
+                    expect(nav).to_be_hidden()
+                    menu.click()
+                    expect(nav).to_be_visible()
+                    menu.click()
+                else:
+                    expect(nav).to_be_visible()
+        item('Admin seven groups, menu, logo, footer and all 16 merged tabs', admin_navigation)
         if width == 1440:
             visit('/admin/lyrics-writer')
             expect(page.locator('[name="notes"]')).to_have_value(re.compile('rhyme and radif'))
@@ -969,8 +1019,12 @@ with sync_playwright() as p:
             item('Admin '+label,lambda path=path:visit(path))
         def showcase():
             visit('/admin/clips')
+            if width == 390:
+                page.locator('#admin-menu').click()
             songs_link = page.locator('.admin-sidebar__nav').get_by_role('link', name='User songs', exact=True)
             songs_link.click()
+            if width == 390:
+                page.locator('#admin-menu').click()
             expect(songs_link).to_have_attribute('aria-current', 'page')
             if width == 1440:
                 song = page.locator('[data-user-song]').filter(has_text='Synthetic public song for the admin preview')
@@ -994,7 +1048,8 @@ with sync_playwright() as p:
             picker = page.locator('.showcase-song').filter(has_text='Shrang smoke song')
             expect(picker).to_be_visible()
             expect(page.get_by_text('On Discover now', exact=True)).to_be_visible()
-            expect(page.get_by_role('link', name='Showcase')).to_be_visible()
+            expect(link).to_be_visible()
+            expect(page.locator('.admin-tabs').get_by_role('link', name='Showcase', exact=True)).to_be_visible()
             preview = picker.get_by_role('button', name='Preview Shrang smoke song')
             preview.click()
             audio = page.locator('[data-showcase-audio]')

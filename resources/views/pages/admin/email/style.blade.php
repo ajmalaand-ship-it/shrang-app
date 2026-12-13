@@ -74,7 +74,7 @@
 #maildesk #email-result{margin:6px 24px 12px;color:#ffcb87;font-size:16px}
 #maildesk #email-result.success{color:#8aefb8}
 #maildesk #email-result.error{color:#ffaba3}
-#maildesk .em-mobile,#em-menu{display:none}
+#maildesk .em-mobile{display:none}
 @media(max-width:1400px){
  #maildesk .em-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
  #maildesk .em-stats .em-metric{padding:12px;display:grid;grid-template-columns:1fr auto;align-items:center;gap:0}
@@ -97,12 +97,7 @@
  #maildesk .em-list.expanded{display:block}
 }
 @media(max-width:768px){
- .admin-body:has(.email-content) .admin-layout{grid-template-columns:minmax(0,1fr)}
- .admin-body:has(.email-content) .admin-sidebar{min-height:0;height:auto}
- .admin-body:has(.email-content) .admin-sidebar__logo{justify-content:space-between;padding:10px 16px}
- .admin-sidebar:has(#em-menu[aria-expanded=false]) :is(.admin-sidebar__nav,.admin-sidebar__footer){display:none}
  .admin-body:has(.email-content) .admin-topbar{padding:10px 16px}
- #em-menu{display:inline-flex;padding:8px 12px}
 }
 @media(max-width:620px){
  .admin-content.email-content{padding:12px}

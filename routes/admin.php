@@ -21,6 +21,21 @@ use Illuminate\Support\Facades\Route;
 
 Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin', 'audit'])->group(function () {
 
+    // Move only page requests. Existing form, moderation and preview endpoints stay in place.
+    foreach ([
+        'clips' => 'clips.index',
+        'error-messages' => 'error-messages',
+        'gifts' => 'gifts.index',
+        'ai-usage' => 'ai-usage.index',
+        'lyrics-writer' => 'lyrics-writer.index',
+        'support/helper' => 'help.helper.index',
+        'pashto-pronunciation' => 'pashto-pronunciation.index',
+        'dari-pronunciation' => 'dari-pronunciation.index',
+    ] as $old => $destination) {
+        Route::get($old, static fn () => redirect()->route('admin.'.$destination, request()->query()))
+            ->name('legacy.'.$destination);
+    }
+
     Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
     Route::get("/email", [\App\Http\Controllers\ReminderController::class, "admin"])->name("email");
     Route::get('/email/test/{id}', [\App\Http\Controllers\ReminderController::class, 'result'])->whereUuid('id')->name('email.result');
@@ -33,13 +48,14 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin', 'audit'])->
         Route::post('/languages/stop-preview', 'stop')->name('interface-languages.stop');
     });
 
-    Route::view('/error-messages', 'pages.admin.error-messages', [
+    Route::view('/jobs/error-messages', 'pages.admin.error-messages', [
         'messages' => \App\Services\GenerationErrorCatalog::MESSAGES,
     ])->withoutMiddleware('audit')->name('error-messages');
 
     foreach (['pashto-pronunciation', 'dari-pronunciation'] as $section) {
+        Route::get('/pronunciation/'.strstr($section, '-', true), [PashtoPronunciationController::class, 'index'])
+            ->name($section.'.index');
         Route::prefix($section)->name($section.'.')->controller(PashtoPronunciationController::class)->group(function () use ($section) {
-            Route::get('/', 'index')->name('index');
             Route::post('/preview', 'preview')->middleware('throttle:10,60,pashto-check:')->name('preview');
             Route::withoutMiddleware('audit')->group(function () use ($section) {
                 Route::post('/settings', 'settings')->name('settings');
@@ -75,7 +91,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin', 'audit'])->
         ->withoutMiddleware('audit')
         ->name('users.credits');
 
-    Route::get('/clips', [ClipController::class, 'index'])->name('clips.index');
+    Route::get('/user-songs/clips', [ClipController::class, 'index'])->name('clips.index');
     Route::post('/clips/{clip}/publish', [ClipController::class, 'publish'])->name('clips.publish');
     Route::post('/clips/{clip}/unpublish', [ClipController::class, 'unpublish'])->name('clips.unpublish');
     Route::redirect('/moderation', '/admin/user-songs', 301)->name('moderation.index');
@@ -89,9 +105,8 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin', 'audit'])->
     Route::post('/moderation/{report}/restore', [ModerationController::class, 'restore'])->withoutMiddleware('audit')->name('moderation.restore');
 
     Route::get('/jobs', [JobMonitorController::class, 'index'])->name('jobs.index');
-    Route::post('/jobs/{job}/retry', [JobMonitorController::class, 'retry'])->name('jobs.retry');
 
-    Route::get('/ai-usage', [AiUsageController::class, 'index'])->name('ai-usage.index');
+    Route::get('/ai/usage', [AiUsageController::class, 'index'])->name('ai-usage.index');
 
     Route::post('/settings/file-expiry', [\App\Http\Controllers\Admin\FileExpiryController::class, 'update'])->name('settings.file-expiry.update');
     Route::get('/settings/file-expiry/preview', [\App\Http\Controllers\Admin\FileExpiryController::class, 'preview'])->name('settings.file-expiry.preview');
@@ -99,7 +114,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin', 'audit'])->
     Route::post('/support/help-articles/preview', [\App\Http\Controllers\Admin\HelpArticleController::class, 'preview'])->withoutMiddleware('audit')->name('help.articles.preview');
     Route::resource('/support/help-articles', \App\Http\Controllers\Admin\HelpArticleController::class)
         ->only(['index', 'create', 'store', 'edit', 'update'])->parameters(['help-articles' => 'article'])->names('help.articles');
-    Route::get('/support/helper', [\App\Http\Controllers\Admin\HelpHelperController::class, 'index'])->name('help.helper.index');
+    Route::get('/support/help-articles/helper', [\App\Http\Controllers\Admin\HelpHelperController::class, 'index'])->name('help.helper.index');
     Route::patch('/support/helper', [\App\Http\Controllers\Admin\HelpHelperController::class, 'update'])->name('help.helper.update');
     Route::get('/support/messages', [\App\Http\Controllers\Admin\SupportMessageController::class, 'index'])->name('support.messages.index');
     Route::get('/support/messages/{message}', [\App\Http\Controllers\Admin\SupportMessageController::class, 'show'])->name('support.messages.show');
@@ -109,7 +124,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin', 'audit'])->
     Route::post('/settings/email-verification', [SettingsController::class, 'updateEmailVerification'])
         ->name('settings.email-verification.update');
 
-    Route::get('/lyrics-writer', [\App\Http\Controllers\Admin\LyricsWriterSettingsController::class, 'index'])->name('lyrics-writer.index');
+    Route::get('/ai/lyrics-writer', [\App\Http\Controllers\Admin\LyricsWriterSettingsController::class, 'index'])->name('lyrics-writer.index');
     Route::post('/lyrics-writer/model', [\App\Http\Controllers\Admin\LyricsWriterSettingsController::class, 'updateModel'])->name('lyrics-writer.model');
     Route::post('/lyrics-writer', [\App\Http\Controllers\Admin\LyricsWriterSettingsController::class, 'update'])->name('lyrics-writer.update');
     Route::get('/ai', [AiSettingsController::class, 'index'])->name('ai.index');
@@ -134,7 +149,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin', 'audit'])->
     Route::delete('/discover/{clip}/unfeature', [DiscoverController::class, 'unfeature'])->name('discover.unfeature');
     Route::patch('/discover/{clip}/pin', [DiscoverController::class, 'pin'])->name('discover.pin');
     Route::patch('/discover/{clip}/block', [DiscoverController::class, 'block'])->name('discover.block');
-    Route::get('/gifts', function () {
+    Route::get('/payments/gifts', function () {
         abort_unless(\App\Models\CreditGift::available(), 404);
 
         return view('pages.admin.gifts', [

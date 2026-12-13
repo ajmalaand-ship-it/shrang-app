@@ -2,10 +2,6 @@
 @section("title", "AI Settings")
 @section("content")
 <div class="sh-page-wrap admin-page">
-    <nav class="showcase-actions" aria-label="{{ __('create_smart.ai_settings') }}">
-        <a class="sh-btn sh-btn--primary" href="{{ route('admin.ai.index') }}" aria-current="page">{{ __('create_smart.ai_settings') }}</a>
-        <a class="sh-btn sh-btn--ghost" href="{{ route('admin.lyrics-writer.index') }}">{{ __('create_smart.writer_admin') }}</a>
-    </nav>
     <form method="POST" action="{{ route('admin.ai.update') }}" class="sh-card"><div class="sh-card__body">
         @csrf <input type="hidden" name="key" value="cover_settings">
         <h2>{{ __('ui.covers.settings') }}</h2>

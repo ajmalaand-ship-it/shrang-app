@@ -73,10 +73,10 @@ final class AdminJobRetrySafetyTest extends TestCase
         $job = $this->failedJob($admin, $jobClass);
         $beforeBalance = $admin->credit_balance;
 
-        $response = $this->actingAs($admin)->from('/admin/jobs')->post(route('admin.jobs.retry', $job));
+        $response = $this->actingAs($admin)->from('/admin/jobs')->post("/admin/jobs/{$job->id}/retry");
 
-        $response->assertRedirect('/admin/jobs');
-        $response->assertSessionHas('error', 'This job cannot be safely retried because the complete original generation parameters are unavailable.');
+        $response->assertNotFound();
+        self::assertFalse(\Illuminate\Support\Facades\Route::has('admin.jobs.retry'));
         Queue::assertNothingPushed();
         $job->refresh();
         self::assertSame('failed', $job->status);
@@ -86,13 +86,13 @@ final class AdminJobRetrySafetyTest extends TestCase
         self::assertSame($beforeBalance, $admin->fresh()->credit_balance);
     }
 
-    public function test_non_admin_remains_forbidden(): void
+    public function test_non_admin_has_no_retry_endpoint(): void
     {
         Queue::fake();
         $user = $this->user('user');
         $job = $this->failedJob($user, GenerateSongJob::class);
 
-        $this->actingAs($user)->post(route('admin.jobs.retry', $job))->assertForbidden();
+        $this->actingAs($user)->post("/admin/jobs/{$job->id}/retry")->assertNotFound();
 
         Queue::assertNothingPushed();
         self::assertSame('failed', $job->fresh()->status);

@@ -45,7 +45,7 @@ final class HomepageShowcaseTest extends TestCase
         $this->actingAs($admin)->get('/admin/languages')->assertOk()->assertSee('Dari / Farsi (Afghanistan)')
             ->assertSee('Farsi (Iran)');
         $this->get('/account')->assertOk()->assertSee('دری / فارسی (افغانستان)');
-        foreach (['/create', '/about', '/discover', '/admin/ai', '/admin/lyrics-writer', '/admin/discover'] as $path) {
+        foreach (['/create', '/about', '/discover', '/admin/ai', '/admin/ai/lyrics-writer', '/admin/discover'] as $path) {
             $this->get($path)->assertOk()->assertSee('Dari / Farsi (Afghanistan)')->assertSee('Farsi (Iran)');
         }
         $this->get('/create')->assertSee('فارسی (ایران)');

@@ -2,10 +2,6 @@
 @section('title', __('create_smart.writer_admin'))
 @section('content')
 <div class="sh-stack">
-    <nav class="showcase-actions" aria-label="{{ __('create_smart.ai_settings') }}">
-        <a class="sh-btn sh-btn--ghost" href="{{ route('admin.ai.index') }}">{{ __('create_smart.ai_settings') }}</a>
-        <a class="sh-btn sh-btn--primary" href="{{ route('admin.lyrics-writer.index') }}" aria-current="page">{{ __('create_smart.writer_admin') }}</a>
-    </nav>
     <form method="POST" action="{{ route('admin.lyrics-writer.model') }}" class="sh-card">
         @csrf
         <div class="sh-card__body sh-stack">

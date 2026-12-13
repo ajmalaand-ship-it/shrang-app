@@ -54,7 +54,7 @@ final class UserSongsTest extends TestCase
         $this->get($preview)->assertForbidden();
 
         $this->actingAs($admin)->get('/admin/moderation')->assertStatus(301)->assertRedirect('/admin/user-songs');
-        $this->get('/admin/user-songs/reports')->assertNotFound();
+        $this->get('/admin/user-songs/reports')->assertOk()->assertSeeText('Reports');
         $this->get('/admin/user-songs')->assertOk()->assertSeeText('User songs')
             ->assertSeeInOrder(['Public newer failure', 'Public older line'])
             ->assertSeeText('The request was refused.')->assertSeeText('Failed')

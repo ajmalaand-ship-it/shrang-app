@@ -23,15 +23,6 @@
         return;
     }
 
-    const menu = document.createElement('button');
-    menu.type = 'button';
-    menu.className = 'sh-btn';
-    menu.id = 'em-menu';
-    menu.textContent = labels.menu + ' ☰';
-    menu.setAttribute('aria-expanded','false');
-    menu.onclick = () => menu.setAttribute('aria-expanded', String(menu.getAttribute('aria-expanded') !== 'true'));
-    document.querySelector('.admin-sidebar__logo').append(menu);
-
     let selected, tab = 'edit', days = '7', mode = 'desktop', dirty = false;
     const remember = language => {
         try { localStorage.setItem(storageKey, JSON.stringify({email:selected, language})); } catch {}

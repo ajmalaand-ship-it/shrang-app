@@ -2,7 +2,17 @@
 
 **Purpose:** The current factual record of Shrang development and operation.
 
-**Last updated:** 2026-12-13 UTC (approved schedules).
+**Last updated:** 2026-12-13 UTC (Admin navigation).
+
+### December 13 Admin step b — Gates 6 and 9
+
+Owner-approved structure only. The shared Shrang sidebar has 17 destinations under Overview, People, Songs, Money, AI & Languages, Communication and Settings. It uses the original mark and one collapsible phone menu, including on Email and Settings. Back to App, Log out and the new-message count remain.
+
+User songs includes Clips and Reports. The empty Reports list is now accessible. Jobs includes Error messages, Payments includes Gifts, AI models includes AI usage and Lyrics writer, Showcase includes Permission emails, and Help includes Helper. Pronunciation has distinct Pashto and Dari tabs with separate actions, rules and dictionaries. No new language was enabled.
+
+Eight former page paths redirect with their query parameters. Existing nested Reports and Permission emails URLs and the permanent moderation redirect remain. All retained action routes and access controls stay in place. The blocked Admin job retry endpoint and controller method were removed. There is no Admin replay path. User retry behavior is unchanged.
+
+No active readers were found for ai_music_provider, maintenance_mode or pashto_long_song_harakat. The first two seed entries were removed. The third was already absent from the seeder. Existing rows remain dormant to preserve data. No migration or table removal.
 
 ### December 13 Admin step 1 — Gates 4 and 9
 

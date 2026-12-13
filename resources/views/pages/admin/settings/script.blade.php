@@ -1,12 +1,5 @@
 <script>
 (() => {
-const settingsMenu = document.createElement("button");
-settingsMenu.id = "settings-menu";
-settingsMenu.className = "sh-btn sh-btn--ghost";
-settingsMenu.textContent = "Menu";
-settingsMenu.setAttribute("aria-expanded", "false");
-settingsMenu.onclick = () => settingsMenu.setAttribute("aria-expanded", String(settingsMenu.getAttribute("aria-expanded") !== "true"));
-document.querySelector(".admin-sidebar__logo").append(settingsMenu);
 const settingsCopy = @js(collect(__('admin_settings'))->except(['groups', 'general', 'verification', 'help'])->all());
 const desk = document.getElementById('settings-desk');
 const picker = desk.querySelector('#group-picker');
