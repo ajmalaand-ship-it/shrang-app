@@ -2,11 +2,17 @@
 
 **Purpose:** The current factual record of Shrang development and operation.
 
-**Last updated:** 2026-12-13 UTC (Admin Settings).
+**Last updated:** 2026-12-13 UTC (brand and Pashto wording, Settings warnings).
 
 **Verified baseline before Step 13:** `0283a51d679d7e265688ddc0e80cd33295e08ee6`. The Step 13 completion commit contains the changes reviewed below.
 
 **Verified baseline before the Urdu save point:** `ea4e67525ea88a231610eeb3216fc471d667f08d` (complete Pashto save point).
+
+## 2026-12-13 UTC — Brand and Pashto wording, Settings warnings
+
+Owner decision of December 12, baseline `f9be05f`. The global Shrang brand keeps its name and logo. The name-origin section on About and its heading and body in all 13 languages are retired. Pashto technology terms use familiar English words in Pashto script throughout the interface, email, Help and administrative copy. See the updated Pashto word list.
+
+Admin Settings retains all 31 controls and the same save endpoints. Red warnings apply to song prices, signup credits and grants per IP, the lyrics limit, owner email, verification policy and the file expiry switch (automatic deletion and reminders). Other prices and retention changes still require confirmation without red highlighting.
 
 ## 2026-12-13 UTC — Admin Settings
 

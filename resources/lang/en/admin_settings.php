@@ -40,7 +40,7 @@ return [
     'save' => 'Save',
     'search' => 'Search settings',
     'discard' => 'Discard unsaved changes?',
-    'confirm' => 'Save these changes? They can affect access, charges, alerts or stored files.',
+    'confirm' => 'Save these changes? Review the affected settings before you confirm.',
     'saved' => 'Saved',
     'saving' => 'Saving…',
     'dirty' => 'Unsaved changes',

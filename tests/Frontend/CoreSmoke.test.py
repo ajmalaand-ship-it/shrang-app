@@ -211,7 +211,7 @@ with sync_playwright() as p:
                 content = main.locator('.sh-content-page')
                 expect(content.locator('.sh-content-page__intro h1')).to_be_visible()
                 cards = content.locator('section.sh-card')
-                expect(cards).to_have_count({'about': 6, 'terms': 13, 'privacy': 9}[name])
+                expect(cards).to_have_count({'about': 5, 'terms': 13, 'privacy': 9}[name])
                 assert content.bounding_box()['width'] <= 721
                 assert content.evaluate('node => parseFloat(getComputedStyle(node).paddingInlineStart)') >= 16
                 metrics = content.evaluate("""node => {
@@ -239,9 +239,8 @@ with sync_playwright() as p:
             if name == 'about':
                 headings = main.locator('section.sh-card h2')
                 expect(headings.nth(1)).to_have_text('Made for many languages')
-                expect(headings.nth(2)).to_have_text('The name')
-                expect(main.locator('section.sh-card').nth(2)).to_contain_text(
-                    'Shrang is a Pashto word for a bright, happy sound')
+                expect(headings.nth(2)).to_have_text('What we believe')
+                expect(main).not_to_contain_text('Shrang is a Pashto word')
                 footer_layout(name)
             target = Path(os.environ['SHRANG_CORE_SMOKE_LOG']).parent / f'content-{name}-{width}.png'
             page.screenshot(path=str(target), full_page=True, animations='disabled')

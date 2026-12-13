@@ -106,7 +106,8 @@ final class InterfaceLanguagesTest extends TestCase
             ->assertSee('lang="es" dir="ltr"', false)
             ->assertSee('Convierte tus palabras en canciones.')
             ->assertDontSee('hreflang=');
-        $this->get('/es/about')->assertOk()->assertSee('el alegre tintineo de pulseras y tobilleras');
+        $this->get('/es/about')->assertOk()->assertSee('Acerca de Shrang')
+            ->assertDontSee('el alegre tintineo de pulseras y tobilleras');
         $this->get('/es/pricing')->assertOk()->assertSee('1 canción de 60 segundos (8 créditos)');
         $this->get('/admin/languages')->assertOk()->assertSee('>Spanish</h2>', false);
         $this->get('/es/no-existe')->assertNotFound()->assertSee('No encontramos la página');
@@ -141,7 +142,8 @@ final class InterfaceLanguagesTest extends TestCase
             ->assertSee('US$'."\u{00A0}".'2,99')->assertSee('1.000 créditos');
         $this->get('/create')->assertOk()->assertSee('Cole ou escreva seu poema em português.')
             ->assertSee('Estilos para músicas em português');
-        $this->get('/pt/about')->assertOk()->assertSee('o tilintar alegre de pulseiras e tornozeleiras');
+        $this->get('/pt/about')->assertOk()->assertSee('Sobre o Shrang')
+            ->assertDontSee('o tilintar alegre de pulseiras e tornozeleiras');
         $this->get('/pt/help/getting-started/what-is-shrang')->assertOk()->assertSee('O que é o Shrang?');
         $this->get('/pt/nao-existe')->assertNotFound()->assertSee('Página não encontrada');
         $this->assertSame('7 de março de 2027', \App\Services\InterfaceFormat::date(\Carbon\CarbonImmutable::parse('2027-03-07'), 'M j, Y'));
@@ -215,7 +217,8 @@ final class InterfaceLanguagesTest extends TestCase
         $this->get('/ja/help?'.http_build_query(['q' => 'カバー画像']))->assertOk()
             ->assertSee('「カバー画像」の検索結果')
             ->assertSee('カバー画像について');
-        $this->get('/ja/about')->assertOk()->assertSee('Shrang（シュラング）');
+        $this->get('/ja/about')->assertOk()->assertSee('Shrangについて')
+            ->assertDontSee('Shrang（シュラング）');
         $this->get('/ja/missing')->assertNotFound()->assertSee('ページが見つかりません');
 
         $this->assertArrayNotHasKey('ja', app(LanguageService::class)->interfaceLocales());
@@ -241,7 +244,8 @@ final class InterfaceLanguagesTest extends TestCase
             ->assertViewHas('coverage', fn (array $coverage) => $coverage['ko'] === 100);
         $this->get('/ko/help?'.http_build_query(['q' => '커버 이미지']))->assertOk()
             ->assertSee('“커버 이미지” 검색 결과')->assertSeeText('커버 이미지');
-        $this->get('/ko/about')->assertOk()->assertSee('Shrang(슈랑)');
+        $this->get('/ko/about')->assertOk()->assertSee('Shrang 소개')
+            ->assertDontSee('Shrang(슈랑)');
         $this->get('/ko/pricing')->assertOk()->assertSee('미국 달러(USD)');
 
         $this->assertArrayNotHasKey('ko', app(LanguageService::class)->interfaceLocales());

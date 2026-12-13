@@ -100,8 +100,10 @@ async function saveChanges(forms) {
 function confirmChangedSettings() {
     const forms = changes();
     if (saving || !forms.length || !forms.every(item => item.reportValidity())) return;
-    const labels = forms.filter(item => item.closest('.careful')).flatMap(item =>
-        [...item.querySelectorAll('label[for]')].map(label => label.textContent));
+    const labels = forms.filter(item => item.closest('.careful') || item.hasAttribute('data-confirm-change')).flatMap(item =>
+        [...item.querySelectorAll('label[for]')].filter(({control}) =>
+            control.type === 'checkbox' ? control.checked !== control.defaultChecked : control.value !== control.defaultValue
+        ).map(label => label.textContent));
     if (labels.length) {
         ask(settingsCopy.confirm + ' ' + labels.join(', '), () => saveChanges(forms));
     } else {

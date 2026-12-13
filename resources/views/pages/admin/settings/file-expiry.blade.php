@@ -3,12 +3,15 @@
     $expiryOptions = $fileRetention->options();
     $expiryState = $fileRetention->state();
 @endphp
-<form method="POST" action="{{ route('admin.settings.file-expiry.update') }}" data-edit>
+<form method="POST" action="{{ route('admin.settings.file-expiry.update') }}" data-edit data-confirm-change>
     @csrf
-    <div class="setting">
-        <div><label for="expiry-enabled">File expiry active</label><small>Automatically delete eligible files at the end of the retention period.</small></div>
-        <input type="hidden" name="enabled" value="0">
-        <input id="expiry-enabled" type="checkbox" role="switch" name="enabled" value="1" @checked($expiryOptions['enabled'])>
+    <div class="careful">
+        <strong>{{ __('admin_settings.careful') }}</strong>
+        <div class="setting">
+            <div><label for="expiry-enabled">File expiry active</label><small>Automatically delete eligible files at the end of the retention period.</small></div>
+            <input type="hidden" name="enabled" value="0">
+            <input id="expiry-enabled" type="checkbox" role="switch" name="enabled" value="1" @checked($expiryOptions['enabled'])>
+        </div>
     </div>
     @foreach(['keep_days' => ['Keep days', 'How long to keep eligible files.'], 'reminder_days' => ['Reminder days', 'How far ahead to send a reminder. Use fewer days than the retention period.']] as $key => [$label, $hint])
         <div class="setting">

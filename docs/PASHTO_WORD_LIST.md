@@ -1,6 +1,6 @@
 # Shrang Pashto word list
 
-Write everyday Pashto as people use it on social media. Use short sentences and translate the meaning. Address readers as «تاسو». Use common loanwords in Pashto script where they sound natural. Keep proper names such as Google and WhatsApp and leave the logo artwork unchanged. Write Shrang as شرنګ in text. Use digits 123. Preserve placeholders such as `:count` and `:language`. Use the correct letters ی، ي، ې، ۍ، ئ، ګ، ک، ږ، ښ، ځ، څ. Leave out harakat and exclamation marks. Check older drafts against the current English text and rewrite dated or difficult copy.
+Write everyday Pashto as people use it on social media. Use short sentences and translate the meaning. Address readers as «تاسو». For technology terms, use familiar English words in Pashto script. Never invent new Pashto technology words. Keep ordinary meanings in context, such as خوندي for safe and سیو for saving changes. Keep proper names such as Google and WhatsApp and leave the logo artwork unchanged. Write Shrang as شرنګ in text. Use digits 123. Preserve placeholders such as `:count` and `:language`. Use the correct letters ی، ي، ې، ۍ، ئ، ګ، ک، ږ، ښ، ځ، څ. Leave out harakat and exclamation marks. Check older drafts against the current English text and rewrite dated or difficult copy.
 
 | English | Pashto |
 | --- | --- |
@@ -34,10 +34,33 @@ Write everyday Pashto as people use it on social media. Use short sentences and 
 | Upload | اپلوډ |
 | Pricing | بیې |
 | Free | وړیا |
-| Log in | ننوتل |
-| Sign up | حساب جوړول |
+| Log in | لاګ ان |
+| Sign up | اکونټ جوړول |
+| Log out | لاګ اوټ |
+| Account | اکونټ |
+| Settings | سیټنګز |
+| Email preferences | ایمیل سیټنګز |
+| Email | ایمیل |
+| Unsubscribe | انسبسکرایب |
+| Profile | پروفایل |
+| Password | پاسورډ |
+| Notification | نوټیفیکېشن |
+| App | اپ |
+| Video | ویډیو |
+| File | فایل |
+| Link | لینک |
+| Share | شېر کول |
+| Copy | کاپي |
+| Paste | پیسټ |
+| Button | بټن |
+| Click | کلیک وکړئ |
+| Home page | هوم پیج |
+| Search | سرچ |
+| Refresh | ریفرېش |
+| Full screen | فل سکرین |
+| Social media | سوشل میډیا |
 | Delete | ډیلیټ |
-| Save | خوندي کول |
+| Save | سیو کول |
 | Private | خصوصي |
 | Help | مرسته |
 | Starter pack | سټارټر |

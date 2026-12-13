@@ -33,9 +33,12 @@
     $rows['gifts'][CreditGift::EVERYONE] = [__('admin_payments.gift_everyone'), $help['gift'], $service->get(CreditGift::EVERYONE, false), 'switch'];
     $rows['legal'][LegalSettings::LIVE] = ['New legal pages live', $help['legal'], app(LegalSettings::class)->enabled(), 'switch'];
     $rows['email']['owner_alert_email'] = ['Owner Alert Email', $help['owner'], $ownerAlertEmail, 'email'];
-    $templates = [];
+    // Only song access, bulk grants and email delivery need the red warning.
+    $carefulKeys = [
+        'credit_cost_song_30', 'credit_cost_song_60', 'credit_cost_song_180',
+        'free_tier_bonus', 'signup_bonus_ip_limit', 'lyrics_max_chars', 'owner_alert_email',
+    ];
     foreach (array_keys(ReelTemplates::LYRICS) as $i => $template) {
-        $templates[] = ReelTemplates::setting($template);
         $rows['reels'][ReelTemplates::setting($template)] = [ReelTemplates::LYRICS[$template], $help['template'], $lyricReelTemplates[$i], 'switch'];
     }
     foreach ($settings as $setting) {
@@ -79,9 +82,9 @@
                 <h2>{{ $name }}</h2>
                 @foreach([false,true] as $risk)
                     @php
-                        $fields = array_filter($rows[$slug], fn ($key) => in_array($key, $templates, true) !== $risk, ARRAY_FILTER_USE_KEY);
+                        $fields = array_filter($rows[$slug], fn ($key) => in_array($key, $carefulKeys, true) === $risk, ARRAY_FILTER_USE_KEY);
                     @endphp
-                    @continue(!$fields && !($risk && $slug === 'expiry'))
+                    @continue(!$fields)
                     <div @class(['careful' => $risk])>
                         @if($risk)<strong>{{ __('admin_settings.careful') }}</strong>@endif
                         @foreach($fields as $key => $row)
@@ -89,7 +92,7 @@
                                 [$label, $hint, $value, $type] = $row;
                                 $id = isset($pricingSettings[$key]) ? 'pricing-'.$key : $key;
                             @endphp
-                            <form method="POST" action="{{ route('admin.settings.update') }}" data-edit>
+                            <form method="POST" action="{{ route('admin.settings.update') }}" data-edit @if($slug === 'prices') data-confirm-change @endif>
                                 @csrf
                                 <input type="hidden" name="key" value="{{ $key }}">
                                 <div class="setting">
@@ -114,7 +117,7 @@
                                 </div>
                             </form>
                         @endforeach
-                        @if($slug === 'email')
+                        @if($slug === 'email' && $risk)
                             <p>Email verification is currently <b>{{ $verificationSettings[\App\Services\EmailVerificationPolicy::MASTER] ? 'ACTIVE' : 'INACTIVE' }}</b>.</p>
                             <form method="POST" action="{{ route('admin.settings.email-verification.update') }}" data-edit>
                                 @csrf
@@ -126,11 +129,12 @@
                                     </div>
                                 @endforeach
                             </form>
-                        @elseif($slug === 'expiry')
-                            @include('pages.admin.settings.file-expiry')
                         @endif
                     </div>
                 @endforeach
+                @if($slug === 'expiry')
+                    @include('pages.admin.settings.file-expiry')
+                @endif
                 <form class="save-group">
                     <span role="status"></span>
                     <button class="sh-btn sh-btn--primary" type="submit" disabled>{{ __('admin_settings.save') }}</button>
