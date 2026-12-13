@@ -117,6 +117,8 @@ return [
     ],
 
     'lyrics_writer' => [
+        'write_mine' => 'Write my lyrics',
+        'empty_idea' => 'Write a few words about your song first.',
         'have' => 'I have lyrics', 'write' => 'Write for me',
         'topic' => 'What should the song be about?',
         'placeholder' => 'e.g. spring in Jalalabad, missing my mother, a wedding song for my brother',

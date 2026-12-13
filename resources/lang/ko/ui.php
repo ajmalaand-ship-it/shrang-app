@@ -234,6 +234,8 @@ return [
         'minutes' => ':minutes분',
     ],
     'lyrics_writer' => [
+        'write_mine' => '가사를 써 주세요',
+        'empty_idea' => '먼저 어떤 노래를 만들고 싶은지 짧게 적어 주세요.',
         'have' => '가사가 있어요',
         'write' => '가사를 써 주세요',
         'topic' => '어떤 노래를 만들까요?',

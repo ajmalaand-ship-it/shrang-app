@@ -264,6 +264,7 @@ function initCreateV2(root) {
             }
         }
         updateReview();
+        syncMainAction();
         if (currentStep === 2) evaluateMismatch();
         persist();
         if (focus) {
@@ -452,6 +453,20 @@ function initCreateV2(root) {
     const lyricsIdea = root.querySelector('#create-v2-lyrics-idea');
     const ideaPoem = root.querySelector('#create-v2-idea-poem');
     const nextButton = root.querySelector('#create-v2-next');
+    const actionLabel = nextButton.querySelector('[data-writing-text]');
+    const nextLabel = actionLabel.textContent;
+    const needsLyrics = () => writerEnabled && currentStep === 2 && lyricsTab === 'write' && !lyrics.value.trim();
+    let writeLyrics;
+
+    function syncMainAction() {
+        const busy = currentStep === 2 && writing;
+        const generate = needsLyrics();
+        nextButton.disabled = busy || checking;
+        nextButton.setAttribute('aria-busy', String(busy));
+        nextButton.querySelector('[data-writing-spinner]').hidden = !busy;
+        nextButton.querySelector('[data-next-arrow]').hidden = busy || generate;
+        actionLabel.textContent = busy ? writerText.writing : generate ? writerText.write_mine : nextLabel;
+    }
 
     async function checkIntent(text) {
         if (intentCache.has(text)) return intentCache.get(text);
@@ -494,11 +509,10 @@ function initCreateV2(root) {
             button.querySelector('[data-tab-caption]').textContent = smart[tab + (selected ? '_open' : '_closed')];
         }
         root.querySelectorAll('[data-writer-length]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.writerLength === selectedLength())));
-        const button = root.querySelector('#create-v2-write');
-        button.disabled = writing || checking;
-        button.setAttribute('aria-busy', String(writing));
-        button.querySelector('[data-writing-spinner]').hidden = !writing;
-        button.querySelector('[data-writing-text]').textContent = writing ? writerText.writing : (written ? writerText.again : writerText.button.replace('__LANGUAGE__', languages[selectedLanguage()].in_sentence));
+        const again = root.querySelector('#create-v2-write');
+        again.hidden = !lyrics.value.trim();
+        again.disabled = writing || checking;
+        syncMainAction();
     }
     if (writerEnabled) {
         const error = root.querySelector('#create-v2-writer-error');
@@ -510,7 +524,7 @@ function initCreateV2(root) {
         root.querySelector('#create-v2-keep-idea').addEventListener('click', () => {
             keptIdea = topic.value.trim();
             ideaPoem.hidden = true;
-            root.querySelector('#create-v2-write').click();
+            writeLyrics();
         });
         root.querySelector('#create-v2-move-idea').addEventListener('click', () => {
             lyricsIdea.hidden = true; topic.value = lyrics.value; lyrics.value = ''; field('writer_link').value = ''; written = false;
@@ -539,10 +553,16 @@ function initCreateV2(root) {
             restoreRadio('song_length', button.dataset.writerLength);
             wizard.querySelector('[name="song_length"]:checked').dispatchEvent(new Event('change', {bubbles: true}));
         }));
-        root.querySelector('#create-v2-write').addEventListener('click', async () => {
+        writeLyrics = async () => {
             if (writing || checking || submitting) return;
-            if (!topic.value.trim() || countLyricsCharacters(topic.value, config) > Number(topic.dataset.characterLimit)) { error.textContent = writerText.topic_error.replace(':max', topic.dataset.characterLimit); error.hidden = false; topic.focus(); return; }
             const text = topic.value.trim();
+            if (!text || countLyricsCharacters(topic.value, config) > Number(topic.dataset.characterLimit)) {
+                error.textContent = text ? writerText.topic_error.replace(':max', topic.dataset.characterLimit) : writerText.empty_idea;
+                error.hidden = false;
+                topic.focus();
+                error.scrollIntoView({block: 'nearest'});
+                return;
+            }
             if (text !== keptIdea && looksLikePoem(text)) {
                 checking = true;
                 syncWriter();
@@ -598,7 +618,8 @@ function initCreateV2(root) {
             } finally {
                 clearTimeout(timer); writing = false; syncWriter(); persist();
             }
-        });
+        };
+        root.querySelector('#create-v2-write').addEventListener('click', writeLyrics);
     }
     function updateLyrics() {
         lyricMeasure = measureLyrics(lyrics.value, lengthRules[selectedLanguage()]);
@@ -633,7 +654,8 @@ function initCreateV2(root) {
         const maximum = Number(lyrics.dataset.characterLimit);
         const tooLong = countLyricsCharacters(lyrics.value, config) > maximum;
         if (!lyrics.value.trim() || tooLong) {
-            lyricsTab = 'have'; syncWriter(); go(2);
+            go(2);
+            if (needsLyrics()) { topic.focus(); return false; }
             const error = root.querySelector('#create-v2-lyrics-error');
             error.textContent = tooLong ? labels.lyrics_too_long.replace(':maximum', maximum) : labels.lyrics_required;
             error.hidden = false; lyrics.focus(); return false;
@@ -735,16 +757,15 @@ function initCreateV2(root) {
     nextButton.addEventListener('click', async () => {
         if (checking) return;
         if (currentStep !== 2) { go(currentStep + 1); return; }
+        if (needsLyrics()) return writeLyrics();
         if (!validateLyrics()) return;
 
         const text = lyrics.value;
         if (writerEnabled && lyricsTab === 'have' && !written && !keptLyrics.has(text) && looksLikeIdea(text)) {
             checking = true;
-            nextButton.disabled = true;
             syncWriter();
             const intent = await checkIntent(text);
             checking = false;
-            nextButton.disabled = false;
             syncWriter();
             if (currentStep !== 2 || lyricsTab !== 'have' || lyrics.value !== text || bedMode) return;
             if (intent === 'idea') {
@@ -789,8 +810,9 @@ function initCreateV2(root) {
     });
     root.addEventListener('submit', event => {
         if (event.target !== form) return;
-        if (writing || submitting || (!bedMode && !validateLyrics())) { event.preventDefault(); event.stopImmediatePropagation(); return; }
+        if (writing || submitting) { event.preventDefault(); event.stopImmediatePropagation(); return; }
         if (!bedMode && currentStep !== 6) { event.preventDefault(); event.stopImmediatePropagation(); nextButton.click(); return; }
+        if (!bedMode && !validateLyrics()) { event.preventDefault(); event.stopImmediatePropagation(); return; }
         if (!bedMode && needsPack && selectedLength() === '180') {
             event.preventDefault(); event.stopImmediatePropagation();
             return offerFullSong(event.submitter);

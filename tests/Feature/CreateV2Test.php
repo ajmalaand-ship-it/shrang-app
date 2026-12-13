@@ -29,6 +29,29 @@ final class CreateV2Test extends TestCase
         AdminSetting::create(['key'=>'credit_cost_bed','value'=>'5','cast'=>'int','group'=>'credits']);
         Http::preventStrayRequests();
     }
+    public function test_regular_member_has_localized_writer_actions_in_every_interface(): void
+    {
+        $settings = app(AdminSettingsService::class);
+        $settings->set(AdminSettingsService::CREATE_V2_KEY, 1);
+        $user = User::factory()->create(['credit_balance' => 14, 'is_active' => true, 'role' => 'user']);
+        foreach (array_keys(config('interface.locales')) as $locale) {
+            if ($locale !== 'en') {
+                app(\App\Services\LanguageService::class)->setInterfaceEnabled($locale, true);
+            }
+            $user->forceFill(['preferred_language' => $locale])->save();
+            $response = $this->actingAs($user)->get(route('create'))->assertOk()
+                ->assertSee('id="create-v2-write" hidden', false)
+                ->assertSee('aria-describedby="create-v2-writer-error"', false);
+            foreach (['write_mine', 'empty_idea', 'again'] as $key) {
+                $this->assertTrue(app('translator')->hasForLocale('ui.lyrics_writer.'.$key, $locale));
+            }
+            if ($directory = getenv('SHRANG_WRITER_BROWSER_DIR')) {
+                file_put_contents($directory.'/'.$locale.'.html', $response->getContent());
+            }
+        }
+        Http::assertNothingSent();
+    }
+
     public function test_flag_defaults_off_for_users_but_admin_always_sees_v2(): void
     {
         $user=User::factory()->create(['credit_balance'=>20,'is_active'=>true,'role'=>'user']);

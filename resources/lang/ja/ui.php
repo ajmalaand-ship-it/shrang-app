@@ -234,6 +234,8 @@ return [
         'minutes' => ':minutes分',
     ],
     'lyrics_writer' => [
+        'write_mine' => '歌詞を作る',
+        'empty_idea' => 'まず、どんな曲にしたいか少し書いてください。',
         'have' => '歌詞がある',
         'write' => '歌詞を書いてもらう',
         'topic' => 'どんな曲にしますか？',

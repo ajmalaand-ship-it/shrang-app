@@ -234,6 +234,8 @@ return [
         'minutes' => ':minutes min',
     ],
     'lyrics_writer' => [
+        'write_mine' => 'Écrire mes paroles',
+        'empty_idea' => 'Écrivez d’abord quelques mots sur votre chanson.',
         'have' => 'J’ai déjà les paroles',
         'write' => 'Écrivez les paroles pour moi',
         'topic' => 'De quoi doit parler la chanson ?',

@@ -51,9 +51,9 @@ with sync_playwright() as p:
         page.locator('#create-v2-next').click()
         expect(page.locator('#create-v2-tab-have')).to_have_attribute('aria-selected', 'true')
         page.locator('#create-v2-tab-write').click()
-        expect(page.locator('#create-v2-write')).to_have_text('Write lyrics in English')
+        expect(page.locator('#create-v2-next')).to_have_accessible_name('Write my lyrics')
         expect(page.locator('[data-writer-length="60"]')).to_have_attribute('aria-pressed', 'true')
-        page.locator('#create-v2-write').click()
+        page.locator('#create-v2-next').click()
         expect(page.locator('#create-v2-writer-error')).to_be_visible()
         assert not requests
         # Native maxlength must not consume pronunciation marks; both counters use server ranges.
@@ -65,7 +65,7 @@ with sync_playwright() as p:
         expect(topic).to_have_value('بَ' * 1000)
         expect(page.locator('#create-v2-topic-count')).to_have_text('1000')
         topic.fill('بَ' * 1001)
-        page.locator('#create-v2-write').click()
+        page.locator('#create-v2-next').click()
         expect(page.locator('#create-v2-writer-error')).to_be_visible()
         assert not requests
         page.locator('#create-v2-tab-have').click()
@@ -89,16 +89,16 @@ with sync_playwright() as p:
         expect(page.locator('#create-v2-tab-write')).to_have_attribute('aria-selected', 'true')
         expect(page.locator('#create-v2-topic')).to_have_value('A synthetic sunrise song')
         expect(page.locator('[data-writer-length="180"]')).to_have_attribute('aria-pressed', 'true')
-        page.locator('#create-v2-write').click()
-        expect(page.locator('#create-v2-write')).to_be_disabled()
-        expect(page.locator('[data-writing-text]')).to_have_text('Writing your lyrics… this can take up to a minute for long songs.')
+        page.locator('#create-v2-next').click()
+        expect(page.locator('#create-v2-next')).to_be_disabled()
+        expect(page.locator('[data-writing-text]')).to_have_text('Writing your lyrics…')
         expect(page.locator('[data-writing-spinner]')).to_be_visible()
         assert len(requests) == 1 and requests[-1]['song_length'] == 180 and requests[-1]['language'] == 'en'
-        assert page.locator('#create-v2').get_attribute('data-lyrics-timeouts') == '{"30":30,"60":45,"180":90}'
+        assert page.locator('#create-v2').get_attribute('data-lyrics-timeouts') == '{"30":30,"60":45,"180":56}'
         # Virtual time proves the old 30-second client cutoff is gone.
         page.clock.install()
-        page.clock.fast_forward(86000)
-        expect(page.locator('#create-v2-write')).to_be_disabled()
+        page.clock.fast_forward(55000)
+        expect(page.locator('#create-v2-next')).to_be_disabled()
         expect(page.locator('#create-v2-writer-error')).to_be_hidden()
         page.screenshot(path=str(args.fixture.parent / f'lyrics-writing-{width}.png'), full_page=True)
         assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
@@ -133,9 +133,9 @@ with sync_playwright() as p:
         pending.pop(0).abort()
         expect(page.locator('#create-v2-writer-error')).to_be_visible()
         expect(page.locator('#create-v2-write')).to_be_enabled()
-        # The browser permits the full 90-second server budget plus 20 seconds of margin.
+        # The browser permits the full 56-second server budget plus 20 seconds of margin.
         page.locator('#create-v2-write').click()
-        page.clock.fast_forward(109000)
+        page.clock.fast_forward(75000)
         expect(page.locator('#create-v2-write')).to_be_disabled()
         page.clock.fast_forward(2000)
         expect(page.locator('#create-v2-writer-error')).to_be_visible()

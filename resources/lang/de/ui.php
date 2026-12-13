@@ -234,6 +234,8 @@ return [
         'minutes' => ':minutes Min.',
     ],
     'lyrics_writer' => [
+        'write_mine' => 'Songtext schreiben',
+        'empty_idea' => 'Schreib zuerst ein paar Worte über deinen Song.',
         'have' => 'Ich habe schon einen Songtext',
         'write' => 'Schreib den Songtext für mich',
         'topic' => 'Worum soll es in deinem Song gehen?',

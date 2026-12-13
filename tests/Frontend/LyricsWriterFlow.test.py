@@ -58,6 +58,10 @@ with sync_playwright() as p:
                     if path.startswith('/create/') or 'generateContent' in path: raise AssertionError('Unexpected generation POST')
                     r.fulfill(status=200, content_type='application/json', body='{}')
                     return
+                if path == '/create/pricing':
+                    r.fulfill(json={'prices': {'credit_cost_song_30': 6, 'credit_cost_song_60': 8,
+                                               'credit_cost_song_180': 10, 'credit_cost_bed': 5}, 'spendable': 200})
+                    return
                 if path == '/create':
                     r.fulfill(status=200, content_type='text/html', body=args.fixture.read_text().replace('https://shrang.com', 'https://writer-flow.test'))
                     return
@@ -88,7 +92,7 @@ with sync_playwright() as p:
                 page.locator('#create-v2-topic').fill('A synthetic winter topic in English')
                 page.locator('[data-writer-length="180"]').click()
                 page.evaluate('window.writerInputEvents=0; document.querySelector("#create-v2-lyrics").addEventListener("input", () => window.writerInputEvents++)')
-                page.locator('#create-v2-write').click()
+                page.locator('#create-v2-next').click()
                 expect(page.locator('#create-v2-written')).to_be_visible()
                 expect(page.locator('#create-v2-write')).to_be_enabled()
                 assert lyrics.input_value() == song
@@ -116,9 +120,12 @@ with sync_playwright() as p:
             if edited:
                 if not reload and not args.expect_stale_failure:
                     lyrics.fill('These synthetic words use the Latin alphabet instead of the selected script')
-                    page.locator('#create-v2-next').click()
-                    expect(page.locator('#create-v2-heading-2')).to_be_visible()
+                    # The script hint is advisory. Next must keep working after an edit.
                     expect(page.locator('#create-v2-mismatch')).to_be_visible()
+                    page.locator('#create-v2-next').click()
+                    expect(page.locator('#create-v2-heading-3')).to_be_visible()
+                    page.locator('#create-v2-prev').click()
+                    expect(page.locator('#create-v2-tab-write')).to_have_attribute('aria-selected', 'true')
                 prefix = 'زما د ژمي بدله کرښه\n'
                 expected, count = prefix + song, len(prefix) + len(base)
                 lyrics.fill(expected)

@@ -234,6 +234,8 @@ return [
         'minutes' => ':minutes',
     ],
     'lyrics_writer' => [
+        'write_mine' => 'اكتب لي الكلمات',
+        'empty_idea' => 'اكتب أولًا بضع كلمات عن أغنيتك.',
         'have' => 'لديّ كلمات',
         'write' => 'اكتب لي الكلمات',
         'topic' => 'ما موضوع الأغنية؟',

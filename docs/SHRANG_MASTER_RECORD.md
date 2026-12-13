@@ -2,11 +2,15 @@
 
 **Purpose:** The current factual record of Shrang development and operation.
 
-**Last updated:** 2026-12-12 UTC (Full-screen reel builder).
+**Last updated:** 2026-12-12 UTC (Create lyrics action).
 
 **Verified baseline before Step 13:** `0283a51d679d7e265688ddc0e80cd33295e08ee6`. The Step 13 completion commit contains the changes reviewed below.
 
 **Verified baseline before the Urdu save point:** `ea4e67525ea88a231610eeb3216fc471d667f08d` (complete Pashto save point).
+
+## 2026-12-12 UTC — Create lyrics action
+
+Owner review, Create flow, baseline be724d9. In the writer tab on step 2, the bottom action writes lyrics until the editor has text. A blank idea gets one localized hint below the idea field. Next keeps the selected tab and continues to Style when lyrics are valid. Write again is secondary and appears only with existing lyrics. All interfaces use the existing writer endpoint, limits and intent checks.
 
 ## 2026-12-12 UTC — Full-screen reel builder
 
