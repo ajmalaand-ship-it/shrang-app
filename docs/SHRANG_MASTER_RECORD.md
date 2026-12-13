@@ -2,7 +2,15 @@
 
 **Purpose:** The current factual record of Shrang development and operation.
 
-**Last updated:** 2026-12-13 UTC (Showcase).
+**Last updated:** 2026-12-13 UTC (Admin pronunciation and models).
+
+### December 13 Admin step c3 — Gates 6 and 9
+
+Pronunciation and AI models use the shared Admin section menu with a phone selector. The language selector opens the existing Pashto or Dari page. Each keeps its own settings, dictionary, waiting queue, rules, sound test, recent songs, marking and change history. Suggestions remain specific to Dari and letter sounds to Pashto.
+
+AI models separates Music, Song languages, Song writing, Lyrics writer, Marking providers, Covers & images, Voices, Word limits and Usage & costs. Provider links lead to each language’s original settings. Independent saves, confirmation dialogs, field names and POST destinations are preserved. The editor warns before leaving unsaved changes and restores the section after Save. No controllers, routes, settings, providers or generation logic changed.
+
+The protected detached build in /home/shrang/worktrees/design13 started at 75e2db5. Original and updated isolated forms matched on 501 Pronunciation items and 152 AI items across the five landing views. Including dictionary filters and edit states gave 2,583 matching observations. All 189 template control declarations and 13 settings form replays matched. Navigation controls were checked separately. All 1,409 tests and 100 smoke checks passed, including 390 and 1440 pixel Admin navigation, AI validation and Save, pronunciation edits and normal-user song creation with a fake provider.
 
 ### December 13 Admin step c2 — Gates 6, 7 and 9
 

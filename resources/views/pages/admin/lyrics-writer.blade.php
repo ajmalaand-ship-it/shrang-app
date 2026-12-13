@@ -1,6 +1,7 @@
 @extends('layouts.admin')
 @section('title', __('create_smart.writer_admin'))
 @section('content')
+<x-admin.model-page section="writer">
 <div class="sh-stack">
     <form method="POST" action="{{ route('admin.lyrics-writer.model') }}" class="sh-card">
         @csrf
@@ -8,6 +9,7 @@
             <label class="sh-label">{{ __('create_smart.model') }}
                 <input class="sh-input" name="lyrics_model" value="{{ old('lyrics_model', $model) }}" maxlength="97" required>
             </label>
+            <small>{{ __('admin_sections.lyrics_model') }}</small>
             @error('lyrics_model')<p class="sh-field-error" role="alert">{{ $message }}</p>@enderror
             <button class="sh-btn sh-btn--primary">{{ __('create_smart.save') }}</button>
         </div>
@@ -27,17 +29,21 @@
         <input type="hidden" name="language" value="{{ $language }}">
         <div class="sh-card__body sh-stack">
             <label class="sh-label">{{ __('create_smart.style_notes') }}<textarea class="sh-textarea" name="notes" rows="3" maxlength="2500">{{ old('notes', $guidance['notes']) }}</textarea></label>
+            <small>{{ __('admin_sections.notes') }}</small>
             <label class="sh-label">{{ __('create_smart.examples') }}<textarea class="sh-textarea" name="examples" rows="5" dir="auto" maxlength="4000">{{ old('examples', $guidance['examples']) }}</textarea></label>
+            <small>{{ __('admin_sections.examples') }}</small>
             <fieldset class="sh-stack">
                 <legend>{{ __('create_smart.occasion_music') }}</legend>
                 @foreach($music as $key => $direction)
                     <label class="sh-label">{{ __('ui.create_smart.occasions.'.$key) }}
                         <input class="sh-input" name="music[{{ $key }}]" value="{{ old('music.'.$key, $direction) }}" maxlength="180">
                     </label>
+                    <small>{{ __('admin_sections.occasion') }}</small>
                 @endforeach
             </fieldset>
             <button class="sh-btn sh-btn--primary">{{ __('create_smart.save') }}</button>
         </div>
     </form>
 </div>
+</x-admin.model-page>
 @endsection

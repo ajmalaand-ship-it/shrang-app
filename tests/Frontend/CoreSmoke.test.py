@@ -977,6 +977,44 @@ with sync_playwright() as p:
                 visit('/__smoke/public-player/0')
         item('public song layout and playback, signed out, English and Arabic', guest_public_player)
         item('Admin login',lambda:login(os.environ['SHRANG_SMOKE_ADMIN']))
+        def section(key):
+            if width == 390:
+                page.locator('.report-picker select').select_option(key)
+            else:
+                page.locator('.report-menu [data-section="' + key + '"]').click()
+            expect(page.locator('.report-menu [aria-current]')).to_have_attribute('data-section', key)
+            assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), key
+
+        def model_sections():
+            visit('/admin/ai')
+            for key in ['languages', 'writing', 'writer', 'providers', 'covers', 'voices', 'limits', 'usage', 'music']:
+                section(key)
+                expect(page.locator('.admin-sidebar__nav [aria-current]')).to_have_count(1)
+                if key not in ['writer', 'usage']:
+                    expect(page.locator('[data-model-panel]:visible')).to_have_count(1)
+                    expect(page.locator('[data-model-panel="' + key + '"]')).to_be_visible()
+            section('limits')
+            box = page.locator('#word-limit-30')
+            original = box.input_value()
+            box.fill('99' if original != '99' else '98')
+            assert page.evaluate("!window.dispatchEvent(new Event('beforeunload', {cancelable:true}))")
+            box.fill(original)
+            assert page.evaluate("window.dispatchEvent(new Event('beforeunload', {cancelable:true}))")
+            page.locator('[data-model-panel=limits] button').click()
+            expect(page.locator('.model-page [role=status]')).to_have_text('Saved ✓')
+            expect(box).to_be_visible()
+            expect(box).to_have_value(original)
+            section('covers')
+            page.locator('[name=cover_model]').fill('invalid')
+            page.locator('[data-model-panel=covers] button').click()
+            expect(page.locator('.model-page [role=alert]').first).to_be_visible()
+            expect(page.locator('[name=cover_model]')).to_be_visible()
+            visit('/admin/ai')
+            evidence = Path(os.environ['SHRANG_CORE_SMOKE_LOG']).parent
+            page.screenshot(path=str(evidence / f'models-{width}.png'), full_page=True)
+
+        item('AI models sections, unsaved warning, save and validation error', model_sections)
+
         def admin_navigation():
             visit('/admin')
             menu = page.locator('#admin-menu')
@@ -1001,13 +1039,21 @@ with sync_playwright() as p:
             evidence = Path(os.environ['SHRANG_CORE_SMOKE_LOG']).parent
             page.screenshot(path=str(evidence / f'admin-menu-{width}.png'))
             nav.get_by_role('link', name='Pronunciation', exact=True).click()
-            expect(page.locator('.admin-tabs [aria-current]')).to_have_text('Pashto')
-            page.locator('.admin-tabs').get_by_text('Dari', exact=True).click()
-            expect(page.locator('.admin-tabs [aria-current]')).to_have_text('Dari')
-            for path in ['user-songs', 'jobs', 'payments', 'ai', 'support/help-articles']:
+            language = page.locator('.pron-language select')
+            expect(language.locator('option:checked')).to_have_text('Pashto')
+            language.select_option(label='Dari')
+            page.wait_for_url(re.compile('/pronunciation/dari'))
+            expect(language.locator('option:checked')).to_have_text('Dari')
+            expect(page.locator('[data-pashto-tab=letter-sounds]')).to_have_count(0)
+            for key in ['dictionary','suggest','waiting','harakat-rules','check','recent-pashto-songs','marking','changes','where-it-runs']:
+                section(key)
+                expect(page.locator('section[data-pashto-panel]:visible')).to_have_count(1)
+            language.select_option(label='Pashto')
+            page.wait_for_url(re.compile('/pronunciation/pashto'))
+            for path in ['user-songs', 'jobs', 'payments', 'support/help-articles']:
                 visit('/admin/' + path)
                 tabs = page.locator('.admin-tabs a')
-                expected = 3 if path in ['user-songs', 'ai'] else 2
+                expected = 3 if path == 'user-songs' else 2
                 expect(tabs).to_have_count(expected)
                 for i in range(expected):
                     if i:
@@ -1026,7 +1072,7 @@ with sync_playwright() as p:
                     menu.click()
                 else:
                     expect(nav).to_be_visible()
-        item('Admin seven groups, menu, logo, footer and all 14 merged tabs', admin_navigation)
+        item('Admin seven groups, menu, logo, footer and merged tabs and both pronunciation languages', admin_navigation)
         if width == 1440:
             visit('/admin/lyrics-writer')
             expect(page.locator('[name="notes"]')).to_have_value(re.compile('rhyme and radif'))
@@ -1158,11 +1204,8 @@ with sync_playwright() as p:
             page.wait_for_function("localStorage.getItem(document.querySelector('#pashto-pronunciation-help').dataset.storageKey) === 'closed'")
             page.reload(wait_until='domcontentloaded')
             expect(help_box.locator('ol')).to_be_hidden()
-            tabs = page.locator('[data-pashto-tab]')
-            expect(tabs).to_have_text(['Where it runs', 'Letter sounds', 'Harakat AI rules', 'Word dictionary'])
-            for tab, name in [('where-it-runs', 'Where it runs'), ('letter-sounds', 'Letter sounds'),
-                              ('harakat-rules', 'Harakat AI rules'), ('dictionary', 'Word dictionary')]:
-                tabs.get_by_text(name, exact=True).click()
+            for tab in ['check', 'recent-pashto-songs', 'marking', 'changes', 'where-it-runs', 'letter-sounds', 'harakat-rules', 'dictionary']:
+                section(tab)
                 expect(page).to_have_url(re.compile('#' + tab + '$'))
                 expect(page.locator('#' + tab)).to_be_visible()
                 expect(page.locator('section[data-pashto-panel]:visible').first).to_have_attribute('id', tab)
@@ -1180,12 +1223,12 @@ with sync_playwright() as p:
                 assert request.value.status == status
                 assert page.evaluate('window.pashtoSameDocument === true')
 
-            tabs.get_by_text('Where it runs', exact=True).click()
+            section('where-it-runs')
             where = page.locator('#where-it-runs')
             expect(where).to_contain_text('Skipped 0 poems that did not look like Pashto.')
             save_action(where.get_by_role('button', name='Save', exact=True), '/pashto-pronunciation/settings')
             expect(where.locator('[data-feedback]')).to_contain_text('Saved')
-            tabs.get_by_text('Letter sounds', exact=True).click()
+            section('letter-sounds')
             sounds = page.locator('#letter-sounds')
             letter = sounds.get_by_role('switch').first
             save_action(letter, '/pashto-pronunciation/sounds')
@@ -1193,7 +1236,7 @@ with sync_playwright() as p:
             save_action(sounds.get_by_role('button', name='Reset to default'), '/pashto-pronunciation/sounds')
             expect(sounds.locator('[data-feedback]')).to_contain_text('Saved')
 
-            tabs.get_by_text('Harakat AI rules', exact=True).click()
+            section('harakat-rules')
             rules = page.locator('#harakat-rules')
             expect(rules).to_contain_text('Before singing, an AI adds vowel marks (harakat) to Pashto lyrics.')
             expect(rules.locator('.rule-heading').nth(2)).to_have_text('Rule 3 Built-in')
@@ -1232,7 +1275,7 @@ with sync_playwright() as p:
             save_action(custom.get_by_role('button', name='Delete'), '/pashto-pronunciation/rules')
             expect(custom).to_have_count(0)
 
-            tabs.get_by_text('Word dictionary', exact=True).click()
+            section('dictionary')
             editor = dictionary.locator('#word-editor')
             editor.locator('[name=word]').fill('not a Pashto word')
             save_action(editor.get_by_role('button', name='Save word'), '/pashto-pronunciation/words', 422)

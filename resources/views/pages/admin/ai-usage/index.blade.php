@@ -2,7 +2,8 @@
 @section('title', 'AI Usage — Admin')
 @section('admin-content-class', 'admin-content--table-list')
 @section('content')
-<div class="sh-page-wrap admin-page">
+<x-admin.model-page section="usage">
+<div class="admin-page">
     <header class="sh-section"><h1 class="sh-heading">AI Usage</h1></header>
     <div class="admin-stats" style="margin-bottom:1.5rem;">
         @foreach([
@@ -17,6 +18,7 @@
         @endforeach
     </div>
     <div class="sh-card" style="margin-bottom:1.5rem;"><div class="sh-card__body">
+        <small>{{ __('admin_sections.usage_help') }}</small>
         <form method="GET" action="{{ route('admin.ai-usage.index') }}" style="display:flex;gap:0.75rem;flex-wrap:wrap;align-items:end;">
             <div class="sh-field" style="margin:0;"><label class="sh-label" for="usage-provider">Provider</label><select id="usage-provider" name="provider" class="sh-input"><option value="">All</option>@foreach($providers as $provider)<option value="{{ $provider }}" @selected(($filters['provider'] ?? '') === $provider)>{{ ucfirst($provider) }}</option>@endforeach</select></div>
             <div class="sh-field" style="margin:0;"><label class="sh-label" for="usage-capability">Capability</label><select id="usage-capability" name="capability" class="sh-input"><option value="">All</option>@foreach(['song','bed','voice','cover','transcribe','lyrics'] as $capability)<option value="{{ $capability }}" @selected(($filters['capability'] ?? '') === $capability)>{{ ucfirst($capability) }}</option>@endforeach</select></div>
@@ -76,4 +78,5 @@
         </tbody></table><div style="padding:1rem;">{{ $usage->links() }}</div>
     </div></div>
 </div>
+</x-admin.model-page>
 @endsection

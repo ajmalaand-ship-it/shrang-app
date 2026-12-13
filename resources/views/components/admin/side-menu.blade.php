@@ -1,4 +1,4 @@
-@props(['sections', 'section', 'route', 'params' => [], 'accounts' => null, 'targets' => []])
+@props(['sections' => [], 'section', 'route' => null, 'params' => [], 'accounts' => null, 'targets' => [], 'links' => [], 'local' => false])
 <style>
 .admin-main:has(.report-desk){min-width:0;overflow-x:clip}
 .admin-content:has(.report-desk){padding:clamp(14px,2vw,36px);min-width:0}
@@ -28,10 +28,27 @@
 </style>
 <div class="report-desk">
     <nav class="report-menu" aria-label="{{ __('admin_reports.sections') }}">
+        @if($links)
+            @foreach($links as $id => $url)
+                <a href="{{ $url }}" @if($section === $id) aria-current="page" @endif
+                   data-section="{{ $id }}" @if($local) data-pashto-tab="{{ $id }}" @endif>{{ __('admin_sections.'.$id) }}</a>
+            @endforeach
+        @else
         @foreach($sections as $id)
             <a href="{{ isset($targets[$id]) ? route($targets[$id]) : route($route, ['section' => $id] + $params) }}" @if($section === $id) aria-current="page" @endif>{{ __('admin_reports.'.$id) }}</a>
         @endforeach
+        @endif
     </nav>
+    @if($links)
+        <div class="report-picker">
+            <select class="sh-input" aria-label="{{ __('admin_reports.sections') }}"
+                    onchange="this.closest('.report-desk').querySelectorAll('.report-menu a')[this.selectedIndex].click()">
+                @foreach($links as $id => $url)
+                    <option value="{{ $id }}" @selected($section === $id)>{{ __('admin_sections.'.$id) }}</option>
+                @endforeach
+            </select>
+        </div>
+    @else
     <form method="GET" action="{{ route($route) }}" class="report-picker">
         @foreach($params as $name => $value)
             <input type="hidden" name="{{ $name }}" value="{{ $value }}">
@@ -43,9 +60,11 @@
         </select>
         <noscript><button type="submit">{{ __('admin_reports.apply') }}</button></noscript>
     </form>
+    @endif
     <div class="report-panel">
+        @unless($local)
         <div class="report-header">
-            <h2>{{ __('admin_reports.'.$section) }}</h2>
+            <h2>{{ __(($links ? 'admin_sections.' : 'admin_reports.').$section) }}</h2>
             @if($accounts)
             <form method="GET" action="{{ route($route) }}">
                 @foreach(['section' => $section] + $params as $name => $value)
@@ -60,6 +79,7 @@
             </form>
             @endif
         </div>
+        @endunless
         {{ $slot }}
     </div>
 </div>

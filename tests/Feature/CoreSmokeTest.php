@@ -89,6 +89,14 @@ class CoreSmokeTest extends TestCase
         ] as $tabs) {
             foreach ($tabs as $current) {
                 $response = $this->get('/admin/'.$current)->assertOk();
+                if (str_starts_with($current, 'pronunciation/')) {
+                    foreach ($tabs as $language) {
+                        $response->assertSee('value="'.url('/admin/'.$language).'"', false);
+                    }
+                    $response->assertSee('value="'.url('/admin/'.$current).'" selected', false);
+                    $response->assertSee('data-pashto-tab="dictionary"', false);
+                    continue;
+                }
                 preg_match('/<nav class="(?:admin-tabs|report-menu)".*?<\/nav>/s', $response->getContent(), $nav);
                 self::assertSame(1, substr_count($nav[0], 'aria-current="page"'));
                 foreach ($tabs as $tab) {

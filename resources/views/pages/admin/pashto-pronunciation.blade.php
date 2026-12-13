@@ -64,12 +64,38 @@
     .pashto-controls .yours { color: var(--sh-orange-light); }
 </style>
 
-<div class="admin-page pashto-controls" data-pronunciation-url="{{ route($pronunciationRoute.'index') }}">
-    <nav class="actions" aria-label="{{ $dari ? __('admin_pronunciation.sections') : 'Pashto pronunciation sections' }}">
-        @foreach(['where-it-runs' => 'Where it runs', ...($dari ? [] : ['letter-sounds' => 'Letter sounds']), 'harakat-rules' => 'Harakat AI rules', 'dictionary' => 'Word dictionary'] as $tab => $label)
-            <a class="sh-btn sh-btn--ghost" data-pashto-tab="{{ $tab }}" href="#{{ $tab }}">{{ $label }}</a>
+@php
+    $links = [
+        'where-it-runs' => '#where-it-runs',
+        'dictionary' => '#dictionary',
+        'waiting' => route($pronunciationRoute.'index', ['source' => 'waiting']).'#dictionary',
+        ...($dari ? ['suggest' => route($pronunciationRoute.'index', ['source' => 'suggest']).'#dictionary'] : []),
+        'harakat-rules' => '#harakat-rules',
+        ...($dari ? [] : ['letter-sounds' => '#letter-sounds']),
+        'check' => '#check',
+        'recent-pashto-songs' => '#recent-pashto-songs',
+        'marking' => '#marking',
+        'changes' => '#changes',
+    ];
+@endphp
+<style>
+.pron-language{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+.pron-language select{max-width:260px;min-height:44px}
+.pashto-controls [data-pashto-panel][hidden]{display:none}
+.pashto-controls :is(fieldset,.choices > label,.actions > *,input,select,textarea){min-width:0;max-width:100%}
+.pashto-controls :is(section,summary,p){overflow-wrap:anywhere}
+@media(max-width:600px){.pashto-controls .sh-card{padding:12px}.pashto-controls{gap:12px}}
+</style>
+<label class="pron-language" data-design-nav>{{ __('admin_sections.language') }}
+    <select data-design-nav class="sh-input" onchange="location.assign(this.value)">
+        @foreach(['pashto' => !$dari, 'dari' => $dari] as $language => $chosen)
+            <option data-design-nav value="{{ route('admin.'.$language.'-pronunciation.index') }}" @selected($chosen)>{{ __('admin_nav.'.$language) }}</option>
         @endforeach
-    </nav>
+    </select>
+</label>
+<div data-pronunciation-url="{{ route($pronunciationRoute.'index') }}">
+<x-admin.side-menu :links="$links" section="where-it-runs" :local="true">
+<div class="admin-page pashto-controls">
     <details class="sh-card pronunciation-help" id="pashto-pronunciation-help"
              data-storage-key="shrang.{{ $dari ? 'dari' : 'pashto' }}-pronunciation.help.{{ auth()->id() }}" open>
         <summary><strong>How this page works</strong></summary>
@@ -81,7 +107,7 @@
         <p>Changes apply to new songs only. <a href="{{ route('admin.jobs.index') }}">Admin → Jobs</a> shows what each song used.</p>
     </details>
 
-    @unless($dari)<p class="sh-card path">Poem → Clean → <strong>Harakat + your rules</strong> → <strong>Dictionary</strong> → <strong>Letter sounds</strong> → Sing it as → Song shape → Prompt → Lyria 3.5</p>@endunless
+    @unless($dari)<p data-pashto-panel="where-it-runs" class="sh-card path">Poem → Clean → <strong>Harakat + your rules</strong> → <strong>Dictionary</strong> → <strong>Letter sounds</strong> → Sing it as → Song shape → Prompt → Lyria 3.5</p>@endunless
 
     @if($errors->any() && ! session('pashto_error_card'))
         <ul class="sh-notice sh-notice--danger">
@@ -253,7 +279,7 @@
         <p class="sh-text-muted">A word is learned when its most common marking is seen in at least 3 different poems and has more observations than any alternative.</p>
     </section>
 
-    <section data-pashto-panel="harakat-rules" id="check" class="sh-card" aria-labelledby="check-heading">
+    <section data-pashto-panel="check" id="check" class="sh-card" aria-labelledby="check-heading">
         <h2 id="check-heading">Check before songs</h2>
         @include('pages.admin.partials.pashto-card-message', ['card' => 'check', 'localNotice' => $checkNotice ?? null])
         <p class="sh-text-muted">Check up to 40 lines using your saved controls. Up to 10 checks per hour.</p>
@@ -289,7 +315,7 @@
         @endisset
     </section>
 
-    <section data-pashto-panel="where-it-runs" id="recent-pashto-songs" class="sh-card" aria-labelledby="recent-pashto-songs-heading">
+    <section data-pashto-panel="recent-pashto-songs" id="recent-pashto-songs" class="sh-card" aria-labelledby="recent-pashto-songs-heading">
         <h2 id="recent-pashto-songs-heading">{{ $dari ? __('admin_pronunciation.recent') : 'Recent Pashto songs' }}</h2>
         <p class="sh-text-muted">See which jobs used the pipeline and how much of their text was marked.</p>
         <div class="table-scroll">
@@ -325,7 +351,7 @@
             </table>
         </div>
     </section>
-    <section data-pashto-panel="harakat-rules" class="sh-card" aria-labelledby="recent-marking-heading">
+    <section data-pashto-panel="marking" id="marking" class="sh-card" aria-labelledby="recent-marking-heading">
         <h2 id="recent-marking-heading">{{ __('admin_pronunciation.recent_marking') }}</h2>
         <div class="table-scroll">
             <table class="admin-page__table">
@@ -352,7 +378,7 @@
             </table>
         </div>
     </section>
-    <section class="sh-card recent-changes" aria-labelledby="pashto-recent-changes-heading">
+    <section data-pashto-panel="changes" id="changes" class="sh-card recent-changes" aria-labelledby="pashto-recent-changes-heading">
         <h2 id="pashto-recent-changes-heading">Recent changes</h2>
         <ul>
             @forelse($recentChanges as $change)
@@ -365,6 +391,8 @@
         </ul>
         <a class="sh-btn sh-btn--ghost" href="{{ route('admin.audit-log.index') }}">Open full Audit Log</a>
     </section>
+</div>
+</x-admin.side-menu>
 </div>
 <script src="{{ asset('js/admin-pashto-pronunciation.js') }}?v={{ filemtime(public_path('js/admin-pashto-pronunciation.js')) }}" defer></script>
 @endsection

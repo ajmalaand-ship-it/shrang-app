@@ -12,16 +12,17 @@
     function activeTab() {
         const hash = location.hash.slice(1);
         if (hash === 'word-editor' || (!hash && new URL(location.href).searchParams.has('correct'))) return 'dictionary';
-        if (hash === 'check') return 'harakat-rules';
+        if (!hash && new URL(location.href).searchParams.has('source')) return 'dictionary';
         return tabs.some(tab => tab.dataset.pashtoTab === hash) ? hash : 'where-it-runs';
     }
 
     function showTab() {
         const active = activeTab();
+        const filter = new URL(location.href).searchParams.get('source');
+        const current = active === 'dictionary' && ['suggest', 'waiting'].includes(filter) ? filter : active;
+        page.querySelector('.report-picker select').value = current;
         tabs.forEach(tab => {
-            const selected = tab.dataset.pashtoTab === active;
-            tab.classList.toggle('sh-btn--primary', selected);
-            tab.classList.toggle('sh-btn--ghost', !selected);
+            const selected = tab.dataset.pashtoTab === current;
             if (selected) tab.setAttribute('aria-current', 'page');
             else tab.removeAttribute('aria-current');
         });
@@ -171,10 +172,12 @@
                     page.querySelectorAll('#dictionary [data-correct-word]')[options.waitingPosition]?.focus({preventScroll: true});
                 }
                 replaceFrom(updated, recent);
+                showTab();
             } else if (options.local) {
                 options.afterLocal?.();
                 const updated = await fetchPage(location.href);
                 replaceFrom(updated, recent);
+                showTab();
                 notify(options.target ?? form, result.message, result.type);
             } else {
                 const updated = await fetchPage(location.href);
@@ -209,6 +212,16 @@
             const url = new URL(link.href);
             if (link.matches('[data-pashto-tab]')) {
                 event.preventDefault();
+                const tab = link.dataset.pashtoTab;
+                if (['waiting', 'suggest'].includes(tab)) {
+                    navigateDictionary(url, false);
+                    return;
+                }
+                if (tab === 'dictionary' && ['waiting', 'suggest'].includes(url.searchParams.get('source'))) {
+                    url.search = '';
+                    navigateDictionary(url, false);
+                    return;
+                }
                 if (url.hash !== location.hash) history.pushState(null, '', url);
                 showTab();
                 return;

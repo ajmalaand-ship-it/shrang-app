@@ -3,9 +3,7 @@
         'songs' => ['user-songs.index' => 'songs', 'clips.index' => 'clips', 'moderation.reports' => 'reports'],
         'jobs' => ['jobs.index' => 'jobs', 'error-messages' => 'errors'],
         'payments' => ['payments.index' => 'payments', 'gifts.index' => 'gifts'],
-        'models' => ['ai.index' => 'models', 'ai-usage.index' => 'usage', 'lyrics-writer.index' => 'writer'],
         'help' => ['help.articles.index' => 'articles', 'help.helper.index' => 'helper'],
-        'pronunciation' => ['pashto-pronunciation.index' => 'pashto', 'dari-pronunciation.index' => 'dari'],
     ];
 @endphp
 @foreach($sections as $section => $tabs)
