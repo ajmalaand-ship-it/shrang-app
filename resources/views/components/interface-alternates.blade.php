@@ -15,7 +15,7 @@
 
 @php [, $interfacePage] = \App\Services\InterfaceLinks::split(request()->route()?->getName()); @endphp
 @if($alternates && $interfacePage !== 'home')
-    <meta name="description" content="{{ $songDescription ?? __('seo.descriptions.'.str_replace('.', '_', $interfacePage), [
+    <meta name="description" content="{{ $topicDescription ?? $songDescription ?? __('seo.descriptions.'.str_replace('.', '_', $interfacePage), [
         'title' => isset($article) && \App\Services\LanguageService::usesTranslatedInterface() ? app(\App\Services\HelpContent::class)->articleTitle($article) : ($article->title ?? $clip->public_display_title ?? ''),
         'topic' => $topic->title ?? '',
     ]) }}">

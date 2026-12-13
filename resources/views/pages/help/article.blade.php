@@ -1,4 +1,5 @@
 @extends('pages.help.layout')
+@php $regionalHeading = \Illuminate\Support\Facades\Lang::get('seo.headings', fallback: false)[$article->slug] ?? null; @endphp
 @section('title', __('seo.title_formats.title_shrang_2', ['title' => app(\App\Services\HelpContent::class)->articleTitle($article)]))
 @section('help_content')
 <div class="help-article">
@@ -8,7 +9,7 @@
         <a href="{{ \App\Services\InterfaceLinks::route('help.topic', $topic) }}">{{ $topic->title }}</a>
     </nav>
     <article lang="{{ app(\App\Services\HelpContent::class)->articleLocale($article) }}">
-        <h1 class="sh-heading">{{ app(\App\Services\HelpContent::class)->articleTitle($article) }}</h1>
+        <h1 class="sh-heading">{{ $regionalHeading ?? app(\App\Services\HelpContent::class)->articleTitle($article) }}</h1>
         <p class="sh-text-muted">{{ __('ui.help.updated', ['date' => \App\Services\InterfaceFormat::date($article->updated_at, 'F Y')]) }}</p>
         @if($expiryPending)
             <p class="sh-text-muted">{{ __('ui.help.expiry_pending') }}</p>

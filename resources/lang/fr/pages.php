@@ -257,7 +257,7 @@ Nous actualiserons cette politique si nos pratiques changent et afficherons la n
         'langs_tagline' => 'Écrivez dans la langue dans laquelle vous pensez. Shrang chante vos mots.',
         'pricing_song_note' => 'Une chanson de 60 secondes avec pochette coûte :credits crédits',
         'footer_tagline' => 'Transformez vos mots en chansons, dans votre langue.',
-        'hero_headline' => 'Transformez vos mots en chansons.',
+        'hero_headline' => 'Faites de vos mots une chanson',
         'create_song_cta' => 'Créer une chanson',
         'hero_my_clips' => 'Mes clips',
         'hero_login_prompt' => 'Vous avez déjà un compte ?',

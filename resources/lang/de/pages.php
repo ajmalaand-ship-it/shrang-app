@@ -257,7 +257,7 @@ Wenn sich unser Umgang mit Daten ändert, aktualisieren wir diese Erklärung und
         'langs_tagline' => 'Schreib in der Sprache, in der du denkst. Shrang singt deine Worte.',
         'pricing_song_note' => 'Ein Song mit 60 Sekunden und Cover kostet :credits Credits',
         'footer_tagline' => 'Mach aus deinen Worten Songs in deiner Sprache.',
-        'hero_headline' => 'Mach aus deinen Worten Songs.',
+        'hero_headline' => 'Mach aus deinen Worten einen Song',
         'create_song_cta' => 'Song erstellen',
         'hero_my_clips' => 'Meine Clips',
         'hero_login_prompt' => 'Du hast schon ein Konto?',

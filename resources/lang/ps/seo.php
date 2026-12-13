@@ -1,13 +1,15 @@
 <?php
 
+$brand = config('interface.locales.ps.brand');
+
 return [
     'titles' => [
         'studio_title' => ':title — سټوډیو',
         'create_title' => 'سندره جوړه کړئ',
     ],
     'home' => [
-        'meta_title' => 'شرنګ (Shrang) — له خپلو خبرو سندره جوړه کړئ',
-        'meta_description' => 'په شرنګ کې له خپلو خبرو سندره، د سندرې انځور او ریل جوړ کړئ. خپل شعر ورواچوئ، یا له شرنګ وغواړئ چې درسره مرسته وکړي.',
+        'meta_title' => "{$brand} (Shrang) – په پښتو سندرې جوړې کړئ",
+        'meta_description' => 'خپل شعر په پښتو سندره بدل کړئ. د سندرې ډول او غږ پخپله وټاکئ.',
     ],
     'descriptions' => [
         'create' => 'خپل شعر ولیکئ یا له شرنګ وغواړئ چې شعر درته ولیکي. بیا ترې سندره جوړه کړئ.',

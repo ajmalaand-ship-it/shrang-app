@@ -257,7 +257,7 @@ Shrang은 만 13세 미만의 아동을 대상으로 하지 않습니다. 만 13
         'langs_tagline' => '생각할 때 쓰는 언어로 적어 보세요. Shrang이 그 언어로 불러요.',
         'pricing_song_note' => '60초 노래 1곡과 커버 이미지에 :credits크레딧',
         'footer_tagline' => '내 말이 내 언어의 노래가 돼요.',
-        'hero_headline' => '내 말이 노래가 돼요.',
+        'hero_headline' => '나만의 글을 노래로 만들어 보세요',
         'create_song_cta' => '노래 만들기',
         'hero_my_clips' => '내 클립',
         'hero_login_prompt' => '이미 계정이 있나요?',

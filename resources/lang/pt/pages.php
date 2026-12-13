@@ -257,7 +257,7 @@ Vamos atualizar esta política quando nossas práticas mudarem e mostrar a nova 
         'langs_tagline' => 'Escreva no idioma em que você pensa. O Shrang canta suas palavras.',
         'pricing_song_note' => '1 música de 60 segundos com capa = :credits créditos',
         'footer_tagline' => 'Transforme suas palavras em música, no seu idioma.',
-        'hero_headline' => 'Transforme suas palavras em música.',
+        'hero_headline' => 'Transforme suas palavras em música',
         'create_song_cta' => 'Criar música',
         'hero_my_clips' => 'Meus clipes',
         'hero_login_prompt' => 'Já tem conta?',

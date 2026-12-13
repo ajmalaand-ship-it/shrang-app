@@ -29,7 +29,7 @@ final class InterfaceLanguagesTest extends TestCase
         foreach (['fa' => 'شرنگ', 'fa-ir' => 'شرنگ', 'ps' => 'شرنګ'] as $locale => $brand) {
             app(LanguageService::class)->setInterfaceEnabled($locale, true);
             $this->get('/'.$locale)->assertOk()
-                ->assertSee('<title>'.$brand.' (Shrang) — ', false)
+                ->assertSee($locale === 'fa-ir' ? ' | '.$brand.'</title>' : '<title>'.$brand.' (Shrang) – ', false)
                 ->assertSee('alt="'.$brand.'" class="sh-nav__logo-icon"', false)
                 ->assertDontSee($locale === 'ps' ? 'شرنگ' : 'شرنګ');
             $this->get('/'.$locale.'/help')->assertOk()->assertSee($brand);
@@ -37,6 +37,29 @@ final class InterfaceLanguagesTest extends TestCase
             self::assertStringContainsString($brand, __('pages.mail.welcome_subject', [], $locale));
             self::assertSame($brand, \App\Services\Reels\ReelHeader::endCard($locale)['brand']);
         }
+    }
+
+    public function test_hindi_homepage_preserves_brand_and_hindi_letters(): void
+    {
+        app(LanguageService::class)->setInterfaceEnabled('hi', true);
+        $this->get('/hi')->assertOk()
+            ->assertSee('<title>श्रंग (Shrang) – AI से हिंदी गाना बनाएं</title>', false)
+            ->assertSee('अपनी कविता से हिंदी गाना बनाएं')
+            ->assertSee('अपनी कविता या बोल को हिंदी गाने में बदलें।');
+    }
+
+    public function test_regional_headings_only_override_the_selected_search_text(): void
+    {
+        foreach (['fa' => 'پیام خطا آمده، چه کنم؟', 'fa-ir' => 'پیام خطا می‌بینم، چه کار کنم؟'] as $locale => $heading) {
+            app(LanguageService::class)->setInterfaceEnabled($locale, true);
+            $this->get('/'.$locale.'/help/fixing-problems/error-message')->assertOk()
+                ->assertSee('<title>'.$heading.' | شرنگ</title>', false)
+                ->assertSee('<h1 class="sh-heading">'.$heading.'</h1>', false);
+        }
+        $this->get('/fa/help/fixing-problems')->assertOk()
+            ->assertSee('<meta name="description" content="برای مشکل ساخت آهنگ راه‌حل پیدا کنید.">', false);
+        $this->get('/fa-ir/help/fixing-problems')->assertOk()
+            ->assertSee('<meta name="description" content="راه‌حل خطاهای ساخت آهنگ را پیدا کنید.">', false);
     }
 
     public function test_iranian_catalogue_preserves_dari_keys_placeholders_amounts_and_credit_terms(): void
@@ -56,6 +79,12 @@ final class InterfaceLanguagesTest extends TestCase
             $source = $read($file);
             $translated = $read(str_replace('/lang/fa', '/lang/fa-ir', $file));
             self::assertSame(array_keys($source), array_keys($translated), basename($file));
+            if (basename($file) === 'seo.php') {
+                // The approved Iranian heading names the song cost instead of the credit unit.
+                self::assertSame('قیمت و مصرف کریدیت', $source['headings.pricing']);
+                self::assertSame('تعرفه‌ها و هزینهٔ ساخت آهنگ', $translated['headings.pricing']);
+                unset($source['headings.pricing'], $translated['headings.pricing']);
+            }
             self::assertSame(array_map($terms, $source), array_map($terms, $translated), basename($file));
         }
     }
@@ -104,7 +133,7 @@ final class InterfaceLanguagesTest extends TestCase
         $this->actingAs($admin)->post('/admin/languages/es/preview')->assertRedirect('/es');
         $this->get('/es')->assertOk()->assertHeader('X-Robots-Tag', 'noindex, nofollow')
             ->assertSee('lang="es" dir="ltr"', false)
-            ->assertSee('Convierte tus palabras en canciones.')
+            ->assertSee('Convierte tus palabras en una canción')
             ->assertDontSee('hreflang=');
         $this->get('/es/about')->assertOk()->assertSee('Acerca de Shrang')
             ->assertDontSee('el alegre tintineo de pulseras y tobilleras');
@@ -117,7 +146,7 @@ final class InterfaceLanguagesTest extends TestCase
         $this->assertMatchesRegularExpression('/id="create-v2-selected-english"\s+hidden/', $create->getContent());
         $this->assertSame('Un arreglo pop para tu canción.', __('style_descriptions.pop'));
         $this->assertSame('Un arreglo de balada para tu canción.', __('style_descriptions.ballad'));
-        $this->get('/es')->assertSeeInOrder(['Convierte tus palabras en canciones.', 'پښتو', 'Español']);
+        $this->get('/es')->assertSeeInOrder(['Convierte tus palabras en una canción', 'پښتو', 'Español']);
         $date = \Carbon\CarbonImmutable::parse('2027-03-07');
         $this->assertSame('7 de marzo de 2027', \App\Services\InterfaceFormat::date($date, 'M j, Y'));
         $this->assertSame('1,000', \App\Services\InterfaceFormat::number(1000));
@@ -136,9 +165,9 @@ final class InterfaceLanguagesTest extends TestCase
 
         $this->actingAs($admin)->post('/admin/languages/pt/preview')->assertRedirect('/pt');
         $this->get('/pt')->assertOk()->assertHeader('X-Robots-Tag', 'noindex, nofollow')
-            ->assertSee('lang="pt" dir="ltr"', false)->assertSee('Transforme suas palavras em música.')
+            ->assertSee('lang="pt" dir="ltr"', false)->assertSee('Transforme suas palavras em música')
             ->assertSee('Prévia: Português')->assertDontSee('Prévia: Portuguese')
-            ->assertSeeInOrder(['Transforme suas palavras em música.', 'پښتو', 'English', 'Português'])
+            ->assertSeeInOrder(['Transforme suas palavras em música', 'پښتو', 'English', 'Português'])
             ->assertSee('US$'."\u{00A0}".'2,99')->assertSee('1.000 créditos');
         $this->get('/create')->assertOk()->assertSee('Cole ou escreva seu poema em português.')
             ->assertSee('Estilos para músicas em português');
@@ -161,7 +190,7 @@ final class InterfaceLanguagesTest extends TestCase
         $this->actingAs($admin)->post('/admin/languages/fr/preview')->assertRedirect('/fr');
         $this->get('/fr')->assertOk()->assertHeader('X-Robots-Tag', 'noindex, nofollow')
             ->assertSee('lang="fr" dir="ltr"', false)->assertSee('Aperçu'."\u{00A0}".': Français')
-            ->assertSeeInOrder(['Transformez vos mots en chansons.', 'English', 'Français'])
+            ->assertSeeInOrder(['Faites de vos mots une chanson', 'English', 'Français'])
             ->assertDontSee('hreflang=');
         $this->get('/admin/languages')->assertOk()->assertSee('>French</h2>', false);
         $this->get('/fr/help/getting-started/what-is-shrang')->assertOk()->assertSee('Qu’est-ce que Shrang');
@@ -187,7 +216,7 @@ final class InterfaceLanguagesTest extends TestCase
         $this->get('/de')->assertOk()->assertHeader('X-Robots-Tag', 'noindex, nofollow')
             ->assertSee('lang="de" dir="ltr"', false)
             ->assertSee('Vorschau: Deutsch')
-            ->assertSeeInOrder(['Mach aus deinen Worten Songs.', 'English', 'Deutsch']);
+            ->assertSeeInOrder(['Mach aus deinen Worten einen Song', 'English', 'Deutsch']);
         $this->get('/admin/languages')->assertOk()
             ->assertViewHas('coverage', fn (array $coverage) => $coverage['de'] === 100);
         $this->get('/de/help/getting-started/what-is-shrang')->assertOk()->assertSee('Was ist Shrang?');
@@ -211,7 +240,7 @@ final class InterfaceLanguagesTest extends TestCase
         $this->get('/ja')->assertOk()->assertHeader('X-Robots-Tag', 'noindex, nofollow')
             ->assertSee('lang="ja" dir="ltr"', false)
             ->assertSee('プレビュー：日本語')
-            ->assertSee('あなたの言葉を、曲に。');
+            ->assertSee('あなたの言葉を歌にしよう');
         $this->get('/admin/languages')->assertOk()
             ->assertViewHas('coverage', fn (array $coverage) => $coverage['ja'] === 100);
         $this->get('/ja/help?'.http_build_query(['q' => 'カバー画像']))->assertOk()
@@ -239,7 +268,7 @@ final class InterfaceLanguagesTest extends TestCase
         $admin = User::factory()->create(['is_active' => true, 'role' => 'admin']);
         $this->actingAs($admin)->post('/admin/languages/ko/preview')->assertRedirect('/ko');
         $this->get('/ko')->assertOk()->assertHeader('X-Robots-Tag', 'noindex, nofollow')
-            ->assertSee('lang="ko" dir="ltr"', false)->assertSee('내 말이 노래가 돼요.');
+            ->assertSee('lang="ko" dir="ltr"', false)->assertSee('나만의 글을 노래로 만들어 보세요');
         $this->get('/admin/languages')->assertOk()
             ->assertViewHas('coverage', fn (array $coverage) => $coverage['ko'] === 100);
         $this->get('/ko/help?'.http_build_query(['q' => '커버 이미지']))->assertOk()

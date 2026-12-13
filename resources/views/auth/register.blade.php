@@ -1,7 +1,8 @@
 @extends('layouts.auth')
+@php $regionalHeading = \Illuminate\Support\Facades\Lang::get('seo.headings', fallback: false)['register'] ?? null; @endphp
 @section('title', __('seo.auth_labels.register'))
 @section('content')
-<h1 class="sh-auth-title">{{ __('ui.auth.register_title') }}</h1>
+<h1 class="sh-auth-title">{{ $regionalHeading ?? __('ui.auth.register_title') }}</h1>
 <p class="sh-auth-sub">{{ \App\Services\ArabicCount::label('ui.auth.register_sub', ['bonus'=>$pricing['free_tier_bonus']]) }}</p>
 
 @if($errors->any())

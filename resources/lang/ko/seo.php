@@ -1,13 +1,15 @@
 <?php
 
+$brand = config('interface.locales.ko.brand');
+
 return [
     'titles' => [
         'studio_title' => ':title | Studio',
         'create_title' => '노래 만들기',
     ],
     'home' => [
-        'meta_title' => 'Shrang | 내 말로 노래 만들기',
-        'meta_description' => '내 말을 커버 이미지와 릴스가 있는 노래로 만들어 보세요. 시를 붙여 넣거나 가사를 써 보세요. Shrang의 도움을 받아도 좋아요.',
+        'meta_title' => "AI로 한국어 노래 만들기 – {$brand}",
+        'meta_description' => '직접 쓴 시나 가사를 노래로 만들어 보세요. 원하는 음악 스타일과 목소리를 고를 수 있어요.',
     ],
     'descriptions' => [
         'create' => '가사를 직접 쓰거나 Shrang에 맡겨 노래를 만들어 보세요.',

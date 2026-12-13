@@ -16,7 +16,11 @@
     @include('components.interface-font')
     @include('components.urdu-font', ['interfaceFontLoaded' => true])
     @include('components.hindi-font', ['interfaceFontLoaded' => true])
-    <title>{{ \App\Services\InterfaceFormat::pageTitle(html_entity_decode($__env->yieldContent('title', e(__('ui.home.brand'))), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'), true) }}</title>
+    @isset($regionalHeading)
+        <title>{{ str_contains($regionalHeading, __('ui.home.brand')) ? $regionalHeading : __('seo.title_formats.title_shrang_2', ['title' => $regionalHeading]) }}</title>
+    @else
+        <title>{{ \App\Services\InterfaceFormat::pageTitle(html_entity_decode($__env->yieldContent('title', e(__('ui.home.brand'))), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'), true) }}</title>
+    @endisset
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     @if($isRtl ?? false)

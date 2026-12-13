@@ -257,7 +257,7 @@ return [
         'langs_tagline' => 'اكتب باللغة التي تفكر بها. شرنغ يغنيها لك.',
         'pricing_song_note' => 'أغنية مدتها 60 ثانية مع غلاف = :credits',
         'footer_tagline' => 'حوّل كلماتك إلى أغنية بلغتك.',
-        'hero_headline' => 'حوّل كلماتك إلى أغانٍ.',
+        'hero_headline' => 'حوّل كلماتك إلى أغنية عربية',
         'create_song_cta' => 'أنشئ أغنية',
         'hero_my_clips' => 'مقاطعي',
         'hero_login_prompt' => 'لديك حساب بالفعل؟',

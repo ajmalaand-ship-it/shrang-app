@@ -1,4 +1,5 @@
 @extends('layouts.public')
+@php $regionalHeading = \Illuminate\Support\Facades\Lang::get('seo.headings', fallback: false)['pricing'] ?? null; @endphp
 @section('title', __('seo.pricing_labels.title'))
 @section('head_extra')
     @include('components.search-data')
@@ -6,7 +7,7 @@
 @section('content')
 <div class="sh-page-wrap sh-page-wrap--narrow">
     <div style="margin-bottom:2rem;">
-        <h1 class="sh-heading">{{ __('pages.pricing.heading') }}</h1>
+        <h1 class="sh-heading">{{ $regionalHeading ?? __('pages.pricing.heading') }}</h1>
     </div>
 
 <p class="sh-text-muted" style="font-size:1.1rem;max-width:640px;margin-bottom:2rem;">{{ __('pages.pricing.sub') }}</p>

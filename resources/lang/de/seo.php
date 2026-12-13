@@ -1,13 +1,15 @@
 <?php
 
+$brand = config('interface.locales.de.brand');
+
 return [
     'titles' => [
         'studio_title' => ':title – Studio',
         'create_title' => 'Song erstellen',
     ],
     'home' => [
-        'meta_title' => 'Shrang – Mach einen Song aus deinen Worten',
-        'meta_description' => 'Mach aus deinen Worten einen Song mit Cover und Reel. Füge ein Gedicht ein, schreib deinen Songtext oder lass dir von Shrang beim Einstieg helfen.',
+        'meta_title' => "KI-Songgenerator für deutsche Songs – {$brand}",
+        'meta_description' => 'Verwandle deine Gedichte und Texte in Songs mit Gesang. Wähle Musikstil und Stimme.',
     ],
     'descriptions' => [
         'create' => 'Schreib deinen Songtext selbst oder lass Shrang schreiben. Mach daraus einen Song.',

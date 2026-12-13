@@ -1,4 +1,5 @@
 @extends('layouts.public')
+@php $regionalHeading = \Illuminate\Support\Facades\Lang::get('seo.headings', fallback: false)['privacy'] ?? null; @endphp
 @section('title', __('seo.privacy_labels.title'))
 @section('content')
 @if(app(\App\Services\LegalSettings::class)->enabled())
@@ -6,7 +7,7 @@
 @else
 <div class="sh-page-wrap sh-page-wrap--narrow">
     <div style="margin-bottom:2rem;">
-        <h1 class="sh-heading">{{ __('pages.privacy_labels.privacy_policy') }}</h1>
+        <h1 class="sh-heading">{{ $regionalHeading ?? __('pages.privacy_labels.privacy_policy') }}</h1>
     </div>
     @if(\App\Services\LanguageService::usesTranslatedInterface())
         <p class="sh-text-muted">{{ __('legal.translation_notice') }}</p>

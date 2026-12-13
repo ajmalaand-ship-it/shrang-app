@@ -1,7 +1,8 @@
 @extends('layouts.auth')
+@php $regionalHeading = \Illuminate\Support\Facades\Lang::get('seo.headings', fallback: false)['login'] ?? null; @endphp
 @section('title', __('seo.auth_labels.login'))
 @section('content')
-<h1 class="sh-auth-title">{{ __('ui.auth.login_title') }}</h1>
+<h1 class="sh-auth-title">{{ $regionalHeading ?? __('ui.auth.login_title') }}</h1>
 <p class="sh-auth-sub">{{ __('ui.auth.login_sub') }}</p>
 
 @if(session('success'))

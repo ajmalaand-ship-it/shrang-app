@@ -1,13 +1,15 @@
 <?php
 
+$brand = config('interface.locales.ar.brand');
+
 return [
     'titles' => [
         'studio_title' => ':title — الاستوديو',
         'create_title' => 'أنشئ أغنية',
     ],
     'home' => [
-        'meta_title' => 'شرنغ (Shrang) — اصنع أغنية من كلماتك',
-        'meta_description' => 'حوّل كلماتك إلى أغنية مع غلاف وريل. الصق قصيدة أو اكتب كلماتك أو اطلب من شرنغ أن يساعدك في البداية.',
+        'meta_title' => "{$brand} (Shrang) – إنشاء أغنية عربية بالذكاء الاصطناعي",
+        'meta_description' => 'حوّل قصيدتك أو كلماتك إلى أغنية عربية واختر الصوت والأسلوب الذي تحبه.',
     ],
     'descriptions' => [
         'create' => 'اكتب كلماتك أو دع شرنغ يكتبها لك. ثم أنشئ أغنية.',

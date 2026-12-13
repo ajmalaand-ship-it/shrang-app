@@ -1,13 +1,15 @@
 <?php
 
+$brand = config('interface.locales.en.brand');
+
 return [
     'titles' => [
     'studio_title' => ':title — Studio',
     'create_title' => 'Create a song',
     ],
     'home' => [
-        'meta_title' => 'Shrang — Make a song from your words',
-        'meta_description' => 'Turn your words into a song with a cover and a reel. Paste a poem, write your lyrics, or let Shrang help you get started.',
+        'meta_title' => "AI Song Maker – Turn Poetry into Music | {$brand}",
+        'meta_description' => 'Turn your poems or lyrics into songs with vocals and music. Choose your language, style and voice.',
     ],
     'descriptions' => [
         'create' => 'Write your own lyrics or let Shrang write them. Then make a song.',

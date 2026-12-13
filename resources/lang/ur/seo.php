@@ -1,13 +1,15 @@
 <?php
 
+$brand = config('interface.locales.ur.brand');
+
 return [
     'titles' => [
         'studio_title' => ':title — اسٹوڈیو',
         'create_title' => 'گانا بنائیں',
     ],
     'home' => [
-        'meta_title' => 'شرنگ (Shrang) — اپنے بولوں سے گانا بنائیں',
-        'meta_description' => 'اپنے بولوں سے کور اور ریل کے ساتھ گانا بنائیں۔ شاعری پیسٹ کریں، بول لکھیں یا شرنگ سے مدد لیں۔',
+        'meta_title' => "{$brand} (Shrang) – اردو گانے بنائیں",
+        'meta_description' => 'اپنی شاعری کو اردو گانے میں بدلیں۔ اپنی پسند کی آواز اور انداز چنیں۔',
     ],
     'descriptions' => [
         'create' => 'اپنے بول لکھیں یا شرنگ سے لکھوائیں۔ پھر گانا بنائیں۔',

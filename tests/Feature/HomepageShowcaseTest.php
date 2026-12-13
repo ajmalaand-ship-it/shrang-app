@@ -61,10 +61,10 @@ final class HomepageShowcaseTest extends TestCase
 
         $this->withSession(['locale' => 'ps'])->get('/')->assertOk()
             ->assertSee('lang="en" dir="ltr"', false)
-            ->assertSeeInOrder(['AI music studio for everyone', 'Turn your words into songs.', 'Hear examples', 'Choose your song language', 'پښتو', 'دری', 'اردو', 'العربية', 'हिन्दी', 'English'])
+            ->assertSeeInOrder(['AI music studio for everyone', 'Turn your words into a song', 'Hear examples', 'Choose your song language', 'پښتو', 'دری', 'اردو', 'العربية', 'हिन्दी', 'English'])
             ->assertDontSee('home-hero__languages', false)
-            ->assertSee('<title>Shrang — Make a song from your words</title>', false)
-            ->assertSee('<meta name="description" content="Turn your words into a song with a cover and a reel. Paste a poem, write your lyrics, or let Shrang help you get started.">', false)
+            ->assertSee('<title>AI Song Maker – Turn Poetry into Music | Shrang</title>', false)
+            ->assertSee('<meta name="description" content="Turn your poems or lyrics into songs with vocals and music. Choose your language, style and voice.">', false)
             ->assertSee('Paste a poem or lyrics, or let Shrang write them. Get a song with its cover and a reel, ready to post.')
             ->assertSee('Create a song')->assertSee('Hear examples')
             ->assertSee('36 free credits · No subscription · Your songs stay private')
@@ -91,7 +91,7 @@ final class HomepageShowcaseTest extends TestCase
             $mock->shouldReceive('resolveInterface')->andReturn('en');
             $mock->shouldReceive('getDirection')->andReturn(\App\Enums\ScriptDirection::Ltr);
         });
-        $this->get('/')->assertOk()->assertSee('Choose your song language')->assertSee('Make a song from your words')->assertSee('Deutsch')->assertSee('German')->assertDontSee('4 languages');
+        $this->get('/')->assertOk()->assertSee('Choose your song language')->assertSee('AI Song Maker – Turn Poetry into Music')->assertSee('Deutsch')->assertSee('German')->assertDontSee('4 languages');
     }
 
     public function test_homepage_replacement_copy_comes_from_translation_keys(): void

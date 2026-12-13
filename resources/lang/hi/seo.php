@@ -1,13 +1,15 @@
 <?php
 
+$brand = config('interface.locales.hi.brand');
+
 return [
     'titles' => [
         'studio_title' => ':title — स्टूडियो',
         'create_title' => 'गाना बनाएँ',
     ],
     'home' => [
-        'meta_title' => 'श्रंग (Shrang) — अपने बोल से गाना बनाएँ',
-        'meta_description' => 'अपने बोल को कवर और रील के साथ गाने में बदलें। कविता पेस्ट करें, अपने बोल लिखें या श्रंग की मदद लें।',
+        'meta_title' => "{$brand} (Shrang) – AI से हिंदी गाना बनाएं",
+        'meta_description' => 'अपनी कविता या बोल को हिंदी गाने में बदलें। अपनी पसंद की आवाज़ और संगीत चुनें।',
     ],
     'descriptions' => [
         'create' => 'अपने बोल लिखें या श्रंग से लिखवाएँ। फिर गाना बनाएँ।',

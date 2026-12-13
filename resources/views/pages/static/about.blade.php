@@ -1,9 +1,10 @@
 @extends('layouts.public')
+@php $regionalHeading = \Illuminate\Support\Facades\Lang::get('seo.headings', fallback: false)['about'] ?? null; @endphp
 @section('title', __('pages.about.about_title'))
 @section('content')
 <div class="sh-page-wrap sh-page-wrap--narrow sh-content-page">
     <header class="sh-section sh-content-page__intro">
-        <h1 class="sh-heading">{{ __('pages.about.about_title') }}</h1>
+        <h1 class="sh-heading">{{ $regionalHeading ?? __('pages.about.about_title') }}</h1>
         <p>{{ __('pages.about.about_lead') }}</p>
         <p class="sh-text-muted">{{ __('pages.about.about_intro') }}</p>
     </header>

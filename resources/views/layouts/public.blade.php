@@ -31,7 +31,13 @@
     @if(! \App\Services\InterfaceLinks::localized(\App\Services\InterfaceLinks::split(request()->route()?->getName())[1]) && ! request()->attributes->get('interface_preview'))
     <link rel="canonical" href="{{ url()->current() }}">
     @endif
-    <title>{{ \App\Services\InterfaceFormat::pageTitle(html_entity_decode($__env->yieldContent('title', e(__('ui.home.brand'))), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'), false) }}</title>
+    @isset($regionalHeading)
+        <title>{{ str_contains($regionalHeading, __('ui.home.brand')) ? $regionalHeading : __('seo.title_formats.title_shrang_2', ['title' => $regionalHeading]) }}</title>
+    @elseif($publicRoute === 'home')
+        <title>@yield('title')</title>
+    @else
+        <title>{{ \App\Services\InterfaceFormat::pageTitle(html_entity_decode($__env->yieldContent('title', e(__('ui.home.brand'))), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'), false) }}</title>
+    @endisset
     <link rel="preconnect" href="https://fonts.googleapis.com">
     @if($publicStyle)
         @include('components.public-styles')

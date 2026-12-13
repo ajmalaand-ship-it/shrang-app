@@ -135,7 +135,7 @@ with sync_playwright() as p:
 
         def homepage_and_login():
             visit('/')
-            expect(page.get_by_role('heading', name='Turn your words into songs.')).to_be_visible()
+            expect(page.get_by_role('heading', name='Turn your words into a song', exact=True)).to_be_visible()
             expect(page.locator('.home-hero__languages')).to_have_count(0)
             actions = page.locator('.home-hero__actions')
             signup = actions.get_by_role('link', name='Create a song', exact=True)

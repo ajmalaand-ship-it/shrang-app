@@ -2,13 +2,17 @@
 
 **Purpose:** The current factual record of Shrang development and operation.
 
-**Last updated:** 2026-12-13 UTC (public search part 2).
+**Last updated:** 2026-12-13 UTC (approved homepage and regional search wording).
+
+### Public search part 2B — approved copy, Gate 9
+
+Protected detached build /home/shrang/worktrees/seob from main 27e4468. The owner approved the 40 wording items. The 13 homepage search titles use the existing interface brand settings, including श्रंग for Hindi and شرنغ for Arabic. Hindi search copy uses हिंदी. The homepage descriptions and H1s are localized. Dari and Iranian Farsi use separate page titles and H1s on 42 pages each including home, with separate approved descriptions on 16 pages each. Written Dari uses چه in the approved questions. Existing article bodies, lists, links, the file-retention article, prices, functions and page designs are unchanged. No gate closure.
 
 ### Public search, part 2 — owner-approved technical work, Gate 9
 
 Protected detached build /home/shrang/worktrees/seo2 from main 2499a9c. The homepage, pricing, Discover and public player load a reduced shared stylesheet with page rules where needed. Regenerate the public styles with node scripts/public-styles.mjs after editing public/css/shrang.css. The language names have small subsets of the existing OFL faces, generated with scripts/public-label-fonts.py. Full faces remain available for content. The full stylesheet is retained for other pages.
 
-Among public, indexable recordings, match exact stored lyrics, language and the active recording's style. Ignore title, duration and voice for this comparison. Blank lyrics are excluded from matching. The oldest currently eligible recording by creation time, then ID, stays indexed. Others retain playback and sharing and receive noindex and no sitemap entry. The rule is evaluated on every request. At review, 16 recordings in seven groups yielded nine exclusions, including one pair with different titles. Only public song lyrics contribute to search descriptions, with a later excerpt to distinguish repeated openings and available language, style, duration and voice. No visible title or sharing metadata changes. Homepage and Dari/Iranian wording proposals await owner approval. No gate closure.
+Among public, indexable recordings, match exact stored lyrics, language and the active recording's style. Ignore title, duration and voice for this comparison. Blank lyrics are excluded from matching. The oldest currently eligible recording by creation time, then ID, stays indexed. Others retain playback and sharing and receive noindex and no sitemap entry. The rule is evaluated on every request. At review, 16 recordings in seven groups yielded nine exclusions, including one pair with different titles. Only public song lyrics contribute to search descriptions, with a later excerpt to distinguish repeated openings and available language, style, duration and voice. No visible title or sharing metadata changes. The owner subsequently approved the wording in part 2B above. No gate closure.
 
 ### Public search, part 1 — owner-approved Gate 9 work with Gate 4 cover privacy
 

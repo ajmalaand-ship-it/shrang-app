@@ -1,9 +1,10 @@
 @extends('layouts.public')
+@php $regionalHeading = \Illuminate\Support\Facades\Lang::get('seo.headings', fallback: false)['support'] ?? null; @endphp
 @section('title', __('seo.support_labels.title'))
 @section('content')
 <div class="sh-page-wrap sh-page-wrap--narrow">
     <div style="margin-bottom:2rem;">
-        <h1 class="sh-heading">{{ __('pages.support_labels.support') }}</h1>
+        <h1 class="sh-heading">{{ $regionalHeading ?? __('pages.support_labels.support') }}</h1>
     </div>
     
 <p class="sh-text-muted" style="font-size:1.1rem;max-width:640px;margin-bottom:2rem;">{{ __('pages.support_labels.need_help_we_are_here_for_you') }}</p>

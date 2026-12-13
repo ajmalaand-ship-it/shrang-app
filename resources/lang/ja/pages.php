@@ -257,7 +257,7 @@ Shrangは13歳未満を対象としていません。13歳から17歳までの�
         'langs_tagline' => '普段使う言葉で書くと、Shrangがその言葉で歌います。',
         'pricing_song_note' => 'カバー画像付きの60秒の曲は1曲:creditsクレジット',
         'footer_tagline' => '自分の言葉で、自分の言語の曲を作れます。',
-        'hero_headline' => 'あなたの言葉を、曲に。',
+        'hero_headline' => 'あなたの言葉を歌にしよう',
         'create_song_cta' => '曲を作る',
         'hero_my_clips' => 'マイクリップ',
         'hero_login_prompt' => 'すでにアカウントをお持ちですか？',

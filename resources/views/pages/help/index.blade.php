@@ -1,7 +1,8 @@
 @extends('pages.help.layout')
+@php $regionalHeading = \Illuminate\Support\Facades\Lang::get('seo.headings', fallback: false)['help'] ?? null; @endphp
 @section('title', __('seo.title_formats.title_shrang_2', ['title' => __('ui.help.title')]))
 @section('help_content')
-<h1 class="sh-heading">{{ __('ui.help.heading') }}</h1>
+<h1 class="sh-heading">{{ $regionalHeading ?? __('ui.help.heading') }}</h1>
 <form action="{{ \App\Services\InterfaceLinks::route('help.index') }}" method="get" role="search" class="help-search">
     <input class="sh-input" type="search" name="q" value="{{ $query }}" maxlength="120" aria-label="{{ __('ui.help.search') }}" placeholder="{{ __('ui.help.search') }}">
     <button class="sh-btn sh-btn--primary" type="submit">{{ __('ui.help.search_button') }}</button>

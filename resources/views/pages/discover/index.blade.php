@@ -1,4 +1,5 @@
 @extends('layouts.public')
+@php $regionalHeading = \Illuminate\Support\Facades\Lang::get('seo.headings', fallback: false)['discover'] ?? null; @endphp
 @section('title', __('seo.discover_text_labels.title'))
 @section('content')
 @php
@@ -9,7 +10,7 @@
     <div class="discover-header discover-header--polished">
         <div class="discover-header__copy">
             <div class="discover-kicker">{{ __('ui.discover.community_label') }}</div>
-            <h1 class="sh-heading discover-title">{{ __('ui.discover.heading') }}</h1>
+            <h1 class="sh-heading discover-title">{{ $regionalHeading ?? __('ui.discover.heading') }}</h1>
             <p class="sh-text-muted discover-subtitle">{{ __('ui.discover.sub') }}</p>
         </div>
 

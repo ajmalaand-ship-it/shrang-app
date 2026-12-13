@@ -1,13 +1,15 @@
 <?php
 
+$brand = config('interface.locales.ja.brand');
+
 return [
     'titles' => [
         'studio_title' => ':title｜Studio',
         'create_title' => '曲を作る',
     ],
     'home' => [
-        'meta_title' => 'Shrang｜あなたの言葉から曲を作る',
-        'meta_description' => 'あなたの言葉がカバー画像やリール付きの曲になります。詩を貼り付けるか、歌詞を書くところから始めましょう。Shrangに手伝ってもらうこともできます。',
+        'meta_title' => "AIで日本語の曲を作る – {$brand}",
+        'meta_description' => '自分の詩や歌詞を歌声と伴奏のある曲に。音楽のスタイルや声も選べます。',
     ],
     'descriptions' => [
         'create' => '自分で歌詞を書くか、Shrangに書いてもらい、曲にできます。',

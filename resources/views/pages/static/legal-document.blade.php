@@ -5,7 +5,7 @@
 @endphp
 <article class="sh-page-wrap sh-page-wrap--narrow sh-content-page" lang="{{ \App\Services\LanguageService::usesTranslatedInterface() ? app()->getLocale() : 'en' }}" dir="{{ \App\Services\LanguageService::interfaceProfile()['legal_direction'] ?? \App\Services\LanguageService::interfaceProfile()['direction'] }}">
     <header class="sh-section sh-content-page__intro">
-        <h1 class="sh-heading">{{ $title }}</h1>
+        <h1 class="sh-heading">{{ $regionalHeading ?? $title }}</h1>
         @if(\App\Services\LanguageService::usesTranslatedInterface())
             <p class="sh-text-muted">{{ __('legal.translation_notice') }}</p>
         @endif

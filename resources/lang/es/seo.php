@@ -1,13 +1,15 @@
 <?php
 
+$brand = config('interface.locales.es.brand');
+
 return [
     'titles' => [
         'studio_title' => ':title — Estudio',
         'create_title' => 'Crear una canción',
     ],
     'home' => [
-        'meta_title' => 'Shrang — Crea una canción con tus palabras',
-        'meta_description' => 'Convierte tus palabras en una canción con portada y reel. Pega un poema, escribe tu letra o deja que Shrang te ayude a empezar.',
+        'meta_title' => "Crear canciones con IA en español – {$brand}",
+        'meta_description' => 'Convierte tus poemas y letras en canciones en español. Elige el estilo y la voz.',
     ],
     'descriptions' => [
         'create' => 'Escribe tu propia letra o deja que Shrang la escriba. Después, crea una canción.',
