@@ -3,6 +3,7 @@
 namespace App\Jobs;
 
 use App\Services\EmailExamples;
+use App\Services\ReminderLanguage;
 use App\Services\Reminders;
 use GuzzleHttp\Exception\ConnectException;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -43,7 +44,9 @@ class SendReminder implements ShouldQueue
                 return;
             }
             [$user,$settings,$id] = $data;
-            $lang = $this->language ?? $user->interface_language ?? $user->preferredLocale();
+            $lang = $this->preview && $this->language !== null
+                ? $this->language
+                : ReminderLanguage::forUser($user);
             if (! config("interface.locales.$lang")) {
                 $lang = 'en';
             }

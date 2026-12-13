@@ -2,7 +2,18 @@
 
 **Purpose:** The current factual record of Shrang development and operation.
 
-**Last updated:** 2026-12-13 UTC (reminder recovery).
+**Last updated:** 2026-12-13 UTC (reminder language and scheduler audit).
+
+### December 13 reminder language and scheduler audit — Gates 1, 2, 4, 7 and 9
+
+Ajmal selected the stored interface language, then the most recent completed song, then country, then English for reminders. A valid English interface takes precedence. The latest completed song belongs to the same user and uses the clip language, including distinct Dari and Iranian Farsi variants. A recorded country supersedes a location guess. Country defaults include Pashto for Afghanistan and Urdu for Pakistan. Names never select a language. The four automated reminders and the file expiry notice use this rule. Admin previews preserve the selected language.
+
+The previous worker and the new resolver agreed on all 200 recipients (198 English, 2 Pashto). All 161 verification recipients had an English interface on file. These are reconstructed results because sends did not store a locale. Older preferences can be defaults. No replay.
+
+The December 10 deployment of 197f7a3 around 22:09 UTC removed analytics:refresh while the cron wrapper still required it. The first repaired cron pass at 20:05 UTC on December 13 released a single zero-credit hold for one account and recovered no songs or accounts. The first hourly run at 21:00 UTC closed 17 expired unpaid checkouts. Two older May 25 PaymentIntent records remained pending. No outstanding holds or scheduler-related credit loss were found. All 994 committed reservations and 9 paid orders matched ledger entries. Legacy opening balances limit historical reconciliation.
+
+Private detached worktree /home/shrang/worktrees/mail-lang13 started at 5c7e1a5 and remained protected through verification. All 1,398 isolated tests passed with 29,187 assertions. All 92 smoke checks passed. Both workers restarted gracefully on new PIDs. Private evidence is under /home/shrang/worktree-evidence/mail-lang13.
+
 
 ### December 13 reminder recovery — Gates 1, 2, 4, 7 and 9
 

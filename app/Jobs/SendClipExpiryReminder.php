@@ -6,6 +6,7 @@ use App\Mail\ShrangTransactionalMail;
 use App\Models\Clip;
 use App\Services\AccountWriteGuard;
 use App\Services\FileRetention;
+use App\Services\ReminderLanguage;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -75,7 +76,7 @@ final class SendClipExpiryReminder implements ShouldQueue, ShouldBeUnique
             DB::table('file_expiry_reminders')->insert(['user_id' => $owner->id, 'sent_on' => $today]);
             Clip::whereKey($clips->modelKeys())->toBase()->update(['file_expiry_reminded_at' => now()]);
 
-            $locale = $owner->preferredLocale();
+            $locale = ReminderLanguage::forUser($owner);
 
             return [
                 'email' => $owner->email, 'locale' => $locale, 'name' => $owner->name, 'titles' => $clips->pluck('display_title')->all(),

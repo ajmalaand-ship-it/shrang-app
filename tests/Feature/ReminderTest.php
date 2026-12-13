@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Notifications\VerifyEmail;
 use App\Services\EmailExamples;
 use App\Services\ReminderAddress;
+use App\Services\ReminderLanguage;
 use App\Services\Reminders;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -488,5 +489,37 @@ class ReminderTest extends TestCase
         $buyer=$this->user(['last_country'=>null]);
         DB::table('payment_orders')->insert(['id'=>Str::uuid(),'user_id'=>$buyer->id,'amount_cents'=>100,'status'=>'pending','created_at'=>now(),'stripe_response'=>json_encode(['checkout_context'=>['country'=>'SA']])]);
         $this->assertSame('Asia/Riyadh',$location->resolve($buyer));
+    }
+
+    public function test_reminder_language_prefers_interface_then_latest_completed_song_then_country(): void
+    {
+        $user = $this->user(['last_country' => null, 'main_song_language' => 'ar']);
+        $user->forceFill(['interface_language' => null, 'reminder_location_guess' => json_encode(['country' => 'PK'])])->save();
+        $this->assertSame('ur', ReminderLanguage::forUser($user));
+        $user->last_country = 'AF';
+        $this->assertSame('ps', ReminderLanguage::forUser($user));
+        $user->last_country = 'US';
+        $this->assertSame('en', ReminderLanguage::forUser($user));
+
+        foreach (['fa_af', 'fa_ir', 'ar'] as $index => $language) {
+            $clip = (string) Str::uuid();
+            DB::table('clips')->insert(['id' => $clip, 'slug' => $clip, 'title' => 'Sample', 'language' => $language, 'user_id' => $user->id]);
+            DB::table('generation_jobs')->insert([
+                'id' => Str::uuid(), 'clip_id' => $clip, 'user_id' => $user->id,
+                'job_class' => \App\Jobs\GenerateSongJob::class, 'status' => $index === 2 ? 'failed' : 'done',
+                'completed_at' => now()->subDays(3 - $index),
+            ]);
+            $this->assertSame($index === 0 ? 'fa' : 'fa-ir', ReminderLanguage::forUser($user));
+        }
+        $user->interface_language = 'unknown';
+        $this->assertSame('fa-ir', ReminderLanguage::forUser($user));
+        $user->interface_language = 'en';
+        $this->assertSame('en', ReminderLanguage::forUser($user));
+        $user->forceFill(['interface_language' => 'ur', 'last_country' => 'GH'])->save();
+        DB::table('reminder_settings')->update(['sending_enabled' => true]);
+        $this->travelTo(now()->setTime(10, 0));
+        $this->artisan('reminders:queue');
+        Mail::assertSent(ReminderMail::class, fn ($mail) => $mail->contentData['lang'] === 'ur'
+            && str_contains($mail->contentData['unsubscribe'], 'lang=ur'));
     }
 }
