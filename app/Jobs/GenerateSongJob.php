@@ -20,6 +20,8 @@ use App\Services\MediaStorageService;
 use App\Services\PromptService;
 use App\Services\GenerationOutcome;
 use App\Services\Pashto\Clean;
+use App\Services\Pashto\DariSungSpelling;
+use App\Services\Pashto\KabuliDari;
 use App\Services\Pashto\Marks;
 use App\Services\Pashto\SingingPipeline;
 use App\Services\Pashto\SongShape;
@@ -146,7 +148,7 @@ class GenerateSongJob implements ShouldQueue
                 if ($language === 'fa_af') {
                     $metadata = $job->request_metadata ?? [];
                     $prepared = $metadata['dari_pronunciation'] ?? [];
-                    if ($useDariPipeline && ($prepared['input_hash'] ?? null) !== hash('sha256', 'kabuli-2:'.$sourceLyrics)) {
+                    if ($useDariPipeline && ($prepared['input_hash'] ?? null) !== hash('sha256', 'kabuli-3:'.$sourceLyrics)) {
                         try {
                             $prepared = app(SingingPipeline::class)->prepare(
                                 $sourceLyrics, $mode['duration_seconds'], '', $providerParams['voice'] ?? null,
@@ -166,9 +168,12 @@ class GenerateSongJob implements ShouldQueue
                             ];
                         } catch (\Throwable $exception) {
                             Log::warning('Dari pronunciation preparation fell back', ['exception' => $exception::class]);
-                            $prepared = ['status' => 'unmarked', 'fallback' => true, 'dictionary_hits' => 0, 'lyrics' => \App\Services\Pashto\KabuliDari::markSilentHeh($lyrics, $lyrics)];
+                            $prepared = [
+                                'status' => 'unmarked', 'fallback' => true, 'dictionary_hits' => 0,
+                                'lyrics' => DariSungSpelling::local(KabuliDari::markSilentHeh($lyrics, $lyrics)),
+                            ];
                         }
-                        $prepared['input_hash'] = hash('sha256', 'kabuli-2:'.$sourceLyrics);
+                        $prepared['input_hash'] = hash('sha256', 'kabuli-3:'.$sourceLyrics);
                     } elseif (! $useDariPipeline) {
                         $prepared = ['status' => 'disabled', 'fallback' => false, 'dictionary_hits' => 0];
                     }
@@ -176,6 +181,8 @@ class GenerateSongJob implements ShouldQueue
                     if ($useDariPipeline) {
                         $providerParams['lyrics'] = $prepared['lyrics'];
                         $providerParams['dari_pronunciation'] = true;
+                    } else {
+                        $providerParams['lyrics'] = DariSungSpelling::local($lyrics);
                     }
                 }
                 if ($language !== 'ps' && in_array($mode['duration_seconds'], [30, 60], true)) {
@@ -293,7 +300,9 @@ class GenerateSongJob implements ShouldQueue
                 }
                 $clipMetadata = $clip->ai_metadata ?? [];
                 if ($selection !== null || isset($retry['lines'])) {
-                    $clipMetadata['shortened_song'] = ['lyrics' => $providerParams['lyrics']];
+                    // Reels must display the selected source lines, never Dari phonetic spellings.
+                    $clipMetadata['shortened_song'] = ['lyrics' => ($this->params['language'] ?? null) === 'fa_af'
+                        ? ($selection['lyrics'] ?? $original) : $providerParams['lyrics']];
                 } else {
                     unset($clipMetadata['shortened_song']);
                 }

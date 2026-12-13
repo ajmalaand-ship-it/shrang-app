@@ -2,7 +2,15 @@
 
 **Purpose:** The current factual record of Shrang development and operation.
 
-**Last updated:** 2026-12-13 UTC (language labels and paid full songs).
+**Last updated:** 2026-12-13 UTC (Kabuli Dari sung spelling).
+
+### December 13 Kabuli Dari singing text — Gate 7
+
+Ajmal requested Kabuli sound spellings for Arabic-origin letters in fa_af singing text. Dictionary readings precede local spelling. The external marking step remains Admin-only. Ordinary Dari songs use local readings for affected words without an extra provider call. Afghan ق remains distinct from غ. The singing copy filters recitation marks and splits unusually dense lines over 12 words at phrase or word boundaries. Displayed lyrics and selected reel lines retain source spelling. Pashto, Urdu and Iranian Farsi are unchanged.
+
+Read-only comparison of 22 usable recent records found 1,940 Dari word occurrences in the same order after accounting for marks, joiners and local spellings. The two biggest gaps in provider text involved long lines. Returned text cannot establish whether audio skipped words. Owner listening remains necessary.
+
+The private detached worktree /home/shrang/worktrees/dari13 started at 8b547db and was protected through verification. All 1,392 isolated tests, 92 smoke checks and 960 additional wrapping checks passed. The owner poem was checked with fake marking and music transport only. No song was generated for it.
 
 ### December 13 language labels and three-minute access — Gates 5 and 2
 

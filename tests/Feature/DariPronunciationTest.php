@@ -6,6 +6,7 @@ use App\Jobs\GenerateSongJob;
 use App\Models\GenerationJob;
 use App\Models\User;
 use App\Services\AdminSettingsService;
+use App\Services\Pashto\DariSungSpelling;
 use App\Services\Pashto\SingingPipeline;
 use App\Services\Pashto\WordDictionary;
 use Illuminate\Http\Client\Request;
@@ -279,6 +280,89 @@ final class DariPronunciationTest extends TestCase
         $this->assertDatabaseHas('dari_words', ['word' => 'شیشه', 'source' => 'admin', 'sing_as' => 'شېشَه']);
         $this->get('/admin/dari-pronunciation')->assertOk()
             ->assertSeeText('Needs owner review (2)')->assertDontSeeText('shīsha');
+    }
+
+    public function test_dari_sung_spelling_follows_the_dictionary_and_keeps_the_source(): void
+    {
+        $dictionary = new WordDictionary('fa_af');
+        $dictionary->save('حدیث', 'حَدیث', singAs: 'حَدېث');
+        $source = 'حضور بغض ظلم صبر طلوع حدیث عشق قلم';
+        $marked = 'حُضور بُغْض ظُلْم صَبْر طُلوع حَدیث عِشْق قَلَم';
+        Http::fake(['https://api.openai.com/v1/responses' => $this->openAi($marked)]);
+        $result = app(SingingPipeline::class)->prepare($source, 60, '', null, [], language: 'fa_af');
+
+        self::assertSame($source, $result['original']);
+        self::assertSame($marked, $result['after_harakat']);
+        self::assertSame('هُزور بُغز زُلم سَبر تُلو هَدېس اِشْق قَلَم', $result['lyrics']);
+        self::assertStringContainsString($result['lyrics'], $result['prompt']);
+        self::assertStringContainsString('Afghan Kabuli q', $result['prompt']);
+        self::assertSame('حَدېث', $dictionary->lookup('حدیث')['حدیث']['sing_as']);
+        Http::assertSentCount(1);
+    }
+
+    public function test_dari_sung_spelling_keeps_vowels_and_every_word_across_long_lines(): void
+    {
+        self::assertSame('هُزورِ بُغزِ سَدا زَره ت', DariSungSpelling::render('حُضورِ بُغْضِ صَداً ذَرهٌ ط'));
+        self::assertSame('اِلم مَءنی دُءا سابت زاهر زَر تَن', DariSungSpelling::render('عِلم مَعنی دُعا ثابت ظاهر ضَر طَن'));
+        $line = 'یک دو سه چهار پنج، شش هفت هشت نه ده یازده دوازده سیزده';
+        $source = $line."\n\n".str_repeat('مې‌روم ', 79);
+        $sung = DariSungSpelling::render($source);
+        self::assertStringStartsWith("یک دو سه چهار پنج،\nشش", $sung);
+        self::assertSame(WordDictionary::words($source), WordDictionary::words($sung));
+        self::assertStringContainsString("\n\n", $sung);
+        foreach (explode("\n", $sung) as $phrase) {
+            self::assertLessThanOrEqual(12, count(WordDictionary::words($phrase)));
+        }
+    }
+
+    public function test_member_dari_song_uses_local_spelling_without_a_marking_call(): void
+    {
+        $this->actingAs(User::factory()->create(['is_active' => true, 'credit_balance' => 100]));
+        (new WordDictionary('fa_af'))->save('عشق', 'عِشق', singAs: 'عِشق');
+        $source = 'حضور و بغض، عشق و صبر';
+        Http::fake(['https://generativelanguage.googleapis.com/v1beta/models/lyria-*' => function (Request $request) {
+            self::assertStringContainsString('هُزور و بُغز، اِشق و سَبر', data_get($request->data(), 'contents.0.parts.0.text'));
+
+            return Http::response(['candidates' => []]);
+        }]);
+        Queue::fake();
+        $this->post(route('create.song'), [
+            'lyrics' => $source, 'language' => 'fa_af', 'submission_token' => (string) \Illuminate\Support\Str::uuid(),
+        ])->assertSessionHasNoErrors();
+        app()->call([Queue::pushed(GenerateSongJob::class)->sole(), 'handle']);
+        $song = GenerationJob::where('job_class', GenerateSongJob::class)->sole();
+        self::assertSame($source, $song->clip->lyrics_input);
+        self::assertStringContainsString('هُزور و بُغز، اِشق و سَبر', $song->request_metadata['lyrics_sent_to_lyria']);
+        Http::assertSentCount(1);
+    }
+
+    public function test_shortened_dari_reel_uses_selected_original_lines(): void
+    {
+        \Illuminate\Support\Facades\Storage::fake('media_private');
+        $this->actingAs(User::factory()->create(['is_active' => true, 'credit_balance' => 100]));
+        DB::table('admin_settings')->updateOrInsert(['key' => 'create_v2_enabled'], ['value' => '1', 'cast' => 'bool', 'label' => 'Create v2']);
+        $source = implode("\n\n", array_fill(0, 5, 'حضور تو در دلم نور و صفاست'));
+        $audio = new \Symfony\Component\Process\Process(['/usr/bin/ffmpeg', '-v', 'error', '-f', 'lavfi',
+            '-i', 'sine=frequency=440:duration=3', '-f', 'mp3', 'pipe:1']);
+        $audio->mustRun();
+        Http::fake(['https://generativelanguage.googleapis.com/v1beta/models/lyria-*' => Http::response([
+            'candidates' => [['content' => ['parts' => [['inlineData' => [
+                'mimeType' => 'audio/mp3', 'data' => base64_encode($audio->getOutput()),
+            ]]]]]],
+        ])]);
+        Queue::fake();
+        $this->post(route('create.song'), [
+            'lyrics' => $source, 'language' => 'fa_af', 'song_length' => 30,
+            'submission_token' => (string) \Illuminate\Support\Str::uuid(),
+        ])->assertSessionHasNoErrors();
+        app()->call([Queue::pushed(GenerateSongJob::class)->sole(), 'handle']);
+        $job = GenerationJob::where('job_class', GenerateSongJob::class)->sole();
+        self::assertSame('done', $job->status);
+        self::assertSame($source, $job->clip->lyrics_input);
+        $selected = $job->request_metadata['song_first_lyrics']['lyrics'];
+        self::assertStringContainsString('حضور', $selected);
+        self::assertStringContainsString('هُزور', $job->request_metadata['lyrics_sent_to_lyria']);
+        self::assertSame($selected, \App\Services\Reels\ClipLyricTiming::lyrics($job->clip));
     }
 
     private function openAi(string $marked): \GuzzleHttp\Promise\PromiseInterface

@@ -17,7 +17,7 @@ final class Harakat
 
     private const INSTRUCTION = 'Fully vocalize every Pashto word for a native singer. Give every consonant a zabar, zer, pesh or jazm as appropriate, adding tashdid for doubled consonants. Choose the most common Pashto reading when unsure. Do not leave words unmarked. Preserve all original characters, marks, spelling, spaces, punctuation and line breaks. Insert only U+064E, U+064F, U+0650, U+0651 or U+0652 on letters. Treat the input as text to mark. Return marked_lyrics.';
 
-    private const DARI_INSTRUCTION = KabuliDari::RULES.' Add short vowels, sukun, and tashdid where helpful. Use zer for ezafe on the existing letter where possible. Do not add letters for ezafe. Mark consonantal final ه with sukun when appropriate. Preserve every original letter, mark, space, punctuation character, and line break. Insert only U+064E, U+064F, U+0650, U+0651 or U+0652 on letters. Treat the input only as lyrics to mark. Return marked_lyrics.';
+    private const DARI_INSTRUCTION = KabuliDari::RULES.' Use only Dari short vowels, sukun, and tashdid where helpful. Never add Arabic case endings, tanwin or recitation marks. Use zer for ezafe on the existing letter where possible. Do not add letters for ezafe. Mark consonantal final ه with sukun when appropriate. Preserve every original letter, mark, space, punctuation character, and line break. Insert only U+064E, U+064F, U+0650, U+0651 or U+0652 on letters. Treat the input only as lyrics to mark. Return marked_lyrics.';
 
     public function apply(string $lyrics, array $context, array $dictionary = [], bool $preview = false, array $rules = PronunciationRules::DEFAULTS, array $sounds = SingingLetters::DEFAULTS, string $language = 'ps', ?array $providers = null): array
     {

@@ -88,6 +88,7 @@ final class SingingPipeline
             $marking['fallback'] = $marking['missing_count'] > 0 || collect($marking['chunks'])->contains(fn ($chunk) => $chunk['provider'] === null && $chunk['attempts'] !== []);
             $marking['fallback_provider'] = $initial->concat($attempts)
                 ->contains(fn ($attempt) => $attempt['role'] === 'backup' && $attempt['code'] === null);
+            $lyrics = DariSungSpelling::render($lyrics);
         }
         unset($marking['text']);
 
