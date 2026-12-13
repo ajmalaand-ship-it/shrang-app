@@ -137,8 +137,6 @@ final class WelcomeLanguagePolishTest extends TestCase
 
     public function test_admin_word_limits_are_saved_and_passed_to_create(): void
     {
-        // The layout fixture exercises the complete set of available lengths.
-        \App\Models\AdminSetting::create(['key' => AdminSettingsService::FREE_FULL_SONGS, 'value' => '1', 'cast' => 'bool', 'label' => 'Full songs']);
         $admin = User::factory()->create(['is_active' => true, 'credit_balance' => 100, 'role' => 'admin']);
         $this->actingAs($admin);
         $settings = app(AdminSettingsService::class);
@@ -173,8 +171,6 @@ final class WelcomeLanguagePolishTest extends TestCase
 
     public function test_welcome_email_uses_words_first_copy_and_create_lists_every_language_with_its_own_direction(): void
     {
-        // The layout fixture exercises the complete set of available lengths.
-        \App\Models\AdminSetting::create(['key' => AdminSettingsService::FREE_FULL_SONGS, 'value' => '1', 'cast' => 'bool', 'label' => 'Full songs']);
         $languages = app(LanguageService::class)->generationLanguages();
         $this->assertCount(13, $languages);
         $this->assertArrayNotHasKey('fa', $languages);

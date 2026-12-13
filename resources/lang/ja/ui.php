@@ -432,7 +432,6 @@ return [
         'experimental_length_hint_30' => '短く、はっきりした曲です。',
         'pashto_length_hint_30' => '短く、はっきりした曲です。SNSに向いています。',
         'uses_balance' => '使用：:creditsクレジット・使用後：:balanceクレジット',
-        'pashto_notice' => 'パシュトー語の歌唱にはまだ制限があり、発音を改善しています。',
         'pashto_option_pashto_only' => 'この長さの設定はパシュトー語の曲でのみ使えます。',
         'option_unavailable' => 'この設定は現在使えません。',
         'more_options' => 'その他のオプション',

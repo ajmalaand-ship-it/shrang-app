@@ -5,7 +5,7 @@ return [
     'topics' => [
         'getting-started' => ['title' => 'Primeiros passos', 'summary' => 'Crie sua conta e sua primeira música.'],
         'creating-songs' => ['title' => 'Criação de músicas', 'summary' => 'Letras, estilos musicais, vozes e duração.'],
-        'languages-and-pronunciation' => ['title' => 'Idiomas e pronúncia', 'summary' => 'Idiomas disponíveis e experimentais, e dicas para que a letra fique mais clara.'],
+        'languages-and-pronunciation' => ['title' => 'Idiomas e pronúncia', 'summary' => 'Idiomas disponíveis e dicas para que a letra fique mais clara.'],
         'credits-and-payments' => ['title' => 'Créditos e pagamentos', 'summary' => 'Preços, compra de créditos e reembolsos.'],
         'files-covers-and-reels' => ['title' => 'Arquivos, capas e reels', 'summary' => 'Downloads, capas, reels e por quanto tempo os arquivos ficam disponíveis.'],
         'account-and-privacy' => ['title' => 'Conta e privacidade', 'summary' => 'Entrada, músicas privadas, compartilhamento e exclusão da conta.'],
@@ -55,13 +55,10 @@ TEXT],
 Música de fundo é música sem canto. Ela pode acompanhar narrações, podcasts, vídeos e conteúdo para redes sociais. Escolha **Criar música de fundo** na primeira etapa de Criar. Descreva o clima e crie a faixa. O custo é de {{bed_music}} créditos.
 TEXT],
         'song-languages' => ['title' => 'Em quais idiomas posso criar músicas?', 'body' => <<<'TEXT'
-O Shrang canta em vários idiomas, como pachto, dari, persa, urdu, árabe, hindi, inglês, espanhol, francês, alemão, português, japonês e coreano. Escolha o idioma na primeira etapa de Criar. Alguns aparecem como experimentais. Veja o próximo artigo.
-TEXT],
-        'experimental-languages' => ['title' => 'O que significa “Experimental”?', 'body' => <<<'TEXT'
-{{experimental_music_ai}} Em outros idiomas, como pachto, dari, urdu e árabe, o Shrang usa suas próprias ferramentas de pronúncia. Os resultados costumam ser muito bons, mas podem variar mais.
+O Shrang canta em vários idiomas, como pachto, dari, persa, urdu, árabe, hindi, inglês, espanhol, francês, alemão, português, japonês e coreano. Escolha o idioma na primeira etapa de Criar.
 TEXT],
         'pronunciation-tips' => ['title' => 'Por que algumas palavras saem com a pronúncia errada?', 'body' => <<<'TEXT'
-A voz que canta é criada por IA. Às vezes ela lê uma palavra de forma incorreta, principalmente em idiomas experimentais. Algumas dicas:
+A voz que canta é criada por IA. Às vezes ela lê uma palavra de forma incorreta. Algumas dicas:
 
 - Escolha uma duração menor.
 - Use a ortografia habitual.

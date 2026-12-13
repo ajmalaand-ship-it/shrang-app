@@ -63,18 +63,18 @@
                 $supportLevels = app(\App\Services\AdminSettingsService::class)->songLanguageSupport();
             @endphp
             @if ($errors->has('support_levels') || $errors->has('support_levels.*'))
-                <p class="sh-notice sh-notice--danger" role="alert">Choose Supported or Experimental for every song language.</p>
+                <p class="sh-notice sh-notice--danger" role="alert">Choose a length recommendation for each language.</p>
             @endif
             @foreach ($names as $code => $language)
                 <div class="sh-field">
                     <label class="sh-label" for="song-language-support-{{ $code }}">{{ $language['english'] }}</label>
-                    <span>Experimental</span>
+                    <span>30 seconds</span>
                     <input type="hidden" name="support_levels[{{ $code }}]" value="experimental">
                     <input type="checkbox" role="switch" id="song-language-support-{{ $code }}"
-                           aria-label="{{ $language['english'] }} is supported"
+                           aria-label="{{ $language['english'] }} — recommend 60 seconds"
                            name="support_levels[{{ $code }}]" value="supported"
                            @checked(old('support_levels.'.$code, $supportLevels[$code]) === 'supported')>
-                    <span>Supported</span>
+                    <span>60 seconds</span>
                 </div>
             @endforeach
             <button class="sh-btn sh-btn--primary" type="submit">Save language support</button>

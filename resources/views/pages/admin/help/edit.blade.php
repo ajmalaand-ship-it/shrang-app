@@ -26,7 +26,7 @@
             <label class="sh-label">Locale <input class="sh-input" name="locale" value="{{ old('locale', $article->locale) }}" maxlength="16" required></label>
             <label class="sh-label">Order <input class="sh-input" type="number" name="sort_order" value="{{ old('sort_order', $article->sort_order) }}" min="0" max="100000" required></label>
             <label class="sh-label">Body (Markdown)
-                <textarea id="help-markdown" class="sh-input" name="body" rows="14" maxlength="25000" required>{{ old('body', $article->body) }}</textarea>
+                <textarea id="help-markdown" class="sh-input" name="body" rows="14" maxlength="25000" required>{{ old('body', app(\App\Services\HelpContent::class)->currentLanguageCopy((string) $article->body)) }}</textarea>
             </label>
             <div>
                 <button class="sh-btn sh-btn--ghost" id="help-preview-button" type="button" data-url="{{ route('admin.help.articles.preview') }}">Preview Markdown</button>

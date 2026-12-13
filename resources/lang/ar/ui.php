@@ -432,7 +432,6 @@ return [
         'experimental_length_hint_30' => 'قصير وواضح.',
         'pashto_length_hint_30' => 'قصير وواضح. مناسب لوسائل التواصل.',
         'uses_balance' => 'التكلفة :credits · رصيدك بعدها: :balance',
-        'pashto_notice' => 'الغناء بالبشتوية ما زال محدودًا، ونعمل على تحسين النطق.',
         'pashto_option_pashto_only' => 'خيارات مدة الأغنية البشتوية مخصصة للبشتوية فقط.',
         'option_unavailable' => 'خيار الأغنية هذا غير متاح حاليًا.',
         'more_options' => 'خيارات إضافية',

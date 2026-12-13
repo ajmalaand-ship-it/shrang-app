@@ -198,7 +198,7 @@ with sync_playwright() as p:
                 expect(page.locator(f'[data-length-tag="{seconds}"]')).to_have_text(tag)
                 expect(page.locator(f'.create-v2__option-card:has([value="{seconds}"])')).to_contain_text(f'{cost} credits')
                 expect(page.locator('#create-v2-uses-balance')).to_have_text(f'Uses {cost} credits · Balance after: {200-cost} credits')
-                expect(page.locator('#create-v2-pashto-notice')).to_be_visible() if code == 'ps' else expect(page.locator('#create-v2-pashto-notice')).to_be_hidden()
+                expect(page.locator('#create-v2-pashto-notice')).to_have_count(0)
         # Real native form payload to an intercepted endpoint, with no paid provider calls.
         reset(); review(180)
         go(3); page.locator('[data-sound-chip="Piano"]').click(); page.locator('[data-sound-chip="Upbeat"]').click(); go(6)

@@ -432,7 +432,6 @@ return [
         'experimental_length_hint_30' => 'مختصر اور صاف۔',
         'pashto_length_hint_30' => 'مختصر اور صاف۔ سوشل میڈیا کے لیے اچھا ہے۔',
         'uses_balance' => ':credits کریڈٹس لگیں گے · :balance کریڈٹس باقی رہیں گے',
-        'pashto_notice' => 'پشتو گانے ابھی محدود ہیں۔ ہم تلفظ بہتر کر رہے ہیں۔',
         'pashto_option_pashto_only' => 'یہ دورانیے صرف پشتو گانوں کے لیے ہیں۔',
         'option_unavailable' => 'گانے کا یہ آپشن ابھی دستیاب نہیں۔',
         'more_options' => 'مزید آپشنز',

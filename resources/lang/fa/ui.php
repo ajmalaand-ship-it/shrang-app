@@ -434,7 +434,6 @@ return [
         'experimental_length_hint_30' => 'کوتاه و واضح.',
         'pashto_length_hint_30' => 'کوتاه و واضح. مناسب شبکه‌های اجتماعی.',
         'uses_balance' => 'هزینه :credits کریدیت · باقی‌مانده :balance کریدیت',
-        'pashto_notice' => 'خواندن به پشتو هنوز محدودیت دارد. روی بهتر شدن تلفظ کار می‌کنیم.',
         'pashto_option_pashto_only' => 'مدت‌های مخصوص آهنگ پشتو فقط برای پشتو قابل استفاده‌اند.',
         'option_unavailable' => 'این گزینه فعلا در دسترس نیست.',
         'more_options' => 'گزینه‌های بیشتر',

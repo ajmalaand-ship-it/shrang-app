@@ -9,6 +9,16 @@ use RuntimeException;
 
 trait BuildsIsolatedMediaSchema
 {
+    protected function withPaidOrder(\App\Models\User $user): \App\Models\User
+    {
+        \App\Models\PaymentOrder::create([
+            'user_id' => $user->id, 'status' => 'paid', 'paid_at' => now(),
+            'amount_cents' => 299,
+        ]);
+
+        return $user;
+    }
+
     protected function useIsolatedMediaDisks(): void
     {
         $base = sys_get_temp_dir().'/shrang-gate4-tests/'.getmypid().'/'.spl_object_id($this);

@@ -432,7 +432,6 @@ return [
         'experimental_length_hint_30' => 'Curto e fácil de entender.',
         'pashto_length_hint_30' => 'Curto e fácil de entender. Bom para redes sociais.',
         'uses_balance' => 'Usa :credits créditos · Saldo depois: :balance créditos',
-        'pashto_notice' => 'O canto em pachto ainda tem limitações. Estamos melhorando a pronúncia.',
         'pashto_option_pashto_only' => 'As opções de duração para pachto só funcionam nesse idioma.',
         'option_unavailable' => 'Essa opção de música não está disponível no momento.',
         'more_options' => 'Mais opções',

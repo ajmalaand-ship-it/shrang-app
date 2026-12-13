@@ -303,7 +303,6 @@ return [
         'experimental_length_hint_30' => 'Short and clear.',
         'pashto_length_hint_30' => 'Short and clear. Great for social media.',
         'uses_balance' => 'Uses :credits credits · Balance after: :balance credits',
-        'pashto_notice' => 'Pashto singing is still limited. We are actively improving pronunciation.',
         'pashto_option_pashto_only' => 'Pashto song length options can only be used for Pashto.',
         'option_unavailable' => 'That song option is not currently available.',
         'more_options' => 'More options',

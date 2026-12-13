@@ -38,7 +38,6 @@ class GenerationProgressTest extends TestCase
         parent::setUp();
         $this->assertIsolatedTestDatabase();
         $this->rebuildIsolatedMediaSchema();
-        app(\App\Services\AdminSettingsService::class)->set(\App\Services\AdminSettingsService::FREE_FULL_SONGS, 1);
         $this->useIsolatedMediaDisks();
         $this->addBillingSchema();
         Schema::table('ai_usage_logs', fn (Blueprint $t) => $t->string('error_code')->nullable());
@@ -56,6 +55,7 @@ class GenerationProgressTest extends TestCase
     public function test_submit_redirect_and_failed_retry_use_normal_billing_once(string $action): void
     {
         [$user,$url,$input,$class] = $this->fixture($action);
+        if ($action === 'song') $this->withPaidOrder($user);
         $input += ['description' => 'Synthetic description', 'song_length' => 180];
         $this->actingAs($user)->post($url, $input)->assertSessionHasNoErrors()->assertRedirect();
         $old = GenerationJob::firstOrFail();
@@ -199,6 +199,7 @@ class GenerationProgressTest extends TestCase
     public function test_edit_prefill_is_private_and_full(): void
     {
         [$user,$url,$input] = $this->fixture('song');
+        $this->withPaidOrder($user);
         $input += ['style' => 'folk', 'song_length' => 180, 'voice' => 'female', 'creative_direction' => 'Synthetic direction'];
         $this->actingAs($user)->post($url, $input);
         $job = GenerationJob::firstOrFail();

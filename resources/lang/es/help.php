@@ -5,7 +5,7 @@ return [
     'topics' => [
         'getting-started' => ['title' => 'Primeros pasos', 'summary' => 'Crea tu cuenta y tu primera canción.'],
         'creating-songs' => ['title' => 'Creación de canciones', 'summary' => 'Letra, estilos musicales, voces y duración.'],
-        'languages-and-pronunciation' => ['title' => 'Idiomas y pronunciación', 'summary' => 'Idiomas disponibles y experimentales, y consejos para que se entienda mejor la letra.'],
+        'languages-and-pronunciation' => ['title' => 'Idiomas y pronunciación', 'summary' => 'Idiomas disponibles y consejos para que se entienda mejor la letra.'],
         'credits-and-payments' => ['title' => 'Créditos y pagos', 'summary' => 'Cuánto cuesta cada opción, cómo comprar créditos y cuándo se hacen reembolsos.'],
         'files-covers-and-reels' => ['title' => 'Archivos, portadas y reels', 'summary' => 'Descargas, portadas, reels y cuánto tiempo se guardan tus archivos.'],
         'account-and-privacy' => ['title' => 'Cuenta y privacidad', 'summary' => 'Inicio de sesión, canciones privadas, cómo compartir y cómo eliminar tu cuenta.'],
@@ -55,13 +55,10 @@ TEXT],
 La música de fondo es música sin voz para narraciones, pódcasts, videos y redes sociales. En el primer paso de Crear, elige la opción de música de fondo. Describe el ambiente y crea tu música. Cuesta {{bed_music}} créditos.
 TEXT],
         'song-languages' => ['title' => '¿En qué idiomas puedo crear canciones?', 'body' => <<<'TEXT'
-Shrang puede cantar en pastún, darí, persa, urdu, árabe, hindi, inglés, español, francés, alemán, portugués, japonés y coreano. Elige el idioma en el primer paso de Crear. Algunos idiomas aparecen como experimentales. Lee el siguiente artículo para saber qué significa.
-TEXT],
-        'experimental-languages' => ['title' => '¿Qué significa «Experimental»?', 'body' => <<<'TEXT'
-{{experimental_music_ai}} En otros idiomas, como pastún, darí, urdu y árabe, Shrang usa sus propias herramientas para ayudar con la pronunciación. Los resultados suelen ser muy buenos, aunque pueden variar más.
+Shrang puede cantar en pastún, darí, persa, urdu, árabe, hindi, inglés, español, francés, alemán, portugués, japonés y coreano. Elige el idioma en el primer paso de Crear.
 TEXT],
         'pronunciation-tips' => ['title' => '¿Por qué se pronuncian mal algunas palabras?', 'body' => <<<'TEXT'
-La voz que canta se crea con IA. A veces lee mal una palabra, sobre todo en idiomas experimentales. Prueba lo siguiente:
+La voz que canta se crea con IA. A veces lee mal una palabra. Prueba lo siguiente:
 
 - Elige una duración menor.
 - Usa la ortografía habitual.

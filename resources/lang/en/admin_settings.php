@@ -31,7 +31,6 @@ return [
         'signup_bonus_ip_limit' => 'Extra accounts can still sign up without a bonus.',
         'signup_bonus_alert_floor' => 'After 7 days the alert threshold is at least 3 times the previous week’s daily average.',
         'price' => 'Credits charged for each new creation. Set to 0 to make it free.',
-        'full' => 'Let free users make 3-minute songs without buying a pack.',
         'create' => 'Show the language-first Create page. Admins always see this version.',
         'gift' => 'Show gift options outside Afghanistan too. Country restrictions still apply.',
         'legal' => 'Publish the updated legal pages. First activation also starts the permission campaign.',

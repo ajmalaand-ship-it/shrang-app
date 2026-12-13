@@ -4,7 +4,7 @@ return [
     'topics' => [
         ['getting-started', 'Getting started', 'Create your account and your first song.'],
         ['creating-songs', 'Creating songs', 'Lyrics, Write for me, styles, voices and lengths.'],
-        ['languages-and-pronunciation', 'Languages and pronunciation', 'Supported and Experimental languages, tips for clearer singing.'],
+        ['languages-and-pronunciation', 'Languages and pronunciation', 'Available languages and tips for clearer singing.'],
         ['credits-and-payments', 'Credits and payments', 'What things cost, buying credits, refunds.'],
         ['files-covers-and-reels', 'Files, covers and reels', 'Downloads, cover art, reels and how long files are kept.'],
         ['account-and-privacy', 'Account and privacy', 'Sign-in, private songs, sharing, deleting your account.'],
@@ -54,13 +54,10 @@ BODY],
 Bed Music is music without singing — for narration, podcasts, videos and social media. Choose "Make background music instead" on the first step of Create, describe the mood, and create. It costs {{bed_music}} credits.
 BODY],
         [3, 'song-languages', 'Which languages can I sing in?', false, <<<'BODY'
-Shrang can sing in many languages, including Pashto, Dari, Farsi, Urdu, Arabic, Hindi, English, Spanish, French, German, Portuguese, Japanese and Korean. You choose the language on the first step of Create. Some languages are marked Experimental — see the next article.
-BODY],
-        [3, 'experimental-languages', 'What does "Experimental" mean?', true, <<<'BODY'
-{{experimental_music_ai}} In other languages — for example Pashto, Dari, Urdu and Arabic — Shrang adds its own pronunciation help, and results are often very good, but they can vary more.
+Shrang can sing in many languages, including Pashto, Dari, Farsi, Urdu, Arabic, Hindi, English, Spanish, French, German, Portuguese, Japanese and Korean. You choose the language on the first step of Create.
 BODY],
         [3, 'pronunciation-tips', 'Why does the singer pronounce some words wrong?', true, <<<'BODY'
-The singer is an AI. It sometimes misreads a word, especially in Experimental languages. What helps:
+The singer is an AI. It sometimes misreads a word. What helps:
 
 - Choose a shorter length.
 - Use standard spelling.
@@ -170,9 +167,8 @@ BODY],
         'create-your-first-song' => ['write-for-me', 'song-lengths', 'credit-costs'],
         'writing-lyrics' => ['song-lengths', 'pronunciation-tips'],
         'write-for-me' => ['writing-lyrics', 'style-and-voice'],
-        'song-languages' => ['experimental-languages', 'pronunciation-tips'],
-        'experimental-languages' => ['pronunciation-tips', 'song-lengths'],
-        'pronunciation-tips' => ['experimental-languages', 'writing-lyrics'],
+        'song-languages' => ['pronunciation-tips'],
+        'pronunciation-tips' => ['writing-lyrics'],
         'credit-costs' => ['buying-credits', 'song-failed-credits'],
         'song-failed-credits' => ['error-message', 'finished-song-refunds'],
         'downloading-your-song' => ['file-retention', 'making-a-reel'],

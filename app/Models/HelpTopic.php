@@ -21,6 +21,10 @@ final class HelpTopic extends Model
 
     public function getShortTextAttribute(string $value): string
     {
+        if ($value === 'Supported and Experimental languages, tips for clearer singing.') {
+            $value = 'Available languages and tips for clearer singing.';
+        }
+
         $key = (\App\Services\LanguageService::usesTranslatedInterface() ? 'help.topics.' : 'pages.help_topics.').$this->slug.'.summary';
 
         return \Illuminate\Support\Facades\Lang::has($key) ? __($key) : $value;

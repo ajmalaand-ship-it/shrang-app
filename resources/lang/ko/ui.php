@@ -432,7 +432,6 @@ return [
         'experimental_length_hint_30' => '짧고 또렷해요.',
         'pashto_length_hint_30' => '짧고 또렷해서 SNS에 잘 어울려요.',
         'uses_balance' => '사용: :credits크레딧 · 사용 후 잔액: :balance크레딧',
-        'pashto_notice' => '파슈토어 노래는 아직 제한이 있어요. 발음을 계속 개선하고 있어요.',
         'pashto_option_pashto_only' => '이 길이 옵션은 파슈토어 노래에만 쓸 수 있어요.',
         'option_unavailable' => '이 노래 옵션은 지금 쓸 수 없어요.',
         'more_options' => '더 많은 옵션',

@@ -28,7 +28,6 @@
         $rows['signup'][$key] = [$key === 'signup_bonus_ip_limit' ? 'Bonus grants per IP' : 'Owner alert minimum',
             $help[$key], $service->get($key, $default), 'number', 'grants/24 h'];
     }
-    $rows['signup'][AdminSettingsService::FREE_FULL_SONGS] = [__('checkout.free_full'), $help['full'], $service->get(AdminSettingsService::FREE_FULL_SONGS, false), 'switch'];
     $rows['songs'][AdminSettingsService::INDEX_NOW] = [__('admin_settings.indexnow'), __('admin_settings.indexnow_help'), $service->get(AdminSettingsService::INDEX_NOW, true), 'switch'];
     $rows['songs'][AdminSettingsService::CREATE_V2_KEY] = ['Create Song v2', $help['create'], $createV2Enabled, 'switch'];
     $rows['gifts'][CreditGift::EVERYONE] = [__('admin_payments.gift_everyone'), $help['gift'], $service->get(CreditGift::EVERYONE, false), 'switch'];

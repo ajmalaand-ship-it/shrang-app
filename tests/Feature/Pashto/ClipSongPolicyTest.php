@@ -34,7 +34,6 @@ class ClipSongPolicyTest extends TestCase
     {
         parent::setUp();
         $this->rebuildIsolatedMediaSchema();
-        app(\App\Services\AdminSettingsService::class)->set(\App\Services\AdminSettingsService::FREE_FULL_SONGS, 1);
         $this->useIsolatedMediaDisks();
         Schema::table('generation_jobs', function (Blueprint $t) {
             $t->string('ai_provider')->nullable();
@@ -146,7 +145,7 @@ class ClipSongPolicyTest extends TestCase
         self::assertSame($count, Bus::dispatched(GenerateSongJob::class)->count());
         self::assertSame(9, (int) $poor->fresh()->credit_balance);
         self::assertSame(0, DB::table('credit_reservations')->where('user_id', $poor->id)->count());
-        $v1 = User::factory()->create(['credit_balance' => 200, 'is_active' => true, 'role' => 'user']);
+        $v1 = $this->withPaidOrder(User::factory()->create(['credit_balance' => 200, 'is_active' => true, 'role' => 'user']));
         foreach (['ps', 'en'] as $language) {
             $this->actingAs($v1)->post(route('create.song'), ['submission_token' => (string) Str::uuid(), 'language' => $language, 'lyrics' => 'Synthetic v1'])->assertSessionHasNoErrors();
             $queued = Bus::dispatched(GenerateSongJob::class)->last();
@@ -206,7 +205,7 @@ class ClipSongPolicyTest extends TestCase
             self::assertTrue(GenerationJob::whereKey($expected)->exists());
         }
         app(AdminSettingsService::class)->set(AdminSettingsService::CREATE_V2_KEY, true);
-        $normal = User::factory()->create(['credit_balance' => 200, 'is_active' => true, 'role' => 'user']);
+        $normal = $this->withPaidOrder(User::factory()->create(['credit_balance' => 200, 'is_active' => true, 'role' => 'user']));
         $this->actingAs($normal)->post(route('create.song'), ['submission_token' => (string) Str::uuid(), 'language' => 'ko', 'lyrics' => 'Synthetic enabled user', 'song_length' => 180])->assertSessionHasNoErrors();
         $queued = Bus::dispatched(GenerateSongJob::class)->last();
         self::assertSame('dev_pro_180', (new \ReflectionProperty($queued, 'params'))->getValue($queued)['generation_mode']);

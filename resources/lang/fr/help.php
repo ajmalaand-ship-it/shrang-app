@@ -5,7 +5,7 @@ return [
     'topics' => [
         'getting-started' => ['title' => 'Premiers pas', 'summary' => 'Créez votre compte et votre première chanson.'],
         'creating-songs' => ['title' => 'Créer des chansons', 'summary' => 'Paroles, écriture assistée, styles musicaux, voix et durées.'],
-        'languages-and-pronunciation' => ['title' => 'Langues et prononciation', 'summary' => 'Langues prises en charge ou expérimentales et conseils pour un chant plus clair.'],
+        'languages-and-pronunciation' => ['title' => 'Langues et prononciation', 'summary' => 'Langues prises en charge et conseils pour un chant plus clair.'],
         'credits-and-payments' => ['title' => 'Crédits et paiements', 'summary' => 'Tarifs, achats de crédits et remboursements.'],
         'files-covers-and-reels' => ['title' => 'Fichiers, pochettes et reels', 'summary' => 'Téléchargements, pochettes, reels et durée de conservation des fichiers.'],
         'account-and-privacy' => ['title' => 'Compte et confidentialité', 'summary' => 'Connexion, chansons privées, partage et suppression de compte.'],
@@ -55,13 +55,10 @@ TEXT],
 La musique de fond est une musique sans chant. Elle peut accompagner une narration, un podcast, une vidéo ou une publication sur les réseaux sociaux. À la première étape de Créer, choisissez **Créer plutôt de la musique de fond**, décrivez l’ambiance et lancez la création. Ce choix coûte {{bed_music}} crédits.
 TEXT],
         'song-languages' => ['title' => 'Dans quelles langues puis-je créer une chanson ?', 'body' => <<<'TEXT'
-Shrang chante dans de nombreuses langues, dont le pachto, le dari, le persan, l’ourdou, l’arabe, l’hindi, l’anglais, l’espagnol, le français, l’allemand, le portugais, le japonais et le coréen. Choisissez une langue à la première étape de Créer. Certaines sont indiquées comme expérimentales. Consultez l’article suivant pour en savoir plus.
-TEXT],
-        'experimental-languages' => ['title' => 'Que signifie « Expérimental » ?', 'body' => <<<'TEXT'
-{{experimental_music_ai}} Pour les autres langues, comme le pachto, le dari, l’ourdou et l’arabe, Shrang utilise ses propres outils de prononciation. Les résultats sont souvent très bons, mais peuvent varier davantage.
+Shrang chante dans de nombreuses langues, dont le pachto, le dari, le persan, l’ourdou, l’arabe, l’hindi, l’anglais, l’espagnol, le français, l’allemand, le portugais, le japonais et le coréen. Choisissez une langue à la première étape de Créer.
 TEXT],
         'pronunciation-tips' => ['title' => 'Pourquoi certains mots sont-ils mal prononcés ?', 'body' => <<<'TEXT'
-La voix est créée par une IA. Elle lit parfois un mot de travers, surtout dans les langues expérimentales. Voici quelques conseils :
+La voix est créée par une IA. Elle lit parfois un mot de travers. Voici quelques conseils :
 
 - Choisissez une durée plus courte.
 - Utilisez l’orthographe habituelle.

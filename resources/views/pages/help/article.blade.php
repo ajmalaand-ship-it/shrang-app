@@ -16,8 +16,7 @@
         @endif
         <div class="help-body">{!! $body !!}</div>
         @if(in_array($article->slug, ['free-credits', 'song-lengths'], true))
-            @php($plan = app(\App\Services\AdminSettingsService::class))
-            @if(auth()->check() ? ! $plan->canMakeFullSong(auth()->user()) : ! $plan->get(\App\Services\AdminSettingsService::FREE_FULL_SONGS, false))
+            @if(! auth()->user()?->hasPaidAccess())
                 <p>{{ __('checkout.unlock_full') }}</p>
             @endif
         @endif

@@ -23,9 +23,21 @@ final class HelpArticle extends Model
         return $this->belongsTo(HelpTopic::class, 'help_topic_id');
     }
 
+    public const RETIRED_LANGUAGE_ARTICLE = 'experimental-languages';
+
+    public function scopeCurrent(Builder $query): Builder
+    {
+        return $query->where('slug', '!=', self::RETIRED_LANGUAGE_ARTICLE);
+    }
+
+    public function scopePublished(Builder $query): Builder
+    {
+        return $query->current()->where('published', true);
+    }
+
     public function scopePublicIn(Builder $query, string $locale): Builder
     {
-        return $query->where('published', true)->where('locale', $locale);
+        return $query->published()->where('locale', $locale);
     }
 
     public function publicUrl(): string

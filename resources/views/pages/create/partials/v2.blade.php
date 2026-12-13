@@ -222,7 +222,7 @@
                     </div>
                     <small>{{ __('ui.create_v2.lyrics_length_continue') }}</small>
                 </div>
-                <div id="create-v2-pashto" data-length-support="{{ $lengthSupport }}" data-old-length="{{ $oldLength }}"><div class="create-v2__pashto-notice" id="create-v2-pashto-notice" @if($lengthLanguage !== 'ps') hidden @endif>{{ __('ui.create_v2.pashto_notice') }}</div>
+                <div id="create-v2-pashto" data-length-support="{{ $lengthSupport }}" data-old-length="{{ $oldLength }}">
                     <div class="create-v2__option-grid">
                         @foreach([30 => [__('ui.create_lengths.short'), __('ui.create_lengths.short_hint')], 60 => [__('ui.create_lengths.recommended'), __('ui.create_lengths.recommended_hint')], 180 => [__('ui.create_lengths.full_song'), __('ui.create_lengths.full_song_hint')]] as $seconds => [$tag, $hint])
                             @php

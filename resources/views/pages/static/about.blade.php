@@ -31,7 +31,7 @@
             <div class="sh-card__body">
                 <h2 class="sh-heading--sm">{{ __('pages.about.about_belief') }}</h2>
                 <ul class="sh-text-muted">
-                    @foreach(['rights', 'privacy', 'ai', 'prices'] as $belief)
+                    @foreach(['rights', 'privacy', 'prices'] as $belief)
                         <li>{{ __('pages.about.about_'.$belief) }}</li>
                     @endforeach
                 </ul>

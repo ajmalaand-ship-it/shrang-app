@@ -432,7 +432,6 @@ return [
         'experimental_length_hint_30' => 'Kurz und klar.',
         'pashto_length_hint_30' => 'Kurz und klar. Gut für soziale Medien.',
         'uses_balance' => 'Kostet :credits Credits · Danach übrig: :balance Credits',
-        'pashto_notice' => 'Gesang auf Paschtu ist noch eingeschränkt. Wir verbessern die Aussprache laufend.',
         'pashto_option_pashto_only' => 'Diese Längen gibt es nur für Paschtu-Songs.',
         'option_unavailable' => 'Diese Option gibt es gerade nicht.',
         'more_options' => 'Weitere Optionen',

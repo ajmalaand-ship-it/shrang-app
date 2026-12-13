@@ -779,7 +779,6 @@ return [
         'experimental_length_hint_30' => 'لنډه او روښانه.',
         'pashto_length_hint_30' => 'لنډه او روښانه. د ټولنیزو رسنیو لپاره ښه ده.',
         'uses_balance' => ':credits کریډیټ کارېږي · :balance کریډیټ پاتې کېږي',
-        'pashto_notice' => 'په پښتو سندرو کې لا ځینې محدودیتونه شته. موږ یې تلفظ ښه کوو.',
         'pashto_option_pashto_only' => 'دا وختونه یوازې د پښتو سندرو لپاره دي.',
         'option_unavailable' => 'دا انتخاب اوس شته نه دی.',
         'more_options' => 'نور انتخابونه',

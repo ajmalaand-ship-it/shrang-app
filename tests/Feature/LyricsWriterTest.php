@@ -29,7 +29,6 @@ final class LyricsWriterTest extends TestCase
         parent::setUp();
         $this->assertIsolatedTestDatabase();
         $this->rebuildIsolatedMediaSchema();
-        app(\App\Services\AdminSettingsService::class)->set(\App\Services\AdminSettingsService::FREE_FULL_SONGS, 1);
         (require base_path('database/migrations/2026_05_24_134033_create_ai_usage_logs_table.php'))->up();
         (require base_path('database/migrations/2026_11_29_210000_add_lyrics_usage_capability_and_model.php'))->up();
         (require base_path('database/migrations/2026_11_30_020000_add_lyrics_attempt_metadata.php'))->up();
@@ -299,7 +298,7 @@ final class LyricsWriterTest extends TestCase
     #[DataProvider('languages')]
     public function test_all_languages_and_lengths_build_native_prompts_and_validate(string $language, string $text, string $name): void
     {
-        $this->actingAs($this->user());
+        $this->actingAs($this->withPaidOrder($this->user()));
         foreach ([30,60,180] as $length) {
             $output = $length === 180 ? $this->fullSong($text) : $this->fitLines($text, $length === 30 ? 4 : 8);
             $this->fake->results[] = ['status'=>'success','text'=>$output];
@@ -512,7 +511,7 @@ final class LyricsWriterTest extends TestCase
     {
         $song = $this->fullSong(self::TEXT);
         $this->fake->results = [['status'=>'success','text'=>self::TEXT], ['status'=>'success','text'=>$song]];
-        $this->actingAs($this->user())->postJson(route('create.lyrics'), $this->input(['song_length'=>180]))->assertOk()->assertJsonPath('lyrics', $song);
+        $this->actingAs($this->withPaidOrder($this->user()))->postJson(route('create.lyrics'), $this->input(['song_length'=>180]))->assertOk()->assertJsonPath('lyrics', $song);
         self::assertCount(2, $this->fake->calls);
         self::assertSame(3, substr_count($song, '[Chorus]'));
         self::assertNull(app(LyricsOutputValidator::class)->clean(str_replace('[Bridge]', '[Verse 1]', $song), 'en', 180));
@@ -524,7 +523,7 @@ final class LyricsWriterTest extends TestCase
         config(['ai.gemini.api_key'=>'synthetic-key-only','ai.gemini.base_url'=>'https://gemini.test']);
         app()->instance(LyricsProviderInterface::class, new GeminiLyricsProvider);
         Http::fake(['https://gemini.test/*'=>Http::response(['candidates'=>[['finishReason'=>'MAX_TOKENS','content'=>['parts'=>[['text'=>$this->fullSong(self::TEXT)]]]]]])]);
-        $this->actingAs($this->user())->postJson(route('create.lyrics'), $this->input(['song_length'=>180]))->assertStatus(503)->assertJsonMissingPath('lyrics');
+        $this->actingAs($this->withPaidOrder($this->user()))->postJson(route('create.lyrics'), $this->input(['song_length'=>180]))->assertStatus(503)->assertJsonMissingPath('lyrics');
         self::assertSame(2, AiUsageLog::count());
         Http::assertSent(fn ($request)=>str_contains($request->url(), 'gemini.test') && $request['generationConfig']['maxOutputTokens'] === 32768);
     }
@@ -537,7 +536,7 @@ final class LyricsWriterTest extends TestCase
         Http::fake(['https://gemini.test/*'=>Http::sequence()
             ->push(['candidates'=>[['finishReason'=>'MAX_TOKENS','content'=>['parts'=>[['text'=>mb_substr($song, 0, 100)]]]]]])
             ->push(['candidates'=>[['finishReason'=>'STOP','content'=>['parts'=>[['text'=>$song]]]]]])]);
-        $this->actingAs($this->user())->postJson(route('create.lyrics'), $this->input(['language'=>'ps','song_length'=>180]))->assertOk()->assertJsonPath('lyrics', $song);
+        $this->actingAs($this->withPaidOrder($this->user()))->postJson(route('create.lyrics'), $this->input(['language'=>'ps','song_length'=>180]))->assertOk()->assertJsonPath('lyrics', $song);
         self::assertSame(2, AiUsageLog::count());
         self::assertSame(['MAX_TOKENS','STOP'], AiUsageLog::orderBy('attempt_number')->pluck('finish_reason')->all());
         self::assertSame([1,2], AiUsageLog::orderBy('attempt_number')->pluck('attempt_number')->all());
@@ -579,7 +578,7 @@ final class LyricsWriterTest extends TestCase
     {
         $text = $length === 180 ? $this->fullSong(self::TEXT) : $this->fitLines(self::TEXT, $length === 30 ? 4 : 8);
         $this->fake->results = [['status'=>'success','text'=>$text], ['status'=>'success','text'=>$text]];
-        $this->actingAs($this->user())->postJson(route('create.lyrics'), $this->input(['song_length'=>$length]))->assertOk();
+        $this->actingAs($this->withPaidOrder($this->user()))->postJson(route('create.lyrics'), $this->input(['song_length'=>$length]))->assertOk();
         self::assertEqualsWithDelta($budget - [30=>10,60=>13,180=>16][$length] - 1, $this->fake->calls[0]['timeout'], 0.2);
         self::assertSame($budget + AdminSettingsService::LYRICS_TIMEOUT_MARGIN, (int) ini_get('max_execution_time'));
         $this->setting('lyrics_timeout_'.$length, 77, 'int');
@@ -592,7 +591,7 @@ final class LyricsWriterTest extends TestCase
     public function test_timeout_retries_and_records_attempt_with_missing_finish_and_tokens(): void
     {
         $this->fake->results = [['status'=>'timeout','error_code'=>'timeout'], ['status'=>'success','text'=>$this->fullSong(self::TEXT)]];
-        $this->actingAs($this->user())->postJson(route('create.lyrics'), $this->input(['song_length'=>180]))->assertOk();
+        $this->actingAs($this->withPaidOrder($this->user()))->postJson(route('create.lyrics'), $this->input(['song_length'=>180]))->assertOk();
         self::assertCount(2, $this->fake->calls);
         $row = AiUsageLog::where('attempt_number', 1)->sole();
         self::assertSame(1, $row->attempt_number);
@@ -653,7 +652,7 @@ final class LyricsWriterTest extends TestCase
 
     public function test_long_request_lock_outlives_the_old_35_second_expiry(): void
     {
-        $user = $this->user(); $song = $this->fullSong(self::TEXT);
+        $user = $this->withPaidOrder($this->user()); $song = $this->fullSong(self::TEXT);
         $provider = \Mockery::mock(LyricsProviderInterface::class);
         $provider->shouldReceive('write')->once()->andReturnUsing(function () use ($user, $song) {
             \Illuminate\Support\Carbon::setTestNow(now()->addSeconds(40));

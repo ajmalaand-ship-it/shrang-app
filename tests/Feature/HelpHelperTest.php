@@ -98,7 +98,7 @@ final class HelpHelperTest extends TestCase
         $this->actingAs($member)->ask()->assertOk();
         $this->assertArrayNotHasKey('account', $bodies[0]);
         $this->assertArrayNotHasKey('account', $bodies[1]);
-        $this->assertSame(26, count($bodies[0]['articles']));
+        $this->assertSame(25, count($bodies[0]['articles']));
         $this->assertStringNotContainsString('{{song_30}}', json_encode($bodies[0]));
         $this->assertSame(['credit_balance' => 41, 'plan' => 'free', 'last_jobs' => [[
             'title' => 'Own title', 'type' => 'song', 'length_seconds' => 60,

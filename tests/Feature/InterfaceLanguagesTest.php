@@ -468,7 +468,8 @@ final class InterfaceLanguagesTest extends TestCase
             sort($pages);
             $this->assertSame($englishPages, $pages, "Sitemap pages for {$locale} must match English.");
         }
-        $this->assertCount(43, $englishPages);
+        $this->assertCount(42, $englishPages);
+        $this->assertNotContains('/help/languages-and-pronunciation/experimental-languages', $englishPages);
         foreach (['/pricing', '/about', '/support', '/terms', '/privacy', '/help', '/help/getting-started',
             '/help/getting-started/what-is-shrang', '/login', '/register'] as $page) {
             $this->assertContains($page, $englishPages);

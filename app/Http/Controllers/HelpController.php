@@ -49,12 +49,16 @@ final class HelpController extends Controller
 
     public function article(Request $request, HelpTopic $topic, string $article)
     {
+        if ($article === HelpArticle::RETIRED_LANGUAGE_ARTICLE) {
+            return redirect(\App\Services\InterfaceLinks::route('help.index'), 301);
+        }
+
         $article = $this->content->article($topic, $article);
         $visitor = $this->visitor($request);
         $vote = DB::table('help_article_votes')->where('help_article_id', $article->id)
             ->where('visitor_hash', $visitor)->value('helpful');
         $ids = $article->related_article_ids;
-        $relatedById = HelpArticle::where('published', true)->whereKey($ids)->with('topic')->get()->keyBy('id');
+        $relatedById = HelpArticle::published()->whereKey($ids)->with('topic')->get()->keyBy('id');
         $related = collect($ids)->map(fn ($id) => $relatedById->get($id))->filter();
         $body = $this->content->html($this->content->body($article));
         $helperEnabled = app(\App\Services\HelpHelperSettings::class)->options()['enabled'];

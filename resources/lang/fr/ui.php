@@ -432,7 +432,6 @@ return [
         'experimental_length_hint_30' => 'Court et clair.',
         'pashto_length_hint_30' => 'Court et clair. Idéal pour les réseaux sociaux.',
         'uses_balance' => 'Coût : :credits crédits · Solde après la création : :balance crédits',
-        'pashto_notice' => 'Le chant en pachto reste limité. Nous travaillons à améliorer la prononciation.',
         'pashto_option_pashto_only' => 'Les options de durée en pachto s’appliquent uniquement aux chansons en pachto.',
         'option_unavailable' => 'Cette option n’est pas disponible pour le moment.',
         'more_options' => 'Plus d’options',

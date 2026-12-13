@@ -391,7 +391,6 @@ function initCreateV2(root) {
         const writerLongest = root.querySelector('[data-writer-length="180"]');
         if (writerLongest) writerLongest.disabled = !allowThreeMinutes;
         root.querySelector('#create-v2-pashto').dataset.lengthSupport = languageSupport[language];
-        root.querySelector('#create-v2-pashto-notice').hidden = !ps;
         root.querySelectorAll('[data-length-tag], [data-length-description]').forEach(label => {
             label.textContent = label.dataset.lengthDescription === '180' && !allowThreeMinutes
                 ? labels.review.unavailable

@@ -101,15 +101,23 @@ class PricingTest extends TestCase
         $old->forceFill(['created_at' => now()->subDay(), 'signup_bonus_status' => 'granted'])->save();
         $old->creditTransactions()->create(['type' => 'credit', 'reason' => 'signup_bonus', 'amount' => 20]);
         $old->creditTransactions()->create(['type' => 'debit', 'reason' => 'song', 'amount' => 8]);
-        $this->assertTrue($settings->canMakeFullSong($old));
-        $this->actingAs($old)->get('/create')->assertOk()->assertDontSeeText('For paid users');
+        $this->assertFalse($settings->canMakeFullSong($old));
+        $this->actingAs($old)->get('/create')->assertOk()->assertSeeText('For paid users');
+        $this->post(route('create.song'), [
+            'submission_token' => (string) Str::uuid(), 'language' => 'en',
+            'lyrics' => 'Synthetic words', 'song_length' => 180,
+        ])->assertSessionHasErrors(['song_length' => __('checkout.unlock_full')]);
+        $this->assertDatabaseCount('generation_jobs', 0);
+        $this->assertDatabaseCount('credit_reservations', 0);
         $old->creditTransactions()->create(['type' => 'debit', 'reason' => 'song', 'amount' => 12]);
         $this->assertFalse($settings->canMakeFullSong($old));
         $admin = User::factory()->create(['role' => 'admin', 'is_active' => true]);
         $this->actingAs($admin)->post(route('admin.settings.update'), [
-            'key' => AdminSettingsService::FREE_FULL_SONGS, 'value' => 1,
-        ])->assertSessionHasNoErrors();
-        $this->assertTrue($settings->canMakeFullSong($member));
+            'key' => 'free_three_minute_songs', 'value' => 1,
+        ])->assertSessionHasErrors('key');
+        \App\Models\AdminSetting::create(['key' => 'free_three_minute_songs', 'value' => '1', 'cast' => 'bool', 'label' => 'Old override']);
+        $this->assertFalse($settings->canMakeFullSong($member));
+        $this->assertTrue($settings->canMakeFullSong($admin));
     }
 
     public function test_full_song_from_studio_preserves_the_original_choices_before_and_after_purchase(): void
@@ -514,8 +522,7 @@ class PricingTest extends TestCase
 
     public function test_each_new_action_reserves_approved_price_and_ignores_generic_song_setting(): void
     {
-        \App\Models\AdminSetting::create(['key' => AdminSettingsService::FREE_FULL_SONGS, 'value' => '1', 'cast' => 'bool', 'label' => 'Full songs']);
-        $u = $this->owner();
+        $u = $this->withPaidOrder($this->owner());
         $this->actingAs($u);
         DB::table('admin_settings')->updateOrInsert(['key' => 'credit_cost_song'], ['value' => '999', 'cast' => 'int', 'label' => 'Legacy song']);
         Cache::flush();
@@ -538,8 +545,7 @@ class PricingTest extends TestCase
 
     public function test_regeneration_uses_recorded_length_then_measured_boundaries_and_same_provider_mode(): void
     {
-        \App\Models\AdminSetting::create(['key' => AdminSettingsService::FREE_FULL_SONGS, 'value' => '1', 'cast' => 'bool', 'label' => 'Full songs']);
-        $u = $this->owner();
+        $u = $this->withPaidOrder($this->owner());
         $this->actingAs($u);
         foreach ([[20, 180, 180, 10], [40, null, 30, 6], [41, null, 60, 8], [120, null, 60, 8], [121, null, 180, 10]] as [$measured,$recorded,$length,$cost]) {
             $clip = $this->ready($u, $measured, $recorded);
@@ -679,8 +685,7 @@ class PricingTest extends TestCase
 
     public function test_legacy_create_no_generic_price_and_current_quote_endpoint_and_stale_price_validation(): void
     {
-        \App\Models\AdminSetting::create(['key' => AdminSettingsService::FREE_FULL_SONGS, 'value' => '1', 'cast' => 'bool', 'label' => 'Full songs']);
-        $u = $this->owner();
+        $u = $this->withPaidOrder($this->owner());
         $this->actingAs($u);
         app(AdminSettingsService::class)->set('create_v2_enabled', false);
         DB::table('admin_settings')->updateOrInsert(['key' => 'credit_cost_song'], ['value' => '999', 'cast' => 'int', 'label' => 'Legacy song']);

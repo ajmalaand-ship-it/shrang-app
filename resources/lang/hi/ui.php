@@ -432,7 +432,6 @@ return [
         'experimental_length_hint_30' => 'छोटा और साफ़।',
         'pashto_length_hint_30' => 'छोटा और साफ़। सोशल मीडिया के लिए अच्छा है।',
         'uses_balance' => ':credits क्रेडिट लगेंगे · बाद में :balance क्रेडिट बचेंगे',
-        'pashto_notice' => 'पश्तो में गाने के विकल्प अभी सीमित हैं। हम उच्चारण सुधार रहे हैं।',
         'pashto_option_pashto_only' => 'पश्तो की लंबाई के विकल्प सिर्फ़ पश्तो गानों के लिए हैं।',
         'option_unavailable' => 'गाने का यह विकल्प अभी उपलब्ध नहीं है।',
         'more_options' => 'और विकल्प',

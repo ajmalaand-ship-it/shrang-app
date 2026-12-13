@@ -432,7 +432,6 @@ return [
         'experimental_length_hint_30' => 'Breve y claro.',
         'pashto_length_hint_30' => 'Breve y claro. Ideal para redes sociales.',
         'uses_balance' => 'Usa :credits créditos · Saldo final: :balance créditos',
-        'pashto_notice' => 'El canto en pastún todavía tiene limitaciones. Estamos mejorando la pronunciación.',
         'pashto_option_pashto_only' => 'Las opciones de duración para pastún solo se pueden usar en ese idioma.',
         'option_unavailable' => 'Esa opción no está disponible en este momento.',
         'more_options' => 'Más opciones',

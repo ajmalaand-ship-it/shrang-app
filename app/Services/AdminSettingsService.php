@@ -91,7 +91,6 @@ class AdminSettingsService
         $this->flush(self::SONG_LANGUAGE_SUPPORT);
     }
 
-    public const FREE_FULL_SONGS = 'free_three_minute_songs';
     public const FREE_PLAN_START = 'free_credit_plan_start';
 
     public function previousSignupBonus(User $user): ?int
@@ -106,21 +105,6 @@ class AdminSettingsService
 
     public function canMakeFullSong(User $user): bool
     {
-        if ($this->get(self::FREE_FULL_SONGS, false)) {
-            return true;
-        }
-
-        if ($this->previousSignupBonus($user) !== null && $user->credit_balance > 0) {
-            // Accounts before the signup ledger may have no grant record.
-            $grant = $user->creditTransactions()->where('reason', 'signup_bonus')->value('amount');
-            if ($grant === null && $user->signup_bonus_status === 'legacy') {
-                return true;
-            }
-            if ($grant > $user->creditTransactions()->where('type', 'debit')->sum('amount')) {
-                return true;
-            }
-        }
-
         return $user->hasPaidAccess();
     }
 

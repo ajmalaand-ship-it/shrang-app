@@ -43,7 +43,6 @@ Shrang turns your words into music. You can paste your own poem or lyrics, or as
 3. AI results vary
 Every song is created by AI, and the result is different each time. Please understand before you create:
 - Pronunciation, accent, melody, rhythm, voice and timing may not match what you expect.
-- Results can be less accurate in languages marked Experimental on the Create page.
 - AI may occasionally change, skip or repeat words.
 - AI-written lyrics and covers are suggestions. Review them before you share them.
 - We work constantly to improve quality, but we cannot promise a particular result.
@@ -196,7 +195,6 @@ TEXT,
     'about_belief' => 'What we believe',
     'about_rights' => 'Your words are yours. You keep the rights to the lyrics you write.',
     'about_privacy' => 'Your songs are private unless Shrang features them with your permission.',
-    'about_ai' => 'We are honest about AI. Results vary, and we tell you where a language is still experimental.',
     'about_prices' => 'Fair prices. Pay only for what you make — no subscription.',
     'about_who' => 'Who uses Shrang',
     'about_who_body' => 'Poets, singers and songwriters. Creators making videos and reels. Teachers, storytellers and podcasters. Families turning a special message into a song. Anyone with words worth singing.',

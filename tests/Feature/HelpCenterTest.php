@@ -75,12 +75,17 @@ final class HelpCenterTest extends TestCase
         }
         $this->get('/about')->assertOk()->assertSeeText('Shrang turns your words into songs')
             ->assertSeeText('Make a song in the language you write in')->assertSeeText('Create a song');
-        $article = HelpArticle::where('slug', 'experimental-languages')->first();
-        if ($article === null) {
-            $article = HelpArticle::where('body', 'like', '%experimental_music_ai%')->firstOrFail();
-        }
-        $this->get($article->publicUrl())->assertOk()->assertSeeText('The music AI behind Shrang officially supports singing in a few languages.')
-            ->assertDontSeeText("Google's music AI");
+        $article = HelpArticle::where('slug', 'song-languages')->firstOrFail();
+        $old = $article->replicate();
+        $old->slug = 'experimental-languages';
+        $old->title = 'What does "Experimental" mean?';
+        $old->save();
+        $this->get($old->publicUrl())->assertStatus(301)->assertRedirect(route('help.index'));
+        $this->get(route('help.index'))->assertOk()->assertDontSee('experimental-languages');
+        $this->get($article->publicUrl())->assertOk()->assertDontSee('experimental-languages');
+        $this->assertFalse(app(\App\Services\HelpContent::class)->published()->whereKey($old->id)->exists());
+        $article->update(['body' => 'Choose your language. Some languages are marked Experimental — see the next article.']);
+        $this->get($article->publicUrl())->assertOk()->assertSeeText('Choose your language.')->assertDontSeeText('Experimental');
         $article->update(['body' => "Shrang uses Google's music AI. Google officially supports singing in a few languages. Existing article text."]);
         $this->get($article->publicUrl())->assertOk()
             ->assertSeeText('The music AI behind Shrang officially supports singing in a few languages. Existing article text.')
@@ -141,7 +146,7 @@ final class HelpCenterTest extends TestCase
     public function test_help_home_topics_search_and_redirect(): void
     {
         $this->assertDatabaseCount('help_topics', 7);
-        $this->assertSame(26, HelpArticle::where('published', true)->count());
+        $this->assertSame(25, HelpArticle::where('published', true)->count());
         $this->get('/faq')->assertStatus(301)->assertRedirect('/help');
         $this->get('/help')->assertOk()->assertSee('How can we help?')->assertSee('Browse by topic')
             ->assertSee('Pronunciation tips')->assertSee('Popular questions')->assertSee('See all error messages')

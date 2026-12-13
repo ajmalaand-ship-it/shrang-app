@@ -16,7 +16,7 @@ final class HelpArticleController extends Controller
     {
         $topic = $request->validate(['topic' => ['nullable', 'integer', 'exists:help_topics,id']])['topic'] ?? null;
         $topics = HelpTopic::orderBy('sort_order')->get();
-        $articles = HelpArticle::with('topic')->when($topic, fn ($q) => $q->where('help_topic_id', $topic))
+        $articles = HelpArticle::current()->with('topic')->when($topic, fn ($q) => $q->where('help_topic_id', $topic))
             ->orderBy('help_topic_id')->orderBy('sort_order')->orderBy('id')->paginate(30)->withQueryString();
 
         return view('pages.admin.help.index', compact('articles', 'topics', 'topic'));
@@ -29,6 +29,10 @@ final class HelpArticleController extends Controller
 
     public function edit(HelpArticle $article)
     {
+        if ($article->slug === HelpArticle::RETIRED_LANGUAGE_ARTICLE) {
+            return redirect()->route('admin.help.articles.index');
+        }
+
         return $this->form($article);
     }
 
@@ -52,7 +56,7 @@ final class HelpArticleController extends Controller
     private function form(HelpArticle $article)
     {
         $topics = HelpTopic::orderBy('sort_order')->get();
-        $related = HelpArticle::when($article->exists, fn ($q) => $q->whereKeyNot($article->id))
+        $related = HelpArticle::current()->when($article->exists, fn ($q) => $q->whereKeyNot($article->id))
             ->orderBy('title')->get(['id', 'title', 'locale']);
         $keys = array_keys(GenerationErrorCatalog::MESSAGES);
 
@@ -66,7 +70,7 @@ final class HelpArticleController extends Controller
         $data = $request->validate([
             'help_topic_id' => ['required', 'integer', 'exists:help_topics,id'],
             'title' => ['required', 'string', 'max:200'],
-            'slug' => ['required', 'string', 'max:120', 'regex:/\A[a-z0-9]+(?:-[a-z0-9]+)*\z/',
+            'slug' => ['required', 'string', 'max:120', Rule::notIn([HelpArticle::RETIRED_LANGUAGE_ARTICLE]), 'regex:/\A[a-z0-9]+(?:-[a-z0-9]+)*\z/',
                 Rule::unique('help_articles', 'slug')->where('locale', is_string($request->input('locale')) ? $request->input('locale') : '')->ignore($article->id)],
             'locale' => ['required', 'string', 'max:16', 'regex:/\A[a-z]{2,3}(?:-[a-z0-9]{2,8})?\z/'],
             'body' => ['required', 'string', 'max:25000'],

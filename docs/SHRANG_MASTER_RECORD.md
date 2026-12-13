@@ -2,7 +2,15 @@
 
 **Purpose:** The current factual record of Shrang development and operation.
 
-**Last updated:** 2026-12-13 UTC (song length labels).
+**Last updated:** 2026-12-13 UTC (language labels and paid full songs).
+
+### December 13 language labels and three-minute access — Gates 5 and 2
+
+Ajmal retired the public experimental language classification in every interface. Pronunciation features and length guidance logic remain unchanged. The former article redirects permanently to localized Help and is excluded from public listings, related articles, helper sources and sitemaps.
+
+New three-minute requests require a completed purchase under the existing paid access rule or an Admin account. Neither a previous signup grant nor the former global free setting unlocks them. Free users can still spend credits on 30 and 60 seconds. Prices, balances, signup grants and queued work are unchanged. Two read-only counts found 2,100 accounts losing access, including 2 inactive accounts. This supersedes the earlier December 13 access and language guidance below.
+
+The protected detached worktree /home/shrang/worktrees/access13 started at 8201990. All 1,388 isolated tests and 92 smoke checks passed. Browser checks covered both lyric paths, both screen sizes, Pashto and English, and new free, older free and paid accounts. Additional isolated checks verified the redirects in all 13 interfaces and completion of a queued three-minute song after access changed.
 
 ### December 13 song length labels — Gate 5
 

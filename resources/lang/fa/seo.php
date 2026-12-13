@@ -37,7 +37,6 @@ return [
         'song-lengths' => 'آهنگم چقدر طول می‌کشد؟',
         'background-music' => 'موسیقی بدون آواز',
         'song-languages' => 'به کدام زبان آهنگ ساخته می‌توانم؟',
-        'experimental-languages' => 'زبان آزمایشی یعنی چه؟',
         'pronunciation-tips' => 'چرا بعضی کلمات درست خوانده نمی‌شود؟',
         'credit-costs' => 'چند کریدیت ضرورت دارم؟',
         'buying-credits' => 'چطور کریدیت بخرم؟',

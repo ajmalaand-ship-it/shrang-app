@@ -37,7 +37,6 @@ return [
         'song-lengths' => 'مدت زمان آهنگ چقدر است؟',
         'background-music' => 'موسیقی بی‌کلام',
         'song-languages' => 'به چه زبان‌هایی می‌توانم آهنگ بسازم؟',
-        'experimental-languages' => 'زبان آزمایشی چیست؟',
         'pronunciation-tips' => 'چرا بعضی واژه‌ها درست تلفظ نمی‌شوند؟',
         'credit-costs' => 'چند کریدیت لازم دارم؟',
         'buying-credits' => 'راهنمای خرید کریدیت',

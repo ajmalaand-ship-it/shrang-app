@@ -5,7 +5,7 @@ return [
     'topics' => [
         'getting-started' => ['title' => 'Erste Schritte', 'summary' => 'Erstelle dein Konto und deinen ersten Song.'],
         'creating-songs' => ['title' => 'Songs erstellen', 'summary' => 'Songtexte, Musikstile, Stimmen und Songdauer.'],
-        'languages-and-pronunciation' => ['title' => 'Sprachen und Aussprache', 'summary' => 'Unterstützte und experimentelle Sprachen, mit Tipps für klareren Gesang.'],
+        'languages-and-pronunciation' => ['title' => 'Sprachen und Aussprache', 'summary' => 'Unterstützte Sprachen mit Tipps für klareren Gesang.'],
         'credits-and-payments' => ['title' => 'Credits und Zahlungen', 'summary' => 'Preise, Credit-Kauf und Rückerstattungen.'],
         'files-covers-and-reels' => ['title' => 'Dateien, Cover und Reels', 'summary' => 'Downloads, Cover, Reels und Speicherdauer.'],
         'account-and-privacy' => ['title' => 'Konto und Datenschutz', 'summary' => 'Anmelden, private Songs, Teilen und Konto löschen.'],
@@ -55,13 +55,10 @@ BODY],
 Hintergrundmusik ist Musik ohne Gesang für Erzählungen, Podcasts, Videos und soziale Medien. Wähle im ersten Schritt auf der Seite „Erstellen“ **Stattdessen Hintergrundmusik erstellen**. Beschreibe die Stimmung und erstelle die Musik. Das kostet {{bed_music}} Credits.
 BODY],
         'song-languages' => ['title' => 'In welchen Sprachen kann ich Songs erstellen?', 'body' => <<<'BODY'
-Shrang kann in vielen Sprachen singen: Paschtu, Dari, Farsi, Urdu, Arabisch, Hindi, Englisch, Spanisch, Französisch, Deutsch, Portugiesisch, Japanisch und Koreanisch. Wähle die Sprache im ersten Schritt beim Erstellen. Einige Sprachen sind als „Experimentell“ markiert. Mehr dazu steht im nächsten Artikel.
-BODY],
-        'experimental-languages' => ['title' => 'Was bedeutet „Experimentell“?', 'body' => <<<'BODY'
-{{experimental_music_ai}} In anderen Sprachen, etwa Paschtu, Dari, Urdu und Arabisch, hilft Shrang mit eigenen Aussprachewerkzeugen nach. Die Ergebnisse sind oft sehr gut, können aber stärker schwanken.
+Shrang kann in vielen Sprachen singen: Paschtu, Dari, Farsi, Urdu, Arabisch, Hindi, Englisch, Spanisch, Französisch, Deutsch, Portugiesisch, Japanisch und Koreanisch. Wähle die Sprache im ersten Schritt beim Erstellen.
 BODY],
         'pronunciation-tips' => ['title' => 'Warum werden manche Wörter falsch ausgesprochen?', 'body' => <<<'BODY'
-Die Gesangsstimme kommt von einer KI. Sie liest manchmal ein Wort falsch, besonders bei experimentellen Sprachen. Das kann helfen:
+Die Gesangsstimme kommt von einer KI. Sie liest manchmal ein Wort falsch. Das kann helfen:
 
 - Wähle eine kürzere Dauer.
 - Verwende die übliche Schreibweise.

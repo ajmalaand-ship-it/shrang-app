@@ -37,7 +37,6 @@ Shrang convierte tus palabras en música. Puedes pegar tu propio poema o letra, 
 3. Los resultados de la IA varían
 Cada canción se crea con IA y el resultado es diferente cada vez. Antes de crear, ten en cuenta lo siguiente:
 - La pronunciación, el acento, la melodía, el ritmo, la voz y la sincronización pueden diferir de lo que esperas.
-- Los resultados pueden ser menos precisos en idiomas marcados como Experimental en la página Crear.
 - A veces, la IA puede cambiar, omitir o repetir palabras.
 - Las letras y portadas que crea la IA son sugerencias. Revísalas antes de compartirlas.
 - Trabajamos continuamente para mejorar la calidad, pero no podemos prometer un resultado en particular.
@@ -187,7 +186,6 @@ Actualizaremos esta política cuando cambien nuestras prácticas y mostraremos l
         'about_belief' => 'En qué creemos',
         'about_rights' => 'Tus palabras son tuyas. Conservas los derechos de las letras que escribes.',
         'about_privacy' => 'Tus canciones son privadas, salvo cuando das permiso para que Shrang las destaque.',
-        'about_ai' => 'Hablamos con claridad sobre la IA. Los resultados varían y te avisamos cuando un idioma sigue en fase experimental.',
         'about_prices' => 'Precios justos. Paga solo por lo que creas. Sin suscripción.',
         'about_who' => 'Quién usa Shrang',
         'about_who_body' => 'Personas que escriben poemas o canciones, cantan o crean videos y reels. Quienes enseñan, cuentan historias o hacen pódcasts. Familias que convierten un mensaje especial en una canción. Cualquiera que tenga algo que cantar.',

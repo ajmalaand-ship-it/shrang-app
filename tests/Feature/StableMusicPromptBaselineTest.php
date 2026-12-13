@@ -38,7 +38,6 @@ final class StableMusicPromptBaselineTest extends TestCase
     public function test_current_lyria_lyrics_and_prompts_match_the_approved_baseline(?int $disabled, int $introSeconds): void
     {
         $owner = $this->prepareFixtureOwner();
-        \App\Models\AdminSetting::create(['key' => AdminSettingsService::FREE_FULL_SONGS, 'value' => '1', 'cast' => 'bool', 'label' => 'Full songs']);
         // The saved production sound rows, pinned without free-form notes. Harakat replies below are fixed.
         $this->get(route('admin.ai.index'))->assertOk()->assertSeeText('Intro before vocals');
         $settings = app(AdminSettingsService::class);
