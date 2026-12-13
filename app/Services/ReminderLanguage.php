@@ -10,8 +10,12 @@ final class ReminderLanguage
 {
     public static function forUser(User $user): string
     {
-        // English is also a valid interface choice. Never infer language from a name.
-        if ($locale = self::supported($user->interface_language)) {
+        // The legacy backfill copied default English without recording a visit.
+        // UserRegions records the signup language and updates the current interface
+        // alongside the visit date. Keep this inference local to reminder emails.
+        $locale = self::supported($user->interface_language);
+        $englishUsed = $user->signup_interface_language === 'en' || filled($user->country_checked_on);
+        if ($locale !== null && ($locale !== 'en' || $englishUsed)) {
             return $locale;
         }
 
@@ -36,7 +40,7 @@ final class ReminderLanguage
             'PK' => 'ur',
             'IR' => 'fa-ir',
             'IN' => 'hi',
-            'SA', 'AE', 'QA', 'BH', 'OM', 'KW', 'EG', 'IQ', 'JO', 'LB', 'SY', 'YE', 'PS', 'LY', 'SD', 'MA', 'TN', 'DZ', 'MR' => 'ar',
+            'SA', 'AE', 'QA', 'BH', 'OM', 'KW', 'EG', 'IQ', 'JO', 'LB', 'SY', 'YE', 'PS', 'LY', 'SD', 'MA', 'TN', 'DZ', 'MR', 'SO', 'DJ', 'KM' => 'ar',
             'ES', 'MX', 'CO', 'AR', 'PE', 'VE', 'CL', 'EC', 'GT', 'CU', 'BO', 'DO', 'HN', 'PY', 'SV', 'NI', 'CR', 'PA', 'UY', 'PR' => 'es',
             'PT', 'BR', 'AO', 'MZ', 'CV', 'GW', 'ST' => 'pt',
             'FR', 'MC', 'SN', 'CI', 'CD', 'CG', 'GA', 'BF', 'ML', 'NE', 'TG', 'BJ', 'GN' => 'fr',

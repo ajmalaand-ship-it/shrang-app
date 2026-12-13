@@ -514,6 +514,8 @@ class ReminderTest extends TestCase
         $user->interface_language = 'unknown';
         $this->assertSame('fa-ir', ReminderLanguage::forUser($user));
         $user->interface_language = 'en';
+        $this->assertSame('fa-ir', ReminderLanguage::forUser($user));
+        $user->country_checked_on = now()->toDateString();
         $this->assertSame('en', ReminderLanguage::forUser($user));
         $user->forceFill(['interface_language' => 'ur', 'last_country' => 'GH'])->save();
         DB::table('reminder_settings')->update(['sending_enabled' => true]);
@@ -521,5 +523,23 @@ class ReminderTest extends TestCase
         $this->artisan('reminders:queue');
         Mail::assertSent(ReminderMail::class, fn ($mail) => $mail->contentData['lang'] === 'ur'
             && str_contains($mail->contentData['unsubscribe'], 'lang=ur'));
+    }
+
+    public function test_legacy_english_is_not_evidence_of_site_use(): void
+    {
+        $user = $this->user(['preferred_language' => 'en', 'interface_language' => 'en', 'last_country' => null]);
+        foreach (['AF' => 'ps', 'PK' => 'ur', 'IR' => 'fa-ir', 'AE' => 'ar', 'IN' => 'hi', 'US' => 'en'] as $country => $expected) {
+            $user->reminder_location_guess = json_encode(['country' => $country]);
+            $this->assertSame($expected, ReminderLanguage::forUser($user));
+        }
+        $user->last_country = 'PK';
+        $user->signup_interface_language = 'en';
+        $this->assertSame('en', ReminderLanguage::forUser($user));
+        $user->signup_interface_language = null;
+        $user->country_checked_on = now()->toDateString();
+        $this->assertSame('en', ReminderLanguage::forUser($user));
+        $user->interface_language = 'fa';
+        $this->assertSame('fa', ReminderLanguage::forUser($user));
+        $this->assertSame('en', $user->fresh()->interface_language);
     }
 }

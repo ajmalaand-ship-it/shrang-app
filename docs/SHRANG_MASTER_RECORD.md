@@ -2,7 +2,16 @@
 
 **Purpose:** The current factual record of Shrang development and operation.
 
-**Last updated:** 2026-12-13 UTC (reminder language and scheduler audit).
+**Last updated:** 2026-12-13 UTC (legacy English reminder preferences).
+
+### December 13 legacy English reminder preferences — Gates 4, 7 and 9
+
+Ajmal superseded the rule that any stored English value is sufficient. Only reminder mail changes. A current English interface is treated as used if signup recorded English or UserRegions recorded a signup or visit date (country_checked_on). The older language backfill did not set that date. These fields are evidence of use, not a historical log of individual switches. Existing non-English choices win. Otherwise use the last completed song, recorded or guessed country, then English. The website language and account preferences are unchanged.
+
+A read-only comparison at 21:10 UTC found 1,908 legacy English entries without usage evidence among 2,216 accounts. Of those, 294 resolve differently for reminders, including 292 active regular non-test users outside the owner exclusions. Changes by language were 178 Pashto, 64 Urdu, 27 Iranian Farsi, 23 Dari, 1 Arabic and 1 Hindi. Of the first 200 sends only 1 unfinished purchase would differ. The 161 verification recipients had neither a recorded song nor country evidence. No replay.
+
+Private detached build /home/shrang/worktrees/mail-en13 began at 15c5c9b and remained protected through verification. All 1,399 isolated tests passed with 29,198 assertions. All 92 smoke checks passed. Private evidence is under /home/shrang/worktree-evidence/mail-en13.
+
 
 ### December 13 reminder language and scheduler audit — Gates 1, 2, 4, 7 and 9
 
