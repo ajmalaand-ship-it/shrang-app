@@ -1106,6 +1106,8 @@ class AccountDeletionTest extends TestCase
         $mock = Mockery::mock($disk);
         $mock->shouldReceive('delete')->with($a->storage_key)->andReturnUsing(fn () => $disk->delete($a->storage_key));
         $mock->shouldReceive('delete')->with($b->storage_key)->andReturn(false);
+        $cards = Storage::disk(config('media.private_disk'));
+        Storage::shouldReceive('disk')->with(config('media.private_disk'))->andReturn($cards);
         Storage::shouldReceive('disk')->with('public')->andReturn($mock);
         $this->assertFalse((new BaselineMediaStorageService)->deleteClipAssets($clip));
         $this->assertFalse($disk->exists($a->storage_key));

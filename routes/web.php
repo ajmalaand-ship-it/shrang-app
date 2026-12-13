@@ -47,6 +47,8 @@ app()->booted(function (): void {
         ->where('path', '.+')
         ->name('media.delivery');
 });
+Route::get('/card-cover/{id}/{width}', [MediaDeliveryController::class, 'card'])
+    ->whereUuid('id')->whereIn('width', ['400', '800'])->name('card.cover');
 Route::get('/sitemap.xml', [SitemapController::class, 'index'])->name('sitemap');
 Route::get('/lang/{code}', [LanguageController::class, 'switch'])->name('lang.switch');
 Route::permanentRedirect('/how-it-works', '/#how');

@@ -112,7 +112,12 @@ class Clip extends Model
 
     protected static function booted(): void
     {
+        static::deleted(fn (Clip $clip) => \App\Services\CardCover::forgetClip($clip));
         static::updated(function (Clip $clip): void {
+            if ($clip->wasChanged(['visibility', 'moderation_status', 'allow_shrang_feature', 'file_expiry_started_at', 'files_expired_at', 'status'])) {
+                \App\Services\CardCover::forgetClip($clip);
+            }
+
             if ($clip->wasChanged(['visibility', 'allow_shrang_feature', 'moderation_status'])) {
                 \Illuminate\Support\Facades\DB::afterCommit(fn () => app(\App\Services\FileRetention::class)->syncExemptions());
             }

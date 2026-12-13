@@ -1,5 +1,8 @@
 @extends('layouts.public')
 @section('title', __('seo.pricing_labels.title'))
+@section('head_extra')
+    @include('components.search-data')
+@endsection
 @section('content')
 <div class="sh-page-wrap sh-page-wrap--narrow">
     <div style="margin-bottom:2rem;">

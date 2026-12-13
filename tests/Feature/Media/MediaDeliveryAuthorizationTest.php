@@ -138,6 +138,44 @@ class MediaDeliveryAuthorizationTest extends TestCase
         $this->get('/storage/audio%5cprivate.mp3')->assertNotFound();
     }
 
+    public function test_card_copies_follow_public_authorization_and_cleanup(): void
+    {
+        foreach (['private', 'retired', 'deleted', 'expired', 'song-deleted'] as $change) {
+            [$asset] = $this->createMedia('public', 'ready', "covers/$change.png", true);
+            $asset->update(['type' => 'cover_image', 'mime_type' => 'image/png']);
+            $disk = Storage::disk($asset->storage_disk);
+            $original = file_get_contents(public_path('favicons/android-chrome-512x512.png'));
+            $disk->put($asset->storage_key, $original);
+            $cards = app(\App\Services\CardCover::class);
+            $cards->build($asset->id);
+            foreach ($cards::WIDTHS as $width) {
+                $url = $cards::url($asset, $width);
+                $this->assertStringContainsString('/card-cover/', $url);
+                $this->get($url)->assertOk()->assertHeader('Content-Type', 'image/webp');
+                $this->assertFalse($disk->exists($cards::key($asset, $width)));
+            }
+            $this->assertSame($original, $disk->get($asset->storage_key));
+            $this->get($asset->download_url)->assertOk()->assertHeader('Content-Type', 'image/png');
+            $cards::disk()->delete($cards::key($asset, 800));
+            $this->get($url)->assertRedirect($asset->delivery_url);
+            $this->assertSame($asset->delivery_url, $cards::url($asset, 800));
+            $cards->build($asset->id);
+            $clip = $asset->clip;
+            match ($change) {
+                'private' => $clip->update(['visibility' => 'private']),
+                'retired' => app(\App\Services\MediaStorageService::class)->retireClipAssets($clip->id, ['cover_image']),
+                'deleted' => $asset->delete(),
+                'expired' => $clip->forceFill(['file_expiry_started_at' => now()])->save(),
+                'song-deleted' => $clip->delete(),
+            };
+            $cards->build($asset->id);
+            foreach ($cards::WIDTHS as $width) {
+                $this->assertFalse($cards::disk()->exists($cards::key($asset, $width)));
+                $this->get(route('card.cover', [$asset->id, $width]))->assertNotFound();
+            }
+        }
+    }
+
     private function createMedia(string $visibility, string $status, string $storageKey, bool $allowDownload = false): array
     {
         $owner = User::factory()->create();

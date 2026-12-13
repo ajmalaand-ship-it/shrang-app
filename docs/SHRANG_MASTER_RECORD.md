@@ -2,7 +2,13 @@
 
 **Purpose:** The current factual record of Shrang development and operation.
 
-**Last updated:** 2026-12-13 UTC (known-work song refusals).
+**Last updated:** 2026-12-13 UTC (public search and card covers).
+
+### Public search, part 1 — owner-approved Gate 9 work with Gate 4 cover privacy
+
+From main a5be03f in the protected detached worktree /home/shrang/worktrees/seo13. Public home and Discover cards can request 400 and 800 pixel WebP copies. The covers:cards command queues missing copies at two-second intervals and runs every 30 minutes. Copies live only on private storage under the clip's managed covers directory. Every request checks the original and current public Showcase eligibility. Missing sizes fall back to the original. Privacy changes, retirement, deletion and expiry remove derivatives. Downloads and reel generation still use originals.
+
+Discover titles are native links. Paginated canonicals retain the page number. Each public song keeps one canonical and no conflicting interface alternates. The footer and homepage link to What is Shrang in the current interface. All 13 homepages show six questions from Help with matching FAQPage JSON. Home and pricing include Organization, WebSite with Discover search and SoftwareApplication data. No Gate closure or change in indexing policy.
 
 **Verified baseline before Step 13:** `0283a51d679d7e265688ddc0e80cd33295e08ee6`. The Step 13 completion commit contains the changes reviewed below.
 

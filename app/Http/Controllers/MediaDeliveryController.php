@@ -31,6 +31,21 @@ class MediaDeliveryController extends Controller
         return $this->respond($request, $asset);
     }
 
+    public function card(string $id, int $width): Response
+    {
+        $asset = \App\Services\CardCover::eligible()->findOrFail($id);
+        abort_unless(app(\App\Services\DiscoverService::class)->isInShowcase($asset->clip), 404);
+        abort_unless(Storage::disk($asset->storage_disk)->exists($asset->storage_key), 404);
+        $disk = \App\Services\CardCover::disk();
+        $key = \App\Services\CardCover::key($asset, $width);
+        if (! $disk->exists($key)) {
+            return redirect()->to($asset->delivery_url)->withHeaders(['Cache-Control' => 'private, no-store']);
+        }
+
+        return response()->file($disk->path($key), ['Content-Type' => 'image/webp',
+            'X-Content-Type-Options' => 'nosniff'])->setPrivate()->setMaxAge(0)->setCache(['no_store' => true]);
+    }
+
     public function shared(): Response
     {
         return response('', 404)->withHeaders(['X-Robots-Tag' => 'noindex', 'Cache-Control' => 'private, no-store']);

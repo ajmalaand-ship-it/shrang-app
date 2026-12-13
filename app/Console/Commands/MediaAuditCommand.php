@@ -49,6 +49,13 @@ class MediaAuditCommand extends Command
         foreach ($managedDisks as $disk) {
             foreach ((array) config('media.managed_prefixes') as $prefix) {
                 foreach (array_slice(Storage::disk($disk)->allFiles($prefix), 0, $limit) as $key) {
+                    // A private card file belongs to the original cover row, never a separate playable asset.
+                    if ($disk === config('media.private_disk')
+                        && preg_match('~^covers/([a-f0-9-]{36})/cards/([a-f0-9-]{36})-(400|800)\.webp$~D', $key, $parts)
+                        && MediaAsset::whereKey($parts[2])->where('clip_id', $parts[1])->where('type', 'cover_image')
+                            ->where('is_primary', true)->where('lifecycle_status', 'ready')->exists()) {
+                        continue;
+                    }
                     if (! MediaAsset::query()->where('storage_disk', $disk)->where('storage_key', $key)->exists()) {
                         $counts['file_without_row']++;
                     }

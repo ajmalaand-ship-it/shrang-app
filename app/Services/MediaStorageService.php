@@ -230,6 +230,9 @@ final class MediaStorageService
         }
         $ids = (clone $query)->pluck('id')->all();
         $query->update(['is_primary' => false, 'lifecycle_status' => 'retired']);
+        if (in_array('cover_image', $types, true)) {
+            MediaAsset::whereKey($ids)->where('type', 'cover_image')->get()->each(fn ($asset) => CardCover::forget($asset));
+        }
         DB::afterCommit(function () use ($ids, $keepKey, $clipId): void {
             foreach (MediaAsset::query()->whereIn('id', $ids)->get() as $asset) {
                 try {

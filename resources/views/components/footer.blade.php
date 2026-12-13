@@ -27,6 +27,7 @@
                 <h4>{{ __('ui.footer.support') }}</h4>
                 <a href="{{ \App\Services\InterfaceLinks::route('help.index') }}">{{ __('ui.help.title') }}</a>
                 <a href="{{ \App\Services\InterfaceLinks::route('support') }}">{{ __('ui.footer.contact') }}</a>
+                <a href="{{ \App\Services\InterfaceLinks::route('help.article', ['getting-started', 'what-is-shrang']) }}">{{ __('questions.0.0') }}</a>
                 <a href="{{ \App\Services\InterfaceLinks::route('about') }}">{{ __('ui.footer.public_about') }}</a>
             </div>
             <div class="pub-footer__col">

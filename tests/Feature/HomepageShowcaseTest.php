@@ -309,6 +309,7 @@ final class HomepageShowcaseTest extends TestCase
         $this->assertSame('private', $other->fresh()->visibility);
 
         $this->get('/ar/discover')->assertOk()->assertSee($song->slug)->assertDontSee($other->slug);
+        $this->get('/ar/discover')->assertSee('href="'.url('/ar/player/'.$song->slug).'"', false);
         $this->get('/ar/discover?sort=latest')->assertOk()->assertSee($song->slug)->assertDontSee($other->slug);
         foreach (['catalogue', 'Rare example lyric'] as $term) {
             $this->get('/ar/discover?'.http_build_query(['q' => $term]))->assertOk()
@@ -316,7 +317,8 @@ final class HomepageShowcaseTest extends TestCase
         }
         $this->get('/ar/player/'.$song->slug)->assertOk()->assertHeaderMissing('X-Robots-Tag')
             ->assertSee('Rare example lyric')->assertSee('MusicRecording', false)->assertSee('rel="canonical"', false)
-            ->assertSee('hreflang="en"', false);
+            ->assertDontSee('hreflang=', false)
+            ->assertSee('rel="canonical" href="'.url('/ar/player/'.$song->slug).'"', false);
         $this->get('/player/'.$song->slug)->assertSee('Make a song from your own words')->assertSee(route('register'), false);
         $audio = $song->mediaAssets()->where('type', 'song_audio')->firstOrFail();
         $this->get($audio->delivery_url, ['Range' => 'bytes=0-3'])->assertStatus(206);

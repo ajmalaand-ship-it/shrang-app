@@ -49,3 +49,20 @@ Schedule::call(fn () => \App\Models\HelpHelperConversation::where('created_at', 
     $reminders->schedule();
 });
 Schedule::command('reminders:queue')->hourly()->withoutOverlapping()->runInBackground();
+
+Artisan::command('covers:cards', function () {
+    $count = 0;
+    foreach (\App\Services\CardCover::eligible()->lazyById(100) as $asset) {
+        foreach (\App\Services\CardCover::WIDTHS as $width) {
+            if (! \App\Services\CardCover::disk()->exists(\App\Services\CardCover::key($asset, $width))) {
+                if (app(\App\Services\DiscoverService::class)->isInShowcase($asset->clip)) {
+                    \App\Jobs\BuildCardCover::dispatch($asset->id)->onConnection('redis')->onQueue('default')->delay(now()->addSeconds(2 * $count++));
+                }
+                break;
+            }
+        }
+    }
+    $this->info("Scheduled $count card covers");
+})->purpose('Queue missing public cover sizes at two-second intervals');
+
+Schedule::command('covers:cards')->everyThirtyMinutes()->withoutOverlapping();

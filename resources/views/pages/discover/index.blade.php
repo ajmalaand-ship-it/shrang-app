@@ -98,11 +98,11 @@
                 {{-- Cover --}}
                 <div class="discover-card__cover">
                     @if($cover)
-                        <img src="{{ $cover->delivery_url }}" alt="{{ $clip->public_display_title }}" class="discover-card__cover-img">
+                        <img src="{{ \App\Services\CardCover::url($cover, 400) }}" srcset="{{ \App\Services\CardCover::url($cover, 400) }} 400w, {{ \App\Services\CardCover::url($cover, 800) }} 800w" sizes="(max-width: 600px) 85vw, 360px" loading="lazy" alt="{{ $clip->public_display_title }}" class="discover-card__cover-img">
                     @endif
 
                     @if($reel)
-                        <video data-showcase-media class="discover-card__cover-reel" src="{{ $reel->delivery_url }}" muted loop playsinline preload="metadata" @if($cover) poster="{{ $cover->delivery_url }}" @endif></video>
+                        <video data-showcase-media class="discover-card__cover-reel" src="{{ $reel->delivery_url }}" muted loop playsinline preload="metadata" @if($cover) poster="{{ \App\Services\CardCover::url($cover, 400) }}" loading="lazy" @endif></video>
                         <span class="discover-card__media-badge">{{ __('ui.player.badge_reel') }}</span>
                     @elseif(!$cover)
                         <div class="discover-card__cover-placeholder">
@@ -122,7 +122,7 @@
                 {{-- Info --}}
                 <div class="discover-card__body">
                     @php $langNames = ['ps'=>__('ui.progress.languages.ps'), 'fa_af'=>__('ui.progress.languages.fa_af'), 'fa_ir'=>__('ui.progress.languages.fa_ir'), 'fa'=>__('ui.progress.languages.fa_af'), 'ur'=>__('ui.progress.languages.ur'), 'ar'=>__('ui.progress.languages.ar'), 'hi'=>__('ui.progress.languages.hi'), 'en'=>__('ui.progress.languages.en')]; @endphp
-                    <div class="discover-card__title{{ ($clip->language !== 'en' || in_array(app()->getLocale(), ['ur', 'fa', 'fa-ir', 'ar'], true)) ? ' sh-song-text' : '' }}"@if(($clip->language !== 'en' || in_array(app()->getLocale(), ['ur', 'fa', 'fa-ir', 'ar'], true))) lang="{{ str_replace('_', '-', $clip->language) }}"@endif dir="{{ $clip->script_direction ?? 'auto' }}">{{ $clip->public_display_title }}</div>
+                    <a style="display:block;color:inherit;text-decoration:none" href="{{ \App\Services\InterfaceLinks::route('player.show', $clip->slug) }}" class="discover-card__title{{ ($clip->language !== 'en' || in_array(app()->getLocale(), ['ur', 'fa', 'fa-ir', 'ar'], true)) ? ' sh-song-text' : '' }}"@if(($clip->language !== 'en' || in_array(app()->getLocale(), ['ur', 'fa', 'fa-ir', 'ar'], true))) lang="{{ str_replace('_', '-', $clip->language) }}"@endif dir="{{ $clip->script_direction ?? 'auto' }}">{{ $clip->public_display_title }}</a>
                     <div class="discover-card__meta-tags">
                         <span>{{ $langNames[$clip->language] ?? (\Illuminate\Support\Facades\Lang::hasForLocale('filters.sort', app()->getLocale()) ? ($songLanguages[$clip->language]['english'] ?? strtoupper($clip->language)) : strtoupper($clip->language)) }}</span>
                         <span>{{ $type }}</span>

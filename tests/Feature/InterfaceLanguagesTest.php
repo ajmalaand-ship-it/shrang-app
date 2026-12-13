@@ -356,12 +356,28 @@ final class InterfaceLanguagesTest extends TestCase
             $this->assertNotContains($page, $englishPages);
         }
 
+        $this->get('/ps/discover?page=2')->assertOk()
+            ->assertSee('rel="canonical" href="'.url('/ps/discover').'?page=2"', false)
+            ->assertSee('hreflang="en" href="'.url('/discover').'?page=2"', false);
         foreach ($englishPages as $page) {
             foreach ($enabled as $locale) {
                 $url = $inventory[$locale][$page];
                 $document = $this->get($url)->assertOk()->assertHeaderMissing('X-Robots-Tag')
                     ->assertDontSee('<meta name="robots" content="noindex', false);
                 $document->assertSee('<link rel="canonical" href="'.$url.'">', false);
+                if (in_array($page, ['', '/', '/pricing'], true)) {
+                    $document->assertSee('what-is-shrang', false);
+                    $this->assertSame(1, preg_match('~<script type="application/ld\+json">(.*?)</script>~s', $document->getContent(), $json));
+                    $graph = json_decode($json[1], true, flags: JSON_THROW_ON_ERROR)['@graph'];
+                    $this->assertSame(['Organization', 'WebSite', 'SoftwareApplication'], array_column(array_slice($graph, 0, 3), '@type'));
+                    if ($page !== '/pricing') {
+                        $this->assertSame('FAQPage', $graph[3]['@type']);
+                        $this->assertCount(6, $graph[3]['mainEntity']);
+                        foreach ($graph[3]['mainEntity'] as $faq) {
+                            $document->assertSee($faq['name'])->assertSee($faq['acceptedAnswer']['text']);
+                        }
+                    }
+                }
                 foreach ($enabled as $alternate) {
                     $tag = ['fa' => 'fa-AF', 'fa-ir' => 'fa-IR'][$alternate] ?? $alternate;
                     $document->assertSee('hreflang="'.$tag.'" href="'.$inventory[$alternate][$page].'"', false);

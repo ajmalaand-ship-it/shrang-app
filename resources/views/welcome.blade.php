@@ -3,6 +3,7 @@
 @section('title', __('seo.home.meta_title'))
 
 @section('head_extra')
+    @include('components.search-data', ['questions' => __('questions')])
     <meta name="description" content="{{ __('seo.home.meta_description') }}">
 @endsection
 
@@ -51,10 +52,10 @@
                 <a href="{{ \App\Services\InterfaceLinks::route('player.show', $heroClip->slug) }}" aria-label="{{ __('ui.home.open_clip', ['title' => $heroClip->public_display_title]) }}">
                     <div class="home-hero__card-media">
                         @if($heroReel)
-                            <video id="hero-reel" class="home-hero__card-video" src="{{ $heroReel->delivery_url }}" autoplay muted loop playsinline preload="metadata" @if($heroCover) poster="{{ $heroCover->delivery_url }}" @endif></video>
+                            <video id="hero-reel" class="home-hero__card-video" src="{{ $heroReel->delivery_url }}" autoplay muted loop playsinline preload="metadata" @if($heroCover) poster="{{ \App\Services\CardCover::url($heroCover, 400) }}" @endif></video>
                             <span class="sh-badge sh-badge--reel home-hero__card-badge">{{ __('ui.home.badge_reel') }}</span>
                         @elseif($heroCover)
-                            <img src="{{ $heroCover->delivery_url }}" alt="{{ $heroClip->public_display_title }}" class="home-hero__card-video">
+                            <img src="{{ \App\Services\CardCover::url($heroCover, 400) }}" srcset="{{ \App\Services\CardCover::url($heroCover, 400) }} 400w, {{ \App\Services\CardCover::url($heroCover, 800) }} 800w" sizes="(max-width: 600px) 85vw, 360px" alt="{{ $heroClip->public_display_title }}" class="home-hero__card-video">
                             <span class="sh-badge sh-badge--lang home-hero__card-badge">{{ $languageName($heroClip->language) }}</span>
                         @else
                             <div class="home-featured__placeholder"><span>♪</span><small>{{ __('ui.home.brand') }}</small></div>
@@ -94,10 +95,10 @@
                     <article class="home-featured__card" data-showcase-card data-song-language="{{ $clip->language }}">
                         <div class="home-featured__cover">
                             @if($reel)
-                                <video class="home-featured__img" data-showcase-media data-src="{{ $reel->delivery_url }}" playsinline preload="none" @if($cover) poster="{{ $cover->delivery_url }}" @endif></video>
+                                <video class="home-featured__img" data-showcase-media data-src="{{ $reel->delivery_url }}" playsinline preload="none" @if($cover) poster="{{ \App\Services\CardCover::url($cover, 400) }}" loading="lazy" @endif></video>
                             @else
                                 @if($cover)
-                                    <img src="{{ $cover->delivery_url }}" alt="{{ $clip->public_display_title }}" class="home-featured__img" loading="lazy">
+                                    <img src="{{ \App\Services\CardCover::url($cover, 400) }}" srcset="{{ \App\Services\CardCover::url($cover, 400) }} 400w, {{ \App\Services\CardCover::url($cover, 800) }} 800w" sizes="(max-width: 600px) 85vw, 360px" alt="{{ $clip->public_display_title }}" class="home-featured__img" loading="lazy">
                                 @else
                                     <div class="home-featured__placeholder"><span>♪</span><small>{{ __('ui.home.brand') }}</small></div>
                                 @endif
@@ -241,6 +242,18 @@
     </div>
 </section>
 
+<section class="home-section" id="faq">
+    <div class="home-section__inner" style="max-width:48rem">
+        <h2 class="home-section__title">{{ __('pages.faq.heading') }}</h2>
+        @foreach(__('questions') as [$question, $answer])
+            <details style="padding-block:.75rem">
+                <summary style="cursor:pointer;font-weight:600">{{ $question }}</summary>
+                <p style="margin-block:.5rem">{{ $answer }}</p>
+            </details>
+        @endforeach
+        <a href="{{ \App\Services\InterfaceLinks::route('help.article', ['getting-started', 'what-is-shrang']) }}">{{ __('questions.0.0') }}</a>
+    </div>
+</section>
 @endsection
 
 @section('page_js')

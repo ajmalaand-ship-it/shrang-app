@@ -55,6 +55,9 @@ final class InterfaceLinks
         }
 
         $parameters = $request->route()->parameters();
+        if ($name === 'discover' && ($page = filter_var($request->query('page'), FILTER_VALIDATE_INT)) > 1) {
+            $parameters['page'] = $page;
+        }
         $links = [];
         foreach (app(LanguageService::class)->interfaceLocales() as $code => $language) {
             $links[$code] = self::route($name, $parameters, locale: $code);

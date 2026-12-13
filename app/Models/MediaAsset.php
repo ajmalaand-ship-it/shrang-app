@@ -28,6 +28,16 @@ class MediaAsset extends Model
         'metadata' => 'array',
     ];
 
+    protected static function booted(): void
+    {
+        static::deleted(fn (self $asset) => \App\Services\CardCover::forget($asset));
+        static::updated(function (self $asset) {
+            if ($asset->wasChanged(['is_primary', 'lifecycle_status', 'storage_key', 'checksum_sha256', 'is_temp'])) {
+                \App\Services\CardCover::forget($asset);
+            }
+        });
+    }
+
     public function clip(): BelongsTo
     {
         return $this->belongsTo(Clip::class);
