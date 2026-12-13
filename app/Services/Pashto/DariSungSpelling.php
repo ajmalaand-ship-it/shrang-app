@@ -7,7 +7,7 @@ final class DariSungSpelling
 {
     private const EZAFE = "\u{0650}";
     private const TARGET = '/[حظضذثصطعق]/u';
-    private const LETTERS = ['ح' => 'ه', 'ض' => 'ز', 'ظ' => 'ز', 'ذ' => 'ز', 'ث' => 'س', 'ص' => 'س', 'ط' => 'ت'];
+    private const LETTERS = ['ض' => 'ز', 'ظ' => 'ز', 'ذ' => 'ز', 'ث' => 'س', 'ص' => 'س', 'ط' => 'ت'];
     private const READINGS = [
         'حضور' => 'هُزور', 'بغض' => 'بُغز', 'ظلم' => 'زُلم', 'صبر' => 'سَبر', 'طلوع' => 'تُلو',
     ];
@@ -57,6 +57,9 @@ final class DariSungSpelling
             return self::READINGS[$plain].(str_ends_with($word, self::EZAFE) ? self::EZAFE : '');
         }
 
+        // Final ه cues a vowel in Kabuli. Retain ح before a word boundary,
+        // even if the last consonant carries marks or precedes a joiner.
+        $word = preg_replace('/ح(?=\p{M}*\p{L})/u', 'ه', $word);
         $word = strtr($word, self::LETTERS);
         if (! str_contains($word, 'ع')) {
             return $word;
@@ -65,7 +68,10 @@ final class DariSungSpelling
         // Initial ayn carries a vowel. After a long vowel it can fall silent.
         // Elsewhere use a soft hiatus, retaining any following vowel marks.
         $word = preg_replace('/^ع/u', 'ا', $word);
-        $word = preg_replace('/(?<=[اوی])عْ?$/u', '', $word);
+        // Drop final ayn after a long vowel. Close consonant clusters with
+        // a soft stop and sukun. Keep explicit ezafe intact.
+        $word = preg_replace('/(?<=[اوی])\p{M}*ع[\x{064E}\x{064F}\x{0652}]*$/u', '', $word);
+        $word = preg_replace('/ع[\x{064E}\x{064F}\x{0652}]*$/u', 'ءْ', $word);
 
         return str_replace('ع', 'ء', $word);
     }

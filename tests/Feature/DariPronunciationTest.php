@@ -365,6 +365,33 @@ final class DariPronunciationTest extends TestCase
         self::assertSame($selected, \App\Services\Reels\ClipLyricTiming::lyrics($job->clip));
     }
 
+    public function test_final_h_is_consonantal_and_final_ayn_adds_no_vowel(): void
+    {
+        self::assertSame('هُزور سُبْح، رُوحْ وازحِ فَتْح!', DariSungSpelling::render('حضور صُبْح، رُوحْ واضحِ فَتْح!'));
+        self::assertSame('هَق هَسَن هَسَح', DariSungSpelling::render('حَق حَسَن حَسَح'));
+        self::assertSame('تُلو شُرو شَمْءْ', DariSungSpelling::render('طُلوعْ شُروعَ شَمْع'));
+        self::assertSame('رُوح‌هَا', DariSungSpelling::render('رُوح‌هَا'));
+    }
+
+    public function test_final_consonant_readings_reach_both_dari_paths_without_changing_originals(): void
+    {
+        $seeder = \Database\Seeders\DariFinalConsonantsSeeder::class;
+        $this->seed($seeder);
+        $this->seed($seeder);
+        $source = 'صبح روح صلح فتح شمع شروع';
+        $sung = 'سُبْح رُوح سُلْح فَتْح شَمْءْ شُرو';
+        $entries = (new WordDictionary('fa_af'))->lookup($source);
+        self::assertCount(6, $entries);
+        self::assertSame($sung, DariSungSpelling::local($source));
+        self::assertSame('سُبْحِ', DariSungSpelling::local('صبحِ'));
+        $prepared = app(SingingPipeline::class)->prepare($source, 60, '', null, [], language: 'fa_af');
+        self::assertSame($source, $prepared['original']);
+        self::assertSame($sung, $prepared['lyrics']);
+        self::assertStringContainsString($sung, $prepared['prompt']);
+        self::assertStringContainsString('pronounce ح as a clear h', $prepared['prompt']);
+        Http::assertNothingSent();
+    }
+
     private function openAi(string $marked): \GuzzleHttp\Promise\PromiseInterface
     {
         return Http::response(['output' => [['content' => [['text' => json_encode(['marked_lyrics' => $marked])]]]]]);

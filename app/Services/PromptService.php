@@ -173,7 +173,10 @@ class PromptService
             $prompt .= \App\Services\Pashto\KabuliDari::RULES." In pronunciation spellings, sing ې as ē and ۆ as ō. Follow the vowel marks and sing only the supplied words in order.\n";
         }
         if ($language === 'fa_af' && preg_match('/[قء]/u', $lyrics)) {
-            $prompt .= "Use the distinct Afghan Kabuli q sound for ق and only a soft vowel break for ء. Avoid Arabic throat sounds.\n";
+            $prompt .= "Use the distinct Afghan Kabuli q sound for ق and only a soft break for ء. Avoid Arabic throat sounds.\n";
+        }
+        if ($language === 'fa_af' && preg_match('/[حء]\p{M}*(?![\p{L}\p{M}])/u', $lyrics)) {
+            $prompt .= "At word endings, pronounce ح as a clear h and ء as a soft stop. Do not add a vowel.\n";
         }
         $prompt .= "Lyrics:\n{$lyrics}\n";
         $prompt .= "Sing the lyrics exactly as written. Do not translate or rewrite them. Do not imitate any existing artist or song.\n";

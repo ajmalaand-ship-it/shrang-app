@@ -2,7 +2,13 @@
 
 **Purpose:** The current factual record of Shrang development and operation.
 
-**Last updated:** 2026-12-13 UTC (Kabuli Dari sung spelling).
+**Last updated:** 2026-12-13 UTC (Dari word endings).
+
+### December 13 Dari final consonants — Gate 7
+
+Ajmal requested a consonantal h at the end of Dari words. Final ح is preserved, while initial and medial ح retain the local spelling rule. Final ع after a long vowel adds no new vowel in طلوع and شروع. A consonant followed by final ع uses a soft stop. DariFinalConsonantsSeeder adds only missing readings for صبح، روح، صلح، فتح، شمع، شروع. Display spelling is unchanged.
+
+The private detached worktree /home/shrang/worktrees/finalh13 began at 02de21f and remained protected through verification. All 1,394 isolated tests and 92 smoke checks passed. Fake music requests verified both paths at 30, 60 and 180 seconds. Listening verification remains with the owner.
 
 ### December 13 Kabuli Dari singing text — Gate 7
 

@@ -148,7 +148,7 @@ class GenerateSongJob implements ShouldQueue
                 if ($language === 'fa_af') {
                     $metadata = $job->request_metadata ?? [];
                     $prepared = $metadata['dari_pronunciation'] ?? [];
-                    if ($useDariPipeline && ($prepared['input_hash'] ?? null) !== hash('sha256', 'kabuli-3:'.$sourceLyrics)) {
+                    if ($useDariPipeline && ($prepared['input_hash'] ?? null) !== hash('sha256', 'kabuli-4:'.$sourceLyrics)) {
                         try {
                             $prepared = app(SingingPipeline::class)->prepare(
                                 $sourceLyrics, $mode['duration_seconds'], '', $providerParams['voice'] ?? null,
@@ -173,7 +173,7 @@ class GenerateSongJob implements ShouldQueue
                                 'lyrics' => DariSungSpelling::local(KabuliDari::markSilentHeh($lyrics, $lyrics)),
                             ];
                         }
-                        $prepared['input_hash'] = hash('sha256', 'kabuli-3:'.$sourceLyrics);
+                        $prepared['input_hash'] = hash('sha256', 'kabuli-4:'.$sourceLyrics);
                     } elseif (! $useDariPipeline) {
                         $prepared = ['status' => 'disabled', 'fallback' => false, 'dictionary_hits' => 0];
                     }
