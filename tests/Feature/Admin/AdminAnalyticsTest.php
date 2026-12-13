@@ -129,9 +129,16 @@ final class AdminAnalyticsTest extends TestCase
             ['user_id' => $newUser->id, 'status' => 'pending', 'paid_at' => null, 'currency' => 'USD', 'amount_cents' => 999, 'purchased_credits' => 100],
         ]);
 
-        $response = $this->actingAs($admin)->get('/admin/analytics?days='.$days)->assertOk()
+        Schema::create('credit_gifts', function (Blueprint $t) {
+            $t->uuid('buyer_id');
+            $t->timestamp('confirmed_at');
+        });
+        DB::table('credit_gifts')->insert(['buyer_id' => $newUser->id, 'confirmed_at' => now()->subHour()]);
+        DB::table('users')->where('id', $newUser->id)->update(['interface_language' => 'ar']);
+        DB::table('clips')->insert(['id' => 'recovered-song', 'language' => 'ps']);
+        $response = $this->actingAs($admin)->get('/admin/analytics?section=overview&load=1&days='.$days)->assertOk()
             ->assertSee('Collecting data')->assertSee('4.99 USD')->assertSee('66.7%');
-        $response->assertViewHas('campaigns', [['campaign' => 'launch', 'signups' => 1, 'purchases' => 2, 'cents' => 499]]);
+        $this->get('/admin/analytics?section=traffic&load=1&days='.$days)->assertViewHas('campaigns', [['campaign' => 'launch', 'signups' => 1, 'purchases' => 2, 'cents' => 499]]);
         $totals = $response->viewData('totals');
         self::assertSame([
             'accounts' => 1, 'successful_songs' => 1, 'failed_songs' => 1, 'success_rate' => '66.7%',
@@ -142,35 +149,57 @@ final class AdminAnalyticsTest extends TestCase
             'purchases' => 1, 'amount' => '2.99 USD', 'credits' => 25,
         ], $totals['previous']);
         Http::assertNothingSent();
+
+        Cache::flush();
+        $this->fakeGoogle($days);
+        $pages = [];
+        foreach (self::SECTIONS as $section) {
+            $pages[] = $this->get("/admin/analytics?days=$days&section=$section&load=1&exclude=0")->assertOk()->getContent();
+        }
+        $baseline = json_decode(file_get_contents(base_path('tests/Support/admin-reports.json')), true);
+        self::assertSame($baseline[$days], \Tests\Support\ReportInventory::snapshot($pages));
     }
+
+    private const SECTIONS = ['now', 'overview', 'countries', 'languages', 'traffic', 'pages', 'journey', 'by-language'];
 
     #[DataProvider('periods')]
     public function test_google_cards_use_the_selected_period_and_both_cache_lifetimes(int $days): void
     {
         $this->fakeGoogle($days);
         $path = '/admin/analytics?days='.$days;
-        $response = $this->actingAs($this->user())->get($path)->assertOk();
-        $response->assertSeeInOrder(['New accounts', 'Visitors (Google Analytics)', 'Visitors right now', 'Journey funnel', 'Ads results'])
-            ->assertSee('Previous: 101')->assertSee('1:00')->assertSee('United States')->assertSee('Arabic')
-            ->assertSee('75.0%')->assertSee('google / organic')->assertSee('Launch')->assertSee('12.50 USD')
-            ->assertSee('3.25 USD')->assertSee('/create')->assertSee('40.0% of the previous step')
-            ->assertDontSee('Collecting data');
-        self::assertCount($days, $response->viewData('analytics')['daily']);
-        self::assertSame(['visitors' => 11, 'countries' => [['United States', 7]]], $response->viewData('analytics')['realtime']);
-        self::assertSame(3, $response->viewData('analytics')['campaigns'][0]['sign_up']);
-        self::assertSame(1, $response->viewData('analytics')['campaigns'][0]['purchase']);
-        Http::assertSentCount(14);
-
+        $this->actingAs($this->user())->get($path)->assertOk()->assertSee('report-fallback');
+        Http::assertNothingSent();
+        $report = fn ($section) => $this->get("$path&load=1&section=$section")->assertOk()->assertDontSee('Collecting data');
+        $now = $report('now')->assertSee('Visitors right now')->assertSee('United States')->assertDontSee('Journey funnel');
+        self::assertSame(['visitors' => 11, 'countries' => [['United States', 7]]], $now->viewData('analytics')['realtime']);
+        Http::assertSentCount(3);
         $this->travel(59)->seconds();
-        $this->get($path)->assertOk();
-        Http::assertSentCount(14);
+        $this->get($path)->assertOk()->assertSee('United States');
+        Http::assertSentCount(3);
         $this->travel(2)->seconds();
-        $this->get($path)->assertOk();
+        $report('now');
         self::assertCount(4, Http::recorded(fn ($request) => str_ends_with($request->url(), ':runRealtimeReport')));
-        self::assertCount(5, Http::recorded(fn ($request) => str_ends_with($request->url(), ':batchRunReports')));
-        $this->travel(60)->minutes();
-        $this->get($path)->assertOk();
-        self::assertCount(7, Http::recorded(fn ($request) => str_ends_with($request->url(), ':batchRunReports')));
+        $response = $report('overview')->assertSeeInOrder(['New accounts', 'Visitors (Google Analytics)'])
+            ->assertSee('Previous: 101')->assertSee('1:00');
+        self::assertCount($days, $response->viewData('analytics')['daily']);
+        $report('countries')->assertSee('United States');
+        $report('languages')->assertSee('Arabic')->assertSee('75.0%');
+        $traffic = $report('traffic')->assertSee('google / organic')->assertSee('Launch')->assertSee('12.50 USD')
+            ->assertSee('3.25 USD')->assertSee('Ads results');
+        self::assertSame(3, $traffic->viewData('analytics')['campaigns'][0]['sign_up']);
+        self::assertSame(1, $traffic->viewData('analytics')['campaigns'][0]['purchase']);
+        $report('pages')->assertSee('/create');
+        $report('journey')->assertSee('Journey funnel')->assertSee('40.0% of the previous step');
+        $batches = fn () => Http::recorded(fn ($request) => str_ends_with($request->url(), ':batchRunReports'));
+        self::assertCount(5, $batches());
+        $this->travel(14)->minutes();
+        $report('countries');
+        self::assertCount(5, $batches());
+        $this->travel(1)->minute();
+        $report('countries');
+        self::assertCount(6, $batches());
+        $this->get("$path&section=countries&refresh=1&load=1")->assertOk()->assertSee('United States');
+        self::assertCount(7, $batches());
     }
 
     public function test_language_table_splits_persian_locales_and_refreshes_local_totals_without_google(): void
@@ -189,7 +218,7 @@ final class AdminAnalyticsTest extends TestCase
                 DB::table('generation_jobs')->insert(['id' => Uuid::uuid7()->toString(), 'user_id' => $user->id, 'clip_id' => $user->id, 'job_class' => GenerateSongJob::class, 'status' => 'done', 'completed_at' => now()->subDay(), 'created_at' => now()->subDay()]);
             }
         }
-        $path = '/admin/analytics?days=90';
+        $path = '/admin/analytics?days=90&section=by-language&load=1';
         $response = $this->actingAs($admin)->get($path)->assertOk()->assertSee('By language')->assertSee('$7.99');
         $rows = $response->viewData('byLanguage')['rows'];
         self::assertCount(13, $rows);
@@ -208,8 +237,8 @@ final class AdminAnalyticsTest extends TestCase
         self::assertSame(2, substr_count($response->getContent(), 'class="language-best"'));
         DB::table('users')->where('id', $buyer->id)->update(['interface_language' => 'ja']);
         self::assertSame(799, $this->get($path)->viewData('byLanguage')['rows']['ja']['cents']);
-        Http::assertSentCount(14);
-        $this->travel(359)->minutes();
+        Http::assertSentCount(7);
+        $this->travel(14)->minutes();
         $this->get($path)->assertOk();
         self::assertCount(1, Http::recorded(fn ($request) => str_ends_with($request->url(), '/searchAnalytics/query')));
         $this->travel(2)->minutes();
@@ -223,23 +252,76 @@ final class AdminAnalyticsTest extends TestCase
         foreach ([403, 200] as $status) {
             Cache::flush();
             $this->fakeGoogle(7, $status, empty: true);
-            $response = $this->actingAs($admin)->get('/admin/analytics')->assertOk()
-                ->assertSee('New accounts')->assertSee('0.00 USD')->assertSee('Ads results')
-                ->assertSee('Link Google Ads to see cost');
+            $this->actingAs($admin);
+            $responses = $this->reports();
+            $responses['overview']->assertSee('New accounts')->assertSee('0.00 USD');
+            $responses['traffic']->assertSee('Ads results')->assertSee('Link Google Ads to see cost');
             if ($status === 403) {
-                $response->assertSee('Not connected')->assertSee('ga-fixture@example.test');
-                self::assertNull($response->viewData('byLanguage')['rows']['en']['clicks']);
+                $responses['by-language']->assertSee('Not connected')->assertSee('ga-fixture@example.test');
+                self::assertNull($responses['by-language']->viewData('byLanguage')['rows']['en']['clicks']);
             }
-            self::assertSame(9, substr_count($response->getContent(), 'Collecting data'));
+            self::assertSame(9, $responses->sum(fn ($r) => substr_count($r->getContent(), 'Collecting data')));
         }
+    }
+
+    private function reports()
+    {
+        return collect(self::SECTIONS)->mapWithKeys(fn ($section) => [
+            $section => $this->get("/admin/analytics?section=$section&load=1")->assertOk(),
+        ]);
     }
 
     public function test_realtime_stays_visible_when_historical_reports_fail(): void
     {
         $this->fakeGoogle(7, historicalStatus: 403);
-        $response = $this->actingAs($this->user())->get('/admin/analytics')->assertOk()->assertSee('United States');
-        self::assertSame(8, substr_count($response->getContent(), 'Collecting data'));
-        self::assertSame(11, $response->viewData('analytics')['realtime']['visitors']);
+        $this->actingAs($this->user());
+        $responses = $this->reports();
+        $responses['now']->assertSee('United States');
+        self::assertSame(8, $responses->sum(fn ($r) => substr_count($r->getContent(), 'Collecting data')));
+        self::assertSame(11, $responses['now']->viewData('analytics')['realtime']['visitors']);
+    }
+
+    public function test_exclusion_covers_admin_owner_and_tagged_accounts_and_preserves_unattributed_orders(): void
+    {
+        $admin = $this->user();
+        $people = [$admin, $this->user('user'), $this->user('user')];
+        DB::table('users')->where('id', $people[1]->id)->update(['is_test' => true]);
+        foreach (['editor@hindara.com', 'AJMALAAND@gmail.com', 'aandwawrina@gmail.com'] as $email) {
+            $owner = $this->user('user');
+            DB::table('users')->where('id', $owner->id)->update(['email' => $email]);
+            $people[] = $owner;
+        }
+        Schema::create('credit_gifts', function (Blueprint $t) {
+            $t->uuid('buyer_id');
+            $t->timestamp('confirmed_at');
+        });
+        DB::table('users')->update(['first_campaign' => json_encode(['utm_campaign' => 'launch']), 'created_at' => now()->subHour()]);
+        foreach ($people as $i => $user) {
+            DB::table('credit_gifts')->insert(['buyer_id' => $user->id, 'confirmed_at' => now()->subHour()]);
+            DB::table('clips')->insert(['id' => $user->id, 'language' => 'ps']);
+            DB::table('generation_jobs')->insert(['id' => "job-$i", 'clip_id' => $user->id, 'user_id' => $user->id,
+                'job_class' => GenerateSongJob::class, 'status' => 'done', 'created_at' => now()->subHour(), 'completed_at' => now()->subHour()]);
+            DB::table('payment_orders')->insert(['user_id' => $user->id, 'paid_at' => now()->subHour(), 'status' => 'paid',
+                'amount_cents' => 500, 'currency' => 'USD', 'purchased_credits' => 50]);
+        }
+        DB::table('payment_orders')->insert(['user_id' => null, 'paid_at' => now()->subHour(), 'status' => 'paid',
+            'amount_cents' => 100, 'currency' => 'USD', 'purchased_credits' => 10]);
+        $this->actingAs($admin);
+        foreach ([['', 1], ['&exclude=0', 6], ['&exclude=1', 1]] as [$query, $count]) {
+            $overview = $this->get('/admin/analytics?section=overview&load=1'.$query)->assertOk();
+            $totals = $overview->viewData('totals')['current'];
+            self::assertSame($count, $totals['accounts']);
+            self::assertSame($count, $totals['successful_songs']);
+            self::assertSame($count + 1, $totals['purchases']);
+            self::assertSame($count, $overview->viewData('giftCount'));
+            $this->get('/admin/analytics?section=traffic&load=1')->assertOk()->assertViewHas('campaigns', [
+                ['campaign' => 'launch', 'signups' => $count, 'purchases' => $count, 'cents' => $count * 500],
+            ]);
+            $rows = $this->get('/admin/analytics?section=by-language&load=1')->assertOk()->viewData('byLanguage')['rows'];
+            foreach (['signups', 'payments', 'songs'] as $column) {
+                self::assertSame($count === 1 ? 1 : 4, array_sum(array_column($rows, $column)));
+            }
+        }
     }
 
     private function fakeGoogle(int $days, int $status = 200, bool $empty = false, int $historicalStatus = 200): void
@@ -288,27 +370,28 @@ final class AdminAnalyticsTest extends TestCase
 
                         return Http::response(['reports' => $reports]);
                     }
-                    self::assertCount(5, $requests);
+                    self::assertLessThanOrEqual(3, count($requests));
                     self::assertSame(['startDate' => $days.'daysAgo', 'endDate' => 'yesterday'], $requests[0]['dateRanges'][0]);
                     if (! isset($requests[0]['dimensions'])) {
                         self::assertSame(['startDate' => 2 * $days.'daysAgo', 'endDate' => ($days + 1).'daysAgo'], $requests[1]['dateRanges'][0]);
-                        $reports = [
-                            $report($row([], [321, 180, 450, 6000, 100])),
-                            $report($row([], [101, 42, 125, 1200, 40])),
-                            $report($row(['20260914'], [321])),
-                            $report($row(['United States'], [301])),
-                            $report($row(['google / organic'], [100])),
-                        ];
-                    } else {
-                        $reports = [
-                            $report($row(['/ar/create'], [31]), $row(['/ar'], [4]), $row(['/create'], [10])),
-                            $report($row(['mobile'], [75]), $row(['desktop'], [20]), $row(['tablet'], [5])),
-                            $report($row(['/create'], [11])),
-                            $report($row(['/'], [44])),
-                            $report($row(['Launch'], [101, 12.5])),
-                        ];
                     }
-                    return Http::response(['reports' => $empty ? array_fill(0, 5, []) : $reports]);
+                    $reports = [];
+                    foreach ($requests as $i => $query) {
+                        $reports[] = $empty ? [] : match ($query['dimensions'][0]['name'] ?? 'summary') {
+                            'summary' => $report($row([], $i ? [101, 42, 125, 1200, 40] : [321, 180, 450, 6000, 100])),
+                            'date' => $report($row(['20260914'], [321])),
+                            'country' => $report($row(['United States'], [301])),
+                            'sessionSourceMedium' => $report($row(['google / organic'], [100])),
+                            'pagePath' => $query['limit'] === '10000'
+                                ? $report($row(['/ar/create'], [31]), $row(['/ar'], [4]), $row(['/create'], [10]))
+                                : $report($row(['/create'], [11])),
+                            'deviceCategory' => $report($row(['mobile'], [75]), $row(['desktop'], [20]), $row(['tablet'], [5])),
+                            'landingPage' => $report($row(['/'], [44])),
+                            'sessionCampaignName' => $report($row(['Launch'], [101, 12.5])),
+                        };
+                    }
+
+                    return Http::response(['reports' => $reports]);
                 }
                 if ($method === 'runFunnelReport') {
                     $steps = $request['funnel']['steps'];

@@ -140,6 +140,7 @@ final class AdminNavigationDashboardTest extends TestCase
 
     public function test_dashboard_preserves_totals_and_renders_truthful_attention_from_existing_evidence(): void
     {
+        $this->travelTo(\Illuminate\Support\Carbon::parse('2026-09-15T12:00:00Z'));
         $admin = $this->user('admin');
         $this->clip($admin, 'ready');
         $this->clip($admin, 'ready');
@@ -168,19 +169,81 @@ final class AdminNavigationDashboardTest extends TestCase
         ]);
         PaymentOrder::query()->create($this->paymentAttributes($admin, 'manual_review'));
 
-        $response = $this->actingAs($admin)->get(route('admin.dashboard'));
+        $this->actingAs($admin);
+        $activity = $this->get('/admin?section=activity&exclude=0')->assertOk()
+            ->assertSeeText('Total Users')->assertSeeText('Total Clips')
+            ->assertSeeInOrder(['Ready Clips', '2', 'Failed Clips', '1', 'Processing Clips', '1']);
+        $failures = $this->get('/admin?section=failures')->assertOk()
+            ->assertSeeText('Pending: 1 · Running: 1')->assertSeeText('GenerateSongJob')
+            ->assertSeeText('Last Lyria success')->assertSeeInOrder(['Real job errors, 7 days', '1'])
+            ->assertSeeInOrder(['Flagged for review', '1'])
+            ->assertDontSee('private lyrics and raw provider failure')->assertDontSee('private-provider-detail');
+        $shortcuts = $this->get('/admin?section=shortcuts')->assertOk();
+        $baseline = json_decode(file_get_contents(base_path('tests/Support/admin-reports.json')), true);
+        self::assertSame($baseline['dashboard'], \Tests\Support\ReportInventory::snapshot([
+            $activity->getContent(), $failures->getContent(), $shortcuts->getContent(),
+        ], true));
+    }
 
-        $response->assertOk();
-        $response->assertSeeText('Total Users');
-        $response->assertSeeText('Total Clips');
-        $response->assertSeeInOrder(['Ready Clips', '2', 'Failed Clips', '1', 'Processing Clips', '1']);
-        $response->assertSeeText('Pending: 1 · Running: 1');
-        $response->assertSeeText('GenerateSongJob');
-        $response->assertSeeText('Last Lyria success');
-        $response->assertSeeInOrder(['Real job errors, 7 days', '1']);
-        $response->assertSeeInOrder(['Flagged for review', '1']);
-        $response->assertDontSee('private lyrics and raw provider failure');
-        $response->assertDontSee('private-provider-detail');
+    public function test_failure_alert_counts_terminal_time_beyond_recent_list_and_reads_watcher_alerts(): void
+    {
+        $this->travelTo(today()->addHours(12));
+        $admin = $this->user('admin');
+        $user = $this->user('user');
+        $state = new \App\Services\OwnerAlertState(storage_path('framework/testing/alerts-'.Str::uuid()));
+        $this->app->instance(\App\Services\OwnerAlertState::class, $state);
+        $state->write('cooldown.json', ['schedule-reminders:queue' => now()->subHour()->timestamp]);
+        for ($i = 0; $i < 7; $i++) {
+            $this->job($user, 'failed')->update(['completed_at' => now()->subMinutes($i)]);
+        }
+        $this->job($user, 'failed')->forceFill(['created_at' => now()->subDay(), 'completed_at' => today()])->save();
+        $this->job($user, 'failed')->update(['completed_at' => today()->subSecond()]);
+        $this->job($user, 'failed')->update(['request_metadata' => ['source' => 'admin_experiment']]);
+        $this->job($admin, 'failed');
+        $this->actingAs($admin)->get('/admin')->assertOk()->assertViewHas('failedToday', 8)
+            ->assertSeeText('Missed run in the past 6 hours · reminders:queue');
+        $this->get('/admin?exclude=0')->assertViewHas('failedToday', 9);
+        $this->get('/admin?section=failures')->assertViewHas('attention', fn ($attention) => $attention['recent_failed_jobs']->count() === 5);
+    }
+
+    public function test_summary_uses_analytics_periods_and_shared_switch_without_dismissing_alerts(): void
+    {
+        $this->travelTo(today()->addHours(12));
+        $admin = $this->user('admin');
+        $person = $this->user('user');
+        $other = $this->user('user');
+        $test = $this->user('user');
+        $owner = $this->user('user');
+        DB::table('users')->where('id', $test->id)->update(['is_test' => true]);
+        DB::table('users')->where('id', $owner->id)->update(['email' => 'editor@hindara.com']);
+        DB::table('users')->update(['created_at' => now()->subHour()]);
+        foreach ([$admin, $person, $other, $test, $owner] as $user) {
+            $at = $user === $other ? now()->subDays(2) : now()->subHour();
+            DB::table('users')->where('id', $user->id)->update(['created_at' => $at]);
+            $this->job($user, 'done')->update(['completed_at' => $at]);
+            DB::table('payment_orders')->insert($this->paymentAttributes($user, 'manual_review') + ['paid_at' => $at]);
+        }
+        $this->job($person, 'failed')->update(['completed_at' => now()->subMinute()]);
+        Cache::put('reminder-alert:first_song', 1, 60);
+        $summary = $this->actingAs($admin)->get('/admin')->assertOk()
+            ->assertSeeText('Failed jobs today')->assertSeeText('Delivery alert in the past 24 hours')
+            ->assertDontSeeText('Total Clips')->assertDontSeeText('GenerateSongJob');
+        self::assertSame(2, $summary->viewData('attention')['payments_needing_review']);
+        foreach (['today' => 1, 'week' => 2] as $period => $count) {
+            $values = $summary->viewData($period);
+            self::assertSame($count, $values['accounts']);
+            self::assertSame($count, $values['successful_songs']);
+            self::assertSame($count, $values['purchases']);
+            self::assertSame($count === 1 ? '5.00 USD' : '10.00 USD', $values['amount']);
+            self::assertSame($count === 1 ? '50.0%' : '66.7%', $values['success_rate']);
+        }
+        $this->get('/admin/analytics?exclude=0')->assertOk();
+        $full = $this->get('/admin')->assertOk();
+        self::assertSame(5, $full->viewData('week')['accounts']);
+        self::assertSame(5, $full->viewData('attention')['payments_needing_review']);
+        $this->get('/admin?exclude=1')->assertOk();
+        $this->get('/admin/analytics')->assertViewHas('accounts', fn ($accounts) => $accounts->exclude);
+        self::assertTrue(Cache::has('reminder-alert:first_song'));
     }
 
     public function test_daily_errors_count_terminal_or_low_coverage_live_jobs_once(): void
@@ -209,7 +272,7 @@ final class AdminNavigationDashboardTest extends TestCase
         $this->job($admin, 'done')->update(['completed_at' => now(), 'request_metadata' => $metadata]);
         $metadata['pashto_singing']['marking']['vocalized_letters'] = 8;
         $this->job($admin, 'done')->update(['completed_at' => now(), 'request_metadata' => $metadata]);
-        $this->actingAs($admin)->get(route('admin.dashboard'))
+        $this->actingAs($admin)->get('/admin?section=activity&exclude=0')
             ->assertOk()->assertViewHas('stats', fn ($stats) => $stats['content_filter_today'] === 1
                 && $stats['real_errors_today'] === 3 && $stats['experiment_jobs_today'] === 1);
     }
@@ -242,7 +305,7 @@ final class AdminNavigationDashboardTest extends TestCase
 
     public function test_dashboard_truthfully_handles_missing_provider_and_payment_evidence(): void
     {
-        $response = $this->actingAs($this->user('admin'))->get(route('admin.dashboard'));
+        $response = $this->actingAs($this->user('admin'))->get('/admin?section=failures');
 
         $response->assertOk();
         $response->assertSeeText('No success recorded');
@@ -253,9 +316,10 @@ final class AdminNavigationDashboardTest extends TestCase
     public function test_dashboard_attention_has_bounded_queries_and_model_hydration(): void
     {
         $admin = $this->user('admin');
+        $owner = $this->user('user');
         foreach (range(1, 200) as $index) {
-            $this->clip($admin, $index % 2 === 0 ? 'ready' : 'failed');
-            $this->job($admin, 'failed', 'raw failure '.$index);
+            $this->clip($owner, $index % 2 === 0 ? 'ready' : 'failed');
+            $this->job($owner, 'failed', 'raw failure '.$index);
         }
 
         Cache::clear();
@@ -271,7 +335,8 @@ final class AdminNavigationDashboardTest extends TestCase
         Event::listen('eloquent.retrieved: '.User::class, function () use (&$retrieved): void { $retrieved['users']++; });
 
         $this->actingAs($admin);
-        app(DashboardController::class)->index(app(AdminSettingsService::class))->render();
+        request()->query->set('section', 'failures');
+        app(DashboardController::class)->index()->render();
 
         // One indexed aggregate for the requested bonus-blocked card.
         self::assertLessThanOrEqual(11, $queries);
@@ -290,6 +355,7 @@ final class AdminNavigationDashboardTest extends TestCase
             $table->string('email')->unique();
             $table->string('password');
             $table->string('role')->default('user');
+            $table->boolean('is_test')->default(false);
             $table->boolean('is_active')->default(true);
             $table->integer('credit_balance')->default(0);
             $table->rememberToken();
@@ -321,6 +387,7 @@ final class AdminNavigationDashboardTest extends TestCase
         });
         Schema::create('ai_usage_logs', function (Blueprint $table): void {
             $table->uuid('id')->primary();
+            $table->uuid('user_id')->nullable();
             $table->string('provider');
             $table->string('capability');
             $table->decimal('provider_cost_usd', 10, 6)->nullable();
@@ -334,6 +401,8 @@ final class AdminNavigationDashboardTest extends TestCase
         Schema::create('payment_orders', function (Blueprint $table): void {
             $table->uuid('id')->primary();
             $table->uuid('user_id');
+            $table->timestamp('paid_at')->nullable();
+            $table->integer('purchased_credits')->default(0);
             $table->integer('amount_cents');
             $table->string('currency');
             $table->string('status');

@@ -13,22 +13,74 @@ final class GoogleAnalyticsReports
 {
     private array $tokens = [];
 
-    public function dashboard(int $days): array
+    private const REPORTS = [
+        'overview' => ['current', 'previous', 'daily'],
+        'countries' => ['countries'],
+        'languages' => ['languages', 'devices'],
+        'traffic' => ['sources', 'campaigns'],
+        'pages' => ['pages', 'landing_pages'],
+        'journey' => ['funnel'],
+    ];
+
+    private bool $refresh = false;
+
+    private function key(string $report, int $days): string
+    {
+        $property = (string) config('analytics.ga4_property_id');
+
+        return match ($report) {
+            'now' => "admin-ga4:v3:$property:realtime",
+            'language-traffic' => "admin-language-ga4:v2:$property:$days",
+            'search' => "admin-language-search:v2:shrang.com:$days",
+            default => "admin-ga4:v3:$property:$days:$report",
+        };
+    }
+
+    public function ready(string $section, int $days): bool
+    {
+        $reports = $section === 'by-language' ? ['language-traffic', 'search'] : [$section];
+        try {
+            foreach ($reports as $report) {
+                if (! Cache::has($this->key($report, $days))) {
+                    return false;
+                }
+            }
+        } catch (Throwable) {
+            return false;
+        }
+
+        return true;
+    }
+
+    public function refresh(bool $refresh): void
+    {
+        $this->refresh = $refresh;
+    }
+
+    public function section(int $days, string $section): array
     {
         $property = (string) config('analytics.ga4_property_id');
         if (! ctype_digit($property) || ! in_array($days, [7, 30, 90], true)) {
             return [];
         }
+        if ($section === 'now') {
+            return ['realtime' => $this->cached($this->key('now', $days), 60, fn () => $this->realtime($property))];
+        }
+        if (! isset(self::REPORTS[$section])) {
+            return [];
+        }
 
-        $realtime = $this->cached("admin-ga4:v2:$property:realtime", 60, fn () => $this->realtime($property));
-        $historical = $this->cached("admin-ga4:v2:$property:$days", 3600, fn () => $this->historical($property, $days));
-
-        return ['realtime' => $realtime] + $historical;
+        return $this->cached($this->key($section, $days), 900,
+            fn () => $this->historical($property, $days, $section));
     }
 
     private function cached(string $key, int $seconds, callable $fetch): array
     {
         try {
+            if ($this->refresh) {
+                Cache::forget($key);
+            }
+
             return Cache::remember($key, $seconds, $fetch);
         } catch (Throwable) {
             return [];
@@ -89,7 +141,7 @@ final class GoogleAnalyticsReports
             return [];
         }
 
-        return $this->cached("admin-language-ga4:v1:$property:$days", 21600, function () use ($property, $days) {
+        return $this->cached($this->key('language-traffic', $days), 900, function () use ($property, $days) {
             $codes = array_keys(config('interface.locales'));
             $translated = implode('|', array_diff($codes, ['en']));
             $requests = [];
@@ -138,7 +190,7 @@ final class GoogleAnalyticsReports
 
     public function searchTraffic(int $days): array
     {
-        return $this->cached("admin-language-search:v1:shrang.com:$days", 21600, function () use ($days) {
+        return $this->cached($this->key('search', $days), 900, function () use ($days) {
             $token = $this->accessToken('webmasters.readonly');
             if ($token === '') {
                 return [];
@@ -203,7 +255,7 @@ final class GoogleAnalyticsReports
         return ['visitors' => $visitors, 'countries' => $this->ranked($countries)];
     }
 
-    private function historical(string $property, int $days): array
+    private function historical(string $property, int $days, string $section): array
     {
         $current = ['startDate' => $days.'daysAgo', 'endDate' => 'yesterday'];
         $previous = ['startDate' => (2 * $days).'daysAgo', 'endDate' => ($days + 1).'daysAgo'];
@@ -218,19 +270,22 @@ final class GoogleAnalyticsReports
             'currencyCode' => 'USD',
             'limit' => '1000',
         ];
-        $reports = $this->batch($property, [
+        if ($section === 'journey') {
+            return ['funnel' => $this->funnel($property, $current)];
+        }
+        $queries = [
             'current' => ['dateRanges' => [$current], 'metrics' => $summary],
             'previous' => ['dateRanges' => [$previous], 'metrics' => $summary],
             'daily' => $this->table($current, 'date', 'totalUsers', $days),
             'countries' => $this->table($current, 'country', 'totalUsers'),
             'sources' => $this->table($current, 'sessionSourceMedium', 'sessions'),
-        ]) + $this->batch($property, [
             'languages' => $languageQuery,
             'devices' => $this->table($current, 'deviceCategory', 'sessions'),
             'pages' => $this->table($current, 'pagePath', 'screenPageViews'),
             'landing_pages' => $this->table($current, 'landingPage', 'sessions'),
             'campaigns' => $campaignQuery,
-        ]);
+        ];
+        $reports = $this->batch($property, array_intersect_key($queries, array_flip(self::REPORTS[$section])));
 
         $deviceCounts = array_fill_keys(['mobile', 'desktop', 'tablet'], 0);
         foreach ($this->ranked($reports['devices'] ?? []) as [$device, $sessions]) {
@@ -239,19 +294,26 @@ final class GoogleAnalyticsReports
             }
         }
 
-        return [
-            'current' => $this->summary($reports['current'] ?? []),
-            'previous' => $this->summary($reports['previous'] ?? []),
-            'daily' => $this->daily($reports['daily'] ?? [], $days),
-            'countries' => $this->ranked($reports['countries'] ?? []),
-            'sources' => $this->ranked($reports['sources'] ?? []),
-            'languages' => $this->languages($this->completeTable($property, $languageQuery, $reports['languages'] ?? [])),
-            'devices' => array_sum($deviceCounts) ? $deviceCounts : [],
-            'pages' => $this->ranked($reports['pages'] ?? []),
-            'landing_pages' => $this->ranked($reports['landing_pages'] ?? []),
-            ...$this->campaigns($property, $current, $this->completeTable($property, $campaignQuery, $reports['campaigns'] ?? [])),
-            'funnel' => $this->funnel($property, $current),
-        ];
+        return match ($section) {
+            'overview' => [
+                'current' => $this->summary($reports['current'] ?? []),
+                'previous' => $this->summary($reports['previous'] ?? []),
+                'daily' => $this->daily($reports['daily'] ?? [], $days),
+            ],
+            'countries' => ['countries' => $this->ranked($reports['countries'] ?? [])],
+            'languages' => [
+                'languages' => $this->languages($this->completeTable($property, $languageQuery, $reports['languages'] ?? [])),
+                'devices' => array_sum($deviceCounts) ? $deviceCounts : [],
+            ],
+            'traffic' => [
+                'sources' => $this->ranked($reports['sources'] ?? []),
+                ...$this->campaigns($property, $current, $this->completeTable($property, $campaignQuery, $reports['campaigns'] ?? [])),
+            ],
+            'pages' => [
+                'pages' => $this->ranked($reports['pages'] ?? []),
+                'landing_pages' => $this->ranked($reports['landing_pages'] ?? []),
+            ],
+        };
     }
 
     private function named(array $values): array

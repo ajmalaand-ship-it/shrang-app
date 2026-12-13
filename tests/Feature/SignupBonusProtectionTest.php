@@ -213,7 +213,7 @@ final class SignupBonusProtectionTest extends TestCase
         $this->actingAs($admin)->post(route('admin.settings.update'), ['key' => 'signup_bonus_ip_limit', 'value' => 0])->assertRedirect();
         $this->assertDatabaseHas('audit_logs', ['action' => 'signup_bonus.setting.updated']);
         $this->assertSame('blocked_ip', $this->bonus()->grant($this->pending('blocked@example.test')));
-        $this->get(route('admin.dashboard'))->assertOk()->assertSee('Bonus blocked')->assertViewHas('stats', fn ($stats) => $stats['bonus_blocked'] === 1);
+        $this->get(route('admin.dashboard', ['section' => 'activity']))->assertOk()->assertSee('Bonus blocked')->assertViewHas('stats', fn ($stats) => $stats['bonus_blocked'] === 1);
         $this->post(route('admin.settings.update'), ['key' => 'signup_bonus_alert_floor', 'value' => -1])->assertSessionHasErrors('value');
     }
 }

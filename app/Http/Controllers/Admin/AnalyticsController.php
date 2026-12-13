@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\CreditGift;
+use App\Services\ReportAccounts;
 use App\Services\AdminCampaignResults;
 use App\Services\LanguageAnalytics;
 use App\Services\GoogleAnalyticsReports;
@@ -24,14 +25,32 @@ final class AnalyticsController extends Controller
 
         $end = CarbonImmutable::now('UTC');
 
-        return view('pages.admin.analytics', [
-            'days' => $days,
-            'analytics' => $analytics->dashboard($days),
-            'byLanguage' => $languages->report($analytics, $days, $end),
-            'totals' => $totals->dashboard($days, $end),
+        $sections = ['now', 'overview', 'countries', 'languages', 'traffic', 'pages', 'journey', 'by-language'];
+        $section = in_array($request->query('section'), $sections, true) ? $request->query('section') : 'now';
+        $accounts = ReportAccounts::selection();
+        $refresh = $request->boolean('refresh');
+        $analytics->refresh($refresh);
+        $deferred = ! $request->boolean('load') && ($refresh || ! $analytics->ready($section, $days));
+
+        $data = compact('days', 'section', 'sections', 'accounts', 'deferred', 'refresh') + [
             'totalsEnd' => $end->format('Y-m-d H:i').' UTC',
-            'giftCount' => CreditGift::available() ? CreditGift::where('confirmed_at', '>=', $end->subDays($days))->where('confirmed_at', '<', $end)->count() : null,
-            'campaigns' => $campaigns->period($end->subDays($days), $end),
-        ]);
+        ];
+        if (! $deferred) {
+            if ($section === 'by-language') {
+                $data['byLanguage'] = $languages->report($analytics, $days, $end, $accounts);
+            } else {
+                $data['analytics'] = $analytics->section($days, $section);
+            }
+            if ($section === 'overview') {
+                $data['totals'] = $totals->dashboard($days, $end, $accounts);
+                $data['giftCount'] = CreditGift::available() ? $accounts->apply(CreditGift::query(), 'buyer_id')
+                    ->where('confirmed_at', '>=', $end->subDays($days))->where('confirmed_at', '<', $end)->count() : null;
+            }
+            if ($section === 'traffic') {
+                $data['campaigns'] = $campaigns->period($end->subDays($days), $end, $accounts);
+            }
+        }
+
+        return view('pages.admin.analytics', $data);
     }
 }

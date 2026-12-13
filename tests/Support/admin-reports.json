@@ -1,0 +1,140 @@
+{
+    "7": {
+        "//div[@class=\"admin-stats\"]": [
+            "e13d4acb142a8ee0daec6a0e4ad5c17c8f0dad28b57dc49bd623cb0392a3ad5d"
+        ],
+        "//div[@class=\"ga-grid\"]/section": [
+            "131008aab1aeff161ab6844a104cb9d3f8613f281031197936a99a48a27c8abc",
+            "2435d4964527e25e3b7dc16708fea2f86733d76d12ecb901977eeb1a874adcd2",
+            "2828dc462b6a68a3b7139c2ebc9e96d416c4e5187b5705dfff839216713bf58e",
+            "3359870077a932b9a60d50bbf265ce84dd3e7e8d6174a585fc7a7c5103481d64",
+            "876be499835b58ae7c03ce2d7003e2f13fc3c826af411450e6259030e7928762",
+            "9ae1ec24c965606c04a3578e3cd727dcc751ba8c212e7923fc2913db361c1578",
+            "a8a1fd823d9fa347a572a51ac65125c9242cfa5441cd3193c4e7887d516624cf",
+            "b4d8830b0413ac9950430c766cd221a19c19f6c4d747da4569ba365ed14ab450",
+            "e01ddc78dfda9cd2da9c3c7b55879c0eb486998664b79567dcc65fdb953d0d80"
+        ],
+        "//form[select[@id=\"analytics-days\"]]/button[not(@name)]": [
+            "0ec8a8a3bde5f026e3f71f119d7dcdd38c746f2e398d77c9609bc10723f500a5"
+        ],
+        "//p[a[contains(@href,\"payments/gifts\")]]": [
+            "c07c99d53a33cfdf3f053cbab4db277d0ecfdada7a723f615a98b965ee570408"
+        ],
+        "//p[contains(text(),\"complete days. Previous\")]": [
+            "d1297df44a48e4b2f5ec68ff96b1cc09fb1ad9b0e9b0a270e2deecd5891707dd"
+        ],
+        "//p[contains(text(),\"days ending\")]": [
+            "79d31acc3bb34d42081a9bb1526bcf607e5f710a355aa3a46d51b3408b103f33"
+        ],
+        "//section[@id=\"by-language\"]": [
+            "29c49c2004678829f04eec8f9655a0b64db055a3d8d7b6dbd5025e42a4f1df9e"
+        ],
+        "//select[@id=\"analytics-days\"]": [
+            "6332bcaee7e5da6789d15f836e4c5c01c7b1527477344cf1bceee74e3c04cdae"
+        ],
+        "//table[not(contains(@class,\"language-table\") or contains(@class,\"ga-campaign-table\"))]": [
+            "9722277d49641dca962c90c4c88a26624650434a4c8f9bbbdd78e4a7cd7fb688"
+        ]
+    },
+    "30": {
+        "//div[@class=\"admin-stats\"]": [
+            "e13d4acb142a8ee0daec6a0e4ad5c17c8f0dad28b57dc49bd623cb0392a3ad5d"
+        ],
+        "//div[@class=\"ga-grid\"]/section": [
+            "131008aab1aeff161ab6844a104cb9d3f8613f281031197936a99a48a27c8abc",
+            "2435d4964527e25e3b7dc16708fea2f86733d76d12ecb901977eeb1a874adcd2",
+            "2828dc462b6a68a3b7139c2ebc9e96d416c4e5187b5705dfff839216713bf58e",
+            "3359870077a932b9a60d50bbf265ce84dd3e7e8d6174a585fc7a7c5103481d64",
+            "876be499835b58ae7c03ce2d7003e2f13fc3c826af411450e6259030e7928762",
+            "9ae1ec24c965606c04a3578e3cd727dcc751ba8c212e7923fc2913db361c1578",
+            "a8a1fd823d9fa347a572a51ac65125c9242cfa5441cd3193c4e7887d516624cf",
+            "b4d8830b0413ac9950430c766cd221a19c19f6c4d747da4569ba365ed14ab450",
+            "d4a95cd17f615d25ac417dcbced898159eb906bb805175d90d0e600d8c3bf6ec"
+        ],
+        "//form[select[@id=\"analytics-days\"]]/button[not(@name)]": [
+            "0ec8a8a3bde5f026e3f71f119d7dcdd38c746f2e398d77c9609bc10723f500a5"
+        ],
+        "//p[a[contains(@href,\"payments/gifts\")]]": [
+            "c07c99d53a33cfdf3f053cbab4db277d0ecfdada7a723f615a98b965ee570408"
+        ],
+        "//p[contains(text(),\"complete days. Previous\")]": [
+            "221d0d636b564d0bcdc566b52b9ed8ed1250f6e96ed5d1e479fd8480d70f82eb"
+        ],
+        "//p[contains(text(),\"days ending\")]": [
+            "3211bd35304d5ae8bcb4015944efd5c250493adef8f3546e56b57f8f07e4acd3"
+        ],
+        "//section[@id=\"by-language\"]": [
+            "1dddce2dcd40411f58808b29e632272d92b7149789d928e0d0e1b0d8d5520874"
+        ],
+        "//select[@id=\"analytics-days\"]": [
+            "fca095da3b9528b16e78845ea0d799bc3d257ce2227eeef8c66c372451ca658c"
+        ],
+        "//table[not(contains(@class,\"language-table\") or contains(@class,\"ga-campaign-table\"))]": [
+            "9722277d49641dca962c90c4c88a26624650434a4c8f9bbbdd78e4a7cd7fb688"
+        ]
+    },
+    "90": {
+        "//div[@class=\"admin-stats\"]": [
+            "e13d4acb142a8ee0daec6a0e4ad5c17c8f0dad28b57dc49bd623cb0392a3ad5d"
+        ],
+        "//div[@class=\"ga-grid\"]/section": [
+            "131008aab1aeff161ab6844a104cb9d3f8613f281031197936a99a48a27c8abc",
+            "2435d4964527e25e3b7dc16708fea2f86733d76d12ecb901977eeb1a874adcd2",
+            "2828dc462b6a68a3b7139c2ebc9e96d416c4e5187b5705dfff839216713bf58e",
+            "3359870077a932b9a60d50bbf265ce84dd3e7e8d6174a585fc7a7c5103481d64",
+            "876be499835b58ae7c03ce2d7003e2f13fc3c826af411450e6259030e7928762",
+            "9ae1ec24c965606c04a3578e3cd727dcc751ba8c212e7923fc2913db361c1578",
+            "a8a1fd823d9fa347a572a51ac65125c9242cfa5441cd3193c4e7887d516624cf",
+            "b4d8830b0413ac9950430c766cd221a19c19f6c4d747da4569ba365ed14ab450",
+            "f7cc1e02894ef79c882200d6a255fc94318491ed3a8bef33bbd07c79902d5858"
+        ],
+        "//form[select[@id=\"analytics-days\"]]/button[not(@name)]": [
+            "0ec8a8a3bde5f026e3f71f119d7dcdd38c746f2e398d77c9609bc10723f500a5"
+        ],
+        "//p[a[contains(@href,\"payments/gifts\")]]": [
+            "c07c99d53a33cfdf3f053cbab4db277d0ecfdada7a723f615a98b965ee570408"
+        ],
+        "//p[contains(text(),\"complete days. Previous\")]": [
+            "eaaef3fe20e368d3a504b9439ed5650b820f2ac9d1d3e87be69c70228109a720"
+        ],
+        "//p[contains(text(),\"days ending\")]": [
+            "aac8c1d54f651918ebee344411abe72b1d316444e7ff2c3c64c8fc42778ca266"
+        ],
+        "//section[@id=\"by-language\"]": [
+            "167b9edccea2fc4bfd10cba6a7ad905a6acaaab44623045bf460aae3ab9a7dc4"
+        ],
+        "//select[@id=\"analytics-days\"]": [
+            "ff418242219a3e8b778a93c19b3c4948623b62cee6206fd03da334c5c3262b24"
+        ],
+        "//table[not(contains(@class,\"language-table\") or contains(@class,\"ga-campaign-table\"))]": [
+            "9722277d49641dca962c90c4c88a26624650434a4c8f9bbbdd78e4a7cd7fb688"
+        ]
+    },
+    "dashboard": {
+        "//div[@class=\"admin-attention-grid\"]": [
+            "68a5c879ae4e4e233c6bfeb00cae7be1b65f7823a9f52ed6a377017b0e5c5a59"
+        ],
+        "//div[@class=\"sh-grid\"]/a": [
+            "0eeb5173f6c9f7ddf97cb7a35c7d9ee034fcb3600841f75a9528bcaffaed23b3",
+            "28829388e00cd06e810227ce9ac92396ec9baaaf29dd9cf62e584bb25bb9a584",
+            "6060963c86b69a57d12c9c9a6cf7a08af4aba12555e70ef8c3f4023ec51f11f4",
+            "79e0660d1fbb8c879ae64e7a4826d29f17992f6e5d7bde5cf42e98ebadfd2171",
+            "8f33a544f96acf25989628d99aec41ec950905dc276a425d892a7360b029c0c5"
+        ],
+        "//div[contains(concat(\" \",@class,\" \"),\" admin-stat \")]": [
+            "1041fe89bcd7d0bef1ee0af90fd716def5a1c1e9bbc4c10a0efe2ece6e4e8e96",
+            "2b2d7da4f2522d39f2678cbf7f568a358ed861f708915cd4a5001296bb3e6847",
+            "2bdf2376e1171494da7ca2c9b0d8b2e4294962dfac8113902b12f4d2f2451561",
+            "3e0c916265b7fcd30b2f2bc328bfddb134afb5bf24320db3bdd3fd48d5aaed1a",
+            "5ca925fe7095e1a0c8f9c6b29f0bb7c8ad632269cf4707f74282b91bdd00d61c",
+            "85c0f8e403e3285774eff33ad70c6e9c0c391565ec927295d5103f937ac747ad",
+            "b08e52cb9b6ef9683c2d34f16a80507275732a779b72e45e90846d74b609856f",
+            "da9095ce8e55b5d029a4d1b2577e52f1ab98ceb2a62f7acbf48f4dfc04ac015f",
+            "f8f9a185404133d4fc91739ceebe9b72ac564ba922335c4c457c38ef24ad43fc",
+            "fc5cc4559972ebe5de2869f306b149752665d1ac4565752e69c081146090a962"
+        ],
+        "//section[@aria-labelledby=\"admin-experiments-heading\"]": [
+            "69c711fe8018e1bad28ca4c9dfbcd05cda0a231f32de52f6f383648c5b27c5b4"
+        ]
+    }
+}

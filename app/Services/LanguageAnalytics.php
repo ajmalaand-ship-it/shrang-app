@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\DB;
 
 final class LanguageAnalytics
 {
-    public function report(GoogleAnalyticsReports $google, int $days, CarbonImmutable $end): array
+    public function report(GoogleAnalyticsReports $google, int $days, CarbonImmutable $end, ReportAccounts $accounts): array
     {
         $traffic = $google->languageTraffic($days);
         $search = $google->searchTraffic($days);
@@ -23,6 +23,7 @@ final class LanguageAnalytics
 
         $start = $end->subDays($days);
         $users = DB::table('users as u')->where('u.role', 'user')->where('u.is_test', false);
+        $accounts->apply($users, 'u.id');
         $current = "COALESCE(NULLIF(u.interface_language, ''), u.preferred_language)";
         $signups = (clone $users)->where('u.created_at', '>=', $start)->where('u.created_at', '<', $end)
             ->selectRaw("COALESCE(u.signup_interface_language, $current) as lang, COUNT(*) as total, COUNT(u.signup_interface_language) as known")

@@ -9,14 +9,14 @@ use Illuminate\Support\Facades\DB;
 
 final class AdminCampaignResults
 {
-    public function period(CarbonImmutable $start, CarbonImmutable $end): array
+    public function period(CarbonImmutable $start, CarbonImmutable $end, ReportAccounts $accounts): array
     {
         $campaign = DB::connection()->getQueryGrammar()->wrap('users.first_campaign->utm_campaign');
-        $signups = User::query()->whereNotNull('first_campaign->utm_campaign')
+        $signups = $accounts->apply(User::query(), 'users.id')->whereNotNull('first_campaign->utm_campaign')
             ->where('created_at', '>=', $start)->where('created_at', '<', $end)
             ->selectRaw("$campaign AS campaign, COUNT(*) AS signups")
             ->groupByRaw($campaign)->pluck('signups', 'campaign');
-        $sales = PaymentOrder::query()->join('users', 'users.id', '=', 'payment_orders.user_id')
+        $sales = $accounts->apply(PaymentOrder::query(), 'payment_orders.user_id')->join('users', 'users.id', '=', 'payment_orders.user_id')
             ->whereNotNull('users.first_campaign->utm_campaign')
             ->where('paid_at', '>=', $start)->where('paid_at', '<', $end)
             ->selectRaw("$campaign AS campaign, COUNT(*) AS purchases")

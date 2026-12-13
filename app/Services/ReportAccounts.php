@@ -1,0 +1,36 @@
+<?php
+
+namespace App\Services;
+
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\DB;
+
+final class ReportAccounts
+{
+    private const OWNERS = ['editor@hindara.com', 'ajmalaand@gmail.com', 'aandwawrina@gmail.com'];
+
+    public function __construct(public readonly bool $exclude) {}
+
+    public static function selection(): self
+    {
+        $request = request();
+        $key = 'reports.exclude_tests';
+        if ($request->hasSession() && in_array($request->query('exclude'), ['0', '1'], true)) {
+            $request->session()->put($key, $request->boolean('exclude'));
+        }
+
+        return new self($request->hasSession() ? $request->session()->get($key, true) : true);
+    }
+
+    // Anonymous or deleted owners cannot be identified as test accounts.
+    public function apply(Builder|\Illuminate\Database\Query\Builder $query, string $column = 'user_id'): Builder|\Illuminate\Database\Query\Builder
+    {
+        if ($this->exclude) {
+            $excluded = DB::table('users')->select('id')->whereIn('role', ['admin', 'super_admin'])->orWhere('is_test', true)
+                ->orWhereIn(DB::raw('LOWER(TRIM(email))'), self::OWNERS);
+            $query->where(fn ($q) => $q->whereNull($column)->orWhereNotIn($column, $excluded));
+        }
+
+        return $query;
+    }
+}

@@ -3,6 +3,10 @@
 @section('content')
 
 
+<x-admin.side-menu :sections="$sections" :section="$section" :accounts="$accounts" route="admin.dashboard">
+@if($section === 'summary')
+    @include('pages.admin.partials.dashboard-summary')
+@elseif($section === 'activity')
 <div class="admin-stats">
     <div class="sh-card admin-stat"><div class="sh-card__body"><div class="admin-stat__label">Bonus blocked · last 24 hours</div><div class="admin-stat__number">{{ number_format($stats['bonus_blocked']) }}</div></div></div>
     <div class="sh-card admin-stat">
@@ -74,6 +78,9 @@
         </div>
     </div>
 
+</section>
+@elseif($section === 'failures')
+<section class="sh-section">
     <div class="admin-attention-grid">
         <div class="sh-card">
             <div class="sh-card__header">
@@ -129,6 +136,7 @@
     </div>
 </section>
 
+@else
 <div class="sh-grid" style="gap:1rem;">
     <a href="{{ route('admin.users.index') }}" class="sh-card" style="text-decoration:none;padding:1.5rem;display:block;">
         <div style="font-size:2rem;margin-bottom:0.5rem;">👥</div>
@@ -157,4 +165,6 @@
     </a>
 </div>
 
+@endif
+</x-admin.side-menu>
 @endsection

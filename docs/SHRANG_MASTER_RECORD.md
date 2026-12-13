@@ -2,7 +2,17 @@
 
 **Purpose:** The current factual record of Shrang development and operation.
 
-**Last updated:** 2026-12-13 UTC (Admin navigation).
+**Last updated:** 2026-12-13 UTC (Admin reporting sections).
+
+### December 13 Admin step c, batch 1 — Gates 6 and 9
+
+Dashboard and Analytics share a URL-based section menu with a phone picker. The existing Admin routes, permissions, Settings and Email pages remain unchanged. Dashboard opens on Summary with attention links and the existing Analytics definitions for today UTC and the last 7 days. Activity, Recent failures and Shortcuts preserve the original detail. The separately approved failed-today count uses live failures by completion time with the existing updated and created timestamp fallbacks. The five-job detail list remains unchanged. Email and scheduler indicators read existing alert and health state without sending alerts.
+
+Analytics opens on Right now. Other sections are Overview, Countries, Languages & devices, Traffic & ads, Pages, Journey and By language. Only the selected section loads. Google history and Search Console use a 15-minute cache. Realtime retains 60 seconds. Refresh now bypasses the selected cache. Cold Google reports load after the page opens. Local account data remains live.
+
+The shared session switch defaults to excluding admins, tagged tests and the three owner addresses from identifiable Shrang data. It cannot attribute anonymous Google traffic, unlinked signup blocks or system health to accounts. With exclusion off, the existing By language query still excludes admins and tagged tests as before.
+
+The inventory from a4b09e4 comprises 26 Dashboard and 66 Analytics items. Fixed-clock, isolated comparisons cover original rendered content, URLs, period controls, chart values, tables and all three ranges. Median warm default Analytics response over 12 requests with synthetic Google data and exclusion off was 4.80 ms before and 2.28 ms after. This measures Laravel rendering only.
 
 ### December 13 Admin step b — Gates 6 and 9
 

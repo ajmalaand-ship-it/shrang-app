@@ -1017,6 +1017,46 @@ with sync_playwright() as p:
             page.screenshot(path=str(Path(os.environ['SHRANG_CORE_SMOKE_LOG']).parent / 'lyrics-writer-1440.png'))
         for label,path in [('dashboard','/admin'),('jobs','/admin/jobs')]:
             item('Admin '+label,lambda path=path:visit(path))
+        def reports():
+            evidence = Path(os.environ['SHRANG_CORE_SMOKE_LOG']).parent
+            def choose(section):
+                if width == 390:
+                    page.locator('.report-picker select').select_option(section)
+                else:
+                    page.locator(f'.report-menu a[href*="section={section}"]').click()
+                page.wait_for_url(re.compile(r'[?&]section='+section+r'(&|$)'))
+                expect(page.locator('.report-menu [aria-current]')).to_have_count(1)
+                expect(page.locator('.report-picker select')).to_have_value(section)
+                assert page.locator('.report-panel').evaluate('el => el.getBoundingClientRect().right <= innerWidth')
+            visit('/admin')
+            switch = page.locator('.report-toggle input')
+            expect(switch).to_be_checked()
+            page.screenshot(path=str(evidence / f'dashboard-{width}.png'))
+            for section in ['activity', 'failures', 'shortcuts', 'summary']:
+                choose(section)
+            switch.uncheck()
+            page.wait_for_url(re.compile('exclude=0'))
+            visit('/admin/analytics')
+            expect(switch).not_to_be_checked()
+            expect(page.locator('#ga-realtime')).to_be_visible()
+            page.locator('#analytics-days').select_option('30')
+            page.locator('.report-controls button[type=submit]').first.click()
+            page.wait_for_url(re.compile('days=30'))
+            for section in ['overview','countries','languages','traffic','pages','journey','by-language','now']:
+                choose(section)
+                expect(page.locator('#analytics-report .sh-card').first).to_be_visible()
+                expect(page.locator('#analytics-days')).to_have_value('30')
+                if section == 'overview':
+                    page.screenshot(path=str(evidence / f'analytics-{width}.png'))
+            page.go_back()
+            expect(page.locator('#by-language')).to_be_visible()
+            page.locator('button[name=refresh]').click()
+            expect(page.locator('#by-language')).to_be_visible()
+            switch.check()
+            page.wait_for_url(re.compile('exclude=1'))
+            visit('/admin')
+            expect(switch).to_be_checked()
+        item('Dashboard and Analytics sections, history, filters, refresh and shared account switch', reports)
         def showcase():
             visit('/admin/clips')
             if width == 390:

@@ -10,7 +10,7 @@ return [
     'songs' => 'Songs',
     'payments' => 'Payments',
     'top' => 'Highest count',
-    'language_period' => 'Google reports cover the last :days complete days and refresh every 6 hours. English includes pages without a language prefix. Visitors can appear in more than one language.',
+    'language_period' => 'Google reports cover the last :days complete days and refresh every 15 minutes. English includes pages without a language prefix. Visitors can appear in more than one language.',
     'language_live' => 'Live counts exclude admin and test accounts. Signups use the signup interface, songs use the song language and payments use the buyer’s current interface. Revenue is before refunds. Stars mark the highest signup and payment counts.',
     'language_estimate' => 'For :count older signups, the current account language is an estimate.',
     'disconnected' => 'Not connected',

@@ -27,6 +27,7 @@
     <h2 id="ga-visitors-title">{{ __('admin_analytics.google') }}</h2>
     <p class="ga-muted">{{ __('admin_analytics.google_period', ['days' => $days]) }}</p>
     <div class="ga-grid">
+        @if($section === 'now')
         <x-admin.ga-card :title="__('admin_analytics.realtime')" :has-data="$realtime !== []" :description="__('admin_analytics.last_30_minutes')" id="ga-realtime">
             @if ($realtime !== [])
                 <div class="admin-stat__number" data-ga-realtime>{{ number_format($realtime['visitors']) }}</div>
@@ -34,6 +35,8 @@
                 <x-admin.ga-ranking :rows="$realtime['countries']" />
             @endif
         </x-admin.ga-card>
+        @endif
+        @if($section === 'overview')
         <x-admin.ga-card :title="__('admin_analytics.overview')" :has-data="$current !== [] || $previous !== []">
             <dl class="ga-overview">
                 @foreach (['visitors', 'new_visitors', 'sessions', 'engagement'] as $metric)
@@ -48,6 +51,8 @@
                 <small class="ga-muted">{{ __('admin_analytics.collecting') }}</small>
             @endif
         </x-admin.ga-card>
+        @endif
+        @if($section === 'overview')
         <x-admin.ga-card :title="__('admin_analytics.daily')" :has-data="$daily !== []" wide>
             @if ($daily !== [])
                 @php($max = max(1, ...array_column($daily, 1)))
@@ -65,9 +70,13 @@
                 </ol>
             @endif
         </x-admin.ga-card>
+        @endif
+        @if($section === 'countries')
         <x-admin.ga-card :title="__('admin_analytics.countries')" :has-data="$countries !== []">
             <x-admin.ga-ranking :rows="$countries" />
         </x-admin.ga-card>
+        @endif
+        @if($section === 'languages')
         <x-admin.ga-card :title="__('admin_analytics.language_device')" :has-data="$languages !== [] || $devices !== []">
             <div class="ga-split">
                 <div>
@@ -93,9 +102,13 @@
                 </div>
             </div>
         </x-admin.ga-card>
+        @endif
+        @if($section === 'traffic')
         <x-admin.ga-card :title="__('admin_analytics.sources')" :has-data="$sources !== []" wide>
             <x-admin.ga-ranking :rows="$sources" />
         </x-admin.ga-card>
+        @endif
+        @if($section === 'traffic')
         <x-admin.ga-card :title="__('admin_analytics.ga_campaigns')" :has-data="$gaCampaigns !== []" wide>
             @if ($gaCampaigns !== [])
                 <div class="analytics-table-scroll" role="region" aria-label="{{ __('admin_analytics.ga_campaigns') }}" tabindex="0">
@@ -124,6 +137,8 @@
                 <x-slot:footer><p class="ga-muted">{{ __('admin_analytics.link_ads') }}</p></x-slot:footer>
             @endunless
         </x-admin.ga-card>
+        @endif
+        @if($section === 'pages')
         <x-admin.ga-card :title="__('admin_analytics.pages_title')" :has-data="$pages !== [] || $landingPages !== []" wide>
             <div class="ga-split">
                 <div>
@@ -136,6 +151,8 @@
                 </div>
             </div>
         </x-admin.ga-card>
+        @endif
+        @if($section === 'journey')
         <x-admin.ga-card :title="__('admin_analytics.funnel')" :has-data="$funnel !== []" :description="__('admin_analytics.funnel_note')" wide>
             <ol class="ga-journey">
                 @php($last = null)
@@ -151,5 +168,6 @@
                 @endforeach
             </ol>
         </x-admin.ga-card>
+        @endif
     </div>
 </section>

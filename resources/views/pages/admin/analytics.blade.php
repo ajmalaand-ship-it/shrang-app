@@ -4,7 +4,7 @@
 @section('content')
 <style>
 .analytics-content { min-width: 0; }
-.analytics-page { padding-block: 1rem 2rem; line-height: 1.6; }
+.analytics-page { padding-block: 0; line-height: 1.6; }
 .analytics-page .sh-card__body { padding: 1.25rem; min-width: 0; }
 .analytics-page .sh-card__header { padding: 1rem 1.25rem; }
 .analytics-page p { margin-block: 0 1rem; }
@@ -25,7 +25,7 @@
 .analytics-page .sh-table th, .analytics-page .sh-table td { padding: .875rem 1rem; text-align: right; white-space: nowrap; line-height: 1.5; font-variant-numeric: tabular-nums; }
 .analytics-page .sh-table th:first-child { text-align: left; }
 .ga-grid, .ga-split, .ga-overview { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
-.ga-card-wide { grid-column: 1 / -1; }
+.ga-grid > .sh-card:only-child, .ga-card-wide { grid-column: 1 / -1; }
 .ga-grid .sh-card { min-width: 0; }
 .ga-grid h3 { margin: 0; font-size: 1rem; }
 .ga-grid h4 { margin: 0 0 .5rem; }
@@ -61,14 +61,24 @@
     .analytics-page .sh-card__body, .analytics-page .sh-card__header { padding: 1rem; }
 }
 </style>
-<div class="sh-page-wrap analytics-page">
-    <section class="sh-card sh-section"><div class="sh-card__body">
+<x-admin.side-menu :sections="$sections" :section="$section" :accounts="$accounts" route="admin.analytics.index" :params="['days' => $days]">
+<div class="analytics-page">
+    <div class="report-controls">
         <form method="GET" action="{{ route('admin.analytics.index') }}">
+            <input type="hidden" name="section" value="{{ $section }}">
             <label for="analytics-days">Period</label>
             <select name="days" id="analytics-days" class="sh-input"><option value="7" @selected($days === 7)>Last 7 days</option><option value="30" @selected($days === 30)>Last 30 days</option><option value="90" @selected($days === 90)>{{ __('admin_analytics.last_90') }}</option></select>
             <button class="sh-btn sh-btn--primary" type="submit">Apply</button>
+            <button class="sh-btn sh-btn--ghost" type="submit" name="refresh" value="1">{{ __('admin_reports.refresh') }}</button>
         </form>
-    </div></section>
+    </div>
+    <p class="ga-muted">{{ __('admin_reports.scope') }}</p>
+    <div id="analytics-report" aria-live="polite">
+    @if($deferred)
+        <p id="report-status">{{ __('admin_reports.loading') }}</p>
+        <a id="report-fallback" href="{{ route('admin.analytics.index', ['section' => $section, 'days' => $days, 'load' => 1, 'refresh' => (int) $refresh]) }}">{{ __('admin_reports.load') }}</a>
+    @else
+    @if($section === 'overview')
     <p>{{ __('admin_analytics.database_period', ['days' => $days, 'end' => $totalsEnd]) }}</p>
     @php
         $cards = [];
@@ -85,8 +95,13 @@
         <p><a href="{{ route('admin.gifts.index') }}">{{ __('gifts.admin_title') }}</a> · {{ number_format($giftCount) }}</p>
     @endif
     <p>{{ __('admin_analytics.summary_note') }}</p>
-    @include('pages.admin.partials.language-analytics')
-    @include('pages.admin.partials.google-analytics')
+    @endif
+    @if($section === 'by-language')
+        @include('pages.admin.partials.language-analytics')
+    @else
+        @include('pages.admin.partials.google-analytics')
+    @endif
+    @if($section === 'traffic')
     <section class="sh-card sh-section">
         <div class="sh-card__header">{{ __('admin_analytics.ads_results') }}</div>
         <div class="sh-card__body">
@@ -116,5 +131,37 @@
             @endif
         </div>
     </section>
+    @endif
+    @endif
+    </div>
 </div>
+</x-admin.side-menu>
+<script>
+(() => {
+    const url = new URL(location.href);
+    const anchor = {'#by-language': 'by-language', '#ga-realtime': 'now'}[url.hash];
+    if (anchor && !url.searchParams.has('section')) {
+        url.searchParams.set('section', anchor);
+        location.replace(url);
+        return;
+    }
+    if (url.searchParams.has('refresh')) {
+        url.searchParams.delete('refresh');
+        history.replaceState(null, '', url);
+    }
+    const link = document.getElementById('report-fallback');
+    if (!link) return;
+    link.hidden = true;
+    fetch(link.href, {cache:'no-store'}).then(async response => {
+        if (!response.ok) throw new Error();
+        const html = new DOMParser().parseFromString(await response.text(), 'text/html');
+        const content = html.getElementById('analytics-report');
+        if (!content || content.querySelector('#report-fallback')) throw new Error();
+        document.getElementById('analytics-report').replaceChildren(...content.childNodes);
+    }).catch(() => {
+        document.getElementById('report-status').textContent = @js(__('admin_reports.error'));
+        link.hidden = false;
+    });
+})();
+</script>
 @endsection

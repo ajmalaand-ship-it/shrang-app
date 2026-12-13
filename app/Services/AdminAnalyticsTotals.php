@@ -16,19 +16,19 @@ use Ramsey\Uuid\Uuid;
 
 final class AdminAnalyticsTotals
 {
-    public function dashboard(int $days, CarbonImmutable $end): array
+    public function dashboard(int $days, CarbonImmutable $end, ReportAccounts $accounts): array
     {
         $start = $end->subDays($days);
 
         return [
-            'current' => $this->period($start, $end),
-            'previous' => $this->period($start->subDays($days), $start),
+            'current' => $this->period($start, $end, $accounts),
+            'previous' => $this->period($start->subDays($days), $start, $accounts),
         ];
     }
 
-    private function period(CarbonImmutable $start, CarbonImmutable $end): array
+    public function period(CarbonImmutable $start, CarbonImmutable $end, ReportAccounts $accounts): array
     {
-        $jobs = GenerationJob::query()->whereIn('status', ['done', 'failed'])
+        $jobs = $accounts->apply(GenerationJob::query())->whereIn('status', ['done', 'failed'])
             ->where('completed_at', '>=', $start)->where('completed_at', '<', $end);
 
         $songs = $this->songOutcomes((clone $jobs)->where('job_class', GenerateSongJob::class)
@@ -40,14 +40,14 @@ final class AdminAnalyticsTotals
         $completed = $songs->count() + (int) $other->sum();
 
         // paid_at records completion even when a later refund changes the status.
-        $purchases = PaymentOrder::query()->where('paid_at', '>=', $start)->where('paid_at', '<', $end)
+        $purchases = $accounts->apply(PaymentOrder::query())->where('paid_at', '>=', $start)->where('paid_at', '<', $end)
             ->selectRaw('COUNT(*) AS purchases, COALESCE(SUM(purchased_credits), 0) AS credits')
             ->selectRaw('COALESCE(SUM(CASE WHEN UPPER(currency) = ? THEN amount_cents ELSE 0 END), 0) AS cents', ['USD'])
             ->first();
         $cents = (int) $purchases->cents;
 
         return [
-            'accounts' => User::query()->where('created_at', '>=', $start)->where('created_at', '<', $end)->count(),
+            'accounts' => $accounts->apply(User::query(), 'users.id')->where('created_at', '>=', $start)->where('created_at', '<', $end)->count(),
             'successful_songs' => $songs->sum(),
             'failed_songs' => $songs->count() - $songs->sum(),
             'success_rate' => $completed ? number_format(100 * $successful / $completed, 1).'%' : '—',
