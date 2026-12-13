@@ -2,7 +2,11 @@
 
 **Purpose:** The current factual record of Shrang development and operation.
 
-**Last updated:** 2026-12-13 UTC (legacy English reminder preferences).
+**Last updated:** 2026-12-13 UTC (Stripe payment methods).
+
+### December 13 Stripe payment methods — Gate 2
+
+Ajmal confirmed the [live Stripe payment methods and approval rules](operations/stripe-payment-methods.md). Klarna, Affirm and Cash App Pay are off by owner decision. Any Stripe setting change requires owner approval. Reports must use the current live configuration. Earlier Checkout sessions cannot establish which methods are enabled today. This documentation update made no Stripe changes.
 
 ### December 13 legacy English reminder preferences — Gates 4, 7 and 9
 

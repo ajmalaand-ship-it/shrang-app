@@ -81,6 +81,8 @@ The smoke command must retain isolated SQLite :memory:, fake provider/payment tr
 
 ## Work rules
 
+- Follow [Stripe payment methods and approval rules](docs/operations/stripe-payment-methods.md). Get owner approval before changing any Stripe setting, including re-enabling Klarna, Affirm or Cash App Pay. Use the current live Stripe configuration for payment method reports. Old Checkout sessions are historical evidence only.
+
 - Never remove, skip or replace an existing user-facing step or function (sign-up, login, verification, payment, sharing, playback, etc.) unless the owner explicitly asks. If something looks redundant, STOP and ask first.
 - Work one task at a time.
 - Do not mix unrelated changes.
