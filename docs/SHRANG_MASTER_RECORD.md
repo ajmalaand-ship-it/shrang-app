@@ -2,11 +2,15 @@
 
 **Purpose:** The current factual record of Shrang development and operation.
 
-**Last updated:** 2026-12-13 UTC (brand and Pashto wording, Settings warnings).
+**Last updated:** 2026-12-13 UTC (Pashto wording follow-up).
 
 **Verified baseline before Step 13:** `0283a51d679d7e265688ddc0e80cd33295e08ee6`. The Step 13 completion commit contains the changes reviewed below.
 
 **Verified baseline before the Urdu save point:** `ea4e67525ea88a231610eeb3216fc471d667f08d` (complete Pashto save point).
+
+## 2026-12-13 UTC — Pashto wording follow-up
+
+Owner amendment to `599dd6f`. Use اکاونټ, اکاونټونه and سیټینګونه throughout Pashto copy. The Pashto word list now takes precedence for save, share, search, social media, website, home page, button and refresh. Help quotes the Create button name. The brand decision, Admin warning scope and other wording decisions remain in effect.
 
 ## 2026-12-13 UTC — Brand and Pashto wording, Settings warnings
 

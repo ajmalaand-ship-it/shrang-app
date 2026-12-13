@@ -7,7 +7,7 @@ return [
     'not_regex' => 'د :attribute بڼه سمه نه ده.',
     'regex' => 'د :attribute بڼه سمه نه ده.',
     'url' => 'سم لینک ولیکئ.',
-    'uuid' => ':attribute سم نه دی. پاڼه ریفرېش کړئ او بیا هڅه وکړئ.',
+    'uuid' => ':attribute سم نه دی. پاڼه تازه کړئ او بیا هڅه وکړئ.',
     'boolean' => 'د :attribute لپاره هو یا نه وټاکئ.',
     'accepted' => ':attribute ومنئ.',
     'current_password' => 'اوسنی پاسورډ سم نه دی.',

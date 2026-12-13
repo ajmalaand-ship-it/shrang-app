@@ -1,6 +1,6 @@
 # Shrang Pashto word list
 
-Write everyday Pashto as people use it on social media. Use short sentences and translate the meaning. Address readers as «تاسو». For technology terms, use familiar English words in Pashto script. Never invent new Pashto technology words. Keep ordinary meanings in context, such as خوندي for safe and سیو for saving changes. Keep proper names such as Google and WhatsApp and leave the logo artwork unchanged. Write Shrang as شرنګ in text. Use digits 123. Preserve placeholders such as `:count` and `:language`. Use the correct letters ی، ي، ې، ۍ، ئ، ګ، ک، ږ، ښ، ځ، څ. Leave out harakat and exclamation marks. Check older drafts against the current English text and rewrite dated or difficult copy.
+Write everyday Pashto as people use it on social media. Use short sentences and translate the meaning. Address readers as «تاسو». Use the owner-approved terms below in all Pashto copy, including Help, email and Admin. For other technology terms, use familiar English words in Pashto script. Never invent new Pashto technology words. Keep proper names such as Google and WhatsApp and leave the logo artwork unchanged. Write Shrang as شرنګ in text. Use digits 123. Preserve placeholders such as `:count` and `:language`. Use the correct letters ی، ي، ې، ۍ، ئ، ګ، ک، ږ، ښ، ځ، څ. Leave out harakat and exclamation marks. Check older drafts against the current English text and rewrite dated or difficult copy.
 
 | English | Pashto |
 | --- | --- |
@@ -19,7 +19,7 @@ Write everyday Pashto as people use it on social media. Use short sentences and 
 | Credit packs | پکېجونه |
 | Creator pack | کرېټر |
 | Privacy Policy | د محرمیت پالیسي |
-| Website | وېبسایټ |
+| Website | وېبپاڼه |
 | Artificial intelligence | AI |
 | Payment dispute | د پیسو شخړه |
 | Download my song (Help button) | سندره څنګه ډاونلوډ کړم؟ |
@@ -35,11 +35,15 @@ Write everyday Pashto as people use it on social media. Use short sentences and 
 | Pricing | بیې |
 | Free | وړیا |
 | Log in | لاګ ان |
-| Sign up | اکونټ جوړول |
+| Sign up | اکاونټ جوړول |
 | Log out | لاګ اوټ |
-| Account | اکونټ |
-| Settings | سیټنګز |
-| Email preferences | ایمیل سیټنګز |
+| Account | اکاونټ |
+| Accounts | اکاونټونه |
+| Settings | سیټینګونه |
+| Account settings | د اکاونټ سیټینګونه |
+| Clip settings | د کلیپ سیټینګونه |
+| In settings | په سیټینګونو کې |
+| Email preferences | ایمیل سیټینګونه |
 | Email | ایمیل |
 | Unsubscribe | انسبسکرایب |
 | Profile | پروفایل |
@@ -49,18 +53,18 @@ Write everyday Pashto as people use it on social media. Use short sentences and 
 | Video | ویډیو |
 | File | فایل |
 | Link | لینک |
-| Share | شېر کول |
+| Share | شریکول، شریک کړئ، شریکه کړئ |
 | Copy | کاپي |
 | Paste | پیسټ |
-| Button | بټن |
+| Button | تڼۍ، تڼیو |
 | Click | کلیک وکړئ |
-| Home page | هوم پیج |
-| Search | سرچ |
-| Refresh | ریفرېش |
+| Home page | کورپاڼه |
+| Search | لټون، ولټوئ |
+| Refresh | تازه کړئ |
 | Full screen | فل سکرین |
-| Social media | سوشل میډیا |
+| Social media | ټولنیزې رسنۍ |
 | Delete | ډیلیټ |
-| Save | سیو کول |
+| Save | خوندي کول، خوندي کړئ |
 | Private | خصوصي |
 | Help | مرسته |
 | Starter pack | سټارټر |
@@ -68,6 +72,8 @@ Write everyday Pashto as people use it on social media. Use short sentences and 
 | One 60-second song | د 60 ثانیو یوه سندره |
 
 ## Tone examples
+
+- Click “Create a song” = پر «سندره جوړه کړئ» کلیک وکړئ
 
 - Your song is ready = سندره مو تیاره ده
 - Making your cover… = د سندرې انځور مو جوړېږي…
