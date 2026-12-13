@@ -1,6 +1,8 @@
 <?php
 
 return [
+    'open_inbox' => 'Öffne die neueste E-Mail von Shrang und klicke auf den Bestätigungsbutton. Prüfe auch den Spamordner.',
+    'resend_limit' => 'Warte 1 Minute zwischen Anfragen. Du kannst in 24 Stunden 3 weitere E-Mails anfordern.',
     'suggest_email' => 'Meintest du :email?',
     'invalid_domain' => 'Prüfe deine E-Mail-Adresse oder verwende eine dauerhafte Adresse, die E-Mails empfangen kann.',
     'signup_wait' => 'Bitte warte vor der nächsten Registrierung 10 Minuten.',

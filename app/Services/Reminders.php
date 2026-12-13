@@ -7,8 +7,10 @@ use App\Jobs\SendReminder;
 use App\Models\GenerationJob;
 use App\Models\PaymentOrder;
 use App\Models\User;
-use DateTimeZone;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
@@ -47,13 +49,6 @@ class Reminders
             || DB::table('email_suppressions')->whereIn('identity', [$u->id, self::hash($u->email)])->exists();
     }
 
-    public static function localHour(?string $country): int
-    {
-        $zone = preg_match('/^[A-Z]{2}$/D', $country ?? '') ? (DateTimeZone::listIdentifiers(DateTimeZone::PER_COUNTRY, $country)[0] ?? 'UTC') : 'UTC';
-
-        return now($zone)->hour;
-    }
-
     private static function configured(): bool
     {
         return app()->environment('testing') || (filled(config('services.resend.key')) && filled(config('services.resend.webhook_secret')) && config('queue.default') !== 'sync');
@@ -73,76 +68,238 @@ class Reminders
         return false;
     }
 
-    public function schedule(): void
+    private const EXCLUDED = ['editor@hindara.com', 'ajmalaand@gmail.com', 'aandwawrina@gmail.com'];
+
+    public function fillLocations(ReminderLocation $locations): void
     {
-        if (! Schema::hasTable('reminder_settings') || ! self::configured()) {
-            return;
-        }
-        app(MailReputation::class)->record();
-        DB::table('reminder_settings')->where('sending_enabled', true)->whereNull('cutoff')->update(['cutoff' => now()->subDays(14)]);
-        $s = self::settings();
-        if (! $s->sending_enabled || ! $s->enabled) {
-            return;
-        }
-        $remaining = $s->cap - DB::table('email_sends')->where('type', '!=', 'preview')->where('reserved_at', '>=', now()->startOfDay())->count();
-        foreach (User::where('role', 'user')->where('is_active', true)->where('is_test', false)->where('created_at', '>=', now()->subDays(14))->where('created_at', '<=', now()->subDay())->lazyById() as $u) {
-            if ($remaining <= 0) {
-                break;
-            }
-            if (self::localHour($u->last_country) !== 10 || self::blocked($u)) {
-                continue;
-            }
-            foreach ($s->enabled as $type) {
-                if (($ref = $this->due($u, $type, $s)) !== null && $this->canReceive($u->email)) {
-                    SendReminder::dispatch($u->id, $type, $ref, self::hash($u->email));
-                    $remaining--;
-                    break;
-                }
+        $users = User::query()->whereNull('last_country')->whereNull('signup_country')
+            ->whereNull('reminder_location_guess')->where('is_active', true)
+            ->where('is_test', false)->where('role', 'user');
+        foreach ($users->lazyById() as $user) {
+            if (! in_array(strtolower(trim($user->email)), self::EXCLUDED, true)) {
+                $locations->resolve($user);
             }
         }
     }
 
-    private function due(User $u, string $type, object $s): ?string
+    private function cohort(User $u, string $type): ?array
     {
-        if (! $s->sending_enabled || ! $u->is_active || $u->is_test || $u->role !== 'user' || ! $s->cutoff || $u->created_at < $s->cutoff || $u->created_at < now()->subDays(14) || $u->created_at > now() || ! in_array($type, $s->enabled)) {
-            return null;
-        }
-        $history = DB::table('email_sends')->where('user_id', $u->id);
-        if ((clone $history)->where('reserved_at', '>', now()->subDays(3))->exists()) {
-            return null;
-        }
-        $history->where('type', $type);
-        if (in_array($type, ['verify_reminder', 'first_song']) && $history->exists()) {
-            return null;
-        }
-        if ($type === 'verify_reminder') {
-            return ! $u->hasVerifiedEmail() && $u->created_at <= now()->subDay() ? 'signup' : null;
-        }
-        if ($type === 'first_song') {
-            if (! $u->hasVerifiedEmail()) {
-                return null;
-            }
-
-            $grant = (int) $u->creditTransactions()->where('reason', 'signup_bonus')->value('amount');
-
-            return $u->created_at <= now()->subDays(2) && $grant > 0 && $u->credit_balance >= $grant && ! GenerationJob::whereUserId($u->id)->whereJobClass(GenerateSongJob::class)->whereStatus('done')->exists() ? 'signup' : null;
-        }
-        if (! filled($s->address)) {
+        $created = $u->created_at;
+        if (! $created) {
             return null;
         }
         if ($type === 'we_miss_you') {
-            return $u->credit_balance > 0 && ($u->country_checked_on ?? $u->created_at->toDateString()) <= now()->subDays(30)->toDateString() && ! $history->where('reserved_at', '>', now()->subDays(60))->exists() ? now()->toDateString() : null;
+            // Visits were only tracked recently. Include earlier proof of activity.
+            $activity = array_filter([$created, $u->email_verified_at, $u->country_checked_on,
+                $u->latest_generation, $u->latest_checkout]);
+            $last = Carbon::parse(max(array_map(fn ($value) => (string) $value, $activity)));
+
+            return $u->credit_balance > 0 && $last->betweenIncluded(now()->subDays(180)->startOfDay(), now()->subDays(30))
+                ? ['away', $last, 30] : null;
         }
-        if ($type !== 'unfinished_purchase' || $history->where('reserved_at', '>', now()->subDays(14))->exists()) {
+        if ($type === 'unfinished_purchase') {
+            $orders = PaymentOrder::whereUserId($u->id);
+            $order = (clone $orders)->whereNotNull('stripe_payment_intent_id')->where('created_at', '>=', now()->subDays(30))->latest()->first();
+            if (! $order || $order->created_at > now()->subDay() || ($order->status !== 'pending' && ! $order->checkoutNotCompleted())
+                || $orders->where('paid_at', '>=', $order->created_at)->exists()) {
+                return null;
+            }
+
+            return [$order->id, $order->created_at, 1];
+        }
+        if ($created < now()->subDays(30)) {
             return null;
         }
-        $orders = PaymentOrder::whereUserId($u->id);
-        $order = (clone $orders)->whereNotNull('stripe_payment_intent_id')->latest()->first();
-        if (! $order || $order->created_at > now()->subDay() || ($order->status !== 'pending' && ! $order->checkoutNotCompleted()) || $orders->where('paid_at', '>=', $order->created_at)->exists()) {
-            return null;
+        if ($type === 'verify_reminder' && ! $u->hasVerifiedEmail() && $created <= now()->subDay()) {
+            return ['signup', $created, 1];
+        }
+        if ($type === 'first_song' && $u->hasVerifiedEmail() && $created <= now()->subDays(2)
+            && ! GenerationJob::whereUserId($u->id)->whereJobClass(GenerateSongJob::class)->whereStatus('done')->exists()) {
+            return ['signup', $created, 2];
         }
 
-        return DB::table('email_sends')->where('user_id', $u->id)->where('type', $type)->where('reference', $order->id)->exists() ? null : $order->id;
+        return null;
+    }
+
+    private function exclusion(User $u, string $type, object $s, ?array $index = null): ?string
+    {
+        if (! $u->is_active || $u->is_test || $u->role !== 'user' || in_array(strtolower(trim($u->email)), self::EXCLUDED)) {
+            return 'excluded';
+        }
+        $blocked = $index === null ? self::blocked($u)
+            : isset($index['blocked'][$u->id]) || isset($index['blocked'][self::hash($u->email)]);
+        if ($blocked) {
+            return 'blocked';
+        }
+        if (in_array($type, ['unfinished_purchase', 'we_miss_you']) && ! filled($s->address)) {
+            return 'postal';
+        }
+        if ($index !== null) {
+            return $index[$type][$u->id] ?? $index['recent'][$u->id] ?? null;
+        }
+        $history = DB::table('email_sends')->where('user_id', $u->id)->whereIn('type', self::TYPES);
+        if ((clone $history)->where('type', $type)->exists()) {
+            return 'reserved';
+        }
+        if ($history->where('reserved_at', '>', now()->subDays(3))->exists()) {
+            return 'cooldown';
+        }
+
+        return null;
+    }
+
+    private function daytime(User $u, array $candidate, object $s): bool
+    {
+        $hour = now(app(ReminderLocation::class)->resolve($u))->hour;
+        $backlog = $s->cutoff && $candidate[1]->copy()->addDays($candidate[2])->lte($s->cutoff);
+
+        return $hour === 10 || ($backlog && $hour >= 9 && $hour < 21);
+    }
+
+    private function due(User $u, string $type, object $s): ?string
+    {
+        if (! $s->sending_enabled || ! in_array($type, $s->enabled, true) || $this->exclusion($u, $type, $s)) {
+            return null;
+        }
+        $candidate = $this->cohort($u, $type);
+
+        return $candidate && $this->daytime($u, $candidate, $s) ? $candidate[0] : null;
+    }
+
+    // Only the dashboard and monitor use this snapshot. Dispatch and reservation
+    // always check the current records and validate the address independently.
+    private function reportingIndex(): array
+    {
+        $index = ['blocked' => array_fill_keys(DB::table('email_suppressions')->pluck('identity')->all(), true)];
+        $recent = now()->subDays(3)->toDateTimeString();
+        foreach (DB::table('email_sends')->select('user_id', 'type', 'reserved_at', 'bounced_at', 'recipient')->cursor() as $row) {
+            if ($row->bounced_at) {
+                $index['blocked'][$row->recipient] = true;
+            }
+            if (in_array($row->type, self::TYPES, true)) {
+                $index[$row->type][$row->user_id] = 'reserved';
+                if ($row->reserved_at > $recent) {
+                    $index['recent'][$row->user_id] = 'cooldown';
+                }
+            }
+        }
+
+        return $index;
+    }
+
+    public function report(bool $live = false): array
+    {
+        $runs = app(OwnerAlertState::class)->read('reminder-runs.json');
+        foreach (self::TYPES as $type) {
+            $runs[$type] ??= ['last' => null, 'eligible' => null, 'skipped' => []];
+            $runs[$type]['sent'] = DB::table('email_sends')->where('type', $type)->where('sent_at', '>=', now()->subDay())->count();
+        }
+        if ($live) {
+            $index = $this->reportingIndex();
+            $checks = Cache::get('reminders:address-results', []);
+            $s = self::settings();
+            foreach (self::TYPES as $type) {
+                $runs[$type]['eligible'] = 0;
+                foreach ($this->users($type) as $user) {
+                    if ($this->cohort($user, $type) && ! $this->exclusion($user, $type, $s, $index)
+                        && ($checks[self::hash($user->email)] ?? $this->addresses->valid($user->email))) {
+                        $runs[$type]['eligible']++;
+                    }
+                }
+            }
+        }
+
+        return $runs;
+    }
+
+    private function activityQuery()
+    {
+        return User::query()->addSelect([
+            'latest_generation' => GenerationJob::select('created_at')->whereColumn('user_id', 'users.id')->latest()->limit(1),
+            'latest_checkout' => PaymentOrder::select('created_at')->whereColumn('user_id', 'users.id')->latest()->limit(1),
+        ]);
+    }
+
+    private function users(string $type): iterable
+    {
+        $users = User::query();
+        if ($type === 'unfinished_purchase') {
+            $users->whereIn('id', PaymentOrder::select('user_id')->where('created_at', '>=', now()->subDays(30)));
+        } elseif ($type === 'we_miss_you') {
+            $users = $this->activityQuery()->where('credit_balance', '>', 0);
+        } else {
+            $users->where('created_at', '>=', now()->subDays(30));
+        }
+
+        return $users->lazyById();
+    }
+
+    public function schedule(): void
+    {
+        if (! Schema::hasTable('reminder_settings')) {
+            return;
+        }
+        app(MailReputation::class)->record();
+        // The first activation freezes which events may use the wider catch-up hours.
+        DB::table('reminder_settings')->where('sending_enabled', true)->whereNull('cutoff')->update(['cutoff' => now()]);
+        $s = self::settings();
+        $runs = $this->report();
+        $remaining = $s->cap - DB::table('email_sends')->where('type', '!=', 'preview')->where('reserved_at', '>=', now()->startOfDay())->count();
+        $pool = [];
+        $checks = [];
+        foreach (self::TYPES as $type) {
+            $runs[$type]['last'] = now()->utc()->toDateTimeString();
+            $runs[$type]['eligible'] = 0;
+            $runs[$type]['skipped'] = [];
+            $runs[$type]['queued'] = 0;
+            foreach ($this->users($type) as $u) {
+                if (! $candidate = $this->cohort($u, $type)) {
+                    continue;
+                }
+                $reason = $this->exclusion($u, $type, $s);
+                if (! $reason) {
+                    $valid = $s->sending_enabled && in_array($type, $s->enabled, true)
+                        ? $this->canReceive($u->email) : $this->addresses->valid($u->email);
+                    $checks[self::hash($u->email)] = $valid;
+                    if (! $valid) {
+                        $reason = 'invalid';
+                    }
+                }
+                if (! $reason) {
+                    $runs[$type]['eligible']++;
+                    if (! $s->sending_enabled || ! in_array($type, $s->enabled, true)) {
+                        $reason = 'paused';
+                    } elseif (! self::configured()) {
+                        $reason = 'configuration';
+                    } elseif (! $this->daytime($u, $candidate, $s)) {
+                        $reason = 'hours';
+                    }
+                }
+                if ($reason) {
+                    $runs[$type]['skipped'][$reason] = 1 + ($runs[$type]['skipped'][$reason] ?? 0);
+
+                    continue;
+                }
+                $pool[] = [$candidate[1]->timestamp, $u, $type, $candidate[0]];
+            }
+        }
+        usort($pool, fn ($a, $b) => $b[0] <=> $a[0]);
+        $selected = [];
+        foreach ($pool as [, $u,$type,$ref]) {
+            if ($remaining <= 0 || isset($selected[$u->id])) {
+                $reason = $remaining <= 0 ? 'limit' : 'cooldown';
+                $runs[$type]['skipped'][$reason] = 1 + ($runs[$type]['skipped'][$reason] ?? 0);
+
+                continue;
+            }
+            SendReminder::dispatch($u->id, $type, $ref, self::hash($u->email))->delay(count($selected));
+            $selected[$u->id] = true;
+            $runs[$type]['queued']++;
+            $remaining--;
+        }
+        app(OwnerAlertState::class)->write('reminder-runs.json', $runs);
+        Log::info('Reminder scan', $runs);
+        Cache::put('reminders:address-results', $checks, 7200);
     }
 
     public function reserve(SendReminder $job): ?array
@@ -154,7 +311,7 @@ class Reminders
 
         return DB::transaction(function () use ($job) {
             $s = self::settings(true);
-            $u = User::find($job->user);
+            $u = $job->type === 'we_miss_you' ? $this->activityQuery()->find($job->user) : User::find($job->user);
             if (! $u || self::hash($u->email) !== $job->recipient || self::blocked($u)) {
                 return null;
             }
@@ -165,7 +322,7 @@ class Reminders
                 }
                 DB::table('email_sends')->insert(['id' => $id, 'user_id' => $u->id, 'type' => 'preview', 'reference' => $id, 'recipient' => $job->recipient, 'reserved_at' => now()]);
             } else {
-                if (app(MailReputation::class)->unsafe() || self::localHour($u->last_country) !== 10 || $this->due($u, $job->type, $s) !== $job->reference || DB::table('email_sends')->where('type', '!=', 'preview')->where('reserved_at', '>=', now()->startOfDay())->count() >= $s->cap) {
+                if (app(MailReputation::class)->unsafe() || $this->due($u, $job->type, $s) !== $job->reference || DB::table('email_sends')->where('type', '!=', 'preview')->where('reserved_at', '>=', now()->startOfDay())->count() >= $s->cap) {
                     return null;
                 }
                 DB::table('email_sends')->insert(['id' => $id, 'user_id' => $u->id, 'type' => $job->type, 'reference' => $job->reference, 'recipient' => $job->recipient, 'reserved_at' => now()]);

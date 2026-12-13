@@ -76,9 +76,6 @@ final class EmailExamples
             $fields[1] = __('reminders.greeting', [], $lang)."\n".__('pages.mail.verify_message', [], $lang);
         }
         $credits = $sample || $type === 'verify_reminder' ? app(SignupBonusService::class)->amount($sample ? null : $user) : $user->credit_balance;
-        if (! $sample && $type === 'first_song') {
-            $credits = $user->creditTransactions()->where('reason', 'signup_bonus')->value('amount') ?? $credits;
-        }
         [$title,$body,$button] = self::personalize($fields, $type, $lang, $user->name ?? '', (int) $credits);
         $action = match ($type) {
             'verify_reminder' => $sample ? '' : URL::temporarySignedRoute('verification.verify', now()->addMinutes(config('auth.verification.expire', 60)), [

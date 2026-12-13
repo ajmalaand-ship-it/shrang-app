@@ -50,6 +50,24 @@ Schedule::call(fn () => \App\Models\HelpHelperConversation::where('created_at', 
 \Illuminate\Support\Facades\Artisan::command('reminders:queue', function (\App\Services\Reminders $reminders) {
     $reminders->schedule();
 });
+Artisan::command('reminders:locations', function (\App\Services\Reminders $reminders, \App\Services\ReminderLocation $locations) {
+    $reminders->fillLocations($locations);
+});
+Artisan::command('reminders:monitor', function (\App\Services\ReminderHealth $health) {
+    $health->heartbeat();
+    if (now()->minute === 15) {
+        $health->check();
+    }
+});
+Schedule::command('reminders:monitor')->everyMinute();
+Artisan::command('scheduler:health', function (\App\Services\ReminderHealth $health) {
+    if (!$health->fresh()) {
+        $this->error('Scheduler heartbeat missing or older than 10 minutes.');
+        return 1;
+    }
+    $this->info('PASS scheduler heartbeat within 10 minutes');
+    return 0;
+});
 Schedule::command('reminders:queue')->hourly()->withoutOverlapping()->runInBackground();
 
 Artisan::command('covers:cards', function () {

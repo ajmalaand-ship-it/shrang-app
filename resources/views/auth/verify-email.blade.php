@@ -6,7 +6,7 @@
         <div class="sh-card__body">
             <h1 class="sh-heading">{{ __('ui.auth_labels.verify_your_email') }}</h1>
             <p class="sh-text">{{ app(\App\Services\SignupBonusService::class)->message('pending', auth()->user()) }}</p>
-            <p class="sh-text">{{ __('pages.auth.your_account_is_ready_but_your_email') }}</p>
+            <p class="sh-text">{{ __('reminders.open_inbox') }}</p>
 
             @if (session('success'))
                 <div class="sh-notice sh-notice--success">{{ session('success') }}</div>

@@ -1,6 +1,8 @@
 <?php
 
 return [
+    'open_inbox' => 'Abre el último correo de Shrang y pulsa el botón de confirmación. Revisa también el correo no deseado.',
+    'resend_limit' => 'Espera 1 minuto entre solicitudes. Puedes pedir 3 reenvíos en 24 horas.',
     'suggest_email' => '¿Quisiste decir :email?',
     'invalid_domain' => 'Revisa tu correo o usa una dirección permanente que pueda recibir mensajes.',
     'signup_wait' => 'Espera 10 minutos antes de volver a registrarte.',

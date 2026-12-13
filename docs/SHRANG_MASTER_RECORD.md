@@ -2,7 +2,22 @@
 
 **Purpose:** The current factual record of Shrang development and operation.
 
-**Last updated:** 2026-12-13 UTC (Dari word endings).
+**Last updated:** 2026-12-13 UTC (reminder recovery).
+
+### December 13 reminder recovery — Gates 1, 2, 4, 7 and 9
+
+Ajmal confirmed the historical catch-up and restoration of previously approved scheduler tasks. Cron invoked the root-owned wrapper every minute but its exact-list check required the retired analytics:refresh command, and its allowlist omitted reminders:queue. Before repair the global switch and all four reminders were on, the cutoff was null, and all 38 reservations were previews. The earlier 14-day account filter also excluded every 30-day inactivity candidate. The versioned wrapper is ops/cron/shrang-scheduled.php. Keep its installed copy in sync and verify --list before any schedule change. Run php artisan scheduler:health to check the last 10 minutes.
+
+Newest first, 200 reservations per UTC day for catch-up. Unverified signups aged 1–30 days, verified signups aged 2–30 days without a completed song, and unpaid checkouts aged 1–30 days without a later payment use separate windows. Return reminders require credits and activity 30–180 days ago. Use the latest recorded visit, verification, signup, generation or checkout as activity evidence. Each type is reserved once per account. Keep the 3-day cross-type cooldown, owner and test exclusions, suppression checks, verified webhook handling and reputation pause. Resend historical reads returned HTTP 401. Ajmal authorized local exclusions, signed suppression events and Resend delivery blocking.
+
+Events already due at activation use 09:00 to before 21:00 local time. Later events keep the 10 a.m. hour. The owner approved one nullable reminder_location_guess field separate from payment and verified location data. Recorded country wins, then a saved estimate. New estimates use checkout, last available signed-in session IP via local DB-IP, then interface or song language and UTC fallback. Pashto and Dari use Kabul, Iranian Farsi Tehran, Urdu Karachi, Hindi Kolkata and Arabic Riyadh. Only the estimate and source are stored. Multiple-zone countries use PHP’s first listed zone.
+
+Admin Email shows last scan, current eligibility, last 24 hours sent, and last scan skips by reason. The hourly alert checks each enabled audience after the first 24 hours. Verification resends are limited to 1 per minute and 3 per 24 hours per account. The reported case had 8 resend POSTs within 4 minutes after signup and no recorded signed-link request. The notice directs users to the latest email. Read-only Stripe review found no PaymentIntent on 37 pending sessions and no matching failed charge. Abandonment cause remains unknown.
+
+The approved migration ran once. 2,119 eligible active accounts without recorded countries received reminder-only guesses, 510 from language and 1,609 UTC defaults. No retained authenticated session IP was available. The installed wrapper passed --list for all 7 commands and cron produced a fresh heartbeat. The first scan at 20:04 UTC found 224 verification, 48 first-song, 20 unfinished-purchase and 1,629 return candidates before local hours, overlap and cap. Resend accepted 161, 32, 7 and 0 respectively. All 200 reservations have provider receipts. The first check after completion saw 191 delivery events, 2 bounces and no complaints. Delivery can change as later events arrive. Keep the 7-day bounce and complaint pause enabled. Admin reporting reads the latest suppression and reservation history in bulk and can reuse the latest hourly address validation for up to 2 hours. Dispatch and workers recheck independently.
+
+Private detached build /home/shrang/worktrees/mail13 started at 526c5e7 and remained protected through verification. The isolated suite passed 1,397 tests in two groups with 29,177 assertions. All 92 core smoke checks passed. Three cleanup tests required full process visibility. Screenshots compared Admin Email and Farsi verification at 390 and 1440 pixels. Private evidence is under /home/shrang/worktree-evidence/mail13.
+
 
 ### December 13 Dari final consonants — Gate 7
 

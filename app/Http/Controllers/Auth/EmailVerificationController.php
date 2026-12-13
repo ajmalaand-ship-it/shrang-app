@@ -12,6 +12,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\View\View;
 
 class EmailVerificationController extends Controller
@@ -77,6 +78,11 @@ class EmailVerificationController extends Controller
     {
         if ($request->user()->hasVerifiedEmail()) {
             return redirect()->route('create')->with('info', __('ui.verification_notices.already_verified'));
+        }
+
+        $key = 'verify-resend:'.$request->user()->getKey();
+        if (RateLimiter::hit($key.':minute', 60) > 1 || RateLimiter::hit($key.':day', 86400) > 3) {
+            return back()->with('error', __('reminders.resend_limit'));
         }
 
         $request->user()->sendEmailVerificationNotification();

@@ -1,6 +1,10 @@
 <?php
 
 return [
+    'alert'=>'Shrang reminders need attention',
+    'stalled'=>'Eligible accounts today · :count. No reminders sent in the past 24 hours.',
+    'last'=>'Last run (UTC)', 'eligible'=>'Eligible now', 'sent24'=>'Sent last 24h', 'skipped'=>'Skipped',
+    'reasons'=>['excluded'=>'Excluded account','blocked'=>'Unsubscribed, bounced or suppressed','postal'=>'Missing postal address','reserved'=>'Already reserved','cooldown'=>'Another reminder within 3 days','invalid'=>'Invalid address','hours'=>'Outside local hours','limit'=>'Daily limit','configuration'=>'Mail configuration','paused'=>'Off'],
     'today' => 'Sent today',
     'utc' => 'UTC',
     'opened' => 'Opened',

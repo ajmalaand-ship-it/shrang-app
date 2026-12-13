@@ -334,11 +334,15 @@ class EmailVerificationRestorationTest extends TestCase
         $user = $this->userFactory()->unverified()->create();
         $this->actingAs($user);
 
-        foreach (range(1, 6) as $_) {
+        foreach (range(1, 3) as $_) {
             $this->post(route('verification.send'))->assertRedirect()->assertSessionHas('success');
+            $this->post(route('verification.send'))->assertSessionHas('error');
+            $this->travel(61)->seconds();
         }
-        Notification::assertSentToTimes($user, VerifyEmail::class, 6);
-        $this->post(route('verification.send'))->assertTooManyRequests();
+        Notification::assertSentToTimes($user, VerifyEmail::class, 3);
+        $this->post(route('verification.send'))->assertSessionHas('error');
+        $this->travel(1)->day();
+        $this->post(route('verification.send'))->assertSessionHas('success');
 
         $verified = $this->userFactory()->create();
         $this->actingAs($verified)->post(route('verification.send'))

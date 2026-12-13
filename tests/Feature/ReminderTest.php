@@ -48,7 +48,7 @@ class ReminderTest extends TestCase
 
     private function user(array $changes = []): User
     {
-        return User::factory()->create($changes + ['is_active' => true, 'email' => Str::random(10).'@inbox.test', 'created_at' => now()->subDays(4), 'email_verified_at' => null, 'interface_language' => 'ps', 'preferred_language' => 'ps']);
+        return User::factory()->create($changes + ['last_country' => 'GH', 'is_active' => true, 'email' => Str::random(10).'@inbox.test', 'created_at' => now()->subDays(4), 'email_verified_at' => null, 'interface_language' => 'ps', 'preferred_language' => 'ps']);
     }
 
     public function test_admin_email_numbers_exclude_tests_and_group_by_sent_date(): void
@@ -143,8 +143,8 @@ class ReminderTest extends TestCase
         $this->user(['email' => 'test123@inbox.test']);
         $this->user(['email' => 'someone@invalid.test']);
         $this->user(['created_at' => now()->subHours(23)]);
-        $this->user(['last_country' => 'AF']);
-        $this->user(['email_verified_at' => now(), 'credit_balance' => 20]);
+        $this->user(['last_country' => 'NZ']);
+        $this->user(['email_verified_at' => now(), 'created_at'=>now()->subHours(47)]);
         $this->artisan('reminders:queue');
         Mail::assertNothingSent();
         $this->assertDatabaseHas('email_suppressions', ['identity' => Reminders::hash('someone@invalid.test'), 'reason' => 'failed_mx']);
@@ -233,12 +233,12 @@ class ReminderTest extends TestCase
         $this->assertDatabaseMissing('email_sends', ['user_id' => $paid->id]);
         $this->travel(9)->days();
         $this->artisan('reminders:queue');
-        // The second purchase is due after this user's 14-day signup window.
+        // A second checkout never earns a second reminder.
         Mail::assertSent(ReminderMail::class, 1);
-        $this->travel(16)->days();
+        $this->travel(21)->days();
         $this->artisan('reminders:queue');
-        $this->assertDatabaseMissing('email_sends', ['type' => 'we_miss_you']);
-        Mail::assertSent(ReminderMail::class, 1);
+        $this->assertDatabaseHas('email_sends', ['type' => 'we_miss_you','user_id'=>$u->id]);
+        Mail::assertSent(ReminderMail::class, 2);
     }
 
     public function test_signup_domain_and_shared_ip_checks(): void
@@ -301,7 +301,7 @@ class ReminderTest extends TestCase
     {
         $this->assertSame(50, (int) Reminders::settings()->cap);
         DB::table('reminder_settings')->update(['sending_enabled' => true]);
-        $u = $this->user(['created_at' => now()->subDays(14)]);
+        $u = $this->user(['created_at' => now()->subDays(30)]);
         Queue::fake();
         $this->artisan('reminders:queue');
         Queue::assertPushed(SendReminder::class, 1);
@@ -442,5 +442,51 @@ class ReminderTest extends TestCase
         $failed->failed(new ErrorException(['message' => 'private details', 'name' => 'rate_limit_exceeded']));
         $this->getJson($url)->assertJson(['ok' => false])->assertSee('rate_limit_exceeded')->assertDontSee('private details');
         $this->assertFalse((bool) Reminders::settings()->sending_enabled);
+    }
+
+    public function test_history_daylight_newest_first_and_normal_hours(): void
+    {
+        $this->travelTo(now()->setTime(19,0));
+        DB::table('reminder_settings')->update(['sending_enabled'=>true,'cap'=>1]);
+        $old=$this->user(['created_at'=>now()->subDays(29),'last_country'=>'GB']);
+        $new=$this->user(['email_verified_at'=>now(),'last_country'=>'GB']);
+        $this->user(['created_at'=>now()->subHours(25),'last_country'=>'JP']);
+        $this->artisan('reminders:queue');
+        $this->assertDatabaseHas('email_sends',['user_id'=>$new->id,'type'=>'first_song']);
+        $this->assertDatabaseMissing('email_sends',['user_id'=>$old->id]);
+        $this->assertSame(2,app(Reminders::class)->report(true)['verify_reminder']['eligible']);
+        DB::table('email_suppressions')->insert(['identity'=>Reminders::hash($old->email),'reason'=>'email.suppressed','created_at'=>now()]);
+        $this->assertSame(1,app(Reminders::class)->report(true)['verify_reminder']['eligible']);
+        DB::table('reminder_settings')->update(['cutoff'=>now()->subDays(31),'cap'=>200]);
+        $this->artisan('reminders:queue');
+        Mail::assertSent(ReminderMail::class,1);
+    }
+
+    public function test_scheduler_age_and_stalled_alert(): void
+    {
+        $this->artisan('reminders:monitor')->assertSuccessful();
+        $this->artisan('scheduler:health')->assertSuccessful();
+        $this->travel(601)->seconds();
+        $this->artisan('scheduler:health')->assertFailed();
+        $this->user(['role'=>'admin']);
+        $this->user();
+        DB::table('reminder_settings')->update(['sending_enabled'=>true,'cutoff'=>now()->subDays(2)]);
+        app(\App\Services\ReminderHealth::class)->check();
+        app(\App\Services\ReminderHealth::class)->check();
+        Mail::assertQueued(ShrangTransactionalMail::class,1);
+    }
+
+    public function test_location_priority_and_persistence(): void
+    {
+        $location=app(\App\Services\ReminderLocation::class);
+        $user=$this->user(['last_country'=>null]);
+        $this->assertSame('Asia/Kabul',$location->resolve($user));
+        $this->assertSame('language',json_decode($user->fresh()->reminder_location_guess,true)['source']);
+        $this->assertNull($user->fresh()->last_country);
+        $user->forceFill(['last_country'=>'IR'])->save();
+        $this->assertSame('Asia/Tehran',$location->resolve($user));
+        $buyer=$this->user(['last_country'=>null]);
+        DB::table('payment_orders')->insert(['id'=>Str::uuid(),'user_id'=>$buyer->id,'amount_cents'=>100,'status'=>'pending','created_at'=>now(),'stripe_response'=>json_encode(['checkout_context'=>['country'=>'SA']])]);
+        $this->assertSame('Asia/Riyadh',$location->resolve($buyer));
     }
 }

@@ -63,6 +63,17 @@
     </div>
     @if(session('reminder_status'))<p role="status" class="sh-notice sh-notice--success">{{ __('reminders.'.session('reminder_status')) }}</p>@endif
     @foreach($errors->all() as $error)<p role="alert" class="sh-notice sh-notice--danger">{{ $error }}</p>@endforeach
+    <details class="sh-card" style="padding:1rem">
+        <summary>{{ __('email_admin.reminders') }} · {{ __('email_admin.numbers') }}</summary>
+        @foreach($runs as $kind=>$run)
+            <p><strong>{{ __('email_admin.'.$kind) }}</strong><br>
+            {{ __('email_admin.last') }} {{ $run['last'] ?? '—' }} · {{ __('email_admin.eligible') }} {{ $run['eligible'] ?? '—' }} · {{ __('email_admin.sent24') }} {{ $run['sent'] }}<br>
+            {{ __('email_admin.skipped') }} {{ array_sum($run['skipped']) }}
+            @foreach($run['skipped'] as $reason=>$n)
+                · {{ __('email_admin.reasons.'.$reason) }} {{ $n }}
+            @endforeach</p>
+        @endforeach
+    </details>
     <p id="em-dirty" role="status" hidden>{{ __('email_admin.dirty') }}</p>
     <div class="em-workspace">
         <button type="button" class="em-mobile sh-btn" id="em-choose" aria-expanded="false" aria-controls="em-list">{{ __('email_admin.choose') }} ▾</button>
