@@ -49,7 +49,7 @@ Use:
 “active/finalizing product”
 
 ## Copy style
-Use the [Pashto word list](docs/PASHTO_WORD_LIST.md) for all Pashto copy, including emails, Help and Admin. Owner-approved terms include اکاونټ، اکاونټونه، سیټینګونه، خوندي کول، شریکول، لټون، ولټوئ، ټولنیزې رسنۍ، وېبپاڼه، کورپاڼه، تڼۍ، تڼیو and تازه. Quote button names as in پر «سندره جوړه کړئ» کلیک وکړئ.
+Use the [Pashto word list](docs/PASHTO_WORD_LIST.md) for all Pashto copy, including emails, Help and Admin. Owner-approved terms include اکاونټ، اکاونټونه، سیټینګونه، خوندي کول، شریکول، لټون، ولټوئ، ټولنیزې رسنۍ، وېبپاڼه، کورپاڼه، تڼۍ، تڼیو، لوګو، واټرمارک and تازه. Quote button names as in پر «سندره جوړه کړئ» کلیک وکړئ.
 Use the [Urdu word list](docs/URDU_WORD_LIST.md) for Urdu interface copy.
 Use the [Dari word list](docs/DARI_WORD_LIST.md) for Dari interface copy.
 Use the [Arabic word list](docs/ARABIC_WORD_LIST.md) for Arabic interface copy.

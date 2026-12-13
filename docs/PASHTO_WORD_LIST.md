@@ -29,6 +29,8 @@ Write everyday Pashto as people use it on social media. Use short sentences and 
 | Voice | غږ |
 | Duet | غبرګ غږونه |
 | Choir | ډله ییز غږونه |
+| Logo | لوګو |
+| Watermark | واټرمارک |
 | Background music | د بګراونډ موسیقي |
 | Download | ډاونلوډ |
 | Upload | اپلوډ |

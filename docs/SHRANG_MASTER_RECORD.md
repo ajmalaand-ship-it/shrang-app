@@ -2,7 +2,11 @@
 
 **Purpose:** The current factual record of Shrang development and operation.
 
-**Last updated:** 2026-12-13 UTC (round 2, creation and reel branding).
+**Last updated:** 2026-12-13 UTC (Pashto branding terminology).
+
+### December 13 Pashto wording — Gate 5
+
+Ajmal approved لوګو for logo and واټرمارک for watermark across Pashto branding, Help and terms, including the exact free account notice. The displayed price still comes from the lowest active credit pack. Text only, from 6ce45d2 in the private detached build /home/shrang/worktrees/pslogo13.
 
 ### December 13 round 2 — Gate 5 creation and branding, Gate 4 private file lifecycle
 

@@ -983,7 +983,7 @@ return [
         'your_regenerated_audio_is_ready' => 'د سندرې نوې نسخه مو تیاره ده.',
         'available_after_any_credit_purchase' => 'د کریډیټ له هر پېر وروسته شته',
         'my_name' => 'زما نوم',
-        'reel_watermark' => 'پر ریل نښه',
+        'reel_watermark' => 'پر ریل واټرمارک',
     ],
     'studio_javascript' => [
         'mp4_mov_or_webm_max_maximum' => 'MP4، MOV یا WebM · تر :maximum پورې',
