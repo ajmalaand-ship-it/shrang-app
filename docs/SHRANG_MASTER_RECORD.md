@@ -2,11 +2,17 @@
 
 **Purpose:** The current factual record of Shrang development and operation.
 
-**Last updated:** 2026-12-13 UTC (Create Terms notice).
+**Last updated:** 2026-12-13 UTC (Admin Settings).
 
 **Verified baseline before Step 13:** `0283a51d679d7e265688ddc0e80cd33295e08ee6`. The Step 13 completion commit contains the changes reviewed below.
 
 **Verified baseline before the Urdu save point:** `ea4e67525ea88a231610eeb3216fc471d667f08d` (complete Pashto save point).
+
+## 2026-12-13 UTC — Admin Settings
+
+Owner-approved Admin usability update from `1de3043`. The 31 existing controls are grouped under Credits & pricing (6), Free credits & signup (4), Songs (2), Reels (9), Email & access (5), Gifts (1), Legal pages (1) and File expiry (3). Search jumps to controls. Mobile uses a group picker. The browser remembers the group and warns before discarding edits.
+
+One Save submits changed forms in order through the existing endpoints. The page confirms sensitive changes and reports partial success if a later request fails. File preview, dry run and resume remain available. No keys, validation, defaults or processing rules changed. The lyrics limit is also editable in AI settings, where the existing maximum is 10,000.
 
 ## 2026-12-13 UTC — Create Terms notice
 

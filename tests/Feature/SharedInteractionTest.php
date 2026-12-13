@@ -76,7 +76,8 @@ class SharedInteractionTest extends TestCase
                 $scripts .= implode("\n", $matches[1]);
             }
         }
-        $this->assertSame(17, $count);
+        // Settings uses one shared decision form for pricing, access and upload changes.
+        $this->assertSame(15, $count);
         $this->save('actions', '<html><head><link rel="stylesheet" href="/css/shrang.css"></head><body>'.$forms
             .'<select id="plain-select" class="sh-input"><option>Report reason</option></select>'
             .'<script>'.$scripts.';editingPackage={credits:10,price:"1.00"};</script>'
