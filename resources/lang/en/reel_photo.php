@@ -1,6 +1,19 @@
 <?php
 
 return [
+    'words' => 'Add a short opening line',
+    'skip' => 'Skip',
+    'branding' => 'Branding',
+    'clean' => 'No name',
+    'badge' => 'Shrang badge',
+    'name' => 'Your name',
+    'by' => 'Song by :name',
+    'invalid' => 'Enter a name with up to 24 characters and no links.',
+    'offer' => 'Available with any Shrang credit pack — from :price',
+    'ready' => 'Ready to make your reel?',
+    'submit' => 'Make my reel',
+    'done' => 'Your reel is ready',
+    'gentle' => 'Want it without the badge? Get any pack.',
     'made' => 'Made with Shrang',
     'with_badge' => 'With Shrang badge (free)',
     'without_badge' => 'Without badge — included with any credit pack',

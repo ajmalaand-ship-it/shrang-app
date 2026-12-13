@@ -94,10 +94,10 @@ class ReelIntroTest(unittest.TestCase):
         with patch.object(self.reel, "badge", side_effect=AssertionError("No logo for paid clean/name")):
             self.reel.watermark(output, {"mode": "clean"}, None)
             self.assertFalse(has_pixels())
-            with patch.object(self.reel.Art, "text", autospec=True, side_effect=self.reel.Art.text) as shape:
+            with patch.object(self.reel, "header_text", wraps=self.reel.header_text) as shape:
                 self.reel.watermark(output, {"mode": "name", "name": "احمد جان"}, None)
-                self.assertTrue(shape.call_args.kwargs["rtl"])
-                self.assertEqual(shape.call_args.args[1], ["احمد", "جان"])
+                self.assertTrue(shape.call_args.args[5])
+                self.assertEqual(shape.call_args.args[1], "احمد جان")
             self.assertTrue(has_pixels())
 
     def test_cinematic_font_shapes_pashto_without_fallback(self):

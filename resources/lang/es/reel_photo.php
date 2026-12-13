@@ -1,6 +1,19 @@
 <?php
 
 return [
+    'words' => 'Añade una frase corta al inicio',
+    'skip' => 'Omitir',
+    'branding' => 'Nombre y sello',
+    'clean' => 'Sin nombre',
+    'badge' => 'Sello de Shrang',
+    'name' => 'Tu nombre',
+    'by' => 'Canción de :name',
+    'invalid' => 'Escribe un nombre de hasta 24 caracteres, sin enlaces.',
+    'offer' => 'Con cualquier paquete de créditos de Shrang desde :price',
+    'ready' => '¿Creamos tu reel?',
+    'submit' => 'Crear mi reel',
+    'done' => 'Tu reel está listo',
+    'gentle' => '¿Lo quieres sin sello? Compra cualquier paquete.',
     'made' => 'Hecho con Shrang',
     'with_badge' => 'Con insignia de Shrang (gratis)',
     'without_badge' => 'Sin insignia — incluido en cualquier paquete de créditos',

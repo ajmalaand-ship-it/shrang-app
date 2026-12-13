@@ -45,16 +45,32 @@ final class ReelWatermarkTest extends TestCase
         $this->useIsolatedMediaDisks();
     }
 
+    public function test_admin_and_paid_order_without_ledger_unlock_both_features(): void
+    {
+        $owner = $this->owner();
+        foreach (['admin', 'user'] as $role) {
+            $owner->forceFill(['role' => $role])->save();
+            if ($role === 'user') {
+                PaymentOrder::create(['user_id' => $owner->id, 'status' => 'paid', 'paid_at' => now(),
+                    'amount_cents' => 499, 'purchased_credits' => 100]);
+            }
+            $clip = $this->ready($owner);
+            $this->actingAs($owner)->get(route('studio.show', $clip))->assertOk()
+                ->assertSee('data-paid="1"', false)->assertDontSee('data-upgrade-dialog', false);
+            $this->assertTrue(app(AdminSettingsService::class)->canMakeFullSong($owner));
+            $job = $this->submit($owner, $clip, [ReelWatermark::CHOICE => 'clean']);
+            $this->assertSame(['mode' => 'clean'], app(ReelWatermark::class)->forJob($job));
+        }
+    }
+
     public function test_free_submission_and_queue_tampering_cannot_remove_the_badge(): void
     {
         $owner = $this->owner();
         $this->purchase($owner, 'pending');
-        PaymentOrder::create(['user_id' => $owner->id, 'status' => 'paid', 'paid_at' => now(),
-            'amount_cents' => 499, 'purchased_credits' => 100]);
         CreditTransaction::create(['user_id' => $owner->id, 'type' => 'credit', 'amount' => 20, 'reason' => 'signup_bonus']);
         $clip = $this->ready($owner);
         $this->actingAs($owner)->get(route('studio.show', $clip))->assertOk()
-            ->assertSee('With Shrang badge (free)')->assertSee('Without badge')->assertSee('What next?')
+            ->assertSee('Shrang badge')->assertSee('aria-haspopup="dialog"', false)->assertSee('What next?')
             ->assertDontSee('name="reel_watermark_choice"', false);
 
         $job = $this->submit($owner, $clip, [ReelWatermark::CHOICE => 'clean', 'paid' => true, ReelWatermark::NAME => 'https://test.invalid']);
@@ -76,7 +92,9 @@ final class ReelWatermarkTest extends TestCase
             $owner->forceFill(['preferred_language' => $locale])->save();
             $this->assertStringContainsString($profile['brand'], __('reel_photo.made', [], $locale));
             $page = $this->actingAs($owner)->get(route('studio.show', $clip))->assertOk()
-                ->assertSee(__('reel_photo.next', [], $locale))->assertSee(__('reel_photo.with_badge', [], $locale));
+                ->assertSee(__('reel_photo.next', [], $locale))->assertSee(__('reel_photo.badge', [], $locale))
+                ->assertSee(__('reel_photo.words', [], $locale))->assertSee(__('reel_photo.submit', [], $locale))
+                ->assertSee(__('reel_photo.branding', [], $locale))->assertSee(__('reel_photo.skip', [], $locale));
             if ($directory = getenv('SHRANG_BADGE_BROWSER_DIR')) {
                 file_put_contents($directory.'/studio-'.$locale.'.html', $page->getContent());
             }
@@ -97,9 +115,12 @@ final class ReelWatermarkTest extends TestCase
             'mime_type' => 'video/mp4', 'lifecycle_status' => 'ready', 'is_primary' => true,
             'metadata' => ['template' => 'vinyl_spin']]);
         $url = route('studio.show', $clip);
-        $free = $this->get($url)->assertOk()->assertSee('data-download-choice', false)
+        $free = $this->get($url)->assertOk()->assertSee('data-clean-download', false)
             ->assertSee('data-first="Original line"', false)->assertSee('data-upgrade-dialog', false)
             ->assertSee('name="full_song"', false)->assertSee($pack->id);
+        $owner->forceFill(['role' => 'admin'])->save();
+        $admin = $this->get($url)->assertOk()->assertSee('data-paid="1"', false);
+        $owner->forceFill(['role' => 'user'])->save();
         $order = $this->purchase($owner);
         $order->update(['credit_package_id' => $pack->id]);
         $confirmed = $this->get(route('credits', ['success' => 1, 'order' => $order->id]))->assertOk()
@@ -107,7 +128,7 @@ final class ReelWatermarkTest extends TestCase
         $paid = $this->get($url)->assertOk()->assertSee('data-paid="1"', false)
             ->assertSee('value="clean"', false)->assertDontSee('data-upgrade-dialog', false);
         if ($directory = getenv('SHRANG_BADGE_BROWSER_DIR')) {
-            foreach (compact('free', 'confirmed', 'paid') as $state => $response) {
+            foreach (compact('free', 'confirmed', 'paid', 'admin') as $state => $response) {
                 file_put_contents($directory.'/'.$state.'.html', $response->getContent());
             }
             file_put_contents($directory.'/studio-path', parse_url($url, PHP_URL_PATH));
@@ -126,8 +147,8 @@ final class ReelWatermarkTest extends TestCase
         $watermark = app(ReelWatermark::class);
         $clip = $this->ready($owner);
         $this->actingAs($owner)->get(route('studio.show', $clip))->assertOk()
-            ->assertSee('Name on the reel')->assertSee('Show “Made with Shrang”')
-            ->assertDontSee('With Shrang badge (free)');
+            ->assertSee('Your name')->assertSee('No name')
+            ->assertDontSee('data-buy>', false);
         $clean = $this->submit($owner, $clip);
         $this->assertSame(['mode' => 'clean'], $watermark->forJob($clean));
 
@@ -156,13 +177,13 @@ final class ReelWatermarkTest extends TestCase
         $this->purchase($owner);
         $this->enableTemplate('vinyl_spin');
         $clip = $this->ready($owner);
-        foreach (['https://test.invalid', 'example.com', 'mailto:owner', 'www.test', '<b>name</b>', "name\nextra", str_repeat('ښ', 31), ''] as $name) {
+        foreach (['https://test.invalid', 'example.com', 'mailto:owner', 'www.test', '<b>name</b>', "name\nextra", str_repeat('ښ', 25), ''] as $name) {
             $this->actingAs($owner)->post(route('studio.reel', $clip), [
                 'submission_token' => (string) Str::uuid(), ReelWatermark::CHOICE => 'name', ReelWatermark::NAME => $name,
             ])->assertSessionHasErrors(ReelWatermark::NAME);
         }
         Bus::assertNotDispatched(GenerateReelJob::class);
-        $allowed = str_repeat('ښ', 30);
+        $allowed = str_repeat('ښ', 24);
         $job = $this->submit($owner, $clip, [ReelWatermark::CHOICE => 'name', ReelWatermark::NAME => $allowed]);
         $this->assertSame($allowed, app(ReelWatermark::class)->forJob($job)['name']);
     }

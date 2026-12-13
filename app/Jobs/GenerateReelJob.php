@@ -99,12 +99,14 @@ class GenerateReelJob implements ShouldQueue
             $input = $genJob->retry_request['input'] ?? [];
             $branding = app(ReelWatermark::class);
             $watermark = $branding->forJob($genJob);
-            if ($watermark['mode'] === 'brand') {
+            if ($watermark['mode'] !== 'clean') {
                 $locale = $input['interface_locale'] ?? 'en';
                 $locale = is_string($locale) && isset(config('interface.locales')[$locale]) ? $locale : 'en';
-                $watermark += ['locale' => $locale, 'label' => __('reel_photo.made', [], $locale)];
+                $watermark += ['locale' => $locale, 'label' => $watermark['mode'] === 'brand'
+                    ? __('reel_photo.made', [], $locale)
+                    : __('reel_photo.by', ['name' => "\u{2068}".$watermark['name']."\u{2069}"], $locale)];
             }
-            $endCard = $watermark['mode'] === 'brand' && ! $branding->hasCompletedPurchase((string) $genJob->user_id)
+            $endCard = $watermark['mode'] === 'brand' && ! $genJob->user?->hasPaidAccess()
                 ? ReelHeader::endCard((string) ($input['interface_locale'] ?? 'en'))
                 : null;
 

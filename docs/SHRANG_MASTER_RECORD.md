@@ -2,11 +2,17 @@
 
 **Purpose:** The current factual record of Shrang development and operation.
 
-**Last updated:** 2026-12-12 UTC (Reel badge and Studio next steps).
+**Last updated:** 2026-12-12 UTC (Guided reel creation).
 
 **Verified baseline before Step 13:** `0283a51d679d7e265688ddc0e80cd33295e08ee6`. The Step 13 completion commit contains the changes reviewed below.
 
 **Verified baseline before the Urdu save point:** `ea4e67525ea88a231610eeb3216fc471d667f08d` (complete Pashto save point).
+
+## 2026-12-12 UTC — Guided reel creation
+
+Owner decision, Gates 5 and 9, verified baseline 3ec1c4e. Admins and buyers with a completed paid order have paid branding and full-song access, including orders without a linked ledger credit. Existing free full-song exceptions, balances, costs and rendering limits remain. The following replaces the earlier ledger and automatic clean-render rules.
+
+Studio uses four screens for style or uploaded video, optional opening lines, branding and preview. Free accounts keep the badge. A confirmed matching pack in the same tab restores the chosen unlocked card on step 3 for review. Paid defaults start clean and retain the last submitted selection. Personal credits use a localized name chip with a 24-character limit and link rejection. Local Noto Sans KR (OFL) now covers Hangul names. Progress returns to Studio playback, download and native sharing. Link sharing is limited to public Showcase players. Private links remain disabled.
 
 ## 2026-12-12 UTC — Reel badge and Studio next steps
 

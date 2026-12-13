@@ -93,6 +93,17 @@ class User extends Authenticatable implements MustVerifyEmailContract, \Illumina
         return $this->role === 'admin';
     }
 
+    public function hasPaidAccess(): bool
+    {
+        return $this->isAdmin() || PaymentOrder::query()
+            ->where('user_id', $this->getKey())
+            ->where('status', 'paid')
+            ->whereNotNull('paid_at')
+            ->where('amount_cents', '>', 0)
+            ->where(fn ($order) => $order->whereNull('refund_status')->orWhere('refund_status', '!=', 'dispute_lost'))
+            ->exists();
+    }
+
     public function sendEmailVerificationNotification(): void
     {
         $this->notify(new VerifyEmail);

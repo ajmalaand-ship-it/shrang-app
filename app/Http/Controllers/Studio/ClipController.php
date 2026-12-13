@@ -129,7 +129,7 @@ class ClipController extends Controller
         $lyricTemplates = \App\Services\Reels\ReelTemplates::available($clip, $audioAsset, $this->settings);
 
         $watermark = app(\App\Services\Reels\ReelWatermark::class);
-        $reelWatermarkPaid = $audioAsset && $watermark->hasCompletedPurchase((string) $request->user()->id);
+        $reelWatermarkPaid = $audioAsset && $request->user()->hasPaidAccess();
         $reelWatermarkDefaults = $watermark->defaults($request->user());
 
         return view('pages.studio.index', compact('reuseCost', 'songStyle', 'songVoice', 'inShowcase', 'featuredOnDiscover', 'availableUntil', 'showGooglePasswordReminder','canSetAdminSongVisibility','reelDailyLimit','songCoverState','coverNewCost','coverSpendable','clip', 'fileRetention', 'latestJob', 'failurePresentation', 'audioAsset', 'coverAsset', 'uploadedVideo', 'uploadedVideoEnabled', 'reel', 'reelJob', 'audioJob', 'regenerationCost', 'regenerationSpendable', 'lyricTemplates', 'reelWatermarkPaid', 'reelWatermarkDefaults'));

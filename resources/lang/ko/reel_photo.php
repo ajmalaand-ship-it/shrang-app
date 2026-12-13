@@ -1,6 +1,19 @@
 <?php
 
 return [
+    'words' => '짧은 시작 문구를 넣어 보세요',
+    'skip' => '건너뛰기',
+    'branding' => '이름과 배지',
+    'clean' => '이름 없음',
+    'badge' => 'Shrang 배지',
+    'name' => '내 이름',
+    'by' => ':name 님의 노래',
+    'invalid' => '링크 없이 이름을 24자 이내로 입력하세요.',
+    'offer' => '모든 Shrang 크레딧 팩에 포함 · :price부터',
+    'ready' => '릴을 만들까요?',
+    'submit' => '내 릴 만들기',
+    'done' => '릴이 완성됐어요',
+    'gentle' => '배지를 빼고 싶으세요? 원하는 팩을 구매하세요.',
     'made' => 'Shrang으로 제작',
     'with_badge' => 'Shrang 배지 포함 (무료)',
     'without_badge' => '배지 없이 — 모든 크레딧 팩에 포함',

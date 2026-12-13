@@ -173,40 +173,46 @@ def badge(path, backdrop=None, shade=0, label="Made with Shrang", locale="en"):
     recolor = ("-channel", "RGB", "-fill", "white", "-colorize", "100", "+channel") if variant == "white" else ()
     command("/usr/bin/magick", str(LOGO), "-trim", "+repage", "-resize", "46x46", *recolor,
             "-gravity", "center", "-background", "none", "-extent", "46x46", f"PNG32:{mark}")
+    draw_chip(path, label, locale, mark)
+    return variant
+
+
+def draw_chip(path, label, locale, mark=None):
     art = Art(BADGE_W, BADGE_H)
     rtl = title_rtl(label)
     # Keep the domain LTR even when the rest of the line reads right to left.
-    caption = label + " · \u2066shrang.com\u2069"
+    caption = label + " · \u2066shrang.com\u2069" if mark else label
     font = "Vazirmatn" if rtl else {
         "hi": "Noto Sans Devanagari, Droid Sans Devanagari",
         "ja": "Noto Sans JP Thin, Droid Sans Japanese",
-        # Four syllables from the two local Noto Sans KR web subsets (OFL).
+        # Hangul syllables from the local Noto Sans KR web subsets (OFL).
         "ko": "Inter, Reel Badge Hangul",
     }.get(locale, "Inter")
-    for size in range(36, 21, -1):
-        layout = header_text(art, caption, BADGE_W - 100, size, 650, rtl, 1, font)
-        if not is_ellipsized(layout) or size == 22:
+    padding = 100 if mark else 48
+    for size in range(36, 15, -1):
+        layout = header_text(art, caption, BADGE_W - padding, size, 650, rtl, 1, font)
+        if not is_ellipsized(layout) or size == 16:
             break
         unref(layout)
     ink = Rect()
     line = get_line(layout, 0)
     line_extents(line, c.byref(ink), None)
-    width = min(BADGE_W, ink.w + 100)
+    width = min(BADGE_W, ink.w + padding)
     art.box(0, 0, width, BADGE_H, 36, (.045, .029, .028, .76))
     art.rounded(1, 1, width - 2, BADGE_H - 2, 35)
     source(art.context, 1, 1, 1, .22)
     line_width(art.context, 2)
     stroke(art.context)
-    picture = surface_load(os.fsencode(mark))
-    source_image(art.context, picture, width - 63 if rtl else 17, 13)
-    paint(art.context)
-    surface_destroy(picture)
+    if mark:
+        picture = surface_load(os.fsencode(mark))
+        source_image(art.context, picture, width - 63 if rtl else 17, 13)
+        paint(art.context)
+        surface_destroy(picture)
     source(art.context, 1, 1, 1, 1)
-    move(art.context, (24 if rtl else 76) - ink.x, (BADGE_H - ink.h) / 2 - ink.y)
+    move(art.context, (24 if rtl or not mark else 76) - ink.x, (BADGE_H - ink.h) / 2 - ink.y)
     show_layout_line(art.context, line)
     unref(layout)
     art.png(path)
-    return variant
 
 
 def watermark(path, selection, backdrop, shade=0):
@@ -214,13 +220,10 @@ def watermark(path, selection, backdrop, shade=0):
     if mode == "brand":
         badge(path, backdrop, shade, selection.get("label", "Made with Shrang"), selection.get("locale", "en"))
         return
-    art = Art(548 if mode == "name" else BADGE_W, BADGE_H)
-    name = selection.get("name") if mode == "name" else None
-    if name:
-        art.box(0, 0, 548, BADGE_H, 26, (.045, .029, .028, .64))
-        art.text(name.split(), (25, 0, 498, BADGE_H), 34,
-                 rtl=title_rtl(name), weight="Bold", family="Vazirmatn")
-    art.png(path)
+    if mode == "name" and selection.get("name"):
+        draw_chip(path, selection.get("label", selection["name"]), selection.get("locale", "en"))
+    else:
+        Art(BADGE_W, BADGE_H).png(path)
 
 
 def title_rtl(title):

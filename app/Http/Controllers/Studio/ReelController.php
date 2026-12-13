@@ -129,10 +129,10 @@ class ReelController extends Controller
         }
         try {
             if ($selection) {
-                AccountWriteGuard::generationOutput($genJob->id, function () use ($watermark, $selection, $genJob): void {
+                AccountWriteGuard::generationOutput($genJob->id, function () use ($selection, $genJob): void {
                     $owner = User::findOrFail($genJob->user_id);
                     if (array_key_exists(ReelWatermark::CHOICE, $owner->getAttributes())
-                        && $watermark->hasCompletedPurchase((string) $owner->id)) {
+                        && $owner->hasPaidAccess()) {
                         $owner->forceFill($selection)->save();
                     }
                 });

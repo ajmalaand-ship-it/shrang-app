@@ -165,6 +165,10 @@
         }
     });
 
+    root.querySelector('[data-copy-player]')?.addEventListener('click', async ({currentTarget: button}) => {
+        if (await copyText(button.dataset.copyPlayer)) button.textContent = button.dataset.copied;
+    });
+
     const send = root.querySelector('[data-send-file]');
     if (send) {
         const notice = root.querySelector('[data-send-error]');

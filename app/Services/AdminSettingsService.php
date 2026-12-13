@@ -119,8 +119,7 @@ class AdminSettingsService
             }
         }
 
-        return \App\Models\PaymentOrder::where('user_id', $user->id)
-            ->where('status', 'paid')->whereNotNull('paid_at')->where('amount_cents', '>', 0)->exists();
+        return $user->hasPaidAccess();
     }
 
     public const THREE_MINUTE_LANGUAGES = 'three_minute_song_languages';

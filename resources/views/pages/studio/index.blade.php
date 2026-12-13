@@ -127,6 +127,10 @@ $coverDefaults = session('progress_cover', []);
 @php
     $audioUrl = $audioAsset?->delivery_url;
     $coverUrl = $coverAsset?->delivery_url;
+    $original = !($reelWatermarkPaid ?? false) && $reel?->generation_job_id
+        ? $clip->generationJobs()->find($reel->generation_job_id)?->retry_request['input'] ?? []
+        : [];
+    $originalTemplate = $reel?->metadata['template'] ?? $original['template'] ?? null;
     $reelUrl = $reel?->delivery_url;
     $reelPending = $reelJob && in_array($reelJob->status, ['pending', 'running']);
     $reelPrice = $pricing['credit_cost_reel'] === 0 ? __('ui.pricing_live.free') : \App\Services\ArabicCount::label('ui.pricing_live.credits', ['credits' => $pricing['credit_cost_reel']]);
@@ -185,7 +189,7 @@ $coverDefaults = session('progress_cover', []);
                 <p class="sh-text-muted">{{ __('ui.errors.error_render_failed') }}</p>
             @endif
             <section aria-labelledby="studio-next-title">
-                <h2 id="studio-next-title">{{ __('reel_photo.next') }}</h2>
+                <h2 id="studio-next-title">{{ __($reel && !$reelPending ? 'reel_photo.done' : 'reel_photo.next') }}</h2>
                 <div class="studio-next">
                     @if(!$reelPending && $audioAsset)
                         <a href="#studio-reel-creation" class="studio-next-action" data-open-reel aria-label="{{ $makeReelLabel }}">
@@ -214,6 +218,22 @@ $coverDefaults = session('progress_cover', []);
                     <a href="{{ $audioDownload }}" class="sh-btn sh-btn--ghost" download>{{ $audioAsset->mime_type === 'audio/wav' ? __('ui.common.download') : __('ui.song_studio.download_song') }}</a>
                 @endif
             </div>
+            @if($reel && !$reelPending && $audioAsset)
+                @if($inShowcase && $clip->visibility === 'public' && $clip->slug)
+                    @php $playerLink = \App\Services\InterfaceLinks::route('player.show', $clip->slug); @endphp
+                    <div class="studio-secondary-actions">
+                        <a class="sh-btn sh-btn--ghost" href="https://wa.me/?text={{ rawurlencode($playerLink) }}" target="_blank" rel="noopener noreferrer">WhatsApp</a>
+                        <button class="sh-btn sh-btn--ghost" type="button" data-copy-player="{{ $playerLink }}" data-copied="{{ __('ui.player_javascript.copied') }}">{{ __('ui.dialog_messages.copy_link') }}</button>
+                    </div>
+                @endif
+                @unless($reelWatermarkPaid)
+                    <div class="reel-invite">
+                        {{ __('reel_photo.gentle') }}
+                        <button type="button" class="sh-btn sh-btn--ghost" data-clean-download data-template="{{ $originalTemplate }}"
+                            data-first="{{ $original['opening_line_1'] ?? '' }}" data-second="{{ $original['opening_line_2'] ?? '' }}">{{ __('ui.create_v2.buy_credits') }}</button>
+                    </div>
+                @endunless
+            @endif
             @if($sendAsset)<p role="alert" data-send-error hidden>{{ __('ui.song_studio.send_failed') }}</p>@endif
         </div>
         <div class="sh-card studio-saving-card"><div class="sh-card__body">
@@ -308,14 +328,9 @@ $coverDefaults = session('progress_cover', []);
 @if($audioAsset)
     @include('pages.studio.partials.reel-upgrade')
 @endif
-<style>
-.studio-reel-watermark{border:0;padding:0;margin:.75rem 0}
-.studio-reel-watermark-name{display:block;margin-top:.5rem}
-.studio-reel-watermark:not(:has(input[value="name"]:checked)) .studio-reel-watermark-name{display:none}
-</style>
 @if($audioAsset)
 <section class="sh-card studio-reel-card studio-reel-card--v2" id="studio-reel-creation" data-change-panel
-    @if(!$errors->has('reel') && !$errors->hasAny(\App\Services\Reels\ReelHeader::FIELDS) && !$errors->has('video_file') && !$errors->has(\App\Services\Reels\ReelWatermark::CHOICE) && !$errors->has(\App\Services\Reels\ReelWatermark::NAME)) hidden @endif>
+    @if(!session('reel_video_selected') && !$errors->has('reel') && !$errors->hasAny(\App\Services\Reels\ReelHeader::FIELDS) && !$errors->has('video_file') && !$errors->has(\App\Services\Reels\ReelWatermark::CHOICE) && !$errors->has(\App\Services\Reels\ReelWatermark::NAME)) hidden @endif>
     <div class="sh-card__body">
         @if($reel && $coverAsset?->updated_at?->gt($reel->created_at))
             <p>{{ __('ui.song_studio.cover_changed') }}</p>
@@ -327,30 +342,14 @@ $coverDefaults = session('progress_cover', []);
             @if(!$coverAsset)
                 <div class="sh-notice sh-notice--info studio-notice studio-reel-no-cover">{{ __('ui.studio.no_cover_notice') }}</div>
             @endif
-            @if(!empty($lyricTemplates))
-                <form method="POST" action="{{ route('studio.reel', $clip) }}" class="studio-hero__reel-form studio-reel-form-v2">
-                    @csrf
-                    <input type="hidden" name="submission_token" value="{{ (string) \Illuminate\Support\Str::uuid() }}">
-
-                    <span class="studio-reel-style__label">{{ __('ui.song_studio.reel_style') }}</span>
-
-                    <div class="sh-radio-group studio-reel-style studio-reel-style--cards">
-                        @include('pages.studio.partials.lyric-reel-templates')
-                    </div>
-
-                    @include('pages.studio.partials.reel-opening')
-                    @include('pages.studio.partials.reel-watermark')
-                    <button type="submit" class="sh-btn sh-btn--primary sh-btn--sm studio-reel-primary-action">
-                        {{ $reel ? __('ui.song_studio.make_new_reel', ['price' => $reelPrice]) : __('ui.studio.create_from_cover').' · '.$reelPrice }}
-                    </button>
-
-                </form>
-            @endif
+            @include('pages.studio.partials.reel-steps')
+            <div data-video-tools>
 @if($uploadedVideoEnabled)
 <details class="sh-card" @if($errors->has("video_file")) open @endif>
     <summary>{{ __('ui.song_studio.use_video') }}</summary>
 <div class="sh-card studio-video-card studio-video-card--upload-zone" id="studio-video">
     <div class="sh-card__body">
+        <p class="studio-video-help">{{ __('ui.studio.reel_uses_song_audio') }}</p>
         <p class="studio-video-help studio-video-help--compact">{{ __('pages.studio.video_help') }}</p>
 
         @if($uploadedVideo)
@@ -416,23 +415,7 @@ $coverDefaults = session('progress_cover', []);
 </div>
 </details>
 @endif
-            @if($uploadedVideoEnabled && $uploadedVideo)
-                <form method="POST" action="{{ route('studio.reel', $clip) }}" class="studio-video-reel-form studio-reel-video-form-v2">
-                    @csrf
-                    <input type="hidden" name="submission_token" value="{{ (string) \Illuminate\Support\Str::uuid() }}">
-                    <input type="hidden" name="source" value="uploaded_video">
-
-                    <span class="studio-reel-style__label">{{ __('ui.studio.reel_from_video') }}</span>
-                    <p class="studio-video-help studio-reel-small-help">{{ __('ui.studio.reel_uses_song_audio') }}</p>
-
-                    @include('pages.studio.partials.reel-opening')
-                    @include('pages.studio.partials.reel-watermark')
-                    <button type="submit" class="sh-btn sh-btn--ghost sh-btn--sm">
-                        {{ $reel ? __('ui.studio.recreate_from_video') : __('ui.studio.create_from_video') }} · {{ $pricing['credit_cost_reel']===0 ? __('ui.pricing_live.free') : \App\Services\ArabicCount::label('ui.pricing_live.credits', ['credits'=>$pricing['credit_cost_reel']]) }}
-                    </button>
-                </form>
-            @endif
-
+            </div>
             @if($reel)
                 <div class="studio-reel-manage-panel">
                     <form method="POST" action="{{ route('studio.reel.delete', $clip) }}" onsubmit="return !!window.ShrangDialog && ShrangDialog.confirmForm(this, '{{ __('ui.studio.delete_reel_confirm') }}');">

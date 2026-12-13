@@ -62,6 +62,7 @@ class UploadedVideoController extends Controller
         }
 
         return redirect()->route('studio.show', $clip)
+            ->with('reel_video_selected', true)
             ->with('success', __('ui.notices_labels.uploadedvideo_video_uploaded_successfully'));
     }
 
