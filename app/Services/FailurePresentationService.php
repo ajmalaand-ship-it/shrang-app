@@ -136,14 +136,14 @@ final class FailurePresentationService
     /**
      * Return presentation keys only. Stored provider and technical text is never returned.
      *
-     * @return array{reason_key: string, billing_key: string}
+     * @return array{known_work_job: ?string, reason_key: string, billing_key: string, help_url: string}
      */
     public function forClip(Clip $clip, ?GenerationJob $job = null): array
     {
         $job ??= $clip->generationJobs()->where('status', 'failed')
             ->whereIn('job_class', [GenerateSongJob::class, GenerateBedMusicJob::class])->latest()->first()
             ?? $clip->generationJobs()->latest()->first();
-        $evidence = (string) ($job?->error_message ?? '');
+        $evidence = $job ? (string) GenerationErrorCatalog::jobEvidence($job) : '';
 
         if ($job && ($evidence === '' || GenerationErrorCatalog::code(self::safeFailureCode($evidence)) === 'unexpected_error')) {
             $usageEvidence = AiUsageLog::query()
@@ -164,6 +164,7 @@ final class FailurePresentationService
         $code = self::safeFailureCode($evidence);
 
         return [
+            'known_work_job' => $code === 'known_work' ? $job?->id : null,
             'reason_key' => GenerationErrorCatalog::user($code, $output),
             'help_url' => GenerationErrorCatalog::helpUrl($code, $output),
             'billing_key' => $job ? $this->creditMessage($job) : '',

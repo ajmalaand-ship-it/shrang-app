@@ -409,7 +409,13 @@ final class StableMusicPromptBaselineTest extends TestCase
             if ($delay !== null) {
                 self::assertSame('failed', $job->request_metadata['song_content_retry']['result']);
                 $state = $this->get(route('progress.show', $job))->assertOk()->viewData('state');
-                self::assertStringContainsString('Tip: try 60 seconds', $state['failure_presentation']['message']);
+                self::assertSame('known_work', $job->error_message);
+                self::assertSame(0, (int) $job->credits_charged);
+                self::assertTrue($state['failure_presentation']['known_work']);
+                self::assertSame(__('known_work.message'), $state['failure_presentation']['message']);
+                self::assertFalse($state['can_retry']);
+                self::assertFalse(app(\App\Services\GenerationTerminalService::class)->fail($job->id, 'duplicate'));
+                $this->assertDatabaseMissing('credit_transactions', ['reference_id' => $job->id]);
                 self::assertNotEmpty($state['failure_presentation']['help_url']);
             }
         }

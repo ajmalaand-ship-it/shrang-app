@@ -156,7 +156,8 @@ class LyriaProvider implements AIProviderInterface
         }
 
         $code = match (true) {
-            is_string($blocked) && preg_match('/safety|prohibited|recitation|content_blocked/i', $blocked) => 'provider_rejected',
+            is_string($blocked) && preg_match('/recitation|copyright/i', $blocked) => 'copyright',
+            is_string($blocked) && preg_match('/safety|prohibited|content_blocked/i', $blocked) => 'provider_rejected',
             $response->status() === 429 => 'provider_rate_limited',
             in_array($response->status(), [401, 403], true) => 'provider_credentials_unavailable',
             ! $response->successful() => 'provider_unavailable',
@@ -318,8 +319,9 @@ class LyriaProvider implements AIProviderInterface
             $reason = $blockReason !== '' ? $blockReason : $finishReason;
             $category = match ($reason) {
                 'PROHIBITED_CONTENT' => 'prohibited_content', 'SAFETY' => 'safety', 'BLOCKLIST' => 'blocklist',
-                'RECITATION' => 'copyright', 'OTHER' => 'other',
-                default => (is_string($finishMessage) && str_contains(strtolower($finishMessage), 'copyright')) ? 'copyright' : 'no_audio',
+                'RECITATION' => 'copyright',
+                default => is_string($finishMessage) && preg_match('/copyright|recitation/i', $finishMessage)
+                    ? 'copyright' : ($reason === 'OTHER' ? 'other' : 'no_audio'),
             };
             Log::warning('LyriaProvider developer: no audio', ['category' => $category]);
 

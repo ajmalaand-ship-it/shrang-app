@@ -104,13 +104,19 @@ $coverDefaults = session('progress_cover', []);
     <div class="sh-card__body studio-failed">
         <div class="studio-failed__icon">@include('pages.studio.partials.icon', ['icon' => 'warning'])</div>
         <h2 class="studio-failed__heading">{{ __('ui.studio.failed_heading') }}</h2>
+        @unless(isset($failurePresentation['known_work_job']))
         <p class="studio-failed__body">{{ __('ui.studio.failed_body') }}</p>
+        @endunless
         <p class="studio-failed__reason">{{ __($failurePresentation['reason_key']) }}</p>
         <a href="{{ $failurePresentation['help_url'] }}">{{ __('ui.help.how_to_fix') }}</a>
         @if($failurePresentation['billing_key'])
         <p class="studio-failed__billing">{{ $failurePresentation['billing_key'] }}</p>
         @endif
+        @if(isset($failurePresentation['known_work_job']))
+            @include('pages.progress.known-work', ['jobId' => $failurePresentation['known_work_job']])
+        @else
         <p class="studio-failed__suggestion">{{ __('ui.studio.failed_suggestion') }}</p>
+        @endif
         <div class="studio-failed__actions">
             <a href="{{ \App\Services\InterfaceLinks::route('create') }}" class="sh-btn sh-btn--primary">{{ __('ui.studio.failed_create_new') }}</a>
             <form method="POST" action="{{ route('studio.delete', $clip) }}" onsubmit="return !!window.ShrangDialog && ShrangDialog.confirmForm(this, '{{ __('ui.studio.delete_clip_confirm') }}')">

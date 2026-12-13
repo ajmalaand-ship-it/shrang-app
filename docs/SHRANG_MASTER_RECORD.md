@@ -2,11 +2,17 @@
 
 **Purpose:** The current factual record of Shrang development and operation.
 
-**Last updated:** 2026-12-13 UTC (Pashto wording follow-up).
+**Last updated:** 2026-12-13 UTC (known-work song refusals).
 
 **Verified baseline before Step 13:** `0283a51d679d7e265688ddc0e80cd33295e08ee6`. The Step 13 completion commit contains the changes reviewed below.
 
 **Verified baseline before the Urdu save point:** `ea4e67525ea88a231610eeb3216fc471d667f08d` (complete Pashto save point).
+
+## 2026-12-13 UTC — Known-work song refusals
+
+Owner request, baseline `a58e036`. Song recitation and copyright refusals have a dedicated `known_work` reason. Earlier song refusals are recognized on read. Admin Jobs and Error messages show “Known work refused”. The existing one-time content retry remains in place for eligible recitation responses. Terminal refusals release the existing reservation under the job lock and record zero charged. The reservation ledger identifies the release without adding a debit or refund transaction.
+
+Progress and failed Studio pages offer editing and, when lyrics writing is enabled, starting a new song from an editable idea. The owner’s session carries the original writer idea or a suggestion based on the title or a short excerpt. Nothing is submitted automatically. The explanation, actions and Help addition to `lyrics-not-accepted` cover all 13 interfaces.
 
 ## 2026-12-13 UTC — Pashto wording follow-up
 

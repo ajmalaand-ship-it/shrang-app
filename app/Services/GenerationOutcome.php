@@ -55,7 +55,7 @@ final class GenerationOutcome
 
     public static function code(GenerationJob $job): string
     {
-        return $job->status === 'failed' ? GenerationErrorCatalog::code($job->error_message) : self::LOW_HARAKAT;
+        return $job->status === 'failed' ? GenerationErrorCatalog::code(GenerationErrorCatalog::jobEvidence($job)) : self::LOW_HARAKAT;
     }
 
     public static function message(string $code): string

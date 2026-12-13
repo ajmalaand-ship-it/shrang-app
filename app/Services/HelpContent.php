@@ -60,6 +60,7 @@ final class HelpContent
     {
         $canonical = GenerationErrorCatalog::code($key);
         $defaultSlug = match ($canonical) {
+            'known_work' => 'lyrics-not-accepted',
             'billing_insufficient_credits' => 'buying-credits',
             'billing_reservation_error' => 'error-message',
             default => $output === 'cover' ? 'cover-art' : null,
@@ -104,6 +105,15 @@ final class HelpContent
     }
 
     public function body(HelpArticle $article): string
+    {
+        $body = $this->articleBody($article);
+
+        return $article->slug === 'lyrics-not-accepted'
+            ? __('known_work.help')."\n\n".$body
+            : $body;
+    }
+
+    private function articleBody(HelpArticle $article): string
     {
         $key = 'pages.studio_help.'.$article->slug;
 

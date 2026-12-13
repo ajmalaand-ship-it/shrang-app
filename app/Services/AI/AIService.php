@@ -74,7 +74,7 @@ class AIService
             'latency_ms' => (int) ((microtime(true) - $start) * 1000),
             'status' => $result['status'] === 'done' ? 'success' : 'error',
             'error_code' => $result['status'] === 'done' ? null : GenerationErrorCatalog::code(
-                GenerationFailureDiagnostics::fromResult($result, (string) ($result['error'] ?? ''), 0)['error_code']
+                GenerationFailureDiagnostics::fromResult($result, (string) ($result['error'] ?? ''), 0, song: $capability === 'song')['error_code']
             ),
         ]);
     }

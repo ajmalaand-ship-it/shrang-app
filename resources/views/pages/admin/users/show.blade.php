@@ -244,7 +244,10 @@
                     @forelse($creditReservations as $reservation)
                         <tr>
                             <td>{{ number_format($reservation->amount) }}</td>
-                            <td><span class="sh-badge">{{ ucfirst($reservation->status) }}</span></td>
+                            <td><span class="sh-badge">{{ ucfirst($reservation->status) }}</span>
+                                @if($reservation->status === 'released' && $reservation->generationJob && \App\Services\GenerationErrorCatalog::jobEvidence($reservation->generationJob) === 'known_work')
+                                    Known work refused · No charge
+                                @endif</td>
                             <td>{{ substr($reservation->generation_job_id, 0, 8) }}…</td>
                             <td>{{ $reservation->created_at?->format('d M Y H:i') }}</td>
                             <td>{{ ($reservation->committed_at ?? $reservation->released_at)?->format('d M Y H:i') ?? '—' }}</td>

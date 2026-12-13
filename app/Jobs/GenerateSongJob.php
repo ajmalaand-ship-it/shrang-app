@@ -197,7 +197,7 @@ class GenerateSongJob implements ShouldQueue
                 $index = array_key_last($metadata['song_outbound_attempts']);
                 $metadata['song_outbound_attempts'][$index]['result'] = $result['status'] === 'done'
                     ? 'audio_returned'
-                    : GenerationFailureDiagnostics::fromResult($result, $result['error'] ?? '', (int) $job->attempts)['error_code'];
+                    : GenerationFailureDiagnostics::fromResult($result, $result['error'] ?? '', (int) $job->attempts, song: true)['error_code'];
                 $job->update(['request_metadata' => $metadata]);
             }
             if (is_string($result['lyrics'] ?? null) && $result['lyrics'] !== '') {
@@ -207,7 +207,7 @@ class GenerateSongJob implements ShouldQueue
             }
             if ($result['status'] !== 'done') {
                 $error = $result['error'] ?? 'AI provider returned non-done status';
-                $diagnostics = GenerationFailureDiagnostics::fromResult($result, $error, (int) $job->attempts);
+                $diagnostics = GenerationFailureDiagnostics::fromResult($result, $error, (int) $job->attempts, song: true);
                 if ($retry === null && $outbound !== null && SongContentRetry::eligible($diagnostics)
                         && $this->scheduleContentRetry($job, $outbound, $diagnostics)) {
                     return;
@@ -377,7 +377,7 @@ class GenerateSongJob implements ShouldQueue
 
     private function handleFailure(GenerationJob $job, string $error, CreditService $creditService, array $result = []): void
     {
-        $diagnostics = GenerationFailureDiagnostics::fromResult($result, $error, (int) $job->attempts);
+        $diagnostics = GenerationFailureDiagnostics::fromResult($result, $error, (int) $job->attempts, song: true);
         if (isset($job->request_metadata['song_content_retry'])) {
             app(GenerationTerminalService::class)->failOrDefer($job->id, 'terminal_provider_or_output_failure', null, (int) $job->attempts, $diagnostics);
         } else {

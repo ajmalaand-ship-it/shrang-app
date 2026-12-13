@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\GenerationJob;
+use App\Services\AdminSettingsService;
+use App\Services\GenerationErrorCatalog;
 use App\Services\GenerationProgressService;
 use App\Services\GenerationRetryService;
 use Illuminate\Http\Request;
@@ -40,13 +42,30 @@ class ProgressController extends Controller
             $response = redirect()->to(route('studio.show', $generationJob->clip_id).($kind === 'cover' ? '#studio-cover' : '#studio-reel-creation'));
             return $kind === 'cover' ? $response->with('progress_cover', $snapshot['input'] ?? []) : $response;
         }
-        abort_unless($snapshot, 409);
-        $input = $snapshot['input'];
+        $knownWork = $kind === 'song' && GenerationErrorCatalog::jobEvidence($generationJob) === 'known_work';
+        abort_unless($snapshot || $knownWork, 409);
+        $input = $snapshot['input'] ?? [];
         $clip = $generationJob->clip;
+        abort_unless($clip && $clip->user_id === $request->user()->id, 404);
         $input['mode'] = 'song';
         $input['_progress_step'] = 2;
         $input['submission_token'] = (string) Str::uuid();
         $input += ['title' => $clip->title, 'language' => $clip->language, 'lyrics' => $clip->lyrics_input];
+        if ($knownWork) {
+            // Ignore stale browser drafts. Never send the refused poem as a writing request.
+            $input['_studio_reuse'] = true;
+            $settings = app(AdminSettingsService::class);
+            if ($request->query('mode') === 'write' && $settings->lyricsEnabled()) {
+                $idea = trim((string) ($input['writer_source']['idea'] ?? ''));
+                if ($idea === '') {
+                    $subject = trim((string) $input['title']) ?: Str::limit(Str::squish((string) $input['lyrics']), 80);
+                    $idea = __('known_work.idea', ['subject' => $subject]);
+                }
+                $input['_writer_idea'] = mb_substr($idea, 0, $settings->lyricsTopicMaxChars());
+                $input['lyrics'] = '';
+                unset($input['writer_source'], $input['writer_link']);
+            }
+        }
         if ($kind === 'bed') {
             $input['mode'] = 'bed';
             $input['description'] ??= $input['lyrics'];

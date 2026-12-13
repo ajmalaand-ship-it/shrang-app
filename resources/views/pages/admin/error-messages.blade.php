@@ -25,7 +25,7 @@
                                 @endforeach
                             </td>
                             <td>{{ $admin }}</td>
-                            <td>{{ \App\Services\GenerationErrorCatalog::retryable($code) || $code === 'invalid_lyrics' ? 'Yes' : 'No' }}</td>
+                            <td>{{ \App\Services\GenerationErrorCatalog::retryable($code) || in_array($code, ['invalid_lyrics', 'known_work'], true) ? 'Yes' : 'No' }}</td>
                         </tr>
                     @endforeach
                 </tbody>

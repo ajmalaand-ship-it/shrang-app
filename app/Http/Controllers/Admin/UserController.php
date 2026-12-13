@@ -115,6 +115,7 @@ class UserController extends Controller
             ->limit(10)
             ->get(['id', 'payment_order_id', 'type', 'amount', 'reason', 'reference_id', 'created_at']);
         $creditReservations = CreditReservation::query()
+            ->with('generationJob:id,job_class,error_message')
             ->where('user_id', $user->id)
             ->latest()
             ->limit(10)

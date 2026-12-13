@@ -33,7 +33,12 @@ $language = $generationJob->clip->language === 'fa' ? 'fa_af' : $generationJob->
     <div data-failure hidden><p data-failure-message role="alert"></p><a data-failure-help hidden>{{ __('ui.help.how_to_fix') }}</a>@if($state['included_cover'])<p>{{ __('ui.covers.included') }}</p>@endif<p data-released hidden>{{ __('ui.progress.released') }}</p>
         @if($generationJob->user_id === auth()->id())
         <form method="POST" action="{{ route('progress.retry', $generationJob) }}" data-retry>@csrf<button class="sh-btn sh-btn--primary sh-btn--full" type="submit">{{ __('ui.progress.retry') }}</button></form>
-        <a class="sh-btn sh-btn--ghost sh-btn--full" href="{{ route('progress.edit', $generationJob) }}">{{ __('ui.progress.edit.'.$kind) }}</a>
+        @if($kind === 'song')
+            <div data-known-work hidden>
+                @include('pages.progress.known-work', ['jobId' => $generationJob->id])
+            </div>
+        @endif
+        <a data-default-edit class="sh-btn sh-btn--ghost sh-btn--full" href="{{ route('progress.edit', $generationJob) }}">{{ __('ui.progress.edit.'.$kind) }}</a>
         @endif
     </div>
     <a data-open class="sh-btn sh-btn--primary sh-btn--full" hidden>{{ __('ui.progress.open.'.$kind) }}</a>

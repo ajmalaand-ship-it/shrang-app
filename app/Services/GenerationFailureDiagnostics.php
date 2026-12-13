@@ -8,12 +8,12 @@ final class GenerationFailureDiagnostics
 {
     public const CODES = [
         'provider_500', 'provider_rejected', 'prohibited_content', 'provider_blocked_other',
-        'recitation_copyright', 'no_audio', 'timeout', 'rate_limited', 'redis_unavailable',
+        'known_work', 'recitation_copyright', 'no_audio', 'timeout', 'rate_limited', 'redis_unavailable',
         'worker_killed', 'storage_error', 'billing_insufficient_credits',
         'billing_reservation_error', 'provider_unavailable', 'provider_credentials_unavailable', 'no_image', 'unknown',
     ];
 
-    public static function fromResult(array $result, string $detail, int $attempt, ?Throwable $exception = null): array
+    public static function fromResult(array $result, string $detail, int $attempt, ?Throwable $exception = null, bool $song = false): array
     {
         $http = filter_var($result['http_status'] ?? null, FILTER_VALIDATE_INT, FILTER_NULL_ON_FAILURE);
         $finish = self::token($result['provider_finish_reason'] ?? $result['finish_reason'] ?? null);
@@ -22,6 +22,9 @@ final class GenerationFailureDiagnostics
         $haystack = strtolower(implode(' ', [$detail, $category, $finish, $block, $exception ? class_basename($exception) : ($result['exception_class'] ?? '')]));
 
         $code = match (true) {
+            $song && (in_array('RECITATION', [$finish, $block], true)
+                || in_array($category, ['copyright', 'recitation', 'known_work'], true)
+                || $detail === 'recitation_copyright' || str_contains(strtolower($detail), 'existing copyrighted')) => 'known_work',
             str_contains($haystack, 'recitation'), str_contains($haystack, 'copyright') => 'recitation_copyright',
             str_contains($haystack, 'prohibited_content'), str_contains($haystack, 'prohibited content') => 'prohibited_content',
             str_contains($haystack, 'blocklist'), str_contains($haystack, 'safety'), str_contains($haystack, 'rejected') => 'provider_rejected',

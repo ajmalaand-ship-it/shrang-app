@@ -61,9 +61,9 @@ final class UserSongController extends Controller
                 $play = UserSongFeed::asset($job, 'play');
                 $cover = UserSongFeed::asset($job, 'cover');
                 $seconds = $job->requested_seconds ?? $play?->duration_seconds;
-                $code = GenerationErrorCatalog::code(FailurePresentationService::safeFailureCode($job->error_message));
+                $code = GenerationErrorCatalog::code(FailurePresentationService::safeFailureCode(GenerationErrorCatalog::jobEvidence($job)));
                 $reason = match ($code) {
-                    'provider_rejected', 'provider_blocked_other', 'recitation_copyright', 'prohibited_content' => 'refused',
+                    'provider_rejected', 'provider_blocked_other', 'known_work', 'prohibited_content' => 'refused',
                     'timeout' => 'timeout',
                     'provider_rate_limited', 'provider_unavailable', 'provider_credentials_unavailable', 'provider_500', 'provider_network' => 'busy',
                     'no_audio', 'no_image', 'render_failed' => 'output',

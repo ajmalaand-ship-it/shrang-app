@@ -167,6 +167,35 @@ class GenerationProgressTest extends TestCase
         $this->assertFalse($service->released($job));
     }
 
+    public function test_known_work_releases_once_and_offers_private_edit_and_writer_actions(): void
+    {
+        [$user, $url, $input] = $this->fixture('song');
+        $this->actingAs($user)->post($url, $input);
+        $job = GenerationJob::firstOrFail();
+        $failure = GenerationFailureDiagnostics::fromResult(['provider_block_reason' => 'RECITATION'], 'No audio', 1, song: true);
+        $terminal = app(GenerationTerminalService::class);
+        self::assertTrue($terminal->fail($job->id, 'terminal_provider_or_output_failure', null, $failure));
+        self::assertFalse($terminal->fail($job->id, 'duplicate', null, $failure));
+        self::assertSame(200, $user->fresh()->credit_balance);
+        $this->assertDatabaseHas('generation_jobs', ['id' => $job->id, 'error_message' => 'known_work', 'credits_charged' => 0]);
+        $this->assertDatabaseMissing('credit_transactions', ['reference_id' => $job->id]);
+        self::assertTrue(app(GenerationProgressService::class)->released($job->refresh()));
+        $this->getJson(route('studio.job.status', $job))->assertOk()
+            ->assertJsonPath('error_message', 'known_work')->assertJsonPath('failure_presentation.known_work', true)
+            ->assertJsonPath('can_retry', false)->assertJsonMissingPath('retry_request');
+        $this->get(route('progress.show', $job))->assertOk()->assertSee('Edit my words')->assertSee('Write lyrics for me')
+            ->assertDontSee($input['lyrics']);
+        $this->get(route('progress.edit', $job))->assertRedirect(route('create'))->assertSessionHasInput('lyrics', $input['lyrics']);
+        $write = route('progress.edit', ['generationJob' => $job, 'mode' => 'write']);
+        $this->get($write)->assertRedirect(route('create'))->assertSessionHasInput('lyrics', '')
+            ->assertSessionHasInput('_writer_idea', __('known_work.idea', ['subject' => $input['title']]));
+        $admin = User::factory()->create(['role' => 'admin', 'is_active' => true]);
+        $this->actingAs($admin)->get($write)->assertForbidden();
+        $this->get(route('admin.jobs.index'))->assertOk()->assertSee('Known work refused');
+        $this->get(route('admin.error-messages'))->assertOk()->assertSee('Known work refused');
+        Http::assertNothingSent();
+    }
+
     public function test_edit_prefill_is_private_and_full(): void
     {
         [$user,$url,$input] = $this->fixture('song');

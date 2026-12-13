@@ -6,6 +6,7 @@ final class GenerationErrorCatalog
 {
     /** @return array<string, array{string, string, string}> */
     public const MESSAGES = [
+        'known_work' => ['known_work.message', 'Known work refused', 'The music service recognizes a published work and returns no song'],
         'provider_rejected' => ['ui.errors.error_provider_rejected', 'Provider content filter rejected the request.', 'A content rule blocks the request'],
         'provider_blocked_other' => ['ui.errors.error_provider_blocked_other', 'Provider declined the request without a specific content reason.', 'The service declines the request'],
         'provider_rate_limited' => ['ui.errors.error_provider_rate_limited', 'Provider rate limit or capacity limit reached.', 'Too many requests arrive at once'],
@@ -49,6 +50,18 @@ final class GenerationErrorCatalog
             'provider_credentials_unavailable' => 'ui.errors.error_lyrics_provider_credentials_unavailable',
         ],
     ];
+
+    // Older song jobs stored a diagnostic code or the filter message itself.
+    public static function jobEvidence(\App\Models\GenerationJob $job): ?string
+    {
+        $error = $job->error_message;
+        if ($job->job_class === \App\Jobs\GenerateSongJob::class
+            && ($error === 'recitation_copyright' || str_contains(strtolower((string) $error), 'existing copyrighted'))) {
+            return 'known_work';
+        }
+
+        return $error;
+    }
 
     public static function code(?string $code): string
     {

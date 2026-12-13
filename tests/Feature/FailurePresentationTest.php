@@ -127,9 +127,9 @@ final class FailurePresentationTest extends TestCase
         );
     }
 
-    public function test_recitation_and_prohibited_content_show_the_specific_safe_hint(): void
+    public function test_prohibited_content_and_other_rejections_show_the_specific_safe_hint(): void
     {
-        foreach (['recitation_copyright', 'prohibited_content', 'provider_rejected'] as $code) {
+        foreach (['prohibited_content', 'provider_rejected'] as $code) {
             [$clip, $job] = $this->fixture($code);
             $presentation = app(FailurePresentationService::class)->forClip($clip, $job);
             self::assertSame('The music AI couldn\'t use these lyrics. This can happen when they look like an existing song or include words it doesn\'t allow. Change a few lines and try again.', $presentation['reason_key']);
@@ -138,6 +138,20 @@ final class FailurePresentationTest extends TestCase
                 __($presentation['reason_key']),
             );
         }
+    }
+
+    public function test_legacy_song_refusals_use_the_new_message_only_for_songs(): void
+    {
+        [$clip, $job] = $this->fixture('recitation_copyright');
+        $presenter = app(FailurePresentationService::class);
+        foreach (['recitation_copyright', 'Filtered due to existing copyrighted content'] as $error) {
+            $job->setRawAttributes(['error_message' => $error] + $job->getAttributes());
+            $presentation = $presenter->forClip($clip, $job);
+            self::assertSame(__('known_work.message'), $presentation['reason_key']);
+            self::assertSame($job->id, $presentation['known_work_job']);
+        }
+        $job->job_class = \App\Jobs\GenerateBedMusicJob::class;
+        self::assertNull($presenter->forClip($clip, $job)['known_work_job']);
     }
 
     public function test_generic_terminal_failure_stays_truthful(): void

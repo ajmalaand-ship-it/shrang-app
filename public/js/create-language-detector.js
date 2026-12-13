@@ -237,7 +237,7 @@ function initCreateV2(root) {
         ['purpose', 'mood', 'description', 'language', 'title'].forEach(name => { result.bed[name] = bed.querySelector(`[name="${name}"]`).value; });
         return result;
     }
-    lyricsTab = writerEnabled && saved.lyricsTab === 'write' ? 'write' : 'have';
+    lyricsTab = writerEnabled && (oldFields.includes('_writer_idea') || saved.lyricsTab === 'write') ? 'write' : 'have';
     written = saved.written === true && !!lyrics.value.trim() && !oldFields.includes('lyrics');
     if (topic && typeof saved.lyricsTopic === 'string') topic.value = saved.lyricsTopic;
     const persist = () => { if (!submitting) write(draftKey, state()); };

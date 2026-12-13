@@ -81,7 +81,7 @@ final class GenerationProgressService
 
         $failureMessage = $failure ? __($failure['reason_key']) : null;
         if ($failure && $kind === 'song' && (int) ($job->request_metadata['requested_duration'] ?? 0) === 30
-            && GenerationErrorCatalog::code($job->error_message) === 'provider_rejected') {
+            && GenerationErrorCatalog::code(GenerationErrorCatalog::jobEvidence($job)) === 'provider_rejected') {
             $original = (string) ($job->retry_request['input']['lyrics'] ?? $job->clip?->lyrics_input);
             if (SongContentRetry::words($original, $job->retry_request['input']['language'] ?? $job->clip?->language) > app(AdminSettingsService::class)->lyricWordLimits()[30]) {
                 $failureMessage .= ' '.__('ui.progress.long_lyrics_tip');
@@ -95,9 +95,9 @@ final class GenerationProgressService
             'typical_range' => $typical, 'delayed_after_seconds' => $delayedAfter, 'delayed' => $delayed,
             'status_text' => $delayed ? $labels['still_working'] : ($labels['stages'][$stage] ?? $labels['composing'][$kind]),
             'title' => $labels[$displayStatus === 'done' ? 'ready' : ($displayStatus === 'failed' ? 'failed' : 'creating')][$kind],
-            'failure_presentation' => $failure ? ['message' => $failureMessage, 'help_url' => $failure['help_url'], 'credits_released' => $this->released($job), 'credits_message' => __($failure['billing_key'])] : null,
+            'failure_presentation' => $failure ? ['known_work' => isset($failure['known_work_job']), 'message' => $failureMessage, 'help_url' => $failure['help_url'], 'credits_released' => $this->released($job), 'credits_message' => __($failure['billing_key'])] : null,
             'result_url' => $job->status === 'done' ? $result : null,
-            'can_retry' => $job->status === 'failed' && $job->user_id === auth()->id() && (bool) $job->retry_request,
+            'can_retry' => !isset($failure['known_work_job']) && $job->status === 'failed' && $job->user_id === auth()->id() && (bool) $job->retry_request,
         ];
     }
 }

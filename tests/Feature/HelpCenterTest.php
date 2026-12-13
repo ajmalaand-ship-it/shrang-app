@@ -217,7 +217,7 @@ final class HelpCenterTest extends TestCase
 
     public function test_all_error_keys_and_live_placeholders(): void
     {
-        $specific = ['provider_rejected' => 'lyrics-not-accepted', 'timeout' => 'song-taking-a-long-time', 'no_image' => 'cover-art', 'billing_insufficient_credits' => 'buying-credits'];
+        $specific = ['known_work' => 'lyrics-not-accepted', 'provider_rejected' => 'lyrics-not-accepted', 'timeout' => 'song-taking-a-long-time', 'no_image' => 'cover-art', 'billing_insufficient_credits' => 'buying-credits'];
         foreach (array_keys(GenerationErrorCatalog::MESSAGES) as $key) {
             $article = HelpArticle::where('slug', $specific[$key] ?? 'error-message')->firstOrFail();
             $this->get(GenerationErrorCatalog::helpUrl($key))->assertRedirect($article->publicUrl());

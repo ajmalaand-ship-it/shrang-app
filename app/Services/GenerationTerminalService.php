@@ -40,6 +40,8 @@ final class GenerationTerminalService
                 'progress_stage' => 'failed',
                 'completed_at' => now(),
                 'error_message' => $diagnostics['error_code'],
+                // The released reservation is the ledger entry. No debit or synthetic refund.
+                ...($diagnostics['error_code'] === 'known_work' ? ['credits_charged' => 0] : []),
                 'request_metadata' => $metadata,
                 'provider_response' => $providerResponse,
             ]);

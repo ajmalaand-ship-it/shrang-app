@@ -37,6 +37,14 @@
         const credits = find('[data-released]');
         credits.textContent = state.failure_presentation?.credits_message || '';
         credits.hidden = !credits.textContent;
+        const knownWork = !!state.failure_presentation?.known_work;
+        // Keep both recovery actions above the stage history on small screens.
+        const stagesList = find('.shrang-progress__stages');
+        if (knownWork && stagesList) find('[data-failure]').after(stagesList);
+        const actions = find('[data-known-work]');
+        if (actions) actions.hidden = !knownWork;
+        const edit = find('[data-default-edit]');
+        if (edit) edit.hidden = knownWork;
         const retry = find('[data-retry]');
         if (retry) retry.hidden = !state.can_retry;
         const stages = ['queued', 'generating', 'saving', 'done'];
