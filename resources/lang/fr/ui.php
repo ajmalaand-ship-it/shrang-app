@@ -1,6 +1,13 @@
 <?php
 
 return [
+    'song_choice' => [
+        'heading' => 'Choisissez une option',
+        'write' => 'Écrire les paroles pour moi',
+        'write_help' => 'Shrang écrit un poème à partir de votre idée.',
+        'have' => 'J’ai des paroles',
+        'have_help' => 'Collez votre poème.',
+    ],
     'home_package_names' => [
         'Starter' => 'Starter',
         'Creator' => 'Creator',
@@ -430,9 +437,6 @@ return [
         'pashto_notice' => 'Le chant en pachto reste limité. Nous travaillons à améliorer la prononciation.',
         'pashto_option_pashto_only' => 'Les options de durée en pachto s’appliquent uniquement aux chansons en pachto.',
         'option_unavailable' => 'Cette option n’est pas disponible pour le moment.',
-        'mismatch' => 'Vos paroles sont écrites en caractères :detected, mais vous avez choisi :selected.',
-        'switch_to' => 'Changer de langue',
-        'continue_with' => 'Continuer quand même',
         'more_options' => 'Plus d’options',
         'create_bed_for_credits' => 'Créer de la musique de fond — :credits crédits',
         'insufficient_title' => 'Il vous faut plus de crédits',
@@ -529,7 +533,7 @@ return [
         'remove_video_btn' => 'Retirer la vidéo importée',
         'remove_video_confirm' => 'Retirer cette vidéo importée ?',
         'choose_replace_video' => 'Choisir une vidéo de remplacement',
-        'video_format_hint' => 'MP4, MOV ou WebM — 100 Mo maximum',
+        'video_format_hint' => 'MP4, MOV ou WebM — :size Mo maximum',
         'replace_video_btn' => 'Remplacer la vidéo',
         'upload_video_btn' => 'Importer une vidéo',
         'reel_heading' => 'Créer ou recréer un reel',
@@ -802,10 +806,6 @@ return [
         'write' => 'Écrivez les paroles pour moi',
         'source' => 'Source des paroles',
         'placeholder' => 'Collez votre poème ou vos paroles ici',
-        'mismatch' => 'Cela ressemble à du :detected. Passer à cette langue ?',
-        'latin' => 'Les chansons sonnent mieux quand les paroles utilisent l’écriture du :language.',
-        'switch' => 'Changer',
-        'keep_language' => 'Garder cette langue (:language)',
         'idea' => 'Ce texte ressemble à une idée de chanson. Voulez-vous que Shrang écrive les paroles pour vous ?',
         'move_idea' => 'Écrivez les paroles pour moi',
         'keep_lyrics' => 'Garder comme paroles',

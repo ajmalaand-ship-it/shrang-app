@@ -3,6 +3,13 @@
 $brand = config('interface.locales.fa-ir.brand');
 
 return [
+    'song_choice' => [
+        'heading' => 'یکی را انتخاب کنید',
+        'write' => 'برایم شعر بنویس',
+        'write_help' => 'شرنگ بر اساس ایده‌تان شعر می‌نویسد.',
+        'have' => 'شعر دارم',
+        'have_help' => 'شعرتان را اینجا بچسبانید.',
+    ],
     'home_package_names' => [
         'Starter' => 'استارتر',
         'Creator' => 'کریتور',
@@ -432,9 +439,6 @@ return [
         'pashto_notice' => 'خواندن به پشتو هنوز محدودیت دارد. روی بهتر شدن تلفظ کار می‌کنیم.',
         'pashto_option_pashto_only' => 'مدت‌های مخصوص آهنگ پشتو فقط برای پشتو قابل استفاده‌اند.',
         'option_unavailable' => 'این گزینه فعلاً در دسترس نیست.',
-        'mismatch' => 'شعر شما با حروف :detected نوشته شده، اما :selected را انتخاب کرده‌اید.',
-        'switch_to' => 'تغییر زبان',
-        'continue_with' => 'ادامه با همین انتخاب',
         'more_options' => 'گزینه‌های بیشتر',
         'create_bed_for_credits' => 'ساخت موسیقی پس‌زمینه · :credits کریدیت',
         'insufficient_title' => 'کریدیت بیشتری نیاز دارید',
@@ -531,7 +535,7 @@ return [
         'remove_video_btn' => 'حذف ویدیوی آپلودشده',
         'remove_video_confirm' => 'این ویدیوی آپلودشده حذف شود؟',
         'choose_replace_video' => 'انتخاب ویدیوی جایگزین',
-        'video_format_hint' => 'MP4، MOV یا WebM · حداکثر 100 مگابایت',
+        'video_format_hint' => 'MP4، MOV یا WebM · حداکثر :size مگابایت',
         'replace_video_btn' => 'تعویض ویدیو',
         'upload_video_btn' => 'آپلود ویدیو',
         'reel_heading' => 'ساخت یا ساخت دوباره ریل',
@@ -804,10 +808,6 @@ return [
         'write' => 'برایم شعر بنویسید',
         'source' => 'منبع شعر',
         'placeholder' => 'شعر خود را اینجا جای‌گذاری کنید',
-        'mismatch' => 'به نظر می‌رسد زبان متن :detected است. به :detected تغییر بدهیم؟',
-        'latin' => 'وقتی شعر با خط :language نوشته شود، آهنگ بهتر به گوش می‌رسد.',
-        'switch' => 'تغییر زبان',
-        'keep_language' => 'نگه داشتن :language',
         'idea' => "این متن شبیه ایده است. می‌خواهید {$brand} شعرش را بنویسد؟",
         'move_idea' => 'برایم بنویسید',
         'keep_lyrics' => 'به‌عنوان شعر نگه دارید',

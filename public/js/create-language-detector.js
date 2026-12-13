@@ -132,8 +132,6 @@ function initCreateV2(root) {
     const lyrics = root.querySelector('#create-v2-lyrics');
     const style = root.querySelector('#create-v2-style');
     const direction = root.querySelector('#create-v2-direction');
-    const decision = root.querySelector('#create-v2-mismatch-decision');
-    const mismatch = root.querySelector('#create-v2-mismatch');
     const submit = root.querySelector('#create-v2-song-submit');
     const search = root.querySelector('#create-v2-language-search');
     const dialog = root.querySelector('#create-v2-credit-backdrop');
@@ -163,9 +161,6 @@ function initCreateV2(root) {
     let keptIdea = null;
     const intentCache = new Map();
     let checking = false;
-    let lyricsEditedAt = 0;
-    let languageHintTimer;
-    const languageHintDelay = 700;
     let writing = false;
     let lyricsTab = 'have';
     let written = false;
@@ -216,7 +211,6 @@ function initCreateV2(root) {
     if (!oldFields.includes('song_length') && !oldFields.includes('pashto_mode')) restoreRadio('song_length', lengths[selectedLanguage()] || defaultLength(selectedLanguage()));
     else lengths[selectedLanguage()] = selectedLength();
     if (!oldFields.includes('style') && typeof saved.style === 'string') style.dataset.selected = saved.style;
-    if (!oldFields.includes('mismatch_decision') && saved.continued === true) decision.value = 'continued';
     if (saved.bed && typeof saved.bed === 'object') {
         ['purpose', 'mood', 'description', 'language', 'title'].forEach(name => {
             const input = bed.querySelector(`[name="${name}"]`);
@@ -232,7 +226,7 @@ function initCreateV2(root) {
         });
     }
     function state() {
-        const result = {step: currentStep, furthest: furthestStep, language: selectedLanguage(), style: style.value, voice: selectedVoice(), lengths, lyricsTab, lyricsTopic: topic?.value || '', written, continued: decision.value === 'continued', bedMode, bed: {}};
+        const result = {step: currentStep, furthest: furthestStep, language: selectedLanguage(), style: style.value, voice: selectedVoice(), lengths, lyricsTab, lyricsTopic: topic?.value || '', written, bedMode, bed: {}};
         fields.forEach(name => { if (field(name)) result[name] = field(name).value; });
         ['purpose', 'mood', 'description', 'language', 'title'].forEach(name => { result.bed[name] = bed.querySelector(`[name="${name}"]`).value; });
         return result;
@@ -241,6 +235,28 @@ function initCreateV2(root) {
     written = saved.written === true && !!lyrics.value.trim() && !oldFields.includes('lyrics');
     if (topic && typeof saved.lyricsTopic === 'string') topic.value = saved.lyricsTopic;
     const persist = () => { if (!submitting) write(draftKey, state()); };
+    if (writerEnabled) {
+        const screen = root.querySelector('[data-choice-screen]');
+        const key = draftKey.replace(/\.fa-ir$/, '') + '.choice';
+        const cards = [...screen.querySelectorAll('[data-choice]')];
+        const highlight = tab => cards.forEach(card => card.classList.toggle('preferred', card.dataset.choice === tab));
+        try { highlight(localStorage.getItem(key)); } catch { /* Storage is optional. */ }
+        cards.forEach(card => card.addEventListener('click', () => {
+            const tab = card.dataset.choice;
+            const changed = lyricsTab !== tab;
+            try { localStorage.setItem(key, tab); } catch { /* Storage is optional. */ }
+            highlight(tab);
+            screen.hidden = true;
+            setMode(false);
+            root.querySelector('#create-v2-tab-' + tab).click();
+            go(changed && currentStep > 1 ? 2 : currentStep);
+        }));
+        root.querySelector('[data-change-choice]').addEventListener('click', () => {
+            screen.hidden = false;
+            (screen.querySelector('.preferred') || cards[0]).focus();
+        });
+    }
+
     function go(step, focus = true) {
         currentStep = Math.min(6, Math.max(1, Number(step)));
         furthestStep = Math.max(furthestStep, currentStep);
@@ -265,7 +281,6 @@ function initCreateV2(root) {
         }
         updateReview();
         syncMainAction();
-        if (currentStep === 2) evaluateMismatch();
         persist();
         if (focus) {
             root.querySelector(`#create-v2-heading-${currentStep}`).focus({preventScroll: true});
@@ -536,7 +551,7 @@ function initCreateV2(root) {
         });
         root.querySelector('#create-v2-move-idea').addEventListener('click', () => {
             lyricsIdea.hidden = true; topic.value = lyrics.value; lyrics.value = ''; field('writer_link').value = ''; written = false;
-            lyricsTab = 'write'; topic.dispatchEvent(new Event('input', {bubbles:true})); updateLyrics(); evaluateMismatch(); topic.focus(); persist();
+            lyricsTab = 'write'; topic.dispatchEvent(new Event('input', {bubbles:true})); updateLyrics(); topic.focus(); persist();
         });
         root.querySelector('#create-v2-use-poem').addEventListener('click', () => {
             ideaPoem.hidden = true; lyrics.value = topic.value; topic.value = ''; field('writer_link').value = ''; written = false;
@@ -638,26 +653,6 @@ function initCreateV2(root) {
         root.querySelector('#create-v2-lyrics-error').hidden = true;
         syncWriter(); updateReview();
     }
-    function evaluateMismatch() {
-        if ((lyrics.value.match(/\p{L}/gu)?.length ?? 0) < 20 || Date.now() - lyricsEditedAt < languageHintDelay) {
-            mismatch.hidden = true;
-            return null;
-        }
-        const selected = selectedLanguage();
-        const detected = detectLyricsLanguage(lyrics.value, config, selected);
-        const latin = detected?.language === 'latin' && config.languageScripts[selected] !== 'latin';
-        const target = detected?.language === 'fa' ? 'fa_af' : detected?.language;
-        const different = detected && target !== 'latin' && target !== selected && !(detected.language === 'fa' && selected.startsWith('fa'));
-        if ((!different && !latin) || decision.value === 'continued') { mismatch.hidden = true; return null; }
-        const selectedLabel = languages[selected].in_sentence;
-        const detectedLabel = languages[target]?.in_sentence || detected.label;
-        root.querySelector('#create-v2-mismatch-text').textContent = latin
-            ? smart.latin.replace(':language', selectedLabel) : smart.mismatch.replaceAll(':detected', detectedLabel);
-        root.querySelector('#create-v2-switch').hidden = latin || !languages[target];
-        root.querySelector('#create-v2-continue').textContent = smart.keep_language.replace(':language', selectedLabel);
-        mismatch.hidden = false; mismatch.dataset.target = latin ? '' : target;
-        return detected;
-    }
     function validateLyrics() {
         const maximum = Number(lyrics.dataset.characterLimit);
         const tooLong = countLyricsCharacters(lyrics.value, config) > maximum;
@@ -668,12 +663,11 @@ function initCreateV2(root) {
             error.textContent = tooLong ? labels.lyrics_too_long.replace(':maximum', maximum) : labels.lyrics_required;
             error.hidden = false; lyrics.focus(); return false;
         }
-        evaluateMismatch();
         return true;
     }
     function changeLanguage() {
         restoreRadio('song_length', lengths[selectedLanguage()] || defaultLength(selectedLanguage()));
-        decision.value = ''; updateStyles(); evaluateMismatch();
+        updateStyles();
         go(2);
     }
     languageInputs.forEach(input => {
@@ -746,21 +740,7 @@ function initCreateV2(root) {
     });
     lyrics.addEventListener('input', () => {
         if (lyricsIdea) lyricsIdea.hidden = true;
-        decision.value = '';
-        mismatch.hidden = true;
-        lyricsEditedAt = Date.now();
-        clearTimeout(languageHintTimer);
-        languageHintTimer = setTimeout(() => evaluateMismatch(), languageHintDelay);
         updateLyrics(); persist();
-    });
-    root.querySelector('#create-v2-switch').addEventListener('click', () => {
-        if (!mismatch.dataset.target) return;
-        restoreRadio('language', mismatch.dataset.target);
-        changeLanguage(); decision.value = 'switched'; mismatch.hidden = true; persist();
-    });
-    root.querySelector('#create-v2-continue').addEventListener('click', () => {
-        const detected = evaluateMismatch(); if (!detected) return;
-        decision.value = 'continued'; mismatch.hidden = true; persist();
     });
     nextButton.addEventListener('click', async () => {
         if (checking) return;
@@ -878,7 +858,7 @@ function initCreateV2(root) {
         root.querySelector('#create-v2-bed-submit').disabled = false;
         root.querySelector('#create-v2-bed-submit').textContent = bedSubmitText;
     });
-    updateStyles(); updateLyrics(); evaluateMismatch(); setMode(bedMode); go(currentStep, false);
+    updateStyles(); updateLyrics(); setMode(bedMode); go(currentStep, false);
     if (needsPack && selectedLength() === '180' && !bedMode) {
         restoreRadio('song_length', defaultLength(selectedLanguage()));
         lengths[selectedLanguage()] = selectedLength();

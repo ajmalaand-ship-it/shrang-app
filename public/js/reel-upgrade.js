@@ -130,7 +130,6 @@
             media: template === 'uploaded_video_basic' ? video : cover,
             first: lines[0].value, second: lines[1].value, expires: Date.now() + 86400000
         };
-        offer.querySelector('[data-upgrade-style]').textContent = current().querySelector('.studio-reel-tile__name').textContent;
         offer.showModal();
     }
     function remember() {

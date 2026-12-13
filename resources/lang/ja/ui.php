@@ -1,6 +1,13 @@
 <?php
 
 return [
+    'song_choice' => [
+        'heading' => '1つ選んでください',
+        'write' => '歌詞を書いてほしい',
+        'write_help' => 'Shrangがアイデアをもとに詩を書きます。',
+        'have' => '歌詞がある',
+        'have_help' => '自分の詩を貼り付けます。',
+    ],
     'home_package_names' => [
         'Starter' => 'Starter',
         'Creator' => 'Creator',
@@ -430,9 +437,6 @@ return [
         'pashto_notice' => 'パシュトー語の歌唱にはまだ制限があり、発音を改善しています。',
         'pashto_option_pashto_only' => 'この長さの設定はパシュトー語の曲でのみ使えます。',
         'option_unavailable' => 'この設定は現在使えません。',
-        'mismatch' => '歌詞は:detectedの文字で書かれていますが、:selectedが選ばれています。',
-        'switch_to' => '言語を変更',
-        'continue_with' => 'そのまま続ける',
         'more_options' => 'その他のオプション',
         'create_bed_for_credits' => 'BGMを作る・:creditsクレジット',
         'insufficient_title' => 'クレジットが足りません',
@@ -529,7 +533,7 @@ return [
         'remove_video_btn' => 'アップロードした動画を削除',
         'remove_video_confirm' => 'この動画を削除しますか？',
         'choose_replace_video' => '差し替える動画を選ぶ',
-        'video_format_hint' => 'MP4、MOV、WebMのいずれか・最大100 MB',
+        'video_format_hint' => 'MP4、MOV、WebMのいずれか・最大:size MB',
         'replace_video_btn' => '動画を差し替え',
         'upload_video_btn' => '動画をアップロード',
         'reel_heading' => 'リールを作る・作り直す',
@@ -802,10 +806,6 @@ return [
         'write' => '歌詞を書いてもらう',
         'source' => '歌詞の入力方法',
         'placeholder' => '詩や歌詞をここに貼り付け',
-        'mismatch' => ':detectedのようです。:detectedに切り替えますか？',
-        'latin' => ':languageで使われる文字で歌詞を書くと、曲がより自然に聞こえます。',
-        'switch' => '切り替える',
-        'keep_language' => ':languageのまま',
         'idea' => '曲のアイデアのようです。Shrangに歌詞を書いてもらいますか？',
         'move_idea' => '歌詞を書いてもらう',
         'keep_lyrics' => '歌詞として残す',

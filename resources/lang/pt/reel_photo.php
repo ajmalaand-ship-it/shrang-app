@@ -14,7 +14,7 @@ return [
     'name' => 'Seu nome',
     'by' => 'Música de :name',
     'invalid' => 'Digite um nome de até 24 caracteres, sem links.',
-    'offer' => 'Com qualquer pacote de créditos da Shrang a partir de :price',
+    'offer' => 'Usar seu vídeo é grátis. Para remover o logo ou a marca d’água do Shrang ou trocar pelo seu nome ou logo, compre qualquer pacote de créditos do Shrang a partir de :price.',
     'ready' => 'Vamos criar seu reel?',
     'submit' => 'Criar meu reel',
     'done' => 'Seu reel está pronto',

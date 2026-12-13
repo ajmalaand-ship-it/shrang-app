@@ -1,6 +1,13 @@
 <?php
 
 return [
+    'song_choice' => [
+        'heading' => 'یو وټاکئ',
+        'write' => 'شعر راته ولیکئ',
+        'write_help' => 'شرنګ ستاسو د نظر له مخې شعر لیکي.',
+        'have' => 'شعر لرم',
+        'have_help' => 'خپل شعر دلته کېږدئ.',
+    ],
     'home_package_names' => [
         'Starter' => 'سټارټر',
         'Creator' => 'کرېټر',
@@ -207,7 +214,7 @@ return [
         'remove_video_btn' => 'اپلوډ شوې ویډیو لرې کړئ',
         'remove_video_confirm' => 'دا اپلوډ شوې ویډیو لرې شي؟',
         'choose_replace_video' => 'د بدیل ویډیو وټاکئ',
-        'video_format_hint' => 'MP4، MOV یا WebM · تر 100 MB پورې',
+        'video_format_hint' => 'MP4، MOV یا WebM · تر :size MB پورې',
         'replace_video_btn' => 'ویډیو بدله کړئ',
         'upload_video_btn' => 'ویډیو اپلوډ کړئ',
         'reel_heading' => 'ریل جوړ / بیا جوړ کړئ',
@@ -709,10 +716,6 @@ return [
         'write' => 'شعر راته ولیکئ',
         'source' => 'شعر څنګه ورزیاتوئ؟',
         'placeholder' => 'خپل شعر دلته پیسټ کړئ',
-        'mismatch' => 'دا :detected ښکاري. :detected ته یې واړوئ؟',
-        'latin' => 'که شعر د :language په خپلو تورو ولیکئ، سندره به ښه واورېدل شي.',
-        'switch' => 'بدل یې کړئ',
-        'keep_language' => ':language همداسې پرېږدئ',
         'idea' => 'دا د سندرې مفکوره ښکاري. غواړئ شرنګ شعر درته ولیکي؟',
         'move_idea' => 'شعر راته ولیکئ',
         'keep_lyrics' => 'همدا د شعر په توګه وساتئ',
@@ -788,9 +791,6 @@ return [
         'pashto_notice' => 'په پښتو سندرو کې لا ځینې محدودیتونه شته. موږ یې تلفظ ښه کوو.',
         'pashto_option_pashto_only' => 'دا وختونه یوازې د پښتو سندرو لپاره دي.',
         'option_unavailable' => 'دا انتخاب اوس شته نه دی.',
-        'mismatch' => 'ستاسو شعر په :detected تورو لیکل شوی، خو تاسو :selected ټاکلې ده.',
-        'switch_to' => 'ژبه بدله کړئ',
-        'continue_with' => 'همداسې دوام ورکړئ',
         'more_options' => 'نور انتخابونه',
         'create_bed_for_credits' => 'د بګراونډ موسیقي جوړه کړئ · :credits کریډیټ',
         'insufficient_title' => 'نورو کریډیټ ته اړتیا لرئ',

@@ -359,22 +359,38 @@ def render(directory, cover, audio, output, design):
 
     plate, logo = (directory / name for name in ("plate.jpg", "badge.png"))
     title = intro_art(sys.modules[__name__], directory, design)
-    command("/usr/bin/magick", cover, "-auto-orient", "-resize", "1188x2112^", "-gravity", "center",
-            "-extent", "1188x2112", "-blur", "0x8", "-modulate", "95,125,100",
-            "-seed", "1212", "-attenuate", ".09", "+noise", "Gaussian", str(plate))
+    uploaded = design.get("template") == "uploaded_video_basic"
+    if uploaded:
+        source = ("-stream_loop", "-1", "-i", cover)
+        background = (
+            "[0:v]fps=30,split=2[fill][fit];"
+            "[fill]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,"
+            "gblur=sigma=28,eq=brightness=-0.06:saturation=1.05[bg];"
+            "[fit]scale=1080:1920:force_original_aspect_ratio=decrease[fg];"
+            "[bg][fg]overlay=(W-w)/2:(H-h)/2,setsar=1,format=yuv420p[cover];"
+        )
+        plate = None
+    else:
+        source = ("-framerate", "30", "-loop", "1", "-i", str(plate))
+        background = (
+            "[0:v]zoompan=z='1.06-0.06*cos(on/210)':x='iw/2-iw/zoom/2':y='ih/2-ih/zoom/2':d=1:s=1080x1920:fps=30,"
+            "format=yuv420p[cover];"
+        )
+        command("/usr/bin/magick", cover, "-auto-orient", "-resize", "1188x2112^", "-gravity", "center",
+                "-extent", "1188x2112", "-blur", "0x8", "-modulate", "95,125,100",
+                "-seed", "1212", "-attenuate", ".09", "+noise", "Gaussian", str(plate))
     watermark(logo, design.get("watermark", {}), plate, .65)
     lyrics = lyric_track(directory, design["cues"], design["direction"] == "rtl", duration)
     bars = equalizer(directory, audio)
     graph = (
-        "[0:v]zoompan=z='1.06-0.06*cos(on/210)':x='iw/2-iw/zoom/2':y='ih/2-ih/zoom/2':d=1:s=1080x1920:fps=30,"
-        "format=yuv420p[cover];"
+        background +
         "[cover][3:v]overlay=0:670:enable='gte(t,2.7)'[lyrics];[lyrics][4:v]overlay=330:1160[bars];"
         + intro_filter(2, "bars", "intro") +
         f"[intro][5:v]overlay={BADGE_X}:{BADGE_Y},format=yuv420p[v]"
     )
     graph, audio_filter = finish(graph, design)
     command(FFMPEG, "-hide_banner", "-v", "error", "-nostdin", "-y", "-filter_complex_threads", "2",
-            "-framerate", "30", "-loop", "1", "-i", str(plate), "-i", audio,
+            *source, "-i", audio,
             "-framerate", "30", "-i", str(title), "-f", "concat", "-safe", "0", "-i", str(lyrics),
             "-f", "rawvideo", "-pixel_format", "rgba", "-video_size", "252x84", "-framerate", "15", "-i", str(bars),
             "-framerate", "1", "-i", str(logo), "-filter_complex", graph, "-map", "[v]", "-map", "1:a:0", *audio_filter,
@@ -404,7 +420,7 @@ if __name__ == "__main__":
     elif action == "render":
         cover, audio, output, payload = args
         design = json.loads(Path(payload).read_text())
-        if design.get("template", "lyric_wave") == "lyric_wave":
+        if design.get("template", "lyric_wave") in ("lyric_wave", "uploaded_video_basic"):
             render(Path(workspace), cover, audio, output, design)
         elif design.get("template") in ("light_leaks", "floating_sparks", "photo_card"):
             from photo_artwork import render_photo

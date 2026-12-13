@@ -2,7 +2,17 @@
 
 **Purpose:** The current factual record of Shrang development and operation.
 
-**Last updated:** 2026-12-13 UTC (IndexNow and lyrics setting).
+**Last updated:** 2026-12-13 UTC (Create a song and uploaded reels).
+
+### December 13 owner findings — Gate 5 creation and reels, Gate 4 upload lifecycle
+
+Protected detached build /home/shrang/worktrees/dec13reels from main a54128a. The 13-language Create wizard starts with a choice between writing from an idea and pasting lyrics. Change returns to the cards. The browser remembers only a per-account highlight for this choice. Existing validation returns and Studio reuse retain their place. The script mismatch warning, language switch and override decision are retired. Song language stays as selected. Provider output checks and the protected music baseline are unchanged.
+
+Uploaded video remains free. Locked branding names the credit pack requirement and shows the lowest active price ($2.99 at verification). Paid controls still offer a clean reel or a name. There is no custom logo file input. Uploaded video uses the existing Words controls and Lyric Wave timing, fonts and RTL artwork with muted, looping video fitted over a blurred 9:16 fill. The upload job has a 540-second timeout within the Redis retry window.
+
+The live video setting was already 200 MB. The browser, validator, translated hint and seed default agree. This Apache/PHP-FPM installation uses multipart uploads with no chunk transport or nginx. The site PHP limits are 200M per file and 210M per request. Original uploads remain private media assets covered by existing replacement and expiry rules. No retention or payment rules changed.
+
+Isolated verification passed 1,387 tests and 92 core smoke checks. English and Pashto browser runs at 390 and 1440 pixels covered both entry paths, fake songs, style reels and free and paid branding with portrait and landscape 149 MiB files. PHP 8.3 CGI accepted both bodies. Expiry removed the original. No live upload or payment was used.
 
 ### Search notifications and song settings — Gate 9
 

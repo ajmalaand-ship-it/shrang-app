@@ -1,6 +1,13 @@
 <?php
 
 return [
+    'song_choice' => [
+        'heading' => '하나를 선택하세요',
+        'write' => '가사를 써 주세요',
+        'write_help' => 'Shrang이 아이디어를 바탕으로 시를 써 드려요.',
+        'have' => '가사가 있어요',
+        'have_help' => '직접 쓴 시를 붙여 넣으세요.',
+    ],
     'home_package_names' => [
         'Starter' => 'Starter',
         'Creator' => 'Creator',
@@ -430,9 +437,6 @@ return [
         'pashto_notice' => '파슈토어 노래는 아직 제한이 있어요. 발음을 계속 개선하고 있어요.',
         'pashto_option_pashto_only' => '이 길이 옵션은 파슈토어 노래에만 쓸 수 있어요.',
         'option_unavailable' => '이 노래 옵션은 지금 쓸 수 없어요.',
-        'mismatch' => '감지한 가사 문자: :detected · 선택한 언어: :selected',
-        'switch_to' => '언어 변경',
-        'continue_with' => '그대로 계속',
         'more_options' => '더 많은 옵션',
         'create_bed_for_credits' => '배경 음악 만들기 · :credits크레딧',
         'insufficient_title' => '크레딧이 더 필요해요',
@@ -529,7 +533,7 @@ return [
         'remove_video_btn' => '업로드한 영상 삭제',
         'remove_video_confirm' => '업로드한 영상을 삭제할까요?',
         'choose_replace_video' => '교체할 영상 선택',
-        'video_format_hint' => 'MP4, MOV 또는 WebM · 최대 100MB',
+        'video_format_hint' => 'MP4, MOV 또는 WebM · 최대 :sizeMB',
         'replace_video_btn' => '영상 교체',
         'upload_video_btn' => '영상 업로드',
         'reel_heading' => '릴스 만들기 또는 다시 만들기',
@@ -802,10 +806,6 @@ return [
         'write' => '가사를 써 주세요',
         'source' => '가사 입력 방법',
         'placeholder' => '여기에 시나 가사를 붙여넣으세요',
-        'mismatch' => '감지한 언어: :detected. 같은 언어로 바꿀까요?',
-        'latin' => '가사는 선택한 언어(:language)의 문자로 작성하면 가장 자연스러워요.',
-        'switch' => '바꾸기',
-        'keep_language' => '현재 선택 유지: :language',
         'idea' => '가사보다 노래 아이디어에 가까워 보여요. Shrang에 가사를 부탁할까요?',
         'move_idea' => '가사를 써 주세요',
         'keep_lyrics' => '가사로 유지',

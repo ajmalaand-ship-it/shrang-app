@@ -1,6 +1,13 @@
 <?php
 
 return [
+    'song_choice' => [
+        'heading' => 'Choose one',
+        'write' => 'Write lyrics for me',
+        'write_help' => 'Shrang writes a poem from your idea.',
+        'have' => 'I have lyrics',
+        'have_help' => 'Paste your own poem.',
+    ],
     'home_package_names' => [
         'Starter' => 'Starter',
         'Creator' => 'Creator',
@@ -301,9 +308,6 @@ return [
         'pashto_notice' => 'Pashto singing is still limited. We are actively improving pronunciation.',
         'pashto_option_pashto_only' => 'Pashto song length options can only be used for Pashto.',
         'option_unavailable' => 'That song option is not currently available.',
-        'mismatch' => 'Your lyrics are written in :detected letters, but you selected :selected.',
-        'switch_to' => 'Change language',
-        'continue_with' => 'Continue anyway',
         'more_options' => 'More options',
         'create_bed_for_credits' => 'Create background music — :credits credits',
         'insufficient_title' => 'You need more credits',
@@ -423,7 +427,7 @@ return [
         'remove_video_btn' => 'Remove Uploaded Video',
         'remove_video_confirm' => 'Remove this uploaded video?',
         'choose_replace_video' => 'Choose Replacement Video',
-        'video_format_hint' => 'MP4, MOV, or WebM — max 100MB',
+        'video_format_hint' => 'MP4, MOV, or WebM — max :sizeMB',
         'replace_video_btn' => 'Replace Video',
         'upload_video_btn' => 'Upload a video',
 
@@ -706,10 +710,6 @@ return [
     'write' => 'Write lyrics for me',
     'source' => 'Lyrics source',
     'placeholder' => 'Paste your poem or lyrics here',
-    'mismatch' => 'This looks like :detected. Switch to :detected?',
-    'latin' => 'Songs sound best when lyrics are written in :language script.',
-    'switch' => 'Switch',
-    'keep_language' => 'Keep :language',
     'idea' => 'This looks like an idea, not lyrics. Want Shrang to write the lyrics for you?',
     'move_idea' => 'Write it for me',
     'keep_lyrics' => 'Keep as lyrics',

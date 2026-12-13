@@ -1,6 +1,13 @@
 <?php
 
 return [
+    'song_choice' => [
+        'heading' => 'اختر واحدًا',
+        'write' => 'اكتب لي كلمات الأغنية',
+        'write_help' => 'يكتب شرنغ قصيدة من فكرتك.',
+        'have' => 'لديّ كلمات',
+        'have_help' => 'الصق قصيدتك هنا.',
+    ],
     'home_package_names' => [
         'Starter' => 'ستارتر',
         'Creator' => 'كرييتور',
@@ -430,9 +437,6 @@ return [
         'pashto_notice' => 'الغناء بالبشتوية ما زال محدودًا، ونعمل على تحسين النطق.',
         'pashto_option_pashto_only' => 'خيارات مدة الأغنية البشتوية مخصصة للبشتوية فقط.',
         'option_unavailable' => 'خيار الأغنية هذا غير متاح حاليًا.',
-        'mismatch' => 'يبدو أن كلماتك مكتوبة بأحرف :detected، لكنك اخترت :selected.',
-        'switch_to' => 'تغيير اللغة',
-        'continue_with' => 'المتابعة على أي حال',
         'more_options' => 'خيارات إضافية',
         'create_bed_for_credits' => 'أنشئ موسيقى خلفية · :credits',
         'insufficient_title' => 'تحتاج إلى مزيد من النقاط',
@@ -529,7 +533,7 @@ return [
         'remove_video_btn' => 'إزالة الفيديو المرفوع',
         'remove_video_confirm' => 'هل تريد إزالة هذا الفيديو المرفوع؟',
         'choose_replace_video' => 'اختر فيديو بديلًا',
-        'video_format_hint' => 'MP4 أو MOV أو WebM · الحد الأقصى 100 ميغابايت',
+        'video_format_hint' => 'MP4 أو MOV أو WebM · الحد الأقصى :size ميغابايت',
         'replace_video_btn' => 'استبدال الفيديو',
         'upload_video_btn' => 'رفع فيديو',
         'reel_heading' => 'إنشاء ريل أو إعادة إنشائه',
@@ -802,10 +806,6 @@ return [
         'write' => 'اكتب لي الكلمات',
         'source' => 'مصدر الكلمات',
         'placeholder' => 'الصق قصيدتك أو كلماتك هنا',
-        'mismatch' => 'يبدو أن اللغة هي :detected. هل تريد التبديل إلى :detected؟',
-        'latin' => 'تكون الأغنية أوضح عندما تكتب الكلمات بأحرف :language.',
-        'switch' => 'تبديل',
-        'keep_language' => 'الإبقاء على :language',
         'idea' => 'يبدو أن هذا النص فكرة لأغنية. هل تريد أن يكتب شرنغ الكلمات؟',
         'move_idea' => 'اكتبها لي',
         'keep_lyrics' => 'احتفظ بالنص على أنه كلمات',

@@ -1,6 +1,13 @@
 <?php
 
 return [
+    'song_choice' => [
+        'heading' => 'Wähle eine Option',
+        'write' => 'Schreib mir einen Songtext',
+        'write_help' => 'Shrang schreibt ein Gedicht aus deiner Idee.',
+        'have' => 'Ich habe einen Songtext',
+        'have_help' => 'Füge dein Gedicht ein.',
+    ],
     'home_package_names' => [
         'Starter' => 'Starter',
         'Creator' => 'Creator',
@@ -430,9 +437,6 @@ return [
         'pashto_notice' => 'Gesang auf Paschtu ist noch eingeschränkt. Wir verbessern die Aussprache laufend.',
         'pashto_option_pashto_only' => 'Diese Längen gibt es nur für Paschtu-Songs.',
         'option_unavailable' => 'Diese Option gibt es gerade nicht.',
-        'mismatch' => 'Dein Songtext nutzt Schriftzeichen für :detected, du hast aber :selected gewählt.',
-        'switch_to' => 'Sprache ändern',
-        'continue_with' => 'Trotzdem weiter',
         'more_options' => 'Weitere Optionen',
         'create_bed_for_credits' => 'Hintergrundmusik erstellen – :credits Credits',
         'insufficient_title' => 'Du brauchst mehr Credits',
@@ -529,7 +533,7 @@ return [
         'remove_video_btn' => 'Hochgeladenes Video entfernen',
         'remove_video_confirm' => 'Dieses hochgeladene Video entfernen?',
         'choose_replace_video' => 'Ersatzvideo wählen',
-        'video_format_hint' => 'MP4, MOV oder WebM – max. 100 MB',
+        'video_format_hint' => 'MP4, MOV oder WebM – max. :size MB',
         'replace_video_btn' => 'Video ersetzen',
         'upload_video_btn' => 'Video hochladen',
         'reel_heading' => 'Reel erstellen oder ersetzen',
@@ -802,10 +806,6 @@ return [
         'write' => 'Schreib den Songtext für mich',
         'source' => 'Quelle des Songtexts',
         'placeholder' => 'Füge hier dein Gedicht oder deinen Songtext ein',
-        'mismatch' => 'Der Text sieht nach :detected aus. Zu :detected wechseln?',
-        'latin' => 'Songs klingen am besten, wenn der Songtext in der Originalschrift für :language steht.',
-        'switch' => 'Wechseln',
-        'keep_language' => ':language beibehalten',
         'idea' => 'Der Text klingt wie eine Idee für einen Song. Soll Shrang den Songtext für dich schreiben?',
         'move_idea' => 'Schreib den Songtext für mich',
         'keep_lyrics' => 'Als Songtext behalten',

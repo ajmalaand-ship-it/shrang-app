@@ -1,6 +1,13 @@
 <?php
 
 return [
+    'song_choice' => [
+        'heading' => 'Escolha uma opção',
+        'write' => 'Escreva a letra para mim',
+        'write_help' => 'O Shrang cria um poema com sua ideia.',
+        'have' => 'Já tenho a letra',
+        'have_help' => 'Cole seu poema.',
+    ],
     'home_package_names' => [
         'Starter' => 'Starter',
         'Creator' => 'Creator',
@@ -430,9 +437,6 @@ return [
         'pashto_notice' => 'O canto em pachto ainda tem limitações. Estamos melhorando a pronúncia.',
         'pashto_option_pashto_only' => 'As opções de duração para pachto só funcionam nesse idioma.',
         'option_unavailable' => 'Essa opção de música não está disponível no momento.',
-        'mismatch' => 'Sua letra usa a escrita :detected, mas você escolheu :selected.',
-        'switch_to' => 'Mudar idioma',
-        'continue_with' => 'Continuar mesmo assim',
         'more_options' => 'Mais opções',
         'create_bed_for_credits' => 'Criar música de fundo — :credits créditos',
         'insufficient_title' => 'Você precisa de mais créditos',
@@ -529,7 +533,7 @@ return [
         'remove_video_btn' => 'Remover vídeo enviado',
         'remove_video_confirm' => 'Remover este vídeo que você enviou?',
         'choose_replace_video' => 'Escolher outro vídeo',
-        'video_format_hint' => 'MP4, MOV ou WebM — Até 100 MB',
+        'video_format_hint' => 'MP4, MOV ou WebM — Até :size MB',
         'replace_video_btn' => 'Trocar vídeo',
         'upload_video_btn' => 'Enviar um vídeo',
         'reel_heading' => 'Criar ou recriar reel',
@@ -802,10 +806,6 @@ return [
         'write' => 'Escreva a letra para mim',
         'source' => 'Origem da letra',
         'placeholder' => 'Cole seu poema ou sua letra aqui',
-        'mismatch' => 'Parece que o texto está em :detected. Mudar para :detected?',
-        'latin' => 'A música soa melhor quando a letra usa a escrita deste idioma: :language.',
-        'switch' => 'Mudar',
-        'keep_language' => 'Manter :language',
         'idea' => 'Isso parece uma ideia. Quer que o Shrang escreva a letra para você?',
         'move_idea' => 'Escreva para mim',
         'keep_lyrics' => 'Manter como letra',

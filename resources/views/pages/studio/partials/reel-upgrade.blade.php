@@ -6,7 +6,7 @@
     @unless($paid)
         <dialog class="studio-badge-dialog" data-upgrade-dialog aria-labelledby="reel-upgrade-heading">
             <h2 id="reel-upgrade-heading">{{ __('reel_photo.branding') }}</h2>
-            <p data-upgrade-style></p>
+            @if($brandingOffer)<p>{{ $brandingOffer }}</p>@endif
             @if(app(\App\Services\CheckoutLocation::class)->blocked(request()))
                 <p>{{ __('checkout.restricted') }}</p>
             @else

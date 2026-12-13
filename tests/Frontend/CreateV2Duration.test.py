@@ -47,7 +47,11 @@ with sync_playwright() as p:
                 r.fulfill(status=200, content_type=mimetypes.guess_type(str(asset))[0] or 'application/octet-stream', body=asset.read_bytes())
             else: r.fulfill(status=200, content_type='text/css' if '.css' in path or 'fonts' in r.request.url else 'text/plain', body='')
         page.route('**/*', route)
+        def choose():
+            if page.locator('[data-choice-screen]').is_visible():
+                page.locator('[data-choice="have"]').click()
         def step(number):
+            choose()
             expect(page.locator(f'#create-v2-wizard > [data-step="{number}"]')).to_be_visible()
             assert page.locator('#create-v2-wizard > [data-step]:visible').count() == 1
         def language(code):
@@ -66,6 +70,7 @@ with sync_playwright() as p:
             page.goto('https://wizard.test/create')
             page.evaluate('sessionStorage.clear()')
             page.goto('https://wizard.test' + path)
+            choose()
         def review(length=180):
             step(1)
             page.locator('#create-v2-next').click(); step(2)
@@ -162,26 +167,18 @@ with sync_playwright() as p:
         page.locator('#create-v2-top-back').click(); step(5)
         page.locator('#create-v2-prev').click(); step(4)
         page.locator('#create-v2-next').click(); step(5)
-        # All shared script cases remain advisory through the actual step UI.
+        # No script case should warn or change the selected language.
         count = 0
         for case in cases:
             if not page.locator(f'.create-v2__language-row [value="{case["selected"]}"]').count(): continue
             go(1); language(case['selected'])
             page.locator('#create-v2-lyrics').fill(case['text'])
-            warning = page.locator('#create-v2-mismatch')
-            if case['warn']:
-                expect(warning).to_be_visible()
-                labels = {'latin':'Latin','arabic':'Arabic-script','devanagari':'Devanagari','japanese':'Japanese','hangul':'Hangul'}
-                selected = page.locator('[name="language"]:checked').evaluate('(n)=>n.closest("label").querySelector(".create-v2__language-english").textContent.trim()')
-                expect(page.locator('#create-v2-mismatch-text')).to_have_text(f'Your lyrics are written in {labels[case["script"]]} letters, but you selected {selected}.')
-            else: expect(warning).to_be_hidden()
+            expect(page.locator('#create-v2-mismatch')).to_have_count(0)
+            expect(page.locator('[name="language"]:checked')).to_have_value(case['selected'])
             count += 1
         go(1); language('en')
         page.locator('#create-v2-lyrics').fill('ټ ' * 12)
-        page.locator('#create-v2-next').click(); step(2)
-        page.locator('#create-v2-switch').click(); step(1)
         expect(page.locator('[name="language"][value="en"]')).to_be_checked()
-        language('en'); page.locator('#create-v2-continue').click()
         page.locator('#create-v2-next').click(); step(3)
         # The length price and labels are driven by the same server values for all 13 cards.
         go(5)
@@ -238,6 +235,8 @@ with sync_playwright() as p:
         # Existing Bed route uses the same form, with song controls disabled.
         reset(); page.locator('#create-v2-open-bed').click()
         expect(page.locator('#create-v2-bed')).to_be_visible(); page.reload()
+        choose()
+        page.locator('#create-v2-open-bed').click()
         expect(page.locator('#create-v2-bed')).to_be_visible()
         page.locator('#create-v2-bed-description').fill('Synthetic instrumental description')
         values = page.locator('form#create-v2-song-form').evaluate('(form)=>Array.from(new FormData(form).keys())')
@@ -249,6 +248,7 @@ with sync_playwright() as p:
         results.append({'width': width, 'steps': 6, 'script_cases': count, 'language_length_cases': 39, 'errors_restore_steps': 7, 'session_restore': 'PASS', 'bed_mode': 'PASS', 'direction_chips_languages': 13, 'one_selected_card_and_twelve_other_languages': 'PASS', 'style_waits_for_next': 'PASS'})
         context.close(); browser.close()
 assert not errors, errors
-assert {'language_mismatch_warning_shown','mismatch_switched','mismatch_continued','song_language_selected','pashto_option_selected'} <= {event['event'] for event in events}
+assert not {'language_mismatch_warning_shown','mismatch_switched','mismatch_continued'} & {event['event'] for event in events}
+assert {'song_language_selected','pashto_option_selected'} <= {event['event'] for event in events}
 assert all('lyrics' not in event and 'detected_language' not in event for event in events)
 print(json.dumps({'result':'PASS','cases':results,'js_errors':len(errors),'real_provider_requests':0}))

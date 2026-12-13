@@ -71,6 +71,8 @@ with sync_playwright() as p:
                 r.fulfill(status=200, content_type=mimetypes.guess_type(str(asset))[0] or 'text/plain', body=asset.read_bytes() if asset.is_file() else b'')
             page.route('**/*', route)
             page.goto('https://writer-flow.test/create')
+            if page.locator('[data-choice-screen]').is_visible():
+                page.locator('[data-choice="have"]' if kind == 'typed' else '[data-choice="write"]').click()
             page.locator('.create-v2__language-row:has([value="ps"])').click()
             lyrics = page.locator('#create-v2-lyrics')
             assert page.locator('textarea[name="lyrics"]').count() == 1
@@ -120,8 +122,8 @@ with sync_playwright() as p:
             if edited:
                 if not reload and not args.expect_stale_failure:
                     lyrics.fill('These synthetic words use the Latin alphabet instead of the selected script')
-                    # The script hint is advisory. Next must keep working after an edit.
-                    expect(page.locator('#create-v2-mismatch')).to_be_visible()
+                    # No script hint should appear. Next must keep working after an edit.
+                    expect(page.locator('#create-v2-mismatch')).to_have_count(0)
                     page.locator('#create-v2-next').click()
                     expect(page.locator('#create-v2-heading-3')).to_be_visible()
                     page.locator('#create-v2-prev').click()
@@ -133,6 +135,8 @@ with sync_playwright() as p:
             assert page.evaluate('JSON.parse(sessionStorage.getItem(document.querySelector("#create-v2").dataset.draftKey)).lyrics') == expected
             if reload:
                 page.reload()
+                if page.locator('[data-choice-screen]').is_visible():
+                    page.locator('[data-choice="have"]' if kind == 'typed' else '[data-choice="write"]').click()
                 expect(page.locator('#create-v2-heading-2')).to_be_visible()
                 assert lyrics.input_value() == expected
                 expect(page.locator('#create-v2-lyrics-count')).to_have_text(str(count))

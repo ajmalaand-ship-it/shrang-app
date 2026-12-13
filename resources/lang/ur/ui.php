@@ -1,6 +1,13 @@
 <?php
 
 return [
+    'song_choice' => [
+        'heading' => 'ایک چنیں',
+        'write' => 'میرے لیے بول لکھیں',
+        'write_help' => 'شرنگ آپ کے خیال سے نظم لکھے گا۔',
+        'have' => 'میرے پاس بول ہیں',
+        'have_help' => 'اپنی نظم پیسٹ کریں۔',
+    ],
     'home_package_names' => [
         'Starter' => 'اسٹارٹر',
         'Creator' => 'کریئیٹر',
@@ -430,9 +437,6 @@ return [
         'pashto_notice' => 'پشتو گانے ابھی محدود ہیں۔ ہم تلفظ بہتر کر رہے ہیں۔',
         'pashto_option_pashto_only' => 'یہ دورانیے صرف پشتو گانوں کے لیے ہیں۔',
         'option_unavailable' => 'گانے کا یہ آپشن ابھی دستیاب نہیں۔',
-        'mismatch' => 'آپ کے بول :detected حروف میں ہیں، مگر آپ نے :selected چنی ہے۔',
-        'switch_to' => 'زبان بدلیں',
-        'continue_with' => 'اسی طرح آگے بڑھیں',
         'more_options' => 'مزید آپشنز',
         'create_bed_for_credits' => 'بیک گراؤنڈ میوزک بنائیں · :credits کریڈٹس',
         'insufficient_title' => 'آپ کو مزید کریڈٹس چاہیے',
@@ -529,7 +533,7 @@ return [
         'remove_video_btn' => 'اپ لوڈ کی گئی ویڈیو ہٹائیں',
         'remove_video_confirm' => 'یہ اپ لوڈ کی گئی ویڈیو ہٹائیں؟',
         'choose_replace_video' => 'نئی ویڈیو چنیں',
-        'video_format_hint' => 'MP4، MOV یا WebM · زیادہ سے زیادہ 100 MB',
+        'video_format_hint' => 'MP4، MOV یا WebM · زیادہ سے زیادہ :size MB',
         'replace_video_btn' => 'ویڈیو بدلیں',
         'upload_video_btn' => 'ویڈیو اپ لوڈ کریں',
         'reel_heading' => 'ریل بنائیں یا دوبارہ بنائیں',
@@ -802,10 +806,6 @@ return [
         'write' => 'میرے لیے بول لکھیں',
         'source' => 'بول کہاں سے آئیں؟',
         'placeholder' => 'اپنی شاعری یا بول یہاں پیسٹ کریں',
-        'mismatch' => 'یہ :detected لگتی ہے۔ :detected پر جائیں؟',
-        'latin' => 'گانا تب بہتر لگتا ہے جب بول :language کی لکھائی میں ہوں۔',
-        'switch' => 'بدلیں',
-        'keep_language' => ':language برقرار رکھیں',
         'idea' => 'یہ گانے کا آئیڈیا لگتا ہے۔ کیا شرنگ آپ کے لیے بول لکھے؟',
         'move_idea' => 'میرے لیے بول لکھیں',
         'keep_lyrics' => 'بول کے طور پر رکھیں',

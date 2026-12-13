@@ -344,6 +344,12 @@ $coverDefaults = session('progress_cover', []);
     </div>
     @include('pages.studio.partials.covers')
 @if($audioAsset)
+    @php
+        $cheapest = ($reelWatermarkPaid ?? false) ? null : \App\Models\CreditPackage::where('is_active', true)->orderBy('price_cents')->first();
+        $brandingOffer = $cheapest ? __('reel_photo.offer', [
+            'price' => \App\Services\InterfaceFormat::price($cheapest->price_cents, $cheapest->currency),
+        ]) : null;
+    @endphp
     @include('pages.studio.partials.reel-upgrade')
 @endif
 @if($audioAsset)
@@ -610,7 +616,7 @@ $coverDefaults = session('progress_cover', []);
 </div>
 <script>
 (function () {
-    var MAX_MB = 100;
+    var MAX_MB = @js(app(\App\Services\UploadPolicy::class)->videoMaxMb());
     var inputs = document.querySelectorAll('.js-video-input');
     inputs.forEach(function (input) {
         input.addEventListener('change', function () {

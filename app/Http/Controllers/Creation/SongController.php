@@ -50,7 +50,6 @@ class SongController extends Controller
             'pashto_mode' => ['nullable', Rule::in(array_values(LyriaModeResolver::SONG_LENGTH_MODES))],
             'occasion' => ['nullable', Rule::in(['auto', 'none', ...array_keys(\App\Services\SongOccasions::WORDS)])],
             'writer_link' => ['nullable', 'string', 'max:100000'],
-            'mismatch_decision' => ['nullable', 'in:continued,switched'],
         ]);
 
         if ($validated['language'] !== 'ps' && ! empty($validated['pashto_mode'])) {

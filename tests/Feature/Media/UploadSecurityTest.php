@@ -313,6 +313,25 @@ class UploadSecurityTest extends TestCase
         $this->assertCount(3, Storage::disk('media_private')->allFiles());
     }
 
+    public function test_default_video_limit_is_200_mb_and_rejects_one_byte_more(): void
+    {
+        [$clip, $owner] = $this->clip();
+        $policy = app(\App\Services\UploadPolicy::class);
+        $this->assertSame(200, $policy->videoMaxMb());
+        $this->assertStringContainsString('200MB', $policy->videoHint());
+        $file = $this->video('mp4');
+        $handle = fopen($file->getPathname(), 'r+');
+        try {
+            ftruncate($handle, 200 * 1024 * 1024 + 1);
+            clearstatcache();
+            $this->actingAs($owner)->post(route('studio.video.upload', $clip), ['video_file' => $file])
+                ->assertSessionHasErrors('video_file');
+        } finally {
+            fclose($handle);
+        }
+        $this->assertSame(0, MediaAsset::count());
+    }
+
     public function test_configured_video_limit_rejects_before_probe_and_hint_matches(): void
     {
         [$clip, $owner] = $this->clip();

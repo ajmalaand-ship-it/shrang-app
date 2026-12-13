@@ -134,6 +134,8 @@ def check_word_guidance(page, output, width, direction):
     # Reload using the Create markup rendered after the Admin save.
     page.evaluate('sessionStorage.clear()')
     page.goto('https://language.test/create?word-limits=custom')
+    if page.locator('[data-choice-screen]').is_visible():
+        page.locator('[data-choice="have"]').click()
     page.locator('.create-v2__language-row:has(input[value="ur"])').click()
     editor.fill(URDU_POEM)
     expect(fit).to_have_text('60 words · good for a 60-second song')
@@ -180,6 +182,8 @@ try:
                         r.fulfill(status=200, content_type='text/css' if 'fonts' in r.request.url or '.css' in path else 'text/plain', body='')
                 context.route('**/*', route)
                 page.goto('https://language.test/create')
+                if page.locator('[data-choice-screen]').is_visible():
+                    page.locator('[data-choice="have"]').click()
                 expect(page.locator('#create-v2')).to_be_visible()
                 page.wait_for_function('document.querySelector("#create-v2").dataset.initialized === "1" || document.querySelector("#create-v2-step-count").textContent.includes("Step 1")')
                 page.evaluate("document.fonts.load('650 16px Vazirmatn', 'پښتو')")

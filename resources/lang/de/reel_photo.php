@@ -14,7 +14,7 @@ return [
     'name' => 'Dein Name',
     'by' => 'Song von :name',
     'invalid' => 'Gib einen Namen mit bis zu 24 Zeichen ohne Links ein.',
-    'offer' => 'Mit jedem Shrang-Creditpaket ab :price',
+    'offer' => 'Dein eigenes Video ist kostenlos. Kaufe ein beliebiges Shrang-Creditpaket ab :price, um das Shrang-Logo oder Wasserzeichen zu entfernen oder durch deinen Namen oder dein Logo zu ersetzen.',
     'ready' => 'Bereit für dein Reel?',
     'submit' => 'Mein Reel erstellen',
     'done' => 'Dein Reel ist fertig',

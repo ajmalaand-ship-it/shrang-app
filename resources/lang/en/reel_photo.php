@@ -14,7 +14,7 @@ return [
     'name' => 'Your name',
     'by' => 'Song by :name',
     'invalid' => 'Enter a name with up to 24 characters and no links.',
-    'offer' => 'Available with any Shrang credit pack — from :price',
+    'offer' => 'Your own video is free. To remove the Shrang logo or watermark or replace it with your name or logo, buy any Shrang credit pack from :price.',
     'ready' => 'Ready to make your reel?',
     'submit' => 'Make my reel',
     'done' => 'Your reel is ready',

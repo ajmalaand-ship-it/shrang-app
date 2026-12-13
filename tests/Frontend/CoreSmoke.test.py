@@ -253,6 +253,11 @@ with sync_playwright() as p:
         title=f'Core song {width}'
         def create_song():
             visit('/create');page.evaluate('sessionStorage.clear()');page.reload()
+            expect(page.locator('#create-v2 button:visible')).to_have_count(2)
+            page.locator('[data-choice="write"]').click()
+            expect(page.locator('#create-v2-tab-write')).to_have_attribute('aria-selected','true')
+            page.locator('[data-change-choice]').click()
+            page.locator('[data-choice="have"]').click()
             expect(page.locator('[data-step="1"]')).to_be_visible()
             page.locator('#create-v2-next').click()
             evidence = Path(os.environ['SHRANG_CORE_SMOKE_LOG']).parent
@@ -284,15 +289,13 @@ with sync_playwright() as p:
                 assert checks == []
             editor.fill('یہ لڑکا آج گھر میں ایک نیا گانا لکھے گا۔')
             expect(lang_hint).to_be_hidden()
-            expect(page.locator('#create-v2-mismatch-text')).to_have_text('This looks like Urdu. Switch to Urdu?')
+            expect(lang_hint).to_have_count(0)
+            expect(page.locator('[name="language"]:checked')).to_have_value('ps')
             shot('language')
-            expect(lang_hint).to_be_visible()
-            page.locator('#create-v2-continue').click()
-            expect(lang_hint).to_be_hidden()
-            expect(page.locator('#create-v2-mismatch-decision')).to_have_value('continued')
             editor.fill('Create a super hit Pakistani Pashto birthday song for my friend.')
             expect(lang_hint).to_be_hidden()
-            expect(page.locator('#create-v2-mismatch-text')).to_have_text('Songs sound best when lyrics are written in Pashto script.')
+            expect(lang_hint).to_have_count(0)
+            expect(page.locator('[name="language"]:checked')).to_have_value('ps')
             shot('script')
             editor.fill(request)
             expect(idea_hint).to_be_hidden()
@@ -769,6 +772,7 @@ with sync_playwright() as p:
         item('Studio featured saving card and RTL layout', featured_studio)
         def bed():
             visit('/create')
+            page.locator('[data-choice="have"]').click()
             page.locator('[data-step-target="1"]').click()
             page.locator('#create-v2-open-bed').click()
             page.locator('#create-v2-bed-title').fill(f'Core bed {width}')
@@ -1215,6 +1219,7 @@ with sync_playwright() as p:
             stale=context.new_page()
             stale.goto(args.origin+'/create',wait_until='domcontentloaded')
             stale.evaluate('sessionStorage.clear()'); stale.reload()
+            stale.locator('[data-choice="have"]').click()
             save_price(9)
             stale.locator('#create-v2-next').click()
             stale.locator('#create-v2-lyrics').fill('Synthetic winter light')

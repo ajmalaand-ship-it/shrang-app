@@ -1,6 +1,13 @@
 <?php
 
 return [
+    'song_choice' => [
+        'heading' => 'एक चुनें',
+        'write' => 'मेरे लिए बोल लिखें',
+        'write_help' => 'श्रंग आपके विचार से कविता लिखेगा।',
+        'have' => 'मेरे पास बोल हैं',
+        'have_help' => 'अपनी कविता पेस्ट करें।',
+    ],
     'home_package_names' => [
         'Starter' => 'स्टार्टर',
         'Creator' => 'क्रिएटर',
@@ -430,9 +437,6 @@ return [
         'pashto_notice' => 'पश्तो में गाने के विकल्प अभी सीमित हैं। हम उच्चारण सुधार रहे हैं।',
         'pashto_option_pashto_only' => 'पश्तो की लंबाई के विकल्प सिर्फ़ पश्तो गानों के लिए हैं।',
         'option_unavailable' => 'गाने का यह विकल्प अभी उपलब्ध नहीं है।',
-        'mismatch' => 'आपके बोल :detected लिपि में हैं, लेकिन आपने :selected चुनी है।',
-        'switch_to' => 'भाषा बदलें',
-        'continue_with' => 'फिर भी आगे बढ़ें',
         'more_options' => 'और विकल्प',
         'create_bed_for_credits' => 'बैकग्राउंड म्यूज़िक बनाएँ — :credits क्रेडिट',
         'insufficient_title' => 'आपको और क्रेडिट चाहिए',
@@ -529,7 +533,7 @@ return [
         'remove_video_btn' => 'अपलोड किया गया वीडियो हटाएँ',
         'remove_video_confirm' => 'यह अपलोड किया गया वीडियो हटाएँ?',
         'choose_replace_video' => 'नया वीडियो चुनें',
-        'video_format_hint' => 'MP4, MOV या WebM — ज़्यादा से ज़्यादा 100 MB',
+        'video_format_hint' => 'MP4, MOV या WebM — ज़्यादा से ज़्यादा :size MB',
         'replace_video_btn' => 'वीडियो बदलें',
         'upload_video_btn' => 'वीडियो अपलोड करें',
         'reel_heading' => 'रील बनाएँ या फिर से बनाएँ',
@@ -802,10 +806,6 @@ return [
         'write' => 'मेरे लिए बोल लिखें',
         'source' => 'बोल कहाँ से आएँगे',
         'placeholder' => 'कविता या बोल यहाँ पेस्ट करें',
-        'mismatch' => 'यह :detected जैसा लग रहा है। :detected चुनें?',
-        'latin' => 'बोल :language लिपि में लिखने पर गाना ज़्यादा साफ़ सुनाई देता है।',
-        'switch' => 'बदलें',
-        'keep_language' => ':language रखें',
         'idea' => 'यह बोल की जगह आइडिया जैसा लग रहा है। क्या श्रंग आपके लिए बोल लिखे?',
         'move_idea' => 'मेरे लिए लिखें',
         'keep_lyrics' => 'बोल के तौर पर रखें',

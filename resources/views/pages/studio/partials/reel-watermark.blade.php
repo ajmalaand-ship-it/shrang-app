@@ -4,10 +4,9 @@
     $name = $reelWatermarkDefaults[$mark::NAME] ?? ($mark::validName($suggestion) ? $suggestion : '');
 @endphp
 @unless($paid)
-    @php($cheapest = \App\Models\CreditPackage::where('is_active', true)->orderBy('price_cents')->first())
-    @if($cheapest)
+    @if($brandingOffer)
         <div class="reel-offer">
-            <span>{{ __('reel_photo.offer', ['price' => \App\Services\InterfaceFormat::price($cheapest->price_cents, $cheapest->currency)]) }}</span>
+            <span>{{ $brandingOffer }}</span>
             <button type="button" class="sh-btn sh-btn--ghost" data-buy>{{ __('ui.create_v2.buy_credits') }}</button>
         </div>
     @endif

@@ -42,7 +42,11 @@ class GenerateReelJob implements ShouldQueue
         private readonly string $clipId,
         private readonly string $generationJobId,
         private readonly array $params
-    ) {}
+    ) {
+        if (($params['template'] ?? null) === 'uploaded_video_basic') {
+            $this->timeout = 540;
+        }
+    }
 
     public function handle(GenerationBillingService $billing, ?MediaStorageService $mediaStorage = null): void
     {
@@ -95,7 +99,11 @@ class GenerateReelJob implements ShouldQueue
             \Illuminate\Support\Facades\File::makeDirectory($overlayDir, 0700, true);
 
             $photoTemplate = isset(ReelTemplates::PHOTO[$template]);
-            $lyricTemplate = $photoTemplate || isset(ReelTemplates::LYRICS[$template]);
+            $uploaded = $template === 'uploaded_video_basic';
+            if ($uploaded && (! $videoPath || ! is_file($videoPath))) {
+                throw new \RuntimeException('Uploaded video unavailable.');
+            }
+            $lyricTemplate = $uploaded || $photoTemplate || isset(ReelTemplates::LYRICS[$template]);
             $input = $genJob->retry_request['input'] ?? [];
             $branding = app(ReelWatermark::class);
             $watermark = $branding->forJob($genJob);
@@ -170,7 +178,7 @@ class GenerateReelJob implements ShouldQueue
                 }
                 $hasLyrics = $audioAsset ? ReelTemplates::hasLyrics($clip, $audioAsset)
                     : LyricTiming::lines(ClipLyricTiming::lyrics($clip)) !== [];
-                if ($lyricTemplate && ! $photoTemplate && ! $hasLyrics && ! ReelTemplates::supportsWithoutLyrics($template)) {
+                if ($lyricTemplate && ! $photoTemplate && ! $uploaded && ! $hasLyrics && ! ReelTemplates::supportsWithoutLyrics($template)) {
                     throw new \RuntimeException('This template needs lyrics.');
                 }
                 if ($hasLyrics && $audioAsset) {
@@ -192,7 +200,7 @@ class GenerateReelJob implements ShouldQueue
             }
 
             if ($lyricTemplate) {
-                $renderer->render($overlayDir, $imagePath, $audioPath, $outputPath, [
+                $renderer->render($overlayDir, $uploaded ? $videoPath : $imagePath, $audioPath, $outputPath, [
                     ...ReelHeader::intro($clip, $hasLyrics, $input),
                     'template' => $template,
                     'direction' => LyricTiming::direction((string) $clip->language),
@@ -200,7 +208,7 @@ class GenerateReelJob implements ShouldQueue
                     'ending' => $ending,
                     'cues' => $cues,
                     'watermark' => $watermark,
-                ], 265 - (hrtime(true) - $started) / 1e9);
+                ], $this->timeout - 35 - (hrtime(true) - $started) / 1e9);
             } else {
                 $renderer->opening($overlayDir, [
                     ...ReelHeader::intro($clip, true, $input),
@@ -217,8 +225,6 @@ class GenerateReelJob implements ShouldQueue
                 escapeshellarg($ending['audio']), $dur, escapeshellarg($outputPath));
             if ($lyricTemplate) {
                 $cmd = null;
-            } elseif ($template === 'uploaded_video_basic' && $videoPath && file_exists($videoPath)) {
-                $cmd = $this->buildUploadedVideoBasic($overlayDir, $videoPath, $audioPath, $outputOptions, $ending['video']);
             } elseif ($hasCover && $template === 'minimal_dark') {
                 $cmd = $this->buildMinimalDark($overlayDir, $clip, $coverPath, $audioPath, $outputOptions, $titleTempPaths, $ending['video']);
             } elseif ($hasCover && $template === 'poetry_poster') {
@@ -430,30 +436,6 @@ class GenerateReelJob implements ShouldQueue
     }
 
     /** Build the FFmpeg command for the MINIMAL DARK template (cover hero on warm charcoal). */
-    /**
-     * Phase 9: uploaded_video_basic — blurred-fill background + fitted video,
-     * muted video, clip audio, length follows audio (loop short / trim long),
-     * RTL-safe opening text.
-     */
-    private function buildUploadedVideoBasic(string $overlayDir, string $videoPath, string $audioPath, string $outputOptions, string $endingFilter): string
-    {
-        $ffmpeg = '/usr/bin/ffmpeg';
-
-        $filter =
-            '[0:v]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,gblur=sigma=28,eq=brightness=-0.06:saturation=1.05[bg];'.
-            '[0:v]scale=1080:1920:force_original_aspect_ratio=decrease[fg];'.
-            '[bg][fg]overlay=(W-w)/2:(H-h)/2,format=yuv420p[v]';
-
-        return sprintf(
-            '%s -y -stream_loop -1 -i %s -i %s '.
-            '-filter_complex_threads 2 -filter_complex %s -map %s -map 1:a:0 '.
-            '-c:v libx264 -threads 4 -preset fast -crf 22 -r 30 -pix_fmt yuv420p '.
-            '-c:a aac -b:a 192k %s 2>&1',
-            $ffmpeg, escapeshellarg($videoPath), escapeshellarg($audioPath),
-            escapeshellarg($this->watermarkedFilter($filter, $overlayDir, $endingFilter)), escapeshellarg('[v]'), $outputOptions
-        );
-    }
-
     private function buildMinimalDark(string $overlayDir, $clip, string $coverPath, string $audioPath, string $outputOptions, array &$titleTempPaths, string $endingFilter): string
     {
         $C = '/usr/bin/convert';

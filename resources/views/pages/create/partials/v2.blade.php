@@ -88,9 +88,31 @@
      data-old-fields='@json(array_keys(session()->getOldInput() + (!empty($prefilledSongLanguage) ? ['language' => $prefilledSongLanguage] : [])))' data-draft-key="shrang.createV2.wizard.{{ auth()->id() }}{{ app()->isLocale('fa-ir') ? '.fa-ir' : '' }}"
      data-paid-length="{{ $paidLength ? '1' : '0' }}" data-unlock-full="{{ __('checkout.unlock_full') }}"
      data-studio-reuse="{{ old('_studio_reuse') ? '1' : '0' }}" data-prefill-step="{{ old('_progress_step', '') }}" data-prefill-mode="{{ old('mode', '') }}" data-exit-url="{{ \App\Services\InterfaceLinks::route('dashboard') }}"
-     data-switch-template="{{ __('ui.create_v2.switch_to') }}" data-continue-template="{{ __('ui.create_v2.continue_with') }}"
-     data-mismatch-template="{{ __('ui.create_v2.mismatch', ['detected'=>'__DETECTED__', 'selected'=>'__SELECTED__']) }}"
      data-uses-template="{{ \App\Services\ArabicCount::label('ui.create_v2.uses_balance', ['credits'=>'__CREDITS__', 'balance'=>'__BALANCE__']) }}">
+    @if($lyricsWriterEnabled)
+        <style>
+            #create-v2:has([data-choice-screen]:not([hidden])) > :not([data-choice-screen]) {display:none!important}
+            [data-choice-screen] {padding:clamp(16px,5vw,48px) 0;text-align:center}
+            [data-choice-screen] div {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr));gap:16px;margin-top:24px}
+            #create-v2 [data-choice] {display:grid;align-content:center;gap:10px;white-space:normal;height:auto;min-height:150px;padding:24px;border:2px solid #8885;border-radius:18px}
+            #create-v2 [data-choice]:is(:hover,:focus-visible,.preferred) {border-color:#e8732a;background:#e8732a12}
+            [data-choice] strong {font-size:1.15rem;color:#faf5ee}
+            [data-choice] small {font-size:.95rem;font-weight:400;line-height:1.6;color:#c9bcab}
+            #create-v2 [data-change-choice] {justify-self:center;font-size:.9rem;text-decoration:underline}
+        </style>
+        <section data-choice-screen @if($errors->any() || old('_studio_reuse') || old('mode') === 'bed') hidden @endif>
+            <h1 class="create-v2__title">{{ __('ui.song_choice.heading') }}</h1>
+            <div>
+                @foreach(['write','have'] as $path)
+                    <button type="button" class="sh-btn sh-btn--ghost" data-choice="{{ $path }}">
+                        <strong>{{ __('ui.song_choice.'.$path) }}</strong>
+                        <small>{{ __('ui.song_choice.'.$path.'_help') }}</small>
+                    </button>
+                @endforeach
+            </div>
+        </section>
+        <button type="button" class="sh-btn sh-btn--ghost" data-change-choice>{{ __('ui.create_v2.lyrics_language_change') }}</button>
+    @endif
     <header class="create-v2__header">
         <button type="button" class="sh-btn sh-btn--ghost create-v2__back-arrow" id="create-v2-top-back" aria-label="{{ __('ui.common.back') }}"><svg class="sh-directional-arrow" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m14 5-7 7 7 7M7 12h14"/></svg></button>
         <h1 class="create-v2__title" id="create-v2-page-title">{{ __('ui.product.create_song') }}</h1>
@@ -110,7 +132,6 @@
         <fieldset class="create-v2__wizard" id="create-v2-wizard">
             <input type="hidden" name="occasion" value="{{ $safeOld('occasion', 'auto') }}">
             <input type="hidden" name="writer_link" value="{{ $safeOld('writer_link') }}" data-ph-sensitive>
-            <input type="hidden" name="mismatch_decision" id="create-v2-mismatch-decision" value="{{ $safeOld('mismatch_decision') }}">
             <section class="create-v2__step create-v2__language-section" data-step="1" aria-labelledby="create-v2-heading-1">
                 <h2 id="create-v2-heading-1" tabindex="-1">{{ __('ui.create_v2.language_question') }}</h2><p class="create-v2__subtitle">{{ __('ui.create_v2_text_labels.this_helps_shrang_sing_every_word_in') }}</p>
                 <div class="create-v2__selected-language" id="create-v2-selected-language" data-language="{{ $lengthLanguage }}" role="status" aria-live="polite" aria-atomic="true">
@@ -163,7 +184,6 @@
                     <div class="create-v2__mismatch-actions"><button type="button" id="create-v2-move-idea" class="sh-btn sh-btn--secondary">{{ __('ui.create_smart.move_idea') }}</button><button type="button" id="create-v2-keep-lyrics" class="sh-btn sh-btn--ghost">{{ __('ui.create_smart.keep_lyrics') }}</button></div>
                 </div>
                 @endif
-                <div class="create-v2__mismatch" id="create-v2-mismatch" role="status" hidden><p id="create-v2-mismatch-text"></p><div class="create-v2__mismatch-actions"><button type="button" class="sh-btn sh-btn--secondary" id="create-v2-switch">{{ __('ui.create_smart.switch') }}</button><button type="button" class="sh-btn sh-btn--ghost" id="create-v2-continue"></button></div></div>
                 <label for="create-v2-lyrics" class="create-v2__sr-only">{{ __('ui.create_v2_text_labels.your_lyrics') }}</label><textarea id="create-v2-lyrics" name="lyrics" class="sh-textarea create-v2__lyrics" rows="12" data-character-limit="{{ $lyricsMax }}" dir="auto" data-empty-direction="{{ $emptyTextDirection }}" placeholder="{{ __('ui.create_smart.placeholder') }}" data-ph-sensitive>{{ $safeOld('lyrics') }}</textarea>
                 <p class="create-v2__lyrics-meta" @if(app()->isLocale('ar')) dir="ltr" @endif><span id="create-v2-lyrics-count">0</span> / <span id="create-v2-lyrics-limit">{{ (\App\Services\LanguageService::interfaceProfile()['group_character_counts'] ?? false) ? \App\Services\InterfaceFormat::number($lyricsMax) : $lyricsMax }}</span>@if(\App\Services\LanguageService::interfaceProfile()['create_count_units'] ?? false) {{ __('create.character_unit') }}@endif</p><p id="create-v2-lyrics-error" class="create-v2__inline-error" role="alert" hidden>{{ __('ui.create_v2_text_labels.please_add_your_lyrics_to_continue') }}</p>
                 <p class="create-v2__lyrics-meta" id="create-v2-word-fit" hidden
