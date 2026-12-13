@@ -122,12 +122,12 @@ final class LegalLaunchTest extends TestCase
             'user_id' => $owner->id, 'type' => 'song_audio', 'storage_disk' => 'public', 'storage_key' => 'fixtures/existing.mp3',
             'is_primary' => true, 'lifecycle_status' => 'ready',
         ]);
-        $this->actingAs($admin)->post(route('admin.discover.feature', $existing))->assertRedirect();
+        $this->actingAs($admin);
+        ClipFeature::create(['clip_id' => $existing->id, 'featured_by' => $admin->id]);
         $this->assertDatabaseHas('clip_features', ['clip_id' => $existing->id]);
         app(AdminSettingsService::class)->set(LegalSettings::LIVE, '1');
 
-        $this->from(route('admin.discover.index'))->post(route('admin.discover.feature', $public))
-            ->assertSessionHas('error', __('showcase.unavailable'));
+        $this->get('/admin/discover')->assertDontSee($public->id);
         $this->post(route('admin.clips.publish', $private))->assertUnprocessable();
         $this->patch(route('studio.feature-permission', $public), ['allow_shrang_feature' => 1])->assertForbidden();
         $this->assertSame('private', $private->fresh()->visibility);
@@ -145,8 +145,7 @@ final class LegalLaunchTest extends TestCase
 
         $this->actingAs($owner)->patch(route('studio.feature-permission', $public), ['allow_shrang_feature' => 1])
             ->assertRedirect();
-        $this->actingAs($admin)->post(route('admin.discover.feature', $public))->assertRedirect();
-        $this->assertDatabaseHas('clip_features', ['clip_id' => $public->id]);
+        $this->actingAs($admin)->get('/admin/discover')->assertSee($public->id);
         $this->post($save, ['scope' => 'en', 'songs' => [$public->id]])->assertRedirect();
         $this->assertSame([$public->id], app(\App\Services\HomepageContent::class)->selection('en')['songs']);
     }

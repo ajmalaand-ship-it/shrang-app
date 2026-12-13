@@ -2,7 +2,15 @@
 
 **Purpose:** The current factual record of Shrang development and operation.
 
-**Last updated:** 2026-12-13 UTC (Admin reporting sections).
+**Last updated:** 2026-12-13 UTC (Showcase).
+
+### December 13 Admin step c2 — Gates 6, 7 and 9
+
+Discover now lists public, ready, active songs with primary ready audio and cover, newest first, 24 per page. Blocked, unavailable and expired songs stay out. Main mixes languages. Each localized page follows the interface song language, with legacy fa included in Afghan Dari and fa_ir separate. Ajmal requires creator consent plus an existing Admin feature or homepage pick for user songs. Active team owners qualify directly. Search, ranking filters, permission emails, public player controls and the existing Studio placement and retention checks remain in place.
+
+Showcase uses the shared side menu. The homepage editor stages up to 8 songs per language, searches titles and lyrics, previews audio and commits an ordered list with one Save. An empty eligible selection shows up to 8 newest approved songs. Private songs cannot be published from Showcase. The old Discover picker, pinning, manual ordering, four slots and autosave are retired. Historical features, moderation blocks and settings are preserved.
+
+Ajmal approved additive homepage_start_ settings for the 13 original lists and their heroes. The first ordered Save for a scope takes precedence over its snapshot. The baseline has 4 cards per page, with 3 English and 1 Arabic on Main and 4 matching songs on every other page. Main and Arabic have separate heroes. The detached build /home/shrang/worktrees/show13 started at 010b20b and remained protected through verification. All 1,409 isolated tests and 98 core smoke checks passed, including signed-in phone and desktop checks of Main, Pashto, Afghan Dari, Urdu and Arabic homepages and Discover, plus Admin draft changes, error handling and saved order.
 
 ### December 13 Admin step c, batch 1 — Gates 6 and 9
 

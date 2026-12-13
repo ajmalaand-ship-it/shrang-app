@@ -1,6 +1,8 @@
 <?php
 
 return [
+    'homepages' => 'Homepages',
+    'permissions' => 'Permission emails',
     'sections' => 'Sections',
     'apply' => 'Apply',
     'exclude' => 'Exclude admin/test accounts from numbers',

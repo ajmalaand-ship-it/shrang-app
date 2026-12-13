@@ -78,7 +78,12 @@ class PublicLyricsPrivacyTest extends TestCase
 
     public function test_opted_in_lyrics_keep_public_body_metadata_and_title_fallback(): void
     {
-        [$clip] = $this->clip(publicLyrics: true);
+        [$clip, $owner] = $this->clip(publicLyrics: true);
+        MediaAsset::create([
+            'clip_id' => $clip->id, 'user_id' => $owner->id, 'type' => 'cover_image',
+            'storage_disk' => 'public', 'storage_key' => 'covers/synthetic.jpg',
+            'is_primary' => true, 'is_temp' => false, 'lifecycle_status' => 'ready',
+        ]);
         $this->get(route('player.show', $clip->slug))->assertOk()
             ->assertSee(self::SECOND_LINE)
             ->assertSee('player-lyrics-card')

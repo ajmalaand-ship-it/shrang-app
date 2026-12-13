@@ -163,6 +163,9 @@ final class CoreSmokeServer
         Route::get('/__smoke/public-player/{enable}', function (string $enable) use ($public, $homepage, $disk) {
             app(\App\Services\LanguageService::class)->setInterfaceEnabled('ar', $enable === '1', $this->admin->id);
             if ($enable === '0') {
+                foreach (['ps', 'fa', 'ur'] as $locale) {
+                    app(\App\Services\LanguageService::class)->setInterfaceEnabled($locale, false, $this->admin->id);
+                }
                 ClipFeature::where('clip_id', $public->id)->delete();
                 $public->forceFill(['allow_shrang_feature' => false])->save();
                 return response('OK');
@@ -187,9 +190,29 @@ final class CoreSmokeServer
             $this->user->update(['preferred_language' => $locale]);
             return redirect()->route('studio.show', $homepage);
         });
+        Route::get('/__smoke/showcase', function () use ($disk) {
+            foreach (['ps', 'fa', 'ur', 'ar'] as $locale) {
+                app(\App\Services\LanguageService::class)->setInterfaceEnabled($locale, true, $this->admin->id);
+                $song = Clip::firstOrCreate(['slug' => 'example-'.$locale], [
+                    'user_id' => $this->admin->id, 'title' => 'Example '.$locale,
+                    'language' => $locale === 'fa' ? 'fa_af' : $locale,
+                    'status' => 'ready', 'visibility' => 'public', 'moderation_status' => 'active',
+                ]);
+                foreach (['cover_image' => 'png', 'song_audio' => 'mp3'] as $type => $ext) {
+                    $key = "examples/$locale.$ext";
+                    $disk->put($key, $ext === 'png' ? $this->image : $this->audio);
+                    $song->mediaAssets()->firstOrCreate(['type' => $type], [
+                        'user_id' => $this->admin->id, 'storage_disk' => 'public', 'storage_key' => $key,
+                        'mime_type' => $ext === 'png' ? 'image/png' : 'audio/mpeg',
+                        'is_primary' => true, 'lifecycle_status' => 'ready',
+                    ]);
+                }
+            }
+            return response('OK');
+        });
         $showcase = Clip::create([
             'user_id' => $this->admin->id, 'title' => 'Shrang smoke song', 'language' => 'en', 'status' => 'ready',
-            'visibility' => 'private', 'moderation_status' => 'active', 'slug' => 'core-smoke-showcase',
+            'visibility' => 'public', 'moderation_status' => 'active', 'slug' => 'core-smoke-showcase',
         ]);
         $showcaseDisk = config('media.private_disk');
         Storage::disk($showcaseDisk)->put('audio/smoke-showcase.mp3', $this->audio);

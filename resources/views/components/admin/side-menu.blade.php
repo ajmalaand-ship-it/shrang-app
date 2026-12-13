@@ -1,4 +1,4 @@
-@props(['sections', 'section', 'route', 'params' => [], 'accounts'])
+@props(['sections', 'section', 'route', 'params' => [], 'accounts' => null, 'targets' => []])
 <style>
 .admin-main:has(.report-desk){min-width:0;overflow-x:clip}
 .admin-content:has(.report-desk){padding:clamp(14px,2vw,36px);min-width:0}
@@ -29,7 +29,7 @@
 <div class="report-desk">
     <nav class="report-menu" aria-label="{{ __('admin_reports.sections') }}">
         @foreach($sections as $id)
-            <a href="{{ route($route, ['section' => $id] + $params) }}" @if($section === $id) aria-current="page" @endif>{{ __('admin_reports.'.$id) }}</a>
+            <a href="{{ isset($targets[$id]) ? route($targets[$id]) : route($route, ['section' => $id] + $params) }}" @if($section === $id) aria-current="page" @endif>{{ __('admin_reports.'.$id) }}</a>
         @endforeach
     </nav>
     <form method="GET" action="{{ route($route) }}" class="report-picker">
@@ -46,6 +46,7 @@
     <div class="report-panel">
         <div class="report-header">
             <h2>{{ __('admin_reports.'.$section) }}</h2>
+            @if($accounts)
             <form method="GET" action="{{ route($route) }}">
                 @foreach(['section' => $section] + $params as $name => $value)
                     <input type="hidden" name="{{ $name }}" value="{{ $value }}">
@@ -57,6 +58,7 @@
                 </label>
                 <noscript><button type="submit">{{ __('admin_reports.apply') }}</button></noscript>
             </form>
+            @endif
         </div>
         {{ $slot }}
     </div>

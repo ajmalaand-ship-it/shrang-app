@@ -141,24 +141,24 @@ final class HomepageShowcaseTest extends TestCase
         foreach ([$english, $german] as $clip) {
             ClipFeature::create(['clip_id' => $clip->id, 'featured_by' => $admin->id, 'is_pinned' => $clip->is($english), 'featured_at' => now()]);
         }
-        $this->get('/')->assertOk()->assertSee($english->slug)->assertDontSee($urdu->slug);
-        self::assertSame($english->id, app(HomepageContent::class)->forPage('en')['heroClip']->id);
+        $this->get('/')->assertOk()->assertSee($english->slug)->assertSee($urdu->slug);
+        self::assertNotNull(app(HomepageContent::class)->forPage('en')['heroClip']);
         $this->get('/discover')->assertOk()->assertSee($english->slug)->assertSee($german->slug);
         $this->get('/discover?lang=')->assertOk()->assertSee($english->slug)->assertSee($german->slug);
         $this->get('/discover?lang=de')->assertOk()->assertSee($german->slug)->assertDontSee($english->slug);
         $this->get('/discover?language=de')->assertOk()->assertSee($german->slug)->assertDontSee($english->slug);
 
         $this->actingAs($admin)->get('/admin/discover?homepage=ur')->assertOk()
-            ->assertDontSee('World page')->assertSee('Featured hero reel')->assertSee('Private sample');
+            ->assertDontSee('World page')->assertSee('On this homepage now')->assertDontSee('Private sample');
         $save = route('admin.discover.homepage');
-        $this->post($save, ['scope' => 'ur', 'hero' => $english->id])->assertSessionHasErrors('hero');
+        $this->post($save, ['scope' => 'ur', 'hero' => $english->id, 'songs' => []])->assertSessionHasErrors('songs');
         $this->post($save, ['scope' => 'ur', 'hero' => $urdu->id, 'songs' => [$urdu->id]])->assertSessionHasNoErrors();
         $this->post($save, ['scope' => 'en', 'hero' => $german->id, 'songs' => [$urdu->id, $english->id]])->assertSessionHasNoErrors();
         self::assertSame($urdu->id, app(HomepageContent::class)->forPage('ur')['heroClip']->id);
         $root = $this->get('/')->assertOk()->assertSeeInOrder([$german->slug, $urdu->slug, $english->slug])
             ->assertSee('autoplay muted loop playsinline', false);
         self::assertSame($german->id, $root->viewData('heroClip')->id);
-        $picker = $this->get('/admin/discover?tab=homepage')->assertOk()->assertDontSee('World page')->assertSee('All languages');
+        $picker = $this->get('/admin/discover?tab=homepage')->assertOk()->assertDontSee('World page')->assertSee('Main / English');
         self::assertSame('en', $picker->viewData('scope'));
         $picker->assertSee($urdu->title)->assertSee($german->title);
         $this->postJson($save, ['scope' => 'world', 'hero' => $german->id])->assertUnprocessable()
@@ -180,7 +180,10 @@ final class HomepageShowcaseTest extends TestCase
         $pashto = $this->clip($admin, 'Pashto Showcase song', 'ps');
         $arabic = $this->clip($admin, 'Arabic first assigned song', 'ar');
         $second = $this->clip($admin, 'Arabic second assigned song', 'ar');
-        $second->forceFill(['created_at' => now()->subMinute()])->save();
+        $english->forceFill(['created_at' => now()->subMinutes(3)])->save();
+        $pashto->forceFill(['created_at' => now()->subMinutes(4)])->save();
+        $arabic->forceFill(['created_at' => now()->subMinute()])->save();
+        $second->forceFill(['created_at' => now()->subMinutes(2)])->save();
         foreach ([$english, $pashto] as $clip) {
             ClipFeature::create(['clip_id' => $clip->id, 'featured_by' => $admin->id,
                 'is_pinned' => $clip->is($english), 'featured_at' => now()]);
@@ -197,7 +200,7 @@ final class HomepageShowcaseTest extends TestCase
         ClipFeature::create(['clip_id' => $listedArabic->id, 'featured_by' => $admin->id, 'sort_order' => 3]);
         ClipFeature::where('clip_id', $english->id)->update(['sort_order' => 1]);
         ClipFeature::where('clip_id', $pashto->id)->update(['sort_order' => 2]);
-        foreach (['/discover' => [$english, $pashto, $listedArabic], '/ar/discover' => [$listedArabic, $arabic, $second],
+        foreach (['/discover' => [$listedArabic, $arabic, $second, $english, $pashto], '/ar/discover' => [$listedArabic, $arabic, $second],
                      '/ps/discover' => [$pashto]] as $route => $order) {
             self::assertSame(array_map(fn (Clip $clip) => $clip->id, $order),
                 $this->get($route)->assertOk()->viewData('clips')->pluck('id')->all());
@@ -209,7 +212,7 @@ final class HomepageShowcaseTest extends TestCase
         $heroWithoutReel = $this->get('/ar')->assertOk()->assertDontSee('id="hero-reel"', false);
         self::assertSame($second->id, $heroWithoutReel->viewData('heroClip')->id);
         $this->actingAs($admin)->get('/admin/discover?homepage=ar')->assertOk()
-            ->assertSee(__('showcase.hero_unavailable'))->assertSee($second->id);
+            ->assertSee('On this homepage now')->assertSee($second->id);
 
         $this->get('/ps')->assertOk()->assertSee($pashto->slug)->assertDontSee($english->slug);
         $this->get('/ps/discover')->assertOk()->assertSee($pashto->slug)->assertDontSee($english->slug);
@@ -248,7 +251,7 @@ final class HomepageShowcaseTest extends TestCase
         $page = $this->get('/hi')->assertOk()->assertSee('id="hero-reel"', false)
             ->assertDontSee($blocked->slug)->assertDontSee($private->slug);
         self::assertSame($local->id, $page->viewData('heroClip')->id);
-        self::assertSame([$first->id, $local->id], $page->viewData('featured')->modelKeys());
+        self::assertSame([$first->id], $page->viewData('featured')->modelKeys());
         $page->assertSee('<audio data-showcase-media', false)->assertSee('preload="none"', false)
             ->assertSee('data-showcase-play', false)->assertDontSee($english->slug)->assertDontSee($pashto->slug);
     }
@@ -390,7 +393,7 @@ final class HomepageShowcaseTest extends TestCase
             'user_id' => $owner->id, 'title' => $title, 'slug' => \Illuminate\Support\Str::slug($title),
             'language' => $language, 'visibility' => $visibility, 'status' => 'ready', 'moderation_status' => 'active',
         ]);
-        foreach (['reel_video', 'song_audio'] as $type) {
+        foreach (['reel_video', 'song_audio', 'cover_image'] as $type) {
             $clip->mediaAssets()->create([
                 'user_id' => $owner->id, 'type' => $type, 'storage_disk' => 'public', 'storage_key' => "$clip->slug/$type",
                 'is_primary' => true, 'lifecycle_status' => 'ready',

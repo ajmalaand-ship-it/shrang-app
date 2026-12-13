@@ -89,7 +89,7 @@ class CoreSmokeTest extends TestCase
         ] as $tabs) {
             foreach ($tabs as $current) {
                 $response = $this->get('/admin/'.$current)->assertOk();
-                preg_match('/<nav class="admin-tabs".*?<\/nav>/s', $response->getContent(), $nav);
+                preg_match('/<nav class="(?:admin-tabs|report-menu)".*?<\/nav>/s', $response->getContent(), $nav);
                 self::assertSame(1, substr_count($nav[0], 'aria-current="page"'));
                 foreach ($tabs as $tab) {
                     self::assertStringContainsString('href="'.url('/admin/'.$tab).'"', $nav[0]);

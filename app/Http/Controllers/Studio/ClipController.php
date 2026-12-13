@@ -32,7 +32,7 @@ class ClipController extends Controller
         if ($clip->filesUnavailable()) {
             return view('pages.studio.expired', compact('clip', 'fileRetention'));
         }
-        $inShowcase = $clip->visibility === 'public' && app(\App\Services\DiscoverService::class)->isInShowcase($clip);
+        $inShowcase = $clip->visibility === 'public' && app(\App\Services\DiscoverService::class)->hasExistingPlacement($clip);
         $featuredOnDiscover = $inShowcase && $clip->feature()->exists();
         $availableUntil = $fileRetention[0]['enabled']
             ? app(\App\Services\FileRetention::class)->availableUntil($clip, ...$fileRetention)

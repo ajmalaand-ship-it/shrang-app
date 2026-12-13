@@ -1,7 +1,9 @@
 @extends('layouts.admin')
 @section('title', 'Feature-permission emails — Shrang')
 @section('content')
-<div class="sh-page-wrap admin-page">
+<x-admin.side-menu :sections="['homepages', 'permissions']" section="permissions" route="admin.discover.index"
+    :targets="['homepages' => 'admin.discover.index', 'permissions' => 'admin.discover.permission-emails']">
+<div class="sh-stack">
     <h1 class="sh-heading">Feature-permission emails</h1>
     @if(session('success'))<p class="sh-notice">{{ session('success') }}</p>@endif
     <p>{{ $recipients }} {{ Str::plural('recipient', $recipients) }}</p>
@@ -19,4 +21,5 @@
         </form>
     @endif
 </div>
+</x-admin.side-menu>
 @endsection

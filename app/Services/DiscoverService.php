@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Clip;
 use App\Models\ClipFeature;
+use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Pagination\LengthAwarePaginator;
 
@@ -12,25 +13,10 @@ class DiscoverService
     public function getFeatured(array $filters = [], ?string $fixedLanguage = null): LengthAwarePaginator
     {
         $sort = ($filters['sort'] ?? null) ?: 'featured';
-        $featuredOnly = $fixedLanguage === null && $sort === 'featured' && empty($filters['search'])
-            && empty($filters['language']) && empty($filters['type']);
-        $placed = $this->showcasePlacements()->reorder()->select('clip_features.clip_id');
-        $query = Clip::query()
+        $catalog = $this->catalog($fixedLanguage === null && ($filters['type'] ?? '') === 'bed');
+        $query = app(HomepageContent::class)->approvedForAutomaticLists($catalog)
             ->leftJoin('clip_features', 'clips.id', '=', 'clip_features.clip_id')
             ->leftJoin('clip_stats', 'clips.id', '=', 'clip_stats.clip_id')
-            ->where('clips.visibility', 'public')->where('clips.status', 'ready')
-            ->whereNull('clips.file_expiry_started_at')->whereNull('clips.files_expired_at')
-            ->where('clips.moderation_status', 'active')->withFeaturePermission()
-            ->where(fn (Builder $query) => $query->whereNull('clip_features.id')->orWhere('clip_features.is_blocked', false))
-            ->when($fixedLanguage === null, function (Builder $english) use ($placed, $featuredOnly): void {
-                $english->where(function (Builder $query) use ($placed, $featuredOnly): void {
-                    $query->whereIn('clips.id', $placed);
-                    if (! $featuredOnly) {
-                        $query->orWhereIn('clips.id', app(AdminSongPublication::class)->published()->select('clips.id'));
-                        app(HomepageContent::class)->addPlacementConditions($query);
-                    }
-                });
-            })
             ->select(
                 'clips.*',
                 'clip_features.is_pinned',
@@ -46,8 +32,7 @@ class DiscoverService
             ]);
         }
         if ($fixedLanguage !== null) {
-            $this->localSongs($query, $fixedLanguage);
-            ClipFeature::orderForDiscover($query->orderByRaw('CASE WHEN clip_features.id IS NULL THEN 1 ELSE 0 END'));
+            $query->whereIn('clips.language', $fixedLanguage === 'fa_af' ? ['fa_af', 'fa'] : [$fixedLanguage]);
         }
         if ($fixedLanguage === null && ! empty($filters['language'])) {
             if ($filters['language'] === 'fa_af') {
@@ -56,25 +41,55 @@ class DiscoverService
                 $query->where('clips.language', $filters['language']);
             }
         }
-        if ($fixedLanguage === null && ! empty($filters['type'])) {
-            if ($filters['type'] === 'song') {
-                $query->whereHas('mediaAssets', fn ($q) => $q->where('type', 'song_audio')->where('is_primary', true)->where('lifecycle_status', 'ready'));
-            } elseif ($filters['type'] === 'bed') {
-                $query->whereHas('mediaAssets', fn ($q) => $q->where('type', 'bed_audio')->where('is_primary', true)->where('lifecycle_status', 'ready'));
-            }
-        }
         match ($sort) {
             'liked' => $query->orderByDesc('clip_stats.like_count'),
             'played' => $query->orderByDesc('clip_stats.play_count'),
             'downloaded' => $query->orderByDesc('clip_stats.download_count'),
-            'latest' => $query->latest('clips.created_at'),
-            default => $fixedLanguage === null ? ClipFeature::orderForDiscover($query) : $query->latest('clips.created_at'),
+            default => $query->latest('clips.created_at'),
         };
 
         return $query->orderBy('clips.id')->paginate(24);
     }
 
+    private function catalog(bool $background = false): Builder
+    {
+        $query = Clip::query()->publiclyAvailable()->withFeaturePermission()
+            ->whereDoesntHave('feature', fn ($feature) => $feature->where('is_blocked', true));
+        if ($background) {
+            // The background music filter retains its original placement requirement.
+            $query->whereHas('feature');
+        }
+        foreach (['cover_image', $background ? 'bed_audio' : 'song_audio'] as $type) {
+            $query->whereHas('mediaAssets', fn (Builder $asset) => $asset->where('type', $type)
+                ->where('is_primary', true)->where('is_temp', false)->where('lifecycle_status', 'ready'));
+        }
+
+        return $query;
+    }
+
     public function isInShowcase(Clip $clip): bool
+    {
+        if ($this->hasExistingPlacement($clip)) {
+            return true;
+        }
+
+        $team = Clip::query()->whereKey($clip->id)->where('visibility', 'public')->showcaseSongs()
+            ->whereHas('user', fn ($owner) => $owner->whereIn('role', User::SHOWCASE_TEAM_ROLES));
+        if (! $team->exists()) {
+            return false;
+        }
+        if ($this->catalog()->whereKey($clip->id)->exists()) {
+            return true;
+        }
+
+        // An automatic homepage can also display an audio example without a cover.
+        $page = app(HomepageContent::class)->forPage(HomepageContent::ENGLISH);
+
+        return $page['featured']->contains('id', $clip->id) || $page['heroClip']?->id === $clip->id;
+    }
+
+    // Studio's placement and retention notices are independent of automatic discovery.
+    public function hasExistingPlacement(Clip $clip): bool
     {
         $eligible = Clip::query()->whereKey($clip->id)->publiclyAvailable()->withFeaturePermission()
             ->whereDoesntHave('feature', fn ($feature) => $feature->where('is_blocked', true));

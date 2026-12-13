@@ -4,7 +4,6 @@
         'jobs' => ['jobs.index' => 'jobs', 'error-messages' => 'errors'],
         'payments' => ['payments.index' => 'payments', 'gifts.index' => 'gifts'],
         'models' => ['ai.index' => 'models', 'ai-usage.index' => 'usage', 'lyrics-writer.index' => 'writer'],
-        'showcase' => ['discover.index' => 'showcase', 'discover.permission-emails' => 'permissions'],
         'help' => ['help.articles.index' => 'articles', 'help.helper.index' => 'helper'],
         'pronunciation' => ['pashto-pronunciation.index' => 'pashto', 'dari-pronunciation.index' => 'dari'],
     ];

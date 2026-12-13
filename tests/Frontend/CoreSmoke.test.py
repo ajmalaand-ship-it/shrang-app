@@ -947,6 +947,23 @@ with sync_playwright() as p:
             visit('/__smoke/public-player/1')
             public_player(True)
         item('public song layout and playback, signed in, English and Arabic', member_public_player)
+        def language_catalogs():
+            visit('/__smoke/showcase')
+            for locale in ['ps', 'fa', 'ur', 'ar', '']:
+                prefix = '/' + locale if locale else ''
+                visit(prefix or '/')
+                expected = 'fa_af' if locale == 'fa' else locale
+                if locale:
+                    expect(page.locator('article[data-song-language="' + expected + '"]').first).to_be_visible()
+                    expect(page.locator('[data-song-language]:not([data-song-language="' + expected + '"])')).to_have_count(0)
+                else:
+                    expect(page.locator('[data-song-language]').first).to_be_visible()
+                visit(prefix + '/discover')
+                for code in ['ps', 'fa', 'ur', 'ar']:
+                    expect(page.locator('[data-showcase-card][data-slug="example-' + code + '"]')).to_have_count(int(not locale or locale == code))
+                assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+            visit('/create')
+        item('Member homepages and automatic Discover in main, Pashto, Dari, Urdu and Arabic', language_catalogs)
         def logout():
             page.locator('#sh-avatar-btn').click()
             page.locator('#sh-avatar-drop form[action$="/logout"] button[type=submit]').click()
@@ -987,7 +1004,7 @@ with sync_playwright() as p:
             expect(page.locator('.admin-tabs [aria-current]')).to_have_text('Pashto')
             page.locator('.admin-tabs').get_by_text('Dari', exact=True).click()
             expect(page.locator('.admin-tabs [aria-current]')).to_have_text('Dari')
-            for path in ['user-songs', 'jobs', 'payments', 'ai', 'discover', 'support/help-articles']:
+            for path in ['user-songs', 'jobs', 'payments', 'ai', 'support/help-articles']:
                 visit('/admin/' + path)
                 tabs = page.locator('.admin-tabs a')
                 expected = 3 if path in ['user-songs', 'ai'] else 2
@@ -1009,7 +1026,7 @@ with sync_playwright() as p:
                     menu.click()
                 else:
                     expect(nav).to_be_visible()
-        item('Admin seven groups, menu, logo, footer and all 16 merged tabs', admin_navigation)
+        item('Admin seven groups, menu, logo, footer and all 14 merged tabs', admin_navigation)
         if width == 1440:
             visit('/admin/lyrics-writer')
             expect(page.locator('[name="notes"]')).to_have_value(re.compile('rhyme and radif'))
@@ -1079,56 +1096,55 @@ with sync_playwright() as p:
             link = page.locator('.admin-sidebar__nav').get_by_role('link', name='Showcase', exact=True)
             expect(link).to_be_visible()
             expect(link).not_to_have_attribute('aria-current', 'page')
-            if width != 1440:
-                return
             link.click()
             expect(link).to_have_attribute('aria-current', 'page')
             expect(link).to_have_class(re.compile(r'\bactive\b'))
-            evidence = Path(os.environ['SHRANG_CORE_SMOKE_LOG']).parent
-            picker = page.locator('.showcase-song').filter(has_text='Shrang smoke song')
-            expect(picker).to_be_visible()
-            expect(page.get_by_text('On Discover now', exact=True)).to_be_visible()
-            expect(link).to_be_visible()
-            expect(page.locator('.admin-tabs').get_by_role('link', name='Showcase', exact=True)).to_be_visible()
-            preview = picker.get_by_role('button', name='Preview Shrang smoke song')
-            preview.click()
-            audio = page.locator('[data-showcase-audio]')
-            expect(audio).to_be_visible()
+            if width == 390:
+                page.locator('.report-picker select').select_option('permissions')
+            else:
+                page.locator('.report-menu a').last.click()
+            expect(page.locator('.report-menu [aria-current]')).to_have_text('Permission emails')
+            visit('/admin/discover')
+            expect(page.get_by_text('On Discover now', exact=True)).to_have_count(0)
+            expect(page.locator('select[name=homepage]')).to_have_value('en')
+            rows = page.locator('[data-picks] .pick-row')
+            target = page.locator('.pick-row').filter(has_text='Shrang smoke song')
+            target.locator('[data-preview]').click()
             page.wait_for_function("document.querySelector('[data-showcase-audio]').currentTime > 0")
             page.get_by_role('button', name='Close preview').click()
-            page.screenshot(path=str(evidence / 'admin-showcase-discover-1440.png'), full_page=True, animations='disabled')
-
-            picker.get_by_role('button', name='+ Add to Discover').click()
-            expect(picker.get_by_role('button', name='✓ On Discover')).to_be_disabled()
-            expect(page.locator('[data-showcase-status]')).to_have_text('Saved')
-            rows = page.locator('[data-order-id]')
-            expect(rows).to_have_count(2)
-            rows.filter(has_text='Shrang smoke song').drag_to(rows.first, target_position={'x': 20, 'y': 10})
-            expect(rows.first).to_contain_text('Shrang smoke song')
-            expect(page.locator('[data-showcase-status]')).to_have_text('Saved')
-            rows.filter(has_text='Shrang smoke song').get_by_role('button', name='Remove').click()
-            expect(rows).to_have_count(1)
-            expect(picker.get_by_role('button', name='+ Add to Discover')).to_be_enabled()
-
-            page.get_by_role('link', name='Homepage', exact=True).click()
-            expect(page.locator('[data-homepage-scope]')).to_have_value('en')
-            expect(page.locator('[data-homepage-scope] option[value="world"]')).to_have_count(0)
-            expect(page.locator('select[name="language"]')).to_have_value('')
-            page.get_by_role('link', name=re.compile('Users who allowed')).click()
-            page.get_by_role('button', name='Place in selected slot').click()
-            hero = page.locator('[data-slot="hero"]')
-            expect(hero).to_contain_text('Homepage smoke reel')
-            expect(page.locator('[data-showcase-status]')).to_have_text('Saved')
-            page.get_by_role('radio', name='Song 3').check()
-            page.get_by_role('button', name='Place in selected slot').click()
-            slot = page.locator('[data-slot="2"]')
-            expect(slot).to_contain_text('Homepage smoke reel')
-            page.screenshot(path=str(evidence / 'admin-showcase-homepage-1440.png'), full_page=True, animations='disabled')
-            hero.get_by_role('button', name='Remove').click()
-            expect(hero).to_contain_text('Filled automatically')
-            slot.get_by_role('button', name='Remove').click()
-            expect(slot).to_contain_text('Filled automatically')
-        item('Admin clips, User songs preview and Showcase autosave', showcase)
+            target.locator('[data-action=remove]').click()
+            expect(page.locator('.home-editor [role=status]')).to_have_text('Unsaved changes')
+            with page.expect_response(lambda r: 'search=Shrang' in r.url):
+                page.locator('.home-editor input[type=search]').fill('Shrang smoke')
+            expect(target.locator('[data-action=add]')).to_be_visible()
+            target.locator('[data-action=add]').click()
+            target.locator('[data-action=up]').click()
+            target.locator('[data-action=down]').click()
+            expect(rows.last).to_contain_text('Shrang smoke song')
+            target.locator('[data-action=up]').click()
+            if width == 390:
+                rows.filter(has_text='Example ps').locator('[data-action=remove]').click()
+            order = rows.evaluate_all('rows => rows.map(r => r.dataset.id)')
+            status = page.locator('.home-editor [role=status]')
+            page.evaluate("""() => {
+                const original = window.fetch;
+                window.fetch = (url, options) => {
+                    if (!String(url).endsWith('/admin/discover/homepage')) return original(url, options);
+                    window.fetch = original;
+                    return Promise.resolve(new Response(JSON.stringify({errors:{songs:['Unavailable']}}), {status:422}));
+                };
+            }""")
+            page.locator('[data-save]').click()
+            expect(status).to_have_text('Unavailable')
+            page.locator('[data-save]').click()
+            expect(status).to_have_text('Saved ✓')
+            page.reload()
+            expect(rows.first).to_be_visible()
+            assert order == rows.evaluate_all('rows => rows.map(r => r.dataset.id)')
+            assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+            evidence = Path(os.environ['SHRANG_CORE_SMOKE_LOG']).parent
+            page.screenshot(path=str(evidence / f'admin-showcase-{width}.png'), full_page=True, animations='disabled')
+        item('Admin clips, User songs preview and Showcase staged edits, error and Save', showcase)
         def pashto_admin_settings():
             visit('/admin/settings')
             visit('/admin/pashto-pronunciation')

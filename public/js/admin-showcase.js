@@ -1,106 +1,109 @@
 (() => {
-    const page = document.querySelector('[data-showcase]');
-    if (!page) return;
-
-    const status = page.querySelector('[data-showcase-status]');
-    const token = document.querySelector('meta[name="csrf-token"]').content;
-    const scope = page.querySelector('[data-homepage-scope]');
-    const order = page.querySelector('[data-showcase-order]');
+    const editor = document.querySelector('.home-editor');
+    if (!editor) return;
+    const find = selector => editor.querySelector(selector);
+    const picks = find('[data-picks]');
+    const shelf = find('[data-shelf]');
+    const status = find('[role=status]');
+    const scope = find('[name=homepage]').value;
+    const limit = Number(editor.dataset.limit);
+    const rows = new Map([...shelf.querySelectorAll('[data-id]')].map(row => [row.dataset.id, row]));
+    const ids = () => [...picks.children].map(row => row.dataset.id);
+    const select = list => list.forEach(id => picks.append(rows.get(id)));
+    select(JSON.parse(editor.dataset.current));
+    let saved = JSON.stringify(ids());
+    let matches = null;
     let saving = false;
-    let dragged = null;
-    const savedKey = 'showcase-saved';
-    if (sessionStorage.getItem(savedKey)) {
-        sessionStorage.removeItem(savedKey);
-        status.textContent = page.dataset.saved;
+    const dirty = () => JSON.stringify(ids()) !== saved;
+
+    function render() {
+        let available = 0;
+        for (const [id, row] of rows) {
+            const selected = row.parentNode === picks;
+            row.hidden = !selected && matches !== null && !matches.has(id);
+            if (!selected && !row.hidden) available++;
+            row.querySelector('.pick-actions').hidden = !selected;
+            const add = row.querySelector('[data-action=add]');
+            add.hidden = selected;
+            add.disabled = saving || picks.childElementCount >= limit;
+            row.querySelector('[data-action=up]').disabled = saving || !row.previousElementSibling;
+            row.querySelector('[data-action=down]').disabled = saving || !row.nextElementSibling;
+            row.querySelector('[data-action=remove]').disabled = saving;
+        }
+        find('[data-empty]').hidden = available > 0;
+        find('[data-count]').textContent = picks.childElementCount + ' / ' + limit;
+        find('[data-save]').disabled = saving;
     }
 
-    async function save(url, body, json = true, method = 'POST') {
-        if (saving) return false;
+    window.addEventListener('beforeunload', event => {
+        if (!dirty() && !saving) return;
+        event.preventDefault();
+        event.returnValue = '';
+    });
+    editor.addEventListener('click', event => {
+        const button = event.target.closest('[data-action]');
+        if (!button || saving) return;
+        const row = button.closest('[data-id]');
+        switch (button.dataset.action) {
+            case 'add': picks.append(row); break;
+            case 'remove': shelf.prepend(row); break;
+            case 'up': row.previousElementSibling.before(row); break;
+            case 'down': row.nextElementSibling.after(row); break;
+        }
+        status.textContent = dirty() ? editor.dataset.pending : '';
+        render();
+    });
+
+    let search;
+    let timer;
+    find('input[type=search]').addEventListener('input', event => {
+        clearTimeout(timer);
+        search?.abort();
+        const term = event.target.value.trim();
+        if (!term) {
+            matches = null;
+            render();
+            return;
+        }
+        timer = setTimeout(async () => {
+            search = new AbortController();
+            try {
+                const url = new URL(location.href);
+                url.searchParams.set('search', term);
+                const response = await fetch(url, {headers: {Accept: 'application/json'}, signal: search.signal});
+                if (!response.ok) throw new Error();
+                matches = new Set((await response.json()).ids);
+                render();
+            } catch (error) {
+                if (error.name !== 'AbortError') status.textContent = editor.dataset.searchError;
+            }
+        }, 200);
+    });
+
+    find('[data-save]').addEventListener('click', async () => {
         saving = true;
-        status.textContent = '';
+        render();
         try {
-            const headers = {'Accept': 'application/json', 'X-CSRF-TOKEN': token};
-            if (json) headers['Content-Type'] = 'application/json';
-            const response = await fetch(url, {method, headers, body: json ? JSON.stringify(body) : body});
-            const result = await response.json().catch(() => ({}));
-            if (!response.ok) throw new Error(result.message || page.dataset.error);
-            sessionStorage.setItem(savedKey, '1');
-            location.reload();
-            return true;
-        } catch (error) {
-            status.textContent = error instanceof TypeError ? page.dataset.error : error.message || page.dataset.error;
+            const response = await fetch(editor.dataset.homepage, {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json', Accept: 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content},
+                body: JSON.stringify({scope, songs: ids()}),
+            });
+            const result = await response.json();
+            if (!response.ok) {
+                status.textContent = result.errors?.songs?.[0] || editor.dataset.error;
+                return;
+            }
+            if (!picks.childElementCount) select(result.current);
+            saved = JSON.stringify(ids());
+            status.textContent = editor.dataset.saved;
+        } catch {
+            status.textContent = editor.dataset.error;
+        } finally {
             saving = false;
-            return false;
-        }
-    }
-
-    function selectedSlot() {
-        return page.querySelector('input[name="showcase-slot"]:checked')?.value;
-    }
-
-    function updatePicker() {
-        page.querySelectorAll('[data-place]').forEach(button => {
-            button.disabled = selectedSlot() === 'hero' && button.dataset.hero !== '1';
-        });
-    }
-
-    function changeSlot(position, song) {
-        const data = {scope: page.dataset.scope, hero: null, songs: [null, null, null, null], publish: song};
-        page.querySelectorAll('[data-slot]').forEach(slot => {
-            const key = slot.dataset.slot;
-            const id = key === position ? song : slot.dataset.song || null;
-            if (key === 'hero') data.hero = id;
-            else data.songs[Number(key)] = key !== position && id === song ? null : id;
-        });
-        save(page.dataset.homepage, data);
-    }
-
-    async function reorder(row, target, after) {
-        if (!row || !target || row === target || saving) return;
-        const previous = Array.from(order.children);
-        order.insertBefore(row, after ? target.nextElementSibling : target);
-        const ids = Array.from(order.children, item => item.dataset.orderId);
-        if (!await save(page.dataset.reorder, {order: ids}, true, 'PATCH')) order.append(...previous);
-    }
-
-    scope?.addEventListener('change', () => scope.form.submit());
-    page.addEventListener('change', event => {
-        if (event.target.name === 'showcase-slot') updatePicker();
-    });
-    page.addEventListener('submit', event => {
-        if (!event.target.matches('[data-autosave]')) return;
-        event.preventDefault();
-        save(event.target.action, new URLSearchParams(new FormData(event.target)), false);
-    });
-    page.addEventListener('click', event => {
-        const button = event.target.closest('button');
-        if (!button) return;
-        if (button.dataset.place) {
-            changeSlot(selectedSlot(), button.dataset.place);
-        } else if (button.dataset.clearSlot !== undefined) {
-            changeSlot(button.dataset.clearSlot, null);
-        } else if (button.dataset.move) {
-            const row = button.closest('[data-order-id]');
-            const down = button.dataset.move === 'down';
-            reorder(row, down ? row.nextElementSibling : row.previousElementSibling, down);
+            render();
         }
     });
-    order?.addEventListener('dragstart', event => {
-        dragged = event.target.closest('[data-order-id]');
-        if (dragged) event.dataTransfer.setData('text/plain', dragged.dataset.orderId);
-    });
-    order?.addEventListener('dragover', event => {
-        if (dragged && event.target.closest('[data-order-id]')) event.preventDefault();
-    });
-    order?.addEventListener('drop', event => {
-        const target = event.target.closest('[data-order-id]');
-        if (!dragged || !target) return;
-        event.preventDefault();
-        const rect = target.getBoundingClientRect();
-        reorder(dragged, target, event.clientY > rect.top + rect.height / 2);
-        dragged = null;
-    });
-    order?.addEventListener('dragend', () => { dragged = null; });
-
-    updatePicker();
+    render();
 })();
