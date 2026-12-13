@@ -58,10 +58,10 @@ BODY],
 Shrang kann in vielen Sprachen singen: Paschtu, Dari, Farsi, Urdu, Arabisch, Hindi, Englisch, Spanisch, Französisch, Deutsch, Portugiesisch, Japanisch und Koreanisch. Wähle die Sprache im ersten Schritt beim Erstellen. Einige Sprachen sind als „Experimentell“ markiert. Mehr dazu steht im nächsten Artikel.
 BODY],
         'experimental-languages' => ['title' => 'Was bedeutet „Experimentell“?', 'body' => <<<'BODY'
-{{experimental_music_ai}} In anderen Sprachen, etwa Paschtu, Dari, Urdu und Arabisch, hilft Shrang mit eigenen Aussprachewerkzeugen nach. Die Ergebnisse sind oft sehr gut, können aber stärker schwanken. Deshalb sind 60-Sekunden- und 3-Minuten-Songs in diesen Sprachen als „Experimentell“ markiert. Für das klarste Ergebnis wähle 30 Sekunden.
+{{experimental_music_ai}} In anderen Sprachen, etwa Paschtu, Dari, Urdu und Arabisch, hilft Shrang mit eigenen Aussprachewerkzeugen nach. Die Ergebnisse sind oft sehr gut, können aber stärker schwanken.
 BODY],
         'pronunciation-tips' => ['title' => 'Warum werden manche Wörter falsch ausgesprochen?', 'body' => <<<'BODY'
-Die Gesangsstimme kommt von einer KI. Sie liest manchmal ein Wort falsch, besonders bei experimentellen Sprachen und langen Songs. Das kann helfen:
+Die Gesangsstimme kommt von einer KI. Sie liest manchmal ein Wort falsch, besonders bei experimentellen Sprachen. Das kann helfen:
 
 - Wähle eine kürzere Dauer.
 - Verwende die übliche Schreibweise.

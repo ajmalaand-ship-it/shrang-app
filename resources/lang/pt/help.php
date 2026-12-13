@@ -58,10 +58,10 @@ TEXT],
 O Shrang canta em vários idiomas, como pachto, dari, persa, urdu, árabe, hindi, inglês, espanhol, francês, alemão, português, japonês e coreano. Escolha o idioma na primeira etapa de Criar. Alguns aparecem como experimentais. Veja o próximo artigo.
 TEXT],
         'experimental-languages' => ['title' => 'O que significa “Experimental”?', 'body' => <<<'TEXT'
-{{experimental_music_ai}} Em outros idiomas, como pachto, dari, urdu e árabe, o Shrang usa suas próprias ferramentas de pronúncia. Os resultados costumam ser muito bons, mas podem variar mais. Por isso, as músicas de 60 segundos e 3 minutos nesses idiomas aparecem como experimentais. Para uma letra mais clara, escolha 30 segundos.
+{{experimental_music_ai}} Em outros idiomas, como pachto, dari, urdu e árabe, o Shrang usa suas próprias ferramentas de pronúncia. Os resultados costumam ser muito bons, mas podem variar mais.
 TEXT],
         'pronunciation-tips' => ['title' => 'Por que algumas palavras saem com a pronúncia errada?', 'body' => <<<'TEXT'
-A voz que canta é criada por IA. Às vezes ela lê uma palavra de forma incorreta, principalmente em idiomas experimentais e em músicas longas. Algumas dicas:
+A voz que canta é criada por IA. Às vezes ela lê uma palavra de forma incorreta, principalmente em idiomas experimentais. Algumas dicas:
 
 - Escolha uma duração menor.
 - Use a ortografia habitual.

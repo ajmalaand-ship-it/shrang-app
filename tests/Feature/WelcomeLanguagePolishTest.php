@@ -101,9 +101,9 @@ final class WelcomeLanguagePolishTest extends TestCase
             ->assertSee('name="song_length" value="30" checked', false)
             ->assertSeeText('Short and clear. Great for social media.')
             ->assertSee('data-length-tag="30" data-experimental="Recommended"', false)
-            ->assertSee('data-length-tag="60" data-experimental="Experimental"', false)
-            ->assertSeeText('A complete short song. Pronunciation is improving but not perfect.')
-            ->assertSeeText('Full song. Pronunciation and accent may vary more.');
+            ->assertSee('data-length-tag="60" data-experimental="Short song"', false)
+            ->assertSeeText('A little more room for your words.')
+            ->assertSeeText('A full song with room to unfold.');
     }
 
     public function test_admin_support_level_controls_song_length_guidance(): void
@@ -119,7 +119,7 @@ final class WelcomeLanguagePolishTest extends TestCase
         );
         $this->assertSame(['ps', 'fa_af', 'fa_ir', 'ur', 'ar'], array_keys(array_filter($levels, fn ($level) => $level === 'experimental')));
 
-        $this->assertSongLengthGuidance('ur', 'experimental', 'Experimental', 'Pronunciation is improving but not perfect.');
+        $this->assertSongLengthGuidance('ur', 'experimental', 'Short song', 'A little more room for your words.');
         $this->assertSongLengthGuidance('en', 'supported', 'Recommended', 'A little more room for your words.');
         $this->get(route('admin.ai.index'))->assertOk()->assertSeeText('Song language support')->assertSee('name="support_levels[ur]"', false);
 
@@ -132,7 +132,7 @@ final class WelcomeLanguagePolishTest extends TestCase
         $this->assertSame($levels, $settings->songLanguageSupport());
 
         $this->assertSongLengthGuidance('ur', 'supported', 'Recommended', 'A little more room for your words.');
-        $this->assertSongLengthGuidance('ps', 'experimental', 'Experimental', 'A complete short song. Pronunciation is improving but not perfect.');
+        $this->assertSongLengthGuidance('ps', 'experimental', 'Short song', 'A little more room for your words.');
     }
 
     public function test_admin_word_limits_are_saved_and_passed_to_create(): void

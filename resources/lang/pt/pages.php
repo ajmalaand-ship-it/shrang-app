@@ -37,7 +37,7 @@ O Shrang transforma suas palavras em música. Você pode colar seu próprio poem
 3. Os resultados da IA variam
 Cada música é criada por IA, e o resultado é diferente a cada vez. Antes de criar, tenha em mente:
 - A pronúncia, o sotaque, a melodia, o ritmo, a voz e a sincronização podem ser diferentes do que você espera.
-- Os resultados podem ser menos precisos nos idiomas marcados como Experimentais na página Criar e nas músicas mais longas.
+- Os resultados podem ser menos precisos nos idiomas marcados como Experimentais na página Criar.
 - Às vezes, a IA pode mudar, pular ou repetir palavras.
 - As letras e capas criadas pela IA são sugestões. Revise antes de compartilhar.
 - Trabalhamos continuamente para melhorar a qualidade, mas não podemos prometer um resultado específico.

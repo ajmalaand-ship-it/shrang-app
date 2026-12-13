@@ -37,7 +37,7 @@ Shrang macht aus deinen Worten Musik. Du kannst ein eigenes Gedicht oder einen S
 3. Die Ergebnisse der KI variieren
 Jeder Song wird mit KI erstellt. Das Ergebnis ist jedes Mal anders. Beachte vor dem Erstellen:
 - Aussprache, Akzent, Melodie, Rhythmus, Stimme und Timing können von deinen Erwartungen abweichen.
-- Bei experimentellen Sprachen auf der Seite „Erstellen“ und bei längeren Songs können die Ergebnisse ungenauer sein.
+- Bei experimentellen Sprachen auf der Seite „Erstellen“ können die Ergebnisse ungenauer sein.
 - Die KI kann Wörter ändern, auslassen oder wiederholen.
 - Songtexte und Cover der KI sind Vorschläge. Schau sie dir an, bevor du sie teilst.
 - Wir verbessern die Qualität laufend. Ein bestimmtes Ergebnis können wir nicht versprechen.

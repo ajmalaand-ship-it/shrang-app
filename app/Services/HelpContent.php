@@ -106,7 +106,7 @@ final class HelpContent
 
     public function body(HelpArticle $article): string
     {
-        $body = $this->articleBody($article);
+        $body = $this->currentLengthCopy($this->articleBody($article));
 
         return $article->slug === 'lyrics-not-accepted'
             ? __('known_work.help')."\n\n".$body
@@ -167,8 +167,19 @@ final class HelpContent
         return \App\Services\LanguageService::usesTranslatedInterface() && $article->locale === 'en';
     }
 
+    // Published English articles and raw Admin previews can still contain the former guidance.
+    private function currentLengthCopy(string $body): string
+    {
+        return strtr($body, [
+            ' That is why those languages show Experimental for 60-second and 3-minute songs. For the clearest result, choose 30 seconds.' => '',
+            'especially in Experimental languages and in long songs.' => 'especially in Experimental languages.',
+        ]);
+    }
+
     public function html(string $body): string
     {
+        $body = $this->currentLengthCopy($body);
+
         if (\App\Services\LanguageService::usesTranslatedInterface()) {
             $body = str_replace('](/privacy)', ']('.InterfaceLinks::route('privacy', absolute: false).')', $body);
         }

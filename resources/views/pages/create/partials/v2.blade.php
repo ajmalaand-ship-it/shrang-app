@@ -164,7 +164,7 @@
                     <p id="create-v2-writer-error" data-help-label="{{ __('ui.help.how_to_fix') }}" data-default-help="{{ \App\Services\InterfaceLinks::route('help.error', 'unexpected_error') }}" class="create-v2__inline-error" role="alert" hidden></p>
                     <p class="create-v2__lyrics-meta" @if(app()->isLocale('ar')) dir="ltr" @endif><span id="create-v2-topic-count">0</span> / {{ (\App\Services\LanguageService::interfaceProfile()['group_character_counts'] ?? false) ? \App\Services\InterfaceFormat::number(app(\App\Services\AdminSettingsService::class)->lyricsTopicMaxChars()) : app(\App\Services\AdminSettingsService::class)->lyricsTopicMaxChars() }}@if(\App\Services\LanguageService::interfaceProfile()['create_count_units'] ?? false) {{ __('create.character_unit') }}@endif</p>
                     <div id="create-v2-idea-poem" class="create-v2__mismatch" hidden><p>{{ __('ui.create_smart.poem') }}</p><button type="button" class="sh-btn sh-btn--secondary" id="create-v2-use-poem">{{ __('ui.create_smart.move_poem') }}</button> <button type="button" class="sh-btn sh-btn--ghost" id="create-v2-keep-idea">{{ __('ui.create_smart.keep_idea') }}</button></div>
-                    <div class="create-v2__writer-lengths" role="group" aria-label="{{ __('ui.create_v2_text_labels.lyrics_song_length') }}">@foreach([30=>__('ui.create_lengths.30s'),60=>__('ui.create_lengths.60s'),180=>__('ui.create_lengths.3min')] as $seconds=>$label)<button type="button" class="sh-btn sh-btn--secondary" data-writer-length="{{ $seconds }}" aria-pressed="{{ $initialLength === $seconds ? 'true' : 'false' }}">{{ $label }}@if($seconds === 180 && $paidLength) <small>{{ __('checkout.paid') }}</small>@endif</button>@endforeach</div>
+                    <div class="create-v2__writer-lengths" role="group" aria-label="{{ __('ui.create_v2_text_labels.lyrics_song_length') }}">@foreach([30=>__('ui.create_lengths.30s'),60=>__('ui.create_lengths.60s'),180=>__('ui.create_lengths.3min')] as $seconds=>$label)<button type="button" class="sh-btn sh-btn--secondary" data-writer-length="{{ $seconds }}" aria-pressed="{{ $initialLength === $seconds ? 'true' : 'false' }}">{{ $label }}@if($seconds === 180 && $paidLength) <small>{{ __('ui.create_v2.for_paid_users') }}</small>@endif</button>@endforeach</div>
                     <button type="button" class="sh-btn sh-btn--secondary sh-btn--sm" id="create-v2-write" hidden>{{ __('ui.lyrics_writer.again') }}</button>
                     <p id="create-v2-writer-wait" class="create-v2__lyrics-meta" role="status" hidden>{{ __('ui.lyrics_writer.writing_wait') }}</p>
                 </div>
@@ -226,14 +226,18 @@
                     <div class="create-v2__option-grid">
                         @foreach([30 => [__('ui.create_lengths.short'), __('ui.create_lengths.short_hint')], 60 => [__('ui.create_lengths.recommended'), __('ui.create_lengths.recommended_hint')], 180 => [__('ui.create_lengths.full_song'), __('ui.create_lengths.full_song_hint')]] as $seconds => [$tag, $hint])
                             @php
-                                $experimentalTag = __('ui.create_v2.experimental_length_'.($seconds === 30 ? 'recommended' : 'experimental'));
-                                $experimentalHint = __('ui.create_v2.experimental_length_hint_'.$seconds);
-                                $pashtoHint = __('ui.create_v2.pashto_length_hint_'.$seconds);
+                                $experimentalTag = match ($seconds) {
+                                    30 => __('ui.create_v2.experimental_length_recommended'),
+                                    60 => __('ui.create_v2.short_song'),
+                                    default => $tag,
+                                };
+                                $experimentalHint = $seconds === 30 ? __('ui.create_v2.experimental_length_hint_30') : $hint;
+                                $pashtoHint = $seconds === 30 ? __('ui.create_v2.pashto_length_hint_30') : $hint;
                             @endphp
                             <label class="create-v2__option-card">
                                 <input type="radio" name="song_length" value="{{ $seconds }}" @checked($initialLength === $seconds)>
                                 <span class="create-v2__length-main">
-                                    <strong>{{ $seconds === 180 ? __('ui.create_lengths.three_minutes') : trans_choice('ui.create_lengths.seconds', $seconds) }} @if($seconds === 180 && $paidLength)<small style="color:var(--sh-orange)">{{ __('checkout.paid') }}</small>@endif</strong>
+                                    <strong>{{ $seconds === 180 ? __('ui.create_lengths.three_minutes') : trans_choice('ui.create_lengths.seconds', $seconds) }} @if($seconds === 180 && $paidLength)<small style="color:var(--sh-orange)">{{ __('ui.create_v2.for_paid_users') }}</small>@endif</strong>
                                     <span class="create-v2__length-tag" data-length-tag="{{ $seconds }}" data-experimental="{{ $experimentalTag }}" data-standard="{{ $tag }}">{{ $lengthSupport === 'experimental' ? $experimentalTag : $tag }}</span>
                                 </span>
                                 <span data-length-description="{{ $seconds }}" data-pashto="{{ $pashtoHint }}" data-experimental="{{ $experimentalHint }}" data-standard="{{ $hint }}">{{ $lengthLanguage === 'ps' ? $pashtoHint : ($lengthSupport === 'experimental' ? $experimentalHint : $hint) }}</span>

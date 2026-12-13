@@ -2,7 +2,13 @@
 
 **Purpose:** The current factual record of Shrang development and operation.
 
-**Last updated:** 2026-12-13 UTC (Pashto branding terminology).
+**Last updated:** 2026-12-13 UTC (song length labels).
+
+### December 13 song length labels — Gate 5
+
+Ajmal retired experimental labels and pronunciation warnings for 60-second and 3-minute songs in all 13 interfaces. Language support levels, the Pashto singing notice and 30-second guidance remain. Both Create selectors show “For paid users” only when the existing full-song check requires a pack. Paid and eligible older accounts keep access. Prices, credits and the upgrade path are unchanged.
+
+The protected detached worktree /home/shrang/worktrees/length13 started at 6728a37. All 1,388 isolated tests and 92 smoke checks passed. Browser checks covered both lyrics paths in Pashto and English at 390 and 1440 pixels for free, paid and retained-access accounts. Copy checks covered all interfaces and existing Help and Admin preview text.
 
 ### December 13 Pashto wording — Gate 5
 

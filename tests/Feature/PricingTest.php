@@ -102,6 +102,7 @@ class PricingTest extends TestCase
         $old->creditTransactions()->create(['type' => 'credit', 'reason' => 'signup_bonus', 'amount' => 20]);
         $old->creditTransactions()->create(['type' => 'debit', 'reason' => 'song', 'amount' => 8]);
         $this->assertTrue($settings->canMakeFullSong($old));
+        $this->actingAs($old)->get('/create')->assertOk()->assertDontSeeText('For paid users');
         $old->creditTransactions()->create(['type' => 'debit', 'reason' => 'song', 'amount' => 12]);
         $this->assertFalse($settings->canMakeFullSong($old));
         $admin = User::factory()->create(['role' => 'admin', 'is_active' => true]);
@@ -130,6 +131,7 @@ class PricingTest extends TestCase
                 ->assertSessionHasInput('voice', 'female')->assertSessionHasInput('_progress_step', 6);
             $page = $this->get('/create')->assertOk()->assertSee('data-paid-length="'.$locked.'"', false)
                 ->assertSee('data-prefill-step="6"', false)->assertSee($pack->id);
+            $this->assertSame($locked === '1' ? 2 : 0, substr_count($page->getContent(), 'For paid users'));
             if ($directory) {
                 file_put_contents($directory.'/blank-'.$locked.'.html', $this->get('/create')->assertOk()->getContent());
                 file_put_contents($directory.'/full-'.$locked.'.html', $page->getContent());

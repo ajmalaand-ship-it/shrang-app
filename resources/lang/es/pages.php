@@ -37,7 +37,7 @@ Shrang convierte tus palabras en música. Puedes pegar tu propio poema o letra, 
 3. Los resultados de la IA varían
 Cada canción se crea con IA y el resultado es diferente cada vez. Antes de crear, ten en cuenta lo siguiente:
 - La pronunciación, el acento, la melodía, el ritmo, la voz y la sincronización pueden diferir de lo que esperas.
-- Los resultados pueden ser menos precisos en idiomas marcados como Experimental en la página Crear y en las canciones más largas.
+- Los resultados pueden ser menos precisos en idiomas marcados como Experimental en la página Crear.
 - A veces, la IA puede cambiar, omitir o repetir palabras.
 - Las letras y portadas que crea la IA son sugerencias. Revísalas antes de compartirlas.
 - Trabajamos continuamente para mejorar la calidad, pero no podemos prometer un resultado en particular.
