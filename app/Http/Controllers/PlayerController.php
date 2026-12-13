@@ -11,7 +11,9 @@ use App\Services\InterfaceLinks;
 use App\Services\LanguageService;
 use App\Services\MediaService;
 use App\Services\PromptService;
+use App\Services\PublicSongIndex;
 use App\Services\SongVoices;
+use Illuminate\Support\Str;
 use Illuminate\Http\Request;
 
 class PlayerController extends Controller
@@ -60,6 +62,7 @@ class PlayerController extends Controller
             : null;
 
         $indexableAdminSong = app(\App\Services\AdminSongPublication::class)->published()->whereKey($clip->id)->exists();
+        $duplicateSong = $indexableAdminSong && app(PublicSongIndex::class)->isDuplicate($clip);
         $guestToken = $this->statsService->getGuestToken($request);
         $likeCount = $clip->stat?->like_count ?? 0;
 
@@ -97,6 +100,21 @@ class PlayerController extends Controller
         ]) : null;
         [$songStyle, $songVoice] = $this->publicSongDetails($clip, $audioAsset);
 
+        $songDescription = null;
+        if ($indexableAdminSong && $clip->lyrics_public && $audioUrl && filled($clip->lyrics_input)) {
+            $details = implode(' · ', array_filter([$langLabel, $songStyle, $durationLabel, $songVoice]));
+            $words = Str::squish($clip->lyrics_input);
+            $limit = max(65, 155 - mb_strlen($details));
+            if (mb_strlen($words) > $limit) {
+                // Repeated openings can still have the same voice and duration.
+                $start = preg_replace('/\s+\S*$/u', '', mb_substr($words, 0, $limit - 38));
+                $offset = max($limit - 38, intdiv(mb_strlen($words), 2));
+                $excerpt = preg_replace('/^\S*\s+|\s+\S*$/u', '', mb_substr($words, $offset, 35));
+                $words = $start.' … '.$excerpt.'…';
+            }
+            $songDescription = $words.' — '.$details;
+        }
+
         $response = response()->view('pages.player.show', compact(
             'clip',
             'audioUrl',
@@ -110,6 +128,8 @@ class PlayerController extends Controller
             'guestToken',
             'indexableAdminSong',
             'recording',
+            'duplicateSong',
+            'songDescription',
             'playerCanonical',
             'langLabel',
             'durationLabel',
@@ -117,7 +137,7 @@ class PlayerController extends Controller
             'songVoice',
         ));
 
-        return $indexableAdminSong ? $response : $response->header('X-Robots-Tag', 'noindex');
+        return $indexableAdminSong && ! $duplicateSong ? $response : $response->header('X-Robots-Tag', 'noindex');
     }
 
     private function publicSongDetails(Clip $clip, ?MediaAsset $audio): array

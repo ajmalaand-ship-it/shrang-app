@@ -4,7 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\HelpArticle;
 use App\Models\HelpTopic;
-use App\Services\AdminSongPublication;
+use App\Services\PublicSongIndex;
 use App\Services\InterfaceLinks;
 use App\Services\LanguageService;
 use Illuminate\Http\Response;
@@ -13,10 +13,7 @@ class SitemapController extends Controller
 {
     public function index(): Response
     {
-        $clips = app(AdminSongPublication::class)->published()
-            ->whereNotNull('slug')
-            ->orderByDesc('updated_at')
-            ->get(['slug', 'language', 'updated_at']);
+        $clips = app(PublicSongIndex::class)->sitemap();
 
         $pages = [
             ['route' => 'home', 'frequency' => 'weekly', 'priority' => '1.0'],

@@ -2,6 +2,9 @@
 @if(request()->attributes->get('interface_preview'))
     <meta name="robots" content="noindex, nofollow">
 @else
+    @if($duplicateSong ?? false)
+        <meta name="robots" content="noindex">
+    @endif
     @if(isset($alternates[app()->getLocale()]))
         <link rel="canonical" href="{{ $playerCanonical ?? $alternates[app()->getLocale()] }}">
     @endif
@@ -12,7 +15,7 @@
 
 @php [, $interfacePage] = \App\Services\InterfaceLinks::split(request()->route()?->getName()); @endphp
 @if($alternates && $interfacePage !== 'home')
-    <meta name="description" content="{{ __('seo.descriptions.'.str_replace('.', '_', $interfacePage), [
+    <meta name="description" content="{{ $songDescription ?? __('seo.descriptions.'.str_replace('.', '_', $interfacePage), [
         'title' => isset($article) && \App\Services\LanguageService::usesTranslatedInterface() ? app(\App\Services\HelpContent::class)->articleTitle($article) : ($article->title ?? $clip->public_display_title ?? ''),
         'topic' => $topic->title ?? '',
     ]) }}">

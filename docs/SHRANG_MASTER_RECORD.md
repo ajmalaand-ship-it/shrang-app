@@ -2,7 +2,13 @@
 
 **Purpose:** The current factual record of Shrang development and operation.
 
-**Last updated:** 2026-12-13 UTC (public search and card covers).
+**Last updated:** 2026-12-13 UTC (public search part 2).
+
+### Public search, part 2 — owner-approved technical work, Gate 9
+
+Protected detached build /home/shrang/worktrees/seo2 from main 2499a9c. The homepage, pricing, Discover and public player load a reduced shared stylesheet with page rules where needed. Regenerate the public styles with node scripts/public-styles.mjs after editing public/css/shrang.css. The language names have small subsets of the existing OFL faces, generated with scripts/public-label-fonts.py. Full faces remain available for content. The full stylesheet is retained for other pages.
+
+Among public, indexable recordings, match exact stored lyrics, language and the active recording's style. Ignore title, duration and voice for this comparison. Blank lyrics are excluded from matching. The oldest currently eligible recording by creation time, then ID, stays indexed. Others retain playback and sharing and receive noindex and no sitemap entry. The rule is evaluated on every request. At review, 16 recordings in seven groups yielded nine exclusions, including one pair with different titles. Only public song lyrics contribute to search descriptions, with a later excerpt to distinguish repeated openings and available language, style, duration and voice. No visible title or sharing metadata changes. Homepage and Dari/Iranian wording proposals await owner approval. No gate closure.
 
 ### Public search, part 1 — owner-approved Gate 9 work with Gate 4 cover privacy
 

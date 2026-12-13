@@ -5,7 +5,7 @@
         <link rel="stylesheet" href="{{ $asianFontUrl($path) }}">
     @endif
 @endforeach
-<script src="{{ $asianFontUrl('js/east-asian-fonts.js') }}"
+<script @if(!empty($publicStyle)) data-label-fonts @endif src="{{ $asianFontUrl('js/east-asian-fonts.js') }}"
         @foreach($asianFontPaths as $language => $path)
             @unless(app()->isLocale($language)) data-{{ $language }}-stylesheet="{{ $asianFontUrl($path) }}" @endunless
         @endforeach

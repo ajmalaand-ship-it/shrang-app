@@ -14,6 +14,17 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="google-site-verification" content="nqSEyOMBTJZYxW6itl0sSyXmPOgVwLKwpu-CnUx9QQw">
     @include('components.interface-alternates')
+    @php
+        [, $publicRoute] = \App\Services\InterfaceLinks::split(request()->route()?->getName());
+        $publicStyle = match ($publicRoute) {
+            'home', 'pricing', 'discover' => $publicRoute,
+            'player.show' => 'player',
+            default => null,
+        };
+    @endphp
+    @if($publicStyle)
+        <link rel="stylesheet" href="{{ asset('css/language-labels.css') }}?v={{ filemtime(public_path('css/language-labels.css')) }}">
+    @endif
     @include('components.interface-font')
     @include('components.urdu-font', ['interfaceFontLoaded' => true])
     @include('components.hindi-font', ['interfaceFontLoaded' => true])
@@ -22,11 +33,15 @@
     @endif
     <title>{{ \App\Services\InterfaceFormat::pageTitle(html_entity_decode($__env->yieldContent('title', e(__('ui.home.brand'))), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'), false) }}</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
+    @if($publicStyle)
+        @include('components.public-styles')
+    @else
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     @if($isRtl ?? false)
     <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700&family=Amiri:wght@400;700&display=swap" rel="stylesheet">
     @endif
     <link rel="stylesheet" href="{{ asset('css/shrang.css') }}?v={{ filemtime(public_path('css/shrang.css')) }}">
+    @endif
     @yield('head_extra')
 </head>
 <body class="public-body{{ ($isHomepage ?? false) ? ' public-body--homepage' : '' }}">

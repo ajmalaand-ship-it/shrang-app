@@ -30,10 +30,12 @@
     }
 
     function check() {
-        const text = body.innerText;
+        const labels = script.hasAttribute('data-label-fonts');
+        const text = labels ? body.innerText.replace(/日本語|한국어/gu, '') : body.innerText;
         for (const [locale, font] of pending) {
             const tagged = [...body.querySelectorAll('[lang|="' + locale + '"]')].some(element =>
-                element.innerText?.trim() && element.getClientRects().length
+                element.innerText?.trim() && !(labels && element.matches('.home-lang bdi')
+                    && ['日本語', '한국어'].includes(element.innerText.trim())) && element.getClientRects().length
                 && getComputedStyle(element).visibility === 'visible');
             if (font.text.test(text) || tagged) load(locale, font);
         }

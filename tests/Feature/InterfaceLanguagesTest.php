@@ -290,6 +290,39 @@ final class InterfaceLanguagesTest extends TestCase
         }
     }
 
+    public function test_exact_duplicate_recordings_remain_playable_and_only_oldest_public_one_is_indexed(): void
+    {
+        $owner = User::factory()->create(['is_active' => true, 'role' => 'admin']);
+        $create = function (string $slug, string $style, int $age) use ($owner) {
+            $clip = Clip::create([
+                'user_id' => $owner->id, 'slug' => $slug, 'title' => 'Title '.$slug, 'language' => 'en',
+                'lyrics_input' => 'Morning & light', 'lyrics_public' => true,
+                'status' => 'ready', 'visibility' => 'public', 'moderation_status' => 'active',
+            ]);
+            $clip->forceFill(['created_at' => now()->subDays($age)])->save();
+            $job = $clip->generationJobs()->create(['user_id' => $owner->id, 'job_class' => \App\Jobs\GenerateSongJob::class,
+                'ai_provider' => 'lyria', 'status' => 'done', 'request_metadata' => ['style' => $style]]);
+            $clip->mediaAssets()->create(['user_id' => $owner->id, 'storage_disk' => 'media_private',
+                'generation_job_id' => $job->id, 'storage_key' => "audio/$slug.mp3", 'type' => 'song_audio',
+                'is_primary' => true, 'is_temp' => false, 'lifecycle_status' => 'ready', 'duration_seconds' => 60]);
+
+            return $clip;
+        };
+        $later = $create('later', 'pop', 2);
+        $first = $create('first', 'pop', 4);
+        $create('different', 'rock', 3);
+        $this->get('/sitemap.xml')->assertSee('/player/first')->assertSee('/player/different')->assertDontSee('/player/later');
+        $this->get('/player/later')->assertOk()->assertHeader('X-Robots-Tag', 'noindex')
+            ->assertSee('<meta name="robots" content="noindex">', false)->assertSee('audio/later.mp3', false)
+            ->assertSee('Title later')->assertSee('name="description" content="Morning &amp; light', false);
+        $this->get('/player/first')->assertOk()->assertHeaderMissing('X-Robots-Tag');
+        $first->update(['visibility' => 'private']);
+        $this->get('/player/later')->assertOk()->assertHeaderMissing('X-Robots-Tag');
+        $this->get('/sitemap.xml')->assertSee('/player/later')->assertDontSee('/player/first');
+        $later->update(['lyrics_public' => false]);
+        $this->get('/player/later')->assertDontSee('Morning &amp; light', false)->assertHeader('X-Robots-Tag', 'noindex');
+    }
+
     public function test_sitemap_lists_each_song_once_and_localizes_static_and_help_pages(): void
     {
         $enabled = ['en', 'ps', 'fa', 'fa-ir', 'ur', 'ar'];

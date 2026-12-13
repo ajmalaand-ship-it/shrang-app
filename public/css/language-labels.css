@@ -1,0 +1,32 @@
+/* Same faces and weights as the full fonts. Only the language names use these subsets. */
+@font-face {
+    font-family: 'Noto Sans JP';
+    font-weight: 100 900;
+    font-display: swap;
+    src: url(noto-sans-jp/noto-sans-jp-homepage-label.woff2) format('woff2');
+    unicode-range: U+65E5,U+672C,U+8A9E;
+}
+@font-face {
+    font-family: 'Noto Sans KR';
+    font-weight: 100 900;
+    font-display: swap;
+    src: url(noto-sans-kr/noto-sans-kr-084-label.woff2) format('woff2');
+    unicode-range: U+AD6D;
+}
+@font-face {
+    font-family: 'Noto Sans KR';
+    font-weight: 100 900;
+    font-display: swap;
+    src: url(noto-sans-kr/noto-sans-kr-085-label.woff2) format('woff2');
+    unicode-range: U+D55C,U+C5B4;
+}
+@font-face {
+    font-family: 'Devanagari Label';
+    font-weight: 100 900;
+    font-display: swap;
+    src: url(hindi/noto-sans-devanagari-label.woff2) format('woff2');
+    unicode-range: U+0926,U+0928,U+0939,U+093F,U+0940,U+094D;
+}
+html:not(:lang(hi)) .home-lang bdi[lang="hi"] {
+    font-family: Inter, "Devanagari Label", "Noto Sans Devanagari", Mangal, sans-serif !important;
+}
