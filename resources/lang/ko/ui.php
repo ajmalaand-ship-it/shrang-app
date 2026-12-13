@@ -2,6 +2,7 @@
 
 return [
     'song_choice' => [
+        'bed_help' => '노래 없이 팟캐스트, 동영상, 내레이션에 사용하세요.',
         'heading' => '하나를 선택하세요',
         'write' => '가사를 써 주세요',
         'write_help' => 'Shrang이 아이디어를 바탕으로 시를 써 드려요.',
@@ -797,14 +798,7 @@ return [
         ],
     ],
     'create_smart' => [
-        'have_open' => '내 글을 붙여넣거나 입력해 주세요',
-        'have_closed' => '가사가 있다면 여기를 클릭해 주세요',
-        'write_open' => '아이디어를 알려 주세요',
-        'write_closed' => '가사가 없다면 여기를 클릭해 주세요',
         'keep_idea' => '그래도 써 주세요',
-        'have' => '가사가 있어요',
-        'write' => '가사를 써 주세요',
-        'source' => '가사 입력 방법',
         'placeholder' => '여기에 시나 가사를 붙여넣으세요',
         'idea' => '가사보다 노래 아이디어에 가까워 보여요. Shrang에 가사를 부탁할까요?',
         'move_idea' => '가사를 써 주세요',
@@ -996,7 +990,6 @@ return [
         'please_add_your_lyrics_to_continue' => '가사를 입력해야 계속할 수 있어요.',
         'your_lyrics' => '내 가사',
         'lyrics_song_length' => '가사에 맞는 노래 길이',
-        'make_background_music_instead' => '대신 배경 음악 만들기',
         'no_language_found_try_its_english_name' => '언어를 찾지 못했어요. 영어 이름으로 검색해 보세요.',
         'search_languages' => '언어 검색',
         'choose_another_language' => '다른 언어 고르기',

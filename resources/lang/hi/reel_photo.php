@@ -1,6 +1,12 @@
 <?php
 
 return [
+    'logo' => 'आपका लोगो',
+    'logo_upload' => 'लोगो अपलोड करें',
+    'logo_replace' => 'लोगो बदलें',
+    'logo_delete' => 'लोगो हटाएँ',
+    'logo_help' => '5 MB तक PNG, JPG या WebP। पारदर्शी PNG भी चलेगा।',
+    'logo_error' => 'लोगो अपडेट नहीं हुआ। फिर कोशिश करें।',
     'step_style' => 'स्टाइल',
     'step_words' => 'शब्द',
     'step_branding' => 'पहचान',

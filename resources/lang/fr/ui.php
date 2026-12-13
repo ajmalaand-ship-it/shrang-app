@@ -2,6 +2,7 @@
 
 return [
     'song_choice' => [
+        'bed_help' => 'Sans chant. Pour les podcasts, les vidéos et la narration.',
         'heading' => 'Choisissez une option',
         'write' => 'Écrire les paroles pour moi',
         'write_help' => 'Shrang écrit un poème à partir de votre idée.',
@@ -797,14 +798,7 @@ return [
         ],
     ],
     'create_smart' => [
-        'have_open' => 'Collez ou écrivez vos propres mots',
-        'have_closed' => 'Vous avez déjà les paroles ? Cliquez ici',
-        'write_open' => 'Parlez-nous de votre idée',
-        'write_closed' => 'Pas encore de paroles ? Cliquez ici',
         'keep_idea' => 'Écrire quand même',
-        'have' => 'J’ai déjà les paroles',
-        'write' => 'Écrivez les paroles pour moi',
-        'source' => 'Source des paroles',
         'placeholder' => 'Collez votre poème ou vos paroles ici',
         'idea' => 'Ce texte ressemble à une idée de chanson. Voulez-vous que Shrang écrive les paroles pour vous ?',
         'move_idea' => 'Écrivez les paroles pour moi',
@@ -996,7 +990,6 @@ return [
         'please_add_your_lyrics_to_continue' => 'Ajoutez vos paroles pour continuer.',
         'your_lyrics' => 'Vos paroles',
         'lyrics_song_length' => 'Durée de la chanson',
-        'make_background_music_instead' => 'Créer plutôt de la musique de fond',
         'no_language_found_try_its_english_name' => 'Aucune langue trouvée. Essayez son nom anglais.',
         'search_languages' => 'Rechercher une langue',
         'choose_another_language' => 'Choisir une autre langue',

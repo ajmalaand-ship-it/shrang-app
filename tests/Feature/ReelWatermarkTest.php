@@ -63,6 +63,44 @@ final class ReelWatermarkTest extends TestCase
         }
     }
 
+    public function test_logo_is_paid_private_replaceable_and_required_for_logo_jobs(): void
+    {
+        $owner = $this->owner();
+        $url = route('studio.logo');
+        $key = \App\Services\Reels\ReelLogo::key($owner->id);
+        $upload = static fn ($name, $bytes) => ['logo' => \Illuminate\Http\UploadedFile::fake()->createWithContent($name, $bytes)];
+        $image = file_get_contents(base_path('tests/Fixtures/Media/synthetic.webp'));
+        $this->actingAs($owner)->postJson($url, $upload('logo.webp', $image))->assertForbidden();
+        $this->get($url)->assertForbidden();
+        $this->purchase($owner);
+        $this->postJson($url, $upload('logo.php.png', $image))->assertUnprocessable();
+        $this->postJson($url, $upload('invalid.png', 'not a PNG'))->assertUnprocessable();
+        $this->postJson($url, $upload('big.webp', $image.str_repeat('x', 5120 * 1024)))->assertUnprocessable();
+        $jpeg = (new \Symfony\Component\Process\Process(['/usr/bin/magick', '-size', '300x100', 'xc:blue', 'jpeg:-']))
+            ->mustRun()->getOutput();
+        $this->postJson($url, $upload('logo.jpg', $jpeg))->assertNoContent();
+        $this->postJson($url, $upload('logo.webp', $image))->assertNoContent();
+        Storage::disk('public')->assertMissing($key);
+        $first = $this->get($url)->assertOk()->assertHeader('Content-Type', 'image/png')->getContent();
+        $this->assertSame(IMAGETYPE_PNG, getimagesizefromstring($first)[2]);
+        $clip = $this->ready($owner);
+        $job = $this->submit($owner, $clip, [ReelWatermark::CHOICE => 'logo']);
+        $this->assertSame(['mode' => 'logo', 'digest' => hash('sha256', $first)], app(ReelWatermark::class)->forJob($job));
+        $this->assertSame('logo', app(ReelWatermark::class)->defaults($owner->fresh())[ReelWatermark::CHOICE]);
+
+        $other = $this->owner();
+        $this->purchase($other);
+        $this->actingAs($other)->get($url)->assertNotFound();
+        $this->deleteJson($url)->assertNoContent();
+        $this->actingAs($owner)->postJson($url, $upload('brand.png', file_get_contents(public_path('favicons/shrang-mark-flat.png'))))->assertNoContent();
+        $this->assertNotSame($first, $this->get($url)->assertOk()->getContent());
+        $this->deleteJson($url)->assertNoContent();
+        Storage::disk('media_private')->assertMissing($key);
+        $this->assertSame('clean', app(ReelWatermark::class)->defaults($owner->fresh())[ReelWatermark::CHOICE]);
+        $this->post(route('studio.reel', $this->ready($owner)), [ReelWatermark::CHOICE => 'logo'])
+            ->assertSessionHasErrors(ReelWatermark::CHOICE);
+    }
+
     public function test_free_submission_and_queue_tampering_cannot_remove_the_badge(): void
     {
         $owner = $this->owner();

@@ -1,6 +1,12 @@
 <?php
 
 return [
+    'logo' => 'آپ کا لوگو',
+    'logo_upload' => 'لوگو اپ لوڈ کریں',
+    'logo_replace' => 'لوگو بدلیں',
+    'logo_delete' => 'لوگو حذف کریں',
+    'logo_help' => '5 MB تک PNG، JPG یا WebP۔ شفاف PNG بھی استعمال کر سکتے ہیں۔',
+    'logo_error' => 'لوگو اپ ڈیٹ نہیں ہوا۔ دوبارہ کوشش کریں۔',
     'step_style' => 'انداز',
     'step_words' => 'الفاظ',
     'step_branding' => 'نام اور نشان',

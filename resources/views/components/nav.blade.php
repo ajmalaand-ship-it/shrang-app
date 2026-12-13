@@ -19,6 +19,7 @@
                 <li><a href="{{ \App\Services\InterfaceLinks::route('discover') }}" class="{{ request()->routeIs('discover*', 'interface.*.discover*') ? 'active' : '' }}">{{ __('ui.nav.discover') }}</a></li>
                 <li><a href="{{ \App\Services\InterfaceLinks::route('pricing') }}" class="{{ request()->routeIs('pricing', 'interface.*.pricing') ? 'active' : '' }}">{{ __('ui.nav.pricing') }}</a></li>
             @endauth
+            <li><a data-bed-nav href="{{ \App\Services\InterfaceLinks::route('create', ['mode' => 'bed']) }}">{{ __('ui.product.background_music') }}</a></li>
         </ul>
         <div class="sh-nav__right">
             @auth
@@ -64,6 +65,10 @@
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
                             {{ __('ui.nav.my_clips') }}
                         </a>
+                        <a data-bed-account href="{{ \App\Services\InterfaceLinks::route('create', ['mode' => 'bed']) }}">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M9 18V5l12-3v13M9 9l12-3"/><ellipse cx="6" cy="18" rx="3" ry="2.5"/><ellipse cx="18" cy="15" rx="3" ry="2.5"/></svg>
+                            {{ __('ui.product.background_music') }}
+                        </a>
                         <a href="{{ route('credits') }}">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>
                             {{ __('ui.nav.credits_billing') }}
@@ -99,6 +104,7 @@
 
 <div class="sh-nav__drawer" id="sh-drawer">
     <div class="sh-nav__drawer-inner">
+        <a data-bed-menu href="{{ \App\Services\InterfaceLinks::route('create', ['mode' => 'bed']) }}" class="sh-nav__drawer-link">{{ __('ui.product.background_music') }}</a>
         @auth
             <div class="sh-nav__drawer-user">
                 <span class="sh-nav__drawer-avatar">{{ strtoupper(substr(auth()->user()->name, 0, 1)) }}</span>

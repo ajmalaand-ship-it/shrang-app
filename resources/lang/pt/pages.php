@@ -7,7 +7,9 @@ return [
 
 Escolha **Novo estilo de reel** para experimentar outro modelo ou usar uma nova capa. Se o reel estiver pronto, ele será reproduzido no Estúdio. Você também pode renomear a música ou copiar a letra. Se a música já tem um reel ou um reel está sendo criado, não é possível criar uma nova versão da música.
 
-Os reels de contas grátis incluem uma pequena marca shrang.com e um cartão de encerramento depois da música. Depois de qualquer compra, você pode escolher um reel sem marca ou mostrar seu nome.',
+Os reels de contas grátis incluem uma pequena marca shrang.com e um cartão de encerramento depois da música. Depois de qualquer compra, você pode escolher um reel sem marca ou mostrar seu nome.
+
+Com qualquer pacote de créditos, escolha **Seu logo**. Envie um PNG, JPG ou WebP de até 5 MB. O Shrang guarda o arquivo em privado para seu próximo reel. Você pode trocá-lo ou excluí-lo ali.',
         'song-privacy' => 'Você só pode abrir sua página do Estúdio pela sua conta. Links antigos de compartilhamento não abrem mais a música. Para enviar um arquivo, baixe a música ou o reel. Em celulares compatíveis, você também pode usar **Enviar para um app**.
 
 Para permitir que o Shrang destaque sua música em Descobrir ou na página inicial, abra **Mais opções** no Estúdio e salve sua permissão.',

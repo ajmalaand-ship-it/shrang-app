@@ -2,6 +2,7 @@
 
 return [
     'song_choice' => [
+        'bed_help' => 'Ohne Gesang. Für Podcasts, Videos und Erzählungen.',
         'heading' => 'Wähle eine Option',
         'write' => 'Schreib mir einen Songtext',
         'write_help' => 'Shrang schreibt ein Gedicht aus deiner Idee.',
@@ -797,14 +798,7 @@ return [
         ],
     ],
     'create_smart' => [
-        'have_open' => 'Füge deinen Text ein oder schreib ihn hier',
-        'have_closed' => 'Schon einen Songtext? Klicke hier',
-        'write_open' => 'Erzähl uns deine Idee',
-        'write_closed' => 'Noch kein Songtext? Klicke hier',
         'keep_idea' => 'Trotzdem schreiben',
-        'have' => 'Ich habe schon einen Songtext',
-        'write' => 'Schreib den Songtext für mich',
-        'source' => 'Quelle des Songtexts',
         'placeholder' => 'Füge hier dein Gedicht oder deinen Songtext ein',
         'idea' => 'Der Text klingt wie eine Idee für einen Song. Soll Shrang den Songtext für dich schreiben?',
         'move_idea' => 'Schreib den Songtext für mich',
@@ -996,7 +990,6 @@ return [
         'please_add_your_lyrics_to_continue' => 'Füge deinen Songtext ein, um weiterzumachen.',
         'your_lyrics' => 'Dein Songtext',
         'lyrics_song_length' => 'Dauer des Songs zum Text',
-        'make_background_music_instead' => 'Stattdessen Hintergrundmusik erstellen',
         'no_language_found_try_its_english_name' => 'Keine Sprache gefunden. Probiere ihren englischen Namen.',
         'search_languages' => 'Sprachen suchen',
         'choose_another_language' => 'Andere Sprache wählen',

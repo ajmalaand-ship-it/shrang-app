@@ -185,11 +185,14 @@ class AccountDeletionTest extends TestCase
     public function test_wrong_password_is_visible_and_correct_password_deletes_and_revokes_login(): void
     {
         $user = $this->user();
+        $logo = \App\Services\Reels\ReelLogo::key($user->id);
+        Storage::disk('media_private')->put($logo, 'synthetic logo');
         $email = $user->email;
         $this->actingAs($user)->post('/account', ['_method' => 'DELETE', 'password' => 'incorrect'])->assertRedirect(route('account').'#delete-account');
         $this->assertDeletionReason('Incorrect password.');
         $this->assertDatabaseCount('account_deletions', 0);
         $this->post('/account', ['_method' => 'DELETE', 'password' => 'synthetic-password'])->assertRedirect('/');
+        Storage::disk('media_private')->assertMissing($logo);
         $this->assertGuest();
         $this->assertNull($user->fresh());
         $this->assertFalse(Auth::attempt(['email' => $email, 'password' => 'synthetic-password']));

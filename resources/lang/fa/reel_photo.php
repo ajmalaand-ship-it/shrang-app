@@ -1,6 +1,12 @@
 <?php
 
 return [
+    'logo' => 'نشان شما',
+    'logo_upload' => 'نشان را بارگذاری کنید',
+    'logo_replace' => 'تبدیل نشان',
+    'logo_delete' => 'حذف نشان',
+    'logo_help' => 'PNG، JPG یا WebP تا 5 مگابایت. PNG شفاف هم پذیرفته می‌شود.',
+    'logo_error' => 'نشان تغییر نکرد. دوباره کوشش کنید.',
     'step_style' => 'سبک',
     'step_words' => 'متن',
     'step_branding' => 'نام و نشان',

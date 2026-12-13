@@ -2,6 +2,7 @@
 
 return [
     'song_choice' => [
+        'bed_help' => 'Sin voz. Para podcasts, videos y narraciones.',
         'heading' => 'Elige una opción',
         'write' => 'Escribe la letra por mí',
         'write_help' => 'Shrang escribe un poema a partir de tu idea.',
@@ -797,14 +798,7 @@ return [
         ],
     ],
     'create_smart' => [
-        'have_open' => 'Pega o escribe tus propias palabras',
-        'have_closed' => '¿Ya tienes la letra? Haz clic aquí',
-        'write_open' => 'Cuéntanos tu idea',
-        'write_closed' => '¿Todavía no tienes la letra? Haz clic aquí',
         'keep_idea' => 'Escribir de todos modos',
-        'have' => 'Ya tengo la letra',
-        'write' => 'Escribe la letra por mí',
-        'source' => 'Origen de la letra',
         'placeholder' => 'Pega aquí tu poema o letra',
         'idea' => 'Esto parece una idea. ¿Quieres que Shrang escriba la letra por ti?',
         'move_idea' => 'Escríbela por mí',
@@ -996,7 +990,6 @@ return [
         'please_add_your_lyrics_to_continue' => 'Agrega la letra para continuar.',
         'your_lyrics' => 'Tu letra',
         'lyrics_song_length' => 'Duración para esta letra',
-        'make_background_music_instead' => 'Crear música de fondo',
         'no_language_found_try_its_english_name' => 'No encontramos ese idioma. Prueba con su nombre en inglés.',
         'search_languages' => 'Buscar idiomas',
         'choose_another_language' => 'Elige otro idioma',

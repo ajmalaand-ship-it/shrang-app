@@ -1,6 +1,12 @@
 <?php
 
 return [
+    'logo' => 'Your logo',
+    'logo_upload' => 'Upload a logo',
+    'logo_replace' => 'Replace logo',
+    'logo_delete' => 'Delete logo',
+    'logo_help' => 'PNG, JPG or WebP up to 5 MB. Transparent PNGs work too.',
+    'logo_error' => 'Couldn’t update your logo. Try again.',
     'step_style' => 'Style',
     'step_words' => 'Words',
     'step_branding' => 'Branding',

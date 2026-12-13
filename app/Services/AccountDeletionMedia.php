@@ -12,7 +12,12 @@ class AccountDeletionMedia
 {
     public function manifest(string $operation, string $userId, array $clipIds, array $jobIds): array
     {
+        $logo = \App\Services\Reels\ReelLogo::key($userId);
+        $private = config('media.private_disk');
         $files = [];
+        if (Storage::disk($private)->exists($logo)) {
+            $files[$private.':'.$logo] = [$private, $logo];
+        }
         $disks = array_unique([config('media.public_disk'), config('media.private_disk'), config('media.temp_disk')]);
         foreach (MediaAsset::where('user_id', $userId)->orWhereIn('clip_id', $clipIds)->get() as $asset) {
             if ($asset->user_id !== $userId || ! in_array($asset->storage_disk, $disks, true)) {

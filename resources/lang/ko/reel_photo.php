@@ -1,6 +1,12 @@
 <?php
 
 return [
+    'logo' => '내 로고',
+    'logo_upload' => '로고 업로드',
+    'logo_replace' => '로고 변경',
+    'logo_delete' => '로고 삭제',
+    'logo_help' => '5MB 이하의 PNG, JPG, WebP 파일을 사용하세요. 투명 PNG도 가능해요.',
+    'logo_error' => '로고를 변경하지 못했어요. 다시 시도하세요.',
     'step_style' => '스타일',
     'step_words' => '문구',
     'step_branding' => '브랜딩',

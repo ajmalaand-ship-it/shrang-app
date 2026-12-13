@@ -7,7 +7,9 @@ return [
 
 Choisissez **Nouveau style de reel** pour essayer un autre modèle ou utiliser une nouvelle pochette. Si le reel est prêt, Studio le lit. Vous pouvez aussi renommer la chanson ou copier les paroles. Si un reel existe déjà ou est en cours de création, vous ne pouvez pas créer une nouvelle version de la chanson.
 
-Les reels des comptes gratuits affichent une petite marque shrang.com et une carte de fin après la musique. Après un achat, vous pouvez choisir un reel sans cette mention ou afficher votre propre nom.',
+Les reels des comptes gratuits affichent une petite marque shrang.com et une carte de fin après la musique. Après un achat, vous pouvez choisir un reel sans cette mention ou afficher votre propre nom.
+
+Avec tout pack de crédits, choisissez **Votre logo**. Importez un PNG, JPG ou WebP de 5 Mo maximum. Shrang le conserve en privé pour votre prochain reel. Vous pouvez le remplacer ou le supprimer ici.',
         'song-privacy' => 'Votre page Studio est accessible uniquement depuis votre compte. Les anciens liens de partage ne donnent plus accès à votre chanson. Pour envoyer un fichier, téléchargez la chanson ou le reel. Sur les téléphones compatibles, vous pouvez aussi choisir **Envoyer à une appli**.
 
 Pour autoriser Shrang à mettre votre chanson en avant sur Découvrir ou sur la page d’accueil, ouvrez **Plus d’options** dans Studio et enregistrez votre accord.',

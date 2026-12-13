@@ -76,6 +76,13 @@
         </div>
     </div>
 </section>
+<div class="home-section__inner" style="padding:1rem">
+    <a data-bed-home href="{{ \App\Services\InterfaceLinks::route('create', ['mode' => 'bed']) }}" style="display:flex;align-items:center;gap:1rem;max-width:42rem;margin:auto;padding:1.25rem;border:1px solid #e8732a66;border-radius:1rem;background:#e8732a0d;color:inherit;text-decoration:none">
+        <span aria-hidden="true" style="color:#f0924f;font-size:2rem">♫</span>
+        <span><strong style="display:block">{{ __('ui.product.background_music') }}</strong>{{ __('ui.song_choice.bed_help') }}</span>
+        <span aria-hidden="true" style="margin-inline-start:auto">{{ \App\Services\InterfaceFormat::navigationArrow(true) }}</span>
+    </a>
+</div>
 
 {{-- FEATURED CLIPS --}}
 <section class="home-section home-section--featured" id="examples">

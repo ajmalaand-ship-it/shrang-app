@@ -29,6 +29,58 @@
         }
     }
 
+    const logo = find('[data-logo-field]');
+    const logoImage = find('[data-mode="logo"] img');
+    let savingLogo = false;
+    function syncLogo() {
+        if (!logo) return;
+        const present = logoImage.hasAttribute('src');
+        logo.hidden = selected() !== 'logo';
+        logoImage.hidden = !present;
+        find('[data-logo-pick] span').hidden = present;
+        find('[data-logo-pick] span + span').hidden = !present;
+        find('[data-logo-delete]').hidden = !present;
+        find('[data-next]').disabled = savingLogo || (step === 3 && !logo.hidden && !present);
+    }
+    if (logo) {
+        const file = find('[data-logo-file]');
+        const pick = find('[data-logo-pick]');
+        const remove = find('[data-logo-delete]');
+        const error = find('[data-logo-error]');
+        async function save(image) {
+            if (savingLogo) return;
+            error.textContent = '';
+            if (image && image.size > 5 * 1024 * 1024) {
+                error.textContent = logo.querySelector('p').textContent;
+                return;
+            }
+            savingLogo = pick.disabled = remove.disabled = true;
+            syncLogo();
+            try {
+                const body = new FormData();
+                if (image) body.append('logo', image);
+                const result = await fetch(logo.dataset.url, {
+                    method: image ? 'POST' : 'DELETE', body: image ? body : undefined,
+                    headers: {'X-CSRF-TOKEN': form.querySelector('[name="_token"]').value, Accept: 'application/json'}
+                });
+                if (result.status !== 204) throw new Error();
+                if (image) logoImage.src = logo.dataset.url + '?v=' + Date.now();
+                else logoImage.removeAttribute('src');
+            } catch {
+                error.textContent = logo.dataset.error;
+            } finally {
+                savingLogo = pick.disabled = remove.disabled = false;
+                syncLogo();
+            }
+        }
+        pick.onclick = () => file.click();
+        remove.onclick = () => save(null);
+        file.onchange = () => {
+            if (file.files.length) save(file.files[0]);
+            file.value = '';
+        };
+    }
+
     function choose(mode) {
         if (name) {
             fields.reel_watermark_choice.value = mode;
@@ -37,6 +89,7 @@
         form.querySelectorAll('[data-mode]').forEach(card => {
             card.setAttribute('aria-pressed', String(card.dataset.mode === selected()));
         });
+        syncLogo();
         updateName();
     }
 
@@ -92,6 +145,7 @@
         find('[data-next]').hidden = step === 4 || !current();
         find('[type=submit]').hidden = step !== 4;
         if (step === 3 && current()) brandingPreviews();
+        syncLogo();
         if (step === 4) preview();
         animate();
         if (scroll) {
@@ -103,7 +157,7 @@
     }
 
     function advance() {
-        if (!current() || (step === 3 && name && !name.reportValidity())) return;
+        if (find('[data-next]').disabled || !current() || (step === 3 && name && !name.reportValidity())) return;
         if (step < 4) show(step + 1);
     }
     find('[data-prev]').onclick = () => show(step - 1);
@@ -185,6 +239,6 @@
         show(1);
         return;
     }
-    choose(draft.mode === 'name' ? 'name' : 'clean');
+    choose(['logo','name'].includes(draft.mode) ? draft.mode : 'clean');
     show(3);
 })();

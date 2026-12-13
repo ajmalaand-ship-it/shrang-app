@@ -133,7 +133,7 @@ class ReelController extends Controller
                     $owner = User::findOrFail($genJob->user_id);
                     if (array_key_exists(ReelWatermark::CHOICE, $owner->getAttributes())
                         && $owner->hasPaidAccess()) {
-                        $owner->forceFill($selection)->save();
+                        $owner->forceFill(array_intersect_key($selection, array_flip([ReelWatermark::CHOICE, ReelWatermark::NAME])))->save();
                     }
                 });
             }

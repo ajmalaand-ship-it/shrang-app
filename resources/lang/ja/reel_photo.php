@@ -1,6 +1,12 @@
 <?php
 
 return [
+    'logo' => '自分のロゴ',
+    'logo_upload' => 'ロゴをアップロード',
+    'logo_replace' => 'ロゴを変更',
+    'logo_delete' => 'ロゴを削除',
+    'logo_help' => '5 MBまでのPNG、JPG、WebP。透過PNGも使えます。',
+    'logo_error' => 'ロゴを更新できませんでした。もう一度お試しください。',
     'step_style' => 'スタイル',
     'step_words' => '言葉',
     'step_branding' => 'バッジ',

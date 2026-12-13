@@ -233,10 +233,10 @@ with sync_playwright() as p:
             if seconds == 180: page.screenshot(path=str(evidence / f'wizard-{width}-insufficient.png'), full_page=True)
             page.keyboard.press('Escape'); expect(page.locator('#create-v2-credit-backdrop')).to_be_hidden()
         # Existing Bed route uses the same form, with song controls disabled.
-        reset(); page.locator('#create-v2-open-bed').click()
+        reset(); page.locator('[data-change-choice]').click(); page.locator('[data-choice="bed"]').click()
         expect(page.locator('#create-v2-bed')).to_be_visible(); page.reload()
         choose()
-        page.locator('#create-v2-open-bed').click()
+        page.locator('[data-change-choice]').click(); page.locator('[data-choice="bed"]').click()
         expect(page.locator('#create-v2-bed')).to_be_visible()
         page.locator('#create-v2-bed-description').fill('Synthetic instrumental description')
         values = page.locator('form#create-v2-song-form').evaluate('(form)=>Array.from(new FormData(form).keys())')

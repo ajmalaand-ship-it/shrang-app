@@ -7,7 +7,9 @@ return [
 
 Wähle **Neuer Reel-Stil**, um eine andere Vorlage oder ein neues Cover zu nutzen. Wenn das Reel fertig ist, spielt das Studio das Reel ab. Du kannst den Song auch umbenennen oder den Songtext kopieren. Wenn der Song schon ein Reel hat oder gerade eins entsteht, kannst du keine neue Version des Songs erstellen.
 
-Reels von kostenlosen Konten zeigen ein kleines shrang.com-Zeichen und nach der Musik eine kurze Endkarte. Nach einem Kauf kannst du ein Reel ohne Hinweis wählen oder deinen eigenen Namen anzeigen.',
+Reels von kostenlosen Konten zeigen ein kleines shrang.com-Zeichen und nach der Musik eine kurze Endkarte. Nach einem Kauf kannst du ein Reel ohne Hinweis wählen oder deinen eigenen Namen anzeigen.
+
+Mit jedem Creditpaket kannst du **Dein Logo** auswählen. Lade eine PNG-, JPG- oder WebP-Datei bis 5 MB hoch. Shrang speichert sie privat für dein nächstes Reel. Hier kannst du sie ersetzen oder löschen.',
         'song-privacy' => 'Deine Studio-Seite öffnet sich nur über dein Konto. Alte Teillinks öffnen deinen Song nicht mehr. Lade den Song oder das Reel herunter, um die Datei zu senden. Auf unterstützten Handys kannst du auch **An eine App senden** nutzen.
 
 Wenn Shrang deinen Song unter „Entdecken“ oder auf der Startseite vorstellen darf, öffne im Studio **Weitere Optionen** und speichere deine Erlaubnis.',

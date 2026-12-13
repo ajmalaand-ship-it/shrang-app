@@ -217,6 +217,10 @@ def draw_chip(path, label, locale, mark=None):
 
 def watermark(path, selection, backdrop, shade=0):
     mode = selection.get("mode", "brand")
+    if mode == "logo":
+        command("/usr/bin/magick", str(path.parent / "owner-logo.png"), "-background", "none",
+                "-gravity", "West", "-extent", f"{BADGE_W}x{BADGE_H}", "PNG32:" + str(path))
+        return
     if mode == "brand":
         badge(path, backdrop, shade, selection.get("label", "Made with Shrang"), selection.get("locale", "en"))
         return

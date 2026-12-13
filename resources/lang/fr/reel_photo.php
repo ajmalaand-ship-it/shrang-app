@@ -1,6 +1,12 @@
 <?php
 
 return [
+    'logo' => 'Votre logo',
+    'logo_upload' => 'Importer un logo',
+    'logo_replace' => 'Remplacer le logo',
+    'logo_delete' => 'Supprimer le logo',
+    'logo_help' => 'PNG, JPG ou WebP jusqu’à 5 Mo. Les PNG transparents sont acceptés.',
+    'logo_error' => 'Impossible de modifier votre logo. Réessayez.',
     'step_style' => 'Style',
     'step_words' => 'Texte',
     'step_branding' => 'Badge',

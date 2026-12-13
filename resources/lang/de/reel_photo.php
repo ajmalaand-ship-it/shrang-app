@@ -1,6 +1,12 @@
 <?php
 
 return [
+    'logo' => 'Dein Logo',
+    'logo_upload' => 'Logo hochladen',
+    'logo_replace' => 'Logo ersetzen',
+    'logo_delete' => 'Logo löschen',
+    'logo_help' => 'PNG, JPG oder WebP bis 5 MB. Auch transparente PNGs sind möglich.',
+    'logo_error' => 'Logo konnte nicht aktualisiert werden. Versuche es erneut.',
     'step_style' => 'Stil',
     'step_words' => 'Text',
     'step_branding' => 'Branding',

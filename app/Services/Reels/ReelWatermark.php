@@ -17,6 +17,7 @@ final class ReelWatermark
         'clean' => 'Clean',
         'brand' => 'Made with shrang.com',
         'name' => 'My name',
+        'logo' => 'Your logo',
     ];
 
     public function defaults(User $user): array
@@ -24,6 +25,10 @@ final class ReelWatermark
         $name = $user->getAttribute(self::NAME);
         $mode = $user->getAttribute(self::CHOICE);
         $name = is_string($name) && self::validName($name) ? $name : null;
+
+        if ($mode === 'logo' && ! ReelLogo::read($user->id)) {
+            $mode = 'clean';
+        }
 
         return [
             self::CHOICE => is_string($mode) && isset(self::OPTIONS[$mode]) && ($mode !== 'name' || $name !== null) ? $mode : 'clean',
@@ -53,7 +58,16 @@ final class ReelWatermark
             throw ValidationException::withMessages([self::NAME => __('reel_photo.invalid')]);
         }
 
-        return [self::CHOICE => $choice, self::NAME => $name];
+        $selection = [self::CHOICE => $choice, self::NAME => $name];
+        if ($choice === 'logo') {
+            $png = ReelLogo::read($user->id);
+            if (! $png) {
+                throw ValidationException::withMessages([self::CHOICE => __('reel_photo.logo_help')]);
+            }
+            $selection['logo_digest'] = hash('sha256', $png);
+        }
+
+        return $selection;
     }
 
     public function forJob(GenerationJob $job): array
@@ -65,6 +79,9 @@ final class ReelWatermark
         $stored = $job->retry_request['input'] ?? [];
         $mode = $stored[self::CHOICE] ?? 'clean';
         $name = $stored[self::NAME] ?? null;
+        if ($mode === 'logo') {
+            return ['mode' => 'logo', 'digest' => $stored['logo_digest'] ?? null];
+        }
         if ($mode === 'name' && is_string($name) && self::validName($name)) {
             return ['mode' => 'name', 'name' => $name];
         }

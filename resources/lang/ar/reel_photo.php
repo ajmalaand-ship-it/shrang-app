@@ -1,6 +1,12 @@
 <?php
 
 return [
+    'logo' => 'شعارك',
+    'logo_upload' => 'ارفع شعارًا',
+    'logo_replace' => 'استبدل الشعار',
+    'logo_delete' => 'احذف الشعار',
+    'logo_help' => 'PNG أو JPG أو WebP حتى 5 ميغابايت. يمكنك استخدام PNG شفاف أيضًا.',
+    'logo_error' => 'تعذّر تحديث الشعار. حاول مرة أخرى.',
     'step_style' => 'النمط',
     'step_words' => 'الكلمات',
     'step_branding' => 'الشارة',

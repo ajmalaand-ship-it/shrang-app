@@ -2,6 +2,7 @@
 
 return [
     'song_choice' => [
+        'bed_help' => 'No singing. For podcasts, videos and narration.',
         'heading' => 'Choose one',
         'write' => 'Write lyrics for me',
         'write_help' => 'Shrang writes a poem from your idea.',
@@ -701,14 +702,7 @@ return [
     ],
     // These are advisory suggestions. The selected language is a display name.
     'create_smart' => [
-    'have_open' => 'Paste or type your own words',
-    'have_closed' => 'Already have lyrics? Click here',
-    'write_open' => 'Tell us your idea',
-    'write_closed' => 'No lyrics yet? Click here',
     'keep_idea' => 'Write anyway',
-    'have' => 'I have lyrics',
-    'write' => 'Write lyrics for me',
-    'source' => 'Lyrics source',
     'placeholder' => 'Paste your poem or lyrics here',
     'idea' => 'This looks like an idea, not lyrics. Want Shrang to write the lyrics for you?',
     'move_idea' => 'Write it for me',
@@ -894,7 +888,6 @@ return [
         'please_add_your_lyrics_to_continue' => 'Please add your lyrics to continue.',
         'your_lyrics' => 'Your lyrics',
         'lyrics_song_length' => 'Lyrics song length',
-        'make_background_music_instead' => 'Make background music instead',
         'no_language_found_try_its_english_name' => 'No language found. Try its English name.',
         'search_languages' => 'Search languages',
         'choose_another_language' => 'Choose another language',

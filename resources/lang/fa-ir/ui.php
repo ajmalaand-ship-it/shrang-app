@@ -4,6 +4,7 @@ $brand = config('interface.locales.fa-ir.brand');
 
 return [
     'song_choice' => [
+        'bed_help' => 'بدون خوانندگی. برای پادکست، ویدیو و گویندگی.',
         'heading' => 'یکی را انتخاب کنید',
         'write' => 'برایم شعر بنویس',
         'write_help' => 'شرنگ بر اساس ایده‌تان شعر می‌نویسد.',
@@ -799,14 +800,7 @@ return [
         ],
     ],
     'create_smart' => [
-        'have_open' => 'شعر خود را جای‌گذاری کنید یا تایپ کنید',
-        'have_closed' => 'شعر دارید؟ اینجا کلیک کنید',
-        'write_open' => 'ایده خود را بگویید',
-        'write_closed' => 'هنوز شعر ندارید؟ اینجا کلیک کنید',
         'keep_idea' => 'با همین انتخاب بنویسید',
-        'have' => 'شعر دارم',
-        'write' => 'برایم شعر بنویسید',
-        'source' => 'منبع شعر',
         'placeholder' => 'شعر خود را اینجا جای‌گذاری کنید',
         'idea' => "این متن شبیه ایده است. می‌خواهید {$brand} شعرش را بنویسد؟",
         'move_idea' => 'برایم بنویسید',
@@ -998,7 +992,6 @@ return [
         'please_add_your_lyrics_to_continue' => 'برای ادامه، شعر خود را اضافه کنید.',
         'your_lyrics' => 'شعر شما',
         'lyrics_song_length' => 'مدت آهنگ برای این شعر',
-        'make_background_music_instead' => 'به‌جای آن موسیقی پس‌زمینه بسازید',
         'no_language_found_try_its_english_name' => 'زبانی پیدا نشد. نام انگلیسی آن را امتحان کنید.',
         'search_languages' => 'جست‌وجوی زبان‌ها',
         'choose_another_language' => 'زبان دیگری انتخاب کنید',

@@ -32,6 +32,6 @@ final class EnglishInterfaceCatalogueTest extends TestCase
         }
 
         self::assertSame([], array_values(array_unique($missing)));
-        self::assertSame(Lang::get('ui.create_smart.have', [], 'en'), Lang::get('ui.create_smart.have', [], 'zz'));
+        self::assertSame(Lang::get('ui.song_choice.have', [], 'en'), Lang::get('ui.song_choice.have', [], 'zz'));
     }
 }

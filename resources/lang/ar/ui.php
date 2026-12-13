@@ -2,6 +2,7 @@
 
 return [
     'song_choice' => [
+        'bed_help' => 'بلا غناء. للبودكاست والفيديو والتعليق الصوتي.',
         'heading' => 'اختر واحدًا',
         'write' => 'اكتب لي كلمات الأغنية',
         'write_help' => 'يكتب شرنغ قصيدة من فكرتك.',
@@ -797,14 +798,7 @@ return [
         ],
     ],
     'create_smart' => [
-        'have_open' => 'الصق كلماتك أو اكتبها',
-        'have_closed' => 'لديك كلمات؟ انقر هنا',
-        'write_open' => 'أخبرنا بفكرتك',
-        'write_closed' => 'لا توجد كلمات بعد؟ انقر هنا',
         'keep_idea' => 'اكتب على أي حال',
-        'have' => 'لديّ كلمات',
-        'write' => 'اكتب لي الكلمات',
-        'source' => 'مصدر الكلمات',
         'placeholder' => 'الصق قصيدتك أو كلماتك هنا',
         'idea' => 'يبدو أن هذا النص فكرة لأغنية. هل تريد أن يكتب شرنغ الكلمات؟',
         'move_idea' => 'اكتبها لي',
@@ -996,7 +990,6 @@ return [
         'please_add_your_lyrics_to_continue' => 'أضف كلمات الأغنية للمتابعة.',
         'your_lyrics' => 'كلمات أغنيتك',
         'lyrics_song_length' => 'مدة الأغنية لهذه الكلمات',
-        'make_background_music_instead' => 'أنشئ موسيقى خلفية بدلًا من ذلك',
         'no_language_found_try_its_english_name' => 'لم نجد اللغة. جرّب اسمها بالإنجليزية.',
         'search_languages' => 'ابحث عن لغة',
         'choose_another_language' => 'اختر لغة أخرى',

@@ -9,6 +9,8 @@ Open your song from My Clips and choose **Make a reel** in Studio. Pick a templa
 Choose **New reel style** to try another template or use a new cover. Studio plays the reel when one is ready. You can also rename the song or copy the lyrics. If you already have a reel or one is being made, you cannot make a new version of the song.
 
 Free accounts show a small shrang.com mark and a short end card after the music. After any purchase you can choose a clean reel or show your own name instead.
+
+With any credit pack, choose **Your logo** in Branding. Upload a PNG, JPG or WebP up to 5 MB. Shrang saves it privately for your next reel. You can replace or delete it there.
 TEXT,
         'song-privacy' => <<<'TEXT'
 Your Studio page opens only from your account. Older share links no longer open your song. To send a file, download the song or reel. On supported phones, you can also use **Send to an app**.

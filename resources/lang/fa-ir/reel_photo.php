@@ -1,6 +1,12 @@
 <?php
 
 return [
+    'logo' => 'لوگوی شما',
+    'logo_upload' => 'بارگذاری لوگو',
+    'logo_replace' => 'تغییر لوگو',
+    'logo_delete' => 'حذف لوگو',
+    'logo_help' => 'PNG، JPG یا WebP تا 5 مگابایت. PNG شفاف هم قابل استفاده است.',
+    'logo_error' => 'لوگو تغییر نکرد. دوباره تلاش کنید.',
     'step_style' => 'سبک',
     'step_words' => 'متن',
     'step_branding' => 'نام و نشان',

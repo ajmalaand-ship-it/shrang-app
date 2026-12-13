@@ -90,7 +90,6 @@ with sync_playwright() as p:
                     # Reproduce a page rendered before Admin raised the limit from 300 to 3000.
                     lyrics.evaluate('(el) => { el.dataset.characterLimit = "300"; el.setAttribute("maxlength", "300"); }')
                     page.evaluate('const counter=document.querySelector("#create-v2-lyrics-count"); counter.parentElement.replaceChildren(counter, " / 300")')
-                page.locator('#create-v2-tab-write').click()
                 page.locator('#create-v2-topic').fill('A synthetic winter topic in English')
                 page.locator('[data-writer-length="180"]').click()
                 page.evaluate('window.writerInputEvents=0; document.querySelector("#create-v2-lyrics").addEventListener("input", () => window.writerInputEvents++)')
@@ -127,7 +126,7 @@ with sync_playwright() as p:
                     page.locator('#create-v2-next').click()
                     expect(page.locator('#create-v2-heading-3')).to_be_visible()
                     page.locator('#create-v2-prev').click()
-                    expect(page.locator('#create-v2-tab-write')).to_have_attribute('aria-selected', 'true')
+                    expect(page.locator('#create-v2-writer')).to_be_visible()
                 prefix = 'زما د ژمي بدله کرښه\n'
                 expected, count = prefix + song, len(prefix) + len(base)
                 lyrics.fill(expected)

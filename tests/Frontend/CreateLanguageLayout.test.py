@@ -125,9 +125,10 @@ def check_word_guidance(page, output, width, direction):
     expect(warning).to_be_hidden()
 
     page.locator('[data-step-target="2"]').click()
-    page.locator('#create-v2-tab-write').click()
+    page.locator('[data-change-choice]').click()
+    page.locator('[data-choice=write]').click()
     page.locator('#create-v2-topic').fill('Synthetic evening scene')
-    page.locator('#create-v2-write').click()
+    page.locator('#create-v2-next').click()
     expect(editor).to_have_value(URDU_POEM)
     expect(fit).to_have_text('60 words · good for a 3-minute song')
 

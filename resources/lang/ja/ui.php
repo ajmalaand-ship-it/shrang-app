@@ -2,6 +2,7 @@
 
 return [
     'song_choice' => [
+        'bed_help' => '歌なし。ポッドキャスト、動画、ナレーション向け。',
         'heading' => '1つ選んでください',
         'write' => '歌詞を書いてほしい',
         'write_help' => 'Shrangがアイデアをもとに詩を書きます。',
@@ -797,14 +798,7 @@ return [
         ],
     ],
     'create_smart' => [
-        'have_open' => '歌詞を貼り付けるか入力',
-        'have_closed' => '歌詞がある場合はこちら',
-        'write_open' => '曲のイメージを入力',
-        'write_closed' => '歌詞がない場合はこちら',
         'keep_idea' => 'そのまま書いてもらう',
-        'have' => '歌詞がある',
-        'write' => '歌詞を書いてもらう',
-        'source' => '歌詞の入力方法',
         'placeholder' => '詩や歌詞をここに貼り付け',
         'idea' => '曲のアイデアのようです。Shrangに歌詞を書いてもらいますか？',
         'move_idea' => '歌詞を書いてもらう',
@@ -996,7 +990,6 @@ return [
         'please_add_your_lyrics_to_continue' => '歌詞を入力してから次へ進んでください。',
         'your_lyrics' => '歌詞',
         'lyrics_song_length' => '歌詞に合う曲の長さ',
-        'make_background_music_instead' => '代わりにBGMを作る',
         'no_language_found_try_its_english_name' => '言語が見つかりませんでした。英語の表記で検索してみてください。',
         'search_languages' => '言語を検索',
         'choose_another_language' => '別の言語を選ぶ',

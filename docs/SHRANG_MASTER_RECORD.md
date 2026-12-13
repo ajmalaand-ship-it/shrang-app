@@ -2,13 +2,21 @@
 
 **Purpose:** The current factual record of Shrang development and operation.
 
-**Last updated:** 2026-12-13 UTC (Create a song and uploaded reels).
+**Last updated:** 2026-12-13 UTC (round 2, creation and reel branding).
+
+### December 13 round 2 — Gate 5 creation and branding, Gate 4 private file lifecycle
+
+Private detached build /home/shrang/worktrees/round2 from main 040c833. The owner replaced the lyric tabs with separate paths. Change reopens the chooser. The writer opens with the idea field and lets you edit the result after writing. The poem path opens with the poem field. Background music now has a third card, homepage card, desktop link and phone menu link in all 13 interfaces. The small link below the languages is retired. The existing instrumental generation, prices and credit rules are unchanged.
+
+Your logo is the fourth Branding option. The same paid access rule used for Your name applies to logo uploads, previews and rendering. Free users see the credit pack offer and three locks. Own video stays free. Accept PNG with transparency, JPEG or WebP up to 5 MB. Keep only a normalized private PNG per account, fit within 216 × 72 pixels in the existing badge position. The account owner can replace or delete it. Account deletion includes the saved file in the existing media recovery and purge process. Render attempts use private temporary copies. If the selected image changes or disappears before rendering, the queued job cannot substitute a different logo. Previous rendered videos retain their artwork.
+
+English and Pashto browser checks at 390 and 1440 pixels covered the two lyric paths, fake songs, all 12 background music entry cases, free locks and 8 paid name and logo renders. The badge area was inspected in each rendered video. The isolated full suite passed 1,388 tests with 29,153 assertions. All 92 smoke checks passed. No paid provider or payment calls were used.
 
 ### December 13 owner findings — Gate 5 creation and reels, Gate 4 upload lifecycle
 
 Protected detached build /home/shrang/worktrees/dec13reels from main a54128a. The 13-language Create wizard starts with a choice between writing from an idea and pasting lyrics. Change returns to the cards. The browser remembers only a per-account highlight for this choice. Existing validation returns and Studio reuse retain their place. The script mismatch warning, language switch and override decision are retired. Song language stays as selected. Provider output checks and the protected music baseline are unchanged.
 
-Uploaded video remains free. Locked branding names the credit pack requirement and shows the lowest active price ($2.99 at verification). Paid controls still offer a clean reel or a name. There is no custom logo file input. Uploaded video uses the existing Words controls and Lyric Wave timing, fonts and RTL artwork with muted, looping video fitted over a blurred 9:16 fill. The upload job has a 540-second timeout within the Redis retry window.
+Uploaded video remains free. Locked branding names the credit pack requirement and shows the lowest active price ($2.99 at verification). At this point paid controls offered a clean reel or a name. Round 2 above adds logo files. Uploaded video uses the existing Words controls and Lyric Wave timing, fonts and RTL artwork with muted, looping video fitted over a blurred 9:16 fill. The upload job has a 540-second timeout within the Redis retry window.
 
 The live video setting was already 200 MB. The browser, validator, translated hint and seed default agree. This Apache/PHP-FPM installation uses multipart uploads with no chunk transport or nginx. The site PHP limits are 200M per file and 210M per request. Original uploads remain private media assets covered by existing replacement and expiry rules. No retention or payment rules changed.
 

@@ -225,8 +225,9 @@ function initCreateV2(root) {
             if (input && oldFields.includes(name) && songInput && name !== 'language') input.value = songInput.value;
         });
     }
+    let alternateLyrics = oldFields.includes('lyrics') ? null : saved.alternateLyrics;
     function state() {
-        const result = {step: currentStep, furthest: furthestStep, language: selectedLanguage(), style: style.value, voice: selectedVoice(), lengths, lyricsTab, lyricsTopic: topic?.value || '', written, bedMode, bed: {}};
+        const result = {step: currentStep, furthest: furthestStep, language: selectedLanguage(), style: style.value, voice: selectedVoice(), lengths, lyricsTab, alternateLyrics, lyricsTopic: topic?.value || '', written, bedMode, bed: {}};
         fields.forEach(name => { if (field(name)) result[name] = field(name).value; });
         ['purpose', 'mood', 'description', 'language', 'title'].forEach(name => { result.bed[name] = bed.querySelector(`[name="${name}"]`).value; });
         return result;
@@ -235,7 +236,7 @@ function initCreateV2(root) {
     written = saved.written === true && !!lyrics.value.trim() && !oldFields.includes('lyrics');
     if (topic && typeof saved.lyricsTopic === 'string') topic.value = saved.lyricsTopic;
     const persist = () => { if (!submitting) write(draftKey, state()); };
-    if (writerEnabled) {
+    {
         const screen = root.querySelector('[data-choice-screen]');
         const key = draftKey.replace(/\.fa-ir$/, '') + '.choice';
         const cards = [...screen.querySelectorAll('[data-choice]')];
@@ -247,8 +248,22 @@ function initCreateV2(root) {
             try { localStorage.setItem(key, tab); } catch { /* Storage is optional. */ }
             highlight(tab);
             screen.hidden = true;
+            if (tab === 'bed') {
+                setMode(true);
+                bed.querySelector('select').focus();
+                return;
+            }
+            if (changed) {
+                const restored = alternateLyrics;
+                alternateLyrics = {text: lyrics.value, link: field('writer_link').value, written};
+                lyrics.value = restored?.text || '';
+                field('writer_link').value = restored?.link || '';
+                written = restored?.written || false;
+                lyricsTab = tab;
+                if (lyricsIdea) lyricsIdea.hidden = ideaPoem.hidden = true;
+                updateLyrics();
+            }
             setMode(false);
-            root.querySelector('#create-v2-tab-' + tab).click();
             go(changed && currentStep > 1 ? 2 : currentStep);
         }));
         root.querySelector('[data-change-choice]').addEventListener('click', () => {
@@ -511,6 +526,9 @@ function initCreateV2(root) {
         updateSuggestions();
         if (!writerEnabled) return;
         const writingTab = lyricsTab === 'write';
+        const heading = root.querySelector('#create-v2-heading-2');
+        heading.textContent = writingTab ? heading.dataset.idea : heading.dataset.poem;
+        root.querySelector('[data-change-choice]').disabled = writing || checking;
         const help = root.querySelector('#create-v2-lyrics-language-help');
         const template = writingTab ? help.dataset.writeTemplate : help.dataset.template;
         help.textContent = template.replace('__LANGUAGE__', languages[selectedLanguage()].in_sentence);
@@ -518,11 +536,6 @@ function initCreateV2(root) {
         root.querySelector('#create-v2-writer').hidden = !writingTab;
         root.querySelector('#create-v2-lyrics-editor').hidden = writingTab && !lyrics.value.trim();
         root.querySelector('#create-v2-written').hidden = !written;
-        for (const [tab, selected] of [['have', !writingTab], ['write', writingTab]]) {
-            const button = root.querySelector(`#create-v2-tab-${tab}`);
-            button.setAttribute('aria-selected', String(selected)); button.tabIndex = selected ? 0 : -1;
-            button.querySelector('[data-tab-caption]').textContent = smart[tab + (selected ? '_open' : '_closed')];
-        }
         root.querySelectorAll('[data-writer-length]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.writerLength === selectedLength())));
         const again = root.querySelector('#create-v2-write');
         again.hidden = !lyrics.value.trim();
@@ -543,23 +556,15 @@ function initCreateV2(root) {
         });
         root.querySelector('#create-v2-move-idea').addEventListener('click', () => {
             lyricsIdea.hidden = true; topic.value = lyrics.value; lyrics.value = ''; field('writer_link').value = ''; written = false;
+            alternateLyrics = null;
             lyricsTab = 'write'; topic.dispatchEvent(new Event('input', {bubbles:true})); updateLyrics(); topic.focus(); persist();
         });
         root.querySelector('#create-v2-use-poem').addEventListener('click', () => {
             ideaPoem.hidden = true; lyrics.value = topic.value; topic.value = ''; field('writer_link').value = ''; written = false;
+            alternateLyrics = null;
             keptLyrics.add(lyrics.value); lyricsTab = 'have'; updateTopicCount();
             lyrics.dispatchEvent(new Event('input', {bubbles:true})); lyrics.focus();
         });
-        for (const tab of ['have', 'write']) {
-            const button = root.querySelector(`#create-v2-tab-${tab}`);
-            button.addEventListener('click', () => { lyricsIdea.hidden = true; ideaPoem.hidden = true; lyricsTab = tab; syncWriter(); persist(); });
-            button.addEventListener('keydown', event => {
-                if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
-                event.preventDefault();
-                const next = event.key === 'Home' ? 'have' : event.key === 'End' ? 'write' : tab === 'have' ? 'write' : 'have';
-                root.querySelector(`#create-v2-tab-${next}`).click(); root.querySelector(`#create-v2-tab-${next}`).focus();
-            });
-        }
         const updateTopicCount = () => { root.querySelector('#create-v2-topic-count').textContent = characterCount(topic.value); };
         updateTopicCount();
         topic.addEventListener('input', () => { ideaPoem.hidden = true; updateTopicCount(); error.hidden = true; topic.dataset.arabic = String(/\p{Script=Arabic}/u.test(topic.value)); persist(); });
@@ -757,11 +762,10 @@ function initCreateV2(root) {
         go(3);
     });
     root.querySelector('#create-v2-prev').addEventListener('click', () => go(currentStep - 1));
-    root.querySelector('#create-v2-top-back').addEventListener('click', () => { if (bedMode) setMode(false); else if (currentStep > 1) go(currentStep - 1); else window.location.assign(root.dataset.exitUrl); });
+    root.querySelector('#create-v2-top-back').addEventListener('click', () => { if (bedMode) root.querySelector('[data-change-choice]').click(); else if (currentStep > 1) go(currentStep - 1); else window.location.assign(root.dataset.exitUrl); });
     root.querySelectorAll('[data-step-target]').forEach(button => button.addEventListener('click', () => go(button.dataset.stepTarget)));
     root.querySelectorAll('[data-edit-step]').forEach(button => button.addEventListener('click', () => go(button.dataset.editStep)));
-    root.querySelector('#create-v2-open-bed').addEventListener('click', () => setMode(true));
-    root.querySelector('#create-v2-close-bed').addEventListener('click', () => setMode(false));
+    root.querySelector('#create-v2-close-bed').addEventListener('click', () => root.querySelector('[data-change-choice]').click());
     form.addEventListener('input', persist); form.addEventListener('change', persist);
     // Keep the draft on the current step. Only select 180 when leaving for checkout.
     function rememberFullSong() {

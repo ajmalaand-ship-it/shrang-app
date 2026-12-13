@@ -7,7 +7,9 @@ return [
 
 Elige **Nuevo estilo de reel** para probar otra plantilla o usar una portada nueva. Si el reel está listo, Estudio lo reproduce. También puedes cambiar el nombre de la canción o copiar su letra. Si ya tienes un reel o hay uno en proceso, no puedes crear otra versión de la canción.
 
-Los reels de las cuentas gratis llevan una pequeña marca de shrang.com y una tarjeta breve al final de la música. Después de cualquier compra, puedes elegir un reel sin marca o mostrar tu nombre.',
+Los reels de las cuentas gratis llevan una pequeña marca de shrang.com y una tarjeta breve al final de la música. Después de cualquier compra, puedes elegir un reel sin marca o mostrar tu nombre.
+
+Con cualquier paquete de créditos, elige **Tu logo**. Sube un PNG, JPG o WebP de hasta 5 MB. Shrang lo guarda en privado para tu próximo reel. Puedes cambiarlo o eliminarlo ahí.',
         'song-privacy' => 'Solo puedes abrir tu página de Estudio desde tu cuenta. Los enlaces antiguos para compartir ya no abren tu canción. Para enviar un archivo, descarga la canción o el reel. En teléfonos compatibles, también puedes usar **Enviar a una app**.
 
 Para permitir que Shrang destaque tu canción en Descubrir o en la página de inicio, abre **Más opciones** en Estudio y guarda tu permiso.',

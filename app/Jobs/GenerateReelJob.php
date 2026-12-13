@@ -107,7 +107,14 @@ class GenerateReelJob implements ShouldQueue
             $input = $genJob->retry_request['input'] ?? [];
             $branding = app(ReelWatermark::class);
             $watermark = $branding->forJob($genJob);
-            if ($watermark['mode'] !== 'clean') {
+            if ($watermark['mode'] === 'logo') {
+                $png = \App\Services\Reels\ReelLogo::read($genJob->user_id);
+                if (! $png || hash('sha256', $png) !== $watermark['digest']
+                    || file_put_contents($overlayDir.'/owner-logo.png', $png) === false) {
+                    throw new \RuntimeException('Selected logo unavailable.');
+                }
+                unset($watermark['digest']);
+            } elseif ($watermark['mode'] !== 'clean') {
                 $locale = $input['interface_locale'] ?? 'en';
                 $locale = is_string($locale) && isset(config('interface.locales')[$locale]) ? $locale : 'en';
                 $watermark += ['locale' => $locale, 'label' => $watermark['mode'] === 'brand'
