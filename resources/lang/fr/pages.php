@@ -16,7 +16,9 @@ Pour autoriser Shrang à mettre votre chanson en avant sur Découvrir ou sur la 
     'legal' => [
         'terms_link' => 'Conditions d’utilisation',
         'privacy_link' => 'Politique de confidentialité',
-        'accept' => 'J’accepte les :terms et la :privacy. Je comprends que les résultats de l’IA varient et que les crédits utilisés pour les chansons terminées ne sont pas remboursés.',
+        'create_action' => 'Créer',
+        'create_notice' => 'En appuyant sur « :action », vous acceptez nos :terms. Merci de les lire avant de continuer.',
+        'changed' => 'Les conditions ont changé. Veuillez les lire et réessayer.',
         'terms' => 'Conditions d’utilisation
 Dernière mise à jour : 7 décembre 2026
 

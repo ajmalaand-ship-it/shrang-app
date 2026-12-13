@@ -40,14 +40,18 @@ final class LegalLaunchTest extends TestCase
         $this->actingAs($user);
         $this->get('/terms')->assertOk()->assertSeeInOrder(['December 7, 2026', '1. Who can use Shrang', 'Your Studio page is private.', '13. Contact']);
         $this->get('/privacy')->assertOk()->assertSeeInOrder(['December 2026', '1. What we collect', '9. Changes']);
-        $this->assertTrue(str_contains($this->get('/create')->assertOk()->getContent(), 'name="accept_legal"'), 'Initial legacy checkbox');
+        $this->get('/create')->assertOk()->assertDontSee('name="accept_legal"', false)
+            ->assertSee('name="legal_version" value="2026-12"', false)
+            ->assertSee('By pressing Create, you agree to our');
         \App\Models\AdminSetting::create([
             'key' => AdminSettingsService::CREATE_V2_KEY, 'value' => '1', 'cast' => 'bool', 'label' => 'Create V2',
         ]);
         $settings->flush(AdminSettingsService::CREATE_V2_KEY);
         $v2 = $this->get('/create')->assertOk()->getContent();
         $this->assertTrue(str_contains($v2, 'id="create-v2-song-submit"'), 'V2 submit');
-        $this->assertTrue(str_contains($v2, 'name="accept_legal"'), 'V2 checkbox');
+        $this->assertStringNotContainsString('name="accept_legal"', $v2);
+        $this->assertSame(2, substr_count($v2, 'data-legal-acceptance'));
+        $this->assertSame(2, substr_count($v2, 'name="legal_version"'));
         $this->assertTrue(str_contains($v2, __('ui.legal.note')), 'V2 note');
 
         $clip = $this->clip($user, 'private');
@@ -55,18 +59,54 @@ final class LegalLaunchTest extends TestCase
             $this->postJson($url)->assertUnprocessable()->assertJsonValidationErrors('accept_legal');
         }
         $this->assertNull($user->fresh()->terms_accepted_at);
-        $this->postJson('/create/song', ['accept_legal' => '1', 'legal_version' => 'old'])
+        $this->postJson('/create/song', ['legal_version' => 'old'])
             ->assertUnprocessable()->assertJsonValidationErrors('accept_legal');
-        $this->postJson('/create/song', ['accept_legal' => '1', 'legal_version' => '2026-12'])
+        $this->postJson('/create/song', ['legal_version' => '2026-12'])
             ->assertUnprocessable()->assertJsonMissingPath('errors.accept_legal');
         $this->assertSame('2026-12', $user->fresh()->terms_version_accepted);
-        $this->assertNotNull($user->fresh()->terms_accepted_at);
+        $accepted = $user->fresh()->terms_accepted_at;
+        $this->assertNotNull($accepted);
+        $this->travel(1)->minute();
+        $this->actingAs($user->fresh())->postJson('/create/song')
+            ->assertUnprocessable()->assertJsonMissingPath('errors.accept_legal');
+        $this->assertSame($accepted, $user->fresh()->terms_accepted_at);
         $this->actingAs($user->fresh())->get('/create')->assertOk()->assertDontSee('name="accept_legal"', false)->assertSee(__('ui.legal.note'));
 
         $settings->set(LegalSettings::VERSION, '2027-01');
-        $this->assertTrue(str_contains($this->get('/create')->assertOk()->getContent(), 'name="accept_legal"'), 'Changed version checkbox');
-        $this->postJson('/create/song', ['accept_legal' => '1', 'legal_version' => '2026-12'])
+        $this->get('/create')->assertOk()->assertSee('name="legal_version" value="2027-01"', false);
+        $this->postJson('/create/song', ['legal_version' => '2026-12'])
             ->assertUnprocessable()->assertJsonValidationErrors('accept_legal');
+        $this->assertSame($accepted, $user->fresh()->terms_accepted_at);
+        $this->postJson('/create/bed', ['legal_version' => '2027-01'])
+            ->assertUnprocessable()->assertJsonMissingPath('errors.accept_legal');
+        $this->assertSame('2027-01', $user->fresh()->terms_version_accepted);
+        $this->assertNotSame($accepted, $user->fresh()->terms_accepted_at);
+    }
+
+    public function test_create_notice_links_to_current_interface_terms_before_both_actions(): void
+    {
+        $settings = app(AdminSettingsService::class);
+        $settings->set(LegalSettings::LIVE, 1);
+        \App\Models\AdminSetting::create(['key' => AdminSettingsService::CREATE_V2_KEY, 'value' => '1', 'cast' => 'bool', 'label' => 'Create V2']);
+        $user = User::factory()->create(['is_active' => true, 'role' => 'user']);
+        foreach (array_keys(config('interface.locales')) as $locale) {
+            if ($locale !== 'en') {
+                app(\App\Services\LanguageService::class)->setInterfaceEnabled($locale, true);
+            }
+            $user->forceFill(['preferred_language' => $locale])->save();
+            $page = $this->actingAs($user)->get('/create')->assertOk();
+            $dom = new \DOMDocument();
+            @$dom->loadHTML($page->getContent());
+            $xpath = new \DOMXPath($dom);
+            $links = $xpath->query('//*[@data-legal-acceptance]/a[@target="_blank" and @rel="noopener"]');
+            $this->assertSame(2, $links->length, $locale);
+            foreach ($links as $link) {
+                $this->assertSame(($locale === 'en' ? '' : '/'.$locale).'/terms', parse_url($link->getAttribute('href'), PHP_URL_PATH));
+                $this->assertSame(__('pages.legal.terms_link', [], $locale), $link->textContent);
+            }
+            $this->assertSame(2, $xpath->query('//*[@data-legal-acceptance]/following-sibling::*[1][self::button and @type="submit" and not(@disabled)]')->length);
+            $this->assertNull($user->fresh()->terms_accepted_at);
+        }
     }
 
     public function test_permissions_gate_new_publishing_and_feature_placements(): void

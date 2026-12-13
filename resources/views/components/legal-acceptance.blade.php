@@ -1,13 +1,13 @@
-@props(['form' => null])
-@if(app(\App\Services\LegalSettings::class)->needsAcceptance(auth()->user()))
-    <div class="sh-field" data-legal-acceptance>
-        <input type="hidden" name="legal_version" value="{{ app(\App\Services\LegalSettings::class)->version() }}" @if($form) form="{{ $form }}" @endif>
-        <label class="sh-text">
-            <input type="checkbox" name="accept_legal" value="1" required @if($form) form="{{ $form }}" @endif>
-            {!! __('pages.legal.accept', [
-                'terms' => '<a href="'.e(\App\Services\InterfaceLinks::route('terms')).'" target="_blank" rel="noopener">'.e(__('pages.legal.terms_link')).'</a>',
-                'privacy' => '<a href="'.e(\App\Services\InterfaceLinks::route('privacy')).'" target="_blank" rel="noopener">'.e(__('pages.legal.privacy_link')).'</a>',
-            ]) !!}
-        </label>
-    </div>
+@props(['form' => null, 'action' => null])
+@php($legal = app(\App\Services\LegalSettings::class))
+@if($legal->enabled())
+    @if($legal->needsAcceptance(auth()->user()))
+        <input type="hidden" name="legal_version" value="{{ $legal->version() }}" @if($form) form="{{ $form }}" @endif>
+    @endif
+    <p class="sh-text-muted" data-legal-acceptance style="font-size:.875rem;line-height:1.55;flex-basis:100%;">
+        {!! __('pages.legal.create_notice', [
+            'action' => e($action ?? __('pages.legal.create_action')),
+            'terms' => '<a href="'.e(\App\Services\InterfaceLinks::route('terms')).'" target="_blank" rel="noopener" style="text-decoration:underline">'.e(__('pages.legal.terms_link')).'</a>',
+        ]) !!}
+    </p>
 @endif

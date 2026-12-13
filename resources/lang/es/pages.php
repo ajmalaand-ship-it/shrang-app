@@ -16,7 +16,9 @@ Para permitir que Shrang destaque tu canción en Descubrir o en la página de in
     'legal' => [
         'terms_link' => 'Términos de uso',
         'privacy_link' => 'Política de privacidad',
-        'accept' => 'Acepto los :terms y la :privacy. Entiendo que los resultados de la IA varían y que los créditos usados en canciones terminadas no se reembolsan.',
+        'create_action' => 'Crear',
+        'create_notice' => 'Al pulsar «:action», aceptas nuestros :terms. Léelos primero, por favor.',
+        'changed' => 'Los términos han cambiado. Léelos y vuelve a intentarlo.',
         'terms' => 'Términos de uso
 Última actualización: 7 de diciembre de 2026
 

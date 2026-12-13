@@ -552,8 +552,8 @@ $coverDefaults = session('progress_cover', []);
 
                     <div class="studio-dialog__actions">
                         @if($regenerationSpendable >= $regenerationCost)
-                            <x-legal-acceptance form="audio-regeneration-form" />
-                            <button type="submit" form="audio-regeneration-form" class="sh-btn sh-btn--primary" @disabled(app(\App\Services\LegalSettings::class)->needsAcceptance(auth()->user()))>{{ __('ui.studio.regenerate_audio') }}</button>
+                            <x-legal-acceptance form="audio-regeneration-form" :action="__('ui.studio.regenerate_audio')" />
+                            <button type="submit" form="audio-regeneration-form" class="sh-btn sh-btn--primary">{{ __('ui.studio.regenerate_audio') }}</button>
                             <x-legal-creation-note />
                         @else
                             <a href="{{ route('credits') }}" class="sh-btn sh-btn--primary">{{ __('ui.studio_text_labels.get_more_credits') }}</a>

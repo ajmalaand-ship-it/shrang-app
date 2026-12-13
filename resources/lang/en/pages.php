@@ -21,7 +21,9 @@ TEXT,
     'legal' => [
         'terms_link' => 'Terms of Service',
         'privacy_link' => 'Privacy Policy',
-        'accept' => 'I agree to the :terms and :privacy. I understand that AI results vary, and that credits for completed songs are not refunded.',
+        'create_action' => 'Create',
+        'create_notice' => 'By pressing :action, you agree to our :terms. Please read them first.',
+        'changed' => 'The Terms have changed. Please review them and try again.',
     'terms' => <<<'TEXT'
 Terms of Service
 Last updated: December 7, 2026

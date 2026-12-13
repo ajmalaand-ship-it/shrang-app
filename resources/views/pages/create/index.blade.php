@@ -239,7 +239,7 @@
 
                 <p class="sh-text-muted create-credit-balance">{{ __('ui.create_text_labels.your_balance') }} <strong>{{ \App\Services\ArabicCount::points($songSpendable, 'ui.home.credits_word') }}</strong></p>
                 <x-legal-acceptance />
-<button type="submit" class="sh-btn sh-btn--primary sh-btn--full create-submit-btn" @disabled(app(\App\Services\LegalSettings::class)->needsAcceptance(auth()->user()))>
+                <button type="submit" class="sh-btn sh-btn--primary sh-btn--full create-submit-btn">
                     {{ __('ui.create.create_song_btn') }} <span class="sh-btn-badge">{{ \App\Services\ArabicCount::points($songCost, 'ui.create.credits_unit') }}</span>
                 </button>
                 <x-legal-creation-note />
@@ -311,8 +311,8 @@
 
 
 
-                <x-legal-acceptance />
-<button type="submit" class="sh-btn sh-btn--primary sh-btn--full create-submit-btn" @disabled(app(\App\Services\LegalSettings::class)->needsAcceptance(auth()->user()))>
+                <x-legal-acceptance :action="__('ui.create.generate_music_btn')" />
+                <button type="submit" class="sh-btn sh-btn--primary sh-btn--full create-submit-btn">
                     {{ __('ui.create.generate_music_btn') }} <span class="sh-btn-badge">{{ \App\Services\ArabicCount::points($bedCost, 'ui.create.credits_unit') }}</span>
                 </button>
                 <x-legal-creation-note />

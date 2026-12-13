@@ -16,7 +16,9 @@ Wenn Shrang deinen Song unter „Entdecken“ oder auf der Startseite vorstellen
     'legal' => [
         'terms_link' => 'Nutzungsbedingungen',
         'privacy_link' => 'Datenschutzerklärung',
-        'accept' => 'Ich stimme diesen Dokumenten zu: :terms und :privacy. Ich verstehe, dass KI-Ergebnisse variieren und Credits für fertige Songs nicht erstattet werden.',
+        'create_action' => 'Erstellen',
+        'create_notice' => 'Mit einem Klick auf „:action“ stimmst du unseren :terms zu. Bitte lies sie zuerst.',
+        'changed' => 'Die Nutzungsbedingungen haben sich geändert. Bitte lies sie und versuche es erneut.',
         'terms' => 'Nutzungsbedingungen
 Stand: 7. Dezember 2026
 

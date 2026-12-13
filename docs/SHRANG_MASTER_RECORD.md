@@ -2,11 +2,15 @@
 
 **Purpose:** The current factual record of Shrang development and operation.
 
-**Last updated:** 2026-12-12 UTC (Create lyrics action).
+**Last updated:** 2026-12-13 UTC (Create Terms notice).
 
 **Verified baseline before Step 13:** `0283a51d679d7e265688ddc0e80cd33295e08ee6`. The Step 13 completion commit contains the changes reviewed below.
 
 **Verified baseline before the Urdu save point:** `ea4e67525ea88a231610eeb3216fc471d667f08d` (complete Pashto save point).
+
+## 2026-12-13 UTC — Create Terms notice
+
+Owner request, verified baseline 1c8c30b. With the current legal pages enabled, the creation action now records agreement to the displayed Terms without a checkbox. Both Create layouts, background music and Studio audio regeneration show a localized Terms link directly above the action. The link opens in a new tab. The existing credits note stays below. The server saves the time and current version once per account per version, rejects stale forms, and leaves the timestamp unchanged on repeat submissions. The legal pages switch and publication permissions are unchanged.
 
 ## 2026-12-12 UTC — Create lyrics action
 
