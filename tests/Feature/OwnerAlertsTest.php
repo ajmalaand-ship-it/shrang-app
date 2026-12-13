@@ -316,4 +316,30 @@ final class OwnerAlertsTest extends TestCase
         $this->assertDatabaseHas('admin_settings', ['key' => 'owner_alert_email', 'value' => 'owner@example.test']);
         Mail::assertNothingSent();
     }
+
+    public function test_all_scheduled_operations_are_covered_and_a_later_run_cannot_mask_a_miss(): void
+    {
+        $schedule = app(\Illuminate\Console\Scheduling\Schedule::class);
+        $health = app(\App\Services\ScheduleHealth::class);
+        $names = collect($schedule->events())->map(fn ($event) => $health::name($event))->filter();
+        $this->assertCount(13, $names->unique());
+        $this->assertNull($health::name($schedule->command('unapproved:task')));
+        $this->travelTo(now()->startOfDay()->setTime(7, 59));
+        $this->assertSame([], $health->issues($schedule));
+        $this->travel(1)->minute();
+        foreach ($names as $name) {
+            if ($name !== 'reminders:monitor') {
+                $health->completed($name);
+            }
+        }
+        $this->travel(1)->minute();
+        $health->completed('reminders:monitor');
+        $this->travel(9)->minutes();
+        $this->assertSame(['schedule-media:cleanup-temp', 'schedule-reminders:monitor'], array_keys($health->issues($schedule)));
+        $this->artisan('scheduler:watch')->assertSuccessful();
+        $this->artisan('scheduler:watch')->assertSuccessful();
+        Mail::assertSentCount(1);
+        $this->travel(1)->day();
+        $this->assertCount(14, $health->issues($schedule));
+    }
 }

@@ -1,0 +1,9 @@
+[Unit]
+Description=Shrang schedule-watch timer
+
+[Timer]
+OnCalendar=*-*-* *:*:30
+AccuracySec=1s
+
+[Install]
+WantedBy=timers.target

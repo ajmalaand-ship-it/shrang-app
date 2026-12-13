@@ -75,6 +75,14 @@ final class ClipExpiryFiles
         return array_values($files);
     }
 
+    public function fingerprint(array $file): string
+    {
+        $disk = $this->disk($file['disk']);
+        $key = $file['key'];
+
+        return hash('sha256', json_encode([$file['disk'], $key, $disk->size($key), $disk->lastModified($key)], JSON_THROW_ON_ERROR));
+    }
+
     public function delete(Clip $clip, array $file): string
     {
         ['disk' => $disk, 'key' => $key] = $file;
@@ -85,6 +93,9 @@ final class ClipExpiryFiles
             return 'absent';
         }
 
+        if (! hash_equals($file['fingerprint'], $this->fingerprint($file))) {
+            throw new RuntimeException('expiry_file_changed');
+        }
         $storage = $this->disk($disk);
         $lease = null;
         try {

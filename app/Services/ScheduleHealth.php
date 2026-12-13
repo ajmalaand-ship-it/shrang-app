@@ -1,0 +1,76 @@
+<?php
+
+namespace App\Services;
+
+use App\Jobs\NotifyIndexNow;
+use Cron\CronExpression;
+use Illuminate\Console\Scheduling\CallbackEvent;
+use Illuminate\Console\Scheduling\Event;
+use Illuminate\Console\Scheduling\Schedule;
+
+final class ScheduleHealth
+{
+    public const COMMANDS = [
+        'credits:release-expired', 'payments:close-expired-checkouts', 'queue:prune-failed',
+        'generation:monitor-stale', 'account:deletion-recover --resume', 'reminders:monitor',
+        'reminders:queue', 'covers:cards',
+    ];
+
+    public const CALLBACKS = [
+        'feature-permission-expiry', 'clip-file-expiry', 'clip-file-expiry-reminders',
+        'help-helper-retention', NotifyIndexNow::class,
+    ];
+
+    public function __construct(private OwnerAlertState $state) {}
+
+    public static function name(Event $event): ?string
+    {
+        if ($event instanceof CallbackEvent) {
+            if (! in_array($event->description, self::CALLBACKS, true)) {
+                return null;
+            }
+
+            return $event->description === NotifyIndexNow::class ? 'indexnow' : $event->description;
+        }
+        preg_match("~(?:^|\\s)[\"']?artisan[\"']?\\s+(.+)$~", $event->command ?? '', $matches);
+        $command = $matches[1] ?? '';
+
+        return in_array($command, self::COMMANDS, true) ? explode(' ', $command)[0] : null;
+    }
+
+    public function completed(string $name): void
+    {
+        $file = "schedule-$name.json";
+        $runs = $this->state->read($file)['runs'] ?? [];
+        $runs[] = now()->timestamp;
+        $this->state->write($file, ['runs' => array_slice($runs, -30)]);
+    }
+
+    public function issues(Schedule $schedule): array
+    {
+        $since = $this->state->read('schedule-start.json')['runs'][0] ?? null;
+        if (! $since) {
+            $this->completed('start');
+            $since = now()->timestamp;
+        }
+        $tasks = ['media:cleanup-temp' => '0 * * * *'];
+        foreach ($schedule->events() as $event) {
+            if ($name = self::name($event)) {
+                $tasks[$name] = $event->expression;
+            }
+        }
+        $issues = [];
+        foreach ($tasks as $name => $expression) {
+            $due = (new CronExpression($expression))->getPreviousRunDate(now()->subMinutes(10), 0, true);
+            // A later success cannot hide a missed slot on fast schedules.
+            $next = (new CronExpression($expression))->getNextRunDate($due)->getTimestamp();
+            $runs = $this->state->read("schedule-$name.json")['runs'] ?? [];
+            $covered = array_filter($runs, fn ($at) => $at >= $due->getTimestamp() && $at < $next);
+            if ($due->getTimestamp() > $since && ! $covered) {
+                $issues["schedule-$name"] = "Missed scheduled run for $name at ".$due->format('Y-m-d H:i T').'.';
+            }
+        }
+
+        return $issues;
+    }
+}

@@ -1,0 +1,9 @@
+[Unit]
+Description=Shrang schedule-watch
+
+[Service]
+Type=oneshot
+WorkingDirectory=/home/shrang/laravel-app
+TimeoutStartSec=9min
+User=shrang
+ExecStart=/opt/cpanel/ea-php83/root/usr/bin/php artisan scheduler:watch

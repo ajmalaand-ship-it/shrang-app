@@ -86,5 +86,6 @@ final class NotifyIndexNow implements ShouldBeUnique, ShouldQueue
                 Log::warning('IndexNow batch rejected', ['status' => $response->status()]);
             }
         });
+        app(\App\Services\ScheduleHealth::class)->completed('indexnow');
     }
 }

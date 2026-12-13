@@ -1,0 +1,9 @@
+[Unit]
+Description=Shrang scratch
+
+[Service]
+Type=oneshot
+WorkingDirectory=/home/shrang/laravel-app
+TimeoutStartSec=9min
+ExecStart=/usr/bin/python3 -I /usr/local/libexec/shrang-scratch.py --application-scratch --apply
+ExecStartPost=/usr/sbin/runuser -u shrang -- /opt/cpanel/ea-php83/root/usr/bin/php artisan scheduler:scratch-complete

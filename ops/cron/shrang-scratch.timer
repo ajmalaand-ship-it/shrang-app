@@ -1,0 +1,9 @@
+[Unit]
+Description=Shrang scratch timer
+
+[Timer]
+OnCalendar=hourly
+AccuracySec=1s
+
+[Install]
+WantedBy=timers.target

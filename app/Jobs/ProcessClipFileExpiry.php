@@ -20,5 +20,6 @@ final class ProcessClipFileExpiry implements ShouldQueue, ShouldBeUnique
     public function handle(ClipExpiryRunner $runner): void
     {
         $runner->run();
+        app(\App\Services\ScheduleHealth::class)->completed('clip-file-expiry');
     }
 }

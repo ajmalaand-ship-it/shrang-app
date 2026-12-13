@@ -73,7 +73,7 @@ final class FileRetention
 
             $ids = $this->featuredIds();
             Clip::where('file_retention_exempt', true)->whereNotIn('id', $ids)->toBase()->update([
-                'file_retention_exempt' => false, 'file_retention_reset_at' => now(),
+                'file_retention_exempt' => false, 'file_expiry_reminded_at' => null, 'file_retention_reset_at' => now(),
             ]);
             Clip::where('file_retention_exempt', false)->whereIn('id', $ids)->toBase()->update(['file_retention_exempt' => true]);
 
@@ -95,6 +95,10 @@ final class FileRetention
         }
         $keepDays = (int) $options['keep_days'];
         $normalDate = $created->max($activation)->copy()->addDays($keepDays);
+
+        if ($clip->file_expiry_reminded_at) {
+            $normalDate = $normalDate->max($clip->file_expiry_reminded_at->copy()->addDays((int) $options['reminder_days']));
+        }
 
         return $reset
             ? $normalDate->max($reset->copy()->addDays(max($keepDays, self::MINIMUM_SHOWCASE_GRACE_DAYS)))

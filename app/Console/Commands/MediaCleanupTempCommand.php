@@ -56,7 +56,8 @@ class MediaCleanupTempCommand extends Command
                     continue;
                 }
                 $readyReference = MediaAsset::query()->where('storage_disk', $diskName)
-                    ->where('storage_key', $key)->where('lifecycle_status', 'ready')->exists();
+                    ->where('storage_key', $key)->where(fn ($query) => $query
+                        ->where('lifecycle_status', 'ready')->orWhere('is_temp', false)->orWhereNull('is_temp'))->exists();
                 // A running job can close a file while FFmpeg/provider work is
                 // in progress. Keep its artifacts even between open handles.
                 preg_match_all('/[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}/i', $key, $ids);

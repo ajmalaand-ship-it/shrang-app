@@ -142,7 +142,7 @@ def cleanup(root, hours, apply=False, candidates=None, now=None, exclusions=()):
     return result
 
 
-def application_cleanup(apply):
+def application_cleanup(apply, scratch=False):
     """Keep SQL/metadata under shrang; deletion gets full root visibility.
 
     The plan cannot select arbitrary privileged paths: exact scratch roots
@@ -161,6 +161,9 @@ def application_cleanup(apply):
     if not isinstance(plan.get('keys'), list) or len(plan['keys']) > 100000 or not all(isinstance(key, str) for key in plan['keys']):
         raise RuntimeError('invalid_application_cleanup_plan')
     result = {'eligible': 0, 'deleted': 0, 'freed_bytes': 0, 'skipped': 0}
+    if scratch:
+        # Do not select uploads, persistent media, or paths outside the application's scratch prefixes.
+        plan['keys'] = [key for key in plan['keys'] if key.startswith(('reels/', 'overlays/', 'diagnostics/'))]
     if Path(media_root).is_dir():
         media = cleanup(media_root, max(6, int(plan['hours'])), apply, plan['keys'])
         if apply and media['deleted_keys']:
@@ -172,10 +175,14 @@ def application_cleanup(apply):
                 result['metadata_reconciliation_deferred'] = True
         for key in ['eligible', 'deleted', 'freed_bytes', 'skipped']:
             result[key] += media[key]
-    for root in runtime_roots + ['/home/shrang/.tmp/experiments', '/home/shrang/.cache/pip']:
+    roots = [plan['runtime_root']] if scratch else runtime_roots + ['/home/shrang/.tmp/experiments', '/home/shrang/.cache/pip']
+    for root in roots:
         if not Path(root).is_dir():
             continue
-        part = cleanup(root, 6, apply)
+        candidates = None
+        if scratch:
+            candidates = [str(path.relative_to(root)) for path in Path(root).glob('attempt-*/**/*') if path.is_file()]
+        part = cleanup(root, 6, apply, candidates)
         for key in ['eligible', 'deleted', 'freed_bytes', 'skipped']:
             result[key] += part[key]
     result.update({'mode': 'APPLY' if apply else 'DRY-RUN', 'scope': 'application'})
@@ -186,21 +193,27 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--root')
     parser.add_argument('--system-tmp', action='store_true')
+    parser.add_argument('--application-scratch', action='store_true')
     parser.add_argument('--application', action='store_true')
     parser.add_argument('--files-from-stdin', action='store_true')
     parser.add_argument('--age-hours', type=int, default=6)
     parser.add_argument('--apply', action='store_true')
     args = parser.parse_args()
-    if args.application:
+    if args.application or args.application_scratch:
         if os.geteuid() != 0:
             raise RuntimeError('application_cleanup_requires_full_process_visibility')
         with open('/run/lock/shrang-temp-application-cleanup.lock', 'a') as lock:
             try:
                 fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
             except BlockingIOError:
+                if args.application_scratch:
+                    raise RuntimeError('scratch_cleanup_busy')
                 print(json.dumps({'deleted': 0, 'freed_bytes': 0, 'busy': True}))
                 return
-            print(json.dumps(application_cleanup(args.apply)))
+            result = application_cleanup(args.apply, args.application_scratch)
+            print(json.dumps(result))
+            if args.application_scratch and result.get('metadata_reconciliation_deferred'):
+                raise RuntimeError('scratch_reconciliation_failed')
         return
     if args.system_tmp:
         if os.geteuid() != 0:

@@ -13,10 +13,11 @@ final class OwnerAlertMonitor
 
     public function __construct(private OwnerAlertState $state, private OwnerAlertRecipient $recipient, private OwnerFailureSignals $signals) {}
 
-    public function run(array $system, bool $reportOnly = false, bool $test = false): array
+    public function run(array $system, bool $reportOnly = false, bool $test = false, bool $schedulesOnly = false): array
     {
-        return $this->state->locked(function () use ($system, $reportOnly, $test): array {
-            $issues = $test ? ['test' => 'This is the owner alert delivery check. No production failure was triggered.'] : $this->signals->collect($system);
+        return $this->state->locked(function () use ($system, $reportOnly, $test, $schedulesOnly): array {
+            $issues = $test ? ['test' => 'This is the owner alert delivery check. No production failure was triggered.'] :
+                ($schedulesOnly ? app(ScheduleHealth::class)->issues(app(\Illuminate\Console\Scheduling\Schedule::class)) : $this->signals->collect($system));
             if ($reportOnly) {
                 return ['areas' => array_keys($issues), 'sent' => false];
             }

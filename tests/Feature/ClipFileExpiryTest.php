@@ -187,6 +187,7 @@ final class ClipFileExpiryTest extends TestCase
         foreach ($files as $keys) {
             Storage::disk('media_private')->assertExists($keys);
         }
+        (new SendClipExpiryReminder($admin->id))->handle($retention);
         $this->travel(2)->days();
         $runner->run();
         foreach ($files as $keys) {
@@ -218,10 +219,12 @@ final class ClipFileExpiryTest extends TestCase
         $owner = User::factory()->create(['is_active' => true]);
         $admin = User::factory()->create(['role' => 'admin', 'is_active' => true]);
         [$clip, $key] = $this->clip($owner, now()->subYear());
+        $this->activate($admin);
+        $this->travel(83)->days();
+        (new SendClipExpiryReminder($owner->id))->handle(app(FileRetention::class));
         $asset = $clip->mediaAssets()->firstOrFail();
         $asset->forceFill(['storage_disk' => 'unrecognized-test-disk'])->save();
-        $this->activate($admin);
-        $this->travel(91)->days();
+        $this->travel(8)->days();
 
         $runner = app(ClipExpiryRunner::class);
         for ($attempt = 0; $attempt < 3; $attempt++) {
@@ -233,7 +236,83 @@ final class ClipFileExpiryTest extends TestCase
         $runner->run();
         Storage::disk('media_private')->assertExists($key);
         $this->assertNull($clip->fresh()->files_expired_at);
-        Mail::assertNothingSent();
+        Mail::assertSentCount(1);
+    }
+
+    public function test_overdue_files_require_receipt_and_full_notice_even_after_a_missed_day(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin', 'is_active' => true]);
+        [$clip, $key] = $this->clip($admin, now());
+        $this->activate($admin);
+        $this->travel(100)->days();
+        $runner = app(ClipExpiryRunner::class);
+        $runner->run();
+        Storage::disk('media_private')->assertExists($key);
+        $clip->forceFill(['file_expiry_reminded_at' => now()->subDays(10)])->save();
+        $runner->run();
+        Storage::disk('media_private')->assertExists($key);
+        $job = new SendClipExpiryReminder($admin->id);
+        $retention = app(FileRetention::class);
+        $fake = Mail::getFacadeRoot();
+        Mail::swap(\Mockery::mock()->shouldReceive('send')->once()->andReturnNull()->getMock());
+        $job->handle($retention);
+        $this->assertDatabaseCount('file_expiry_reminders', 0);
+        $runner->run();
+        Storage::disk('media_private')->assertExists($key);
+        Mail::swap($fake);
+        $job->handle($retention);
+        Mail::assertSentCount(1);
+        $until = $clip->fresh()->file_expiry_reminded_at->addDays(7);
+        $this->travelTo($until->copy()->subSecond());
+        $runner->run();
+        Storage::disk('media_private')->assertExists($key);
+        $this->travelTo($until);
+        $runner->run();
+        Storage::disk('media_private')->assertMissing($key);
+    }
+
+    public function test_new_media_and_unwarned_resumes_cannot_expire(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin', 'is_active' => true]);
+        [$clip, $key] = $this->clip($admin, now());
+        [$resume, $other] = $this->clip($admin, now());
+        $this->activate($admin);
+        $this->travel(100)->days();
+        $resume->forceFill(['file_expiry_started_at' => now(), 'file_expiry_manifest' => []])->save();
+        app(ClipExpiryRunner::class)->run();
+        $this->assertNull($resume->fresh()->files_expired_at);
+        (new SendClipExpiryReminder($admin->id))->handle(app(FileRetention::class));
+        Storage::disk('media_private')->put($key, 'replacement media');
+        $this->travel(8)->days();
+        app(ClipExpiryRunner::class)->run();
+        Storage::disk('media_private')->assertExists($key);
+        $this->assertNull($clip->fresh()->file_expiry_reminded_at);
+    }
+
+    public function test_acceptance_alone_never_starts_the_deletion_clock(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin', 'is_active' => true]);
+        [$clip, $key] = $this->clip($admin, now());
+        $this->activate($admin);
+        $this->travel(100)->days();
+        (new SendClipExpiryReminder($admin->id))->handle(app(FileRetention::class));
+        $log = \App\Models\AuditLog::where('action', 'clip.expiry_warning_accepted')->firstOrFail();
+        $log->update(['after' => array_replace($log->after, ['receipt' => 'fixture', 'sent' => null])]);
+        $state = new \App\Services\OwnerAlertState(storage_path('framework/testing/'.Str::uuid()));
+        $this->app->instance(\App\Services\OwnerAlertState::class, $state);
+        $runner = app(ClipExpiryRunner::class);
+        $this->travel(1)->hour();
+        $runner->run();
+        $this->assertNull($log->fresh()->after['sent']);
+        $state->write('mail-reputation.json', ['messages' => ['fixture' => ['email.sent' => now()->timestamp]]]);
+        $runner->run();
+        $this->assertNotNull($log->fresh()->after['sent']);
+        $this->travel(7)->days();
+        $runner->run();
+        Storage::disk('media_private')->assertExists($key);
+        $this->travel(2)->seconds();
+        $runner->run();
+        Storage::disk('media_private')->assertMissing($key);
     }
 
     private function clip(User $user, $created, string $visibility = 'private'): array

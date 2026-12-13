@@ -2,7 +2,34 @@
 
 **Purpose:** The current factual record of Shrang development and operation.
 
-**Last updated:** 2026-12-13 UTC (Stripe payment methods).
+**Last updated:** 2026-12-13 UTC (approved schedules).
+
+### December 13 Admin step 1 — Gates 4 and 9
+
+The installed command-only cron filter missed all five callbacks and two commands. The replacement accepts exact current commands and named callbacks independently. A retired entry cannot halt the others. The table compares the old wrapper list against Laravel definitions. Enabled means routed, with each task still subject to its normal cadence, locks and settings.
+
+| Schedule | Due UTC | Should run | Before | Restored path |
+| --- | --- | --- | --- | --- |
+| account:deletion-recover --resume | Every minute | Yes | Enabled | Laravel |
+| reminders:monitor | Every minute | Yes | Enabled | Laravel |
+| credits:release-expired | Every 5 minutes | Yes | Enabled | Laravel |
+| generation:monitor-stale | Every 5 minutes | Yes | Enabled | Laravel |
+| NotifyIndexNow | Every 5 minutes | Yes | Missing | Laravel job |
+| clip-file-expiry | Every 15 minutes | Yes | Missing | Laravel job |
+| covers:cards | Every 30 minutes | Yes | Missing | Laravel |
+| payments:close-expired-checkouts | Hourly | Yes | Enabled | Laravel background |
+| reminders:queue | Hourly | Yes | Enabled | Laravel background |
+| feature-permission-expiry | Hourly | Yes | Missing | Laravel |
+| media:cleanup-temp | Hourly | Yes | Missing | shrang-scratch.timer |
+| queue:prune-failed --hours=168 | Midnight | Yes | Enabled | Laravel |
+| help-helper-retention | Midnight | Yes | Missing | Laravel |
+| clip-file-expiry-reminders | Daily 08:00 | Yes | Missing | Laravel |
+
+Install the repository wrapper as the root-owned /usr/local/sbin/shrang-scheduled.php. Install scripts/cleanup-temp.py as the root-owned /usr/local/libexec/shrang-scratch.py and the shrang-scratch and shrang-schedule-watch service and timer pairs from ops/cron under /etc/systemd/system. Reload systemd and enable both timers. The owner approved only the scratch pass, limited to planned old temporary reels, overlays, diagnostics and generation attempt scratch. Uploads, ready and persistent media, system /tmp, caches and experiments are excluded. The independent timer checks every minute for missed schedule slots after ten minutes and uses the existing per-area owner alert cooldown. The expiry and IndexNow workers record their own completion. Run php artisan scheduler:watch --report-only to inspect.
+
+Expiry now catches missed warning dates. Provider acceptance records the clip inventory. The expiry worker preserves signed send or delivery evidence from the existing reputation feed. Missing confirmation, an old marker alone, or insufficient notice blocks deletion, including resumed work. New or changed media must be warned again. The longer of the promised and currently configured notice applies, with the retention and showcase grace periods still enforced.
+
+At 22:05 UTC the live preview found zero overdue files or owners. The 90-day activation floor puts the first 461 non-exempt clips with media across 340 accounts at March 6, 2027 21:25:56 UTC. The first scheduled notices are February 27 at 08:00 UTC. Earliest expiry is March 6 at 21:30 UTC, up to ten clips per quarter-hour if still eligible.
 
 ### December 13 Stripe payment methods — Gate 2
 

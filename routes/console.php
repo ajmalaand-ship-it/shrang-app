@@ -1,5 +1,6 @@
 <?php
 
+use App\Services\ScheduleHealth;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
@@ -38,6 +39,8 @@ Schedule::call(function (): void {
     $retention = app(\App\Services\FileRetention::class);
     if ($retention->options()['enabled'] && ! ($retention->state()['stopped'] ?? false)) {
         \App\Jobs\ProcessClipFileExpiry::dispatch();
+    } else {
+        app(ScheduleHealth::class)->completed('clip-file-expiry');
     }
 })->name('clip-file-expiry')->everyFifteenMinutes()->withoutOverlapping();
 
@@ -86,3 +89,20 @@ Artisan::command('covers:cards', function () {
 })->purpose('Queue missing public cover sizes at two-second intervals');
 
 Schedule::command('covers:cards')->everyThirtyMinutes()->withoutOverlapping();
+
+// Register on every boot so background schedule:finish also records successful exits.
+foreach (Schedule::events() as $event) {
+    $name = ScheduleHealth::name($event);
+    if ($name && ! in_array($name, ['clip-file-expiry', 'indexnow'], true)) {
+        $event->onSuccess(static fn () => app(ScheduleHealth::class)->completed($name));
+    }
+}
+
+Artisan::command('scheduler:watch {--report-only}', function (\App\Services\OwnerAlertMonitor $monitor) {
+    $result = $monitor->run([], reportOnly: $this->option('report-only'), schedulesOnly: true);
+    $this->line(json_encode($result, JSON_THROW_ON_ERROR));
+});
+
+Artisan::command('scheduler:scratch-complete', function (ScheduleHealth $health) {
+    $health->completed('media:cleanup-temp');
+});

@@ -140,6 +140,19 @@ class CleanupSafetyTests(unittest.TestCase):
         self.assertEqual(['/usr/sbin/runuser', '-u', 'shrang', '--'], run.call_args.args[0][:4])
         self.assertIn('--plan', run.call_args.args[0])
 
+    def test_scratch_timer_limits_roots_and_ignores_uploads(self):
+        media = '/home/shrang/laravel-app/storage/app/media/temp'
+        runtime = '/home/shrang/laravel-app/storage/app/runtime-temp'
+        plan = json.dumps({'root': media, 'runtime_root': runtime, 'hours': 1,
+                           'keys': ['uploads/source', 'covers/user', 'overlays/scratch']})
+        with patch.object(cleanup.subprocess, 'run', return_value=subprocess.CompletedProcess([], 0, plan, '')), \
+                patch.object(cleanup.Path, 'is_dir', return_value=True), \
+                patch.object(cleanup.Path, 'glob', return_value=[]), \
+                patch.object(cleanup, 'cleanup', return_value=dict(eligible=0, deleted=0, freed_bytes=0, skipped=0)) as clean:
+            cleanup.application_cleanup(False, scratch=True)
+        self.assertEqual([(media, 6, False, ['overlays/scratch']), (runtime, 6, False, [])],
+                         [call.args for call in clean.call_args_list])
+
     def test_replaced_file_fails_the_inode_check(self):
         path = self.old('replace.bin')
         old = path.stat()
