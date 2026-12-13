@@ -1,6 +1,11 @@
 <?php
 
 return [
+    'step_style' => 'سټایل',
+    'step_words' => 'ټکي',
+    'step_branding' => 'نوم او بېج',
+    'step_ready' => 'تیار',
+    'menu' => 'د ریل اپشنونه',
     'words' => 'په پیل کې یوه لنډه کرښه ولیکئ',
     'skip' => 'تېر شه',
     'branding' => 'نوم او بېج',

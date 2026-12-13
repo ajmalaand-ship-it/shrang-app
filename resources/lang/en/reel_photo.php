@@ -1,6 +1,11 @@
 <?php
 
 return [
+    'step_style' => 'Style',
+    'step_words' => 'Words',
+    'step_branding' => 'Branding',
+    'step_ready' => 'Ready',
+    'menu' => 'Reel options',
     'words' => 'Add a short opening line',
     'skip' => 'Skip',
     'branding' => 'Branding',

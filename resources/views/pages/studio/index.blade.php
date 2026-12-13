@@ -234,6 +234,18 @@ $coverDefaults = session('progress_cover', []);
                     </div>
                 @endunless
             @endif
+            @if($reel && !$reelPending)
+                <details class="reel-menu">
+                    <summary>{{ __('reel_photo.menu') }} ···</summary>
+                    <form method="POST" action="{{ route('studio.reel.delete', $clip) }}" onsubmit="return !!window.ShrangDialog && ShrangDialog.confirmForm(this, this.dataset.confirm);" data-confirm="{{ __('ui.studio.delete_reel_confirm') }}">
+                        @csrf
+                        @method('DELETE')
+                        <button type="submit" class="sh-btn sh-btn--ghost sh-btn--sm studio-cover-delete-btn">
+                            {{ __('ui.studio.delete_reel_btn') }}
+                        </button>
+                    </form>
+                </details>
+            @endif
             @if($sendAsset)<p role="alert" data-send-error hidden>{{ __('ui.song_studio.send_failed') }}</p>@endif
         </div>
         <div class="sh-card studio-saving-card"><div class="sh-card__body">
@@ -329,9 +341,13 @@ $coverDefaults = session('progress_cover', []);
     @include('pages.studio.partials.reel-upgrade')
 @endif
 @if($audioAsset)
-<section class="sh-card studio-reel-card studio-reel-card--v2" id="studio-reel-creation" data-change-panel
+<dialog aria-labelledby="reel-builder-title" class="studio-reel-card" id="studio-reel-creation" data-change-panel
     @if(!session('reel_video_selected') && !$errors->has('reel') && !$errors->hasAny(\App\Services\Reels\ReelHeader::FIELDS) && !$errors->has('video_file') && !$errors->has(\App\Services\Reels\ReelWatermark::CHOICE) && !$errors->has(\App\Services\Reels\ReelWatermark::NAME)) hidden @endif>
     <div class="sh-card__body">
+        <header class="reel-top">
+            <h2 id="reel-builder-title">{{ __('reel_photo.make') }}</h2>
+            <button type="button" data-close-reel aria-label="{{ __('ui.common.close') }}" autofocus>×</button>
+        </header>
         @if($reel && $coverAsset?->updated_at?->gt($reel->created_at))
             <p>{{ __('ui.song_studio.cover_changed') }}</p>
         @endif
@@ -343,10 +359,9 @@ $coverDefaults = session('progress_cover', []);
                 <div class="sh-notice sh-notice--info studio-notice studio-reel-no-cover">{{ __('ui.studio.no_cover_notice') }}</div>
             @endif
             @include('pages.studio.partials.reel-steps')
-            <div data-video-tools>
+            <div data-video-tools id="reel-upload" @unless($errors->has('video_file')) hidden @endunless>
 @if($uploadedVideoEnabled)
-<details class="sh-card" @if($errors->has("video_file")) open @endif>
-    <summary>{{ __('ui.song_studio.use_video') }}</summary>
+<h3 tabindex="-1">{{ __('ui.song_studio.use_video') }}</h3>
 <div class="sh-card studio-video-card studio-video-card--upload-zone" id="studio-video">
     <div class="sh-card__body">
         <p class="studio-video-help">{{ __('ui.studio.reel_uses_song_audio') }}</p>
@@ -413,23 +428,11 @@ $coverDefaults = session('progress_cover', []);
         @enderror
     </div>
 </div>
-</details>
 @endif
             </div>
-            @if($reel)
-                <div class="studio-reel-manage-panel">
-                    <form method="POST" action="{{ route('studio.reel.delete', $clip) }}" onsubmit="return !!window.ShrangDialog && ShrangDialog.confirmForm(this, '{{ __('ui.studio.delete_reel_confirm') }}');">
-                        @csrf
-                        @method('DELETE')
-                        <button type="submit" class="sh-btn sh-btn--ghost sh-btn--sm studio-cover-delete-btn">
-                            {{ __('ui.studio.delete_reel_btn') }}
-                        </button>
-                    </form>
-                </div>
-            @endif
         @endif
     </div>
-</section>
+</dialog>
 @endif
 @if($canRegenerate)
 {{-- AUDIO REGENERATION --}}

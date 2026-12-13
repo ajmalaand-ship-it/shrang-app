@@ -101,8 +101,20 @@
 
     const panels = [...root.querySelectorAll('[data-change-panel]')];
     const cards = [...root.querySelectorAll('[data-change-card]')];
+    const builder = root.querySelector('#studio-reel-creation');
+    builder?.querySelector('[data-close-reel]').addEventListener('click', () => builder.close());
+    builder?.addEventListener('close', () => {
+        builder.hidden = true;
+        builder.querySelectorAll('video').forEach(video => video.pause());
+        root.querySelector('[data-change-card="studio-reel-creation"]')?.setAttribute('aria-expanded', 'false');
+        if (location.hash === '#studio-reel-creation') history.replaceState(null, '', location.pathname + location.search);
+    });
     function openChangePanel(id) {
         panels.forEach(panel => { panel.hidden = panel.id !== id; });
+        if (builder && !builder.hidden && !builder.open) {
+            builder.showModal();
+            builder.scrollTop = 0;
+        }
         cards.forEach(card => card.setAttribute('aria-expanded', String(card.dataset.changeCard === id)));
     }
 
@@ -111,7 +123,8 @@
         const opened = card.getAttribute('aria-expanded') === 'true';
         openChangePanel(opened ? null : id);
     }));
-    root.querySelectorAll('[data-open-reel]').forEach(link => link.addEventListener('click', () => {
+    root.querySelectorAll('[data-open-reel]').forEach(link => link.addEventListener('click', event => {
+        event.preventDefault();
         openChangePanel('studio-reel-creation');
     }));
     root.querySelector('[data-open-cover]')?.addEventListener('click', () => openChangePanel('studio-cover'));

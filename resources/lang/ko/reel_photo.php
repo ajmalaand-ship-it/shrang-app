@@ -1,6 +1,11 @@
 <?php
 
 return [
+    'step_style' => '스타일',
+    'step_words' => '문구',
+    'step_branding' => '브랜딩',
+    'step_ready' => '준비 완료',
+    'menu' => '릴 옵션',
     'words' => '짧은 시작 문구를 넣어 보세요',
     'skip' => '건너뛰기',
     'branding' => '이름과 배지',

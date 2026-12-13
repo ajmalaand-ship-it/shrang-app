@@ -1,6 +1,11 @@
 <?php
 
 return [
+    'step_style' => 'スタイル',
+    'step_words' => '言葉',
+    'step_branding' => 'バッジ',
+    'step_ready' => '確認',
+    'menu' => 'リールのオプション',
     'words' => '冒頭に短い一文を追加',
     'skip' => 'スキップ',
     'branding' => '名前とバッジ',

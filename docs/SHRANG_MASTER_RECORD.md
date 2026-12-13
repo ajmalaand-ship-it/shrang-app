@@ -2,11 +2,15 @@
 
 **Purpose:** The current factual record of Shrang development and operation.
 
-**Last updated:** 2026-12-12 UTC (Guided reel creation).
+**Last updated:** 2026-12-12 UTC (Full-screen reel builder).
 
 **Verified baseline before Step 13:** `0283a51d679d7e265688ddc0e80cd33295e08ee6`. The Step 13 completion commit contains the changes reviewed below.
 
 **Verified baseline before the Urdu save point:** `ea4e67525ea88a231610eeb3216fc471d667f08d` (complete Pashto save point).
+
+## 2026-12-12 UTC — Full-screen reel builder
+
+Owner review, Gate 5, baseline 9a6b0bc. Studio opens a full-screen dialog at the top with a close control and four named steps in all interfaces. The style grid opens the existing video tools. Branding previews use the selected style and media in three portrait cards with the badge anchored at the render position. Narrow screens stack the cards. The free offer still reads the lowest active pack price. Confirmed reel deletion lives in the current reel menu outside the builder. Rendering, billing, upgrades and paid access are unchanged.
 
 ## 2026-12-12 UTC — Guided reel creation
 

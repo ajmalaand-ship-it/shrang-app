@@ -1,6 +1,11 @@
 <?php
 
 return [
+    'step_style' => 'Estilo',
+    'step_words' => 'Texto',
+    'step_branding' => 'Sello',
+    'step_ready' => 'Listo',
+    'menu' => 'Opciones del reel',
     'words' => 'Añade una frase corta al inicio',
     'skip' => 'Omitir',
     'branding' => 'Nombre y sello',

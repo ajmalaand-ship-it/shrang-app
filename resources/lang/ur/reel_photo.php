@@ -1,6 +1,11 @@
 <?php
 
 return [
+    'step_style' => 'انداز',
+    'step_words' => 'الفاظ',
+    'step_branding' => 'نام اور نشان',
+    'step_ready' => 'تیار',
+    'menu' => 'ریل کے اختیارات',
     'words' => 'شروع میں ایک مختصر سطر لکھیں',
     'skip' => 'چھوڑیں',
     'branding' => 'نام اور نشان',

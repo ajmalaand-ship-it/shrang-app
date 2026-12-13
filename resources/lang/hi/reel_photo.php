@@ -1,6 +1,11 @@
 <?php
 
 return [
+    'step_style' => 'स्टाइल',
+    'step_words' => 'शब्द',
+    'step_branding' => 'पहचान',
+    'step_ready' => 'तैयार',
+    'menu' => 'रील के विकल्प',
     'words' => 'शुरुआत में एक छोटी पंक्ति जोड़ें',
     'skip' => 'छोड़ें',
     'branding' => 'नाम और बैज',

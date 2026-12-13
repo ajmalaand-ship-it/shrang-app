@@ -1,6 +1,11 @@
 <?php
 
 return [
+    'step_style' => 'النمط',
+    'step_words' => 'الكلمات',
+    'step_branding' => 'الشارة',
+    'step_ready' => 'جاهز',
+    'menu' => 'خيارات الريل',
     'words' => 'أضف سطرًا قصيرًا في البداية',
     'skip' => 'تخطّ',
     'branding' => 'الاسم والشارة',

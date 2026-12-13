@@ -1,6 +1,11 @@
 <?php
 
 return [
+    'step_style' => 'سبک',
+    'step_words' => 'متن',
+    'step_branding' => 'نام و نشان',
+    'step_ready' => 'آماده',
+    'menu' => 'گزینه‌های ریل',
     'words' => 'در آغاز یک سطر کوتاه بنویسید',
     'skip' => 'رد شدن',
     'branding' => 'نام و نشان',

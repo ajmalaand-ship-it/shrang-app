@@ -1,6 +1,11 @@
 <?php
 
 return [
+    'step_style' => 'Stil',
+    'step_words' => 'Text',
+    'step_branding' => 'Branding',
+    'step_ready' => 'Fertig',
+    'menu' => 'Reel-Optionen',
     'words' => 'Füge einen kurzen Einstieg hinzu',
     'skip' => 'Überspringen',
     'branding' => 'Name und Badge',

@@ -14,11 +14,14 @@
     const selected = () => fields.reel_watermark_choice?.value || 'brand';
     const summary = find('[data-summary]');
     const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+    const upload = panel.querySelector('[data-video-tools]');
+    const videoCard = find('[data-video-card]');
     let step, draft;
+    let uploading = !upload.hidden;
 
     function updateName() {
-        const text = name?.value.trim();
         const by = find('[data-by]');
+        const text = name ? name.value.trim() : by.dataset.example;
         by.textContent = by.dataset.by.replace(':name', () => '\u2068' + (text || '…') + '\u2069');
         if (name) {
             const invalid = !text || /[<>]|:\/\/|www\.|(?:mailto|tel|https?|data|javascript):|[\p{L}\p{N}][.。．｡]\p{L}{2}/iu.test(text);
@@ -37,10 +40,25 @@
         updateName();
     }
 
-    function preview() {
+    function styleTile() {
         const tile = current().querySelector('.studio-reel-tile').cloneNode(true);
         tile.querySelector('.studio-reel-tile__check').remove();
         tile.removeAttribute('aria-hidden');
+        return tile;
+    }
+
+    function brandingPreviews() {
+        for (const corner of form.querySelectorAll('.reel-corner')) {
+            const tile = styleTile();
+            const chip = corner.querySelector('.reel-chip');
+            if (chip) tile.append(chip);
+            corner.dataset.reelTemplate = current().dataset.reelTemplate;
+            corner.replaceChildren(tile);
+        }
+    }
+
+    function preview() {
+        const tile = styleTile();
         const chip = find('[aria-pressed="true"] .reel-chip');
         if (chip) tile.append(chip.cloneNode(true));
         const opening = document.createElement('strong');
@@ -67,18 +85,20 @@
             dot.setAttribute('aria-current', index === step - 1 ? 'step' : 'false');
             dot.classList.toggle('passed', index < step);
         });
-        panel.querySelector('[data-video-tools]').hidden = step !== 1;
+        upload.hidden = step !== 1 || !uploading;
+        videoCard?.setAttribute('aria-expanded', String(!upload.hidden));
         panel.querySelector('[data-reel-price]').hidden = step !== 1;
         find('[data-prev]').hidden = step === 1;
         find('[data-next]').hidden = step === 4 || !current();
         find('[type=submit]').hidden = step !== 4;
+        if (step === 3 && current()) brandingPreviews();
         if (step === 4) preview();
         animate();
         if (scroll) {
             const heading = find('[data-screen]:not([hidden]) h3');
             heading.tabIndex = -1;
             heading.focus({preventScroll: true});
-            panel.scrollIntoView({block: 'start'});
+            panel.scrollTop = 0;
         }
     }
 
@@ -140,9 +160,19 @@
     });
     choose(selected());
     show(Number(form.dataset.step), !panel.hidden);
-    const upload = panel.querySelector('[data-video-tools] details');
-    upload?.addEventListener('toggle', () => {
-        if (upload.open) find('[value="uploaded_video_basic"]')?.click();
+    videoCard?.addEventListener('click', () => {
+        uploading = true;
+        upload.hidden = false;
+        videoCard.setAttribute('aria-expanded', 'true');
+        upload.querySelector('h3').focus({preventScroll: true});
+        upload.scrollIntoView({block: 'nearest'});
+    });
+    form.querySelectorAll('[data-screen="1"] label:not([data-video-card])').forEach(label => {
+        label.addEventListener('click', () => {
+            uploading = false;
+            upload.hidden = true;
+            videoCard?.setAttribute('aria-expanded', 'false');
+        });
     });
     if (paid !== '1' || location.hash !== '#clean-reel') return;
     try {

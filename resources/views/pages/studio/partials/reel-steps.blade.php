@@ -8,8 +8,8 @@
     <input type="hidden" name="submission_token" value="{{ (string) \Illuminate\Support\Str::uuid() }}">
     <input type="hidden" name="source" value="cover">
     <div class="reel-track">
-        @foreach(range(1, 4) as $number)
-            <span>{{ $number }}</span>
+        @foreach(['style', 'words', 'branding', 'ready'] as $stage)
+            <span>{{ __('reel_photo.step_'.$stage) }}</span>
         @endforeach
     </div>
     <section data-screen="1">
@@ -17,7 +17,7 @@
         <div class="sh-radio-group studio-reel-style studio-reel-style--cards">
             @include('pages.studio.partials.lyric-reel-templates')
             @if($uploadedVideoEnabled && $uploadedVideo)
-                <label class="sh-radio studio-reel-option" data-reel-template="uploaded_video_basic">
+                <label class="sh-radio studio-reel-option" data-video-card aria-controls="reel-upload" data-reel-template="uploaded_video_basic">
                     <input type="radio" name="template" value="uploaded_video_basic" @checked(session('reel_video_selected') || old('source') === 'uploaded_video' || empty($lyricTemplates))>
                     <span class="studio-reel-tile">
                         <video src="{{ $uploadedVideo->delivery_url }}" muted playsinline preload="metadata" loop></video>
@@ -25,6 +25,13 @@
                     </span>
                     <span class="studio-reel-tile__name">{{ __('ui.song_studio.use_video') }}</span>
                 </label>
+            @elseif($uploadedVideoEnabled)
+                <button type="button" class="sh-radio studio-reel-option" data-video-card aria-controls="reel-upload" aria-expanded="false">
+                    <span class="studio-reel-tile reel-upload-tile">
+                        @include('pages.studio.partials.icon', ['icon' => 'upload'])
+                    </span>
+                    <span class="studio-reel-tile__name">{{ __('ui.song_studio.use_video') }}</span>
+                </button>
             @endif
         </div>
     </section>
