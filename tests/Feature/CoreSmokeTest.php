@@ -108,12 +108,60 @@ class CoreSmokeTest extends TestCase
         $this->assertCount(1, \Illuminate\Support\Facades\Storage::disk(config('media.private_disk'))->files('audio'));
         Http::assertSentCount(3);
         foreach (Http::recorded() as $i => [$request]) {
+            $identity = hash('sha256', 'elevenlabs:step6:'.[7, 1, 2][$i]);
+            self::assertSame($request->body(), ElevenLabsProvider::requestJson($identity));
             $chunks = $request['composition_plan']['chunks'];
             $this->assertSame('music_v2_5', $request['model_id']);
             $this->assertSame($i ? 30000 : 300000, array_sum(array_column($chunks, 'duration_ms')));
             $this->assertLessThanOrEqual(120000, max(array_column($chunks, 'duration_ms')));
             $this->assertSame($song['lyrics'], implode("\n", array_column($chunks, 'text')));
         }
+    }
+
+    public function test_elevenlabs_helper_sends_one_private_pashto_plan_and_archives_exact_bytes(): void
+    {
+        config(['ai.elevenlabs.api_key' => 'test-only']);
+        Http::fake(['https://api.elevenlabs.io/v1/music*' => Http::response(str_repeat('a', 2048), 200, ['Content-Type' => 'audio/mpeg'])]);
+        $this->mock(\App\Services\AudioValidationService::class, function ($mock) {
+            $mock->makePartial()->shouldReceive('probeMp3')->once()->andReturn(['duration_seconds' => 30]);
+        });
+        $admin = User::factory()->create(['role' => 'admin', 'is_active' => true]);
+        (new \App\Services\Pashto\WordDictionary('ps'))->save('کور', 'کُور', singAs: 'کُر');
+        $original = "کُور\nګُل\nشْپَه\nوَطَن";
+        $song = ['title' => 'Helper', 'language' => 'ps', 'lyrics' => $original, 'original' => $original];
+        $trial = app(AdminMusicTrial::class);
+        $slot = ElevenLabsProvider::HELPER_TRIAL;
+        $result = $trial->run($admin, $slot, $song);
+        self::assertSame('done', $result['status']);
+        $clip = Clip::findOrFail($result['clip_id']);
+        self::assertSame('private', $clip->visibility);
+        self::assertSame($original, $clip->lyrics_input);
+        self::assertTrue($trial->run($admin, $slot, $song)['provider_request_blocked']);
+        Http::assertSentCount(1);
+        $request = Http::recorded()->first()[0];
+        $identity = hash('sha256', 'elevenlabs:step6:'.$slot);
+        $body = ElevenLabsProvider::requestJson($identity);
+        self::assertSame($request->body(), $body);
+        self::assertStringNotContainsString('test-only', $body);
+        $plan = json_decode($body, true, flags: JSON_THROW_ON_ERROR);
+        self::assertSame(['model_id', 'composition_plan'], array_keys($plan));
+        $chunks = $plan['composition_plan']['chunks'];
+        self::assertSame([3000, 12000, 12000, 3000], array_column($chunks, 'duration_ms'));
+        self::assertStringStartsWith('[Intro]', $chunks[0]['text']);
+        self::assertSame("[Verse]\nکر\nګل", $chunks[1]['text']);
+        self::assertSame("[Chorus]\nشپه\nوطن", $chunks[2]['text']);
+        self::assertStringStartsWith('[Outro]', $chunks[3]['text']);
+        foreach ($chunks as $chunk) {
+            self::assertSame(['Pashto language song from Afghanistan', 'Pashto folk pop', 'Afghan rubab',
+                'tabla', 'harmonium', 'emotional male Pashto singer', 'sung melody with clear rhythm', '90 BPM'], $chunk['positive_styles']);
+            self::assertSame(['Quran recitation', 'religious chanting', 'nasheed', 'Arabic maqam recitation',
+                'spoken word', 'rap', 'English accent', 'Western pop vocals'], $chunk['negative_styles']);
+            self::assertSame('high', $chunk['context_adherence']);
+            self::assertArrayNotHasKey('conditioning_ref', $chunk);
+        }
+        $custom = app(\App\Services\AI\ElevenLabsHelper::class)->shortPlan(['style' => 'slow_ghazal', 'voice' => 'female'] + $song);
+        self::assertContains('Slow Pashto ghazal', $custom['chunks'][0]['positive_styles']);
+        self::assertContains('emotional female Pashto singer', $custom['chunks'][0]['positive_styles']);
     }
 
     public function test_admin_navigation_preserves_bookmarks_and_all_static_pages(): void

@@ -1,5 +1,11 @@
 # Provider Registry
 
+## 2026-12-14 UTC — ElevenLabs helper, Admin trial 11
+
+The owner approved one additional 30-second Pashto request only. Trial 11 uses the v2.5 composition plan with four sections. No extra audio was transmitted. [Compose](https://elevenlabs.io/docs/api-reference/music/compose) conditions on an ElevenLabs song ID. A Lyria MP3 would need a [separate billed upload](https://elevenlabs.io/docs/api-reference/music/upload). This was outside the authorization.
+
+From trial 11 onward, the provider reserves the attempt, encrypts the exact JSON body on the private disk and verifies it before dispatch. No header is included. If archiving fails, the transport is blocked. The console-only ElevenLabsProvider::requestJson method accepts the provider exposure identity from the matching AI usage record. Treat the decrypted JSON as private song material. The earlier ten requests cannot be recovered from this archive.
+
 ## 2026-12-14 UTC — Step 6, Admin music trial
 
 ElevenLabs Music is restricted to the owner-authorized console comparison. Public generation stays on the existing provider. No automatic retry, switching or fallback. Ten durable exposure identities allow eight 30-second and two 300-second requests. The [v2.5 composition plan](https://elevenlabs.io/docs/api-reference/music/compose) specifies duration per chunk. The prompt-only length field is incompatible with plan mode. The [list price](https://elevenlabs.io/pricing/api) is USD 0.15/minute. Exposure counts seconds at 2,500 micro-USD each. An authorization is not evidence of a charge. Credits depend on the plan and response headers. Only the Admin trial sends lyrics and musical directions. No zero-retention entitlement is assumed. Any public rollout requires separate owner approval.

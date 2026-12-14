@@ -5,41 +5,58 @@ namespace App\Services\AI;
 use App\Models\User;
 use App\Services\PromptService;
 use App\Services\SongVoices;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Storage;
+use RuntimeException;
 use InvalidArgumentException;
 use Throwable;
 
 final class ElevenLabsProvider implements AIProviderInterface
 {
     public const MODEL = 'music_v2_5';
+    public const HELPER_TRIAL = 11;
     public const SECONDS = [30, 30, 30, 30, 30, 30, 30, 300, 300, 30];
 
     public function generateMusic(array $params): array
     {
         $failure = ['status' => 'failed', 'provider' => 'elevenlabs'];
         $slot = $params['trial_slot'] ?? null;
+        $helper = $slot === self::HELPER_TRIAL && ($params['language'] ?? null) === 'ps';
         $key = config('ai.elevenlabs.api_key');
-        if (!app()->runningInConsole() || !is_int($slot) || !isset(self::SECONDS[$slot])
+        if (!app()->runningInConsole() || !is_int($slot) || (!$helper && !isset(self::SECONDS[$slot]))
             || !is_string($key) || trim($key) === ''
             || !User::whereKey($params['user_id'] ?? '')->where('role', 'admin')
                 ->where('is_active', true)->whereNull('deletion_started_at')->exists()) {
             return $failure + ['error' => 'trial_blocked', 'provider_request_blocked' => true];
         }
 
-        $seconds = self::SECONDS[$slot];
+        $seconds = $helper ? 30 : self::SECONDS[$slot];
         // A slot, including a timeout or refusal, may dispatch only once across all runs.
         $identity = hash('sha256', 'elevenlabs:step6:'.$slot);
         $started = hrtime(true);
         $sent = false;
         try {
-            $payload = $this->composition($params, $seconds);
+            $payload = $helper
+                ? ['model_id' => self::MODEL, 'composition_plan' => app(ElevenLabsHelper::class)->shortPlan($params)]
+                : $this->composition($params, $seconds);
+            $body = json_encode($payload, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
             $response = app(ProviderExposure::class)->invoke($identity, 'elevenlabs', self::MODEL, $seconds,
-                function () use ($key, $payload, &$sent) {
-                    return function () use ($key, $payload, &$sent) {
+                function () use ($key, $body, $identity, &$sent) {
+                    // Prepare only after the ledger has exclusively reserved this attempt.
+                    $path = self::archivePath($identity);
+                    $disk = Storage::disk(config('media.private_disk'));
+                    if ($disk->exists($path) || !$disk->put($path, Crypt::encryptString($body), 'private')
+                        || self::requestJson($identity) !== $body) {
+                        throw new RuntimeException('Music request could not be archived.');
+                    }
+
+                    return function () use ($key, $body, &$sent) {
                         $sent = true;
                         return Http::withoutRedirecting()->connectTimeout(15)->timeout(600)
                             ->withHeaders(['xi-api-key' => $key])->accept('audio/mpeg')
-                            ->post('https://api.elevenlabs.io/v1/music?output_format=mp3_44100_128', $payload);
+                            ->withBody($body, 'application/json')
+                            ->post('https://api.elevenlabs.io/v1/music?output_format=mp3_44100_128');
                     };
                 });
         } catch (Throwable) {
@@ -66,6 +83,23 @@ final class ElevenLabsProvider implements AIProviderInterface
         }
 
         return $meta + ['status' => 'done', 'provider' => 'elevenlabs', 'audio_data' => base64_encode($response->body())];
+    }
+
+    private static function archivePath(string $identity): string
+    {
+        if (!preg_match('/^[a-f0-9]{64}$/D', $identity)) {
+            throw new InvalidArgumentException('Invalid music request identity.');
+        }
+
+        return 'admin/elevenlabs/requests/'.$identity.'.json.enc';
+    }
+
+    public static function requestJson(string $identity): string
+    {
+        abort_unless(app()->runningInConsole(), 403);
+        $encrypted = Storage::disk(config('media.private_disk'))->get(self::archivePath($identity));
+
+        return Crypt::decryptString($encrypted);
     }
 
     private function composition(array $params, int $seconds): array

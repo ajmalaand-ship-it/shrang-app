@@ -2,7 +2,15 @@
 
 **Purpose:** The current factual record of Shrang development and operation.
 
-**Last updated:** 2026-12-14 UTC (Admin music provider trial).
+**Last updated:** 2026-12-14 UTC (ElevenLabs helper).
+
+### December 13 owner decision — ElevenLabs step 2, Gates 5, 7 and 9
+
+The only new authorization is private Admin test 11 with the four-line input from test 02. One 30-second Pashto request is permitted without retries or an audio upload. The helper uses local sung spellings, removes vowel marks from the provider copy, and sets high adherence with English style directions on Intro, Verse, Chorus and Outro. The original lyrics remain intact. Dari, Urdu and Arabic style packs are prepared without enabling paid dispatch for them. Customer routing and Lyria remain unchanged.
+
+The private detached el11 build began at c5055ea. The Provider Registry describes exact encrypted request retention from this trial onward.
+
+All 1,415 isolated tests and core smoke passed. The one authorized request succeeded in 4.368 seconds. The private Admin song measured 30.041 seconds. Owner access, original lyrics, file checksum and the encrypted request body were verified. All eleven reserved trials are consumed. No further call is authorized.
 
 ### December 13 owner step 6 — Gates 5, 6, 7 and 9
 
