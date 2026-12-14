@@ -2,7 +2,13 @@
 
 **Purpose:** The current factual record of Shrang development and operation.
 
-**Last updated:** 2026-12-14 UTC (Admin list pages).
+**Last updated:** 2026-12-14 UTC (Admin music provider trial).
+
+### December 13 owner step 6 — Gates 5, 6, 7 and 9
+
+ElevenLabs music_v2_5 is a console-only Admin trial. AI models → Music stores private per-language preferences with Lyria main, backup off and long songs off by default. They cannot change the active provider. Users stay on Lyria. No automatic fallback or longer user songs were enabled. The trial is bounded to ten dispatches including refusals and timeouts, without automatic retries. Successful tracks use private Clip, GenerationJob and MediaAsset storage, standard MP3 verification and the existing file lifecycle. See the Provider Registry for pricing and scope.
+
+The private detached music6 build from 0970ed2 verified the integration with fake HTTP and isolated SQLite. The 1,414 tests passed, including disallowed users, repeated requests, timed composition plans, denial, invalid output cleanup, private playback policy and inert preferences. A separate local MP3 fixture verified probe, checksum and owner Studio access.
 
 ### December 13 Admin step c5 — Gates 6 and 9
 

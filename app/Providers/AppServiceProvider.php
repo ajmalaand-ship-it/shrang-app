@@ -12,7 +12,6 @@ use App\Services\AI\GeminiProvider;
 use App\Services\AdminSettingsService;
 use App\Services\AI\LyriaProvider;
 use App\Services\AI\StabilityProvider;
-use App\Services\AI\ElevenLabsProvider;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 class AppServiceProvider extends ServiceProvider
@@ -24,7 +23,7 @@ class AppServiceProvider extends ServiceProvider
             return match (config("ai.default_music_provider", "lyria")) {
                 "gemini"     => new GeminiProvider(),
                 "stability"  => new StabilityProvider(),
-                "elevenlabs" => new ElevenLabsProvider(),
+                // ElevenLabs is restricted to the isolated Admin comparison.
                 default      => new LyriaProvider($app->make(AdminSettingsService::class)),
             };
         });

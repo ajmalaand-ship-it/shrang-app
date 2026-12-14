@@ -217,6 +217,31 @@
             </table>
         </div>
     </div>
+    <form method="POST" action="{{ route('admin.ai.update') }}" class="sh-card">
+        <div class="sh-card__body">
+            @csrf
+            <input type="hidden" name="key" value="music_provider_preferences">
+            <h3>{{ __('admin_sections.music_preferences') }}</h3>
+            <p>{{ __('admin_sections.trial_only') }}</p>
+            @foreach(\App\Services\LanguageService::SUPPORTED as $code)
+                <fieldset style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(155px,100%),1fr));gap:8px">
+                    <legend>{{ $persianLabels[$code] ?? $names[$code]['english'] }}</legend>
+                    @foreach(['main' => ['lyria','elevenlabs'], 'backup' => ['off','lyria','elevenlabs'], 'long' => ['off','elevenlabs']] as $role => $choices)
+                        <label class="sh-label">{{ __('admin_sections.music_'.$role) }}
+                            <select class="sh-input" name="providers[{{ $code }}][{{ $role }}]">
+                                @foreach($choices as $choice)
+                                    <option value="{{ $choice }}" @selected(old("providers.$code.$role", $musicPreferences[$code][$role] ?? $choices[0]) === $choice)>
+                                        {{ match ($choice) { 'lyria' => 'Lyria', 'elevenlabs' => 'ElevenLabs', default => __('admin_sections.provider_off') } }}
+                                    </option>
+                                @endforeach
+                            </select>
+                        </label>
+                    @endforeach
+                </fieldset>
+            @endforeach
+            <button class="sh-btn sh-btn--primary">{{ __('admin_sections.save_providers') }}</button>
+        </div>
+    </form>
     </section>
     <section data-model-panel="providers" @if($section !== 'providers') hidden @endif>
         <p>{{ __('admin_sections.providers_help') }}</p>

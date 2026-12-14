@@ -6,6 +6,13 @@ use App\Jobs\GenerateBedMusicJob;
 use App\Jobs\GenerateCoverImageJob;
 use App\Jobs\GenerateReelJob;
 use App\Jobs\GenerateSongJob;
+use App\Models\Clip;
+use App\Models\MediaAsset;
+use App\Services\AI\AdminMusicTrial;
+use App\Services\AI\AIProviderInterface;
+use App\Services\AI\ElevenLabsProvider;
+use App\Services\AI\LyriaProvider;
+use App\Services\LanguageService;
 use App\Models\CreditPackage;
 use App\Models\CreditTransaction;
 use App\Models\GenerationJob;
@@ -50,6 +57,63 @@ class CoreSmokeTest extends TestCase
         Bus::fake([GenerateSongJob::class, GenerateBedMusicJob::class, GenerateCoverImageJob::class, GenerateReelJob::class]);
         DB::table('admin_settings')->updateOrInsert(['key' => 'reel_vinyl_spin_enabled'], ['value' => '1', 'cast' => 'bool', 'label' => 'Vinyl Spin']);
         DB::table('admin_settings')->updateOrInsert(['key' => 'create_v2_enabled'], ['value' => '1', 'cast' => 'bool', 'label' => 'Create v2']);
+    }
+
+    public function test_provider_preferences_are_inert_for_users(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin', 'is_active' => true]);
+        $this->actingAs($admin)->get(route('admin.ai.index'))->assertOk()->assertSee('ElevenLabs');
+        $rows = array_fill_keys(LanguageService::SUPPORTED, ['main' => 'lyria', 'backup' => 'off', 'long' => 'off']);
+        $rows['ps'] = ['main' => 'elevenlabs', 'backup' => 'lyria', 'long' => 'elevenlabs'];
+        $send = fn ($rows) => $this->post(route('admin.ai.update'), ['key' => 'music_provider_preferences', 'providers' => $rows]);
+        $send($rows)->assertSessionHasNoErrors();
+        $this->get(route('admin.ai.index'))->assertViewHas('musicPreferences', $rows);
+        $rows['ps']['backup'] = 'elevenlabs';
+        $send($rows)->assertSessionHasErrors('providers');
+        config(['ai.default_music_provider' => 'elevenlabs']);
+        $this->assertInstanceOf(LyriaProvider::class, app(AIProviderInterface::class));
+        Http::assertNothingSent();
+    }
+
+    public function test_admin_music_trial_keeps_private_media_and_limits_dispatch(): void
+    {
+        config(['ai.elevenlabs.api_key' => 'test-only']);
+        $admin = User::factory()->create(['role' => 'admin', 'is_active' => true]);
+        $member = User::factory()->create(['role' => 'user']);
+        $song = ['title' => 'Trial', 'language' => 'en', 'lyrics' => "one\ntwo\nthree\nfour", 'original' => 'source'];
+        $provider = app(ElevenLabsProvider::class);
+        $this->assertTrue($provider->generateMusic(['trial_slot' => 0, 'user_id' => $member->id] + $song)['provider_request_blocked']);
+        $this->assertTrue($provider->generateMusic(['trial_slot' => 10, 'user_id' => $admin->id] + $song)['provider_request_blocked']);
+        Http::assertNothingSent();
+        Http::fakeSequence('https://api.elevenlabs.io/v1/music*')
+            ->push(str_repeat('a', 2048), 200, ['Content-Type' => 'audio/mpeg', 'character-cost' => '123'])
+            ->push(['detail' => ['status' => 'content_policy_violation']], 400)
+            ->push(str_repeat('b', 2048), 200, ['Content-Type' => 'audio/mpeg']);
+        $this->mock(\App\Services\AudioValidationService::class, function ($mock) {
+            $mock->makePartial()->shouldReceive('probeMp3')->andReturn(['duration_seconds' => 300], null);
+        });
+        $trial = app(AdminMusicTrial::class);
+        $result = $trial->run($admin, 7, $song);
+        $this->assertSame('done', $result['status']);
+        $this->assertSame(123.0, $result['credits']);
+        $clip = Clip::findOrFail($result['clip_id']);
+        $this->assertSame('private', $clip->visibility);
+        $this->assertSame($admin->id, $clip->user_id);
+        $this->assertSame(config('media.private_disk'), MediaAsset::sole()->storage_disk);
+        $this->assertFalse($member->can('view', $clip));
+        $this->assertTrue($admin->can('view', $clip));
+        $this->assertTrue($trial->run($admin, 7, $song)['provider_request_blocked']);
+        $this->assertSame('refused', $trial->run($admin, 1, $song)['error']);
+        $this->assertSame('storage_error', $trial->run($admin, 2, $song)['error']);
+        $this->assertCount(1, \Illuminate\Support\Facades\Storage::disk(config('media.private_disk'))->files('audio'));
+        Http::assertSentCount(3);
+        foreach (Http::recorded() as $i => [$request]) {
+            $chunks = $request['composition_plan']['chunks'];
+            $this->assertSame('music_v2_5', $request['model_id']);
+            $this->assertSame($i ? 30000 : 300000, array_sum(array_column($chunks, 'duration_ms')));
+            $this->assertLessThanOrEqual(120000, max(array_column($chunks, 'duration_ms')));
+            $this->assertSame($song['lyrics'], implode("\n", array_column($chunks, 'text')));
+        }
     }
 
     public function test_admin_navigation_preserves_bookmarks_and_all_static_pages(): void

@@ -1,5 +1,9 @@
 # Provider Registry
 
+## 2026-12-14 UTC — Step 6, Admin music trial
+
+ElevenLabs Music is restricted to the owner-authorized console comparison. Public generation stays on the existing provider. No automatic retry, switching or fallback. Ten durable exposure identities allow eight 30-second and two 300-second requests. The [v2.5 composition plan](https://elevenlabs.io/docs/api-reference/music/compose) specifies duration per chunk. The prompt-only length field is incompatible with plan mode. The [list price](https://elevenlabs.io/pricing/api) is USD 0.15/minute. Exposure counts seconds at 2,500 micro-USD each. An authorization is not evidence of a charge. Credits depend on the plan and response headers. Only the Admin trial sends lyrics and musical directions. No zero-retention entitlement is assumed. Any public rollout requires separate owner approval.
+
 ## 2026-09-04 — v3.0 provider/use-case reconciliation
 
 This governance-only reconciliation performed no provider call, LIVE runtime/settings inspection, database read, or model/configuration change. Existing historical entries below remain preserved. Unproven runtime facts are explicitly UNKNOWN / NEEDS EVIDENCE / OPEN.

@@ -12,6 +12,13 @@ final class LyriaPricing
 
     public function quote(string $provider, string $model, int $count): array
     {
+        if ($provider === 'elevenlabs' && $model === ElevenLabsProvider::MODEL && in_array($count, [30, 300], true)) {
+            return [
+                'micro_usd' => 2500 * $count,
+                'reference' => 'https://elevenlabs.io/pricing/api;unit=second;unit_micro_usd=2500',
+            ];
+        }
+
         $unit = match ($provider.':'.$model) {
             'developer:lyria-3-clip-preview' => 40000,
             'developer:lyria-3-pro-preview', 'developer_interactions:lyria-3.5' => 80000,

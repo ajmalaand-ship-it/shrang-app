@@ -14,6 +14,8 @@ class AiSettingsController extends Controller
 {
     public function __construct(private readonly AdminSettingsService $settings) {}
 
+    private const MUSIC = 'music_provider_preferences';
+
     public function index(): View
     {
         $songMode = $this->settings->get('lyria_song_mode', 'dev_pro_60');
@@ -29,11 +31,34 @@ class AiSettingsController extends Controller
             'lyrics_rate_limit_per_hour' => $this->settings->lyricsRateLimit(),
             'lyrics_provider_overrides' => $this->settings->get('lyrics_provider_overrides', []),
         ];
-        return view('pages.admin.ai.index', ['songMode'=>$songMode,'bedMode'=>$bedMode,'shortIntroLengths'=>$this->settings->shortIntroLengths(),'shortIntroSeconds'=>$this->settings->shortIntroSeconds(),'lyricsSettings'=>$lyricsSettings,'coverSettings'=>['auto_cover_enabled'=>$this->settings->autoCoverEnabled(),'credit_cost_cover_new'=>$this->settings->newCoverCost(),'cover_model'=>$this->settings->coverModel()]]);
+        return view('pages.admin.ai.index', ['musicPreferences' => $this->settings->get(self::MUSIC, []), 'songMode'=>$songMode,'bedMode'=>$bedMode,'shortIntroLengths'=>$this->settings->shortIntroLengths(),'shortIntroSeconds'=>$this->settings->shortIntroSeconds(),'lyricsSettings'=>$lyricsSettings,'coverSettings'=>['auto_cover_enabled'=>$this->settings->autoCoverEnabled(),'credit_cost_cover_new'=>$this->settings->newCoverCost(),'cover_model'=>$this->settings->coverModel()]]);
     }
 
     public function update(Request $request): RedirectResponse
     {
+        if ($request->input('key') === self::MUSIC) {
+            $languages = implode(',', LanguageService::SUPPORTED);
+            $preferences = $request->validate([
+                'providers' => ['required', 'array:'.$languages, 'required_array_keys:'.$languages],
+                'providers.*' => ['required', 'array:main,backup,long'],
+                'providers.*.main' => ['required', 'in:lyria,elevenlabs'],
+                'providers.*.backup' => ['required', 'in:off,lyria,elevenlabs'],
+                'providers.*.long' => ['required', 'in:off,elevenlabs'],
+            ])['providers'];
+            foreach ($preferences as $row) {
+                if ($row['main'] === $row['backup']) {
+                    throw ValidationException::withMessages(['providers' => __('admin_sections.duplicate_provider')]);
+                }
+            }
+            $actor = (string) $request->user()->id;
+            AdminSetting::firstOrCreate(['key' => self::MUSIC], [
+                'value' => '{}', 'cast' => 'json', 'group' => 'ai',
+                'label' => 'Music provider preferences', 'is_public' => false, 'updated_by' => $actor,
+            ]);
+            $this->settings->set(self::MUSIC, $preferences, $actor);
+
+            return redirect()->route('admin.ai.index')->with('success', __('admin_sections.saved'));
+        }
         if ($request->input('key') === AdminSettingsService::LYRIC_WORD_LIMITS) {
             $limits = $request->validate([
                 'word_limits' => ['required', 'array:30,60,180'],

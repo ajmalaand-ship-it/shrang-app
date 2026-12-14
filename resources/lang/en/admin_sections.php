@@ -1,6 +1,14 @@
 <?php
 
 return [
+    'music_preferences' => 'Music providers by language',
+    'trial_only' => 'ElevenLabs is off for users. Saving these preferences does not change live generation or enable long songs.',
+    'duplicate_provider' => 'Choose a different backup provider or select Off.',
+    'music_main' => 'Main',
+    'music_backup' => 'Backup',
+    'music_long' => 'Long songs (over 3 min)',
+    'save_providers' => 'Save music providers',
+    'provider_off' => 'Off',
     'more_columns' => 'More columns',
     'jobs' => 'Jobs',
     'failed_today' => 'Failed today',
