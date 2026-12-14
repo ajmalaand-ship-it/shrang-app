@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'music_lab' => 'Music lab',
     'admin' => 'Admin',
     'menu' => 'Menu',
     'overview' => 'Overview',

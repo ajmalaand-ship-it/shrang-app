@@ -2,7 +2,13 @@
 
 **Purpose:** The current factual record of Shrang development and operation.
 
-**Last updated:** 2026-12-14 UTC (ElevenLabs helper).
+**Last updated:** 2026-12-14 UTC (Music lab).
+
+### December 13 owner decision — Music lab, Gates 4, 5, 6 and 9
+
+Admin → AI & Languages → Music lab is the only playback area for the ElevenLabs tests. The approved additive music_lab_songs table stores encrypted source lyrics. Legacy links exclude the corresponding private clips from ordinary Clip queries, route binding, My Clips and public discovery without deleting the original media. New songs have no Clip, Studio or public media entry. The lab shows the exact archived JSON from test 11 onward. Tests 01–10 predate capture.
+
+Pashto is the only lab language. The admin chooses the duration and helpers and reviews the estimate before confirming one request. Users stay on the existing provider. The owner authorized exactly two lab recordings for this package, 60 and 300 seconds, with all helpers and no audio reference. The private detached musiclab build began at 00af925. All 1,417 isolated tests and 104 smoke checks passed. A separate import check linked eleven private fixture files twice without duplication and denied the old delivery URL. The approved migration ran by exact path. No other migration ran.
 
 ### December 13 owner decision — ElevenLabs step 2, Gates 5, 7 and 9
 

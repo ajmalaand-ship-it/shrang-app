@@ -1,6 +1,8 @@
 <?php
 
 return [
+    'lab_new' => 'Make a test',
+    'lab_library' => 'Test songs',
     'music_preferences' => 'Music providers by language',
     'trial_only' => 'ElevenLabs is off for users. Saving these preferences does not change live generation or enable long songs.',
     'duplicate_provider' => 'Choose a different backup provider or select Off.',

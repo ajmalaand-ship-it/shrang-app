@@ -10,6 +10,7 @@ use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\DiscoverController;
 use App\Http\Controllers\Admin\JobMonitorController;
 use App\Http\Controllers\Admin\ModerationController;
+use App\Http\Controllers\Admin\MusicLabController;
 use App\Http\Controllers\Admin\NoteController;
 use App\Http\Controllers\Admin\PaymentController;
 use App\Http\Controllers\Admin\PashtoPronunciationController;
@@ -20,6 +21,14 @@ use App\Http\Controllers\MediaDeliveryController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin', 'audit'])->group(function () {
+
+    Route::controller(MusicLabController::class)->prefix('music-lab')->name('music-lab.')->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::post('/review', 'review')->name('review');
+        Route::post('/make', 'make')->name('make');
+        Route::get('/{song}/audio', 'audio')->name('audio');
+        Route::get('/{song}', 'show')->name('show');
+    });
 
     // Move only page requests. Existing form, moderation and preview endpoints stay in place.
     foreach ([

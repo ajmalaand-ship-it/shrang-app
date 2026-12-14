@@ -32,6 +32,7 @@ class GenerateSongJobValidationTest extends TestCase
         self::assertSame(':memory:', config('database.connections.sqlite.database'));
         Schema::dropAllTables();
         Schema::create('users', fn (Blueprint $t) => [$t->uuid('id')->primary(), $t->integer('credit_balance'), $t->timestamps()]);
+        (require database_path('migrations/2026_12_14_010000_create_music_lab_songs_table.php'))->up();
         Schema::create('clips', fn (Blueprint $t) => [$t->uuid('id')->primary(), $t->uuid('user_id'), $t->text('lyrics_input')->nullable(), $t->string('status'), $t->timestamps()]);
         Schema::create('generation_jobs', function (Blueprint $t): void {
             $t->uuid('parent_generation_job_id')->nullable();

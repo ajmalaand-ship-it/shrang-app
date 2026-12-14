@@ -3,6 +3,7 @@
 namespace App\Services\AI;
 
 use App\Models\User;
+use App\Models\MusicLabSong;
 use App\Services\PromptService;
 use App\Services\SongVoices;
 use Illuminate\Support\Facades\Crypt;
@@ -34,12 +35,38 @@ final class ElevenLabsProvider implements AIProviderInterface
         $seconds = $helper ? 30 : self::SECONDS[$slot];
         // A slot, including a timeout or refusal, may dispatch only once across all runs.
         $identity = hash('sha256', 'elevenlabs:step6:'.$slot);
-        $started = hrtime(true);
-        $sent = false;
         try {
             $payload = $helper
                 ? ['model_id' => self::MODEL, 'composition_plan' => app(ElevenLabsHelper::class)->shortPlan($params)]
                 : $this->composition($params, $seconds);
+        } catch (Throwable) {
+            return $failure + ['error' => 'trial_blocked', 'provider_request_blocked' => true];
+        }
+
+        return $this->send($identity, $seconds, $payload);
+    }
+
+    public function lab(MusicLabSong $song, array $plan): array
+    {
+        abort_unless($song->exists && $song->status === 'pending' && $song->language === 'ps'
+            && $song->legacy_clip_id === null && $song->admin_id === auth()->id()
+            && auth()->user()?->isAdmin() && auth()->user()->is_active, 403);
+
+        return $this->send($song->exposure_key, $song->seconds, [
+            'model_id' => self::MODEL, 'composition_plan' => $plan,
+        ]);
+    }
+
+    private function send(string $identity, int $seconds, array $payload): array
+    {
+        $key = config('ai.elevenlabs.api_key');
+        $failure = ['status' => 'failed', 'provider' => 'elevenlabs'];
+        if (!is_string($key) || trim($key) === '') {
+            return $failure + ['error' => 'trial_blocked', 'provider_request_blocked' => true];
+        }
+        $started = hrtime(true);
+        $sent = false;
+        try {
             $body = json_encode($payload, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
             $response = app(ProviderExposure::class)->invoke($identity, 'elevenlabs', self::MODEL, $seconds,
                 function () use ($key, $body, $identity, &$sent) {
@@ -94,9 +121,14 @@ final class ElevenLabsProvider implements AIProviderInterface
         return 'admin/elevenlabs/requests/'.$identity.'.json.enc';
     }
 
+    public static function hasRequest(string $identity): bool
+    {
+        return Storage::disk(config('media.private_disk'))->exists(self::archivePath($identity));
+    }
+
     public static function requestJson(string $identity): string
     {
-        abort_unless(app()->runningInConsole(), 403);
+        abort_unless(app()->runningInConsole() || (auth()->user()?->isAdmin() && auth()->user()->is_active), 403);
         $encrypted = Storage::disk(config('media.private_disk'))->get(self::archivePath($identity));
 
         return Crypt::decryptString($encrypted);

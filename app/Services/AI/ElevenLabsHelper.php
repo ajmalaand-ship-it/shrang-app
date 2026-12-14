@@ -24,8 +24,14 @@ final class ElevenLabsHelper
 
     public function __construct(private PromptService $prompts) {}
 
-    /** The short comparison has two vocal sections between instrumental bookends. */
+    public const OPTIONS = ['style', 'negative', 'dictionary', 'sections', 'adherence'];
+
     public function shortPlan(array $song): array
+    {
+        return $this->plan($song, 30, self::OPTIONS);
+    }
+
+    public function plan(array $song, int $seconds, array $options): array
     {
         $language = $song['language'];
         [$region, $genre, $first, $second, $third, $singer, $tempo] = self::PACKS[$language]
@@ -61,26 +67,56 @@ final class ElevenLabsHelper
             'context_adherence' => 'high',
         ];
 
-        $lyrics = $this->sungSpelling($language, $song['lyrics']);
-        $lines = preg_split('/\R+/u', trim($lyrics), -1, PREG_SPLIT_NO_EMPTY);
-        if (count($lines) < 2 || count($lines) > 58 || max(array_map('mb_strlen', $lines)) > 200) {
-            throw new InvalidArgumentException('Invalid comparison lyrics.');
+        if (!in_array('style', $options, true)) {
+            $styles['positive_styles'] = [$region];
         }
-        $split = intdiv(count($lines), 2);
-        $verse = implode("\n", array_slice($lines, 0, $split));
-        $chorus = implode("\n", array_slice($lines, $split));
+        if (!in_array('negative', $options, true)) {
+            unset($styles['negative_styles']);
+        }
+        if (!in_array('adherence', $options, true)) {
+            $styles['context_adherence'] = 'low';
+        }
+        $lyrics = $this->sungSpelling($language, $song['lyrics'], in_array('dictionary', $options, true));
+        $lines = preg_split('/\R+/u', trim($lyrics), -1, PREG_SPLIT_NO_EMPTY);
+        $sections = in_array('sections', $options, true);
+        $count = max($seconds === 300 ? 4 : 2, (int) ceil(count($lines) / 29));
+        if (!in_array($seconds, [30, 60, 300], true) || count($lines) < $count || count($lines) > 116
+            || max(array_map('mb_strlen', $lines)) > 200) {
+            throw new InvalidArgumentException('Invalid lab lyrics or duration.');
+        }
 
-        return ['chunks' => [
-            ['text' => '[Intro] {short instrumental}', 'duration_ms' => 3000] + $styles,
-            ['text' => "[Verse]\n$verse", 'duration_ms' => 12000] + $styles,
-            ['text' => "[Chorus]\n$chorus", 'duration_ms' => 12000] + $styles,
-            ['text' => '[Outro] {instrumental ending}', 'duration_ms' => 3000] + $styles,
-        ]];
+        $bookend = $sections ? match ($seconds) {
+            30 => 3000, 60 => 5000, 300 => 10000,
+        } : 0;
+        $chunks = [];
+        if ($sections) {
+            $chunks[] = ['text' => '[Intro] {short instrumental}', 'duration_ms' => $bookend] + $styles;
+        }
+        $vocal = $seconds * 1000 - 2 * $bookend;
+        $labels = match ($count) {
+            2 => ['Verse', 'Chorus'],
+            3 => ['Verse 1', 'Verse 2', 'Chorus'],
+            4 => ['Verse 1', 'Chorus', 'Verse 2', 'Final Chorus'],
+        };
+        foreach ($labels as $i => $label) {
+            $start = intdiv(count($lines) * $i, $count);
+            $end = intdiv(count($lines) * ($i + 1), $count);
+            $text = implode("\n", array_slice($lines, $start, $end - $start));
+            $chunks[] = [
+                'text' => $sections ? "[$label]\n$text" : $text,
+                'duration_ms' => intdiv($vocal * ($i + 1), $count) - intdiv($vocal * $i, $count),
+            ] + $styles;
+        }
+        if ($sections) {
+            $chunks[] = ['text' => '[Outro] {instrumental ending}', 'duration_ms' => $bookend] + $styles;
+        }
+
+        return ['chunks' => $chunks];
     }
 
-    private function sungSpelling(string $language, string $lyrics): string
+    private function sungSpelling(string $language, string $lyrics, bool $dictionaryEnabled): string
     {
-        if (in_array($language, ['ps', 'fa_af'], true)) {
+        if ($dictionaryEnabled && in_array($language, ['ps', 'fa_af'], true)) {
             $dictionary = new WordDictionary($language);
             $entries = $dictionary->lookup($lyrics);
             $lyrics = preg_replace_callback(WordDictionary::WORD, static function ($match) use ($dictionary, $entries) {

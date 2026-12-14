@@ -1075,6 +1075,20 @@ with sync_playwright() as p:
 
         item('AI models sections, unsaved warning, save and validation error', model_sections)
 
+        def music_lab():
+            visit('/admin/music-lab')
+            expect(page.locator('[name=provider]')).to_have_value('elevenlabs')
+            expect(page.locator('[name="helpers[]"]:checked')).to_have_count(5)
+            page.locator('[name=title]').fill('Private comparison')
+            page.locator('[name=lyrics]').fill('one\ntwo\nthree\nfour')
+            page.locator('[name=seconds]').select_option('300')
+            page.get_by_role('button', name='Make test song').click()
+            expect(page.locator('.report-panel')).to_contain_text('$0.75')
+            page.get_by_role('link', name='Cancel', exact=True).click()
+            section('lab_library')
+            section('lab_new')
+        item('Music lab review, cancel and sections without generation', music_lab)
+
         def admin_navigation():
             visit('/admin')
             menu = page.locator('#admin-menu')
@@ -1090,8 +1104,8 @@ with sync_playwright() as p:
                 expect(menu).to_be_hidden()
             expect(nav.locator('.admin-sidebar__section-label')).to_have_text([
                 'Overview', 'People', 'Songs', 'Money', 'AI & Languages', 'Communication', 'Settings'])
-            expect(nav.locator('a')).to_have_count(17)
-            expect(nav.locator('a svg')).to_have_count(17)
+            expect(nav.locator('a')).to_have_count(18)
+            expect(nav.locator('a svg')).to_have_count(18)
             expect(page.locator('.admin-sidebar__logo img')).to_have_attribute('src', '/favicons/shrang-mark-flat.png')
             expect(page.locator('.admin-sidebar__footer a')).to_be_visible()
             expect(page.locator('.admin-sidebar__logout')).to_be_visible()

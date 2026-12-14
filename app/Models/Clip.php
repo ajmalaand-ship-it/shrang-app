@@ -112,6 +112,12 @@ class Clip extends Model
 
     protected static function booted(): void
     {
+        // Legacy comparisons remain on their original private disk. Exclude them
+        // from normal listings, route binding, media relationships and retention.
+        static::addGlobalScope('outside_music_lab', static function ($query) {
+            $query->whereNotIn($query->qualifyColumn('id'), MusicLabSong::query()
+                ->select('legacy_clip_id')->whereNotNull('legacy_clip_id'));
+        });
         static::deleted(fn (Clip $clip) => \App\Services\CardCover::forgetClip($clip));
         static::updated(function (Clip $clip): void {
             if ($clip->wasChanged(['visibility', 'moderation_status', 'allow_shrang_feature', 'file_expiry_started_at', 'files_expired_at', 'status'])) {

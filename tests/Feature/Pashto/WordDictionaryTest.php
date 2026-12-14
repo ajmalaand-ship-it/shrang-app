@@ -247,6 +247,7 @@ final class WordDictionaryTest extends TestCase
     public function test_history_backfill_uses_pre_swap_text_and_is_idempotent(): void
     {
         Schema::table('generation_jobs', fn (Blueprint $table) => $table->string('status')->nullable());
+        (require database_path('migrations/2026_12_14_010000_create_music_lab_songs_table.php'))->up();
         Schema::create('clips', function (Blueprint $table): void {
             $table->uuid('id')->primary();
             $table->string('language');

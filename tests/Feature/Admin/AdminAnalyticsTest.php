@@ -40,6 +40,7 @@ final class AdminAnalyticsTest extends TestCase
             $t->rememberToken();
             $t->timestamps();
         });
+        (require database_path('migrations/2026_12_14_010000_create_music_lab_songs_table.php'))->up();
         Schema::create('clips', function (Blueprint $t) {
             $t->uuid('id')->primary();
             $t->string('language');

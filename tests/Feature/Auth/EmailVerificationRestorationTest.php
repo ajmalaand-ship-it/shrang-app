@@ -64,6 +64,7 @@ class EmailVerificationRestorationTest extends TestCase
             $table->string('token');
             $table->timestamp('created_at')->nullable();
         });
+        (require database_path('migrations/2026_12_14_010000_create_music_lab_songs_table.php'))->up();
         Schema::create('clips', function (Blueprint $table): void {
             $table->uuid('id')->primary();
             $table->uuid('user_id');

@@ -17,6 +17,7 @@
         ],
         'ai_languages' => [
             'models' => 'ai.index',
+            'music_lab' => 'music-lab.index',
             'languages' => 'interface-languages',
             'pronunciation' => 'pashto-pronunciation.index',
         ],
@@ -41,6 +42,7 @@
         'payments' => 'M2 5h20v14H2zM2 10h20M6 15h4',
         'packages' => 'M3 7l9-5 9 5v10l-9 5-9-5zM3 7l9 5 9-5M12 12v10M8 5l9 5',
         'models' => 'M10 3q1 9 9 10-8 1-9 9-1-8-9-9 8-1 9-10M19 2v6M16 5h6',
+        'music_lab' => 'M8 3h8M10 3v6L4 19q-1 2 2 2h12q3 0 2-2L14 9V3M8 14h8',
         'languages' => 'M2 5h12M8 2v3M12 5Q10 14 3 17M5 9l6 6M12 21l5-12 5 12M14 17h6',
         'pronunciation' => 'M3 10v4M7 6v12M12 2v20M17 7v10M21 10v4',
         'email' => 'M2 5h20v14H2zM2 6l10 8 10-8',

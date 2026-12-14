@@ -59,7 +59,7 @@ final class AdminNavigationDashboardTest extends TestCase
         $expectedRoutes = [
             'admin.dashboard', 'admin.analytics.index', 'admin.notes.index', 'admin.users.index',
             'admin.user-songs.index', 'admin.discover.index', 'admin.jobs.index',
-            'admin.payments.index', 'admin.packages.index', 'admin.ai.index',
+            'admin.payments.index', 'admin.packages.index', 'admin.ai.index', 'admin.music-lab.index',
             'admin.interface-languages', 'admin.pashto-pronunciation.index', 'admin.email',
             'admin.support.messages.index', 'admin.help.articles.index', 'admin.settings.index', 'admin.audit-log.index',
         ];
@@ -361,6 +361,7 @@ final class AdminNavigationDashboardTest extends TestCase
             $table->rememberToken();
             $table->timestamps();
         });
+        (require database_path('migrations/2026_12_14_010000_create_music_lab_songs_table.php'))->up();
         Schema::create('clips', function (Blueprint $table): void {
             $table->uuid('id')->primary();
             $table->uuid('user_id');

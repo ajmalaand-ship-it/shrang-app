@@ -12,6 +12,7 @@ final class ModerationMigrationTest extends TestCase
     public function test_single_forward_migration_creates_nullable_evidence_and_active_existing_clips_without_backfill(): void
     {
         $this->assertIsolatedTestDatabase();
+        (require database_path('migrations/2026_12_14_010000_create_music_lab_songs_table.php'))->up();
         Schema::create('clips', function (Blueprint $t): void {
             $t->uuid('id')->primary();
             $t->timestamps();

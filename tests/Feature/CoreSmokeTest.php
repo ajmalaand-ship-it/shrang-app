@@ -164,6 +164,70 @@ class CoreSmokeTest extends TestCase
         self::assertContains('emotional female Pashto singer', $custom['chunks'][0]['positive_styles']);
     }
 
+    public function test_music_lab_requires_confirmation_and_keeps_both_lengths_out_of_clips(): void
+    {
+        config(['ai.elevenlabs.api_key' => 'test-only']);
+        $owner = User::factory()->create(['role' => 'admin', 'is_active' => true]);
+        $member = User::factory()->create(['role' => 'user', 'is_active' => true]);
+        $this->actingAs($member)->get('/admin/music-lab')->assertForbidden();
+        $this->post('/admin/music-lab/make')->assertForbidden();
+        $this->actingAs($owner)->get('/admin/music-lab')->assertOk()->assertSee('Make test song');
+        $this->post('/admin/music-lab/make')->assertSessionHasErrors(['approval', 'confirm']);
+        Http::assertNothingSent();
+        Http::fake(['https://api.elevenlabs.io/v1/music*' => Http::response(str_repeat('a', 2048), 200, ['Content-Type' => 'audio/mpeg'])]);
+        $this->mock(\App\Services\AudioValidationService::class, function ($mock) {
+            $mock->makePartial()->shouldReceive('probeMp3')->twice()->andReturn(['duration_seconds' => 60], ['duration_seconds' => 300]);
+        });
+        foreach ([60 => '$0.15', 300 => '$0.75'] as $seconds => $price) {
+            $lyrics = implode("\n", array_map(fn ($n) => "شْپَه $n", range(1, $seconds === 60 ? 4 : 16)));
+            $data = [
+                'submission' => (string) \Illuminate\Support\Str::uuid(), 'title' => "Private $seconds",
+                'provider' => 'elevenlabs', 'language' => 'ps', 'seconds' => $seconds, 'lyrics' => $lyrics,
+                'helpers' => \App\Services\AI\ElevenLabsHelper::OPTIONS,
+            ];
+            $this->actingAs($owner);
+            $this->post('/admin/music-lab/review', ['language' => 'en'] + $data)->assertSessionHasErrors('language');
+            $approval = $this->post('/admin/music-lab/review', $data)->assertOk()->assertSee($price)->viewData('approval');
+            $confirmed = ['approval' => $approval, 'confirm' => 'yes'];
+            $this->post('/admin/music-lab/make', $confirmed)->assertRedirect();
+            $song = \App\Models\MusicLabSong::where('seconds', $seconds)->sole();
+            $this->post('/admin/music-lab/make', $confirmed)->assertRedirect(route('admin.music-lab.show', $song));
+            self::assertSame('ready', $song->status);
+            self::assertSame($lyrics, $song->source);
+            $json = ElevenLabsProvider::requestJson($song->exposure_key);
+            $chunks = json_decode($json, true)['composition_plan']['chunks'];
+            self::assertSame($seconds * 1000, array_sum(array_column($chunks, 'duration_ms')));
+            self::assertLessThanOrEqual(120000, max(array_column($chunks, 'duration_ms')));
+            self::assertStringNotContainsString('ْ', $json);
+            self::assertStringNotContainsString('conditioning_ref', $json);
+            $this->get(route('admin.music-lab.show', $song))->assertOk()->assertSee($json);
+            $this->get(route('admin.music-lab.audio', $song))->assertOk()->assertHeader('Content-Type', 'audio/mpeg');
+            $this->actingAs($member)->get(route('admin.music-lab.show', $song))->assertForbidden();
+            $this->get(route('admin.music-lab.audio', $song))->assertForbidden();
+        }
+        Http::assertSentCount(2);
+        self::assertSame(0, Clip::count());
+        self::assertSame(0, MediaAsset::count());
+    }
+
+    public function test_lab_link_excludes_existing_clip_and_studio_without_deleting_media(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin', 'is_active' => true]);
+        $clip = Clip::create(['title' => 'Lab only', 'user_id' => $admin->id, 'slug' => 'lab-only', 'visibility' => 'private', 'status' => 'ready']);
+        $key = 'audio/fixture.mp3';
+        $disk = \Illuminate\Support\Facades\Storage::disk(config('media.private_disk'));
+        $disk->put($key, 'private fixture');
+        \App\Models\MusicLabSong::create([
+            'admin_id' => $admin->id, 'legacy_clip_id' => $clip->id, 'title' => $clip->title, 'language' => 'ps',
+            'source' => 'fixture', 'seconds' => 30, 'storage_key' => $key, 'status' => 'ready', 'exposure_key' => hash('sha256', 'fixture'),
+        ]);
+        self::assertNull(Clip::find($clip->id));
+        $this->actingAs($admin)->get(route('studio.show', $clip))->assertNotFound();
+        $this->get('/admin/music-lab?section=lab_library')->assertOk()->assertSee('Lab only');
+        self::assertSame('private fixture', $disk->get($key));
+        Http::assertNothingSent();
+    }
+
     public function test_admin_navigation_preserves_bookmarks_and_all_static_pages(): void
     {
         $redirects = [

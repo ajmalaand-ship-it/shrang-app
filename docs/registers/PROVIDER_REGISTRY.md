@@ -1,5 +1,11 @@
 # Provider Registry
 
+## 2026-12-14 UTC — Music lab
+
+Owner-authorized Admin tests use the existing ElevenLabs music_v2_5 compose transport and exposure ledger. Each confirmed submission permits one request. A server-bound confirmation expires after 15 minutes, and the same submission identity cannot dispatch twice. The live Admin page supports 30, 60 and 300 seconds at list estimates of USD 0.075, 0.15 and 0.75. There is no audio upload, automatic fallback, queue retry, Lyria call or customer credit operation.
+
+The private library links the 11 previous MP3s in place and stores new files separately from normal clips. The owner can review the source and archived JSON from the Admin-only detail page. The archive begins with trial 11. The first ten trials have no original body to display.
+
 ## 2026-12-14 UTC — ElevenLabs helper, Admin trial 11
 
 The owner approved one additional 30-second Pashto request only. Trial 11 uses the v2.5 composition plan with four sections. No extra audio was transmitted. [Compose](https://elevenlabs.io/docs/api-reference/music/compose) conditions on an ElevenLabs song ID. A Lyria MP3 would need a [separate billed upload](https://elevenlabs.io/docs/api-reference/music/upload). This was outside the authorization.
