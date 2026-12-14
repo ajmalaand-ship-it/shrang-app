@@ -543,7 +543,7 @@ final class InterfaceLanguagesTest extends TestCase
         ])->assertSessionHasNoErrors();
         $user = User::where('email', 'locale@example.test')->firstOrFail();
         $this->assertSame('ps', $user->preferred_language);
-        \Illuminate\Support\Facades\Mail::assertQueued(\App\Mail\WelcomeMail::class, fn ($mail) => $mail->locale === 'ps');
+        \Illuminate\Support\Facades\Mail::assertSent(\App\Mail\WelcomeMail::class, fn ($mail) => $mail->locale === 'ps');
     }
 
     public function test_localized_password_login_persists_choice_and_mail_uses_enabled_locale(): void

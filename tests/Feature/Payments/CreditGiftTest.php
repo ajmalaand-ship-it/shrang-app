@@ -127,6 +127,7 @@ final class CreditGiftTest extends TestCase
 
     public function test_signed_gift_to_existing_account_credits_recipient_and_shows_card_once(): void
     {
+        \Illuminate\Support\Facades\DB::table('reminder_settings')->update(['cap' => 0]);
         $buyer = $this->account(['name' => 'Jamie']);
         $recipient = $this->account();
         $gift = $this->start($buyer, $recipient->email, locale: 'ar');
@@ -144,6 +145,7 @@ final class CreditGiftTest extends TestCase
         $this->assertSame(0, (int) $buyer->fresh()->credit_balance);
         $this->get(route('gifts.show', $gift))->assertOk()->assertSee('Gift sent');
         Mail::assertSent(CreditGiftMail::class, fn (CreditGiftMail $mail) => $mail->hasTo($recipient->email) && $mail->locale === 'ar');
+        $this->assertDatabaseCount('email_sends', 0);
 
         $this->actingAs($recipient)->get(route('credits'))->assertOk()->assertDontSee('gift-received-card', false);
         $this->assertNull($gift->fresh()->seen_at);

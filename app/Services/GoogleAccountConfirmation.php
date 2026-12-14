@@ -121,7 +121,12 @@ class GoogleAccountConfirmation
             $state['sent_at'] = now()->timestamp;
             $this->save($id, $state);
             // Synchronous notification: raw code exists only transiently for mail, never queued or persisted.
-            $user->notify(new ConfirmGoogleLogin($code));
+            try {
+                $user->notify(new ConfirmGoogleLogin($code));
+            } catch (\Throwable $error) {
+                \App\Services\VitalMail::alert('Google sign-in');
+                throw $error;
+            }
         } catch (\Throwable $e) {
             Cache::forget('google-confirm:'.$id);
             throw new RuntimeException('Confirmation delivery unavailable.');

@@ -22,7 +22,13 @@ class ShrangTransactionalMail extends Mailable
             $this->locale(app(\App\Services\LanguageService::class)->resolveInterface($this->locale));
         }
 
-        return parent::send($mailer);
+        $sent = parent::send($mailer);
+        // Laravel's notification dispatcher does not return the mail receipt to the caller.
+        if (empty($this->templateData['isSample']) && in_array($this->viewName, ['emails.verify-email', 'emails.reset-password', 'emails.confirm-google-login'], true)) {
+            \App\Services\VitalMail::checkReceipt($sent);
+        }
+
+        return $sent;
     }
 
     public function envelope(): Envelope

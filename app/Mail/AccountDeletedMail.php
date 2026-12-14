@@ -3,9 +3,8 @@
 namespace App\Mail;
 
 use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Queue\ShouldQueue;
 
-class AccountDeletedMail extends ShrangTransactionalMail implements ShouldQueue
+class AccountDeletedMail extends ShrangTransactionalMail
 {
     use Queueable;
 

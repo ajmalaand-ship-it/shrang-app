@@ -107,12 +107,22 @@ class User extends Authenticatable implements MustVerifyEmailContract, \Illumina
 
     public function sendEmailVerificationNotification(): void
     {
-        $this->notify(new VerifyEmail);
+        try {
+            $this->notify(new VerifyEmail);
+        } catch (\Throwable $error) {
+            \App\Services\VitalMail::alert('Email confirmation');
+            throw $error;
+        }
     }
 
     public function sendPasswordResetNotification(#[\SensitiveParameter] $token): void
     {
-        $this->notify(new ResetPassword($token));
+        try {
+            $this->notify(new ResetPassword($token));
+        } catch (\Throwable $error) {
+            \App\Services\VitalMail::alert('Password reset');
+            throw $error;
+        }
     }
 
     public function creditTransactions()

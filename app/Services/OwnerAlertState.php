@@ -18,13 +18,13 @@ final class OwnerAlertState
         return $this->directory.'/'.$name;
     }
 
-    public function locked(callable $callback): mixed
+    public function locked(callable $callback, bool $mail = false): mixed
     {
-        $handle = fopen($this->path('monitor.lock'), 'c');
+        $handle = fopen($this->path($mail ? 'mail.lock' : 'monitor.lock'), 'c');
         if ($handle === false) {
             throw new RuntimeException('Owner alert lock unavailable.');
         }
-        if (! flock($handle, LOCK_EX | LOCK_NB)) {
+        if (! flock($handle, $mail ? LOCK_EX : LOCK_EX | LOCK_NB)) {
             fclose($handle);
 
             return null;

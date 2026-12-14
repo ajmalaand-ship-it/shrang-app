@@ -50,7 +50,7 @@ final class SendClipExpiryReminder implements ShouldQueue, ShouldBeUnique
             ->get()->filter(fn (Clip $clip) => self::needsNotice($clip, $retention, $options, $featured, $date));
 
         foreach ($clips->pluck('user_id')->unique() as $userId) {
-            self::dispatch($userId);
+            (new self($userId))->handle($retention);
         }
     }
 
@@ -95,13 +95,13 @@ final class SendClipExpiryReminder implements ShouldQueue, ShouldBeUnique
                     'date' => \App\Services\InterfaceFormat::date(Carbon::parse($date), (\App\Services\LanguageService::interfaceProfile($locale)['date'] === 'day_first') ? 'j F Y' : 'F j, Y', $locale), 'keepDays' => (int) $options['keep_days'],
                     'reminderDays' => (int) $options['reminder_days'],
                 ];
-                $sent = Mail::send((new ShrangTransactionalMail(
+                $sent = \App\Services\VitalMail::send('File expiry', fn () => Mail::send((new ShrangTransactionalMail(
                     \App\Services\ArabicCount::label('pages.mail.expiry_subject', ['reminderDays' => $data['reminderDays']]),
                     'emails.clip-expiry-reminder',
                     $data,
                     subjectKey: 'pages.mail.expiry_subject',
                     subjectParameters: ['reminderDays' => $data['reminderDays']],
-                ))->locale($data['locale'])->to($data['email'])->replyTo('support@shrang.com', 'Shrang Support'));
+                ))->locale($data['locale'])->to($data['email'])->replyTo('support@shrang.com', 'Shrang Support')));
                 $receipt = $sent?->getOriginalMessage()->getHeaders()->get('X-Resend-Email-ID')?->getBodyAsString();
                 if (! $receipt && ! (app()->environment('testing') && Mail::getFacadeRoot() instanceof \Illuminate\Support\Testing\Fakes\MailFake)) {
                     throw new \RuntimeException('Missing expiry warning acceptance');

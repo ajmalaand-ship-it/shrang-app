@@ -35,9 +35,9 @@ final class ReminderHealth
             }
         }
         if ($sections) {
-            Mail::to($owner)->queue(new ShrangTransactionalMail(__('email_admin.alert', [], 'en'), 'emails.owner-alert', [
+            VitalMail::send('Reminder health', fn () => Mail::to($owner)->send(new ShrangTransactionalMail(__('email_admin.alert', [], 'en'), 'emails.owner-alert', [
                 'sections' => $sections, 'occurredAt' => now()->utc()->toDateTimeString().' UTC', 'adminUrl' => route('admin.email'),
-            ]));
+            ])));
         }
     }
 }

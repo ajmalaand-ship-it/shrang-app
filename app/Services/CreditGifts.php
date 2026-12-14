@@ -121,7 +121,7 @@ final class CreditGifts
                 if (CheckoutLocation::restrictedReceiver($this->matchingAccount($gift->recipient_email))) {
                     return;
                 }
-                Mail::to($gift->recipient_email)->locale($gift->locale)->send(new CreditGiftMail($gift));
+                VitalMail::send('Credit gift', fn () => Mail::to($gift->recipient_email)->locale($gift->locale)->send(new CreditGiftMail($gift)));
             } catch (\Throwable) {
                 throw new \RuntimeException('Credit gift email delivery failed.');
             }

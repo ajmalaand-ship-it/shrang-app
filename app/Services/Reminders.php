@@ -95,7 +95,7 @@ class Reminders
             $last = Carbon::parse(max(array_map(fn ($value) => (string) $value, $activity)));
 
             return $u->credit_balance > 0 && $last->betweenIncluded(now()->subDays(180)->startOfDay(), now()->subDays(30))
-                ? ['away', $last, 30] : null;
+                ? ['away', $last] : null;
         }
         if ($type === 'unfinished_purchase') {
             $orders = PaymentOrder::whereUserId($u->id);
@@ -105,17 +105,17 @@ class Reminders
                 return null;
             }
 
-            return [$order->id, $order->created_at, 1];
+            return [$order->id, $order->created_at];
         }
         if ($created < now()->subDays(30)) {
             return null;
         }
         if ($type === 'verify_reminder' && ! $u->hasVerifiedEmail() && $created <= now()->subDay()) {
-            return ['signup', $created, 1];
+            return ['signup', $created];
         }
         if ($type === 'first_song' && $u->hasVerifiedEmail() && $created <= now()->subDays(2)
             && ! GenerationJob::whereUserId($u->id)->whereJobClass(GenerateSongJob::class)->whereStatus('done')->exists()) {
-            return ['signup', $created, 2];
+            return ['signup', $created];
         }
 
         return null;
@@ -148,22 +148,12 @@ class Reminders
         return null;
     }
 
-    private function daytime(User $u, array $candidate, object $s): bool
-    {
-        $hour = now(app(ReminderLocation::class)->resolve($u))->hour;
-        $backlog = $s->cutoff && $candidate[1]->copy()->addDays($candidate[2])->lte($s->cutoff);
-
-        return $hour === 10 || ($backlog && $hour >= 9 && $hour < 21);
-    }
-
     private function due(User $u, string $type, object $s): ?string
     {
         if (! $s->sending_enabled || ! in_array($type, $s->enabled, true) || $this->exclusion($u, $type, $s)) {
             return null;
         }
-        $candidate = $this->cohort($u, $type);
-
-        return $candidate && $this->daytime($u, $candidate, $s) ? $candidate[0] : null;
+        return $this->cohort($u, $type)[0] ?? null;
     }
 
     // Only the dashboard and monitor use this snapshot. Dispatch and reservation
@@ -240,11 +230,11 @@ class Reminders
             return;
         }
         app(MailReputation::class)->record();
-        // The first activation freezes which events may use the wider catch-up hours.
+        // Reminder health uses first activation to allow a full day before stalled alerts.
         DB::table('reminder_settings')->where('sending_enabled', true)->whereNull('cutoff')->update(['cutoff' => now()]);
         $s = self::settings();
         $runs = $this->report();
-        $remaining = $s->cap - DB::table('email_sends')->where('type', '!=', 'preview')->where('reserved_at', '>=', now()->startOfDay())->count();
+        $remaining = $s->cap - DB::table('email_sends')->whereIn('type', self::TYPES)->where('reserved_at', '>=', now()->startOfDay())->count();
         $pool = [];
         $checks = [];
         foreach (self::TYPES as $type) {
@@ -271,8 +261,6 @@ class Reminders
                         $reason = 'paused';
                     } elseif (! self::configured()) {
                         $reason = 'configuration';
-                    } elseif (! $this->daytime($u, $candidate, $s)) {
-                        $reason = 'hours';
                     }
                 }
                 if ($reason) {
@@ -283,7 +271,8 @@ class Reminders
                 $pool[] = [$candidate[1]->timestamp, $u, $type, $candidate[0]];
             }
         }
-        usort($pool, fn ($a, $b) => $b[0] <=> $a[0]);
+        $priority = array_flip(self::TYPES);
+        usort($pool, fn ($a, $b) => ($priority[$a[2]] <=> $priority[$b[2]]) ?: ($b[0] <=> $a[0]));
         $selected = [];
         foreach ($pool as [, $u,$type,$ref]) {
             if ($remaining <= 0 || isset($selected[$u->id])) {
@@ -322,7 +311,7 @@ class Reminders
                 }
                 DB::table('email_sends')->insert(['id' => $id, 'user_id' => $u->id, 'type' => 'preview', 'reference' => $id, 'recipient' => $job->recipient, 'reserved_at' => now()]);
             } else {
-                if (app(MailReputation::class)->unsafe() || $this->due($u, $job->type, $s) !== $job->reference || DB::table('email_sends')->where('type', '!=', 'preview')->where('reserved_at', '>=', now()->startOfDay())->count() >= $s->cap) {
+                if (app(MailReputation::class)->unsafe() || $this->due($u, $job->type, $s) !== $job->reference || DB::table('email_sends')->whereIn('type', self::TYPES)->where('reserved_at', '>=', now()->startOfDay())->count() >= $s->cap) {
                     return null;
                 }
                 DB::table('email_sends')->insert(['id' => $id, 'user_id' => $u->id, 'type' => $job->type, 'reference' => $job->reference, 'recipient' => $job->recipient, 'reserved_at' => now()]);

@@ -82,8 +82,12 @@ final class ClipFileExpiryTest extends TestCase
         $this->travel(83)->days();
         $this->actingAs($owner)->get(route('dashboard'))->assertOk()->assertSee('Deleted in 7 days')->assertSee('Download');
         $retention = app(FileRetention::class);
+        DB::table('reminder_settings')->update(['cap' => 0]);
+        \Illuminate\Support\Facades\Queue::fake();
+        SendClipExpiryReminder::dispatchDue($retention);
+        Mail::assertSentCount(1);
+        $this->assertDatabaseCount('email_sends', 0);
         $reminder = new SendClipExpiryReminder($owner->id);
-        $reminder->handle($retention);
         $reminder->handle($retention);
         Mail::assertSentCount(1);
         $mail = Mail::sent(ShrangTransactionalMail::class)->first();
@@ -254,7 +258,11 @@ final class ClipFileExpiryTest extends TestCase
         $job = new SendClipExpiryReminder($admin->id);
         $retention = app(FileRetention::class);
         $fake = Mail::getFacadeRoot();
-        Mail::swap(\Mockery::mock()->shouldReceive('send')->once()->andReturnNull()->getMock());
+        $this->app->instance(\App\Services\OwnerAlertState::class, new \App\Services\OwnerAlertState(storage_path('framework/testing/mail-'.Str::uuid())));
+        $transport = \Mockery::mock();
+        $transport->shouldReceive('send')->once()->withArgs(fn ($mail) => $mail->viewName === 'emails.clip-expiry-reminder')->andReturnNull();
+        $transport->shouldReceive('send')->once()->withArgs(fn ($mail) => $mail->viewName === 'emails.owner-alert' && $mail->hasTo($admin->email))->andReturnNull();
+        Mail::swap($transport);
         $job->handle($retention);
         $this->assertDatabaseCount('file_expiry_reminders', 0);
         $runner->run();

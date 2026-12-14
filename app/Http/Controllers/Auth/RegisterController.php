@@ -65,15 +65,20 @@ class RegisterController extends Controller
 
         $requiresVerification = app(EmailVerificationPolicy::class)->enabled() || app(\App\Services\CreditGifts::class)->awaitsVerification($user);
         if ($requiresVerification) {
-            $user->sendEmailVerificationNotification();
+            try {
+                $user->sendEmailVerificationNotification();
+            } catch (\Throwable) {
+                // The failure was reported. Still deliver the independent welcome message.
+                Log::warning('Registration verification email could not be sent.');
+            }
         }
 
-        // Send welcome email queued — does not block registration
+        // Delivery failure must not undo registration.
         try {
-            Mail::to($user)->queue(new WelcomeMail($user, 0));
-        } catch (\Exception $e) {
+            \App\Services\VitalMail::send('Welcome', fn () => Mail::to($user)->send(new WelcomeMail($user, 0)));
+        } catch (\Throwable $e) {
             // Email failure must never break registration
-            Log::warning('Welcome email could not be queued.');
+            Log::warning('Welcome email could not be sent.');
         }
 
         if ($requiresVerification) {

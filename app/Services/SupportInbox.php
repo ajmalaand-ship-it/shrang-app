@@ -92,7 +92,7 @@ final class SupportInbox
             $mail->from('noreply@shrang.com', 'Shrang')->to($to);
             // Set, rather than append, Reply-To after Laravel applies the global default.
             $mail->withSymfonyMessage(fn (Email $email) => $email->replyTo($replyTo));
-            $sent = Mail::send($mail);
+            $sent = VitalMail::send($receipt === 'owner_mail_id' ? 'Support inbox' : 'Support confirmation', fn () => Mail::send($mail));
             $id = $sent?->getSymfonySentMessage()->getOriginalMessage()->getHeaders()->get('X-Resend-Email-ID')?->getBodyAsString();
             if (is_string($id) && preg_match('/^[A-Za-z0-9_-]{1,100}$/D', $id)) {
                 $message->forceFill([$receipt => $id])->save();

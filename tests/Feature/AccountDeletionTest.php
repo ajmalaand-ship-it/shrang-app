@@ -541,14 +541,14 @@ class AccountDeletionTest extends TestCase
         $this->assertAuthenticatedAs($user);
     }
 
-    public function test_deletion_email_is_queued_once_after_commit_to_current_address(): void
+    public function test_deletion_email_is_sent_once_after_commit_to_current_address(): void
     {
         $user = $this->user();
         $user->update(['email' => 'current-recipient@example.test']);
         $this->actingAs($user)->delete('/account', ['password' => 'synthetic-password'])->assertRedirect('/');
         $this->assertGuest();
         $this->assertNull($user->fresh());
-        Mail::assertQueued(AccountDeletedMail::class, function ($mail) {
+        Mail::assertSent(AccountDeletedMail::class, function ($mail) {
             $this->assertSame(0, DB::transactionLevel());
             $this->assertSame('Your Shrang account was deleted', $mail->envelope()->subject);
             foreach (['We’ve deleted your account and its files as you asked.', 'Thank you for the music you made with us.', 'With warmth, The Shrang team'] as $text) {
@@ -562,13 +562,13 @@ class AccountDeletionTest extends TestCase
         });
         $this->service()->finish(AccountDeletion::firstOrFail()->id);
         $this->assertSame('absent', $this->service()->delete($user));
-        Mail::assertQueuedCount(1);
+        Mail::assertSentCount(1);
         $this->get('/')->assertOk()->assertSee('Your account has been deleted.');
         $this->get('/')->assertOk()->assertDontSee('Your account has been deleted.');
         $this->assertFalse(Auth::attempt(['email' => 'current-recipient@example.test', 'password' => 'synthetic-password']));
     }
 
-    public function test_deletion_email_is_not_queued_until_outer_commit_and_is_discarded_on_rollback(): void
+    public function test_deletion_email_is_not_sent_until_outer_commit_and_is_discarded_on_rollback(): void
     {
         $user = $this->user();
         DB::beginTransaction();
@@ -581,7 +581,7 @@ class AccountDeletionTest extends TestCase
         $this->service()->delete($user);
         Mail::assertNothingOutgoing();
         DB::commit();
-        Mail::assertQueuedCount(1);
+        Mail::assertSentCount(1);
     }
 
     public function test_deletion_email_is_absent_when_cancelled_blocked_or_failed(): void
@@ -622,7 +622,7 @@ class AccountDeletionTest extends TestCase
         Mail::assertNothingOutgoing();
         $this->assertSame('complete', $this->service()->delete($user));
         $this->assertSame('absent', $this->service()->delete($user));
-        Mail::assertQueuedCount(1);
+        Mail::assertSentCount(1);
     }
 
     public function test_deletion_email_queued_payload_can_retry_without_deleted_user(): void
@@ -630,7 +630,7 @@ class AccountDeletionTest extends TestCase
         $user = $this->user();
         $recipient = $user->email;
         $this->service()->delete($user);
-        $mail = Mail::queued(AccountDeletedMail::class)->first();
+        $mail = Mail::sent(AccountDeletedMail::class)->first();
         $payload = serialize(new SendQueuedMailable($mail));
         $this->assertStringContainsString($recipient, $payload);
         $this->assertStringNotContainsString($user->id, $payload);

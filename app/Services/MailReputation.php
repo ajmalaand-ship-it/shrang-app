@@ -85,10 +85,10 @@ final class MailReputation
 
             return;
         }
-        Mail::to($owner)->queue(new ShrangTransactionalMail('Shrang reminders paused', 'emails.owner-alert', [
+        VitalMail::send('Reminder safety', fn () => Mail::to($owner)->send(new ShrangTransactionalMail('Shrang reminders paused', 'emails.owner-alert', [
             'sections' => [['label' => 'Reminders paused', 'summary' => $reason, 'lines' => []]],
             'occurredAt' => now()->utc()->format('Y-m-d H:i:s').' UTC',
             'adminUrl' => route('admin.email'),
-        ]));
+        ])));
     }
 }

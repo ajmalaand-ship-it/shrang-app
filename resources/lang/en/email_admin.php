@@ -1,6 +1,9 @@
 <?php
 
 return [
+    'shared_cap' => 'Shared by the 4 reminders only. New-user reminders go first. Vital account emails are never limited.',
+    'permissions_processed' => 'Feature permission emails processed for :count recipients.',
+    'failure' => 'Vital email delivery failed',
     'alert'=>'Shrang reminders need attention',
     'stalled'=>'Eligible accounts today · :count. No reminders sent in the past 24 hours.',
     'last'=>'Last run (UTC)', 'eligible'=>'Eligible now', 'sent24'=>'Sent last 24h', 'skipped'=>'Skipped',

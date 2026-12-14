@@ -68,6 +68,8 @@ class ReminderTest extends TestCase
             ]);
         }
         $response = $this->actingAs($admin)->get(route('admin.email'))->assertOk();
+        $response->assertSee('Shared by the 4 reminders only. New-user reminders go first. Vital account emails are never limited.')
+            ->assertSee('Sent today 1')->assertSee('Sent today 0');
         $response->assertViewHas('summary', ['today' => 1, 'opened' => '50%', 'clicked' => '0%', 'unsubscribed' => 1]);
         $stats = $response->viewData('stats');
         $this->assertSame(['first_song'], $stats->keys()->all());
@@ -144,7 +146,7 @@ class ReminderTest extends TestCase
         $this->user(['email' => 'test123@inbox.test']);
         $this->user(['email' => 'someone@invalid.test']);
         $this->user(['created_at' => now()->subHours(23)]);
-        $this->user(['last_country' => 'NZ']);
+        $this->user(['last_country' => 'NZ', 'is_active' => false]);
         $this->user(['email_verified_at' => now(), 'created_at'=>now()->subHours(47)]);
         $this->artisan('reminders:queue');
         Mail::assertNothingSent();
@@ -284,8 +286,8 @@ class ReminderTest extends TestCase
         $guard->record('message-4', 'email.bounced');
         $guard->record('message-4', 'email.bounced');
         $this->assertFalse((bool) Reminders::settings()->sending_enabled);
-        Mail::assertQueued(ShrangTransactionalMail::class, 1);
-        Mail::assertQueued(ShrangTransactionalMail::class, fn ($mail) => $mail->hasTo($owner->email));
+        Mail::assertSent(ShrangTransactionalMail::class, 1);
+        Mail::assertSent(ShrangTransactionalMail::class, fn ($mail) => $mail->hasTo($owner->email));
         $this->travel(8)->days();
         $this->assertFalse($guard->unsafe());
         $this->assertFalse((bool) Reminders::settings()->sending_enabled);
@@ -295,7 +297,7 @@ class ReminderTest extends TestCase
         $guard->record('other', 'email.complained');
         $this->assertSame('red', $guard->metrics()['complaint_rate']['color']);
         $this->assertFalse((bool) Reminders::settings()->sending_enabled);
-        Mail::assertQueued(ShrangTransactionalMail::class, 2);
+        Mail::assertSent(ShrangTransactionalMail::class, 2);
     }
 
     public function test_worker_enforces_rolling_signup_limit(): void
@@ -445,22 +447,24 @@ class ReminderTest extends TestCase
         $this->assertFalse((bool) Reminders::settings()->sending_enabled);
     }
 
-    public function test_history_daylight_newest_first_and_normal_hours(): void
+    public function test_newest_first_within_type_including_overnight_and_after_cutoff(): void
     {
         $this->travelTo(now()->setTime(19,0));
         DB::table('reminder_settings')->update(['sending_enabled'=>true,'cap'=>1]);
         $old=$this->user(['created_at'=>now()->subDays(29),'last_country'=>'GB']);
-        $new=$this->user(['email_verified_at'=>now(),'last_country'=>'GB']);
-        $this->user(['created_at'=>now()->subHours(25),'last_country'=>'JP']);
+        $next=$this->user(['last_country'=>'GB']);
+        $new=$this->user(['created_at'=>now()->subHours(25),'last_country'=>'JP']);
         $this->artisan('reminders:queue');
-        $this->assertDatabaseHas('email_sends',['user_id'=>$new->id,'type'=>'first_song']);
+        $this->assertDatabaseHas('email_sends',['user_id'=>$new->id,'type'=>'verify_reminder']);
         $this->assertDatabaseMissing('email_sends',['user_id'=>$old->id]);
         $this->assertSame(2,app(Reminders::class)->report(true)['verify_reminder']['eligible']);
         DB::table('email_suppressions')->insert(['identity'=>Reminders::hash($old->email),'reason'=>'email.suppressed','created_at'=>now()]);
         $this->assertSame(1,app(Reminders::class)->report(true)['verify_reminder']['eligible']);
         DB::table('reminder_settings')->update(['cutoff'=>now()->subDays(31),'cap'=>200]);
         $this->artisan('reminders:queue');
-        Mail::assertSent(ReminderMail::class,1);
+        Mail::assertSent(ReminderMail::class, 2);
+        $this->assertDatabaseHas('email_sends', ['user_id' => $next->id]);
+        $this->assertArrayNotHasKey('hours', app(Reminders::class)->report()['verify_reminder']['skipped']);
     }
 
     public function test_scheduler_age_and_stalled_alert(): void
@@ -474,7 +478,7 @@ class ReminderTest extends TestCase
         DB::table('reminder_settings')->update(['sending_enabled'=>true,'cutoff'=>now()->subDays(2)]);
         app(\App\Services\ReminderHealth::class)->check();
         app(\App\Services\ReminderHealth::class)->check();
-        Mail::assertQueued(ShrangTransactionalMail::class,1);
+        Mail::assertSent(ShrangTransactionalMail::class,1);
     }
 
     public function test_location_priority_and_persistence(): void
@@ -541,5 +545,82 @@ class ReminderTest extends TestCase
         $user->interface_language = 'fa';
         $this->assertSame('fa', ReminderLanguage::forUser($user));
         $this->assertSame('en', $user->fresh()->interface_language);
+    }
+
+    public function test_priority_and_shared_cap_survive_repeated_scans_and_duplicate_jobs(): void
+    {
+        $this->travelTo(now()->setTime(2, 0));
+        DB::table('reminder_settings')->update(['sending_enabled' => true, 'cap' => 5,
+            'address' => '123 Sample Street', 'enabled' => json_encode(Reminders::TYPES)]);
+        $this->user(['created_at' => now()->subDays(29)]);
+        $this->user(['email_verified_at' => now()]);
+        $buyer = $this->user(['created_at' => now()->subDays(40), 'email_verified_at' => now()]);
+        DB::table('payment_orders')->insert(['id' => Str::uuid(), 'user_id' => $buyer->id, 'amount_cents' => 100,
+            'stripe_payment_intent_id' => Str::uuid(), 'status' => 'pending', 'created_at' => now()->subDay()]);
+        for ($i = 0; $i < 20; $i++) {
+            $away = $this->user(['created_at' => now()->subDays(45), 'credit_balance' => 10]);
+        }
+        Queue::fake();
+        $service = app(Reminders::class);
+        $service->schedule();
+        $service->schedule();
+        $jobs = Queue::pushed(SendReminder::class);
+        $this->assertSame([...Reminders::TYPES, 'we_miss_you'], $jobs->take(5)->pluck('type')->all());
+        foreach ($jobs as $job) {
+            $job->handle($service);
+        }
+        (new SendReminder($away->id, 'we_miss_you', 'away', Reminders::hash($away->email)))->handle($service);
+        $service->schedule();
+        Mail::assertSent(ReminderMail::class, 5);
+        $this->assertDatabaseCount('email_sends', 5);
+        $this->assertSame(5, DB::table('email_sends')->distinct()->count('user_id'));
+    }
+
+    public function test_vital_mail_ignores_full_cap_and_unsubscribe_and_never_uses_a_slot(): void
+    {
+        $user = $this->user();
+        DB::table('reminder_settings')->update(['cap' => 1]);
+        DB::table('email_sends')->insert(['id' => Str::uuid(), 'user_id' => $user->id, 'reference' => 'signup',
+            'recipient' => Reminders::hash($user->email), 'type' => 'verify_reminder', 'reserved_at' => now(), 'sent_at' => now()]);
+        DB::table('email_suppressions')->insert(['identity' => $user->id, 'reason' => 'unsubscribe', 'created_at' => now()]);
+        $this->travelTo(now()->setTime(23, 0));
+        Queue::fake();
+        $notifications = [];
+        \Illuminate\Support\Facades\Event::listen(\Illuminate\Notifications\Events\NotificationSent::class,
+            function ($event) use (&$notifications) {
+                $notifications[] = $event->notification::class;
+            });
+        $user->sendEmailVerificationNotification();
+        $user->sendPasswordResetNotification(Str::random(32));
+        $user->notify(new \App\Notifications\ConfirmGoogleLogin('123456'));
+        Mail::to($user)->send(new \App\Mail\WelcomeMail($user, 0));
+        Mail::to($user)->send(new \App\Mail\AccountDeletedMail);
+        Mail::to($user)->send(new \App\Mail\CreditGiftMail(new \App\Models\CreditGift));
+        foreach (['support-confirmation', 'support-owner', 'clip-expiry-reminder', 'feature-permission', 'owner-alert'] as $view) {
+            \App\Services\VitalMail::send($view, fn () => Mail::to($user)->send(new ShrangTransactionalMail('Test', 'emails.'.$view)));
+        }
+        $this->assertSame([VerifyEmail::class, \App\Notifications\ResetPassword::class, \App\Notifications\ConfirmGoogleLogin::class], $notifications);
+        Mail::assertSentCount(8);
+        Mail::assertNothingQueued();
+        Queue::assertNothingPushed();
+        $this->assertDatabaseCount('email_sends', 1);
+    }
+
+    public function test_failed_vital_mail_alerts_owner_once_per_type_per_hour(): void
+    {
+        $owner = $this->user(['role' => 'admin']);
+        foreach (['Welcome', 'Welcome', 'Credit gift'] as $type) {
+            try {
+                \App\Services\VitalMail::send($type, fn () => throw new \RuntimeException('Synthetic failure'));
+                $this->fail('Expected transport error');
+            } catch (\RuntimeException $e) {
+                $this->assertSame('Synthetic failure', $e->getMessage());
+            }
+        }
+        Mail::assertSent(ShrangTransactionalMail::class, 2);
+        Mail::assertSent(ShrangTransactionalMail::class, fn ($mail) => $mail->hasTo($owner->email) && $mail->viewName === 'emails.owner-alert');
+        $this->travel(1)->hour();
+        \App\Services\VitalMail::alert('Welcome');
+        Mail::assertSent(ShrangTransactionalMail::class, 3);
     }
 }

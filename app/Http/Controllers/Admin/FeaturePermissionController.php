@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Services\FeaturePermissionCampaign;
-use App\Jobs\SendFeaturePermissionEmail;
 use Illuminate\Http\Request;
 
 final class FeaturePermissionController extends Controller
@@ -26,10 +25,10 @@ final class FeaturePermissionController extends Controller
         $request->validate(['confirm_send' => ['accepted']]);
         $owners = $campaign->pending()->get()->pluck('clip.user_id')->unique();
         foreach ($owners as $ownerId) {
-            SendFeaturePermissionEmail::dispatch($ownerId);
+            $campaign->sendToOwner($ownerId);
         }
 
         return redirect()->route('admin.discover.permission-emails')
-            ->with('success', $owners->count().' feature-permission emails queued.');
+            ->with('success', __('email_admin.permissions_processed', ['count' => $owners->count()]));
     }
 }

@@ -70,8 +70,11 @@ final class FeaturePermissionCampaignTest extends TestCase
         $this->actingAs($owner)->get(route('admin.discover.permission-emails'))->assertForbidden();
         $this->actingAs($admin)->get(route('admin.discover.permission-emails'))->assertOk()->assertSee('1 recipient');
         Mail::assertNothingSent();
+        \Illuminate\Support\Facades\DB::table('reminder_settings')->update(['cap' => 0]);
+        \Illuminate\Support\Facades\Queue::fake();
         $this->post(route('admin.discover.permission-emails.send'), ['confirm_send' => '1'])->assertRedirect();
         Mail::assertSentCount(1);
+        $this->assertDatabaseCount('email_sends', 0);
         $mail = Mail::sent(ShrangTransactionalMail::class)->first();
         $songs = collect($mail->templateData['songs'])->keyBy('title');
         $first = $songs[$keep->title]['keep'];

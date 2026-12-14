@@ -5,9 +5,8 @@ namespace App\Notifications;
 use App\Mail\ShrangTransactionalMail;
 use Illuminate\Auth\Notifications\VerifyEmail as BaseVerifyEmail;
 use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Queue\ShouldQueue;
 
-class VerifyEmail extends BaseVerifyEmail implements ShouldQueue
+class VerifyEmail extends BaseVerifyEmail
 {
     use Queueable;
 

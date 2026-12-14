@@ -151,7 +151,7 @@ class EmailVerificationRestorationTest extends TestCase
         $this->assertNull($user->email_verified_at);
         $this->assertSame(0, $user->credit_balance);
         $this->assertAuthenticatedAs($user);
-        Mail::assertQueued(WelcomeMail::class, 1);
+        Mail::assertSent(WelcomeMail::class, 1);
         Notification::assertNothingSent();
         $this->get(route('create'))->assertOk();
     }
@@ -168,7 +168,7 @@ class EmailVerificationRestorationTest extends TestCase
         $response->assertRedirect(route('verification.notice'));
         $this->assertNull($user->email_verified_at);
         $this->assertSame(0, $user->credit_balance);
-        Mail::assertQueued(WelcomeMail::class, 1);
+        Mail::assertSent(WelcomeMail::class, 1);
         Notification::assertSentTo($user, VerifyEmail::class);
         $this->get(route('verification.notice'))
             ->assertOk()
@@ -255,7 +255,7 @@ class EmailVerificationRestorationTest extends TestCase
         $this->assertNull($other->fresh()->email_verified_at);
     }
 
-    public function test_all_three_transactional_emails_use_shrang_presentation_and_preserve_links_and_queue_behavior(): void
+    public function test_all_three_transactional_emails_use_shrang_presentation_and_preserve_links_and_send_directly(): void
     {
         $user = $this->userFactory()->unverified()->create(['name' => 'Mail Test']);
 
@@ -263,7 +263,7 @@ class EmailVerificationRestorationTest extends TestCase
         $welcomeContent = $welcome->content();
         $this->assertSame('emails.welcome', $welcomeContent->view);
         $welcomeHtml = view($welcomeContent->view, $welcomeContent->with)->render();
-        $this->assertInstanceOf(ShouldQueue::class, $welcome);
+        $this->assertNotInstanceOf(ShouldQueue::class, $welcome);
         $this->assertStringContainsString('Hi Mail Test, welcome to Shrang.', $welcomeHtml);
         $this->assertStringContainsString('20 free credits', $welcomeHtml);
         $this->assertStringContainsString('/create', $welcomeHtml);
@@ -271,7 +271,7 @@ class EmailVerificationRestorationTest extends TestCase
         $verification = new VerifyEmail;
         $verificationMail = $verification->toMail($user);
         $verificationHtml = view($verificationMail->viewName, $verificationMail->templateData)->render();
-        $this->assertInstanceOf(ShouldQueue::class, $verification);
+        $this->assertNotInstanceOf(ShouldQueue::class, $verification);
         $this->assertCount(1, $verificationMail->to);
         $this->assertTrue($verificationMail->hasTo($user->email));
         $this->assertStringContainsString('Confirm your email', $verificationHtml);
@@ -328,22 +328,22 @@ class EmailVerificationRestorationTest extends TestCase
         $this->assertTrue(Hash::check('new-password-123', $user->fresh()->password));
     }
 
-    public function test_resend_works_is_throttled_and_skips_verified_accounts(): void
+    public function test_resend_has_no_daily_mail_quota_and_skips_verified_accounts(): void
     {
         $this->setVerificationSettings(master: true);
         Notification::fake();
         $user = $this->userFactory()->unverified()->create();
         $this->actingAs($user);
 
-        foreach (range(1, 3) as $_) {
+        foreach (range(1, 6) as $_) {
             $this->post(route('verification.send'))->assertRedirect()->assertSessionHas('success');
-            $this->post(route('verification.send'))->assertSessionHas('error');
-            $this->travel(61)->seconds();
         }
-        Notification::assertSentToTimes($user, VerifyEmail::class, 3);
-        $this->post(route('verification.send'))->assertSessionHas('error');
-        $this->travel(1)->day();
+        Notification::assertSentToTimes($user, VerifyEmail::class, 6);
+        // The route still protects against abusive HTTP traffic.
+        $this->post(route('verification.send'))->assertStatus(429);
+        $this->travel(61)->seconds();
         $this->post(route('verification.send'))->assertSessionHas('success');
+        Notification::assertSentToTimes($user, VerifyEmail::class, 7);
 
         $verified = $this->userFactory()->create();
         $this->actingAs($verified)->post(route('verification.send'))

@@ -150,13 +150,13 @@ class AccountDeletionService
                 $user->delete();
                 $current->update(['user_id' => null, 'state' => 'db_committed', 'failure_code' => null]);
                 // Registered once by the locked staged -> committed transition.
-                // Capture only the address; queued mail must never depend on the deleted model.
+                // Capture only the address; mail must never depend on the deleted model.
                 DB::afterCommit(static function () use ($recipient, $recipientLocale): void {
                     try {
-                        Mail::to($recipient)->queue(new AccountDeletedMail($recipientLocale));
+                        VitalMail::send('Account deletion', fn () => Mail::to($recipient)->send(new AccountDeletedMail($recipientLocale)));
                     } catch (Throwable) {
-                        // Queue failure cannot reverse committed deletion or expose the address.
-                        Log::warning('Account deletion confirmation could not be queued.');
+                        // Mail failure cannot reverse committed deletion or expose the address.
+                        Log::warning('Account deletion confirmation could not be sent.');
                     }
                 });
             }, 3);

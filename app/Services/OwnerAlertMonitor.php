@@ -50,10 +50,10 @@ final class OwnerAlertMonitor
                 $sections[] = ['label' => self::LABELS[$area] ?? (str_starts_with($area, 'generation_') ? 'Generation reliability' : ucfirst($area)), 'summary' => array_shift($lines), 'lines' => $lines];
             }
             try {
-                Mail::send((new ShrangTransactionalMail('Shrang needs attention', 'emails.owner-alert', [
+                VitalMail::send('Owner alert', fn () => Mail::send((new ShrangTransactionalMail('Shrang needs attention', 'emails.owner-alert', [
                     'sections' => $sections, 'occurredAt' => now()->utc()->format('Y-m-d H:i:s').' UTC',
                     'adminUrl' => url('/admin'),
-                ]))->to($email));
+                ]))->to($email)));
             } catch (\Throwable) {
                 Log::error('Owner alert delivery failed; cooldown retained to prevent duplicate delivery.');
                 throw new \RuntimeException('Owner alert delivery failed. Check mail delivery.');

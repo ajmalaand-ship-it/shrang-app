@@ -80,6 +80,7 @@ final class SupportInboxTest extends TestCase
         Mail::mailer()->setSymfonyTransport($transport);
         Mail::mailer()->alwaysReplyTo('support@shrang.com');
 
+        \Illuminate\Support\Facades\DB::table('reminder_settings')->update(['cap' => 0]);
         $input = $this->submission();
         $this->post('/support', $input)->assertRedirect(route('support'))->assertSessionHas('support_sent');
         $ticket = SupportMessage::sole();
@@ -90,6 +91,7 @@ final class SupportInboxTest extends TestCase
         $this->assertMatchesRegularExpression('/^[a-f0-9]{64}$/', $ticket->ip_hash);
         $this->assertSame('synthetic-receipt-1', $ticket->owner_mail_id);
         $this->assertSame('synthetic-receipt-2', $ticket->confirmation_mail_id);
+        $this->assertDatabaseCount('email_sends', 0);
 
         [$owner, $visitor] = $transport->emails;
         $this->assertSame('support@shrang.com', $owner->getTo()[0]->getAddress());

@@ -69,9 +69,9 @@ final class FeaturePermissionCampaign
             return;
         }
         try {
-            Mail::send((new ShrangTransactionalMail(__('pages.mail.feature_subject'), 'emails.feature-permission', [
+            VitalMail::send('Feature permission', fn () => Mail::send((new ShrangTransactionalMail(__('pages.mail.feature_subject'), 'emails.feature-permission', [
                 'songs' => $songs,
-            ], subjectKey: 'pages.mail.feature_subject'))->locale($locale)->to($email)->replyTo('support@shrang.com', 'Shrang Support'));
+            ], subjectKey: 'pages.mail.feature_subject'))->locale($locale)->to($email)->replyTo('support@shrang.com', 'Shrang Support')));
         } catch (\Throwable) {
             // A timeout can follow provider acceptance. Preserve the reservation to prevent duplicate invites.
             Log::warning('Feature permission email delivery could not be confirmed.', ['owner_id' => $userId]);

@@ -47,10 +47,11 @@
                 @endforeach
             </div>
             <div class="em-settings">
-                <label>{{ __('reminders.cap') }}<input class="sh-input" required type="number" name="cap" min="0" max="100000" value="{{ old('cap',$settings->cap) }}"></label>
+                <label>{{ __('reminders.cap') }}<input class="sh-input" required type="number" name="cap" aria-describedby="daily-limit-note" min="0" max="100000" value="{{ old('cap',$settings->cap) }}"></label>
                 <label>{{ __('email_admin.address') }}<textarea class="sh-input" dir="ltr" name="address" rows="4" maxlength="255" style="height:auto;" title="{{ __('reminders.address') }}">{{ old('address', $settings->address) }}</textarea></label>
                 <button class="sh-btn sh-btn--primary" type="submit">{{ __('reminders.save') }}</button>
             </div>
+            <small id="daily-limit-note">{{ __('email_admin.shared_cap') }}</small>
         </section>
         <div class="em-stats">
             @foreach($summary as $metric=>$number)
@@ -67,7 +68,7 @@
         <summary>{{ __('email_admin.reminders') }} · {{ __('email_admin.numbers') }}</summary>
         @foreach($runs as $kind=>$run)
             <p><strong>{{ __('email_admin.'.$kind) }}</strong><br>
-            {{ __('email_admin.last') }} {{ $run['last'] ?? '—' }} · {{ __('email_admin.eligible') }} {{ $run['eligible'] ?? '—' }} · {{ __('email_admin.sent24') }} {{ $run['sent'] }}<br>
+            {{ __('email_admin.last') }} {{ $run['last'] ?? '—' }} · {{ __('email_admin.eligible') }} {{ $run['eligible'] ?? '—' }} · {{ __('email_admin.today') }} {{ $stats->get($kind)?->today ?? 0 }} · {{ __('email_admin.sent24') }} {{ $run['sent'] }}<br>
             {{ __('email_admin.skipped') }} {{ array_sum($run['skipped']) }}
             @foreach($run['skipped'] as $reason=>$n)
                 · {{ __('email_admin.reasons.'.$reason) }} {{ $n }}

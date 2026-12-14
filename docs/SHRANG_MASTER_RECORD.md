@@ -2,7 +2,15 @@
 
 **Purpose:** The current factual record of Shrang development and operation.
 
-**Last updated:** 2026-12-14 UTC (Music lab).
+**Last updated:** 2026-12-14 UTC (vital mail and reminder delivery).
+
+### December 14 owner decision — Gates 1, 3, 4, 7 and 9
+
+Vital account and transactional messages send directly when their underlying event is ready. This includes verification, password reset, Google confirmation, Welcome, completed deletion after commit, both support messages, confirmed gifts, due file notices and approved featuring invitations. The separate verification resend email quota is retired. Authentication request protections, payment confirmation, file notice evidence and duplicate protections remain. Owner notifications send directly. A transport exception or unconfirmed acceptance triggers a direct owner alert with an independent one-hour cooldown per email type. Alert failures are logged without retry recursion.
+
+This supersedes the December 13 daytime and catch-up policy. The hourly scan and worker accept eligible reminders at any hour. Admin Email controls a shared 300 reservations per UTC day for Verification reminder, First song, Unfinished purchase and We miss you, in that order. Keep newest first inside each type, once per account per type, the 3-day cross-type cooldown, current exclusions, reputation pause, suppression, opt-outs, language selection and reminder content. Admin shows today's accepted sends by type. The activation timestamp remains for stalled-send monitoring.
+
+The private detached mail14 build started at 809075a. All 1,421 isolated tests passed with 29,873 assertions. All 104 core smoke checks passed. Admin screenshots at 390 and 1440 px showed no horizontal overflow. No prompt or template baseline changed.
 
 ### December 13 owner correction — Pashto harakat in Music lab, Gates 5, 7 and 9
 

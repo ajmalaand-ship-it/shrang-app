@@ -239,7 +239,7 @@ final class OwnerAlertsTest extends TestCase
 
     public function test_mail_failure_retains_cooldown_and_does_not_expose_exception(): void
     {
-        Mail::swap(\Mockery::mock()->shouldReceive('send')->once()->andThrow(new \RuntimeException('SECRET-TRANSPORT'))->getMock());
+        Mail::swap(\Mockery::mock()->shouldReceive('send')->twice()->andThrow(new \RuntimeException('SECRET-TRANSPORT'))->getMock());
         try {
             $this->monitor(['worker' => false]);
             $this->fail('Expected delivery failure');
