@@ -57,6 +57,10 @@ final class GenerationFailureDiagnostics
                 ? $source : null;
         }
 
+        if (isset($result['diagnostic_fields'])) {
+            $diagnostics['provider_fields'] = JobFailureDetails::safeFields($result['diagnostic_fields']);
+        }
+
         return $diagnostics;
     }
 

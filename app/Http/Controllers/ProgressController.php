@@ -4,7 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\GenerationJob;
 use App\Services\AdminSettingsService;
-use App\Services\GenerationErrorCatalog;
+use App\Services\JobFailureDetails;
 use App\Services\GenerationProgressService;
 use App\Services\GenerationRetryService;
 use Illuminate\Http\Request;
@@ -42,7 +42,7 @@ class ProgressController extends Controller
             $response = redirect()->to(route('studio.show', $generationJob->clip_id).($kind === 'cover' ? '#studio-cover' : '#studio-reel-creation'));
             return $kind === 'cover' ? $response->with('progress_cover', $snapshot['input'] ?? []) : $response;
         }
-        $knownWork = $kind === 'song' && GenerationErrorCatalog::jobEvidence($generationJob) === 'known_work';
+        $knownWork = $kind === 'song' && JobFailureDetails::evidence($generationJob) === 'known_work';
         abort_unless($snapshot || $knownWork, 409);
         $input = $snapshot['input'] ?? [];
         $clip = $generationJob->clip;

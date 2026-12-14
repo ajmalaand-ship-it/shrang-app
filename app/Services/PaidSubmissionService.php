@@ -36,6 +36,10 @@ class PaidSubmissionService
         } else {
             $duration = $job->clip->mediaAssets()->whereIn('type', ['song_audio', 'bed_audio', 'uploaded_audio'])->where('is_primary', true)->where('lifecycle_status', 'ready')->value('duration_seconds');
         }
+        // Persist the audio input in the initial encrypted snapshot, before any later failure.
+        if ($route === 'studio.audio.regenerate') {
+            $input['lyrics'] ??= $job->clip->lyrics_input ?? '';
+        }
         $job->update(['progress_stage' => 'queued', 'retry_request' => ['route' => $route, 'input' => $input],
             'request_metadata' => [...($job->request_metadata ?? []), 'progress_kind' => $cohort, 'requested_duration' => $duration, 'auto_cover_included' => $kind === 'song' && app(AdminSettingsService::class)->autoCoverEnabled()]]);
     }

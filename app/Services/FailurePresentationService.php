@@ -143,7 +143,7 @@ final class FailurePresentationService
         $job ??= $clip->generationJobs()->where('status', 'failed')
             ->whereIn('job_class', [GenerateSongJob::class, GenerateBedMusicJob::class])->latest()->first()
             ?? $clip->generationJobs()->latest()->first();
-        $evidence = $job ? (string) GenerationErrorCatalog::jobEvidence($job) : '';
+        $evidence = $job ? (string) JobFailureDetails::evidence($job) : '';
 
         if ($job && ($evidence === '' || GenerationErrorCatalog::code(self::safeFailureCode($evidence)) === 'unexpected_error')) {
             $usageEvidence = AiUsageLog::query()
@@ -169,6 +169,43 @@ final class FailurePresentationService
             'help_url' => GenerationErrorCatalog::helpUrl($code, $output),
             'billing_key' => $job ? $this->creditMessage($job) : '',
         ];
+    }
+
+    /** Resolve only the failed audio cards on this page, without any credit lookups. */
+    public function cardReasons(string $owner, array $clipIds): array
+    {
+        if (! $clipIds) {
+            return [];
+        }
+
+        $jobs = GenerationJob::whereUserId($owner)->whereIn('clip_id', $clipIds)->whereStatus('failed')
+            ->whereIn('job_class', [GenerateSongJob::class, GenerateBedMusicJob::class])
+            ->latest()->get(['id', 'clip_id', 'job_class', 'error_message', 'provider_response',
+                'request_metadata->failure as diagnostic', 'request_metadata->effective_model as requested_model'])
+            ->unique('clip_id');
+        $codes = [];
+        $missing = [];
+        foreach ($jobs as $job) {
+            $job->request_metadata = ['failure' => json_decode($job->diagnostic ?? '', true)];
+            $code = self::safeFailureCode(JobFailureDetails::evidence($job));
+            $codes[$job->clip_id] = $code;
+            if (GenerationErrorCatalog::code($code) === 'unexpected_error') {
+                $missing[$job->id] = $job;
+            }
+        }
+        if ($missing) {
+            $logs = AiUsageLog::whereIn('generation_job_id', array_keys($missing))->whereIn('status', ['error', 'timeout'])
+                ->latest('created_at')->get(['generation_job_id', 'capability', 'error_code']);
+            foreach ($logs as $log) {
+                $job = $missing[$log->generation_job_id] ?? null;
+                if ($job && ($job->requested_model !== \App\Services\Pashto\SingingPipeline::MODEL || $log->capability === 'song')) {
+                    $codes[$job->clip_id] = self::safeFailureCode($log->error_code);
+                    unset($missing[$job->id]);
+                }
+            }
+        }
+
+        return array_map(fn ($code) => GenerationErrorCatalog::user($code), $codes);
     }
 
     public function creditMessage(GenerationJob $job): string

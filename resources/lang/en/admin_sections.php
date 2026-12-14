@@ -1,6 +1,18 @@
 <?php
 
 return [
+    'open_song' => 'Open song',
+    'lyria_known' => 'Lyria refused the lyrics because they resemble a published work.',
+    'lyria_filter' => 'Lyria’s content filter blocked this request.',
+    'lyria_words' => 'Lyria’s safety filter blocked words in the request.',
+    'no_reason' => 'No provider reason was recorded.',
+    'failure_code' => 'Shrang code',
+    'owner_retry' => 'The original request is saved. Only the account owner can retry it.',
+    'edit_known' => 'The account owner can edit the lyrics before trying again.',
+    'retry_job' => 'Retry',
+    'requested_model' => 'Requested model',
+    'reported_model' => 'Returned model',
+    'job_id' => 'Job ID',
     'lab_new' => 'Make a test',
     'lab_library' => 'Test songs',
     'music_preferences' => 'Music providers by language',

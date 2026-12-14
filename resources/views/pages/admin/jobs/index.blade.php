@@ -29,17 +29,26 @@
     <div class="sh-card__header">Jobs <span class="sh-badge">{{ $jobs->total() }}</span></div>
     <div class="sh-card__body job-list" style="padding:0;overflow-x:auto;">
         <style>
-            .job-list tbody tr[id] {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,100%),1fr));border-bottom:1px solid var(--sh-border)}
-            .job-list table,.job-list tbody{display:block;min-width:0;width:100%}
-            .job-list thead{position:absolute;width:1px;clip-path:inset(50%);height:1px;overflow:hidden}
-            .job-list tr[id] td{min-width:0;overflow-wrap:anywhere;white-space:normal!important;max-width:none!important}
-            .job-list tr[id] td::before{display:block;content:attr(data-heading);color:var(--sh-text-muted);font-size:12px;margin-bottom:6px}
-            .job-list tr[id] td:nth-child(6){grid-column:1/-1}
-            .job-list tr[id]:has([aria-expanded=false]) td:nth-child(n+6){display:none}
-            .job-list pre{overflow:auto}
+            .job-list .admin-table {width:100%;min-width:1200px;table-layout:fixed}
+            .job-list .admin-table :is(th,td) {white-space:normal;overflow-wrap:anywhere;padding:.65rem .5rem;text-align:start;vertical-align:top}
+            .job-list [hidden] {display:none!important}
+            .job-list pre {white-space:pre-wrap;overflow-wrap:anywhere;overflow:auto}
+            .job-list .sh-badge,.job-list .sh-btn {white-space:normal;max-width:100%}
+            .job-list .job-fields code {font-size:12px}
+            .job-list .job-fields {display:block;margin-top:.5rem;font-size:.78rem;line-height:1.5}
+            .job-list {container-type:inline-size}
+            .job-list .job-detail-body {position:sticky;left:.5rem;max-width:calc(100cqi - 1rem)}
+            .job-list .admin-table th {font-size:.72rem;overflow-wrap:normal}
+            .job-list details {padding:.5rem 0}
+            .job-list summary {cursor:pointer}
         </style>
         <table class="admin-table">
-            <thead><tr><th>Job / Clip</th><th>User</th><th>Generation Type</th><th>Provider</th><th>Status</th><th>Attempts</th><th>Timeline</th><th>Duration</th><th>Failure Reason</th><th>Action</th></tr></thead>
+            <colgroup>
+                @foreach([12, 16, 11, 11, 9, 7, 7, 8, 11, 8] as $width)
+                    <col style="width:{{ $width }}%">
+                @endforeach
+            </colgroup>
+            <thead><tr><th>Job / Clip</th><th>Failure Reason</th><th>Action</th><th>User</th><th>Generation Type</th><th>Provider</th><th>Status</th><th>Attempts</th><th>Timeline</th><th>Duration</th></tr></thead>
             <tbody>
                 @forelse($jobs as $job)
                     @php
@@ -50,17 +59,86 @@
                     <tr id="job-{{ $job->id }}">
                         <td>
                             <button type="button" class="sh-btn sh-btn--ghost sh-btn--sm" aria-expanded="false"
-                                    onclick="this.setAttribute('aria-expanded', this.getAttribute('aria-expanded') !== 'true')">{{ __('admin_sections.details') }}</button>
+                                    aria-controls="details-{{ $job->id }}">{{ __('admin_sections.details') }}</button>
                             <div style="font-weight:500;font-size:0.875rem;">{{ $job->clip?->title ?? '—' }}</div><div class="sh-text-muted" style="font-size:0.75rem;">{{ substr($job->id, 0, 8) }}…</div>
-                            @if($job->clip)<div style="display:flex;gap:0.35rem;flex-wrap:wrap;margin-top:0.35rem;">@can('view', $job->clip)<a href="{{ route('studio.show', $job->clip) }}" class="sh-btn sh-btn--sm sh-btn--ghost">Studio</a>@endcan<a href="{{ route('admin.clips.index', ['title' => $job->clip->title]) }}" class="sh-btn sh-btn--sm sh-btn--ghost">Admin Clips</a></div>@endif
+                            @if($job->clip)
+                                @php
+                                    $inFeed = $job->user && ! $job->user->is_test && ! $job->user->deletion_started_at
+                                        && ! in_array($job->user->role, \App\Models\User::SHOWCASE_TEAM_ROLES, true)
+                                        && ($job->request_metadata['source'] ?? null) !== \App\Services\GenerationOutcome::EXPERIMENT;
+                                    $songUrl = $inFeed ? route('admin.user-songs.index', ['job' => $job->id])
+                                        : route('admin.clips.index', ['clip' => $job->clip_id]);
+                                @endphp
+                                <div style="display:flex;gap:0.35rem;flex-wrap:wrap;margin-top:0.35rem;">
+                                    @can('view', $job->clip)
+                                        <a href="{{ route('studio.show', $job->clip) }}" class="sh-btn sh-btn--sm sh-btn--ghost">Studio</a>
+                                    @endcan
+                                    <a href="{{ $songUrl }}" class="sh-btn sh-btn--sm sh-btn--ghost">{{ __('admin_sections.open_song') }}</a>
+                                </div>
+                            @endif
+                        </td>
+                        <td>
+                            @if($job->status === 'failed')
+                                @php
+                                    $code = \App\Services\FailurePresentationService::safeFailureCode(\App\Services\JobFailureDetails::evidence($job));
+                                    $fields = \App\Services\JobFailureDetails::fields($job);
+                                @endphp
+                                <strong>{{ $job->operational_reason }}</strong>
+                                <small class="job-fields">{{ __('admin_sections.failure_code') }}: <code>{{ $code }}</code></small>
+                                <small class="job-fields">
+                                    @forelse($fields as $key => $value)
+                                        <code>{{ $key }}={{ $value }}</code><br>
+                                    @empty
+                                        {{ __('admin_sections.no_reason') }}
+                                    @endforelse
+                                </small>
+                            @else—@endif
+                        </td>
+                        <td>
+                            @if($job->status !== 'failed')
+                                —
+                            @elseif($code === 'known_work')
+                                {{ __('admin_sections.edit_known') }}
+                            @elseif(! \App\Services\GenerationRetryService::hasReplay($job))
+                                <button type="button" class="sh-btn sh-btn--sm sh-btn--ghost" disabled>↺ Retry not available</button>
+                                <div class="sh-text-muted" style="font-size:0.75rem;margin-top:0.25rem;">This job cannot be safely retried because its original generation details are incomplete.</div>
+                            @else
+                                @can('retry', $job)
+                                    <form method="POST" action="{{ route('progress.retry', $job) }}">
+                                        @csrf
+                                        <button class="sh-btn sh-btn--sm sh-btn--ghost">{{ __('admin_sections.retry_job') }}</button>
+                                    </form>
+                                @else
+                                    {{ __('admin_sections.owner_retry') }}
+                                @endcan
+                            @endif
                         </td>
                         <td style="font-size:0.85rem;">@if($job->user)<a href="{{ route('admin.users.show', $job->user) }}">{{ $job->user->name }}</a><div class="sh-text-muted" style="font-size:0.75rem;">{{ $job->user->email }}</div>@else—@endif</td>
-                        <td><span class="sh-badge">{{ $type === 'bed' ? 'Bed Music' : ($type ? ucfirst($type) : class_basename($job->job_class)) }}</span></td><td><span class="sh-badge">{{ $job->ai_provider ?: '—' }}</span></td>
+                        <td><span class="sh-badge">{{ $type === 'bed' ? 'Bed Music' : ($type ? ucfirst($type) : class_basename($job->job_class)) }}</span></td><td><span class="sh-badge">{{ $job->ai_provider ?: '—' }}</span>
+                            <div>{{ $job->request_metadata['effective_model'] ?? $job->request_metadata['music_generation_attempts'][0]['requested_model_id'] ?? $job->request_metadata['song_outbound_attempts'][0]['mode']['model'] ?? '' }}</div>
+                        </td>
                         <td><span class="sh-badge sh-badge--status-{{ $job->status === 'done' ? 'ready' : ($job->status === 'failed' ? 'failed' : 'processing') }}">{{ $job->status === 'done' ? 'Completed' : ucfirst($job->status) }}</span>@if($job->attention_state)<div><span class="sh-badge sh-badge--status-failed" style="margin-top:0.35rem;">{{ $job->attention_state === 'stale' ? 'Stale' : 'Needs attention' }}</span></div>@endif</td>
                         <td>{{ $job->attempts }}
                             @if(($job->request_metadata['source'] ?? null) === \App\Services\GenerationOutcome::EXPERIMENT)
                                 <span class="sh-badge">Admin experiment</span>
                             @endif
+                        </td>
+                        <td style="font-size:0.75rem;white-space:nowrap;"><div>Queued: {{ $job->created_at?->format('Y-m-d H:i:s') ?? '—' }}</div><div>Started: {{ $job->started_at?->format('Y-m-d H:i:s') ?? '—' }}</div><div>Finished: {{ $job->completed_at?->format('Y-m-d H:i:s') ?? '—' }}</div></td>
+                        <td>{{ $duration === null ? '—' : $duration.'s' }}</td>
+                    </tr>
+                    <tr id="details-{{ $job->id }}" hidden>
+                        <td colspan="10"><div class="job-detail-body">
+                            <div>{{ __('admin_sections.job_id') }}: {{ $job->id }}</div>
+                            @php $safeFields = \App\Services\JobFailureDetails::safeFields($job->request_metadata['failure']['provider_fields'] ?? []); @endphp
+                            @foreach(['prompt_ratings', 'candidate_ratings'] as $group)
+                                @foreach($safeFields[$group] ?? [] as $rating)
+                                    <div><code>{{ $group }}: {{ json_encode($rating) }}</code></div>
+                                @endforeach
+                            @endforeach
+                            @foreach($job->request_metadata['music_generation_attempts'] ?? [] as $trace)
+                                <div>{{ __('admin_sections.requested_model') }}: {{ $trace['requested_model_id'] ?? '—' }}
+                                    · {{ __('admin_sections.reported_model') }}: {{ $trace['reported_model_identity'] ?? '—' }}</div>
+                            @endforeach
                             @if($notes = $attemptNotes->get($job->id))
                                 <details>
                                     <summary>Provider attempt notes ({{ $notes->count() }})</summary>
@@ -180,20 +258,19 @@
                                     @endforeach
                                 </details>
                             @endif
-                        </td>
-                        <td style="font-size:0.75rem;white-space:nowrap;"><div>Queued: {{ $job->created_at?->format('Y-m-d H:i:s') ?? '—' }}</div><div>Started: {{ $job->started_at?->format('Y-m-d H:i:s') ?? '—' }}</div><div>Finished: {{ $job->completed_at?->format('Y-m-d H:i:s') ?? '—' }}</div></td>
-                        <td>{{ $duration === null ? '—' : $duration.'s' }}</td>
-                        <td style="max-width:220px;">{{ $job->status === 'failed' ? $job->operational_reason : '—' }}</td>
-                        <td style="max-width:220px;">@if($job->status === 'failed')<button type="button" class="sh-btn sh-btn--sm sh-btn--ghost" disabled>↺ Retry not available</button><div class="sh-text-muted" style="font-size:0.75rem;margin-top:0.25rem;">This job cannot be safely retried because its original generation details are incomplete.</div>@else—@endif</td>
+                        </div></td>
                     </tr>
                 @empty<tr><td colspan="10" style="text-align:center;color:var(--sh-text-muted);padding:2rem;">No jobs found.</td></tr>@endforelse
             </tbody>
         </table>
         <script>
-            const jobTable = document.querySelector('.job-list table');
-            for (const row of jobTable.tBodies[0].rows) {
-                Array.from(row.cells).forEach((cell, i) => cell.dataset.heading = jobTable.tHead.rows[0].cells[i].textContent);
-            }
+            document.querySelectorAll('.job-list button[aria-controls]').forEach(button => {
+                button.addEventListener('click', () => {
+                    const row = document.getElementById(button.getAttribute('aria-controls'));
+                    row.hidden = !row.hidden;
+                    button.setAttribute('aria-expanded', String(!row.hidden));
+                });
+            });
         </script>
         <div style="padding:1rem;">{{ $jobs->links() }}</div>
     </div>

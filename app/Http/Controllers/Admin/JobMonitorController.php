@@ -53,7 +53,7 @@ class JobMonitorController extends Controller
 
         $jobs->getCollection()->each(function (GenerationJob $job) use ($attentionState, $failurePresenter): void {
             $job->setAttribute('attention_state', $attentionState->forJob($job));
-            $job->setAttribute('operational_reason', $failurePresenter->jobOperationalReason(\App\Services\GenerationErrorCatalog::jobEvidence($job), $job->status));
+            $job->setAttribute('operational_reason', \App\Services\JobFailureDetails::summary($job, $failurePresenter));
         });
 
         $attemptNotes = AiUsageLog::query()->whereIn('generation_job_id', $jobs->getCollection()->modelKeys())

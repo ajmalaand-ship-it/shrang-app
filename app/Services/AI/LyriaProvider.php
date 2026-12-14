@@ -166,6 +166,7 @@ class LyriaProvider implements AIProviderInterface
 
         return ['status' => 'error', 'error' => $code, 'error_category' => $code,
             'http_status' => $response->status(), 'lyrics' => $lyrics, 'provider' => $this->providerName(),
+            'diagnostic_fields' => LyriaFailureDiagnostics::fields($body, $response->status()),
             'provider_block_reason' => is_string($blocked) && strtoupper($blocked) === 'RECITATION' ? 'RECITATION' : null];
     }
 
@@ -187,7 +188,12 @@ class LyriaProvider implements AIProviderInterface
             $data = is_array($data) ? $data : [];
             $result = null;
             try {
-                return $result = [...$this->parseDeveloperResponse($data, $durationSeconds), 'reported_model_identity' => $data['modelVersion'] ?? null];
+                $result = [...$this->parseDeveloperResponse($data, $durationSeconds), 'reported_model_identity' => $data['modelVersion'] ?? null];
+                if ($result['status'] !== 'done') {
+                    $result['diagnostic_fields'] = LyriaFailureDiagnostics::fields($data, $response->status());
+                }
+
+                return $result;
             } finally {
                 if (($result['status'] ?? null) !== 'done') {
                     LyriaFailureDiagnostics::record($data, $model, $jobId, $response->status(), $started);
@@ -199,7 +205,7 @@ class LyriaProvider implements AIProviderInterface
 
         Log::error('LyriaProvider developer error', ['status' => $response->status()]);
 
-        return ['status' => 'error', 'error' => 'AI generation is temporarily unavailable. Please try again later.', 'http_status' => $response->status(), 'retryable' => false, 'error_category' => $response->status() === 429 ? 'provider_rate_limited' : 'provider_unavailable', 'provider' => $this->providerName()];
+        return ['diagnostic_fields' => LyriaFailureDiagnostics::fields($response->json(), $response->status()), 'status' => 'error', 'error' => 'AI generation is temporarily unavailable. Please try again later.', 'http_status' => $response->status(), 'retryable' => false, 'error_category' => $response->status() === 429 ? 'provider_rate_limited' : 'provider_unavailable', 'provider' => $this->providerName()];
     }
 
     /**

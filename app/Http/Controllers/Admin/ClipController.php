@@ -17,6 +17,7 @@ final class ClipController extends Controller
     public function index(Request $request): View
     {
         $filters = $request->validate([
+            'clip' => ['nullable', 'uuid'],
             'title' => ['nullable', 'string', 'max:200'],
             'user' => ['nullable', 'string', 'max:200'],
             'status' => ['nullable', Rule::in(['ready', 'failed', 'processing'])],
@@ -25,6 +26,7 @@ final class ClipController extends Controller
         ]);
 
         $clips = Clip::query()
+            ->when($filters['clip'] ?? null, fn ($query, $id) => $query->whereKey($id))
             ->select(['id', 'user_id', 'title', 'status', 'visibility', 'allow_shrang_feature', 'moderation_status', 'slug', 'created_at'])
             ->whereIn('status', ['ready', 'failed', 'processing'])
             ->addSelect([

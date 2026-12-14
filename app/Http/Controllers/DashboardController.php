@@ -28,6 +28,9 @@ class DashboardController extends Controller
 
         $clips = $query->paginate(20)->withQueryString();
 
+        $failedIds = $clips->getCollection()->where('status', 'failed')->modelKeys();
+        $failureReasons = app(\App\Services\FailurePresentationService::class)->cardReasons($request->user()->id, $failedIds);
+
         $baseCount = Clip::where('user_id', $request->user()->id);
         $counts = [
             'all' => (clone $baseCount)->count(),
@@ -43,6 +46,6 @@ class DashboardController extends Controller
 
         $fileRetention = app(\App\Services\FileRetention::class)->view();
 
-        return view('pages.dashboard.index', compact('clips', 'langNames', 'filter', 'counts', 'fileRetention'));
+        return view('pages.dashboard.index', compact('clips', 'failureReasons', 'langNames', 'filter', 'counts', 'fileRetention'));
     }
 }

@@ -23,6 +23,25 @@ final class LyriaFailureDiagnostics
         'The model stopped generating for an unknown reason.',
     ];
 
+    public static function safeMessage(mixed $value): ?string
+    {
+        return is_string($value) && in_array(trim($value), self::MESSAGES, true) ? trim($value) : null;
+    }
+
+    public static function fields(mixed $data, int $status): array
+    {
+        $data = is_array($data) ? $data : [];
+
+        return array_filter([
+            'response_http_status' => $status,
+            'provider_code' => \App\Services\JobFailureDetails::reason(data_get($data, 'error.code')),
+            'provider_status' => \App\Services\JobFailureDetails::reason(data_get($data, 'error.status') ?? ($data['status'] ?? null)),
+            'provider_message' => self::safeMessage(data_get($data, 'error.message') ?? data_get($data, 'candidates.0.finishMessage')),
+            'prompt_ratings' => self::ratings(data_get($data, 'promptFeedback.safetyRatings')),
+            'candidate_ratings' => self::ratings(data_get($data, 'candidates.0.safetyRatings')),
+        ]);
+    }
+
     public static function record(mixed $data, string $model, string $jobId, int $httpStatus, int $started): void
     {
         try {
@@ -111,7 +130,7 @@ final class LyriaFailureDiagnostics
             ? $value : null;
     }
 
-    private static function ratings(mixed $ratings): array
+    public static function ratings(mixed $ratings): array
     {
         $safe = [];
         foreach (array_slice(is_array($ratings) ? $ratings : [], 0, 16) as $rating) {

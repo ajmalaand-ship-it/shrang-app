@@ -81,7 +81,7 @@ final class GenerationProgressService
 
         $failureMessage = $failure ? __($failure['reason_key']) : null;
         if ($failure && $kind === 'song' && (int) ($job->request_metadata['requested_duration'] ?? 0) === 30
-            && GenerationErrorCatalog::code(GenerationErrorCatalog::jobEvidence($job)) === 'provider_rejected') {
+            && GenerationErrorCatalog::code(JobFailureDetails::evidence($job)) === 'provider_rejected') {
             $original = (string) ($job->retry_request['input']['lyrics'] ?? $job->clip?->lyrics_input);
             if (SongContentRetry::words($original, $job->retry_request['input']['language'] ?? $job->clip?->language) > app(AdminSettingsService::class)->lyricWordLimits()[30]) {
                 $failureMessage .= ' '.__('ui.progress.long_lyrics_tip');

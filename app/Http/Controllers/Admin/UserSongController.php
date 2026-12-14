@@ -21,6 +21,7 @@ final class UserSongController extends Controller
     {
         $languages = $languageService->generationLanguages();
         $filters = $request->validate([
+            'job' => ['nullable', 'uuid'],
             'status' => ['nullable', Rule::in(['done', 'failed'])],
             'language' => ['nullable', Rule::in(array_keys($languages))],
             'type' => ['nullable', Rule::in(array_keys(UserSongFeed::TYPES))],
@@ -29,6 +30,7 @@ final class UserSongController extends Controller
         ]);
 
         $jobs = UserSongFeed::query()
+            ->when($filters['job'] ?? null, fn ($query, $id) => $query->whereKey($id))
             ->select(['id', 'user_id', 'clip_id', 'job_class', 'status', 'created_at', 'error_message',
                 'request_metadata->has_writer_source as writer_source', 'request_metadata->language as requested_language', 'request_metadata->requested_duration as requested_seconds'])
             ->with(['user:id,name', 'clip.mediaAssets' => UserSongFeed::assets(...)])

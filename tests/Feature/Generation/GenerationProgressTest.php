@@ -191,7 +191,7 @@ class GenerationProgressTest extends TestCase
             ->assertSessionHasInput('_writer_idea', __('known_work.idea', ['subject' => $input['title']]));
         $admin = User::factory()->create(['role' => 'admin', 'is_active' => true]);
         $this->actingAs($admin)->get($write)->assertForbidden();
-        $this->get(route('admin.jobs.index'))->assertOk()->assertSee('Known work refused');
+        $this->get(route('admin.jobs.index'))->assertOk()->assertSee('Lyria refused the lyrics because they resemble a published work.');
         $this->get(route('admin.error-messages'))->assertOk()->assertSee('Known work refused');
         Http::assertNothingSent();
     }

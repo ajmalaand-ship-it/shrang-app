@@ -18,6 +18,31 @@ final class GenerationRetryService
 {
     public const ROUTES = ['create.song', 'create.bed', 'studio.audio.regenerate', 'studio.cover', 'studio.reel'];
 
+    public static function hasReplay(GenerationJob $job): bool
+    {
+        if ($job->status !== 'failed' || ! $job->clip || $job->clip->user_id !== $job->user_id) {
+            return false;
+        }
+        try {
+            $snapshot = $job->retry_request;
+        } catch (\Illuminate\Contracts\Encryption\DecryptException) {
+            return false;
+        }
+        $input = $snapshot['input'] ?? null;
+        if (! is_array($input)) {
+            return false;
+        }
+
+        return match ($snapshot['route'] ?? null) {
+            'create.song' => $job->job_class === GenerateSongJob::class && filled($input['lyrics'] ?? null) && filled($input['language'] ?? null),
+            'create.bed' => $job->job_class === \App\Jobs\GenerateBedMusicJob::class && filled($input['language'] ?? null),
+            'studio.audio.regenerate' => in_array($job->job_class, [GenerateSongJob::class, \App\Jobs\GenerateBedMusicJob::class], true) && isset($input['lyrics']),
+            'studio.cover' => $job->job_class === \App\Jobs\GenerateCoverImageJob::class,
+            'studio.reel' => $job->job_class === \App\Jobs\GenerateReelJob::class,
+            default => false,
+        };
+    }
+
     public function rememberAudio(GenerationJob $job, string $lyrics): void
     {
         $snapshot = $job->retry_request;

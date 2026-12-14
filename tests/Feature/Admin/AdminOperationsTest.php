@@ -103,7 +103,7 @@ final class AdminOperationsTest extends TestCase
             ->assertSee('An unexpected generation error occurred')
             ->assertSee('Stale')->assertSee('Needs attention')
             ->assertSee(route('admin.users.show', $admin), false)->assertSee(route('studio.show', $clip), false)
-            ->assertSee(route('admin.clips.index', ['title' => $clip->title]), false)
+            ->assertSee(route('admin.clips.index', ['clip' => $clip->id]), false)
             ->assertSee('Retry not available')
             ->assertSee('This job cannot be safely retried because its original generation details are incomplete.')
             ->assertSee('<button type="button" class="sh-btn sh-btn--sm sh-btn--ghost" disabled>↺ Retry not available</button>', false)

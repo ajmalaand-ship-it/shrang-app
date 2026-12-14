@@ -46,6 +46,8 @@ final class DashboardCompactRegressionTest extends TestCase
             $table->string('job_class');
             $table->string('status');
             $table->text('error_message')->nullable();
+            $table->json('provider_response')->nullable();
+            $table->json('request_metadata')->nullable();
             $table->timestamps();
         });
         Schema::create('ai_usage_logs', function (Blueprint $table): void {
@@ -53,6 +55,7 @@ final class DashboardCompactRegressionTest extends TestCase
             $table->uuid('generation_job_id')->nullable();
             $table->string('status');
             $table->string('error_code')->nullable();
+            $table->string('capability')->nullable();
             $table->timestamp('created_at');
         });
         Schema::create('credit_reservations', function (Blueprint $table): void {
@@ -100,13 +103,14 @@ final class DashboardCompactRegressionTest extends TestCase
 
         app(DashboardController::class)->index($request);
 
-        self::assertCount(7, $queries); // Includes the file-expiry setting.
-        self::assertSame([], array_values(array_filter($queries, fn (string $sql): bool => str_contains($sql, 'generation_jobs') || str_contains($sql, 'ai_usage_logs')
+        self::assertCount(1, array_filter($queries, fn ($sql) => str_contains($sql, 'generation_jobs')));
+        self::assertLessThanOrEqual(9, count($queries));
+        self::assertSame([], array_values(array_filter($queries, fn (string $sql): bool => str_contains($sql, 'retry_request')
             || str_contains($sql, 'credit_reservations') || str_contains($sql, 'credit_transactions')
         )));
     }
 
-    public function test_cards_keep_existing_states_and_navigation_without_failure_reason_body(): void
+    public function test_cards_keep_existing_states_and_navigation_with_failure_reason_body(): void
     {
         $template = file_get_contents(resource_path('views/pages/dashboard/index.blade.php'));
 
@@ -115,7 +119,7 @@ final class DashboardCompactRegressionTest extends TestCase
         self::assertStringContainsString('dashboard.overlay_failed', $template);
         self::assertStringContainsString("\$clip->status === 'ready'", $template);
         self::assertStringContainsString("\$clip->status === 'processing'", $template);
-        self::assertStringNotContainsString('failurePresentations', $template);
+        self::assertStringContainsString('failureReasons', $template);
         self::assertStringNotContainsString('failure.reason_', $template);
     }
 }

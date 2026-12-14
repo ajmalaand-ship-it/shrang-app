@@ -30,6 +30,19 @@ class LyriaFailureDiagnosticsTest extends TestCase
         $this->mock(AdminSettingsService::class)->shouldReceive('get')->with('lyria_song_mode')->andReturn('dev_pro_60');
     }
 
+    public function test_interactions_preserves_safe_rejection_code_without_echoing_text(): void
+    {
+        $this->fake(['*' => Http::response(['error' => ['code' => 'content_blocked', 'message' => 'Private sample']], 400)]);
+        $result = app(LyriaProvider::class)->generateMusic([
+            'language' => 'ps', 'pashto_singing' => true, 'generation_mode' => 'dev_pro_60',
+            'generation_job_id' => (string) Str::uuid(),
+        ]);
+        self::assertSame('provider_rejected', $result['error_category']);
+        self::assertSame('content_blocked', $result['diagnostic_fields']['provider_code']);
+        self::assertStringNotContainsString('Private sample', json_encode($result['diagnostic_fields']));
+        Http::assertSentCount(1);
+    }
+
     public function test_keeps_finish_reasons_separate_from_prompt_blocks_and_correlates_response(): void
     {
         foreach (['SAFETY' => 'safety', 'RECITATION' => 'copyright', 'OTHER' => 'other'] as $reason => $category) {
@@ -43,6 +56,8 @@ class LyriaFailureDiagnosticsTest extends TestCase
             $result = $this->generate($id);
             $summary = $this->summary();
             self::assertSame($category, $result['error_category']);
+            self::assertSame('Unknown reason.', $result['diagnostic_fields']['provider_message']);
+            self::assertTrue($result['diagnostic_fields']['candidate_ratings'][0]['blocked']);
             self::assertFalse($result['retryable']);
             self::assertSame($reason, $summary['candidates'][0]['finish_reason']);
             self::assertNull($summary['prompt_block_reason']);

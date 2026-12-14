@@ -2,7 +2,15 @@
 
 **Purpose:** The current factual record of Shrang development and operation.
 
-**Last updated:** 2026-12-14 UTC (vital mail and reminder delivery).
+**Last updated:** 2026-12-14 UTC (failed job details and My Clips).
+
+### December 14 owner correction — Gates 3, 4, 7 and 9
+
+Admin Jobs shows 10 aligned columns and a separate full-width details row. Failure Reason shows the explanation, Shrang code and retained provider fields. Open song targets the exact User songs job or the specific clip outside that feed. Existing request, language, pronunciation and attempt sections remain. New Lyria failures retain approved diagnostic codes, safe messages and sanitized safety ratings when available. Arbitrary provider bodies are excluded. An HTTP 400 content refusal alone does not identify a specific word or author.
+
+My Clips now includes the existing localized Studio explanation for failed songs. RECITATION identifies a known work even on older records. Existing edit and writing recovery, messages and ledger behavior remain. The blanket incomplete-request label predated the December navigation changes. Jobs now uses the existing owner-authorized retry for a complete saved request. An Admin cannot submit a paid retry on someone else's account. Audio regeneration saves fallback lyrics in the initial encrypted retry snapshot. No model, prompt, generation behavior, billing rule, credit or refund changed.
+
+The private detached jobs14 build started at 1e0cce3. All 1,424 isolated tests passed with 29,939 assertions. All 104 core smoke checks passed. Browser checks at 390 and 1440 px confirmed 10 aligned columns and full-width details. Read-only renders for three December 14 Pashto content refusals and one December 11 recitation confirmed the same English or Dari reason in both owner views after the correction. The model review confirmed that the December 4 Pashto singing path targets lyria-3.5. The ordinary dev_pro_60 selection targets lyria-3-pro-preview. Requested and reported model names can differ.
 
 ### December 14 owner decision — Gates 1, 3, 4, 7 and 9
 
