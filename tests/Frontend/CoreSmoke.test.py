@@ -1000,6 +1000,11 @@ with sync_playwright() as p:
             assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
             evidence = Path(os.environ['SHRANG_CORE_SMOKE_LOG']).parent
             page.screenshot(path=str(evidence / f'users-{width}.png'), full_page=True)
+            assert rows.first.evaluate('row => row.getBoundingClientRect().right <= innerWidth')
+            expect(rows.locator('td').nth(4)).to_be_hidden()
+            page.locator('#more-columns').check()
+            expect(rows.locator('td').nth(4)).to_be_visible()
+            page.locator('#more-columns').uncheck()
             rows.locator('summary').click()
             rows.get_by_role('link', name='Credits', exact=True).click()
             expect(page.locator('.report-menu [aria-current]')).to_have_attribute('data-section', 'credits')
@@ -1107,8 +1112,16 @@ with sync_playwright() as p:
             page.wait_for_url(re.compile('/pronunciation/pashto'))
             for path in ['user-songs', 'jobs', 'payments', 'support/help-articles']:
                 visit('/admin/' + path)
+                if path != 'user-songs':
+                    keys = {'jobs': ['jobs', 'failed_today', 'errors'],
+                            'payments': ['payments', 'gifts'],
+                            'support/help-articles': ['articles', 'helper', 'unanswered', 'helper_settings']}[path]
+                    for key in keys:
+                        section(key)
+                        expect(page.locator('.admin-sidebar__nav [aria-current]')).to_have_count(1)
+                    continue
                 tabs = page.locator('.admin-tabs a')
-                expected = 3 if path == 'user-songs' else 2
+                expected = 3
                 expect(tabs).to_have_count(expected)
                 for i in range(expected):
                     if i:
@@ -1118,6 +1131,12 @@ with sync_playwright() as p:
                     assert tabs.nth(i).evaluate('el => el.getBoundingClientRect().right <= innerWidth')
                     if path == 'user-songs' and i == 0:
                         page.screenshot(path=str(evidence / f'admin-tabs-{width}.png'))
+            for path, keys in [('languages', ['coverage', 'previews', 'availability']),
+                               ('notes', ['done_notes', 'add_note', 'open_notes']),
+                               ('packages', ['package_form', 'packages'])]:
+                visit('/admin/' + path)
+                for key in keys:
+                    section(key)
             for path in ['settings', 'email', 'languages']:
                 visit('/admin/' + path)
                 if width == 390:

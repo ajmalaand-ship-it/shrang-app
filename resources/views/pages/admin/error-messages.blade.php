@@ -2,6 +2,15 @@
 @section('title', 'Error messages')
 @section('admin-content-class', 'admin-content--table-list')
 @section('content')
+@php
+    $menuLinks = [
+        'jobs' => route('admin.jobs.index'),
+        'failed_today' => route('admin.jobs.index', ['section' => 'failed_today', 'status' => 'failed']),
+        'errors' => route('admin.error-messages'),
+    ];
+    $currentSection = 'errors';
+@endphp
+<x-admin.side-menu :links="$menuLinks" :section="$currentSection">
 <div class="sh-card">
     <div class="sh-card__header">Error messages</div>
     <div class="sh-card__body">
@@ -33,4 +42,5 @@
         </div>
     </div>
 </div>
+</x-admin.side-menu>
 @endsection

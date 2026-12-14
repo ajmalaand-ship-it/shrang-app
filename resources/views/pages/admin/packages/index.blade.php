@@ -1,8 +1,17 @@
 @extends('layouts.admin')
 @section('title', 'Credit Packages')
 @section('content')
-
-<div class="sh-page-wrap">
+@php
+    $menuLinks = [
+        'packages' => route('admin.packages.index', ['section' => 'packages']),
+        'package_form' => route('admin.packages.index', ['section' => 'package_form']),
+    ];
+    $currentSection = is_string(request('section')) && isset($menuLinks[request('section')])
+        ? request('section')
+        : ($errors->any() ? 'package_form' : 'packages');
+@endphp
+<x-admin.side-menu :links="$menuLinks" :section="$currentSection">
+<div class="sh-page-wrap" style="padding:0">
 
     @if(session('success'))
         <div class="sh-notice sh-notice--success" style="margin-bottom:1.5rem;">{{ session('success') }}</div>
@@ -16,12 +25,12 @@
     <div style="display:flex;flex-direction:column;gap:1.5rem;">
 
         {{-- Package list --}}
-        <div class="sh-card">
+        <div class="sh-card" id="package-list" @if($currentSection !== 'packages') hidden @endif>
             <div class="sh-card__header">
                 Credit Packages
                 <span class="sh-badge">{{ $packages->count() }}</span>
             </div>
-            <div class="sh-card__body" style="padding:0;">
+            <div class="sh-card__body" style="padding:0;overflow-x:auto;">
                 <table class="admin-table">
                     <thead>
                         <tr>
@@ -83,7 +92,7 @@
         </div>
 
         {{-- Add / Edit panel --}}
-        <div class="sh-card" id="package-form-card">
+        <div class="sh-card" id="package-form-card" @if($currentSection !== 'package_form') hidden @endif>
             <div class="sh-card__header" id="package-form-title">Add New Package</div>
             <div class="sh-card__body">
 
@@ -150,7 +159,17 @@
 
 <script>
 let editingPackage = null;
+function showPackageForm(show) {
+    const key = show ? 'package_form' : 'packages';
+    document.getElementById('package-form-card').hidden = !show;
+    document.getElementById('package-list').hidden = show;
+    const menu = document.querySelector('.report-menu');
+    menu.querySelector('[aria-current]').removeAttribute('aria-current');
+    menu.querySelector('[data-section="' + key + '"]').setAttribute('aria-current', 'page');
+    document.querySelector('.report-picker select').value = key;
+}
 function openEdit(packageData) {
+    showPackageForm(true);
     editingPackage = packageData;
     document.getElementById('create-form').style.display = 'none';
     document.getElementById('edit-form').style.display = 'block';
@@ -163,6 +182,7 @@ function openEdit(packageData) {
     document.getElementById('package-form-card').scrollIntoView({behavior: 'smooth'});
 }
 function cancelEdit() {
+    showPackageForm(false);
     editingPackage = null;
     document.getElementById('edit-form').style.display = 'none';
     document.getElementById('create-form').style.display = 'block';
@@ -183,4 +203,5 @@ function confirmMaterialEdit(form) {
     return changes.length === 0 || ShrangDialog.confirmForm(form, 'Confirm package financial changes:\n\n' + changes.join('\n'));
 }
 </script>
+</x-admin.side-menu>
 @endsection

@@ -2,7 +2,17 @@
 @section('title', 'Shrang helper')
 @section('admin-content-class', 'admin-content--table-list')
 @section('content')
-<div class="sh-card">
+@php
+    $menuLinks = [
+        'articles' => route('admin.help.articles.index'),
+        'helper' => route('admin.help.helper.index'),
+        'unanswered' => route('admin.help.helper.index', ['not_answered' => 1]),
+        'helper_settings' => route('admin.help.helper.index', ['section' => 'helper_settings']),
+    ];
+    $currentSection = request('section') === 'helper_settings' || $errors->any() ? 'helper_settings' : ($notAnswered ? 'unanswered' : 'helper');
+@endphp
+<x-admin.side-menu :links="$menuLinks" :section="$currentSection">
+<div class="sh-card" @if($currentSection !== 'helper_settings') hidden @endif>
     <div class="sh-card__header">Shrang helper</div>
     <div class="sh-card__body sh-stack">
         <p>{{ $usage }} / {{ $options['global_limit'] }} questions today · Estimated USD {{ number_format($estimate, 4) }} from {{ $measured }} requests with reported tokens.</p>
@@ -32,7 +42,7 @@
         </form>
     </div>
 </div>
-<div class="sh-card" style="margin-top:1rem">
+<div class="sh-card" @if($currentSection === 'helper_settings') hidden @endif>
     <div class="sh-card__header">Conversations</div>
     <div class="sh-card__body">
         <form method="get" action="{{ route('admin.help.helper.index') }}" class="sh-field sh-field--row">
@@ -67,4 +77,5 @@
         {{ $conversations->links() }}
     </div>
 </div>
+</x-admin.side-menu>
 @endsection

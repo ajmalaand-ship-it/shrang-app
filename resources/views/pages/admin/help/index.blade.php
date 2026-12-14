@@ -2,6 +2,16 @@
 @section('title', 'Help articles')
 @section('admin-content-class', 'admin-content--table-list')
 @section('content')
+@php
+    $menuLinks = [
+        'articles' => route('admin.help.articles.index'),
+        'helper' => route('admin.help.helper.index'),
+        'unanswered' => route('admin.help.helper.index', ['not_answered' => 1]),
+        'helper_settings' => route('admin.help.helper.index', ['section' => 'helper_settings']),
+    ];
+    $currentSection = 'articles';
+@endphp
+<x-admin.side-menu :links="$menuLinks" :section="$currentSection">
 <div class="sh-card">
     <div class="sh-card__header">Help articles</div>
     <div class="sh-card__body">
@@ -37,4 +47,5 @@
         {{ $articles->links() }}
     </div>
 </div>
+</x-admin.side-menu>
 @endsection

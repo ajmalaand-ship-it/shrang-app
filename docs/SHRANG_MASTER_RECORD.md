@@ -2,7 +2,15 @@
 
 **Purpose:** The current factual record of Shrang development and operation.
 
-**Last updated:** 2026-12-14 UTC (Admin Users).
+**Last updated:** 2026-12-14 UTC (Admin list pages).
+
+### December 13 Admin step c5 — Gates 6 and 9
+
+Users opens details from the name or row. More columns reveals interface, browser, role, clip and failure counts, and account status. View and the direct section links remain available. Payments and Gifts, Jobs and the error guide, Languages, Help, Notes and Credit packages use the shared Admin side menu. Messages and Audit log remain single lists.
+
+Failed today narrows Jobs by completion time, falling back to update and creation times. The existing Failed filter remains all-time. Job details expand in place. Help retains the topic filter and uses the existing unanswered filter. Payment review and refund controls remain on order details. No payment mutations, route changes or public page changes were made.
+
+The private detached c5 build from eef9663 used synthetic data. Original fixture items matched on Users (44), Payments including Gifts (17), Jobs including the guide (34), Languages (76), Help including Helper (131), Notes (38), Credit packages (32), Messages (4) and Audit log (13). Browser checks at 390, 1366 and 1440 pixels covered row and name navigation, More columns, every new section, order details, job expansion and package edit/cancel.
 
 ### December 13 Admin step c4 — Gates 6 and 9
 

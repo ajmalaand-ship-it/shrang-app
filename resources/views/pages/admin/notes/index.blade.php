@@ -1,8 +1,19 @@
 @extends('layouts.admin')
 @section('title', 'Notes')
 @section('content')
-<div class="sh-page-wrap">
-    <section class="sh-card sh-section">
+@php
+    $menuLinks = [
+        'open_notes' => route('admin.notes.index', ['section' => 'open_notes']),
+        'done_notes' => route('admin.notes.index', ['section' => 'done_notes']),
+        'add_note' => route('admin.notes.index', ['section' => 'add_note']),
+    ];
+    $currentSection = is_string(request('section')) && isset($menuLinks[request('section')])
+        ? request('section')
+        : ($errors->any() ? 'add_note' : (request()->has('done_page') ? 'done_notes' : 'open_notes'));
+@endphp
+<x-admin.side-menu :links="$menuLinks" :section="$currentSection">
+<div class="sh-page-wrap" style="padding:0">
+    <section class="sh-card sh-section" @if($currentSection !== 'add_note') hidden @endif>
         <div class="sh-card__header">Add a note</div>
         <div class="sh-card__body">
             <form method="POST" action="{{ route('admin.notes.store') }}">
@@ -13,7 +24,7 @@
         </div>
     </section>
     @foreach(['Open' => $openNotes, 'Done' => $doneNotes] as $label => $notes)
-        <section class="sh-section" aria-label="{{ $label }} notes">
+        <section @if($currentSection !== strtolower($label).'_notes') hidden @endif class="sh-section" aria-label="{{ $label }} notes">
             <h2>{{ $label }} notes</h2>
             @forelse($notes as $note)
                 <article class="sh-card sh-section">
@@ -111,4 +122,5 @@
     });
 })();
 </script>
+</x-admin.side-menu>
 @endsection

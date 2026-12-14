@@ -2,7 +2,15 @@
 @section('title', __('gifts.admin_title'))
 
 @section('content')
-<div class="sh-page-wrap">
+@php
+    $menuLinks = ['payments' => route('admin.payments.index')];
+    if (\App\Models\CreditGift::available()) {
+        $menuLinks['gifts'] = route('admin.gifts.index');
+    }
+    $currentSection = 'gifts';
+@endphp
+<x-admin.side-menu :links="$menuLinks" :section="$currentSection">
+<div class="sh-page-wrap" style="padding:0">
     <h1 class="sh-heading">{{ __('gifts.admin_title') }}</h1>
     <div class="sh-card admin-table-wrap">
         <table class="admin-table">
@@ -28,4 +36,5 @@
         {{ $gifts->links() }}
     </div>
 </div>
+</x-admin.side-menu>
 @endsection

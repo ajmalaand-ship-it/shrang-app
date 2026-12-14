@@ -32,6 +32,11 @@ class JobMonitorController extends Controller
 
         $jobs = GenerationJob::query()
             ->with('user', 'clip')
+            ->when($request->query('section') === 'failed_today', function ($query) {
+                $now = now();
+                $query->where('status', 'failed')
+                    ->whereRaw('COALESCE(completed_at, updated_at, created_at) BETWEEN ? AND ?', [$now->copy()->startOfDay(), $now]);
+            })
             ->when(($filters['source'] ?? null) === 'live', fn ($q) => GenerationOutcome::live($q))
             ->when(($filters['source'] ?? null) === GenerationOutcome::EXPERIMENT, fn ($q) => $q->where('request_metadata->source', GenerationOutcome::EXPERIMENT))
             ->when($filters['status'] ?? null, fn ($q, $status) => $q->where('status', $status))

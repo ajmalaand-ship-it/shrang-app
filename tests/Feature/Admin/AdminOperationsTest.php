@@ -63,6 +63,21 @@ final class AdminOperationsTest extends TestCase
         $this->actingAs($admin)->get(route('admin.jobs.index', ['search' => $coverClip->id]))->assertOk()->assertSee('Cover Other')->assertDontSee('Song Needle');
     }
 
+    public function test_failed_today_uses_failure_time_and_preserves_the_all_time_filter(): void
+    {
+        $this->travelTo(today()->addHours(12));
+        $admin = $this->user('admin', 'Owner');
+        $clip = $this->clip($admin, 'Job history');
+        $recent = $this->job($admin, $clip, GenerateSongJob::class, 'lyria', 'failed', today()->subDay(), ['completed_at' => today()]);
+        $old = $this->job($admin, $clip, GenerateSongJob::class, 'lyria', 'failed', today()->subDay());
+        $other = $this->job($admin, $clip, GenerateSongJob::class, 'lyria', 'done', now());
+
+        $this->actingAs($admin)->get(route('admin.jobs.index', ['section' => 'failed_today']))
+            ->assertOk()->assertSee('job-'.$recent->id)->assertDontSee('job-'.$old->id)->assertDontSee('job-'.$other->id);
+        $this->get(route('admin.jobs.index', ['status' => 'failed']))
+            ->assertOk()->assertSee('job-'.$recent->id)->assertSee('job-'.$old->id)->assertDontSee('job-'.$other->id);
+    }
+
     public function test_jobs_show_operational_fields_safe_links_and_only_allowlisted_errors(): void
     {
         $admin = $this->user('admin', 'Owner');

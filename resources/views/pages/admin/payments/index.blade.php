@@ -2,13 +2,20 @@
 @section('title', 'Payments')
 @section('admin-content-class', 'admin-content--table-list')
 @section('content')
-
+@php
+    $menuLinks = ['payments' => route('admin.payments.index')];
+    if (\App\Models\CreditGift::available()) {
+        $menuLinks['gifts'] = route('admin.gifts.index');
+    }
+    $currentSection = 'payments';
+@endphp
+<x-admin.side-menu :links="$menuLinks" :section="$currentSection">
 <div class="sh-card">
     <div class="sh-card__header">
         All Payments
         <span class="sh-badge">{{ $payments->total() }}</span>
     </div>
-    <div class="sh-card__body" style="padding:0;">
+    <div class="sh-card__body" style="padding:0;overflow-x:auto;">
         <nav aria-label="{{ __('admin_payments.filter') }}" style="padding: 0.75rem 1rem;">
             @foreach(['all', 'paid', 'pending', 'not_completed'] as $option)
                 <a href="{{ route('admin.payments.index', $option === 'all' ? [] : ['status' => $option]) }}"
@@ -16,7 +23,10 @@
                    @if($status === $option) aria-current="page" @endif>{{ __('admin_payments.'.$option) }}</a>
             @endforeach
         </nav>
-        <table class="admin-table">
+        <style>
+            .payments-grid tr > :last-child:not([colspan]){position:sticky;right:0;background:var(--sh-surface,#211f1e)}
+        </style>
+        <table class="admin-table payments-grid">
             <thead>
                 <tr>
                     <th>Date</th>
@@ -59,5 +69,5 @@
         <div style="padding:1rem;">{{ $payments->links() }}</div>
     </div>
 </div>
-
+</x-admin.side-menu>
 @endsection

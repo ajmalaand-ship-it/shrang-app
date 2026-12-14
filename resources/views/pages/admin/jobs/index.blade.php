@@ -2,18 +2,42 @@
 @section('title', 'Generation Jobs')
 @section('admin-content-class', 'admin-content--table-list')
 @section('content')
+@php
+    $menuLinks = [
+        'jobs' => route('admin.jobs.index'),
+        'failed_today' => route('admin.jobs.index', ['section' => 'failed_today', 'status' => 'failed']),
+        'errors' => route('admin.error-messages'),
+    ];
+    $currentSection = request('section') === 'failed_today' ? 'failed_today' : 'jobs';
+@endphp
+<x-admin.side-menu :links="$menuLinks" :section="$currentSection">
 <div class="sh-card" style="margin-bottom:1.5rem;"><div class="sh-card__body">
     <form method="GET" action="{{ route('admin.jobs.index') }}" style="display:flex;gap:0.75rem;flex-wrap:wrap;align-items:end;">
+        @if($currentSection === 'failed_today')
+            <input type="hidden" name="section" value="failed_today">
+            <input type="hidden" name="status" value="failed">
+        @else
         <div class="sh-field" style="margin:0;"><label class="sh-label" for="jobs-status">Status</label><select id="jobs-status" name="status" class="sh-input"><option value="">All statuses</option>@foreach(['pending','running','done','failed','cancelled'] as $status)<option value="{{ $status }}" @selected(($filters['status'] ?? '') === $status)>{{ $status === 'done' ? 'Completed' : ucfirst($status) }}</option>@endforeach</select></div>
+        @endif
         <div class="sh-field" style="margin:0;"><label class="sh-label" for="jobs-provider">Provider</label><select id="jobs-provider" name="provider" class="sh-input"><option value="">All providers</option>@foreach($providers as $provider)<option value="{{ $provider }}" @selected(($filters['provider'] ?? '') === $provider)>{{ ucfirst($provider) }}</option>@endforeach</select></div>
         <div class="sh-field" style="margin:0;"><label class="sh-label" for="jobs-type">Job type</label><select id="jobs-type" name="type" class="sh-input"><option value="">All types</option>@foreach($jobTypes as $key => $class)<option value="{{ $key }}" @selected(($filters['type'] ?? '') === $key)>{{ ucfirst($key) }}</option>@endforeach</select></div>
-        <div class="sh-field" style="margin:0;min-width:240px;"><label class="sh-label" for="jobs-search">Job ID / Clip</label><input id="jobs-search" name="search" class="sh-input" maxlength="100" value="{{ $filters['search'] ?? '' }}" placeholder="Job ID or clip title"></div>
+        <div class="sh-field" style="margin:0;min-width:min(240px,100%);"><label class="sh-label" for="jobs-search">Job ID / Clip</label><input id="jobs-search" name="search" class="sh-input" maxlength="100" value="{{ $filters['search'] ?? '' }}" placeholder="Job ID or clip title"></div>
         <button class="sh-btn sh-btn--primary" type="submit">Filter</button><a href="{{ route('admin.jobs.index') }}" class="sh-btn sh-btn--ghost">Clear</a>
     </form>
 </div></div>
 <div class="sh-card">
     <div class="sh-card__header">Jobs <span class="sh-badge">{{ $jobs->total() }}</span></div>
-    <div class="sh-card__body" style="padding:0;overflow-x:auto;">
+    <div class="sh-card__body job-list" style="padding:0;overflow-x:auto;">
+        <style>
+            .job-list tbody tr[id] {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,100%),1fr));border-bottom:1px solid var(--sh-border)}
+            .job-list table,.job-list tbody{display:block;min-width:0;width:100%}
+            .job-list thead{position:absolute;width:1px;clip-path:inset(50%);height:1px;overflow:hidden}
+            .job-list tr[id] td{min-width:0;overflow-wrap:anywhere;white-space:normal!important;max-width:none!important}
+            .job-list tr[id] td::before{display:block;content:attr(data-heading);color:var(--sh-text-muted);font-size:12px;margin-bottom:6px}
+            .job-list tr[id] td:nth-child(6){grid-column:1/-1}
+            .job-list tr[id]:has([aria-expanded=false]) td:nth-child(n+6){display:none}
+            .job-list pre{overflow:auto}
+        </style>
         <table class="admin-table">
             <thead><tr><th>Job / Clip</th><th>User</th><th>Generation Type</th><th>Provider</th><th>Status</th><th>Attempts</th><th>Timeline</th><th>Duration</th><th>Failure Reason</th><th>Action</th></tr></thead>
             <tbody>
@@ -25,6 +49,8 @@
                     @endphp
                     <tr id="job-{{ $job->id }}">
                         <td>
+                            <button type="button" class="sh-btn sh-btn--ghost sh-btn--sm" aria-expanded="false"
+                                    onclick="this.setAttribute('aria-expanded', this.getAttribute('aria-expanded') !== 'true')">{{ __('admin_sections.details') }}</button>
                             <div style="font-weight:500;font-size:0.875rem;">{{ $job->clip?->title ?? '—' }}</div><div class="sh-text-muted" style="font-size:0.75rem;">{{ substr($job->id, 0, 8) }}…</div>
                             @if($job->clip)<div style="display:flex;gap:0.35rem;flex-wrap:wrap;margin-top:0.35rem;">@can('view', $job->clip)<a href="{{ route('studio.show', $job->clip) }}" class="sh-btn sh-btn--sm sh-btn--ghost">Studio</a>@endcan<a href="{{ route('admin.clips.index', ['title' => $job->clip->title]) }}" class="sh-btn sh-btn--sm sh-btn--ghost">Admin Clips</a></div>@endif
                         </td>
@@ -163,7 +189,14 @@
                 @empty<tr><td colspan="10" style="text-align:center;color:var(--sh-text-muted);padding:2rem;">No jobs found.</td></tr>@endforelse
             </tbody>
         </table>
+        <script>
+            const jobTable = document.querySelector('.job-list table');
+            for (const row of jobTable.tBodies[0].rows) {
+                Array.from(row.cells).forEach((cell, i) => cell.dataset.heading = jobTable.tHead.rows[0].cells[i].textContent);
+            }
+        </script>
         <div style="padding:1rem;">{{ $jobs->links() }}</div>
     </div>
 </div>
+</x-admin.side-menu>
 @endsection

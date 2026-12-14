@@ -10,16 +10,35 @@
 .users-index .sh-field{min-width:0;margin:0}
 .users-index .user-search{grid-column:1/-1}
 .users-index .user-search input{max-width:none!important}
-.users-index .user-links{min-width:140px}
+.users-index .user-links{min-width:0}
 .users-index .user-links summary{cursor:pointer;color:var(--sh-orange-light);padding:8px 0}
 .users-index .user-links a{display:block;padding:8px 0;color:inherit}
-.users-index .user-list th,.users-index .user-list td{padding:12px 10px}
+.users-index .user-list th,.users-index .user-list td{padding:12px 5px}
 .users-index .user-list td:first-child{font-weight:600}
 .users-index .user-list .sh-btn{min-height:40px}
 .users-index .user-list td{vertical-align:top}
-@media(max-width:1600px){
+.users-index .user-list{width:100%;table-layout:fixed;min-width:0}
+.users-index .user-list :is(th,td){white-space:normal;overflow-wrap:anywhere}
+.users-index .user-list tbody tr{cursor:pointer}
+.users-index .user-list tbody tr:hover{background:#ffffff08}
+.users-index .user-list th:nth-child(2){width:19%}
+.users-index .user-list th:nth-child(11){width:12%}
+.users-index .user-list th:nth-child(8){width:7%}
+.users-index .user-list th:nth-child(14){width:10%}
+.users-index .user-list th:last-child{width:13%}
+.users-index .user-list td:last-child .sh-btn{padding:4px}
+.users-index .user-list-wrap:not(:has(#more-columns:checked)) tr > :is(:nth-child(5),:nth-child(6),:nth-child(7),:nth-child(9),:nth-child(10),:nth-child(12)){display:none}
+@media(min-width:1121px){
+    .users-index .user-list-wrap:has(#more-columns:checked) .user-list :is(th,td){padding:10px 4px;font-size:12px}
+    .users-index .user-list-wrap:has(#more-columns:checked) .user-list th{width:auto}
+    .users-index .user-list-wrap:has(#more-columns:checked) .user-list th:nth-child(2){width:13%}
+    .users-index .user-list-wrap:has(#more-columns:checked) .user-list th:is(:nth-child(9),:nth-child(10)){width:4.5%}
+    .users-index .user-list-wrap:has(#more-columns:checked) .user-list th:is(:nth-child(11),:nth-child(14)){width:8%}
+    .users-index .user-list .sh-badge{white-space:normal;max-width:100%;padding:4px;font-size:10px}
+}
+@media(max-width:1120px){
     .users-index .user-list,.users-index .user-list tbody{display:block;min-width:0;width:100%}
-    .users-index .user-list thead{position:absolute;clip-path:inset(50%);height:1px;overflow:hidden}
+    .users-index .user-list thead{position:absolute;width:1px;clip-path:inset(50%);height:1px;overflow:hidden}
     .users-index .user-list tr{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;padding:16px;border-bottom:1px solid var(--sh-border)}
     .users-index .user-list td{display:block;min-width:0;white-space:normal;overflow-wrap:anywhere;padding:0;border:0}
     .users-index .user-list td::before{content:attr(data-label);display:block;font-size:12px;color:var(--sh-text-muted);margin-bottom:4px}
@@ -110,6 +129,9 @@
     </details>
     <div class="sh-card">
         <div class="sh-card__body user-list-wrap">
+            <label style="display:inline-flex;gap:8px;padding:12px">
+                <input type="checkbox" id="more-columns"> {{ __('admin_sections.more_columns') }}
+            </label>
             <table class="admin-page__table user-list">
                 <thead>
                     <tr>
@@ -133,7 +155,7 @@
                 <tbody>
                     @foreach ($users as $user)
                         <tr>
-                            <td data-label="Name">{{ $user->name }}</td>
+                            <td data-label="Name"><a class="user-name" href="{{ route('admin.users.show', $user) }}">{{ $user->name }}</a></td>
                             <td data-label="Email">{{ $user->email }}</td>
                             <td data-label="{{ __('admin_regions.country') }}">{{ $countries[$user->last_country ?? $user->signup_country] ?? __('admin_regions.unknown') }}</td>
                             <td data-label="{{ __('admin_regions.language') }}">{{ $songLanguages[$user->main_song_language] ?? __('admin_regions.unknown') }}</td>
@@ -168,4 +190,10 @@
         </div>
     </div>
 </div>
+<script>
+document.querySelector('.user-list tbody').addEventListener('click', event => {
+    if (event.target.closest('a, details, button') || window.getSelection().toString()) return;
+    event.target.closest('tr')?.querySelector('.user-name')?.click();
+});
+</script>
 @endsection
