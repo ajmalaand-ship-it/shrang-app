@@ -10,6 +10,8 @@ ElevenLabs music_v2_5 is a console-only Admin trial. AI models → Music stores 
 
 The private detached music6 build from 0970ed2 verified the integration with fake HTTP and isolated SQLite. The 1,414 tests passed, including disallowed users, repeated requests, timed composition plans, denial, invalid output cleanup, private playback policy and inert preferences. A separate local MP3 fixture verified probe, checksum and owner Studio access.
 
+Live verification for dc6c5fa used all ten slots. All ten requests succeeded without refusals. The eight 30-second and two 300-second private tracks were verified by owner, access policy, duration, disk, checksum and usage records. The USD 2.10 total uses list pricing. The API returned no credit counts and subscription access was denied. The two Kabuli trials use the exact owner-specified lines with the previously tested sung spelling. No exact playable Lyria match was found across the three owner accounts. No further requests are authorized. Both workers restarted gracefully on new PIDs. Listening quality remains for owner review.
+
 ### December 13 Admin step c5 — Gates 6 and 9
 
 Users opens details from the name or row. More columns reveals interface, browser, role, clip and failure counts, and account status. View and the direct section links remain available. Payments and Gifts, Jobs and the error guide, Languages, Help, Notes and Credit packages use the shared Admin side menu. Messages and Audit log remain single lists.
