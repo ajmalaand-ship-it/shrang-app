@@ -1,14 +1,52 @@
 @extends("layouts.admin")
 @section("title", "Users — Admin")
 @section("admin-content-class", "admin-content--table-list")
+@push('head')
+<style>
+.users-index.sh-page-wrap{padding:0}
+.users-index .sh-section{margin-bottom:18px}
+.users-index .user-filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(165px,100%),1fr));gap:14px;align-items:end;margin:18px 0}
+.users-index .user-filters :is(input,select,.sh-btn){width:100%;min-width:0;min-height:44px}
+.users-index .sh-field{min-width:0;margin:0}
+.users-index .user-search{grid-column:1/-1}
+.users-index .user-search input{max-width:none!important}
+.users-index .user-links{min-width:140px}
+.users-index .user-links summary{cursor:pointer;color:var(--sh-orange-light);padding:8px 0}
+.users-index .user-links a{display:block;padding:8px 0;color:inherit}
+.users-index .user-list th,.users-index .user-list td{padding:12px 10px}
+.users-index .user-list td:first-child{font-weight:600}
+.users-index .user-list .sh-btn{min-height:40px}
+.users-index .user-list td{vertical-align:top}
+@media(max-width:1600px){
+    .users-index .user-list,.users-index .user-list tbody{display:block;min-width:0;width:100%}
+    .users-index .user-list thead{position:absolute;clip-path:inset(50%);height:1px;overflow:hidden}
+    .users-index .user-list tr{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;padding:16px;border-bottom:1px solid var(--sh-border)}
+    .users-index .user-list td{display:block;min-width:0;white-space:normal;overflow-wrap:anywhere;padding:0;border:0}
+    .users-index .user-list td::before{content:attr(data-label);display:block;font-size:12px;color:var(--sh-text-muted);margin-bottom:4px}
+    .users-index .user-list td:nth-child(1),.users-index .user-list td:nth-child(2){grid-column:span 3}
+    .users-index .user-list td:last-child{grid-column:1/-1;display:flex;gap:16px;align-items:start}
+    .users-index .user-list td:last-child::before{display:none}
+    .users-index .user-list-wrap{padding:0}
+}
+@media(max-width:940px){
+    .users-index .user-list tr{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .users-index .user-list td:nth-child(1),.users-index .user-list td:nth-child(2){grid-column:1/-1}
+    .users-index .user-filters{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+    .users-index .sh-label{white-space:normal}
+    .users-index .user-filters select{font-size:14px;padding-inline:8px}
+}
+</style>
+@endpush
 @section("content")
-<div class="sh-page-wrap admin-page">
+<div class="sh-page-wrap admin-page users-index">
     <header class="sh-section">
         <h1 class="sh-heading">Users</h1>
-        <form method="GET" action="{{ route("admin.users.index") }}" style="display:flex;gap:0.75rem;flex-wrap:wrap;align-items:end;margin-top:1rem;">
-            <input type="text" name="search" class="sh-input" placeholder="Search by name or email"
-                   value="{{ $filters["search"] ?? "" }}" maxlength="200" style="max-width:320px;">
-            <div class="sh-field" style="margin:0;min-width:140px;">
+        <form method="GET" action="{{ route("admin.users.index") }}" class="user-filters">
+            <div class="sh-field user-search">
+                <input type="text" name="search" class="sh-input" placeholder="Search by name or email"
+                   value="{{ $filters["search"] ?? "" }}" maxlength="200" aria-label="{{ __('admin_users.search') }}">
+            </div>
+            <div class="sh-field">
                 <label class="sh-label" for="user-status">Status</label>
                 <select id="user-status" name="status" class="sh-input">
                     <option value="">All</option>
@@ -16,7 +54,7 @@
                     <option value="inactive" @selected(($filters["status"] ?? "") === "inactive")>Inactive</option>
                 </select>
             </div>
-            <div class="sh-field" style="margin:0;min-width:160px;">
+            <div class="sh-field">
                 <label class="sh-label" for="user-verification">Email verification</label>
                 <select id="user-verification" name="verification" class="sh-input">
                     <option value="">All</option>
@@ -36,7 +74,17 @@
                     </select>
                 </div>
             @endforeach
-            <button type="submit" class="sh-btn sh-btn--ghost">Search</button>
+            <div class="sh-field" data-added>
+                <label class="sh-label" for="user-purchase">{{ __('admin_users.billing') }}</label>
+                <select class="sh-input" name="purchase" id="user-purchase">
+                    <option value="">{{ __('admin_regions.all') }}</option>
+                    @foreach(['paid', 'free'] as $value)
+                        <option value="{{ $value }}" @selected(($filters['purchase'] ?? '') === $value)>{{ __('admin_users.'.$value) }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <button type="submit" class="sh-btn sh-btn--primary">Search</button>
+            <a class="sh-btn sh-btn--ghost" data-added href="{{ route('admin.users.index') }}">{{ __('admin_users.clear') }}</a>
         </form>
     </header>
     <details class="sh-card sh-section">
@@ -61,8 +109,8 @@
         </div>
     </details>
     <div class="sh-card">
-        <div class="sh-card__body">
-            <table class="admin-page__table">
+        <div class="sh-card__body user-list-wrap">
+            <table class="admin-page__table user-list">
                 <thead>
                     <tr>
                         <th>Name</th>
@@ -78,31 +126,39 @@
                         <th>Verification</th>
                         <th>Status</th>
                         <th>Joined</th>
+                        <th data-added>{{ __('admin_users.billing') }}</th>
                         <th></th>
                     </tr>
                 </thead>
                 <tbody>
                     @foreach ($users as $user)
                         <tr>
-                            <td>{{ $user->name }}</td>
-                            <td>{{ $user->email }}</td>
-                            <td>{{ $countries[$user->last_country ?? $user->signup_country] ?? __('admin_regions.unknown') }}</td>
-                            <td>{{ $songLanguages[$user->main_song_language] ?? __('admin_regions.unknown') }}</td>
-                            <td>{{ $interfaces[$user->interface_language] ?? __('admin_regions.unknown') }}</td>
-                            <td>{{ $user->browser_language ?? __('admin_regions.unknown') }}</td>
-                            <td><span class="sh-badge">{{ $user->role }}</span></td>
-                            <td>{{ number_format($user->credit_balance) }}</td>
-                            <td>{{ number_format($user->clips_count) }}</td>
-                            <td>{{ number_format($user->failed_clips_count) }}</td>
-                            <td><span class="sh-badge">{{ $user->email_verified_at ? 'Verified' : 'Unverified' }}</span></td>
-                            <td>
+                            <td data-label="Name">{{ $user->name }}</td>
+                            <td data-label="Email">{{ $user->email }}</td>
+                            <td data-label="{{ __('admin_regions.country') }}">{{ $countries[$user->last_country ?? $user->signup_country] ?? __('admin_regions.unknown') }}</td>
+                            <td data-label="{{ __('admin_regions.language') }}">{{ $songLanguages[$user->main_song_language] ?? __('admin_regions.unknown') }}</td>
+                            <td data-label="{{ __('admin_regions.interface') }}">{{ $interfaces[$user->interface_language] ?? __('admin_regions.unknown') }}</td>
+                            <td data-label="{{ __('admin_regions.browser') }}">{{ $user->browser_language ?? __('admin_regions.unknown') }}</td>
+                            <td data-label="Role"><span class="sh-badge">{{ $user->role }}</span></td>
+                            <td data-label="Credits">{{ number_format($user->credit_balance) }}</td>
+                            <td data-label="Clips">{{ number_format($user->clips_count) }}</td>
+                            <td data-label="Failed">{{ number_format($user->failed_clips_count) }}</td>
+                            <td data-label="Verification"><span class="sh-badge">{{ $user->email_verified_at ? 'Verified' : 'Unverified' }}</span></td>
+                            <td data-label="Status">
                                 <span class="sh-badge {{ $user->is_active ? "sh-badge--status" : "sh-notice--danger" }}">
                                     {{ $user->is_active ? "Active" : "Banned" }}
                                 </span>
                             </td>
-                            <td>{{ $user->created_at->format("Y-m-d") }}</td>
-                            <td>
+                            <td data-label="Joined">{{ $user->created_at->format("Y-m-d") }}</td>
+                            <td data-added data-label="{{ __('admin_users.billing') }}">{{ __('admin_users.'.($user->has_purchase ? 'paid' : 'free')) }}</td>
+                            <td data-label="">
                                 <a href="{{ route("admin.users.show", $user) }}" class="sh-btn sh-btn--sm sh-btn--ghost">View</a>
+                                <details class="user-links" data-added>
+                                    <summary>{{ __('admin_users.sections') }}</summary>
+                                    @foreach(['credits', 'songs', 'payments', 'emails', 'activity', 'actions'] as $section)
+                                        <a href="{{ route('admin.users.show', ['user' => $user, 'section' => $section]) }}">{{ __('admin_sections.'.$section) }}</a>
+                                    @endforeach
+                                </details>
                             </td>
                         </tr>
                     @endforeach

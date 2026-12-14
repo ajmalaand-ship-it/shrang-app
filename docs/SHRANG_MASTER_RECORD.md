@@ -2,7 +2,13 @@
 
 **Purpose:** The current factual record of Shrang development and operation.
 
-**Last updated:** 2026-12-13 UTC (Admin pronunciation and models).
+**Last updated:** 2026-12-14 UTC (Admin Users).
+
+### December 13 Admin step c4 — Gates 6 and 9
+
+User details now use the shared side menu for Overview, Credits, Songs, Payments, Emails sent, Activity and Actions. Only Actions renders the existing credit adjustment, test label and access forms. Each requires confirmation. Users adds a paid/free purchase filter and direct section links. Emails sent shows recorded reminders only because account emails lack a persistent per-user send history. No delivery or account mutation logic changed.
+
+The private detached users13 build at 99df750 isolated this review from live data. Original fixture inventories matched across the move (28 list items, 60 populated detail items, 26 empty detail items and seven filtered states). All 1,411 isolated tests passed. Phone and desktop checks used a synthetic account and restored its original state.
 
 ### December 13 Admin step c3 — Gates 6 and 9
 

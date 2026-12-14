@@ -1,6 +1,13 @@
 <?php
 
 return [
+    'overview' => 'Overview',
+    'credits' => 'Credits',
+    'songs' => 'Songs',
+    'payments' => 'Payments',
+    'emails' => 'Emails sent',
+    'activity' => 'Activity',
+    'actions' => 'Actions',
     'language' => 'Language',
     'where-it-runs' => 'Settings',
     'letter-sounds' => 'Letter sounds',

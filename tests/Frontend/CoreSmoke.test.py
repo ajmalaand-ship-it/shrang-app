@@ -985,6 +985,61 @@ with sync_playwright() as p:
             expect(page.locator('.report-menu [aria-current]')).to_have_attribute('data-section', key)
             assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), key
 
+        def user_sections():
+            visit('/admin/users')
+            search = page.locator('.user-filters')
+            search.locator('[name=search]').fill('profile@example.test')
+            search.locator('[name=verification]').select_option('unverified')
+            search.locator('[name=language]').select_option('ps')
+            search.locator('[name=country]').select_option('CA')
+            search.locator('[name=purchase]').select_option('free')
+            search.get_by_role('button', name='Search', exact=True).click()
+            rows = page.locator('.user-list tbody tr')
+            expect(rows).to_have_count(1)
+            expect(rows.first).to_contain_text('profile@example.test')
+            assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+            evidence = Path(os.environ['SHRANG_CORE_SMOKE_LOG']).parent
+            page.screenshot(path=str(evidence / f'users-{width}.png'), full_page=True)
+            rows.locator('summary').click()
+            rows.get_by_role('link', name='Credits', exact=True).click()
+            expect(page.locator('.report-menu [aria-current]')).to_have_attribute('data-section', 'credits')
+            for key in ['overview', 'songs', 'payments', 'emails', 'activity']:
+                section(key)
+                expect(page.locator('.user-desk form[method=POST]')).to_have_count(0)
+            section('actions')
+            actions = page.url
+            expect(page.locator('.user-heading')).to_contain_text('profile@example.test')
+            page.screenshot(path=str(evidence / f'actions-{width}.png'), full_page=True)
+            def confirm(form):
+                button = form.locator('button[type=submit]')
+                button.click()
+                expect(page.locator('#sh-action-dialog')).to_be_visible()
+                page.locator('#sh-action-cancel').click()
+                expect(page.locator('#sh-action-dialog')).to_be_hidden()
+                button.click()
+                with page.expect_response(lambda r: r.request.method == 'POST' and '/admin/users/' in r.url) as result:
+                    page.locator('#sh-action-confirm').click()
+                assert result.value.status == 302
+                expect(page.locator('.admin-content .sh-notice--success').first).to_be_visible()
+            for action, balance in [('add', '23'), ('deduct', '20')]:
+                credit = page.locator('form[action$="/credits"]')
+                credit.locator('[name=action]').select_option(action)
+                credit.locator('[name=amount]').fill('3')
+                credit.locator('[name=reason]').fill('Isolated profile check')
+                confirm(credit)
+                expect(page.locator('.admin-table-row').filter(has_text='Credit Balance')).to_contain_text(balance)
+                page.goto(actions)
+            for enabled in [False, True]:
+                tag = page.locator('form[action$="/test-account"]')
+                tag.locator('[type=checkbox]').set_checked(enabled)
+                confirm(tag)
+                expect(tag.locator('[type=checkbox]')).to_be_checked(checked=enabled)
+            for label in ['Restore Access', 'Ban This User']:
+                confirm(page.locator('form[action$="/ban"]'))
+                page.goto(actions)
+                expect(page.locator('form[action$="/ban"] button')).to_have_text(label)
+        item('Users search and filters, all sections, cancel and confirm on synthetic account', user_sections)
+
         def model_sections():
             visit('/admin/ai')
             for key in ['languages', 'writing', 'writer', 'providers', 'covers', 'voices', 'limits', 'usage', 'music']:

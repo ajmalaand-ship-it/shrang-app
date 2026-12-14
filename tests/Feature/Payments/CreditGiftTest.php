@@ -121,7 +121,7 @@ final class CreditGiftTest extends TestCase
             ->assertSeeText(__('ui.credit_transaction.reasons.song_generation'))
             ->assertDontSeeText(__('ui.credit_transaction.reasons.reel_generation'));
         $this->assertSame(20, $user->creditTransactions()->where('amount', 0)->count());
-        $this->actingAs($this->account(['role' => 'admin']))->get(route('admin.users.show', $user))
+        $this->actingAs($this->account(['role' => 'admin']))->get(route('admin.users.show', [$user, 'section' => 'credits']))
             ->assertOk()->assertSeeText('reel_generation');
     }
 

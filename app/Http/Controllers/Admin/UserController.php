@@ -11,9 +11,11 @@ use App\Models\GenerationJob;
 use App\Models\PaymentOrder;
 use App\Models\User;
 use App\Services\CreditService;
+use App\Services\Reminders;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
@@ -21,6 +23,14 @@ use Illuminate\View\View;
 class UserController extends Controller
 {
     public function __construct(private readonly CreditService $creditService) {}
+
+    // Purchases follow the paid-order criteria, without treating an admin role as a payment.
+    private function purchases(): Builder
+    {
+        return PaymentOrder::query()->selectRaw('1')->where('status', 'paid')
+            ->whereNotNull('paid_at')->where('amount_cents', '>', 0)
+            ->where(fn (Builder $q) => $q->whereNull('refund_status')->orWhere('refund_status', '!=', 'dispute_lost'));
+    }
 
     public function index(Request $request): View
     {
@@ -33,10 +43,14 @@ class UserController extends Controller
             'interface' => ['nullable', Rule::in([...$interfaces->keys(), 'unknown'])],
             'search' => ['nullable', 'string', 'max:200'],
             'status' => ['nullable', Rule::in(['active', 'inactive'])],
+            'purchase' => ['nullable', Rule::in(['paid', 'free'])],
             'verification' => ['nullable', Rule::in(['verified', 'unverified'])],
         ]);
 
+        $purchases = $this->purchases()->whereColumn('payment_orders.user_id', 'users.id');
         $query = User::query()
+            ->when($filters['purchase'] ?? null, fn (Builder $q, string $value) =>
+                $q->whereExists(clone $purchases, 'and', $value === 'free'))
             ->when($filters['search'] ?? null, fn (Builder $query, string $search) => $query
                 ->where(fn (Builder $match) => $match
                     ->where('email', 'like', '%'.$search.'%')
@@ -67,6 +81,7 @@ class UserController extends Controller
 
         $users = $query
             ->select(['id', 'name', 'email', 'role', 'signup_country', 'last_country', 'main_song_language', 'interface_language', 'browser_language', 'credit_balance', 'is_active', 'email_verified_at', 'created_at'])
+            ->addSelect(['has_purchase' => (clone $purchases)->limit(1)])
             ->withCount([
                 'clips',
                 'clips as failed_clips_count' => fn (Builder $query) => $query->where('status', 'failed'),
@@ -124,7 +139,15 @@ class UserController extends Controller
             ->where('user_id', $user->id)
             ->latest()
             ->limit(10)
-            ->get(['id', 'amount_cents', 'currency', 'status', 'refund_status', 'created_at']);
+            ->select(['id', 'amount_cents', 'currency', 'status', 'refund_status', 'created_at'])
+            ->addSelect(['has_purchase' => $this->purchases()->where('user_id', $user->id)->limit(1)])
+            ->get();
+        $paid = (bool) $payments->first()?->has_purchase;
+        $emails = request()->query('section') === 'emails'
+            ? DB::table('email_sends')->where('user_id', $user->id)
+                ->whereIn('type', Reminders::TYPES)->whereNotNull('sent_at')
+                ->latest('sent_at')->orderBy('id')->paginate(20, ['type', 'sent_at'])->withQueryString()
+            : null;
 
         $creditAdjustmentId = (string) Str::uuid();
 
@@ -138,6 +161,8 @@ class UserController extends Controller
 
         return view('pages.admin.users.show', compact(
             'regions',
+            'paid',
+            'emails',
             'user',
             'balance',
             'clipCount',

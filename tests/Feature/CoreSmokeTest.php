@@ -177,7 +177,15 @@ class CoreSmokeTest extends TestCase
                 'hash' => sha1($user->getEmailForVerification()),
             ]));
         });
+        $testProfile = User::factory()->create([
+            'name' => 'Profile fixture', 'email' => 'profile@example.test', 'is_active' => true,
+            'role' => 'user', 'credit_balance' => 20, 'is_test' => true, 'email_verified_at' => null,
+            'signup_country' => 'CA', 'main_song_language' => 'ps',
+        ]);
         $result = $server->run();
+        $this->assertSame(20, $testProfile->refresh()->credit_balance);
+        $this->assertTrue($testProfile->is_active);
+        $this->assertTrue($testProfile->is_test);
         file_put_contents((getenv('SHRANG_CORE_SMOKE_LOG') ?: sys_get_temp_dir().'/shrang-core-browser.log').'.jobs.json', GenerationJob::get(['job_class', 'status', 'progress_stage', 'error_message'])->toJson());
         $this->assertSame(0, $result, 'Core browser smoke failed; see itemized PASS/FAIL output.');
         $this->assertSame(17, GenerationJob::where('status', 'done')->count());

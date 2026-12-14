@@ -73,6 +73,49 @@ final class AdminUserInvestigationTest extends TestCase
         $this->actingAs($admin)->get(route('admin.users.index', ['verification' => 'unknown']))->assertSessionHasErrors('verification');
     }
 
+    public function test_purchase_filter_and_overview_check_all_orders_and_combine_with_search(): void
+    {
+        $admin = $this->user('admin', 'Owner', true, true);
+        $paid = $this->user('user', 'Buyer One', true, true);
+        $free = $this->user('user', 'Buyer Two', true, false);
+        $order = fn ($user, $status) => PaymentOrder::create([
+            'user_id' => $user->id, 'amount_cents' => 1200, 'currency' => 'usd',
+            'status' => $status, 'paid_at' => $status === 'paid' ? now() : null,
+        ]);
+        $order($paid, 'paid')->forceFill(['created_at' => now()->subDays(3)])->save();
+        foreach (range(1, 11) as $index) {
+            $order($paid, 'pending');
+        }
+        $order($free, 'pending');
+        $this->actingAs($admin)->get('/admin/users?purchase=paid&search=Buyer')->assertOk()
+            ->assertSeeText('Buyer One')->assertDontSeeText('Buyer Two');
+        $this->get('/admin/users?purchase=free&search=Buyer&verification=unverified')->assertOk()
+            ->assertSeeText('Buyer Two')->assertDontSeeText('Buyer One');
+        $this->get(route('admin.users.show', $paid))->assertOk()->assertViewHas('paid', true);
+        $this->get(route('admin.users.show', $free))->assertOk()->assertViewHas('paid', false);
+    }
+
+    public function test_email_history_is_scoped_to_actual_sends_for_one_user(): void
+    {
+        $admin = $this->user('admin', 'Owner', true, true);
+        $target = $this->user('user', 'Target', true, true);
+        Schema::create('email_sends', function (Blueprint $table) {
+            $table->uuid('id')->primary();
+            $table->uuid('user_id');
+            $table->string('type');
+            $table->timestamp('sent_at')->nullable();
+        });
+        foreach ([[$target, 'first_song', now()], [$target, 'preview', now()],
+            [$admin, 'we_miss_you', now()], [$target, 'verify_reminder', null]] as [$user, $type, $at]) {
+            DB::table('email_sends')->insert(['id' => Str::uuid(), 'user_id' => $user->id, 'type' => $type, 'sent_at' => $at]);
+        }
+        $url = route('admin.users.show', [$target, 'section' => 'emails']);
+        $this->actingAs($target)->get($url)->assertForbidden();
+        $page = $this->actingAs($admin)->get($url)->assertOk()->assertSeeText(__('email_admin.first_song'))
+            ->assertDontSee('name="adjustment_id"', false);
+        self::assertSame(['first_song'], $page->viewData('emails')->pluck('type')->all());
+    }
+
     public function test_index_pagination_preserves_filters_and_never_hydrates_clips(): void
     {
         $admin = $this->user('admin', 'Owner Admin', true, true);
@@ -127,33 +170,33 @@ final class AdminUserInvestigationTest extends TestCase
         ]);
 
         $before = $this->protectedCounts();
-        $response = $this->actingAs($admin)->get(route('admin.users.show', $admin));
-        $response->assertOk()
+        $this->actingAs($admin);
+        $open = fn ($section) => $this->get(route('admin.users.show', ['user' => $admin, 'section' => $section]))
+            ->assertOk()->assertDontSee('Retry')->assertDontSee('Release Reservation')
+            ->assertDontSee('name="adjustment_id"', false)
+            ->assertDontSee(route('admin.users.ban', $admin), false)
+            ->assertDontSee(route('admin.users.test-account', $admin), false);
+        $open('overview')
             ->assertSeeInOrder(['Name', 'Owner Admin', 'Email Verification', 'Verified', 'Status', 'Active'])
-            ->assertSeeInOrder(['Credit Balance', '75', 'Spendable Balance', '75'])
-            ->assertSeeText('Investigation Clip')
-            ->assertSeeText('GenerateSongJob')
-            ->assertSeeText('song_generation')
-            ->assertSeeText(ucfirst($reservation->status))
-            ->assertSeeText('$12.99 USD')
+            ->assertSeeInOrder(['Credit Balance', '75', 'Spendable Balance', '75']);
+        $open('songs')->assertSeeText('Investigation Clip')
             ->assertSee(route('admin.clips.index', ['user' => $admin->email]), false)
-            ->assertSee(route('admin.jobs.index', ['status' => 'failed']), false)
-            ->assertSee(route('admin.payments.show', $payment), false)
             ->assertSee(route('studio.show', $clip), false)
-            ->assertSee(route('player.show', $clip->slug), false)
-            ->assertDontSee('Retry')
-            ->assertDontSee('Release Reservation');
+            ->assertSee(route('player.show', $clip->slug), false);
+        $open('activity')->assertSeeText('GenerateSongJob')
+            ->assertSee(route('admin.jobs.index', ['status' => 'failed']), false);
+        $open('credits')->assertSeeText('song_generation')->assertSeeText(ucfirst($reservation->status));
+        $open('payments')->assertSeeText('$12.99 USD')->assertSee(route('admin.payments.show', $payment), false);
         self::assertSame($before, $this->protectedCounts());
         Queue::assertNothingPushed();
 
         $empty = $this->user('user', 'Empty Account', true, false);
-        $this->actingAs($admin)->get(route('admin.users.show', $empty))->assertOk()
-            ->assertSeeText('Unverified')
-            ->assertSeeText('No clips yet.')
-            ->assertSeeText('No generation jobs yet.')
-            ->assertSeeText('No credit transactions yet.')
-            ->assertSeeText('No credit reservations yet.')
-            ->assertSeeText('No payments yet.');
+        $this->actingAs($admin)->get(route('admin.users.show', $empty))->assertOk()->assertSeeText('Unverified');
+        $this->get(route('admin.users.show', [$empty, 'section' => 'songs']))->assertOk()->assertSeeText('No clips yet.');
+        $this->get(route('admin.users.show', [$empty, 'section' => 'activity']))->assertOk()->assertSeeText('No generation jobs yet.');
+        $this->get(route('admin.users.show', [$empty, 'section' => 'credits']))->assertOk()
+            ->assertSeeText('No credit transactions yet.')->assertSeeText('No credit reservations yet.');
+        $this->get(route('admin.users.show', [$empty, 'section' => 'payments']))->assertOk()->assertSeeText('No payments yet.');
     }
 
     public function test_detail_clip_history_is_paginated_and_private_studio_link_obeys_existing_policy(): void
@@ -164,7 +207,7 @@ final class AdminUserInvestigationTest extends TestCase
             $this->clip($other, 'Other Clip '.$index, 'ready', 'private', 'other-'.$index);
         }
 
-        $response = $this->actingAs($admin)->get(route('admin.users.show', $other));
+        $response = $this->actingAs($admin)->get(route('admin.users.show', [$other, 'section' => 'songs']));
         $response->assertOk()->assertSee('clips_page=2', false);
         self::assertSame(15, $response->viewData('clips')->perPage());
         self::assertSame(16, $response->viewData('clips')->total());
@@ -346,15 +389,14 @@ final class AdminUserInvestigationTest extends TestCase
             $target, 'deduct', 5, 'Owner correction', $admin->id, (string) Str::uuid()
         );
 
-        $response = $this->actingAs($admin)->get(route('admin.users.show', $target));
-        $response->assertOk()
+        $this->actingAs($admin)->get(route('admin.users.show', [$target, 'section' => 'actions']))->assertOk()
             ->assertSee('name="adjustment_id"', false)
             ->assertSeeText('Add credits')
-            ->assertSeeText('Deduct credits')
-            ->assertSeeText('Owner correction')
+            ->assertSeeText('Deduct credits')->assertSee('confirmCreditAdjustment', false);
+        $response = $this->get(route('admin.users.show', [$target, 'section' => 'credits']));
+        $response->assertOk()->assertSeeText('Owner correction')
             ->assertSeeText('20 → 15')
-            ->assertSeeText('Owner Admin')
-            ->assertSee('confirmCreditAdjustment', false);
+            ->assertSeeText('Owner Admin');
         self::assertCount(1, $response->viewData('creditTransactions'));
     }
 
@@ -427,6 +469,7 @@ final class AdminUserInvestigationTest extends TestCase
             $table->integer('amount_cents');
             $table->string('currency');
             $table->string('status');
+            $table->timestamp('paid_at')->nullable();
             $table->string('refund_status')->nullable();
             $table->timestamps();
         });
