@@ -31,6 +31,7 @@
         <p dir="auto">{{ $input['title'] }}</p>
         <p>Pashto · {{ __('music_lab.seconds', ['count' => $input['seconds']]) }}</p>
         <p>{{ collect($input['helpers'])->map(fn ($key) => __('music_lab.'.$key))->join(' · ') ?: __('music_lab.none') }}</p>
+        @if(in_array('harakat', $input['helpers'], true))<p>{{ __('music_lab.mark_cost') }}</p>@endif
         <strong>{{ __('music_lab.price', ['cost' => $cost]) }}</strong>
         <form method="post" action="{{ route('admin.music-lab.make') }}">
             @csrf
@@ -58,7 +59,7 @@
             <fieldset>
                 <legend>{{ __('music_lab.options') }}</legend>
                 @foreach(\App\Services\AI\ElevenLabsHelper::OPTIONS as $key)
-                    <label class="lab-toggle"><input type="checkbox" name="helpers[]" value="{{ $key }}" @checked(!old('submission') || in_array($key, (array) old('helpers', []), true))>{{ __('music_lab.'.$key) }}</label>
+                    <label class="lab-toggle"><input type="checkbox" name="helpers[]" value="{{ $key }}" @checked((!old('submission') && $key !== 'harakat') || in_array($key, (array) old('helpers', []), true))>{{ __('music_lab.'.$key) }}</label>
                 @endforeach
                 <small class="sh-text-muted">{{ __('music_lab.plain') }}</small>
             </fieldset>
@@ -78,7 +79,11 @@
                 @isset($detail)
                     <details><summary>{{ __('music_lab.lyrics') }}</summary><pre dir="auto">{{ $song->source }}</pre></details>
                     <details open><summary>{{ __('music_lab.show') }}</summary>
-                        @if($json !== null)<pre dir="ltr">{{ $json }}</pre>@else<p>{{ __('music_lab.unavailable') }}</p>@endif
+                        @if($json !== null)
+                            @if(preg_match('/[\x{064B}-\x{0652}]/u', implode('', array_column(json_decode($json, true)['composition_plan']['chunks'] ?? [], 'text'))))
+                                <p>{{ __('music_lab.marked') }}</p>
+                            @endif
+                            <pre dir="ltr">{{ $json }}</pre>@else<p>{{ __('music_lab.unavailable') }}</p>@endif
                     </details>
                 @else
                     <a href="{{ route('admin.music-lab.show', $song) }}">{{ __('music_lab.show') }}</a>

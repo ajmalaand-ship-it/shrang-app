@@ -164,6 +164,39 @@ class CoreSmokeTest extends TestCase
         self::assertContains('emotional female Pashto singer', $custom['chunks'][0]['positive_styles']);
     }
 
+    public function test_music_lab_marks_only_confirmed_songs_once_and_keeps_source(): void
+    {
+        config(['ai.elevenlabs.api_key' => 'fake', 'ai.pashto.openai_key' => 'fake',
+            'ai.pashto.providers' => ['main' => 'openai', 'backup' => null]]);
+        $owner = User::factory()->create(['role' => 'admin', 'is_active' => true]);
+        $this->actingAs($owner)->get('/admin/music-lab')->assertSee('Use harakat');
+        Http::fake([
+            'https://api.openai.com/*' => fn ($request) => Http::response(['output' => [['content' => [
+                ['text' => json_encode(['marked_lyrics' => str_replace('شپه', 'شْپَه', $request['input'])])],
+            ]]]]),
+            'https://api.elevenlabs.io/*' => Http::response('', 400),
+        ]);
+        foreach ([60, 300] as $seconds) {
+            $data = [
+                'submission' => (string) \Illuminate\Support\Str::uuid(), 'title' => "Marked $seconds",
+                'provider' => 'elevenlabs', 'language' => 'ps', 'seconds' => $seconds,
+                'lyrics' => "شپه\nشپه\nشپه\nشپه", 'helpers' => \App\Services\AI\ElevenLabsHelper::OPTIONS,
+            ];
+            $before = Http::recorded()->count();
+            $approval = $this->post('/admin/music-lab/review', $data)->assertOk()->viewData('approval');
+            Http::assertSentCount($before);
+            $confirmed = ['approval' => $approval, 'confirm' => 'yes'];
+            $this->post('/admin/music-lab/make', $confirmed)->assertRedirect();
+            $song = \App\Models\MusicLabSong::where('seconds', $seconds)->sole();
+            $this->post('/admin/music-lab/make', $confirmed)->assertRedirect();
+            Http::assertSentCount($before + 3);
+            self::assertSame($data['lyrics'], $song->source);
+            $json = ElevenLabsProvider::requestJson($song->exposure_key);
+            self::assertSame(4, substr_count($json, 'شْپَه'));
+            $this->get(route('admin.music-lab.show', $song))->assertSee('Harakat present')->assertSee($json);
+        }
+    }
+
     public function test_music_lab_requires_confirmation_and_keeps_both_lengths_out_of_clips(): void
     {
         config(['ai.elevenlabs.api_key' => 'test-only']);
@@ -183,7 +216,7 @@ class CoreSmokeTest extends TestCase
             $data = [
                 'submission' => (string) \Illuminate\Support\Str::uuid(), 'title' => "Private $seconds",
                 'provider' => 'elevenlabs', 'language' => 'ps', 'seconds' => $seconds, 'lyrics' => $lyrics,
-                'helpers' => \App\Services\AI\ElevenLabsHelper::OPTIONS,
+                'helpers' => array_diff(\App\Services\AI\ElevenLabsHelper::OPTIONS, ['harakat']),
             ];
             $this->actingAs($owner);
             $this->post('/admin/music-lab/review', ['language' => 'en'] + $data)->assertSessionHasErrors('language');

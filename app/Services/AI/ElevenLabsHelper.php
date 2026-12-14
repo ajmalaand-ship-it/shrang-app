@@ -24,14 +24,16 @@ final class ElevenLabsHelper
 
     public function __construct(private PromptService $prompts) {}
 
-    public const OPTIONS = ['style', 'negative', 'dictionary', 'sections', 'adherence'];
+    private const PLAIN = ['style', 'negative', 'dictionary', 'sections', 'adherence'];
+
+    public const OPTIONS = [...self::PLAIN, 'harakat'];
 
     public function shortPlan(array $song): array
     {
-        return $this->plan($song, 30, self::OPTIONS);
+        return $this->plan($song, 30, self::PLAIN);
     }
 
-    public function plan(array $song, int $seconds, array $options): array
+    public function plan(array $song, int $seconds, array $options, ?string $marked = null): array
     {
         $language = $song['language'];
         [$region, $genre, $first, $second, $third, $singer, $tempo] = self::PACKS[$language]
@@ -76,7 +78,7 @@ final class ElevenLabsHelper
         if (!in_array('adherence', $options, true)) {
             $styles['context_adherence'] = 'low';
         }
-        $lyrics = $this->sungSpelling($language, $song['lyrics'], in_array('dictionary', $options, true));
+        $lyrics = $marked ?? $this->sungSpelling($language, $song['lyrics'], in_array('dictionary', $options, true));
         $lines = preg_split('/\R+/u', trim($lyrics), -1, PREG_SPLIT_NO_EMPTY);
         $sections = in_array('sections', $options, true);
         $count = max($seconds === 300 ? 4 : 2, (int) ceil(count($lines) / 29));

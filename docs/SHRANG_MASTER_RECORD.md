@@ -4,6 +4,10 @@
 
 **Last updated:** 2026-12-14 UTC (Music lab).
 
+### December 13 owner correction — Pashto harakat in Music lab, Gates 5, 7 and 9
+
+All help includes the opt-in Pashto marking and dictionary used by Lyria. Marking runs only on a newly confirmed private test. ElevenLabs keeps its own section timing. The request viewer detects marks in the archived vocal text. The original source stays unchanged. The two additional approved tests reuse the 60 and 300 second poems. ElevenLabs remains unavailable to users. The owner approved normal text marking requests for these two poems and exactly two ElevenLabs calls. The private detached labmarks build began at 021b3f2. All 1,418 isolated tests passed.
+
 ### December 13 owner decision — Music lab, Gates 4, 5, 6 and 9
 
 Admin → AI & Languages → Music lab is the only playback area for the ElevenLabs tests. The approved additive music_lab_songs table stores encrypted source lyrics. Legacy links exclude the corresponding private clips from ordinary Clip queries, route binding, My Clips and public discovery without deleting the original media. New songs have no Clip, Studio or public media entry. The lab shows the exact archived JSON from test 11 onward. Tests 01–10 predate capture.

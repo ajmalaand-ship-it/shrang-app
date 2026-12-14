@@ -83,6 +83,29 @@ final class MusicLab
             return $song;
         }
 
+        if (in_array('harakat', $input['helpers'], true)) {
+            try {
+                // The 30-second shape preserves every line without Lyria section tags.
+                // ElevenLabs supplies its own sections at the actual requested length.
+                $prepared = app(\App\Services\Pashto\SingingPipeline::class)->prepare(
+                    $song->source, 30, 'pashto_folk', 'male', ['user_id' => $admin->id],
+                );
+                $plan = $this->helper->plan($input, $input['seconds'], $input['helpers'], $prepared['lyrics']);
+                $vocals = in_array('sections', $input['helpers'], true)
+                    ? array_slice($plan['chunks'], 1, -1)
+                    : $plan['chunks'];
+                foreach ($vocals as $chunk) {
+                    if (!preg_match('/[\x{064B}-\x{0652}]/u', $chunk['text'])) {
+                        throw new RuntimeException('Missing Pashto marks.');
+                    }
+                }
+            } catch (Throwable) {
+                $song->update(['status' => 'failed']);
+
+                return $song;
+            }
+        }
+
         $result = $this->provider->lab($song, $plan);
         if (empty($result['provider_request_blocked'])) {
             $this->usage->track([
