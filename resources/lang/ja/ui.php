@@ -861,7 +861,7 @@ return [
         'continue_google' => 'Googleで続ける',
         'google_sign_in' => 'Googleログイン',
         'credits_title' => 'クレジットを購入',
-        'payment_pending' => '支払いを受け付けました。まもなくクレジットが反映されます。',
+        'payment_pending' => 'お支払いをお待ちしています。確認が取れ次第、クレジットを追加します。',
         'payment_confirmed' => 'クレジットが追加されました。',
         'confirm_for_credits' => 'クレジットを受け取るには、メールアドレスを確認してください。',
         'google_confirm_page' => 'Shrangに登録したメールアドレスに6桁のコードを送りました。入力するとGoogleログインが完了します。',

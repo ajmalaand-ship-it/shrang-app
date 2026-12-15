@@ -57,7 +57,11 @@ class TopUpCreditsAction
                 return $giftId === null ? null : $order->id;
             }
 
-            if ($order->status !== 'pending' || ($giftId !== null && $order->refund_status !== null)) {
+            // A failed Pix attempt can be retried on the same intent. A verified
+            // success wins over an earlier failure, never a refund or another intent.
+            $pixRetry = $order->status === 'failed' && $order->refund_status === null
+                && ($order->stripe_response['pix']['intent'] ?? null) === $paymentIntentId;
+            if (($order->status !== 'pending' && ! $pixRetry) || ($giftId !== null && $order->refund_status !== null)) {
                 Log::warning('TopUpCreditsAction: order is not grantable', ['order_id' => $order->id, 'status' => $order->status]);
 
                 return null;

@@ -105,7 +105,9 @@ class Reminders
         if ($type === 'unfinished_purchase') {
             $orders = PaymentOrder::whereUserId($u->id);
             $order = (clone $orders)->whereNotNull('stripe_payment_intent_id')->where('created_at', '>=', now()->subDays(30))->latest()->first();
-            if (! $order || $order->created_at > now()->subDay() || ($order->status !== 'pending' && ! $order->checkoutNotCompleted())
+            $pixStatus = $order?->pixStatus();
+            if (! $order || $order->created_at > now()->subDay() || $pixStatus === 'pix_pending'
+                || ($order->status !== 'pending' && ! $order->checkoutNotCompleted() && $pixStatus !== 'failed')
                 || $orders->where('paid_at', '>=', $order->created_at)->exists()) {
                 return null;
             }

@@ -2,7 +2,13 @@
 
 **Purpose:** The current factual record of Shrang development and operation.
 
-**Last updated:** 2026-12-15 UTC (Stripe Checkout language).
+**Last updated:** 2026-12-15 UTC (Delayed Pix payments).
+
+### December 15 — Gate 2 — Delayed Pix payments
+
+From verified base 92b0e78, verified Pix events use the existing locked credit grant, including asynchronous success. Unpaid orders grant nothing. Pending Pix payments suppress the Unfinished purchase reminder until failure or expiry. Admin Payments distinguishes Pending (Pix), Expired and Failed. The return page now waits for confirmation in all 13 languages with the existing balance refresh. No Checkout settings changed.
+
+The live endpoint subscription checked December 15 contained only payment_intent.succeeded. For Pix tracking the owner still needs to add payment_intent.requires_action, payment_intent.payment_failed, checkout.session.completed, checkout.session.async_payment_succeeded, checkout.session.async_payment_failed and checkout.session.expired. No Stripe Dashboard changes were made.
 
 ### December 15 — Stripe Checkout language
 

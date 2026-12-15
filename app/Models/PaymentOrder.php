@@ -34,6 +34,20 @@ class PaymentOrder extends Model
         'refunded_at' => 'datetime',
     ];
 
+    public function pixStatus(): ?string
+    {
+        $pix = $this->stripe_response['pix'] ?? null;
+        if (! $pix || ! in_array($this->status, ['pending', 'failed'], true)) {
+            return null;
+        }
+
+        if ($this->status === 'failed') {
+            return $this->checkoutNotCompleted() ? 'expired' : 'failed';
+        }
+
+        return isset($pix['expires_at']) && $pix['expires_at'] <= now()->timestamp ? 'expired' : 'pix_pending';
+    }
+
     public function checkoutNotCompleted(): bool
     {
         return $this->status === 'failed' && ($this->stripe_response[self::CHECKOUT_OUTCOME_KEY] ?? null) === self::CHECKOUT_EXPIRED_UNPAID;

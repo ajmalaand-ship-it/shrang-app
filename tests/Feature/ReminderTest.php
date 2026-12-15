@@ -212,6 +212,24 @@ class ReminderTest extends TestCase
         $this->assertSame(1, DB::table('email_sends')->whereNotNull('opened_at')->whereNotNull('clicked_at')->whereNotNull('bounced_at')->whereNotNull('delivered_at')->count());
     }
 
+    public function test_pix_payment_blocks_unfinished_purchase_until_qr_expires(): void
+    {
+        DB::table('reminder_settings')->update([
+            'sending_enabled' => true, 'enabled' => json_encode(['unfinished_purchase']), 'address' => '123 Sample Street',
+        ]);
+        $buyer = $this->user(['email_verified_at' => now()]);
+        DB::table('payment_orders')->insert([
+            'id' => Str::uuid(), 'user_id' => $buyer->id, 'amount_cents' => 299, 'status' => 'pending',
+            'stripe_payment_intent_id' => 'cs_test_pix', 'created_at' => now()->subHours(25),
+            'stripe_response' => json_encode(['pix' => ['expires_at' => now()->addHour()->timestamp]]),
+        ]);
+        $this->artisan('reminders:queue');
+        Mail::assertNothingSent();
+        $this->travel(2)->hours();
+        $this->artisan('reminders:queue');
+        Mail::assertSent(ReminderMail::class, 1);
+    }
+
     public function test_postal_gate_checkout_cooldown_payment_and_inactivity(): void
     {
         DB::table('reminder_settings')->update(['sending_enabled' => true]);

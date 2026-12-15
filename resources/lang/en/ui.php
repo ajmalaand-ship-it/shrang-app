@@ -759,7 +759,7 @@ return [
     'continue_google' => 'Continue with Google',
     'google_sign_in' => 'Google sign-in',
     'credits_title' => 'Buy credits',
-    'payment_pending' => 'Payment received. Your credits will appear in a moment.',
+    'payment_pending' => 'Waiting for your payment. Your credits will be added as soon as it is confirmed.',
     'payment_confirmed' => 'Your credits have been added.',
     'confirm_for_credits' => 'Confirm your email to get them.',
     'google_confirm_page' => 'We sent a 6-digit code to your Shrang email. Enter it to finish Google sign-in.',

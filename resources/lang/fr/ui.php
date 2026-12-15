@@ -861,7 +861,7 @@ return [
         'continue_google' => 'Continuer avec Google',
         'google_sign_in' => 'Connexion avec Google',
         'credits_title' => 'Acheter des crédits',
-        'payment_pending' => 'Paiement reçu. Vos crédits apparaîtront dans un instant.',
+        'payment_pending' => 'Nous attendons votre paiement. Dès qu’il sera confirmé, vos crédits seront ajoutés à votre solde.',
         'payment_confirmed' => 'Vos crédits ont été ajoutés.',
         'confirm_for_credits' => 'Confirmez votre adresse e-mail pour les recevoir.',
         'google_confirm_page' => 'Nous avons envoyé un code à 6 chiffres à votre adresse e-mail Shrang. Saisissez-le pour terminer la connexion avec Google.',

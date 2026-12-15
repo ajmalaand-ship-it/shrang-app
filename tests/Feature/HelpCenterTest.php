@@ -110,8 +110,16 @@ final class HelpCenterTest extends TestCase
             'currency' => 'USD', 'status' => 'pending',
         ]);
         $url = route('credits', ['success' => 1, 'order' => $order->id]);
-        $this->actingAs($owner)->get($url)->assertOk()->assertSeeText('Payment received. Your credits will appear in a moment.')
-            ->assertDontSeeText('Your credits have been added.');
+        foreach (['pt', 'es', 'en'] as $locale) {
+            if ($locale !== 'en') {
+                app(\App\Services\LanguageService::class)->setInterfaceEnabled($locale, true);
+            }
+            $owner->update(['preferred_language' => $locale]);
+            $this->actingAs($owner)->get($url)->assertOk()
+                ->assertSeeText(__('ui.product.payment_pending', [], $locale))
+                ->assertSee('data-checkout-status="pending"', false)
+                ->assertDontSeeText(__('ui.product.payment_confirmed', [], $locale));
+        }
         $order->update(['status' => 'paid', 'paid_at' => now()]);
         $owner->update(['credit_balance' => 20]);
         $this->get($url)->assertOk()->assertSeeText('Your credits have been added.');

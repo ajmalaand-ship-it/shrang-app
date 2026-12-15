@@ -142,6 +142,15 @@ class PaymentService
         }
     }
 
+    // Checkout lists offered methods. Only the selected method identifies a Pix payment.
+    public function pixIntent(string $id): ?array
+    {
+        $intent = PaymentIntent::retrieve(['id' => $id, 'expand' => ['payment_method']])->toArray();
+        $method = $intent['payment_method']['type'] ?? $intent['last_payment_error']['payment_method']['type'] ?? null;
+
+        return $method === 'pix' || isset($intent['next_action']['pix_display_qr_code']) ? $intent : null;
+    }
+
     protected function createCheckoutSessionAtProvider(array $parameters): object
     {
         return Session::create($parameters);

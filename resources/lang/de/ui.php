@@ -861,7 +861,7 @@ return [
         'continue_google' => 'Mit Google fortfahren',
         'google_sign_in' => 'Google-Anmeldung',
         'credits_title' => 'Credits kaufen',
-        'payment_pending' => 'Zahlung erhalten. Deine Credits erscheinen gleich.',
+        'payment_pending' => 'Wir warten auf deine Zahlung. Sobald sie bestätigt ist, schreiben wir dir deine Credits gut.',
         'payment_confirmed' => 'Deine Credits wurden gutgeschrieben.',
         'confirm_for_credits' => 'Bestätige deine E-Mail-Adresse, um sie zu erhalten.',
         'google_confirm_page' => 'Wir haben einen 6-stelligen Code an deine Shrang-E-Mail-Adresse geschickt. Gib ihn ein, um die Google-Anmeldung abzuschließen.',
