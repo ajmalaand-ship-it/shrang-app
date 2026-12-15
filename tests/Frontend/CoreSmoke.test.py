@@ -1080,6 +1080,13 @@ with sync_playwright() as p:
             visit('/admin/music-lab')
             expect(page.locator('[name=provider]')).to_have_value('elevenlabs')
             expect(page.locator('[name="helpers[]"]:checked')).to_have_count(5)
+            for code in ['pt', 'es']:
+                page.locator('[name=language]').select_option(code)
+                page.locator('[name=seconds]').select_option('360')
+                expect(page.locator('.lab-toggle:visible input')).to_have_count(3)
+                expect(page.locator('input[value=modern_pop]')).to_be_visible()
+                expect(page.locator('[data-lab-group=ps]:visible')).to_have_count(0)
+            page.locator('[name=language]').select_option('ps')
             page.locator('[name=title]').fill('Private comparison')
             page.locator('[name=lyrics]').fill('one\ntwo\nthree\nfour')
             page.locator('[name=seconds]').select_option('300')

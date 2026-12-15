@@ -48,7 +48,7 @@ final class ElevenLabsProvider implements AIProviderInterface
 
     public function lab(MusicLabSong $song, array $plan): array
     {
-        abort_unless($song->exists && $song->status === 'pending' && $song->language === 'ps'
+        abort_unless($song->exists && $song->status === 'pending' && isset(ElevenLabsHelper::LAB_LANGUAGES[$song->language])
             && $song->legacy_clip_id === null && $song->admin_id === auth()->id()
             && auth()->user()?->isAdmin() && auth()->user()->is_active, 403);
 

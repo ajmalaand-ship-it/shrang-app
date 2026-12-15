@@ -18,6 +18,8 @@
 .lab-stack article{border-top:1px solid #453c36;padding-top:18px}
 .lab-stack h3,.lab-stack p{margin:0}
 .lab-stack summary{cursor:pointer;color:var(--sh-orange-light);padding:12px 0}
+form.lab-stack:has(option[value="ps"]:checked) [data-lab-group="pop"],
+form.lab-stack:not(:has(option[value="ps"]:checked)) [data-lab-group="ps"]{display:none}
 .lab-stack button{justify-self:start}
 </style>
 <x-admin.side-menu :links="$links" :section="$section">
@@ -29,7 +31,7 @@
     @if(isset($approval))
         <h3>{{ __('music_lab.check') }}</h3>
         <p dir="auto">{{ $input['title'] }}</p>
-        <p>Pashto · {{ __('music_lab.seconds', ['count' => $input['seconds']]) }}</p>
+        <p>{{ \App\Services\AI\ElevenLabsHelper::LAB_LANGUAGES[$input['language']] }} · {{ __('music_lab.seconds', ['count' => $input['seconds']]) }}</p>
         <p>{{ collect($input['helpers'])->map(fn ($key) => __('music_lab.'.$key))->join(' · ') ?: __('music_lab.none') }}</p>
         @if(in_array('harakat', $input['helpers'], true))<p>{{ __('music_lab.mark_cost') }}</p>@endif
         <strong>{{ __('music_lab.price', ['cost' => $cost]) }}</strong>
@@ -45,23 +47,27 @@
             <input type="hidden" name="submission" value="{{ Str::uuid() }}">
             <label>{{ __('music_lab.title') }}<input class="sh-input" name="title" dir="auto" maxlength="120" required value="{{ old('title') }}"></label>
             <div class="lab-grid">
-                <label>{{ __('music_lab.language') }}<select class="sh-input" name="language"><option value="ps">Pashto</option></select></label>
+                <label>{{ __('music_lab.language') }}<select class="sh-input" name="language">
+                    @foreach(\App\Services\AI\ElevenLabsHelper::LAB_LANGUAGES as $code => $name)
+                        <option value="{{ $code }}" @selected(old('language', 'ps') === $code)>{{ $name }}</option>
+                    @endforeach
+                </select></label>
                 <label>{{ __('music_lab.provider') }}<select class="sh-input" name="provider"><option value="elevenlabs">ElevenLabs</option></select></label>
                 <label>{{ __('music_lab.length') }}
                     <select class="sh-input" name="seconds">
-                        @foreach([30,60,300] as $seconds)
-                            <option value="{{ $seconds }}" @selected(old('seconds', 60) == $seconds)>{{ $seconds === 300 ? __('music_lab.five') : __('music_lab.seconds', ['count' => $seconds]) }}</option>
+                        @foreach(\App\Services\AI\ElevenLabsHelper::DURATIONS as $seconds)
+                            <option value="{{ $seconds }}" @selected(old('seconds', 60) == $seconds)>{{ $seconds >= 300 ? __('music_lab.'.($seconds === 360 ? 'six' : 'five')) : __('music_lab.seconds', ['count' => $seconds]) }}</option>
                         @endforeach
                     </select>
                 </label>
             </div>
-            <label>{{ __('music_lab.lyrics') }}<textarea rows="8" name="lyrics" maxlength="12000" class="sh-input" style="height:auto;line-height:1.9" dir="rtl" required>{{ old('lyrics') }}</textarea></label>
+            <label>{{ __('music_lab.lyrics') }}<textarea rows="8" name="lyrics" maxlength="12000" class="sh-input" style="height:auto;line-height:1.9" dir="auto" required>{{ old('lyrics') }}</textarea></label>
             <fieldset>
                 <legend>{{ __('music_lab.options') }}</legend>
-                @foreach(\App\Services\AI\ElevenLabsHelper::OPTIONS as $key)
-                    <label class="lab-toggle"><input type="checkbox" name="helpers[]" value="{{ $key }}" @checked((!old('submission') && $key !== 'harakat') || in_array($key, (array) old('helpers', []), true))>{{ __('music_lab.'.$key) }}</label>
+                @foreach(array_unique([...\App\Services\AI\ElevenLabsHelper::OPTIONS, ...\App\Services\AI\ElevenLabsHelper::POP_OPTIONS]) as $key)
+                    <label class="lab-toggle" @if(!in_array($key, ['sections', 'adherence'], true)) data-lab-group="{{ $key === 'modern_pop' ? 'pop' : 'ps' }}" @endif><input type="checkbox" name="helpers[]" value="{{ $key }}" @checked((!old('submission') && !in_array($key, ['harakat', 'modern_pop'], true)) || in_array($key, (array) old('helpers', []), true))>{{ __('music_lab.'.$key) }}</label>
                 @endforeach
-                <small class="sh-text-muted">{{ __('music_lab.plain') }}</small>
+                <small data-lab-group="ps" class="sh-text-muted">{{ __('music_lab.plain') }}</small>
             </fieldset>
             <button class="sh-btn sh-btn--primary">{{ __('music_lab.make') }}</button>
         </form>
@@ -80,7 +86,7 @@
                     <details><summary>{{ __('music_lab.lyrics') }}</summary><pre dir="auto">{{ $song->source }}</pre></details>
                     <details open><summary>{{ __('music_lab.show') }}</summary>
                         @if($json !== null)
-                            @if(preg_match('/[\x{064B}-\x{0652}]/u', implode('', array_column(json_decode($json, true)['composition_plan']['chunks'] ?? [], 'text'))))
+                            @if($song->language === 'ps' && preg_match('/[\x{064B}-\x{0652}]/u', implode('', array_column(json_decode($json, true)['composition_plan']['chunks'] ?? [], 'text'))))
                                 <p>{{ __('music_lab.marked') }}</p>
                             @endif
                             <pre dir="ltr">{{ $json }}</pre>@else<p>{{ __('music_lab.unavailable') }}</p>@endif

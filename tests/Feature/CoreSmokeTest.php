@@ -197,6 +197,46 @@ class CoreSmokeTest extends TestCase
         }
     }
 
+    public function test_music_lab_six_minutes_uses_only_selected_language_and_general_helpers(): void
+    {
+        config(['ai.elevenlabs.api_key' => 'test-only']);
+        $this->actingAs(User::factory()->create(['role' => 'admin', 'is_active' => true]));
+        $this->get('/admin/music-lab')->assertOk()->assertSee('Portuguese')->assertSee('Spanish')
+            ->assertSee('6 minutes')->assertSee('Modern pop arrangement for this language');
+        Http::fake(['https://api.elevenlabs.io/v1/music*' => Http::response(str_repeat('a', 2048), 200, ['Content-Type' => 'audio/mpeg'])]);
+        $this->mock(\App\Services\AudioValidationService::class, function ($mock) {
+            $mock->makePartial()->shouldReceive('probeMp3')->twice()->andReturn(['duration_seconds' => 360]);
+        });
+        foreach (['pt' => 'Portuguese', 'es' => 'Spanish'] as $code => $name) {
+            $lines = $code === 'pt' ? ['Luz do dia', 'Vem cantar', 'Céu azul', 'Vem cantar']
+                : ['Luz del día', 'Ven a cantar', 'Cielo azul', 'Ven a cantar'];
+            $review = $this->post('/admin/music-lab/review', [
+                'submission' => (string) \Illuminate\Support\Str::uuid(), 'title' => 'Private',
+                'provider' => 'elevenlabs', 'language' => $code, 'seconds' => 360,
+                'lyrics' => implode("\n", $lines), 'helpers' => [...\App\Services\AI\ElevenLabsHelper::OPTIONS, 'modern_pop'],
+            ])->assertOk()->assertSee($name)->assertSee('$0.90')->assertDontSee('Pashto');
+            $this->post('/admin/music-lab/make', ['approval' => $review->viewData('approval'), 'confirm' => 'yes'])->assertRedirect();
+            $song = \App\Models\MusicLabSong::where('language', $code)->sole();
+            self::assertSame('ready', $song->status);
+            $json = ElevenLabsProvider::requestJson($song->exposure_key);
+            Http::assertSent(fn ($request) => $request->body() === $json);
+            $chunks = json_decode($json, true)['composition_plan']['chunks'];
+            self::assertSame([10000, 85000, 85000, 85000, 85000, 10000], array_column($chunks, 'duration_ms'));
+            foreach ($chunks as $i => $chunk) {
+                self::assertSame(["$name vocals", "Modern $name pop arrangement"], $chunk['positive_styles']);
+                self::assertArrayNotHasKey('negative_styles', $chunk);
+                self::assertSame('high', $chunk['context_adherence']);
+                if ($i > 0 && $i < 5) {
+                    self::assertSame($lines[$i - 1], explode("\n", $chunk['text'])[1]);
+                }
+            }
+            $this->get(route('admin.music-lab.show', $song))->assertOk()->assertSee($json);
+        }
+        Http::assertSentCount(2);
+        self::assertSame(0, Clip::count());
+        self::assertSame(0, MediaAsset::count());
+    }
+
     public function test_music_lab_requires_confirmation_and_keeps_both_lengths_out_of_clips(): void
     {
         config(['ai.elevenlabs.api_key' => 'test-only']);

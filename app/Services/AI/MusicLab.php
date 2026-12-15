@@ -72,18 +72,18 @@ final class MusicLab
     public function make(User $admin, array $input): MusicLabSong
     {
         abort_unless($admin->isAdmin() && $admin->is_active && auth()->id() === $admin->id
-            && $input['language'] === 'ps' && $input['provider'] === 'elevenlabs', 403);
+            && isset(ElevenLabsHelper::LAB_LANGUAGES[$input['language']]) && $input['provider'] === 'elevenlabs', 403);
         $plan = $this->helper->plan($input, $input['seconds'], $input['helpers']);
         $identity = hash('sha256', 'music-lab:'.$admin->id.':'.$input['submission']);
         $song = MusicLabSong::firstOrCreate(['exposure_key' => $identity], [
-            'admin_id' => $admin->id, 'title' => $input['title'], 'language' => 'ps',
+            'admin_id' => $admin->id, 'title' => $input['title'], 'language' => $input['language'],
             'seconds' => $input['seconds'], 'source' => $input['lyrics'], 'status' => 'pending',
         ]);
         if (!$song->wasRecentlyCreated) {
             return $song;
         }
 
-        if (in_array('harakat', $input['helpers'], true)) {
+        if ($input['language'] === 'ps' && in_array('harakat', $input['helpers'], true)) {
             try {
                 // The 30-second shape preserves every line without Lyria section tags.
                 // ElevenLabs supplies its own sections at the actual requested length.

@@ -7,8 +7,9 @@ return [
     'language' => 'Language',
     'length' => 'Length',
     'lyrics' => 'Original lyrics',
-    'lines' => 'Enter at least 2 lines, or 4 for 5 minutes. Use up to 116 lines and 200 characters per line.',
+    'lines' => 'Enter at least 2 lines, or 4 for 5 or 6 minutes. Use up to 116 lines and 200 characters per line.',
     'options' => 'Helper options',
+    'modern_pop' => 'Modern pop arrangement for this language',
     'style' => 'Pashto folk pop and instruments',
     'negative' => 'Discourage recitation and chanting',
     'dictionary' => 'Use dictionary sung spellings',
@@ -32,6 +33,7 @@ return [
     'pending' => 'Waiting for the result. Refresh to check again.',
     'refused' => 'The provider declined this test.',
     'seconds' => ':count seconds',
+    'six' => '6 minutes',
     'five' => '5 minutes',
     'none' => 'All optional helpers off',
 ];

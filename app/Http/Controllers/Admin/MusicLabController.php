@@ -39,14 +39,15 @@ final class MusicLabController extends Controller
         $input = $request->validate([
             'submission' => ['required', 'uuid'],
             'title' => ['required', 'string', 'max:120'],
-            'language' => ['required', 'in:ps'],
+            'language' => ['required', Rule::in(array_keys(ElevenLabsHelper::LAB_LANGUAGES))],
             'provider' => ['required', 'in:elevenlabs'],
-            'seconds' => ['required', 'integer', 'in:30,60,300'],
+            'seconds' => ['required', 'integer', Rule::in(ElevenLabsHelper::DURATIONS)],
             'lyrics' => ['required', 'string', 'max:12000'],
             'helpers' => ['sometimes', 'array'],
-            'helpers.*' => ['string', 'distinct', Rule::in(ElevenLabsHelper::OPTIONS)],
+            'helpers.*' => ['string', 'distinct', Rule::in([...ElevenLabsHelper::OPTIONS, ...ElevenLabsHelper::POP_OPTIONS])],
         ]);
-        $input['helpers'] ??= [];
+        $allowed = $input['language'] === 'ps' ? ElevenLabsHelper::OPTIONS : ElevenLabsHelper::POP_OPTIONS;
+        $input['helpers'] = array_values(array_intersect($input['helpers'] ?? [], $allowed));
         $input['seconds'] = (int) $input['seconds'];
         try {
             app(ElevenLabsHelper::class)->plan($input, $input['seconds'], $input['helpers']);

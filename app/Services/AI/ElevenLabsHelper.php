@@ -10,6 +10,12 @@ use InvalidArgumentException;
 
 final class ElevenLabsHelper
 {
+    public const LAB_LANGUAGES = ['ps' => 'Pashto', 'pt' => 'Portuguese', 'es' => 'Spanish'];
+
+    public const DURATIONS = [30, 60, 300, 360];
+
+    public const POP_OPTIONS = ['modern_pop', 'sections', 'adherence'];
+
     private const PACKS = [
         'ps' => ['Pashto language song from Afghanistan', 'Pashto folk pop', 'Afghan rubab', 'tabla', 'harmonium', 'Pashto', 90],
         'fa_af' => ['Kabuli Dari language song from Afghanistan', 'Afghan pop', 'Afghan rubab', 'tabla', 'harmonium', 'Dari', 88],
@@ -34,6 +40,60 @@ final class ElevenLabsHelper
     }
 
     public function plan(array $song, int $seconds, array $options, ?string $marked = null): array
+    {
+        $language = $song['language'];
+        if (in_array($language, ['pt', 'es'], true)) {
+            $name = self::LAB_LANGUAGES[$language];
+            $styles = ['positive_styles' => ["$name vocals"], 'context_adherence' => 'high'];
+            if (in_array('modern_pop', $options, true)) {
+                $styles['positive_styles'][] = "Modern $name pop arrangement";
+            }
+            $lyrics = $song['lyrics'];
+        } else {
+            $styles = $this->traditionalStyles($song, $options);
+            $lyrics = $marked ?? $this->sungSpelling($language, $song['lyrics'], in_array('dictionary', $options, true));
+        }
+        if (!in_array('adherence', $options, true)) {
+            $styles['context_adherence'] = 'low';
+        }
+        $lines = preg_split('/\R+/u', trim($lyrics), -1, PREG_SPLIT_NO_EMPTY);
+        $sections = in_array('sections', $options, true);
+        $count = max($seconds >= 300 ? 4 : 2, (int) ceil(count($lines) / 29));
+        if (!in_array($seconds, self::DURATIONS, true) || count($lines) < $count || count($lines) > 116
+            || max(array_map('mb_strlen', $lines)) > 200) {
+            throw new InvalidArgumentException('Invalid lab lyrics or duration.');
+        }
+
+        $bookend = $sections ? match ($seconds) {
+            30 => 3000, 60 => 5000, 300, 360 => 10000,
+        } : 0;
+        $chunks = [];
+        if ($sections) {
+            $chunks[] = ['text' => '[Intro] {short instrumental}', 'duration_ms' => $bookend] + $styles;
+        }
+        $vocal = $seconds * 1000 - 2 * $bookend;
+        $labels = match ($count) {
+            2 => ['Verse', 'Chorus'],
+            3 => ['Verse 1', 'Verse 2', 'Chorus'],
+            4 => ['Verse 1', 'Chorus', 'Verse 2', 'Final Chorus'],
+        };
+        foreach ($labels as $i => $label) {
+            $start = intdiv(count($lines) * $i, $count);
+            $end = intdiv(count($lines) * ($i + 1), $count);
+            $text = implode("\n", array_slice($lines, $start, $end - $start));
+            $chunks[] = [
+                'text' => $sections ? "[$label]\n$text" : $text,
+                'duration_ms' => intdiv($vocal * ($i + 1), $count) - intdiv($vocal * $i, $count),
+            ] + $styles;
+        }
+        if ($sections) {
+            $chunks[] = ['text' => '[Outro] {instrumental ending}', 'duration_ms' => $bookend] + $styles;
+        }
+
+        return ['chunks' => $chunks];
+    }
+
+    private function traditionalStyles(array $song, array $options): array
     {
         $language = $song['language'];
         [$region, $genre, $first, $second, $third, $singer, $tempo] = self::PACKS[$language]
@@ -75,45 +135,8 @@ final class ElevenLabsHelper
         if (!in_array('negative', $options, true)) {
             unset($styles['negative_styles']);
         }
-        if (!in_array('adherence', $options, true)) {
-            $styles['context_adherence'] = 'low';
-        }
-        $lyrics = $marked ?? $this->sungSpelling($language, $song['lyrics'], in_array('dictionary', $options, true));
-        $lines = preg_split('/\R+/u', trim($lyrics), -1, PREG_SPLIT_NO_EMPTY);
-        $sections = in_array('sections', $options, true);
-        $count = max($seconds === 300 ? 4 : 2, (int) ceil(count($lines) / 29));
-        if (!in_array($seconds, [30, 60, 300], true) || count($lines) < $count || count($lines) > 116
-            || max(array_map('mb_strlen', $lines)) > 200) {
-            throw new InvalidArgumentException('Invalid lab lyrics or duration.');
-        }
 
-        $bookend = $sections ? match ($seconds) {
-            30 => 3000, 60 => 5000, 300 => 10000,
-        } : 0;
-        $chunks = [];
-        if ($sections) {
-            $chunks[] = ['text' => '[Intro] {short instrumental}', 'duration_ms' => $bookend] + $styles;
-        }
-        $vocal = $seconds * 1000 - 2 * $bookend;
-        $labels = match ($count) {
-            2 => ['Verse', 'Chorus'],
-            3 => ['Verse 1', 'Verse 2', 'Chorus'],
-            4 => ['Verse 1', 'Chorus', 'Verse 2', 'Final Chorus'],
-        };
-        foreach ($labels as $i => $label) {
-            $start = intdiv(count($lines) * $i, $count);
-            $end = intdiv(count($lines) * ($i + 1), $count);
-            $text = implode("\n", array_slice($lines, $start, $end - $start));
-            $chunks[] = [
-                'text' => $sections ? "[$label]\n$text" : $text,
-                'duration_ms' => intdiv($vocal * ($i + 1), $count) - intdiv($vocal * $i, $count),
-            ] + $styles;
-        }
-        if ($sections) {
-            $chunks[] = ['text' => '[Outro] {instrumental ending}', 'duration_ms' => $bookend] + $styles;
-        }
-
-        return ['chunks' => $chunks];
+        return $styles;
     }
 
     private function sungSpelling(string $language, string $lyrics, bool $dictionaryEnabled): string

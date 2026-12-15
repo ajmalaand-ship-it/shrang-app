@@ -2,7 +2,11 @@
 
 **Purpose:** The current factual record of Shrang development and operation.
 
-**Last updated:** 2026-12-15 UTC (Three-minute songs for all accounts).
+**Last updated:** 2026-12-15 UTC (Admin Music lab).
+
+### December 15 — Gates 5, 7 and 9 — Private Music lab
+
+From verified base 43933cc, Admin Music lab supports Portuguese and Spanish alongside Pashto and includes 360 seconds at the existing ElevenLabs per-second rate. Portuguese and Spanish use language-specific vocals, optional modern pop, sections and sound consistency only. Cost confirmation, private storage and request inspection remain in place. ElevenLabs remains off for users.
 
 ### December 15 — Gate 5 — Three-minute songs for all accounts
 
