@@ -95,7 +95,7 @@ with sync_playwright() as p:
         expect(page.locator('#create-v2-language-empty')).to_be_visible()
         page.locator('#create-v2-language-search').fill('')
         expect(page.locator('[data-step-target="2"]')).to_be_disabled()
-        expect(page.locator('#create-v2-prev')).to_be_hidden()
+        expect(page.locator('#create-v2-prev')).to_be_visible()
         for query, expected in [('Deutsch', 'de'), ('日本語', 'ja'), ('Spanish', 'es')]:
             page.locator('#create-v2-language-search').fill(query)
             expect(page.locator('.create-v2__language-row:visible')).to_have_count(1)

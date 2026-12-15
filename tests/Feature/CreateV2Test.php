@@ -33,6 +33,7 @@ final class CreateV2Test extends TestCase
     {
         $settings = app(AdminSettingsService::class);
         $settings->set(AdminSettingsService::CREATE_V2_KEY, 1);
+        $settings->set(\App\Services\LegalSettings::LIVE, 1);
         $user = User::factory()->create(['credit_balance' => 14, 'is_active' => true, 'role' => 'user']);
         foreach (array_keys(config('interface.locales')) as $locale) {
             if ($locale !== 'en') {
@@ -40,6 +41,9 @@ final class CreateV2Test extends TestCase
             }
             $user->forceFill(['preferred_language' => $locale])->save();
             $response = $this->actingAs($user)->get(route('create'))->assertOk()
+                ->assertSee('id="create-v2-quick"', false)
+                ->assertSeeText(__('ui.song_choice.create_now', [], $locale))
+                ->assertSee('data-legal-acceptance', false)
                 ->assertSee('id="create-v2-write" hidden', false)
                 ->assertSee('aria-describedby="create-v2-writer-error"', false);
             foreach (['write_mine', 'empty_idea', 'again'] as $key) {
@@ -177,6 +181,23 @@ final class CreateV2Test extends TestCase
         self::assertSame(1, $xpath->query('//*[@id="create-v2"]//form')->length);
     }
 
+    public function test_language_order_defaults_to_interface_and_prioritizes_last_song(): void
+    {
+        app(\App\Services\LanguageService::class)->setInterfaceEnabled('ar', true);
+        foreach (['ar', 'ps', 'en'] as $locale) {
+            $user = User::factory()->create(['role'=>'admin', 'preferred_language'=>$locale, 'is_active'=>true]);
+            $this->actingAs($user)->get(route('create'))->assertOk()
+                ->assertSee('name="language" value="'.$locale.'" checked', false);
+            $clip = $user->clips()->create(['title'=>'Fixture', 'language'=>'ur', 'script_direction'=>'rtl',
+                'status'=>'ready', 'visibility'=>'private', 'slug'=>(string) Str::uuid()]);
+            $clip->mediaAssets()->create(['user_id'=>$user->id, 'type'=>'song_audio', 'storage_disk'=>'media_private',
+                'storage_key'=>'synthetic/song.wav', 'lifecycle_status'=>'ready', 'is_primary'=>true]);
+            $html = $this->get(route('create'))->assertOk()->getContent();
+            preg_match_all('/name="language" value="([^"]+)"/', $html, $codes);
+            self::assertSame([$locale, 'ur'], array_slice($codes[1], 0, 2));
+        }
+    }
+
     public function test_language_step_shows_one_selected_card_and_twelve_other_languages(): void
     {
         $user = User::factory()->create(['credit_balance'=>200,'is_active'=>true,'role'=>'admin']);
@@ -188,7 +209,7 @@ final class CreateV2Test extends TestCase
         self::assertSame(12, $rows->length);
         $codes = array_map(fn ($row) => $row->getElementsByTagName('input')->item(0)->getAttribute('value'), iterator_to_array($rows));
         self::assertNotContains('ps', $codes);
-        self::assertSame(['ar','fa_af','en','fa_ir','fr','de','hi','ja','ko','pt','es','ur'], $codes);
+        self::assertSame(['en','ar','fa_af','fa_ir','fr','de','hi','ja','ko','pt','es','ur'], $codes);
         $response->assertSee('Your song language')->assertSee('Choose another language')->assertDontSee('Suggested for you')->assertDontSee('data-language-choice', false);
     }
 
@@ -226,7 +247,7 @@ final class CreateV2Test extends TestCase
         @$dom->loadHTML('<?xml encoding="UTF-8">'.$response->getContent());
         $xpath = new \DOMXPath($dom);
         $cards = $xpath->query('//form[@id="create-v2-song-form"]//input[@name="language"]');
-        self::assertSame(['ar', 'fa_af', 'en', 'fa_ir', 'fr', 'de', 'hi', 'ja', 'ko', 'ps', 'pt', 'es', 'ur'], array_map(fn ($node) => $node->getAttribute('value'), iterator_to_array($cards)));
+        self::assertSame(['en', 'ar', 'fa_af', 'fa_ir', 'fr', 'de', 'hi', 'ja', 'ko', 'ps', 'pt', 'es', 'ur'], array_map(fn ($node) => $node->getAttribute('value'), iterator_to_array($cards)));
         $styles = json_decode($xpath->query('//*[@id="create-v2"]')->item(0)->getAttribute('data-styles'), true, flags: JSON_THROW_ON_ERROR);
         foreach (['de' => ['Deutsch', 'German'], 'es' => ['Español', 'Spanish'], 'fr' => ['Français', 'French'], 'pt' => ['Português', 'Portuguese'], 'ja' => ['日本語', 'Japanese'], 'ko' => ['한국어', 'Korean']] as $code => [$native, $english]) {
             $label = $xpath->query('//input[@name="language" and @value="'.$code.'"]/parent::label')->item(0);

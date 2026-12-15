@@ -2,6 +2,7 @@
 
 return [
     'song_choice' => [
+        'create_now' => 'Create now',
         'bed_help' => 'No singing. For podcasts, videos and narration.',
         'heading' => 'Choose one',
         'write' => 'Write lyrics for me',

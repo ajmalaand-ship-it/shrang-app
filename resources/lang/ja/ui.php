@@ -2,6 +2,7 @@
 
 return [
     'song_choice' => [
+        'create_now' => '今すぐ作成',
         'bed_help' => '歌なし。ポッドキャスト、動画、ナレーション向け。',
         'heading' => '1つ選んでください',
         'write' => '歌詞を書いてほしい',

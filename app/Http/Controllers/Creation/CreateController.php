@@ -33,6 +33,9 @@ class CreateController extends Controller
             'autoCoverEnabled' => $settings->autoCoverEnabled(),
             'lyricsMax' => $settings->lyricsMaxChars(),
             'createV2' => $createV2,
+            'lastSongLanguage' => $createV2 ? $user->clips()->where('status', 'ready')
+                ->whereHas('mediaAssets', fn ($query) => $query->where('type', 'song_audio')->where('is_primary', true))
+                ->latest()->value('language') : null,
             'defaultSongLanguage' => $defaultSongLanguage,
             'prefilledSongLanguage' => $prefilledSongLanguage,
             'languageDetectorConfig' => $detector->clientConfig(),

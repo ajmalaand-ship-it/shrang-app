@@ -2,7 +2,11 @@
 
 **Purpose:** The current factual record of Shrang development and operation.
 
-**Last updated:** 2026-12-15 UTC (Studio owner visibility and live content checks).
+**Last updated:** 2026-12-15 UTC (Quick song creation and Back in Create).
+
+### December 15 — Gate 5 — Create now from lyrics
+
+From verified base 7b5ed89, Create offers a 30-second song with automatic style and voice from either lyrics path. It uses the existing song form, live quote and credit check. Next still offers all six steps and review. The interface language and most recent completed song language lead the list. Explicit song links, validation errors and drafts retain priority. The first Back returns to the three choices, including from background music. Browser history stores only step numbers. Generation, pricing, credit rules, Studio and Admin remain unchanged.
 
 ### December 15 — Gates 5, 7 and 9 — Include Admin and test owners in personal Studio
 
