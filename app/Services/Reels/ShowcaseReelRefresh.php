@@ -20,7 +20,7 @@ final class ShowcaseReelRefresh
             $ids = [...$ids, $selection['hero'], ...$selection['songs'], $page['heroClip']?->id, ...$page['featured']->modelKeys()];
         }
 
-        return $home->eligible(HomepageContent::ENGLISH)->whereHas('user', fn (Builder $query) => $query->where('role', 'admin'))
+        return $home->allLanguages()->whereHas('user', fn (Builder $query) => $query->where('role', 'admin'))
             ->whereKey(array_values(array_unique(array_filter($ids))));
     }
 }

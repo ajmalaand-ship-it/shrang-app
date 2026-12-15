@@ -2,7 +2,15 @@
 
 **Purpose:** The current factual record of Shrang development and operation.
 
-**Last updated:** 2026-12-14 UTC (failed job details and My Clips).
+**Last updated:** 2026-12-14 UTC (language homepage songs).
+
+### December 14 homepage correction — Gates 3, 7 and 9
+
+The 13 homepages and the Showcase editor now use each page’s song language, including English on Main. Dari at /fa includes legacy fa and fa_af. Iranian Farsi at /fa-ir stays separate. Public, active, ready audio, creator consent, moderation, file expiry and Admin approval rules still apply. Discover itself retains its mixed Main catalog.
+
+Each homepage fills up to 8 examples. Distinct eligible picks keep their order before the newest approved automatic songs. Versions match normalized lyrics or the same creator’s normalized display title. Repeated refrains with the same sequence of distinct body lines from one creator are grouped. A ready primary cover wins, then newest creation time. The hero uses a separate eligible song or the existing text layout. The editor stages distinct picks only and lists other eligible songs newest first. Automatic fill is never saved just by opening the editor.
+
+The home14 private detached build started at fff6c17. No settings were rewritten. The Main starting snapshot still contains the Arabic example and French hero, excluded at display time pending Ajmal’s decision. This supersedes the December 13 display counts below. All 1,428 isolated tests passed with 30,009 assertions. All 104 core smoke checks passed.
 
 ### December 14 owner correction — Gates 3, 4, 7 and 9
 

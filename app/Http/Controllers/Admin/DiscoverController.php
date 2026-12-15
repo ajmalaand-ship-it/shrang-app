@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Clip;
 use App\Models\ClipFeature;
 use App\Services\HomepageContent;
+use App\Services\HomepageSongs;
 use App\Services\LanguageService;
 use App\Services\ShowcasePublication;
 use App\Services\ShowcaseSearch;
@@ -26,6 +27,8 @@ final class DiscoverController extends Controller
         ]);
         $scope = $filters['homepage'] ?? HomepageContent::ENGLISH;
         $picker = $homepage->songs($homepage->eligible($scope));
+        $catalog = new HomepageSongs(clone $picker);
+        $picker->whereKey($catalog->ids())->latest('created_at')->orderBy('id');
         if ($request->expectsJson() && isset($filters['search'])) {
             $search->apply($picker, $filters['search']);
 
@@ -33,8 +36,8 @@ final class DiscoverController extends Controller
         }
         $songs = $picker->with(['user', 'mediaAssets' => fn ($asset) => $asset->where('type', 'song_audio')
             ->where('is_primary', true)->where('is_temp', false)->where('lifecycle_status', 'ready')])
-            ->latest('created_at')->orderBy('id')->get();
-        $current = $homepage->forPage($scope)['featured']->modelKeys();
+            ->get();
+        $current = $catalog->resolve($homepage->selection($scope)['songs']);
 
         return view('pages.admin.discover.index', compact('scopes', 'scope', 'songs', 'current'));
     }
@@ -60,7 +63,7 @@ final class DiscoverController extends Controller
         $homepage->save($scope, $hero, $data['songs'], (string) $request->user()->id);
 
         if ($request->expectsJson()) {
-            return response()->json(['current' => $homepage->forPage($scope)['featured']->modelKeys()]);
+            return response()->json(['current' => $data['songs']]);
         }
 
         return $this->saved($request, ['homepage' => $scope]);

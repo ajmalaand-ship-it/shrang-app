@@ -46,7 +46,12 @@
         const row = button.closest('[data-id]');
         switch (button.dataset.action) {
             case 'add': picks.append(row); break;
-            case 'remove': shelf.prepend(row); break;
+            case 'remove': {
+                const ordered = [...rows.values()];
+                const next = ordered.slice(ordered.indexOf(row) + 1).find(item => item.parentNode === shelf);
+                shelf.insertBefore(row, next ?? find('[data-empty]'));
+                break;
+            }
             case 'up': row.previousElementSibling.before(row); break;
             case 'down': row.nextElementSibling.after(row); break;
         }

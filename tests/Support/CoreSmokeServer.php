@@ -221,6 +221,23 @@ final class CoreSmokeServer
             'storage_key' => 'audio/smoke-showcase.mp3', 'mime_type' => 'audio/mpeg', 'duration_seconds' => 6,
             'is_primary' => true, 'lifecycle_status' => 'ready',
         ]);
+        // Eight English examples and a separate hero exercise both layouts without repeating a song.
+        $homepage->forceFill(['created_at' => now()->subDay()])->save();
+        $picks = [$showcase->id];
+        foreach (range(1, 7) as $index) {
+            $example = $showcase->replicate();
+            $example->fill(['title' => 'English example '.$index, 'slug' => 'english-example-'.$index])->save();
+            $audio = $showcase->mediaAssets()->firstOrFail()->replicate();
+            $audio->storage_key = 'audio/english-example-'.$index.'.mp3';
+            Storage::disk($showcaseDisk)->put($audio->storage_key, $this->audio);
+            $example->mediaAssets()->save($audio);
+            if ($index <= 2) {
+                $picks[] = $example->id;
+            }
+        }
+        \App\Models\AdminSetting::create(['key' => 'homepage_start_en', 'cast' => 'json',
+            'group' => 'discover', 'label' => 'English picks',
+            'value' => json_encode(['hero' => $homepage->id, 'songs' => $picks])]);
 
     }
 

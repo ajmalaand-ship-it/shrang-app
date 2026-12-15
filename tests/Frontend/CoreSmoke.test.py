@@ -957,7 +957,8 @@ with sync_playwright() as p:
                     expect(page.locator('article[data-song-language="' + expected + '"]').first).to_be_visible()
                     expect(page.locator('[data-song-language]:not([data-song-language="' + expected + '"])')).to_have_count(0)
                 else:
-                    expect(page.locator('[data-song-language]').first).to_be_visible()
+                    expect(page.locator('article[data-song-language="en"]')).to_have_count(8)
+                    expect(page.locator('[data-song-language]:not([data-song-language="en"])')).to_have_count(0)
                 visit(prefix + '/discover')
                 for code in ['ps', 'fa', 'ur', 'ar']:
                     expect(page.locator('[data-showcase-card][data-slug="example-' + code + '"]')).to_have_count(int(not locale or locale == code))
@@ -1257,7 +1258,7 @@ with sync_playwright() as p:
             expect(rows.last).to_contain_text('Shrang smoke song')
             target.locator('[data-action=up]').click()
             if width == 390:
-                rows.filter(has_text='Example ps').locator('[data-action=remove]').click()
+                rows.filter(has_text='English example 2').locator('[data-action=remove]').click()
             order = rows.evaluate_all('rows => rows.map(r => r.dataset.id)')
             status = page.locator('.home-editor [role=status]')
             page.evaluate("""() => {

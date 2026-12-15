@@ -83,7 +83,7 @@ class DiscoverService
         }
 
         // An automatic homepage can also display an audio example without a cover.
-        $page = app(HomepageContent::class)->forPage(HomepageContent::ENGLISH);
+        $page = app(HomepageContent::class)->forPage($clip->language === 'fa' ? 'fa_af' : $clip->language);
 
         return $page['featured']->contains('id', $clip->id) || $page['heroClip']?->id === $clip->id;
     }

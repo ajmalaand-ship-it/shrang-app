@@ -35,11 +35,13 @@ final class HomepageContent
 
     public function eligible(string $scope): Builder
     {
+        return $this->allLanguages()->whereIn('language', $scope === 'fa_af' ? ['fa_af', 'fa'] : [$scope]);
+    }
+
+    public function allLanguages(): Builder
+    {
         return Clip::query()->publiclyAvailable()->withFeaturePermission()
-            ->whereDoesntHave('feature', fn (Builder $query) => $query->where('is_blocked', true))
-            ->when($scope !== self::ENGLISH, function (Builder $query) use ($scope): void {
-                $query->whereIn('language', $scope === 'fa_af' ? ['fa_af', 'fa'] : [$scope]);
-            });
+            ->whereDoesntHave('feature', fn (Builder $query) => $query->where('is_blocked', true));
     }
 
     // Creator consent is checked separately. Only Admin placements count as approval.
@@ -52,6 +54,11 @@ final class HomepageContent
                 return array_filter([$selection['hero'] ?? null, ...($selection['songs'] ?? [])]);
             });
 
+        return $this->approved($clips, $ids->all());
+    }
+
+    private function approved(Builder $clips, array $ids): Builder
+    {
         return $clips->where(fn (Builder $query) => $query
             ->whereHas('user', fn ($owner) => $owner->whereIn('role', User::SHOWCASE_TEAM_ROLES))
             ->orWhereHas('feature')->orWhereIn('clips.id', $ids));
@@ -113,27 +120,33 @@ final class HomepageContent
     public function forPage(string $scope): array
     {
         $selection = $this->selection($scope);
-        $eligible = $this->withPageDetails($this->songs($this->eligible($scope)));
-        $ids = array_values(array_filter($selection['songs']));
-        $choices = (clone $eligible)->whereKey($ids)->get()->keyBy('id');
+        $eligible = $this->songs($this->eligible($scope));
+        $saved = array_filter([...$selection['songs'], $selection['hero']]);
+        // A placement on a different homepage cannot grant automatic approval here.
+        $catalog = new HomepageSongs($this->approved(clone $eligible, $saved));
+        $picks = $catalog->resolve($selection['songs']);
+        $ordered = array_values(array_unique([...$picks, ...$catalog->ids()]));
+        $ids = array_slice($ordered, 0, self::EXAMPLE_LIMIT);
+        $details = $this->withPageDetails($eligible);
+        $choices = (clone $details)->whereKey($ids)->get()->keyBy('id');
         $featured = new Collection(array_values(array_filter(array_map($choices->get(...), $ids))));
-        $latest = fn () => $this->approvedForAutomaticLists(clone $eligible)->latest('clips.created_at')->orderBy('clips.id');
-        if ($featured->isEmpty()) {
-            $featured = $latest()->limit(self::EXAMPLE_LIMIT)->get();
-        }
 
-        $hero = $selection['hero'] ? (clone $eligible)->find($selection['hero']) : null;
-        if (! $hero && ($scope !== self::ENGLISH || $selection['hero'] === null)) {
-            $hero = $featured->first($this->hasReel(...)) ?? $this->withReel($latest())->first();
-            $hero ??= $scope === self::ENGLISH ? null : $featured->first();
+        // Never repeat a card in the hero. Use the existing text hero for small catalogs.
+        $remaining = array_slice($ordered, self::EXAMPLE_LIMIT);
+        $hero = null;
+        if ($remaining) {
+            $savedHero = $catalog->resolve([$selection['hero']])[0] ?? null;
+            $extras = $details->whereKey($remaining)->latest('created_at')->orderBy('id');
+            if (in_array($savedHero, $remaining, true)) {
+                $hero = (clone $extras)->find($savedHero);
+            }
+            $hero ??= $this->withReel(clone $extras)->first();
+            if (! $hero && $scope !== self::ENGLISH) {
+                $hero = $extras->first();
+            }
         }
 
         return ['heroClip' => $hero, 'featured' => $featured];
-    }
-
-    private function hasReel(Clip $clip): bool
-    {
-        return $clip->mediaAssets->contains('type', 'reel_video');
     }
 
     private function withPageDetails(Builder $clips): Builder

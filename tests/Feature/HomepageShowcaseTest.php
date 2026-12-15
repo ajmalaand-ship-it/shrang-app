@@ -141,8 +141,8 @@ final class HomepageShowcaseTest extends TestCase
         foreach ([$english, $german] as $clip) {
             ClipFeature::create(['clip_id' => $clip->id, 'featured_by' => $admin->id, 'is_pinned' => $clip->is($english), 'featured_at' => now()]);
         }
-        $this->get('/')->assertOk()->assertSee($english->slug)->assertSee($urdu->slug);
-        self::assertNotNull(app(HomepageContent::class)->forPage('en')['heroClip']);
+        $this->get('/')->assertOk()->assertSee($english->slug)->assertDontSee($urdu->slug);
+        self::assertNull(app(HomepageContent::class)->forPage('en')['heroClip']);
         $this->get('/discover')->assertOk()->assertSee($english->slug)->assertSee($german->slug);
         $this->get('/discover?lang=')->assertOk()->assertSee($english->slug)->assertSee($german->slug);
         $this->get('/discover?lang=de')->assertOk()->assertSee($german->slug)->assertDontSee($english->slug);
@@ -153,14 +153,12 @@ final class HomepageShowcaseTest extends TestCase
         $save = route('admin.discover.homepage');
         $this->post($save, ['scope' => 'ur', 'hero' => $english->id, 'songs' => []])->assertSessionHasErrors('songs');
         $this->post($save, ['scope' => 'ur', 'hero' => $urdu->id, 'songs' => [$urdu->id]])->assertSessionHasNoErrors();
-        $this->post($save, ['scope' => 'en', 'hero' => $german->id, 'songs' => [$urdu->id, $english->id]])->assertSessionHasNoErrors();
-        self::assertSame($urdu->id, app(HomepageContent::class)->forPage('ur')['heroClip']->id);
-        $root = $this->get('/')->assertOk()->assertSeeInOrder([$german->slug, $urdu->slug, $english->slug])
-            ->assertSee('autoplay muted loop playsinline', false);
-        self::assertSame($german->id, $root->viewData('heroClip')->id);
+        $this->post($save, ['scope' => 'en', 'hero' => $german->id, 'songs' => [$urdu->id, $english->id]])->assertSessionHasErrors('songs');
+        self::assertSame([$urdu->id], app(HomepageContent::class)->forPage('ur')['featured']->modelKeys());
+        $this->get('/')->assertOk()->assertSee($english->slug)->assertDontSee($urdu->slug)->assertDontSee($german->slug);
         $picker = $this->get('/admin/discover?tab=homepage')->assertOk()->assertDontSee('World page')->assertSee('Main / English');
         self::assertSame('en', $picker->viewData('scope'));
-        $picker->assertSee($urdu->title)->assertSee($german->title);
+        $picker->assertSee($english->title)->assertDontSee($urdu->title)->assertDontSee($german->title);
         $this->postJson($save, ['scope' => 'world', 'hero' => $german->id])->assertUnprocessable()
             ->assertJsonValidationErrors('scope');
         $german->update(['visibility' => 'private']);
@@ -191,7 +189,7 @@ final class HomepageShowcaseTest extends TestCase
         app(HomepageContent::class)->save('ar', $second->id, [$arabic->id, $second->id], $admin->id);
 
         $home = $this->get('/ar')->assertOk();
-        self::assertSame($second->id, $home->viewData('heroClip')->id);
+        self::assertNull($home->viewData('heroClip'));
         self::assertSame([$arabic->id, $second->id], $home->viewData('featured')->modelKeys());
         $this->get('/ar/discover')->assertOk()->assertSee($arabic->slug)->assertSee($second->slug)
             ->assertDontSee($english->slug)->assertDontSee($pashto->slug);
@@ -210,13 +208,13 @@ final class HomepageShowcaseTest extends TestCase
             ->assertDontSee('name="lang"', false);
         $second->mediaAssets()->where('type', 'reel_video')->update(['is_primary' => false]);
         $heroWithoutReel = $this->get('/ar')->assertOk()->assertDontSee('id="hero-reel"', false);
-        self::assertSame($second->id, $heroWithoutReel->viewData('heroClip')->id);
+        self::assertNull($heroWithoutReel->viewData('heroClip'));
         $this->actingAs($admin)->get('/admin/discover?homepage=ar')->assertOk()
             ->assertSee('On this homepage now')->assertSee($second->id);
 
         $this->get('/ps')->assertOk()->assertSee($pashto->slug)->assertDontSee($english->slug);
         $this->get('/ps/discover')->assertOk()->assertSee($pashto->slug)->assertDontSee($english->slug);
-        $this->get('/')->assertOk()->assertSeeInOrder([$english->slug, $pashto->slug]);
+        $this->get('/')->assertOk()->assertSee($english->slug)->assertDontSee($pashto->slug);
         $this->get('/discover')->assertOk()->assertSeeInOrder([$english->slug, $pashto->slug]);
 
         $pashto->update(['visibility' => 'private']);
@@ -245,13 +243,19 @@ final class HomepageShowcaseTest extends TestCase
         ClipFeature::create(['clip_id' => $blocked->id, 'is_blocked' => true, 'featured_by' => $admin->id]);
         $english = $this->clip($admin, 'English page reel', 'en');
         $pashto = $this->clip($admin, 'Pashto on English page', 'ps');
-        $homepage->save('en', null, [$english->id, $pashto->id], $admin->id);
+        $homepage->save('en', null, [$english->id], $admin->id);
         $homepage->save('hi', null, [$first->id], $admin->id);
 
+        $local->forceFill(['created_at' => now()->subDay()])->save();
+        foreach (range(1, 7) as $i) {
+            $this->clip($admin, 'Hindi fill '.$i, 'hi');
+        }
         $page = $this->get('/hi')->assertOk()->assertSee('id="hero-reel"', false)
             ->assertDontSee($blocked->slug)->assertDontSee($private->slug);
         self::assertSame($local->id, $page->viewData('heroClip')->id);
-        self::assertSame([$first->id], $page->viewData('featured')->modelKeys());
+        self::assertCount(8, $page->viewData('featured'));
+        self::assertSame($first->id, $page->viewData('featured')->first()->id);
+        self::assertNotContains($local->id, $page->viewData('featured')->modelKeys());
         $page->assertSee('<audio data-showcase-media', false)->assertSee('preload="none"', false)
             ->assertSee('data-showcase-play', false)->assertDontSee($english->slug)->assertDontSee($pashto->slug);
     }
@@ -365,7 +369,7 @@ final class HomepageShowcaseTest extends TestCase
         $home = $this->get('/fa-ir')->assertOk()->assertSee('lang="fa-ir" dir="rtl"', false)
             ->assertSee('فارسی (ایران)')->assertSee('Vazirmatn');
         self::assertSame([$iran->id], $home->viewData('featured')->modelKeys());
-        self::assertSame($iran->id, $home->viewData('heroClip')->id);
+        self::assertNull($home->viewData('heroClip'));
         foreach (['/fa-ir/discover', '/fa-ir/discover?lang=fa_af'] as $path) {
             $this->get($path)->assertOk()->assertSee($iran->slug)->assertDontSee($afghan->slug)
                 ->assertDontSee($legacy->slug)->assertDontSee($private->slug);
@@ -385,6 +389,25 @@ final class HomepageShowcaseTest extends TestCase
         $this->get('/create')->assertViewHas('defaultSongLanguage', 'fa_ir');
         $this->get('/lang/fa?return=%2Ffa-ir%2Fcreate')->assertRedirect('/create');
         $this->get('/lang/fa-ir?return=%2Ffa%2Fpricing')->assertRedirect('/fa-ir/pricing');
+    }
+
+    public function test_each_homepage_and_editor_only_include_the_selected_language(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin', 'is_active' => true]);
+        foreach (config('interface.locales') as $locale => $profile) {
+            if ($locale !== 'en') {
+                app(LanguageService::class)->setInterfaceEnabled($locale, true);
+            }
+            $scope = $profile['song_default'];
+            $songs[$locale] = $this->clip($admin, 'Example '.$scope, $scope);
+        }
+        $this->actingAs($admin);
+        foreach ($songs as $locale => $song) {
+            $page = $this->get($locale === 'en' ? '/' : '/'.$locale)->assertOk();
+            self::assertSame([$song->id], $page->viewData('featured')->modelKeys(), $locale);
+            $picker = $this->get('/admin/discover?homepage='.$song->language)->assertOk();
+            self::assertSame([$song->id], $picker->viewData('songs')->modelKeys());
+        }
     }
 
     private function clip(User $owner, string $title, string $language, string $visibility = 'public'): Clip
