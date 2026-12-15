@@ -2,7 +2,11 @@
 
 **Purpose:** The current factual record of Shrang development and operation.
 
-**Last updated:** 2026-12-15 UTC (Admin Music lab).
+**Last updated:** 2026-12-15 UTC (Checkout rollback).
+
+### December 15 — Gate 2 — Owner-directed Checkout rollback
+
+From 7a41f5e, revert 1cb8b13 and 92b0e78 to the bd96648 Checkout behavior during investigation. This supersedes the two payment entries below. Stripe chooses the browser locale again. Only payment_intent.succeeded credits purchases by webhook. The six additional notifications are acknowledged without fulfillment. Localized guest navigation, three-minute access and private Music lab remain unchanged.
 
 ### December 15 — Gates 5, 7 and 9 — Private Music lab
 

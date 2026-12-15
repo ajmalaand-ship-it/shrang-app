@@ -93,11 +93,6 @@ class PaymentService
                 'quantity' => 1,
             ]],
             'mode' => 'payment',
-            'locale' => match ($user->preferred_language) {
-                'pt' => 'pt-BR',
-                'en', 'es', 'fr', 'de', 'ja', 'ko' => $user->preferred_language,
-                default => 'auto',
-            },
             ...($user->email ? ['customer_email' => $user->email] : []),
             'success_url' => $gift ? route('gifts.show', $gift) : route('credits', ['success' => 1, 'order' => $order->id]),
             'cancel_url' => $gift ? route('gifts.create', $package) : route('credits').'?cancelled=1',
@@ -140,15 +135,6 @@ class PaymentService
             ]);
             throw $e;
         }
-    }
-
-    // Checkout lists offered methods. Only the selected method identifies a Pix payment.
-    public function pixIntent(string $id): ?array
-    {
-        $intent = PaymentIntent::retrieve(['id' => $id, 'expand' => ['payment_method']])->toArray();
-        $method = $intent['payment_method']['type'] ?? $intent['last_payment_error']['payment_method']['type'] ?? null;
-
-        return $method === 'pix' || isset($intent['next_action']['pix_display_qr_code']) ? $intent : null;
     }
 
     protected function createCheckoutSessionAtProvider(array $parameters): object

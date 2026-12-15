@@ -76,6 +76,25 @@ class WebhookSignatureTest extends TestCase
         Queue::assertNotPushed(ProcessWebhookJob::class);
     }
 
+    public function test_extra_checkout_events_are_acknowledged_without_credit_changes(): void
+    {
+        $topUp = $this->mock(\App\Actions\TopUpCreditsAction::class);
+        $topUp->shouldNotReceive('execute');
+        foreach (['checkout.session.completed', 'checkout.session.async_payment_succeeded',
+            'checkout.session.async_payment_failed', 'checkout.session.expired',
+            'payment_intent.requires_action', 'payment_intent.payment_failed'] as $i => $type) {
+            $id = 'evt_extra_'.$i;
+            $payload = json_encode(['id' => $id, 'object' => 'event', 'type' => $type,
+                'data' => ['object' => ['id' => $i < 4 ? 'cs_example' : 'pi_example', 'payment_intent' => 'pi_example']]]);
+            $this->postRawWebhook($payload, $this->signPayload($payload))->assertOk();
+            $event = WebhookEvent::where('idempotency_key', $id)->sole();
+            (new ProcessWebhookJob($event->id))->handle($topUp);
+            self::assertSame('processed', $event->refresh()->status);
+            self::assertNull($event->error_message);
+        }
+        Queue::assertPushed(ProcessWebhookJob::class, 6);
+    }
+
     public function test_duplicate_valid_event_is_stored_and_dispatched_only_once(): void
     {
         $payload = $this->fakeEventPayload('evt_duplicate');

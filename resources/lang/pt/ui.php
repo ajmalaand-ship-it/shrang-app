@@ -860,7 +860,7 @@ return [
         'continue_google' => 'Continuar com Google',
         'google_sign_in' => 'Entrada com Google',
         'credits_title' => 'Comprar créditos',
-        'payment_pending' => 'Aguardamos seu pagamento. Assim que ele for confirmado, os créditos serão adicionados ao seu saldo.',
+        'payment_pending' => 'Recebemos o pagamento. Seus créditos aparecerão em instantes.',
         'payment_confirmed' => 'Seus créditos foram adicionados.',
         'confirm_for_credits' => 'Confirme seu e-mail para receber os créditos.',
         'google_confirm_page' => 'Enviamos um código de 6 dígitos para o e-mail da sua conta Shrang. Digite-o para terminar de entrar com Google.',

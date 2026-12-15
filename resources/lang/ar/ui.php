@@ -860,7 +860,7 @@ return [
         'continue_google' => 'المتابعة عبر Google',
         'google_sign_in' => 'تسجيل الدخول عبر Google',
         'credits_title' => 'اشتر نقاطًا',
-        'payment_pending' => 'ننتظر إتمام الدفع. سنضيف النقاط إلى رصيدك فور تأكيده.',
+        'payment_pending' => 'وصل الدفع. ستظهر النقاط في رصيدك بعد قليل.',
         'payment_confirmed' => 'أُضيفت النقاط إلى رصيدك.',
         'confirm_for_credits' => 'أكد بريدك الإلكتروني لتحصل عليها.',
         'google_confirm_page' => 'أرسلنا رمزًا من 6 أرقام إلى بريد حسابك في شرنغ. أدخله لإكمال تسجيل الدخول عبر Google.',

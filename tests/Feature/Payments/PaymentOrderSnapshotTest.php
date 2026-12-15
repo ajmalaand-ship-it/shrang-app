@@ -87,56 +87,6 @@ final class PaymentOrderSnapshotTest extends TestCase
         self::assertSame($order->id, $service->checkoutParameters['metadata']['payment_order_id']);
     }
 
-    public static function checkoutLanguages(): iterable
-    {
-        foreach ([
-            'en' => 'en', 'ps' => 'auto', 'fa' => 'auto', 'fa-ir' => 'auto',
-            'ur' => 'auto', 'ar' => 'auto', 'hi' => 'auto', 'es' => 'es',
-            'pt' => 'pt-BR', 'fr' => 'fr', 'de' => 'de', 'ja' => 'ja', 'ko' => 'ko',
-            'unknown' => 'auto',
-        ] as $language => $locale) {
-            yield $language => [$language, $locale];
-        }
-    }
-
-    #[\PHPUnit\Framework\Attributes\DataProvider('checkoutLanguages')]
-    public function test_checkout_locale_uses_buyer_preference_and_preserves_payload(string $language, string $locale): void
-    {
-        app()->setLocale('en');
-        [$user, $package] = $this->purchaseActors();
-        $user->preferred_language = $language;
-        $user->email = 'buyer@example.test';
-        $service = $this->fakePaymentService();
-        $service->createCheckoutSession($user, $package);
-        $order = PaymentOrder::query()->sole();
-        $payload = $service->checkoutParameters;
-        self::assertSame($locale, $payload['locale']);
-        unset($payload['locale']);
-
-        self::assertSame([
-            'line_items' => [[
-                'price_data' => [
-                    'currency' => 'usd',
-                    'unit_amount' => 799,
-                    'product_data' => [
-                        'name' => 'Creator — 150 Credits',
-                        'description' => __('pages.checkout.description'),
-                    ],
-                ],
-                'quantity' => 1,
-            ]],
-            'mode' => 'payment',
-            'customer_email' => $user->email,
-            'success_url' => route('credits', ['success' => 1, 'order' => $order->id]),
-            'cancel_url' => route('credits').'?cancelled=1',
-            'metadata' => [
-                'user_id' => $user->id,
-                'credit_package_id' => $package->id,
-                'payment_order_id' => $order->id,
-            ],
-        ], $payload);
-    }
-
     public function test_payment_intent_snapshots_server_package_before_provider_dispatch(): void
     {
         [$user, $package] = $this->purchaseActors();

@@ -860,7 +860,7 @@ return [
         'continue_google' => 'Google로 계속하기',
         'google_sign_in' => 'Google 로그인',
         'credits_title' => '크레딧 구매',
-        'payment_pending' => '결제를 기다리고 있어요. 결제가 확인되는 즉시 크레딧을 추가해 드려요.',
+        'payment_pending' => '결제를 받았어요. 잠시 후 크레딧이 표시돼요.',
         'payment_confirmed' => '크레딧이 추가됐어요.',
         'confirm_for_credits' => '크레딧을 받으려면 이메일 주소를 인증해 주세요.',
         'google_confirm_page' => 'Shrang에 등록한 이메일로 6자리 코드를 보냈어요. 코드를 입력하면 Google 로그인이 완료돼요.',
