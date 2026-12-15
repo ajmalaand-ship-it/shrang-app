@@ -17,7 +17,7 @@ final class SongShape
     public static function ghazalStyle(string $language, string $style, int $seconds, string $poem): ?string
     {
         $choice = self::GHAZAL_STYLES[$language] ?? null;
-        if (! $choice || ! in_array($seconds, [60, 180], true) || ($style !== '' && $style !== $choice)) {
+        if (! $choice || ! in_array($seconds, [30, 60, 180], true) || ($style !== '' && $style !== $choice)) {
             return null;
         }
 
@@ -89,6 +89,103 @@ final class SongShape
         preg_match_all(self::SECTION, $lyrics, $matches);
 
         return $matches[1];
+    }
+
+    /** Choose on authored words, then copy whole prepared lines without re-marking them. */
+    public static function social(string $source, string $marked, string $language, int $seconds, int $guide, bool $ghazal): array
+    {
+        [$original, $chorus] = self::socialLines($source);
+        [$lines] = self::socialLines($marked);
+        if (! $lines) {
+            return ['lyrics' => $marked, 'sections' => []];
+        }
+
+        $keys = array_map(static fn ($line) => mb_strtolower(trim(preg_replace('/[\p{P}\s]+/u', ' ', $line))),
+            count($original) === count($lines) ? $original : $lines);
+        $opening = array_slice(array_keys($lines), 0, 2);
+        $chorus = array_values(array_intersect($chorus, array_keys($lines)));
+        $matla = $ghazal && ! $chorus;
+        $hook = $chorus ?: ($matla ? $opening : self::repeatedHook($keys, $opening));
+        $words = static fn ($ids) => SongContentRetry::words(implode("\n", array_map(static fn ($id) => $lines[$id], $ids)), $language);
+        // Reserve three hooks. For a matla, allow room for the next couplet.
+        $verse = $matla ? array_slice(array_keys($lines), 2, 2) : [];
+        while (count($hook) > 1 && $words(array_merge($hook, $hook, $hook, $verse)) > $guide) {
+            if ($matla) {
+                $hook = [$hook[1]];
+            } else {
+                array_pop($hook);
+            }
+        }
+
+        $body = [];
+        $pattern = array_map(static fn ($id) => $keys[$id], $hook);
+        // When only the second matla line fits, do not orphan the first in a verse.
+        $start = $matla ? count($opening) : 0;
+        for ($i = $start; $i < count($lines) && count($body) < ($seconds === 30 ? 4 : 8);) {
+            if (array_slice($keys, $i, count($hook)) === $pattern) {
+                $i += count($hook);
+                continue;
+            }
+            if ($words(array_merge($hook, $hook, $hook, $body, [$i])) > $guide) {
+                break;
+            }
+            $body[] = $i++;
+        }
+
+        $middle = (int) ceil(count($body) / 2);
+        if ($matla && $middle > 1 && $middle % 2 === 1) {
+            $middle--;
+        }
+        $sections = $blocks = [];
+        foreach ([$hook, array_slice($body, 0, $middle), $hook, array_slice($body, $middle), $hook] as $i => $ids) {
+            if (! $ids) {
+                continue;
+            }
+            $tag = $i % 2 ? '[Verse]' : '[Chorus]';
+            $sections[] = $tag.' '.implode(', ', array_map(static fn ($id) => $id + 1, $ids));
+            $blocks[] = $tag."\n".implode("\n", array_map(static fn ($id) => $lines[$id], $ids));
+        }
+
+        return ['lyrics' => implode("\n\n", $blocks), 'sections' => $sections];
+    }
+
+    private static function socialLines(string $text): array
+    {
+        $lines = $chorus = [];
+        $inside = false;
+        foreach (preg_split('/\R/u', $text) as $line) {
+            if (trim($line) === '' || preg_match('/^\h*\[[^\]]+\]\h*$/u', $line)) {
+                $inside = ! $chorus && preg_match('/^\h*\[(?:chorus|hook|refrain)(?:\h+\d+)?\]\h*$/iu', $line);
+                continue;
+            }
+            if ($inside) {
+                $chorus[] = count($lines);
+            }
+            $lines[] = $line;
+        }
+
+        return [$lines, $chorus];
+    }
+
+    private static function repeatedHook(array $keys, array $fallback): array
+    {
+        $best = 1;
+        // Prefer a complete couplet when it recurs as often as a single line.
+        foreach ([2, 1] as $size) {
+            $seen = [];
+            for ($i = 0; $i <= count($keys) - $size; $i++) {
+                $key = implode("\n", array_slice($keys, $i, $size));
+                $seen[$key][] = $i;
+            }
+            foreach ($seen as $positions) {
+                if (count($positions) > $best) {
+                    $best = count($positions);
+                    $fallback = range($positions[0], $positions[0] + $size - 1);
+                }
+            }
+        }
+
+        return $fallback;
     }
 
     public static function apply(string $marked, int $seconds): string

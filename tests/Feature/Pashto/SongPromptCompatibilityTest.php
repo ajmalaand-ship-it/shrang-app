@@ -30,6 +30,11 @@ class SongPromptCompatibilityTest extends TestCase
             'Iranian Farsi with a standard Tehran accent',
             $expected['song:fa_ir']
         );
+        foreach ($expected as $key => $text) {
+            if (str_starts_with($key, 'song:')) {
+                $expected[$key] = str_replace("\nLyrics:", "\n".$service->songIntro(60)."\nLyrics:", $text);
+            }
+        }
         self::assertSame($expected, $actual);
     }
 }

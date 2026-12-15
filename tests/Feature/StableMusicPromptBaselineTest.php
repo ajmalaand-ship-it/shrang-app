@@ -22,7 +22,6 @@ use Tests\TestCase;
 
 final class StableMusicPromptBaselineTest extends TestCase
 {
-    private const SHORT_INTRO = 'Start with an instrumental intro of about %d seconds in the chosen style and energy, then the vocals begin.';
     private const PREVIOUS_INTRO = 'Vocals begin within the first 2–3 seconds, with only a very short intro.';
     private const FIXTURE = 'Fixtures/stable-music-prompts.json';
     private const PASHTO = "هـــر و کـــي\nښار او ټال";
@@ -128,11 +127,12 @@ final class StableMusicPromptBaselineTest extends TestCase
                     $music[$index],
                 );
             }
-            // Every line of the Urdu sample ends in the same word, including both opening lines.
-            $hasIntro = $name !== 'urdu_60s' && in_array($seconds, [30, 60], true) && $seconds !== $disabled;
-            self::assertSame($hasIntro ? 1 : 0, substr_count($music[$index], 'Start with an instrumental intro of about '), $name);
-            if ($hasIntro) {
-                self::assertStringContainsString(sprintf(self::SHORT_INTRO, $introSeconds)."\nLyrics:\n", $music[$index], $name);
+            self::assertStringNotContainsString('Start with an instrumental intro', $music[$index]);
+            if ($seconds !== 180) {
+                self::assertStringContainsString("Use the full {$seconds} seconds.", $music[$index]);
+                self::assertStringContainsString('End on the hook', $music[$index]);
+                self::assertStringStartsWith('[Chorus]', $lyricBlock);
+                self::assertSame(3, substr_count($lyricBlock, '[Chorus]'));
             }
             $actual[$name] = ['lyrics' => $lyricBlock, 'prompt' => $music[$index]];
         }
@@ -167,12 +167,6 @@ final class StableMusicPromptBaselineTest extends TestCase
 
         $approved = json_decode(file_get_contents($fixture), true, flags: JSON_THROW_ON_ERROR);
         self::assertSame(array_keys($approved), array_keys($actual));
-        foreach ($cases as $name => [, $seconds]) {
-            if (in_array($seconds, [30, 60], true)) {
-                $intro = $seconds === $disabled ? '' : sprintf(self::SHORT_INTRO, $introSeconds)."\n";
-                $approved[$name]['prompt'] = str_replace(sprintf(self::SHORT_INTRO, 5)."\n", $intro, $approved[$name]['prompt']);
-            }
-        }
         foreach ($actual as $name => $result) {
             foreach ($result as $field => $text) {
                 self::assertTrue($approved[$name][$field] === $text, "Music baseline changed for {$name} ({$field}).");
@@ -213,7 +207,7 @@ final class StableMusicPromptBaselineTest extends TestCase
         self::assertCount(1, $music);
         $sent = GenerationJob::where('job_class', GenerateSongJob::class)->sole();
         $lyrics = $sent->request_metadata['lyrics_sent_to_lyria'];
-        self::assertSame("[Verse]\nنۀ بۀ\n[Chorus]\nمِینَ", $lyrics);
+        self::assertSame(implode("\n\n", array_fill(0, 3, "[Chorus]\nنۀ بۀ\nمِینَ")), $lyrics);
         self::assertStringNotContainsString('[00:', $music[0]);
         self::assertStringEndsWith("Lyrics:\n".$lyrics, $music[0]);
 
@@ -251,25 +245,30 @@ final class StableMusicPromptBaselineTest extends TestCase
                 $request = $record->request_metadata['song_outbound_attempts'][0];
                 $lyrics = $request['lyrics'];
                 self::assertSame($source, $record->clip->lyrics_input);
-                self::assertSame(['[Intro]', '[Chorus]', '[Instrumental break]', '[Verse]', '[Chorus]', '[Outro]'],
+                self::assertSame($seconds === 180
+                    ? ['[Intro]', '[Chorus]', '[Instrumental break]', '[Verse]', '[Chorus]', '[Outro]']
+                    : ['[Chorus]', '[Verse]', '[Chorus]', '[Verse]', '[Chorus]'],
                     \App\Services\Pashto\SongShape::sections($lyrics));
                 self::assertStringContainsString("Use the full {$seconds} seconds.", $request['prompt']);
-                self::assertStringContainsString('End with the matla, then a short instrumental outro.', $request['prompt']);
+                self::assertStringContainsString($seconds === 60 ? 'End on the hook' : 'End with the matla, then a short instrumental outro.', $request['prompt']);
                 self::assertStringNotContainsString('end within 5 seconds', $request['prompt']);
                 self::assertStringNotContainsString('Up to ', $request['prompt']);
                 self::assertStringContainsString("Lyrics:\n".$lyrics, $request['prompt']);
                 $parts = explode("\n\n", $lyrics);
-                self::assertSame($parts[1], $parts[4]);
+                self::assertSame($parts[$seconds === 60 ? 0 : 1], $parts[4]);
                 if ($lang === 'ps') {
                     self::assertStringContainsString("زْمَکَ شَپَ\nخْیَالُونَ شَپَ", $lyrics);
                 }
                 if ($lang === 'fa_af') {
                     $marked = $record->request_metadata['dari_pronunciation']['lyrics'];
-                    self::assertSame($marked, implode("\n", [substr($parts[1], 9), substr($parts[3], 8)]));
+                    self::assertSame($marked, $seconds === 60
+                        ? implode("\n", [substr($parts[0], 9), substr($parts[1], 8), substr($parts[3], 8)])
+                        : implode("\n", [substr($parts[1], 9), substr($parts[3], 8)]));
                 }
             }
         }
         $this->get(route('admin.jobs.index'))->assertOk()->assertSee('Song shape sent to Lyria')
+            ->assertSee('[Chorus] 1, 2 → [Verse] 3 → [Chorus] 1, 2 → [Verse] 4 → [Chorus] 1, 2')
             ->assertSee('[Intro] → [Chorus] → [Instrumental break] → [Verse] → [Chorus] → [Outro]');
     }
 
@@ -430,10 +429,10 @@ final class StableMusicPromptBaselineTest extends TestCase
             $this->assertDatabaseHas('credit_reservations', ['generation_job_id' => $job->id, 'status' => 'committed']);
             if ($long) {
                 self::assertSame(3, $job->request_metadata['song_first_lyrics']['lines']);
-                $kept = $job->request_metadata['song_outbound_attempts'][0]['lyrics'];
+                $kept = $job->request_metadata['song_first_lyrics']['lyrics'];
                 self::assertSame(3, count(\App\Services\Reels\LyricTiming::lines($kept)));
                 self::assertSame($kept, \App\Services\Reels\ClipLyricTiming::lyrics($job->clip));
-                self::assertStringContainsString($kept, $music[0]);
+                self::assertStringContainsString($job->request_metadata['song_outbound_attempts'][0]['lyrics'], $music[0]);
             }
             $this->get(route('admin.ai-usage.index'))->assertOk()->assertSeeText('Exclude admin/test accounts')
                 ->assertSeeText('Same prompt 0')->assertSeeText('Shortened lyrics 0');

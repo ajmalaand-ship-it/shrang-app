@@ -168,6 +168,7 @@ class GenerationLifecyclePreventionTest extends TestCase
         $settings = $this->mock(AdminSettingsService::class);
         $settings->shouldReceive('get')->with('lyria_song_mode')->andReturn('dev_pro_60');
 
+        $settings->shouldReceive('lyricWordLimits')->andReturn(AdminSettingsService::DEFAULT_LYRIC_WORD_LIMITS);
         $instance->withFakeQueueInteractions();
         $instance->handle($ai, $prompt, new CreditService($settings), new AudioValidationService);
         $instance->assertReleased(15);

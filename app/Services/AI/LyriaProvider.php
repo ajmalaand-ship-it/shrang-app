@@ -24,7 +24,7 @@ class LyriaProvider implements AIProviderInterface
             && isset(AdminSettingsService::PASHTO_LENGTHS[$mode['duration_seconds']])) {
             $mode = [...$mode, 'provider' => 'developer_interactions', 'model' => SingingPipeline::MODEL, 'hint' => ''];
         }
-        $prompt = ($params['prompt'] ?? '').(! empty($params['ghazal']) ? '' : $mode['hint']);
+        $prompt = ($params['prompt'] ?? '').(in_array($mode['duration_seconds'], [30, 60], true) || ! empty($params['ghazal']) ? '' : $mode['hint']);
 
         if (isset($params['song_retry_request'])) {
             $mode = $params['song_retry_request']['mode'];

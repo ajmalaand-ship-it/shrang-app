@@ -152,11 +152,16 @@
                             @php
                                 $outboundAttempts = $job->request_metadata['song_outbound_attempts'] ?? [];
                                 $sentLyrics = $job->request_metadata['lyrics_sent_to_lyria'] ?? null;
+                                $socialSections = collect($outboundAttempts)->last()['social_sections'] ?? [];
                                 $sentSections = \App\Services\Pashto\SongShape::sections($sentLyrics ?? collect($outboundAttempts)->last()['lyrics'] ?? '');
                             @endphp
                             @if($sentSections)
                                 <p>{{ __('admin_song.shape') }}</p>
                                 <p dir="ltr">{{ implode(' → ', $sentSections) }}</p>
+                            @endif
+                            @if($socialSections)
+                                <p>{{ __('admin_song.source_lines') }}</p>
+                                <p dir="ltr">{{ implode(' → ', $socialSections) }}</p>
                             @endif
                             @if($outboundAttempts)
                                 <details>

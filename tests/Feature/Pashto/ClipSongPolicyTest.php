@@ -325,7 +325,7 @@ class ClipSongPolicyTest extends TestCase
         self::assertSame('en', $params['language']);
     }
 
-    public function test_non_pashto_prompts_match_the_old_snapshot_except_for_three_minute_timing_and_tehran_accent(): void
+    public function test_non_pashto_prompts_match_the_old_snapshot_except_for_timing_and_tehran_accent(): void
     {
         app(AdminSettingsService::class)->saveShortIntroLengths([30 => false, 60 => false], User::factory()->create()->id);
         $expected = json_decode(file_get_contents(base_path('tests/Fixtures/clip-non-pashto-prompt-hashes.json')), true);
@@ -336,8 +336,8 @@ class ClipSongPolicyTest extends TestCase
             app(AdminSettingsService::class)->flush('lyria_song_mode');
             $prompt = app(PromptService::class)->buildSongPrompt(['lyrics' => '[SELECTED LYRICS]', 'language' => $language, 'style' => 'romantic', 'voice' => 'female', 'title' => 'Verification', 'creative_direction' => 'Warm acoustic arrangement.']);
             $seconds = LyriaModeResolver::song($mode, $language)['duration_seconds'];
-            $prompt = str_replace($timing."\nLyrics:\n", "Lyrics:\n", $prompt, $timingLines);
-            self::assertSame($seconds === 180 ? 1 : 0, $timingLines, $case);
+            $prompt = str_replace(($seconds === 180 ? $timing : app(PromptService::class)->songIntro($seconds))."\nLyrics:\n", "Lyrics:\n", $prompt, $timingLines);
+            self::assertSame(1, $timingLines, $case);
             if ($language === 'fa_ir') {
                 $prompt = str_replace('Iranian Farsi with a standard Tehran accent',
                     'Iranian Farsi Persian, with Iranian pronunciation and musical feeling', $prompt, $changes);
@@ -417,7 +417,7 @@ class ClipSongPolicyTest extends TestCase
     public function test_clip_passes_user_lyrics_with_invisible_characters_unchanged(): void
     {
         $original = "  مِينه\u{200B}\r\nزړه\u{200C}  ";
-        $sent = $original;
+        $sent = implode("\n\n", array_fill(0, 3, "[Chorus]\n".str_replace("\r\n", "\n", $original)));
         $user = User::factory()->create(['credit_balance' => 200, 'is_active' => true]);
         $this->actingAs($user)->post(route('create.song'), ['submission_token' => (string) Str::uuid(), 'lyrics' => $original, 'language' => 'ps', 'legal' => '1'])->assertRedirect()->assertSessionHasNoErrors();
         Http::fake(['*' => Http::response(['modelVersion' => 'lyria-3-clip-preview', 'candidates' => [['content' => ['parts' => [['inlineData' => ['data' => base64_encode($this->syntheticAudio()), 'mimeType' => 'audio/mpeg']]]]]]])]);

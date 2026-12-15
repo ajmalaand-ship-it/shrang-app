@@ -29,7 +29,7 @@ final class SingingPipeline
             && ($language === 'ps' || ($admin && Schema::hasTable('dari_words')));
     }
 
-    public function prepare(string $original, int $seconds, string $style, ?string $voice, array $context, bool $preview = false, string $language = 'ps', bool $ghazal = false): array
+    public function prepare(string $original, int $seconds, string $style, ?string $voice, array $context, bool $preview = false, string $language = 'ps', bool $ghazal = false, ?int $socialGuide = null): array
     {
         $dari = $language === 'fa_af';
         $dictionary = $dari ? new WordDictionary($language) : $this->dictionary;
@@ -79,9 +79,14 @@ final class SingingPipeline
         }
         $lyrics = $letterText;
         if (! $dari) {
-            $lyrics = $ghazal
-                ? SongShape::ghazal($letterText, $language, $this->settings->lyricWordLimits()[$seconds])
-                : SongShape::apply($letterText, $seconds);
+            if ($socialGuide !== null && in_array($seconds, [30, 60], true)) {
+                $social = SongShape::social($original, $letterText, $language, $seconds, $socialGuide, $ghazal);
+                $lyrics = $social['lyrics'];
+            } else {
+                $lyrics = $ghazal
+                    ? SongShape::ghazal($letterText, $language, $this->settings->lyricWordLimits()[$seconds])
+                    : SongShape::apply($letterText, $seconds);
+            }
             if (! $hasOverrides) {
                 $lyrics = Marks::normaliseZwarakai(Clean::withoutTatweel($lyrics));
             }
@@ -113,6 +118,7 @@ final class SingingPipeline
 
         return [
             'original' => $original, 'lyrics' => $lyrics,
+            ...(isset($social) ? ['social_sections' => $social['sections']] : []),
             'prompt' => $dari ? $this->prompts->buildSongPrompt([
                 'language' => $language, 'lyrics' => $lyrics, 'style' => $style, 'voice' => $voice,
                 'generation_mode' => match ($seconds) {

@@ -30,7 +30,7 @@ class PromptServiceTest extends TestCase
         if ($expected === null) {
             self::assertStringNotContainsString('Creative direction:', $prompt);
         } else {
-            self::assertStringContainsString("Creative direction: {$expected}\nLyrics:", $prompt);
+            self::assertStringContainsString("Creative direction: {$expected}\nUse the full 60 seconds.", $prompt);
         }
     }
 

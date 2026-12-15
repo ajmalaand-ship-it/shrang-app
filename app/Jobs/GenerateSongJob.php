@@ -100,11 +100,13 @@ class GenerateSongJob implements ShouldQueue
                 $selection = SongContentRetry::shorten($original, $settings->lyricWordLimits()[30], $language);
                 $job->update(['request_metadata' => [...($job->request_metadata ?? []), 'song_first_lyrics' => $selection]]);
             }
-            $sourceLyrics = $selection['lyrics'] ?? $original;
+            // The existing clip selection is for reel captions. A late chorus must still be eligible.
+            $sourceLyrics = $original;
+            $social = null;
             $lyrics = Clean::withoutTatweel($sourceLyrics);
             $providerParams = [...$this->params, 'lyrics' => $language === 'ps' && ! $skipPashto ? Marks::normaliseZwarakai($lyrics) : $lyrics];
             if ($ghazal) {
-                $providerParams['ghazal'] = true;
+                $providerParams['ghazal'] = $mode['duration_seconds'] === 180;
                 $providerParams['style'] = $ghazalStyle;
             }
             if ($occasionDirection !== null) {
@@ -124,7 +126,7 @@ class GenerateSongJob implements ShouldQueue
                 if (($prepared['preparation_input'] ?? $prepared['original'] ?? null) !== $sourceLyrics) {
                     $prepared = app(SingingPipeline::class)->prepare($sourceLyrics, $seconds, $style, $voice, [
                         'user_id' => $job->user_id, 'generation_job_id' => $job->id,
-                    ], ghazal: $ghazal);
+                    ], ghazal: $ghazal, socialGuide: $seconds === 180 ? null : $settings->lyricWordLimits()[$seconds]);
                     $prompt = $prepared['prompt'];
                     if ($selection !== null) {
                         $prepared['preparation_input'] = $sourceLyrics;
@@ -149,6 +151,7 @@ class GenerateSongJob implements ShouldQueue
                     $prompt = PashtoPrompt::build($prepared['lyrics'], $seconds, $style, $voice, $promptService->songIntro($seconds, $ghazal));
                 }
                 $providerParams['lyrics'] = $prepared['lyrics'];
+                $social = ['sections' => $prepared['social_sections'] ?? []];
                 $providerParams['pashto_singing'] = true;
             } else {
                 if ($language === 'fa_af') {
@@ -191,17 +194,23 @@ class GenerateSongJob implements ShouldQueue
                         $providerParams['lyrics'] = DariSungSpelling::local($lyrics);
                     }
                 }
-                if ($ghazal) {
+                if (in_array($mode['duration_seconds'], [30, 60], true)) {
+                    $seconds = $mode['duration_seconds'];
+                    $social = SongShape::social($original, $providerParams['lyrics'], $language, $seconds, $settings->lyricWordLimits()[$seconds], $ghazal);
+                    $providerParams['lyrics'] = $social['lyrics'];
+                } elseif ($ghazal) {
                     $providerParams['lyrics'] = SongShape::ghazal($providerParams['lyrics'], $language, $settings->lyricWordLimits()[$mode['duration_seconds']]);
-                } elseif ($language !== 'ps' && in_array($mode['duration_seconds'], [30, 60], true)) {
-                    $providerParams['lyrics'] = SongShape::tagStanzas($providerParams['lyrics']);
                 }
                 $prompt = $promptService->buildSongPrompt($providerParams);
             }
             $outbound = null;
-            $providerParams['record_song_request'] = function (array $mode, string $finalPrompt) use ($job, $providerParams, &$outbound): void {
+            $providerParams['record_song_request'] = function (array $mode, string $finalPrompt) use ($job, $providerParams, $social, $retry, &$outbound): void {
                 $outbound = ['mode' => $mode, 'prompt' => $finalPrompt, 'lyrics' => $providerParams['lyrics']];
                 $metadata = $job->request_metadata ?? [];
+                $sections = $social['sections'] ?? $retry['social_sections'] ?? [];
+                if ($sections) {
+                    $outbound['social_sections'] = $sections;
+                }
                 $metadata['song_outbound_attempts'][] = [...$outbound, 'attempt' => (int) $job->attempts];
                 $job->update(['request_metadata' => $metadata]);
             };
@@ -309,8 +318,7 @@ class GenerateSongJob implements ShouldQueue
                 $clipMetadata = $clip->ai_metadata ?? [];
                 if ($selection !== null || isset($retry['lines'])) {
                     // Reels must display the selected source lines, never Dari phonetic spellings.
-                    $clipMetadata['shortened_song'] = ['lyrics' => ($this->params['language'] ?? null) === 'fa_af'
-                        ? ($selection['lyrics'] ?? $original) : $providerParams['lyrics']];
+                    $clipMetadata['shortened_song'] = ['lyrics' => $selection['lyrics'] ?? $original];
                 } else {
                     unset($clipMetadata['shortened_song']);
                 }

@@ -119,7 +119,7 @@ class PromptService
 
     public function songIntro(int $seconds, bool $ghazal = false): ?string
     {
-        if ($ghazal) {
+        if ($ghazal && $seconds === 180) {
             return "Use the full {$seconds} seconds. Begin with a short instrumental intro. Sing the opening couplet (matla) and each verse in order. Sing every written chorus, including each matla refrain. Space the singing and short instrumental breaks across the whole song. End with the matla, then a short instrumental outro.";
         }
 
@@ -127,14 +127,11 @@ class PromptService
             return 'The lead singer starts the first line within the first 5 seconds. Sing every line in order. Spread the lyrics over the whole song. After the last line, end within 5 seconds.';
         }
 
-        if (! in_array($seconds, [30, 60], true) || ! $this->settings->shortIntroEnabled($seconds)) {
-            return null;
+        if (in_array($seconds, [30, 60], true)) {
+            return "Use the full {$seconds} seconds. Start singing the hook within the first 2–3 seconds. Strong rhythm and energy from the start, keeping the chosen instruments, mood and tempo. No instrumental intro, breaks or outro. Sing the sections in order, repeating the hook in the middle. End on the hook for a seamless loop.";
         }
 
-        return sprintf(
-            'Start with an instrumental intro of about %d seconds in the chosen style and energy, then the vocals begin.',
-            $this->settings->shortIntroSeconds(),
-        );
+        return null;
     }
 
     public function buildSongPrompt(array $params): string

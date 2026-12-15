@@ -2,7 +2,13 @@
 
 **Purpose:** The current factual record of Shrang development and operation.
 
-**Last updated:** 2026-12-15 UTC (ghazal arrangements).
+**Last updated:** 2026-12-15 UTC (song shape by length).
+
+### December 15 owner correction — Gates 5, 7 and 9 — social songs
+
+The 30- and 60-second generation paths use the existing SongShape step for all languages and styles. An authored chorus, hook or refrain takes priority, then the ghazal opening couplet, then the most repeated line or pair, then the opening pair. The word guide counts three performances of the hook. A tight matla uses line 2. Remaining lines follow poem order, up to four or eight respectively. The short prompt asks for vocals within 2–3 seconds, immediate rhythmic energy in the chosen style, full duration and a final hook. Neither short length requests a break. This supersedes the previous 60-second ghazal arrangement and the stored short instrumental intro settings for song generation. Admin Jobs shows source line numbers in singing order for new short requests, counting nonblank lyric lines.
+
+Three-minute arrangements remain as at ed721e9. The default Pashto Clip receives no new pronunciation processing. Existing pronunciation previews, Dari spellings, original text, Studio, reel caption selection, billing and models remain protected. Both December 14 takes were replayed offline using saved singing spellings. Their full-length prompts matched the prior private copies. The private social15 detached build started at ed721e9. All 1,441 isolated tests passed with 30,444 assertions. All 104 smoke checks passed. No paid provider calls.
 
 ### December 15 owner correction — Gates 5, 7 and 9
 

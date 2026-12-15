@@ -28,7 +28,7 @@ final class SingingPipelineTest extends TestCase
     {
         $source = "[Chorus]\nالف دل کې!\nب دل کِې،\n\n[Verse 1]\nدرې\nڅلور دل کې\nپنځه\nشپږ کې";
         foreach (['ps' => 'slow_ghazal', 'fa_af' => 'dari_ghazal', 'fa_ir' => 'persian_ghazal', 'ur' => 'ghazal'] as $language => $style) {
-            foreach ([60, 180] as $seconds) {
+            foreach ([30, 60, 180] as $seconds) {
                 self::assertSame($style, SongShape::ghazalStyle($language, '', $seconds, $source));
                 self::assertSame($style, SongShape::ghazalStyle($language, $style, $seconds, "one\ntwo\nthree\nfour"));
                 self::assertNull(SongShape::ghazalStyle($language, 'romantic', $seconds, $source));
@@ -36,9 +36,35 @@ final class SingingPipelineTest extends TestCase
                 self::assertNull(SongShape::ghazalStyle($language, '', $seconds, "a blue\nb red\nc\nd red"));
                 self::assertNull(SongShape::ghazalStyle($language, '', $seconds, "a red\nb red\nc\nd red\ne"));
             }
-            self::assertNull(SongShape::ghazalStyle($language, $style, 30, $source));
         }
         self::assertNull(SongShape::ghazalStyle('en', '', 180, $source));
+    }
+
+    public function test_social_hook_priority_duration_and_line_order(): void
+    {
+        foreach ([30 => 30, 60 => 50] as $seconds => $guide) {
+            foreach ([
+                ["A\nB\nC\nC\n[Chorus]\nD\nE", true, "D\nE"],
+                ["A\nB\nC\nC\n[Refrain]\nD", false, 'D'],
+                ["A\nB\nC\nC", true, "A\nB"],
+                ["A\nB\nC\nD\nE\nC\nD", false, "C\nD"],
+                ["A\nB\nC\nD\nC\nE\nC", false, 'C'],
+                ["A\nB\nC\nD", false, "A\nB"],
+            ] as [$poem, $ghazal, $hook]) {
+                $sent = SongShape::social($poem, $poem, 'ur', $seconds, $guide, $ghazal)['lyrics'];
+                self::assertStringStartsWith("[Chorus]\n".$hook, $sent);
+                self::assertStringEndsWith("[Chorus]\n".$hook, $sent);
+                self::assertSame(3, substr_count($sent, "[Chorus]\n".$hook));
+                self::assertStringNotContainsString('[Instrumental', $sent);
+            }
+            $poem = implode("\n", array_map(fn ($n) => "line $n", range(1, 25)));
+            $sent = SongShape::social($poem, $poem, 'en', $seconds, $guide, false);
+            self::assertSame($seconds === 30 ? '[Verse] 5, 6' : '[Verse] 7, 8, 9, 10', $sent['sections'][3]);
+            self::assertLessThanOrEqual($guide, \App\Services\SongContentRetry::words($sent['lyrics'], 'en'));
+        }
+        $poem = "A very long first line\nB\nC\nD";
+        self::assertSame(['[Chorus] 2', '[Verse] 3', '[Chorus] 2', '[Verse] 4', '[Chorus] 2'],
+            SongShape::social($poem, $poem, 'ur', 30, 12, true)['sections']);
     }
 
     public function test_matla_repeats_after_each_couplet_without_losing_source_lines(): void
@@ -56,16 +82,16 @@ final class SingingPipelineTest extends TestCase
         self::assertStringContainsString("[Verse]\nC\n\n[Chorus]\nA\nB\n\n[Outro]", SongShape::ghazal("A\nB\nC", 'ur', 50));
     }
 
-    public function test_word_guide_shortens_only_the_refrains_in_the_one_minute_ghazal(): void
+    public function test_full_song_guide_shortens_only_the_refrains(): void
     {
         $lines = array_map(fn ($size, $i) => implode(' ', array_fill(0, $size, 'line'.$i)),
             [4, 4, 4, 4, 5, 4, 5, 5, 7, 4], range(1, 10));
         $source = implode("\n", $lines);
-        $minute = SongShape::ghazal($source, 'ps', 50);
+        $tight = SongShape::ghazal($source, 'ps', 50);
         $full = SongShape::ghazal($source, 'ps', 150);
-        self::assertSame(1, substr_count($minute, $lines[0]."\n"));
+        self::assertSame(1, substr_count($tight, $lines[0]."\n"));
         self::assertSame(5, substr_count($full, $lines[0]."\n"));
-        foreach ([$minute, $full] as $text) {
+        foreach ([$tight, $full] as $text) {
             self::assertSame(5, substr_count($text, $lines[1]));
             self::assertStringEndsWith($lines[1]."\n\n[Outro]", $text);
             foreach (array_slice($lines, 2) as $line) {
