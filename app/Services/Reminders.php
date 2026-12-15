@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Jobs\GenerateSongJob;
 use App\Jobs\SendReminder;
+use App\Models\AdminSetting;
 use App\Models\GenerationJob;
 use App\Models\PaymentOrder;
 use App\Models\User;
@@ -17,6 +18,9 @@ use Illuminate\Support\Str;
 class Reminders
 {
     const TYPES = ['verify_reminder', 'first_song', 'unfinished_purchase', 'we_miss_you'];
+
+    public const MISS_YOU_CAP_KEY = 'we_miss_you_daily_cap';
+    public const MAX_MISS_YOU = 20;
 
     const EVENTS = ['sent', 'delivered', 'opened', 'clicked', 'unsubscribed', 'bounced'];
 
@@ -32,6 +36,7 @@ class Reminders
     public static function settings(bool $lock = false): object
     {
         $s = DB::table('reminder_settings')->when($lock, fn ($q) => $q->lockForUpdate())->firstOrFail();
+        $s->we_miss_you_cap = min(self::MAX_MISS_YOU, (int) (AdminSetting::where('key', self::MISS_YOU_CAP_KEY)->value('value') ?? self::MAX_MISS_YOU));
         $s->texts = json_decode($s->texts, true);
         $s->enabled = json_decode($s->enabled, true);
 
@@ -224,6 +229,20 @@ class Reminders
         return $users->lazyById();
     }
 
+    // Count reservations as soon as workers claim them, including in-flight messages.
+    private function remainingSlots(object $settings, Carbon $at): array
+    {
+        $day = $at->copy()->utc()->startOfDay();
+        $used = DB::table('email_sends')->whereIn('type', self::TYPES)
+            ->where('reserved_at', '>=', $day)->where('reserved_at', '<', $day->copy()->addDay())
+            ->groupBy('type')->selectRaw('type, count(*) as total')->pluck('total', 'type');
+
+        return [
+            $settings->cap - $used->sum(),
+            $settings->we_miss_you_cap - ($used['we_miss_you'] ?? 0),
+        ];
+    }
+
     public function schedule(): void
     {
         if (! Schema::hasTable('reminder_settings')) {
@@ -234,7 +253,7 @@ class Reminders
         DB::table('reminder_settings')->where('sending_enabled', true)->whereNull('cutoff')->update(['cutoff' => now()]);
         $s = self::settings();
         $runs = $this->report();
-        $remaining = $s->cap - DB::table('email_sends')->whereIn('type', self::TYPES)->where('reserved_at', '>=', now()->startOfDay())->count();
+        [$remaining, $awayRemaining] = $this->remainingSlots($s, now());
         $pool = [];
         $checks = [];
         foreach (self::TYPES as $type) {
@@ -275,8 +294,9 @@ class Reminders
         usort($pool, fn ($a, $b) => ($priority[$a[2]] <=> $priority[$b[2]]) ?: ($b[0] <=> $a[0]));
         $selected = [];
         foreach ($pool as [, $u,$type,$ref]) {
-            if ($remaining <= 0 || isset($selected[$u->id])) {
-                $reason = $remaining <= 0 ? 'limit' : 'cooldown';
+            $limited = $remaining <= 0 || ($type === 'we_miss_you' && $awayRemaining <= 0);
+            if ($limited || isset($selected[$u->id])) {
+                $reason = $limited ? 'limit' : 'cooldown';
                 $runs[$type]['skipped'][$reason] = 1 + ($runs[$type]['skipped'][$reason] ?? 0);
 
                 continue;
@@ -285,6 +305,9 @@ class Reminders
             $selected[$u->id] = true;
             $runs[$type]['queued']++;
             $remaining--;
+            if ($type === 'we_miss_you') {
+                $awayRemaining--;
+            }
         }
         app(OwnerAlertState::class)->write('reminder-runs.json', $runs);
         Log::info('Reminder scan', $runs);
@@ -311,10 +334,16 @@ class Reminders
                 }
                 DB::table('email_sends')->insert(['id' => $id, 'user_id' => $u->id, 'type' => 'preview', 'reference' => $id, 'recipient' => $job->recipient, 'reserved_at' => now()]);
             } else {
-                if (app(MailReputation::class)->unsafe() || $this->due($u, $job->type, $s) !== $job->reference || DB::table('email_sends')->whereIn('type', self::TYPES)->where('reserved_at', '>=', now()->startOfDay())->count() >= $s->cap) {
+                if (app(MailReputation::class)->unsafe() || $this->due($u, $job->type, $s) !== $job->reference) {
                     return null;
                 }
-                DB::table('email_sends')->insert(['id' => $id, 'user_id' => $u->id, 'type' => $job->type, 'reference' => $job->reference, 'recipient' => $job->recipient, 'reserved_at' => now()]);
+                // The settings row is locked, so competing workers cannot claim the same last slot.
+                $reservedAt = now();
+                [$remaining, $awayRemaining] = $this->remainingSlots($s, $reservedAt);
+                if ($remaining <= 0 || ($job->type === 'we_miss_you' && $awayRemaining <= 0)) {
+                    return null;
+                }
+                DB::table('email_sends')->insert(['id' => $id, 'user_id' => $u->id, 'type' => $job->type, 'reference' => $job->reference, 'recipient' => $job->recipient, 'reserved_at' => $reservedAt]);
             }
 
             return [$u, $s, $id];

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Jobs\SendReminder;
+use App\Models\AdminSetting;
 use App\Models\User;
 use App\Services\EmailExamples;
 use App\Services\MailReputation;
@@ -67,7 +68,7 @@ class ReminderController extends Controller
     public function save(Request $r)
     {
         abort_if($r->has('preview') && ! app()->environment('testing') && config('queue.default') === 'sync', 503);
-        $d = $r->validate(['language' => ['required', Rule::in(array_keys(config('interface.locales')))], 'cap' => 'required|integer|min:0|max:100000', 'address' => 'nullable|string|max:255', 'enabled' => 'sometimes|array', 'enabled.*' => Rule::in(Reminders::TYPES), 'texts' => 'required|array:'.implode(',', Reminders::TYPES).'|size:4', 'texts.*' => 'required|array:0,1,2|size:3', 'texts.*.0' => ['required', 'string', 'max:150', 'not_regex:/[\r\n]/'], 'texts.*.1' => 'required|string|max:1500', 'texts.*.2' => 'required|string|max:60', 'preview' => ['sometimes', Rule::in([...Reminders::TYPES, ...array_keys(EmailExamples::ACCOUNT)])]]);
+        $d = $r->validate(['language' => ['required', Rule::in(array_keys(config('interface.locales')))], 'cap' => 'required|integer|min:0|max:100000', 'we_miss_you_cap' => 'sometimes|required|integer|min:0|max:'.Reminders::MAX_MISS_YOU, 'address' => 'nullable|string|max:255', 'enabled' => 'sometimes|array', 'enabled.*' => Rule::in(Reminders::TYPES), 'texts' => 'required|array:'.implode(',', Reminders::TYPES).'|size:4', 'texts.*' => 'required|array:0,1,2|size:3', 'texts.*.0' => ['required', 'string', 'max:150', 'not_regex:/[\r\n]/'], 'texts.*.1' => 'required|string|max:1500', 'texts.*.2' => 'required|string|max:60', 'preview' => ['sometimes', Rule::in([...Reminders::TYPES, ...array_keys(EmailExamples::ACCOUNT)])]]);
         $enabled = $d['enabled'] ?? [];
         $sending = $r->boolean('sending_enabled');
         if (array_intersect($enabled, ['unfinished_purchase', 'we_miss_you'])) {
@@ -83,6 +84,12 @@ class ReminderController extends Controller
             }
             if ($sending && app(MailReputation::class)->unsafe()) {
                 throw ValidationException::withMessages(['sending_enabled' => __('reminders.bounce_rate').' / '.__('reminders.complaint_rate')]);
+            }
+            if (isset($d['we_miss_you_cap'])) {
+                AdminSetting::updateOrCreate(['key' => Reminders::MISS_YOU_CAP_KEY], [
+                    'value' => (string) $d['we_miss_you_cap'], 'cast' => 'int', 'group' => 'email',
+                    'label' => __('email_admin.we_miss_you'), 'updated_by' => $r->user()->id,
+                ]);
             }
             $texts[$d['language']] = $d['texts'];
             DB::table('reminder_settings')->where('id', 1)->update(['sending_enabled' => $sending, 'cap' => $d['cap'], 'address' => $d['address'] ?? null, 'enabled' => json_encode(array_values($enabled)), 'texts' => json_encode($texts)]);

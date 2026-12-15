@@ -101,6 +101,10 @@
                     @foreach($types as $type)
                         <input class="em-switch" data-toggle="{{ $type }}" aria-label="{{ __('email_admin.'.$type) }}" type="checkbox" role="switch" name="enabled[]" value="{{ $type }}" @checked(in_array($type,old('enabled',$settings->enabled))) @if(!$loop->first) hidden @endif>
                     @endforeach
+                    <label class="em-line" id="em-away-limit" hidden>{{ __('email_admin.max_per_day') }}
+                        <input class="sh-input" style="width:5rem;padding:5px 8px" type="number" required min="0"
+                            max="{{ \App\Services\Reminders::MAX_MISS_YOU }}" name="we_miss_you_cap" value="{{ old('we_miss_you_cap', $settings->we_miss_you_cap) }}">
+                    </label>
                 </div>
                 <button class="sh-btn sh-btn--primary" type="submit" name="preview" id="em-test" value="verify_reminder">{{ __('email_admin.test') }}</button>
             </header>

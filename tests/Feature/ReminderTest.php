@@ -560,6 +560,63 @@ class ReminderTest extends TestCase
         $this->assertSame('en', $user->fresh()->interface_language);
     }
 
+    public function test_away_limit_resets_at_utc_midnight_and_leaves_room_for_new_users(): void
+    {
+        $this->travelTo(now('UTC')->setTime(23, 50));
+        DB::table('reminder_settings')->update(['sending_enabled' => true, 'cap' => 300,
+            'address' => '123 Sample Street', 'enabled' => json_encode(Reminders::TYPES)]);
+        $away = collect();
+        for ($i = 0; $i < 21; $i++) {
+            $away->push($this->user(['created_at' => now()->subDays(45), 'credit_balance' => 10]));
+        }
+        Queue::fake();
+        $service = app(Reminders::class);
+        $service->schedule();
+        $jobs = Queue::pushed(SendReminder::class);
+        $this->assertCount(20, $jobs);
+        foreach ($jobs as $job) {
+            $job->handle($service);
+        }
+        $extra = $away->first(fn ($user) => ! $jobs->pluck('user')->contains($user->id));
+        $late = new SendReminder($extra->id, 'we_miss_you', 'away', Reminders::hash($extra->email));
+        $late->handle($service);
+        Mail::assertSent(ReminderMail::class, 20);
+        $this->assertSame(20, DB::table('email_sends')->where('type', 'we_miss_you')->count());
+
+        $this->user();
+        $this->user(['email_verified_at' => now()]);
+        Queue::fake();
+        $service->schedule();
+        $new = Queue::pushed(SendReminder::class);
+        $this->assertSame(['verify_reminder', 'first_song'], $new->pluck('type')->all());
+        foreach ($new as $job) {
+            $job->handle($service);
+        }
+        Mail::assertSent(ReminderMail::class, 22);
+        $this->assertSame(300, (int) Reminders::settings()->cap);
+        $this->travel(10)->minutes();
+        $late->handle($service);
+        Mail::assertSent(ReminderMail::class, 23);
+    }
+
+    public function test_admin_saves_away_limit_independently_of_daily_limit(): void
+    {
+        $admin = $this->user(['role' => 'admin', 'email_verified_at' => now()]);
+        $this->actingAs($admin)->get(route('admin.email'))->assertOk()
+            ->assertSeeText('Max per day:')->assertSee('name="we_miss_you_cap" value="20"', false);
+        $texts = [];
+        foreach (Reminders::TYPES as $type) {
+            $texts[$type] = __("reminders.$type", [], 'en');
+        }
+        $form = ['cap' => 300, 'language' => 'en', 'texts' => $texts];
+        $this->post(route('admin.email.save'), $form + ['we_miss_you_cap' => 21])->assertSessionHasErrors('we_miss_you_cap');
+        $this->post(route('admin.email.save'), $form + ['we_miss_you_cap' => 7])->assertSessionHasNoErrors();
+        $this->assertSame(7, Reminders::settings()->we_miss_you_cap);
+        $this->assertSame(300, (int) Reminders::settings()->cap);
+        $this->get(route('admin.email'))->assertOk()->assertSee('name="we_miss_you_cap" value="7"', false);
+        Mail::assertNothingSent();
+    }
+
     public function test_priority_and_shared_cap_survive_repeated_scans_and_duplicate_jobs(): void
     {
         $this->travelTo(now()->setTime(2, 0));

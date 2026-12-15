@@ -2,7 +2,11 @@
 
 **Purpose:** The current factual record of Shrang development and operation.
 
-**Last updated:** 2026-12-15 UTC (Reminder footer links).
+**Last updated:** 2026-12-15 UTC (Daily limit for We miss you).
+
+### December 15 — Gate 1 — We miss you daily maximum
+
+Admin Email saves an editable maximum of 0–20 We miss you reminders per UTC day, initially 20. The scheduler and locked worker reservation both apply it within the shared daily limit of 300. Verification, First song and Unfinished purchase retain priority. Account emails remain outside these caps. The owner authorized reactivation only when the unchanged seven-day reputation check permits it. The safeguard does not automatically resume sending. On December 15 at 20:02 UTC the live check showed 2.98% bounces and no complaints. Admin Save enabled reminders and stored the maximum of 20. All 300 slots for that UTC day had already been reserved.
 
 ### December 15 — Gate 1 — Reminder email footer
 

@@ -94,6 +94,7 @@
         get('#em-test').value=type;
         all('[data-toggle]').forEach(el=>el.hidden=el.dataset.toggle!==type);
         all('[data-editor]').forEach(el=>el.hidden=el.dataset.editor!==type);
+        get('#em-away-limit').hidden=type!=='we_miss_you';
         get('#em-actions').hidden=!editable;
         get('#em-readonly').hidden=editable;
         const doc = new DOMParser().parseFromString(sample.html,'text/html');
@@ -130,6 +131,7 @@
         if(tab==='preview')preview();
     });
     form.addEventListener('invalid',event=>{
+        if(event.target.name==='we_miss_you_cap') selectEmail('we_miss_you');
         const editor=event.target.closest('[data-editor]');
         if(editor){selectEmail(editor.dataset.editor);showTab('edit');}
     },true);
