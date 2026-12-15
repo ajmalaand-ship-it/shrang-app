@@ -128,7 +128,8 @@ final class StableMusicPromptBaselineTest extends TestCase
                     $music[$index],
                 );
             }
-            $hasIntro = in_array($seconds, [30, 60], true) && $seconds !== $disabled;
+            // Every line of the Urdu sample ends in the same word, including both opening lines.
+            $hasIntro = $name !== 'urdu_60s' && in_array($seconds, [30, 60], true) && $seconds !== $disabled;
             self::assertSame($hasIntro ? 1 : 0, substr_count($music[$index], 'Start with an instrumental intro of about '), $name);
             if ($hasIntro) {
                 self::assertStringContainsString(sprintf(self::SHORT_INTRO, $introSeconds)."\nLyrics:\n", $music[$index], $name);
@@ -227,6 +228,49 @@ final class StableMusicPromptBaselineTest extends TestCase
 
         $approved = json_decode(file_get_contents($fixture), true, flags: JSON_THROW_ON_ERROR);
         self::assertTrue($approved === $actual, 'Music baseline changed for the Pashto 60s sample with Rule 3 enabled.');
+    }
+
+    public function test_ghazal_outbound_uses_marked_lines_and_full_duration_for_all_four_styles(): void
+    {
+        $this->prepareFixtureOwner();
+        Http::preventStrayRequests();
+        Http::fake([
+            'https://api.openai.com/*' => fn (Request $r) => Http::response(['output' => [['content' => [
+                ['text' => json_encode(['marked_lyrics' => $r['input']])],
+            ]]]]),
+            'https://generativelanguage.googleapis.com/v1beta/interactions' => Http::response(['steps' => []]),
+            'https://generativelanguage.googleapis.com/v1beta/models/lyria-*' => Http::response(['candidates' => []]),
+        ]);
+        $index = 0;
+        foreach (['ps' => 'slow_ghazal', 'fa_af' => 'dari_ghazal', 'fa_ir' => 'persian_ghazal', 'ur' => 'ghazal'] as $lang => $style) {
+            foreach ([60, 180] as $seconds) {
+                $source = $lang === 'ps' ? "زَمْکَه شَپَه\nخَیَالُونَه شَپَه\nزْړۀ\nهَغَه شَپَه" : "خانه دل\nعشق دل\nشب\nعمر دل";
+                $job = $this->queueSong($lang, $seconds, $source, ++$index, $seconds === 60 ? '' : $style);
+                app()->call([$job, 'handle']);
+                $record = GenerationJob::where('job_class', GenerateSongJob::class)->whereHas('clip', fn ($q) => $q->where('title', 'Synthetic sample '.$index))->sole();
+                $request = $record->request_metadata['song_outbound_attempts'][0];
+                $lyrics = $request['lyrics'];
+                self::assertSame($source, $record->clip->lyrics_input);
+                self::assertSame(['[Intro]', '[Chorus]', '[Instrumental break]', '[Verse]', '[Chorus]', '[Outro]'],
+                    \App\Services\Pashto\SongShape::sections($lyrics));
+                self::assertStringContainsString("Use the full {$seconds} seconds.", $request['prompt']);
+                self::assertStringContainsString('End with the matla, then a short instrumental outro.', $request['prompt']);
+                self::assertStringNotContainsString('end within 5 seconds', $request['prompt']);
+                self::assertStringNotContainsString('Up to ', $request['prompt']);
+                self::assertStringContainsString("Lyrics:\n".$lyrics, $request['prompt']);
+                $parts = explode("\n\n", $lyrics);
+                self::assertSame($parts[1], $parts[4]);
+                if ($lang === 'ps') {
+                    self::assertStringContainsString("زْمَکَ شَپَ\nخْیَالُونَ شَپَ", $lyrics);
+                }
+                if ($lang === 'fa_af') {
+                    $marked = $record->request_metadata['dari_pronunciation']['lyrics'];
+                    self::assertSame($marked, implode("\n", [substr($parts[1], 9), substr($parts[3], 8)]));
+                }
+            }
+        }
+        $this->get(route('admin.jobs.index'))->assertOk()->assertSee('Song shape sent to Lyria')
+            ->assertSee('[Intro] → [Chorus] → [Instrumental break] → [Verse] → [Chorus] → [Outro]');
     }
 
     private function prepareFixtureOwner(): User
@@ -471,11 +515,11 @@ final class StableMusicPromptBaselineTest extends TestCase
         self::assertStringNotContainsString('Synthetic wedding rhythm', $styled);
     }
 
-    private function queueSong(string $language, int $seconds, string $lyrics, int $index): GenerateSongJob
+    private function queueSong(string $language, int $seconds, string $lyrics, int $index, string $style = ''): GenerateSongJob
     {
         $this->post(route('create.song'), [
             'submission_token' => (string) Str::uuid(), 'title' => 'Synthetic sample '.$index,
-            'language' => $language, 'song_length' => $seconds, 'lyrics' => $lyrics,
+            'language' => $language, 'song_length' => $seconds, 'lyrics' => $lyrics, 'style' => $style,
         ])->assertSessionHasNoErrors()->assertRedirect();
 
         return Queue::pushed(GenerateSongJob::class)->last();

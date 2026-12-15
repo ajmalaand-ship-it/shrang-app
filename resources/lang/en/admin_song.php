@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'shape' => 'Song shape sent to Lyria',
     'search_label' => 'Search songs by title or lyrics',
     'search' => 'Search',
     'make_your_own' => 'Make your own song',

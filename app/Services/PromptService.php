@@ -117,8 +117,12 @@ class PromptService
         return $this->stylesByLanguage[$language] ?? $this->stylesByLanguage['en'];
     }
 
-    public function songIntro(int $seconds): ?string
+    public function songIntro(int $seconds, bool $ghazal = false): ?string
     {
+        if ($ghazal) {
+            return "Use the full {$seconds} seconds. Begin with a short instrumental intro. Sing the opening couplet (matla) and each verse in order. Sing every written chorus, including each matla refrain. Space the singing and short instrumental breaks across the whole song. End with the matla, then a short instrumental outro.";
+        }
+
         if ($seconds === 180) {
             return 'The lead singer starts the first line within the first 5 seconds. Sing every line in order. Spread the lyrics over the whole song. After the last line, end within 5 seconds.';
         }
@@ -146,7 +150,12 @@ class PromptService
             : ($this->languageLabels[$language] ?? $language);
         $styleLabel = $this->getStylesForLanguage($language)[$style] ?? $style;
         $seconds = $this->songDurationSeconds($language, $params['generation_mode'] ?? null);
-        $lengthPhrase = $seconds >= 180 ? 'about 3 minutes (around 180 seconds), a full-length song with intro, verses, chorus, and a bridge' : ($seconds >= 60 ? "about {$seconds} seconds" : 'about 30 seconds');
+        $ghazal = $params['ghazal'] ?? false;
+        $lengthPhrase = match (true) {
+            $ghazal => "{$seconds} seconds",
+            $seconds >= 180 => 'about 3 minutes (around 180 seconds), a full-length song with intro, verses, chorus, and a bridge',
+            default => "about {$seconds} seconds",
+        };
         $prompt = "Create an original song of {$lengthPhrase}.\n";
         $prompt .= "Language: {$langLabel}\n";
         if ($style) {
@@ -165,7 +174,7 @@ class PromptService
         if ($direction) {
             $prompt .= "Creative direction: {$direction}\n";
         }
-        $intro = $this->songIntro($seconds);
+        $intro = $this->songIntro($seconds, $ghazal);
         if ($intro !== null) {
             $prompt .= $intro."\n";
         }

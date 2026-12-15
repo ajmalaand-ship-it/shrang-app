@@ -24,6 +24,56 @@ final class SingingPipelineTest extends TestCase
 {
     use BuildsProviderExposureSchema;
 
+    public function test_ghazal_detection_uses_whole_radif_words_and_respects_an_explicit_other_style(): void
+    {
+        $source = "[Chorus]\nالف دل کې!\nب دل کِې،\n\n[Verse 1]\nدرې\nڅلور دل کې\nپنځه\nشپږ کې";
+        foreach (['ps' => 'slow_ghazal', 'fa_af' => 'dari_ghazal', 'fa_ir' => 'persian_ghazal', 'ur' => 'ghazal'] as $language => $style) {
+            foreach ([60, 180] as $seconds) {
+                self::assertSame($style, SongShape::ghazalStyle($language, '', $seconds, $source));
+                self::assertSame($style, SongShape::ghazalStyle($language, $style, $seconds, "one\ntwo\nthree\nfour"));
+                self::assertNull(SongShape::ghazalStyle($language, 'romantic', $seconds, $source));
+                self::assertNull(SongShape::ghazalStyle($language, '', $seconds, "a red\nb red\nc\nd infrared"));
+                self::assertNull(SongShape::ghazalStyle($language, '', $seconds, "a blue\nb red\nc\nd red"));
+                self::assertNull(SongShape::ghazalStyle($language, '', $seconds, "a red\nb red\nc\nd red\ne"));
+            }
+            self::assertNull(SongShape::ghazalStyle($language, $style, 30, $source));
+        }
+        self::assertNull(SongShape::ghazalStyle('en', '', 180, $source));
+    }
+
+    public function test_matla_repeats_after_each_couplet_without_losing_source_lines(): void
+    {
+        $source = "[Verse 1]\r\nA first\r\nB second\r\n\r\nC\r\nD\r\nE\r\nF\r\nG\r\nH\r\nI\r\nJ";
+        foreach ([150 => "A first\nB second", 20 => 'B second'] as $guide => $repeat) {
+            $shape = SongShape::ghazal($source, 'ps', $guide);
+            $expected = "[Intro]\n\n[Chorus]\nA first\nB second";
+            foreach (["C\nD", "E\nF", "G\nH", "I\nJ"] as $pair) {
+                $expected .= "\n\n[Instrumental break]\n\n[Verse]\n".$pair."\n\n[Chorus]\n".$repeat;
+            }
+            self::assertSame($expected."\n\n[Outro]", $shape);
+            self::assertCount(15, SongShape::sections($shape));
+        }
+        self::assertStringContainsString("[Verse]\nC\n\n[Chorus]\nA\nB\n\n[Outro]", SongShape::ghazal("A\nB\nC", 'ur', 50));
+    }
+
+    public function test_word_guide_shortens_only_the_refrains_in_the_one_minute_ghazal(): void
+    {
+        $lines = array_map(fn ($size, $i) => implode(' ', array_fill(0, $size, 'line'.$i)),
+            [4, 4, 4, 4, 5, 4, 5, 5, 7, 4], range(1, 10));
+        $source = implode("\n", $lines);
+        $minute = SongShape::ghazal($source, 'ps', 50);
+        $full = SongShape::ghazal($source, 'ps', 150);
+        self::assertSame(1, substr_count($minute, $lines[0]."\n"));
+        self::assertSame(5, substr_count($full, $lines[0]."\n"));
+        foreach ([$minute, $full] as $text) {
+            self::assertSame(5, substr_count($text, $lines[1]));
+            self::assertStringEndsWith($lines[1]."\n\n[Outro]", $text);
+            foreach (array_slice($lines, 2) as $line) {
+                self::assertSame(1, substr_count($text, $line));
+            }
+        }
+    }
+
     public function test_only_vocalic_final_heh_drops_at_every_position(): void
     {
         $text = "مَیْکَدَه، سِیپَارَه شَپَه\nهَغَه شاه الله آه! هِله هَم هَغَه\nتۀ زْړۀ پۀ نۀ بۀ څۀ نه\u{0654} شپهَ";

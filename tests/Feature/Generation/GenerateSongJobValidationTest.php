@@ -189,7 +189,7 @@ class GenerateSongJobValidationTest extends TestCase
 
     #[DataProvider('plainSongModes')]
     public function test_standard_song_sends_expected_lyrics_and_keeps_the_original(
-        string $language, string $mode, string $original, string $sent
+        string $language, string $mode, string $original, string $sent, string $style = ''
     ): void {
         $settings = $this->songSettings();
         $user = (string) Str::uuid();
@@ -201,7 +201,7 @@ class GenerateSongJobValidationTest extends TestCase
         Http::preventStrayRequests();
         Http::fake();
         $prompt = new PromptService($settings);
-        $expectedPrompt = $prompt->buildSongPrompt(['language' => $language, 'generation_mode' => $mode, 'lyrics' => $sent]);
+        $expectedPrompt = $prompt->buildSongPrompt(['language' => $language, 'generation_mode' => $mode, 'style' => $style, 'lyrics' => $sent]);
         self::assertStringContainsString("Lyrics:\n{$sent}\nSing the lyrics exactly as written.", $expectedPrompt);
         $ai = $this->mock(AIService::class);
         $ai->shouldReceive('generateMusic')->once()->with(Mockery::on(function (array $params) use ($sent, $mode, $expectedPrompt) {
@@ -211,7 +211,7 @@ class GenerateSongJobValidationTest extends TestCase
 
             return true;
         }))->andReturn(['status' => 'done', 'audio_data' => 'invalid', 'lyrics' => 'Synthetic returned text']);
-        (new GenerateSongJob($job, ['user_id' => $user, 'lyrics' => $original, 'language' => $language, 'generation_mode' => $mode]))
+        (new GenerateSongJob($job, ['user_id' => $user, 'lyrics' => $original, 'language' => $language, 'generation_mode' => $mode, 'style' => $style]))
             ->handle($ai, $prompt, new CreditService($settings), new AudioValidationService);
         self::assertSame($original, DB::table('clips')->where('id', $clip)->value('lyrics_input'));
         $metadata = \App\Models\GenerationJob::findOrFail($job)->request_metadata;
@@ -232,8 +232,10 @@ class GenerateSongJobValidationTest extends TestCase
             'Pashto 30 seconds remains as authored' => ['ps', 'dev_clip_30', $pashto, $pashto],
             'Pashto 30 seconds still removes tatweel' => ['ps', 'dev_clip_30', 'هـــر و کـــي', 'هر و کي'],
             'Urdu 30 seconds follows authored stanzas' => ['ur', 'dev_clip_30', $urdu, $taggedUrdu],
-            'Urdu 60 seconds follows authored stanzas' => ['ur', 'dev_pro_60', $urdu, $taggedUrdu],
-            'Urdu 3 minutes keeps its previous shape' => ['ur', 'dev_pro_180', $urdu, $urdu],
+            'Urdu romantic 60 seconds follows authored stanzas despite the repeated ending' => ['ur', 'dev_pro_60', $urdu, $taggedUrdu, 'romantic'],
+            'Urdu automatic 60 seconds without a shared ending' => ['ur', 'dev_pro_60', $urdu.' بھی', $taggedUrdu.' بھی'],
+            'Urdu classical 3 minutes keeps its previous shape' => ['ur', 'dev_pro_180', $urdu, $urdu, 'classical'],
+            'Urdu automatic 3 minutes without a shared ending' => ['ur', 'dev_pro_180', $urdu.' بھی', $urdu.' بھی'],
             'English 60 seconds falls back to pairs' => ['en', 'dev_pro_60', $english, $taggedEnglish],
             'existing cleanup preserves ZWNJ, marks, spaces and CRLF' => [
                 'ur', 'dev_pro_60', "  دِــل\u{200C}دار،  كـــى!\r\n\r\nیاد  ",

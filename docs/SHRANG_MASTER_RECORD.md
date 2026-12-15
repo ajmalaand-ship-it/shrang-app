@@ -2,7 +2,13 @@
 
 **Purpose:** The current factual record of Shrang development and operation.
 
-**Last updated:** 2026-12-15 UTC (Pashto singing rules).
+**Last updated:** 2026-12-15 UTC (ghazal arrangements).
+
+### December 15 owner correction — Gates 5, 7 and 9
+
+The existing SongShape step handles Pashto, Dari, Iranian Farsi and Urdu ghazal choices at 60 and 180 seconds. With no style selected, at least two complete couplets sharing the final word on both opening lines and every even line select that language’s ghazal. A different selected style wins. The shape uses the already prepared singing lines. It opens with the matla, adds a short instrumental break before each subsequent couplet and repeats the matla after it, including at the end, followed by a short outro. The existing word guide selects the second matla line for the refrain when the full repeats would exceed it. No new input cutoff applies. The duration instruction requests the full length. No change to 30-second Clips, pronunciation, models, user lyrics, Studio, reels or credits.
+
+Jobs summarizes section tags from actual sent lyrics. The ghazal15 private detached build began at 3e7b190. Both saved 10-line takes were replayed offline with their respective singing spellings. No actual provider request was made. The Urdu 60-second baseline is the only fixture case that qualified for the new arrangement. The general Lyria flow incorporates creative direction. Dedicated Pashto still omits the free-text description, reported for owner review. All 1,440 isolated tests passed with 30,253 assertions. All 104 core smoke checks passed.
 
 ### December 14 owner request, December 15 UTC — Gates 5, 7 and 9
 

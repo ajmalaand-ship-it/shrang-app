@@ -149,7 +149,16 @@
                                     </ul>
                                 </details>
                             @endif
-                            @if($outboundAttempts = $job->request_metadata['song_outbound_attempts'] ?? [])
+                            @php
+                                $outboundAttempts = $job->request_metadata['song_outbound_attempts'] ?? [];
+                                $sentLyrics = $job->request_metadata['lyrics_sent_to_lyria'] ?? null;
+                                $sentSections = \App\Services\Pashto\SongShape::sections($sentLyrics ?? collect($outboundAttempts)->last()['lyrics'] ?? '');
+                            @endphp
+                            @if($sentSections)
+                                <p>{{ __('admin_song.shape') }}</p>
+                                <p dir="ltr">{{ implode(' → ', $sentSections) }}</p>
+                            @endif
+                            @if($outboundAttempts)
                                 <details>
                                     <summary>Lyria requests ({{ count($outboundAttempts) }})</summary>
                                     @if($selection = $job->request_metadata['song_first_lyrics'] ?? null)
@@ -189,7 +198,6 @@
                                     <pre dir="auto" class="user-song-original-lyrics">{{ $job->clip->lyrics_input }}</pre>
                                 </details>
                             @endif
-                            @php($sentLyrics = $job->request_metadata['lyrics_sent_to_lyria'] ?? null)
                             @if($dariPronunciation = $job->request_metadata['dari_pronunciation'] ?? null)
                                 <p>{{ __('admin_pronunciation.title') }} · {{ __('admin_pronunciation.'.$dariPronunciation['status']) }} · {{ __('admin_pronunciation.hits', ['count' => $dariPronunciation['dictionary_hits']]) }}
                                     @if($dariPronunciation['fallback_provider'] ?? false) · {{ __('admin_pronunciation.fallback_provider') }} @endif

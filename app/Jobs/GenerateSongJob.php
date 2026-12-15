@@ -77,9 +77,11 @@ class GenerateSongJob implements ShouldQueue
         );
         $job->update(['request_metadata' => [...($job->request_metadata ?? []), 'detected_language' => $detected,
             'pashto_skipped_for_language' => $skipPashto]]);
+        $ghazalStyle = SongShape::ghazalStyle($language, (string) ($this->params['style'] ?? ''), $mode['duration_seconds'], $original);
+        $ghazal = $ghazalStyle !== null;
         $occasion = app(\App\Services\SongOccasions::class);
         $theme = $this->params['occasion'] ?? 'auto';
-        $occasionDirection = empty($this->params['style']) && empty($this->params['creative_direction'])
+        $occasionDirection = ! $ghazal && empty($this->params['style']) && empty($this->params['creative_direction'])
             ? $occasion->direction($language, $theme === 'auto' ? $occasion->detect($original) : $theme)
             : null;
         $retry = $job->request_metadata['song_content_retry'] ?? null;
@@ -101,6 +103,10 @@ class GenerateSongJob implements ShouldQueue
             $sourceLyrics = $selection['lyrics'] ?? $original;
             $lyrics = Clean::withoutTatweel($sourceLyrics);
             $providerParams = [...$this->params, 'lyrics' => $language === 'ps' && ! $skipPashto ? Marks::normaliseZwarakai($lyrics) : $lyrics];
+            if ($ghazal) {
+                $providerParams['ghazal'] = true;
+                $providerParams['style'] = $ghazalStyle;
+            }
             if ($occasionDirection !== null) {
                 $providerParams['creative_direction'] = $occasionDirection;
             }
@@ -111,14 +117,14 @@ class GenerateSongJob implements ShouldQueue
             } elseif ($usePashtoPipeline) {
                 $metadata = $job->request_metadata ?? [];
                 $prepared = $metadata['pashto_singing'] ?? [];
-                $style = (string) ($this->params['style'] ?? '');
+                $style = (string) ($providerParams['style'] ?? '');
                 $style = $occasionDirection ?? ($promptService->getStylesForLanguage('ps')[$style] ?? '');
                 $voice = $this->params['voice'] ?? null;
                 $seconds = $mode['duration_seconds'];
                 if (($prepared['preparation_input'] ?? $prepared['original'] ?? null) !== $sourceLyrics) {
                     $prepared = app(SingingPipeline::class)->prepare($sourceLyrics, $seconds, $style, $voice, [
                         'user_id' => $job->user_id, 'generation_job_id' => $job->id,
-                    ]);
+                    ], ghazal: $ghazal);
                     $prompt = $prepared['prompt'];
                     if ($selection !== null) {
                         $prepared['preparation_input'] = $sourceLyrics;
@@ -140,7 +146,7 @@ class GenerateSongJob implements ShouldQueue
                         && str_ends_with($prepared['lyrics'], "\n\n[Outro]")) {
                         $prepared['lyrics'] = substr($prepared['lyrics'], strlen("[Intro]\n\n"), -strlen("\n\n[Outro]"));
                     }
-                    $prompt = PashtoPrompt::build($prepared['lyrics'], $seconds, $style, $voice, $promptService->songIntro($seconds));
+                    $prompt = PashtoPrompt::build($prepared['lyrics'], $seconds, $style, $voice, $promptService->songIntro($seconds, $ghazal));
                 }
                 $providerParams['lyrics'] = $prepared['lyrics'];
                 $providerParams['pashto_singing'] = true;
@@ -185,7 +191,9 @@ class GenerateSongJob implements ShouldQueue
                         $providerParams['lyrics'] = DariSungSpelling::local($lyrics);
                     }
                 }
-                if ($language !== 'ps' && in_array($mode['duration_seconds'], [30, 60], true)) {
+                if ($ghazal) {
+                    $providerParams['lyrics'] = SongShape::ghazal($providerParams['lyrics'], $language, $settings->lyricWordLimits()[$mode['duration_seconds']]);
+                } elseif ($language !== 'ps' && in_array($mode['duration_seconds'], [30, 60], true)) {
                     $providerParams['lyrics'] = SongShape::tagStanzas($providerParams['lyrics']);
                 }
                 $prompt = $promptService->buildSongPrompt($providerParams);

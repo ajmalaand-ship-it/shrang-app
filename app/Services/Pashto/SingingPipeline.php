@@ -29,7 +29,7 @@ final class SingingPipeline
             && ($language === 'ps' || ($admin && Schema::hasTable('dari_words')));
     }
 
-    public function prepare(string $original, int $seconds, string $style, ?string $voice, array $context, bool $preview = false, string $language = 'ps'): array
+    public function prepare(string $original, int $seconds, string $style, ?string $voice, array $context, bool $preview = false, string $language = 'ps', bool $ghazal = false): array
     {
         $dari = $language === 'fa_af';
         $dictionary = $dari ? new WordDictionary($language) : $this->dictionary;
@@ -71,14 +71,20 @@ final class SingingPipeline
             $sourceWords = WordDictionary::words($withDictionary);
             $position = 0;
             $letterText = $dari ? $letterText : Marks::normaliseZwarakai(Clean::withoutTatweel($letterText));
-            $lyrics = preg_replace_callback(WordDictionary::WORD, function (array $match) use ($entries, $sourceWords, $dictionary, &$position): string {
+            $letterText = preg_replace_callback(WordDictionary::WORD, function (array $match) use ($entries, $sourceWords, $dictionary, &$position): string {
                 $source = $sourceWords[$position++] ?? '';
 
                 return $entries[$dictionary->wordKey($source)]['sing_as'] ?? $match[0];
             }, $letterText);
-            $lyrics = $dari ? $lyrics : SongShape::apply($lyrics, $seconds);
-        } else {
-            $lyrics = $dari ? $letterText : Marks::normaliseZwarakai(Clean::withoutTatweel(SongShape::apply($letterText, $seconds)));
+        }
+        $lyrics = $letterText;
+        if (! $dari) {
+            $lyrics = $ghazal
+                ? SongShape::ghazal($letterText, $language, $this->settings->lyricWordLimits()[$seconds])
+                : SongShape::apply($letterText, $seconds);
+            if (! $hasOverrides) {
+                $lyrics = Marks::normaliseZwarakai(Clean::withoutTatweel($lyrics));
+            }
         }
         if ($dari) {
             $lyrics = KabuliDari::markSilentHeh($lyrics, $clean);
@@ -113,7 +119,7 @@ final class SingingPipeline
                     30 => 'dev_clip_30', 60 => 'dev_pro_60', 180 => 'dev_pro_180', default => null,
                 },
                 'dari_pronunciation' => true,
-            ]) : Prompt::build($lyrics, $seconds, $style, $voice, $this->prompts->songIntro($seconds)),
+            ]) : Prompt::build($lyrics, $seconds, $style, $voice, $this->prompts->songIntro($seconds, $ghazal)),
             'marking' => $marking, 'letters_swapped' => $swapCount, 'dictionary_words' => array_values($entries),
             'after_harakat' => $harakat, 'after_dictionary' => $withDictionary,
         ];

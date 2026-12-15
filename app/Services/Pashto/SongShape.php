@@ -2,8 +2,95 @@
 
 namespace App\Services\Pashto;
 
+use App\Services\SongContentRetry;
+
 final class SongShape
 {
+    private const SECTION = '/^\h*(\[(?:Intro|Verse|Chorus|Bridge|Instrumental(?: break)?|Outro)(?:\h+\d+)?\])\h*\r?$/imu';
+
+    private const GHAZAL_STYLES = [
+        'ps' => 'slow_ghazal', 'fa_af' => 'dari_ghazal', 'fa' => 'dari_ghazal',
+        'fa_ir' => 'persian_ghazal', 'ur' => 'ghazal',
+    ];
+
+    /** Detect on the authored poem, before pronunciation changes its spelling. */
+    public static function ghazalStyle(string $language, string $style, int $seconds, string $poem): ?string
+    {
+        $choice = self::GHAZAL_STYLES[$language] ?? null;
+        if (! $choice || ! in_array($seconds, [60, 180], true) || ($style !== '' && $style !== $choice)) {
+            return null;
+        }
+
+        $lines = self::poemLines($poem);
+        if ($style === $choice) {
+            return count($lines) >= 2 ? $choice : null;
+        }
+        if (count($lines) < 4 || count($lines) % 2 !== 0) {
+            return null;
+        }
+
+        // Matching the final whole word also covers a multi-word radif.
+        foreach ($lines as $i => $line) {
+            if ($i > 0 && $i % 2 === 0) {
+                continue;
+            }
+            $plain = strtr(mb_strtolower($line), ['ي' => 'ی', 'ى' => 'ی', 'ك' => 'ک']);
+            $plain = preg_replace('/[\p{M}\p{Cf}ـ]/u', '', $plain);
+            if (! preg_match('/([\p{L}\p{N}]+)[^\p{L}\p{N}]*$/u', $plain, $match)) {
+                return null;
+            }
+            $radif ??= $match[1];
+            if ($match[1] !== $radif) {
+                return null;
+            }
+        }
+
+        return $choice;
+    }
+
+    private static function poemLines(string $text): array
+    {
+        $lines = preg_split('/\R/u', $text);
+
+        return array_values(array_filter($lines, static fn ($line) => trim($line) !== ''
+            && ! preg_match(self::SECTION, $line)));
+    }
+
+    /** Reuse the exact marked lines. The word guide only shortens the refrain. */
+    public static function ghazal(string $marked, string $language, int $guide): string
+    {
+        $lines = self::poemLines($marked);
+        if (count($lines) < 2) {
+            return $marked;
+        }
+
+        $matla = $lines[0]."\n".$lines[1];
+        $couplets = array_chunk(array_slice($lines, 2), 2);
+        $repeats = max(1, count($couplets));
+        $words = SongContentRetry::words(implode("\n", $lines), $language);
+        $refrain = $words + $repeats * SongContentRetry::words($matla, $language) > $guide ? $lines[1] : $matla;
+        $sections = ['[Intro]', "[Chorus]\n".$matla];
+        foreach ($couplets as $couplet) {
+            $sections[] = '[Instrumental break]';
+            $sections[] = "[Verse]\n".implode("\n", $couplet);
+            $sections[] = "[Chorus]\n".$refrain;
+        }
+        if (! $couplets) {
+            $sections[] = '[Instrumental break]';
+            $sections[] = "[Chorus]\n".$refrain;
+        }
+        $sections[] = '[Outro]';
+
+        return implode("\n\n", $sections);
+    }
+
+    public static function sections(string $lyrics): array
+    {
+        preg_match_all(self::SECTION, $lyrics, $matches);
+
+        return $matches[1];
+    }
+
     public static function apply(string $marked, int $seconds): string
     {
         if ($seconds === 30) {
