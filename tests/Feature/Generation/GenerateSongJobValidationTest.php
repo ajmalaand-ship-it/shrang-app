@@ -146,7 +146,7 @@ class GenerateSongJobValidationTest extends TestCase
         DB::table('clips')->insert(['id' => $clipId, 'user_id' => $userId, 'lyrics_input' => "untouched\nlyrics", 'status' => 'processing', 'created_at' => $now, 'updated_at' => $now]);
         DB::table('generation_jobs')->insert(['id' => $jobId, 'user_id' => $userId, 'clip_id' => $clipId, 'job_class' => GenerateSongJob::class, 'status' => 'pending', 'credits_reserved' => 17, 'created_at' => $now, 'updated_at' => $now]);
         DB::table('credit_reservations')->insert(['id' => (string) Str::uuid(), 'user_id' => $userId, 'generation_job_id' => $jobId, 'amount' => 17, 'status' => 'held', 'expires_at' => now()->addHour(), 'created_at' => $now, 'updated_at' => $now]);
-        $expected = implode("\n\n", array_fill(0, 3, "[Chorus]\nuntouched\nlyrics"));
+        $expected = "[Verse]\nuntouched\nlyrics\n\n[Chorus]\nuntouched\nlyrics";
         $ai = $this->mock(AIService::class);
         $ai->shouldReceive('generateMusic')->once()->with(Mockery::on(function (array $params) use ($expected): bool {
             self::assertSame($expected, $params['lyrics']);
@@ -225,11 +225,11 @@ class GenerateSongJobValidationTest extends TestCase
     {
         $urdu = "پہلی سطر\nدوسری سطر\n\nتیسری سطر\nچوتھی سطر\n\nپانچویں سطر\nچھٹی سطر";
         $hook = "[Chorus]\nپہلی سطر\nدوسری سطر";
-        $taggedUrdu = "{$hook}\n\n[Verse]\nتیسری سطر\nچوتھی سطر\n\n{$hook}\n\n[Verse]\nپانچویں سطر\nچھٹی سطر\n\n{$hook}";
+        $taggedUrdu = "[Verse]\n".str_replace("\n\n", "\n", $urdu)."\n\n{$hook}";
         $english = "First line\nSecond line\nThird line\nFourth line\nFifth line";
         $hook = "[Chorus]\nFirst line\nSecond line";
-        $taggedEnglish = "{$hook}\n\n[Verse]\nThird line\nFourth line\n\n{$hook}\n\n[Verse]\nFifth line\n\n{$hook}";
-        $repeat = static fn ($text) => implode("\n\n", array_fill(0, 3, "[Chorus]\n".$text));
+        $taggedEnglish = "[Verse]\n{$english}\n\n{$hook}";
+        $repeat = static fn ($text) => "[Verse]\n{$text}\n\n[Chorus]\n{$text}";
         $pashto = " كَور  تېږه،څه\u{200C}\r\n\r\nځى  ";
 
         return [
@@ -274,7 +274,7 @@ class GenerateSongJobValidationTest extends TestCase
         $ai->shouldReceive('generateMusic')->once()->with(Mockery::on(function ($params) use ($tag, $enableClip) {
             self::assertTrue($params['pashto_singing']);
             self::assertStringContainsString("Lyrics:\n".$tag, $params['prompt']);
-            self::assertStringContainsString($enableClip ? 'ګَه، شُپَه' : 'ګَ، شُپَ', $params['lyrics']);
+            self::assertStringContainsString('ګَ، شُپَ', $params['lyrics']);
             self::assertStringContainsString('هَر وَ کِي', $params['lyrics']);
             self::assertStringNotContainsString('ـ', $params['lyrics']);
             self::assertStringEndsWith($params['lyrics'], $params['prompt']);
@@ -284,14 +284,14 @@ class GenerateSongJobValidationTest extends TestCase
         (new GenerateSongJob($job, ['user_id' => $user, 'lyrics' => $original, 'language' => 'ps', 'generation_mode' => $mode]))
             ->handle($ai, new PromptService($settings), new CreditService($settings), new AudioValidationService);
         $meta = \App\Models\GenerationJob::findOrFail($job)->request_metadata;
-        self::assertSame('lyria-3.5', $meta['effective_model']);
+        self::assertSame($enableClip ? 'lyria-3-clip-preview' : 'lyria-3.5', $meta['effective_model']);
         self::assertSame($original, $meta['pashto_singing']['original']);
         self::assertSame($meta['pashto_singing']['lyrics'], $meta['lyrics_sent_to_lyria']);
         self::assertStringNotContainsString('ـ', $meta['lyrics_sent_to_lyria']);
         self::assertSame(100, $meta['pashto_singing']['marking']['completeness']);
         self::assertSame('openai', $meta['pashto_singing']['marking']['chunks'][0]['provider']);
         self::assertSame(1, $meta['pashto_singing']['letters_swapped']);
-        self::assertSame(! $enableClip, isset($meta['pashto_singing']['marking']['rules_sent']['spoken-cluster']));
+        self::assertSame(true, isset($meta['pashto_singing']['marking']['rules_sent']['spoken-cluster']));
         self::assertArrayHasKey('final-vowel-jazm', $meta['pashto_singing']['marking']['rules_sent']);
         self::assertSame('Like z (or dz).', $meta['pashto_singing']['marking']['letter_notes_sent']['ځ']);
         self::assertSame([['word' => 'شپه', 'marked' => 'شُـپَه', 'source' => 'admin']], $meta['pashto_singing']['dictionary_words']);
@@ -309,7 +309,7 @@ class GenerateSongJobValidationTest extends TestCase
 
     public static function preparedSongModes(): array
     {
-        return [['dev_pro_60', '[Chorus]'], ['dev_pro_180', '[Verse 1]'], ['dev_clip_30', '[Chorus]', true]];
+        return [['dev_pro_60', '[Verse]'], ['dev_pro_180', '[Verse 1]'], ['dev_clip_30', '[Verse]', true]];
     }
 
     #[DataProvider('legacyPreparedSongs')]

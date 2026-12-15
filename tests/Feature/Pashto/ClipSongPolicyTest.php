@@ -283,8 +283,10 @@ class ClipSongPolicyTest extends TestCase
     public function test_v2_duration_selection_reaches_worker_and_provider_while_v1_stays_clip(): void
     {
         $audio = $this->syntheticAudio();
-        foreach ([['admin', 'dev_pro_60', 60, 'lyria-3-pro-preview'], ['admin', 'dev_clip_30', 30, 'lyria-3-clip-preview'], ['user', null, 30, 'lyria-3-clip-preview']] as [$role, $selection, $seconds, $model]) {
-            Http::fake(fn () => Http::response(['modelVersion' => $model, 'candidates' => [['content' => ['parts' => [['inlineData' => ['data' => base64_encode($audio), 'mimeType' => 'audio/mpeg']]]]]]]));
+        foreach ([['admin', 'dev_pro_60', 60, 'lyria-3.5'], ['admin', 'dev_clip_30', 30, 'lyria-3-clip-preview'], ['user', null, 30, 'lyria-3-clip-preview']] as [$role, $selection, $seconds, $model]) {
+            Http::fake(fn ($request) => Http::response(str_ends_with($request->url(), '/interactions')
+                ? ['model' => $model, 'steps' => [['content' => [['type' => 'audio', 'data' => base64_encode($audio)]]]]]
+                : ['modelVersion' => 'lyria-3-clip-preview', 'candidates' => [['content' => ['parts' => [['inlineData' => ['data' => base64_encode($audio), 'mimeType' => 'audio/mpeg']]]]]]]));
             $user = User::factory()->create(['credit_balance' => 200, 'is_active' => true, 'role' => $role]);
             $input = ['submission_token' => (string) Str::uuid(), 'language' => 'ps', 'lyrics' => 'ټ ټ ټ', 'legal' => '1'];
             if ($selection !== null) {
@@ -304,7 +306,9 @@ class ClipSongPolicyTest extends TestCase
             self::assertSame($seconds, $job->request_metadata['requested_duration']);
             self::assertSame($model, $job->request_metadata['music_generation_attempts'][0]['requested_model_id']);
             self::assertSame($seconds, $job->request_metadata['music_generation_attempts'][0]['duration_requested_seconds']);
-            Http::assertSent(fn ($request) => str_contains($request->url(), '/models/'.$model.':generateContent')
+            Http::assertSent(fn ($request) => $seconds === 60
+                ? str_ends_with($request->url(), '/interactions') && $request['model'] === $model && str_contains($request['input'], 'about 60 seconds')
+                : str_contains($request->url(), '/models/'.$model.':generateContent')
                 && str_contains($request['contents'][0]['parts'][0]['text'], 'about '.$seconds.' seconds'));
             Http::assertSentCount(1);
         }
@@ -417,7 +421,8 @@ class ClipSongPolicyTest extends TestCase
     public function test_clip_passes_user_lyrics_with_invisible_characters_unchanged(): void
     {
         $original = "  مِينه\u{200B}\r\nزړه\u{200C}  ";
-        $sent = implode("\n\n", array_fill(0, 3, "[Chorus]\n".str_replace("\r\n", "\n", $original)));
+        $lines = str_replace("\r\n", "\n", $original);
+        $sent = "[Verse]\n{$lines}\n\n[Chorus]\n{$lines}";
         $user = User::factory()->create(['credit_balance' => 200, 'is_active' => true]);
         $this->actingAs($user)->post(route('create.song'), ['submission_token' => (string) Str::uuid(), 'lyrics' => $original, 'language' => 'ps', 'legal' => '1'])->assertRedirect()->assertSessionHasNoErrors();
         Http::fake(['*' => Http::response(['modelVersion' => 'lyria-3-clip-preview', 'candidates' => [['content' => ['parts' => [['inlineData' => ['data' => base64_encode($this->syntheticAudio()), 'mimeType' => 'audio/mpeg']]]]]]])]);

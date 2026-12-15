@@ -35,7 +35,7 @@ final class SingingPipeline
         $dictionary = $dari ? new WordDictionary($language) : $this->dictionary;
         $clean = $dari ? Clean::withoutTatweel($original) : Clean::apply($original);
         $controls = $this->settings->pashtoControls($language);
-        $spoken = $language === 'ps' && in_array($seconds, [60, 180], true);
+        $spoken = $language === 'ps' && (in_array($seconds, [60, 180], true) || ($seconds === 30 && $socialGuide !== null));
         if ($spoken) {
             $controls['rules'] += PronunciationRules::spokenRules($controls['spoken_heh']);
         }

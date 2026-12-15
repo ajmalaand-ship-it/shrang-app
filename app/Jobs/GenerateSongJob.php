@@ -91,7 +91,7 @@ class GenerateSongJob implements ShouldQueue
             return;
         }
         if ($retry === null) {
-            $this->recordRequestMetadata($job, $usePashtoPipeline ? [...$mode, 'model' => SingingPipeline::MODEL] : $mode, $effectiveMode);
+            $this->recordRequestMetadata($job, LyriaModeResolver::songRoute($mode, $language, $skipPashto), $effectiveMode);
         }
         try {
             $selection = $job->request_metadata['song_first_lyrics'] ?? null;
@@ -100,11 +100,11 @@ class GenerateSongJob implements ShouldQueue
                 $selection = SongContentRetry::shorten($original, $settings->lyricWordLimits()[30], $language);
                 $job->update(['request_metadata' => [...($job->request_metadata ?? []), 'song_first_lyrics' => $selection]]);
             }
-            // The existing clip selection is for reel captions. A late chorus must still be eligible.
+            // The existing clip selection is for reel captions.
             $sourceLyrics = $original;
             $social = null;
             $lyrics = Clean::withoutTatweel($sourceLyrics);
-            $providerParams = [...$this->params, 'lyrics' => $language === 'ps' && ! $skipPashto ? Marks::normaliseZwarakai($lyrics) : $lyrics];
+            $providerParams = [...$this->params, 'pashto_skipped_for_language' => $skipPashto, 'lyrics' => $language === 'ps' && ! $skipPashto ? Marks::normaliseZwarakai($lyrics) : $lyrics];
             if ($ghazal) {
                 $providerParams['ghazal'] = $mode['duration_seconds'] === 180;
                 $providerParams['style'] = $ghazalStyle;

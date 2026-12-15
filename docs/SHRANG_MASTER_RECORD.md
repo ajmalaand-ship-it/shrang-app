@@ -2,7 +2,13 @@
 
 **Purpose:** The current factual record of Shrang development and operation.
 
-**Last updated:** 2026-12-15 UTC (restored Pashto initial clusters).
+**Last updated:** 2026-12-15 UTC (Pashto song routing and short song order).
+
+### December 15 owner correction — Gates 5, 7 and 9 — song length and pronunciation
+
+From verified base 5c443d2, Pashto song requests use lyria-3-clip-preview at 30 seconds and lyria-3.5 at 60 and 180 seconds. The per-length pronunciation switch controls preparation independently, including rules A/B/C on enabled 30-second songs. Language mismatch fallback and saved request replay remain in place. AI models links directly to Recent marking for Pashto and Dari.
+
+For all languages, 30- and 60-second songs start with the poem in order. The existing word guide determines the longest fitting prefix of whole lines or couplets, with the opening repeated once at the end only when it fits. This supersedes the earlier short hook format. Three-minute arrangements, including ghazal, and background music are unchanged.
 
 ### December 15 listening correction — Gates 5, 7 and 9 — Pashto initial clusters
 

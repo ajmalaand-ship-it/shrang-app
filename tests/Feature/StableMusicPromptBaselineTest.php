@@ -38,7 +38,9 @@ final class StableMusicPromptBaselineTest extends TestCase
     {
         $owner = $this->prepareFixtureOwner();
         // The saved production sound rows, pinned without free-form notes. Harakat replies below are fixed.
-        $this->get(route('admin.ai.index'))->assertOk()->assertSeeText('Intro before vocals');
+        $this->get(route('admin.ai.index'))->assertOk()->assertSeeText('Intro before vocals')
+            ->assertSee(route('admin.pashto-pronunciation.index').'#marking')
+            ->assertSee(route('admin.dari-pronunciation.index').'#marking');
         $settings = app(AdminSettingsService::class);
         // This existing fixture includes the standard Dari path with pronunciation help off.
         $settings->updatePashtoPronunciation($owner->id, fn () => ['lengths' => [60 => false]], 'fa_af');
@@ -130,9 +132,9 @@ final class StableMusicPromptBaselineTest extends TestCase
             self::assertStringNotContainsString('Start with an instrumental intro', $music[$index]);
             if ($seconds !== 180) {
                 self::assertStringContainsString("Use the full {$seconds} seconds.", $music[$index]);
-                self::assertStringContainsString('End on the hook', $music[$index]);
-                self::assertStringStartsWith('[Chorus]', $lyricBlock);
-                self::assertSame(3, substr_count($lyricBlock, '[Chorus]'));
+                self::assertStringContainsString('Start singing the first line', $music[$index]);
+                self::assertStringStartsWith('[Verse]', $lyricBlock);
+                self::assertLessThanOrEqual(1, substr_count($lyricBlock, '[Chorus]'));
             }
             $actual[$name] = ['lyrics' => $lyricBlock, 'prompt' => $music[$index]];
         }
@@ -207,7 +209,7 @@ final class StableMusicPromptBaselineTest extends TestCase
         self::assertCount(1, $music);
         $sent = GenerationJob::where('job_class', GenerateSongJob::class)->sole();
         $lyrics = $sent->request_metadata['lyrics_sent_to_lyria'];
-        self::assertSame(implode("\n\n", array_fill(0, 3, "[Chorus]\nنۀ بۀ\nمِینَ")), $lyrics);
+        self::assertSame("[Verse]\nنۀ بۀ\nمِینَ\n\n[Chorus]\nنۀ بۀ\nمِینَ", $lyrics);
         self::assertStringNotContainsString('[00:', $music[0]);
         self::assertStringEndsWith("Lyrics:\n".$lyrics, $music[0]);
 
@@ -222,6 +224,40 @@ final class StableMusicPromptBaselineTest extends TestCase
 
         $approved = json_decode(file_get_contents($fixture), true, flags: JSON_THROW_ON_ERROR);
         self::assertTrue($approved === $actual, 'Music baseline changed for the Pashto 60s sample with Rule 3 enabled.');
+    }
+
+    public function test_pashto_model_depends_only_on_length_with_or_without_preparation(): void
+    {
+        $owner = $this->prepareFixtureOwner();
+        Http::preventStrayRequests();
+        Http::fake([
+            'https://api.openai.com/*' => fn (Request $r) => Http::response(['output' => [['content' => [
+                ['text' => json_encode(['marked_lyrics' => $r['input']])],
+            ]]]]),
+            'https://generativelanguage.googleapis.com/v1beta/interactions' => Http::response(['steps' => []]),
+            'https://generativelanguage.googleapis.com/v1beta/models/lyria-*' => Http::response(['candidates' => []]),
+        ]);
+        $index = 0;
+        $source = "زَمْکَه شَپَه\nخَیَالُونَه شَپَه\nزْړۀ\nهَغَه شَپَه";
+        foreach ([true, false] as $enabled) {
+            app(AdminSettingsService::class)->savePashtoPronunciation(array_fill_keys([30, 60, 180], $enabled), 'eastern', $owner->id);
+            foreach ([30, 60, 180] as $seconds) {
+                $job = $this->queueSong('ps', $seconds, $source, ++$index);
+                app()->call([$job, 'handle']);
+                $record = GenerationJob::whereHas('clip', fn ($q) => $q->where('title', 'Synthetic sample '.$index))->sole();
+                $meta = $record->request_metadata;
+                $request = $meta['song_outbound_attempts'][0];
+                $model = $seconds === 30 ? 'lyria-3-clip-preview' : 'lyria-3.5';
+                self::assertSame($model, $meta['effective_model']);
+                self::assertSame($model, $request['mode']['model']);
+                self::assertSame($enabled, isset($meta['pashto_singing']));
+                self::assertSame($source, $record->clip->lyrics_input);
+                self::assertStringContainsString($enabled ? 'زْمَکَ شَپَ' : 'زَمْکَه شَپَه', $request['prompt']);
+                Http::assertSent(fn (Request $r) => $seconds === 30
+                    ? str_contains($r->url(), $model.':generateContent') && $r['contents'][0]['parts'][0]['text'] === $request['prompt']
+                    : ($r['model'] ?? null) === $model && $r['input'] === $request['prompt']);
+            }
+        }
     }
 
     public function test_ghazal_outbound_uses_marked_lines_and_full_duration_for_all_four_styles(): void
@@ -248,15 +284,19 @@ final class StableMusicPromptBaselineTest extends TestCase
                 self::assertSame($source, $record->clip->lyrics_input);
                 self::assertSame($seconds === 180
                     ? ['[Intro]', '[Chorus]', '[Instrumental break]', '[Verse]', '[Chorus]', '[Outro]']
-                    : ['[Chorus]', '[Verse]', '[Chorus]', '[Chorus]'],
+                    : ['[Verse]', '[Chorus]'],
                     \App\Services\Pashto\SongShape::sections($lyrics));
                 self::assertStringContainsString("Use the full {$seconds} seconds.", $request['prompt']);
-                self::assertStringContainsString($seconds === 60 ? 'End on the hook' : 'End with the matla, then a short instrumental outro.', $request['prompt']);
+                self::assertStringContainsString($seconds === 60 ? 'Start singing the first line' : 'End with the matla, then a short instrumental outro.', $request['prompt']);
                 self::assertStringNotContainsString('end within 5 seconds', $request['prompt']);
                 self::assertStringNotContainsString('Up to ', $request['prompt']);
                 self::assertStringContainsString("Lyrics:\n".$lyrics, $request['prompt']);
                 $parts = explode("\n\n", $lyrics);
-                self::assertSame($parts[$seconds === 60 ? 0 : 1], $parts[$seconds === 60 ? 3 : 4]);
+                if ($seconds === 60) {
+                    self::assertSame(array_slice(explode("\n", $parts[0]), 1, 2), array_slice(explode("\n", $parts[1]), 1));
+                } else {
+                    self::assertSame($parts[1], $parts[4]);
+                }
                 if ($lang === 'ps') {
                     $metadata = $record->request_metadata;
                     self::assertArrayNotHasKey('spoken-s', $metadata['pashto_singing']['marking']['rules_sent']);
@@ -271,13 +311,13 @@ final class StableMusicPromptBaselineTest extends TestCase
                 if ($lang === 'fa_af') {
                     $marked = $record->request_metadata['dari_pronunciation']['lyrics'];
                     self::assertSame($marked, $seconds === 60
-                        ? implode("\n", [substr($parts[0], 9), substr($parts[1], 8)])
+                        ? substr($parts[0], 8)
                         : implode("\n", [substr($parts[1], 9), substr($parts[3], 8)]));
                 }
             }
         }
         $this->get(route('admin.jobs.index'))->assertOk()->assertSee('Song shape sent to Lyria')
-            ->assertDontSee('Rule D')->assertSee('[Chorus] 1, 2 → [Verse] 3, 4 → [Chorus] 1, 2 → [Chorus] 1, 2')
+            ->assertDontSee('Rule D')->assertSee('[Verse] 1, 2, 3, 4 → [Chorus] 1, 2')
             ->assertSee('[Intro] → [Chorus] → [Instrumental break] → [Verse] → [Chorus] → [Outro]');
     }
 

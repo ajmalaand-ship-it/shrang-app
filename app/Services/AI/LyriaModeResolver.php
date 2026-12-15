@@ -2,10 +2,20 @@
 
 namespace App\Services\AI;
 
+use App\Services\Pashto\SingingPipeline;
 use InvalidArgumentException;
 
 final class LyriaModeResolver
 {
+    public static function songRoute(array $mode, string $language, bool $skipPashto): array
+    {
+        if ($language === 'ps' && ! $skipPashto && in_array($mode['duration_seconds'], [60, 180], true)) {
+            return [...$mode, 'provider' => 'developer_interactions', 'model' => SingingPipeline::MODEL, 'hint' => ''];
+        }
+
+        return $mode;
+    }
+
     public const SONG_LENGTH_MODES = [30 => 'dev_clip_30', 60 => 'dev_pro_60', 180 => 'dev_pro_180'];
 
     private const MODES = [

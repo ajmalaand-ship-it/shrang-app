@@ -562,7 +562,8 @@ final class LyricsWriterTest extends TestCase
         $length = null;
         Http::assertSent(function ($request) use ($song, $prompt, &$length) {
             if (! str_contains($request->url(), 'generativelanguage.googleapis.com')) return false;
-            $sent = $request['contents'][0]['parts'][0]['text'];
+            self::assertSame('lyria-3.5', $request['model']);
+            $sent = $request['input'];
             self::assertSame($prompt.' Up to 3 minutes.', $sent);
             self::assertStringContainsString("Lyrics:\n{$song}\n", $sent);
             $length = ['counted_lyrics'=>3000, 'raw_lyrics_characters'=>mb_strlen($song), 'prompt_characters'=>mb_strlen($sent), 'prompt_utf8_bytes'=>strlen($sent)];

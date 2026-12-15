@@ -247,7 +247,7 @@
         <p>{{ __('admin_sections.providers_help') }}</p>
         <div class="showcase-actions" data-design-nav>
             @foreach(['pashto', 'dari'] as $language)
-                <a class="sh-btn sh-btn--ghost" href="{{ route('admin.'.$language.'-pronunciation.index') }}#where-it-runs">{{ __('admin_nav.'.$language) }}</a>
+                <a class="sh-btn sh-btn--ghost" href="{{ route('admin.'.$language.'-pronunciation.index') }}#marking">{{ __('admin_nav.'.$language) }}</a>
             @endforeach
         </div>
     </section>

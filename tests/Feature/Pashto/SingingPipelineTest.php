@@ -40,48 +40,22 @@ final class SingingPipelineTest extends TestCase
         self::assertNull(SongShape::ghazalStyle('en', '', 180, $source));
     }
 
-    public function test_social_hook_priority_duration_and_line_order(): void
+    public function test_short_songs_spend_the_guide_on_the_poem_before_one_optional_repeat(): void
     {
-        foreach ([30 => 30, 60 => 50] as $seconds => $guide) {
-            foreach ([
-                ["A\nB\nC\nC\n[Chorus]\nD\nE", true, "D\nE"],
-                ["A\nB\nC\nC\n[Refrain]\nD", false, 'D'],
-                ["A\nB\nC\nC", true, "A\nB"],
-                ["A\nB\nC\nD\nE\nC\nD", false, "C\nD"],
-                ["A\nB\nC\nD\nC\nE\nC", false, 'C'],
-                ["A\nB\nC\nD", false, "A\nB"],
-            ] as [$poem, $ghazal, $hook]) {
-                $sent = SongShape::social($poem, $poem, 'ur', $seconds, $guide, $ghazal)['lyrics'];
-                self::assertStringStartsWith("[Chorus]\n".$hook, $sent);
-                self::assertStringEndsWith("[Chorus]\n".$hook, $sent);
-                self::assertSame(3, substr_count($sent, "[Chorus]\n".$hook));
-                self::assertStringNotContainsString('[Instrumental', $sent);
-            }
-            $poem = implode("\n", array_map(fn ($n) => "line $n", range(1, 25)));
-            $sent = SongShape::social($poem, $poem, 'en', $seconds, $guide, false);
-            self::assertSame($seconds === 30 ? '[Verse] 5, 6' : '[Verse] 7, 8, 9, 10', $sent['sections'][3]);
-            self::assertLessThanOrEqual($guide, \App\Services\SongContentRetry::words($sent['lyrics'], 'en'));
-        }
-        $poem = "A very long first line\nB\nC\nD";
-        self::assertSame(array_fill(0, 3, '[Chorus] 1, 2'),
-            SongShape::social($poem, $poem, 'ur', 30, 12, true)['sections']);
-    }
-
-    public function test_short_songs_keep_pairs_at_the_word_budget_and_the_middle_hook(): void
-    {
+        $poem = "one two three four\nfive six seven eight\n\n[Chorus]\nnine ten eleven twelve\nthirteen fourteen fifteen sixteen";
         foreach ([30, 60] as $seconds) {
             foreach ([true, false] as $ghazal) {
-                $poem = implode($ghazal ? "\n" : "\n\n", ["A\nB", "C\nD", "E\nF", "G\nH"]);
-                $shape = SongShape::social($poem, $poem, 'en', $seconds, 9, $ghazal);
-                self::assertSame(['[Chorus] 1, 2', '[Verse] 3, 4', '[Chorus] 1, 2', '[Chorus] 1, 2'], $shape['sections']);
-                $full = SongShape::social($poem, $poem, 'en', $seconds, 50, $ghazal);
-                self::assertSame('[Verse] 3, 4', $full['sections'][1]);
-                self::assertSame($seconds === 30 ? '[Verse] 5, 6' : '[Verse] 5, 6, 7, 8', $full['sections'][3]);
+                $shape = fn ($guide) => SongShape::social($poem, $poem, 'en', $seconds, $guide, $ghazal);
+                self::assertSame(['[Verse] 1, 2'], $shape(15)['sections']);
+                self::assertSame(['[Verse] 1, 2, 3, 4'], $shape(23)['sections']);
+                self::assertSame(['[Verse] 1, 2, 3, 4', '[Chorus] 1, 2'], $shape(24)['sections']);
+                self::assertSame("[Verse]\none two three four\nfive six seven eight\nnine ten eleven twelve\nthirteen fourteen fifteen sixteen\n\n[Chorus]\none two three four\nfive six seven eight", $shape(30)['lyrics']);
             }
+            $long = "a b\nc d\n\ne f\ng h\n\ni j\nk l\n\nm n\no p";
+            self::assertSame(['[Verse] 1, 2, 3, 4, 5, 6'], SongShape::social($long, $long, 'en', $seconds, 14, false)['sections']);
+            $free = "one two\nthree four\nfive six seven eight nine\nten";
+            self::assertSame(['[Verse] 1, 2'], SongShape::social($free, $free, 'en', $seconds, 7, false)['sections']);
         }
-        $poem = "One\nSame\n\nTwo\nSame\n\n[Chorus]\nThree\nFour";
-        self::assertSame(['[Chorus] 5, 6', '[Verse] 1, 2', '[Chorus] 5, 6', '[Verse] 3, 4', '[Chorus] 5, 6'],
-            SongShape::social($poem, $poem, 'en', 60, 20, false)['sections']);
     }
 
     public function test_matla_repeats_after_each_couplet_without_losing_source_lines(): void

@@ -128,7 +128,7 @@ class PromptService
         }
 
         if (in_array($seconds, [30, 60], true)) {
-            return "Use the full {$seconds} seconds. Start singing the hook within the first 2–3 seconds. Strong rhythm and energy from the start, keeping the chosen instruments, mood and tempo. No instrumental intro, breaks or outro. Sing the sections in order, repeating the hook in the middle. End on the hook for a seamless loop.";
+            return "Use the full {$seconds} seconds. Start singing the first line within the first 2–3 seconds. Strong rhythm and energy from the start, keeping the chosen instruments, mood and tempo. No instrumental intro, breaks or outro. Sing each line in order exactly as written. Do not add any repeats.";
         }
 
         return null;
