@@ -225,9 +225,14 @@
                                     @endif
                                     @if(isset($singing['letters_swapped']))
                                         <p>Letters swapped · {{ $singing['letters_swapped'] }}</p>
+                                        @php
+                                            // Hide the retired entry without rewriting saved job metadata.
+                                            $sentRules = \Illuminate\Support\Arr::except($singing['marking']['rules_sent'], 'spoken-s');
+                                            $localRules = \Illuminate\Support\Arr::except($singing['marking']['local_rules'] ?? [], 'spoken-s');
+                                        @endphp
                                         <p>Harakat rules sent</p>
                                         <ul>
-                                            @forelse($singing['marking']['rules_sent'] as $rule)
+                                            @forelse($sentRules as $rule)
                                                 <li><bdi dir="auto">{{ $rule['text'] }}</bdi>
                                                     @if($rule['example']) <bdi lang="ps" dir="rtl">{{ $rule['example'] }}</bdi>@endif
                                                 </li>
@@ -235,10 +240,10 @@
                                                 <li>None</li>
                                             @endforelse
                                         </ul>
-                                        @if(!empty($singing['marking']['local_rules']))
+                                        @if($localRules)
                                             <p>{{ __('admin_pronunciation.spoken_local') }}</p>
                                             <ul>
-                                                @foreach($singing['marking']['local_rules'] as $rule)
+                                                @foreach($localRules as $rule)
                                                     <li>{{ $rule['text'] }} <bdi lang="ps" dir="rtl">{{ $rule['example'] }}</bdi></li>
                                                 @endforeach
                                             </ul>

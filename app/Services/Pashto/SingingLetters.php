@@ -90,8 +90,6 @@ final class SingingLetters
             $entry = $dictionary[$key] ?? [];
             if (($entry['source'] ?? null) !== 'admin') {
                 $word = self::cluster($word);
-                // Rule D follows cluster repair. Keep explicit intervening vowels.
-                $word = preg_replace('/^سْ?(?=[بپتټثجځچڅحخدډذرړزژږسښشصضطظعغفقکكګگلمنڼه])/u', 'سَ', $word);
             }
             if (str_starts_with($word, 'ع')) {
                 $word = preg_replace('/^ع(?!\p{M})/u', match ($key) {

@@ -127,15 +127,15 @@ final class SingingPipelineTest extends TestCase
 
     public function test_common_clusters_survive_incorrect_marking_without_changing_unrelated_words(): void
     {
-        self::assertSame('زْمَکَ خْیَال خْیَالُونَ سَتُونَ سَتَرْګې سَپِین زْړۀ دْرُوند سَپَوږمۍ زَمَانَ',
+        self::assertSame('زْمَکَ خْیَال خْیَالُونَ سْتُونَ سْتَرْګې سْپِین زْړۀ دْرُوند سْپَوږمۍ زَمَانَ',
             SingingLetters::spoken('زَمْکَه خَیَال خَیَالُونَه ستونه سترګې سپین زړه دروند سپوږمۍ زَمَانَه', [], []));
         self::assertSame('زَمْکَ', SingingLetters::spoken('زَمْکَه', ['زمکه' => ['source' => 'admin']], []));
         self::assertSame('زْمَکَ', SingingLetters::spoken('زَمْکَه', ['زمکه' => ['source' => 'learned']], []));
     }
 
-    public function test_rule_d_follows_cluster_repair_and_respects_dictionary_and_vowels(): void
+    public function test_initial_s_clusters_keep_jazm_and_respect_existing_vowels(): void
     {
-        self::assertSame('سَتُونَ، سَتَرْګې، سَپِین سَکون سَکال سِند سُور اسْت',
+        self::assertSame('سْتُونَ، سْتَرْګې، سْپِین سْکون سکال سِند سُور اسْت',
             SingingLetters::spoken('سْتُونَ، سْتَرْګې، سْپِین سْکون سکال سِند سُور اسْت', [], []));
         self::assertSame('سْپِین', SingingLetters::spoken('سْپِین', ['سپین' => ['source' => 'admin']], []));
     }

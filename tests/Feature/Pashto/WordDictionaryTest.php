@@ -53,7 +53,7 @@ final class WordDictionaryTest extends TestCase
     {
         $url = route('admin.pashto-pronunciation.rules.spoken-heh');
         $this->actingAs($this->admin())->get(route('admin.pashto-pronunciation.index'))
-            ->assertOk()->assertSee('spoken_heh')->assertSee('آه')->assertSee('زْمَکَ')->assertSee('عِشق')->assertSee('Rule D');
+            ->assertOk()->assertSee('spoken_heh')->assertSee('آه')->assertSee('زْمَکَ')->assertSee('عِشق')->assertDontSee('Rule D');
         $this->postJson($url, ['spoken_heh' => 'invalid'])->assertUnprocessable();
         $this->postJson($url, ['spoken_heh' => "شاه، شاه\nآه"])->assertOk();
         $settings = app(AdminSettingsService::class);
@@ -79,11 +79,27 @@ final class WordDictionaryTest extends TestCase
         Http::assertNothingSent();
     }
 
+    public function test_admin_reading_wins_before_silent_final_heh_is_removed(): void
+    {
+        $this->dictionary->save('ستونه', 'سَتُونَه');
+        foreach ([60, 180] as $seconds) {
+            $song = app(SingingPipeline::class)->prepare('ستونه', $seconds, '', null, [],
+                socialGuide: $seconds === 60 ? 50 : null);
+            self::assertSame('ستونه', $song['original']);
+            self::assertSame('سَتُونَه', $song['after_dictionary']);
+            self::assertStringContainsString('سَتُونَ', $song['lyrics']);
+            self::assertStringNotContainsString('سْتُونَ', $song['lyrics']);
+            self::assertStringNotContainsString('سَتُونَه', $song['lyrics']);
+            self::assertStringEndsWith($song['lyrics'], $song['prompt']);
+        }
+    }
+
     public function test_spoken_rules_are_sent_and_recorded_only_for_pashto_longer_songs(): void
     {
         foreach ([30, 60, 180] as $length) {
             $result = app(SingingPipeline::class)->prepare("غر شپه، شپه\nشپه!", $length, '', null, []);
-            foreach (['spoken-ending', 'spoken-cluster', 'spoken-initial', 'spoken-s'] as $key) {
+            self::assertArrayNotHasKey('spoken-s', $result['marking']['rules_sent']);
+            foreach (['spoken-ending', 'spoken-cluster', 'spoken-initial'] as $key) {
                 self::assertSame($length !== 30, isset($result['marking']['rules_sent'][$key]));
             }
         }
@@ -91,7 +107,6 @@ final class WordDictionaryTest extends TestCase
         self::assertCount(3, $requests);
         foreach ($requests as $i => $request) {
             self::assertSame($i !== 0, str_contains($request['instructions'], 'زْمَکَه'));
-            self::assertSame($i !== 0, str_contains($request['instructions'], 'Rule D'));
         }
     }
 

@@ -258,6 +258,12 @@ final class StableMusicPromptBaselineTest extends TestCase
                 $parts = explode("\n\n", $lyrics);
                 self::assertSame($parts[$seconds === 60 ? 0 : 1], $parts[$seconds === 60 ? 3 : 4]);
                 if ($lang === 'ps') {
+                    $metadata = $record->request_metadata;
+                    self::assertArrayNotHasKey('spoken-s', $metadata['pashto_singing']['marking']['rules_sent']);
+                    $metadata['pashto_singing']['marking'][$seconds === 60 ? 'rules_sent' : 'local_rules']['spoken-s'] = [
+                        'text' => 'Rule D', 'example' => '',
+                    ];
+                    $record->update(['request_metadata' => $metadata]);
                     self::assertStringContainsString('Slow Pashto ghazal', $request['prompt']);
                     self::assertStringContainsString("Creative direction: Warm rubab, soft tabla\nUse the full {$seconds} seconds.", $request['prompt']);
                     self::assertStringContainsString("زْمَکَ شَپَ\nخْیَالُونَ شَپَ", $lyrics);
@@ -271,7 +277,7 @@ final class StableMusicPromptBaselineTest extends TestCase
             }
         }
         $this->get(route('admin.jobs.index'))->assertOk()->assertSee('Song shape sent to Lyria')
-            ->assertSee('Rule D')->assertSee('[Chorus] 1, 2 → [Verse] 3, 4 → [Chorus] 1, 2 → [Chorus] 1, 2')
+            ->assertDontSee('Rule D')->assertSee('[Chorus] 1, 2 → [Verse] 3, 4 → [Chorus] 1, 2 → [Chorus] 1, 2')
             ->assertSee('[Intro] → [Chorus] → [Instrumental break] → [Verse] → [Chorus] → [Outro]');
     }
 
