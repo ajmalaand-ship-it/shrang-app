@@ -24,6 +24,27 @@ final class SingingPipelineTest extends TestCase
 {
     use BuildsProviderExposureSchema;
 
+    public function test_only_vocalic_final_heh_drops_at_every_position(): void
+    {
+        $text = "مَیْکَدَه، سِیپَارَه شَپَه\nهَغَه شاه الله آه! هِله هَم هَغَه\nتۀ زْړۀ پۀ نۀ بۀ څۀ نه\u{0654} شپهَ";
+        self::assertSame("مَیْکَدَ، سِیپَارَ شَپَ\nهَغَ شا اللا آه! هِله هَم هَغَ\nتۀ زْړۀ پۀ نۀ بۀ څۀ نۀ شپَ",
+            SingingLetters::spoken($text, [], PronunciationRules::PRONOUNCED_HEH));
+        self::assertSame('آ شاه مَیْکَدَه', SingingLetters::spoken('آه شاه مَیْکَدَه', [], ['شاه', 'میکده']));
+    }
+
+    public function test_common_clusters_survive_incorrect_marking_without_changing_unrelated_words(): void
+    {
+        self::assertSame('زْمَکَ خْیَال خْیَالُونَ سْتُونَ سْتَرْګې سْپِین زْړۀ دْرُوند سْپَوږمۍ زَمَانَ',
+            SingingLetters::spoken('زَمْکَه خَیَال خَیَالُونَه ستونه سترګې سپین زړه دروند سپوږمۍ زَمَانَه', [], []));
+        self::assertSame('زَمْکَ', SingingLetters::spoken('زَمْکَه', ['زمکه' => ['source' => 'admin']], []));
+        self::assertSame('زْمَکَ', SingingLetters::spoken('زَمْکَه', ['زمکه' => ['source' => 'learned']], []));
+    }
+
+    public function test_ayn_keeps_its_vowel_and_only_changes_initially(): void
+    {
+        self::assertSame('اِشق اُمر اِلم، اَدل ساعت جمع ق ث ص ض ط ظ ذ', SingingLetters::spoken('عشق عمر عِلم، عَدل ساعت جمع ق ث ص ض ط ظ ذ', [], []));
+    }
+
     public function test_clean_and_letters_preserve_lines_repetition_and_existing_marks(): void
     {
         self::assertSame("کور، ګډا ګډا\r\nی ګَه خِ زُ سْ",

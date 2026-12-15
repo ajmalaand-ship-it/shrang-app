@@ -34,6 +34,22 @@ final class DariPronunciationTest extends TestCase
         Http::preventStrayRequests();
     }
 
+    public function test_existing_dari_singing_bytes_are_unchanged_at_all_lengths(): void
+    {
+        $source = "خانه شاه آه\nخیال عشق عمر صبح";
+        $marked = "خَانَه شَاهْ آهْ\nخَیَالْ عِشْقْ عُمَرْ صُبْحْ";
+        Http::fake(['https://api.openai.com/*' => fn (Request $request) => $this->openAi($marked)]);
+        foreach ([30, 60, 180] as $seconds) {
+            $prepared = app(SingingPipeline::class)->prepare($source, $seconds, '', null, [], language: 'fa_af');
+            self::assertSame($source, $prepared['original']);
+            self::assertArrayNotHasKey('spoken-cluster', $prepared['marking']['rules_sent']);
+            self::assertArrayNotHasKey('local_rules', $prepared['marking']);
+            // Captured from the pre-Pashto pipeline at 446a47e with the same fake response.
+            self::assertSame('57111ffdc4627ff958539a8462c2149eb806473c6e1557846d584da13775f8ed',
+                hash('sha256', $prepared['lyrics']), 'Dari singing text at '.$seconds.' seconds');
+        }
+    }
+
     public function test_admin_controls_and_dictionary_are_separate_from_pashto(): void
     {
         $admin = User::factory()->create(['role' => 'admin', 'is_active' => true]);

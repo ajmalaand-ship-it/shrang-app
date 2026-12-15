@@ -37,7 +37,7 @@ final class SingingPipeline
         $controls = $this->settings->pashtoControls($language);
         $spoken = $language === 'ps' && in_array($seconds, [60, 180], true);
         if ($spoken) {
-            $controls['rules'] += SpokenPashto::rules($controls['spoken_heh']);
+            $controls['rules'] += PronunciationRules::spokenRules($controls['spoken_heh']);
         }
         $entries = $dictionary->lookup($clean);
         foreach ($entries as &$entry) {
@@ -57,12 +57,12 @@ final class SingingPipeline
         $swapCount = 0;
         // Keep the dictionary/learning snapshot in the original spelling. Process
         // final ه before sound swaps so a final ح is never mistaken for silent ه.
-        $singing = $spoken ? SpokenPashto::render($withDictionary, $entries, $controls['spoken_heh']) : $withDictionary;
+        $singing = $spoken ? SingingLetters::spoken($withDictionary, $entries, $controls['spoken_heh']) : $withDictionary;
         $letterText = $dari ? $withDictionary : SingingLetters::apply($singing, $controls['letters'], $controls['sounds'], $swapCount);
         if ($spoken) {
             $swapCount += substr_count($withDictionary, 'ع') - substr_count($singing, 'ع');
             if (! $marking['rules_sent']) {
-                $marking['local_rules'] = SpokenPashto::rules($controls['spoken_heh']);
+                $marking['local_rules'] = PronunciationRules::spokenRules($controls['spoken_heh']);
             }
         }
         $hasOverrides = (bool) array_filter(array_column($entries, 'sing_as'));

@@ -12,7 +12,6 @@ use App\Services\Pashto\PoemLearningLanguage;
 use App\Services\Pashto\PronunciationRules;
 use App\Services\Pashto\SingingLetters;
 use App\Services\Pashto\SingingPipeline;
-use App\Services\Pashto\SpokenPashto;
 use App\Services\Pashto\HarakatCallLog;
 use App\Services\Pashto\HarakatProviders;
 use App\Services\Pashto\WordDictionary;
@@ -289,7 +288,7 @@ final class PashtoPronunciationController extends Controller
             $exceptions[$plain] = $plain;
         }
         $this->settings->updatePashtoPronunciation($request->user()->id, function (array $saved) use ($request, $exceptions): array {
-            $before = $saved['spoken_heh'] ?? SpokenPashto::EXCEPTIONS;
+            $before = $saved['spoken_heh'] ?? PronunciationRules::PRONOUNCED_HEH;
             $saved['spoken_heh'] = array_values($exceptions);
             $this->auditChange($request, 'spoken_heh.updated', __('admin_pronunciation.heh_saved'), $before, $saved['spoken_heh']);
 

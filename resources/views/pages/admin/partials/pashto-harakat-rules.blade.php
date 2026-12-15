@@ -6,7 +6,7 @@
     @unless($dari)
         <h3>{{ __('admin_pronunciation.spoken_rules') }}</h3>
         <ul>
-            @foreach(\App\Services\Pashto\SpokenPashto::rules($controls['spoken_heh']) as $spokenRule)
+            @foreach(\App\Services\Pashto\PronunciationRules::spokenRules($controls['spoken_heh']) as $spokenRule)
                 <li>{{ $spokenRule['text'] }} <bdi lang="ps" dir="rtl">{{ $spokenRule['example'] }}</bdi></li>
             @endforeach
         </ul>

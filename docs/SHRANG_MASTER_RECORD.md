@@ -10,6 +10,8 @@ Only the Pashto 60- and 180-second Lyria paths and their pronunciation previews 
 
 Pashto pronunciation → Harakat AI rules includes the editable final ه list. Jobs shows the sent rules and distinguishes local checks when marking was skipped. The psrules14 private detached build started at 446a47e. Read-only replay of 1f664378 matched the stored singing copy exactly before applying the changes. The 30-day review is a text comparison only. No paid calls, generation or live dictionary edits occurred. All 1,433 isolated tests passed with 30,055 assertions and all 104 core smoke checks passed.
 
+Ajmal’s scope clarification keeps this work inside the existing pronunciation system. The existing PronunciationRules, SingingLetters and SingingPipeline classes own the checks. The same dictionary, settings record and Admin page are used. The temporary standalone helper and separate test file were folded back into existing files. No new service, menu, page, table or migration remains. The psinline14 private detached build started at 0ffeb71. A regression test compares exact Dari singing bytes at 30, 60 and 180 seconds with the pre-task 446a47e pipeline using the same synthetic provider response. The final full suite passed all 1,434 tests with 30,067 assertions. All 104 core smoke checks passed.
+
 ### December 14 homepage correction — Gates 3, 7 and 9
 
 The 13 homepages and the Showcase editor now use each page’s song language, including English on Main. Dari at /fa includes legacy fa and fa_af. Iranian Farsi at /fa-ir stays separate. Public, active, ready audio, creator consent, moderation, file expiry and Admin approval rules still apply. Discover itself retains its mixed Main catalog.
