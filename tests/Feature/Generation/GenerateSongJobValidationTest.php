@@ -233,6 +233,7 @@ class GenerateSongJobValidationTest extends TestCase
         $pashto = " كَور  تېږه،څه\u{200C}\r\n\r\nځى  ";
 
         return [
+            'Pashto 30 seconds skips Rule D' => ['ps', 'dev_clip_30', 'سْتُونَ سْپِین', $repeat('سْتُونَ سْپِین')],
             'Pashto 30 seconds repeats authored words' => ['ps', 'dev_clip_30', $pashto, $repeat(str_replace("\r\n\r\n", "\n", $pashto))],
             'Pashto 30 seconds still removes tatweel' => ['ps', 'dev_clip_30', 'هـــر و کـــي', $repeat('هر و کي')],
             'Urdu 30 seconds follows authored stanzas' => ['ur', 'dev_clip_30', $urdu, $taggedUrdu],

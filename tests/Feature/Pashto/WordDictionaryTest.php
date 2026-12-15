@@ -53,7 +53,7 @@ final class WordDictionaryTest extends TestCase
     {
         $url = route('admin.pashto-pronunciation.rules.spoken-heh');
         $this->actingAs($this->admin())->get(route('admin.pashto-pronunciation.index'))
-            ->assertOk()->assertSee('spoken_heh')->assertSee('آه')->assertSee('زْمَکَ')->assertSee('عِشق');
+            ->assertOk()->assertSee('spoken_heh')->assertSee('آه')->assertSee('زْمَکَ')->assertSee('عِشق')->assertSee('Rule D');
         $this->postJson($url, ['spoken_heh' => 'invalid'])->assertUnprocessable();
         $this->postJson($url, ['spoken_heh' => "شاه، شاه\nآه"])->assertOk();
         $settings = app(AdminSettingsService::class);
@@ -83,7 +83,7 @@ final class WordDictionaryTest extends TestCase
     {
         foreach ([30, 60, 180] as $length) {
             $result = app(SingingPipeline::class)->prepare("غر شپه، شپه\nشپه!", $length, '', null, []);
-            foreach (['spoken-ending', 'spoken-cluster', 'spoken-initial'] as $key) {
+            foreach (['spoken-ending', 'spoken-cluster', 'spoken-initial', 'spoken-s'] as $key) {
                 self::assertSame($length !== 30, isset($result['marking']['rules_sent'][$key]));
             }
         }
@@ -91,6 +91,7 @@ final class WordDictionaryTest extends TestCase
         self::assertCount(3, $requests);
         foreach ($requests as $i => $request) {
             self::assertSame($i !== 0, str_contains($request['instructions'], 'زْمَکَه'));
+            self::assertSame($i !== 0, str_contains($request['instructions'], 'Rule D'));
         }
     }
 

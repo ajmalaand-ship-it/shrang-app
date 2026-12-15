@@ -239,7 +239,8 @@ final class StableMusicPromptBaselineTest extends TestCase
         foreach (['ps' => 'slow_ghazal', 'fa_af' => 'dari_ghazal', 'fa_ir' => 'persian_ghazal', 'ur' => 'ghazal'] as $lang => $style) {
             foreach ([60, 180] as $seconds) {
                 $source = $lang === 'ps' ? "زَمْکَه شَپَه\nخَیَالُونَه شَپَه\nزْړۀ\nهَغَه شَپَه" : "خانه دل\nعشق دل\nشب\nعمر دل";
-                $job = $this->queueSong($lang, $seconds, $source, ++$index, $seconds === 60 ? '' : $style);
+                $job = $this->queueSong($lang, $seconds, $source, ++$index, $seconds === 60 ? '' : $style,
+                    $lang === 'ps' ? "Warm rubab,\n  soft tabla" : '');
                 app()->call([$job, 'handle']);
                 $record = GenerationJob::where('job_class', GenerateSongJob::class)->whereHas('clip', fn ($q) => $q->where('title', 'Synthetic sample '.$index))->sole();
                 $request = $record->request_metadata['song_outbound_attempts'][0];
@@ -247,7 +248,7 @@ final class StableMusicPromptBaselineTest extends TestCase
                 self::assertSame($source, $record->clip->lyrics_input);
                 self::assertSame($seconds === 180
                     ? ['[Intro]', '[Chorus]', '[Instrumental break]', '[Verse]', '[Chorus]', '[Outro]']
-                    : ['[Chorus]', '[Verse]', '[Chorus]', '[Verse]', '[Chorus]'],
+                    : ['[Chorus]', '[Verse]', '[Chorus]', '[Chorus]'],
                     \App\Services\Pashto\SongShape::sections($lyrics));
                 self::assertStringContainsString("Use the full {$seconds} seconds.", $request['prompt']);
                 self::assertStringContainsString($seconds === 60 ? 'End on the hook' : 'End with the matla, then a short instrumental outro.', $request['prompt']);
@@ -255,20 +256,22 @@ final class StableMusicPromptBaselineTest extends TestCase
                 self::assertStringNotContainsString('Up to ', $request['prompt']);
                 self::assertStringContainsString("Lyrics:\n".$lyrics, $request['prompt']);
                 $parts = explode("\n\n", $lyrics);
-                self::assertSame($parts[$seconds === 60 ? 0 : 1], $parts[4]);
+                self::assertSame($parts[$seconds === 60 ? 0 : 1], $parts[$seconds === 60 ? 3 : 4]);
                 if ($lang === 'ps') {
+                    self::assertStringContainsString('Slow Pashto ghazal', $request['prompt']);
+                    self::assertStringContainsString("Creative direction: Warm rubab, soft tabla\nUse the full {$seconds} seconds.", $request['prompt']);
                     self::assertStringContainsString("زْمَکَ شَپَ\nخْیَالُونَ شَپَ", $lyrics);
                 }
                 if ($lang === 'fa_af') {
                     $marked = $record->request_metadata['dari_pronunciation']['lyrics'];
                     self::assertSame($marked, $seconds === 60
-                        ? implode("\n", [substr($parts[0], 9), substr($parts[1], 8), substr($parts[3], 8)])
+                        ? implode("\n", [substr($parts[0], 9), substr($parts[1], 8)])
                         : implode("\n", [substr($parts[1], 9), substr($parts[3], 8)]));
                 }
             }
         }
         $this->get(route('admin.jobs.index'))->assertOk()->assertSee('Song shape sent to Lyria')
-            ->assertSee('[Chorus] 1, 2 → [Verse] 3 → [Chorus] 1, 2 → [Verse] 4 → [Chorus] 1, 2')
+            ->assertSee('Rule D')->assertSee('[Chorus] 1, 2 → [Verse] 3, 4 → [Chorus] 1, 2 → [Chorus] 1, 2')
             ->assertSee('[Intro] → [Chorus] → [Instrumental break] → [Verse] → [Chorus] → [Outro]');
     }
 
@@ -514,11 +517,11 @@ final class StableMusicPromptBaselineTest extends TestCase
         self::assertStringNotContainsString('Synthetic wedding rhythm', $styled);
     }
 
-    private function queueSong(string $language, int $seconds, string $lyrics, int $index, string $style = ''): GenerateSongJob
+    private function queueSong(string $language, int $seconds, string $lyrics, int $index, string $style = '', string $sound = ''): GenerateSongJob
     {
         $this->post(route('create.song'), [
             'submission_token' => (string) Str::uuid(), 'title' => 'Synthetic sample '.$index,
-            'language' => $language, 'song_length' => $seconds, 'lyrics' => $lyrics, 'style' => $style,
+            'language' => $language, 'song_length' => $seconds, 'lyrics' => $lyrics, 'style' => $style, 'creative_direction' => $sound,
         ])->assertSessionHasNoErrors()->assertRedirect();
 
         return Queue::pushed(GenerateSongJob::class)->last();

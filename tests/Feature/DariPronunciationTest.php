@@ -34,6 +34,15 @@ final class DariPronunciationTest extends TestCase
         Http::preventStrayRequests();
     }
 
+    public function test_pashto_initial_s_rule_never_changes_dari(): void
+    {
+        $line = 'سْپِین';
+        Http::fake(['https://api.openai.com/*' => fn (Request $request) => $this->openAi($line)]);
+        $prepared = app(SingingPipeline::class)->prepare($line, 60, '', null, [], language: 'fa_af');
+        self::assertArrayNotHasKey('spoken-s', $prepared['marking']['rules_sent']);
+        self::assertStringStartsWith('سْ', $prepared['lyrics']);
+    }
+
     public function test_existing_dari_singing_bytes_are_unchanged_at_all_lengths(): void
     {
         $source = "خانه شاه آه\nخیال عشق عمر صبح";

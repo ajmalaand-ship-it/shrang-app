@@ -63,8 +63,25 @@ final class SingingPipelineTest extends TestCase
             self::assertLessThanOrEqual($guide, \App\Services\SongContentRetry::words($sent['lyrics'], 'en'));
         }
         $poem = "A very long first line\nB\nC\nD";
-        self::assertSame(['[Chorus] 2', '[Verse] 3', '[Chorus] 2', '[Verse] 4', '[Chorus] 2'],
+        self::assertSame(array_fill(0, 3, '[Chorus] 1, 2'),
             SongShape::social($poem, $poem, 'ur', 30, 12, true)['sections']);
+    }
+
+    public function test_short_songs_keep_pairs_at_the_word_budget_and_the_middle_hook(): void
+    {
+        foreach ([30, 60] as $seconds) {
+            foreach ([true, false] as $ghazal) {
+                $poem = implode($ghazal ? "\n" : "\n\n", ["A\nB", "C\nD", "E\nF", "G\nH"]);
+                $shape = SongShape::social($poem, $poem, 'en', $seconds, 9, $ghazal);
+                self::assertSame(['[Chorus] 1, 2', '[Verse] 3, 4', '[Chorus] 1, 2', '[Chorus] 1, 2'], $shape['sections']);
+                $full = SongShape::social($poem, $poem, 'en', $seconds, 50, $ghazal);
+                self::assertSame('[Verse] 3, 4', $full['sections'][1]);
+                self::assertSame($seconds === 30 ? '[Verse] 5, 6' : '[Verse] 5, 6, 7, 8', $full['sections'][3]);
+            }
+        }
+        $poem = "One\nSame\n\nTwo\nSame\n\n[Chorus]\nThree\nFour";
+        self::assertSame(['[Chorus] 5, 6', '[Verse] 1, 2', '[Chorus] 5, 6', '[Verse] 3, 4', '[Chorus] 5, 6'],
+            SongShape::social($poem, $poem, 'en', 60, 20, false)['sections']);
     }
 
     public function test_matla_repeats_after_each_couplet_without_losing_source_lines(): void
@@ -110,10 +127,17 @@ final class SingingPipelineTest extends TestCase
 
     public function test_common_clusters_survive_incorrect_marking_without_changing_unrelated_words(): void
     {
-        self::assertSame('زْمَکَ خْیَال خْیَالُونَ سْتُونَ سْتَرْګې سْپِین زْړۀ دْرُوند سْپَوږمۍ زَمَانَ',
+        self::assertSame('زْمَکَ خْیَال خْیَالُونَ سَتُونَ سَتَرْګې سَپِین زْړۀ دْرُوند سَپَوږمۍ زَمَانَ',
             SingingLetters::spoken('زَمْکَه خَیَال خَیَالُونَه ستونه سترګې سپین زړه دروند سپوږمۍ زَمَانَه', [], []));
         self::assertSame('زَمْکَ', SingingLetters::spoken('زَمْکَه', ['زمکه' => ['source' => 'admin']], []));
         self::assertSame('زْمَکَ', SingingLetters::spoken('زَمْکَه', ['زمکه' => ['source' => 'learned']], []));
+    }
+
+    public function test_rule_d_follows_cluster_repair_and_respects_dictionary_and_vowels(): void
+    {
+        self::assertSame('سَتُونَ، سَتَرْګې، سَپِین سَکون سَکال سِند سُور اسْت',
+            SingingLetters::spoken('سْتُونَ، سْتَرْګې، سْپِین سْکون سکال سِند سُور اسْت', [], []));
+        self::assertSame('سْپِین', SingingLetters::spoken('سْپِین', ['سپین' => ['source' => 'admin']], []));
     }
 
     public function test_ayn_keeps_its_vowel_and_only_changes_initially(): void

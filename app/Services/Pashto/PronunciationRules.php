@@ -43,6 +43,11 @@ final class PronunciationRules
                 'example' => 'زْمَکَه → زْمَکَ، خْیَال، خْیَالُونَه → خْیَالُونَ، سْتُونَه → سْتُونَ، سْتَرْګې، سْپِین، زْړۀ، دْرُوند، سْپَوږمۍ',
                 'enabled' => true,
             ],
+            'spoken-s' => [
+                'text' => 'Rule D. Mark initial س clusters normally. After Rule B the singing copy replaces jazm on س with zabar before a consonant. Keep dictionary readings.',
+                'example' => 'سْتُونَ → سَتُونَ، سْتَرْګې → سَتَرْګې، سْپِین → سَپِین',
+                'enabled' => true,
+            ],
             'spoken-initial' => [
                 'text' => 'Mark initial ع with its spoken Pashto vowel. Keep the original letters. Only the singing copy changes initial ع to ا and uses the configured ح to ه sound.',
                 'example' => 'عِشق → اِشق، عُمر → اُمر',

@@ -141,7 +141,6 @@ class PromptService
         $title = $params['title'] ?? '';
         $style = $params['style'] ?? '';
         $voice = SongVoices::normalize($params['voice'] ?? null);
-        $direction = $this->normalizeCreativeDirection((string) ($params['creative_direction'] ?? ''));
         $langLabel = $language === 'fa_ir'
             ? 'Iranian Farsi with a standard Tehran accent'
             : ($this->languageLabels[$language] ?? $language);
@@ -168,9 +167,7 @@ class PromptService
         if ($title) {
             $prompt .= "Title: {$title}\n";
         }
-        if ($direction) {
-            $prompt .= "Creative direction: {$direction}\n";
-        }
+        $prompt .= self::creativeDirectionLine((string) ($params['creative_direction'] ?? ''));
         $intro = $this->songIntro($seconds, $ghazal);
         if ($intro !== null) {
             $prompt .= $intro."\n";
@@ -191,12 +188,14 @@ class PromptService
         return trim($prompt);
     }
 
-    private function normalizeCreativeDirection(string $direction): string
+    public static function creativeDirectionLine(string $direction): string
     {
         $direction = preg_replace('/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]+/u', ' ', $direction) ?? '';
         $direction = preg_replace('/\s+/u', ' ', $direction) ?? '';
 
-        return trim($direction);
+        $direction = trim($direction);
+
+        return $direction ? "Creative direction: {$direction}\n" : '';
     }
 
     public function buildBedPrompt(array $params): string

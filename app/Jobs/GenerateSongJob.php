@@ -122,11 +122,13 @@ class GenerateSongJob implements ShouldQueue
                 $style = (string) ($providerParams['style'] ?? '');
                 $style = $occasionDirection ?? ($promptService->getStylesForLanguage('ps')[$style] ?? '');
                 $voice = $this->params['voice'] ?? null;
+                $creativeDirection = (string) ($this->params['creative_direction'] ?? '');
                 $seconds = $mode['duration_seconds'];
                 if (($prepared['preparation_input'] ?? $prepared['original'] ?? null) !== $sourceLyrics) {
                     $prepared = app(SingingPipeline::class)->prepare($sourceLyrics, $seconds, $style, $voice, [
                         'user_id' => $job->user_id, 'generation_job_id' => $job->id,
-                    ], ghazal: $ghazal, socialGuide: $seconds === 180 ? null : $settings->lyricWordLimits()[$seconds]);
+                    ], ghazal: $ghazal, socialGuide: $seconds === 180 ? null : $settings->lyricWordLimits()[$seconds],
+                        creativeDirection: $creativeDirection);
                     $prompt = $prepared['prompt'];
                     if ($selection !== null) {
                         $prepared['preparation_input'] = $sourceLyrics;
@@ -148,7 +150,7 @@ class GenerateSongJob implements ShouldQueue
                         && str_ends_with($prepared['lyrics'], "\n\n[Outro]")) {
                         $prepared['lyrics'] = substr($prepared['lyrics'], strlen("[Intro]\n\n"), -strlen("\n\n[Outro]"));
                     }
-                    $prompt = PashtoPrompt::build($prepared['lyrics'], $seconds, $style, $voice, $promptService->songIntro($seconds, $ghazal));
+                    $prompt = PashtoPrompt::build($prepared['lyrics'], $seconds, $style, $voice, $promptService->songIntro($seconds, $ghazal), $creativeDirection);
                 }
                 $providerParams['lyrics'] = $prepared['lyrics'];
                 $social = ['sections' => $prepared['social_sections'] ?? []];

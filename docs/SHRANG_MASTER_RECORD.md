@@ -2,7 +2,13 @@
 
 **Purpose:** The current factual record of Shrang development and operation.
 
-**Last updated:** 2026-12-15 UTC (song shape by length).
+**Last updated:** 2026-12-15 UTC (Pashto singing and whole couplets).
+
+### December 15 owner correction — Gates 5, 7 and 9 — Rule D, creative direction and couplets
+
+Pashto singing at 60 and 180 seconds applies Rule D after Rule B. Initial س followed directly by a consonant takes zabar in the singing copy. An existing intervening vowel or Admin dictionary reading is preserved. The existing rule list supplies Admin Jobs and Pashto pronunciation. Dari and 30-second Clip pronunciation stay unchanged. Dedicated Pashto generation now uses the general creative direction line before timing, alongside the chosen style, including when reusing prepared lyrics.
+
+For 30 and 60 seconds, ghazal couplets and authored two-line stanzas stay together at hook selection, the word guide and the middle hook. This supersedes the previous one-line matla fallback. When a complete verse pair will not fit, the short song can consist of the three complete hook performances. Three-minute arrangements are unchanged. The two saved December 14 takes both use lines 1–2, 3–4, 1–2, 5–6 and 1–2 at 60 seconds. The spoken15 private detached build began at 3c2672c. All 1,445 tests and 104 smoke checks passed. The offline checks made no paid calls.
 
 ### December 15 owner correction — Gates 5, 7 and 9 — social songs
 

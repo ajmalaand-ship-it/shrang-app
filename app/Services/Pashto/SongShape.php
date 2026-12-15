@@ -94,7 +94,7 @@ final class SongShape
     /** Choose on authored words, then copy whole prepared lines without re-marking them. */
     public static function social(string $source, string $marked, string $language, int $seconds, int $guide, bool $ghazal): array
     {
-        [$original, $chorus] = self::socialLines($source);
+        [$original, $chorus, $stanzas] = self::socialLines($source);
         [$lines] = self::socialLines($marked);
         if (! $lines) {
             return ['lyrics' => $marked, 'sections' => []];
@@ -102,39 +102,55 @@ final class SongShape
 
         $keys = array_map(static fn ($line) => mb_strtolower(trim(preg_replace('/[\p{P}\s]+/u', ' ', $line))),
             count($original) === count($lines) ? $original : $lines);
-        $opening = array_slice(array_keys($lines), 0, 2);
         $chorus = array_values(array_intersect($chorus, array_keys($lines)));
         $matla = $ghazal && ! $chorus;
-        $hook = $chorus ?: ($matla ? $opening : self::repeatedHook($keys, $opening));
-        $words = static fn ($ids) => SongContentRetry::words(implode("\n", array_map(static fn ($id) => $lines[$id], $ids)), $language);
-        // Reserve three hooks. For a matla, allow room for the next couplet.
-        $verse = $matla ? array_slice(array_keys($lines), 2, 2) : [];
-        while (count($hook) > 1 && $words(array_merge($hook, $hook, $hook, $verse)) > $guide) {
-            if ($matla) {
-                $hook = [$hook[1]];
-            } else {
-                array_pop($hook);
+        // A key marks the first line of a pair. Never cut immediately after it.
+        $pairs = [];
+        if ($ghazal) {
+            // A labelled chorus can stand alone between two sets of couplets.
+            $before = $chorus ? array_slice(array_keys($lines), 0, $chorus[0]) : array_keys($lines);
+            $after = $chorus ? array_slice(array_keys($lines), end($chorus) + 1) : [];
+            $stanzas = array_merge(array_chunk($before, 2), array_chunk($chorus, 2), array_chunk($after, 2));
+        }
+        foreach ($stanzas as $stanza) {
+            if (count($stanza) === 2 && isset($lines[$stanza[1]])) {
+                $pairs[$stanza[0]] = true;
             }
+        }
+        $opening = array_slice(array_keys($lines), 0, isset($pairs[1]) ? 1 : 2);
+        $hook = $chorus ?: ($matla ? $opening : self::repeatedHook($keys, $opening, $pairs));
+        $words = static fn ($ids) => SongContentRetry::words(implode("\n", array_map(static fn ($id) => $lines[$id], $ids)), $language);
+        while (count($hook) > 1 && $words(array_merge($hook, $hook, $hook)) > $guide) {
+            $remove = isset($pairs[$hook[count($hook) - 2]]) ? 2 : 1;
+            if (count($hook) === $remove) {
+                break;
+            }
+            array_splice($hook, -$remove);
         }
 
         $body = [];
         $pattern = array_map(static fn ($id) => $keys[$id], $hook);
-        // When only the second matla line fits, do not orphan the first in a verse.
-        $start = $matla ? count($opening) : 0;
-        for ($i = $start; $i < count($lines) && count($body) < ($seconds === 30 ? 4 : 8);) {
-            if (array_slice($keys, $i, count($hook)) === $pattern) {
+        $limit = $seconds === 30 ? 4 : 8;
+        for ($i = 0; $i < count($lines);) {
+            if (! isset($pairs[$i + count($hook) - 1]) && array_slice($keys, $i, count($hook)) === $pattern) {
                 $i += count($hook);
                 continue;
             }
-            if ($words(array_merge($hook, $hook, $hook, $body, [$i])) > $guide) {
+            if ($ghazal && ! isset($pairs[$i])) {
+                $i++;
+                continue;
+            }
+            $unit = isset($pairs[$i]) ? [$i, $i + 1] : [$i];
+            if (count($body) + count($unit) > $limit || $words(array_merge($hook, $hook, $hook, $body, $unit)) > $guide) {
                 break;
             }
-            $body[] = $i++;
+            array_push($body, ...$unit);
+            $i += count($unit);
         }
 
         $middle = (int) ceil(count($body) / 2);
-        if ($matla && $middle > 1 && $middle % 2 === 1) {
-            $middle--;
+        if ($middle && isset($pairs[$body[$middle - 1]])) {
+            $middle += $middle === 1 ? 1 : -1;
         }
         $sections = $blocks = [];
         foreach ([$hook, array_slice($body, 0, $middle), $hook, array_slice($body, $middle), $hook] as $i => $ids) {
@@ -151,29 +167,35 @@ final class SongShape
 
     private static function socialLines(string $text): array
     {
-        $lines = $chorus = [];
+        $lines = $chorus = $stanzas = [];
+        $stanza = 0;
         $inside = false;
         foreach (preg_split('/\R/u', $text) as $line) {
             if (trim($line) === '' || preg_match('/^\h*\[[^\]]+\]\h*$/u', $line)) {
+                $stanza++;
                 $inside = ! $chorus && preg_match('/^\h*\[(?:chorus|hook|refrain)(?:\h+\d+)?\]\h*$/iu', $line);
                 continue;
             }
             if ($inside) {
                 $chorus[] = count($lines);
             }
+            $stanzas[$stanza][] = count($lines);
             $lines[] = $line;
         }
 
-        return [$lines, $chorus];
+        return [$lines, $chorus, $stanzas];
     }
 
-    private static function repeatedHook(array $keys, array $fallback): array
+    private static function repeatedHook(array $keys, array $fallback, array $pairs): array
     {
         $best = 1;
         // Prefer a complete couplet when it recurs as often as a single line.
         foreach ([2, 1] as $size) {
             $seen = [];
             for ($i = 0; $i <= count($keys) - $size; $i++) {
+                if (isset($pairs[$i - 1]) || isset($pairs[$i + $size - 1])) {
+                    continue;
+                }
                 $key = implode("\n", array_slice($keys, $i, $size));
                 $seen[$key][] = $i;
             }

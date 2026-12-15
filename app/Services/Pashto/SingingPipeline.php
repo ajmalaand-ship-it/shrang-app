@@ -29,7 +29,7 @@ final class SingingPipeline
             && ($language === 'ps' || ($admin && Schema::hasTable('dari_words')));
     }
 
-    public function prepare(string $original, int $seconds, string $style, ?string $voice, array $context, bool $preview = false, string $language = 'ps', bool $ghazal = false, ?int $socialGuide = null): array
+    public function prepare(string $original, int $seconds, string $style, ?string $voice, array $context, bool $preview = false, string $language = 'ps', bool $ghazal = false, ?int $socialGuide = null, string $creativeDirection = ''): array
     {
         $dari = $language === 'fa_af';
         $dictionary = $dari ? new WordDictionary($language) : $this->dictionary;
@@ -125,7 +125,7 @@ final class SingingPipeline
                     30 => 'dev_clip_30', 60 => 'dev_pro_60', 180 => 'dev_pro_180', default => null,
                 },
                 'dari_pronunciation' => true,
-            ]) : Prompt::build($lyrics, $seconds, $style, $voice, $this->prompts->songIntro($seconds, $ghazal)),
+            ]) : Prompt::build($lyrics, $seconds, $style, $voice, $this->prompts->songIntro($seconds, $ghazal), $creativeDirection),
             'marking' => $marking, 'letters_swapped' => $swapCount, 'dictionary_words' => array_values($entries),
             'after_harakat' => $harakat, 'after_dictionary' => $withDictionary,
         ];
