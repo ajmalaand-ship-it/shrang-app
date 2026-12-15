@@ -142,6 +142,92 @@ final class HomepageShowcaseTest extends TestCase
             ->assertRedirect(route('create', ['lang'=>'ar']))->assertSessionMissing('url.intended');
     }
 
+    public static function interfaces(): iterable
+    {
+        foreach (array_keys((require __DIR__.'/../../config/interface.php')['locales']) as $locale) {
+            yield $locale => [$locale];
+        }
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('interfaces')]
+    public function test_guest_links_preserve_public_page_language_and_destination(string $locale): void
+    {
+        \Illuminate\Support\Facades\Mail::fake();
+        \Illuminate\Support\Facades\Notification::fake();
+        $this->mock(\App\Services\TurnstileVerifier::class)->shouldReceive('passes')->andReturnTrue();
+        if ($locale !== 'en') {
+            app(LanguageService::class)->setInterfaceEnabled($locale, true);
+        }
+        $prefix = $locale === 'en' ? '' : '/'.$locale;
+        $admin = User::factory()->create(['role' => 'admin', 'is_active' => true]);
+        $clip = $this->clip($admin, 'Public sample', 'en');
+        ClipFeature::create(['clip_id' => $clip->id, 'featured_by' => $admin->id, 'featured_at' => now()]);
+        $register = url($prefix.'/register');
+        $login = url($prefix.'/login');
+        $create = $locale === 'fa-ir' ? url('/fa-ir/create') : route('create');
+        $guest = $locale === 'en' ? $login : $register;
+        foreach (['', '/pricing', '/register', '/login', '/forgot-password', '/reset-password/example',
+            '/terms', '/privacy', '/player/'.$clip->slug, '/discover', '/about', '/help', '/support'] as $path) {
+            $source = url($prefix.$path);
+            $page = $this->get($source)->assertOk();
+            preg_match_all('~href="([^"]+)"~', $page->getContent(), $matches);
+            $links = array_unique(array_map('html_entity_decode', $matches[1]));
+            self::assertContains($path === '' ? $register : $create, $links, $source);
+            if (! in_array($path, ['/register', '/login', '/forgot-password', '/reset-password/example'], true)) {
+                self::assertContains(($path === '' ? $register : $create).'?mode=bed', $links, $source);
+            }
+            foreach ($links as $url) {
+                if (str_starts_with($url, $register.'?')) {
+                    $this->get($url)->assertOk()->assertSessionHas('url.intended', route('create').'?'.parse_url($url, PHP_URL_QUERY));
+                } elseif (preg_match('~^/(?:fa-ir/)?(create|credits)(/|$)~', parse_url($url, PHP_URL_PATH) ?? '')) {
+                    $this->get($url, ['Referer' => $source])->assertRedirect($guest)->assertSessionHas('url.intended', $url);
+                    $this->get($guest)->assertOk()->assertSee('lang="'.$locale.'"', false)->assertSessionHas('url.intended', $url);
+                }
+            }
+        }
+
+        $package = CreditPackage::create(['name' => 'Sample', 'price_cents' => 299, 'credits' => 50, 'currency' => 'USD', 'is_active' => true]);
+        foreach ([route('gifts.create', $package), route('credits', ['ask' => $package->id])] as $url) {
+            $this->get($url, ['Referer' => url($prefix.'/pricing')])->assertRedirect($guest)->assertSessionHas('url.intended', $url);
+        }
+
+        // No Referer header, as with a restrictive browser policy.
+        $this->get($prefix.'/pricing')->assertOk();
+        $bed = $create.'?mode=bed';
+        $this->get($bed)->assertRedirect($guest);
+        $this->get($guest)->assertOk();
+        $user = User::factory()->create(['is_active' => true, 'password' => bcrypt('fixture-pass')]);
+        $this->post($login, ['email' => $user->email, 'password' => 'fixture-pass'])->assertRedirect($bed);
+        $this->get($prefix.'/pricing')->assertOk()->assertSee('href="'.$bed.'"', false);
+        $this->get($bed)->assertOk();
+        $this->get('/create')->assertOk();
+
+        auth()->logout();
+        $this->get('/create', ['Referer' => url('/pricing')])->assertRedirect(route('login'));
+        $this->get('/create', ['Referer' => 'https://example.org/pt/pricing'])->assertRedirect(route('login'));
+        $this->get($create, ['Referer' => url($prefix.'/register')])->assertRedirect($guest);
+        $this->get($register)->assertOk();
+        if ($locale !== 'en') {
+            cache()->forget("admin_setting:".\App\Services\EmailVerificationPolicy::MASTER);
+            \App\Models\AdminSetting::updateOrCreate(['key' => \App\Services\EmailVerificationPolicy::MASTER], [
+                'value' => '1', 'cast' => 'bool', 'group' => 'verification', 'label' => 'Verification',
+            ]);
+        }
+        $signup = $this->post($register, [
+            'name' => 'Sample Listener', 'email' => 'sample@example.test',
+            'password' => 'fixture-pass', 'password_confirmation' => 'fixture-pass',
+        ]);
+        if ($locale === 'en') {
+            $signup->assertRedirect($create);
+            return;
+        }
+        $signup->assertRedirect(route('verification.notice'));
+        $newUser = User::where('email', 'sample@example.test')->sole();
+        $this->get(\Illuminate\Support\Facades\URL::temporarySignedRoute('verification.verify', now()->addHour(), [
+            'id' => $newUser->id, 'hash' => sha1($newUser->getEmailForVerification()),
+        ]))->assertRedirect($create)->assertSessionMissing('url.intended');
+    }
+
     public function test_member_gets_existing_buttons_and_language_chip_prefills_create(): void
     {
         $this->get('/create?lang=ur')->assertRedirect(route('login'))

@@ -32,6 +32,32 @@ final class InterfaceLinks
         return route($locale !== 'en' && Route::has($translated) ? $translated : $name, $parameters, $absolute);
     }
 
+    public static function guestDestination(Request $request): string
+    {
+        if (! $request->isMethod('GET') || ! $request->hasSession()
+            || ! $request->routeIs('create', 'interface.*.create', 'credits', 'gifts.create')) {
+            return route('login');
+        }
+
+        // Prefer the clicked page over another tab's session history. Laravel
+        // already stores the protected URL as the intended destination.
+        $source = $request->headers->get('referer');
+        if ($source === null) {
+            [$locale] = self::split($request->session()->previousRoute());
+        } elseif (str_starts_with($source, $request->root().'/')) {
+            $locale = explode('/', trim(parse_url($source, PHP_URL_PATH), '/'), 2)[0];
+        } else {
+            return route('login');
+        }
+
+        if ($locale !== 'en' && isset(config('interface.locales')[$locale])
+            && app(LanguageService::class)->resolveInterface($locale) === $locale) {
+            return self::route('register', locale: $locale);
+        }
+
+        return route('login');
+    }
+
     public static function playerCanonical(Clip $clip): string
     {
         $language = $clip->language === 'fa' ? 'fa_af' : $clip->language;

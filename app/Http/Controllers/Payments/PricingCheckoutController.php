@@ -51,6 +51,8 @@ final class PricingCheckoutController
         $intended = $request->session()->get('url.intended');
         $songPrefix = route('create').'?lang=';
         if ($intended === route('create', ['mode' => 'bed'])
+            || (! app()->isLocale('en') && $intended === InterfaceLinks::route('create'))
+            || $intended === route('interface.fa-ir.create', ['mode' => 'bed'])
             || (is_string($intended) && str_starts_with($intended, $songPrefix)
                 && in_array(substr($intended, strlen($songPrefix)), \App\Services\LanguageService::GENERATION, true))) {
             return $request->session()->pull('url.intended');

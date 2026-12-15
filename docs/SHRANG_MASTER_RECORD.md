@@ -2,7 +2,11 @@
 
 **Purpose:** The current factual record of Shrang development and operation.
 
-**Last updated:** 2026-12-15 UTC (Daily limit for We miss you).
+**Last updated:** 2026-12-15 UTC (Localized guest navigation).
+
+### December 15 — Gates 1 and 5 — Localized guest navigation
+
+From verified base b61a7e7, guests following protected Create, background music or credit links from localized public pages go to registration in the originating language. The shared guest redirect uses the same-site referring page or the previous session route when the browser omits the referrer. The existing intended destination carries through authentication, including the Iranian Persian Create route. English navigation, signed-in links, homepage language choices and page designs are unchanged.
 
 ### December 15 — Gate 1 — We miss you daily maximum
 
