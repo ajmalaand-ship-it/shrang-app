@@ -93,6 +93,11 @@ class PaymentService
                 'quantity' => 1,
             ]],
             'mode' => 'payment',
+            'locale' => match ($user->preferred_language) {
+                'pt' => 'pt-BR',
+                'en', 'es', 'fr', 'de', 'ja', 'ko' => $user->preferred_language,
+                default => 'auto',
+            },
             ...($user->email ? ['customer_email' => $user->email] : []),
             'success_url' => $gift ? route('gifts.show', $gift) : route('credits', ['success' => 1, 'order' => $order->id]),
             'cancel_url' => $gift ? route('gifts.create', $package) : route('credits').'?cancelled=1',

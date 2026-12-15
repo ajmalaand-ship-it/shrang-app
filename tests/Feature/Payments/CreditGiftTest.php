@@ -125,6 +125,14 @@ final class CreditGiftTest extends TestCase
             ->assertOk()->assertSeeText('reel_generation');
     }
 
+    public function test_gift_checkout_uses_the_buyer_language_and_keeps_the_recipient_language(): void
+    {
+        $buyer = $this->account(['preferred_language' => 'pt']);
+        $this->start($buyer, $this->account()->email, locale: 'ar');
+        self::assertSame('pt-BR', $this->checkout['locale']);
+        self::assertSame('ar', $this->checkout['metadata']['gift_locale']);
+    }
+
     public function test_signed_gift_to_existing_account_credits_recipient_and_shows_card_once(): void
     {
         \Illuminate\Support\Facades\DB::table('reminder_settings')->update(['cap' => 0]);

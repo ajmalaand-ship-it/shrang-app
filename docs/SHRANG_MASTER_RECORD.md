@@ -2,7 +2,11 @@
 
 **Purpose:** The current factual record of Shrang development and operation.
 
-**Last updated:** 2026-12-15 UTC (Localized guest navigation).
+**Last updated:** 2026-12-15 UTC (Stripe Checkout language).
+
+### December 15 — Stripe Checkout language
+
+From verified base bd96648, hosted Checkout uses the buyer’s preferred language for credit packs and gifts. Portuguese uses pt-BR. English, Spanish, French, German, Japanese and Korean use their existing codes. Pashto, Dari, Iranian Persian, Urdu, Arabic, Hindi and unknown preferences use Stripe’s automatic browser language. The gift recipient’s language is independent.
 
 ### December 15 — Gates 1 and 5 — Localized guest navigation
 
