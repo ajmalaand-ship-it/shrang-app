@@ -41,8 +41,9 @@ final class CreateV2Test extends TestCase
             }
             $user->forceFill(['preferred_language' => $locale])->save();
             $response = $this->actingAs($user)->get(route('create'))->assertOk()
-                ->assertSee('id="create-v2-quick"', false)
-                ->assertSeeText(__('ui.song_choice.create_now', [], $locale))
+                ->assertDontSee('create-v2-quick', false)
+                ->assertDontSee('data-quick-cost', false)
+                ->assertSee('id="create-v2-next"', false)
                 ->assertSee('data-legal-acceptance', false)
                 ->assertSee('id="create-v2-write" hidden', false)
                 ->assertSee('aria-describedby="create-v2-writer-error"', false);

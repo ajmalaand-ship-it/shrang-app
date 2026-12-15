@@ -4,7 +4,6 @@ $brand = config('interface.locales.fa-ir.brand');
 
 return [
     'song_choice' => [
-        'create_now' => 'همین حالا بسازید',
         'bed_help' => 'بدون خوانندگی. برای پادکست، ویدیو و گویندگی.',
         'heading' => 'یکی را انتخاب کنید',
         'write' => 'برایم شعر بنویس',

@@ -47,8 +47,14 @@ final class PricingCheckoutController
             return route('pricing.resume');
         }
 
-        // Google sign-in and verification normally go to Create. Resume local gift links too.
+        // Resume only known local destinations after Google sign-in or email verification.
         $intended = $request->session()->get('url.intended');
+        $songPrefix = route('create').'?lang=';
+        if ($intended === route('create', ['mode' => 'bed'])
+            || (is_string($intended) && str_starts_with($intended, $songPrefix)
+                && in_array(substr($intended, strlen($songPrefix)), \App\Services\LanguageService::GENERATION, true))) {
+            return $request->session()->pull('url.intended');
+        }
         if (is_string($intended) && (str_starts_with($intended, url('/credits/gift/pack').'/')
             || str_starts_with($intended, route('credits').'?ask='))) {
             return $request->session()->pull('url.intended');

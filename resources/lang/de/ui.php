@@ -2,7 +2,6 @@
 
 return [
     'song_choice' => [
-        'create_now' => 'Jetzt erstellen',
         'bed_help' => 'Ohne Gesang. Für Podcasts, Videos und Erzählungen.',
         'heading' => 'Wähle eine Option',
         'write' => 'Schreib mir einen Songtext',

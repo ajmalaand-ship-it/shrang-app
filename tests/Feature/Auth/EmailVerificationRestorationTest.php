@@ -139,6 +139,27 @@ class EmailVerificationRestorationTest extends TestCase
         (require base_path('database/migrations/2026_09_05_120000_create_social_identities_table.php'))->up();
     }
 
+    public function test_homepage_song_choice_survives_signup_and_email_verification(): void
+    {
+        $this->setVerificationSettings(master: true);
+        Mail::fake();
+        Notification::fake();
+        $this->get('/register?lang=ar')->assertOk();
+        $this->post(route('register.store'), $this->registrationData())->assertRedirect(route('verification.notice'));
+        $this->get($this->verificationUrl(User::firstOrFail()))
+            ->assertRedirect(route('create', ['lang' => 'ar']))->assertSessionMissing('url.intended');
+    }
+
+    public function test_homepage_bed_choice_survives_signup_and_ignores_untrusted_choices(): void
+    {
+        Mail::fake();
+        Notification::fake();
+        $this->get('/register?lang[]=ar&mode=invalid')->assertOk()->assertSessionMissing('url.intended');
+        $this->get('/register?mode=bed')->assertOk();
+        $this->post(route('register.store'), $this->registrationData())
+            ->assertRedirect(route('create', ['mode' => 'bed']))->assertSessionMissing('url.intended');
+    }
+
     public function test_master_off_preserves_registration_welcome_credits_and_access(): void
     {
         Mail::fake();

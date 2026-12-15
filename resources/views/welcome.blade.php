@@ -8,6 +8,7 @@
 @endsection
 
 @section('content')
+@php $homeCreateRoute = auth()->guest() ? 'register' : 'create'; @endphp
 
 @if(session('success') === __('ui.notices_labels.account_your_account_has_been_deleted'))
     <div style="max-width: 1200px; margin: 24px auto 0; padding: 0 24px;">
@@ -77,7 +78,7 @@
     </div>
 </section>
 <div class="home-section__inner" style="padding:1rem">
-    <a data-bed-home href="{{ \App\Services\InterfaceLinks::route('create', ['mode' => 'bed']) }}" style="display:flex;align-items:center;gap:1rem;max-width:42rem;margin:auto;padding:1.25rem;border:1px solid #e8732a66;border-radius:1rem;background:#e8732a0d;color:inherit;text-decoration:none">
+    <a data-bed-home href="{{ \App\Services\InterfaceLinks::route($homeCreateRoute, ['mode' => 'bed']) }}" style="display:flex;align-items:center;gap:1rem;max-width:42rem;margin:auto;padding:1.25rem;border:1px solid #e8732a66;border-radius:1rem;background:#e8732a0d;color:inherit;text-decoration:none">
         <span aria-hidden="true" style="color:#f0924f;font-size:2rem">♫</span>
         <span><strong style="display:block">{{ __('ui.product.background_music') }}</strong>{{ __('ui.song_choice.bed_help') }}</span>
         <span aria-hidden="true" style="margin-inline-start:auto">{{ \App\Services\InterfaceFormat::navigationArrow(true) }}</span>
@@ -179,7 +180,7 @@
         <p class="home-section__sub">{{ __('pages.home.langs_tagline') }}</p>
         <div class="home-langs">
             @foreach($highlightedLanguages as $code => $language)
-                <a class="home-lang" href="{{ \App\Services\InterfaceLinks::route('create', ['lang' => $code]) }}">
+                <a class="home-lang" href="{{ \App\Services\InterfaceLinks::route($homeCreateRoute, ['lang' => $code]) }}">
                     <bdi class="home-lang__script" lang="{{ str_replace('_', '-', $code) }}" dir="{{ app(\App\Services\LanguageService::class)->getDirection($code)->value }}">{{ $language['native'] }}</bdi>
                     @if($language['native'] !== $language['english'])<bdi class="home-lang__name">{{ $language['english'] }}</bdi>@endif
                 </a>
@@ -187,7 +188,7 @@
         </div>
         <div class="home-langs home-langs--compact">
             @foreach($moreLanguages as $code => $language)
-                <a class="home-lang home-lang--compact" href="{{ \App\Services\InterfaceLinks::route('create', ['lang' => $code]) }}">
+                <a class="home-lang home-lang--compact" href="{{ \App\Services\InterfaceLinks::route($homeCreateRoute, ['lang' => $code]) }}">
                     <bdi lang="{{ str_replace('_', '-', $code) }}" dir="{{ app(\App\Services\LanguageService::class)->getDirection($code)->value }}">{{ $language['native'] }}</bdi>
                     @if($language['native'] !== $language['english']) <bdi class="home-lang__name">{{ $language['english'] }}</bdi> @endif
                 </a>

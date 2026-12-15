@@ -2,7 +2,6 @@
 
 return [
     'song_choice' => [
-        'create_now' => '지금 만들기',
         'bed_help' => '노래 없이 팟캐스트, 동영상, 내레이션에 사용하세요.',
         'heading' => '하나를 선택하세요',
         'write' => '가사를 써 주세요',

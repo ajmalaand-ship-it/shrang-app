@@ -56,14 +56,18 @@ final class HelpCenterTest extends TestCase
         }
         $this->assertSame(0, substr_count($homeFooter, '/lang/'));
 
+        // Only the guest homepage sends the Create link directly to sign-up.
+        $otherFooter = str_replace('href="'.route('register').'"', 'href="'.route('create').'"', $homeFooter, $changed);
+        $this->assertSame(1, $changed);
+
         foreach (['/help', '/about', '/terms', '/privacy', '/support', '/discover', '/pricing',
             '/login', '/register', '/forgot-password'] as $url) {
-            $this->assertSame($homeFooter, $footer($url), $url);
+            $this->assertSame($otherFooter, $footer($url), $url);
         }
 
         $this->actingAs(User::factory()->create(['is_active' => true]));
         foreach (['/', '/create', '/dashboard', '/credits', '/account'] as $url) {
-            $this->assertSame($homeFooter, $footer($url), $url);
+            $this->assertSame($otherFooter, $footer($url), $url);
         }
     }
 

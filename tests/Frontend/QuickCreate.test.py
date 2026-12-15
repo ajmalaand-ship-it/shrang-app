@@ -67,9 +67,8 @@ with sync_playwright() as playwright:
             expect(page.locator('#create-v2-selected-language')).to_have_attribute('data-language', 'fa_af' if locale == 'fa' else locale)
             shot('language')
             page.click('#create-v2-next')
-            expect(page.locator('[data-quick-notice] a')).to_be_visible()
-            expect(page.locator('#create-v2-quick')).to_be_in_viewport()
-            assert page.locator('#create-v2-quick').evaluate('el=>el.scrollWidth <= el.clientWidth')
+            expect(page.locator('#create-v2-quick, [data-quick-cost]')).to_have_count(0)
+            expect(page.locator('#create-v2-next')).to_be_in_viewport()
             shot('lyrics')
             page.close()
         print('PASS localized layouts', width, flush=True)
@@ -117,12 +116,14 @@ with sync_playwright() as playwright:
     page.click('#create-v2-next')
     expect(page.locator('#create-v2-topic')).to_have_value('Synthetic idea')
     page.click('#create-v2-next')
-    expect(page.locator('#create-v2-quick')).to_be_visible()
-    page.click('#create-v2-quick')
-    page.wait_for_url('**/create/song')
-    assert submissions.pop()['writer_link'] == ['fixture']
+    expect(page.locator('#create-v2-lyrics')).to_have_value(sample)
+    expect(page.locator('#create-v2-quick, [data-quick-cost]')).to_have_count(0)
+    review()
+    expect(page.locator('#create-v2-song-submit')).to_be_visible()
+    expect(page.locator('[data-step="6"] [data-legal-acceptance]')).to_be_visible()
+    assert not submissions
     page.close()
-    print('PASS six steps, browser history, separate drafts and writer shortcut', flush=True)
+    print('PASS six steps, browser history, separate drafts and writer review', flush=True)
 
     page = start()
     page.click('[data-choice=bed]')
@@ -130,11 +131,11 @@ with sync_playwright() as playwright:
     page.click('#create-v2-close-bed')
     lyrics_step()
     page.fill('#create-v2-lyrics', '')
-    page.click('#create-v2-quick')
+    page.click('#create-v2-next')
     expect(page.locator('#create-v2-lyrics-error')).to_be_visible()
     page.locator('#create-v2-lyrics').evaluate('el=>el.dataset.characterLimit="5"')
     page.fill('#create-v2-lyrics', sample)
-    page.click('#create-v2-quick')
+    page.click('#create-v2-next')
     expect(page.locator('#create-v2-lyrics-error')).to_be_visible()
     assert not submissions
     page.go_back()
@@ -143,50 +144,5 @@ with sync_playwright() as playwright:
     expect(page.locator('#create-v2-bed-description')).to_have_value('Quiet')
     page.close()
     print('PASS background music draft and empty or over-limit lyrics', flush=True)
-
-    page = start()
-    lyrics_step()
-    balance = 1
-    page.click('#create-v2-quick')
-    expect(page.locator('#create-v2-credit-backdrop')).to_be_visible()
-    assert not submissions
-    page.close()
-    balance = 14
-    price = 7
-    page = start()
-    lyrics_step()
-    page.click('#create-v2-quick')
-    expect(page.locator('[data-pricing-message]')).to_be_visible()
-    expect(page.locator('[data-quick-cost]')).to_contain_text('7')
-    assert not submissions
-    page.close()
-    print('PASS insufficient credits and refreshed quote', flush=True)
-
-    for quick in [False, True]:
-        page = start()
-        lyrics_step()
-        page.click('#create-v2-next')
-        page.fill('#create-v2-direction', 'Gentle')
-        if quick:
-            page.click('[data-style-choice]:not([data-style-choice=""])')
-            page.click('#create-v2-prev')
-            button = '#create-v2-quick'
-        else:
-            for step in [4, 5]:
-                page.click('#create-v2-next')
-            page.click('label:has([name=song_length][value="30"])')
-            page.click('#create-v2-next')
-            button = '#create-v2-song-submit'
-        page.click(button)
-        expect(page.locator('[data-pricing-message]')).to_be_visible()
-        page.click(button)
-        page.wait_for_url('**/create/song')
-        page.close()
-    assert len(submissions) == 2 and submissions[0] == submissions[1]
-    for key, expected in {'style': '', 'voice': 'no_preference', 'song_length': '30', 'quoted_cost': '7',
-                          'language': 'en', 'creative_direction': 'Gentle', 'lyrics': sample.replace('\n', '\r\n')}.items():
-        assert submissions[1][key] == [expected], key
-    assert len(submissions[1]['legal_version']) == 1
     assert not errors
-    print('PASS identical form payload including legal version, direction, automatic defaults and live cost')
     browser.close()

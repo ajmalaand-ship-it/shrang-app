@@ -346,7 +346,7 @@ function initCreateV2(root) {
         form.action = isBed ? form.dataset.bedAction : form.dataset.songAction;
         root.querySelector('#create-v2-progress').hidden = isBed;
         root.querySelector('#create-v2-page-title').textContent = isBed ? root.dataset.backgroundMusic : root.dataset.createSong;
-        updateCost(); syncMainAction(); persist();
+        updateCost(); persist();
     }
     const formatNumber = root.dataset.numberLocale
         ? new Intl.NumberFormat(root.dataset.numberLocale).format : String;
@@ -372,7 +372,6 @@ function initCreateV2(root) {
     const characterCount = value => groupCounts ? formatNumber(countLyricsCharacters(value, config)) : countLyricsCharacters(value, config);
     function updateCost() {
         const cost = Number(costs[selectedLength()]);
-        quick.querySelector('[data-quick-cost]').textContent = creditCount(costs[30]);
         form.dataset.actionCost = String(bedMode ? Number(form.dataset.bedCost) : cost);
         form.querySelector('[name=quoted_cost]').value = form.dataset.actionCost;
         root.querySelector('#create-v2-uses-balance').textContent = agreeWithCounts(root.dataset.usesTemplate
@@ -528,19 +527,6 @@ function initCreateV2(root) {
     const lyricsIdea = root.querySelector('#create-v2-lyrics-idea');
     const ideaPoem = root.querySelector('#create-v2-idea-poem');
     const nextButton = root.querySelector('#create-v2-next');
-    const quick = root.querySelector('#create-v2-quick');
-    const notice = root.querySelector('[data-quick-notice]');
-    const terms = wizard.querySelector('[data-legal-acceptance]');
-    if (terms) {
-        // Reuse the review notice and link without duplicating its legal_version field.
-        for (const node of terms.childNodes) {
-            const copy = node.cloneNode(true);
-            if (copy.nodeType === Node.TEXT_NODE) {
-                copy.textContent = copy.textContent.replace(notice.dataset.action, quick.firstElementChild.textContent);
-            }
-            notice.append(copy);
-        }
-    }
     const actionLabel = nextButton.querySelector('[data-writing-text]');
     const nextLabel = actionLabel.textContent;
     const needsLyrics = () => writerEnabled && currentStep === 2 && lyricsTab === 'write' && !lyrics.value.trim();
@@ -549,12 +535,6 @@ function initCreateV2(root) {
     function syncMainAction() {
         const busy = currentStep === 2 && writing;
         const generate = needsLyrics();
-        quick.hidden = currentStep !== 2 || generate || bedMode;
-        quick.disabled = busy || checking || submitting;
-        notice.hidden = !terms || quick.hidden;
-        root.querySelector('[data-quick-note]').hidden = quick.hidden;
-        nextButton.classList.toggle('sh-btn--primary', quick.hidden);
-        nextButton.classList.toggle('sh-btn--secondary', !quick.hidden);
         nextButton.disabled = busy || checking;
         nextButton.setAttribute('aria-busy', String(busy));
         nextButton.querySelector('[data-writing-spinner]').hidden = !busy;
@@ -611,7 +591,7 @@ function initCreateV2(root) {
         root.querySelector('#create-v2-keep-lyrics').addEventListener('click', () => {
             keptLyrics.add(lyrics.value);
             lyricsIdea.hidden = true;
-            if (quickIntent) form.requestSubmit(quick); else go(3);
+            go(3);
         });
         root.querySelector('#create-v2-keep-idea').addEventListener('click', () => {
             keptIdea = topic.value.trim();
@@ -803,13 +783,7 @@ function initCreateV2(root) {
         if (lyricsIdea) lyricsIdea.hidden = true;
         updateLyrics(); persist();
     });
-    let quickIntent = false;
-    nextButton.addEventListener('click', () => advance(false));
-    quick.addEventListener('click', event => {
-        event.preventDefault();
-        advance(true);
-    });
-    async function advance(createNow) {
+    nextButton.addEventListener('click', async () => {
         if (checking) return;
         if (currentStep !== 2) { go(currentStep + 1); return; }
         if (needsLyrics()) return writeLyrics();
@@ -824,14 +798,13 @@ function initCreateV2(root) {
             syncWriter();
             if (!screen.hidden || currentStep !== 2 || lyricsTab !== 'have' || lyrics.value !== text || bedMode) return;
             if (intent === 'idea') {
-                quickIntent = createNow;
                 lyricsIdea.hidden = false;
                 lyricsIdea.scrollIntoView({block: 'nearest'});
                 return;
             }
         }
-        if (createNow) form.requestSubmit(quick); else go(3);
-    }
+        go(3);
+    });
     function back() {
         if (bedMode || currentStep === 1) {
             showChoices();
@@ -872,15 +845,9 @@ function initCreateV2(root) {
     root.addEventListener('submit', event => {
         if (event.target !== form) return;
         if (writing || submitting) { event.preventDefault(); event.stopImmediatePropagation(); return; }
-        const instant = event.submitter === quick;
-        if (instant && (bedMode || !screen.hidden || quick.hidden || currentStep !== 2)) {
-            quoteReady = false;
-            event.preventDefault(); event.stopImmediatePropagation(); return;
-        }
-        const actionCost = () => Number(instant ? costs[30] : form.dataset.actionCost);
-        if (!instant && !bedMode && currentStep !== 6) { event.preventDefault(); event.stopImmediatePropagation(); nextButton.click(); return; }
+        if (!bedMode && currentStep !== 6) { event.preventDefault(); event.stopImmediatePropagation(); nextButton.click(); return; }
         if (!bedMode && !validateLyrics()) { event.preventDefault(); event.stopImmediatePropagation(); return; }
-        if (!instant && !bedMode && needsPack && selectedLength() === '180') {
+        if (!bedMode && needsPack && selectedLength() === '180') {
             event.preventDefault(); event.stopImmediatePropagation();
             return offerFullSong(event.submitter);
         }
@@ -895,7 +862,7 @@ function initCreateV2(root) {
             event.preventDefault(); event.stopImmediatePropagation();
             if (quoteRefreshing) return;
             quoteRefreshing = true;
-            const oldCost = actionCost(), trigger = event.submitter;
+            const oldCost = Number(form.dataset.actionCost), trigger = event.submitter;
             const message = root.querySelector('[data-pricing-message]');
             fetch(root.dataset.pricingUrl, {credentials:'same-origin',cache:'no-store',headers:{Accept:'application/json'},signal:AbortSignal.timeout(10000)})
                 .then(response => {if (!response.ok) throw new Error('pricing'); return response.json();})
@@ -908,32 +875,23 @@ function initCreateV2(root) {
                     root.querySelector('#create-v2-bed-submit').textContent=root.dataset.bedPriceTemplate.replace('__CREDITS__', arabicCounts ? creditCount(data.prices.credit_cost_bed) : data.prices.credit_cost_bed);
                     root.querySelector('#create-v2-credit-balance').textContent=creditCount(data.spendable);
                     quoteRefreshing=false;
-                    if(actionCost()>oldCost) {message.textContent=root.dataset.priceChanged;message.hidden=false;return;}
+                    if(Number(form.dataset.actionCost)>oldCost) {message.textContent=root.dataset.priceChanged;message.hidden=false;return;}
                     message.hidden=true;quoteReady=true;form.requestSubmit(trigger);
                 }).catch(() => {quoteRefreshing=false;message.textContent=root.dataset.priceUnavailable;message.hidden=false;});
             return;
         }
         quoteReady=false;
-        const cost = actionCost();
+        const cost = Number(form.dataset.actionCost);
         if (Number(form.dataset.spendableBalance) < cost) {
             event.preventDefault(); event.stopImmediatePropagation();
             root.querySelector('#create-v2-credit-required').textContent = creditCount(cost, cost); dialogTrigger = event.submitter; dialog.hidden = false; dialog.querySelector('[role="dialog"]').focus(); return;
-        }
-        // Commit the shortcut choices only after validation, repricing and the balance check.
-        if (instant) {
-            style.value = '';
-            restoreRadio('voice', 'no_preference');
-            restoreRadio('song_length', '30');
-            lengths[selectedLanguage()] = '30';
-            syncStyleCards();
-            updateLength();
         }
         if (bedMode) { finishSubmission(); event.stopImmediatePropagation(); }
     }, true);
     function finishSubmission() {
         write(draftKey + '.pending', state());
         try { sessionStorage.removeItem(draftKey); } catch { /* Optional storage. */ }
-        submitting = true; syncMainAction(); form.setAttribute('aria-busy', 'true');
+        submitting = true; form.setAttribute('aria-busy', 'true');
         const button = bedMode ? root.querySelector('#create-v2-bed-submit') : submit;
         button.disabled = true;
         if (bedMode) button.textContent = labels.creating;
@@ -942,7 +900,7 @@ function initCreateV2(root) {
     form.addEventListener('submit', event => { if (!event.defaultPrevented) finishSubmission(); });
     window.addEventListener('pageshow', event => {
         if (!event.persisted) return;
-        submitting = false; syncMainAction(); form.removeAttribute('aria-busy'); submit.disabled = false; submit.querySelector('[data-submit-text]').textContent = root.dataset.createSong; submit.querySelector('[data-spinner]').setAttribute('hidden', '');
+        submitting = false; form.removeAttribute('aria-busy'); submit.disabled = false; submit.querySelector('[data-submit-text]').textContent = root.dataset.createSong; submit.querySelector('[data-spinner]').setAttribute('hidden', '');
         root.querySelector('#create-v2-bed-submit').disabled = false;
         root.querySelector('#create-v2-bed-submit').textContent = bedSubmitText;
     });

@@ -19,7 +19,7 @@
                 <li><a href="{{ \App\Services\InterfaceLinks::route('discover') }}" class="{{ request()->routeIs('discover*', 'interface.*.discover*') ? 'active' : '' }}">{{ __('ui.nav.discover') }}</a></li>
                 <li><a href="{{ \App\Services\InterfaceLinks::route('pricing') }}" class="{{ request()->routeIs('pricing', 'interface.*.pricing') ? 'active' : '' }}">{{ __('ui.nav.pricing') }}</a></li>
             @endauth
-            <li><a data-bed-nav href="{{ \App\Services\InterfaceLinks::route('create', ['mode' => 'bed']) }}">{{ __('ui.product.background_music') }}</a></li>
+            <li><a data-bed-nav href="{{ \App\Services\InterfaceLinks::route($homeCreateRoute ?? 'create', ['mode' => 'bed']) }}">{{ __('ui.product.background_music') }}</a></li>
         </ul>
         <div class="sh-nav__right">
             @auth
@@ -104,7 +104,7 @@
 
 <div class="sh-nav__drawer" id="sh-drawer">
     <div class="sh-nav__drawer-inner">
-        <a data-bed-menu href="{{ \App\Services\InterfaceLinks::route('create', ['mode' => 'bed']) }}" class="sh-nav__drawer-link">{{ __('ui.product.background_music') }}</a>
+        <a data-bed-menu href="{{ \App\Services\InterfaceLinks::route($homeCreateRoute ?? 'create', ['mode' => 'bed']) }}" class="sh-nav__drawer-link">{{ __('ui.product.background_music') }}</a>
         @auth
             <div class="sh-nav__drawer-user">
                 <span class="sh-nav__drawer-avatar">{{ strtoupper(substr(auth()->user()->name, 0, 1)) }}</span>

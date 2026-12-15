@@ -77,7 +77,7 @@ final class HomepageShowcaseTest extends TestCase
             ->assertSeeInOrder(['Every story deserves a song.', 'New accounts can get 36 free credits.', 'Create a song', 'Turn your words into songs, in your language.'])
             ->assertSee('One 60-second song with cover = 11 credits')
             ->assertSee('Example pack')->assertSee('57 credits')->assertSee('$6.25')
-            ->assertSee('/create?lang=ur')->assertSee('/create?lang=ja')
+            ->assertSee('/register?lang=ur')->assertSee('/register?lang=ja')
             ->assertDontSee('شرنګ')->assertDontSee('data-home-suggestion');
 
         $this->mock(LanguageService::class, function ($mock): void {
@@ -119,13 +119,37 @@ final class HomepageShowcaseTest extends TestCase
         }
     }
 
+    public function test_guest_homepage_create_links_use_local_registration_and_resume_after_login(): void
+    {
+        foreach (array_keys(config('interface.locales')) as $locale) {
+            if ($locale !== 'en') {
+                app(LanguageService::class)->setInterfaceEnabled($locale, true);
+            }
+            $prefix = $locale === 'en' ? '' : '/'.$locale;
+            $page = $this->get($prefix ?: '/')->assertOk();
+            foreach (LanguageService::GENERATION as $code) {
+                $page->assertSee('href="'.url($prefix.'/register?lang='.$code).'"', false);
+            }
+            $page->assertSee('href="'.url($prefix.'/register').'"', false);
+            self::assertSame(3, substr_count($page->getContent(), 'href="'.url($prefix.'/register?mode=bed').'"'));
+            self::assertDoesNotMatchRegularExpression('~href="[^"]*/create(?:[?"]|$)~', $page->getContent());
+        }
+        $this->get('/ar/register?lang=ar')->assertOk()->assertSee('lang="ar"', false)
+            ->assertSessionHas('url.intended', route('create', ['lang'=>'ar']));
+        $this->get('/ar/login')->assertOk();
+        $user = User::factory()->create(['is_active'=>true, 'password'=>bcrypt('fixture-pass')]);
+        $this->post('/ar/login', ['email'=>$user->email, 'password'=>'fixture-pass'])
+            ->assertRedirect(route('create', ['lang'=>'ar']))->assertSessionMissing('url.intended');
+    }
+
     public function test_member_gets_existing_buttons_and_language_chip_prefills_create(): void
     {
         $this->get('/create?lang=ur')->assertRedirect(route('login'))
             ->assertSessionHas('url.intended', route('create', ['lang' => 'ur']));
         $user = User::factory()->create(['role' => 'admin', 'is_active' => true]);
         $this->actingAs($user)->get('/')->assertOk()
-            ->assertSee('Create a song')->assertSee('My Clips')->assertDontSee('Hear examples');
+            ->assertSee('Create a song')->assertSee('My Clips')->assertDontSee('Hear examples')
+            ->assertSee('/create?lang=ur')->assertSee('/create?mode=bed');
         $response = $this->get('/create?lang=ur')->assertOk()->assertViewHas('prefilledSongLanguage', 'ur');
         self::assertMatchesRegularExpression('/name="language" value="ur"\s+checked/', $response->getContent());
         $this->get('/create?lang[]=ur')->assertOk()->assertViewHas('prefilledSongLanguage', null);

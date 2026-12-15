@@ -2,7 +2,6 @@
 
 return [
     'song_choice' => [
-        'create_now' => 'Criar agora',
         'bed_help' => 'Sem canto. Para podcasts, vídeos e narração.',
         'heading' => 'Escolha uma opção',
         'write' => 'Escreva a letra para mim',

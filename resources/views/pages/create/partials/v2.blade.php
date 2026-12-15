@@ -99,14 +99,6 @@
             #create-v2 [data-choice] {display:grid;align-content:center;gap:10px;white-space:normal;height:auto;min-height:150px;padding:24px;border:2px solid #8885;border-radius:18px}
             #create-v2 [data-choice]:is(:hover,:focus-visible,.preferred) {border-color:#e8732a;background:#e8732a12}
             [data-choice] strong {font-size:1.15rem;color:#faf5ee}
-            #create-v2-step-actions:has(#create-v2-quick:not([hidden])) {flex-wrap:wrap;gap:.5rem}
-            #create-v2-step-actions #create-v2-quick {flex:1.7;flex-direction:column;gap:.125rem;line-height:1.35}
-            #create-v2-quick small {font-size:.8rem;font-weight:500}
-            #create-v2-step-actions [data-quick-notice] {flex-basis:100%;text-align:center;font-size:.8rem;line-height:1.4}
-            #create-v2:has(#create-v2-quick:not([hidden])) {padding-bottom:17rem}
-            @media(max-width:540px) {
-                #create-v2-step-actions:has(#create-v2-quick:not([hidden])) > button {padding-inline:.35rem !important}
-            }
             [data-choice] small {font-size:.95rem;font-weight:400;line-height:1.6;color:#c9bcab}
             #create-v2 [data-change-choice] {justify-self:center;font-size:.9rem;text-decoration:underline}
         </style>
@@ -199,7 +191,6 @@
                    data-hangul-units="{{ __('create.hangul_units', ['count' => '__COUNT__']) }}"
                    data-mixed-units="{{ __('create.mixed_units', ['native' => '__NATIVE__', 'latin' => '__LATIN__']) }}"></p>
                 </div>
-                <div data-quick-note hidden><x-legal-creation-note /></div>
             </section>
             <section class="create-v2__step" data-step="3" aria-labelledby="create-v2-heading-3" hidden>
                 <div data-occasion-tag class="create-v2__mismatch" hidden><p></p><button type="button" class="sh-btn sh-btn--ghost">{{ __('ui.create_smart.remove_occasion') }}</button></div>
@@ -273,14 +264,7 @@
                     <x-legal-creation-note />
                 </div>
             </section>
-            <footer class="create-v2__sticky" id="create-v2-step-actions">
-                <div class="sh-text-muted" data-quick-notice data-action="{{ __('pages.legal.create_action') }}" hidden></div>
-                <button type="button" class="sh-btn sh-btn--secondary" id="create-v2-prev">{{ __('ui.common.back') }}</button><button type="button" class="sh-btn sh-btn--primary" id="create-v2-next"><span class="create-v2__spinner" data-writing-spinner hidden aria-hidden="true"></span><span data-writing-text>{{ __('ui.common.next') }}</span> <span data-next-arrow aria-hidden="true">{{ \App\Services\InterfaceFormat::navigationArrow(true) }}</span></button>
-                <button type="submit" id="create-v2-quick" class="sh-btn sh-btn--primary" hidden>
-                    <span>{{ __('ui.song_choice.create_now') }}</span>
-                    <small>{{ trans_choice('ui.create_lengths.seconds', 30) }} · <span data-quick-cost></span></small>
-                </button>
-            </footer>
+            <footer class="create-v2__sticky" id="create-v2-step-actions"><button type="button" class="sh-btn sh-btn--secondary" id="create-v2-prev">{{ __('ui.common.back') }}</button><button type="button" class="sh-btn sh-btn--primary" id="create-v2-next"><span class="create-v2__spinner" data-writing-spinner hidden aria-hidden="true"></span><span data-writing-text>{{ __('ui.common.next') }}</span> <span data-next-arrow aria-hidden="true">{{ \App\Services\InterfaceFormat::navigationArrow(true) }}</span></button></footer>
         </fieldset>
         <fieldset class="create-v2__bed" id="create-v2-bed" disabled hidden><h2>{{ __('ui.create_v2_text_labels.make_background_music') }}</h2><p class="create-v2__subtitle">{{ __('ui.create.bed_desc') }}</p><button type="button" id="create-v2-close-bed" class="sh-btn sh-btn--ghost">{{ __('ui.common.back') }}</button>
             <div class="sh-field"><label class="sh-label" for="create-v2-bed-purpose">{{ __('ui.create.purpose_label') }}</label><select id="create-v2-bed-purpose" name="purpose" class="sh-input">@foreach(['video background'=>'purpose_video','podcast intro'=>'purpose_podcast','narration bed'=>'purpose_narration','emotional scene'=>'purpose_emotional','social media reel'=>'purpose_reel'] as $value=>$key)<option value="{{ $value }}" @selected($safeOld('purpose', 'video background') === $value)>{{ __('ui.create.'.$key) }}</option>@endforeach</select></div>

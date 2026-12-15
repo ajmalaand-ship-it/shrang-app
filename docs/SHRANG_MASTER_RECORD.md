@@ -2,7 +2,11 @@
 
 **Purpose:** The current factual record of Shrang development and operation.
 
-**Last updated:** 2026-12-15 UTC (Quick song creation and Back in Create).
+**Last updated:** 2026-12-15 UTC (Localized homepage sign-up and lyrics flow).
+
+### December 15 — Gates 1 and 5 — Homepage choices and standard Create review
+
+Guest homepage song languages and background music now open registration in the current interface. The selected language or background music carries through authentication in the same session. The homepage footer also opens localized registration for guests. On owner instruction the lyrics shortcut from cb4d044 and its estimate were removed. Next leads through the existing choices to review. First-step Back, browser history and interface-first language order remain in place.
 
 ### December 15 — Gate 5 — Create now from lyrics
 
