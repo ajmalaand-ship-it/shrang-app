@@ -35,6 +35,10 @@ final class SingingPipeline
         $dictionary = $dari ? new WordDictionary($language) : $this->dictionary;
         $clean = $dari ? Clean::withoutTatweel($original) : Clean::apply($original);
         $controls = $this->settings->pashtoControls($language);
+        $spoken = $language === 'ps' && in_array($seconds, [60, 180], true);
+        if ($spoken) {
+            $controls['rules'] += SpokenPashto::rules($controls['spoken_heh']);
+        }
         $entries = $dictionary->lookup($clean);
         foreach ($entries as &$entry) {
             if ($entry['source'] === 'learned') {
@@ -51,7 +55,16 @@ final class SingingPipeline
             $withDictionary = KabuliDari::markSilentHeh($withDictionary, $clean);
         }
         $swapCount = 0;
-        $letterText = $dari ? $withDictionary : SingingLetters::apply($withDictionary, $controls['letters'], $controls['sounds'], $swapCount);
+        // Keep the dictionary/learning snapshot in the original spelling. Process
+        // final ه before sound swaps so a final ح is never mistaken for silent ه.
+        $singing = $spoken ? SpokenPashto::render($withDictionary, $entries, $controls['spoken_heh']) : $withDictionary;
+        $letterText = $dari ? $withDictionary : SingingLetters::apply($singing, $controls['letters'], $controls['sounds'], $swapCount);
+        if ($spoken) {
+            $swapCount += substr_count($withDictionary, 'ع') - substr_count($singing, 'ع');
+            if (! $marking['rules_sent']) {
+                $marking['local_rules'] = SpokenPashto::rules($controls['spoken_heh']);
+            }
+        }
         $hasOverrides = (bool) array_filter(array_column($entries, 'sing_as'));
         if ($hasOverrides) {
             // Track source tokens by position so letters changed by a sound swap still match their own override.

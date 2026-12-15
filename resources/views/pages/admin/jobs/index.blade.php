@@ -222,6 +222,14 @@
                                                 <li>None</li>
                                             @endforelse
                                         </ul>
+                                        @if(!empty($singing['marking']['local_rules']))
+                                            <p>{{ __('admin_pronunciation.spoken_local') }}</p>
+                                            <ul>
+                                                @foreach($singing['marking']['local_rules'] as $rule)
+                                                    <li>{{ $rule['text'] }} <bdi lang="ps" dir="rtl">{{ $rule['example'] }}</bdi></li>
+                                                @endforeach
+                                            </ul>
+                                        @endif
                                         <p>Letter sound notes sent</p>
                                         <ul>
                                             @forelse($singing['marking']['letter_notes_sent'] as $letter => $note)

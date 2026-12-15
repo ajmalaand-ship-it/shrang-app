@@ -49,6 +49,51 @@ final class WordDictionaryTest extends TestCase
         $this->dictionary = app(WordDictionary::class);
     }
 
+    public function test_owner_can_replace_and_clear_the_spoken_heh_list_without_affecting_clips(): void
+    {
+        $url = route('admin.pashto-pronunciation.rules.spoken-heh');
+        $this->actingAs($this->admin())->get(route('admin.pashto-pronunciation.index'))
+            ->assertOk()->assertSee('spoken_heh')->assertSee('آه')->assertSee('زْمَکَ')->assertSee('عِشق');
+        $this->postJson($url, ['spoken_heh' => 'invalid'])->assertUnprocessable();
+        $this->postJson($url, ['spoken_heh' => "شاه، شاه\nآه"])->assertOk();
+        $settings = app(AdminSettingsService::class);
+        self::assertSame(['شاه', 'آه'], $settings->pashtoControls()['spoken_heh']);
+        $pipeline = app(SingingPipeline::class);
+        $this->dictionary->save('شاه', 'شَاه');
+        $this->dictionary->save('زمکه', 'زَمْکَه');
+        $this->dictionary->save('عمر', 'عُمر', singAs: 'عُمر');
+        $source = 'شَاه زَمْکَه عُمر';
+        foreach ([60, 180] as $seconds) {
+            $song = $pipeline->prepare($source, $seconds, '', null, []);
+            self::assertSame($source, $song['original']);
+            self::assertSame($source, $song['after_dictionary']);
+            self::assertStringContainsString('شَاه زَمْکَ عُمر', $song['lyrics']);
+            self::assertArrayHasKey('spoken-ending', $song['marking']['local_rules']);
+        }
+        $this->postJson($url, ['spoken_heh' => ''])->assertOk();
+        self::assertSame([], $settings->pashtoControls()['spoken_heh']);
+        self::assertStringContainsString('شَا زَمْکَ عُمر', $pipeline->prepare($source, 60, '', null, [])['lyrics']);
+        $clip = $pipeline->prepare($source, 30, '', null, []);
+        self::assertSame($source, $clip['lyrics']);
+        self::assertArrayNotHasKey('local_rules', $clip['marking']);
+        Http::assertNothingSent();
+    }
+
+    public function test_spoken_rules_are_sent_and_recorded_only_for_pashto_longer_songs(): void
+    {
+        foreach ([30, 60, 180] as $length) {
+            $result = app(SingingPipeline::class)->prepare("غر شپه، شپه\nشپه!", $length, '', null, []);
+            foreach (['spoken-ending', 'spoken-cluster', 'spoken-initial'] as $key) {
+                self::assertSame($length !== 30, isset($result['marking']['rules_sent'][$key]));
+            }
+        }
+        $requests = Http::recorded()->pluck(0);
+        self::assertCount(3, $requests);
+        foreach ($requests as $i => $request) {
+            self::assertSame($i !== 0, str_contains($request['instructions'], 'زْمَکَه'));
+        }
+    }
+
     public function test_replaces_whole_words_and_exempts_dictionary_words_from_top_up(): void
     {
         $this->dictionary->save('شپه', 'شُپه');
@@ -360,7 +405,7 @@ final class WordDictionaryTest extends TestCase
         self::assertSame('ږَه ښَه ځَه څَه', SingingLetters::apply('ږَه ښَه ځَه څَه', 'off'));
 
         $prepared = app(SingingPipeline::class)->prepare('ږَه ښَه ځَه څَه', 60, '', null, []);
-        self::assertSame("[Verse]\nګَه خَه زَه سَه", $prepared['lyrics']);
+        self::assertSame("[Verse]\nګَ خَ زَ سَ", $prepared['lyrics']);
         Http::assertNothingSent();
     }
 
@@ -757,7 +802,7 @@ final class WordDictionaryTest extends TestCase
         self::assertStringNotContainsString('منړه', $after['prompt']);
         self::assertStringEndsWith("Lyrics:
 [Verse]
-شَپَه", $after['prompt']);
+شَپَ", $after['prompt']);
 
         foreach (['blocked-a', 'blocked-b', 'blocked-c'] as $job) {
             DB::table('generation_jobs')->insert(['id' => $job]);

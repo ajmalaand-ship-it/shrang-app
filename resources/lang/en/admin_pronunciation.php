@@ -1,6 +1,13 @@
 <?php
 
 return [
+    'spoken_rules' => 'Spoken Pashto for 60-second and 3-minute songs',
+    'spoken_local' => 'Applied locally without a marking request',
+    'heh_label' => 'Words with a pronounced final ه',
+    'heh_help' => 'Enter one word per line. Remove a word to allow its final ه to drop. Save an empty list to remove all exceptions.',
+    'heh_save' => 'Save exceptions',
+    'heh_saved' => 'Saved the final ه exceptions.',
+    'heh_invalid' => 'Enter Pashto words ending in ه.',
     'owner_review' => 'Needs owner review',
     'owner_reading' => 'Your version',
     'ai_reading' => 'AI version',

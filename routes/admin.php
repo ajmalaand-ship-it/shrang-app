@@ -69,6 +69,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin', 'audit'])->
             Route::withoutMiddleware('audit')->group(function () use ($section) {
                 Route::post('/settings', 'settings')->name('settings');
                 if ($section === 'pashto-pronunciation') {
+                    Route::post('/spoken-heh', 'spokenHeh')->name('rules.spoken-heh');
                     Route::post('/sounds', 'sounds')->name('sounds');
                 } else {
                     Route::post('/words/suggestion', 'reviewSuggestion')->name('words.suggestion.approve');

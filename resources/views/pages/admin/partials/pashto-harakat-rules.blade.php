@@ -3,6 +3,22 @@
     @include('pages.admin.partials.pashto-card-message', ['card' => 'harakat-rules'])
     @php($ruleError = session('pashto_error_card') === 'harakat-rules')
     <p class="sh-text-muted">{{ $dari ? __('admin_pronunciation.rules_help') : 'Before singing, an AI adds vowel marks (harakat) to Pashto lyrics. These rules tell that AI how to do it.' }}</p>
+    @unless($dari)
+        <h3>{{ __('admin_pronunciation.spoken_rules') }}</h3>
+        <ul>
+            @foreach(\App\Services\Pashto\SpokenPashto::rules($controls['spoken_heh']) as $spokenRule)
+                <li>{{ $spokenRule['text'] }} <bdi lang="ps" dir="rtl">{{ $spokenRule['example'] }}</bdi></li>
+            @endforeach
+        </ul>
+        <form method="POST" class="rule-form" action="{{ route($pronunciationRoute.'rules.spoken-heh') }}">
+            @csrf
+            <label>{{ __('admin_pronunciation.heh_label') }}
+                <textarea name="spoken_heh" class="sh-input" lang="ps" dir="rtl" rows="2">{{ old('spoken_heh', implode("\n", $controls['spoken_heh'])) }}</textarea>
+            </label>
+            <small>{{ __('admin_pronunciation.heh_help') }}</small>
+            <div><button class="sh-btn sh-btn--primary">{{ __('admin_pronunciation.heh_save') }}</button></div>
+        </form>
+    @endunless
     <ol class="rule-list" role="list">
         @foreach($controls['rules'] as $id => $rule)
             <li class="rule" data-rule-id="{{ $id }}">

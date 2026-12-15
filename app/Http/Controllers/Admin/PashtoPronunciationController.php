@@ -12,6 +12,7 @@ use App\Services\Pashto\PoemLearningLanguage;
 use App\Services\Pashto\PronunciationRules;
 use App\Services\Pashto\SingingLetters;
 use App\Services\Pashto\SingingPipeline;
+use App\Services\Pashto\SpokenPashto;
 use App\Services\Pashto\HarakatCallLog;
 use App\Services\Pashto\HarakatProviders;
 use App\Services\Pashto\WordDictionary;
@@ -273,6 +274,29 @@ final class PashtoPronunciationController extends Controller
         }
 
         return array_values($kept);
+    }
+
+    public function spokenHeh(Request $request): RedirectResponse|JsonResponse
+    {
+        $data = $request->validate(['spoken_heh' => ['present', 'nullable', 'string']]);
+        $words = preg_split('/[\s,،]+/u', $data['spoken_heh'] ?? '', -1, PREG_SPLIT_NO_EMPTY);
+        $exceptions = [];
+        foreach ($words as $word) {
+            $plain = WordDictionary::key($word);
+            if (! preg_match('/\A(?:(?=\p{Arabic})\p{L})+ه\z/u', $plain) || str_ends_with($word, 'ۀ')) {
+                throw ValidationException::withMessages(['spoken_heh' => __('admin_pronunciation.heh_invalid')]);
+            }
+            $exceptions[$plain] = $plain;
+        }
+        $this->settings->updatePashtoPronunciation($request->user()->id, function (array $saved) use ($request, $exceptions): array {
+            $before = $saved['spoken_heh'] ?? SpokenPashto::EXCEPTIONS;
+            $saved['spoken_heh'] = array_values($exceptions);
+            $this->auditChange($request, 'spoken_heh.updated', __('admin_pronunciation.heh_saved'), $before, $saved['spoken_heh']);
+
+            return $saved;
+        });
+
+        return $this->saved('harakat-rules', __('admin_pronunciation.heh_saved'));
     }
 
     public function saveRule(Request $request, ?string $rule = null): RedirectResponse|JsonResponse

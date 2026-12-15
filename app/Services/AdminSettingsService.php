@@ -4,6 +4,7 @@ use App\Models\AdminSetting;
 use App\Models\User;
 use App\Services\Pashto\PronunciationRules;
 use App\Services\Pashto\SingingLetters;
+use App\Services\Pashto\SpokenPashto;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -200,6 +201,7 @@ class AdminSettingsService
         return [
             'letters' => $saved['letters'] ?? 'eastern',
             'sounds' => $saved['sounds'] ?? SingingLetters::DEFAULTS,
+            'spoken_heh' => $saved['spoken_heh'] ?? SpokenPashto::EXCEPTIONS,
             'rules' => array_replace(PronunciationRules::DEFAULTS, $saved['rules'] ?? []),
         ];
     }

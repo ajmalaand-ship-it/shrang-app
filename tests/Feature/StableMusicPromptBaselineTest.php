@@ -212,7 +212,7 @@ final class StableMusicPromptBaselineTest extends TestCase
         self::assertCount(1, $music);
         $sent = GenerationJob::where('job_class', GenerateSongJob::class)->sole();
         $lyrics = $sent->request_metadata['lyrics_sent_to_lyria'];
-        self::assertSame("[Verse]\nنۀ بۀ\n[Chorus]\nمِینَه", $lyrics);
+        self::assertSame("[Verse]\nنۀ بۀ\n[Chorus]\nمِینَ", $lyrics);
         self::assertStringNotContainsString('[00:', $music[0]);
         self::assertStringEndsWith("Lyrics:\n".$lyrics, $music[0]);
 

@@ -264,10 +264,10 @@ class GenerateSongJobValidationTest extends TestCase
         DB::table('clips')->insert(['id' => $clip, 'user_id' => $user, 'lyrics_input' => $original, 'status' => 'processing']);
         DB::table('generation_jobs')->insert(['id' => $job, 'user_id' => $user, 'clip_id' => $clip, 'job_class' => GenerateSongJob::class, 'status' => 'pending']);
         $ai = $this->mock(AIService::class);
-        $ai->shouldReceive('generateMusic')->once()->with(Mockery::on(function ($params) use ($tag) {
+        $ai->shouldReceive('generateMusic')->once()->with(Mockery::on(function ($params) use ($tag, $enableClip) {
             self::assertTrue($params['pashto_singing']);
             self::assertStringContainsString("Lyrics:\n".$tag, $params['prompt']);
-            self::assertStringContainsString('ګَه، شُپَه', $params['lyrics']);
+            self::assertStringContainsString($enableClip ? 'ګَه، شُپَه' : 'ګَ، شُپَ', $params['lyrics']);
             self::assertStringContainsString('هَر وَ کِي', $params['lyrics']);
             self::assertStringNotContainsString('ـ', $params['lyrics']);
             self::assertStringEndsWith($params['lyrics'], $params['prompt']);
@@ -284,6 +284,7 @@ class GenerateSongJobValidationTest extends TestCase
         self::assertSame(100, $meta['pashto_singing']['marking']['completeness']);
         self::assertSame('openai', $meta['pashto_singing']['marking']['chunks'][0]['provider']);
         self::assertSame(1, $meta['pashto_singing']['letters_swapped']);
+        self::assertSame(! $enableClip, isset($meta['pashto_singing']['marking']['rules_sent']['spoken-cluster']));
         self::assertArrayHasKey('final-vowel-jazm', $meta['pashto_singing']['marking']['rules_sent']);
         self::assertSame('Like z (or dz).', $meta['pashto_singing']['marking']['letter_notes_sent']['ځ']);
         self::assertSame([['word' => 'شپه', 'marked' => 'شُـپَه', 'source' => 'admin']], $meta['pashto_singing']['dictionary_words']);

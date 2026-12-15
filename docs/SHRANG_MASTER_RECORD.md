@@ -2,7 +2,13 @@
 
 **Purpose:** The current factual record of Shrang development and operation.
 
-**Last updated:** 2026-12-14 UTC (language homepage songs).
+**Last updated:** 2026-12-15 UTC (Pashto singing rules).
+
+### December 14 owner request, December 15 UTC — Gates 5, 7 and 9
+
+Only the Pashto 60- and 180-second Lyria paths and their pronunciation previews use the new spoken readings. The marker receives the cluster, short ə, final ه and initial ع guidance. The singing copy checks known clusters after the dictionary, preserves Admin cluster readings and final ۀ, drops vocalic final ه except for the editable pronounced list (initially آه), and sings initial ع as ا. Existing letter presets and explicit Sing it as spellings still apply. The live Eastern preset already maps ح to ه. No other new Arabic letter swaps were authorized. The 30-second path, Dari, song arrangement, Lyria instructions, model, credits, original text and learning evidence remain unchanged.
+
+Pashto pronunciation → Harakat AI rules includes the editable final ه list. Jobs shows the sent rules and distinguishes local checks when marking was skipped. The psrules14 private detached build started at 446a47e. Read-only replay of 1f664378 matched the stored singing copy exactly before applying the changes. The 30-day review is a text comparison only. No paid calls, generation or live dictionary edits occurred. All 1,433 isolated tests passed with 30,055 assertions and all 104 core smoke checks passed.
 
 ### December 14 homepage correction — Gates 3, 7 and 9
 
