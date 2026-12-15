@@ -4,6 +4,9 @@ $brand = config('interface.locales.fa.brand');
 
 return [
     'reel_format' => 'ریل · 9:16',
+    'another_song' => 'یک آهنگ دیگر بسازید',
+    'more_credits' => 'کریدیت بیشتر بگیرید',
+    'songs_left' => '{1} شما :credits دارید که برای ساخت یک آهنگ دیگر کافی است.|[2,*] شما :credits دارید که برای ساخت حدود :count آهنگ دیگر کافی است.',
     'ready' => 'آماده',
     'download_video' => 'دانلود ویدیو (MP4)',
     'send' => 'فرستادن به یک برنامه',

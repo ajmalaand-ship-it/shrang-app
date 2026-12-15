@@ -2,6 +2,9 @@
 
 return [
     'reel_format' => 'REEL · 9:16',
+    'another_song' => 'Make another song',
+    'more_credits' => 'Get more credits',
+    'songs_left' => '{1} You have :credits — enough for about 1 more song.|[2,*] You have :credits — enough for about :count more songs.',
     'ready' => 'Ready',
     'download_video' => 'Download video (MP4)',
     'send' => 'Send to an app',

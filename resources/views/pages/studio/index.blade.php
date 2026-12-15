@@ -196,6 +196,9 @@ $coverDefaults = session('progress_cover', []);
             @endif
             <section aria-labelledby="studio-next-title">
                 <h2 id="studio-next-title">{{ __($reel && !$reelPending ? 'reel_photo.done' : 'reel_photo.next') }}</h2>
+                @if($clip->status === 'ready' && $audioAsset?->type === 'song_audio')
+                    @include('pages.studio.partials.another-song', ['song' => $clip, 'available' => $coverSpendable])
+                @endif
                 <div class="studio-next">
                     @if(!$reelPending && $audioAsset)
                         <a href="#studio-reel-creation" class="studio-next-action" data-open-reel aria-label="{{ $makeReelLabel }}">

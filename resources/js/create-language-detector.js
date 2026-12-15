@@ -187,6 +187,9 @@ function initCreateV2(root) {
     const read = key => { try { return JSON.parse(sessionStorage.getItem(key) || 'null'); } catch { return null; } };
     const write = (key, value) => { try { sessionStorage.setItem(key, JSON.stringify(value)); } catch { /* The form remains usable without storage. */ } };
     let saved = read(draftKey) || (errorStep ? read(draftKey + '.pending') : null) || {};
+    // A new song starts with just the requested language. Leave the draft intact until a choice is made.
+    let freshSong = !errorStep && oldFields.includes('language') && new URLSearchParams(location.search).get('fresh') === '1';
+    if (freshSong) saved = {};
     if (root.dataset.studioReuse === '1' || typeof saved !== 'object' || Array.isArray(saved)) saved = {};
     let lengths = saved.lengths && typeof saved.lengths === 'object' && !Array.isArray(saved.lengths) ? saved.lengths : {};
     let currentStep = errorStep || Number(root.dataset.prefillStep) || Math.min(6, Math.max(1, Number(saved.step) || 1));
@@ -235,7 +238,7 @@ function initCreateV2(root) {
     lyricsTab = writerEnabled && saved.lyricsTab === 'write' ? 'write' : 'have';
     written = saved.written === true && !!lyrics.value.trim() && !oldFields.includes('lyrics');
     if (topic && typeof saved.lyricsTopic === 'string') topic.value = saved.lyricsTopic;
-    const persist = () => { if (!submitting) write(draftKey, state()); };
+    const persist = () => { if (!submitting && !freshSong) write(draftKey, state()); };
     {
         const screen = root.querySelector('[data-choice-screen]');
         const key = draftKey.replace(/\.fa-ir$/, '') + '.choice';
@@ -243,6 +246,13 @@ function initCreateV2(root) {
         const highlight = tab => cards.forEach(card => card.classList.toggle('preferred', card.dataset.choice === tab));
         try { highlight(localStorage.getItem(key)); } catch { /* Storage is optional. */ }
         cards.forEach(card => card.addEventListener('click', () => {
+            if (freshSong) {
+                // A refresh after the choice should resume the new draft.
+                freshSong = false;
+                const url = new URL(location.href);
+                url.searchParams.delete('fresh');
+                history.replaceState(history.state, '', url);
+            }
             const tab = card.dataset.choice;
             const changed = lyricsTab !== tab;
             try { localStorage.setItem(key, tab); } catch { /* Storage is optional. */ }

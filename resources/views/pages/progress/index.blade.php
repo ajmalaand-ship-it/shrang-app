@@ -41,6 +41,9 @@ $language = $generationJob->clip->language === 'fa' ? 'fa_af' : $generationJob->
         <a data-default-edit class="sh-btn sh-btn--ghost sh-btn--full" href="{{ route('progress.edit', $generationJob) }}">{{ __('ui.progress.edit.'.$kind) }}</a>
         @endif
     </div>
+    @if($kind === 'song' && $generationJob->user_id === auth()->id() && $state['status'] !== 'failed' && $generationJob->clip->status !== 'failed')
+        @include('pages.studio.partials.another-song', ['song' => $generationJob->clip, 'waiting' => $state['status'] !== 'done'])
+    @endif
     <a data-open class="sh-btn sh-btn--primary sh-btn--full" hidden>{{ __('ui.progress.open.'.$kind) }}</a>
     <footer data-busy><p>{{ __('ui.progress.footer') }}</p><a data-leave href="{{ \App\Services\InterfaceLinks::route('dashboard') }}">{{ __('ui.progress.my_clips') }}</a></footer>
     <noscript><a href="{{ route('progress.show', $generationJob) }}">{{ __('ui.progress.view') }}</a></noscript>

@@ -2,6 +2,9 @@
 
 return [
     'reel_format' => 'REEL · 9:16',
+    'another_song' => 'Criar outra música',
+    'more_credits' => 'Obter mais créditos',
+    'songs_left' => '{1} Você tem :credits, o suficiente para criar mais uma música.|[2,*] Você tem :credits, o suficiente para criar cerca de :count músicas a mais.',
     'ready' => 'Pronta',
     'download_video' => 'Baixar vídeo (MP4)',
     'send' => 'Enviar para um app',

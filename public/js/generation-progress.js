@@ -66,6 +66,8 @@
         const typical = state.typical_range;
         find('[data-typical]').hidden = !typical;
         if (typical) find('[data-typical]').textContent = labels.typical.replace(':low', format(typical.p50)).replace(':high', format(typical.p75));
+        const another = find('[data-another-song]');
+        if (another) another.hidden = state.status !== 'done';
         const open = find('[data-open]');
         open.hidden = state.status !== 'done' || !state.result_url;
         if (state.result_url) open.href = state.result_url;
@@ -115,6 +117,7 @@
         if (button.disabled) { e.preventDefault(); return; }
         button.disabled = true;
     });
+    find('[data-another-song] a')?.addEventListener('click', () => clearTimeout(openTimer));
     find('[data-open]').addEventListener('click', () => { clearTimeout(openTimer); });
     clockTimer = setInterval(tick, 1000);
     render(); schedule();

@@ -2,7 +2,11 @@
 
 **Purpose:** The current factual record of Shrang development and operation.
 
-**Last updated:** 2026-12-15 UTC (page error alerts and post-deployment verification).
+**Last updated:** 2026-12-15 UTC (Make another song).
+
+### December 15 — Gates 5 and 7 — Invite owners to make another song
+
+From verified base 0c46f4b, the owner approved a first action in Studio and on completed song progress in all 13 interface languages. It opens a fresh Create choice with the song language selected. The estimate divides spendable credits after reservations by the current Admin 30-second song cost and rounds down. Below that cost the card links to localized pricing. Public pages, other users, Admin, failed songs and background music are excluded. Existing actions, automatic Studio navigation, prices and generation rules remain in place.
 
 ### December 15 — Gates 1 and 9 — Owner-approved page protections
 

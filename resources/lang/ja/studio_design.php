@@ -2,6 +2,9 @@
 
 return [
     'reel_format' => 'リール · 9:16',
+    'another_song' => 'もう1曲作る',
+    'more_credits' => 'クレジットを追加',
+    'songs_left' => '残り:creditsで、あと約:count曲作れます。',
     'ready' => '完成',
     'download_video' => '動画をダウンロード（MP4）',
     'send' => 'アプリに送る',

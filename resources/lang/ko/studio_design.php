@@ -2,6 +2,9 @@
 
 return [
     'reel_format' => '릴스 · 9:16',
+    'another_song' => '노래 한 곡 더 만들기',
+    'more_credits' => '크레딧 충전하기',
+    'songs_left' => '남은 :credits으로 노래를 약 :count곡 더 만들 수 있어요.',
     'ready' => '완성',
     'download_video' => '동영상 다운로드 (MP4)',
     'send' => '앱으로 보내기',

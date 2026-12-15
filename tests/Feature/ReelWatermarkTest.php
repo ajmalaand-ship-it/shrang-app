@@ -119,6 +119,70 @@ final class ReelWatermarkTest extends TestCase
         $this->assertNull($owner->fresh()->reel_watermark_name);
     }
 
+    public function test_another_song_uses_live_cost_available_balance_and_original_language(): void
+    {
+        AdminSetting::updateOrCreate(['key' => 'credit_cost_song_30'], ['value' => '7', 'cast' => 'int', 'label' => 'Song', 'group' => 'pricing']);
+        AdminSetting::updateOrCreate(['key' => 'create_v2_enabled'], ['value' => '1', 'cast' => 'bool', 'group' => 'creation', 'label' => 'Create']);
+        $owner = $this->owner();
+        $owner->update(['credit_balance' => 21]);
+        $clip = $this->ready($owner);
+        $clip->update(['language' => 'ar']);
+        \App\Models\CreditReservation::create([
+            'user_id' => $owner->id, 'generation_job_id' => Str::uuid(), 'status' => 'held',
+            'amount' => 8, 'expires_at' => now()->addHour(),
+        ]);
+        $create = route('create', ['lang' => 'ar', 'fresh' => 1]);
+        $this->actingAs($owner)->get(route('studio.show', $clip))->assertOk()
+            ->assertSeeInOrder(['studio-next-title', 'data-another-song', 'data-open-reel', 'data-open-cover'], false)
+            ->assertSee($create)->assertSeeText('You have 13 credits — enough for about 1 more song.');
+        $this->get($create)->assertOk()->assertSee('data-choice-screen', false)
+            ->assertSee('name="language" value="ar" checked', false)->assertDontSeeText('Test words');
+        $owner->update(['credit_balance' => 22]);
+        $job = GenerationJob::create(['user_id' => $owner->id, 'clip_id' => $clip->id,
+            'job_class' => \App\Jobs\GenerateSongJob::class, 'status' => 'done', 'ai_provider' => 'test']);
+        $this->get(route('progress.show', $job))->assertOk()
+            ->assertSeeInOrder(['data-another-song', 'data-open '], false)
+            ->assertSee($create)->assertSeeText('You have 14 credits — enough for about 2 more songs.');
+        $this->assertDatabaseCount('credit_transactions', 0);
+        $this->assertDatabaseHas('credit_reservations', ['amount' => 8, 'status' => 'held']);
+        self::assertSame(22, $owner->fresh()->credit_balance);
+    }
+
+    public function test_another_song_links_to_local_pricing_and_never_appears_on_failed_or_bed_pages(): void
+    {
+        $owner = $this->owner();
+        $owner->update(['credit_balance' => 2]);
+        $clip = $this->ready($owner);
+        $url = route('studio.show', $clip);
+        $this->actingAs($owner)->get($url)->assertOk()->assertSeeText('Get more credits')
+            ->assertDontSeeText('Make another song');
+        foreach (['ps', 'ar', 'ur', 'fa', 'fa-ir'] as $locale) {
+            app(\App\Services\LanguageService::class)->setInterfaceEnabled($locale, true);
+            $owner->forceFill(['preferred_language' => $locale])->save();
+            $this->get($url)->assertOk()->assertSee('dir="rtl"', false)
+                ->assertSee('href="'.route('interface.'.$locale.'.pricing').'"', false)
+                ->assertSeeText(__('studio_design.more_credits', [], $locale));
+        }
+        $clip->mediaAssets()->where('type', 'song_audio')->update(['type' => 'bed_audio']);
+        $this->get($url)->assertOk()->assertDontSee('data-another-song', false);
+        $clip->mediaAssets()->where('type', 'bed_audio')->update(['type' => 'song_audio']);
+        $clip->update(['status' => 'failed']);
+        $this->get($url)->assertOk()->assertDontSee('data-another-song', false);
+    }
+
+    public function test_another_song_is_private_and_not_an_admin_action(): void
+    {
+        $owner = $this->owner();
+        $clip = $this->ready($owner);
+        $clip->forceFill(['visibility' => 'public', 'allow_shrang_feature' => true])->save();
+        $clip->feature()->create(['featured_by' => $owner->id, 'featured_at' => now()]);
+        $this->get(route('player.show', $clip->slug))->assertOk()->assertDontSee('data-another-song', false);
+        $this->actingAs($this->owner())->get(route('studio.show', $clip))->assertForbidden()
+            ->assertDontSee('data-another-song', false);
+        $owner->update(['role' => 'admin']);
+        $this->actingAs($owner)->get(route('studio.show', $clip))->assertOk()->assertDontSee('data-another-song', false);
+    }
+
     public function test_badge_and_next_steps_follow_the_interface_not_the_song_language(): void
     {
         $owner = $this->owner();
