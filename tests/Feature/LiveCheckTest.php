@@ -23,6 +23,37 @@ final class LiveCheckTest extends TestCase
         Http::assertSentCount(4);
     }
 
+    public function test_content_checks_reject_incomplete_success_pages_and_redirects(): void
+    {
+        $heading = '<section aria-labelledby="studio-next-title"><h2 id="studio-next-title">What next?</h2>';
+        $card = '<div data-another-song><a href="/create?lang=ps">Make another song</a></div>';
+        $choice = '<div data-choice-screen><button data-choice="have">Lyrics</button></div>';
+        $steps = implode('', array_map(fn ($n) => '<section data-step="'.$n.'"></section>', range(1, 6)));
+        $pack = '<div class="sh-card credits-package"><div class="credits-package__name">Starter</div>';
+        $price = '<div class="credits-package__price">$5</div>';
+        $cases = [
+            ['Studio', $heading.$card.'</section>', null],
+            ['Studio', $heading.'</section>', 'Studio missing another song or credits action'],
+            ['Studio', $heading.str_replace('<div ', '<div hidden ', $card).'</section>', 'Studio missing another song or credits action'],
+            ['Studio', $card, 'Studio missing What next heading'],
+            ['Create', $choice.$steps, null],
+            ['Create', $choice, 'Create missing steps'],
+            ['Create', $steps, 'Create missing choice'],
+            ['Pricing', $pack.$price.'</div>', null],
+            ['Pricing', $pack.'</div>', 'Pricing missing package name and price'],
+        ];
+        $sequence = Http::fakeSequence();
+        foreach ($cases as [, $body]) {
+            $sequence->push($body);
+        }
+        $sequence->push('', 302, ['Location' => '/']);
+        $get = fn () => Http::withoutRedirecting()->get('https://example.test/page');
+        foreach ($cases as [$page, , $expected]) {
+            self::assertSame($expected, LiveCheck::contentFailure($page, $get()));
+        }
+        self::assertNotNull(LiveCheck::contentFailure('Studio', $get()));
+    }
+
     public function test_sections_keep_only_safe_navigation_on_the_current_page(): void
     {
         $html = '<a href="/admin/jobs?section=failed_today&amp;refresh=1"></a>'

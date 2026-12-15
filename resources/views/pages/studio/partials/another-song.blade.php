@@ -1,4 +1,4 @@
-@if($song->user_id === auth()->id() && !auth()->user()->isAdmin())
+@if($song->user_id === auth()->id())
     @php
         $available ??= app(\App\Services\CreditService::class)->spendableBalance(auth()->user());
         $cost = app(\App\Services\AdminSettingsService::class)->songCreditCost(30);

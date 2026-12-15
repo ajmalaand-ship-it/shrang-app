@@ -2,7 +2,11 @@
 
 **Purpose:** The current factual record of Shrang development and operation.
 
-**Last updated:** 2026-12-15 UTC (Make another song).
+**Last updated:** 2026-12-15 UTC (Studio owner visibility and live content checks).
+
+### December 15 — Gates 5, 7 and 9 — Include Admin and test owners in personal Studio
+
+The owner clarified that Admin and test accounts must see the same invitation on their own completed songs as other users. This supersedes the role exclusion in 6a832c5. The shared card still requires ownership and the Admin dashboard is unchanged. The live check verifies personal Studio for the test member and Admin, the Create choice and steps, and localized pricing packages. Deployments also require direct evidence of the affected behavior.
 
 ### December 15 — Gates 5 and 7 — Invite owners to make another song
 

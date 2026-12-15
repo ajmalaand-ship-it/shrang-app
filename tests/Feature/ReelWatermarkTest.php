@@ -170,7 +170,7 @@ final class ReelWatermarkTest extends TestCase
         $this->get($url)->assertOk()->assertDontSee('data-another-song', false);
     }
 
-    public function test_another_song_is_private_and_not_an_admin_action(): void
+    public function test_another_song_is_private_and_includes_admin_and_test_owners(): void
     {
         $owner = $this->owner();
         $clip = $this->ready($owner);
@@ -179,8 +179,16 @@ final class ReelWatermarkTest extends TestCase
         $this->get(route('player.show', $clip->slug))->assertOk()->assertDontSee('data-another-song', false);
         $this->actingAs($this->owner())->get(route('studio.show', $clip))->assertForbidden()
             ->assertDontSee('data-another-song', false);
-        $owner->update(['role' => 'admin']);
-        $this->actingAs($owner)->get(route('studio.show', $clip))->assertOk()->assertDontSee('data-another-song', false);
+        $clip->update(['language' => 'ps']);
+        $owner->forceFill(['credit_balance' => 108, 'preferred_language' => 'ar'])->save();
+        app(\App\Services\LanguageService::class)->setInterfaceEnabled('ar', true);
+        foreach (['admin', 'user'] as $role) {
+            $owner->forceFill(['role' => $role, 'is_test' => $role === 'user'])->save();
+            $this->actingAs($owner)->get(route('studio.show', $clip))->assertOk()
+                ->assertSee('data-another-song', false)->assertSeeText('أنشئ أغنية أخرى')
+                ->assertSee('lang=ps')->assertSeeText('108');
+            $this->get(route('player.show', $clip->slug))->assertDontSee('data-another-song', false);
+        }
     }
 
     public function test_badge_and_next_steps_follow_the_interface_not_the_song_language(): void

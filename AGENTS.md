@@ -81,7 +81,7 @@ The smoke command must retain isolated SQLite :memory:, fake provider/payment tr
 
 ## Mandatory post-deployment live check
 
-After every deployed change, run `php artisan shrang:live-check` in the live checkout as the application user. Include the public, member and Admin counts and every failure in the task report. A failed or incomplete run blocks a ready claim. This GET-only check supplements isolated smoke tests. Never paste session data or response bodies into a report.
+After every deployed change, run `php artisan shrang:live-check` in the live checkout as the application user. Include the public, member and Admin counts and every failure in the task report. A failed or incomplete run blocks a ready claim. This GET-only check supplements isolated smoke tests. After deployment, also prove the change itself is visible live in the affected role, language and page state. An HTTP success or redirect alone is insufficient. Include the observed result and relevant content checks in the report. Never expose session data, private content or full response bodies. Use only sanitized evidence.
 
 ## Work rules
 
