@@ -427,7 +427,6 @@ return [
         'lyrics_language_change' => '変更',
         'lyrics_language_help' => ':languageの詩を貼り付けるか、入力してください。',
         'experimental_length_recommended' => 'おすすめ',
-        'for_paid_users' => '有料ユーザー向け',
         'short_song' => '短い曲',
         'experimental_length_hint_30' => '短く、はっきりした曲です。',
         'pashto_length_hint_30' => '短く、はっきりした曲です。SNSに向いています。',

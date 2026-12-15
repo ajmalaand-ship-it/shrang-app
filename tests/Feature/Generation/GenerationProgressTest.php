@@ -246,10 +246,19 @@ class GenerationProgressTest extends TestCase
         $this->assertFalse($payload['can_retry']);
     }
 
-    #[DataProvider('actions')]
-    public function test_real_workers_expose_generating_saving_then_done(string $action): void
+    public static function workerActions(): array
+    {
+        return [...self::actions(), ['song', 180]];
+    }
+
+    #[DataProvider('workerActions')]
+    public function test_real_workers_expose_generating_saving_then_done(string $action, ?int $length = null): void
     {
         [$user,$url,$input,$class] = $this->fixture($action);
+        if ($length !== null) {
+            $input['song_length'] = $length;
+            $this->assertFalse($user->hasPaidAccess());
+        }
         $this->actingAs($user)->post($url, $input)->assertSessionHasNoErrors();
         $job = GenerationJob::firstOrFail();
         $observed = [$job->progress_stage];

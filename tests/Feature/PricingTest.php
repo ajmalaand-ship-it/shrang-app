@@ -78,7 +78,6 @@ class PricingTest extends TestCase
 
     public function test_free_plan_grants_and_full_length_access(): void
     {
-        $settings = app(AdminSettingsService::class);
         $this->assertSame(14, app(\App\Services\SignupBonusService::class)->amount());
         foreach (array_keys(config('interface.locales')) as $lang) {
             foreach (['first_song', 'verify_reminder'] as $type) {
@@ -89,35 +88,61 @@ class PricingTest extends TestCase
         }
         $saved = (object) ['texts' => ['en' => ['first_song' => ['Title', 'You have 20 free credits.', 'Button']]]];
         $this->assertSame('You have {credits} free credits.', \App\Services\EmailExamples::fields($saved, 'first_song', 'en')[1]);
-        $member = $this->owner(14);
-        $this->assertFalse($settings->canMakeFullSong($member));
-        $this->actingAs($member)->post(route('create.song'), [
-            'submission_token' => (string) Str::uuid(), 'language' => 'en',
-            'lyrics' => 'Synthetic words', 'song_length' => 180,
-        ])->assertSessionHasErrors('song_length');
-        $this->assertDatabaseCount('generation_jobs', 0);
-        $this->assertDatabaseCount('credit_reservations', 0);
-        $old = $this->owner(12);
-        $old->forceFill(['created_at' => now()->subDay(), 'signup_bonus_status' => 'granted'])->save();
-        $old->creditTransactions()->create(['type' => 'credit', 'reason' => 'signup_bonus', 'amount' => 20]);
-        $old->creditTransactions()->create(['type' => 'debit', 'reason' => 'song', 'amount' => 8]);
-        $this->assertFalse($settings->canMakeFullSong($old));
-        $this->actingAs($old)->get('/create')->assertOk()->assertSeeText('For paid users');
-        $this->post(route('create.song'), [
-            'submission_token' => (string) Str::uuid(), 'language' => 'en',
-            'lyrics' => 'Synthetic words', 'song_length' => 180,
-        ])->assertSessionHasErrors(['song_length' => __('checkout.unlock_full')]);
-        $this->assertDatabaseCount('generation_jobs', 0);
-        $this->assertDatabaseCount('credit_reservations', 0);
-        $old->creditTransactions()->create(['type' => 'debit', 'reason' => 'song', 'amount' => 12]);
-        $this->assertFalse($settings->canMakeFullSong($old));
         $admin = User::factory()->create(['role' => 'admin', 'is_active' => true]);
         $this->actingAs($admin)->post(route('admin.settings.update'), [
             'key' => 'free_three_minute_songs', 'value' => 1,
         ])->assertSessionHasErrors('key');
-        \App\Models\AdminSetting::create(['key' => 'free_three_minute_songs', 'value' => '1', 'cast' => 'bool', 'label' => 'Old override']);
-        $this->assertFalse($settings->canMakeFullSong($member));
-        $this->assertTrue($settings->canMakeFullSong($admin));
+        \App\Models\AdminSetting::create(['key' => 'free_three_minute_songs', 'value' => '0', 'cast' => 'bool', 'label' => 'Old override']);
+        $member = $this->owner(10);
+        $this->assertFalse($member->hasPaidAccess());
+        $job = $this->responseJob($this->actingAs($member)->post(route('create.song'), [
+            'submission_token' => (string) Str::uuid(), 'language' => 'en',
+            'lyrics' => 'Synthetic words', 'song_length' => 180,
+        ]));
+        $this->assertSame(180, $job->request_metadata['requested_duration']);
+        $this->assertSame(10, $job->credits_reserved);
+        Bus::assertDispatched(GenerateSongJob::class, 1);
+    }
+
+    public function test_free_three_minute_regeneration_reserves_the_same_cost(): void
+    {
+        $member = $this->owner(10);
+        $clip = $this->ready($member, 180, 180);
+        $job = $this->responseJob($this->actingAs($member)->post(route('studio.audio.regenerate', $clip), [
+            'submission_token' => (string) Str::uuid(),
+        ]));
+        $this->assertSame(180, $job->request_metadata['requested_duration']);
+        $this->assertSame(10, $job->credits_reserved);
+        Bus::assertDispatched(GenerateSongJob::class, 1);
+    }
+
+    public function test_free_three_minute_song_requires_the_normal_credit_balance(): void
+    {
+        $this->actingAs($this->owner(9))->post(route('create.song'), [
+            'submission_token' => (string) Str::uuid(), 'language' => 'en',
+            'lyrics' => 'Synthetic words', 'song_length' => 180,
+        ])->assertSessionHasErrors(['credits' => __('ui.credits_messages.insufficient_credits_you_need_cost_credits_but', [
+            'cost' => 10, 'balance' => 9,
+        ])]);
+        Bus::assertNotDispatched(GenerateSongJob::class);
+        $this->assertDatabaseCount('credit_reservations', 0);
+    }
+
+    public function test_free_members_see_three_minutes_in_every_interface(): void
+    {
+        $member = $this->owner(14);
+        $this->assertFalse($member->hasPaidAccess());
+        foreach (array_keys(config('interface.locales')) as $locale) {
+            if ($locale !== 'en') {
+                app(\App\Services\LanguageService::class)->setInterfaceEnabled($locale, true);
+            }
+            $member->update(['preferred_language' => $locale]);
+            $this->actingAs($member)->get('/create')->assertOk()
+                ->assertSee('name="song_length" value="180"', false)
+                ->assertSeeText(__('ui.create_lengths.three_minutes', [], $locale))
+                ->assertDontSee('data-paid-length', false)->assertDontSee('data-unlock-full', false)
+                ->assertDontSeeText('For paid users');
+        }
     }
 
     public function test_full_song_from_studio_preserves_the_original_choices_before_and_after_purchase(): void
@@ -132,19 +157,19 @@ class PricingTest extends TestCase
             'requested_duration' => 60, 'style' => 'acoustic', 'voice' => 'female',
         ]]);
         $this->actingAs($member)->get(route('studio.show', $clip))->assertOk()->assertSee(__('checkout.make_full'));
-        foreach (['1', '0'] as $locked) {
+        foreach (['1', '0'] as $free) {
             $this->post(route('studio.reuse-lyrics', $clip), ['full_song' => 1])
                 ->assertSessionHasInput('lyrics', 'Synthetic words')->assertSessionHasInput('language', 'en')
                 ->assertSessionHasInput('song_length', 180)->assertSessionHasInput('style', 'acoustic')
                 ->assertSessionHasInput('voice', 'female')->assertSessionHasInput('_progress_step', 6);
-            $page = $this->get('/create')->assertOk()->assertSee('data-paid-length="'.$locked.'"', false)
+            $page = $this->get('/create')->assertOk()->assertDontSee('data-paid-length', false)
                 ->assertSee('data-prefill-step="6"', false)->assertSee($pack->id);
-            $this->assertSame($locked === '1' ? 2 : 0, substr_count($page->getContent(), 'For paid users'));
+            $page->assertDontSeeText('For paid users')->assertSee('name="song_length" value="180" checked', false);
             if ($directory) {
-                file_put_contents($directory.'/blank-'.$locked.'.html', $this->get('/create')->assertOk()->getContent());
-                file_put_contents($directory.'/full-'.$locked.'.html', $page->getContent());
+                file_put_contents($directory.'/blank-'.$free.'.html', $this->get('/create')->assertOk()->getContent());
+                file_put_contents($directory.'/full-'.$free.'.html', $page->getContent());
             }
-            if ($locked === '1') {
+            if ($free === '1') {
                 \App\Models\PaymentOrder::create(['status' => 'paid', 'paid_at' => now(), 'user_id' => $member->id,
                     'credit_package_id' => $pack->id, 'amount_cents' => 500, 'currency' => 'USD',
                     'purchased_credits' => 100, 'package_name_snapshot' => 'Starter']);

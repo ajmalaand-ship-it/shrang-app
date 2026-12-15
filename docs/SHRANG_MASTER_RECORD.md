@@ -2,7 +2,11 @@
 
 **Purpose:** The current factual record of Shrang development and operation.
 
-**Last updated:** 2026-12-15 UTC (Delayed Pix payments).
+**Last updated:** 2026-12-15 UTC (Three-minute songs for all accounts).
+
+### December 15 — Gate 5 — Three-minute songs for all accounts
+
+From verified base 1cb8b13, the owner retired the purchase requirement for three-minute songs. Free and paid accounts can choose three minutes in Create and Write for me, reuse a song in Studio and regenerate at the original length. The normal credit check still applies. All song languages are enabled for three minutes at 10 credits. The independent language settings, models, pronunciation, song structure and paid reel features remain unchanged.
 
 ### December 15 — Gate 2 — Delayed Pix payments
 

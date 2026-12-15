@@ -91,9 +91,6 @@ class AudioController extends Controller
         if ($songLength === 180 && ! app(AdminSettingsService::class)->threeMinuteAllowed((string) $clip->language)) {
             throw ValidationException::withMessages(['lyrics' => __('ui.studio_text_labels.three_minute_songs_are_unavailable_for_this')]);
         }
-        if ($songLength === 180 && ! app(AdminSettingsService::class)->canMakeFullSong($user)) {
-            throw ValidationException::withMessages(['song_length' => __('checkout.unlock_full')]);
-        }
         if (!$isBedMusic) {
             $validated['song_length'] = $songLength;
             $validated['voice'] = SongVoices::normalize($validated['voice'] ?? $savedVoice);

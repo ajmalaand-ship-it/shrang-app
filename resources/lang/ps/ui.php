@@ -774,7 +774,6 @@ return [
         'lyrics_language_change' => 'بدل کړئ',
         'lyrics_language_help' => 'خپل شعر په :language ولیکئ یا پیسټ کړئ.',
         'experimental_length_recommended' => 'زموږ وړاندیز',
-        'for_paid_users' => 'د پیسو ورکوونکو لپاره',
         'short_song' => 'لنډه سندره',
         'experimental_length_hint_30' => 'لنډه او روښانه.',
         'pashto_length_hint_30' => 'لنډه او روښانه. د ټولنیزو رسنیو لپاره ښه ده.',

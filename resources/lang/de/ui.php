@@ -427,7 +427,6 @@ return [
         'lyrics_language_change' => 'Ändern',
         'lyrics_language_help' => 'Füge dein Gedicht auf :language ein oder schreib es hier.',
         'experimental_length_recommended' => 'Empfohlen',
-        'for_paid_users' => 'Für zahlende Nutzer',
         'short_song' => 'Kurzer Song',
         'experimental_length_hint_30' => 'Kurz und klar.',
         'pashto_length_hint_30' => 'Kurz und klar. Gut für soziale Medien.',

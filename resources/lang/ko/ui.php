@@ -427,7 +427,6 @@ return [
         'lyrics_language_change' => '변경',
         'lyrics_language_help' => '선택한 언어(:language)로 시를 붙여넣거나 적어 주세요.',
         'experimental_length_recommended' => '추천',
-        'for_paid_users' => '유료 사용자용',
         'short_song' => '짧은 노래',
         'experimental_length_hint_30' => '짧고 또렷해요.',
         'pashto_length_hint_30' => '짧고 또렷해서 SNS에 잘 어울려요.',

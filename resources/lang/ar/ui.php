@@ -427,7 +427,6 @@ return [
         'lyrics_language_change' => 'تغيير',
         'lyrics_language_help' => 'الصق قصيدتك أو اكتبها باللغة :language.',
         'experimental_length_recommended' => 'موصى به',
-        'for_paid_users' => 'للمستخدمين الذين دفعوا',
         'short_song' => 'أغنية قصيرة',
         'experimental_length_hint_30' => 'قصير وواضح.',
         'pashto_length_hint_30' => 'قصير وواضح. مناسب لوسائل التواصل.',

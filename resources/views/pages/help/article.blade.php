@@ -15,11 +15,6 @@
             <p class="sh-text-muted">{{ __('ui.help.expiry_pending') }}</p>
         @endif
         <div class="help-body">{!! $body !!}</div>
-        @if(in_array($article->slug, ['free-credits', 'song-lengths'], true))
-            @if(! auth()->user()?->hasPaidAccess())
-                <p>{{ __('checkout.unlock_full') }}</p>
-            @endif
-        @endif
         @if($article->slug === 'file-retention')
             <p>{{ __('ui.help.showcase_retention', ['days' => \App\Services\FileRetention::MINIMUM_SHOWCASE_GRACE_DAYS]) }}</p>
         @endif

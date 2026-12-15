@@ -429,7 +429,6 @@ return [
         'lyrics_language_change' => 'تغییر',
         'lyrics_language_help' => 'شعر خود را به زبان :language بنویسید یا جای‌گذاری کنید.',
         'experimental_length_recommended' => 'پیشنهادی',
-        'for_paid_users' => 'برای کاربران پولی',
         'short_song' => 'آهنگ کوتاه',
         'experimental_length_hint_30' => 'کوتاه و واضح.',
         'pashto_length_hint_30' => 'کوتاه و واضح. مناسب شبکه‌های اجتماعی.',

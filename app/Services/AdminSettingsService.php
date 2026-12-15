@@ -103,11 +103,6 @@ class AdminSettingsService
         return $plan['previous_bonus'];
     }
 
-    public function canMakeFullSong(User $user): bool
-    {
-        return $user->hasPaidAccess();
-    }
-
     public const THREE_MINUTE_LANGUAGES = 'three_minute_song_languages';
 
     public function threeMinuteLanguages(): array

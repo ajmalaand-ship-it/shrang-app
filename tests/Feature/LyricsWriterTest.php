@@ -298,7 +298,7 @@ final class LyricsWriterTest extends TestCase
     #[DataProvider('languages')]
     public function test_all_languages_and_lengths_build_native_prompts_and_validate(string $language, string $text, string $name): void
     {
-        $this->actingAs($this->withPaidOrder($this->user()));
+        $this->actingAs($this->user());
         foreach ([30,60,180] as $length) {
             $output = $length === 180 ? $this->fullSong($text) : $this->fitLines($text, $length === 30 ? 4 : 8);
             $this->fake->results[] = ['status'=>'success','text'=>$output];

@@ -427,7 +427,6 @@ return [
         'lyrics_language_change' => 'बदलें',
         'lyrics_language_help' => ':language में अपनी कविता पेस्ट करें या लिखें।',
         'experimental_length_recommended' => 'सुझाया गया',
-        'for_paid_users' => 'भुगतान करने वालों के लिए',
         'short_song' => 'छोटा गाना',
         'experimental_length_hint_30' => 'छोटा और साफ़।',
         'pashto_length_hint_30' => 'छोटा और साफ़। सोशल मीडिया के लिए अच्छा है।',

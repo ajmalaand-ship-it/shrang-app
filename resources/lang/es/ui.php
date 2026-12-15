@@ -427,7 +427,6 @@ return [
         'lyrics_language_change' => 'Cambiar',
         'lyrics_language_help' => 'Pega o escribe tu poema en :language.',
         'experimental_length_recommended' => 'Recomendado',
-        'for_paid_users' => 'Para usuarios de pago',
         'short_song' => 'Canción corta',
         'experimental_length_hint_30' => 'Breve y claro.',
         'pashto_length_hint_30' => 'Breve y claro. Ideal para redes sociales.',

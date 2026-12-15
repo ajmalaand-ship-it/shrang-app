@@ -298,7 +298,6 @@ return [
         'lyrics_language_change' => 'Change',
         'lyrics_language_help' => 'Paste or write your poem in :language.',
         'experimental_length_recommended' => 'Recommended',
-        'for_paid_users' => 'For paid users',
         'short_song' => 'Short song',
         'experimental_length_hint_30' => 'Short and clear.',
         'pashto_length_hint_30' => 'Short and clear. Great for social media.',

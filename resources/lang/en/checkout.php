@@ -3,7 +3,6 @@
 return [
     'paid' => 'Paid',
     'make_full' => 'Make the full 3-minute version',
-    'unlock_full' => 'Buy a credit pack to make 3-minute songs',
     'saved' => 'Setting saved.',
     'payment_methods' => 'Pay securely by card, Apple Pay or Google Pay. Prices in US dollars.',
     'afghanistan' => 'Cards from banks in Afghanistan can\'t be used here. Friends or family living abroad can gift you Shrang credits. Ask them!',

@@ -45,7 +45,7 @@ final class ReelWatermarkTest extends TestCase
         $this->useIsolatedMediaDisks();
     }
 
-    public function test_admin_and_paid_order_without_ledger_unlock_both_features(): void
+    public function test_admin_and_paid_order_without_ledger_unlock_clean_reels(): void
     {
         $owner = $this->owner();
         foreach (['admin', 'user'] as $role) {
@@ -57,7 +57,7 @@ final class ReelWatermarkTest extends TestCase
             $clip = $this->ready($owner);
             $this->actingAs($owner)->get(route('studio.show', $clip))->assertOk()
                 ->assertSee('data-paid="1"', false)->assertDontSee('data-upgrade-dialog', false);
-            $this->assertTrue(app(AdminSettingsService::class)->canMakeFullSong($owner));
+            $this->assertTrue($owner->hasPaidAccess());
             $job = $this->submit($owner, $clip, [ReelWatermark::CHOICE => 'clean']);
             $this->assertSame(['mode' => 'clean'], app(ReelWatermark::class)->forJob($job));
         }
