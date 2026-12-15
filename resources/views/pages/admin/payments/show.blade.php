@@ -17,7 +17,7 @@
         <div class="sh-card__body">
             <table class="admin-table">
                 <tr><td style="color:var(--sh-text-muted);width:180px;">Order ID</td><td>{{ $payment->id }}</td></tr>
-                <tr><td style="color:var(--sh-text-muted);">User</td><td>{{ $payment->user->name }} — {{ $payment->user->email }}</td></tr>
+                <tr><td style="color:var(--sh-text-muted);">User</td><td>{{ $payment->user?->name }} — {{ $payment->user?->email }}</td></tr>
                 <tr><td style="color:var(--sh-text-muted);">Package</td><td>{{ $payment->package_name_snapshot ?? $payment->creditPackage->name ?? '—' }}</td></tr>
                 <tr><td style="color:var(--sh-text-muted);">Amount</td><td>${{ number_format($payment->amount_cents / 100, 2) }} {{ $payment->currency }}</td></tr>
                 <tr><td style="color:var(--sh-text-muted);">Status</td><td>@include('pages.admin.payments.status', ['detail' => true])</td></tr>

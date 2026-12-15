@@ -28,6 +28,39 @@ final class AdminPaymentReadOnlyTest extends TestCase
         $this->createSchema();
     }
 
+    public function test_payment_history_survives_account_deletion_and_missing_checkout_fields(): void
+    {
+        $admin = $this->user('admin', 'Owner');
+        $customer = $this->user('user', 'Customer');
+        $retained = $this->payment($customer, [
+            'status' => 'pending', 'paid_at' => null,
+            'stripe_payment_intent_id' => null, 'stripe_response' => null,
+        ]);
+        DB::table('payment_orders')->where('id', $retained->id)->update(['user_id' => null, 'created_at' => null]);
+        $orders = [$retained];
+        foreach ([
+            ['paid', 'USD', 'card'],
+            ['pending', 'PKR', 'link'],
+            ['failed', 'SAR', 'amazon_pay'],
+            ['refunded', 'EUR', 'cashapp'],
+        ] as [$status, $currency, $method]) {
+            $orders[] = $this->payment($customer, [
+                'status' => $status, 'currency' => $currency,
+                'stripe_response' => ['payment_method_types' => [$method]],
+            ]);
+        }
+
+        $list = $this->actingAs($admin)->get(route('admin.payments.index'))->assertOk()
+            ->assertSee(route('admin.users.show', $customer), false)
+            ->assertSee($customer->email)->assertSee(['USD', 'PKR', 'SAR', 'EUR']);
+        foreach ($orders as $order) {
+            $list->assertSee(route('admin.payments.show', $order), false);
+        }
+        $this->get(route('admin.payments.index', ['status' => 'pending']))->assertOk()
+            ->assertSee(route('admin.payments.show', $retained), false);
+        $this->get(route('admin.payments.show', $retained))->assertOk()->assertSee($retained->id);
+    }
+
     public function test_admin_reviews_history_and_eligible_payment_has_one_full_refund_control_only(): void
     {
         $admin = $this->user('admin', 'Owner');
@@ -420,7 +453,7 @@ final class AdminPaymentReadOnlyTest extends TestCase
         });
         Schema::create('payment_orders', function (Blueprint $t): void {
             $t->uuid('id')->primary();
-            $t->uuid('user_id');
+            $t->uuid('user_id')->nullable();
             $t->unsignedBigInteger('credit_package_id')->nullable();
             $t->string('stripe_payment_intent_id')->nullable();
             $t->integer('amount_cents');

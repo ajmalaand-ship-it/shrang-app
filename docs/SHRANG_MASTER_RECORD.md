@@ -2,7 +2,11 @@
 
 **Purpose:** The current factual record of Shrang development and operation.
 
-**Last updated:** 2026-12-15 UTC (Pashto song routing and short song order).
+**Last updated:** 2026-12-15 UTC (Admin Payments history).
+
+### December 15 — Gates 1 and 9 — Admin Payments history
+
+From verified base 1ab3b4f, the Payments list and detail page keep retained orders visible when the account has been deleted. A missing account displays a dash without a profile link. The list also tolerates an absent timestamp or Stripe ID. The December 13 navigation rebuild preserved the payment fields from a0b8ad8. Checkout, webhook handling, credit accounting and refund behavior are unchanged.
 
 ### December 15 owner correction — Gates 5, 7 and 9 — song length and pronunciation
 

@@ -42,12 +42,16 @@
             <tbody>
                 @forelse($payments as $payment)
                 <tr>
-                    <td>{{ $payment->created_at->format('d M Y H:i') }}</td>
+                    <td>{{ $payment->created_at?->format('d M Y H:i') ?? '—' }}</td>
                     <td>
-                        <a href="{{ route('admin.users.show', $payment->user) }}" style="color:var(--sh-orange);">
-                            {{ $payment->user->name }}
-                        </a>
-                        <div style="font-size:0.75rem;color:var(--sh-text-muted);">{{ $payment->user->email }}</div>
+                        @if($payment->user)
+                            <a href="{{ route('admin.users.show', $payment->user) }}" style="color:var(--sh-orange);">
+                                {{ $payment->user->name }}
+                            </a>
+                            <div style="font-size:0.75rem;color:var(--sh-text-muted);">{{ $payment->user->email }}</div>
+                        @else
+                            —
+                        @endif
                     </td>
                     <td>@include('pages.admin.payments.country')</td>
                     <td>{{ $payment->package_name_snapshot ?? $payment->creditPackage->name ?? '—' }}</td>
@@ -58,7 +62,7 @@
                         <span class="sh-badge sh-badge--status-failed" style="margin-left:0.25rem;">{{ ucfirst(str_replace('_', ' ', $payment->refund_status)) }}</span>
                         @endif
                     </td>
-                    <td style="font-size:0.75rem;color:var(--sh-text-muted);">{{ Str::limit($payment->stripe_payment_intent_id, 20) }}</td>
+                    <td style="font-size:0.75rem;color:var(--sh-text-muted);">{{ Str::limit($payment->stripe_payment_intent_id ?? '—', 20) }}</td>
                     <td><a href="{{ route('admin.payments.show', $payment) }}" class="sh-btn sh-btn--sm sh-btn--ghost">View</a></td>
                 </tr>
                 @empty
