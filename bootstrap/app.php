@@ -63,5 +63,17 @@ return Application::configure(basePath: dirname(__DIR__))
                 return app(\App\Http\Controllers\Admin\PashtoPronunciationController::class)->limitedCheck($request, $error->getHeaders());
             }
         });
+        $exceptions->respond(function ($response, Throwable $error, Illuminate\Http\Request $request) {
+            if ($response->getStatusCode() === 500) {
+                try {
+                    app(App\Support\PageErrorAlert::class)->send($request, $error);
+                } catch (Throwable) {
+                    // An alert failure must never replace the original response.
+                    error_log('Shrang page error alert unavailable.');
+                }
+            }
+
+            return $response;
+        });
         $exceptions->dontFlash(['cf-turnstile-response']);
     })->create();

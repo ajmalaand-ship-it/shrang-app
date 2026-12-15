@@ -79,6 +79,10 @@ Before reporting any change as ready, run scripts/smoke.sh and include its PASS 
 
 The smoke command must retain isolated SQLite :memory:, fake provider/payment transport, separate/null test logging and zero production data changes. A failed smoke item blocks a ready claim.
 
+## Mandatory post-deployment live check
+
+After every deployed change, run `php artisan shrang:live-check` in the live checkout as the application user. Include the public, member and Admin counts and every failure in the task report. A failed or incomplete run blocks a ready claim. This GET-only check supplements isolated smoke tests. Never paste session data or response bodies into a report.
+
 ## Work rules
 
 - Follow [Stripe payment methods and approval rules](docs/operations/stripe-payment-methods.md). Get owner approval before changing any Stripe setting, including re-enabling Klarna, Affirm or Cash App Pay. Use the current live Stripe configuration for payment method reports. Old Checkout sessions are historical evidence only.

@@ -2,7 +2,13 @@
 
 **Purpose:** The current factual record of Shrang development and operation.
 
-**Last updated:** 2026-12-15 UTC (Admin Payments history).
+**Last updated:** 2026-12-15 UTC (page error alerts and post-deployment verification).
+
+### December 15 — Gates 1 and 9 — Owner-approved page protections
+
+From verified base 24dbb8f, Laravel exceptions rendered as HTTP 500 on public, member or Admin pages use the existing owner destination, private state, template and vital mail transport. A rolling 60-minute reservation per route template prevents repeated delivery attempts. Alerts use UTC, the configured site origin and route template, exception class and safe diagnostic. Request values and arbitrary exception text stay out of mail. Unknown messages use the source filename and line. Delivery failure leaves the original error response intact. This does not monitor web server errors outside Laravel.
+
+Every deployment requires `php artisan shrang:live-check` and the result in the task report. It uses HTTPS GET only, disposable local file sessions for the sole active verified test member and Admin, public routes across 13 locales, visible players, Help content, workspace pages and Admin navigation. Record-specific Admin views use representative records. In-page panels are reported from the parent HTML. Action links, signed callbacks, media streams and background endpoints are outside the page inventory. No purchases or generations. The Payments fix remains unchanged.
 
 ### December 15 — Gates 1 and 9 — Admin Payments history
 

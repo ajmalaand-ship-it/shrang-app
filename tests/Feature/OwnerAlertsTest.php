@@ -79,6 +79,37 @@ final class OwnerAlertsTest extends TestCase
         ]);
     }
 
+    public function test_server_errors_have_a_private_rolling_hourly_alert_per_page(): void
+    {
+        config(['app.debug' => false]);
+        $fail = static fn () => throw new \RuntimeException('Undefined array key "secret-value" password=private-value');
+        \Illuminate\Support\Facades\Route::get('/broken/{token}', $fail);
+        \Illuminate\Support\Facades\Route::get('/admin/broken', $fail);
+        $this->freezeTime();
+        $first = $this->get('/broken/private-token?password=private-query')->assertStatus(500);
+        $this->travel(59)->minutes();
+        $second = $this->get('/broken/another-token')->assertStatus(500);
+        self::assertSame($first->getContent(), $second->getContent());
+        Mail::assertSentCount(1);
+        Mail::assertSent(ShrangTransactionalMail::class, function ($mail) {
+            $content = json_encode($mail->templateData, JSON_UNESCAPED_SLASHES);
+            self::assertStringContainsString('/broken/{token}', $content);
+            self::assertStringContainsString('RuntimeException', $content);
+            self::assertStringContainsString('Undefined array key', $content);
+            self::assertStringContainsString(' UTC', $content);
+            self::assertStringNotContainsString('private-', $content);
+            self::assertStringNotContainsString('secret-value', $content);
+
+            return $mail->hasTo($this->admin->email);
+        });
+        $this->get('/admin/broken')->assertStatus(500);
+        $this->get('/missing-page-check')->assertNotFound();
+        Mail::assertSentCount(2);
+        $this->travel(1)->minutes();
+        $this->get('/broken/again')->assertStatus(500);
+        Mail::assertSentCount(3);
+    }
+
     public function test_healthy_operation_sends_nothing(): void
     {
         $this->assertSame([], $this->monitor()['areas']);
