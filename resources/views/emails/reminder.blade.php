@@ -9,7 +9,9 @@
 @endif
 @endsection
 @section('footer')
-<p style="margin:18px 0 0;font-size:16px;line-height:1.6">
-<a style="display:inline-block;padding:10px 18px;background:#fff1e7;color:#783110;border-radius:8px;font-weight:bold;text-decoration:underline" @if($stop) href="{{ $stop }}" @else aria-disabled="true" @endif>{{ __('reminders.stop') }}</a><br>
-<a style="display:inline-block;padding:10px;color:#ffbf94;text-decoration:underline" @if($unsubscribe) href="{{ $unsubscribe }}" @else aria-disabled="true" @endif>{{ __('reminders.preferences') }}</a></p>
+<p data-reminder-links style="margin:8px 0 0;text-align:center;font-size:12px;line-height:1.5;color:#b9aaa0;white-space:nowrap">
+    <a style="color:#b9aaa0;text-decoration:underline" @if($stop) href="{{ $stop }}" @else aria-disabled="true" @endif>{{ __('reminders.stop') }}</a>
+    ·
+    <a style="color:#b9aaa0;text-decoration:underline" @if($unsubscribe) href="{{ $unsubscribe }}" @else aria-disabled="true" @endif>{{ __('reminders.footer_settings') }}</a>
+</p>
 @endsection

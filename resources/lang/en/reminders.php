@@ -21,6 +21,7 @@ return [
     'first_song' => ['What will your first song be about?', "Hi {name},\n\nYou still have {credits} free credits. Start with a few lines of a poem or a favorite memory.", 'Make my first song'],
     'unfinished_purchase' => ['Need help buying credits?', "Hi {name},\n\nYour purchase isn’t complete. If you got stuck, reply to this email and we’ll help.", 'View credit packs'],
     'we_miss_you' => ['Ready for another song?', "Hi {name},\n\nYou have {credits} credits left. Is there someone you’d like to make a song for?", 'Make a song'],
+    'footer_settings' => 'Email settings',
     'preferences' => 'Email preferences',
     'stop' => 'Unsubscribe',
     'off' => 'Reminders are off.',

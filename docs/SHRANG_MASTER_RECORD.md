@@ -2,7 +2,11 @@
 
 **Purpose:** The current factual record of Shrang development and operation.
 
-**Last updated:** 2026-12-15 UTC (Localized homepage sign-up and lyrics flow).
+**Last updated:** 2026-12-15 UTC (Reminder footer links).
+
+### December 15 — Gate 1 — Reminder email footer
+
+All four reminder templates now use small, centered text links below the mailing address in all 13 languages. Their signed URLs, one-click headers, main action and account email templates are unchanged. The all-mail reputation safeguard paused reminders at 14:04 UTC when tracked bounces reached 29 of 960 messages. This presentation change leaves sending paused.
 
 ### December 15 — Gates 1 and 5 — Homepage choices and standard Create review
 

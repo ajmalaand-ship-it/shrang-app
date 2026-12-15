@@ -409,9 +409,22 @@ class ReminderTest extends TestCase
                 $this->assertStringNotContainsString('{name}', $html);
                 $this->assertStringNotContainsString('{credits}', $html);
                 $this->assertSame(in_array($type, Reminders::TYPES), str_contains($html, '/email/preferences/'));
+                $this->assertSame(in_array($type, Reminders::TYPES), str_contains($html, 'data-reminder-links'));
                 if (in_array($type, Reminders::TYPES)) {
-                    $this->assertStringContainsString(e(__('reminders.stop', [], $lang)), $html);
-                    $this->assertStringContainsString(e(__('reminders.preferences', [], $lang)), $html);
+                    $this->assertSame(1, substr_count($html, 'data-mail-button'));
+                    $this->assertGreaterThan(strpos($html, 'data-postal-address'), strpos($html, 'data-reminder-links'));
+                    $footer = explode('</p>', explode('data-reminder-links', $html)[1])[0];
+                    $this->assertStringContainsString('font-size:12px', $footer);
+                    $this->assertStringContainsString('text-align:center', $footer);
+                    $this->assertStringContainsString('white-space:nowrap', $footer);
+                    $this->assertDoesNotMatchRegularExpression('/background|padding|<br|<button/i', $footer);
+                    $this->assertSame(2, substr_count($footer, '<a '));
+                    $this->assertStringContainsString(e($mail->contentData['stop']), $footer);
+                    $this->assertStringContainsString(e($mail->contentData['unsubscribe']), $footer);
+                    $this->assertStringContainsString(e(__('reminders.stop', [], $lang)), $footer);
+                    $this->assertStringContainsString('·', $footer);
+                    $this->assertStringContainsString(e(__('reminders.footer_settings', [], $lang)), $footer);
+                    $this->assertSame('<'.$mail->contentData['unsubscribe'].'>', $mail->headers()->text['List-Unsubscribe']);
                     $this->assertSame('List-Unsubscribe=One-Click', $mail->headers()->text['List-Unsubscribe-Post']);
                     $fields = EmailExamples::fields($s, $type, $lang);
                     [$title,$body] = EmailExamples::personalize($fields, $type, $lang, '', 47);

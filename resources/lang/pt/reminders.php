@@ -21,6 +21,7 @@ return [
     'first_song' => ['Sobre o que vai ser sua primeira música?', "Olá, {name},\n\nVocê ainda tem {credits} créditos grátis. Comece com alguns versos ou uma lembrança especial.", 'Criar minha primeira música'],
     'unfinished_purchase' => ['Precisa de ajuda para comprar créditos?', "Olá, {name},\n\nSua compra ficou pendente. Se algo deu errado, responda a este e-mail e vamos ajudar.", 'Ver pacotes de créditos'],
     'we_miss_you' => ['Vamos criar outra música?', "Olá, {name},\n\nVocê ainda tem {credits} créditos. Para quem gostaria de criar uma música?", 'Criar uma música'],
+    'footer_settings' => 'Configurações de e-mail',
     'preferences' => 'Preferências de e-mail',
     'stop' => 'Cancelar inscrição',
     'off' => 'Os lembretes estão desativados.',
