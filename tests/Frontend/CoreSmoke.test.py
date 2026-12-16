@@ -1503,7 +1503,21 @@ with sync_playwright() as p:
             expect(stale.locator('#create-v2-lyrics')).to_have_value('Synthetic winter light')
             stale.close()
             visit('/pricing'); expect(page.locator('main')).to_contain_text('≈ 11 songs')
-            expect(page.locator('main')).to_contain_text('1 song = 60 seconds with cover')
+            for url in ['/pricing', '/credits']:
+                visit(url)
+                cards = page.locator('.credits-package')
+                expect(cards.first).to_be_visible()
+                for card in cards.all():
+                    expect(card).not_to_contain_text('1 song = 60 seconds with cover')
+                    expect(card.locator('.credits-package__credits')).to_contain_text('credits')
+                    expect(card.locator('.credits-package__credits + .sh-text-muted')).to_contain_text('songs')
+                    assert card.evaluate('''el => {
+                        const credits = el.querySelector('.credits-package__credits')
+                        const estimate = credits.nextElementSibling
+                        const main = getComputedStyle(credits), sub = getComputedStyle(estimate)
+                        return (main.color !== sub.color && parseFloat(main.fontSize) > parseFloat(sub.fontSize)
+                            && credits.offsetTop < estimate.offsetTop && el.scrollWidth <= el.clientWidth + 1)
+                    }''')
             save_price(8)
             visit('/pricing'); expect(page.locator('main')).to_contain_text('≈ 12 songs')
             expect(page.locator('main')).to_contain_text('14 free credits')

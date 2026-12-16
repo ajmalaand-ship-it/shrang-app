@@ -2,7 +2,11 @@
 
 **Purpose:** The current factual record of Shrang development and operation.
 
-**Last updated:** 2026-12-16 UTC (Pronunciation recount).
+**Last updated:** 2026-12-16 UTC (Credit package cards).
+
+### December 16 — Pricing and Credits
+
+From 6e88a63, package cards on Pricing and Credits lead with the credit amount and show the existing live song estimate in smaller muted text below. The 60-second cover explanation was removed from these cards. Homepage cards and checkout behavior are unchanged.
 
 ### December 16 — Gates 5, 7 and 9 — Waiting word promotion
 

@@ -346,6 +346,39 @@ class PricingTest extends TestCase
         return GenerationJob::findOrFail(basename($response->headers->get('Location')));
     }
 
+    public function test_credits_lead_the_package_cards_in_every_interface_language(): void
+    {
+        $package = CreditPackage::create([
+            'name' => 'Mini', 'credits' => 30, 'price_cents' => 149, 'currency' => 'USD', 'is_active' => true,
+        ]);
+        $member = $this->owner();
+        $this->actingAs($member);
+        $locales = array_keys(config('interface.locales'));
+        self::assertCount(13, $locales);
+        foreach ($locales as $locale) {
+            if ($locale !== 'en') {
+                app(\App\Services\LanguageService::class)->setInterfaceEnabled($locale, true);
+            }
+            $member->update(['preferred_language' => $locale]);
+            $direction = in_array($locale, ['ps', 'fa', 'fa-ir', 'ur', 'ar'], true) ? 'rtl' : 'ltr';
+            foreach ([\App\Services\InterfaceLinks::route('pricing', locale: $locale), route('credits')] as $url) {
+                $response = $this->get($url)->assertOk();
+                self::assertSame($locale, app()->getLocale());
+                $response->assertSee('dir="'.$direction.'"', false)
+                    ->assertDontSee(__('pages.pricing.song_definition'))
+                    ->assertSeeInOrder([
+                        'class="credits-package__credits"',
+                        e(\App\Services\ArabicCount::points(30, 'ui.home.credits_word')),
+                        'class="sh-text-muted"',
+                        e(\App\Services\ArabicCount::label('ui.pricing_live.package_songs', ['songs' => 3])),
+                        'action="'.route('credits.buy').'"',
+                        'name="package_id" value="'.$package->id.'"',
+                    ], false);
+            }
+        }
+        Http::assertNothingSent();
+    }
+
     public function test_homepage_and_pricing_use_the_localized_checkout_actions(): void
     {
         $package = CreditPackage::create([
@@ -699,7 +732,7 @@ class PricingTest extends TestCase
         $this->assertSame(['credit_cost_song_60' => 8], json_decode($audit->before, true));
         $this->assertSame(['credit_cost_song_60' => 9], json_decode($audit->after, true));
         $this->assertSame($admin->id, $audit->actor_id);
-        $this->get(route('pricing'))->assertSee('≈ 44 songs')->assertSee('1 song = 60 seconds with cover');
+        $this->get(route('pricing'))->assertSee('≈ 44 songs')->assertDontSee('1 song = 60 seconds with cover');
         $this->post(route('admin.settings.update'), ['key' => 'credit_cost_song_60', 'value' => 0])->assertRedirect();
         $this->get(route('pricing'))->assertOk()->assertSee('Songs are currently free');
         $this->post(route('admin.settings.update'), ['key' => 'credit_cost_song', 'value' => 17])->assertSessionHasErrors('key');

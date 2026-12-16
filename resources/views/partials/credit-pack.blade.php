@@ -8,10 +8,10 @@
             @endif
         </div>
         <div class="credits-package__price">{{ \App\Services\InterfaceFormat::price($package->price_cents, $package->currency) }}</div>
-        @include('partials.package-song-count', ['packageCredits' => $package->credits, 'prominent' => true])
-        <div class="sh-text-muted" style="font-size:.9rem;margin-block:.4rem 1rem;">
+        <div class="credits-package__credits" style="font-size:1.45rem;margin-block:.25rem;">
             {{ \App\Services\ArabicCount::points($package->credits, 'ui.home.credits_word') }}
         </div>
+        @include('partials.package-song-count', ['packageCredits' => $package->credits, 'creditCard' => true])
         <div style="margin-top:auto;">
             @include('partials.pricing-package-actions')
         </div>
