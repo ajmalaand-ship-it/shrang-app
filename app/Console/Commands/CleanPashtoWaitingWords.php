@@ -35,7 +35,7 @@ final class CleanPashtoWaitingWords extends Command
         $observedPoems = $this->observedPoems($skipped);
 
         if ($this->option('apply')) {
-            $words = DB::transaction(function () use ($words, $badJobs): array {
+            $words = DB::transaction(function () use ($words, $badJobs, $dictionary): array {
                 $removed = [];
                 foreach ($words as $word) {
                     if (DB::table('pashto_words')->where('word', $word)
@@ -53,10 +53,8 @@ final class CleanPashtoWaitingWords extends Command
                         continue;
                     }
 
-                    // Keep usage history. Delete only the votes and candidates that could return this word to Waiting.
-                    (clone $observations)->where('used', false)->delete();
-                    $observations->where('used', true)->update(['marked' => null]);
-                    $candidates->delete();
+                    $observations->update(['vote_excluded' => true]);
+                    $dictionary->recountWord($word);
                     $removed[] = $word;
                 }
 

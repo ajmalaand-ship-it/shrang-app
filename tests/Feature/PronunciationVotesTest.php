@@ -34,6 +34,67 @@ class PronunciationVotesTest extends TestCase
         return $migration;
     }
 
+    public function test_recount_uses_distinct_live_poems_and_keeps_history_and_protected_entries(): void
+    {
+        $this->migrateVotes();
+        foreach (['ps', 'fa_af'] as $language) {
+            $d = new WordDictionary($language);
+            $d->save('کور', 'کُور');
+            $d->removeGuidance('باد');
+            foreach (['غر' => ['غَر' => 3], 'کور' => ['کَور' => 4], 'باد' => ['بَاد' => 3],
+                'دل' => ['دِل' => 3, 'دَل' => 3], 'غم' => ['غَم' => 0], 'نور' => ['نُور' => 2]] as $word => $variants) {
+                foreach ($variants as $marked => $count) {
+                    DB::table($d->table('word_candidates'))->insert(['word' => $word, 'marked' => $marked, 'song_count' => 17]);
+                    for ($i = -2; $i <= $count; $i++) {
+                        $id = (string) \Illuminate\Support\Str::uuid();
+                        DB::table('generation_jobs')->insert(['id' => $id,
+                            'request_metadata' => json_encode(['source' => $i === -2 ? 'admin_experiment' : 'song'])]);
+                        DB::table($d->table('word_songs'))->insert([
+                            'generation_job_id' => $id, 'word' => $word, 'marked' => $marked,
+                            'used' => false, 'vote_excluded' => $i === -1 || (!$count && !$i),
+                            'poem_fingerprint' => hash('sha256', $marked.($i ?: 1)),
+                        ]);
+                    }
+                }
+            }
+            DB::table($d->table('word_candidates'))->insert(['word' => 'نام', 'marked' => 'نَام', 'song_count' => 3]);
+        }
+        $ps = new WordDictionary;
+        $ps->removeGuidance('وی');
+        for ($i = 1; $i <= 3; $i++) {
+            $id = 'ps-'.$i;
+            DB::table('generation_jobs')->insert(['id' => $id]);
+            DB::table('pashto_word_songs')->insert(['word' => 'وي', 'marked' => 'وِي', 'used' => false,
+                'generation_job_id' => $id, 'poem_fingerprint' => hash('sha256', $id)]);
+        }
+        DB::table('pashto_word_candidates')->insert(['word' => 'وي', 'marked' => 'وِي', 'song_count' => 3]);
+        $snapshot = fn ($suffix) => collect(['pashto', 'dari'])->map(fn ($p) => DB::table($p.$suffix)->get()->toJson())->all();
+        $evidence = $snapshot('_word_songs');
+        self::assertSame(0, Artisan::call('shrang:recount-pronunciation'));
+        $output = Artisan::output();
+        self::assertStringContainsString('Pashto promoted 2, waiting 2, hidden 2', $output);
+        self::assertStringContainsString('Dari promoted 1, waiting 2, hidden 2', $output);
+        self::assertStringContainsString('وي → وِي → 3', $output);
+        $entries = $snapshot('_words');
+        $votes = $snapshot('_word_candidates');
+        self::assertSame(0, Artisan::call('shrang:recount-pronunciation'));
+        self::assertSame($entries, $snapshot('_words'));
+        self::assertSame($votes, $snapshot('_word_candidates'));
+        self::assertSame($evidence, $snapshot('_word_songs'));
+        foreach (['ps', 'fa_af'] as $language) {
+            $d = new WordDictionary($language);
+            $this->assertDatabaseHas($d->table(), ['word' => 'کور', 'source' => 'admin', 'marked' => 'کُور']);
+            $this->assertDatabaseHas($d->table(), ['word' => 'باد', 'source' => 'blocked']);
+            $this->assertDatabaseMissing($d->table(), ['word' => 'دل']);
+            $this->assertDatabaseHas($d->table('word_candidates'), ['word' => 'نور', 'song_count' => 2]);
+            $this->assertDatabaseHas($d->table('word_candidates'), ['word' => 'غم', 'song_count' => 0]);
+            $d->backToLearned('کور', false);
+            $d->restoreGuidance('باد');
+            $this->assertDatabaseHas($d->table(), ['word' => 'کور', 'source' => 'learned', 'seen_count' => 4]);
+            $this->assertDatabaseHas($d->table(), ['word' => 'باد', 'source' => 'learned', 'seen_count' => 3]);
+        }
+    }
+
     public function test_split_evidence_exclude_ambiguity_and_restore_every_table(): void
     {
         foreach (['pashto', 'dari'] as $prefix) {
@@ -107,7 +168,7 @@ class PronunciationVotesTest extends TestCase
             }
             self::assertSame(7, (int) DB::table($d->table('word_candidates'))->sum('song_count'));
             $d->restoreGuidance('غـر');
-            $d->approve('غ‌ر', 'غُر');
+            $this->assertDatabaseHas($d->table(), ['word' => 'غر', 'source' => 'learned', 'marked' => 'غُر']);
             foreach ([fn () => $d->approve('غَر', 'غَر'), fn () => $d->save('غَر', 'غَر')] as $save) {
                 try {
                     $save();

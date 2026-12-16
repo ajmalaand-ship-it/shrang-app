@@ -23,6 +23,7 @@ return new class extends Migration
             DB::transaction(function () use ($d, $language) {
                 $this->readings($d, $language);
                 $this->votes($d, $language);
+                $d->recountWaiting();
             });
             Schema::table($d->table(), fn ($t) => $t->unique('base_form'));
         }

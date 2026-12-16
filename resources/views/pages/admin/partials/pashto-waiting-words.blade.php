@@ -19,6 +19,8 @@
             @forelse($words as $entry)
                 @php
                     $readings = $waitingReadings[$entry->word];
+                    $lead = $readings->first()->song_count;
+                    $tied = $lead === ($readings->get(1)?->song_count);
                 @endphp
                 <tr data-word-row="{{ $entry->word }}">
                     <td><bdi lang="{{ $dari ? 'fa-AF' : 'ps' }}" dir="rtl">{{ $entry->word }}</bdi></td>
@@ -35,6 +37,13 @@
                             </form>
                         @endforeach
                         </div>
+                        <small>
+                            @if($tied)
+                                {{ __('admin_pronunciation.waiting_tie') }}
+                            @else
+                                {{ __('admin_pronunciation.waiting_more', ['minimum' => \App\Services\Pashto\WordDictionary::MIN_POEMS, 'count' => $lead]) }}
+                            @endif
+                        </small>
                     </td>
                     <td>
                         <div class="actions">

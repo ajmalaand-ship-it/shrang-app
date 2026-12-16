@@ -2,6 +2,8 @@
 
 namespace App\Services\Pashto;
 
+use App\Models\GenerationJob;
+use App\Services\GenerationOutcome;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -9,6 +11,8 @@ use Illuminate\Validation\ValidationException;
 final class WordDictionary
 {
     public const WORD = '/\p{L}[\p{L}\p{M}]*(?:[\x{200C}\x{200D}]+\p{L}[\p{L}\p{M}]*)*/u';
+
+    public const MIN_POEMS = 3;
 
     public const NOT_GUIDED = 'blocked';
 
@@ -301,6 +305,7 @@ final class WordDictionary
                 $this->save($row->typed_word ?? $word, $row->marked, $word, $row->sing_as);
             } else {
                 $suggestion->delete();
+                $this->recountWord($word);
             }
         }, 3);
     }
@@ -328,6 +333,9 @@ final class WordDictionary
                 return;
             }
             $rows->where('source', 'admin')->delete();
+            if (! $sources->contains('learned')) {
+                $this->recountWord($word);
+            }
         }, 3);
     }
 
@@ -372,7 +380,12 @@ final class WordDictionary
 
     public function restoreGuidance(string $word): void
     {
-        DB::table($this->table('words'))->where('word', $this->baseForm($word))->where('source', self::NOT_GUIDED)->delete();
+        $word = $this->baseForm($word);
+        DB::transaction(function () use ($word) {
+            if (DB::table($this->table())->where('word', $word)->where('source', self::NOT_GUIDED)->delete()) {
+                $this->recountWord($word);
+            }
+        }, 3);
     }
 
     public function waiting(): Builder
@@ -506,6 +519,34 @@ final class WordDictionary
         }, 3);
     }
 
+    /** Reconcile imported or re-keyed counters, including words with no surviving evidence. */
+    public function recountWaiting(): array
+    {
+        $promoted = [];
+        $hidden = 0;
+        $words = $this->waiting()->distinct()->orderBy('candidate.word')->pluck('candidate.word');
+        foreach ($words as $word) {
+            $result = DB::transaction(function () use ($word) {
+                if (DB::table($this->table())->where('word', $word)->lockForUpdate()->first()) {
+                    return null;
+                }
+                $this->recountWord($word);
+                $learned = DB::table($this->table())->where('word', $word)->where('source', 'learned')
+                    ->first(['word', 'marked', 'seen_count']);
+
+                return $learned ?? ($this->waiting()->where('candidate.word', $word)->exists() ? null : false);
+            }, 3);
+            if ($result === false) {
+                $hidden++;
+            } elseif ($result !== null) {
+                $promoted[] = $result;
+            }
+        }
+        $waiting = $this->waiting()->distinct()->count('candidate.word');
+
+        return compact('promoted', 'hidden', 'waiting');
+    }
+
     public function recountWord(string $word): void
     {
         $word = $this->baseForm($word);
@@ -513,8 +554,9 @@ final class WordDictionary
             return;
         }
         $candidates = DB::table($this->table('word_candidates'))->where('word', $word);
-        $candidates->lockForUpdate()->get();
+        $counts = $candidates->lockForUpdate()->pluck('song_count', 'marked');
         $observations = DB::table($this->table('word_songs'))->where('word', $word)
+            ->whereIn('generation_job_id', GenerationOutcome::live(GenerationJob::query())->select('id'))
             ->whereNotNull('marked')->lockForUpdate()->get();
         $poems = [];
         foreach ($observations as $observation) {
@@ -527,13 +569,19 @@ final class WordDictionary
             }
         }
 
-        // The existing counter column now stores distinct poem totals.
-        (clone $candidates)->update(['song_count' => 0]);
+        // Keep candidates as history at zero, without rewriting unchanged votes.
+        foreach ($counts as $marked => $count) {
+            if ($count && ! isset($poems[$marked])) {
+                (clone $candidates)->where('marked', $marked)->update(['song_count' => 0]);
+            }
+        }
         foreach ($poems as $marked => $fingerprints) {
-            DB::table($this->table('word_candidates'))->upsert(
-                [['word' => $word, 'marked' => $marked, 'song_count' => count($fingerprints)]],
-                ['word', 'marked'], ['song_count'],
-            );
+            if ($counts->get($marked) !== count($fingerprints)) {
+                DB::table($this->table('word_candidates'))->upsert(
+                    [['word' => $word, 'marked' => $marked, 'song_count' => count($fingerprints)]],
+                    ['word', 'marked'], ['song_count'],
+                );
+            }
         }
         $top = $candidates->orderByDesc('song_count')->orderBy('marked')->limit(2)->lockForUpdate()->get();
         $winner = $top->first();
@@ -544,8 +592,10 @@ final class WordDictionary
             return;
         }
         $learned = ['word' => $word, 'source' => 'learned'];
-        if ($winner === null || $winner->song_count < 3 || $winner->song_count <= ($top[1]->song_count ?? 0)) {
-            DB::table($this->table('words'))->where($learned)->delete();
+        if ($winner === null || $winner->song_count < self::MIN_POEMS || $winner->song_count <= ($top[1]->song_count ?? 0)) {
+            if ($rows->isNotEmpty()) {
+                DB::table($this->table('words'))->where($learned)->delete();
+            }
 
             return;
         }
@@ -555,7 +605,7 @@ final class WordDictionary
             DB::table($this->table())->insertOrIgnore($learned + $values + [
                 'base_form' => $this->baseForm($word), 'created_at' => now(),
             ]);
-        } else {
+        } elseif ($rows->first()->marked !== $winner->marked || $rows->first()->seen_count !== $winner->song_count) {
             DB::table($this->table())->where($learned)->update($values);
         }
     }

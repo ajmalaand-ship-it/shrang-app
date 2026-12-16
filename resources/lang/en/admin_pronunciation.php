@@ -1,6 +1,8 @@
 <?php
 
 return [
+    'waiting_more' => 'Needs :minimum poems — has :count',
+    'waiting_tie' => 'Tie with another reading',
     'votes' => 'Readings and votes',
     'poems' => ':count poem|:count poems',
     'approve_vote' => 'Approve',

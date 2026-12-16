@@ -25,6 +25,8 @@ Schedule::command('payments:close-expired-checkouts')->hourly()->withoutOverlapp
 
 // Prune failed jobs daily
 Schedule::command('queue:prune-failed')->daily();
+// A database cascade can remove song evidence without going through WordDictionary.
+Schedule::command('shrang:recount-pronunciation --quiet')->dailyAt('03:20')->withoutOverlapping()->runInBackground();
 
 // Bounded abandonment checks; reuse terminal failure/release, never retry providers.
 Schedule::command('generation:monitor-stale')->everyFiveMinutes()->withoutOverlapping();

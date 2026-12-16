@@ -2,7 +2,11 @@
 
 **Purpose:** The current factual record of Shrang development and operation.
 
-**Last updated:** 2026-12-16 UTC (Pronunciation votes).
+**Last updated:** 2026-12-16 UTC (Pronunciation recount).
+
+### December 16 — Gates 5, 7 and 9 — Waiting word promotion
+
+From e618d2b, both dictionaries recheck eligibility after re-keying, new votes and removal of an override or block. The command shrang:recount-pronunciation reconciles Waiting with distinct poem fingerprints from surviving non-experimental jobs. A daily run covers deletions that cascade outside the dictionary. Excluded observations and zero-vote candidates remain in history. Waiting shows the leading poem count or a tie. Three distinct poems and a strict lead still qualify a reading.
 
 ### December 16 — Gates 5, 7 and 9 — One pronunciation per word
 
