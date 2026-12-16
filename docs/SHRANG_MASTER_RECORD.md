@@ -2,7 +2,11 @@
 
 **Purpose:** The current factual record of Shrang development and operation.
 
-**Last updated:** 2026-12-16 UTC (Localized error pages).
+**Last updated:** 2026-12-16 UTC (Private Music lab diagnostics).
+
+### December 16 — Gates 5, 7 and 9 — Music lab diagnostics and sections
+
+From 133929d, Admin Music lab preserves whole labeled sections, checks their timing before confirmation and retains encrypted, content-free failure details for new tests. Older errors cannot be reconstructed from archived requests. The December 15 Spanish failure had no recorded provider reason. The usage report showed no charge in its minute. No change to user generation or provider availability.
 
 ### December 16 — Gate 9 — Localized HTTP errors
 

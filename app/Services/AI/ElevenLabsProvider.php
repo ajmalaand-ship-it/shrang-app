@@ -106,7 +106,7 @@ final class ElevenLabsProvider implements AIProviderInterface
                 is_string($reason) && preg_match('/copyright|moderation|prohibited|blocked|restricted|policy/i', $reason) === 1 => 'refused',
                 default => 'provider_error',
             };
-            return $failure + $meta + ['error' => $code];
+            return $failure + $meta + ['error' => $code, 'diagnostic' => MusicLabFailure::provider($response)];
         }
 
         return $meta + ['status' => 'done', 'provider' => 'elevenlabs', 'audio_data' => base64_encode($response->body())];

@@ -79,6 +79,18 @@ form.lab-stack:not(:has(option[value="ps"]:checked)) [data-lab-group="ps"]{displ
                 <small class="sh-text-muted">{{ $song->created_at->format('M j, Y H:i') }} · {{ gmdate('i:s', $song->measured_seconds ?? $song->seconds) }} · ElevenLabs</small>
                 @if($song->status === 'ready')
                     <audio controls preload="none" aria-label="{{ $song->title }}" src="{{ route('admin.music-lab.audio', $song) }}"></audio>
+                @elseif(in_array($song->status, ['failed', 'refused'], true))
+                    @php($failure = \App\Services\AI\MusicLabFailure::forSong($song))
+                    <div role="status">
+                        <strong>{{ __('music_lab.failure.'.$failure['reason']) }}</strong>
+                        <p>{{ __('music_lab.no_retry') }}</p>
+                        <small class="sh-text-muted">
+                            @foreach($failure['fields'] as $field => $value)
+                                <code>{{ $field }}={{ $value }}</code><br>
+                            @endforeach
+                        @if(!empty($failure['withheld'])){{ __('music_lab.withheld') }}@endif
+                        </small>
+                    </div>
                 @else
                     <p role="status">{{ __('music_lab.'.$song->status) }}</p>
                 @endif

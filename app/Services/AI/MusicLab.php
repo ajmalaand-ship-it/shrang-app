@@ -100,6 +100,7 @@ final class MusicLab
                     }
                 }
             } catch (Throwable) {
+                MusicLabFailure::record($song, ['reason' => 'marking', 'fields' => []]);
                 $song->update(['status' => 'failed']);
 
                 return $song;
@@ -117,6 +118,7 @@ final class MusicLab
             ]);
         }
         if ($result['status'] !== 'done') {
+            MusicLabFailure::record($song, $result['diagnostic'] ?? ['reason' => 'blocked', 'fields' => []]);
             $song->update(['status' => ($result['error'] ?? '') === 'refused' ? 'refused' : 'failed']);
 
             return $song;
@@ -134,6 +136,7 @@ final class MusicLab
             ]);
         } catch (Throwable) {
             if ($song->refresh()->status !== 'ready') {
+                MusicLabFailure::record($song, ['reason' => 'audio', 'fields' => ['HTTP' => $result['http_status']]]);
                 $disk->delete($path);
                 $song->update(['status' => 'failed']);
             }

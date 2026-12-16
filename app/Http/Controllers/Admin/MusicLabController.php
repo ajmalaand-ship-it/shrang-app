@@ -51,6 +51,8 @@ final class MusicLabController extends Controller
         $input['seconds'] = (int) $input['seconds'];
         try {
             app(ElevenLabsHelper::class)->plan($input, $input['seconds'], $input['helpers']);
+        } catch (\LengthException) {
+            throw ValidationException::withMessages(['lyrics' => __('music_lab.section_fit')]);
         } catch (\InvalidArgumentException) {
             throw ValidationException::withMessages(['lyrics' => __('music_lab.lines')]);
         }

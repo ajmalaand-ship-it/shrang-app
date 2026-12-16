@@ -67,6 +67,19 @@ final class ElevenLabsHelper
         $bookend = $sections ? match ($seconds) {
             30 => 3000, 60 => 5000, 300, 360 => 10000,
         } : 0;
+        // A labelled song already has its own structure. Never lay synthetic
+        // verse/chorus boundaries over it, even with optional helpers off.
+        $groups = [];
+        foreach ($lines as $line) {
+            if (!$groups || preg_match('/^\s*\[[^\]\r\n]+\]/u', $line)) {
+                $groups[] = [];
+            }
+            $groups[count($groups) - 1][] = $line;
+        }
+        if (count($groups) > 1 || preg_match('/^\s*\[[^\]]+\]/u', $lines[0])) {
+            return $this->labelledPlan($groups, $styles, $seconds, $bookend);
+        }
+
         $chunks = [];
         if ($sections) {
             $chunks[] = ['text' => '[Intro] {short instrumental}', 'duration_ms' => $bookend] + $styles;
@@ -88,6 +101,34 @@ final class ElevenLabsHelper
         }
         if ($sections) {
             $chunks[] = ['text' => '[Outro] {instrumental ending}', 'duration_ms' => $bookend] + $styles;
+        }
+
+        return ['chunks' => $chunks];
+    }
+
+    private function labelledPlan(array $groups, array $styles, int $seconds, int $bookend): array
+    {
+        $intro = preg_match('/^\s*\[intro/iu', $groups[0][0]) ? 0 : $bookend;
+        $outro = preg_match('/^\s*\[(outro|final|coda|encerramento|salida)\b/iu', $groups[array_key_last($groups)][0]) ? 0 : $bookend;
+        $count = count($groups);
+        $vocal = $seconds * 1000 - $intro - $outro;
+        if ($count + (int) ($intro > 0) + (int) ($outro > 0) > 30
+            || $vocal < 3000 * $count || $vocal > 120000 * $count) {
+            throw new \LengthException('Section durations cannot fit this length.');
+        }
+
+        $chunks = [];
+        if ($intro) {
+            $chunks[] = ['text' => '[Intro] {short instrumental}', 'duration_ms' => $intro] + $styles;
+        }
+        foreach ($groups as $i => $group) {
+            $chunks[] = [
+                'text' => implode("\n", $group),
+                'duration_ms' => intdiv($vocal * ($i + 1), $count) - intdiv($vocal * $i, $count),
+            ] + $styles;
+        }
+        if ($outro) {
+            $chunks[] = ['text' => '[Outro] {instrumental ending}', 'duration_ms' => $outro] + $styles;
         }
 
         return ['chunks' => $chunks];

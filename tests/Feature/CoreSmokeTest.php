@@ -197,6 +197,62 @@ class CoreSmokeTest extends TestCase
         }
     }
 
+    public function test_lab_diagnostics_preserve_validation_location_without_private_input(): void
+    {
+        $response = new \Illuminate\Http\Client\Response(new \GuzzleHttp\Psr7\Response(422, [], json_encode([
+            'detail' => [['loc' => ['body', 'composition_plan', 'chunks', 2, 'duration_ms'],
+                'msg' => 'Duration must be between 3000 and 120000 ms.', 'type' => 'value_error',
+                'input' => 'private lyrics']],
+        ])));
+        $failure = \App\Services\AI\MusicLabFailure::provider($response);
+        self::assertSame('invalid', $failure['reason']);
+        self::assertSame('body.composition_plan.chunks.2.duration_ms', $failure['fields']['field']);
+        self::assertSame('Duration must be between 3000 and 120000 ms.', $failure['fields']['message']);
+        self::assertStringNotContainsString('private lyrics', json_encode($failure));
+        self::assertSame('transport', \App\Services\AI\MusicLabFailure::provider(null)['reason']);
+    }
+
+    public function test_lab_follows_local_song_sections_and_records_only_safe_provider_errors(): void
+    {
+        config(['ai.elevenlabs.api_key' => 'test-only']);
+        $this->actingAs(User::factory()->create(['role' => 'admin', 'is_active' => true]));
+        Http::fakeSequence('https://api.elevenlabs.io/v1/music*')
+            ->push(['detail' => ['status' => 'invalid_composition_plan', 'message' => 'Invalid composition plan.']], 422)
+            ->push(['detail' => ['code' => 'invalid_private_input', 'message' => 'Secret personal@example.org']], 429);
+        foreach (['es' => ['Verso 1', 'Coro', 'Verso 2', 'Coro', 'Puente', 'Verso 3', 'Coro final'],
+            'pt' => ['Verso 1', 'Refrão', 'Verso 2', 'Refrão', 'Ponte', 'Verso 3', 'Refrão final']] as $language => $labels) {
+            $lines = $language === 'es' ? "Luz del día\nCielo azul\nVuelve el sol\nVamos a cantar"
+                : "Luz do dia\nCéu azul\nO sol voltou\nVamos cantar";
+            $groups = array_map(fn ($label) => "[$label]\n$lines", $labels);
+            $data = [
+                'submission' => (string) \Illuminate\Support\Str::uuid(), 'title' => 'Private',
+                'provider' => 'elevenlabs', 'language' => $language, 'seconds' => 360,
+                'lyrics' => implode("\n\n", $groups), 'helpers' => ['sections', 'modern_pop', 'adherence'],
+            ];
+            $approval = $this->post('/admin/music-lab/review', $data)->assertOk()->viewData('approval');
+            $this->post('/admin/music-lab/make', ['approval' => $approval, 'confirm' => 'yes'])->assertRedirect();
+            $song = \App\Models\MusicLabSong::where('language', $language)->sole();
+            $json = ElevenLabsProvider::requestJson($song->exposure_key);
+            Http::assertSent(fn ($request) => $request->body() === $json);
+            $chunks = json_decode($json, true)['composition_plan']['chunks'];
+            self::assertSame($groups, array_column(array_slice($chunks, 1, -1), 'text'));
+            self::assertSame(360000, array_sum(array_column($chunks, 'duration_ms')));
+            $view = $this->get(route('admin.music-lab.show', $song))->assertOk();
+            if ($language === 'es') {
+                $view->assertSee('HTTP=422')->assertSee('invalid_composition_plan')->assertSee('Invalid composition plan.');
+            } else {
+                $view->assertSee('HTTP=429')->assertSee('too many requests')->assertSee('hidden for privacy')
+                    ->assertDontSee('personal@example.org')->assertDontSee('invalid_private_input');
+            }
+            $bare = app(\App\Services\AI\ElevenLabsHelper::class)->plan($data, 360, []);
+            self::assertSame($groups, array_column($bare['chunks'], 'text'));
+            $data['lyrics'] = implode("\n", array_slice($groups, 0, 2));
+            $this->post('/admin/music-lab/review', $data)->assertSessionHasErrors('lyrics');
+        }
+        Http::assertSentCount(2);
+        self::assertSame(0, Clip::count());
+    }
+
     public function test_music_lab_six_minutes_uses_only_selected_language_and_general_helpers(): void
     {
         config(['ai.elevenlabs.api_key' => 'test-only']);
