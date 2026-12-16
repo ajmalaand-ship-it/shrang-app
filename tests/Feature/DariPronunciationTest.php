@@ -34,6 +34,27 @@ final class DariPronunciationTest extends TestCase
         Http::preventStrayRequests();
     }
 
+    public function test_dari_base_form_protects_imports_and_keeps_joiner_choices_until_review(): void
+    {
+        $this->actingAs(User::factory()->create(['role' => 'admin', 'is_active' => true]));
+        $d = new WordDictionary('fa_af');
+        $d->save('کتاب', 'کِتاب');
+        $this->postJson('/admin/dari-pronunciation/words', ['word' => 'كِتـابُ'])->assertUnprocessable()
+            ->assertJsonPath('errors.existing_word.0', 'کتاب');
+        self::assertSame('کی', $d->baseForm("ك\u{200C}ي"));
+        self::assertNotNull($d->importWord('كِتاب', 'كِتاب', 'کتاب'));
+        self::assertSame('کِتاب', $d->lookup('كتاب')['کتاب']['marked']);
+        $group = $d->duplicateGroups()->get('میروم');
+        self::assertCount(2, $group);
+        foreach (['میروم', 'می‌روم'] as $spelling) {
+            self::assertSame($spelling, $d->lookup($spelling)[$spelling]['word']);
+        }
+        $d->keep('می‌روم', 'suggest', WordDictionary::snapshot($group));
+        foreach (['میروم', 'می‌روم'] as $spelling) {
+            self::assertSame('می‌روم', $d->lookup($spelling)[$spelling]['word']);
+        }
+    }
+
     public function test_pashto_initial_s_rule_never_changes_dari(): void
     {
         $line = 'سْپِین';
@@ -81,7 +102,7 @@ final class DariPronunciationTest extends TestCase
         self::assertSame($pashto, $settings->pashtoPronunciation());
         $this->postJson('/admin/dari-pronunciation/rules', ['text' => 'Mark ezafe with zer.', 'enabled' => true])->assertOk();
         self::assertCount(1, $settings->pashtoControls('fa_af')['rules']);
-        $this->postJson('/admin/dari-pronunciation/words', ['word' => 'شیر', 'marked' => 'شِیر', 'sing_as' => 'شېر'])->assertOk();
+        $this->putJson('/admin/dari-pronunciation/words/شیر', ['word' => 'شیر', 'marked' => 'شِیر', 'sing_as' => 'شېر'])->assertOk();
         $this->assertDatabaseHas('dari_words', ['word' => 'شیر', 'sing_as' => 'شېر']);
         $this->assertDatabaseMissing('pashto_words', ['word' => 'شیر']);
         $this->postJson('/admin/dari-pronunciation/words/not-guided', ['word' => 'شیر', 'confirmed' => true])->assertOk();
@@ -111,7 +132,7 @@ final class DariPronunciationTest extends TestCase
     public function test_valid_marking_and_admin_override_reach_the_enabled_dari_song(): void
     {
         DB::table('dari_words')->insert(['word' => 'شیر', 'source' => 'learned', 'marked' => 'شُیر']);
-        (new WordDictionary('fa_af'))->save('شیر', 'شِیر', singAs: 'شېر');
+        (new WordDictionary('fa_af'))->save('شیر', 'شِیر', 'شیر', singAs: 'شېر');
         $this->actingAs(User::factory()->create([
             'role' => 'admin', 'is_active' => true, 'email_verified_at' => now(), 'credit_balance' => 1000,
         ]));
@@ -286,7 +307,7 @@ final class DariPronunciationTest extends TestCase
         self::assertSame('دِلْسۆزْ', $words['دلسوز']['sing_as']);
         self::assertSame('مې‌خَنْدَم', $words['می‌خندم']['sing_as']);
 
-        $dictionary->save('دیوانه', 'دِیوانَه');
+        $dictionary->save('دیوانه', 'دِیوانَه', 'دیوانه');
         (clone $approved)->where('word', 'قلم')->update(['source' => 'learned']);
         $this->seed(\Database\Seeders\KabuliDariSeeder::class);
         self::assertSame('دِیوانَه', $dictionary->lookup('دیوانه')['دیوانه']['marked']);

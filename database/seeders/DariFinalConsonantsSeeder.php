@@ -22,8 +22,8 @@ final class DariFinalConsonantsSeeder extends Seeder
         $dictionary = new WordDictionary('fa_af');
         DB::transaction(function () use ($dictionary): void {
             foreach (self::READINGS as $word => [$marked, $sung]) {
-                if (! DB::table('dari_words')->where('word', $word)->lockForUpdate()->first()) {
-                    $dictionary->save($word, $marked, singAs: $sung);
+                if ($skipped = $dictionary->importWord($word, $marked, $sung)) {
+                    $this->command?->warn("Skipped {$word}: {$skipped}");
                 }
             }
         });

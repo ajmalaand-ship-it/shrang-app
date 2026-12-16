@@ -1,6 +1,15 @@
 <?php
 
 return [
+    'already' => 'Already in the dictionary: :saved → :sung',
+    'edit_entry' => 'Edit this entry',
+    'duplicates' => 'Duplicates to review',
+    'current' => 'Used now for :word',
+    'keep' => 'Keep this version',
+    'confirm_keep' => 'Keep this version and delete all other entries for this base word?',
+    'changed' => 'These entries changed. Reload the list before choosing a version.',
+    'kept' => 'Saved the selected version and removed the other entries.',
+    'none' => 'No duplicates to review.',
     'spoken_rules' => 'Spoken Pashto for 60-second and 3-minute songs',
     'spoken_local' => 'Applied locally without a marking request',
     'heh_label' => 'Words with a pronounced final ه',

@@ -258,6 +258,7 @@ class GenerateSongJobValidationTest extends TestCase
         (require database_path('migrations/2026_12_04_100000_create_pashto_word_dictionary.php'))->up();
         (require database_path('migrations/2026_12_05_120000_add_poem_fingerprint_to_pashto_word_songs.php'))->up();
         (require base_path('database/migrations/2026_12_06_230000_add_typed_word_and_sing_as_to_pashto_words.php'))->up();
+        (require database_path('migrations/2026_12_16_010000_add_dictionary_base_forms.php'))->up();
         app(WordDictionary::class)->save('شپه', 'شُـپَه');
         $original = "  ږه،شـــپه~~ \nهـــر و کـــي";
         Http::preventStrayRequests();

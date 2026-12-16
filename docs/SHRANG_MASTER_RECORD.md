@@ -2,7 +2,11 @@
 
 **Purpose:** The current factual record of Shrang development and operation.
 
-**Last updated:** 2026-12-16 UTC (Private Music lab diagnostics).
+**Last updated:** 2026-12-16 UTC (Pronunciation dictionary identity).
+
+### December 16 — Gates 5 and 9 — Dictionary base forms
+
+From 91db4b2, the Pashto and Dari dictionaries guard new entries by base spelling. Combining marks, tatweel, whitespace and joiners do not distinguish keys. Both fold ك to ک and ى to ی, and Dari also folds ي to ی. Pashto ۀ remains separate from ه. Existing overlaps (235 Pashto groups and 8 Dari groups at inventory) retain their rows and lookup precedence until explicit owner review under Duplicates to review. New learning still records observations without creating another active reading. Correcting a learned entry retains its previous marking for Back to learned. Both existing Dari bulk seeders skip and report collisions.
 
 ### December 16 — Gates 5, 7 and 9 — Music lab diagnostics and sections
 

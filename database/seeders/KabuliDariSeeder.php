@@ -26,10 +26,9 @@ final class KabuliDariSeeder extends Seeder
                 }
 
                 // Preserve every existing source, including learned and blocked words.
-                if (DB::table('dari_words')->where('word', $dictionary->wordKey($word))->lockForUpdate()->first()) {
-                    continue;
+                if ($skipped = $dictionary->importWord($word, $marked, $hint)) {
+                    $this->command?->warn("Skipped {$word}: {$skipped}");
                 }
-                $dictionary->save($word, $marked, singAs: $hint);
             }
         });
     }

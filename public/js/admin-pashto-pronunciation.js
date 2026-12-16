@@ -135,6 +135,11 @@
         }
         const result = await response.json().catch(() => ({}));
         if (!response.ok || !result.card || response.redirected) {
+            if (result.errors?.existing_word?.[0]) {
+                const error = new Error(result.errors.word[0]);
+                error.existingWord = result.errors.existing_word[0];
+                throw error;
+            }
             const reason = Object.values(result.errors ?? {}).flat().join(' ');
             throw new Error(reason || result.message || 'The action could not be saved. Try reloading the page.');
         }
@@ -201,6 +206,17 @@
             if (!saved) options.restore?.();
             const target = form.isConnected ? options.target ?? form : page.querySelector('#' + card.id);
             notify(target, saved ? 'Saved. ' + error.message : error.message, 'danger');
+            if (error.existingWord) {
+                const url = new URL(index);
+                url.searchParams.set('correct', error.existingWord);
+                url.hash = 'word-editor';
+                const edit = document.createElement('a');
+                edit.href = url;
+                edit.className = 'sh-btn sh-btn--ghost';
+                edit.dataset.correctWord = error.existingWord;
+                edit.textContent = page.querySelector('#dictionary').dataset.editEntry;
+                target.querySelector(':scope > [data-feedback]').append(edit);
+            }
         } finally {
             busy = false;
         }

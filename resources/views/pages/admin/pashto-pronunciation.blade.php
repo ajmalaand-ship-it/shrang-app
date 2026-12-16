@@ -179,7 +179,7 @@
     @unless($dari) @include('pages.admin.partials.pashto-letter-sounds') @endunless
     @include('pages.admin.partials.pashto-harakat-rules')
 
-    <section data-pashto-panel="dictionary" id="dictionary" class="sh-card" aria-labelledby="dictionary-heading">
+    <section data-pashto-panel="dictionary" id="dictionary" data-edit-entry="{{ __('admin_pronunciation.edit_entry') }}" class="sh-card" aria-labelledby="dictionary-heading">
         <h2 id="dictionary-heading">Word dictionary</h2>
         @if($dari)
             @include('pages.admin.partials.dari-owner-review')
@@ -189,6 +189,10 @@
                 : ($editingWord !== null ? ['type' => 'danger', 'message' => 'This word is no longer in the dictionary.'] : null);
         @endphp
         @include('pages.admin.partials.pashto-card-message', ['card' => 'dictionary', 'localNotice' => $wordNotice])
+        @if($errors->has('existing_word'))
+            <a data-correct-word class="sh-btn sh-btn--ghost" href="{{ route($pronunciationRoute.'index', ['correct' => $errors->first('existing_word')]) }}#word-editor">{{ __('admin_pronunciation.edit_entry') }}</a>
+        @endif
+        @include('pages.admin.partials.dictionary-duplicates')
         <p class="sh-text-muted">Exact spelling for single words. Your version always wins over the AI.</p>
         @include('pages.admin.partials.pashto-word-form', ['entry' => $editingEntry])
         <form method="GET" class="actions" data-dictionary-filter action="{{ route($pronunciationRoute.'index') }}#dictionary">
