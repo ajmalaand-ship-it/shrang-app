@@ -9,7 +9,6 @@ return [
     'message' => 'Nachricht (optional)',
     'locale' => 'E-Mail-Sprache',
     'pay' => 'Weiter zur Zahlung',
-    'pack_credits' => ':count Shrang-Credits',
     'limit' => 'Du kannst bis zu 5 Geschenke mit Shrang-Credits pro Tag starten.',
     'sent' => 'Geschenk verschickt',
     'next_step' => 'Wir schicken der beschenkten Person eine E-Mail. Sie kann ihre Shrang-Credits nach Bestätigung ihrer E-Mail-Adresse nutzen.',

@@ -12,9 +12,7 @@
             @else
                 @php($offer = \App\Models\CreditPackage::recommendedFor(auth()->user()))
                 @if($offer)
-                    <p>{{ $offer->displayName() }} · {{ \App\Services\InterfaceFormat::price($offer->price_cents, $offer->currency) }}</p>
-                    <p>{{ \App\Services\ArabicCount::points($offer->credits, 'ui.home.credits_word', true) }}</p>
-                    @include('partials.buy-credit-package', ['package' => $offer])
+                    @include('partials.credit-pack', ['package' => $offer, 'buyOnly' => true])
                 @endif
                 <a class="sh-btn sh-btn--ghost" href="{{ route('credits', ['from' => 'reel']) }}">{{ __('checkout.all_packs') }}</a>
             @endif

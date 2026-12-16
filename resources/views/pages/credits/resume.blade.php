@@ -5,9 +5,9 @@
 <div class="sh-page-wrap sh-page-wrap--narrow">
     @if($reviewLocation)
         @include('partials.checkout-payment-notes')
-        @include('partials.pricing-package-actions')
+        @include('partials.credit-pack')
     @else
-        @include('partials.buy-credit-package', ['autoSubmit' => true])
+        @include('partials.credit-pack', ['buyOnly' => true, 'autoSubmit' => true])
     @endif
 </div>
 @unless($reviewLocation)

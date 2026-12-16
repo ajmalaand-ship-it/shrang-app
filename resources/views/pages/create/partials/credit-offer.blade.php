@@ -4,9 +4,7 @@
     @php($offer = \App\Models\CreditPackage::recommendedFor(auth()->user()))
     <div data-credit-offer style="text-align:center;margin-block:1rem;">
         @if($offer)
-            <strong>{{ $offer->displayName() }} · {{ \App\Services\InterfaceFormat::price($offer->price_cents, $offer->currency) }}</strong>
-            <p class="sh-text-muted" style="margin-block:.35rem .85rem;">{{ \App\Services\ArabicCount::points($offer->credits, 'ui.home.credits_word', true) }}</p>
-            @include('partials.buy-credit-package', ['package' => $offer])
+            @include('partials.credit-pack', ['package' => $offer, 'buyOnly' => true])
         @endif
         <a href="{{ route('credits', ['from' => 'create']) }}" style="display:block;padding:.75rem;">{{ __('checkout.all_packs') }}</a>
     </div>

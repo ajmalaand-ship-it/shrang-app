@@ -9,7 +9,6 @@ return [
     'message' => 'Mensagem (opcional)',
     'locale' => 'Idioma do e-mail',
     'pay' => 'Continuar para o pagamento',
-    'pack_credits' => ':count créditos do Shrang',
     'limit' => 'Você pode iniciar até 5 presentes de créditos do Shrang por dia.',
     'sent' => 'Presente enviado',
     'next_step' => 'Vamos enviar um e-mail. A pessoa pode usar os créditos do Shrang depois de verificar o e-mail.',

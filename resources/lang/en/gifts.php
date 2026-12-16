@@ -9,7 +9,6 @@ return [
     'message' => 'Message (optional)',
     'locale' => 'Email language',
     'pay' => 'Continue to payment',
-    'pack_credits' => ':count Shrang credits',
     'limit' => 'You can start up to 5 Shrang credits gifts per day.',
     'sent' => 'Gift sent',
     'next_step' => 'We’ll email the recipient. They can use their Shrang credits after verifying their email.',

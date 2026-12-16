@@ -721,11 +721,7 @@ img { max-width: 100%; display: block; }
 .home-pricing__free-credits { font-size:2.5rem; font-weight:700; color:var(--sh-text); margin-bottom:0.5rem; }
 .home-pricing__free-desc { color:var(--sh-text-muted); font-size:0.875rem; line-height:1.6; }
 .home-pricing__packages { display:grid; grid-template-columns:repeat(2,1fr); gap:1rem; }
-.home-pricing__pkg { background:var(--sh-dark-3); border:1px solid var(--sh-border); border-radius:var(--sh-radius-lg); padding:1.25rem; }
-.home-pricing__pkg .sh-btn { padding-inline:0.75rem; white-space:normal; line-height:1.25; overflow-wrap:anywhere; }
-.home-pricing__pkg-name { font-weight:600; margin-bottom:0.25rem; }
-.home-pricing__pkg-credits { font-size:0.85rem; color:var(--sh-text-muted); margin-bottom:0.25rem; }
-.home-pricing__pkg-price { font-size:1.25rem; font-weight:700; color:var(--sh-orange); }
+.home-pricing__packages .sh-btn { padding-inline:0.75rem; white-space:normal; line-height:1.25; overflow-wrap:anywhere; }
 .home-cta-section { background:radial-gradient(ellipse at 50% 50%, rgba(232,115,42,0.1) 0%, transparent 70%); }
 .home-cta__poetry { font-family:var(--sh-font-poetry); font-size:1.5rem; color:var(--sh-orange-light); direction:rtl; margin-bottom:1rem; }
 @media(max-width:768px) {
@@ -746,7 +742,6 @@ img { max-width: 100%; display: block; }
     .home-pricing__free { padding:1.5rem 1rem; }
     .home-pricing__free-credits { font-size:2rem; }
     .home-pricing__packages { grid-template-columns:1fr 1fr; gap:0.8rem; }
-    .home-pricing__pkg { padding:1rem; }
     .home-cta-section { padding:2.25rem 1.25rem; }
     .pub-footer { margin-top:0; }
     .pub-footer__inner { padding:2rem 1.25rem; gap:1.5rem; }
@@ -3665,7 +3660,7 @@ html[lang="ur"] :is(.sh-btn, .sh-nav__link, .sh-bottom-nav__label) {
     overflow-wrap: anywhere;
 }
 
-html[lang="ur"] :is(.sh-field-help, .sh-badge, .sh-btn-badge, .sh-nav__credits-pill, .sh-bottom-nav__label, .create-v2__help, .create-v2__review-row, .create-v2__length-tag, .create-v2__style-card small, .create-v2__voice-card small, .discover-card__meta-tags, .home-pricing__free-badge, .credits-package__price, .home-pricing__pkg-price, .studio-timeline__state, time, .song-studio-controls [data-time], .home-lang__script) {
+html[lang="ur"] :is(.sh-field-help, .sh-badge, .sh-btn-badge, .sh-nav__credits-pill, .sh-bottom-nav__label, .create-v2__help, .create-v2__review-row, .create-v2__length-tag, .create-v2__style-card small, .create-v2__voice-card small, .discover-card__meta-tags, .home-pricing__free-badge, .credits-package__price, .studio-timeline__state, time, .song-studio-controls [data-time], .home-lang__script) {
     font-family: Vazirmatn, Tahoma, sans-serif;
     line-height: 1.6;
 }

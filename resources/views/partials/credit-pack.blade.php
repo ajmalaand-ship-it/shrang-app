@@ -9,11 +9,17 @@
         </div>
         <div class="credits-package__price">{{ \App\Services\InterfaceFormat::price($package->price_cents, $package->currency) }}</div>
         <div class="credits-package__credits" style="font-size:1.45rem;margin-block:.25rem;">
-            {{ \App\Services\ArabicCount::points($package->credits, 'ui.home.credits_word') }}
+            {{ \App\Services\ArabicCount::points($package->credits, 'ui.home.credits_word', group: true) }}
         </div>
-        @include('partials.package-song-count', ['packageCredits' => $package->credits, 'creditCard' => true])
-        <div style="margin-top:auto;">
-            @include('partials.pricing-package-actions')
-        </div>
+        @include('partials.package-song-count', ['packageCredits' => $package->credits])
+        @unless($summaryOnly ?? false)
+            <div style="margin-top:auto;">
+                @if($buyOnly ?? false)
+                    @include('partials.buy-credit-package')
+                @else
+                    @include('partials.pricing-package-actions')
+                @endif
+            </div>
+        @endunless
     </div>
 </div>

@@ -202,8 +202,7 @@
     <div class="home-section__inner">
         <h2 class="home-section__title">{{ __('pages.home.pricing_title') }}</h2>
         <p class="home-section__sub">
-            {{ \App\Services\ArabicCount::label('pages.home.pricing_sub', ['bonus' => $freeBonus]) }}<br>
-            {{ \App\Services\ArabicCount::label('pages.home.pricing_song_note', ['credits' => $pricing['credit_cost_song_60']]) }}
+            {{ \App\Services\ArabicCount::label('pages.home.pricing_sub', ['bonus' => $freeBonus]) }}
         </p>
         @if(app(\App\Services\CheckoutLocation::class)->blocked(request()) || app(\App\Services\GeoLiteCountry::class)->forRequest(request()) === 'AF')
             @include('partials.checkout-payment-notes')
@@ -218,16 +217,8 @@
                 @endguest
             </div>
             <div class="home-pricing__packages">
-                @foreach($packages as $pkg)
-                <div class="home-pricing__pkg">
-                    <div class="home-pricing__pkg-name">{{ $pkg->displayName() }}</div>
-                    <div class="home-pricing__pkg-credits">{{ \App\Services\ArabicCount::points($pkg->credits, 'ui.home.credits_word', group: true) }}</div>
-                    <div class="home-pricing__pkg-price">{{ (\App\Services\LanguageService::interfaceProfile()['localized_home_prices'] ?? false)
-                        ? \App\Services\InterfaceFormat::price($pkg->price_cents, $pkg->currency)
-                        : ($pkg->currency === 'USD' ? '$' : $pkg->currency.' ').\App\Services\InterfaceFormat::number($pkg->price_cents / 100, 2) }}</div>
-                    @include('partials.package-song-count',['packageCredits'=>$pkg->credits])
-                    @include('partials.pricing-package-actions', ['package' => $pkg])
-                </div>
+                @foreach($packages as $package)
+                    @include('partials.credit-pack')
                 @endforeach
             </div>
         </div>

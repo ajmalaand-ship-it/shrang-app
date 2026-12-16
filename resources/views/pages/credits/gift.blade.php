@@ -6,7 +6,7 @@
     <h1 class="sh-heading">{{ __('gifts.title') }}</h1>
     <div class="sh-card">
         <div class="sh-card__body">
-            <p>{{ $package->displayName() }} · {{ __('gifts.pack_credits', ['count' => \App\Services\InterfaceFormat::number($package->credits)]) }} · {{ \App\Services\InterfaceFormat::price($package->price_cents, $package->currency) }}</p>
+            @include('partials.credit-pack', ['summaryOnly' => true])
             <form method="POST" action="{{ route('gifts.store', $package) }}" class="sh-stack">
                 @csrf
                 @foreach(['recipient_email' => 'email', 'sender_name' => 'text'] as $field => $type)

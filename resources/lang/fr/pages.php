@@ -255,7 +255,6 @@ Nous actualiserons cette politique si nos pratiques changent et afficherons la n
         'reel_sound' => 'Son du reel',
         'examples_empty' => 'Ouvrez Découvrir pour trouver des chansons et des reels publics.',
         'langs_tagline' => 'Écrivez dans la langue dans laquelle vous pensez. Shrang chante vos mots.',
-        'pricing_song_note' => 'Une chanson de 60 secondes avec pochette coûte :credits crédits',
         'footer_tagline' => 'Transformez vos mots en chansons, dans votre langue.',
         'hero_headline' => 'Faites de vos mots une chanson',
         'create_song_cta' => 'Créer une chanson',
@@ -278,7 +277,6 @@ Nous actualiserons cette politique si nos pratiques changent et afficherons la n
         'cta_title' => 'Chaque histoire mérite une chanson.',
     ],
     'pricing' => [
-        'song_definition' => '1 chanson = 60 secondes avec pochette',
         'signup_offer' => ':bonus crédits gratuits pour les nouveaux comptes',
         'free_song' => ':songs chanson de 60 secondes (:credits crédits)',
         'free_bed' => ':beds piste de musique de fond (:credits crédits)',

@@ -361,11 +361,12 @@ class PricingTest extends TestCase
             }
             $member->update(['preferred_language' => $locale]);
             $direction = in_array($locale, ['ps', 'fa', 'fa-ir', 'ur', 'ar'], true) ? 'rtl' : 'ltr';
-            foreach ([\App\Services\InterfaceLinks::route('pricing', locale: $locale), route('credits')] as $url) {
+            foreach ([\App\Services\InterfaceLinks::route('home', locale: $locale), \App\Services\InterfaceLinks::route('pricing', locale: $locale), route('credits')] as $url) {
                 $response = $this->get($url)->assertOk();
                 self::assertSame($locale, app()->getLocale());
                 $response->assertSee('dir="'.$direction.'"', false)
-                    ->assertDontSee(__('pages.pricing.song_definition'))
+                    ->assertDontSee('pages.pricing.song_definition')
+                    ->assertDontSee('pages.home.pricing_song_note')
                     ->assertSeeInOrder([
                         'class="credits-package__credits"',
                         e(\App\Services\ArabicCount::points(30, 'ui.home.credits_word')),

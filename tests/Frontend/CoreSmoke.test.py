@@ -802,7 +802,7 @@ with sync_playwright() as p:
         def homepage_pack_actions(home, prefix, action, role):
             path = args.origin + prefix + '/pricing'
             expect(home.locator('.home-pricing + div a')).to_have_attribute('href', path)
-            packs = home.locator('.home-pricing__pkg')
+            packs = home.locator('.home-pricing__packages .credits-package')
             assert packs.count() >= 2
             for pack in packs.all():
                 button = pack.locator(action).locator('button')
@@ -817,7 +817,7 @@ with sync_playwright() as p:
             visit(prefix or '/')
             action = 'form[action$="/credits/buy"]'
             homepage_pack_actions(page, prefix, action, 'member')
-            form = page.locator('.home-pricing__pkg').first.locator(action)
+            form = page.locator('.home-pricing__packages .credits-package').first.locator(action)
             package = form.locator('input[name="package_id"]').input_value()
             with page.expect_request(lambda request: request.method == 'POST' and request.url.endswith('/credits/buy')) as payment:
                 form.locator('button').click()
@@ -839,7 +839,7 @@ with sync_playwright() as p:
                 guest.goto(args.origin + (prefix or '/'))
                 action = 'form[action*="/pricing/start/"]'
                 homepage_pack_actions(guest, prefix, action, 'guest')
-                select_pack = guest.locator('.home-pricing__pkg').nth(1).locator(action)
+                select_pack = guest.locator('.home-pricing__packages .credits-package').nth(1).locator(action)
                 package = select_pack.get_attribute('action').rsplit('/', 1)[1]
                 select_pack.locator('button').click()
                 guest.wait_for_url(args.origin + prefix + '/register')
@@ -1239,9 +1239,12 @@ with sync_playwright() as p:
             expect(link).to_be_visible()
             expect(link).not_to_have_attribute('aria-current', 'page')
             link.click()
+            if width == 390:
+                page.locator('#admin-menu').click()
             expect(link).to_have_attribute('aria-current', 'page')
             expect(link).to_have_class(re.compile(r'\bactive\b'))
             if width == 390:
+                page.locator('#admin-menu').click()
                 page.locator('.report-picker select').select_option('permissions')
             else:
                 page.locator('.report-menu a').last.click()
@@ -1503,7 +1506,7 @@ with sync_playwright() as p:
             expect(stale.locator('#create-v2-lyrics')).to_have_value('Synthetic winter light')
             stale.close()
             visit('/pricing'); expect(page.locator('main')).to_contain_text('≈ 11 songs')
-            for url in ['/pricing', '/credits']:
+            for url in ['/', '/pricing', '/credits']:
                 visit(url)
                 cards = page.locator('.credits-package')
                 expect(cards.first).to_be_visible()

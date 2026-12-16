@@ -9,7 +9,6 @@ return [
     'message' => 'メッセージ（任意）',
     'locale' => 'メールの言語',
     'pay' => '支払いへ進む',
-    'pack_credits' => 'Shrangクレジット :count',
     'limit' => 'Shrangクレジットのギフト購入を開始できるのは1日5件までです。',
     'sent' => 'ギフトを送信しました',
     'next_step' => '受取人にメールを送ります。メールアドレスを確認するとShrangクレジットを使えます。',

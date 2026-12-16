@@ -9,7 +9,6 @@ final class ArabicCount
         'help.package_price' => ['credits' => 'points'],
         'pages.home.pricing_sub' => ['bonus' => 'free_points_object'],
         'pages.home.hero_promise' => ['bonus' => 'free_points'],
-        'pages.home.pricing_song_note' => ['credits' => 'points'],
         'pages.home.free_credits' => ['bonus' => 'points'],
         'pages.home.free_desc' => ['bonus' => 'free_points_object'],
         'pages.pricing.signup_offer' => ['bonus' => 'free_points'],

@@ -255,7 +255,6 @@ Vamos atualizar esta política quando nossas práticas mudarem e mostrar a nova 
         'reel_sound' => 'Som do reel',
         'examples_empty' => 'Explore Descobrir para ouvir músicas e assistir a reels públicos.',
         'langs_tagline' => 'Escreva no idioma em que você pensa. O Shrang canta suas palavras.',
-        'pricing_song_note' => '1 música de 60 segundos com capa = :credits créditos',
         'footer_tagline' => 'Transforme suas palavras em música, no seu idioma.',
         'hero_headline' => 'Transforme suas palavras em música',
         'create_song_cta' => 'Criar música',
@@ -278,7 +277,6 @@ Vamos atualizar esta política quando nossas práticas mudarem e mostrar a nova 
         'cta_title' => 'Toda história merece uma música.',
     ],
     'pricing' => [
-        'song_definition' => '1 música = 60 segundos com capa',
         'signup_offer' => ':bonus créditos grátis para contas novas',
         'free_song' => ':songs música de 60 segundos (:credits créditos)',
         'free_bed' => ':beds faixa de música de fundo (:credits créditos)',

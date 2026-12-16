@@ -9,7 +9,6 @@ return [
     'message' => '메시지 (선택)',
     'locale' => '이메일 언어',
     'pay' => '결제 계속하기',
-    'pack_credits' => 'Shrang 크레딧 :count개',
     'limit' => '하루에 Shrang 크레딧 선물 구매를 5번까지 시작할 수 있어요.',
     'sent' => '선물을 보냈어요',
     'next_step' => '받는 사람에게 이메일을 보내요. 이메일 주소를 확인한 뒤 Shrang 크레딧을 사용할 수 있어요.',

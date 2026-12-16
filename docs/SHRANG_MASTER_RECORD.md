@@ -4,6 +4,10 @@
 
 **Last updated:** 2026-12-16 UTC (Credit package cards).
 
+### December 16 — Gate 2 — Credit packages across the app
+
+From 7b8d381, all 13 homepages, Pricing, Credits, the Create and Studio offers, purchase resume and gift summary use the same credit-first card. The muted estimate still uses the current song cost. The homepage and card no longer explain the 60-second cover calculation. The unfinished purchase reminder links to Credits. Payment actions, gift fields, prices and Stripe settings are unchanged.
+
 ### December 16 — Pricing and Credits
 
 From 6e88a63, package cards on Pricing and Credits lead with the credit amount and show the existing live song estimate in smaller muted text below. The 60-second cover explanation was removed from these cards. Homepage cards and checkout behavior are unchanged.

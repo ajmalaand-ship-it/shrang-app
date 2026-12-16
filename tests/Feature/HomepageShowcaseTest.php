@@ -75,8 +75,8 @@ final class HomepageShowcaseTest extends TestCase
             ->assertSee('Write in the language you think in. Shrang sings it back.')
             ->assertSee('New accounts can get 36 free credits. Top up only when you need more — no subscription, no commitment.')
             ->assertSeeInOrder(['Every story deserves a song.', 'New accounts can get 36 free credits.', 'Create a song', 'Turn your words into songs, in your language.'])
-            ->assertSee('One 60-second song with cover = 11 credits')
-            ->assertSee('Example pack')->assertSee('57 credits')->assertSee('$6.25')
+            ->assertDontSee('One 60-second song with cover = 11 credits')
+            ->assertSee('Example pack')->assertSeeInOrder(['57 credits', '≈ 5 songs'])->assertSee('$6.25')
             ->assertSee('/register?lang=ur')->assertSee('/register?lang=ja')
             ->assertDontSee('شرنګ')->assertDontSee('data-home-suggestion');
 

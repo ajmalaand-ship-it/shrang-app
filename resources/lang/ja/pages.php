@@ -255,7 +255,6 @@ Shrangは13歳未満を対象としていません。13歳から17歳までの�
         'reel_sound' => 'リールの音声',
         'examples_empty' => '公開された曲やリールは「みんなの曲」で楽しめます。',
         'langs_tagline' => '普段使う言葉で書くと、Shrangがその言葉で歌います。',
-        'pricing_song_note' => 'カバー画像付きの60秒の曲は1曲:creditsクレジット',
         'footer_tagline' => '自分の言葉で、自分の言語の曲を作れます。',
         'hero_headline' => 'あなたの言葉を歌にしよう',
         'create_song_cta' => '曲を作る',
@@ -278,7 +277,6 @@ Shrangは13歳未満を対象としていません。13歳から17歳までの�
         'cta_title' => 'どんな物語も、曲にできる。',
     ],
     'pricing' => [
-        'song_definition' => '1曲＝60秒・カバー画像付き',
         'signup_offer' => '新規登録で無料の:bonusクレジット',
         'free_bed' => ':beds曲のBGM（1曲:creditsクレジット）',
         'free_beds' => ':beds曲のBGM（1曲:creditsクレジット）',

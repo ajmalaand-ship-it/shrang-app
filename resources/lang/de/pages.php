@@ -255,7 +255,6 @@ Wenn sich unser Umgang mit Daten ändert, aktualisieren wir diese Erklärung und
         'reel_sound' => 'Ton des Reels',
         'examples_empty' => 'Unter „Entdecken“ findest du öffentliche Songs und Reels.',
         'langs_tagline' => 'Schreib in der Sprache, in der du denkst. Shrang singt deine Worte.',
-        'pricing_song_note' => 'Ein Song mit 60 Sekunden und Cover kostet :credits Credits',
         'footer_tagline' => 'Mach aus deinen Worten Songs in deiner Sprache.',
         'hero_headline' => 'Mach aus deinen Worten einen Song',
         'create_song_cta' => 'Song erstellen',
@@ -278,7 +277,6 @@ Wenn sich unser Umgang mit Daten ändert, aktualisieren wir diese Erklärung und
         'cta_title' => 'Jede Geschichte verdient einen Song.',
     ],
     'pricing' => [
-        'song_definition' => '1 Song = 60 Sekunden mit Cover',
         'signup_offer' => ':bonus kostenlose Credits für neue Konten',
         'free_song' => ':songs Song mit 60 Sekunden (:credits Credits)',
         'free_bed' => ':beds Stück Hintergrundmusik (:credits Credits)',
