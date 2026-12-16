@@ -299,7 +299,8 @@ class GenerateSongJobValidationTest extends TestCase
         $this->assertDatabaseHas('pashto_word_songs', ['generation_job_id' => $job, 'word' => 'شپه', 'used' => true,
             'poem_fingerprint' => WordDictionary::poemFingerprint($original)]);
         self::assertSame("ږَه، شُـپَه\nهَر وَ کِي", $meta['pashto_singing']['after_dictionary']);
-        $this->assertDatabaseHas('pashto_word_candidates', ['word' => 'شپه', 'marked' => 'شُپَه', 'song_count' => 1]);
+        self::assertSame("ږَه، شَپَه\nهَر وَ کِي", $meta['pashto_singing']['ai_harakat'][0]['output']);
+        $this->assertDatabaseMissing('pashto_word_candidates', ['word' => 'شپه']);
         $this->assertDatabaseHas('pashto_word_candidates', ['word' => 'ږه', 'marked' => 'ږَه', 'song_count' => 1]);
         $this->assertDatabaseMissing('pashto_word_candidates', ['word' => 'ګه']);
         self::assertSame(['Synthetic returned text'], $meta['provider_lyrics_text']);

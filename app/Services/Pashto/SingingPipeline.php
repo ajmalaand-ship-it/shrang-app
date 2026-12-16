@@ -50,32 +50,22 @@ final class SingingPipeline
         $providers = $this->settings->harakatProviders($language);
         $marking = $this->harakat->apply($clean, $context, $entries, $preview, $controls['rules'], $controls['sounds'], $language, $providers);
         $harakat = $marking['text'];
-        $withDictionary = $dictionary->apply($harakat, $entries);
+        $withDictionary = $dictionary->apply($harakat, $entries, $clean);
         if ($dari) {
             $withDictionary = KabuliDari::markSilentHeh($withDictionary, $clean);
         }
         $swapCount = 0;
-        // Keep the dictionary/learning snapshot in the original spelling. Process
+        // Keep the dictionary snapshot in the original spelling. Process
         // final ه before sound swaps so a final ح is never mistaken for silent ه.
-        $singing = $spoken ? SingingLetters::spoken($withDictionary, $entries, $controls['spoken_heh']) : $withDictionary;
-        $letterText = $dari ? $withDictionary : SingingLetters::apply($singing, $controls['letters'], $controls['sounds'], $swapCount);
+        $final = new FinalReadings();
+        $protected = $final->protect($withDictionary, $clean, $dictionary, $entries);
+        $singing = $spoken ? SingingLetters::spoken($protected, $entries, $controls['spoken_heh']) : $protected;
+        $letterText = $dari ? $singing : SingingLetters::apply(Clean::withoutTatweel($final->restore($singing)), $controls['letters'], $controls['sounds'], $swapCount);
         if ($spoken) {
-            $swapCount += substr_count($withDictionary, 'ع') - substr_count($singing, 'ع');
+            $swapCount += substr_count($protected, 'ع') - substr_count($singing, 'ع');
             if (! $marking['rules_sent']) {
                 $marking['local_rules'] = PronunciationRules::spokenRules($controls['spoken_heh']);
             }
-        }
-        $hasOverrides = (bool) array_filter(array_column($entries, 'sing_as'));
-        if ($hasOverrides) {
-            // Track source tokens by position so letters changed by a sound swap still match their own override.
-            $sourceWords = WordDictionary::words($withDictionary);
-            $position = 0;
-            $letterText = $dari ? $letterText : Marks::normaliseZwarakai(Clean::withoutTatweel($letterText));
-            $letterText = preg_replace_callback(WordDictionary::WORD, function (array $match) use ($entries, $sourceWords, $dictionary, &$position): string {
-                $source = $sourceWords[$position++] ?? '';
-
-                return $entries[$dictionary->wordKey($source)]['sing_as'] ?? $match[0];
-            }, $letterText);
         }
         $lyrics = $letterText;
         if (! $dari) {
@@ -86,9 +76,6 @@ final class SingingPipeline
                 $lyrics = $ghazal
                     ? SongShape::ghazal($letterText, $language, $this->settings->lyricWordLimits()[$seconds])
                     : SongShape::apply($letterText, $seconds);
-            }
-            if (! $hasOverrides) {
-                $lyrics = Marks::normaliseZwarakai(Clean::withoutTatweel($lyrics));
             }
         }
         if ($dari) {
@@ -112,9 +99,10 @@ final class SingingPipeline
             $marking['fallback'] = $marking['missing_count'] > 0 || collect($marking['chunks'])->contains(fn ($chunk) => $chunk['provider'] === null && $chunk['attempts'] !== []);
             $marking['fallback_provider'] = $initial->concat($attempts)
                 ->contains(fn ($attempt) => $attempt['role'] === 'backup' && $attempt['code'] === null);
-            $lyrics = DariSungSpelling::render($lyrics);
+            $lyrics = $final->restore(DariSungSpelling::render($lyrics));
         }
-        unset($marking['text']);
+        $ai = $marking['ai_harakat'];
+        unset($marking['text'], $marking['ai_harakat']);
 
         return [
             'original' => $original, 'lyrics' => $lyrics,
@@ -127,7 +115,7 @@ final class SingingPipeline
                 'dari_pronunciation' => true,
             ]) : Prompt::build($lyrics, $seconds, $style, $voice, $this->prompts->songIntro($seconds, $ghazal), $creativeDirection),
             'marking' => $marking, 'letters_swapped' => $swapCount, 'dictionary_words' => array_values($entries),
-            'after_harakat' => $harakat, 'after_dictionary' => $withDictionary,
+            'ai_harakat' => $ai, 'after_harakat' => $harakat, 'after_dictionary' => $withDictionary,
         ];
     }
 }

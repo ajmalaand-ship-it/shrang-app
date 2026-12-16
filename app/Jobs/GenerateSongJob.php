@@ -137,7 +137,7 @@ class GenerateSongJob implements ShouldQueue
                     unset($prepared['prompt'], $prepared['after_harakat']);
                     DB::transaction(function () use ($job, $metadata, $prepared, $original): void {
                         if (($metadata['source'] ?? null) !== GenerationOutcome::EXPERIMENT) {
-                            app(WordDictionary::class)->recordSong($job->id, $prepared['preparation_input'] ?? $original, $prepared['after_dictionary'], $prepared['dictionary_words'], fullPoem: $original);
+                            app(WordDictionary::class)->recordAI($job->id, $prepared['preparation_input'] ?? $original, $prepared['ai_harakat'], $prepared['dictionary_words'], fullPoem: $original);
                         }
                         $job->update(['request_metadata' => [...$metadata, 'pashto_singing' => $prepared]]);
                     }, 3);
@@ -166,14 +166,15 @@ class GenerateSongJob implements ShouldQueue
                                 ['user_id' => $job->user_id, 'generation_job_id' => $job->id], language: 'fa_af',
                             );
                             if (($metadata['source'] ?? null) !== GenerationOutcome::EXPERIMENT) {
-                                (new WordDictionary('fa_af'))->recordSong(
-                                    $job->id, $sourceLyrics, $prepared['after_harakat'], $prepared['dictionary_words'], $original,
+                                (new WordDictionary('fa_af'))->recordAI(
+                                    $job->id, $sourceLyrics, $prepared['ai_harakat'], $prepared['dictionary_words'], $original,
                                 );
                             }
                             $prepared = [
                                 'status' => $prepared['marking']['applied'] ? 'marked' : 'unmarked',
                                 'fallback' => $prepared['marking']['fallback'],
                                 'fallback_provider' => $prepared['marking']['fallback_provider'],
+                                'ai_harakat' => $prepared['ai_harakat'],
                                 'dictionary_hits' => count($prepared['dictionary_words']),
                                 'lyrics' => $prepared['lyrics'],
                             ];

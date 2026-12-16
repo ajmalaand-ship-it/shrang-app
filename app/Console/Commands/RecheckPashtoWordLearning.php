@@ -19,6 +19,9 @@ final class RecheckPashtoWordLearning extends Command
             $learned = DB::table('pashto_words')->where('source', 'learned');
             $before = (clone $learned)->pluck('marked', 'word');
             $observations = DB::table('pashto_word_songs');
+            if (\Illuminate\Support\Facades\Schema::hasColumn('pashto_word_songs', 'vote_excluded')) {
+                $observations->where('vote_excluded', false);
+            }
             $words = DB::table('pashto_word_candidates')->select('word')
                 ->union((clone $observations)->select('word'))
                 ->union((clone $learned)->select('word'))->orderBy('word')->pluck('word');

@@ -34,7 +34,7 @@ final class DariPronunciationTest extends TestCase
         Http::preventStrayRequests();
     }
 
-    public function test_dari_base_form_protects_imports_and_keeps_joiner_choices_until_review(): void
+    public function test_dari_base_form_protects_imports_and_keeps_the_approved_joiner_choice(): void
     {
         $this->actingAs(User::factory()->create(['role' => 'admin', 'is_active' => true]));
         $d = new WordDictionary('fa_af');
@@ -44,14 +44,9 @@ final class DariPronunciationTest extends TestCase
         self::assertSame('کی', $d->baseForm("ك\u{200C}ي"));
         self::assertNotNull($d->importWord('كِتاب', 'كِتاب', 'کتاب'));
         self::assertSame('کِتاب', $d->lookup('كتاب')['کتاب']['marked']);
-        $group = $d->duplicateGroups()->get('میروم');
-        self::assertCount(2, $group);
+        self::assertCount(0, $d->duplicateGroups());
         foreach (['میروم', 'می‌روم'] as $spelling) {
-            self::assertSame($spelling, $d->lookup($spelling)[$spelling]['word']);
-        }
-        $d->keep('می‌روم', 'suggest', WordDictionary::snapshot($group));
-        foreach (['میروم', 'می‌روم'] as $spelling) {
-            self::assertSame('می‌روم', $d->lookup($spelling)[$spelling]['word']);
+            self::assertSame('مې‌رَوَم', $d->lookup($spelling)['میروم']['sing_as']);
         }
     }
 
@@ -140,8 +135,8 @@ final class DariPronunciationTest extends TestCase
             'https://api.openai.com/v1/responses' => function (Request $request) {
                 self::assertStringContainsString('Kabuli Dari', $request['instructions']);
 
-                if ($request['input'] === "و\nشېر") {
-                    return $this->openAi("وَ\nشېرْ");
+                if ($request['input'] === 'و') {
+                    return $this->openAi('وَ');
                 }
 
                 return $this->openAi('باغِ نو و شُیر');
@@ -149,7 +144,7 @@ final class DariPronunciationTest extends TestCase
             'https://generativelanguage.googleapis.com/v1beta/models/lyria-*' => function (Request $request) {
                 $prompt = data_get($request->data(), 'contents.0.parts.0.text');
                 self::assertStringContainsString("Afghan Kabuli Dari, NOT Iranian Persian", $prompt);
-                self::assertStringContainsString('باغِ نَوْ وَ شېرْ', $prompt);
+                self::assertStringContainsString('باغِ نَوْ وَ شېر', $prompt);
 
                 return Http::response(['candidates' => []]);
             },
@@ -164,6 +159,8 @@ final class DariPronunciationTest extends TestCase
         $song = GenerationJob::where('job_class', GenerateSongJob::class)->sole();
         $report = $song->request_metadata['dari_pronunciation'];
         self::assertSame('marked', $report['status']);
+        self::assertSame('باغِ نو و شُیر', $report['ai_harakat'][0]['output']);
+        $this->assertDatabaseMissing('dari_word_candidates', ['word' => 'شیر']);
         self::assertFalse($report['fallback']);
         self::assertSame(2, $report['dictionary_hits']);
         Http::assertSentCount(3);
@@ -265,7 +262,7 @@ final class DariPronunciationTest extends TestCase
 
     public function test_seed_suggestions_can_be_edited_approved_and_deleted(): void
     {
-        $this->assertDatabaseCount('dari_words', 153);
+        $this->assertDatabaseCount('dari_words', 150);
         $owner = User::factory()->create(['role' => 'admin', 'is_active' => true]);
         $this->actingAs($owner)->get('/admin/pronunciation/dari?source=suggest&search=روز')->assertOk()
             ->assertSee('Suggested')->assertSee('رۆز')->assertSee('Approve');
@@ -305,7 +302,7 @@ final class DariPronunciationTest extends TestCase
         $words = $dictionary->lookup('دیوانه دلسوز می‌خندم');
         self::assertSame('دېوانَه', $words['دیوانه']['sing_as']);
         self::assertSame('دِلْسۆزْ', $words['دلسوز']['sing_as']);
-        self::assertSame('مې‌خَنْدَم', $words['می‌خندم']['sing_as']);
+        self::assertSame('مې‌خَنْدَم', $words['میخندم']['sing_as']);
 
         $dictionary->save('دیوانه', 'دِیوانَه', 'دیوانه');
         (clone $approved)->where('word', 'قلم')->update(['source' => 'learned']);
@@ -339,7 +336,7 @@ final class DariPronunciationTest extends TestCase
 
         self::assertSame($source, $result['original']);
         self::assertSame($marked, $result['after_harakat']);
-        self::assertSame('هُزور بُغز زُلم سَبر تُلو هَدېس اِشْق قَلَم', $result['lyrics']);
+        self::assertSame('هُزور بُغز زُلم سَبر تُلو حَدېث اِشْق قَلَم', $result['lyrics']);
         self::assertStringContainsString($result['lyrics'], $result['prompt']);
         self::assertStringContainsString('Afghan Kabuli q', $result['prompt']);
         self::assertSame('حَدېث', $dictionary->lookup('حدیث')['حدیث']['sing_as']);
@@ -367,7 +364,7 @@ final class DariPronunciationTest extends TestCase
         (new WordDictionary('fa_af'))->save('عشق', 'عِشق', singAs: 'عِشق');
         $source = 'حضور و بغض، عشق و صبر';
         Http::fake(['https://generativelanguage.googleapis.com/v1beta/models/lyria-*' => function (Request $request) {
-            self::assertStringContainsString('هُزور و بُغز، اِشق و سَبر', data_get($request->data(), 'contents.0.parts.0.text'));
+            self::assertStringContainsString('هُزور و بُغز، عِشق و سَبر', data_get($request->data(), 'contents.0.parts.0.text'));
 
             return Http::response(['candidates' => []]);
         }]);
@@ -378,7 +375,7 @@ final class DariPronunciationTest extends TestCase
         app()->call([Queue::pushed(GenerateSongJob::class)->sole(), 'handle']);
         $song = GenerationJob::where('job_class', GenerateSongJob::class)->sole();
         self::assertSame($source, $song->clip->lyrics_input);
-        self::assertStringContainsString('هُزور و بُغز، اِشق و سَبر', $song->request_metadata['lyrics_sent_to_lyria']);
+        self::assertStringContainsString('هُزور و بُغز، عِشق و سَبر', $song->request_metadata['lyrics_sent_to_lyria']);
         Http::assertSentCount(1);
     }
 
@@ -429,7 +426,7 @@ final class DariPronunciationTest extends TestCase
         $entries = (new WordDictionary('fa_af'))->lookup($source);
         self::assertCount(6, $entries);
         self::assertSame($sung, DariSungSpelling::local($source));
-        self::assertSame('سُبْحِ', DariSungSpelling::local('صبحِ'));
+        self::assertSame('سُبْح', DariSungSpelling::local('صبحِ'));
         $prepared = app(SingingPipeline::class)->prepare($source, 60, '', null, [], language: 'fa_af');
         self::assertSame($source, $prepared['original']);
         self::assertSame($sung, $prepared['lyrics']);

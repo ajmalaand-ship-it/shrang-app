@@ -1,6 +1,9 @@
 <?php
 
 return [
+    'votes' => 'Readings and votes',
+    'poems' => ':count poem|:count poems',
+    'approve_vote' => 'Approve',
     'already' => 'Already in the dictionary: :saved → :sung',
     'edit_entry' => 'Edit this entry',
     'duplicates' => 'Duplicates to review',

@@ -39,7 +39,7 @@ final class Harakat
             $trailing = array_pop($lines);
         }
 
-        $chunks = [];
+        $chunks = $ai = [];
         $deadline = hrtime(true) + self::BUDGET_NS;
         $providers = $providers === null ? HarakatProviders::order([]) : array_unique($providers);
         while ($lines) {
@@ -47,7 +47,10 @@ final class Harakat
             $block = array_splice($lines, 0, $length * 2);
             $separator = count($block) === $length * 2 ? array_pop($block) : '';
             $chunk = implode('', $block);
-            [$marked, $provider, $attempts] = $this->markChunk($chunk, $context, $deadline, $dictionary, $preview, $instructions, $dari, $language, $providers, count($chunks) + 1);
+            [$marked, $provider, $attempts, $raw] = $this->markChunk($chunk, $context, $deadline, $dictionary, $preview, $instructions, $dari, $language, $providers, count($chunks) + 1);
+            if ($provider !== null) {
+                $ai[] = ['input' => $chunk, 'output' => $raw];
+            }
             $marked = $dari ? KabuliDari::markSilentHeh($marked, $chunk) : self::withoutDisallowedMarks($marked, $rules);
             $markedLyrics .= $marked.$separator;
             $chunks[] = [...Completeness::withDictionary(self::withoutDisallowedMarks($chunk, $rules), $marked, $dictionary), 'provider' => $provider, 'attempts' => $attempts];
@@ -58,7 +61,7 @@ final class Harakat
         return [
             'rules_sent' => $sent ? array_map(fn ($rule) => array_intersect_key($rule, ['text' => true, 'example' => true]), $activeRules) : [],
             'letter_notes_sent' => $sent ? $notes : [],
-            'text' => $markedLyrics.$trailing, 'chunks' => $chunks,
+            'ai_harakat' => $ai, 'text' => $markedLyrics.$trailing, 'chunks' => $chunks,
             ...Completeness::summarize(array_sum(array_column($chunks, 'vocalized_letters')), array_sum(array_column($chunks, 'eligible_letters'))),
         ];
     }
@@ -143,19 +146,19 @@ final class Harakat
     {
         $attempts = [];
         if ($this->unmarkedWords($chunk, $dictionary, $dari) === []) {
-            return [$chunk, null, $attempts];
+            return [$chunk, null, $attempts, null];
         }
         foreach ($providers as $role => $provider) {
             if (rescue(fn () => Cache::get('harakat:cooldown:'.$provider), false, false)) {
                 continue;
             }
-            $marked = $this->attempt($provider, $role, $chunk, $context, $deadline, $attempts, $instructions, $preview, $dari, $language, $chunkNumber);
+            $marked = $this->attempt($provider, $role, $chunk, $context, $deadline, $attempts, $instructions, $preview, $dari, $language, $chunkNumber, raw: $raw);
             if ($marked !== null) {
-                return [$marked, $provider, $attempts];
+                return [$marked, $provider, $attempts, $raw];
             }
         }
 
-        return [$chunk, null, $attempts];
+        return [$chunk, null, $attempts, null];
     }
 
     private function unmarkedWords(string $text, array $dictionary, bool $dari = false): array
@@ -178,7 +181,7 @@ final class Harakat
         });
     }
 
-    private function attempt(string $provider, string $role, string $input, array $context, int $deadline, array &$attempts, string $instructions, bool $preview, bool $dari, string $language, int $chunk, bool $topUp = false): ?string
+    private function attempt(string $provider, string $role, string $input, array $context, int $deadline, array &$attempts, string $instructions, bool $preview, bool $dari, string $language, int $chunk, bool $topUp = false, ?string &$raw = null): ?string
     {
         $timeout = min($provider === 'openai' ? 10 : 45, (int) floor(($deadline - hrtime(true)) / 1_000_000_000));
         $key = HarakatProviders::key($provider);
@@ -238,6 +241,7 @@ final class Harakat
                     $text = null;
                     $code = 'invalid_marking';
                 } else {
+                    $raw = $candidate;
                     $repaired = $text !== $candidate;
                     if ($topUp && KabuliDari::missingWords(KabuliDari::verbPrefixes($text))) {
                         $code = 'incomplete_marking';

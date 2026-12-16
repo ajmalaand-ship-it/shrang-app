@@ -2,7 +2,13 @@
 
 **Purpose:** The current factual record of Shrang development and operation.
 
-**Last updated:** 2026-12-16 UTC (Pronunciation dictionary identity).
+**Last updated:** 2026-12-16 UTC (Pronunciation votes).
+
+### December 16 — Gates 5, 7 and 9 — One pronunciation per word
+
+From 3643d5e, Pashto and Dari use a unique base form per dictionary. The word column stores the shared key in all six tables. Original spellings remain in typed_word. Owner-approved cleanup retains the preferred reading for 225 identical pairs and 18 conflicts. Both dictionaries keep the duplicate review screen. Waiting groups votes by reading and allows approval of any competing reading. Three distinct poems and a strict lead are required for automatic promotion.
+
+Only accepted pre-rule AI markings recorded in job metadata can supply new votes. Local fallback, experiments, Admin corrections and blocked words do not vote. Ambiguous historical observations retain their evidence and are excluded from recounts. Final Admin spellings bypass later pronunciation rules except regional letter substitutions. The full Dari pipeline remains Admin-only. The pre-migration snapshot can be restored with shrang:restore-pronunciation during maintenance with workers stopped, followed by the matching 3643d5e code before resuming traffic.
 
 ### December 16 — Gates 5 and 9 — Dictionary base forms
 

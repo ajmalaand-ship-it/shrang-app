@@ -1,10 +1,12 @@
 @php
     $readings = json_decode(file_get_contents(database_path('data/kabuli-dari-review.json')), true, flags: JSON_THROW_ON_ERROR);
+    $dictionary = new \App\Services\Pashto\WordDictionary('fa_af');
+    $keys = array_map($dictionary->baseForm(...), array_keys($readings));
     $resolved = \Illuminate\Support\Facades\DB::table('dari_words')
-        ->whereIn('word', array_keys($readings))
+        ->whereIn('word', $keys)
         ->whereIn('source', ['admin', \App\Services\Pashto\WordDictionary::NOT_GUIDED])
         ->pluck('word')->flip()->all();
-    $pending = array_diff_key($readings, $resolved);
+    $pending = array_filter($readings, fn ($word) => !isset($resolved[$dictionary->baseForm($word)]), ARRAY_FILTER_USE_KEY);
 @endphp
 @if($pending)
     <details class="pashto-card" open>

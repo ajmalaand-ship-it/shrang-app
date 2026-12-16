@@ -19,6 +19,8 @@ final class DariSungSpelling
             $dictionary = new WordDictionary('fa_af');
             $targets = array_filter(WordDictionary::words($text), static fn ($word) => preg_match(self::TARGET, $word));
             $entries = rescue(fn () => $dictionary->lookup(implode(' ', $targets)), [], false);
+            $final = new FinalReadings();
+            $text = $final->protect($text, $text, $dictionary, array_filter($entries, fn ($e) => $e['source'] !== WordDictionary::SUGGESTED));
             $text = preg_replace_callback(WordDictionary::WORD, static function ($match) use ($dictionary, $entries) {
                 $word = $match[0];
                 $entry = $entries[$dictionary->wordKey($word)] ?? null;
@@ -31,6 +33,7 @@ final class DariSungSpelling
                 return str_ends_with($word, self::EZAFE) && ! str_ends_with($reading, self::EZAFE)
                     ? $reading.self::EZAFE : $reading;
             }, $text) ?? $text;
+            return $final->restore(self::render($text));
         }
 
         return self::render($text);

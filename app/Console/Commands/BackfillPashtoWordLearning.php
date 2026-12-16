@@ -15,9 +15,9 @@ final class BackfillPashtoWordLearning extends Command
 {
     protected $signature = 'pashto:backfill-word-learning
         {--apply : Record observations from eligible completed songs}
-        {--recover-swaps : Recover only jobs previously skipped for swaps or an unknown swap count}';
+        {--recover-swaps : Inspect historical swaps without casting votes}';
 
-    protected $description = 'Inspect or replay Pashto word learning from stored pre-swap lyrics';
+    protected $description = 'Inspect or replay Pashto word learning from accepted AI markings only';
 
     public function handle(WordDictionary $dictionary): int
     {
@@ -63,19 +63,13 @@ final class BackfillPashtoWordLearning extends Command
                 }
 
                 $stats['jobs_recovered']++;
-                $text = $recovered['text'];
-            } elseif ($text === null) {
-                $text = $this->firstText($metadata['lyrics_sent_to_lyria'] ?? null, $prepared['lyrics'] ?? null);
-                if ($text === null) {
-                    $stats['missing_text']++;
-                    continue;
-                }
-                // A prepared song's final text is usable only when zero swaps were recorded.
-                $swaps = $prepared['letters_swapped'] ?? null;
-                if ($prepared && $swaps !== 0) {
-                    $stats[$swaps === null ? 'swap_count_unknown' : 'only_swapped']++;
-                    continue;
-                }
+                // Historical swap diagnostics are never AI evidence.
+                continue;
+            }
+            $chunks = $prepared['ai_harakat'] ?? [];
+            if (!$chunks) {
+                $stats['missing_text']++;
+                continue;
             }
 
             $original = $this->firstText($prepared['original'] ?? null);
@@ -84,7 +78,7 @@ final class BackfillPashtoWordLearning extends Command
             }
             $stats['used']++;
             if ($apply) {
-                $stats['new_observations'] += $dictionary->recordSong($job->id, $original, $text, $prepared['dictionary_words'] ?? []);
+                $stats['new_observations'] += $dictionary->recordAI($job->id, $prepared['preparation_input'] ?? $original, $chunks, $prepared['dictionary_words'] ?? [], $original);
             }
         }
 

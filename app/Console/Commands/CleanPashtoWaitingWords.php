@@ -4,7 +4,6 @@ namespace App\Console\Commands;
 
 use App\Services\Pashto\PoemLearningLanguage;
 use App\Services\Pashto\WordDictionary;
-use App\Services\ShowcaseSearch;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 
@@ -18,7 +17,7 @@ final class CleanPashtoWaitingWords extends Command
     {
         $skipped = PoemLearningLanguage::skippedJobs();
         $badJobs = array_fill_keys(array_keys($skipped), true);
-        $protected = DB::table('pashto_words')->pluck('word')->map(ShowcaseSearch::normalize(...))->flip();
+        $protected = DB::table('pashto_words')->pluck('word')->flip();
         $sources = DB::table('pashto_word_songs')
             ->whereIn('word', $dictionary->waiting()->select('candidate.word'))
             ->whereNotNull('marked')->distinct()->orderBy('word')->orderBy('generation_job_id')
@@ -26,7 +25,7 @@ final class CleanPashtoWaitingWords extends Command
 
         $waiting = [];
         foreach ($sources as $source) {
-            if ($protected->has(ShowcaseSearch::normalize($source->word))) {
+            if ($protected->has($source->word)) {
                 continue;
             }
             $rejected = isset($badJobs[$source->generation_job_id]);
@@ -39,7 +38,7 @@ final class CleanPashtoWaitingWords extends Command
             $words = DB::transaction(function () use ($words, $badJobs): array {
                 $removed = [];
                 foreach ($words as $word) {
-                    if (DB::table('pashto_words')->whereIn('word', [$word, ShowcaseSearch::normalize($word)])
+                    if (DB::table('pashto_words')->where('word', $word)
                         ->lockForUpdate()->get(['word'])->isNotEmpty()) {
                         continue;
                     }

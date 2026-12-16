@@ -2,7 +2,6 @@
 
 namespace App\Services\Pashto;
 
-use App\Services\ShowcaseSearch;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -54,7 +53,7 @@ final class WordDictionary
     {
         return $this->readings($word)->orderByRaw("CASE source WHEN 'admin' THEN 0 WHEN 'suggest' THEN 1 ELSE 2 END")
             ->orderByRaw('CASE WHEN word = ? THEN 0 ELSE 1 END', [$this->wordKey($word)])
-            ->orderBy('legacy_slot')->lockForUpdate()->first();
+            ->lockForUpdate()->first();
     }
 
     private function duplicate(object $entry): never
@@ -90,7 +89,7 @@ final class WordDictionary
             ->groupBy('base_form')->havingRaw('COUNT(*) > 1');
 
         return DB::table($this->table())->whereIn('base_form', $bases)->where('source', '!=', self::NOT_GUIDED)
-            ->orderBy('base_form')->orderBy('legacy_slot')->get()->groupBy('base_form');
+            ->orderBy('base_form')->orderBy('word')->orderBy('source')->get()->groupBy('base_form');
     }
 
     public static function snapshot(\Illuminate\Support\Collection $rows): string
@@ -102,13 +101,12 @@ final class WordDictionary
     {
         DB::transaction(function () use ($word, $source, $snapshot) {
             $query = $this->readings($word);
-            $rows = (clone $query)->orderBy('legacy_slot')->lockForUpdate()->get();
+            $rows = (clone $query)->orderBy('word')->orderBy('source')->lockForUpdate()->get();
             $keep = $rows->first(fn ($row) => $row->word === $word && $row->source === $source);
             if (!$keep || $rows->count() < 2 || !hash_equals(self::snapshot($rows), $snapshot)) {
                 throw ValidationException::withMessages(['word' => __('admin_pronunciation.changed')]);
             }
-            $query->where('legacy_slot', '!=', $keep->legacy_slot)->delete();
-            DB::table($this->table())->where(compact('word', 'source'))->update(['legacy_slot' => 0]);
+            $query->where(fn ($q) => $q->where('word', '!=', $word)->orWhere('source', '!=', $source))->delete();
         });
     }
 
@@ -119,7 +117,7 @@ final class WordDictionary
 
     public static function plain(string $word): string
     {
-        return self::foldFinalZwarakai(preg_replace(Marks::MARKS, '', Marks::normaliseZwarakai($word)));
+        return self::key($word);
     }
 
     public static function normalise(string $word): string
@@ -131,16 +129,7 @@ final class WordDictionary
 
     public static function key(string $word, string $language = 'ps'): string
     {
-        if ($language === 'fa_af') {
-            return strtr(preg_replace('/[\p{M}\x{0640}]/u', '', $word) ?? $word, ['ك' => 'ک', 'ي' => 'ی', 'ى' => 'ی']);
-        }
-
         return self::identity($word, $language);
-    }
-
-    private static function foldFinalZwarakai(string $word): string
-    {
-        return str_ends_with($word, 'ۀ') ? mb_substr($word, 0, -1).'ه' : $word;
     }
 
     public static function adminWarnings(string $marked): array
@@ -171,10 +160,9 @@ final class WordDictionary
     {
         $tokens = self::words($text);
         $keys = array_unique(array_map($this->wordKey(...), $tokens));
-        $bases = array_unique(array_map($this->baseForm(...), $tokens));
         $rows = $this->withoutNotGuided(DB::table($this->table().' as reading')
             ->where('reading.source', '!=', self::NOT_GUIDED)
-            ->where(fn ($q) => $q->whereIn('reading.base_form', $bases)->orWhereIn('reading.word', $keys)), 'reading.word')
+            ->where(fn ($q) => $q->whereIn('reading.base_form', $keys)->orWhereIn('reading.word', $keys)), 'reading.word')
             ->get(['word', 'marked', 'source', 'sing_as', 'base_form'])
             ->groupBy(fn ($row) => $row->base_form ?? $this->baseForm($row->word));
         $result = [];
@@ -183,10 +171,7 @@ final class WordDictionary
             if (!$group) {
                 continue;
             }
-            // Unresolved spellings (notably Dari joiners) still use the exact
-            // old lookup key and admin > suggested > learned precedence.
-            $row = $group->count() === 1 ? $group->first() : $group->whereStrict('word', $key)
-                ->sortBy(fn ($row) => match ($row->source) {
+            $row = $group->sortBy(fn ($row) => match ($row->source) {
                     'admin' => 0, self::SUGGESTED => 1, default => 2,
                 })->first();
             if ($row) {
@@ -200,10 +185,12 @@ final class WordDictionary
         return $result;
     }
 
-    public function apply(string $text, array $dictionary): string
+    public function apply(string $text, array $dictionary, ?string $original = null): string
     {
-        return preg_replace_callback(self::WORD, function (array $match) use ($dictionary): string {
-            $entry = $dictionary[$this->wordKey($match[0])] ?? null;
+        $source = self::words($original ?? $text);
+        $index = 0;
+        return preg_replace_callback(self::WORD, function (array $match) use ($dictionary, $source, &$index): string {
+            $entry = $dictionary[$this->wordKey($source[$index++] ?? $match[0])] ?? null;
             if ($entry === null || (($entry['source'] ?? null) === self::SUGGESTED && $entry['marked'] === $entry['word'])) {
                 return $match[0];
             }
@@ -246,7 +233,7 @@ final class WordDictionary
         if ($this->language === 'fa_af' && Marks::additions($word, $marked, strict: true) === null) {
             throw ValidationException::withMessages(['marked' => __('admin_pronunciation.same_letters')]);
         }
-        if ($plain !== $version && ! ($this->language === 'ps' && self::foldFinalZwarakai($plain) === self::foldFinalZwarakai($version))) {
+        if ($plain !== $version && ! ($this->language === 'ps' && Marks::additions($plain, $version) !== null)) {
             $letters = mb_str_split($plain);
             $versionLetters = mb_str_split($version);
             $position = 0;
@@ -262,10 +249,7 @@ final class WordDictionary
             };
             throw ValidationException::withMessages(['marked' => $reason]);
         }
-        $key = $existingWord ?? $plain;
-        if ($existingWord !== null && $existingWord !== $plain && ($other = $this->existing($word))) {
-            $this->duplicate($other);
-        }
+        $key = $existingWord === null ? $plain : $this->baseForm($existingWord);
         try {
             DB::transaction(function () use ($word, $key, $marked, $singAs, $suggestion, $existingWord): void {
                 $this->ensureGuided($key);
@@ -305,6 +289,7 @@ final class WordDictionary
 
     public function reviewSuggestion(string $word, bool $approve): void
     {
+        $word = $this->baseForm($word);
         DB::transaction(function () use ($word, $approve): void {
             $this->ensureGuided($word);
             $suggestion = DB::table($this->table())->where(['word' => $word, 'source' => self::SUGGESTED]);
@@ -316,13 +301,13 @@ final class WordDictionary
                 $this->save($row->typed_word ?? $word, $row->marked, $word, $row->sing_as);
             } else {
                 $suggestion->delete();
-                $this->restoreGuard($word);
             }
         }, 3);
     }
 
     public function backToLearned(string $word, bool $expectLearned = true): void
     {
+        $word = $this->baseForm($word);
         DB::transaction(function () use ($word, $expectLearned): void {
             $rows = DB::table($this->table('words'))->where('word', $word);
             $sources = (clone $rows)->lockForUpdate()->pluck('source');
@@ -343,38 +328,19 @@ final class WordDictionary
                 return;
             }
             $rows->where('source', 'admin')->delete();
-            $this->restoreGuard($word);
         }, 3);
-    }
-
-    private function restoreGuard(string $word): void
-    {
-        $remaining = $this->readings($word)->orderBy('legacy_slot')->lockForUpdate()->first();
-        if ($remaining && $remaining->legacy_slot) {
-            DB::table($this->table())->where(['word' => $remaining->word, 'source' => $remaining->source])
-                ->update(['legacy_slot' => 0]);
-        }
     }
 
     public function withoutNotGuided(Builder $query, string $column): Builder
     {
-        if ($this->language === 'fa_af') {
-            return $query->whereNotExists(fn (Builder $blocked) => $blocked->selectRaw('1')
-                ->from($this->table().' as blocked')->where('blocked.source', self::NOT_GUIDED)
-                ->whereColumn('blocked.word', $column));
-        }
-
-        [$expression, $bindings] = app(ShowcaseSearch::class)->expression($query->getConnection(), $column);
-
         return $query->whereNotExists(fn (Builder $blocked) => $blocked->selectRaw('1')
-            ->from($this->table('words').' as blocked')
-            ->where('blocked.source', self::NOT_GUIDED)
-            ->whereRaw("blocked.word = $expression", $bindings));
+            ->from($this->table().' as blocked')->where('blocked.source', self::NOT_GUIDED)
+            ->whereColumn('blocked.word', $column));
     }
 
     private function isNotGuided(string $word): bool
     {
-        return DB::table($this->table('words'))->where('word', ($this->language === 'fa_af' ? $this->wordKey($word) : ShowcaseSearch::normalize($word)))
+        return DB::table($this->table())->where('word', $this->baseForm($word))
             ->where('source', self::NOT_GUIDED)->lockForUpdate()->first(['word']) !== null;
     }
 
@@ -387,7 +353,7 @@ final class WordDictionary
 
     public function removeGuidance(string $word): void
     {
-        $key = ($this->language === 'fa_af' ? $this->wordKey($word) : ShowcaseSearch::normalize($word));
+        $key = $this->baseForm($word);
         if ($key === '' || self::words($word) !== [$word] || array_filter(mb_str_split($key), fn ($letter) =>
             ! Marks::isLetter($letter) && ! in_array($letter, ["\u{200C}", "\u{200D}"], true))) {
             throw ValidationException::withMessages(['word' => $this->language === 'fa_af' ? __('admin_pronunciation.one_word') : 'Choose a valid Pashto word.']);
@@ -395,32 +361,29 @@ final class WordDictionary
 
         DB::transaction(function () use ($key, $word): void {
             $rows = DB::table($this->table('words'));
-            $rows->insertOrIgnore([
-                'word' => $key, 'base_form' => $this->baseForm($key), 'legacy_slot' => 65535, 'source' => self::NOT_GUIDED, 'marked' => '', 'typed_word' => $word,
+            $rows->where('word', $key)->lockForUpdate()->get();
+            DB::table($this->table())->where('word', $key)->delete();
+            DB::table($this->table())->insert([
+                'word' => $key, 'base_form' => $key, 'source' => self::NOT_GUIDED, 'marked' => '', 'typed_word' => $word,
                 'created_at' => now(), 'updated_at' => now(),
             ]);
-            [$expression, $bindings] = app(ShowcaseSearch::class)->expression($rows->getConnection(), 'word');
-            $readings = $rows->whereIn('source', ['admin', 'learned', ...($this->language === 'fa_af' ? [self::SUGGESTED] : [])]);
-            $matches = $this->language === 'fa_af'
-                ? [$key]
-                : (clone $readings)->whereRaw("$expression = ?", [...$bindings, $key])->distinct()->pluck('word');
-            $readings->whereIn('word', $matches)->delete();
         }, 3);
     }
 
     public function restoreGuidance(string $word): void
     {
-        DB::table($this->table('words'))->where('word', ($this->language === 'fa_af' ? $this->wordKey($word) : ShowcaseSearch::normalize($word)))->where('source', self::NOT_GUIDED)->delete();
+        DB::table($this->table('words'))->where('word', $this->baseForm($word))->where('source', self::NOT_GUIDED)->delete();
     }
 
     public function waiting(): Builder
     {
-        return $this->withoutNotGuided(DB::table($this->table('word_candidates').' as candidate')->whereNotExists(fn ($query) => $query
+        return $this->withoutNotGuided(DB::table($this->table('word_candidates').' as candidate')->where('candidate.song_count', '>', 0)->whereNotExists(fn ($query) => $query
             ->selectRaw('1')->from($this->table('words').' as entry')->whereColumn('entry.word', 'candidate.word')), 'candidate.word');
     }
 
     public function approve(string $word, string $marked): void
     {
+        $word = $this->baseForm($word);
         DB::transaction(function () use ($word, $marked): void {
             $this->ensureGuided($word);
             if ($row = $this->existing($word)) {
@@ -449,7 +412,30 @@ final class WordDictionary
         return $poem === '' ? null : hash('sha256', $poem);
     }
 
-    public function recordSong(string $job, ?string $original, string $preSwapText, array $used = [], ?string $fullPoem = null): int
+    /** Only accepted provider chunks are evidence. Unmarked jobs still count dictionary usage. */
+    public function recordAI(string $job, ?string $original, array $chunks, array $used = [], ?string $fullPoem = null): int
+    {
+        $readings = $keys = [];
+        foreach ($chunks as $chunk) {
+            $input = self::words($chunk['input']);
+            $output = self::words($chunk['output']);
+            if (count($input) !== count($output)) {
+                continue;
+            }
+            foreach ($output as $i => $marked) {
+                // A provider may have changed a letter that was repaired for playback.
+                // Never turn the repair (or an unrelated replacement) into a vote.
+                if (!Marks::additions($input[$i], $marked, strict: $this->language === 'fa_af')) {
+                    continue;
+                }
+                $readings[] = $marked;
+                $keys[] = $this->baseForm($input[$i]);
+            }
+        }
+        return $this->recordSong($job, $original, implode(' ', $readings), $used, $fullPoem, $keys);
+    }
+
+    public function recordSong(string $job, ?string $original, string $preSwapText, array $used = [], ?string $fullPoem = null, array $keys = []): int
     {
         if ($this->language === 'ps' && ! PoemLearningLanguage::looksPashto($fullPoem ?? $original)) {
             return 0;
@@ -457,25 +443,26 @@ final class WordDictionary
 
         $fingerprint = self::poemFingerprint($this->language === 'fa_af' ? ($fullPoem ?? $original) : $original);
         $readings = [];
-        foreach (self::words(Clean::apply($preSwapText)) as $marked) {
+        foreach (self::words(Clean::apply($preSwapText)) as $i => $marked) {
             if ($this->language === 'fa_af') {
                 $word = preg_replace(Marks::MARKS, '', $marked);
                 $key = $this->wordKey($word);
                 if (mb_strlen($key) <= 80 && mb_strlen($marked) <= 300 && $marked !== $word
                     && self::isDariWord($word)
                     && Marks::additions($word, $marked, strict: true)) {
-                    $readings[$key][strtr($marked, ['ك' => 'ک', 'ي' => 'ی', 'ى' => 'ی'])] = true;
+                    $readings[$key][strtr($marked, ['ك' => 'ک', 'ي' => 'ی', 'ى' => 'ی', "\u{200C}" => '', "\u{200D}" => ''])] = true;
                 }
                 continue;
             }
             $word = self::plain($marked);
+            $marked = str_replace(["\u{200C}", "\u{200D}"], '', $marked);
             $score = Completeness::measure($word, $marked);
             if (self::valid($word, $marked) && $score['vocalized_letters'] === $score['eligible_letters']) {
-                $readings[$word][$marked] = true;
+                $readings[$keys[$i] ?? $word][$marked] = true;
             }
         }
 
-        $usedWords = array_column($used, 'word', 'word');
+        $usedWords = array_fill_keys(array_map($this->baseForm(...), array_column($used, 'word')), true);
         $words = array_unique([...array_keys($readings), ...array_keys($usedWords)]);
         sort($words, SORT_STRING);
 
@@ -486,7 +473,11 @@ final class WordDictionary
                 // Conflicting readings within one song cannot cast a vote.
                 $marked = count($variants) === 1 ? array_key_first($variants) : null;
                 $used = isset($usedWords[$word]);
-                if (($marked === null && ! $used) || $this->isNotGuided($word)) {
+                $source = DB::table($this->table())->where('word', $word)->lockForUpdate()->value('source');
+                if ($source === 'admin') {
+                    $marked = null;
+                }
+                if (($marked === null && ! $used) || $source === self::NOT_GUIDED) {
                     continue;
                 }
 
@@ -517,15 +508,19 @@ final class WordDictionary
 
     public function recountWord(string $word): void
     {
-        if ($this->isNotGuided($word)) {
+        $word = $this->baseForm($word);
+        if (DB::table($this->table())->where('word', $word)->whereIn('source', ['admin', self::NOT_GUIDED])->lockForUpdate()->first()) {
             return;
         }
         $candidates = DB::table($this->table('word_candidates'))->where('word', $word);
         $candidates->lockForUpdate()->get();
         $observations = DB::table($this->table('word_songs'))->where('word', $word)
-            ->whereNotNull('marked')->lockForUpdate()->get(['marked', 'poem_fingerprint']);
+            ->whereNotNull('marked')->lockForUpdate()->get();
         $poems = [];
         foreach ($observations as $observation) {
+            if ($observation->vote_excluded ?? false) {
+                continue;
+            }
             $poems[$observation->marked] ??= [];
             if ($observation->poem_fingerprint !== null) {
                 $poems[$observation->marked][$observation->poem_fingerprint] = true;
