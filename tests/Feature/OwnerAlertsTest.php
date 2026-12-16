@@ -79,6 +79,25 @@ final class OwnerAlertsTest extends TestCase
         ]);
     }
 
+    public function test_missing_pages_and_wrong_methods_in_every_language_do_not_alert(): void
+    {
+        config(['app.debug' => false]);
+        $languages = array_keys(config('interface.locales'));
+        self::assertCount(13, $languages);
+        foreach ($languages as $language) {
+            DB::table('admin_settings')->updateOrInsert(['key' => 'interface_language_'.$language], ['value' => '1', 'cast' => 'bool']);
+            $prefix = $language === 'en' ? '' : '/'.$language;
+            $this->get($prefix.'/esta-pagina-no-existe')->assertNotFound()
+                ->assertSee(__('ui.http_errors.not_found', [], $language))
+                ->assertSee('href="'.url($prefix ?: '/').'"', false)
+                ->assertSee(__('Home', [], $language));
+            foreach (['/pricing/start/'.Str::uuid(), '/help/credits-and-payments/credit-costs/helpful'] as $path) {
+                $this->get($prefix.$path)->assertStatus(405)->assertHeader('Allow', 'POST');
+            }
+        }
+        Mail::assertNothingSent();
+    }
+
     public function test_server_errors_have_a_private_rolling_hourly_alert_per_page(): void
     {
         config(['app.debug' => false]);

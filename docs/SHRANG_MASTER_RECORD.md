@@ -2,7 +2,11 @@
 
 **Purpose:** The current factual record of Shrang development and operation.
 
-**Last updated:** 2026-12-15 UTC (Checkout rollback).
+**Last updated:** 2026-12-16 UTC (Localized error pages).
+
+### December 16 — Gate 9 — Localized HTTP errors
+
+From ab29c66, Localized GET fallbacks distinguish POST-only actions from missing pages. Unknown pages use the enabled language prefix and include a translated homepage link. GET requests for POST-only pricing and Help voting endpoints return 405. Only actual HTTP 500 responses trigger the existing page exception alert. No payment or Help submission logic changed.
 
 ### December 15 — Gate 2 — Owner-directed Checkout rollback
 

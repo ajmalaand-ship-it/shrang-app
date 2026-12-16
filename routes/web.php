@@ -199,10 +199,19 @@ Route::middleware(['auth'])->group(function () {
     Route::delete('/account', [AccountController::class, 'destroy'])->name('account.destroy');
 });
 
-foreach (config('interface.locales') as $code => $profile) {
-    if ($profile['localized_not_found'] ?? false) {
+foreach (array_keys(config('interface.locales')) as $code) {
+    if ($code !== 'en') {
         Route::prefix($code)->group(function () use ($code): void {
-            Route::fallback(fn () => response()->view('errors.404', status: 404))->name('interface.'.$code.'.not-found');
+            Route::fallback(function (\Illuminate\Http\Request $request) {
+                // A GET fallback wins before Laravel checks for other allowed methods.
+                foreach (Route::getRoutes()->get('POST') as $route) {
+                    if ($route->matches($request, includingMethod: false)) {
+                        throw new \Symfony\Component\HttpKernel\Exception\MethodNotAllowedHttpException(['POST']);
+                    }
+                }
+
+                return response()->view('errors.404', status: 404);
+            })->name('interface.'.$code.'.not-found');
         });
     }
 }

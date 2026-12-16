@@ -56,7 +56,7 @@ return [
             'song_default' => 'ar',
             'name' => 'العربية', 'admin_name' => 'Arabic', 'brand' => 'شرنغ', 'direction' => 'rtl',
             'font' => 'Vazirmatn, sans-serif', 'number' => 'en_US', 'date' => 'months', 'plural' => 'arabic',
-            'error_view' => 'errors.arabic', 'localized_not_found' => true, 'display_package_names' => true,
+            'error_view' => 'errors.arabic', 'display_package_names' => true,
             'group_character_counts' => true,
         ],
         'hi' => [
@@ -65,7 +65,7 @@ return [
             'font' => 'Inter, Noto Sans Devanagari, Mangal, sans-serif',
             'number' => 'en_US', 'date' => 'months', 'plural' => 'standard',
             'auth_brand' => 'Shrang', 'legal_direction' => 'rtl',
-            'error_view' => 'errors.hindi', 'localized_not_found' => true, 'display_package_names' => true,
+            'error_view' => 'errors.hindi', 'display_package_names' => true,
             'group_create_counts' => true, 'group_character_counts' => true, 'create_count_units' => true,
             'font_preload' => 'css/hindi/noto-sans-devanagari.woff2',
         ],
@@ -73,7 +73,7 @@ return [
             'song_default' => 'es',
             'name' => 'Español', 'admin_name' => 'Spanish', 'lowercase_language_in_sentences' => true, 'brand' => 'Shrang', 'direction' => 'ltr',
             'font' => 'Inter, sans-serif', 'number' => 'en_US', 'date' => ['day' => 'j \d\e F \d\e Y', 'month' => 'F \d\e Y'], 'plural' => 'standard',
-            'localized_not_found' => true, 'group_create_counts' => true, 'group_character_counts' => true, 'create_count_units' => true,
+            'group_create_counts' => true, 'group_character_counts' => true, 'create_count_units' => true,
             'matching_terms' => [
                 'ui.music_style_labels.pop', 'ui.music_style_labels.rock', 'ui.music_style_labels.r_b',
                 'ui.home_package_names.Starter', 'ui.home_package_names.Creator', 'ui.home_package_names.Pro', 'ui.home_package_names.Studio',
@@ -92,7 +92,7 @@ return [
             'song_default' => 'pt', 'name' => 'Português', 'admin_name' => 'Portuguese',
             'brand' => 'Shrang', 'direction' => 'ltr', 'font' => 'Inter, sans-serif',
             'number' => 'pt_BR', 'date' => ['day' => 'j \d\e F \d\e Y', 'month' => 'F \d\e Y'], 'plural' => 'standard',
-            'localized_not_found' => true, 'lowercase_language_in_sentences' => true,
+            'lowercase_language_in_sentences' => true,
             'group_create_counts' => true, 'group_character_counts' => true, 'create_count_units' => true,
             'localized_counts' => true, 'localized_home_prices' => true,
             'matching_terms' => [
@@ -122,7 +122,7 @@ return [
                 'jours' => 'jour', 'secondes' => 'seconde', 'minutes' => 'minute',
                 'langues' => 'langue', 'mots' => 'mot', 'caractères' => 'caractère',
             ],
-            'localized_not_found' => true, 'lowercase_language_in_sentences' => true,
+            'lowercase_language_in_sentences' => true,
             'group_create_counts' => true, 'group_character_counts' => true, 'create_count_units' => true,
             'localized_counts' => true, 'localized_home_prices' => true,
             'matching_terms' => [
@@ -155,7 +155,7 @@ return [
             'brand' => 'Shrang', 'direction' => 'ltr', 'font' => 'Inter, sans-serif',
             'number' => 'de_DE', 'date' => ['day' => 'j. F Y', 'month' => 'F Y'], 'plural' => 'standard',
             'usd_suffix' => ' US-$',
-            'localized_not_found' => true, 'preserve_style_label_case' => true,
+            'preserve_style_label_case' => true,
             'group_create_counts' => true, 'group_character_counts' => true, 'create_count_units' => true,
             'localized_counts' => true, 'localized_home_prices' => true,
             'matching_terms' => [
@@ -247,7 +247,7 @@ return [
             'brand' => 'Shrang', 'direction' => 'ltr', 'font' => 'Noto Sans JP, Inter, sans-serif',
             'number' => 'ja_JP', 'date' => ['day' => 'Y年n月j日', 'month' => 'Y年n月'], 'plural' => 'standard',
             'usd_suffix' => '米ドル', 'label_colon' => '：', 'title_separator' => '｜', 'count_separator' => '', 'preserve_style_label_case' => true,
-            'localized_not_found' => true, 'group_create_counts' => true,
+            'group_create_counts' => true,
             'group_character_counts' => true, 'create_count_units' => true, 'localized_counts' => true,
             'localized_home_prices' => true,
             'matching_terms' => [
@@ -266,7 +266,7 @@ return [
             'brand' => 'Shrang', 'direction' => 'ltr', 'font' => 'Noto Sans KR, Inter, Noto Sans JP, sans-serif',
             'number' => 'ko_KR', 'date' => ['day' => 'Y년 n월 j일', 'month' => 'Y년 n월'], 'plural' => 'standard',
             'usd_suffix' => '달러', 'title_separator' => ' | ', 'count_separator' => '',
-            'localized_not_found' => true, 'group_create_counts' => true, 'group_character_counts' => true,
+            'group_create_counts' => true, 'group_character_counts' => true,
             'create_count_units' => true, 'localized_counts' => true, 'localized_home_prices' => true,
             'preserve_style_label_case' => true,
             'matching_terms' => [

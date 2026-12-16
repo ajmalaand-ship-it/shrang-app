@@ -1,4 +1,4 @@
-@extends(\App\Services\LanguageService::interfaceProfile()['error_view'] ?? 'errors::minimal')
+@extends(\App\Services\LanguageService::interfaceProfile()['error_view'] ?? 'errors.localized')
 
 @section('title', __('seo.error_titles.not_found'))
 @section('code', '404')
