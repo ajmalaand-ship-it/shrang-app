@@ -1,5 +1,21 @@
 # Product Completion Register
 
+## 2026-12-17 UTC — [Growth Phase 2A production closure](../growth/phase-2a/PRODUCTION.md)
+
+Phase 2A deployed, verified and closed for the approved financial scope. No technical Gate closure. Phase 2B customer conversion and purchase accessibility has not started.
+
+## 2026-12-17 UTC — [Growth Phase 2A finalization](../growth/phase-2a/FINALIZATION.md)
+
+Prepared isolated combined historical and future financial reconciliation candidate, including daily catch-up, Admin review flags and concurrent-worker regression evidence. Awaiting owner decisions. No launch or Gate closure.
+
+## 2026-12-17 UTC — [Growth Phase 2A](../growth/phase-2a/REPORT.md)
+
+Phase 1 reviewed. Phase 2A baseline and reconciliation proposal prepared for owner review. December 5–16 UTC had 449 successful jobs and 70 failures. Two buyers. No application changes published, no Gate closed.
+
+## 2026-12-17 UTC — Growth plan · Phase 1
+
+[Phase 1 report](../growth/phase-1/AUDIT.md), supporting tables, browser evidence and [decision backlog](../growth/phase-1/BACKLOG.md) prepared against ede82b6. Awaiting owner review. No product Gate closed. Isolated suite 1,490 passed with 35,214 assertions. [Core smoke](../growth/phase-1/SMOKE.txt) contains 104 PASS lines. No application change or deployment.
+
 ## 2026-11-30 UTC — Signup/Google package OWNER CONFIRMED / DONE / commit authorized
 
 Signup/Google onboarding package, Google password/login help and welcome/language follow-ups OWNER CONFIRMED / DONE / PROTECTED. Accepted scope: inbox/IP-limited verified bonus, fast verified Google signup, original collision/code protections, optional password/reset/reminder, all-Google login guidance, truthful current-language welcome and RTL-native/LTR-row layout, existing Admin blocked count/alert extension. Gate5 OPEN. Explicit-path feature commit authorized; no push. Earlier owner-pending checkpoints superseded for this bounded package only. [Master Record](../SHRANG_MASTER_RECORD.md).

@@ -7,6 +7,8 @@ use App\Models\User;
 use App\Services\OwnerAlertMonitor;
 use App\Services\OwnerAlertRecipient;
 use App\Services\OwnerAlertState;
+use App\Services\ScheduleHealth;
+use Illuminate\Console\Scheduling\Schedule;
 use App\Services\OwnerFailureSignals;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Cache;
@@ -365,6 +367,43 @@ final class OwnerAlertsTest extends TestCase
         $this->artisan('owner:monitor --initialize')->assertSuccessful();
         $this->assertDatabaseHas('admin_settings', ['key' => 'owner_alert_email', 'value' => 'owner@example.test']);
         Mail::assertNothingSent();
+    }
+
+    public function test_adjustment_failure_missed_slot_and_recovery_use_the_existing_watchdog(): void
+    {
+        $this->travelTo(now()->startOfDay()->setTime(3, 39));
+        $name = ScheduleHealth::ADJUSTMENTS;
+        $state = app(OwnerAlertState::class);
+        $state->write('stripe-adjustments.json', ['activated_at' => now()->timestamp]);
+        $health = app(ScheduleHealth::class);
+        $schedule = app(Schedule::class);
+        $event = collect($schedule->events())->first(fn ($e) => ScheduleHealth::name($e) === $name);
+        if (! $event) {
+            $this->assertArrayHasKey('schedule-'.$name, $health->issues($schedule));
+            config(['services.stripe.adjustments_since' => 1797120000]);
+            require base_path('routes/console.php');
+            $event = collect($schedule->events())->sole(fn ($e) => ScheduleHealth::name($e) === $name);
+        }
+        $this->assertSame('40 3 * * *', $event->expression);
+        $this->assertTrue($event->withoutOverlapping);
+        $this->assertSame([], $health->issues($schedule));
+        $this->travel(1)->minute();
+        $event->finish(app(), 1);
+        $this->assertStringContainsString('failed', $health->issues($schedule)['schedule-'.$name]);
+        $this->artisan('scheduler:watch')->assertSuccessful();
+        $this->artisan('scheduler:watch')->assertSuccessful();
+        Mail::assertSentCount(1);
+        $this->travel(1)->minute();
+        $event->finish(app(), 0);
+        $this->assertArrayNotHasKey('schedule-'.$name, $health->issues($schedule));
+        $this->travel(1)->day();
+        $this->travel(10)->minutes();
+        $this->assertStringContainsString('Missed', $health->issues($schedule)['schedule-'.$name]);
+        $this->artisan('scheduler:watch')->assertSuccessful();
+        Mail::assertSentCount(2);
+        $this->assertCount(2, Mail::sent(ShrangTransactionalMail::class, fn ($mail) => str_contains($mail->render(), $name)));
+        $event->finish(app(), 0);
+        $this->assertArrayNotHasKey('schedule-'.$name, $health->issues($schedule));
     }
 
     public function test_all_scheduled_operations_are_covered_and_a_later_run_cannot_mask_a_miss(): void

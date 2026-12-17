@@ -10,7 +10,10 @@ use Illuminate\Console\Scheduling\Schedule;
 
 final class ScheduleHealth
 {
+    public const ADJUSTMENTS = 'shrang:reconcile-stripe-adjustments';
+
     public const COMMANDS = [
+        self::ADJUSTMENTS,
         'credits:release-expired', 'payments:close-expired-checkouts', 'queue:prune-failed',
         'generation:monitor-stale', 'account:deletion-recover --resume', 'reminders:monitor',
         'reminders:queue', 'covers:cards',
@@ -60,13 +63,26 @@ final class ScheduleHealth
             }
         }
         $issues = [];
+        $activation = $this->state->read('stripe-adjustments.json')['activated_at'] ?? null;
+        if ($activation && ! isset($tasks[self::ADJUSTMENTS])) {
+            $issues['schedule-'.self::ADJUSTMENTS] = 'Financial reconciliation is missing from the schedule.';
+        }
         foreach ($tasks as $name => $expression) {
             $due = (new CronExpression($expression))->getPreviousRunDate(now()->subMinutes(10), 0, true);
             // A later success cannot hide a missed slot on fast schedules.
             $next = (new CronExpression($expression))->getNextRunDate($due)->getTimestamp();
             $runs = $this->state->read("schedule-$name.json")['runs'] ?? [];
             $covered = array_filter($runs, fn ($at) => $at >= $due->getTimestamp() && $at < $next);
-            if ($due->getTimestamp() > $since && ! $covered) {
+            $start = $since;
+            if ($name === self::ADJUSTMENTS) {
+                $start = max($since, (int) $activation);
+                $failed = $this->state->read('schedule-'.$name.'-failure.json')['runs'] ?? [];
+                if ($failed && max($failed) > ($runs ? max($runs) : 0)) {
+                    $issues["schedule-$name"] = 'Daily financial reconciliation failed. Review the payment exceptions.';
+                    continue;
+                }
+            }
+            if ($due->getTimestamp() > $start && ! $covered) {
                 $issues["schedule-$name"] = "Missed scheduled run for $name at ".$due->format('Y-m-d H:i T').'.';
             }
         }

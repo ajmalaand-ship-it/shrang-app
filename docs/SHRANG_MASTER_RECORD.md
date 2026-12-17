@@ -2,6 +2,38 @@
 
 **Purpose:** The current factual record of Shrang development and operation.
 
+**Current review date** — 2026-12-17 UTC. Verified application HEAD `ede82b64ed222b62c6f663cb1c0b8cf7e4d5f22b`.
+
+### Phase 2A · deployed, verified and closed · December 17, 2026 UTC
+
+Ajmal authorized [financial-only reconciliation](growth/phase-2a/PRODUCTION.md) and monitored daily recovery on application base ede82b6. This supersedes the pending deployment language below. Confirmed full and partial refunds are recorded automatically without automatic credit recovery. Partial issuance and proportional credit recovery remain outside the amendment. Existing eligibility, grants and gift protections remain. Disputes require Admin review.
+
+The December 13 USD 2.99 refund now matches Stripe. Original 50-credit grant, associated ledger and balance unchanged. All 14 endpoint subscriptions verified. The overlap-protected 03:40 UTC reconciliation checked one intent with zero exceptions. Existing watchdog covers failed and missed runs. Isolated 160 tests / 1,422 assertions and 104 smoke passes. Live check passed 4,123 public, 58 member and 90 Admin pages, zero failures. No broad Gate closure. Phase 2B is next and has not started.
+
+#### Earlier isolated review
+
+### Growth Phase 2A finalization · isolated review · December 17, 2026
+
+Ajmal accepted the [sole active Growth Plan v1.1](growth/phase-1/ROADMAP.md) and [December 5–16 baseline](growth/phase-2a/REPORT.md). [Financial reconciliation proposal](growth/phase-2a/FINALIZATION.md) covers the historical USD 2.99 exception, future confirmed full and partial refunds, missed notifications and dispute review. Financial-only recognition, zero automatic recovery, the M-03 amendment and effects on paid eligibility await owner decisions. Existing live reversal behavior and the known subscription gap remain unresolved. No live code, orders, Stripe settings or credits changed. Gate 2 remains open for this package. Phase 2B customer conversion and purchase accessibility follows safe reconciliation and has not started.
+
+### Product Growth Plan v1.1 · Phase 2A · owner review
+
+Ajmal reviewed Phase 1. [Version 1.1](growth/phase-1/ROADMAP.md) is the sole active plan. Phase 2 now includes Create purchase access, appropriate post-success offers, mobile Pricing, Checkout usability and conversion measurement. Music research remains critical. The 16-credit proposal is rejected because residual credits can still fall below a song. No pricing or grant changes.
+
+Permanent policy — prioritize the last 10–12 complete days, compare equally mature cohorts, separate facts from hypotheses and use older evidence for comparison and regression protection only. Require current failure evidence before reopening resolved work. Ajmal reports roughly two months of limited oversight followed by substantial corrections.
+
+[Phase 2A](growth/phase-2a/REPORT.md) · December 5–16 UTC, 449/519 songs succeeded and 70 failed. Two buyers. Stripe confirmed the December 13 refund. No corresponding refund event was retained and the current endpoint excludes refund events. Historical delivery configuration remains uncertain. One local paid order and its 50-credit grant remain unchanged. Isolated candidate only, pending separate owner review. No production correction, Stripe change, deployment or Gate closure.
+
+#### Historical Phase 1 snapshot
+
+### Product improvement and commercial growth · Phase 1 · owner review
+
+Ajmal approved the [seven-phase roadmap](growth/phase-1/ROADMAP.md) as the working direction. Only the comprehensive audit is authorized. The technical Gates, previous decisions, all 13 languages, approved music instructions, support corrections and existing balances remain protected. No implementation, spend, deployment or later phase is authorized.
+
+The [audit](growth/phase-1/AUDIT.md) and [20 proposals](growth/phase-1/BACKLOG.md) are awaiting owner review. Through December 16 UTC, 2,567 customers, 629 successful song creators and six buyers were linked. The latest 14 days show 104 failures in 577 song jobs overall and three in 111 on Lyria 3.5. One Stripe refund remains inconsistent with local order status. Review reconciliation first. Support success is owner-reported and accepted without retesting. No live behavior changed.
+
+#### Previous product update
+
 **Last updated:** 2026-12-16 UTC (Credit package cards).
 
 ### December 16 — Gate 2 — Credit packages across the app

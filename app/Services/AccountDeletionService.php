@@ -268,7 +268,7 @@ class AccountDeletionService
         $ids = array_values(array_filter([$user->id, $user->email, ...$orders->pluck('id')->all(), ...$orders->pluck('stripe_payment_intent_id')->all()]));
         foreach (DB::table('webhook_events')->where('status', '!=', 'processed')->cursor() as $event) {
             if ($event->source === 'stripe' && $this->evidence->relatedPayload($event->payload, $ids)
-                && in_array($event->event_type, ['payment_intent.succeeded', 'charge.refunded', 'refund.updated', 'charge.dispute.created', 'charge.dispute.closed'], true)) {
+                && in_array($event->event_type, ['payment_intent.succeeded', ...\App\Actions\SyncStripeAdjustments::EVENTS], true)) {
                 $payload = is_string($event->payload) ? json_decode($event->payload, true) : (array) $event->payload;
                 $relatedOrder = DeletedAccountEvidence::orderForPayload($payload ?? []);
                 $traceable = $relatedOrder && DB::table('credit_transactions')->where('payment_order_id', $relatedOrder->id)->where('reason', 'stripe_payment')->where('type', 'credit')->count() === 1;

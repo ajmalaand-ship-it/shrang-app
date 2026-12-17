@@ -13,6 +13,12 @@ final class AdjustPurchasedCreditsAction
 {
     public function execute(WebhookEvent $event): void
     {
+        if (config('services.stripe.adjustment_policy') !== 'legacy') {
+            app(SyncStripeAdjustments::class)->handle($event);
+
+            return;
+        }
+
         DB::transaction(function () use ($event): void {
             $payload = (array) $event->payload;
             $type = (string) ($payload['type'] ?? '');
@@ -35,6 +41,12 @@ final class AdjustPurchasedCreditsAction
                 }
             }
             if (! $order) {
+                return;
+            }
+
+            // A later event must not reverse a reconciled, explicitly preserved grant.
+            if ($order->status === 'refunded' && $order->refund_status === 'refunded'
+                && $order->refund_reason === ReconcileConfirmedRefund::REASON) {
                 return;
             }
 

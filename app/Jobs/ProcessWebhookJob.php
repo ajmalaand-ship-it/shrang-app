@@ -3,6 +3,7 @@
 namespace App\Jobs;
 
 use App\Actions\AdjustPurchasedCreditsAction;
+use App\Actions\SyncStripeAdjustments;
 use App\Actions\TopUpCreditsAction;
 use App\Models\CreditGift;
 use App\Models\WebhookEvent;
@@ -36,7 +37,7 @@ class ProcessWebhookJob implements ShouldQueue
 
             return;
         }
-        $event->update(['status' => 'processing']);
+        WebhookEvent::whereKey($event->id)->where('status', '!=', 'processed')->update(['status' => 'processing']);
         try {
             $payload = $event->payload;
             $type = $payload['type'] ?? '';
@@ -62,17 +63,19 @@ class ProcessWebhookJob implements ShouldQueue
                         $topUp->execute($intentId, $sessionId);
                     }
                 }
-            } elseif (in_array($type, ['charge.refunded', 'refund.updated', 'charge.dispute.created', 'charge.dispute.closed'], true)) {
+            } elseif (in_array($type, SyncStripeAdjustments::EVENTS, true)) {
                 ($adjust ?? app(AdjustPurchasedCreditsAction::class))->execute($event);
             }
-            $event->update([
+            WebhookEvent::whereKey($event->id)->update([
+                'error_message' => null,
                 'status' => 'processed',
                 'processed_at' => now(),
             ]);
         } catch (\Exception $e) {
-            $event->update([
+            $event->error_message = $e->getMessage();
+            WebhookEvent::whereKey($event->id)->where('status', '!=', 'processed')->update([
                 'status' => 'failed',
-                'error_message' => $e->getMessage(),
+                'error_message' => $event->error_message,
             ]);
             Log::error('ProcessWebhookJob failed', [
                 'webhook_event_id' => $this->webhookEventId,

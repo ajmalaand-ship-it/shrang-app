@@ -476,6 +476,7 @@ class AccountDeletionTest extends TestCase
 
     public function test_traceable_dispute_and_webhook_survive_in_minimized_history(): void
     {
+        config(['services.stripe.adjustment_policy' => 'legacy']); // Original ledger reversal contract.
         $user = $this->user();
         $order = $this->order($user, 'paid', 'disputed');
         CreditTransaction::create(['user_id' => $user->id, 'payment_order_id' => $order->id, 'type' => 'credit', 'amount' => 100, 'reason' => 'stripe_payment', 'reference_id' => $order->id]);
@@ -979,8 +980,34 @@ class AccountDeletionTest extends TestCase
         $this->assertTrue(Schema::hasTable('account_deletions'));
     }
 
+    public function test_current_refund_after_deletion_records_financial_facts_without_reversal(): void
+    {
+        $user = $this->user();
+        $order = $this->order($user);
+        CreditTransaction::create(['user_id' => $user->id, 'payment_order_id' => $order->id,
+            'type' => 'credit', 'amount' => 100, 'reason' => 'stripe_payment', 'reference_id' => $order->id]);
+        $this->assertSame('complete', $this->service()->delete($user));
+        $this->app->instance(\App\Services\StripeAdjustmentReader::class, new class extends \App\Services\StripeAdjustmentReader {
+            public function records(array $filter): iterable
+            {
+                yield ['refunds', $filter + ['id' => 're_late', 'status' => 'succeeded', 'amount' => 1000,
+                    'currency' => 'usd', 'created' => time()]];
+            }
+        });
+        $event = WebhookEvent::forceCreate(['created_at' => now(), 'source' => 'stripe', 'event_type' => 'refund.created',
+            'idempotency_key' => 'evt_after', 'signature_verified' => true, 'payload' => ['type' => 'refund.created',
+                'data' => ['object' => ['id' => 're_late', 'payment_intent' => $order->stripe_payment_intent_id,
+                    'email' => $user->email]]]]);
+        app(AdjustPurchasedCreditsAction::class)->execute($event->fresh());
+        $this->assertStringNotContainsString($user->email, json_encode($event->fresh()->payload));
+        $this->assertSame('refunded', $order->fresh()->status);
+        $this->assertSame(0, CreditTransaction::where('type', 'refund')->count());
+        $this->assertDatabaseCount('users', 0);
+    }
+
     public function test_late_signed_refund_retains_truth_without_a_live_account_or_pii(): void
     {
+        config(['services.stripe.adjustment_policy' => 'legacy']); // Original ledger reversal contract.
         $user = $this->user();
         $order = $this->order($user);
         CreditTransaction::create(['user_id' => $user->id, 'payment_order_id' => $order->id, 'type' => 'credit', 'amount' => 100, 'reason' => 'stripe_payment', 'reference_id' => $order->id]);

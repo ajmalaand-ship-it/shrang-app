@@ -205,12 +205,54 @@ final class CreditGiftTest extends TestCase
         Mail::assertSentCount(1);
     }
 
+    private function fakeGiftRefund(): void
+    {
+        $this->app->instance(\App\Services\StripeAdjustmentReader::class, new class extends \App\Services\StripeAdjustmentReader {
+            public function records(array $filter): iterable
+            {
+                yield ['refunds', $filter + ['id' => 're_gift', 'status' => 'succeeded', 'amount' => 299,
+                    'currency' => 'usd', 'created' => time()]];
+            }
+        });
+    }
+
+    public function test_early_full_refund_prevents_late_gift_grant(): void
+    {
+        $recipient = $this->account();
+        $gift = $this->start($this->account(), $recipient->email);
+        $this->fakeGiftRefund();
+        $this->stripeEvent('evt_early', 'charge.refunded', [
+            'id' => 'ch_early', 'payment_intent' => 'pi_test_'.$gift->id, 'amount_refunded' => 299,
+            'metadata' => [CreditGift::ORDER_KEY => $gift->id, 'payment_order_id' => $gift->payment_order_id],
+        ])->assertOk();
+        $this->succeed($gift, 'evt_gift_delayed')->assertOk();
+        $this->assertSame('cancelled', $gift->fresh()->status);
+        $this->assertSame('refunded', $gift->order->fresh()->status);
+        $this->assertSame(0, $this->grants($gift));
+    }
+
+    public function test_refund_of_claimed_gift_preserves_recipient_grant_and_flags_review(): void
+    {
+        $recipient = $this->account();
+        $gift = $this->start($this->account(), $recipient->email);
+        $this->succeed($gift, 'evt_gift_paid')->assertOk();
+        $this->fakeGiftRefund();
+        $this->stripeEvent('evt_claimed', 'refund.created', [
+            'id' => 're_gift', 'payment_intent' => 'pi_test_'.$gift->id,
+        ])->assertOk();
+        $this->assertSame('claimed', $gift->fresh()->status);
+        $this->assertSame('manual_review', $gift->order->fresh()->refund_status);
+        $this->assertSame('refunded', $gift->order->fresh()->status);
+        $this->assertSame(50, (int) $recipient->fresh()->credit_balance);
+    }
+
     public function test_refund_of_unclaimed_gift_prevents_claim_or_cash_out(): void
     {
         $buyer = $this->account();
         $email = 'refunded-gift@example.test';
         $gift = $this->start($buyer, $email);
         $this->succeed($gift, 'evt_test_refunded_gift')->assertOk();
+        $this->fakeGiftRefund();
         $this->stripeEvent('evt_test_gift_refund', 'charge.refunded', [
             'id' => 'ch_test_gift_refund', 'payment_intent' => 'pi_test_'.$gift->id, 'amount_refunded' => 299,
         ])->assertOk();

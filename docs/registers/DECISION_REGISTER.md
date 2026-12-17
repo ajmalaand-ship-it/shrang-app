@@ -1,5 +1,21 @@
 # Decision Register
 
+## 2026-12-17 UTC — [Growth Phase 2A production closure](../growth/phase-2a/PRODUCTION.md)
+
+Ajmal explicitly approved the historical correction, financial-only full and partial recognition, preserved balances and eligibility, seven additional subscriptions, monitored daily recovery and controlled production release. M-03 owner amendment covers recording confirmed partial refunds only. No partial issuance or proportional credit recovery. Any recovery requires explicit Admin authorization.
+
+## 2026-12-17 UTC — [Growth Phase 2A finalization](../growth/phase-2a/FINALIZATION.md)
+
+Ajmal accepts Product Growth Plan v1.1 and December 5–16 as the working baseline. Next after safe financial reconciliation is 2B conversion and purchase accessibility. Proposed financial-only partial recognition requires owner amendment of M-03 scope. No partial issuance or automatic recovery approved.
+
+## 2026-12-17 UTC — [Growth Phase 2A](../growth/phase-2a/REPORT.md)
+
+Ajmal approved the [sole active v1.1 plan](../growth/phase-1/ROADMAP.md). Advance Create, post-success offers, mobile pricing, Checkout usability and conversion measurement to Phase 2. Retain critical music research. Reject 16 credits due to unusable song balances. Permanently prioritize recent 10–12 complete days with equal observation and current regression evidence. Historical evidence is comparative.
+
+## 2026-12-17 UTC — Growth plan · Phase 1
+
+Ajmal approved the [product improvement and commercial growth roadmap](../growth/phase-1/ROADMAP.md). Comprehensive audit only. Subsequent phases cover confirmed fixes, music, monetization, experience, expansion and continuous review in that order. Existing Gates and protections remain. No proposed price, experiment, marketing spend or technical change is approved.
+
 ## 2026-11-30 UTC — Signup/Google package OWNER CONFIRMED / DONE / commit authorized
 
 Ajmal confirms abuse protection, fast verified Google signup20, Google-linked login guidance, eligibility-correct welcome/shared13 generation languages, uniform language-row layout and Admin Bonus blocked count. Bounded package/follow-ups OWNER CONFIRMED / DONE / PROTECTED. Authorizes one explicit-path commit `feat: signup bonus protection, faster Google sign-up, login guidance`, including both already-applied migrations and new tests; no push. Permanent never-remove/skip/replace-user-step rule retained verbatim in AGENTS.md/Master. Post-commit scripts/smoke.sh and git log -2 required; no new implementation or Gate closure. [Master Record](../SHRANG_MASTER_RECORD.md).

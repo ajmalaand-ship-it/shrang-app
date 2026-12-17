@@ -1,5 +1,17 @@
 # Test Evidence Register
 
+## 2026-12-17 UTC — [Growth Phase 2A production closure](../growth/phase-2a/PRODUCTION.md)
+
+Isolated 160 tests / 1,422 assertions including simulated failed and missed financial schedules, fake owner mail, cooldown and recovery. [Core smoke](../growth/phase-2a/PRODUCTION-SMOKE.txt) 104 PASS lines, 86 PHP tests / 3,590 assertions. Live check passed 4,123 public, 58 member and 90 Admin pages, zero failures. Admin refund and test-member Credits content verified. All seven recent signed payments matched one grant each.
+
+## 2026-12-17 UTC — [Growth Phase 2A finalization](../growth/phase-2a/FINALIZATION.md)
+
+Isolated candidate. Payments 54 tests / 535 assertions. Account deletion 81 / 643. [Core smoke](../growth/phase-2a/FINAL-SMOKE.txt) 104 PASS lines including 86 PHP tests / 3,590 assertions. Two deterministic overlapping-worker tests rejected stale writes on SQLite in memory. No claim about MySQL process concurrency or live provider delivery.
+
+## 2026-12-17 UTC — [Growth Phase 2A](../growth/phase-2a/REPORT.md)
+
+Isolated candidate only. Payments 43 tests / 428 assertions. [Core smoke](../growth/phase-2a/SMOKE.txt) 104 PASS lines, 86 tests / 3,590 assertions after selecting installed Node and Chromium. SQLite in memory, no production tests. Repeat and delayed deliveries preserved the exception and grant. Concurrent production locking untested.
+
 ## 2026-12-09 UTC — Studio redesign
 
 The full isolated suite passed 1,330 tests and 19,424 assertions. Core smoke passed 78 checks. The isolated Studio checks cover the sole player and transport controls, retention warning and featured wording, saved music metadata, the private caption and the owner-only Create handoff. Chromium checked 72 layout cases across 12 interface locales, 390 and 1440 px viewports, and audio-only, reel and featured states. Both music-prompt fixtures match the starting commit. Evidence is in `/home/shrang/worktree-evidence/studio-redesign-20261209`. [Master Record](../SHRANG_MASTER_RECORD.md).

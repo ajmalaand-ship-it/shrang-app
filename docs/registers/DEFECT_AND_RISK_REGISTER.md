@@ -1,5 +1,21 @@
 # Defect and Risk Register
 
+## 2026-12-17 UTC — [Growth Phase 2A production closure](../growth/phase-2a/PRODUCTION.md)
+
+December 13 local refund mismatch and identified subscription/monitoring gaps resolved within G2-09 scope. Watch for provider conflicts, unmatched records and missed runs. No automatic credit reversal. Generic manual adjustment may overdraw. Future natural traffic, actual incident mail delivery and concurrent MySQL behavior remain operational observations.
+
+## 2026-12-17 UTC — [Growth Phase 2A finalization](../growth/phase-2a/FINALIZATION.md)
+
+G2-09 remains open. Reconciliation, seven endpoint additions, entitlement decisions and historical correction await approval. Existing reversal logic can create a negative balance. Manual adjustment does not enforce per-refund caps. SQLite overlap tests cover stale reads, without certifying production locking.
+
+## 2026-12-17 UTC — [Growth Phase 2A](../growth/phase-2a/REPORT.md)
+
+G2-09 · Open for review. Confirmed $2.99 refund, no corresponding local receipt, current subscription gap. Historical cause probable. Existing full-refund path can reverse the 50-credit grant. No replay or endpoint changes. Guarded exception candidate preserves credits. Review future disputes separately.
+
+## 2026-12-17 UTC — Growth plan · Phase 1
+
+One $2.99 December 13 successful Stripe refund remains locally paid without refund metadata. Current endpoint subscription lacks relevant refund and dispute events handled in code. Causation and reconciliation pending owner review. Do not replay or change balances. Additional open measurement risks include 20 recent song failures without a linked music call, incomplete settled cost coverage and incomplete purchase attribution. See [audit](../growth/phase-1/AUDIT.md). No reopening of corrected support delivery.
+
 ## 2026-12-05 UTC — STEP14-DICTIONARY-LIST-01
 
 Gate 7, owner-reported Admin dictionary visibility defect. The word save redirect applied a search for the saved word. Read-only MariaDB row history showed two distinct admin inserts, and a same-reading timestamp update. A later Back to learned action deleted the first admin row at 00:34:37 UTC. That deletion was separate from saving and was not reversed. The addition, correction, and list filter regressions pass in isolation. Letter saves now preserve omitted rows unless explicitly removed. Rule additions already preserve saved rules. See the [Master Record](../SHRANG_MASTER_RECORD.md) for rollout evidence and owner review status.

@@ -82,7 +82,7 @@ class DashboardController extends Controller
                 : null,
             'recent_provider_errors' => (int) ($real->recent ?? 0),
             'payments_needing_review' => $accounts->apply(PaymentOrder::query())
-                ->whereIn('refund_status', ['manual_review', 'disputed'])
+                ->whereIn('refund_status', ['manual_review', 'disputed', 'dispute_won', 'dispute_lost'])
                 ->count(),
         ];
 

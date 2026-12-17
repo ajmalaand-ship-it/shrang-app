@@ -1,5 +1,21 @@
 # Operations Register
 
+## 2026-12-17 UTC — [Growth Phase 2A production closure](../growth/phase-2a/PRODUCTION.md)
+
+Detached unprotected growth-2ap release build from ede82b64ed222b62c6f663cb1c0b8cf7e4d5f22b at /home/shrang/worktrees/growth-2ap. Restricted rollback and verification evidence under /home/shrang/worktree-evidence/growth-2ap. Drained workers restarted on new PIDs. Verified 14 events, 03:40 UTC schedule and active watchdog. First controlled sweep one intent, no exceptions.
+
+## 2026-12-17 UTC — [Growth Phase 2A finalization](../growth/phase-2a/FINALIZATION.md)
+
+Detached unprotected growth-2af at /home/shrang/worktrees/growth-2af from ede82b64ed222b62c6f663cb1c0b8cf7e4d5f22b, disposable isolated financial candidate build. Private replacement patch and test evidence under /home/shrang/worktree-evidence/growth-2af. Original growth-2a evidence preserved. No production activity or deployment.
+
+## 2026-12-17 UTC — [Growth Phase 2A](../growth/phase-2a/REPORT.md)
+
+Read-only Stripe, order, audit, ledger, webhook and HTTPS evidence. Single disposable unprotected detached build /home/shrang/worktrees/growth-2a from ede82b64ed222b62c6f663cb1c0b8cf7e4d5f22b. Private patch and verification retained under /home/shrang/worktree-evidence/growth-2a. No live correction, configuration change or deployment.
+
+## 2026-12-17 UTC — Growth plan · Phase 1
+
+Read-only reporting and public GET inspection. Temporary detached build growth-audit-1217 from ede82b64ed222b62c6f663cb1c0b8cf7e4d5f22b for isolated verification and documentation only, disposable after evidence preservation. No protected historical worktree release. Private evidence retained under the package ID. No production tests, provider generation, financial writes or deployment. [Audit scope and limitations](../growth/phase-1/AUDIT.md).
+
 ## 2026-12-02 UTC — G9-BACKUP-PRE-MOVE-01 / verifier collation-order bug / root retry pending
 
 Owner original restore result070052Z_541149:FAIL/RuntimeError/zero count results/temp DB dropped; stderr0. Private owner-supplied copies read as shrang; no privileged diagnostic. READ ONLY metadata reproduces35 identical names sorted differently by MariaDB vs Python; original ordered-list comparison falsely fails. New private fixed verifier changes ONLY that condition to equal length plus equal exact sets. Original backup/verifier/manifest preserved; new root-owned filename must be installed/executed by owner.13 non-root mocked tests PASS, including original failure, all35 rows compared in fixtures, wrong names/counts/import errors and all source/target/drop safeguards. Real row-count restore proof remains PENDING ROOT RETRY; no new dump justified and no root/import/drop/server/provider action by assistant. Full logs/provenance/owner command: `/home/shrang/experiments/restore-diagnostic-541149/`, `/home/shrang/reports/latest.md`. Required non-root source-archive smoke attempted; final browser stages blocked by root-only browser runtime (no accessible alternative). No product code/permission change or global green claim;13 verifier-specific tests PASS, actual root retry remains pending. No product code change, commit/push or Gate closure. [Master Record](../SHRANG_MASTER_RECORD.md).

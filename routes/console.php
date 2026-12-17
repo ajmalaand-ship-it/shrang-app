@@ -92,6 +92,15 @@ Artisan::command('covers:cards', function () {
 
 Schedule::command('covers:cards')->everyThirtyMinutes()->withoutOverlapping();
 
+if (app()->environment('production') && config('services.stripe.adjustments_since') === null) {
+    $activation = app(\App\Services\OwnerAlertState::class)->read('stripe-adjustments.json');
+    config(['services.stripe.adjustments_since' => $activation['since'] ?? null]);
+}
+if (config('services.stripe.adjustments_since') !== null) {
+    Schedule::command(ScheduleHealth::ADJUSTMENTS)->dailyAt('03:40')->withoutOverlapping()
+        ->onFailure(static fn () => app(ScheduleHealth::class)->completed(ScheduleHealth::ADJUSTMENTS.'-failure'));
+}
+
 // Register on every boot so background schedule:finish also records successful exits.
 foreach (Schedule::events() as $event) {
     $name = ScheduleHealth::name($event);

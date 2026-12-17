@@ -1,0 +1,32 @@
+# Phase 2A · Production evidence · December 17, 2026 UTC
+
+Ajmal approved the [combined policy and release](FINALIZATION.md) plus scheduler monitoring. The [baseline](REPORT.md) and original isolated evidence remain historical. This package covers Gate 2 financial reconciliation only. It does not close the full technical Gate.
+
+## Production changes
+
+* A single USD 2.99 December 13 full refund already succeeded at Stripe. A fresh read matched the Admin request, payment intent, refund, order and one 50-credit grant. Before-image encrypted. No open disputes or other unresolved full-refund requests. A historical June received payment-success row belongs to an already refunded order outside the scan and was left alone.
+* A locked local transaction updated the refund reference, amount, original Stripe creation time, reason and statuses. One historical audit disposition and one separate provider snapshot. No additional refund or ledger transaction. The original grant, current balance and all existing ledger entries for the affected account matched the pre-release fingerprint. Paid eligibility matched the remaining qualifying orders. No changes to the eligibility calculation.
+* Signed Stripe adjustments now retrieve current facts, deduplicate successful refund references, preserve cumulative partial amounts and flag disputes. No automatic credit recovery, restoration or new debt. Existing grant and gift safeguards remain. Manual recovery requires separate explicit Admin authorization. The generic manual adjustment tool can overdraw. Do not enable the internal legacy comparison policy.
+* The live endpoint retained the seven existing payment and Checkout subscriptions. Added charge.refunded, refund.created, refund.updated, refund.failed, charge.dispute.created, charge.dispute.updated and charge.dispute.closed. Independent readback verified the exact 14-event union, same live endpoint and enabled status. No method, price, signing, API version or Checkout setting change.
+* A private activation record in the existing owner-alert state supplies December 13 00:00 UTC as the inclusive scan floor. No earlier dispute was open. The schedule command runs daily at 03:40 UTC without overlap. First controlled execution through the real scheduled event returned zero, one intent checked, zero exceptions and one recorded success. Next automatic slot December 18 03:40 UTC. Review exceptions and monitoring daily. Reassess scan volume before advancing the floor. Never skip unresolved objects.
+* ScheduleHealth now includes the command so the root-owned scheduler wrapper admits it. Registration precedes completion-hook binding. Failed exits record a failure for the next watchdog pass. Missing schedule registration after activation and missed slots after the existing ten-minute grace period raise an alert. The activation time avoids a false alert for a past slot. The existing schedule-watch timer is active. Its post-release executions succeeded and report-only output had no issues. Synthetic mail tests verified both failure and missed-run alerts, cooldown and recovery. No intentional live failure or test email.
+
+## Release controls
+
+Single isolated detached build growth-2ap at /home/shrang/worktrees/growth-2ap from ede82b64ed222b62c6f663cb1c0b8cf7e4d5f22b, disposable and unprotected. Private rollback archive, encrypted snapshot, patch, file checksums and evidence under /home/shrang/worktree-evidence/growth-2ap. The prior two packages remain preserved. Live files matched the isolated build. Queues were empty before the supervised stop. Workers restarted cleanly on new PIDs, main 550254 → 559859 and cover 549830 → 559860. No failed webhook jobs seen.
+
+Concurrency controls include row locks, snapshot version recheck, idempotent updates, guarded event status, a scheduled overlap lock and a single notifications worker. The earlier deterministic stale-read regressions ran again on isolated SQLite. No production race, real test payment, webhook replay, pricing change or paid AI call. The legacy comparison cases are explicitly isolated. Successful payment processing was checked through synthetic regressions, test-member purchase controls and passive verification of seven signed successes since December 13. Each distinct intent matched one correct grant. Six remained paid and the seventh is the reconciled refund.
+
+## Verification
+
+160 isolated regression tests / 1,422 assertions across owner alerts, payments and account deletion. [104 core smoke PASS lines](PRODUCTION-SMOKE.txt) including 86 PHP tests / 3,590 assertions. The Admin English detail showed Refunded, the correct amount, reference and date and no second refund action. The test member Credits page showed all four active packs and purchase route without false purchase confirmation.
+
+**Mandatory live check passed** — 4,123 public, 58 member and 90 Admin pages, zero failures. The application user ran php artisan shrang:live-check to completion. The separate role-specific checks above verified content. Phase 2A is closed for the approved scope. Phase 2B remains unstarted.
+
+## Rollback and remaining limits
+
+Follow the [approved rollback](FINALIZATION.md#rollback). Stop affected consumers and isolate events before restoring any old worker. Preserve payment intake, disable the sweep through controlled activation-state rollback and restore the seven-event delta only with owner authorization. Never undo a genuine refund or silently change balances. Compare encrypted before-image, subsequent audit history and ledger before any compensating local change. Reload and verify workers, smoke, live pages and financial parity again.
+
+The installed daily command is active. Its next unattended slot, a fresh customer payment, an organically delivered adjustment, real simultaneous database contention and actual incident mail delivery were not manufactured. The isolated tests and controlled first sweep verify code paths, not those future events.
+
+Diff review covered 15 release files. Eight old lines were replaced. The Admin attention list now includes closed disputes, the job uses conditional processing, successful completion and failure writes and the common event list, deletion protection uses that list, and the scheduler uses an activation-aware start for missed slots. The prior proposal's trailing schedule registration moved ahead of success-hook registration. No user action, test assertion, pricing control, application history or payment method was removed.

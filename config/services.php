@@ -19,6 +19,7 @@ return [
         ],
     ],
     "stripe" => [
+        'adjustments_since' => env('SHRANG_STRIPE_ADJUSTMENTS_SINCE'),
         "key"            => env("STRIPE_KEY"),
         "secret"         => env("STRIPE_SECRET"),
         "webhook_secret" => env("STRIPE_WEBHOOK_SECRET"),
