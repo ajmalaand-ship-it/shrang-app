@@ -2,6 +2,7 @@
 @section('title', __('seo.titles.studio_title', ['title' => $clip->display_title]))
 
 @section('head_extra')
+<script defer src="{{ asset('js/studio-credit-return.js') }}?v={{ filemtime(public_path('js/studio-credit-return.js')) }}"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700&display=swap">
@@ -194,11 +195,8 @@ $coverDefaults = session('progress_cover', []);
             @elseif(!$reel && $reelJob?->status === 'failed')
                 <p class="sh-text-muted">{{ __('ui.errors.error_render_failed') }}</p>
             @endif
-            <section aria-labelledby="studio-next-title">
+            <section aria-labelledby="studio-next-title" data-credit-owner="{{ hash('sha256', auth()->id().'|'.$clip->id) }}">
                 <h2 id="studio-next-title">{{ __($reel && !$reelPending ? 'reel_photo.done' : 'reel_photo.next') }}</h2>
-                @if($clip->status === 'ready' && $audioAsset?->type === 'song_audio')
-                    @include('pages.studio.partials.another-song', ['song' => $clip, 'available' => $coverSpendable])
-                @endif
                 <div class="studio-next">
                     @if(!$reelPending && $audioAsset)
                         <a href="#studio-reel-creation" class="studio-next-action" data-open-reel aria-label="{{ $makeReelLabel }}">
@@ -243,6 +241,9 @@ $coverDefaults = session('progress_cover', []);
                     </div>
                 @endunless
             @endif
+                @if($clip->status === 'ready' && $audioAsset?->type === 'song_audio')
+                    @include('pages.studio.partials.another-song', ['song' => $clip, 'available' => $coverSpendable])
+                @endif
             @if($reel && !$reelPending)
                 <details class="reel-menu">
                     <summary>{{ __('reel_photo.menu') }} ···</summary>

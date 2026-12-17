@@ -237,7 +237,7 @@
 
 
 
-                <p class="sh-text-muted create-credit-balance">{{ __('ui.create_text_labels.your_balance') }} <strong>{{ \App\Services\ArabicCount::points($songSpendable, 'ui.home.credits_word') }}</strong></p>
+                <p class="sh-text-muted create-credit-balance">{{ __('ui.create_text_labels.your_balance') }} <strong>{{ \App\Services\ArabicCount::points($songSpendable, 'ui.home.credits_word') }}</strong> <a data-credit-route href="{{ route('credits', ['from'=>'create']) }}" data-invite="create">{{ __('conversion.buy') }}</a></p>
                 <x-legal-acceptance />
                 <button type="submit" class="sh-btn sh-btn--primary sh-btn--full create-submit-btn">
                     {{ __('ui.create.create_song_btn') }} <span class="sh-btn-badge">{{ \App\Services\ArabicCount::points($songCost, 'ui.create.credits_unit') }}</span>
@@ -610,6 +610,13 @@ function formatFileSize(bytes) {
         if (!backdrop || !dialog) return;
         var descriptionElement = document.getElementById('create-credit-dialog-description');
         var costElement = document.getElementById('create-credit-dialog-cost');
+        const missing = Number(cost) - @js($songSpendable);
+        backdrop.querySelector('[data-credit-offer]')?.dispatchEvent(new CustomEvent('shortage', {detail:missing}));
+        if (missing > 0) {
+            const count = formatCreatePoints(missing, @js(__('ui.create_v2_text_labels.credit_count')).replace(':count', missing));
+            description += ' · ' + @js(__('conversion.short')).replace(':n', count);
+            window.shrangConversion?.('credit_shortfall', 'create');
+        }
         if (descriptionElement) descriptionElement.textContent = description;
         if (costElement) costElement.textContent = formatCreatePoints(cost, @js(__('ui.create_v2_text_labels.credit_count')).replace(':count', cost));
         createCreditDialogReturnFocus = document.activeElement;
@@ -653,7 +660,7 @@ function formatFileSize(bytes) {
                 return;
             }
             if (event.key !== 'Tab') return;
-            var controls = Array.from(creditDialogBackdrop.querySelectorAll('button:not([disabled]), a[href]'));
+            var controls = Array.from(creditDialogBackdrop.querySelectorAll('button:not([disabled]), a[href]')).filter(el => el.getClientRects().length);
             if (!controls.length) return;
             var first = controls[0];
             var last = controls[controls.length - 1];

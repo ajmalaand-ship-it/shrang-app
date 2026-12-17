@@ -4,7 +4,7 @@ return [
     'paid' => 'Pago',
     'make_full' => 'Criar a versão completa de 3 minutos',
     'saved' => 'Configuração salva.',
-    'payment_methods' => 'Pague com segurança por cartão, Apple Pay ou Google Pay. Os preços estão em dólares americanos.',
+    'payment_methods' => 'Pague com cartão. Apple Pay e Google Pay dependem do seu dispositivo e da sua elegibilidade. Preços em dólares americanos.',
     'afghanistan' => 'Cartões de bancos do Afeganistão não são aceitos aqui. Amigos ou familiares no exterior podem dar créditos do Shrang de presente para você. Peça a eles.',
     'popular' => 'Mais popular',
     'all_packs' => 'Ver todos os pacotes',

@@ -10,10 +10,31 @@
         <p class="sh-text-muted">{{ __('ui.credits.page_sub') }}</p>
     </div>
 
+    @error('checkout_attempt')<p role="alert">{{ $message }}</p>@enderror
+    <a hidden data-return-draft style="color:var(--sh-orange);line-height:3">{{ __('conversion.resume') }}</a>
+    <script>
+        (() => {
+            try {
+                const link = document.querySelector('[data-return-draft]');
+                const saved = JSON.parse(sessionStorage.getItem(@js('shrang.returnToCreate.'.auth()->id())));
+                const path = @js(request()->query('from') === 'create')
+                    ? sessionStorage.getItem(@js('shrang.createOrigin.'.auth()->id()))
+                    : saved?.expires > Date.now() ? saved.url : null;
+                if (['/create', '/fa-ir/create'].includes(path)) {
+                    link.href = path + '#resume-create';
+                    link.hidden = false;
+                }
+                @if($checkoutStatus === 'confirmed' || request()->boolean('cancelled'))
+                    window.shrangConversion?.(@js($checkoutStatus === 'confirmed' ? 'purchase_return' : 'checkout_cancelled'), 'pricing');
+                @endif
+            } catch {}
+        })();
+    </script>
     @if($checkoutStatus)
         <div class="sh-notice sh-notice--success" role="status" data-checkout-status="{{ $checkoutStatus }}">{{ __('ui.product.payment_'.$checkoutStatus) }}</div>
         @if($checkoutStatus === 'confirmed')
             <script>
+                try { localStorage.setItem("shrang.payment.confirmed", String(Date.now())); } catch {}
                 (() => {
                     try {
                         const reelKey = @js('shrang.reelUpgrade.'.auth()->id());
@@ -31,7 +52,7 @@
                         sessionStorage.removeItem(key);
                         const target = new URL(entry.url, location.origin);
                         if (target.origin === location.origin && ['/create', '/fa-ir/create'].includes(target.pathname)) {
-                            if (sessionStorage.getItem(key + '.legacy')) target.hash = 'resume-create';
+                            target.hash = 'resume-create';
                             location.replace(target.href);
                         }
                     } catch { /* Stay on the confirmation page when storage is unavailable. */ }
@@ -66,7 +87,6 @@
         <script>
             try {
                 sessionStorage.removeItem(@js('shrang.reelUpgrade.'.auth()->id()));
-                sessionStorage.removeItem(@js('shrang.returnToCreate.'.auth()->id()));
             } catch {}
         </script>
         <div class="sh-notice sh-notice--warning">{{ __('ui.credits.payment_cancelled') }}</div>

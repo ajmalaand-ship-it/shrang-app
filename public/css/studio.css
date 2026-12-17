@@ -2240,3 +2240,6 @@ button[data-video-card] { background: transparent; cursor: pointer; }
 [data-logo-field] { text-align: center; margin-block: 1rem; }
 [data-logo-field] p { margin-block: .5rem; }
 [data-logo-error] { color: #ffb392; }
+
+/* Keep Studio controls legible without an installed Korean system font. */
+html:lang(ko) .song-studio { --st-font: Inter, "Noto Sans KR", sans-serif; }

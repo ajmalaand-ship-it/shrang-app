@@ -46,8 +46,8 @@ def check_song_details(page, languages, output, width, direction):
         tags = page.locator('[data-length-tag]')
         hints = page.locator('[data-length-description]')
         if code == 'ps':
-            expect(tags).to_have_text(['Recommended', 'Short song', 'Full song'])
-            expect(hints).to_have_text(['Short and clear. Great for social media.', 'A little more room for your words.', 'A full song with room to unfold.'])
+            expect(tags).to_have_text(['Short', 'Short song', 'Full song'])
+            expect(hints).to_have_text(['Short and clear.', 'A little more room for your words.', 'A full song with room to unfold.'])
             expect(tags.nth(0)).to_have_css('color', 'rgb(147, 230, 176)')
             expect(tags.nth(1)).to_have_css('color', 'rgb(255, 207, 128)')
             expect(tags.nth(2)).to_have_css('color', 'rgb(255, 207, 128)')
@@ -55,7 +55,7 @@ def check_song_details(page, languages, output, width, direction):
             expect(page.locator('input[name="song_length"][value="30"]')).to_be_checked()
             page.screenshot(path=str(output / f'create-pashto-length-{width}-{direction}.png'), full_page=True)
         elif code == 'ur':
-            expect(tags).to_have_text(['Recommended', 'Short song', 'Full song'])
+            expect(tags).to_have_text(['Short', 'Short song', 'Full song'])
             expect(hints).to_have_text(['Short and clear.', 'A little more room for your words.', 'A full song with room to unfold.'])
             expect(tags.nth(0)).to_have_css('color', 'rgb(147, 230, 176)')
             expect(tags.nth(1)).to_have_css('color', 'rgb(255, 207, 128)')

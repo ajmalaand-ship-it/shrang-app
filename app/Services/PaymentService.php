@@ -7,6 +7,8 @@ use App\Models\CreditPackage;
 use App\Models\PaymentOrder;
 use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
@@ -38,7 +40,28 @@ class PaymentService
     public function createCheckoutSession(User $user, CreditPackage $package, ?Request $request = null): string
     {
         $this->checkLocation($request ?? request());
-        return $this->hostedCheckout($this->createPendingOrder($user, $package, $request), $package, $user);
+        // One provider session per open top-up. Gifts and payment intents have their own flows.
+        $key = 'checkout:open:'.hash('sha256', $user->id.'|'.$package->id);
+        $lock = Cache::lock($key.':creating', 180);
+        if (! $lock->get()) {
+            throw ValidationException::withMessages(['checkout_attempt' => __('conversion.started')]);
+        }
+        try {
+            $active = Cache::get($key);
+            if ($active) {
+                $order = PaymentOrder::where('user_id', $user->id)
+                    ->where('credit_package_id', $package->id)->find($active['order']);
+                if ($order?->status === 'pending' && $order->amount_cents == $package->price_cents
+                    && $order->purchased_credits == $package->credits && $order->currency === ($package->currency ?? 'USD')) {
+                    // Canceling the browser redirect leaves the hosted session open. Resume it.
+                    return Crypt::decryptString($active['url']);
+                }
+                Cache::forget($key);
+            }
+            return $this->hostedCheckout($this->createPendingOrder($user, $package, $request), $package, $user, null, $key);
+        } finally {
+            $lock->release();
+        }
     }
 
     public function createGiftCheckout(User $user, CreditPackage $package, Request $request, array $details): string
@@ -69,7 +92,7 @@ class PaymentService
         return $this->hostedCheckout($order, $package, $user, $gift);
     }
 
-    private function hostedCheckout(PaymentOrder $order, CreditPackage $package, User $user, ?CreditGift $gift = null): string
+    private function hostedCheckout(PaymentOrder $order, CreditPackage $package, User $user, ?CreditGift $gift = null, ?string $key = null): string
     {
         $metadata = [
             'user_id' => $user->id,
@@ -102,6 +125,11 @@ class PaymentService
         PaymentOrder::whereKey($order->id)->where('status', 'pending')->update([
             'stripe_payment_intent_id' => $session->payment_intent ?? $session->id,
         ]);
+
+        if ($key !== null) {
+            $ttl = max(1, (int) ($session->expires_at ?? now()->addDay()->timestamp) - now()->timestamp);
+            Cache::put($key, ['order' => $order->id, 'url' => Crypt::encryptString($session->url)], $ttl);
+        }
 
         return $session->url;
     }

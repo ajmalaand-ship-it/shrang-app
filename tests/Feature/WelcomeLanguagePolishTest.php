@@ -99,8 +99,8 @@ final class WelcomeLanguagePolishTest extends TestCase
             ->assertSeeText('Paste or write your poem in Pashto.')
             ->assertSee('id="create-v2-pashto" data-length-support="experimental"', false)
             ->assertSee('name="song_length" value="30" checked', false)
-            ->assertSeeText('Short and clear. Great for social media.')
-            ->assertSee('data-length-tag="30" data-experimental="Recommended"', false)
+            ->assertSeeText('Short and clear.')
+            ->assertSee('data-length-tag="30" data-experimental="Short"', false)
             ->assertSee('data-length-tag="60" data-experimental="Short song"', false)
             ->assertSeeText('A little more room for your words.')
             ->assertSeeText('A full song with room to unfold.');

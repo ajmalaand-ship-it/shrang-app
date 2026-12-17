@@ -194,7 +194,7 @@ with sync_playwright() as p:
             go(5)
             for seconds, cost, other_tag in [(30,17,'Short'), (60,17,'Recommended'), (180,34,'Full song')]:
                 page.locator(f'.create-v2__option-card:has([value="{seconds}"])').click()
-                tag = ('Recommended' if seconds == 30 else 'Short song' if seconds == 60 else other_tag) if code == 'ps' else other_tag
+                tag = ('Short' if seconds == 30 else 'Short song' if seconds == 60 else other_tag) if code == 'ps' else other_tag
                 expect(page.locator(f'[data-length-tag="{seconds}"]')).to_have_text(tag)
                 expect(page.locator(f'.create-v2__option-card:has([value="{seconds}"])')).to_contain_text(f'{cost} credits')
                 expect(page.locator('#create-v2-uses-balance')).to_have_text(f'Uses {cost} credits · Balance after: {200-cost} credits')

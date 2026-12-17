@@ -87,6 +87,55 @@ final class PaymentOrderSnapshotTest extends TestCase
         self::assertSame($order->id, $service->checkoutParameters['metadata']['payment_order_id']);
     }
 
+    public function test_shared_checkout_lock_and_account_scoped_resume(): void
+    {
+        $this->assertIsolatedTestDatabase();
+        config(['app.key' => 'base64:'.base64_encode(random_bytes(32))]);
+        $dir = sys_get_temp_dir().'/checkout-test-'.Str::uuid();
+        config(['cache.default'=>'checkout_test','cache.stores.checkout_test'=>['driver'=>'file','path'=>$dir]]);
+        [$user, $package] = $this->purchaseActors();
+        $service = $this->fakePaymentService();
+        $key = 'checkout:open:'.hash('sha256', $user->id.'|'.$package->id);
+        $other = new \Symfony\Component\Process\Process([PHP_BINARY, '-r', <<<'PHP'
+            require 'vendor/autoload.php';
+            $store = new Illuminate\Cache\FileStore(new Illuminate\Filesystem\Filesystem(), $argv[1]);
+            $lock = $store->lock($argv[2], 30);
+            if (!$lock->get()) exit(1);
+            echo "held\n";
+            fgets(STDIN);
+            $lock->release();
+            PHP, $dir, $key.':creating'], base_path());
+        $stream = new \Symfony\Component\Process\InputStream();
+        $other->setInput($stream);
+        try {
+            $other->start();
+            self::assertTrue($other->waitUntil(fn ($type,$output) => str_contains($output,'held')));
+            try {
+                $service->createCheckoutSession($user,$package);
+                self::fail('Competing creation must not reach the provider');
+            } catch (\Illuminate\Validation\ValidationException $busy) {
+                self::assertArrayHasKey('checkout_attempt',$busy->errors());
+            }
+            self::assertSame(0,PaymentOrder::count());
+            $stream->write("done\n");
+            $stream->close();
+            self::assertSame(0,$other->wait());
+            $first = $service->createCheckoutSession($user,$package);
+            self::assertSame($first,$service->createCheckoutSession($user,$package));
+            self::assertSame(1,PaymentOrder::count());
+            self::assertNotSame($first,cache()->get($key)['url']);
+            $second = User::forceCreate(['credit_balance'=>0]);
+            $service->createCheckoutSession($second,$package);
+            self::assertSame(2,PaymentOrder::count());
+            PaymentOrder::where('user_id',$user->id)->update(['status'=>'paid','paid_at'=>now()]);
+            $service->createCheckoutSession($user,$package);
+            self::assertSame(3,PaymentOrder::count());
+        } finally {
+            $other->stop();
+            (new \Illuminate\Filesystem\Filesystem())->deleteDirectory($dir);
+        }
+    }
+
     public function test_payment_intent_snapshots_server_package_before_provider_dispatch(): void
     {
         [$user, $package] = $this->purchaseActors();
@@ -177,7 +226,7 @@ final class PaymentOrderSnapshotTest extends TestCase
                     ->where('package_name_snapshot', 'Creator')
                     ->exists();
 
-                return (object) ['id' => 'cs_snapshot', 'payment_intent' => 'pi_checkout_snapshot', 'url' => 'https://checkout.example.test/session'];
+                return (object) ['id' => 'cs_snapshot', 'payment_intent' => 'pi_checkout_snapshot'.(PaymentOrder::count() > 1 ? PaymentOrder::count() : ''), 'url' => 'https://checkout.example.test/session'];
             }
 
             protected function createPaymentIntentAtProvider(array $parameters): object

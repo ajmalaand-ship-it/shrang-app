@@ -41,11 +41,19 @@ class CheckoutController extends Controller
     public function checkout(Request $request): \Illuminate\Http\RedirectResponse
     {
         $validated = $request->validate([
+            "checkout_attempt" => ["sometimes", "uuid"],
             "package_id" => ["required", "uuid", "exists:credit_packages,id"],
         ]);
         $package = CreditPackage::findOrFail($validated["package_id"]);
         if (! $package->is_active) {
             return back()->withErrors(["package" => __('ui.validation_messages.package_not_available')]);
+        }
+        // Consume the rendered attempt once, even if the redirect response is lost.
+        if (isset($validated['checkout_attempt'])) {
+            $key = 'checkout-attempt:'.$request->user()->id.':'.strtolower($validated['checkout_attempt']);
+            if (! \Illuminate\Support\Facades\Cache::add($key, true, now()->addDay())) {
+                return redirect()->route('credits')->withErrors(['checkout_attempt' => __('conversion.started')]);
+            }
         }
         $url = $this->paymentService->createCheckoutSession($request->user(), $package, $request);
         return redirect()->away($url);

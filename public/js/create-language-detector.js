@@ -182,6 +182,11 @@ function initCreateV2(root) {
     if (freshSong) saved = {};
     if (root.dataset.studioReuse === '1' || typeof saved !== 'object' || Array.isArray(saved)) saved = {};
     let lengths = saved.lengths && typeof saved.lengths === 'object' && !Array.isArray(saved.lengths) ? saved.lengths : {};
+    const requestedSeconds = new URLSearchParams(location.search).get('seconds');
+    if (freshSong && ['30','60','180'].includes(requestedSeconds)
+        && (requestedSeconds !== '180' || threeMinuteLanguages.includes(selectedLanguage()))) {
+        lengths[selectedLanguage()] = requestedSeconds;
+    }
     let currentStep = errorStep || Number(root.dataset.prefillStep) || Math.min(6, Math.max(1, Number(saved.step) || 1));
     let furthestStep = Math.max(currentStep, Math.min(6, Number(saved.furthest) || 1));
     let bedMode = root.dataset.prefillMode === 'bed' ? true : root.dataset.prefillMode === 'song' ? false : errorStep ? (JSON.parse(root.dataset.errorFields).some(key => ['purpose', 'mood', 'description'].includes(key)) || saved.bedMode === true) : saved.bedMode === true;
@@ -231,6 +236,16 @@ function initCreateV2(root) {
     const persist = () => { if (!submitting && !freshSong) write(draftKey, state()); };
     const screen = root.querySelector('[data-choice-screen]');
     // Keep form data in the draft only. History entries contain a step number, never lyrics.
+    if (location.hash === '#resume-create' && saved.step && !errorStep) {
+        screen.hidden = true;
+        history.replaceState(history.state, '', location.pathname);
+    }
+    document.addEventListener('shrang:save-create', event => {
+        if (freshSong) return;
+        lengths[selectedLanguage()] = selectedLength();
+        persist();
+        if (JSON.stringify(read(draftKey)) !== JSON.stringify(state())) event.preventDefault();
+    });
     const depth = () => screen.hidden ? (bedMode ? 1 : currentStep) : 0;
     function recordStep() {
         const from = history.state?.createStep ?? 0;
@@ -321,12 +336,20 @@ function initCreateV2(root) {
                 updateLength();
             }
         }
+        updateCost();
         updateReview();
         syncMainAction();
         persist();
         if (focus) {
             root.querySelector(`#create-v2-heading-${currentStep}`).focus({preventScroll: true});
             root.scrollIntoView({behavior: 'instant', block: 'start'});
+            if (currentStep === 5 && innerWidth <= 600 && wordWarning.hidden) {
+                const bottom = root.querySelector('#create-v2-step-actions').getBoundingClientRect().top;
+                const last = lengthInputs.at(-1).closest('label').getBoundingClientRect();
+                const first = lengthInputs[0].closest('label').getBoundingClientRect();
+                const shift = Math.min(last.bottom + 12 - bottom, first.top - 64);
+                if (shift > 0) window.scrollBy({top:shift, behavior:'instant'});
+            }
         }
     }
     function setMode(isBed) {
@@ -360,15 +383,58 @@ function initCreateV2(root) {
     }
     const groupCounts = arabicCounts || root.dataset.characterUnit;
     const characterCount = value => groupCounts ? formatNumber(countLyricsCharacters(value, config)) : countLyricsCharacters(value, config);
+    let shortfall = false;
+    function showQuote(price, balance) {
+        const quote = root.querySelector('[data-quote]');
+        const labels = quote.dataset;
+        const delta = balance - price;
+        const summary = delta < 0 ? labels.short.replace(':n', creditCount(-delta)) : '';
+        const duration = bedMode ? labels.bed : wordLengths[selectedLength()];
+        quote.textContent = duration + ' · ' + creditCount(price) + (delta < 0 ? ' — ' + summary : '');
+        root.querySelector('[data-invite=create]')?.toggleAttribute('data-needed', delta < 0);
+        const badge = document.querySelector('.sh-nav__credits-pill strong bdi');
+        if (badge) badge.textContent = formatNumber(balance);
+        root.querySelector('[data-dialog-short]').textContent = delta < 0 ? summary : '';
+        if (delta < 0 && !shortfall && screen.hidden) window.shrangConversion?.('credit_shortfall','create');
+        shortfall = delta < 0 && screen.hidden;
+        root.querySelectorAll('[data-affordable]').forEach(group => {
+            group.replaceChildren();
+            if (!bedMode && delta < 0 && (currentStep >= 5 || group.closest('[role=dialog]'))) lengthInputs.filter(input =>
+                !input.disabled && Number(input.value) < Number(selectedLength()) && costs[input.value] <= balance
+            ).forEach(input => {
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.className = 'sh-btn sh-btn--ghost';
+                button.textContent = wordLengths[input.value] + ' · ' + creditCount(costs[input.value]);
+                button.onclick = () => {
+                    if (!dialog.hidden) closeDialog();
+                    input.checked = true;
+                    input.dispatchEvent(new Event('change', {bubbles:true}));
+                    if (!wordWarning.hidden) {
+                        go(5);
+                        wordWarning.tabIndex = -1;
+                        wordWarning.focus({preventScroll:true});
+                        wordWarning.scrollIntoView({block:'center'});
+                    }
+                };
+                group.append(button);
+            });
+            group.hidden = !group.childElementCount;
+        });
+    }
     function updateCost() {
         const cost = Number(costs[selectedLength()]);
         form.dataset.actionCost = String(bedMode ? Number(form.dataset.bedCost) : cost);
         form.querySelector('[name=quoted_cost]').value = form.dataset.actionCost;
+        showQuote(Number(form.dataset.actionCost), Number(form.dataset.spendableBalance));
         root.querySelector('#create-v2-uses-balance').textContent = agreeWithCounts(root.dataset.usesTemplate
             .replace('__CREDITS__', arabicCounts ? creditCount(cost) : cost)
             .replace('__BALANCE__', arabicCounts
                 ? creditCount(Math.max(0, Number(form.dataset.spendableBalance) - cost))
                 : formatNumber(Math.max(0, Number(form.dataset.spendableBalance) - cost))));
+        if (!bedMode && cost > Number(form.dataset.spendableBalance)) {
+            root.querySelector('#create-v2-uses-balance').textContent = root.querySelector('[data-quote]').textContent;
+        }
     }
     function updateWordGuidance() {
         const target = lengthInputs.find(input => wordCount <= wordLimits[input.value]);
@@ -389,7 +455,8 @@ function initCreateV2(root) {
         wordFit.hidden = wordCount === 0;
 
         const chosen = selectedLength();
-        wordWarning.hidden = wordCount <= wordLimits[chosen];
+        const reviewFit = root.querySelector('[data-review-fit]');
+        reviewFit.hidden = wordWarning.hidden = wordCount <= wordLimits[chosen];
         if (wordWarning.hidden) return;
         wordWarningText.textContent = chosen === '30'
             ? (arabicCounts
@@ -398,6 +465,7 @@ function initCreateV2(root) {
                     ? root.dataset.shortLyricsWarning.replace(':count', formatNumber(fittingLyricLines(lyrics.value, wordLimits[30], lengthRules[selectedLanguage()])))
                     : '30 seconds will use the first ' + fittingLyricLines(lyrics.value, wordLimits[30], lengthRules[selectedLanguage()]) + ' lines of your lyrics. Choose 60 seconds to use more.')
             : wordWarningText.dataset.template.replace('__LENGTH__', wordLengths[chosen]);
+        reviewFit.textContent = wordWarningText.textContent;
         const longer = lengthInputs.find(input => Number(input.value) > Number(chosen) && !input.disabled);
         chooseLonger.hidden = !longer;
         if (longer) {
@@ -811,7 +879,7 @@ function initCreateV2(root) {
     dialog.addEventListener('keydown', event => {
         if (event.key === 'Escape') { event.preventDefault(); closeDialog(); }
         if (event.key === 'Tab') {
-            const focusable = [...dialog.querySelectorAll('a, button')];
+            const focusable = [...dialog.querySelectorAll('a, button')].filter(el => el.getClientRects().length);
             if (event.shiftKey && document.activeElement === focusable[0]) { event.preventDefault(); focusable.at(-1).focus(); }
             else if (!event.shiftKey && document.activeElement === focusable.at(-1)) { event.preventDefault(); focusable[0].focus(); }
         }
@@ -854,7 +922,8 @@ function initCreateV2(root) {
         const cost = Number(form.dataset.actionCost);
         if (Number(form.dataset.spendableBalance) < cost) {
             event.preventDefault(); event.stopImmediatePropagation();
-            root.querySelector('#create-v2-credit-required').textContent = creditCount(cost, cost); dialogTrigger = event.submitter; dialog.hidden = false; dialog.querySelector('[role="dialog"]').focus(); return;
+            root.querySelector('#create-v2-credit-required').textContent = creditCount(cost, cost); dialog.querySelector('[data-credit-offer]')?.dispatchEvent(new CustomEvent('shortage', {detail:cost - Number(form.dataset.spendableBalance)}));
+            dialogTrigger = event.submitter; dialog.hidden = false; dialog.querySelector('[role="dialog"]').focus(); return;
         }
         if (bedMode) { finishSubmission(); event.stopImmediatePropagation(); }
     }, true);
@@ -870,6 +939,11 @@ function initCreateV2(root) {
     form.addEventListener('submit', event => { if (!event.defaultPrevented) finishSubmission(); });
     window.addEventListener('pageshow', event => {
         if (!event.persisted) return;
+        // A submitted page restored from history must not resubmit the pending draft.
+        if (submitting && read(draftKey + '.pending')) {
+            location.reload();
+            return;
+        }
         submitting = false; form.removeAttribute('aria-busy'); submit.disabled = false; submit.querySelector('[data-submit-text]').textContent = root.dataset.createSong; submit.querySelector('[data-spinner]').setAttribute('hidden', '');
         root.querySelector('#create-v2-bed-submit').disabled = false;
         root.querySelector('#create-v2-bed-submit').textContent = bedSubmitText;

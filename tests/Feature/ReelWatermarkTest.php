@@ -133,7 +133,7 @@ final class ReelWatermarkTest extends TestCase
         ]);
         $create = route('create', ['lang' => 'ar', 'fresh' => 1]);
         $this->actingAs($owner)->get(route('studio.show', $clip))->assertOk()
-            ->assertSeeInOrder(['studio-next-title', 'data-another-song', 'data-open-reel', 'data-open-cover'], false)
+            ->assertSeeInOrder(['studio-next-title', 'data-open-reel', 'data-open-cover', 'data-another-song'], false)
             ->assertSee($create)->assertSeeText('You have 13 credits — enough for about 1 more song.');
         $this->get($create)->assertOk()->assertSee('data-choice-screen', false)
             ->assertSee('name="language" value="ar" checked', false)->assertDontSeeText('Test words');

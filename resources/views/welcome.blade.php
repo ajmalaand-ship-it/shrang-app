@@ -46,6 +46,7 @@
                     <a href="#examples" class="home-hero__ghost">{{ __('pages.home.hero_listen') }}</a>
                 @endauth
             </div>
+            <a href="#home-pricing" data-invite="home" style="display:inline-flex;align-items:center;min-height:44px;color:var(--sh-orange);font-weight:600">{{ __('ui.nav.pricing') }} ↓</a>
         </div>
         @if($heroClip)
         <div class="home-hero__showcase" data-song-language="{{ $heroClip->language }}">
@@ -198,7 +199,7 @@
 </section>
 
 {{-- PRICING --}}
-<section class="home-section home-section--dark">
+<section id="home-pricing" style="scroll-margin-top:6rem" class="home-section home-section--dark">
     <div class="home-section__inner">
         <h2 class="home-section__title">{{ __('pages.home.pricing_title') }}</h2>
         <p class="home-section__sub">

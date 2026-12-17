@@ -8,7 +8,7 @@
     const find = selector => form.querySelector(selector);
     const offer = root.querySelector('[data-upgrade-dialog]');
     const fields = form.elements;
-    const name = fields.reel_watermark_name;
+    let name = fields.reel_watermark_name;
     const lines = [fields.opening_line_1, fields.opening_line_2];
     const current = () => find('[name="template"]:checked')?.closest('label');
     const selected = () => fields.reel_watermark_choice?.value || 'brand';
@@ -29,7 +29,7 @@
         }
     }
 
-    const logo = find('[data-logo-field]');
+    let logo = find('[data-logo-field]');
     const logoImage = find('[data-mode="logo"] img');
     let savingLogo = false;
     function syncLogo() {
@@ -42,7 +42,7 @@
         find('[data-logo-delete]').hidden = !present;
         find('[data-next]').disabled = savingLogo || (step === 3 && !logo.hidden && !present);
     }
-    if (logo) {
+    function bindLogo() {
         const file = find('[data-logo-file]');
         const pick = find('[data-logo-pick]');
         const remove = find('[data-logo-delete]');
@@ -80,6 +80,29 @@
             file.value = '';
         };
     }
+
+    if (logo) bindLogo();
+    document.addEventListener('shrang:upgrade-ready', event => {
+        if (name || !event.detail) return;
+        const paidScreen = event.detail.querySelector('[data-reel-flow] [data-screen="3"]');
+        if (!paidScreen?.querySelector('[data-name-field]')) return;
+        offer?.close();
+        document.querySelector('.reel-invite')?.setAttribute('hidden', '');
+        find('.reel-offer')?.setAttribute('hidden', '');
+        form.querySelectorAll('[data-mode]').forEach(card => {
+            card.removeAttribute('aria-haspopup');
+            card.querySelector('.reel-lock')?.remove();
+        });
+        for (const node of paidScreen.querySelectorAll('input[type=hidden][name=reel_watermark_choice], [data-name-field], [data-logo-field]')) {
+            find('[data-screen="3"]').append(document.importNode(node, true));
+        }
+        name = fields.reel_watermark_name;
+        logo = find('[data-logo-field]');
+        name?.addEventListener('input', updateName);
+        if (logo) bindLogo();
+        root.dataset.paid = '1';
+        choose('brand');
+    });
 
     function choose(mode) {
         if (name) {

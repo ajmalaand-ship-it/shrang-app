@@ -502,11 +502,90 @@ class CoreSmokeTest extends TestCase
         $this->assertSame(24,(int)CreditTransaction::where('reason','song_generation')->sum('amount'));
         $this->assertSame(12,(int)CreditTransaction::where('reason','cover_generation')->sum('amount'));
         $this->assertSame(48,(int)CreditTransaction::where('type','debit')->sum('amount'));
-        $this->assertSame(14, PaymentOrder::where('status', 'pending')->count());
+        // Six separate guest buyers plus the same member resuming the same open pack across tabs and languages.
+        $this->assertSame(7, PaymentOrder::where('status', 'pending')->count());
+        $this->assertSame(7, PaymentOrder::where('status', 'pending')->distinct()->count('user_id'));
         $this->assertSame(6, PaymentOrder::where('credit_package_id', $secondPackage->id)->count());
         $this->assertSame(0, CreditTransaction::where('type', 'credit')->where('reason', '!=', 'signup_bonus')->count());
         $this->assertSame(0, PaymentOrder::where('status', 'paid')->count());
         Http::assertNothingSent();
         echo "PASS PHP: real worker output/billing paths with fake providers; no paid orders or external HTTP\n";
+    }
+
+    public function test_conversion_journey(): void
+    {
+        if (! getenv('SHRANG_CONVERSION')) {
+            foreach (array_keys(config('interface.locales')) as $locale) {
+                $this->assertSame(array_keys(require resource_path('lang/en/conversion.php')),
+                    array_keys(require resource_path('lang/'.$locale.'/conversion.php')));
+            }
+            return;
+        }
+        $user = User::factory()->create(['email' => 'core-smoke@example.test', 'password' => 'Smoke-password-2026', 'name' => 'Core Smoke', 'is_active' => true, 'credit_balance' => 4]);
+        $admin = User::factory()->create(['email' => 'core-admin@example.test', 'password' => 'Smoke-password-2026', 'is_active' => true, 'role' => 'admin']);
+        $scenario = getenv('SHRANG_CONVERSION');
+        if (in_array($scenario,['edge','privacy'],true)) {
+            User::factory()->create(['email' => 'other-smoke@example.test', 'password' => 'Smoke-password-2026', 'name' => 'Core Smoke', 'is_active' => true, 'credit_balance' => 4]);
+            foreach ([['Mini',30,149],['Starter',70,299],['Creator',200,799],['Pro',450,1699]] as $i=>[$name,$credits,$price]) {
+                CreditPackage::query()->create(compact('name','credits')+['price_cents'=>$price,'currency'=>'USD','is_active'=>true,'sort_order'=>$i+1]);
+            }
+        } else {
+            CreditPackage::query()->create(['name' => 'Smoke package', 'credits' => 100, 'price_cents' => 500, 'currency' => 'USD', 'is_active' => true, 'sort_order' => 1]);
+            $secondPackage = CreditPackage::query()->create(['name' => 'Smoke second package', 'credits' => 200, 'price_cents' => 900, 'currency' => 'USD', 'is_active' => true, 'sort_order' => 2]);
+        }
+        $server = new CoreSmokeServer($this->app, $user, $admin);
+        $server->installFakes();
+        $this->beforeApplicationDestroyed(fn () => $server->restoreTransport());
+
+        foreach (array_keys(config('interface.locales')) as $locale) {
+            app(\App\Services\LanguageService::class)->setInterfaceEnabled($locale, true, $admin->id);
+        }
+        config(['analytics.google_measurement'=>true]);
+        $clip = \App\Models\Clip::where('slug', 'core-smoke-homepage')->firstOrFail();
+        $clip->update(['title'=>'Evening rain']);
+        $clip->mediaAssets()->where('type','song_audio')->update(['duration_seconds'=>180]);
+        \Illuminate\Support\Facades\Route::get('/__smoke/case/{locale}/{balance}', function ($locale, $balance) use ($user, $clip) {
+            $user->refresh()->update(['preferred_language'=>$locale, 'credit_balance'=>(int)$balance]);
+            return response()->json(['studio'=>route('studio.show', $clip, false)]);
+        });
+        \Illuminate\Support\Facades\Route::get('/__smoke/paid', function () use ($user) {
+            $order = \App\Models\PaymentOrder::where('user_id', $user->id)->where('status','pending')->get()->last();
+            $action = app(\App\Actions\TopUpCreditsAction::class);
+            $intent = 'pi_'.\Illuminate\Support\Str::random();
+            $action->execute($intent, $order->stripe_payment_intent_id);
+            $action->execute($intent, $order->stripe_payment_intent_id);
+            return redirect()->route('credits', ['success'=>1, 'order'=>$order->id]);
+        });
+        \Illuminate\Support\Facades\Route::get('/__smoke/orders', function () use ($user) {
+            $orders = \App\Models\PaymentOrder::where('user_id', $user->id)->get();
+            return response()->json(['count'=>$orders->count(),'paid'=>$orders->where('status','paid')->count(),
+              'jobs'=>\App\Models\GenerationJob::where('user_id',$user->id)->count(),
+              'pending'=>$orders->where('status','pending')->last()?->id]);
+        });
+        \Illuminate\Support\Facades\Route::get('/__smoke/expire', function () use ($user) {
+            $o=\App\Models\PaymentOrder::where('user_id',$user->id)->where('status','pending')->get()->last();
+            $o->update(['status'=>'failed','stripe_response'=>['checkout_outcome'=>'expired_unpaid']]);
+            return response()->json(['expired'=>$o->fresh()->checkoutNotCompleted()]);
+        });
+        $script = match ($scenario) {
+            'edge' => 'EdgeJourney.py',
+            'privacy' => 'PrivacyJourney.py',
+            default => 'Conversion.test.py',
+        };
+        if ($scenario === 'edge') {
+            $dictionary = app(\App\Services\Pashto\WordDictionary::class);
+            $dictionary->save('شپه', 'شُپَه');
+        }
+        $this->assertSame(0, $server->run('tests/Frontend/'.$script));
+        if ($scenario === 'edge') {
+            $entry = $dictionary->lookup('شپه')['شپه'];
+            $this->assertSame('admin', $entry['source']);
+            $this->assertSame('شُپَه', $entry['marked']);
+        }
+        if (getenv('SHRANG_CONVERSION') === 'after') {
+            $this->assertDatabaseCount('payment_orders', 4);
+            $this->assertSame(4, \App\Models\PaymentOrder::where('status','paid')->count());
+        }
+        Http::assertNothingSent();
     }
 }

@@ -4,7 +4,7 @@ return [
     'paid' => '有料',
     'make_full' => '3分のフルバージョンを作る',
     'saved' => '設定を保存しました。',
-    'payment_methods' => 'カード、Apple Pay、Google Payで安全にお支払いいただけます。価格は米ドルです。',
+    'payment_methods' => 'カードでお支払いいただけます。Apple Pay と Google Pay の利用可否は端末や利用条件によって異なります。価格は米ドル表示です。',
     'afghanistan' => 'アフガニスタンの銀行が発行したカードは使えません。海外のご家族やご友人からShrangクレジットをプレゼントしてもらえます。お願いしてみましょう。',
     'popular' => '一番人気',
     'all_packs' => 'すべてのパックを見る',

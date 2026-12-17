@@ -4,7 +4,7 @@ return [
     'paid' => '유료',
     'make_full' => '3분짜리 전체 버전 만들기',
     'saved' => '설정을 저장했어요.',
-    'payment_methods' => '카드, Apple Pay 또는 Google Pay로 안전하게 결제하세요. 가격은 미국 달러로 표시됩니다.',
+    'payment_methods' => '카드로 결제하세요. Apple Pay 및 Google Pay 사용 여부는 기기와 이용 조건에 따라 달라집니다. 가격은 미국 달러 기준입니다.',
     'afghanistan' => '아프가니스탄 은행에서 발급한 카드는 사용할 수 없어요. 해외에 있는 친구나 가족이 Shrang 크레딧을 선물할 수 있어요. 부탁해 보세요.',
     'popular' => '가장 인기 있는 팩',
     'all_packs' => '모든 팩 보기',

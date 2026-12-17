@@ -99,6 +99,23 @@
             [data-choice] strong {font-size:1.15rem;color:#faf5ee}
             [data-choice] small {font-size:.95rem;font-weight:400;line-height:1.6;color:#c9bcab}
             #create-v2 [data-change-choice] {justify-self:center;font-size:.9rem;text-decoration:underline}
+            #create-v2 {padding-block-start:.4rem}
+            #create-v2 .create-v2__header {margin:0;gap:.5rem}
+            #create-v2 .create-v2__buy {margin-inline-start:auto;font-size:.86rem;color:var(--sh-text-muted);padding:.65rem .2rem;text-decoration:underline;text-underline-offset:.22em}
+            #create-v2 .create-v2__buy[data-needed] {color:var(--sh-orange)}
+            #create-v2 .create-v2__quote {font-size:.875rem;line-height:1.45;margin:.2rem 0}
+            #create-v2 .create-v2__progress {margin-bottom:.6rem}
+            #create-v2 .create-v2__option-grid {margin-top:.6rem;gap:.5rem}
+            #create-v2 .create-v2__option-card {padding:.7rem .85rem;gap:.25rem}
+            @media(max-width:600px) {
+                #create-v2 .create-v2__option-card {scroll-margin-bottom:11rem}
+            }
+            @media(max-width:600px) and (max-height:640px) {
+                #create-v2 .create-v2__option-card {padding:.4rem .7rem;gap:.1rem}
+                #create-v2 .create-v2__option-grid {gap:.3rem}
+            }
+            #create-v2 [data-affordable] button {font-size:.8rem;padding:.4rem .55rem;margin:.15rem;min-height:38px;white-space:normal}
+            #create-v2 [data-review-fit] {border-inline-start:3px solid var(--sh-orange);padding:.65rem;margin-block:.6rem}
         </style>
         <section data-choice-screen @if($errors->any() || old('_studio_reuse') || old('mode', request('mode')) === 'bed') hidden @endif>
             <h1 class="create-v2__title">{{ __('ui.song_choice.heading') }}</h1>
@@ -115,8 +132,14 @@
     <header class="create-v2__header">
         <button type="button" class="sh-btn sh-btn--ghost create-v2__back-arrow" id="create-v2-top-back" aria-label="{{ __('ui.common.back') }}"><svg class="sh-directional-arrow" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m14 5-7 7 7 7M7 12h14"/></svg></button>
         <h1 class="create-v2__title" id="create-v2-page-title">{{ __('ui.product.create_song') }}</h1>
-        <span class="create-v2__credits-pill"><span aria-hidden="true">✦</span> @if(app()->isLocale('ar')){{ \App\Services\ArabicCount::phrase('points', $songSpendable) }}@else{{ (\App\Services\LanguageService::interfaceProfile()['group_create_counts'] ?? false) ? \App\Services\InterfaceFormat::number($songSpendable) : $songSpendable }}{{ \App\Services\InterfaceFormat::countSeparator() }}{{ __('ui.home.credits_word') }}@endif</span>
+        @unless(app(\App\Services\CheckoutLocation::class)->blocked(request()))
+            <a data-invite="create" data-credit-route href="{{ route('credits', ['from'=>'create']) }}" class="create-v2__buy">{{ __('conversion.buy') }}</a>
+        @endunless
     </header>
+    <div class="create-v2__quote">
+        <span aria-live="polite" data-quote data-short="{{ __('conversion.short') }}" data-left="{{ __('conversion.left') }}" data-cost="{{ __('ui.studio_text_labels.cost') }}" data-bed="{{ __('ui.product.background_music') }}"></span>
+        <div data-affordable hidden></div>
+    </div>
     <nav class="create-v2__progress" aria-label="{{ __('ui.create_text_labels.create_progress') }}" id="create-v2-progress">
         <div class="create-v2__segments">@foreach($stepLabels as $label)<button type="button" data-step-target="{{ $loop->iteration }}" aria-label="{{ __('ui.create_choices.step_step_label', ['step' => $loop->iteration, 'label' => $label]) }}" @if($loop->first) aria-current="step" @else disabled @endif><span class="create-v2__segment"></span><span class="create-v2__step-label">{{ $label }}</span></button>@endforeach</div>
         <p id="create-v2-step-count" class="create-v2__step-count" aria-live="polite">{{ __('ui.create_v2_text_labels.step_count', ['step' => 1]) }}</p>
@@ -228,12 +251,12 @@
                         @foreach([30 => [__('ui.create_lengths.short'), __('ui.create_lengths.short_hint')], 60 => [__('ui.create_lengths.recommended'), __('ui.create_lengths.recommended_hint')], 180 => [__('ui.create_lengths.full_song'), __('ui.create_lengths.full_song_hint')]] as $seconds => [$tag, $hint])
                             @php
                                 $experimentalTag = match ($seconds) {
-                                    30 => __('ui.create_v2.experimental_length_recommended'),
+                                    30 => $tag,
                                     60 => __('ui.create_v2.short_song'),
                                     default => $tag,
                                 };
                                 $experimentalHint = $seconds === 30 ? __('ui.create_v2.experimental_length_hint_30') : $hint;
-                                $pashtoHint = $seconds === 30 ? __('ui.create_v2.pashto_length_hint_30') : $hint;
+
                             @endphp
                             <label class="create-v2__option-card">
                                 <input type="radio" name="song_length" value="{{ $seconds }}" @checked($initialLength === $seconds)>
@@ -241,7 +264,7 @@
                                     <strong>{{ $seconds === 180 ? __('ui.create_lengths.three_minutes') : trans_choice('ui.create_lengths.seconds', $seconds) }}</strong>
                                     <span class="create-v2__length-tag" data-length-tag="{{ $seconds }}" data-experimental="{{ $experimentalTag }}" data-standard="{{ $tag }}">{{ $lengthSupport === 'experimental' ? $experimentalTag : $tag }}</span>
                                 </span>
-                                <span data-length-description="{{ $seconds }}" data-pashto="{{ $pashtoHint }}" data-experimental="{{ $experimentalHint }}" data-standard="{{ $hint }}">{{ $lengthLanguage === 'ps' ? $pashtoHint : ($lengthSupport === 'experimental' ? $experimentalHint : $hint) }}</span>
+                                <span data-length-description="{{ $seconds }}" data-pashto="{{ $experimentalHint }}" data-experimental="{{ $experimentalHint }}" data-standard="{{ $hint }}">{{ $lengthLanguage === 'ps' ? $experimentalHint : ($lengthSupport === 'experimental' ? $experimentalHint : $hint) }}</span>
                                 <strong class="create-v2__option-cost">@if(app()->isLocale('ar')){{ \App\Services\ArabicCount::phrase('points', $songLengthCosts[$seconds]) }}@else{{ $songLengthCosts[$seconds] }}{{ \App\Services\InterfaceFormat::countSeparator() }}{{ __('ui.home.credits_word') }}@endif</strong>
                                 <span class="create-v2__check" aria-hidden="true">✓</span>
                             </label>
@@ -250,7 +273,7 @@
                 </div>
             </section>
             <section class="create-v2__step" data-step="6" aria-labelledby="create-v2-heading-6" hidden>
-                <h2 id="create-v2-heading-6" tabindex="-1">{{ __('ui.create_v2_text_labels.ready_to_create') }}</h2><div class="create-v2__review">@foreach(['language','lyrics','style','voice','length'] as $index => $field)
+                <h2 id="create-v2-heading-6" tabindex="-1">{{ __('ui.create_v2_text_labels.ready_to_create') }}</h2><p data-review-fit role="alert" hidden></p><div class="create-v2__review">@foreach(['language','lyrics','style','voice','length'] as $index => $field)
                     @php($label = $stepLabels[$index])<div class="create-v2__review-row"><span>{{ $label }}</span><strong data-review-value="{{ $field }}" @if($field === 'lyrics') dir="auto" @endif @if(in_array($field, ['lyrics', 'style'], true)) data-ph-sensitive @endif></strong><button type="button" class="sh-btn sh-btn--ghost" data-edit-step="{{ $loop->iteration }}" aria-label="{{ __('ui.create_review.edit_'.$field) }}">{{ __('ui.common.edit') }}</button></div>@endforeach</div>
                 @if($autoCoverEnabled ?? app(\App\Services\AdminSettingsService::class)->autoCoverEnabled())<p class="create-v2__subtitle" data-cover-included>{{ __('ui.covers.review_included') }}</p>@endif
                 <details class="create-v2__more" id="create-v2-more-options" @if($errors->has('title')) open @endif><summary>{{ __('ui.create_v2.more_options') }}</summary><div class="create-v2__more-body">
@@ -274,7 +297,7 @@
             <x-legal-creation-note />
         </fieldset>
     </form>
-    <div id="create-v2-credit-backdrop" class="create-v2__dialog-backdrop" hidden><section class="create-v2__dialog" style="max-height:90dvh;overflow-y:auto;" role="dialog" aria-modal="true" aria-labelledby="create-v2-credit-title" tabindex="-1"><span class="create-v2__dialog-handle" aria-hidden="true"></span><h2 id="create-v2-credit-title">{{ __('ui.create_v2_text_labels.not_enough_credits') }}</h2><dl><div><dt>{{ __('ui.create_v2.required') }}</dt><dd id="create-v2-credit-required"></dd></div><div><dt>{{ __('ui.credits.balance') }}</dt><dd id="create-v2-credit-balance">@if(app()->isLocale('ar')){{ \App\Services\ArabicCount::phrase('points', $songSpendable) }}@else{{ (\App\Services\LanguageService::interfaceProfile()['group_create_counts'] ?? false) ? \App\Services\InterfaceFormat::number($songSpendable) : $songSpendable }}{{ \App\Services\InterfaceFormat::countSeparator() }}{{ __('ui.home.credits_word') }}@endif</dd></div></dl>
+    <div id="create-v2-credit-backdrop" class="create-v2__dialog-backdrop" hidden><section class="create-v2__dialog" style="max-height:90dvh;overflow-y:auto;" role="dialog" aria-modal="true" aria-labelledby="create-v2-credit-title" tabindex="-1"><span class="create-v2__dialog-handle" aria-hidden="true"></span><h2 id="create-v2-credit-title">{{ __('ui.create_v2_text_labels.not_enough_credits') }}</h2><dl><div><dt>{{ __('ui.create_v2.required') }}</dt><dd id="create-v2-credit-required"></dd></div><div><dt>{{ __('ui.credits.balance') }}</dt><dd id="create-v2-credit-balance">@if(app()->isLocale('ar')){{ \App\Services\ArabicCount::phrase('points', $songSpendable) }}@else{{ (\App\Services\LanguageService::interfaceProfile()['group_create_counts'] ?? false) ? \App\Services\InterfaceFormat::number($songSpendable) : $songSpendable }}{{ \App\Services\InterfaceFormat::countSeparator() }}{{ __('ui.home.credits_word') }}@endif</dd></div></dl><p data-dialog-short></p><div data-affordable hidden></div>
         @include('pages.create.partials.credit-offer')
         <button type="button" class="sh-btn sh-btn--ghost sh-btn--full" id="create-v2-credit-cancel">{{ __('ui.common.cancel') }}</button></section></div>
     <noscript><p class="sh-notice">{{ __('ui.create_v2_text_labels.enable_javascript_to_use_the_step_by') }}</p></noscript>
