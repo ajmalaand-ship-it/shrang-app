@@ -41,6 +41,11 @@ final class AnalyticsController extends Controller
             } else {
                 $data['analytics'] = $analytics->section($days, $section);
             }
+            if ($section === 'journey' && \Illuminate\Support\Facades\Schema::hasColumn('generation_jobs','request_metadata')) {
+                $until = $end->startOfDay();
+                $data['journeyRows'] = app(\App\Services\CustomerJourneyReport::class)->period($until->subDays($days), $until);
+                $data['journeyRange'] = $until->subDays($days)->toDateString().' – '.$until->subDay()->toDateString().' UTC';
+            }
             if ($section === 'overview') {
                 $data['totals'] = $totals->dashboard($days, $end, $accounts);
                 $data['giftCount'] = CreditGift::available() ? $accounts->apply(CreditGift::query(), 'buyer_id')

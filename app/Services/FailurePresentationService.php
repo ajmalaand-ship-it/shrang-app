@@ -163,12 +163,101 @@ final class FailurePresentationService
 
         $code = self::safeFailureCode($evidence);
 
+        if ($job && $output === null && $code === 'provider_unavailable'
+            && ((JobFailureDetails::fields($job)['http_status'] ?? 0) >= 500
+                || preg_match('/\b5\d\d\b/', (string) $evidence))) {
+            $code = 'provider_500';
+        }
+        if ($job && $output === null && self::safetyBlock($job, $code)) {
+            $code = 'prohibited_content';
+        }
+
         return [
+            'recovery' => $job ? $this->recovery($job, $code) : null,
             'known_work_job' => $code === 'known_work' ? $job?->id : null,
-            'reason_key' => GenerationErrorCatalog::user($code, $output),
+            'edit_job' => $job?->user_id === $clip->user_id ? $job?->id : null,
+            'reason_key' => $output === null ? self::audioMessage($code) : GenerationErrorCatalog::user($code, $output),
             'help_url' => GenerationErrorCatalog::helpUrl($code, $output),
             'billing_key' => $job ? $this->creditMessage($job) : '',
         ];
+    }
+
+    private static function safetyBlock(GenerationJob $job, string $code): bool
+    {
+        return $code !== 'known_work' && (bool) array_intersect(
+            ['SAFETY', 'BLOCKLIST', 'PROHIBITED_CONTENT', 'CONTENT_BLOCKED', 'SAFETY_BLOCKED'],
+            array_map('strtoupper', array_map('strval', JobFailureDetails::fields($job)))
+        );
+    }
+
+    private function recovery(GenerationJob $job, string $code): ?array
+    {
+        if ($job->status !== 'failed' || $job->user_id !== auth()->id()
+            || ! in_array($job->job_class, [GenerateSongJob::class, GenerateBedMusicJob::class], true)) {
+            return null;
+        }
+
+        $song = $job->job_class === GenerateSongJob::class;
+        $valid = GenerationRetryService::hasReplay($job);
+        $action = match (GenerationErrorCatalog::code($code)) {
+            'known_work' => 'known',
+            'provider_rejected', 'provider_blocked_other' => $song ? 'review' : 'settings',
+            'invalid_input', 'invalid_lyrics' => 'settings',
+            'provider_rate_limited', 'provider_unavailable' => 'retry',
+            'queue_failed' => in_array($code, ['queue_dispatch_failed', 'lost_pending_generation'], true) ? 'retry' : 'clips',
+            default => 'clips',
+        };
+        if (! $valid && $action !== 'known') {
+            $action = 'clips';
+        }
+        $edit = match ($action) {
+            'review', 'settings' => __('recovery.'.$action),
+            default => __('recovery.draft'),
+        };
+        $settings = app(AdminSettingsService::class);
+        $seconds = (int) ($job->request_metadata['requested_duration'] ?? 0);
+        $cost = ! $song ? $settings->creditCost('bed')
+            : (in_array($seconds, [30, 60, 180], true) ? $settings->songCreditCost($seconds) : null);
+        $short = $alternatives = $price = '';
+        if ($valid && $cost !== null) {
+            $available = app(CreditService::class)->spendableBalance(auth()->user());
+            $points = fn ($n) => ArabicCount::points($n, 'ui.home.credits_word', true);
+
+            if ($available < $cost) {
+                $short = __('conversion.short', ['n' => $points($cost - $available)]);
+                $price = __('ui.credits.balance').' · '.$points($available).' — '
+                    .($song ? __('ui.song_studio.lengths.'.$seconds) : __('ui.progress.kind.bed')).' · '.$points($cost);
+                $options = [];
+                foreach ([30, 60] as $length) {
+                    if ($song && $length < $seconds && ($amount = $settings->songCreditCost($length)) <= $available) {
+                        $options[] = __('ui.song_studio.lengths.'.$length).' · '.$points($amount);
+                    }
+                }
+                $alternatives = implode(' / ', $options);
+                if ($action === 'retry') {
+                    $action = 'draft';
+                }
+            }
+        }
+        return compact('action', 'edit', 'valid', 'short', 'alternatives', 'price');
+    }
+
+    private static function audioMessage(string $code): string
+    {
+        if ($code === 'prohibited_content') {
+            return __('recovery.safety');
+        }
+        if (in_array($code, ['generation_lifecycle_failure', 'worker_killed', 'stale_generation_abandoned', 'overdue_generation_abandoned'], true)) {
+            return __('recovery.uncertain');
+        }
+        if ($code === 'timeout') {
+            return __('recovery.timeout');
+        }
+        if (in_array(GenerationErrorCatalog::code($code), ['provider_network', 'provider_500', 'unexpected_error', 'storage_error'], true)) {
+            return __('recovery.uncertain');
+        }
+
+        return GenerationErrorCatalog::user($code);
     }
 
     /** Resolve only the failed audio cards on this page, without any credit lookups. */
@@ -188,6 +277,9 @@ final class FailurePresentationService
         foreach ($jobs as $job) {
             $job->request_metadata = ['failure' => json_decode($job->diagnostic ?? '', true)];
             $code = self::safeFailureCode(JobFailureDetails::evidence($job));
+            if (self::safetyBlock($job, $code)) {
+                $code = 'prohibited_content';
+            }
             $codes[$job->clip_id] = $code;
             if (GenerationErrorCatalog::code($code) === 'unexpected_error') {
                 $missing[$job->id] = $job;
@@ -205,7 +297,7 @@ final class FailurePresentationService
             }
         }
 
-        return array_map(fn ($code) => GenerationErrorCatalog::user($code), $codes);
+        return array_map(fn ($code) => self::audioMessage($code), $codes);
     }
 
     public function creditMessage(GenerationJob $job): string
@@ -215,10 +307,10 @@ final class FailurePresentationService
         if ($reservations->contains('held')) {
             return __('ui.progress.credits_held');
         }
-        if ($reservations->isNotEmpty()
+        if ((int) $job->credits_charged === 0 && $reservations->isNotEmpty()
             && $reservations->every(fn ($status) => in_array($status, ['released', 'expired'], true))
             && ! CreditTransaction::query()->where('reference_id', $job->id)->where('type', 'debit')->exists()) {
-            return __('ui.progress.credits_returned');
+            return __('recovery.free');
         }
 
         return '';

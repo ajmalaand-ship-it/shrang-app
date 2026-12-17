@@ -113,13 +113,25 @@ $coverDefaults = session('progress_cover', []);
         @if($failurePresentation['billing_key'])
         <p class="studio-failed__billing">{{ $failurePresentation['billing_key'] }}</p>
         @endif
+        @php $offer = $failurePresentation['recovery'] ?? null; @endphp
         @if(isset($failurePresentation['known_work_job']))
             @include('pages.progress.known-work', ['jobId' => $failurePresentation['known_work_job']])
-        @else
+        @elseif(!$offer)
         <p class="studio-failed__suggestion">{{ __('ui.studio.failed_suggestion') }}</p>
         @endif
-        <div class="studio-failed__actions">
-            <a href="{{ \App\Services\InterfaceLinks::route('create') }}" class="sh-btn sh-btn--primary">{{ __('ui.studio.failed_create_new') }}</a>
+        <div class="studio-failed__actions" @if($offer) style="flex-direction:column;align-items:center;gap:.5rem" @endif>
+            @if(($offer['action'] ?? '') === 'clips')
+                <a data-recovery-clips class="sh-btn sh-btn--primary" href="{{ \App\Services\InterfaceLinks::route('dashboard') }}">{{ __('ui.progress.my_clips') }}</a>
+            @endif
+            @if(!empty($offer['valid']) && !isset($failurePresentation['known_work_job']))
+                <a data-recovery-edit class="sh-btn {{ $offer['action']==='clips' ? 'sh-btn--secondary' : 'sh-btn--primary' }}"
+                   style="white-space:normal;height:auto;min-height:44px;line-height:1.45;padding:.7rem"
+                   href="{{ route('progress.edit', $failurePresentation['edit_job']) }}">{{ $offer['edit'] }}</a>
+            @endif
+            @if(!empty($offer['short']))
+                @include('pages.progress.shortfall', ['jobId'=>$failurePresentation['edit_job'] ?? $failurePresentation['known_work_job']])
+            @endif
+            <a href="{{ \App\Services\InterfaceLinks::route('create') }}" class="sh-btn {{ $offer ? 'sh-btn--secondary' : 'sh-btn--primary' }}">{{ __('ui.studio.failed_create_new') }}</a>
             <form method="POST" action="{{ route('studio.delete', $clip) }}" onsubmit="return !!window.ShrangDialog && ShrangDialog.confirmForm(this, '{{ __('ui.studio.delete_clip_confirm') }}')">
                 @csrf
                 @method('DELETE')

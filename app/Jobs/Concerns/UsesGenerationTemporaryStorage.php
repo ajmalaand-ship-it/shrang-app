@@ -31,7 +31,8 @@ trait UsesGenerationTemporaryStorage
         try {
             $workspace = $temporary->begin($id);
         } catch (\Throwable $error) {
-            $this->retryOrFailGeneration($id, GenerationFailureDiagnostics::make('storage_error', 'Temporary workspace unavailable.', $this->attempts(), exception: $error));
+            $this->retryOrFailGeneration($id, GenerationFailureDiagnostics::make('storage_error', 'Temporary workspace unavailable.', $this->attempts(), exception: $error),
+                delay: (int) config('temporary.retry_seconds', 180) * $this->attempts());
             return;
         }
         try {
@@ -48,7 +49,11 @@ trait UsesGenerationTemporaryStorage
     {
         $code = $diagnostics['error_code'];
         $attempt = $this->attempts();
-        if ($this->job && $attempt < 3 && GenerationErrorCatalog::retryable($code)) {
+        // Only a pre-dispatch workspace failure or an explicit 429 proves no work was accepted.
+        $safe = ($delay !== null && $code === 'storage_error')
+            || (($diagnostics['provider_http_status'] ?? null) === 429
+                && GenerationErrorCatalog::code($code) === 'provider_rate_limited');
+        if ($this->job && $attempt < 3 && $safe) {
             $scheduled = false;
             AccountWriteGuard::generationOutput($id, static function () use ($id, $startedAttempt, $delay, &$scheduled): void {
                 $current = GenerationJob::query()->findOrFail($id);

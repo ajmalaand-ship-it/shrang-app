@@ -96,6 +96,9 @@
     @endif
     <p>{{ __('admin_analytics.summary_note') }}</p>
     @endif
+    @isset($journeyRows)
+        @include('pages.admin.partials.customer-journey')
+    @endisset
     @if($section === 'by-language')
         @include('pages.admin.partials.language-analytics')
     @else

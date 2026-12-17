@@ -40,8 +40,15 @@ class PaidSubmissionService
         if ($route === 'studio.audio.regenerate') {
             $input['lyrics'] ??= $job->clip->lyrics_input ?? '';
         }
+        $origin = $request->attributes->get('recovery_origin');
+        if (! $origin && $route === 'create.song' && $request->hasSession()) {
+            $link = $request->session()->get('recovery.'.$request->input('submission_token'));
+            if (($link['owner'] ?? null) === $job->user_id && ($link['expires'] ?? 0) > time()) {
+                $origin = $link['job'];
+            }
+        }
         $job->update(['progress_stage' => 'queued', 'retry_request' => ['route' => $route, 'input' => $input],
-            'request_metadata' => [...($job->request_metadata ?? []), 'progress_kind' => $cohort, 'requested_duration' => $duration, 'auto_cover_included' => $kind === 'song' && app(AdminSettingsService::class)->autoCoverEnabled()]]);
+            'request_metadata' => [...($job->request_metadata ?? []), ...($origin ? ['recovery_of' => $origin] : []), 'progress_kind' => $cohort, 'requested_duration' => $duration, 'auto_cover_included' => $kind === 'song' && app(AdminSettingsService::class)->autoCoverEnabled()]]);
     }
 
     /** Claim a submitted action before any reservation or queue dispatch. */

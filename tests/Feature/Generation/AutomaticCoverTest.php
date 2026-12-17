@@ -207,10 +207,32 @@ class AutomaticCoverTest extends TestCase
         $worker->setJob($transport);
         $mock = $this->mock(GeminiProvider::class);
         $mock->shouldReceive('describePoemTheme')->andReturn('');
-        $mock->shouldReceive('generateCover')->andReturn(['status' => 'error', 'http_status' => 503]);
+        $mock->shouldReceive('generateCover')->andReturn(['status' => 'error', 'http_status' => 429]);
         app()->call([$worker, 'handle']);
         $audio = GenerationJob::where('job_class', GenerateSongJob::class)->firstOrFail();
         $this->assertSame('queued', $cover->fresh()->progress_stage);
+        $this->assertSame('done', $audio->fresh()->status);
+        $this->assertDatabaseCount('credit_transactions', 0);
+    }
+
+    public function test_ambiguous_cover_response_does_not_repeat_or_remove_audio(): void
+    {
+        $this->enable();
+        [$user,$url,$input] = $this->fixture('song');
+        $this->actingAs($user)->post($url, $input);
+        $audio = GenerationJob::where('job_class', GenerateSongJob::class)->firstOrFail();
+        $cover = $this->completeAudio($audio, $input);
+        $worker = Bus::dispatched(GenerateCoverImageJob::class)->first();
+        $transport = \Mockery::mock(Job::class);
+        $transport->shouldReceive('attempts')->andReturn(1);
+        $transport->shouldNotReceive('release');
+        $worker->setJob($transport);
+        $mock = $this->mock(GeminiProvider::class);
+        $mock->shouldReceive('describePoemTheme')->andReturn('');
+        $mock->shouldReceive('generateCover')->andReturn(['status' => 'error', 'http_status' => 503]);
+        app()->call([$worker, 'handle']);
+        $audio = GenerationJob::where('job_class', GenerateSongJob::class)->firstOrFail();
+        $this->assertSame('failed', $cover->fresh()->progress_stage);
         $this->assertSame('done', $audio->fresh()->status);
         $this->assertDatabaseCount('credit_transactions', 0);
     }

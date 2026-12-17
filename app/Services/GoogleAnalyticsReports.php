@@ -271,7 +271,21 @@ final class GoogleAnalyticsReports
             'limit' => '1000',
         ];
         if ($section === 'journey') {
-            return ['funnel' => $this->funnel($property, $current)];
+            $funnel = $this->funnel($property, $current);
+            $names = ['invite_visible','invite_selected','credit_shortfall','checkout_started','checkout_cancelled','purchase_return','sign_up','purchase'];
+            $events = $this->request($property, 'runReport', [
+                'dateRanges' => [$current], 'dimensions' => $this->named(['eventName']),
+                'metrics' => $this->named(['eventCount','totalUsers']),
+                'dimensionFilter' => $this->dimensionFilter('eventName', $names),
+            ]);
+            $signals = [];
+            foreach ($events['rows'] ?? [] as $row) {
+                $name = $row['dimensionValues'][0]['value'] ?? '';
+                if (in_array($name, $names, true)) {
+                    $signals['ga_'.$name] = ['events'=>(int) $row['metricValues'][0]['value'], 'users'=>(int) $row['metricValues'][1]['value']];
+                }
+            }
+            return compact('funnel', 'signals');
         }
         $queries = [
             'current' => ['dateRanges' => [$current], 'metrics' => $summary],

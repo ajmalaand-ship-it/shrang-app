@@ -40,11 +40,31 @@
         const knownWork = !!state.failure_presentation?.known_work;
         // Keep both recovery actions above the stage history on small screens.
         const stagesList = find('.shrang-progress__stages');
-        if (knownWork && stagesList) find('[data-failure]').after(stagesList);
+        if (state.status === 'failed' && stagesList) find('[data-failure]').after(stagesList);
         const actions = find('[data-known-work]');
         if (actions) actions.hidden = !knownWork;
         const edit = find('[data-default-edit]');
-        if (edit) edit.hidden = knownWork;
+        const offer = state.failure_presentation?.recovery;
+        const clips = find('[data-recovery-clips]');
+        if (clips) clips.hidden = offer?.action !== 'clips';
+        if (edit) {
+            edit.hidden = knownWork || (offer && !offer.valid);
+            if (offer) {
+                edit.textContent = offer.edit;
+                const primary = !['retry','clips'].includes(offer.action);
+                edit.classList.toggle('sh-btn--primary', primary);
+                edit.classList.toggle('sh-btn--ghost', !primary);
+            }
+        }
+        const shortage = find('[data-recovery-shortfall]');
+        if (shortage) {
+            shortage.hidden = !offer?.short;
+            find('[data-recovery-price]').textContent = offer?.price || '';
+            find('[data-recovery-gap]').textContent = offer?.short || '';
+            const lengths = find('[data-recovery-lengths]');
+            lengths.textContent = offer?.alternatives || '';
+            lengths.hidden = !offer?.alternatives;
+        }
         const retry = find('[data-retry]');
         if (retry) retry.hidden = !state.can_retry;
         const stages = ['queued', 'generating', 'saving', 'done'];

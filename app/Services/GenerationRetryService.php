@@ -69,6 +69,10 @@ final class GenerationRetryService
         // Stable across double clicks/reloads; a later failed NEW job gets its own token.
         $input['submission_token'] = Uuid::uuid5(Uuid::NAMESPACE_URL, 'shrang:progress-retry:'.$job->id)->toString();
         $replay = Request::create(route($route, str_starts_with($route, 'studio.') ? $job->clip_id : []), 'POST', $input);
+        $replay->attributes->set('recovery_origin', $job->id);
+        if ($route === 'create.song' && $request->has('quoted_cost')) {
+            $replay->merge(['quoted_cost' => $request->integer('quoted_cost')]);
+        }
         $replay->setUserResolver($request->getUserResolver());
         $replay->setLaravelSession($request->session());
         $replay->setRouteResolver(fn () => app('router')->getRoutes()->getByName($route));

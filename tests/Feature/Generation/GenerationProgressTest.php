@@ -73,6 +73,7 @@ class GenerationProgressTest extends TestCase
         $this->assertDatabaseCount('credit_transactions', 0);
         Bus::assertDispatchedTimes($class, 2);
         $new = GenerationJob::where('id', '!=', $old->id)->firstOrFail();
+        $this->assertSame($old->id, $new->request_metadata['recovery_of']);
         $this->assertEquals($old->retry_request, $new->retry_request);
         $first->assertRedirect(route('progress.show', $new));
         Http::assertNothingSent();
@@ -159,7 +160,7 @@ class GenerationProgressTest extends TestCase
         $this->assertSame('failed', $job->progress_stage);
         $this->assertTrue($service->released($job));
         $this->assertTrue($service->payload($job)['failure_presentation']['credits_released']);
-        $this->assertSame('The music AI couldn\'t use these lyrics. This can happen when they look like an existing song or include words it doesn\'t allow. Change a few lines and try again.', $service->payload($job)['failure_presentation']['message']);
+        $this->assertSame(__('recovery.safety'), $service->payload($job)['failure_presentation']['message']);
         DB::table('credit_reservations')->where('generation_job_id', $job->id)->update(['status' => 'expired']);
         $this->assertFalse($service->released($job));
         DB::table('credit_reservations')->where('generation_job_id', $job->id)->update(['status' => 'released']);
@@ -306,6 +307,65 @@ class GenerationProgressTest extends TestCase
         $this->assertSame('committed', DB::table('credit_reservations')->where('generation_job_id', $job->id)->value('status'));
         $this->assertDatabaseCount('credit_transactions', 1);
         Http::assertNothingSent();
+    }
+
+    public function test_recovery_uses_spendable_credits_and_duration_review_does_not_submit(): void
+    {
+        [$user, $url, $input] = $this->fixture('song');
+        $input['song_length'] = 60;
+        $this->actingAs($user)->post($url, $input)->assertSessionHasNoErrors();
+        $job = GenerationJob::sole();
+        app(GenerationTerminalService::class)->fail($job->id, 'provider_unavailable');
+        $job->refresh();
+        $status = fn () => app(GenerationProgressService::class)->payload($job);
+        $user->forceFill(['credit_balance'=>14])->save();
+        $this->assertTrue($status()['can_retry']);
+        $user->forceFill(['credit_balance'=>4])->save();
+        $this->assertFalse($status()['can_retry']);
+        $this->assertStringContainsString('4', $status()['failure_presentation']['recovery']['short']);
+        $this->assertSame('', $status()['failure_presentation']['recovery']['alternatives']);
+        $user->forceFill(['credit_balance'=>6])->save();
+        $this->assertStringContainsString('30', $status()['failure_presentation']['recovery']['alternatives']);
+        $this->get(route('progress.edit', ['generationJob'=>$job, 'mode'=>'duration']))
+            ->assertSessionHasInput('_progress_step', 5)->assertSessionHasInput('song_length', 60)
+            ->assertSessionHasInput('lyrics', $input['lyrics']);
+        $user->forceFill(['credit_balance'=>14])->save();
+        $job->request_metadata = ['requested_duration' => 60];
+        foreach (['timeout'=>'clips', 'unknown_failure'=>'clips', 'provider_500'=>'clips', 'HTTP 503'=>'clips',
+            'prohibited_content'=>'review', 'validation_failure'=>'settings', 'provider_blocked_other'=>'review'] as $reason=>$action) {
+            $job->error_message = $reason;
+            $job->provider_response = $reason === 'HTTP 503' ? ['http_status'=>503] : [];
+            $this->assertSame($action, $status()['failure_presentation']['recovery']['action'], $reason);
+            $this->assertFalse($status()['can_retry']);
+        }
+        $job->credits_charged = 8;
+        $this->assertSame('', $status()['failure_presentation']['credits_message']);
+        $this->assertDatabaseCount('generation_jobs', 1);
+        $this->assertDatabaseCount('credit_transactions', 0);
+        Bus::assertDispatchedTimes(GenerateSongJob::class, 1);
+        Http::assertNothingSent();
+    }
+
+    public function test_edited_recovery_is_scoped_to_the_owner_and_new_submission(): void
+    {
+        [$user,$url,$input] = $this->fixture('song');
+        $input['language'] = 'ps';
+        $input['voice'] = 'female';
+        $input['lyrics'] = 'د باران څاڅکي د باران څاڅکي';
+        $this->actingAs($user)->post($url, $input)->assertSessionHasNoErrors();
+        $job = GenerationJob::sole();
+        app(GenerationTerminalService::class)->fail($job->id, 'timeout');
+        $this->get(route('progress.edit', $job))->assertSessionHasInput('_studio_reuse', true)
+            ->assertSessionHasInput('lyrics', $input['lyrics'])->assertSessionHasInput('voice', 'female');
+        $input['submission_token'] = session()->getOldInput('submission_token');
+        $this->assertNotEmpty($input['submission_token']);
+        $this->post($url, $input)->assertSessionHasNoErrors();
+        $this->post($url, $input);
+        $this->assertSame($job->id, GenerationJob::where('id','!=',$job->id)->sole()->request_metadata['recovery_of']);
+        $this->assertDatabaseCount('generation_jobs', 2);
+        $this->assertDatabaseCount('credit_transactions', 0);
+        $this->actingAs(User::factory()->create(['credit_balance'=>200,'is_active'=>true]))
+            ->get(route('progress.edit',$job))->assertForbidden();
     }
 
     public function test_retry_revalidates_current_limits_before_any_new_reservation(): void

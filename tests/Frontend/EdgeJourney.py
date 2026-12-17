@@ -108,6 +108,13 @@ with sync_playwright() as p:
         assert page.evaluate("()=>{let n=dataLayer.length;shrangConversion('invite_selected','create');return !dataLayer.slice(n).some(e=>e[1]==='invite_selected')}")
         new.evaluate("document.cookie='shrang_measurement_consent=granted; path=/';localStorage.setItem('shrang.measurement.changed','allow')")
         assert page.evaluate("()=>{let n=dataLayer.length;shrangConversion('invite_selected','create');return dataLayer.slice(n).filter(e=>e[1]==='invite_selected').length===1}")
+        tabs = [page, new]
+        for tab in tabs:
+            tab.evaluate("window.startIndex=dataLayer.length;shrangConversion('credit_shortfall','home')")
+        for tab in tabs:
+            tab.evaluate("navigator.locks.request('shrang.journey.v1',()=>true)")
+        assert sum(tab.evaluate("dataLayer.slice(startIndex).filter(e=>e[1]==='credit_shortfall').length") for tab in tabs) == 1
+        print('PASS one passive shortfall across tabs', flush=True)
         new.close()
         print('PASS cross-tab decline and consent restoration',flush=True)
         case(4)

@@ -48,12 +48,12 @@ class ProgressController extends Controller
         $clip = $generationJob->clip;
         abort_unless($clip && $clip->user_id === $request->user()->id, 404);
         $input['mode'] = 'song';
-        $input['_progress_step'] = 2;
+        $input['_progress_step'] = $kind === 'song' && $request->query('mode') === 'duration' ? 5 : 2;
+        $input['_studio_reuse'] = true;
         $input['submission_token'] = (string) Str::uuid();
         $input += ['title' => $clip->title, 'language' => $clip->language, 'lyrics' => $clip->lyrics_input];
         if ($knownWork) {
             // Ignore stale browser drafts. Never send the refused poem as a writing request.
-            $input['_studio_reuse'] = true;
             $settings = app(AdminSettingsService::class);
             if ($request->query('mode') === 'write' && $settings->lyricsEnabled()) {
                 $idea = trim((string) ($input['writer_source']['idea'] ?? ''));
@@ -78,6 +78,16 @@ class ProgressController extends Controller
                 ...$input['writer_source'], 'owner' => $generationJob->user_id, 'expires' => now()->addDay()->timestamp,
             ]);
             unset($input['writer_source']);
+        }
+
+        if ($kind === 'song') {
+            // Link an edit through the server-issued draft token, not a client-supplied job ID.
+            $links = collect($request->session()->get('recovery', []))
+                ->filter(fn ($link) => ($link['expires'] ?? 0) > time())->take(-19)->all();
+            $request->session()->put('recovery', $links);
+            $request->session()->put('recovery.'.$input['submission_token'], [
+                'owner' => $generationJob->user_id, 'job' => $generationJob->id, 'expires' => now()->addDay()->timestamp,
+            ]);
         }
 
         // Flash only to this owner's session; no URL text or analytics properties.

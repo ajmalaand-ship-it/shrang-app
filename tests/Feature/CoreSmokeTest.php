@@ -59,6 +59,40 @@ class CoreSmokeTest extends TestCase
         DB::table('admin_settings')->updateOrInsert(['key' => 'create_v2_enabled'], ['value' => '1', 'cast' => 'bool', 'label' => 'Create v2']);
     }
 
+    public function test_commercial_journey_counts_customers_and_verified_outcomes_separately(): void
+    {
+        $user = User::factory()->create();
+        User::factory()->create(['is_test'=>true]);
+        User::factory()->create(['role'=>'admin']);
+        $now = \Carbon\CarbonImmutable::now('UTC');
+        foreach (['failed','done','done'] as $n=>$status) {
+            GenerationJob::create(['user_id'=>$user->id,'status'=>$status,'ai_provider'=>'lyria',
+                'job_class'=>GenerateSongJob::class,'completed_at'=>$now,'attempts'=>2,
+                'error_message'=>$n ? null : 'prohibited_content',
+                'request_metadata'=>$n === 1 ? ['recovery_of'=>'synthetic'] : []]);
+        }
+        foreach (['paid','paid','failed','pending','failed'] as $n=>$status) {
+            DB::table('payment_orders')->insert(['id'=>fake()->uuid(),'user_id'=>$user->id,'status'=>$status,
+                'created_at'=>$now,'amount_cents'=>149,'paid_at'=>$status==='paid' ? $now : null,
+                'stripe_payment_intent_id'=>($n===3?'cs_':'pi_').$n,
+                'stripe_response'=>json_encode($n===2 ? ['checkout_outcome'=>'expired_unpaid'] : [])]);
+        }
+        $report = app(\App\Services\CustomerJourneyReport::class);
+        $read = fn () => $report->period($now->subDay(),$now->addDay());
+        $this->assertNull($read()['payment_failure']);
+        foreach ([4,4,2] as $ref) {
+            DB::table('webhook_events')->insert(['id'=>fake()->uuid(),'source'=>'stripe','signature_verified'=>$ref===4,
+                'event_type'=>'payment_intent.payment_failed','created_at'=>$now,'idempotency_key'=>fake()->uuid(),
+                'payload'=>json_encode(['data'=>['object'=>['id'=>'pi_'.$ref]]])]);
+        }
+        $rows = $read();
+        foreach (['registrations'=>1,'attempts'=>3,'first_attempt'=>1,'first_success'=>1,'repeat'=>1,
+            'failed'=>1,'safety'=>1,'recovered'=>1,'recovery'=>1,'paid'=>2,'returning'=>1,'orders'=>5,
+            'pending'=>1,'expired'=>1,'hosted'=>2,'payment_failure'=>1] as $key=>$n) {
+            $this->assertSame(['events'=>$n,'users'=>1],$rows[$key],$key);
+        }
+    }
+
     public function test_provider_preferences_are_inert_for_users(): void
     {
         $admin = User::factory()->create(['role' => 'admin', 'is_active' => true]);

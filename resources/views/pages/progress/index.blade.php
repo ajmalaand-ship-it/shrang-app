@@ -32,13 +32,28 @@ $language = $generationJob->clip->language === 'fa' ? 'fa_af' : $generationJob->
     <p data-delayed class="shrang-progress__delayed" role="status" hidden>{{ __('ui.progress.delayed') }}</p>
     <div data-failure hidden><p data-failure-message role="alert"></p><a data-failure-help hidden>{{ __('ui.help.how_to_fix') }}</a>@if($state['included_cover'])<p>{{ __('ui.covers.included') }}</p>@endif<p data-released hidden>{{ __('ui.progress.released') }}</p>
         @if($generationJob->user_id === auth()->id())
-        <form method="POST" action="{{ route('progress.retry', $generationJob) }}" data-retry>@csrf<button class="sh-btn sh-btn--primary sh-btn--full" type="submit">{{ __('ui.progress.retry') }}</button></form>
+        @if(in_array($kind, ['song','bed'], true))
+            <a data-recovery-clips hidden class="sh-btn sh-btn--primary sh-btn--full" href="{{ \App\Services\InterfaceLinks::route('dashboard') }}">{{ __('ui.progress.my_clips') }}</a>
+        @endif
+        <form method="POST" action="{{ route('progress.retry', $generationJob) }}" data-retry hidden>
+            @csrf
+            @if($kind === 'song' && in_array((int) $duration, [30,60,180], true) && ($generationJob->request_metadata['progress_kind'] ?? 'song') === 'song')
+                @php($retryPrice = app(\App\Services\AdminSettingsService::class)->songCreditCost((int) $duration))
+                <input type="hidden" name="quoted_cost" value="{{ $retryPrice }}">
+                <p>{{ __('recovery.price', ['cost'=>\App\Services\ArabicCount::points($retryPrice, 'ui.home.credits_word')]) }}</p>
+            @elseif(in_array($kind, ['song','bed'], true))
+                <p>{{ __('recovery.new') }}</p>
+            @endif
+            <button class="sh-btn sh-btn--primary sh-btn--full" type="submit">{{ __('ui.progress.retry') }}</button></form>
         @if($kind === 'song')
             <div data-known-work hidden>
                 @include('pages.progress.known-work', ['jobId' => $generationJob->id])
             </div>
         @endif
-        <a data-default-edit class="sh-btn sh-btn--ghost sh-btn--full" href="{{ route('progress.edit', $generationJob) }}">{{ __('ui.progress.edit.'.$kind) }}</a>
+        <a data-default-edit style="white-space:normal;height:auto;min-height:44px;line-height:1.45;padding:.7rem" class="sh-btn sh-btn--ghost sh-btn--full" href="{{ route('progress.edit', $generationJob) }}">{{ __('ui.progress.edit.'.$kind) }}</a>
+        @if(in_array($kind, ['song','bed'], true))
+            @include('pages.progress.shortfall', ['jobId'=>$generationJob->id, 'offer'=>$state['failure_presentation']['recovery'] ?? null])
+        @endif
         @endif
     </div>
     @if($kind === 'song' && $generationJob->user_id === auth()->id() && $state['status'] !== 'failed' && $generationJob->clip->status !== 'failed')

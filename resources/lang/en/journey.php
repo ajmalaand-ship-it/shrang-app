@@ -1,0 +1,26 @@
+<?php
+
+return [
+    'title'=>'Customer journey', 'events'=>'Events', 'customers'=>'Customers', 'measure'=>'Measure',
+    'registrations'=>'Registrations', 'attempts'=>'Song jobs started', 'first_attempt'=>'First song attempt',
+    'first_success'=>'First successful song', 'repeat'=>'Further successful songs or versions',
+    'failed'=>'Failed song jobs', 'safety'=>'Safety blocks', 'known_work'=>'Recognized work',
+    'rejection'=>'Other refusals', 'temporary'=>'Service unavailable or limited', 'timeout'=>'Timeouts',
+    'invalid'=>'Invalid input', 'processing'=>'Queue, storage or output failures', 'uncertain'=>'Unclassified or ambiguous',
+    'recovery'=>'Linked recovery attempts', 'recovered'=>'Linked recoveries completed',
+    'secondary'=>'Cover or reel failed after song success', 'orders'=>'Local orders created',
+    'hosted'=>'Hosted session evidence (minimum)', 'expired'=>'Expired unpaid', 'pending'=>'Still pending',
+    'payment_failure'=>'Orders with verified payment failure', 'unresolved'=>'Unclassified failed orders',
+    'paid'=>'Completed purchases', 'returning'=>'Second or later purchases',
+    'ga_invite_visible'=>'Invitation visible', 'ga_invite_selected'=>'Invitation selected',
+    'ga_credit_shortfall'=>'Credit shortage', 'ga_checkout_started'=>'Checkout requested',
+    'ga_checkout_cancelled'=>'Cancellation return', 'ga_purchase_return'=>'Purchase return',
+    'ga_sign_up'=>'Registration signal', 'ga_purchase'=>'Purchase signal',
+    'local'=>'Local records', 'google'=>'Consent-based GA4 signals', 'ga_users'=>'GA4 users',
+    'scope'=>'Complete UTC days. Staff and test accounts are always excluded here. Customers are distinct within each row. Rows overlap.',
+    'songs'=>'Attempts count accepted jobs. Outcomes use completion time. Retries inside one job count once. Recovery links begin at release. A later unrelated song is not proof of recovery.',
+    'orders_note'=>'Order rows follow creation date. Session evidence includes retained Checkout references and verified expiry. It does not prove a visit. Expiry is not a declined payment. No further action does not prove abandonment.',
+    'payments'=>'Purchases use the original payment date, including later refunds. A dash means no verified failure feed evidence. A failed attempt may later succeed.',
+    'consent'=>'Property dates and browser identities can differ from local records. Missing consent or blocked scripts can hide activity. Checkout requested is a local action. Staff and tests may be present in historical GA4 totals.',
+    'missing'=>'No matching GA4 data is available.',
+];

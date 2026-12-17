@@ -28,7 +28,11 @@ with sync_playwright() as p:
                 link=page.locator('[data-invite=home]')
                 assert link.bounding_box()['y'] < 800
                 expect(page.locator('[data-invite=home]')).to_be_in_viewport()
-                page.wait_for_function("dataLayer.some(e=>e[1]==='invite_visible' && e[2].surface==='home')")
+                if loc=='ps':
+                    page.evaluate("navigator.locks.request('shrang.journey.v1',()=>true)")
+                    assert not page.evaluate("dataLayer.some(e=>e[1]==='invite_visible' && e[2].surface==='home')")
+                else:
+                    page.wait_for_function("dataLayer.some(e=>e[1]==='invite_visible' && e[2].surface==='home')")
                 media=page.locator('[data-showcase-card] [data-showcase-media]').first
                 if loc=='en':
                     page.locator('.home-featured__play').first.click()

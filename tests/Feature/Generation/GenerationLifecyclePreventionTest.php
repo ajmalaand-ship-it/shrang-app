@@ -157,11 +157,34 @@ class GenerationLifecyclePreventionTest extends TestCase
         self::assertSame(1, $metadata['attempt']);
     }
 
+    public function test_background_music_retries_only_confirmed_capacity_refusals(): void
+    {
+        foreach ([429, 503] as $status) {
+            [$job] = $this->fixture(GenerateBedMusicJob::class, 'processing', true);
+            $ai = $this->mock(AIService::class);
+            $ai->shouldReceive('generateBed')->once()->andReturn(['status'=>'error','http_status'=>$status,'error'=>'synthetic']);
+            $prompt = $this->mock(PromptService::class);
+            $prompt->shouldReceive('buildBedPrompt')->once()->andReturn('synthetic');
+            $settings = $this->mock(AdminSettingsService::class);
+            $settings->shouldReceive('get')->with('lyria_bed_mode')->andReturn('dev_pro_180');
+            $instance = new GenerateBedMusicJob($job, ['user_id'=>DB::table('generation_jobs')->where('id',$job)->value('user_id')]);
+            $instance->withFakeQueueInteractions();
+            $instance->handle($ai, $prompt, new CreditService($settings), new AudioValidationService);
+            if ($status === 429) {
+                $instance->assertReleased(15);
+            } else {
+                $instance->assertNotReleased();
+            }
+            self::assertSame($status === 429 ? 'held' : 'released', DB::table('credit_reservations')->where('generation_job_id',$job)->value('status'));
+        }
+        self::assertSame(0, DB::table('credit_transactions')->count());
+    }
+
     public function test_retryable_provider_failure_stays_active_until_final_queue_failure(): void
     {
         [$job, $clip] = $this->fixture(GenerateSongJob::class, 'processing', true);
         $ai = $this->mock(AIService::class);
-        $ai->shouldReceive('generateMusic')->once()->andReturn(['status' => 'error', 'http_status' => 503, 'error' => 'synthetic']);
+        $ai->shouldReceive('generateMusic')->once()->andReturn(['status' => 'error', 'http_status' => 429, 'error' => 'synthetic']);
         $prompt = $this->mock(PromptService::class);
         $prompt->shouldReceive('buildSongPrompt')->once()->andReturn('synthetic');
         $instance = new GenerateSongJob($job, ['user_id' => DB::table('generation_jobs')->where('id', $job)->value('user_id')]);
@@ -176,6 +199,28 @@ class GenerationLifecyclePreventionTest extends TestCase
         self::assertSame('processing', DB::table('clips')->where('id', $clip)->value('status'));
         self::assertSame('held', DB::table('credit_reservations')->where('generation_job_id', $job)->value('status'));
 
+        $instance->failed(new RuntimeException('attempts exhausted'));
+        self::assertSame('failed', DB::table('generation_jobs')->where('id', $job)->value('status'));
+        self::assertSame('released', DB::table('credit_reservations')->where('generation_job_id', $job)->value('status'));
+    }
+
+    public function test_ambiguous_503_does_not_repeat_generation(): void
+    {
+        [$job, $clip] = $this->fixture(GenerateSongJob::class, 'processing', true);
+        $ai = $this->mock(AIService::class);
+        $ai->shouldReceive('generateMusic')->once()->andReturn(['status' => 'error', 'http_status' => 503, 'error' => 'synthetic']);
+        $prompt = $this->mock(PromptService::class);
+        $prompt->shouldReceive('buildSongPrompt')->once()->andReturn('synthetic');
+        $instance = new GenerateSongJob($job, ['user_id' => DB::table('generation_jobs')->where('id', $job)->value('user_id')]);
+        $settings = $this->mock(AdminSettingsService::class);
+        $settings->shouldReceive('get')->with('lyria_song_mode')->andReturn('dev_pro_60');
+
+        $settings->shouldReceive('lyricWordLimits')->andReturn(AdminSettingsService::DEFAULT_LYRIC_WORD_LIMITS);
+        $instance->withFakeQueueInteractions();
+        $instance->handle($ai, $prompt, new CreditService($settings), new AudioValidationService);
+        $instance->assertNotReleased();
+        self::assertSame('failed', DB::table('generation_jobs')->where('id', $job)->value('status'));
+        self::assertSame('released', DB::table('credit_reservations')->where('generation_job_id', $job)->value('status'));
         $instance->failed(new RuntimeException('attempts exhausted'));
         self::assertSame('failed', DB::table('generation_jobs')->where('id', $job)->value('status'));
         self::assertSame('released', DB::table('credit_reservations')->where('generation_job_id', $job)->value('status'));

@@ -15,7 +15,7 @@
         if ((choice === 'granted') === allowed) return;
         allowed = choice === 'granted';
         gtag('consent', 'update', signals(choice));
-        if (!allowed) { try { sessionStorage.removeItem(checkoutKey); } catch {} }
+        if (!allowed) clearSignals();
         else observeInvites();
     }
     w.addEventListener('focus', syncConsent);
@@ -23,20 +23,52 @@
     w.addEventListener('storage', e => { if (e.key === 'shrang.measurement.changed') syncConsent(); });
     d.addEventListener('shrang:offers-updated', observeInvites);
     const sources = ['create', 'home', 'result', 'pricing'];
+    // Short-lived first-party suppression only. Neither the scope nor the timestamp goes to GA.
+    const onceKey = 'shrang.journey.v1';
+    const scope = @js(auth()->check() ? substr(hash_hmac('sha256', 'journey:'.auth()->id(), config('app.key')), 0, 20) : 'guest');
+    function clearSignals() {
+        try { localStorage.removeItem(onceKey); } catch {}
+        try { sessionStorage.removeItem(checkoutKey); } catch {}
+    }
+    function claim(name, source, ttl) {
+        try {
+            const now = Date.now();
+            const saved = JSON.parse(localStorage.getItem(onceKey) || '{}');
+            const stamps = saved?.scope === scope ? saved.stamps || {} : {};
+            const key = name + '.' + source;
+            if (stamps[key] > now && stamps[key] <= now + ttl) return false;
+            for (const k of Object.keys(stamps)) if (stamps[k] <= now) delete stamps[k];
+            stamps[key] = now + ttl;
+            localStorage.setItem(onceKey, JSON.stringify({scope, stamps}));
+            return true;
+        } catch { return false; }
+    }
     const names = ['invite_visible', 'invite_selected', 'checkout_started', 'credit_shortfall', 'checkout_cancelled', 'purchase_return'];
     w.shrangConversion = (name, source) => {
         syncConsent();
-        if (!allowed || !sources.includes(source) || !names.includes(name)) return;
+        if (!allowed || config.internal || !sources.includes(source) || !names.includes(name)) return;
+        let returned = '';
         try {
-            if (name === 'checkout_started') sessionStorage.setItem(checkoutKey, JSON.stringify({source, time:Date.now()}));
+            if (name === 'checkout_started') sessionStorage.setItem(checkoutKey, JSON.stringify({source, scope, time:Date.now()}));
             if (['checkout_cancelled','purchase_return'].includes(name)) {
                 const start = JSON.parse(sessionStorage.getItem(checkoutKey));
                 sessionStorage.removeItem(checkoutKey);
-                if (!sources.includes(start?.source) || !(start.time > Date.now() - 86400000)) return;
+                if (start?.scope !== scope || !sources.includes(start?.source) || !(start.time > Date.now() - 86400000)) return;
                 source = start.source;
+                returned = '.' + start.time;
             }
         } catch { return; }
-        gtag('event', name, {surface:source});
+        const passive = name === 'invite_visible' || name === 'credit_shortfall';
+        const send = () => {
+            syncConsent();
+            if (!allowed || config.internal) return;
+            // Taps remain separate interactions. A Checkout request is not a confirmed hosted session.
+            const ttl = returned ? 86400000 : passive ? 1800000 : name === 'invite_selected' ? 0 : 2000;
+            if (ttl && !claim(name + returned, source, ttl)) return;
+            gtag('event', name, {surface:source});
+        };
+        if ((passive || returned) && w.navigator.locks) w.navigator.locks.request(onceKey, send).catch(() => {});
+        else send();
     };
     const seen = new WeakSet();
     function observeInvites() {
@@ -66,7 +98,7 @@
     gtag('consent', 'default', signals(consent.default));
     gtag('set', 'ads_data_redaction', true);
     if (consent.choice) gtag('consent', 'update', signals(consent.choice));
-    if ((consent.choice || consent.default) === 'granted') {
+    if (!config.internal && (consent.choice || consent.default) === 'granted') {
         for (const {event, ...parameters} of events) {
             const destination = event === 'sign_up' ? config.signup : config.purchase;
             if (event === 'sign_up') gtag('event', event);
@@ -78,7 +110,7 @@
 
     let loaded = false;
     function loadTag() {
-        if (loaded) return;
+        if (loaded || config.internal) return;
         loaded = true;
         dataLayer.push({'gtm.start': Date.now(), event: 'gtm.js'});
         const tag = d.createElement('script');
@@ -105,7 +137,7 @@
         allowed = choice === 'granted';
         try { localStorage.setItem('shrang.measurement.changed', String(Date.now())); } catch {}
         if (allowed) observeInvites();
-        else { try { sessionStorage.removeItem(checkoutKey); } catch {} }
+        else clearSignals();
         banner.hidden = true;
         if (choice === 'granted' && !config.authenticated && !Array.from(new URLSearchParams(location.search).keys()).some(key => key.startsWith('utm_'))) {
             loadTag();
@@ -120,5 +152,6 @@
         'signup' => config('analytics.signup_conversion'),
         'purchase' => config('analytics.purchase_conversion'),
         'authenticated' => auth()->check(),
+        'internal' => \App\Services\ReportAccounts::internal(auth()->user()),
     ]) }});
 </script>

@@ -72,12 +72,12 @@ class FailedJobDisplayTest extends TestCase
         }
         foreach (['provider_rejected', 'known_work'] as $code) {
             $job = GenerationJob::whereUserId($user->id)->whereErrorMessage($code)->firstOrFail();
-            $text = __(GenerationErrorCatalog::MESSAGES[$code][0], [], 'ps');
+            $text = __($code === 'provider_rejected' ? 'recovery.safety' : GenerationErrorCatalog::MESSAGES[$code][0], [], 'ps');
             $cards->assertSee($text)->assertDontSee('RECITATION')->assertDontSee('lyria-3.5');
             $this->get(route('studio.show', $job->clip))->assertOk()->assertSee($text);
             $this->getJson(route('studio.job.status', $job))->assertOk()
                 ->assertJsonPath('failure_presentation.message', $text)
-                ->assertJsonPath('can_retry', $code !== 'known_work');
+                ->assertJsonPath('can_retry', false);
         }
         $this->assertSame($balance, $user->fresh()->credit_balance);
         $this->assertDatabaseCount('credit_transactions', 0);

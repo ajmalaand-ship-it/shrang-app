@@ -430,11 +430,11 @@ class StaleGenerationResolutionTest extends TestCase
     public function test_transient_attempts_keep_one_reservation_and_terminal_failure_releases_it_once(): void
     {
         foreach ([
-            ['provider_500', [], 'provider_500', true],
-            ['timeout', [], 'timeout', true],
-            ['provider_network', [], 'provider_network', true],
+            ['provider_500', [], 'provider_500', false],
+            ['timeout', [], 'timeout', false],
+            ['provider_network', [], 'provider_network', false],
             ['HTTP failure', ['http_status' => 429], 'rate_limited', true],
-            ['storage_error', [], 'storage_error', true],
+            ['storage_error', [], 'storage_error', false],
             ['provider_rejected', [], 'provider_rejected', false],
             ['missing_or_invalid_audio', [], 'no_audio', false],
         ] as [$detail, $evidence, $code, $retry]) {

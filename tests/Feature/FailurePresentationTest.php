@@ -110,7 +110,7 @@ final class FailurePresentationTest extends TestCase
         self::assertSame('storage_error', $diagnostics['error_code']);
         [$clip, $job] = $this->fixture($diagnostics['error_code']);
         $presentation = app(FailurePresentationService::class)->forClip($clip, $job);
-        self::assertSame('We couldn\'t save your result. Please try again.', __($presentation['reason_key']));
+        self::assertSame(__('recovery.uncertain'), __($presentation['reason_key']));
     }
 
     public function test_existing_ai_usage_evidence_is_used_when_job_error_is_absent(): void
@@ -133,9 +133,9 @@ final class FailurePresentationTest extends TestCase
         foreach (['prohibited_content', 'provider_rejected'] as $code) {
             [$clip, $job] = $this->fixture($code);
             $presentation = app(FailurePresentationService::class)->forClip($clip, $job);
-            self::assertSame('The music AI couldn\'t use these lyrics. This can happen when they look like an existing song or include words it doesn\'t allow. Change a few lines and try again.', $presentation['reason_key']);
+            self::assertSame($code === 'prohibited_content' ? __('recovery.safety') : 'The music AI couldn\'t use these lyrics. This can happen when they look like an existing song or include words it doesn\'t allow. Change a few lines and try again.', $presentation['reason_key']);
             self::assertSame(
-                'The music AI couldn\'t use these lyrics. This can happen when they look like an existing song or include words it doesn\'t allow. Change a few lines and try again.',
+                $code === 'prohibited_content' ? __('recovery.safety') : 'The music AI couldn\'t use these lyrics. This can happen when they look like an existing song or include words it doesn\'t allow. Change a few lines and try again.',
                 __($presentation['reason_key']),
             );
         }
@@ -160,7 +160,7 @@ final class FailurePresentationTest extends TestCase
         [$clip, $job] = $this->fixture('Generation ended before durable output was completed.');
 
         self::assertSame(
-            'We couldn\'t finish this. Please try again.',
+            __('recovery.uncertain'),
             app(FailurePresentationService::class)->forClip($clip, $job)['reason_key'],
         );
     }
@@ -170,7 +170,7 @@ final class FailurePresentationTest extends TestCase
         [$clip, $job] = $this->fixture(null, '2026-06-01 00:00:00');
 
         self::assertSame(
-            'Something went wrong on our side. Please try again.',
+            __('recovery.uncertain'),
             app(FailurePresentationService::class)->forClip($clip, $job)['reason_key'],
         );
     }
@@ -185,7 +185,7 @@ final class FailurePresentationTest extends TestCase
         ]);
 
         self::assertSame(
-            'Your credits were returned.',
+            __('recovery.free'),
             app(FailurePresentationService::class)->forClip($clip, $job)['billing_key'],
         );
 
@@ -215,7 +215,7 @@ final class FailurePresentationTest extends TestCase
         self::assertSame('Any held credits will be returned automatically.', $presenter->forClip($clip, $job)['billing_key']);
 
         DB::table('credit_reservations')->where('generation_job_id', $job->id)->update(['status' => 'released']);
-        self::assertSame('Your credits were returned.', $presenter->forClip($clip, $job)['billing_key']);
+        self::assertSame(__('recovery.free'), $presenter->forClip($clip, $job)['billing_key']);
     }
 
     public function test_unknown_billing_is_neutral_and_resolution_has_no_side_effects(): void
@@ -226,7 +226,7 @@ final class FailurePresentationTest extends TestCase
 
         $presentation = app(FailurePresentationService::class)->forClip($clip, $job);
 
-        self::assertSame('This took too long to finish. Please try again.', $presentation['reason_key']);
+        self::assertSame(__('recovery.timeout'), $presentation['reason_key']);
         self::assertSame('', $presentation['billing_key']);
         self::assertStringNotContainsString('returned', __($presentation['billing_key']));
         self::assertSame($before, [DB::table('credit_reservations')->count(), DB::table('credit_transactions')->count()]);

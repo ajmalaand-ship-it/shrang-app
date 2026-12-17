@@ -11,6 +11,12 @@ final class ReportAccounts
 
     public function __construct(public readonly bool $exclude) {}
 
+    public static function internal(?\App\Models\User $user): bool
+    {
+        return $user && ($user->role !== 'user' || $user->is_test
+            || in_array(strtolower(trim((string) $user->email)), self::OWNERS, true));
+    }
+
     public static function selection(): self
     {
         $request = request();
