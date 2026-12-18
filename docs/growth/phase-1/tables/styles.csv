@@ -1,0 +1,88 @@
+﻿Song language,Style,English label and intent,Instrument direction,Rhythm,Mood cue,Arrangement,Language layer,Differentiation beyond general controls,Jobs with field,Succeeded,With trace,Listening
+ps,automatic,Let Shrang choose,rubab and tabla,no preset BPM or groove,unspecified,content-dependent occasion or couplet branch,"Native Pashto. Dictionary, marking, spoken rules and protected readings when eligible",conditional,98,69,39,No preset-specific controlled score identified
+ps,pashto_folk,Pashto folk,unspecified,no preset BPM or groove,unspecified,shared duration form,"Native Pashto. Dictionary, marking, spoken rules and protected readings when eligible",label only,49,36,25,No preset-specific controlled score identified
+ps,attan_wedding,Attan / wedding,unspecified,"dance context, no beat pattern",dance and celebration,shared duration form,"Native Pashto. Dictionary, marking, spoken rules and protected readings when eligible",label only,11,6,6,No preset-specific controlled score identified
+ps,rubab_tabla,Rubab and tabla,rubab and tabla,no preset BPM or groove,unspecified,shared duration form,"Native Pashto. Dictionary, marking, spoken rules and protected readings when eligible",instrument pair,31,24,13,No preset-specific controlled score identified
+ps,slow_ghazal,Slow Pashto ghazal,unspecified,slow adjective only,unspecified,conditional couplet path,"Native Pashto. Dictionary, marking, spoken rules and protected readings when eligible",structural when triggered,18,16,10,No preset-specific controlled score identified
+ps,sad_migration,Sad migration song,unspecified,no preset BPM or groove,sad displacement,shared duration form,"Native Pashto. Dictionary, marking, spoken rules and protected readings when eligible",label only,7,7,4,No preset-specific controlled score identified
+ps,romantic,Romantic,unspecified,no preset BPM or groove,romance,shared duration form,"Native Pashto. Dictionary, marking, spoken rules and protected readings when eligible",label only,10,9,7,No preset-specific controlled score identified
+ps,patriotic,Patriotic,unspecified,no preset BPM or groove,pride,shared duration form,"Native Pashto. Dictionary, marking, spoken rules and protected readings when eligible",label only,5,5,2,No preset-specific controlled score identified
+ps,modern_emotional,Modern emotional,unspecified,no preset BPM or groove,"emotional, modern",shared duration form,"Native Pashto. Dictionary, marking, spoken rules and protected readings when eligible",label only,9,8,6,No preset-specific controlled score identified
+en,automatic,Let Shrang choose,unspecified,no preset BPM or groove,unspecified,content-dependent occasion or couplet branch,Language label,conditional,35,26,25,No preset-specific controlled score identified
+en,pop,Pop,unspecified,no preset BPM or groove,unspecified,shared duration form,Language label,label only,10,7,7,No preset-specific controlled score identified
+en,folk,Folk,unspecified,no preset BPM or groove,unspecified,shared duration form,Language label,label only,1,1,1,No preset-specific controlled score identified
+en,rnb,R&B / Soul,unspecified,no preset BPM or groove,unspecified,shared duration form,Language label,label only,0,0,0,No preset-specific controlled score identified
+en,cinematic,Cinematic,unspecified,no preset BPM or groove,cinematic scale,shared duration form,Language label,label only,1,1,1,No preset-specific controlled score identified
+en,acoustic,Acoustic,"acoustic, no instrument selected",no preset BPM or groove,unspecified,shared duration form,Language label,label only,0,0,0,No preset-specific controlled score identified
+en,sad,Sad and emotional,unspecified,no preset BPM or groove,sad,shared duration form,Language label,label only,3,3,2,No preset-specific controlled score identified
+fa_af,automatic,Let Shrang choose,unspecified,no preset BPM or groove,unspecified,content-dependent occasion or couplet branch,Afghan Dari. Local spelling. Enhanced Kabuli path restricted to Admin,conditional,26,20,15,No preset-specific controlled score identified
+fa_af,dari_ghazal,Dari ghazal,unspecified,no preset BPM or groove,unspecified,conditional couplet path,Afghan Dari. Local spelling. Enhanced Kabuli path restricted to Admin,structural when triggered,1,1,1,No preset-specific controlled score identified
+fa_af,afghan_folk,Afghan folk,unspecified,no preset BPM or groove,unspecified,shared duration form,Afghan Dari. Local spelling. Enhanced Kabuli path restricted to Admin,label only,15,4,2,No preset-specific controlled score identified
+fa_af,afghan_classical,Afghan classical,unspecified,no preset BPM or groove,unspecified,shared duration form,Afghan Dari. Local spelling. Enhanced Kabuli path restricted to Admin,label only,7,7,4,No preset-specific controlled score identified
+fa_af,rubab_tabla,Rubab and tabla,rubab and tabla,no preset BPM or groove,unspecified,shared duration form,Afghan Dari. Local spelling. Enhanced Kabuli path restricted to Admin,instrument pair,4,3,1,No preset-specific controlled score identified
+fa_af,romantic,Romantic,unspecified,no preset BPM or groove,romance,shared duration form,Afghan Dari. Local spelling. Enhanced Kabuli path restricted to Admin,label only,1,1,1,No preset-specific controlled score identified
+fa_af,sad,Sad and reflective,unspecified,no preset BPM or groove,sad,shared duration form,Afghan Dari. Local spelling. Enhanced Kabuli path restricted to Admin,label only,4,4,2,No preset-specific controlled score identified
+fa_af,modern_pop,Modern Afghan pop,unspecified,no preset BPM or groove,unspecified,shared duration form,Afghan Dari. Local spelling. Enhanced Kabuli path restricted to Admin,label only,3,3,2,No preset-specific controlled score identified
+fa_ir,automatic,Let Shrang choose,unspecified,no preset BPM or groove,unspecified,content-dependent occasion or couplet branch,Tehran pronunciation cue,conditional,45,32,40,No preset-specific controlled score identified
+fa_ir,persian_classical,Persian classical,unspecified,no preset BPM or groove,unspecified,shared duration form,Tehran pronunciation cue,label only,4,4,4,No preset-specific controlled score identified
+fa_ir,persian_ghazal,Persian ghazal,unspecified,no preset BPM or groove,unspecified,conditional couplet path,Tehran pronunciation cue,structural when triggered,5,5,5,No preset-specific controlled score identified
+fa_ir,iranian_pop,Iranian pop,unspecified,no preset BPM or groove,unspecified,shared duration form,Tehran pronunciation cue,label only,15,14,15,No preset-specific controlled score identified
+fa_ir,romantic,Romantic,unspecified,no preset BPM or groove,romance,shared duration form,Tehran pronunciation cue,label only,9,9,9,No preset-specific controlled score identified
+fa_ir,sad,Sad and reflective,unspecified,no preset BPM or groove,sad,shared duration form,Tehran pronunciation cue,label only,13,8,11,No preset-specific controlled score identified
+fa_ir,cinematic,Cinematic,unspecified,no preset BPM or groove,cinematic scale,shared duration form,Tehran pronunciation cue,label only,2,2,2,No preset-specific controlled score identified
+ur,automatic,Let Shrang choose,unspecified,no preset BPM or groove,unspecified,content-dependent occasion or couplet branch,Urdu language cue,conditional,14,9,5,No preset-specific controlled score identified
+ur,ghazal,Ghazal,unspecified,no preset BPM or groove,unspecified,conditional couplet path,Urdu language cue,structural when triggered,6,4,2,No preset-specific controlled score identified
+ur,qawwali,Qawwali,unspecified,no preset BPM or groove,unspecified,shared duration form,Urdu language cue,label only,0,0,0,No preset-specific controlled score identified
+ur,classical,Classical,unspecified,no preset BPM or groove,unspecified,shared duration form,Urdu language cue,label only,2,2,2,No preset-specific controlled score identified
+ur,romantic,Romantic,unspecified,no preset BPM or groove,romance,shared duration form,Urdu language cue,label only,1,1,1,No preset-specific controlled score identified
+ur,sad,Sad,unspecified,no preset BPM or groove,sad,shared duration form,Urdu language cue,label only,4,1,1,No preset-specific controlled score identified
+ur,pop,Modern pop,unspecified,no preset BPM or groove,unspecified,shared duration form,Urdu language cue,label only,4,2,4,No preset-specific controlled score identified
+ar,automatic,Let Shrang choose,unspecified,no preset BPM or groove,unspecified,content-dependent occasion or couplet branch,Arabic language cue,conditional,31,26,31,No preset-specific controlled score identified
+ar,arabic_classical,Arabic classical,unspecified,no preset BPM or groove,unspecified,shared duration form,Arabic language cue,label only,9,7,9,No preset-specific controlled score identified
+ar,khaleeji,Khaleeji,unspecified,no preset BPM or groove,unspecified,shared duration form,Arabic language cue,label only,22,22,22,No preset-specific controlled score identified
+ar,romantic,Romantic,unspecified,no preset BPM or groove,romance,shared duration form,Arabic language cue,label only,1,1,1,No preset-specific controlled score identified
+ar,sad,Sad,unspecified,no preset BPM or groove,sad,shared duration form,Arabic language cue,label only,9,9,9,No preset-specific controlled score identified
+ar,pop,Modern pop,unspecified,no preset BPM or groove,unspecified,shared duration form,Arabic language cue,label only,4,4,4,No preset-specific controlled score identified
+hi,automatic,Let Shrang choose,unspecified,no preset BPM or groove,unspecified,content-dependent occasion or couplet branch,Language label,conditional,1,1,1,No preset-specific controlled score identified
+hi,bollywood,Bollywood,unspecified,no preset BPM or groove,unspecified,shared duration form,Language label,label only,0,0,0,No preset-specific controlled score identified
+hi,classical,Hindustani classical,unspecified,no preset BPM or groove,unspecified,shared duration form,Language label,label only,0,0,0,No preset-specific controlled score identified
+hi,folk,Indian folk,unspecified,no preset BPM or groove,unspecified,shared duration form,Language label,label only,0,0,0,No preset-specific controlled score identified
+hi,romantic,Romantic,unspecified,no preset BPM or groove,romance,shared duration form,Language label,label only,0,0,0,No preset-specific controlled score identified
+hi,sad,Sad and emotional,unspecified,no preset BPM or groove,sad,shared duration form,Language label,label only,1,1,1,No preset-specific controlled score identified
+hi,devotional,Devotional,unspecified,no preset BPM or groove,devotion,shared duration form,Language label,label only,0,0,0,No preset-specific controlled score identified
+de,automatic,Let Shrang choose,unspecified,no preset BPM or groove,unspecified,content-dependent occasion or couplet branch,Language label,conditional,0,0,0,No preset-specific controlled score identified
+de,pop,Pop,unspecified,no preset BPM or groove,unspecified,shared duration form,Language label,label only,0,0,0,No preset-specific controlled score identified
+de,ballad,Ballad,unspecified,no preset BPM or groove,unspecified,shared duration form,Language label,label only,0,0,0,No preset-specific controlled score identified
+de,acoustic,Acoustic,"acoustic, no instrument selected",no preset BPM or groove,unspecified,shared duration form,Language label,label only,0,0,0,No preset-specific controlled score identified
+de,rnb,R&B,unspecified,no preset BPM or groove,unspecified,shared duration form,Language label,label only,0,0,0,No preset-specific controlled score identified
+de,rock,Rock,unspecified,no preset BPM or groove,unspecified,shared duration form,Language label,label only,0,0,0,No preset-specific controlled score identified
+es,automatic,Let Shrang choose,unspecified,no preset BPM or groove,unspecified,content-dependent occasion or couplet branch,Language label,conditional,40,34,40,No preset-specific controlled score identified
+es,pop,Pop,unspecified,no preset BPM or groove,unspecified,shared duration form,Language label,label only,9,4,9,No preset-specific controlled score identified
+es,ballad,Ballad,unspecified,no preset BPM or groove,unspecified,shared duration form,Language label,label only,11,9,11,No preset-specific controlled score identified
+es,acoustic,Acoustic,"acoustic, no instrument selected",no preset BPM or groove,unspecified,shared duration form,Language label,label only,3,3,3,No preset-specific controlled score identified
+es,rnb,R&B,unspecified,no preset BPM or groove,unspecified,shared duration form,Language label,label only,0,0,0,No preset-specific controlled score identified
+es,rock,Rock,unspecified,no preset BPM or groove,unspecified,shared duration form,Language label,label only,4,4,4,No preset-specific controlled score identified
+fr,automatic,Let Shrang choose,unspecified,no preset BPM or groove,unspecified,content-dependent occasion or couplet branch,Language label,conditional,0,0,0,No preset-specific controlled score identified
+fr,pop,Pop,unspecified,no preset BPM or groove,unspecified,shared duration form,Language label,label only,0,0,0,No preset-specific controlled score identified
+fr,ballad,Ballad,unspecified,no preset BPM or groove,unspecified,shared duration form,Language label,label only,0,0,0,No preset-specific controlled score identified
+fr,acoustic,Acoustic,"acoustic, no instrument selected",no preset BPM or groove,unspecified,shared duration form,Language label,label only,0,0,0,No preset-specific controlled score identified
+fr,rnb,R&B,unspecified,no preset BPM or groove,unspecified,shared duration form,Language label,label only,0,0,0,No preset-specific controlled score identified
+fr,rock,Rock,unspecified,no preset BPM or groove,unspecified,shared duration form,Language label,label only,0,0,0,No preset-specific controlled score identified
+pt,automatic,Let Shrang choose,unspecified,no preset BPM or groove,unspecified,content-dependent occasion or couplet branch,Language label,conditional,36,26,36,No preset-specific controlled score identified
+pt,pop,Pop,unspecified,no preset BPM or groove,unspecified,shared duration form,Language label,label only,7,5,7,No preset-specific controlled score identified
+pt,ballad,Ballad,unspecified,no preset BPM or groove,unspecified,shared duration form,Language label,label only,1,1,1,No preset-specific controlled score identified
+pt,acoustic,Acoustic,"acoustic, no instrument selected",no preset BPM or groove,unspecified,shared duration form,Language label,label only,11,9,11,No preset-specific controlled score identified
+pt,rnb,R&B,unspecified,no preset BPM or groove,unspecified,shared duration form,Language label,label only,0,0,0,No preset-specific controlled score identified
+pt,rock,Rock,unspecified,no preset BPM or groove,unspecified,shared duration form,Language label,label only,0,0,0,No preset-specific controlled score identified
+ja,automatic,Let Shrang choose,unspecified,no preset BPM or groove,unspecified,content-dependent occasion or couplet branch,Language label,conditional,0,0,0,No preset-specific controlled score identified
+ja,pop,Pop,unspecified,no preset BPM or groove,unspecified,shared duration form,Language label,label only,0,0,0,No preset-specific controlled score identified
+ja,ballad,Ballad,unspecified,no preset BPM or groove,unspecified,shared duration form,Language label,label only,0,0,0,No preset-specific controlled score identified
+ja,acoustic,Acoustic,"acoustic, no instrument selected",no preset BPM or groove,unspecified,shared duration form,Language label,label only,0,0,0,No preset-specific controlled score identified
+ja,rnb,R&B,unspecified,no preset BPM or groove,unspecified,shared duration form,Language label,label only,0,0,0,No preset-specific controlled score identified
+ja,rock,Rock,unspecified,no preset BPM or groove,unspecified,shared duration form,Language label,label only,0,0,0,No preset-specific controlled score identified
+ko,automatic,Let Shrang choose,unspecified,no preset BPM or groove,unspecified,content-dependent occasion or couplet branch,Language label,conditional,1,1,1,No preset-specific controlled score identified
+ko,pop,Pop,unspecified,no preset BPM or groove,unspecified,shared duration form,Language label,label only,0,0,0,No preset-specific controlled score identified
+ko,ballad,Ballad,unspecified,no preset BPM or groove,unspecified,shared duration form,Language label,label only,0,0,0,No preset-specific controlled score identified
+ko,acoustic,Acoustic,"acoustic, no instrument selected",no preset BPM or groove,unspecified,shared duration form,Language label,label only,1,1,1,No preset-specific controlled score identified
+ko,rnb,R&B,unspecified,no preset BPM or groove,unspecified,shared duration form,Language label,label only,0,0,0,No preset-specific controlled score identified
+ko,rock,Rock,unspecified,no preset BPM or groove,unspecified,shared duration form,Language label,label only,0,0,0,No preset-specific controlled score identified

@@ -1,0 +1,220 @@
+﻿Window,Dimension,Value,Jobs,Users,Done,Failed,Failure %
+All,language,ps,681,319,321,360,52.86
+All,language,fa_ir,156,103,103,53,33.97
+All,language,ur,155,92,75,80,51.61
+All,language,fa_af,130,73,66,64,49.23
+All,language,en,119,79,58,61,51.26
+All,language,ar,83,53,70,13,15.66
+All,language,es,67,56,54,13,19.4
+All,language,pt,55,47,41,14,25.45
+All,language,ko,3,3,3,0,0.0
+All,language,hi,2,1,2,0,0.0
+All,style,unrecorded,771,379,266,505,65.5
+All,style,automatic,327,226,244,83,25.38
+All,style,pashto_folk,49,35,36,13,26.53
+All,style,rubab_tabla,37,26,29,8,21.62
+All,style,sad,34,24,26,8,23.53
+All,style,pop,34,24,22,12,35.29
+All,style,romantic,22,17,21,1,4.55
+All,style,khaleeji,22,20,22,0,0.0
+All,style,slow_ghazal,18,13,16,2,11.11
+All,style,afghan_folk,15,4,4,11,73.33
+All,style,iranian_pop,15,15,14,1,6.67
+All,style,acoustic,15,13,13,2,13.33
+All,style,ballad,12,10,10,2,16.67
+All,style,attan_wedding,11,6,6,5,45.45
+All,style,modern_emotional,9,9,8,1,11.11
+All,style,arabic_classical,9,8,7,2,22.22
+All,style,afghan_classical,7,6,7,0,0.0
+All,style,sad_migration,7,6,7,0,0.0
+All,style,ghazal,6,4,4,2,33.33
+All,style,patriotic,5,3,5,0,0.0
+All,style,persian_ghazal,5,5,5,0,0.0
+All,style,persian_classical,4,4,4,0,0.0
+All,style,rock,4,4,4,0,0.0
+All,style,modern_pop,3,3,3,0,0.0
+All,style,folk,3,3,3,0,0.0
+All,style,cinematic,3,3,3,0,0.0
+All,style,classical,2,2,2,0,0.0
+All,style,rnb,1,1,1,0,0.0
+All,style,dari_ghazal,1,1,1,0,0.0
+All,voice,unrecorded,771,379,266,505,65.5
+All,voice,male,277,187,220,57,20.58
+All,voice,no_preference,177,108,118,59,33.33
+All,voice,female,163,116,135,28,17.18
+All,voice,duet,39,29,33,6,15.38
+All,voice,choir,24,22,21,3,12.5
+All,seconds,unrecorded,768,377,266,502,65.36
+All,seconds,180,269,171,214,55,20.45
+All,seconds,60,231,182,181,50,21.65
+All,seconds,30,183,116,132,51,27.87
+All,model,unrecorded,771,379,266,505,65.5
+All,model,lyria-3-pro-preview,402,284,303,99,24.63
+All,model,lyria-3-clip-preview,167,103,116,51,30.54
+All,model,lyria-3.5,111,64,108,3,2.7
+All,automatic cover included,unrecorded,776,383,273,503,64.82
+All,automatic cover included,true,675,388,520,155,22.96
+Earlier,language,ps,496,232,175,321,64.72
+Earlier,language,ur,135,80,61,74,54.81
+Earlier,language,fa_af,92,44,32,60,65.22
+Earlier,language,en,80,51,24,56,70.0
+Earlier,language,fa_ir,64,40,27,37,57.81
+Earlier,language,ar,7,4,1,6,85.71
+Earlier,style,unrecorded,771,379,266,505,65.5
+Earlier,style,automatic,45,21,27,18,40.0
+Earlier,style,afghan_folk,13,2,2,11,84.62
+Earlier,style,pashto_folk,10,7,5,5,50.0
+Earlier,style,rubab_tabla,9,6,5,4,44.44
+Earlier,style,sad,8,4,3,5,62.5
+Earlier,style,slow_ghazal,6,4,4,2,33.33
+Earlier,style,pop,3,1,0,3,100.0
+Earlier,style,romantic,2,2,1,1,50.0
+Earlier,style,afghan_classical,2,2,2,0,0.0
+Earlier,style,patriotic,1,1,1,0,0.0
+Earlier,style,rnb,1,1,1,0,0.0
+Earlier,style,ghazal,1,1,1,0,0.0
+Earlier,style,modern_emotional,1,1,1,0,0.0
+Earlier,style,modern_pop,1,1,1,0,0.0
+Earlier,voice,unrecorded,771,379,266,505,65.5
+Earlier,voice,no_preference,40,17,21,19,47.5
+Earlier,voice,male,34,18,21,13,38.24
+Earlier,voice,female,29,13,12,17,58.62
+Earlier,seconds,unrecorded,768,377,266,502,65.36
+Earlier,seconds,60,42,18,17,25,59.52
+Earlier,seconds,30,32,16,21,11,34.38
+Earlier,seconds,180,32,16,16,16,50.0
+Earlier,model,unrecorded,771,379,266,505,65.5
+Earlier,model,lyria-3-pro-preview,71,27,33,38,53.52
+Earlier,model,lyria-3-clip-preview,32,16,21,11,34.38
+Earlier,automatic cover included,unrecorded,776,383,273,503,64.82
+Earlier,automatic cover included,true,98,30,47,51,52.04
+Prior 14d,language,ps,71,37,48,23,32.39
+Prior 14d,language,fa_af,27,10,12,15,55.56
+Prior 14d,language,ur,17,10,10,7,41.18
+Prior 14d,language,en,15,9,6,9,60.0
+Prior 14d,language,fa_ir,3,2,0,3,100.0
+Prior 14d,style,automatic,45,21,27,18,40.0
+Prior 14d,style,unrecorded,30,26,22,8,26.67
+Prior 14d,style,afghan_folk,13,2,2,11,84.62
+Prior 14d,style,pashto_folk,10,7,5,5,50.0
+Prior 14d,style,rubab_tabla,9,6,5,4,44.44
+Prior 14d,style,sad,8,4,3,5,62.5
+Prior 14d,style,slow_ghazal,6,4,4,2,33.33
+Prior 14d,style,pop,3,1,0,3,100.0
+Prior 14d,style,romantic,2,2,1,1,50.0
+Prior 14d,style,afghan_classical,2,2,2,0,0.0
+Prior 14d,style,patriotic,1,1,1,0,0.0
+Prior 14d,style,rnb,1,1,1,0,0.0
+Prior 14d,style,ghazal,1,1,1,0,0.0
+Prior 14d,style,modern_emotional,1,1,1,0,0.0
+Prior 14d,style,modern_pop,1,1,1,0,0.0
+Prior 14d,voice,no_preference,40,17,21,19,47.5
+Prior 14d,voice,male,34,18,21,13,38.24
+Prior 14d,voice,unrecorded,30,26,22,8,26.67
+Prior 14d,voice,female,29,13,12,17,58.62
+Prior 14d,seconds,60,42,18,17,25,59.52
+Prior 14d,seconds,30,32,16,21,11,34.38
+Prior 14d,seconds,180,32,16,16,16,50.0
+Prior 14d,seconds,unrecorded,27,24,22,5,18.52
+Prior 14d,model,lyria-3-pro-preview,71,27,33,38,53.52
+Prior 14d,model,lyria-3-clip-preview,32,16,21,11,34.38
+Prior 14d,model,unrecorded,30,26,22,8,26.67
+Prior 14d,automatic cover included,true,98,30,47,51,52.04
+Prior 14d,automatic cover included,unrecorded,35,30,29,6,17.14
+Recent 14d,language,ps,185,91,146,39,21.08
+Recent 14d,language,fa_ir,92,63,76,16,17.39
+Recent 14d,language,ar,76,49,69,7,9.21
+Recent 14d,language,es,67,56,54,13,19.4
+Recent 14d,language,pt,55,47,41,14,25.45
+Recent 14d,language,en,39,28,34,5,12.82
+Recent 14d,language,fa_af,38,29,34,4,10.53
+Recent 14d,language,ur,20,12,14,6,30.0
+Recent 14d,language,ko,3,3,3,0,0.0
+Recent 14d,language,hi,2,1,2,0,0.0
+Recent 14d,style,automatic,282,205,217,65,23.05
+Recent 14d,style,pashto_folk,39,28,31,8,20.51
+Recent 14d,style,pop,31,23,22,9,29.03
+Recent 14d,style,rubab_tabla,28,20,24,4,14.29
+Recent 14d,style,sad,26,20,23,3,11.54
+Recent 14d,style,khaleeji,22,20,22,0,0.0
+Recent 14d,style,romantic,20,15,20,0,0.0
+Recent 14d,style,iranian_pop,15,15,14,1,6.67
+Recent 14d,style,acoustic,15,13,13,2,13.33
+Recent 14d,style,slow_ghazal,12,9,12,0,0.0
+Recent 14d,style,ballad,12,10,10,2,16.67
+Recent 14d,style,attan_wedding,11,6,6,5,45.45
+Recent 14d,style,arabic_classical,9,8,7,2,22.22
+Recent 14d,style,modern_emotional,8,8,7,1,12.5
+Recent 14d,style,sad_migration,7,6,7,0,0.0
+Recent 14d,style,ghazal,5,3,3,2,40.0
+Recent 14d,style,afghan_classical,5,4,5,0,0.0
+Recent 14d,style,persian_ghazal,5,5,5,0,0.0
+Recent 14d,style,patriotic,4,3,4,0,0.0
+Recent 14d,style,persian_classical,4,4,4,0,0.0
+Recent 14d,style,rock,4,4,4,0,0.0
+Recent 14d,style,folk,3,3,3,0,0.0
+Recent 14d,style,cinematic,3,3,3,0,0.0
+Recent 14d,style,classical,2,2,2,0,0.0
+Recent 14d,style,modern_pop,2,2,2,0,0.0
+Recent 14d,style,afghan_folk,2,2,2,0,0.0
+Recent 14d,style,dari_ghazal,1,1,1,0,0.0
+Recent 14d,voice,male,243,170,199,44,18.11
+Recent 14d,voice,no_preference,137,91,97,40,29.2
+Recent 14d,voice,female,134,103,123,11,8.21
+Recent 14d,voice,duet,39,29,33,6,15.38
+Recent 14d,voice,choir,24,22,21,3,12.5
+Recent 14d,seconds,180,237,156,198,39,16.46
+Recent 14d,seconds,60,189,164,164,25,13.23
+Recent 14d,seconds,30,151,100,111,40,26.49
+Recent 14d,model,lyria-3-pro-preview,331,258,270,61,18.43
+Recent 14d,model,lyria-3-clip-preview,135,87,95,40,29.63
+Recent 14d,model,lyria-3.5,111,64,108,3,2.7
+Recent 14d,automatic cover included,true,577,359,473,104,18.02
+Last 7d,language,fa_ir,86,60,73,13,15.12
+Last 7d,language,ps,78,51,75,3,3.85
+Last 7d,language,ar,76,49,69,7,9.21
+Last 7d,language,es,67,56,54,13,19.4
+Last 7d,language,pt,55,47,41,14,25.45
+Last 7d,language,fa_af,28,23,28,0,0.0
+Last 7d,language,en,22,17,22,0,0.0
+Last 7d,language,ur,11,6,7,4,36.36
+Last 7d,language,ko,3,3,3,0,0.0
+Last 7d,style,automatic,205,165,170,35,17.07
+Last 7d,style,pop,31,23,22,9,29.03
+Last 7d,style,sad,24,18,21,3,12.5
+Last 7d,style,khaleeji,22,20,22,0,0.0
+Last 7d,style,romantic,17,14,17,0,0.0
+Last 7d,style,pashto_folk,16,13,16,0,0.0
+Last 7d,style,iranian_pop,15,15,14,1,6.67
+Last 7d,style,acoustic,15,13,13,2,13.33
+Last 7d,style,ballad,12,10,10,2,16.67
+Last 7d,style,rubab_tabla,11,11,11,0,0.0
+Last 7d,style,arabic_classical,9,8,7,2,22.22
+Last 7d,style,slow_ghazal,7,5,7,0,0.0
+Last 7d,style,modern_emotional,5,5,5,0,0.0
+Last 7d,style,persian_ghazal,5,5,5,0,0.0
+Last 7d,style,sad_migration,4,3,4,0,0.0
+Last 7d,style,afghan_classical,4,3,4,0,0.0
+Last 7d,style,persian_classical,4,4,4,0,0.0
+Last 7d,style,rock,4,4,4,0,0.0
+Last 7d,style,cinematic,3,3,3,0,0.0
+Last 7d,style,attan_wedding,3,3,3,0,0.0
+Last 7d,style,modern_pop,2,2,2,0,0.0
+Last 7d,style,afghan_folk,2,2,2,0,0.0
+Last 7d,style,folk,2,2,2,0,0.0
+Last 7d,style,classical,1,1,1,0,0.0
+Last 7d,style,patriotic,1,1,1,0,0.0
+Last 7d,style,dari_ghazal,1,1,1,0,0.0
+Last 7d,style,ghazal,1,1,1,0,0.0
+Last 7d,voice,male,187,145,159,28,14.97
+Last 7d,voice,female,100,84,94,6,6.0
+Last 7d,voice,no_preference,87,69,76,11,12.64
+Last 7d,voice,duet,29,23,23,6,20.69
+Last 7d,voice,choir,23,21,20,3,13.04
+Last 7d,seconds,60,159,146,143,16,10.06
+Last 7d,seconds,180,159,121,136,23,14.47
+Last 7d,seconds,30,108,83,93,15,13.89
+Last 7d,model,lyria-3-pro-preview,271,227,235,36,13.28
+Last 7d,model,lyria-3-clip-preview,93,71,78,15,16.13
+Last 7d,model,lyria-3.5,62,40,59,3,4.84
+Last 7d,automatic cover included,true,426,300,372,54,12.68

@@ -1,0 +1,49 @@
+﻿Requirement,Status,Implementation and evidence,Limit or next action
+Homepage logo and reel,Pass,"Home pairs, 390 and 1440, measured PNG 200 and playing MP4 206",Capture filter caused both symptoms. Keep actual assets enabled.
+Origin and narrow correction,Pass,"Same live homepage, normal GET rendering succeeds",No application defect reproduced or redesign needed.
+Recent evidence instead of historic re-audit,Pass,"Report, December 5–16 plus December 17 partial",Retain cutoff and scope labels.
+Provider refusal versus safety,Pass,"33 explicit safety, 27 unspecified and 3 general. Compare progress, Studio and cards",Do not guess the reason for an unspecified refusal.
+Recognized work,Pass,"Seven recorded, known_work pairs, failure presentation tests",Keep edit and writing options.
+Temporary service failure,Pass,provider_unavailable pairs and positive 429 retry tests,"Simulated, no live outage induced."
+Timeout,Pass,timeout pairs and lifecycle tests,Check My Clips first. Provider outcome cannot be proved.
+Invalid input,Pass,validation_failure pairs and retry validation limits,Submission errors before jobs are outside job counts.
+Queue and processing,Pass,"queue_failed pairs, lifecycle and stale resolution tests",No live process disruption.
+Unknown or ambiguous failure,Pass,"unknown_failure pairs, network, storage and 503 tests",Conservative terminal handling may require manual action.
+Song retained after secondary failure,Pass,"Three cover failures with ready audio, isolated cover regression and reel smoke",No recent failed reel to inspect in that window.
+"Preserve lyrics, settings, voice, language and duration",Pass,"Edited recovery, replay equality, Edge and draft returns",Only an available owned snapshot can be restored.
+Manual Pashto corrections,Pass,"Edge manual edits after both returns, Pashto suite and core smoke",No new pronunciation or audio quality claim.
+Retry versus new charge,Pass,Progress actions show current song cost. Duplicate POST and reservation tests,Other audio routes use a general current-price notice.
+No automatic ambiguous paid retry,Pass,"503, timeout, network, storage negative checks and explicit 429 positive checks",Covers shared job retry path. No external exactly-once guarantee.
+Credit reservation and release,Pass,"70 plus 19 released, zero matching song debits, isolated billing tests",Evidence is limited to sampled records and tested paths.
+No raw failures or protected analytics content,Pass,"Catalog tests, consent checks, fixed surface and event allowlists, screenshots",Existing aggregate reporting only.
+Registration,Pass,"Account creation, UTC date, exclusion fixture",GA4 sign-up is a separate signal.
+First generation attempt,Pass,"First accepted song job after checking history, report fixture",Excludes abandoned and invalid forms.
+First successful song,Pass,"Completion time and prior-success check, report fixture",Not inferred from web views.
+Failed generation,Pass,"One terminal failed song job, categorized separately, report fixture",Missing outcome times are not assigned to guessed dates.
+Recovery attempt,Pass,Direct retry and owner-scoped edit linkage tests,"Only new linked jobs, session retention limits apply."
+Successful recovery,Pass,Linked done job report fixture,Historic eight later successes cannot be attributed.
+Repeat creation,Pass,"Further successful jobs per customer, report fixture",Includes another version.
+Insufficient credits,Pass,"Credit shortfall event, one across two tabs, price scenarios","Consent-based encounter, not a unique lifetime user."
+Invitation visibility and selection,Pass,"English visible and Pashto repeat suppression, explicit selections",Deliberate clicks count separately.
+Checkout initiation versus hosted,Partial,"Requests, local orders, retained references, 120 externally matched sessions",Ongoing Admin count is a minimum. Use Stripe matching for exact counts. A page view remains unknown.
+Expired versus real payment failure,Partial,Expiry and signed failure fixtures with duplicates and unsigned input,No complete verified failed-intent feed established. Missing evidence shows a dash.
+Completed purchase,Pass,"Paid timestamp, five filtered baseline payments, financial fixtures",Gross including later refunds.
+Returning buyer,Pass,"Second or later completed payment with history, one customer across two payments in fixture",Does not imply a separate visit.
+Users versus events,Pass,Report test and synthetic Admin table,Rows overlap. Never sum unique counts across rows.
+Consent and attribution,Pass,"Edge consent revocation and restoration, Google Measurement tests, attribution paths retained",No additional personal identifiers sent.
+Duplicate prevention,Partial,"Database identity, one retry, duplicate webhook, cross-tab shortfall and repeated homepage test","Browser storage loss, unsupported locks and device changes can split signals."
+Exclude staff and test users,Pass,"Strict local filter, fixture with admin and test account, signed-in tag exclusion",Historical or anonymous GA4 totals are contextual only.
+"Local, Stripe and GA4 comparison",Pass,Report reconciliation and scope differences,No identity joins or invented attribution.
+Missing consent versus inactivity,Pass,"GA4 separated and labeled, report and Admin screenshots",Missing activity cannot be assigned to a single cause.
+"Baseline, deployment timestamp and December assessment dates",Pass,Report and roadmap,Keep matched windows and two denominators.
+Commercial improvement,Unverified,Future December 26 and 30 reviews retained,No early claim.
+Existing Admin reporting and monitoring,Pass,"Journey pairs, Admin regression and scheduler test",No separate dashboard or alert changes.
+Customer and Checkout abandonment,Partial,"Expired, pending, unresolved, no linked action versus recovery",Intent is not observable. Do not label a decline or deliberate abandonment.
+Generation and Phase 2B purchasing regression,Pass,"Focused suite, BROWSER and SMOKE, both viewport widths",Synthetic transport only.
+Phase 2A reconciliation regression,Pass,"Financial-only refund and dispute suite, scheduled catch-up, idempotency and owner alert tests",No production adjustments or webhook delivery tests.
+"Playback, sharing, downloads, covers and reels",Pass,Core smoke and Edge retained player,Existing features kept.
+"Mobile, desktop, RTL, LTR and localization",Pass,"Gallery, 13 mobile interfaces and English/Pashto desktop, 13-language layout checks",No independent native-language certification.
+Mandatory core smoke,Pass,"SMOKE.txt, actual PASS list",Isolated only.
+"Before and after, regression assessment and rollback",Pass,"Gallery, report replacement inventory and release plan",No approval or deployment implied.
+"Genuine payment, provider and operating conditions",Unverified,Intentionally excluded from simulation,Observe only after separate release approval.
+Independent acceptance and production closure,Unverified,Review package only,Await owner decision and subsequent production verification.

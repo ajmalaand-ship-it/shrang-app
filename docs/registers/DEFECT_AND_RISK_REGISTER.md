@@ -1,5 +1,49 @@
 # Defect and Risk Register
 
+## [Phase 2C · Production verification](../growth/phase-2c/PRODUCTION.md)
+
+December 17, 2026 · Gate 2 package · OWNER ACCEPTED / LIVE VERIFIED / CLOSED. The corrected combined candidate was published at 22:48:54.883577 UTC. Verified application HEAD 85f6c2f45b77c66ac85c3ab9f159fe0d36c92db9. The earlier private-candidate entries and earlier commit references are historical. Both workers restarted gracefully. Public 4,305, Member 58 and Admin 90 passed with zero failures. [104 smoke entries](../growth/phase-2c/PRODUCTION-SMOKE.txt). Owner-only delivery verified. No next phase started.
+
+Preserve both December 5–16 populations (449 successful songs and two buyers, stricter 447 and one). Keep December 26 and 30 assessment dates and the Phase 2B timestamp of December 17 at 21:10:04.157849 UTC. The new recovery links begin at the Phase 2C release. No commercial improvement established.
+
+Permanent owner rule · Improve existing systems before replacing or duplicating them. Reuse working capabilities and document any necessary exception.
+
+## [Phase 2C · Targeted recovery revision](../growth/phase-2c/RECOVERY.md)
+
+December 17, 2026 UTC · Gate 2 · Private candidate awaiting independent inspection and owner acceptance. This revision supersedes the first Phase 2C candidate for review. No deployment. Phase 2B remains live at 9baa4ce. The owner requested category-specific recovery, credit clarity and draft-first Studio controls. No homepage or Admin redesign. Combined patch and original evidence preserved separately.
+
+[48 requirements](../growth/phase-2c/RECOVERY-MATRIX.csv) · 41 pass, four partial, three unverified. 454 focused tests and [104 core smoke PASS entries](../growth/phase-2c/RECOVERY-SMOKE.txt). Owner-only delivery verified through December 24 at 23:59 UTC. Historical evidence, observation dates, operational limitations and explicit production approval requirements remain in effect.
+
+## [Phase 2C · Customer measurement and generation recovery](../growth/phase-2c/REPORT.md)
+
+December 17, 2026 UTC · Gate 2 · PRIVATE CANDIDATE · Independent inspection and explicit owner acceptance pending. No Phase 2C deployment or Gate closure. Base 9baa4ce. The Phase 2B homepage captures blocked media. Both live layouts rendered with asset requests enabled. Candidate limits uncertain retries, preserves editable drafts and separates customer counts, job outcomes and purchase evidence in Admin Journey.
+
+[Matrix](../growth/phase-2c/MATRIX.csv) · 41 pass, four partial and three unverified. [Smoke](../growth/phase-2c/SMOKE.txt) · 104 PASS lines. 452 focused tests passed. Session evidence is a lower bound, payment-failure coverage is incomplete, browser deduplication is best effort and intent is unknown. Owner-only review verified December 17, expires December 24 at 23:59 UTC. The original December 5–16 baseline, Phase 2B release time and December 26 and 30 assessments remain unchanged. Keep filtered comparisons separate. No lift claimed.
+
+## [Phase 2B production](../growth/phase-2b/PRODUCTION.md)
+
+December 17, 2026 · Gate 2 package · OWNER ACCEPTED / LIVE VERIFIED / CLOSED. Published 21:10:04.157849 UTC at application commit 9baa4ce. No Phase 2C work. Phase 2A remains closed.
+
+Final live results (member checked: 58, admin checked: 90, public checked: 4240, zero failures). The initial two Studio placement checks were corrected with separate owner authorization. The verifier and its test are live as uncommitted changes. Existing independent review delivery remains intact. Both smoke runs passed 104 checks each. Commercial impact remains unknown.
+
+### Prior review history
+
+[Targeted review](../growth/phase-2b/TARGETED.md) · Gate 2 · December 17, 2026 · The owner reviewed the previous candidate and authorized targeted corrections including neutral 30-second guidance. The isolated replacement supersedes that candidate. No application deployment. Awaiting final visual review and explicit acceptance. 38 pass, 7 partial, 3 unverified. Phase 2A stays closed.
+
+## December 17, 2026 · [Phase 2B corrective review](../growth/phase-2b/CORRECTIVE.md)
+
+Anonymous and ordinary member requests denied. Expiration stops new downloads. Previously saved copies remain outside server control. [Delivery evidence](../growth/phase-2b/DELIVERY.md)
+
+The replacement addresses stale Studio offers, overlapping open Checkout attempts and invisible fit warnings. Verify real cache sharing, delayed provider notifications, wallet availability and customer behavior separately. Browser draft storage is account-scoped within a tab, not encrypted local storage.
+
+## December 17, 2026 · [Phase 2B acceptance review](../growth/phase-2b/ACCEPTANCE.md)
+
+Phase 2B remains **unaccepted and undeployed**. The evidence review found stale Studio offers after a separate-tab purchase, independent same-package Checkout attempts and an off-screen lyrics warning after shortening from final review. The existing patch remains unchanged. No correction, deployment or Phase 2C work is authorized by this review.
+
+## 2026-12-17 UTC — [Growth Phase 2B candidate](../growth/phase-2b/REPORT.md)
+
+Candidate addresses purchase discovery, duration mismatch, exact shortage, free-example ambiguity, repeated Checkout attempts and canceled draft return. Live conversion lift, actual wallet availability and abandonment reasons remain unknown. Tab storage is device-local. Deployment requires a shared atomic cache and live verification.
+
 ## 2026-12-17 UTC — [Growth Phase 2A production closure](../growth/phase-2a/PRODUCTION.md)
 
 December 13 local refund mismatch and identified subscription/monitoring gaps resolved within G2-09 scope. Watch for provider conflicts, unmatched records and missed runs. No automatic credit reversal. Generic manual adjustment may overdraw. Future natural traffic, actual incident mail delivery and concurrent MySQL behavior remain operational observations.

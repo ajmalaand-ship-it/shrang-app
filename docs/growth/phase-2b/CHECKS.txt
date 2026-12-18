@@ -1,0 +1,66 @@
+focused.log 225 tests, 5324 assertions, PASS
+supplement.log 42 tests, 390 assertions, PASS
+after/php.log 1 tests, 5 assertions, PASS
+
+PASS uninterrupted sample 390
+PASS cancel draft en 390
+PASS paid draft en 390
+PASS cancel draft ps 390
+PASS paid draft ps 390
+PASS layout en 390
+PASS layout ps 390
+PASS layout fa 390
+PASS layout fa-ir 390
+PASS layout ar 390
+PASS layout ur 390
+PASS layout hi 390
+PASS layout de 390
+PASS layout es 390
+PASS layout fr 390
+PASS layout pt 390
+PASS layout ja 390
+PASS layout ko 390
+PASS prices 0 390
+PASS prices 1 390
+PASS prices 2 390
+PASS prices 4 390
+PASS prices 6 390
+PASS prices 8 390
+PASS prices 10 390
+PASS prices 14 390
+PASS prices 16 390
+PASS prices 50 390
+PASS prices 100 390
+PASS consent checks 390
+PASS no JS errors 390
+PASS uninterrupted sample 1440
+PASS cancel draft en 1440
+PASS paid draft en 1440
+PASS cancel draft ps 1440
+PASS paid draft ps 1440
+PASS layout en 1440
+PASS layout ps 1440
+PASS layout fa 1440
+PASS layout fa-ir 1440
+PASS layout ar 1440
+PASS layout ur 1440
+PASS layout hi 1440
+PASS layout de 1440
+PASS layout es 1440
+PASS layout fr 1440
+PASS layout pt 1440
+PASS layout ja 1440
+PASS layout ko 1440
+PASS prices 0 1440
+PASS prices 1 1440
+PASS prices 2 1440
+PASS prices 4 1440
+PASS prices 6 1440
+PASS prices 8 1440
+PASS prices 10 1440
+PASS prices 14 1440
+PASS prices 16 1440
+PASS prices 50 1440
+PASS prices 100 1440
+PASS consent checks 1440
+PASS no JS errors 1440

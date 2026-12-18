@@ -1,0 +1,10 @@
+﻿Alternative grouping,Value,Buyers,Charges,Gross USD cents,Refunds cents,Fees cents,Net cents
+billing country,US,4,8,2892,299,326,2267
+billing country,NL,1,1,299,0,43,256
+billing country,PK,1,1,299,0,43,256
+signup country,unknown,6,10,3490,299,412,2779
+interface preference,en,5,9,3191,0,373,2818
+interface preference,pt,1,1,299,299,39,-39
+main song language,ps,3,7,2593,299,287,2007
+main song language,unknown,2,2,598,0,86,512
+main song language,fa_af,1,1,299,0,39,260

@@ -1,0 +1,93 @@
+﻿Control,Generation language,Value,Translation key,en,ps,fa,fa-ir,ur,ar,hi,es,pt,fr,de,ja,ko
+Style,ps,automatic,ui.create_v2_text_labels.style_default,Let Shrang choose,پرېږدئ چې شرنګ یې وټاکي,بگذارید شرنگ انتخاب کند,بگذارید شرنگ انتخاب کند,شرنگ کو چننے دیں,دع شرنغ يختار,श्रंग को चुनने दें,Deja que Shrang elija,Deixe o Shrang escolher,Laisser Shrang choisir,Shrang wählen lassen,Shrangにおまかせ,Shrang에 맡기기
+Style,ps,pashto_folk,ui.music_style_labels.pashto_folk,Pashto folk,پښتو ولسي موسیقي,محلی پشتو,محلی پشتو,پشتو لوک میوزک,فولكلور بشتوي,पश्तो लोक संगीत,Folclore pastún,Música popular pachto,Musique traditionnelle pachto,Paschtunische Volksmusik,パシュトー民謡,파슈토 민요
+Style,ps,attan_wedding,ui.music_style_labels.attan_wedding,Attan / wedding,اتڼ / واده,اتن / عروسی,اتن / عروسی,اتن / شادی,أتان / زفاف,अत्तन / शादी,Attan o boda,Attan ou casamento,Attan / mariage,Attan / Hochzeit,アッタン・結婚式,아탄 / 결혼식
+Style,ps,rubab_tabla,ui.music_style_labels.rubab_and_tabla,Rubab and tabla,رباب او طبله,رباب و طبله,رباب و طبله,رباب اور طبلہ,رباب وطبلة,रुबाब और तबला,Rubab y tabla,Rubab e tabla,Rubab et tabla,Rubab und Tabla,ルバーブとタブラ,루바브와 타블라
+Style,ps,slow_ghazal,ui.music_style_labels.slow_pashto_ghazal,Slow Pashto ghazal,ورو پښتو غزل,غزل آرام پشتو,غزل آرام پشتو,دھیمی پشتو غزل,غزل بشتوي هادئ,धीमी पश्तो ग़ज़ल,Ghazal pastún lento,Ghazal pachto lento,Ghazal pachto lent,Langsamer Paschtu-Ghasel,ゆったりしたパシュトー語のガザル,느린 파슈토어 가잘
+Style,ps,sad_migration,ui.music_style_labels.sad_migration_song,Sad migration song,د مسافرۍ غمجنه سندره,آهنگ غمگین مهاجرت,آهنگ غمگین مهاجرت,پردیس کا اداس گانا,أغنية حزينة عن الغربة,घर से दूर होने की उदासी,Canción de migración triste,Música triste sobre migração,Chanson triste sur la migration,Trauriger Song über Migration,移住の悲しみを歌う曲,이주의 슬픔을 담은 노래
+Style,ps,romantic,ui.music_style_labels.romantic,Romantic,د مینې,عاشقانه,عاشقانه,رومانوی,رومانسي,रोमांटिक,Romántico,Romântico,Romantique,Romantisch,ロマンチック,로맨틱
+Style,ps,patriotic,ui.music_style_labels.patriotic,Patriotic,وطني,میهنی,میهنی,وطنی,وطني,देशभक्ति,Patriótico,Patriótico,Patriotique,Patriotisch,愛国的,애국적인
+Style,ps,modern_emotional,ui.music_style_labels.modern_emotional,Modern emotional,نوې او له احساسه ډکه,احساسی امروزی,احساسی امروزی,جدید اور جذباتی,عاطفي معاصر,नया और भावुक,Moderno y emotivo,Moderno e emotivo,Moderne et émouvant,Modern und gefühlvoll,現代的で感情豊か,현대적이고 감성적인
+Style,en,automatic,ui.create_v2_text_labels.style_default,Let Shrang choose,پرېږدئ چې شرنګ یې وټاکي,بگذارید شرنگ انتخاب کند,بگذارید شرنگ انتخاب کند,شرنگ کو چننے دیں,دع شرنغ يختار,श्रंग को चुनने दें,Deja que Shrang elija,Deixe o Shrang escolher,Laisser Shrang choisir,Shrang wählen lassen,Shrangにおまかせ,Shrang에 맡기기
+Style,en,pop,ui.music_style_labels.pop,Pop,پاپ,پاپ,پاپ,پاپ,بوب,पॉप,Pop,Pop,Pop,Pop,ポップ,팝
+Style,en,folk,ui.music_style_labels.folk,Folk,ولسي موسیقي,محلی,محلی,لوک میوزک,فولكلور,लोक संगीत,Folclore,Música popular,Folk,Folk,フォーク,포크
+Style,en,rnb,ui.music_style_labels.r_b_soul,R&B / Soul,ار اېنډ بي / سول,آر اند بی / سول,آر اند بی / سول,آر اینڈ بی / سول,آر أند بي / سول,आर ऐंड बी / सोल,R&B y soul,R&B e soul,R&B / Soul,R&B / Soul,R&B・ソウル,R&B·소울
+Style,en,cinematic,ui.create.mood_cinematic,Cinematic,سینمايي,سینمایی,سینمایی,فلمی,سينمائي,फ़िल्मी,Cinematográfico,Cinematográfico,Cinématographique,Wie im Film,映画風,영화 같은
+Style,en,acoustic,ui.music_style_labels.acoustic,Acoustic,اکوسټیک,آکوستیک,آکوستیک,اکوسٹک,أكوستيك,अकूस्टिक,Acústico,Acústico,Acoustique,Akustik,アコースティック,어쿠스틱
+Style,en,sad,ui.music_style_labels.sad_and_emotional,Sad and emotional,غمجنه او له احساسه ډکه,غمگین و احساسی,غمگین و احساسی,اداس اور جذباتی,حزين وعاطفي,उदास और भावुक,Triste y emotivo,Triste e emocionante,Triste et émouvant,Traurig und gefühlvoll,悲しく感情豊か,슬프고 감성적인
+Style,fa_af,automatic,ui.create_v2_text_labels.style_default,Let Shrang choose,پرېږدئ چې شرنګ یې وټاکي,بگذارید شرنگ انتخاب کند,بگذارید شرنگ انتخاب کند,شرنگ کو چننے دیں,دع شرنغ يختار,श्रंग को चुनने दें,Deja que Shrang elija,Deixe o Shrang escolher,Laisser Shrang choisir,Shrang wählen lassen,Shrangにおまかせ,Shrang에 맡기기
+Style,fa_af,dari_ghazal,ui.music_style_labels.dari_ghazal,Dari ghazal,دري غزل,غزل دری,غزل دری,دری غزل,غزل داري,दारी ग़ज़ल,Ghazal en darí,Ghazal em dari,Ghazal dari,Dari-Ghasel,ダリー語のガザル,다리어 가잘
+Style,fa_af,afghan_folk,ui.music_style_labels.afghan_folk,Afghan folk,افغاني ولسي موسیقي,محلی افغانستان,محلی افغانستان,افغانی لوک میوزک,فولكلور أفغاني,अफ़ग़ान लोक संगीत,Folclore afgano,Música popular afegã,Musique traditionnelle afghane,Afghanische Volksmusik,アフガニスタン民謡,아프간 민요
+Style,fa_af,afghan_classical,ui.music_style_labels.afghan_classical,Afghan classical,افغاني کلاسیکه موسیقي,کلاسیک افغانستان,کلاسیک افغانستان,افغانی کلاسیکل,كلاسيكي أفغاني,अफ़ग़ान शास्त्रीय,Música clásica afgana,Música clássica afegã,Musique classique afghane,Afghanische Klassik,アフガニスタン古典音楽,아프간 전통 클래식
+Style,fa_af,rubab_tabla,ui.music_style_labels.rubab_and_tabla,Rubab and tabla,رباب او طبله,رباب و طبله,رباب و طبله,رباب اور طبلہ,رباب وطبلة,रुबाब और तबला,Rubab y tabla,Rubab e tabla,Rubab et tabla,Rubab und Tabla,ルバーブとタブラ,루바브와 타블라
+Style,fa_af,romantic,ui.music_style_labels.romantic,Romantic,د مینې,عاشقانه,عاشقانه,رومانوی,رومانسي,रोमांटिक,Romántico,Romântico,Romantique,Romantisch,ロマンチック,로맨틱
+Style,fa_af,sad,ui.music_style_labels.sad_and_reflective,Sad and reflective,غمجنه او د سوچ وړ,غمگین و آرام,غمگین و آرام,اداس اور سوچ میں ڈالنے والا,حزين وتأملي,उदास और सोच में डूबा,Triste y reflexivo,Triste e reflexivo,Triste et méditatif,Traurig und nachdenklich,悲しく物思いにふける,슬프고 사색적인
+Style,fa_af,modern_pop,ui.music_style_labels.modern_afghan_pop,Modern Afghan pop,نوی افغاني پاپ,پاپ امروزی افغانستان,پاپ امروزی افغانستان,جدید افغانی پاپ,بوب أفغاني معاصر,नया अफ़ग़ान पॉप,Pop afgano moderno,Pop afegão moderno,Pop afghane moderne,Moderner afghanischer Pop,現代アフガンポップ,현대 아프간 팝
+Style,fa_ir,automatic,ui.create_v2_text_labels.style_default,Let Shrang choose,پرېږدئ چې شرنګ یې وټاکي,بگذارید شرنگ انتخاب کند,بگذارید شرنگ انتخاب کند,شرنگ کو چننے دیں,دع شرنغ يختار,श्रंग को चुनने दें,Deja que Shrang elija,Deixe o Shrang escolher,Laisser Shrang choisir,Shrang wählen lassen,Shrangにおまかせ,Shrang에 맡기기
+Style,fa_ir,persian_classical,ui.music_style_labels.persian_classical,Persian classical,فارسي کلاسیکه موسیقي,کلاسیک فارسی,کلاسیک فارسی,فارسی کلاسیکل,كلاسيكي فارسي,फ़ारसी शास्त्रीय,Música clásica persa,Música clássica persa,Musique classique persane,Persische Klassik,ペルシャ古典音楽,페르시아 전통 클래식
+Style,fa_ir,persian_ghazal,ui.music_style_labels.persian_ghazal,Persian ghazal,فارسي غزل,غزل فارسی,غزل فارسی,فارسی غزل,غزل فارسي,फ़ारसी ग़ज़ल,Ghazal persa,Ghazal persa,Ghazal persan,Persisches Ghasel,ペルシャ語のガザル,페르시아어 가잘
+Style,fa_ir,iranian_pop,ui.music_style_labels.iranian_pop,Iranian pop,ایراني پاپ,پاپ ایرانی,پاپ ایرانی,ایرانی پاپ,بوب إيراني,ईरानी पॉप,Pop iraní,Pop iraniano,Pop iranienne,Iranischer Pop,イランポップ,이란 팝
+Style,fa_ir,romantic,ui.music_style_labels.romantic,Romantic,د مینې,عاشقانه,عاشقانه,رومانوی,رومانسي,रोमांटिक,Romántico,Romântico,Romantique,Romantisch,ロマンチック,로맨틱
+Style,fa_ir,sad,ui.music_style_labels.sad_and_reflective,Sad and reflective,غمجنه او د سوچ وړ,غمگین و آرام,غمگین و آرام,اداس اور سوچ میں ڈالنے والا,حزين وتأملي,उदास और सोच में डूबा,Triste y reflexivo,Triste e reflexivo,Triste et méditatif,Traurig und nachdenklich,悲しく物思いにふける,슬프고 사색적인
+Style,fa_ir,cinematic,ui.create.mood_cinematic,Cinematic,سینمايي,سینمایی,سینمایی,فلمی,سينمائي,फ़िल्मी,Cinematográfico,Cinematográfico,Cinématographique,Wie im Film,映画風,영화 같은
+Style,ur,automatic,ui.create_v2_text_labels.style_default,Let Shrang choose,پرېږدئ چې شرنګ یې وټاکي,بگذارید شرنگ انتخاب کند,بگذارید شرنگ انتخاب کند,شرنگ کو چننے دیں,دع شرنغ يختار,श्रंग को चुनने दें,Deja que Shrang elija,Deixe o Shrang escolher,Laisser Shrang choisir,Shrang wählen lassen,Shrangにおまかせ,Shrang에 맡기기
+Style,ur,ghazal,ui.music_style_labels.ghazal,Ghazal,غزل,غزل,غزل,غزل,غزل,ग़ज़ल,Ghazal,Ghazal,Ghazal,Ghasel,ガザル,가잘
+Style,ur,qawwali,ui.music_style_labels.qawwali,Qawwali,قوالي,قوالی,قوالی,قوالی,قوالي,क़व्वाली,Qawwali,Qawwali,Qawwali,Qawwali,カッワーリー,카왈리
+Style,ur,classical,ui.music_style_labels.classical,Classical,کلاسیکه موسیقي,کلاسیک,کلاسیک,کلاسیکل,كلاسيكي,शास्त्रीय,Música clásica,Música clássica,Classique,Klassik,古典音楽,클래식
+Style,ur,romantic,ui.music_style_labels.romantic,Romantic,د مینې,عاشقانه,عاشقانه,رومانوی,رومانسي,रोमांटिक,Romántico,Romântico,Romantique,Romantisch,ロマンチック,로맨틱
+Style,ur,sad,ui.covers.moods.sad,Sad,خفه,غمگین,غمگین,اداس,حزين,उदास,Triste,Triste,Triste,Traurig,悲しい,슬픔
+Style,ur,pop,ui.music_style_labels.modern_pop,Modern pop,نوی پاپ,پاپ امروزی,پاپ امروزی,جدید پاپ,بوب معاصر,नया पॉप,Pop moderno,Pop moderno,Pop moderne,Moderner Pop,現代ポップ,현대 팝
+Style,ar,automatic,ui.create_v2_text_labels.style_default,Let Shrang choose,پرېږدئ چې شرنګ یې وټاکي,بگذارید شرنگ انتخاب کند,بگذارید شرنگ انتخاب کند,شرنگ کو چننے دیں,دع شرنغ يختار,श्रंग को चुनने दें,Deja que Shrang elija,Deixe o Shrang escolher,Laisser Shrang choisir,Shrang wählen lassen,Shrangにおまかせ,Shrang에 맡기기
+Style,ar,arabic_classical,ui.music_style_labels.arabic_classical,Arabic classical,عربي کلاسیکه موسیقي,کلاسیک عربی,کلاسیک عربی,عربی کلاسیکل,كلاسيكي عربي,अरबी शास्त्रीय,Música clásica árabe,Música clássica árabe,Musique classique arabe,Arabische Klassik,アラブ古典音楽,아랍 전통 클래식
+Style,ar,khaleeji,ui.music_style_labels.khaleeji,Khaleeji,خلیجي موسیقي,خلیجی,خلیجی,خلیجی,خليجي,खाड़ी का संगीत,Khaleeji,Khaleeji,Khaleeji,Khaleeji,ハリージー,칼리지(걸프 음악)
+Style,ar,romantic,ui.music_style_labels.romantic,Romantic,د مینې,عاشقانه,عاشقانه,رومانوی,رومانسي,रोमांटिक,Romántico,Romântico,Romantique,Romantisch,ロマンチック,로맨틱
+Style,ar,sad,ui.covers.moods.sad,Sad,خفه,غمگین,غمگین,اداس,حزين,उदास,Triste,Triste,Triste,Traurig,悲しい,슬픔
+Style,ar,pop,ui.music_style_labels.modern_pop,Modern pop,نوی پاپ,پاپ امروزی,پاپ امروزی,جدید پاپ,بوب معاصر,नया पॉप,Pop moderno,Pop moderno,Pop moderne,Moderner Pop,現代ポップ,현대 팝
+Style,hi,automatic,ui.create_v2_text_labels.style_default,Let Shrang choose,پرېږدئ چې شرنګ یې وټاکي,بگذارید شرنگ انتخاب کند,بگذارید شرنگ انتخاب کند,شرنگ کو چننے دیں,دع شرنغ يختار,श्रंग को चुनने दें,Deja que Shrang elija,Deixe o Shrang escolher,Laisser Shrang choisir,Shrang wählen lassen,Shrangにおまかせ,Shrang에 맡기기
+Style,hi,bollywood,ui.music_style_labels.bollywood,Bollywood,بالیووډ,بالیوود,بالیوود,بالی وڈ,بوليوود,बॉलीवुड,Bollywood,Bollywood,Bollywood,Bollywood,ボリウッド,볼리우드
+Style,hi,classical,ui.music_style_labels.hindustani_classical,Hindustani classical,هندي کلاسیکه موسیقي,کلاسیک هندوستان,کلاسیک هندوستان,ہندوستانی کلاسیکل,كلاسيكي هندوستاني,हिंदुस्तानी शास्त्रीय,Música clásica indostaní,Música clássica hindustani,Musique classique hindoustanie,Nordindische Klassik,ヒンドゥスターニー古典音楽,힌두스타니 전통 클래식
+Style,hi,folk,ui.music_style_labels.indian_folk,Indian folk,هندي ولسي موسیقي,محلی هند,محلی هند,ہندوستانی لوک میوزک,فولكلور هندي,भारतीय लोक संगीत,Folclore indio,Música popular indiana,Musique traditionnelle indienne,Indische Volksmusik,インド民謡,인도 민요
+Style,hi,romantic,ui.music_style_labels.romantic,Romantic,د مینې,عاشقانه,عاشقانه,رومانوی,رومانسي,रोमांटिक,Romántico,Romântico,Romantique,Romantisch,ロマンチック,로맨틱
+Style,hi,sad,ui.music_style_labels.sad_and_emotional,Sad and emotional,غمجنه او له احساسه ډکه,غمگین و احساسی,غمگین و احساسی,اداس اور جذباتی,حزين وعاطفي,उदास और भावुक,Triste y emotivo,Triste e emocionante,Triste et émouvant,Traurig und gefühlvoll,悲しく感情豊か,슬프고 감성적인
+Style,hi,devotional,ui.music_style_labels.devotional,Devotional,دیني موسیقي,نیایشی,نیایشی,مذہبی میوزک,روحاني,भक्ति संगीत,Devocional,Devocional,Musique spirituelle,Spirituell,信仰の音楽,신앙 음악
+Style,de,automatic,ui.create_v2_text_labels.style_default,Let Shrang choose,پرېږدئ چې شرنګ یې وټاکي,بگذارید شرنگ انتخاب کند,بگذارید شرنگ انتخاب کند,شرنگ کو چننے دیں,دع شرنغ يختار,श्रंग को चुनने दें,Deja que Shrang elija,Deixe o Shrang escolher,Laisser Shrang choisir,Shrang wählen lassen,Shrangにおまかせ,Shrang에 맡기기
+Style,de,pop,ui.music_style_labels.pop,Pop,پاپ,پاپ,پاپ,پاپ,بوب,पॉप,Pop,Pop,Pop,Pop,ポップ,팝
+Style,de,ballad,ui.music_style_labels.ballad,Ballad,ارامه سندره,آهنگ آرام,آهنگ آرام,دھیمے انداز کا گانا,أغنية هادئة,धीमा गाना,Balada,Música lenta,Ballade,Ballade,バラード,발라드
+Style,de,acoustic,ui.music_style_labels.acoustic,Acoustic,اکوسټیک,آکوستیک,آکوستیک,اکوسٹک,أكوستيك,अकूस्टिक,Acústico,Acústico,Acoustique,Akustik,アコースティック,어쿠스틱
+Style,de,rnb,ui.music_style_labels.r_b,R&B,ار اېنډ بي,آر اند بی,آر اند بی,آر اینڈ بی,آر أند بي,आर ऐंड बी,R&B,R&B,R&B,R&B,R&B,R&B
+Style,de,rock,ui.music_style_labels.rock,Rock,راک,راک,راک,راک,روك,रॉक,Rock,Rock,Rock,Rock,ロック,록
+Style,es,automatic,ui.create_v2_text_labels.style_default,Let Shrang choose,پرېږدئ چې شرنګ یې وټاکي,بگذارید شرنگ انتخاب کند,بگذارید شرنگ انتخاب کند,شرنگ کو چننے دیں,دع شرنغ يختار,श्रंग को चुनने दें,Deja que Shrang elija,Deixe o Shrang escolher,Laisser Shrang choisir,Shrang wählen lassen,Shrangにおまかせ,Shrang에 맡기기
+Style,es,pop,ui.music_style_labels.pop,Pop,پاپ,پاپ,پاپ,پاپ,بوب,पॉप,Pop,Pop,Pop,Pop,ポップ,팝
+Style,es,ballad,ui.music_style_labels.ballad,Ballad,ارامه سندره,آهنگ آرام,آهنگ آرام,دھیمے انداز کا گانا,أغنية هادئة,धीमा गाना,Balada,Música lenta,Ballade,Ballade,バラード,발라드
+Style,es,acoustic,ui.music_style_labels.acoustic,Acoustic,اکوسټیک,آکوستیک,آکوستیک,اکوسٹک,أكوستيك,अकूस्टिक,Acústico,Acústico,Acoustique,Akustik,アコースティック,어쿠스틱
+Style,es,rnb,ui.music_style_labels.r_b,R&B,ار اېنډ بي,آر اند بی,آر اند بی,آر اینڈ بی,آر أند بي,आर ऐंड बी,R&B,R&B,R&B,R&B,R&B,R&B
+Style,es,rock,ui.music_style_labels.rock,Rock,راک,راک,راک,راک,روك,रॉक,Rock,Rock,Rock,Rock,ロック,록
+Style,fr,automatic,ui.create_v2_text_labels.style_default,Let Shrang choose,پرېږدئ چې شرنګ یې وټاکي,بگذارید شرنگ انتخاب کند,بگذارید شرنگ انتخاب کند,شرنگ کو چننے دیں,دع شرنغ يختار,श्रंग को चुनने दें,Deja que Shrang elija,Deixe o Shrang escolher,Laisser Shrang choisir,Shrang wählen lassen,Shrangにおまかせ,Shrang에 맡기기
+Style,fr,pop,ui.music_style_labels.pop,Pop,پاپ,پاپ,پاپ,پاپ,بوب,पॉप,Pop,Pop,Pop,Pop,ポップ,팝
+Style,fr,ballad,ui.music_style_labels.ballad,Ballad,ارامه سندره,آهنگ آرام,آهنگ آرام,دھیمے انداز کا گانا,أغنية هادئة,धीमा गाना,Balada,Música lenta,Ballade,Ballade,バラード,발라드
+Style,fr,acoustic,ui.music_style_labels.acoustic,Acoustic,اکوسټیک,آکوستیک,آکوستیک,اکوسٹک,أكوستيك,अकूस्टिक,Acústico,Acústico,Acoustique,Akustik,アコースティック,어쿠스틱
+Style,fr,rnb,ui.music_style_labels.r_b,R&B,ار اېنډ بي,آر اند بی,آر اند بی,آر اینڈ بی,آر أند بي,आर ऐंड बी,R&B,R&B,R&B,R&B,R&B,R&B
+Style,fr,rock,ui.music_style_labels.rock,Rock,راک,راک,راک,راک,روك,रॉक,Rock,Rock,Rock,Rock,ロック,록
+Style,pt,automatic,ui.create_v2_text_labels.style_default,Let Shrang choose,پرېږدئ چې شرنګ یې وټاکي,بگذارید شرنگ انتخاب کند,بگذارید شرنگ انتخاب کند,شرنگ کو چننے دیں,دع شرنغ يختار,श्रंग को चुनने दें,Deja que Shrang elija,Deixe o Shrang escolher,Laisser Shrang choisir,Shrang wählen lassen,Shrangにおまかせ,Shrang에 맡기기
+Style,pt,pop,ui.music_style_labels.pop,Pop,پاپ,پاپ,پاپ,پاپ,بوب,पॉप,Pop,Pop,Pop,Pop,ポップ,팝
+Style,pt,ballad,ui.music_style_labels.ballad,Ballad,ارامه سندره,آهنگ آرام,آهنگ آرام,دھیمے انداز کا گانا,أغنية هادئة,धीमा गाना,Balada,Música lenta,Ballade,Ballade,バラード,발라드
+Style,pt,acoustic,ui.music_style_labels.acoustic,Acoustic,اکوسټیک,آکوستیک,آکوستیک,اکوسٹک,أكوستيك,अकूस्टिक,Acústico,Acústico,Acoustique,Akustik,アコースティック,어쿠스틱
+Style,pt,rnb,ui.music_style_labels.r_b,R&B,ار اېنډ بي,آر اند بی,آر اند بی,آر اینڈ بی,آر أند بي,आर ऐंड बी,R&B,R&B,R&B,R&B,R&B,R&B
+Style,pt,rock,ui.music_style_labels.rock,Rock,راک,راک,راک,راک,روك,रॉक,Rock,Rock,Rock,Rock,ロック,록
+Style,ja,automatic,ui.create_v2_text_labels.style_default,Let Shrang choose,پرېږدئ چې شرنګ یې وټاکي,بگذارید شرنگ انتخاب کند,بگذارید شرنگ انتخاب کند,شرنگ کو چننے دیں,دع شرنغ يختار,श्रंग को चुनने दें,Deja que Shrang elija,Deixe o Shrang escolher,Laisser Shrang choisir,Shrang wählen lassen,Shrangにおまかせ,Shrang에 맡기기
+Style,ja,pop,ui.music_style_labels.pop,Pop,پاپ,پاپ,پاپ,پاپ,بوب,पॉप,Pop,Pop,Pop,Pop,ポップ,팝
+Style,ja,ballad,ui.music_style_labels.ballad,Ballad,ارامه سندره,آهنگ آرام,آهنگ آرام,دھیمے انداز کا گانا,أغنية هادئة,धीमा गाना,Balada,Música lenta,Ballade,Ballade,バラード,발라드
+Style,ja,acoustic,ui.music_style_labels.acoustic,Acoustic,اکوسټیک,آکوستیک,آکوستیک,اکوسٹک,أكوستيك,अकूस्टिक,Acústico,Acústico,Acoustique,Akustik,アコースティック,어쿠스틱
+Style,ja,rnb,ui.music_style_labels.r_b,R&B,ار اېنډ بي,آر اند بی,آر اند بی,آر اینڈ بی,آر أند بي,आर ऐंड बी,R&B,R&B,R&B,R&B,R&B,R&B
+Style,ja,rock,ui.music_style_labels.rock,Rock,راک,راک,راک,راک,روك,रॉक,Rock,Rock,Rock,Rock,ロック,록
+Style,ko,automatic,ui.create_v2_text_labels.style_default,Let Shrang choose,پرېږدئ چې شرنګ یې وټاکي,بگذارید شرنگ انتخاب کند,بگذارید شرنگ انتخاب کند,شرنگ کو چننے دیں,دع شرنغ يختار,श्रंग को चुनने दें,Deja que Shrang elija,Deixe o Shrang escolher,Laisser Shrang choisir,Shrang wählen lassen,Shrangにおまかせ,Shrang에 맡기기
+Style,ko,pop,ui.music_style_labels.pop,Pop,پاپ,پاپ,پاپ,پاپ,بوب,पॉप,Pop,Pop,Pop,Pop,ポップ,팝
+Style,ko,ballad,ui.music_style_labels.ballad,Ballad,ارامه سندره,آهنگ آرام,آهنگ آرام,دھیمے انداز کا گانا,أغنية هادئة,धीमा गाना,Balada,Música lenta,Ballade,Ballade,バラード,발라드
+Style,ko,acoustic,ui.music_style_labels.acoustic,Acoustic,اکوسټیک,آکوستیک,آکوستیک,اکوسٹک,أكوستيك,अकूस्टिक,Acústico,Acústico,Acoustique,Akustik,アコースティック,어쿠스틱
+Style,ko,rnb,ui.music_style_labels.r_b,R&B,ار اېنډ بي,آر اند بی,آر اند بی,آر اینڈ بی,آر أند بي,आर ऐंड बी,R&B,R&B,R&B,R&B,R&B,R&B
+Style,ko,rock,ui.music_style_labels.rock,Rock,راک,راک,راک,راک,روك,रॉक,Rock,Rock,Rock,Rock,ロック,록
+Voice,all,no_preference,ui.voices.options.no_preference.0,Let Shrang choose,پرېږدئ چې شرنګ یې وټاکي,بگذارید شرنگ انتخاب کند,بگذارید شرنگ انتخاب کند,شرنگ کو چننے دیں,دع شرنغ يختار,श्रंग को चुनने दें,Deja que Shrang elija,Deixe o Shrang escolher,Laisser Shrang choisir,Shrang wählen lassen,Shrangにおまかせ,Shrang에 맡기기
+Voice,all,male,ui.voices.options.male.0,Male,د سړي غږ,مرد,مرد,مرد,رجل,पुरुष,Masculina,Masculina,Masculine,Männlich,男性,남성
+Voice,all,female,ui.voices.options.female.0,Female,د ښځې غږ,زن,زن,عورت,امرأة,महिला,Femenina,Feminina,Féminine,Weiblich,女性,여성
+Voice,all,duet,ui.voices.options.duet.0,Duet (male + female),غبرګ غږونه,دوصدایی (مرد و زن),دوصدایی (مرد و زن),ڈوئٹ,دويتو (رجل وامرأة),डुएट (पुरुष और महिला),Dúo (voz masculina y femenina),Dueto (voz masculina e feminina),Duo (voix masculine et féminine),Duett (Mann und Frau),デュエット（男女）,듀엣(남성과 여성)
+Voice,all,choir,ui.voices.options.choir.0,Choir,ډله ییز غږونه,گروهی,گروهی,گروپ کی آواز,كورال,ग्रुप की आवाज़,Coro,Coral,Chœur,Chor,合唱,합창

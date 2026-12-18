@@ -1,0 +1,9 @@
+﻿First source,Event,Events,Total users
+google,first_visit,442,437
+google,sign_up,253,244
+chatgpt.com,first_visit,188,185
+(direct),first_visit,149,149
+chatgpt.com,sign_up,130,115
+(direct),sign_up,27,26
+(not set),sign_up,8,6
+(direct),purchase,2,1

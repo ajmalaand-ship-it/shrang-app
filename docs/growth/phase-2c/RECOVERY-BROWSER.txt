@@ -1,0 +1,18 @@
+390 px · synthetic owner, non-payment browser actions
+PASS timeout My Clips GET only en
+PASS Studio draft preserves original text, voice and 60 seconds en
+PASS 6 credits opens affordable duration review without changing or submitting the draft en
+PASS timeout My Clips GET only ps
+PASS Studio draft preserves original text, voice and 60 seconds ps
+PASS 6 credits opens affordable duration review without changing or submitting the draft ps
+PASS 13 languages · safety, timeout, Studio edit, sufficient retry, no horizontal page overflow or script errors
+PASS English and Pashto · unknown state, insufficient balance, recognized work, invalid input, unspecified refusal, Studio timeout
+1440 px · synthetic owner, non-payment browser actions
+PASS timeout My Clips GET only en
+PASS Studio draft preserves original text, voice and 60 seconds en
+PASS 6 credits opens affordable duration review without changing or submitting the draft en
+PASS timeout My Clips GET only ps
+PASS Studio draft preserves original text, voice and 60 seconds ps
+PASS 6 credits opens affordable duration review without changing or submitting the draft ps
+PASS 13 languages · safety, timeout, Studio edit, sufficient retry, no horizontal page overflow or script errors
+PASS English and Pashto · unknown state, insufficient balance, recognized work, invalid input, unspecified refusal, Studio timeout

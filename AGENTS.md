@@ -6,6 +6,10 @@
 2. Run the full test suite once at the end of the work session before the owner pushes. Resolve failures before push. Keep all tests isolated with `SHRANG_TEST_ENVIRONMENT=isolated` and SQLite `:memory:`. Never test against a live database.
 3. Ajmal listens to musical changes through normal Shrang use after deployment. No separate listening package, documented listening or extra approval round is required before deployment. Keep all other safety rules, including explicit approval for paid calls and generation.
 
+## Permanent owner rule · Pronunciation stewardship · December 17, 2026
+
+Pronunciation improvement is an ongoing Admin-managed process. Use the existing Admin controls for individual readings. Focus development on systemic defects and protect deliberate owner corrections.
+
 ## Permanent owner rule · Shared multilingual development · December 17, 2026
 
 Shrang is one shared application with 13 localized interfaces. Verify shared functionality once in English. Avoid duplicating identical functional tests for each language. Perform targeted checks where translation, fonts, right-to-left layout or actual behavior differs. Preserve required release checks. Musical pronunciation and cultural directions remain language-specific. Improve existing systems before replacing or duplicating them.

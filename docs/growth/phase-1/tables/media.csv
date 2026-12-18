@@ -1,0 +1,10 @@
+﻿Asset,Lifecycle,Rows,Owners,MiB,Mean duration s
+song_audio,ready,773,629,1624,93.87
+song_audio,retired,20,19,45,98.70
+bed_audio,ready,68,59,276,177.43
+cover_image,ready,535,398,908,
+cover_image,retired,72,39,124,
+reel_video,ready,52,49,439,84.54
+reel_video,retired,5,5,77,134.20
+uploaded_video,ready,9,7,243,17.14
+uploaded_video,retired,3,1,22,66.00

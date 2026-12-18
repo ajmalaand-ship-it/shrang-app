@@ -1,0 +1,28 @@
+﻿Measure,Events,Unique accounts or GA4 users,Source
+Registrations,465,465,Local
+Song jobs started,424,299,Local
+First song attempt,297,297,Local
+First successful song,279,279,Local
+Further successful songs or versions,91,81,Local
+Failed song jobs,54,27,Local
+Safety blocks,23,11,Local
+Recognized work,5,5,Local
+Other refusals,26,11,Local
+Service unavailable or limited,0,0,Local
+Timeouts,0,0,Local
+Invalid input,0,0,Local
+"Queue, storage or output failures",0,0,Local
+Unclassified or ambiguous,0,0,Local
+Linked recovery attempts,0,0,Local
+Linked recoveries completed,0,0,Local
+Cover or reel failed after song success,3,3,Local
+Local orders created,103,52,Local
+Hosted session evidence (minimum),100,51,Local
+Expired unpaid,100,51,Local
+Still pending,0,0,Local
+Orders with verified payment failure,—,—,Local
+Unclassified failed orders,0,0,Local
+Completed purchases,3,1,Local
+Second or later purchases,3,1,Local
+Registration signal,439,406,GA4
+Purchase signal,2,1,GA4

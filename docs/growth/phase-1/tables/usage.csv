@@ -1,0 +1,24 @@
+﻿Provider,Capability,Model,Outcome,Calls,Cost known,Known USD,Mean latency ms,Customer calls
+claude,lyrics,claude-fable-5-2,success,7,7,0.089248,5619.0000,5
+claude,lyrics,claude-fable-5-2,error,2,2,0.013888,3117.5000,0
+elevenlabs,song,music_v2_5,success,16,0,,7881.3125,0
+elevenlabs,song,music_v2_5,error,2,0,,1619.5000,0
+gemini,cover,gemini-3.1-flash-image,success,781,0,,8438.1076,577
+gemini,cover,gemini-3.1-flash-image,error,85,0,,8434.1294,84
+gemini,cover,gemini-flash-latest,success,865,0,,7266.4590,660
+gemini,cover,gemini-flash-latest,error,1,0,,288.0000,1
+gemini,transcribe,,success,2,0,,15590.0000,0
+gemini,lyrics,gemini-3.1-pro-preview,success,177,15,0.390750,10215.6949,167
+gemini,lyrics,gemini-3.1-pro-preview,error,100,21,0.701714,17859.5500,49
+gemini,lyrics,gemini-3.1-pro-preview,timeout,19,0,,25689.9474,7
+gemini,lyrics,gemini-4-argon,error,1,0,,101.0000,0
+gemini,lyrics,gemini-flash-latest,success,58,0,,7951.4655,33
+gemini,lyrics,gemini-flash-latest,error,37,0,,6246.2703,17
+gemini,lyrics,gemini-flash-latest,timeout,1,0,,25003.0000,0
+lyria,song,,success,1187,0,,24645.6925,872
+lyria,song,,error,414,0,,2644.7778,378
+lyria,bed,,success,89,0,,32390.1573,84
+lyria,bed,,error,40,0,,1712.4750,40
+openai,lyrics,gpt-6.2-astra,success,1167,1167,8.172168,4228.7995,787
+openai,lyrics,gpt-6.2-astra,error,387,371,1.503280,2704.6021,210
+openai,lyrics,gpt-6.2-astra,timeout,5,0,,8206.0000,1

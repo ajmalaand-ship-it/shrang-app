@@ -1,0 +1,104 @@
+PASS 390: homepage footer layout and screenshot
+PASS 390: about content layout and screenshot
+PASS 390: terms content layout and screenshot
+PASS 390: privacy content layout and screenshot
+PASS 390: help content layout and screenshot
+PASS 390: login and English homepage (guest and member)
+PASS 390: Create v2 full flow + submit
+PASS 390: progress ready + automatic Studio open before cover
+PASS 390: Studio song playback and keyboard seeking
+PASS 390: Download song (MP3)
+PASS 390: Studio rename, lyric and caption copy, and reuse at Create style step
+PASS 390: Studio and private song file require the owner
+PASS 390: Old share and non-Showcase player URLs show a private, noindex 404
+PASS 390: regenerate audio → progress → ready
+PASS 390: cover → progress → candidate; Use new / Keep old / history; playback
+PASS 390: reel button → progress → ready; sole video player, seeking and fullscreen
+PASS 390: Studio featured saving card and RTL layout
+PASS 390: background music → progress → ready
+PASS 390: My Clips lists created song
+PASS 390: Discover
+PASS 390: Credits page
+PASS 390: checkout start (fake Stripe; no charge)
+PASS 390: / homepage member purchase and session (fake Stripe)
+PASS 390: / homepage signup resumes the selected pack (fake Stripe)
+PASS 390: /ar homepage member purchase and session (fake Stripe)
+PASS 390: /ar homepage signup resumes the selected pack (fake Stripe)
+PASS 390: /ps homepage member purchase and session (fake Stripe)
+PASS 390: /ps homepage signup resumes the selected pack (fake Stripe)
+PASS 390: Account save + reload
+PASS 390: public song layout and playback, signed in, English and Arabic
+PASS 390: Member homepages and automatic Discover in main, Pashto, Dari, Urdu and Arabic
+PASS 390: logout
+PASS 390: public song layout and playback, signed out, English and Arabic
+PASS 390: Admin login
+PASS 390: Users search and filters, all sections, cancel and confirm on synthetic account
+PASS 390: AI models sections, unsaved warning, save and validation error
+PASS 390: Music lab review, cancel and sections without generation
+PASS 390: Admin seven groups, menu, logo, footer and merged tabs and both pronunciation languages
+PASS 390: Admin dashboard
+PASS 390: Admin jobs
+PASS 390: Dashboard and Analytics sections, history, filters, refresh and shared account switch
+PASS 390: Admin clips, User songs preview and Showcase staged edits, error and Save
+PASS 390: Admin settings and Pashto pronunciation
+PASS 390: Admin pricing/audits; live package counts; stale quote/credit dialog; signup bonus; restore
+PASS 390: all pages HTTP 200 and zero JS/console errors
+PASS 1440: homepage footer layout and screenshot
+PASS 1440: about content layout and screenshot
+PASS 1440: terms content layout and screenshot
+PASS 1440: privacy content layout and screenshot
+PASS 1440: help content layout and screenshot
+PASS 1440: login and English homepage (guest and member)
+PASS 1440: Create v2 full flow + submit
+PASS 1440: progress ready + automatic Studio open before cover
+PASS 1440: Studio song playback and keyboard seeking
+PASS 1440: Download song (MP3)
+PASS 1440: Studio rename, lyric and caption copy, and reuse at Create style step
+PASS 1440: Studio and private song file require the owner
+PASS 1440: Old share and non-Showcase player URLs show a private, noindex 404
+PASS 1440: regenerate audio → progress → ready
+PASS 1440: cover → progress → candidate; Use new / Keep old / history; playback
+PASS 1440: reel button → progress → ready; sole video player, seeking and fullscreen
+PASS 1440: Studio featured saving card and RTL layout
+PASS 1440: background music → progress → ready
+PASS 1440: My Clips lists created song
+PASS 1440: Discover
+PASS 1440: Credits page
+PASS 1440: checkout start (fake Stripe; no charge)
+PASS 1440: / homepage member purchase and session (fake Stripe)
+PASS 1440: / homepage signup resumes the selected pack (fake Stripe)
+PASS 1440: /ar homepage member purchase and session (fake Stripe)
+PASS 1440: /ar homepage signup resumes the selected pack (fake Stripe)
+PASS 1440: /ps homepage member purchase and session (fake Stripe)
+PASS 1440: /ps homepage signup resumes the selected pack (fake Stripe)
+PASS 1440: Account save + reload
+PASS 1440: public song layout and playback, signed in, English and Arabic
+PASS 1440: Member homepages and automatic Discover in main, Pashto, Dari, Urdu and Arabic
+PASS 1440: logout
+PASS 1440: public song layout and playback, signed out, English and Arabic
+PASS 1440: Admin login
+PASS 1440: Users search and filters, all sections, cancel and confirm on synthetic account
+PASS 1440: AI models sections, unsaved warning, save and validation error
+PASS 1440: Music lab review, cancel and sections without generation
+PASS 1440: Admin seven groups, menu, logo, footer and merged tabs and both pronunciation languages
+PASS 1440: Admin dashboard
+PASS 1440: Admin jobs
+PASS 1440: Dashboard and Analytics sections, history, filters, refresh and shared account switch
+PASS 1440: Admin clips, User songs preview and Showcase staged edits, error and Save
+PASS 1440: Admin settings and Pashto pronunciation
+PASS 1440: Admin pricing/audits; live package counts; stale quote/credit dialog; signup bonus; restore
+PASS 1440: all pages HTTP 200 and zero JS/console errors
+PASS 390: optional password reminder; existing setup link; dismiss failure/retry; no playback interruption or reload recurrence; zero JS exceptions
+PASS 1440: optional password reminder; existing setup link; dismiss failure/retry; no playback interruption or reload recurrence; zero JS exceptions
+PASS 390/ltr: all 13 language rows native-left/check-right with distinct translations only; native RTL retained; Arabic/Dari/Farsi/Urdu/Pashto search and selection; lyrics chip and draft preservation; Pashto/Urdu/English lengths; word count, advisory, draft and Admin limit; no overflow/JS exceptions
+PASS 390/rtl: all 13 language rows native-left/check-right with distinct translations only; native RTL retained; Arabic/Dari/Farsi/Urdu/Pashto search and selection; lyrics chip and draft preservation; Pashto/Urdu/English lengths; word count, advisory, draft and Admin limit; no overflow/JS exceptions
+PASS 1440/ltr: all 13 language rows native-left/check-right with distinct translations only; native RTL retained; Arabic/Dari/Farsi/Urdu/Pashto search and selection; lyrics chip and draft preservation; Pashto/Urdu/English lengths; word count, advisory, draft and Admin limit; no overflow/JS exceptions
+PASS 1440/rtl: all 13 language rows native-left/check-right with distinct translations only; native RTL retained; Arabic/Dari/Farsi/Urdu/Pashto search and selection; lyrics chip and draft preservation; Pashto/Urdu/English lengths; word count, advisory, draft and Admin limit; no overflow/JS exceptions
+PASS PHP: login/logout; product pages; Account persistence; Admin authorization/routes
+PASS PHP: normal generation/billing workers with fake AI; fake checkout only; zero paid orders/external HTTP
+PASS PHP: approved action pricing; length-based regeneration; frozen reservations; deletion-safe daily reel cap; pricing audits; live package math; new signup bonus and unchanged existing balances
+PASS PHP: Google verified ID token to Create with 14 credits; false/missing claim code step; existing-email code before linking; optional password setup and Forgot password
+PASS PHP: Google-linked login guidance; generic normal/unknown errors; original login throttle; first-password reset; first-ready-song reminder; durable owner-only dismissal and Account reminder
+PASS PHP: eligible-only welcome bonus promise/live setting; blocked inbox neutral email; 13 language choices in Create; approved blocked message; LTR language-row markup with native auto direction
+PASS PHP assertions: 3605
+PASS CORE SMOKE — 390/1440; isolated SQLite :memory:; no production writes, paid AI or real payment
