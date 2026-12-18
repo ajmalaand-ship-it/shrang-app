@@ -978,7 +978,7 @@ return [
         'ps_automatic' => 'Automatic',
         'ps_fast_ghazal' => 'Fast Ghazal',
         'ghazal_fit' => '3 minutes fits :count of your couplets.',
-        'ghazal_approved' => 'Approved settings: Slow 3, Fast 5',
+        'ghazal_approved' => 'Approved settings: Slow 3, Fast 4',
         'ghazal_limit' => 'Couplets in 3 minutes',
         'ps_slow_ghazal' => 'Slow Ghazal',
         'ps_tappa' => 'Tappa',

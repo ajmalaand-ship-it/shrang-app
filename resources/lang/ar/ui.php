@@ -1080,7 +1080,7 @@ return [
         'ps_automatic' => 'اختيار تلقائي',
         'ps_fast_ghazal' => 'غزل سريع',
         'ghazal_fit' => 'تتسع ٣ دقائق لـ :count من أبياتك.',
-        'ghazal_approved' => 'الإعدادات المعتمدة: البطيء ٣، السريع ٥',
+        'ghazal_approved' => 'الإعدادات المعتمدة: البطيء ٣، السريع ٤',
         'ghazal_limit' => 'عدد الأبيات في ٣ دقائق',
         'ps_slow_ghazal' => 'غزل بطيء',
         'ps_tappa' => 'تابا',

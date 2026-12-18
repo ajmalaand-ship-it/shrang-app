@@ -271,8 +271,8 @@ final class StableMusicPromptBaselineTest extends TestCase
     {
         $owner = $this->prepareFixtureOwner();
         $settings = app(AdminSettingsService::class);
-        $settings->saveLyricWordLimits($settings->lyricWordLimits() + ['slow' => 3, 'fast' => 5], $owner->id);
-        self::assertSame(['slow' => 3, 'fast' => 5], $settings->ghazalLimits());
+        $settings->saveLyricWordLimits($settings->lyricWordLimits() + ['slow' => 3, 'fast' => 4], $owner->id);
+        self::assertSame(['slow' => 3, 'fast' => 4], $settings->ghazalLimits());
         Http::preventStrayRequests();
         Http::fake([
             'https://api.openai.com/*' => fn (Request $r) => Http::response(['output' => [['content' => [
@@ -315,7 +315,7 @@ final class StableMusicPromptBaselineTest extends TestCase
                     $record = GenerationJob::where('job_class', GenerateSongJob::class)
                         ->whereHas('clip', fn ($q) => $q->where('title', 'Synthetic sample '.$index))->sole();
                     $out = $record->request_metadata['song_outbound_attempts'][0];
-                    self::assertSame(min($count, $pace === 'slow' ? 3 : 5), substr_count($out['lyrics'], '[Verse '), $case);
+                    self::assertSame(min($count, $pace === 'slow' ? 3 : 4), substr_count($out['lyrics'], '[Verse '), $case);
                     $payloads[$case] = ['prompt' => $out['prompt'], 'lyrics' => $out['lyrics']];
                 }
             }

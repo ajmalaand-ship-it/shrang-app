@@ -1080,7 +1080,7 @@ return [
         'ps_automatic' => 'Automático',
         'ps_fast_ghazal' => 'Ghazal rápido',
         'ghazal_fit' => 'En 3 minutos caben :count de tus pareados.',
-        'ghazal_approved' => 'Ajustes aprobados: lento 3, rápido 5',
+        'ghazal_approved' => 'Ajustes aprobados: lento 3, rápido 4',
         'ghazal_limit' => 'Pareados en 3 minutos',
         'ps_slow_ghazal' => 'Ghazal lento',
         'ps_tappa' => 'Tappa',

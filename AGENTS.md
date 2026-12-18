@@ -2,7 +2,7 @@
 
 ## Owner-approved Ghazal lock · December 18, 2026
 
-Ghazal Slow + Fast (ps, fa_af, fa, ur) is owner-approved and LOCKED: prompt text, section labels, couplet selection (matla + first couplets + maqta), vocal alaap opening, two instrumental breaks, Admin limits (Slow 3, Fast 5). Do not change any of it, directly or as a side effect, without the owner's explicit approval in the prompt.
+Ghazal Slow + Fast (ps, fa_af, fa, ur) is owner-approved and LOCKED: prompt text, section labels, couplet selection (matla + first couplets + maqta), vocal alaap opening, two instrumental breaks, Admin limits (Slow 3, Fast 4). Do not change any of it, directly or as a side effect, without the owner's explicit approval in the prompt.
 
 For every change to song building, include this lock in focused tests in the isolated build copy before deployment. Run `SHRANG_TEST_ENVIRONMENT=isolated DB_CONNECTION=sqlite DB_DATABASE=:memory: php vendor/bin/phpunit tests/Feature/StableMusicPromptBaselineTest.php --filter owner_approved_ghazal_payload_lock`. A mismatch blocks deployment. Do not refresh `tests/Fixtures/approved-ghazal-180.json` without explicit owner approval. The general music baseline update flag must never rewrite this fixture.
 

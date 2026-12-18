@@ -2,7 +2,7 @@
 
 ## December 18, 2026 · Owner-approved Ghazal lock
 
-After listening, Ajmal approved Slow 3 and Fast 5 for ps, fa_af, fa and ur. The AGENTS.md lock covers direct and incidental changes. The focused song-building test compares 12 exact 180-second outbound payloads from 4b4c1ca using those approved limits and synthetic Pashto and Dari inputs. The Admin note records the approved settings separately from the editable fields. The saved limits and defaults observed before this package were Slow 3 and Fast 4. No live settings write is included in the lock or note.
+Ajmal confirmed both approved songs used four couplets. The approved limits are Slow 3 and Fast 4 for ps, fa_af, fa and ur. The AGENTS.md lock covers direct and incidental changes. The focused song-building test compares 12 exact 180-second outbound payloads from 4b4c1ca using those approved limits and synthetic Pashto and Dari inputs. The Admin note records the approved settings separately from the editable fields. The saved limits and defaults observed before this package were Slow 3 and Fast 4. No live settings write is included in the lock or note.
 
 ## December 18, 2026 · Three-minute Ghazal paces · Gates 5, 7 and 9
 
