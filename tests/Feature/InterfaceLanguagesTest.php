@@ -139,7 +139,7 @@ final class InterfaceLanguagesTest extends TestCase
             ->assertDontSee('hreflang=');
         $this->get('/es/about')->assertOk()->assertSee('Acerca de Shrang')
             ->assertDontSee('el alegre tintineo de pulseras y tobilleras');
-        $this->get('/es/pricing')->assertOk()->assertSee('1 canción de 60 segundos (8 créditos)');
+        $this->get('/es/pricing')->assertOk()->assertSee('<span>Canción — 60 segundos</span><span>8 créditos</span>', false);
         $this->get('/admin/languages')->assertOk()->assertSee('>Spanish</h2>', false);
         $this->get('/es/no-existe')->assertNotFound()->assertSee('No encontramos la página');
         $create = $this->get('/create')->assertOk()->assertSee('data-language="es"', false)

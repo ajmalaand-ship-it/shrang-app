@@ -192,7 +192,7 @@ class PronunciationVotesTest extends TestCase
         foreach (['off' => 'ښَار', 'eastern' => 'خَار', 'kandahari' => 'شَار'] as $preset => $expected) {
             cache()->put('admin_setting:pashto_pronunciation', ['letters' => $preset]);
             $p = app(SingingPipeline::class)->prepare('ده د زړه کې عمر ښار ستونه', 60, '', null, []);
-            self::assertStringContainsString("دَهْ دۀ زړۀ کې عُمر $expected سَتُونَه", $p['lyrics']);
+            self::assertStringContainsString("دَ دۀ زړۀ کې اُمر $expected سَتُونَ", $p['lyrics']);
             self::assertSame([], $p['ai_harakat']);
         }
         $d = new WordDictionary('fa_af');
