@@ -1,5 +1,9 @@
 # SHRANG MASTER RECORD
 
+## December 18, 2026 · Tappa rollback and Admin Jobs recovery
+
+Ajmal rejected the listening result and authorized a full revert of 65d5ec9. The revert restores the Tappa builder, controls, translations and fixtures from 80ad558. Admin Jobs now displays the first-request line count only when recorded. This keeps historical Tappa requests readable without rewriting saved records. The approved Ghazal lock remains Slow 3 and Fast 4.
+
 ## December 18, 2026 · Owner-approved Ghazal lock
 
 Ajmal confirmed both approved songs used four couplets. The approved limits are Slow 3 and Fast 4 for ps, fa_af, fa and ur. The AGENTS.md lock covers direct and incidental changes. The focused song-building test compares 12 exact 180-second outbound payloads from 4b4c1ca using those approved limits and synthetic Pashto and Dari inputs. The Admin note records the approved settings separately from the editable fields. The saved limits and defaults observed before this package were Slow 3 and Fast 4. No live settings write is included in the lock or note.

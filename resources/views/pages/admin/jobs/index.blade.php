@@ -166,9 +166,9 @@
                             @if($outboundAttempts)
                                 <details>
                                     <summary>Lyria requests ({{ count($outboundAttempts) }})</summary>
-                                    @if($selection = $job->request_metadata['song_first_lyrics'] ?? null)
-                                        <p>First request · {{ $selection['lines'] }} lines kept</p>
-                                    @endif
+                                    @isset($job->request_metadata['song_first_lyrics']['lines'])
+                                        <p>First request · {{ $job->request_metadata['song_first_lyrics']['lines'] }} lines kept</p>
+                                    @endisset
                                     @if($retry = $job->request_metadata['song_content_retry'] ?? null)
                                         <p>Retry: {{ $retry['type'] }} · {{ $retry['result'] }} @if(!empty($retry['lines'])) · {{ $retry['lines'] }} lines kept @endif</p>
                                     @endif

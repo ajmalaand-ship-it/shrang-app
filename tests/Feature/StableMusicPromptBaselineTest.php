@@ -667,6 +667,13 @@ final class StableMusicPromptBaselineTest extends TestCase
         self::assertArrayNotHasKey('pashto_singing', $job->request_metadata);
         Http::assertSent(fn (Request $request) => str_contains((string) data_get($request->data(), 'contents.0.parts.0.text'), 'Bright, happy, upbeat, celebratory'));
         $this->actingAs($owner)->get(route('admin.jobs.index', ['search' => $job->id]))->assertOk()->assertSeeText('Idea → AI lyrics → Song');
+        // Existing Tappa records can have caption text without a stored line count.
+        $selection = ['lyrics' => "First line\nSecond line"];
+        $job->update(['request_metadata' => [...$job->request_metadata, 'song_first_lyrics' => $selection]]);
+        $this->get(route('admin.jobs.index', ['search' => $job->id]))->assertOk()
+            ->assertSeeText('Lyria requests')->assertDontSeeText('First request ·');
+        $job->update(['request_metadata' => [...$job->request_metadata, 'song_first_lyrics' => $selection + ['lines' => 2]]]);
+        $this->get(route('admin.jobs.index', ['search' => $job->id]))->assertOk()->assertSeeText('First request · 2 lines kept');
         $this->get(route('admin.user-songs.index'))->assertOk()->assertSeeText('Idea → AI lyrics → Song');
         $this->get(route('admin.lyrics-writer.index'))->assertOk()->assertSee('landay or charbeta');
         $this->post(route('admin.lyrics-writer.update'), [
