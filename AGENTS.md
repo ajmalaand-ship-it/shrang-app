@@ -2,9 +2,11 @@
 
 ## Owner deployment rules · December 18, 2026
 
-1. For each change prompt, run only the tests covering the changed code and affected behavior, plus core smoke (`scripts/smoke.sh`). Both must pass before deployment. Preserve uncommitted changes and make private rollback copies. Deploy the authorized change, then run `php artisan shrang:live-check` as the application user in the live checkout and verify the affected outcome.
-2. Run the full test suite once at the end of the work session before the owner pushes. Resolve failures before push. Keep all tests isolated with `SHRANG_TEST_ENVIRONMENT=isolated` and SQLite `:memory:`. Never test against a live database.
-3. Ajmal listens to musical changes through normal Shrang use after deployment. No separate listening package, documented listening or extra approval round is required before deployment. Keep all other safety rules, including explicit approval for paid calls and generation.
+1. Small changes such as prompt text, an Admin page, one style or copy require focused tests for the affected code and behavior. After they pass, deploy the authorized change and run `php artisan shrang:live-check --quick`. Skip core smoke and the full suite.
+2. Bigger changes involving payments, credits, signup or login, database migrations or the generation pipeline require focused tests and `scripts/smoke.sh`. After both pass, deploy the authorized change and run the full `php artisan shrang:live-check`. Use this rule if a change spans both categories.
+3. At session end, run the full isolated suite and then the full live check. Resolve failures before the owner pushes. Never push on the owner’s behalf.
+4. Leave unrelated uncommitted files alone and continue without asking. Preserve existing edits, make private rollback copies and review the complete task diff. Keep all tests isolated with `SHRANG_TEST_ENVIRONMENT=isolated` and SQLite `:memory:`. Never test against a live database. Run live checks as the application user in the live checkout and verify the affected outcome. A failed or incomplete required check blocks readiness.
+5. Ajmal listens to musical changes through normal Shrang use after deployment. No separate listening package, documented listening or extra approval round is required before deployment. Keep all other safety rules, including explicit approval for paid calls and generation.
 
 ## Permanent owner rule · Pronunciation stewardship · December 17, 2026
 
@@ -103,7 +105,7 @@ These requirements apply to every development package, including Admin work. Aut
 2. Examine the actual deliverables and functionally verify realistic customer journeys, including failure and recovery.
 3. Visually inspect interface changes using actual before and after screens in relevant roles, languages, directions, states and device sizes.
 4. Ajmal evaluates music during normal use after deployment. Automated results do not establish musical quality.
-5. Cover affected regressions in focused tests and core smoke. Assess cross-feature effects.
+5. Cover affected regressions in focused tests. Include core smoke for bigger changes. Assess cross-feature effects.
 6. Inspect the complete diff. Account for every replaced or removed block and verify that no unauthorized change or removal of useful functionality occurred.
 7. Disclose limitations, unverified conditions, failures and residual risks. Keep unresolved requirements open until evidenced or explicitly amended by the owner.
 8. Record Ajmal’s authorization for the specific deployment. Musical changes need no additional approval round. A test pass, review request or earlier approval for another revision cannot authorize release.
@@ -115,15 +117,15 @@ Existing safety, Gate, approval, rollback and live verification requirements rem
 
 Provide a simple clickable HTTPS download link on shrang.com for every review package. Use authorized, expiring access. Keep evidence outside all public directories. Never include private customer data, credentials, source code or operational secrets in owner-facing downloads. Reuse existing secure delivery infrastructure when suitable. Obtain separate owner authorization before creating new production infrastructure. Verify the authorized download, file integrity and access controls before reporting a working link. If unavailable, disclose the gap and keep the archive private. An alternate handoff does not satisfy the domain requirement.
 
-## Mandatory core smoke and diff review — owner rule, 2026-11-30
+## Core smoke and diff review
 
-Before reporting any change as ready, run scripts/smoke.sh and include its PASS list. Never delete or rewrite code unrelated to the task; review the diff for unexpected deletions and list every removed block in the report.
+For bigger changes, run `scripts/smoke.sh` before deployment and include its PASS list. For every change, preserve unrelated code, review the diff for unexpected deletions and list removed blocks in the report.
 
 The smoke command must retain isolated SQLite :memory:, fake provider/payment transport, separate/null test logging and zero production data changes. A failed smoke item blocks a ready claim.
 
 ## Mandatory post-deployment live check
 
-After every deployed change, run `php artisan shrang:live-check` in the live checkout as the application user. Include the public, member and Admin counts and every failure in the task report. A failed or incomplete run blocks a ready claim. This GET-only check supplements isolated smoke tests. After deployment, also prove the change itself is visible live in the affected role, language and page state. An HTTP success or redirect alone is insufficient. Include the observed result and relevant content checks in the report. Never expose session data, private content or full response bodies. Use only sanitized evidence.
+After deployment, run the quick or full live check specified above in the live checkout as the application user. Include the public, member and Admin counts and every failure in the task report. A failed or incomplete run blocks a ready claim. This GET-only check supplements isolated tests. After deployment, also prove the change itself is visible live in the affected role, language and page state. An HTTP success or redirect alone is insufficient. Include the observed result and relevant content checks in the report. Never expose session data, private content or full response bodies. Use only sanitized evidence.
 
 ## Work rules
 
@@ -134,7 +136,7 @@ After every deployed change, run `php artisan shrang:live-check` in the live che
 - Do not mix unrelated changes.
 - `resources/css/backups/` is a known, owner-approved local backup exclusion (also in `.git/info/exclude`); never touch it or treat it as unrelated dirty work requiring confirmation.
 - Do not use `git add .`.
-- When the owner confirms a step works (e.g. "confirmed", "works", "OK"), immediately commit that step yourself by explicit paths only (never `git add .`), update the Master Record, run `scripts/smoke.sh`, and report the commit hash + PASS count — no separate commit request needed. Never push; the owner pushes to GitHub at the end of each session.
+- When the owner confirms a step works (e.g. "confirmed", "works", "OK"), immediately commit that step yourself by explicit paths only (never `git add .`), update the Master Record, apply the deployment rules above, and report the commit hash + PASS count — no separate commit request needed. Never push; the owner pushes to GitHub at the end of each session.
 - Do not commit an unconfirmed step unless Ajmal explicitly authorizes it.
 - Do not print secrets, `.env` values, API keys, tokens, private keys, webhook secrets, credential paths, provider response bodies, prompts, full lyrics, or base64 media.
 - Do not run AI generation, payment actions, migrations, destructive commands, queue jobs, or database writes unless explicitly approved.
@@ -164,17 +166,16 @@ Shrang development prioritizes:
 
 Stop and ask Ajmal if:
 
-- unexpected files are modified
+- task edits unexpectedly modify files outside the authorized scope
 - the task touches payment, credits, security, privacy, or data deletion unexpectedly
 - secrets might be exposed
 - a command may mutate production data
 - assumptions conflict with current code
 - a task cannot be mapped to the Constitution gates
-- unrelated dirty files are present
 
 ## Known local files — do not ask, do not touch
 
-Keep these owner-approved local files outside task diffs and commits. Their presence alone does not trigger the dirty-file stop.
+Keep these owner-approved local files outside task diffs and commits. Leave them untouched and continue.
 
 - `.claude/settings.local.json`
 - The existing protected local environment backup

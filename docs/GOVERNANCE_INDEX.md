@@ -2,9 +2,11 @@
 
 ## Owner deployment rules · December 18, 2026
 
-1. For each change prompt, run only the tests covering the changed code and affected behavior, plus core smoke (`scripts/smoke.sh`). Both must pass before deployment. Preserve uncommitted changes and make private rollback copies. Deploy the authorized change, then run `php artisan shrang:live-check` as the application user in the live checkout and verify the affected outcome.
-2. Run the full test suite once at the end of the work session before the owner pushes. Resolve failures before push. Keep all tests isolated with `SHRANG_TEST_ENVIRONMENT=isolated` and SQLite `:memory:`. Never test against a live database.
-3. Ajmal listens to musical changes through normal Shrang use after deployment. No separate listening package, documented listening or extra approval round is required before deployment. Keep all other safety rules, including explicit approval for paid calls and generation.
+1. Small changes such as prompt text, an Admin page, one style or copy require focused tests for the affected code and behavior. After they pass, deploy the authorized change and run `php artisan shrang:live-check --quick`. Skip core smoke and the full suite.
+2. Bigger changes involving payments, credits, signup or login, database migrations or the generation pipeline require focused tests and `scripts/smoke.sh`. After both pass, deploy the authorized change and run the full `php artisan shrang:live-check`. Use this rule if a change spans both categories.
+3. At session end, run the full isolated suite and then the full live check. Resolve failures before the owner pushes. Never push on the owner’s behalf.
+4. Leave unrelated uncommitted files alone and continue without asking. Preserve existing edits, make private rollback copies and review the complete task diff. Keep all tests isolated with `SHRANG_TEST_ENVIRONMENT=isolated` and SQLite `:memory:`. Never test against a live database. Run live checks as the application user in the live checkout and verify the affected outcome. A failed or incomplete required check blocks readiness.
+5. Ajmal listens to musical changes through normal Shrang use after deployment. No separate listening package, documented listening or extra approval round is required before deployment. Keep all other safety rules, including explicit approval for paid calls and generation.
 
 ## Permanent owner rule · Pronunciation stewardship · December 17, 2026
 
@@ -36,7 +38,7 @@ These requirements apply to every development package, including Admin work. Aut
 2. Examine the actual deliverables and functionally verify realistic customer journeys, including failure and recovery.
 3. Visually inspect interface changes using actual before and after screens in relevant roles, languages, directions, states and device sizes.
 4. Ajmal evaluates music during normal use after deployment. Automated results do not establish musical quality.
-5. Cover affected regressions in focused tests and core smoke. Assess cross-feature effects.
+5. Cover affected regressions in focused tests. Include core smoke for bigger changes. Assess cross-feature effects.
 6. Inspect the complete diff. Account for every replaced or removed block and verify that no unauthorized change or removal of useful functionality occurred.
 7. Disclose limitations, unverified conditions, failures and residual risks. Keep unresolved requirements open until evidenced or explicitly amended by the owner.
 8. Record Ajmal’s authorization for the specific deployment. Musical changes need no additional approval round. A test pass, review request or earlier approval for another revision cannot authorize release.

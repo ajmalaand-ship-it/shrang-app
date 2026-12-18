@@ -20,6 +20,30 @@ use Illuminate\Support\Facades\Route;
 
 final class LivePages
 {
+    public function quickPublicPages(): iterable
+    {
+        foreach (array_keys(config('interface.locales')) as $locale) {
+            foreach (['home', 'pricing', 'login'] as $name) {
+                yield InterfaceLinks::route($name, [], false, $locale);
+            }
+        }
+    }
+
+    public function quickMemberPages(?string $studio): iterable
+    {
+        yield '/dashboard';
+        yield '/create';
+        if ($studio) {
+            yield $studio;
+        }
+    }
+
+    public function quickAdminPages(): array
+    {
+        return ['/admin', '/admin/jobs', '/admin/payments', '/admin/pronunciation/pashto',
+            '/admin/pronunciation/dari', '/admin/email'];
+    }
+
     public function publicPages(): iterable
     {
         yield '/faq';

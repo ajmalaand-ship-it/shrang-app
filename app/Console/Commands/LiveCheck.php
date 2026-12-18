@@ -16,7 +16,7 @@ use Throwable;
 
 final class LiveCheck extends Command
 {
-    protected $signature = 'shrang:live-check';
+    protected $signature = 'shrang:live-check {--quick : Check only key localized, member and Admin pages}';
     protected $description = 'Check public, test member and Admin pages on the live site with GET only';
 
     private const ORIGIN = 'https://shrang.com';
@@ -38,19 +38,29 @@ final class LiveCheck extends Command
         $admin = $users->where('role', 'admin')->sole();
 
         $this->content = ['/create' => 'Create'];
-        $this->expectStudio($member);
-        $this->authenticated('member', $member, $pages->memberPages($member), $pages);
+        $quick = $this->option('quick');
+        $memberStudio = $this->expectStudio($member);
+        $memberPaths = $quick ? $pages->quickMemberPages($memberStudio) : $pages->memberPages($member);
+        $this->authenticated('member', $member, $memberPaths, $pages);
+
+        if ($quick) {
+            // Most workspace languages share /create. Preview in disposable sessions without changing preferences.
+            $this->content = ['/create' => 'Create'];
+            foreach (array_keys(config('interface.locales')) as $locale) {
+                $this->authenticated('admin', $admin, ['/create'], $pages, $locale);
+            }
+        }
 
         // Exercise the Admin's personal Studio too, separately from the Admin dashboard.
         $this->content = [];
         $studio = $this->expectStudio($admin);
-        $adminPaths = iterator_to_array($pages->adminPages($member), false);
+        $adminPaths = $quick ? $pages->quickAdminPages() : iterator_to_array($pages->adminPages($member), false);
         if ($studio) {
             $adminPaths[] = $studio;
         }
         $this->authenticated('admin', $admin, $adminPaths, $pages);
 
-        $public = iterator_to_array($pages->publicPages(), false);
+        $public = iterator_to_array($quick ? $pages->quickPublicPages() : $pages->publicPages(), false);
         $this->content = ['/pricing' => 'Pricing'];
         foreach ($public as $path) {
             if (str_ends_with($path, '/pricing')) {
@@ -82,7 +92,7 @@ final class LiveCheck extends Command
         return $path;
     }
 
-    private function authenticated(string $group, User $user, iterable $paths, LivePages $pages): void
+    private function authenticated(string $group, User $user, iterable $paths, LivePages $pages, ?string $preview = null): void
     {
         // CLI-only, one disposable file session per role. No login POST or web authentication exception.
         $session = clone app('session')->driver();
@@ -90,18 +100,21 @@ final class LiveCheck extends Command
         $session->flush();
         $session->start();
         $session->put(Auth::guard('web')->getName(), $user->getAuthIdentifier());
+        if ($preview !== null) {
+            $session->put('interface_preview', $preview);
+        }
         $name = $session->getName();
         $prefix = CookieValuePrefix::create($name, app('encrypter')->getKey());
         $cookie = $name.'='.rawurlencode(encrypt($prefix.$session->getId(), false));
         try {
             $session->save();
-            $this->check($group, $paths, $pages, ['Cookie' => $cookie]);
+            $this->check($group, $paths, $pages, ['Cookie' => $cookie], $preview);
         } finally {
             $session->getHandler()->destroy($session->getId());
         }
     }
 
-    private function check(string $group, iterable $paths, LivePages $pages, array $headers = []): void
+    private function check(string $group, iterable $paths, LivePages $pages, array $headers = [], ?string $preview = null): void
     {
         $pending = array_unique(iterator_to_array($paths, false));
         $seen = [];
@@ -119,7 +132,7 @@ final class LiveCheck extends Command
                 $failure = self::failure($response, $group !== 'public');
                 if (!$failure && isset($this->content[$path])) {
                     $page = $this->content[$path];
-                    $failure = self::contentFailure($page, $response);
+                    $failure = self::contentFailure($page, $response, $preview);
                     if (!$failure) {
                         $this->line("CONTENT $group $page PASS");
                     }
@@ -128,7 +141,7 @@ final class LiveCheck extends Command
                 $this->line(($failure ? 'FAIL' : 'PASS')." $group $status $path");
                 if ($failure) {
                     $this->failures++;
-                } elseif ($group === 'admin' && !str_contains($path, '?') && $response->ok()) {
+                } elseif (!$this->option('quick') && $group === 'admin' && !str_contains($path, '?') && $response->ok()) {
                     foreach ($pages->sections($path, $response->body()) as $section) {
                         if (str_contains($section, '#')) {
                             $this->line("PANEL admin 200 $section");
@@ -143,10 +156,18 @@ final class LiveCheck extends Command
             $this->error("FAIL $group $page missing from page list");
             $this->failures++;
         }
-        $this->line($group.' checked: '.count($seen));
+        if ($preview !== null) {
+            $this->line("Create preview checked: $preview");
+        } else {
+            $count = count($seen);
+            if ($group === 'admin' && $this->option('quick')) {
+                $count += count(config('interface.locales'));
+            }
+            $this->line($group.' checked: '.$count);
+        }
     }
 
-    public static function contentFailure(string $page, Response $response): ?string
+    public static function contentFailure(string $page, Response $response, ?string $preview = null): ?string
     {
         if (!$response->ok() || trim($response->body()) === '') {
             return "$page content unavailable (HTTP ".$response->status().')';
@@ -155,6 +176,9 @@ final class LiveCheck extends Command
         $document = new \DOMDocument();
         $document->loadHTML($response->body(), LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING);
         $xpath = new \DOMXPath($document);
+        if ($preview !== null && $document->documentElement?->getAttribute('lang') !== $preview) {
+            return "Create language mismatch for $preview";
+        }
         $checks = match ($page) {
             'Studio' => [
                 'What next heading' => '//h2[@id="studio-next-title" and normalize-space()]',

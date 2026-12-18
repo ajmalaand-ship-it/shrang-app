@@ -63,6 +63,31 @@ final class LiveCheckTest extends TestCase
         self::assertNotNull(LiveCheck::contentFailure('Studio', $get()));
     }
 
+    public function test_quick_pages_cover_every_interface_and_both_pronunciation_pages(): void
+    {
+        $pages = new LivePages;
+        $public = iterator_to_array($pages->quickPublicPages());
+        $member = iterator_to_array($pages->quickMemberPages('/studio/sample'));
+        self::assertCount(39, array_unique($public));
+        self::assertCount(3, array_unique($member));
+        foreach (array_keys(config('interface.locales')) as $locale) {
+            $prefix = $locale === 'en' ? '' : '/'.$locale;
+            self::assertContains($prefix ?: '/', $public);
+            self::assertContains($prefix.'/pricing', $public);
+            self::assertContains($prefix.'/login', $public);
+        }
+        self::assertContains('/create', $member);
+        self::assertContains('/dashboard', $member);
+        self::assertContains('/studio/sample', $member);
+        self::assertCount(2, iterator_to_array($pages->quickMemberPages(null)));
+        self::assertSame(['/admin', '/admin/jobs', '/admin/payments', '/admin/pronunciation/pashto',
+            '/admin/pronunciation/dari', '/admin/email'], $pages->quickAdminPages());
+        Http::fakeSequence()->push('<html lang="en"></html>');
+        $response = Http::get('https://example.test/create');
+        self::assertSame('Create language mismatch for ps', LiveCheck::contentFailure('Create', $response, 'ps'));
+        $this->artisan('shrang:live-check --quick')->assertFailed();
+    }
+
     public function test_sections_keep_only_safe_navigation_on_the_current_page(): void
     {
         $html = '<a href="/admin/jobs?section=failed_today&amp;refresh=1"></a>'

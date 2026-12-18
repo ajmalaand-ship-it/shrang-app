@@ -337,7 +337,9 @@ Include basis, result, files, visible changes, tests/isolation/performance, migr
 
 ### H4. STOP conditions
 
-STOP for scope expansion, unexpected dirty files, unsafe LIVE mutation, ambiguous test isolation, ambiguous backup target, unexpected payment/security/privacy/data-deletion expansion, unapproved visible change, missing backend capability, material evidence conflict, reconstruction requiring guessing, or missing owner-input instructions.
+Leave unrelated uncommitted files untouched and continue without asking. Follow the deployment rules in AGENTS.md.
+
+STOP for scope expansion, unexpected changes caused by the task, unsafe LIVE mutation, ambiguous test isolation, ambiguous backup target, unexpected payment/security/privacy/data-deletion expansion, unapproved visible change, missing backend capability, material evidence conflict, reconstruction requiring guessing, or missing owner-input instructions.
 
 ## I. Source Basis and Change Log
 
