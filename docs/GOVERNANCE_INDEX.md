@@ -1,5 +1,39 @@
 # Shrang Governance Index
 
+## Permanent owner rule · Shared multilingual development · December 17, 2026
+
+Shrang is one shared application with 13 localized interfaces. Verify shared functionality once in English. Avoid duplicating identical functional tests for each language. Perform targeted checks where translation, fonts, right-to-left layout or actual behavior differs. Preserve required release checks. Musical pronunciation and cultural directions remain language-specific. Improve existing systems before replacing or duplicating them. Musical acceptance requires documented listening to actual recordings.
+
+Develop each feature once in the shared Shrang application. Use English as the primary development interface and canonical source for translations. Implement improvements in shared components and application logic so they reach every supported interface automatically through the existing Laravel localization system.
+
+Use translation keys for customer-facing text. Supply accurate translations for every new or changed term in all supported languages, following the approved word lists. Keep the interface language independent of the song language. Use a language-specific implementation only when a genuine requirement cannot be met through shared behavior and localization. Keep any exception limited to that requirement.
+
+## Permanent owner rule · December 17, 2026
+
+Improve existing systems before building replacements or parallel systems. Reuse working functionality, controls, evidence and safeguards wherever practical. When replacement or duplication is necessary, document the specific gap and how existing behavior will be protected.
+
+[Reusable owner delivery procedure](operations/owner-review-downloads.md)
+
+## Permanent owner requirement for review delivery · December 17, 2026
+
+Provide a simple clickable HTTPS download link on shrang.com for every review package. Use authorized, expiring access. Keep evidence outside all public directories. Never include private customer data, credentials, source code or operational secrets in owner-facing downloads. Reuse existing secure delivery infrastructure when suitable. Obtain separate owner authorization before creating new production infrastructure. Verify the authorized download, file integrity and access controls before reporting a working link. If unavailable, disclose the gap and keep the archive private. An alternate handoff does not satisfy the domain requirement.
+
+## Permanent owner acceptance rules · December 17, 2026
+
+These requirements apply to every development package, including Admin work. Automated success alone cannot establish product acceptance. Before approval, deployment or a completion claim, provide a review record that covers every item below.
+
+1. Map every original requirement to the actual delivered result, evidence, status, gaps and any proposed correction. Explain any inapplicable check.
+2. Examine the actual deliverables and functionally verify realistic customer journeys, including failure and recovery.
+3. Visually inspect interface changes using actual before and after screens in relevant roles, languages, directions, states and device sizes.
+4. For musical improvements, listen to actual outputs and document the evaluation. Automated checks cannot substitute for listening. Obtain any required authorization for generation separately.
+5. Regression-test existing functionality and assess unintended consequences, including cross-feature effects.
+6. Inspect the complete diff. Account for every replaced or removed block and verify that no unauthorized change or removal of useful functionality occurred.
+7. Disclose limitations, unverified conditions, failures and residual risks. Keep unresolved requirements open until evidenced or explicitly amended by the owner.
+8. Record Ajmal’s explicit acceptance of the specific reviewed package before deployment. A test pass, review request or earlier approval for another revision cannot authorize release.
+9. After an authorized deployment, verify production, including mandatory live checks and the affected customer outcomes. Record results and failures before final closure. Do not label a candidate complete or close a package on isolated evidence.
+
+Existing safety, Gate, approval, rollback and live verification requirements remain in force. A review does not authorize fixes or release.
+
 ## CURRENT SHRANG TRUTH / START HERE
 
 [docs/SHRANG_MASTER_RECORD.md](SHRANG_MASTER_RECORD.md)
