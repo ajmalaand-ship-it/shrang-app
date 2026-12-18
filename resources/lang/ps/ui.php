@@ -1091,6 +1091,7 @@ return [
         'ps_automatic' => 'شرنګ دې وټاکي',
         'ps_fast_ghazal' => 'چټک غزل',
         'ghazal_fit' => 'په ۳ دقیقو کې ستاسو :count بیتونه ځایېږي.',
+        'ghazal_approved' => 'تایید شوي سیټینګونه: ورو ۳، چټک ۵',
         'ghazal_limit' => 'په ۳ دقیقو کې د بیتونو شمېر',
         'ps_slow_ghazal' => 'ورو غزل',
         'ps_tappa' => 'ټپې',

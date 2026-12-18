@@ -1082,6 +1082,7 @@ return [
         'ps_automatic' => 'انتخاب خودکار',
         'ps_fast_ghazal' => 'غزل تند',
         'ghazal_fit' => 'در ۳ دقیقه :count بیت از غزل شما جا می‌شود.',
+        'ghazal_approved' => 'تنظیمات تأییدشده: آهسته ۳، تند ۵',
         'ghazal_limit' => 'تعداد بیت‌ها در ۳ دقیقه',
         'ps_slow_ghazal' => 'غزل آهسته',
         'ps_tappa' => 'تپه',

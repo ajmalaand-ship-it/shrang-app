@@ -1080,6 +1080,7 @@ return [
         'ps_automatic' => '自動選択',
         'ps_fast_ghazal' => '速めのガザル',
         'ghazal_fit' => '3分間に収まるのは、あなたの詩のうち:count連です。',
+        'ghazal_approved' => '承認済みの設定：ゆっくり 3、速め 5',
         'ghazal_limit' => '3分間に収まる二行連の数',
         'ps_slow_ghazal' => 'ゆっくりしたガザル',
         'ps_tappa' => 'タッパ',

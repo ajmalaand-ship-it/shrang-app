@@ -1080,6 +1080,7 @@ return [
         'ps_automatic' => 'स्वचालित चयन',
         'ps_fast_ghazal' => 'तेज़ ग़ज़ल',
         'ghazal_fit' => '3 मिनट में आपके :count शेर समा सकते हैं।',
+        'ghazal_approved' => 'स्वीकृत सेटिंग: धीमी 3, तेज़ 5',
         'ghazal_limit' => '3 मिनट में शेरों की संख्या',
         'ps_slow_ghazal' => 'धीमी ग़ज़ल',
         'ps_tappa' => 'टप्पा',

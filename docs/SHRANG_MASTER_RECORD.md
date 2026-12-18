@@ -1,5 +1,9 @@
 # SHRANG MASTER RECORD
 
+## December 18, 2026 · Owner-approved Ghazal lock
+
+After listening, Ajmal approved Slow 3 and Fast 5 for ps, fa_af, fa and ur. The AGENTS.md lock covers direct and incidental changes. The focused song-building test compares 12 exact 180-second outbound payloads from 4b4c1ca using those approved limits and synthetic Pashto and Dari inputs. The Admin note records the approved settings separately from the editable fields. The saved limits and defaults observed before this package were Slow 3 and Fast 4. No live settings write is included in the lock or note.
+
 ## December 18, 2026 · Three-minute Ghazal paces · Gates 5, 7 and 9
 
 Ajmal authorized the shared change for ps, fa_af, fa and ur. The existing keys select Slow Ghazal. Fast Ghazal uses fast_ghazal. The Admin limits form defaults to 3 and 4 couplets respectively, including the opening and final pairs. Above 16 estimated syllables per line on average, subtract one pair with a floor of 2. The estimate uses the larger of vowel group count and one syllable per 3 letters per word, rounded up. The singing copy keeps the first pairs in order and the last complete pair. Unpaired trailing lines stay in the saved text. Create and review show the count when pairs are omitted.

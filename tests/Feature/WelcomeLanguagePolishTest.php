@@ -141,7 +141,8 @@ final class WelcomeLanguagePolishTest extends TestCase
         $this->actingAs($admin);
         $settings = app(AdminSettingsService::class);
         $this->assertSame([30 => 30, 60 => 50, 180 => 150], $settings->lyricWordLimits());
-        $this->get(route('admin.ai.index'))->assertOk()->assertSeeText('Words that fit');
+        $this->get(route('admin.ai.index'))->assertOk()->assertSeeText('Words that fit')
+            ->assertSeeText('Approved settings: Slow 3, Fast 5');
 
         $request = ['key' => AdminSettingsService::LYRIC_WORD_LIMITS, 'word_limits' => [30 => '30', 60 => '65', 180 => '150']];
         $this->post(route('admin.ai.update'), $request)->assertSessionHasNoErrors()

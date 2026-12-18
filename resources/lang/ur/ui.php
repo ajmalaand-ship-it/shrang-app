@@ -1080,6 +1080,7 @@ return [
         'ps_automatic' => 'خودکار انتخاب',
         'ps_fast_ghazal' => 'تیز غزل',
         'ghazal_fit' => '۳ منٹ میں آپ کے :count اشعار سما سکتے ہیں۔',
+        'ghazal_approved' => 'منظور شدہ سیٹنگز: آہستہ ۳، تیز ۵',
         'ghazal_limit' => '۳ منٹ میں اشعار کی تعداد',
         'ps_slow_ghazal' => 'آہستہ غزل',
         'ps_tappa' => 'ٹپہ',

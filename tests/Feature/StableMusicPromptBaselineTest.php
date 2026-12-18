@@ -267,6 +267,70 @@ final class StableMusicPromptBaselineTest extends TestCase
         }
     }
 
+    public function test_owner_approved_ghazal_payload_lock(): void
+    {
+        $owner = $this->prepareFixtureOwner();
+        $settings = app(AdminSettingsService::class);
+        $settings->saveLyricWordLimits($settings->lyricWordLimits() + ['slow' => 3, 'fast' => 5], $owner->id);
+        self::assertSame(['slow' => 3, 'fast' => 5], $settings->ghazalLimits());
+        Http::preventStrayRequests();
+        Http::fake([
+            'https://api.openai.com/*' => fn (Request $r) => Http::response(['output' => [['content' => [
+                ['text' => json_encode(['marked_lyrics' => $r['input']])],
+            ]]]]),
+            'https://generativelanguage.googleapis.com/v1beta/interactions' => Http::response(['steps' => []]),
+            'https://generativelanguage.googleapis.com/v1beta/models/lyria-*' => Http::response(['candidates' => []]),
+        ]);
+        $poems = [
+            'ps' => [
+                'زما د کلي ماښام دی', 'د غرونو ښکلی ماښام دی',
+                'وږمه د ګلو راغله', 'د سیند په غاړه ماښام دی',
+                'مرغۍ کورونو ته ځي', 'د شنو ونو ماښام دی',
+                'سپوږمۍ له غره راوخته', 'د سپینو وړانګو ماښام دی',
+                'په لار د یار سترګې ږدم', 'د خوږو هیلو ماښام دی',
+                'د چینې غږ اورم', 'د مستو څپو ماښام دی',
+                'په بڼ کې ګل موسکی شو', 'د رنګ او بوی ماښام دی',
+                'شاعر خپل ساز راواخله', 'د نوې نغمې ماښام دی',
+            ],
+            'fa_af' => [
+                'در کوچهٔ ما بهار است', 'در خانهٔ دل بهار است',
+                'از کوه نسیم آمد', 'در دشت ما بهار است',
+                'آواز چشمه برخاست', 'در جوی ما بهار است',
+                'یک شاخه گل شکفته', 'در باغ ما بهار است',
+                'آمد صدای باران', 'در بام ما بهار است',
+                'گنجشک قصه می‌گفت', 'در لانه هم بهار است',
+                'از راه دوست آمد', 'در چشم او بهار است',
+                'ای شاعر غزل خوان', 'در شعر تو بهار است',
+            ],
+        ];
+        $index = 0;
+        $payloads = [];
+        foreach (['ps' => 'slow_ghazal', 'fa_af' => 'dari_ghazal'] as $lang => $slow) {
+            foreach (['slow' => $slow, 'fast' => 'fast_ghazal'] as $pace => $style) {
+                foreach ([3, 5, 8] as $count) {
+                    $case = "$lang-$pace-$count";
+                    $source = implode("\n", array_slice($poems[$lang], 0, 2 * $count));
+                    $job = $this->queueSong($lang, 180, $source, ++$index, $style);
+                    app()->call([$job, 'handle']);
+                    $record = GenerationJob::where('job_class', GenerateSongJob::class)
+                        ->whereHas('clip', fn ($q) => $q->where('title', 'Synthetic sample '.$index))->sole();
+                    $out = $record->request_metadata['song_outbound_attempts'][0];
+                    self::assertSame(min($count, $pace === 'slow' ? 3 : 5), substr_count($out['lyrics'], '[Verse '), $case);
+                    $payloads[$case] = ['prompt' => $out['prompt'], 'lyrics' => $out['lyrics']];
+                }
+            }
+        }
+        $path = base_path('tests/Fixtures/approved-ghazal-180.json');
+        $approved = json_decode(file_get_contents($path), true, flags: JSON_THROW_ON_ERROR);
+        self::assertSame(array_keys($approved), array_keys($payloads));
+        foreach ($payloads as $case => $payload) {
+            foreach ($payload as $field => $value) {
+                // Keep exact text out of failure logs.
+                self::assertSame(hash('sha256', $approved[$case][$field]), hash('sha256', $value), "$case $field changed");
+            }
+        }
+    }
+
     public function test_ghazal_fit_outbound_preserves_the_full_poem(): void
     {
         $this->prepareFixtureOwner();
