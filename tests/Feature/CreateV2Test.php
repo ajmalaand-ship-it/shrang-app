@@ -250,6 +250,14 @@ final class CreateV2Test extends TestCase
         $cards = $xpath->query('//form[@id="create-v2-song-form"]//input[@name="language"]');
         self::assertSame(['en', 'ar', 'fa_af', 'fa_ir', 'fr', 'de', 'hi', 'ja', 'ko', 'ps', 'pt', 'es', 'ur'], array_map(fn ($node) => $node->getAttribute('value'), iterator_to_array($cards)));
         $styles = json_decode($xpath->query('//*[@id="create-v2"]')->item(0)->getAttribute('data-styles'), true, flags: JSON_THROW_ON_ERROR);
+        $prompts = app(\App\Services\PromptService::class);
+        self::assertSame($prompts->pashtoOptions(), $styles['ps']);
+        self::assertCount(15, $styles['ps']);
+        foreach (['en','ps','fa','fa-ir','ur','ar','hi','de','es','fr','pt','ja','ko'] as $locale) {
+            foreach (array_keys($styles['ps']) as $option) {
+                self::assertTrue(\Illuminate\Support\Facades\Lang::hasForLocale('ui.music_style_labels.ps_'.($option ?: 'automatic'), $locale));
+            }
+        }
         foreach (['de' => ['Deutsch', 'German'], 'es' => ['Español', 'Spanish'], 'fr' => ['Français', 'French'], 'pt' => ['Português', 'Portuguese'], 'ja' => ['日本語', 'Japanese'], 'ko' => ['한국어', 'Korean']] as $code => [$native, $english]) {
             $label = $xpath->query('//input[@name="language" and @value="'.$code.'"]/parent::label')->item(0);
             self::assertStringContainsString($native, $label->textContent);

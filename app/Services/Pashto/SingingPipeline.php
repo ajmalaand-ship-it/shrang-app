@@ -29,7 +29,7 @@ final class SingingPipeline
             && ($language === 'ps' || ($admin && Schema::hasTable('dari_words')));
     }
 
-    public function prepare(string $original, int $seconds, string $style, ?string $voice, array $context, bool $preview = false, string $language = 'ps', bool $ghazal = false, ?int $socialGuide = null, string $creativeDirection = '', ?PronunciationTrace $offline = null): array
+    public function prepare(string $original, int $seconds, string $style, ?string $voice, array $context, bool $preview = false, string $language = 'ps', bool $ghazal = false, ?int $socialGuide = null, string $creativeDirection = '', ?PronunciationTrace $offline = null, ?string $styleKey = null): array
     {
         $dari = $language === 'fa_af';
         $dictionary = $dari ? new WordDictionary($language) : $this->dictionary;
@@ -76,7 +76,10 @@ final class SingingPipeline
         }
         $lyrics = $letterText;
         if (! $dari) {
-            if (($socialGuide !== null || $ghazal) && in_array($seconds, [30, 60], true)) {
+            if ($styleKey !== null) {
+                $social = SongShape::pashto($original, $letterText, $styleKey, $seconds, $socialGuide ?? 0);
+                $lyrics = $social['lyrics'];
+            } elseif (($socialGuide !== null || $ghazal) && in_array($seconds, [30, 60], true)) {
                 $social = SongShape::social($original, $letterText, $language, $seconds, $socialGuide ?? $this->settings->lyricWordLimits()[$seconds], $ghazal);
                 $lyrics = $social['lyrics'];
             } else {
@@ -126,7 +129,7 @@ final class SingingPipeline
                     30 => 'dev_clip_30', 60 => 'dev_pro_60', 180 => 'dev_pro_180', default => null,
                 },
                 'dari_pronunciation' => true,
-            ]) : Prompt::build($lyrics, $seconds, $style, $voice, $this->prompts->songIntro($seconds, $ghazal), $creativeDirection, $ghazal),
+            ]) : Prompt::build($lyrics, $seconds, $style, $voice, $this->prompts->songIntro($seconds, $ghazal), $creativeDirection, $ghazal, $styleKey, SongShape::authored($original)),
             'marking' => $marking, 'letters_swapped' => $swapCount, 'dictionary_words' => array_values($entries),
             'ai_harakat' => $ai, 'after_harakat' => $harakat, 'after_dictionary' => $withDictionary,
         ];

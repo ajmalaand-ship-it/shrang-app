@@ -1,6 +1,14 @@
 <?php
 
 return [
+    'Lullaby' => 'ui.music_style_labels.ps_lullaby',
+    'Sufi Kalam' => 'ui.music_style_labels.ps_sufi_kalam',
+    'Modern Pashto' => 'ui.music_style_labels.ps_modern_emotional',
+    'Wedding song' => 'ui.music_style_labels.ps_wedding_song',
+    'Attan' => 'ui.music_style_labels.ps_attan_wedding',
+    'Badala' => 'ui.music_style_labels.ps_badala',
+    'Charbeta' => 'ui.music_style_labels.ps_charbeta',
+    'Tappa' => 'ui.music_style_labels.ps_tappa',
     'Pashto folk' => 'ui.music_style_labels.pashto_folk',
     'Attan / wedding' => 'ui.music_style_labels.attan_wedding',
     'Rubab and tabla' => 'ui.music_style_labels.rubab_and_tabla',

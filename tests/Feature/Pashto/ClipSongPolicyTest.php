@@ -422,7 +422,7 @@ class ClipSongPolicyTest extends TestCase
     {
         $original = "  مِينه\u{200B}\r\nزړه\u{200C}  ";
         $lines = str_replace("\r\n", "\n", $original);
-        $sent = "[Verse]\n{$lines}\n\n[Chorus]\n{$lines}";
+        $sent = "[Intro]\n\n[Verse]\n{$lines}";
         $user = User::factory()->create(['credit_balance' => 200, 'is_active' => true]);
         $this->actingAs($user)->post(route('create.song'), ['submission_token' => (string) Str::uuid(), 'lyrics' => $original, 'language' => 'ps', 'legal' => '1'])->assertRedirect()->assertSessionHasNoErrors();
         Http::fake(['*' => Http::response(['modelVersion' => 'lyria-3-clip-preview', 'candidates' => [['content' => ['parts' => [['inlineData' => ['data' => base64_encode($this->syntheticAudio()), 'mimeType' => 'audio/mpeg']]]]]]])]);
@@ -442,7 +442,7 @@ class ClipSongPolicyTest extends TestCase
             }
             $text = $data['contents'][0]['parts'][0]['text'];
             self::assertStringContainsString('/models/lyria-3-clip-preview:generateContent', $request->url());
-            self::assertStringContainsString("Lyrics:\n{$sent}\n", $text);
+            self::assertStringContainsString("Lyrics:\n{$sent}", $text);
             self::assertStringNotContainsString('Pronunciation notes:', $text);
 
             return true;

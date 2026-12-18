@@ -40,14 +40,20 @@ class PromptService
 
     private array $stylesByLanguage = [
         'ps' => [
-            'pashto_folk' => 'Pashto folk',
-            'attan_wedding' => 'Attan / wedding',
-            'rubab_tabla' => 'Rubab and tabla',
             'slow_ghazal' => 'Slow Pashto ghazal',
+            'tappa' => 'Tappa',
+            'charbeta' => 'Charbeta',
+            'badala' => 'Badala',
+            'attan_wedding' => 'Attan',
+            'wedding_song' => 'Wedding song',
+            'pashto_folk' => 'Pashto folk',
+            'rubab_tabla' => 'Rubab and tabla',
+            'modern_emotional' => 'Modern Pashto',
+            'sufi_kalam' => 'Sufi Kalam',
+            'lullaby' => 'Lullaby',
             'sad_migration' => 'Sad migration song',
             'romantic' => 'Romantic',
             'patriotic' => 'Patriotic',
-            'modern_emotional' => 'Modern emotional',
         ],
         'fa_af' => [
             'dari_ghazal' => 'Dari ghazal',
@@ -117,6 +123,26 @@ class PromptService
         return $this->stylesByLanguage[$language] ?? $this->stylesByLanguage['en'];
     }
 
+    public function styleTranslation(string $language, string $style): ?string
+    {
+        $styles = $this->getStylesForLanguage($language);
+        if ($language === 'ps' && isset($styles[$style])) {
+            return 'ui.music_style_labels.ps_'.$style;
+        }
+
+        return config('song-style-labels')[$styles[$style] ?? $style] ?? null;
+    }
+
+    public function pashtoOptions(): array
+    {
+        $options = ['' => __('ui.music_style_labels.ps_automatic')];
+        foreach ($this->getStylesForLanguage('ps') as $key => $label) {
+            $options[$key] = __('ui.music_style_labels.ps_'.$key);
+        }
+
+        return $options;
+    }
+
     public function songIntro(int $seconds, bool $ghazal = false): ?string
     {
         if ($ghazal && $seconds === 180) {
@@ -131,7 +157,7 @@ class PromptService
         }
 
         if (in_array($seconds, [30, 60], true)) {
-            return "Use the full {$seconds} seconds. Start singing the first line within the first 2–3 seconds. Strong rhythm and energy from the start, keeping the chosen instruments, mood and tempo. No instrumental intro, breaks or outro. Sing each line in order exactly as written. Do not add any repeats.";
+            return "Use the full {$seconds} seconds. Start singing the first line within the first 2–3 seconds.".($seconds === 30 ? ' Strong rhythm and energy from the start, keeping the chosen instruments, mood and tempo.' : '')." No instrumental intro, breaks or outro. Sing each line in order exactly as written. Do not add any repeats.";
         }
 
         return null;

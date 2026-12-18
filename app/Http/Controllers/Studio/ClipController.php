@@ -116,7 +116,7 @@ class ClipController extends Controller
                 $style = $source->request_metadata['style'] ?? $source->retry_request['input']['style'] ?? null;
                 if (is_string($style) && trim($style) !== '') {
                     $label = app(PromptService::class)->getStylesForLanguage($clip->language)[$style] ?? $style;
-                    $key = config('song-style-labels')[$label] ?? null;
+                    $key = app(PromptService::class)->styleTranslation($clip->language, $style);
                     $songStyle = $key ? __($key) : $label;
                 }
                 $voice = $source->request_metadata['voice'] ?? $source->retry_request['input']['voice'] ?? null;

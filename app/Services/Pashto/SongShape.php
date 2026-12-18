@@ -6,7 +6,7 @@ use App\Services\SongContentRetry;
 
 final class SongShape
 {
-    private const SECTION = '/^\h*(\[(?:Intro|Verse|Chorus|Bridge|Instrumental(?: break)?|Outro)(?:\h+\d+)?\])\h*\r?$/imu';
+    private const SECTION = '/^\h*(\[(?:Intro|Verse|Chorus|Refrain|Hook|Pre-Chorus|Bridge|Instrumental(?: break)?|Outro)(?:\h+\d+)?\])\h*\r?$/imu';
 
     private const GHAZAL_STYLES = [
         'ps' => 'slow_ghazal', 'fa_af' => 'dari_ghazal', 'fa' => 'dari_ghazal',
@@ -46,6 +46,162 @@ final class SongShape
         }
 
         return $choice;
+    }
+
+    public static function authored(string $source): bool
+    {
+        return (bool) preg_match('/^\h*\[[^\]\r\n]+\]\h*\r?$/mu', $source);
+    }
+
+    public static function pashtoStyle(string $key, string $source, int $seconds): string
+    {
+        if ($key !== '') {
+            return $key;
+        }
+        if (self::ghazalStyle('ps', '', $seconds, $source)) {
+            return 'slow_ghazal';
+        }
+        [, , $stanzas] = self::socialLines($source);
+        $sizes = array_unique(array_map('count', $stanzas));
+        if (count($sizes) === 1 && reset($sizes) === 2) {
+            return 'tappa';
+        }
+        $plain = preg_replace('/[\p{M}ـ]/u', '', $source);
+        foreach (['patriotic' => 'وطن|هېواد|هیواد|افغانستان|بیرغ', 'sad_migration' => 'غم|اوښکې|بېلتون|جدایي|پردیسي|مسافر', 'romantic' => 'مینه|مينه|عشق|جانان|زړګیه'] as $style => $words) {
+            if (preg_match('/(?<!\p{L})(?:'.$words.')(?!\p{L})/u', $plain)) {
+                return $style;
+            }
+        }
+
+        return count($sizes) === 1 && reset($sizes) === 4 ? 'charbeta' : 'pashto_folk';
+    }
+
+    /** Arrange only whole, already prepared lines. Authored sections take priority. */
+    public static function pashto(string $source, string $marked, string $style, int $seconds, int $guide): array
+    {
+        $style = self::pashtoStyle($style, $source, $seconds);
+        [$lines, , $stanzas] = self::socialLines($marked);
+        $blocks = $sections = [];
+        $add = static function (string $tag, array $ids = []) use (&$blocks, &$sections, $lines) {
+            $blocks[] = '['.$tag.']'.($ids ? "\n".implode("\n", array_map(fn ($i) => $lines[$i], $ids)) : '');
+            $sections[] = '['.$tag.']'.($ids ? ' '.implode(', ', array_map(fn ($i) => $i + 1, $ids)) : '');
+        };
+        $result = static fn ($blocks, $sections) => ['lyrics' => implode("\n\n", $blocks), 'sections' => $sections];
+        if (! $lines || self::authored($source)) {
+            if ($seconds === 180 || ! $lines) {
+                return ['lyrics' => $marked, 'sections' => []];
+            }
+            $kept = [];
+            $words = 0;
+            foreach (preg_split('/\R/u', $marked) as $line) {
+                if (trim($line) !== '' && ! preg_match('/^\h*\[[^\]]+\]\h*$/u', $line)) {
+                    $count = SongContentRetry::words($line, 'ps');
+                    if ($words && $words + $count > $guide) {
+                        while ($kept && (trim(end($kept)) === '' || preg_match('/^\h*\[[^\]]+\]\h*$/u', end($kept)))) {
+                            array_pop($kept);
+                        }
+                        break;
+                    }
+                    $words += $count;
+                }
+                $kept[] = $line;
+            }
+
+            return ['lyrics' => implode("\n", $kept), 'sections' => []];
+        }
+        if ($style === 'slow_ghazal') {
+            return $seconds === 180 ? ['lyrics' => self::ghazal($marked), 'sections' => []]
+                : self::social($source, $marked, 'ps', $seconds, $guide, true);
+        }
+
+        $ids = array_keys($lines);
+        $groups = count($stanzas) > 1 ? array_values($stanzas) : array_chunk($ids, 4);
+        $hook = match ($style) {
+            'wedding_song', 'lullaby' => [0],
+            'charbeta', 'badala' => $groups[0],
+            default => array_slice($ids, 0, 2),
+        };
+        $add('Intro');
+        if ($seconds !== 180) {
+            $words = static fn ($indices) => SongContentRetry::words(implode("\n", array_map(fn ($i) => $lines[$i], $indices)), 'ps');
+            if ($seconds === 60) {
+                while (count($hook) > 1 && $words([...$hook, ...$hook]) > $guide) {
+                    array_pop($hook);
+                }
+            }
+            $body = [];
+            $limit = $guide - ($seconds === 60 ? $words($hook) : 0);
+            foreach ($ids as $id) {
+                if ($body && $words([...$body, $id]) > $limit) {
+                    break;
+                }
+                $body[] = $id;
+            }
+            $add('Verse', $body);
+            if ($seconds === 60) {
+                $add('Refrain', $hook);
+                $add('Outro');
+            }
+
+            return $result($blocks, $sections);
+        }
+
+        switch ($style) {
+            case 'charbeta':
+            case 'badala':
+                $add('Refrain', $hook);
+                foreach (array_slice($groups, 1) as $group) {
+                    $add('Instrumental');
+                    $add('Verse', $group);
+                    $add('Refrain', [end($hook)]);
+                }
+                $add('Refrain', $hook);
+                if ($style === 'charbeta') {
+                    $add('Refrain', $hook);
+                }
+                break;
+            case 'tappa':
+            case 'pashto_folk':
+            case 'attan_wedding':
+                $chunks = array_chunk($ids, $style === 'attan_wedding' ? 2 : 4);
+                foreach ($chunks as $i => $chunk) {
+                    if ($i && ($style !== 'attan_wedding' || $i === intdiv(count($chunks), 2))) {
+                        $add('Instrumental');
+                    }
+                    foreach (array_chunk($chunk, $style === 'tappa' ? 2 : 4) as $unit) {
+                        $add('Verse', $unit);
+                    }
+                    $add('Refrain', $hook);
+                }
+                break;
+            case 'wedding_song':
+            case 'sufi_kalam':
+                foreach ($ids as $id) {
+                    $add('Verse', [$id]);
+                    if ($style === 'wedding_song') {
+                        $add('Refrain', $hook);
+                    } else {
+                        $add('Verse', [$id]);
+                    }
+                }
+                break;
+            default:
+                $verses = array_chunk($ids, (int) ceil(count($ids) / 2));
+                foreach ($verses as $i => $verse) {
+                    $add('Verse', $verse);
+                    $add('Refrain', $hook);
+                    if ($i === 0 && $style === 'rubab_tabla') {
+                        $add('Instrumental');
+                    }
+                }
+                if ($style === 'modern_emotional') {
+                    $add('Instrumental');
+                    $add('Refrain', $hook);
+                }
+        }
+        $add('Outro');
+
+        return $result($blocks, $sections);
     }
 
     private static function poemLines(string $text): array

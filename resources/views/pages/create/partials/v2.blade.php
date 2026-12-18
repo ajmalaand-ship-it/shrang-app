@@ -26,7 +26,7 @@
                 }
             }
         }
-        $v2Styles[$code] = array_map(fn ($label) => __($styleLabels[$label]), app(\App\Services\PromptService::class)->getStylesForLanguage($code));
+        $v2Styles[$code] = $code === 'ps' ? app(\App\Services\PromptService::class)->pashtoOptions() : array_map(fn ($label) => __($styleLabels[$label]), app(\App\Services\PromptService::class)->getStylesForLanguage($code));
     }
     uasort($v2Languages, fn ($a, $b) => strcmp($a['english'], $b['english']));
     $firstLanguages = [\App\Services\LanguageService::interfaceProfile()['song_default'], $lastSongLanguage === 'fa' ? 'fa_af' : $lastSongLanguage];

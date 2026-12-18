@@ -160,8 +160,7 @@ class PlayerController extends Controller
         $style = $source->request_metadata['style'] ?? $source->retry_request['input']['style'] ?? null;
         $voice = $source->request_metadata['voice'] ?? $source->retry_request['input']['voice'] ?? null;
         $voice = SongVoices::normalize(is_string($voice) ? $voice : null);
-        $styleLabel = is_string($style) ? (app(PromptService::class)->getStylesForLanguage($clip->language)[$style] ?? $style) : null;
-        $styleKey = config('song-style-labels')[$styleLabel] ?? null;
+        $styleKey = is_string($style) ? app(PromptService::class)->styleTranslation($clip->language, $style) : null;
 
         return [
             $styleKey ? __($styleKey) : null,

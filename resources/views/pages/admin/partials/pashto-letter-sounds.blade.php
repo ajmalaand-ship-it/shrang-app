@@ -20,6 +20,13 @@
                         <option value="{{ $path }}">{{ __('admin_sounds.'.$path) }}</option>
                     @endforeach
                 </select>
+                @unless($dari)
+                    <select class="sh-input" name="style" aria-label="{{ __('ui.studio.music_style_label') }}">
+                        @foreach(app(\App\Services\PromptService::class)->pashtoOptions() as $value => $name)
+                            <option value="{{ $value }}">{{ $name }}</option>
+                        @endforeach
+                    </select>
+                @endunless
                 <select class="sh-input" name="seconds" aria-label="Duration">
                     @foreach([180,60,30] as $seconds)<option value="{{ $seconds }}">{{ $seconds }} s</option>@endforeach
                 </select>

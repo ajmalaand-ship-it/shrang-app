@@ -24,6 +24,21 @@ final class SingingPipelineTest extends TestCase
 {
     use BuildsProviderExposureSchema;
 
+    public function test_pashto_automatic_selection_and_authored_structure(): void
+    {
+        foreach (['slow_ghazal'=>"a x\nb x\nc\nd x", 'tappa'=>"a\nb c", 'charbeta'=>"a\nb\nc\nd",
+            'pashto_folk'=>"a\nb\nc", 'sad_migration'=>'بېلتون', 'romantic'=>'مینه', 'patriotic'=>'وطن'] as $key=>$text) {
+            self::assertSame($key, SongShape::pashtoStyle('', $text, 180));
+        }
+        $text = "[Verse]\na\nb\n[Chorus]\nc\nd";
+        foreach ([30,60,180] as $seconds) {
+            foreach (array_keys(app(PromptService::class)->pashtoOptions()) as $key) {
+                self::assertSame($text, SongShape::pashto($text, $text, $key, $seconds, 80)['lyrics']);
+            }
+        }
+        self::assertSame("[Verse]\na\nb", SongShape::pashto($text, $text, 'tappa', 30, 2)['lyrics']);
+    }
+
     public function test_ghazal_detection_uses_whole_radif_words_and_respects_an_explicit_other_style(): void
     {
         $source = "[Chorus]\nالف دل کې!\nب دل کِې،\n\n[Verse 1]\nدرې\nڅلور دل کې\nپنځه\nشپږ کې";

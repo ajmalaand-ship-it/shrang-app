@@ -479,7 +479,7 @@ $coverDefaults = session('progress_cover', []);
 
             @php
                 $styleOptions = [
-                    'ps' => ['pashto_folk'=>__('ui.music_style_labels.pashto_folk'),'attan_wedding'=>__('ui.music_style_labels.attan_wedding'),'rubab_tabla'=>__('ui.music_style_labels.rubab_and_tabla'),'slow_ghazal'=>__('ui.music_style_labels.slow_pashto_ghazal'),'sad_migration'=>__('ui.music_style_labels.sad_migration_song'),'romantic'=>__('ui.music_style_labels.romantic'),'patriotic'=>__('ui.music_style_labels.patriotic'),'modern_emotional'=>__('ui.music_style_labels.modern_emotional')],
+                    'ps' => array_slice(app(\App\Services\PromptService::class)->pashtoOptions(), 1),
                     'fa' => ['classical_persian'=>__('ui.music_style_labels.classical_persian'),'afghan_folk'=>__('ui.music_style_labels.afghan_folk'),'ghazal'=>__('ui.music_style_labels.ghazal'),'pop'=>__('ui.music_style_labels.modern_pop'),'romantic'=>__('ui.music_style_labels.romantic'),'sad'=>__('ui.music_style_labels.sad_and_reflective')],
                     'ur' => ['ghazal'=>__('ui.music_style_labels.ghazal'),'qawwali'=>__('ui.music_style_labels.qawwali'),'classical'=>__('ui.music_style_labels.classical'),'romantic'=>__('ui.music_style_labels.romantic'),'sad'=>__('ui.covers.moods.sad'),'pop'=>__('ui.music_style_labels.modern_pop')],
                     'ar' => ['arabic_classical'=>__('ui.music_style_labels.arabic_classical'),'khaleeji'=>__('ui.music_style_labels.khaleeji'),'romantic'=>__('ui.music_style_labels.romantic'),'sad'=>__('ui.covers.moods.sad'),'pop'=>__('ui.music_style_labels.modern_pop')],
@@ -509,7 +509,7 @@ $coverDefaults = session('progress_cover', []);
                         <div class="sh-radio-group sh-radio-group--pills">
                             <label class="sh-radio">
                                 <input type="radio" name="style" value="" checked>
-                                <span>{{ __('ui.studio.keep_flexible') }}</span>
+                                <span>{{ $clip->language === 'ps' ? __('ui.music_style_labels.ps_automatic') : __('ui.studio.keep_flexible') }}</span>
                             </label>
                             @foreach($currentStyleOptions as $styleValue => $styleLabel)
                             <label class="sh-radio">

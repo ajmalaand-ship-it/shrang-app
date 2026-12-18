@@ -241,6 +241,7 @@ final class PashtoPronunciationController extends Controller
     {
         $data = $request->validate([
             'sample' => ['required', 'string', 'max:1000'],
+            'style' => ['nullable', 'string', \Illuminate\Validation\Rule::in(array_keys(app(\App\Services\PromptService::class)->getStylesForLanguage('ps')))],
             'seconds' => ['required', 'integer', 'in:30,60,180'],
             'path' => ['required', 'in:local,prepared'],
         ]);
@@ -249,15 +250,18 @@ final class PashtoPronunciationController extends Controller
         $language = $this->language();
         $trace = new PronunciationTrace;
         $guide = $seconds === 180 ? null : $this->settings->lyricWordLimits()[$seconds];
+        $styleKey = $language === 'ps' ? SongShape::pashtoStyle($data['style'] ?? '', $text, $seconds) : null;
         $prepared = $data['path'] === 'prepared';
         if ($prepared) {
-            $result = $pipeline->prepare($text, $seconds, '', null, [], language: $language, socialGuide: $guide, offline: $trace);
+            $result = $pipeline->prepare($text, $seconds, '', null, [], language: $language, socialGuide: $guide, offline: $trace, styleKey: $styleKey);
             $out = $result['lyrics'];
         } else {
             $out = Clean::withoutTatweel($text);
             $out = $language === 'fa_af' ? DariSungSpelling::local($out, $trace) : Marks::normaliseZwarakai($out);
         }
-        if (($language === 'fa_af' || ! $prepared) && $guide !== null) {
+        if ($styleKey !== null && ! $prepared) {
+            $out = SongShape::pashto($text, $out, $styleKey, $seconds, $guide ?? 0)['lyrics'];
+        } elseif ($language === 'fa_af' && $guide !== null) {
             $out = SongShape::social($text, $out, $language, $seconds, $guide, false)['lyrics'];
         }
 
