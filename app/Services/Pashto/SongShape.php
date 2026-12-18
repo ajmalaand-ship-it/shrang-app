@@ -57,7 +57,7 @@ final class SongShape
     }
 
     /** Reuse the exact marked lines. The word guide only shortens the refrain. */
-    public static function ghazal(string $marked, string $language, int $guide): string
+    public static function ghazal(string $marked): string
     {
         $lines = self::poemLines($marked);
         if (count($lines) < 2) {
@@ -65,23 +65,15 @@ final class SongShape
         }
 
         $matla = $lines[0]."\n".$lines[1];
-        $couplets = array_chunk(array_slice($lines, 2), 2);
-        $words = SongContentRetry::words(implode("\n", $lines), $language);
         $sections = ['[Intro]', "[Chorus]\n".$matla];
-        foreach ($couplets as $couplet) {
-            $sections[] = '[Instrumental break]';
+        foreach (array_chunk(array_slice($lines, 2), 2) as $couplet) {
             $sections[] = "[Verse]\n".implode("\n", $couplet);
             if (count($couplet) === 2) {
                 $sections[] = "[Chorus]\n".$lines[1];
-                $words += SongContentRetry::words($lines[1], $language);
             }
         }
-        // Keep the full poem and one closing matla even on a tight guide.
-        $sections[] = '[Instrumental break]';
+        // The performance direction permits a second close if time remains.
         $sections[] = "[Chorus]\n".$matla;
-        if ($words + 2 * SongContentRetry::words($matla, $language) <= $guide) {
-            $sections[] = "[Chorus]\n".$matla;
-        }
         $sections[] = '[Outro]';
 
         return implode("\n\n", $sections);

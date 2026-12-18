@@ -77,7 +77,7 @@ final class SingingPipeline
                 $lyrics = $social['lyrics'];
             } else {
                 $lyrics = $ghazal
-                    ? SongShape::ghazal($letterText, $language, $this->settings->lyricWordLimits()[$seconds])
+                    ? SongShape::ghazal($letterText)
                     : SongShape::apply($letterText, $seconds);
             }
         }
@@ -116,7 +116,7 @@ final class SingingPipeline
                     30 => 'dev_clip_30', 60 => 'dev_pro_60', 180 => 'dev_pro_180', default => null,
                 },
                 'dari_pronunciation' => true,
-            ]) : Prompt::build($lyrics, $seconds, $style, $voice, $this->prompts->songIntro($seconds, $ghazal), $creativeDirection),
+            ]) : Prompt::build($lyrics, $seconds, $style, $voice, $this->prompts->songIntro($seconds, $ghazal), $creativeDirection, $ghazal),
             'marking' => $marking, 'letters_swapped' => $swapCount, 'dictionary_words' => array_values($entries),
             'ai_harakat' => $ai, 'after_harakat' => $harakat, 'after_dictionary' => $withDictionary,
         ];

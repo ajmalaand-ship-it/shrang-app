@@ -150,7 +150,7 @@ class GenerateSongJob implements ShouldQueue
                         && str_ends_with($prepared['lyrics'], "\n\n[Outro]")) {
                         $prepared['lyrics'] = substr($prepared['lyrics'], strlen("[Intro]\n\n"), -strlen("\n\n[Outro]"));
                     }
-                    $prompt = PashtoPrompt::build($prepared['lyrics'], $seconds, $style, $voice, $promptService->songIntro($seconds, $ghazal), $creativeDirection);
+                    $prompt = PashtoPrompt::build($prepared['lyrics'], $seconds, $style, $voice, $promptService->songIntro($seconds, $ghazal), $creativeDirection, $ghazal);
                 }
                 $providerParams['lyrics'] = $prepared['lyrics'];
                 $social = ['sections' => $prepared['social_sections'] ?? []];
@@ -202,7 +202,7 @@ class GenerateSongJob implements ShouldQueue
                     $social = SongShape::social($original, $providerParams['lyrics'], $language, $seconds, $settings->lyricWordLimits()[$seconds], $ghazal);
                     $providerParams['lyrics'] = $social['lyrics'];
                 } elseif ($ghazal) {
-                    $providerParams['lyrics'] = SongShape::ghazal($providerParams['lyrics'], $language, $settings->lyricWordLimits()[$mode['duration_seconds']]);
+                    $providerParams['lyrics'] = SongShape::ghazal($providerParams['lyrics']);
                 }
                 $prompt = $promptService->buildSongPrompt($providerParams);
             }
