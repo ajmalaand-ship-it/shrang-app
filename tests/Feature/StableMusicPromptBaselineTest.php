@@ -290,7 +290,7 @@ final class StableMusicPromptBaselineTest extends TestCase
                 $lyrics = $request['lyrics'];
                 self::assertSame($source, $record->clip->lyrics_input);
                 self::assertSame($seconds === 180
-                    ? ['[Intro]', '[Chorus]', '[Verse]', '[Chorus]', '[Chorus]', '[Outro]']
+                    ? ['[Intro]', '[Chorus]', '[Instrumental]', '[Verse]', '[Chorus]', '[Instrumental]', '[Chorus]', '[Outro]']
                     : ['[Verse]', '[Chorus]'],
                     \App\Services\Pashto\SongShape::sections($lyrics));
                 self::assertStringContainsString("Use the full {$seconds} seconds.", $request['prompt']);
@@ -302,9 +302,11 @@ final class StableMusicPromptBaselineTest extends TestCase
                 if ($seconds === 60) {
                     self::assertSame(array_slice(explode("\n", $parts[0]), 1, 2), array_slice(explode("\n", $parts[1]), 1));
                 } else {
-                    self::assertSame("[Chorus]\n".explode("\n", $parts[1])[2], $parts[3]);
-                    self::assertSame($parts[1], $parts[4]);
-                    self::assertStringNotContainsString('instrumental break', strtolower($request['prompt']));
+                    self::assertSame("[Chorus]\n".explode("\n", $parts[1])[2], $parts[4]);
+                    self::assertSame($parts[1], $parts[6]);
+                    self::assertStringContainsString('each a few seconds of harmonium and tabla', $request['prompt']);
+                    self::assertStringContainsString('free-rhythm harmonium alaap', $request['prompt']);
+                    self::assertSame(1, preg_match_all('/Follow the (written|supplied) sections in order/', $request['prompt']));
                     self::assertStringNotContainsString('word by word', $request['prompt']);
                     self::assertStringContainsString('Repeat the closing couplet once more only if time allows', $request['prompt']);
                 }
@@ -323,13 +325,13 @@ final class StableMusicPromptBaselineTest extends TestCase
                     $marked = $record->request_metadata['dari_pronunciation']['lyrics'];
                     self::assertSame($marked, $seconds === 60
                         ? substr($parts[0], 8)
-                        : implode("\n", [substr($parts[1], 9), substr($parts[2], 8)]));
+                        : implode("\n", [substr($parts[1], 9), substr($parts[3], 8)]));
                 }
             }
         }
         $this->get(route('admin.jobs.index'))->assertOk()->assertSee('Song shape sent to Lyria')
             ->assertDontSee('Rule D')->assertSee('[Verse] 1, 2, 3, 4 → [Chorus] 1, 2')
-            ->assertSee('[Intro] → [Chorus] → [Verse] → [Chorus] → [Chorus] → [Outro]');
+            ->assertSee('[Intro] → [Chorus] → [Instrumental] → [Verse] → [Chorus] → [Instrumental] → [Chorus] → [Outro]');
     }
 
     private function prepareFixtureOwner(): User

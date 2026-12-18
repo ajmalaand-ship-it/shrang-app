@@ -215,19 +215,20 @@ final class SongShape
     /** Reuse the exact marked lines. The word guide only shortens the refrain. */
     public static function ghazal(string $marked): string
     {
-        $lines = self::poemLines($marked);
+        $lines = self::poemLines(preg_replace('/ {2,}/', ' ', $marked) ?? $marked);
         if (count($lines) < 2) {
             return $marked;
         }
 
         $matla = $lines[0]."\n".$lines[1];
-        $sections = ['[Intro]', "[Chorus]\n".$matla];
+        $sections = ['[Intro]', "[Chorus]\n".$matla, '[Instrumental]'];
         foreach (array_chunk(array_slice($lines, 2), 2) as $couplet) {
             $sections[] = "[Verse]\n".implode("\n", $couplet);
             if (count($couplet) === 2) {
                 $sections[] = "[Chorus]\n".$lines[1];
             }
         }
+        $sections[] = '[Instrumental]';
         // The performance direction permits a second close if time remains.
         $sections[] = "[Chorus]\n".$matla;
         $sections[] = '[Outro]';

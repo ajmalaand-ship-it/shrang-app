@@ -1,5 +1,9 @@
 # SHRANG MASTER RECORD
 
+## December 18, 2026 · Three-minute Ghazal · Gates 5, 7 and 9
+
+Ajmal authorized the shared Pashto, Dari, Farsi and Urdu change and deployment. The builder requests a free harmonium alaap, slow opening line and tabla on line 2. Two short harmonium and tabla breaks follow the opening matla and precede the closing matla. One section-order direction remains. Repeated spaces collapse in the singing copy. Line order, optional closing repeat, pronunciation and short shapes remain unchanged. Listening remains with Ajmal during normal use.
+
 ## Owner deployment rules · December 18, 2026
 
 1. For each change prompt, run only the tests covering the changed code and affected behavior, plus core smoke (`scripts/smoke.sh`). Both must pass before deployment. Preserve uncommitted changes and make private rollback copies. Deploy the authorized change, then run `php artisan shrang:live-check` as the application user in the live checkout and verify the affected outcome.

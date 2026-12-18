@@ -8,7 +8,7 @@ use App\Services\SongVoices;
 final class Prompt
 {
     private const ARRANGEMENTS = [
-        'slow_ghazal' => ['Harmonium, tabla and soft rubab; slow to medium. One expressive ornamented voice, a continuous melodic identity and a gentle rise and fall.', 'Short harmonium responses between couplets, gentle fade.'],
+        'slow_ghazal' => ['Harmonium, tabla and soft rubab; slow to medium. One expressive ornamented voice, a continuous melodic identity and a gentle rise and fall.', 'Gentle fade.'],
         'tappa' => ['Rubab and tabla or mangay; medium beat. High open village singing, short then long lines in pairs, gathering momentum.', 'Open freely with rubab and voice for about 8 seconds. Short rubab phrases between groups. Close on the first tappa.'],
         'charbeta' => ['Rhythmic rubab and tabla; fast strong pulse. Near-spoken rhythmic singing gains force.', 'Four-bar intro, short percussion breaks between stanzas. Close with the doubled refrain and a firm stop without fading.'],
         'badala' => ['Harmonium and light tabla; medium tempo. Clear storyteller singing builds a narrative arc.', 'Harmonium opening, brief interludes, return to the first stanza and fade.'],
@@ -34,7 +34,9 @@ final class Prompt
             default => ($authored ? '' : $shape).' Outro at most 8 seconds, no long empty ending.',
         };
 
-        return $sound.' '.$ending.' Follow the supplied sections in order. A refrain is repeated poetry, never new lyrics. Do not sing section labels.';
+        $order = $style === 'slow_ghazal' && $seconds === 180 && ! $authored ? '' : ' Follow the supplied sections in order.';
+
+        return $sound.' '.$ending.$order.' A refrain is repeated poetry, never new lyrics. Do not sing section labels.';
     }
 
     public static function build(string $lyrics, int $seconds, string $style, ?string $voice, ?string $intro = null, string $creativeDirection = '', bool $ghazal = false, ?string $styleKey = null, bool $authored = false): string
