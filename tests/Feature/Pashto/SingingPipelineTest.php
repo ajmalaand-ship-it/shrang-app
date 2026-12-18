@@ -77,18 +77,18 @@ final class SingingPipelineTest extends TestCase
     {
         self::assertSame(SongShape::ghazal("A B\nC"), SongShape::ghazal("A  B\nC"));
         $source = "[Verse 1]\r\nA\r\nB\r\nC\r\nD\r\nE\r\nF";
-        $expected = "[Intro]\n\n[Chorus]\nA\nB\n\n[Instrumental]";
+        $expected = "[Intro]\n\n[Chorus]\nA\nB\n\n[Instrumental – harmonium and tabla solo, about 8 seconds]";
         foreach (["C\nD", "E\nF"] as $pair) {
             $expected .= "\n\n[Verse]\n".$pair."\n\n[Chorus]\nB";
         }
-        self::assertSame($expected."\n\n[Instrumental]\n\n[Chorus]\nA\nB\n\n[Outro]", SongShape::ghazal($source));
+        self::assertSame($expected."\n\n[Instrumental – harmonium and tabla solo, about 8 seconds]\n\n[Chorus]\nA\nB\n\n[Outro]", SongShape::ghazal($source));
         foreach (['ps', 'fa_af', 'fa_ir', 'ur'] as $lang) {
             foreach ([30, 60] as $seconds) {
                 $text = "A\nB\nC C C\nD D D\nE\nF";
                 self::assertSame(['[Verse] 1, 2', '[Chorus] 1, 2'], SongShape::social($text, $text, $lang, $seconds, 5, true)['sections']);
             }
         }
-        self::assertStringContainsString("[Verse]\nC\n\n[Instrumental]\n\n[Chorus]\nA\nB", SongShape::ghazal("A\nB\nC"));
+        self::assertStringContainsString("[Verse]\nC\n\n[Instrumental – harmonium and tabla solo, about 8 seconds]\n\n[Chorus]\nA\nB", SongShape::ghazal("A\nB\nC"));
     }
 
     public function test_redundant_zabar_and_exact_zhor_do_not_change_other_onsets(): void

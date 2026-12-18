@@ -206,7 +206,7 @@ class GenerateSongJob implements ShouldQueue
                     $social = SongShape::social($original, $providerParams['lyrics'], $language, $seconds, $settings->lyricWordLimits()[$seconds], $ghazal);
                     $providerParams['lyrics'] = $social['lyrics'];
                 } elseif ($ghazal) {
-                    $providerParams['lyrics'] = SongShape::ghazal($providerParams['lyrics']);
+                    $providerParams['lyrics'] = SongShape::ghazal($providerParams['lyrics'], $language);
                 }
                 $prompt = $promptService->buildSongPrompt($providerParams);
             }

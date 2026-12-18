@@ -279,7 +279,7 @@ final class StableMusicPromptBaselineTest extends TestCase
             'https://generativelanguage.googleapis.com/v1beta/models/lyria-*' => Http::response(['candidates' => []]),
         ]);
         $index = 0;
-        foreach (['ps' => 'slow_ghazal', 'fa_af' => 'dari_ghazal', 'fa_ir' => 'persian_ghazal', 'ur' => 'ghazal'] as $lang => $style) {
+        foreach (['ps' => 'slow_ghazal', 'fa_af' => 'dari_ghazal', 'fa' => 'dari_ghazal', 'fa_ir' => 'persian_ghazal', 'ur' => 'ghazal'] as $lang => $style) {
             foreach ([60, 180] as $seconds) {
                 $source = $lang === 'ps' ? "زَمْکَه شَپَه\nخَیَالُونَه شَپَه\nزْړۀ\nهَغَه شَپَه" : "خانه دل\nعشق دل\nشب\nعمر دل";
                 $job = $this->queueSong($lang, $seconds, $source, ++$index, $seconds === 60 ? '' : $style,
@@ -289,8 +289,9 @@ final class StableMusicPromptBaselineTest extends TestCase
                 $request = $record->request_metadata['song_outbound_attempts'][0];
                 $lyrics = $request['lyrics'];
                 self::assertSame($source, $record->clip->lyrics_input);
+                $break = $lang === 'fa_ir' ? '[Instrumental]' : '[Instrumental – harmonium and tabla solo, about 8 seconds]';
                 self::assertSame($seconds === 180
-                    ? ['[Intro]', '[Chorus]', '[Instrumental]', '[Verse]', '[Chorus]', '[Instrumental]', '[Chorus]', '[Outro]']
+                    ? ['[Intro]', '[Chorus]', $break, '[Verse]', '[Chorus]', $break, '[Chorus]', '[Outro]']
                     : ['[Verse]', '[Chorus]'],
                     \App\Services\Pashto\SongShape::sections($lyrics));
                 self::assertStringContainsString("Use the full {$seconds} seconds.", $request['prompt']);
@@ -331,7 +332,7 @@ final class StableMusicPromptBaselineTest extends TestCase
         }
         $this->get(route('admin.jobs.index'))->assertOk()->assertSee('Song shape sent to Lyria')
             ->assertDontSee('Rule D')->assertSee('[Verse] 1, 2, 3, 4 → [Chorus] 1, 2')
-            ->assertSee('[Intro] → [Chorus] → [Instrumental] → [Verse] → [Chorus] → [Instrumental] → [Chorus] → [Outro]');
+            ->assertSee('[Intro] → [Chorus] → [Instrumental – harmonium and tabla solo, about 8 seconds] → [Verse] → [Chorus] → [Instrumental – harmonium and tabla solo, about 8 seconds] → [Chorus] → [Outro]');
     }
 
     private function prepareFixtureOwner(): User

@@ -6,7 +6,7 @@ use App\Services\SongContentRetry;
 
 final class SongShape
 {
-    private const SECTION = '/^\h*(\[(?:Intro|Verse|Chorus|Refrain|Hook|Pre-Chorus|Bridge|Instrumental(?: break)?|Outro)(?:\h+\d+)?\])\h*\r?$/imu';
+    private const SECTION = '/^\h*(\[(?:Intro|Verse|Chorus|Refrain|Hook|Pre-Chorus|Bridge|Instrumental(?: break| – harmonium and tabla solo, about 8 seconds)?|Outro)(?:\h+\d+)?\])\h*\r?$/imu';
 
     private const GHAZAL_STYLES = [
         'ps' => 'slow_ghazal', 'fa_af' => 'dari_ghazal', 'fa' => 'dari_ghazal',
@@ -213,22 +213,23 @@ final class SongShape
     }
 
     /** Reuse the exact marked lines. The word guide only shortens the refrain. */
-    public static function ghazal(string $marked): string
+    public static function ghazal(string $marked, string $language = 'ps'): string
     {
         $lines = self::poemLines(preg_replace('/ {2,}/', ' ', $marked) ?? $marked);
         if (count($lines) < 2) {
             return $marked;
         }
 
+        $break = $language === 'fa_ir' ? '[Instrumental]' : '[Instrumental – harmonium and tabla solo, about 8 seconds]';
         $matla = $lines[0]."\n".$lines[1];
-        $sections = ['[Intro]', "[Chorus]\n".$matla, '[Instrumental]'];
+        $sections = ['[Intro]', "[Chorus]\n".$matla, $break];
         foreach (array_chunk(array_slice($lines, 2), 2) as $couplet) {
             $sections[] = "[Verse]\n".implode("\n", $couplet);
             if (count($couplet) === 2) {
                 $sections[] = "[Chorus]\n".$lines[1];
             }
         }
-        $sections[] = '[Instrumental]';
+        $sections[] = $break;
         // The performance direction permits a second close if time remains.
         $sections[] = "[Chorus]\n".$matla;
         $sections[] = '[Outro]';
