@@ -75,6 +75,12 @@ final class SingingLetters
             return preg_replace('/^(\p{L})[َُِْ]*(\p{L})[َُِْ]*/u', '$1ْ$2'.$vowel, $word);
         }
 
+        // An ambiguous vowel letter is not evidence for a new cluster.
+        // Known onsets above (including consonantal waw) are intentional.
+        if (preg_match('/^(?:[ېیيهوا]|.[ېیيهوا])/u', $key)) {
+            return $word;
+        }
+
         // For other AI-identified clusters keep jazm alone on the first
         // consonant and move any misplaced short vowel onto the second.
         return preg_replace('/^(\p{L})(?:ْ([َُِ])|([َُِ])ْ)(\p{L})(?![َُِْ])/u', '$1ْ$4$2$3', $word);
@@ -91,11 +97,43 @@ final class SingingLetters
             if (($entry['source'] ?? null) !== 'admin') {
                 $word = self::cluster($word);
             }
+            // A two-letter vowel ending is not a pair of onset consonants.
+            $word = preg_replace('/^(\p{L})ْ([ېیيهوا]\p{M}*)$/u', '$1$2', $word);
+            // Long alif already follows zabar. Do not remove a vowel on
+            // initial alif or on alif without that preceding short vowel.
+            $word = preg_replace('/(?<=َا)َ+/u', '', $word);
+            if ($key === 'ژور') {
+                $word = match ($word) {
+                    'ژور' => 'ژَوَر',
+                    default => preg_replace('/^ژُو/u', 'ژَو', $word),
+                };
+            }
             if (str_starts_with($word, 'ع')) {
                 $word = preg_replace('/^ع(?!\p{M})/u', match ($key) {
                     'عشق' => 'اِ', 'عمر' => 'اُ', default => 'ا',
                 }, $word);
                 $word = preg_replace('/^ع/u', 'ا', $word);
+            }
+            // FinalReadings has already shielded explicit Admin readings.
+            if (str_contains($word, 'ع')) {
+                $word = match ($word) {
+                    'شعر' => 'شِعر',
+                    'شمع' => 'شَمع',
+                    'قلعه' => 'قَلْعَه',
+                    default => $word,
+                };
+                $word = preg_replace('/ع(?=[\p{M}\x{200C}\x{200D}]*\p{L})/u', 'ء', $word);
+                $word = preg_replace_callback('/(\p{L})(\p{M}*)[\x{200C}\x{200D}]*ع\p{M}*$/u', static function ($m) {
+                    if (in_array($m[1], ['ا', 'و', 'ی'], true)) {
+                        return $m[1].$m[2];
+                    }
+
+                    return $m[1].preg_replace('/[ًٌٍَُِْ]/u', '', $m[2]).'َ';
+                }, $word);
+                // Preserve the owner's explicit ending before silent-heh processing.
+                if ($key === 'قلعه') {
+                    return $word;
+                }
             }
             if (isset($keep[$key]) || ! preg_match('/ه\p{M}*$/u', $word)) {
                 return $word;

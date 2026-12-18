@@ -68,19 +68,44 @@ final class WordDictionaryTest extends TestCase
             $song = $pipeline->prepare($source, $seconds, '', null, []);
             self::assertSame($source, $song['original']);
             self::assertSame($source, $song['after_dictionary']);
-            self::assertStringContainsString($source, $song['lyrics']);
+            self::assertStringContainsString('شَاه زَمْکَ عُمر', $song['lyrics']);
             self::assertArrayHasKey('spoken-ending', $song['marking']['local_rules']);
         }
         $this->postJson($url, ['spoken_heh' => ''])->assertOk();
         self::assertSame([], $settings->pashtoControls()['spoken_heh']);
-        self::assertStringContainsString($source, $pipeline->prepare($source, 60, '', null, [])['lyrics']);
+        self::assertStringContainsString('شَا زَمْکَ عُمر', $pipeline->prepare($source, 60, '', null, [])['lyrics']);
         $clip = $pipeline->prepare($source, 30, '', null, []);
         self::assertSame($source, $clip['lyrics']);
         self::assertArrayNotHasKey('local_rules', $clip['marking']);
         Http::assertNothingSent();
     }
 
-    public function test_admin_reading_retains_final_heh(): void
+    public function test_only_explicit_admin_readings_can_bypass_final_pashto_rules(): void
+    {
+        $this->actingAs($this->admin());
+        app(AdminSettingsService::class)->updatePashtoPronunciation($this->app['auth']->id(), fn (array $saved) => [
+            ...$saved, 'sounds' => [
+                ['letter' => 'ح', 'note' => null, 'eastern' => 'ه', 'kandahari' => null, 'enabled' => true],
+            ],
+        ]);
+        $this->dictionary->save('عمر', 'عُمر', singAs: 'عُمر');
+        $this->dictionary->save('روح', 'رُوح', singAs: 'رُوح');
+        $this->dictionary->save('مڼه', 'مَڼَه', singAs: 'مَڼَه');
+        $pipeline = app(SingingPipeline::class);
+        $source = 'عمر روح مڼه';
+        foreach (['admin', 'learned'] as $kind) {
+            DB::table('pashto_words')->update(['source' => $kind]);
+            foreach ([30, 60, 180] as $seconds) {
+                $song = $pipeline->prepare($source, $seconds, '', null, [], socialGuide: $seconds === 180 ? null : 30);
+                self::assertSame($source, $song['original']);
+                self::assertStringContainsString($kind === 'admin' ? 'عُمر رُوح مَڼَه' : 'اُمر رُوه مَڼَ', $song['lyrics']);
+                self::assertStringEndsWith($song['lyrics'], $song['prompt']);
+            }
+        }
+        Http::assertNothingSent();
+    }
+
+    public function test_admin_reading_keeps_vowels_but_applies_final_heh(): void
     {
         $this->dictionary->save('ستونه', 'سَتُونَه');
         foreach ([60, 180] as $seconds) {
@@ -89,8 +114,9 @@ final class WordDictionaryTest extends TestCase
             self::assertSame('ستونه', $song['original']);
             self::assertSame('سَتُونَه', $song['after_dictionary']);
             self::assertSame([], $song['ai_harakat']);
+            self::assertStringNotContainsString('سَتُونَه', $song['lyrics']);
             self::assertStringNotContainsString('سْتُونَ', $song['lyrics']);
-            self::assertStringContainsString('سَتُونَه', $song['lyrics']);
+            self::assertStringContainsString('سَتُونَ', $song['lyrics']);
             self::assertStringEndsWith($song['lyrics'], $song['prompt']);
         }
     }
@@ -782,13 +808,13 @@ final class WordDictionaryTest extends TestCase
             ],
         ]);
         $prepared = app(SingingPipeline::class)->prepare('مڼه', 60, '', null, []);
-        self::assertSame(2, $prepared['letters_swapped']);
+        self::assertSame(0, $prepared['letters_swapped']);
         self::assertSame('مَڼه', $prepared['after_dictionary']);
         self::assertSame("[Verse]
-بلړه", $prepared['lyrics']);
+منړه", $prepared['lyrics']);
         self::assertStringEndsWith("Lyrics:
 [Verse]
-بلړه", $prepared['prompt']);
+منړه", $prepared['prompt']);
         Http::assertNothingSent();
     }
 

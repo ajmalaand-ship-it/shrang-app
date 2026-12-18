@@ -120,7 +120,7 @@ class PromptService
     public function songIntro(int $seconds, bool $ghazal = false): ?string
     {
         if ($ghazal && $seconds === 180) {
-            return "Use the full {$seconds} seconds. Begin with a short instrumental intro. Sing the opening couplet (matla) and each verse in order. Sing every written chorus, including each matla refrain. Space the singing and short instrumental breaks across the whole song. End with the matla, then a short instrumental outro.";
+            return "Use the full {$seconds} seconds. Begin with a short instrumental intro. Sing the opening couplet (matla) and each verse in order. Sing every written chorus, including each matla refrain. Space the singing and short instrumental breaks across the whole song. End with the matla, then a short instrumental outro. Resolve gently and fade out.";
         }
 
         if ($seconds === 180) {

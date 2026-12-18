@@ -58,37 +58,40 @@ final class SingingPipelineTest extends TestCase
         }
     }
 
-    public function test_matla_repeats_after_each_couplet_without_losing_source_lines(): void
+    public function test_matla_closes_long_ghazals_and_never_interrupts_short_ones(): void
     {
-        $source = "[Verse 1]\r\nA first\r\nB second\r\n\r\nC\r\nD\r\nE\r\nF\r\nG\r\nH\r\nI\r\nJ";
-        foreach ([150 => "A first\nB second", 20 => 'B second'] as $guide => $repeat) {
-            $shape = SongShape::ghazal($source, 'ps', $guide);
-            $expected = "[Intro]\n\n[Chorus]\nA first\nB second";
-            foreach (["C\nD", "E\nF", "G\nH", "I\nJ"] as $pair) {
-                $expected .= "\n\n[Instrumental break]\n\n[Verse]\n".$pair."\n\n[Chorus]\n".$repeat;
+        $source = "[Verse 1]\r\nA\r\nB\r\nC\r\nD\r\nE\r\nF";
+        foreach (['ps', 'fa_af', 'fa_ir', 'ur'] as $lang) {
+            foreach ([10 => "A\nB", 150 => "A\nB\n\n[Chorus]\nA\nB"] as $guide => $end) {
+                $expected = "[Intro]\n\n[Chorus]\nA\nB";
+                foreach (["C\nD", "E\nF"] as $pair) {
+                    $expected .= "\n\n[Instrumental break]\n\n[Verse]\n".$pair."\n\n[Chorus]\nB";
+                }
+                self::assertSame($expected."\n\n[Instrumental break]\n\n[Chorus]\n".$end."\n\n[Outro]", SongShape::ghazal($source, $lang, $guide));
             }
-            self::assertSame($expected."\n\n[Outro]", $shape);
-            self::assertCount(15, SongShape::sections($shape));
+            foreach ([30, 60] as $seconds) {
+                $text = "A\nB\nC C C\nD D D\nE\nF";
+                self::assertSame(['[Verse] 1, 2', '[Chorus] 1, 2'], SongShape::social($text, $text, $lang, $seconds, 5, true)['sections']);
+            }
         }
-        self::assertStringContainsString("[Verse]\nC\n\n[Chorus]\nA\nB\n\n[Outro]", SongShape::ghazal("A\nB\nC", 'ur', 50));
+        self::assertStringContainsString("[Verse]\nC\n\n[Instrumental break]\n\n[Chorus]\nA\nB", SongShape::ghazal("A\nB\nC", 'ur', 50));
     }
 
-    public function test_full_song_guide_shortens_only_the_refrains(): void
+    public function test_redundant_zabar_and_exact_zhor_do_not_change_other_onsets(): void
     {
-        $lines = array_map(fn ($size, $i) => implode(' ', array_fill(0, $size, 'line'.$i)),
-            [4, 4, 4, 4, 5, 4, 5, 5, 7, 4], range(1, 10));
-        $source = implode("\n", $lines);
-        $tight = SongShape::ghazal($source, 'ps', 50);
-        $full = SongShape::ghazal($source, 'ps', 150);
-        self::assertSame(1, substr_count($tight, $lines[0]."\n"));
-        self::assertSame(5, substr_count($full, $lines[0]."\n"));
-        foreach ([$tight, $full] as $text) {
-            self::assertSame(5, substr_count($text, $lines[1]));
-            self::assertStringEndsWith($lines[1]."\n\n[Outro]", $text);
-            foreach (array_slice($lines, 2) as $line) {
-                self::assertSame(1, substr_count($text, $line));
-            }
+        $input = 'نَاَسْتْ رَڼَاَ بَاَزْ بَاَبَاَ اَتَڼ ژُوَر ژور ژُوَرې';
+        self::assertSame('نَاسْتْ رَڼَا بَازْ بَابَا اَتَڼ ژَوَر ژَوَر ژُوَرې', SingingLetters::spoken($input, [], []));
+        self::assertSame('ژُوَنْد ژُوَنْدُون ژَوَر', SingingLetters::spoken(
+            'ژُوَنْد ژُوَنْدُون ژُوَر', array_fill_keys(['ژوند','ژوندون','ژور'], ['source' => 'admin']), []
+        ));
+    }
+
+    public function test_vowel_endings_and_real_clusters(): void
+    {
+        foreach (['ې','ی','ي','ه','و','ا'] as $vowel) {
+            self::assertSame('د'.$vowel, SingingLetters::spoken('دْ'.$vowel, [], []));
         }
+        self::assertSame('رَڼَا دې سْپِین', SingingLetters::spoken('رَڼَاَ دْې سپین', [], []));
     }
 
     public function test_only_vocalic_final_heh_drops_at_every_position(): void
@@ -114,9 +117,23 @@ final class SingingPipelineTest extends TestCase
         self::assertSame('سْپِین', SingingLetters::spoken('سْپِین', ['سپین' => ['source' => 'admin']], []));
     }
 
-    public function test_ayn_keeps_its_vowel_and_only_changes_initially(): void
+    public function test_ayn_keeps_initial_vowels_and_changes_by_position(): void
     {
-        self::assertSame('اِشق اُمر اِلم، اَدل ساعت جمع ق ث ص ض ط ظ ذ', SingingLetters::spoken('عشق عمر عِلم، عَدل ساعت جمع ق ث ص ض ط ظ ذ', [], []));
+        self::assertSame('اِشق اُمر اِلم، اَدل ساءت جمَ ق ث ص ض ط ظ ذ', SingingLetters::spoken('عشق عمر عِلم، عَدل ساعت جمع ق ث ص ض ط ظ ذ', [], []));
+    }
+
+    public function test_ayn_in_unprotected_singing_words(): void
+    {
+        foreach ([
+            'شعر، قلعه' => 'شِءر، قَلْءَه',
+            'وداع شروع نیع' => 'ودا شرو نی',
+            'شمع شَمْعْ شَمِع' => 'شَمَ شَمَ شَمَ',
+            'شُعْر قَلْعَه' => 'شُءْر قَلْءَه',
+            'ع عاع عُمر' => 'ا اا اُمر',
+            'مُرَبَّع' => 'مُرَبَّ',
+        ] as $source => $expected) {
+            self::assertSame($expected, SingingLetters::spoken($source, [], []));
+        }
     }
 
     public function test_clean_and_letters_preserve_lines_repetition_and_existing_marks(): void

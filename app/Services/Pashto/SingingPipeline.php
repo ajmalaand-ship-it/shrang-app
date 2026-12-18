@@ -58,9 +58,12 @@ final class SingingPipeline
         // Keep the dictionary snapshot in the original spelling. Process
         // final ه before sound swaps so a final ح is never mistaken for silent ه.
         $final = new FinalReadings();
-        $protected = $final->protect($withDictionary, $clean, $dictionary, $entries);
+        $protected = $final->protect($withDictionary, $clean, $dictionary, $entries, pashto: ! $dari);
         $singing = $spoken ? SingingLetters::spoken($protected, $entries, $controls['spoken_heh']) : $protected;
-        $letterText = $dari ? $singing : SingingLetters::apply(Clean::withoutTatweel($final->restore($singing)), $controls['letters'], $controls['sounds'], $swapCount);
+        $letterText = $dari ? $singing : SingingLetters::apply(Clean::withoutTatweel($singing), $controls['letters'], $controls['sounds'], $swapCount);
+        if (! $dari) {
+            $letterText = $final->restore($letterText);
+        }
         if ($spoken) {
             $swapCount += substr_count($protected, 'ع') - substr_count($singing, 'ع');
             if (! $marking['rules_sent']) {
@@ -69,8 +72,8 @@ final class SingingPipeline
         }
         $lyrics = $letterText;
         if (! $dari) {
-            if ($socialGuide !== null && in_array($seconds, [30, 60], true)) {
-                $social = SongShape::social($original, $letterText, $language, $seconds, $socialGuide, $ghazal);
+            if (($socialGuide !== null || $ghazal) && in_array($seconds, [30, 60], true)) {
+                $social = SongShape::social($original, $letterText, $language, $seconds, $socialGuide ?? $this->settings->lyricWordLimits()[$seconds], $ghazal);
                 $lyrics = $social['lyrics'];
             } else {
                 $lyrics = $ghazal

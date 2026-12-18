@@ -66,18 +66,21 @@ final class SongShape
 
         $matla = $lines[0]."\n".$lines[1];
         $couplets = array_chunk(array_slice($lines, 2), 2);
-        $repeats = max(1, count($couplets));
         $words = SongContentRetry::words(implode("\n", $lines), $language);
-        $refrain = $words + $repeats * SongContentRetry::words($matla, $language) > $guide ? $lines[1] : $matla;
         $sections = ['[Intro]', "[Chorus]\n".$matla];
         foreach ($couplets as $couplet) {
             $sections[] = '[Instrumental break]';
             $sections[] = "[Verse]\n".implode("\n", $couplet);
-            $sections[] = "[Chorus]\n".$refrain;
+            if (count($couplet) === 2) {
+                $sections[] = "[Chorus]\n".$lines[1];
+                $words += SongContentRetry::words($lines[1], $language);
+            }
         }
-        if (! $couplets) {
-            $sections[] = '[Instrumental break]';
-            $sections[] = "[Chorus]\n".$refrain;
+        // Keep the full poem and one closing matla even on a tight guide.
+        $sections[] = '[Instrumental break]';
+        $sections[] = "[Chorus]\n".$matla;
+        if ($words + 2 * SongContentRetry::words($matla, $language) <= $guide) {
+            $sections[] = "[Chorus]\n".$matla;
         }
         $sections[] = '[Outro]';
 
