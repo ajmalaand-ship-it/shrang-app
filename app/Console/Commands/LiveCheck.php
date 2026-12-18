@@ -158,8 +158,11 @@ final class LiveCheck extends Command
         $checks = match ($page) {
             'Studio' => [
                 'What next heading' => '//h2[@id="studio-next-title" and normalize-space()]',
-                'another song or credits action' => '//section[@aria-labelledby="studio-next-title"]'
-                    .'//*[@data-another-song and not(@hidden)]//a[normalize-space(@href) and normalize-space()]',
+                'another song or credits action' => '//div[contains(concat(" ", normalize-space(@class), " "), " song-studio-actions ")]'
+                    .'/section[@aria-labelledby="studio-next-title" and h2[@id="studio-next-title" and normalize-space()]]'
+                    .'/following-sibling::div[contains(concat(" ", normalize-space(@class), " "), " studio-secondary-actions ")]'
+                    .'/following-sibling::*[@data-another-song]//a[normalize-space(@href) and normalize-space()'
+                    .' and not(ancestor-or-self::*[@hidden or @aria-hidden="true"])]',
             ],
             'Create' => [
                 'choice' => '//*[@data-choice-screen]//*[@data-choice="have"]',

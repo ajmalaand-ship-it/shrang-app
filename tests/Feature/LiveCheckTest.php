@@ -27,14 +27,23 @@ final class LiveCheckTest extends TestCase
     {
         $heading = '<section aria-labelledby="studio-next-title"><h2 id="studio-next-title">What next?</h2>';
         $card = '<div data-another-song><a href="/create?lang=ps">Make another song</a></div>';
+        $group = '<div class="song-studio-actions">';
+        $downloads = '<div class="studio-secondary-actions"></div>';
+        $actions = $group.$heading.'</section>'.$downloads;
+        $missing = 'Studio missing another song or credits action';
         $choice = '<div data-choice-screen><button data-choice="have">Lyrics</button></div>';
         $steps = implode('', array_map(fn ($n) => '<section data-step="'.$n.'"></section>', range(1, 6)));
         $pack = '<div class="sh-card credits-package"><div class="credits-package__name">Starter</div>';
         $price = '<div class="credits-package__price">$5</div>';
         $cases = [
-            ['Studio', $heading.$card.'</section>', null],
-            ['Studio', $heading.'</section>', 'Studio missing another song or credits action'],
-            ['Studio', $heading.str_replace('<div ', '<div hidden ', $card).'</section>', 'Studio missing another song or credits action'],
+            ['Studio', $actions.$card.'</div>', null],
+            ['Studio', $actions.'</div>', $missing],
+            ['Studio', $actions.str_replace('<div ', '<div hidden ', $card).'</div>', $missing],
+            ['Studio', $actions.str_replace('<a ', '<a hidden ', $card).'</div>', $missing],
+            ['Studio', $actions.str_replace('/create?lang=ps', '', $card).'</div>', $missing],
+            ['Studio', $actions.'</div>'.$card, $missing],
+            ['Studio', $group.$heading.$card.'</section>'.$downloads.'</div>', $missing],
+            ['Studio', $group.$heading.'</section>'.$card.$downloads.'</div>', $missing],
             ['Studio', $card, 'Studio missing What next heading'],
             ['Create', $choice.$steps, null],
             ['Create', $choice, 'Create missing steps'],
