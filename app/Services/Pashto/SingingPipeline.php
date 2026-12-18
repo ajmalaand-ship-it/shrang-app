@@ -29,17 +29,14 @@ final class SingingPipeline
             && ($language === 'ps' || ($admin && Schema::hasTable('dari_words')));
     }
 
-    public function prepare(string $original, int $seconds, string $style, ?string $voice, array $context, bool $preview = false, string $language = 'ps', bool $ghazal = false, ?int $socialGuide = null, string $creativeDirection = '', ?PronunciationTrace $offline = null, ?string $styleKey = null, ?array $tappa = null): array
+    public function prepare(string $original, int $seconds, string $style, ?string $voice, array $context, bool $preview = false, string $language = 'ps', bool $ghazal = false, ?int $socialGuide = null, string $creativeDirection = '', ?PronunciationTrace $offline = null, ?string $styleKey = null): array
     {
         $dari = $language === 'fa_af';
-        if (! $dari && SongShape::isTappa($styleKey)) {
-            $tappa ??= SongShape::tappaInput($original, $styleKey, $seconds, $this->settings->tappaSettings());
-        }
         $dictionary = $dari ? new WordDictionary($language) : $this->dictionary;
         $controls = $this->settings->pashtoControls($language);
         $safety = PronunciationRules::switches($controls, $language);
         $extra = PronunciationRules::extra($controls, $language);
-        $clean = $dari ? ($safety['tatweel'] ? Clean::withoutTatweel($original) : $original) : Clean::apply($tappa['input'] ?? $original, $safety);
+        $clean = $dari ? ($safety['tatweel'] ? Clean::withoutTatweel($original) : $original) : Clean::apply($original, $safety);
         $offline?->record('Clean', $original, $clean);
         $spoken = $language === 'ps' && (in_array($seconds, [60, 180], true) || ($seconds === 30 && $socialGuide !== null));
         if ($spoken) {
@@ -80,7 +77,7 @@ final class SingingPipeline
         $lyrics = $letterText;
         if (! $dari) {
             if ($styleKey !== null) {
-                $social = SongShape::pashto($original, $letterText, $styleKey, $seconds, $socialGuide ?? 0, $this->settings->ghazalLimits(), $tappa);
+                $social = SongShape::pashto($original, $letterText, $styleKey, $seconds, $socialGuide ?? 0, $this->settings->ghazalLimits());
                 $lyrics = $social['lyrics'];
             } elseif (($socialGuide !== null || $ghazal) && in_array($seconds, [30, 60], true)) {
                 $social = SongShape::social($original, $letterText, $language, $seconds, $socialGuide ?? $this->settings->lyricWordLimits()[$seconds], $ghazal);

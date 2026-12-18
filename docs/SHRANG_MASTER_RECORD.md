@@ -1,11 +1,5 @@
 # SHRANG MASTER RECORD
 
-## December 18, 2026 · Pashto Tappa · Gates 5, 7 and 9
-
-Ajmal authorized Folk Tappa (existing tappa key) and Modern Tappa (modern_tappa). Both sing complete pairs in order once, without a refrain. A vocal call opens the song, one short instrumental separates each pair of tappas, and rubab closes it. The Admin limits form defaults to 1 at 30 seconds, 3 at 60 seconds and 7 Folk or 8 Modern at 180 seconds. Create shows the included count when lines are omitted. Original lyrics and edits stay saved.
-
-The middle call defaults on only at 180 seconds. It rotates per creator across enabled jobs and goes through normal Pashto preparation. It precedes the middle tappa, or the second half for even counts. With only one tappa it precedes that sole pair. Duet singers alternate whole tappas. Choir joins the lead only for the middle call. The locked Ghazal fixture stays unchanged. Musical quality remains for owner listening.
-
 ## December 18, 2026 · Owner-approved Ghazal lock
 
 Ajmal confirmed both approved songs used four couplets. The approved limits are Slow 3 and Fast 4 for ps, fa_af, fa and ur. The AGENTS.md lock covers direct and incidental changes. The focused song-building test compares 12 exact 180-second outbound payloads from 4b4c1ca using those approved limits and synthetic Pashto and Dari inputs. The Admin note records the approved settings separately from the editable fields. The saved limits and defaults observed before this package were Slow 3 and Fast 4. No live settings write is included in the lock or note.

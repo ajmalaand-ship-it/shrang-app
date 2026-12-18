@@ -9,8 +9,7 @@ final class Prompt
 {
     private const ARRANGEMENTS = [
         'slow_ghazal' => ['Harmonium, tabla and soft rubab; slow to medium. One expressive ornamented voice, a continuous melodic identity and a gentle rise and fall.', 'Gentle fade.'],
-        'tappa' => ['Rubab and mangay with light tabla, a medium beat and an open village voice.', ''],
-        'modern_tappa' => ['Modern beat, keyboard, bass and a rubab hook.', ''],
+        'tappa' => ['Rubab and tabla or mangay; medium beat. High open village singing, short then long lines in pairs, gathering momentum.', 'Open freely with rubab and voice for about 8 seconds. Short rubab phrases between groups. Close on the first tappa.'],
         'charbeta' => ['Rhythmic rubab and tabla; fast strong pulse. Near-spoken rhythmic singing gains force.', 'Four-bar intro, short percussion breaks between stanzas. Close with the doubled refrain and a firm stop without fading.'],
         'badala' => ['Harmonium and light tabla; medium tempo. Clear storyteller singing builds a narrative arc.', 'Harmonium opening, brief interludes, return to the first stanza and fade.'],
         'attan_wedding' => ['Dhol and surnai; accelerating dance pulse. Chant in increasingly urgent phrases with group responses where the selected voice permits.', 'Build for about 10 seconds at the opening, a single central dhol solo, then a fast hard drum stop.'],
@@ -33,10 +32,6 @@ final class Prompt
             return $style === 'fast_ghazal' ? str_replace('; slow to medium', '', $sound) : $sound;
         }
         [$sound, $shape] = self::ARRANGEMENTS[$style] ?? self::ARRANGEMENTS['pashto_folk'];
-        if (SongShape::isTappa($style)) {
-            return $sound.' Each tappa is a separate complete poem; never repeat or mix lines between tappas. '
-                .'Sing the short line then the long line exactly once. No refrain. Follow the labels in order without singing them.';
-        }
         $ending = match ($seconds) {
             30 => 'Intro at most 3 seconds. Sing from the start in sequence without breaks. Cut only from the end.',
             60 => 'Intro at most 5 seconds. Sing from the start in order. Cut only from the end. Outro at most 3 seconds. '
@@ -55,21 +50,14 @@ final class Prompt
             .' Music style: '.($style !== '' ? $style : 'traditional Pashto folk, rubab, tabla').'.';
         if ($styleKey !== null) {
             $direction .= ' '.self::arrangement($styleKey, $seconds, $authored);
-            if (SongShape::isTappa($styleKey)) {
-                $intro = "Use the full {$seconds} seconds. Start with the short vocal call in the intro.";
-            } elseif ($seconds !== 180 || ! $ghazal) {
+            if ($seconds !== 180 || ! $ghazal) {
                 $intro = "Use the full {$seconds} seconds.".($seconds === 180 ? '' : ' Start singing the first line within the specified intro limit.');
             }
         }
         $voice = SongVoices::normalize($voice);
-        $tappa = SongShape::isTappa($styleKey);
-        $direction .= match (true) {
-            $tappa && $voice === 'duet' => ' One male and one female singer alternate whole tappas. Singer 1 sings odd-numbered tappas and singer 2 sings even-numbered tappas. Never split a tappa between singers.',
-            $tappa && $voice === 'choir' => str_contains($lyrics, '[Call]')
-                ? ' The lead sings every tappa and the intro alone. The group joins only on [Call]. Never repeat a line.'
-                : ' The lead sings alone throughout. No group vocals or line repeats.',
-            $voice === 'male' => ' Use one male singer only.',
-            $voice === 'female' => ' Use one female singer only.',
+        $direction .= match ($voice) {
+            'male' => ' Use one male singer only.',
+            'female' => ' Use one female singer only.',
             default => isset(SongVoices::PROMPTS[$voice]) ? ' '.SongVoices::PROMPTS[$voice] : '',
         };
         $direction .= ' Use native Pashto singing with clear Pashto diction.';

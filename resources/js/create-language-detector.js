@@ -32,19 +32,6 @@ export function ghazalFit(text, language, style, limits) {
     return Math.floor(lines.length / 2) > limit ? limit : 0;
 }
 
-export function tappaFit(text, language, style, duration, limits) {
-    if (language !== 'ps' || (style && !['tappa', 'modern_tappa'].includes(style))) return null;
-    const groups = text.split(lyricLineBreak).map(line => line.trim()).reduce((parts, line) => {
-        if (!line || /^\[.*\]$/.test(line)) parts.push(0);
-        else parts[parts.length - 1]++;
-        return parts;
-    }, [0]).filter(Boolean);
-    if (!style && (/^[^\S\r\n]*\[[^\]\r\n]+\][^\S\r\n]*$/mu.test(text) || !groups.every(n => n === 2) || ghazalFit(text, language, '', {slow: 3}) !== null)) return null;
-    const lines = groups.reduce((total, n) => total + n, 0);
-    const limit = limits[duration === '180' ? (style || 'tappa') : 'tappa_' + duration];
-    return lines % 2 || lines > 2 * limit ? Math.min(Math.floor(lines / 2), limit) : 0;
-}
-
 export function countLyricsWords(text) {
     return text.split(lyricLineBreak).reduce((total, line) => total + lyricLineWords(line), 0);
 }
@@ -479,14 +466,6 @@ function initCreateV2(root) {
 
         const chosen = selectedLength();
         const reviewFit = root.querySelector('[data-review-fit]');
-        const tappas = root.dataset.tappaLimits
-            ? tappaFit(lyrics.value, selectedLanguage(), style.value, chosen, JSON.parse(root.dataset.tappaLimits)) : null;
-        if (tappas !== null) {
-            for (const extra of wordWarning.querySelectorAll('.create-v2__mismatch-actions, small')) extra.hidden = true;
-            reviewFit.hidden = wordWarning.hidden = !tappas;
-            reviewFit.textContent = wordWarningText.textContent = root.dataset.tappaFit.replace(':count', formatNumber(tappas));
-            return;
-        }
         const fit = chosen === '180' && root.dataset.ghazalLimits
             ? ghazalFit(lyrics.value, selectedLanguage(), style.value, JSON.parse(root.dataset.ghazalLimits)) : null;
         for (const extra of wordWarning.querySelectorAll('.create-v2__mismatch-actions, small')) extra.hidden = fit !== null;

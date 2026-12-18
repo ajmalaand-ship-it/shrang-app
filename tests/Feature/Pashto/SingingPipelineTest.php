@@ -37,14 +37,10 @@ final class SingingPipelineTest extends TestCase
                     self::assertSame(SongShape::ghazal($text, style: $key), SongShape::pashto($text, $text, $key, $seconds, 80)['lyrics']);
                     continue;
                 }
-                if (SongShape::isTappa($key)) {
-                    self::assertStringContainsString("[Tappa 1]\na\nb", SongShape::pashto($text, $text, $key, $seconds, 80)['lyrics']);
-                    continue;
-                }
                 self::assertSame($text, SongShape::pashto($text, $text, $key, $seconds, 80)['lyrics']);
             }
         }
-        self::assertStringNotContainsString('[Tappa 2]', SongShape::pashto($text, $text, 'tappa', 30, 2)['lyrics']);
+        self::assertSame("[Verse]\na\nb", SongShape::pashto($text, $text, 'tappa', 30, 2)['lyrics']);
     }
 
     public function test_ghazal_detection_uses_whole_radif_words_and_respects_an_explicit_other_style(): void
