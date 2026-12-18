@@ -1,5 +1,13 @@
 # SHRANG MASTER RECORD
 
+## Admin pronunciation controls · Owner authorized and live verified
+
+Published 2026-12-18T03:18:22.066807Z from 4ee73f3 and fbec8cd. The owner required unchanged singing copies and approved updating two outdated assertions. The existing Pashto and Dari pronunciation pages now manage ordered letter sounds, optional filters, editable marking instructions and non-deletable safety switches. Try it shows saved local rules and word changes without AI, billing or learning. Fresh AI marks can differ. Existing Admin overrides, settings and dictionary readings were preserved.
+
+Isolated SQLite in-memory replay compared the prior production code at a7bf889 with this release on the same latest 50 Pashto and 20 Dari jobs. Both paths used the same frozen input and 187 stored marking responses from 39 Pashto jobs. Chunks without stored responses took the local fallback. One Pashto job skipped preparation and the 20 Dari jobs used local processing. Zero byte differences in the 70 paired singing copies or the marking instructions. This tests release equivalence, not reproduction of older historical model output. Transient customer inputs and outputs removed.
+
+All 1,518 tests passed with 35,579 assertions, zero failures, errors or skips. All 104 core smoke checks passed, including the offline preview and editing at 390 and 1440 px. Both workers restarted with new active PIDs. Live checks passed for Public 4331, Member 58 and Admin 90 with zero failures. Authenticated GET checks confirmed both Admin rule tables, safety controls, preview forms, AI instruction editors and identical served script bytes. No live edits or generation used. Private evidence, rollback originals, release digests and smoke PASS list are in the pronunciation-admin evidence directory. No database migration. Rollback restores the 20 originals and withdraws the two added files, then restarts and verifies both workers and reruns the live checks.
+
 **Purpose:** The current factual record of Shrang development and operation.
 
 **Current review date** — 2026-12-17 UTC. Verified application HEAD `ede82b64ed222b62c6f663cb1c0b8cf7e4d5f22b`.
