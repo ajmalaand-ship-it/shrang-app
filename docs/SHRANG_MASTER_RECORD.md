@@ -1,5 +1,13 @@
 # SHRANG MASTER RECORD
 
+## 2026-12-18T04:07:56.836388Z · Admin pronunciation rules · LIVE
+
+Verified application commit `4b5ad17cd34569f74ab8f16e02332b359eab32ee`. Owner requested deployment after identical paired replay. The three duplicated spoken Pashto bullets now appear once as the existing editable, switchable, deletable rows in their original order. Dari already has editable main and fill rules. Replaced repeated explanations with summaries and examples, removed singing transformations from the default spoken marking guidance and moved the pronounced-final-ه editor alongside letter sounds. Saves refresh their own form. Text preparation and Dari spellings are separated from marking repairs. No dictionary, stored controls, singing algorithm or precedence edits.
+
+Open for owner judgment, unchanged: Eastern ښ retains ښ despite the kh note (ښار). Order-sensitive final ع overlaps include Pashto وداع (drop before zabar), Dari وداع (drop before stop) and جمع (stop before replacement).
+
+Isolated checks: 66 targeted tests, 916 assertions. Both widths passed core smoke after correcting the exception save refresh. Old versus new singing bytes matched for the latest 50 Pashto and 20 Dari jobs using all 187 stored marking responses and the same local fallbacks. This comparison does not reproduce all historical outbound versions or predict fresh AI responses. No paid calls. Both workers restarted. Admin web checks verified each language and served script. Live-check Public 4331, Member 58, Admin 90, zero failures. Private release evidence and rollback copies in pronunciation-cleanup.
+
 ## Dashboard schedule health and delivery failures · Live verified
 
 Published 2026-12-18T03:46:41.246354Z from bc9ea463ef97b1f5bde019f7325bef9ea5ddd977. The daily Stripe job was present. HTTP boot had zero Artisan events and produced a false missing-registration alert. The dashboard now uses the shared 03:40 UTC slot when the HTTP schedule is empty. The CLI watchdog still checks registration, failure and missed runs. The existing overlap lock and callbacks remain. The independent read-only Stripe check matched one intent with zero exceptions. The existing scheduler recorded a normal success on December 18 at 03:40:03 UTC before deployment. No manual repair or financial mutation.
