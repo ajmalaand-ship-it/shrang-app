@@ -31,22 +31,22 @@ final class PronunciationRules
     // These guide marking only. The provider must never rewrite the source spelling.
     public static function spokenRules(array $exceptions): array
     {
-        $keep = $exceptions ? ' Keep final ه in '.implode('، ', $exceptions).'.' : '';
+        $keep = $exceptions ? ' Mark final ه as pronounced in '.implode('، ', $exceptions).'.' : '';
 
         return [
             'spoken-ending' => [
-                'text' => 'Keep short ə endings as ۀ. For a or aa mark the zabar before final ه or retain the preceding alif. Keep the letters for marking. The singing copy drops this final ه.'.$keep,
-                'example' => 'تۀ، زْړۀ، پۀ، نۀ، بۀ، څۀ · مَیْکَدَه → مَیْکَدَ، سِیپَارَه → سِیپَارَ، شَپَه → شَپَ، شاه → شا، الله → اللا',
+                'text' => 'Keep short ə endings as ۀ. For a or aa mark the zabar before final ه or retain the preceding alif. Keep the letters for marking.'.$keep,
+                'example' => 'شپه → شَپَه',
                 'enabled' => true,
             ],
             'spoken-cluster' => [
                 'text' => 'Use common spoken Pashto. For two initial consonants pronounced together, put jazm on the first and the vowel on the second. Never insert a vowel before or between them. Keep real intervening vowels.',
-                'example' => 'زْمَکَه → زْمَکَ، خْیَال، خْیَالُونَه → خْیَالُونَ، سْتُونَه → سْتُونَ، سْتَرْګې، سْپِین، زْړۀ، دْرُوند، سْپَوږمۍ',
+                'example' => 'زمکه → زْمَکَه',
                 'enabled' => true,
             ],
             'spoken-initial' => [
-                'text' => 'Mark initial ع with its spoken Pashto vowel. Keep the original letters. Only the singing copy changes initial ع to ا and uses the configured ح to ه sound.',
-                'example' => 'عِشق → اِشق، عُمر → اُمر',
+                'text' => 'Mark initial ع with its spoken Pashto vowel. Keep the original letters.',
+                'example' => 'عشق → عِشق',
                 'enabled' => true,
             ],
         ];

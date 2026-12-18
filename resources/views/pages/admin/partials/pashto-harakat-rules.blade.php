@@ -1,46 +1,33 @@
-@php($extra = \App\Services\Pashto\PronunciationRules::extra($controls,$dari?'fa_af':'ps'))
+@php $extra = \App\Services\Pashto\PronunciationRules::extra($controls,$dari?'fa_af':'ps'); @endphp
 <section data-pashto-panel="harakat-rules" id="harakat-rules" class="sh-card" aria-labelledby="harakat-rules-heading">
     <h2 id="harakat-rules-heading">Harakat AI rules</h2>
     @include('pages.admin.partials.pashto-card-message', ['card' => 'harakat-rules'])
-    @php($ruleError = session('pashto_error_card') === 'harakat-rules')
-    <p class="sh-text-muted">{{ $dari ? __('admin_pronunciation.rules_help') : 'Before singing, an AI adds vowel marks (harakat) to Pashto lyrics. These rules tell that AI how to do it.' }}</p>
-    @unless($dari)
-        <h3>{{ __('admin_pronunciation.spoken_rules') }}</h3>
-        <ul>
-            @foreach(array_diff_key($extra,['base'=>true]) as $spokenRule)
-                <li>{{ $spokenRule['text'] }} <bdi lang="ps" dir="rtl">{{ $spokenRule['example'] }}</bdi></li>
-            @endforeach
-        </ul>
-        <form method="POST" class="rule-form" action="{{ route($pronunciationRoute.'rules.spoken-heh') }}">
-            @csrf
-            <label>{{ __('admin_pronunciation.heh_label') }}
-                <textarea name="spoken_heh" class="sh-input" lang="ps" dir="rtl" rows="2">{{ old('spoken_heh', implode("\n", $controls['spoken_heh'])) }}</textarea>
-            </label>
-            <small>{{ __('admin_pronunciation.heh_help') }}</small>
-            <div><button class="sh-btn sh-btn--primary">{{ __('admin_pronunciation.heh_save') }}</button></div>
-        </form>
-    @endunless
+    @php $ruleError = session('pashto_error_card') === 'harakat-rules'; @endphp
+    <p class="sh-text-muted">{{ $dari ? __('admin_pronunciation.rules_help') : __('admin_sounds.mark_help') }}</p>
+    <p class="sh-text-muted">{{ __('admin_sounds.rule_note') }}</p>
+    @php
+        $defaults = \App\Services\Pashto\PronunciationRules::DEFAULTS
+            + \App\Services\Pashto\PronunciationRules::extra(['spoken_heh'=>$controls['spoken_heh'] ?? []], $dari?'fa_af':'ps');
+    @endphp
     <ol class="rule-list" role="list">
         @foreach(($controls['rules']+$extra) as $id => $rule)
             <li class="rule" data-rule-id="{{ $id }}">
                 <h3 class="rule-heading">
                     Rule {{ $loop->iteration }}
-                    @if(in_array($id, $builtInRules, true))<span class="rule-built-in">Built-in</span>@endif
+                    @if(isset($extra[$id]) || in_array($id, $builtInRules, true))<span class="rule-built-in">Built-in</span>@endif
                 </h3>
                 @if(in_array($id,['base','fill']))<strong>{{ __('admin_sounds.'.$id) }}</strong>@endif
-                <p class="rule-copy"  dir="auto">{{ $rule['text'] }}</p>
-                @switch($id)
-                    @case('final-vowel-jazm')
-                        <p class="sh-text-muted">Stops the singer from cutting off vowel endings (<bdi lang="{{ $dari ? 'fa-AF' : 'ps' }}" dir="rtl">سَه</bdi>, not <bdi lang="{{ $dari ? 'fa-AF' : 'ps' }}" dir="rtl">سَهْ</bdi>).</p>
-                        @break
-                    @case('zer-before-e')
-                        <p class="sh-text-muted">Keeps <bdi lang="{{ $dari ? 'fa-AF' : 'ps' }}" dir="rtl">چې</bdi> sounding 'che', not 'chi-e'.</p>
-                        @break
-                    @case(\App\Services\Pashto\PronunciationRules::ZWARAKAI)
-                        <p class="sh-text-muted">Short ə endings (<bdi lang="{{ $dari ? 'fa-AF' : 'ps' }}" dir="rtl">په، نه، به</bdi>) are written <bdi lang="{{ $dari ? 'fa-AF' : 'ps' }}" dir="rtl">ۀ</bdi> so the singer says 'pə', not 'pah'.</p>
-                        @break
-                @endswitch
-                @if($rule['example'])<div lang="{{ $dari ? 'fa-AF' : 'ps' }}" dir="rtl" style="text-align:start;width:fit-content">{{ $rule['example'] }}</div>@endif
+                @php
+                    $original = ($defaults[$id]['text'] ?? null) === $rule['text'];
+                    $context = !$original && preg_match('/^(\p{Arabic}+):\s*([\p{Arabic}\p{M}]+)\s*=/u', $rule['example'] ?? '', $reading);
+                    $summary = $context ? 'context' : $id;
+                    $exampleKey = $dari && $id==='base' ? 'dari' : $summary;
+                    $sample = ($original && ($defaults[$id]['example'] ?? null) === $rule['example'])
+                        ? (__('admin_sounds.examples')[$exampleKey] ?? $rule['example']) : ($context ? $reading[1].' → '.$reading[2] : $rule['example']);
+                    $sample = $sample ?: (__('admin_sounds.examples')[$exampleKey] ?? null);
+                @endphp
+                <p class="rule-copy" dir="auto">{{ $original || ($context && str_contains($rule['text'], 'two readings')) ? __('admin_sounds.marking.'.$summary) : $rule['text'] }}</p>
+                <div dir="ltr"><bdi>{{ $sample ?: __('admin_sounds.add_example') }}</bdi></div>
                 <div class="actions">
                     <form method="POST" action="{{ route($pronunciationRoute.'rules.save', ['rule' => $id]) }}">
                         @csrf
@@ -59,7 +46,7 @@
                         </form>
 
                 </div>
-                @php($editError = $ruleError && old('_pashto_rule') === $id)
+                @php $editError = $ruleError && old('_pashto_rule') === $id; @endphp
                 <details @if($editError) open @endif>
                     <summary class="sh-btn sh-btn--ghost" data-edit-pashto-rule="{{ $loop->iteration }}">Edit</summary>
                     <form method="POST" class="rule-form" action="{{ route($pronunciationRoute.'rules.save', ['rule' => $id]) }}">

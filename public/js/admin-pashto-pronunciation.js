@@ -208,7 +208,17 @@
                     const rule = form.closest('[data-rule-id]');
                     const ruleId = result.item ?? rule?.dataset.ruleId;
                     const selector = ruleId ? '[data-rule-id="' + CSS.escape(ruleId) + '"]' : null;
-                    if (rule && form.elements._method?.value !== 'DELETE') {
+                    if (form.matches('[data-sounds]')) {
+                        target = replaceFrom(updated, '[data-sounds]');
+                    } else if (form.closest('[data-heh-exceptions]')) {
+                        target = replaceFrom(updated, '[data-heh-exceptions]');
+                        const ending = '[data-rule-id="spoken-ending"]';
+                        const editor = page.querySelector(ending + ' textarea[name=text]');
+                        const fresh = updated.querySelector(ending + ' textarea[name=text]');
+                        if (editor && fresh && editor.value === editor.defaultValue && !editor.closest('details').open) {
+                            editor.value = editor.defaultValue = fresh.value;
+                        }
+                    } else if (rule && form.elements._method?.value !== 'DELETE') {
                         target = replaceFrom(updated, selector);
                     } else {
                         const section = replaceFrom(updated, '#' + card.id);

@@ -61,13 +61,44 @@
     <template id="pashto-sound-template">
         @include('pages.admin.partials.pashto-letter-row', ['row'=>['enabled'=>true,'order'=>min(9999,max([0,...array_column($rows,'order')])+10)],'i'=>'__row__'])
     </template>
-    <h3>{{ __('admin_sounds.safety') }}</h3>
-    @foreach(\App\Services\Pashto\PronunciationRules::safety($language) as $key=>$description)
-        <form method="POST" action="{{ route($pronunciationRoute.'safety') }}">
-            @csrf
-            <input type="hidden" name="key" value="{{ $key }}">
-            <input type="hidden" name="enabled" value="0">
-            <label class="choice"><input type="checkbox" role="switch" name="enabled" value="1" data-cleanup="{{ $key }}" @checked($switches[$key])> <span>{{ $description }}</span></label>
-        </form>
+    @unless($dari)
+        <div data-heh-exceptions>
+            <h3>{{ __('admin_pronunciation.heh_label') }}</h3>
+            <p>{{ __('admin_sounds.heh_example') }} @php $kept = $controls['spoken_heh'][0] ?? 'آه'; @endphp<bdi>{{ $kept }} → {{ $kept }}</bdi></p>
+            <form method="POST" class="rule-form" action="{{ route($pronunciationRoute.'rules.spoken-heh') }}">
+                @csrf
+                <label>
+                    <textarea aria-label="{{ __('admin_pronunciation.heh_label') }}" name="spoken_heh" class="sh-input" lang="ps" dir="rtl" rows="2">{{ old('spoken_heh', implode("\n", $controls['spoken_heh'])) }}</textarea>
+                </label>
+                <small>{{ __('admin_pronunciation.heh_help') }}</small>
+                <div><button class="sh-btn sh-btn--primary">{{ __('admin_pronunciation.heh_save') }}</button></div>
+            </form>
+        </div>
+    @endunless
+    @php
+        $cleanups = \App\Services\Pashto\PronunciationRules::safety($language);
+        $preparation = ['tatweel','zwarakai-form','spelling','punctuation','phrases'];
+        $spellings = ['prefix','readings'];
+        $groups = [
+            'spellings' => array_intersect_key($cleanups, array_flip($spellings)),
+            'preparation' => array_intersect_key($cleanups, array_flip($preparation)),
+            'safety' => array_diff_key($cleanups, array_flip([...$preparation,...$spellings])),
+        ];
+    @endphp
+    @foreach($groups as $heading=>$items)
+        @continue(!$items)
+        <h3>{{ __('admin_sounds.'.$heading) }}</h3>
+        @foreach($items as $key=>$description)
+            <form method="POST" action="{{ route($pronunciationRoute.'safety') }}">
+                @csrf
+                <input type="hidden" name="key" value="{{ $key }}">
+                <input type="hidden" name="enabled" value="0">
+                <label class="choice">
+                    <input type="checkbox" role="switch" name="enabled" value="1" data-cleanup="{{ $key }}" @checked($switches[$key])>
+                    <span>{{ $description }}</span>
+                    <bdi>{{ __('admin_sounds.examples.'.$key) }}</bdi>
+                </label>
+            </form>
+        @endforeach
     @endforeach
 </section>

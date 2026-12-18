@@ -1317,9 +1317,12 @@ with sync_playwright() as p:
             page.evaluate('window.pashtoSameDocument = true')
 
             def save_action(button, action, status=200):
+                previous = button.element_handle() if action.endswith(('/sounds', '/spoken-heh')) else None
                 with page.expect_response(lambda response: action in response.url and response.request.method == 'POST') as request:
                     button.click()
                 assert request.value.status == status
+                if previous:
+                    page.wait_for_function('button => !button.isConnected', arg=previous)
                 assert page.evaluate('window.pashtoSameDocument === true')
 
             section('where-it-runs')
@@ -1340,20 +1343,25 @@ with sync_playwright() as p:
             save_action(sounds.get_by_role('button', name='Reset to default'), '/pashto-pronunciation/sounds')
             expect(sounds.locator('[data-feedback]')).to_contain_text('Saved')
 
-            section('harakat-rules')
-            rules = page.locator('#harakat-rules')
-            expect(rules).to_contain_text('Before singing, an AI adds vowel marks (harakat) to Pashto lyrics.')
-            exceptions = rules.locator('textarea[name=spoken_heh]')
+            exceptions = sounds.locator('textarea[name=spoken_heh]')
             expect(exceptions).to_have_value('آه')
             for words in ['آه\nشاه', 'آه']:
                 exceptions.fill(words)
-                save_action(rules.get_by_role('button', name='Save exceptions'), '/pashto-pronunciation/spoken-heh')
-                expect(rules.locator('[data-feedback]').first).to_contain_text('Saved the final')
+                save_action(sounds.get_by_role('button', name='Save exceptions'), '/pashto-pronunciation/spoken-heh')
+                expect(sounds.locator('[data-heh-exceptions] [data-feedback]')).to_contain_text('Saved the final')
                 expect(exceptions).to_have_value(words)
-                expect(rules.locator('ul').first).to_contain_text('Keep final ه in ' + words.replace('\n', '، ') + '.')
+            section('harakat-rules')
+            rules = page.locator('#harakat-rules')
+            expect(rules).to_contain_text('Before singing, an AI adds vowel marks (harakat) to Pashto lyrics.')
+            for key in ['spoken-ending','spoken-cluster','spoken-initial']:
+                row = rules.locator('[data-rule-id="' + key + '"]')
+                expect(row).to_have_count(1)
+                expect(row.get_by_role('switch')).to_be_visible()
+                expect(row.get_by_role('button', name='Delete')).to_be_visible()
+                expect(row.locator('summary')).to_have_text('Edit')
             expect(rules.locator('.rule-heading').nth(2)).to_have_text('Rule 3 Built-in')
-            expect(rules.locator('.rule').nth(0)).to_contain_text('Stops the singer from cutting off vowel endings')
-            expect(rules.locator('.rule').nth(1)).to_contain_text("sounding 'che', not 'chi-e'.")
+            expect(rules.locator('.rule').nth(0)).to_contain_text('Leave the last vowel letter free of sukun')
+            expect(rules.locator('.rule').nth(1)).to_contain_text("Do not add zer immediately before ې.")
             switch = rules.get_by_role('switch', name='Rule 3', exact=True)
             state = rules.locator('.rule-state').nth(2)
             expect(switch).not_to_be_checked()

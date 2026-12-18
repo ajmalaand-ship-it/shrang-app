@@ -144,13 +144,16 @@ final class PashtoPronunciationController extends Controller
             ->where('job_class', GenerateSongJob::class)->where('request_metadata->language', $language)
             ->latest()->limit(15)->get();
 
+        $controls = $this->settings->pashtoControls($language);
+
         return view('pages.admin.pashto-pronunciation', [
+            'soundExamples' => $this->soundExamples($controls, $language),
             'settings' => $this->settings->pashtoPronunciation($language),
             'pronunciationRoute' => $this->routePrefix(), 'dari' => $dari,
             'markingProviders' => HarakatProviders::options(),
             'providerChoices' => $this->settings->harakatProviders($language),
             'recentMarkingCalls' => app(HarakatCallLog::class)->recent($language),
-            'controls' => $this->settings->pashtoControls($language),
+            'controls' => $controls,
             'presets' => SingingLetters::PRESETS,
             'defaultLetters' => array_column(SingingLetters::DEFAULTS, 'letter'),
             'builtInRules' => array_keys($this->builtInRules()),
@@ -199,6 +202,39 @@ final class PashtoPronunciationController extends Controller
         }, $language);
 
         return $this->saved('where-it-runs', 'Saved song lengths and way of singing.');
+    }
+
+    // Illustrate one row at a time. The example is never saved or sent to a provider.
+    private function soundExamples(array $controls, string $language): array
+    {
+        $words = [
+            'ږ' => 'ږغ', 'ښ' => 'ښار', 'ځ' => 'ځای', 'څ' => 'څوک', 'ټ' => 'ټال', 'ګ' => 'ګل',
+            'ض' => 'رضا', 'ث' => 'ثواب', 'ذ' => 'ذکر', 'ص' => 'صدا', 'ط' => 'طالب', 'ظ' => 'نظر',
+        ];
+        $examples = [];
+        foreach (SingingLetters::rows($controls, $language) as $i => $row) {
+            $letter = $row['letter'];
+            $word = match ($letter) {
+                'ح' => $row['position'] === 'middle' ? 'محبت' : 'حال',
+                'ع' => match ($row['position']) {
+                    'start' => 'عشق', 'middle' => 'شعر',
+                    default => match ($row['action']) {
+                        'long' => 'وداع', 'stop' => 'جمع', default => 'جمعِ',
+                    },
+                },
+                default => $words[$letter] ?? $letter,
+            };
+            $row['enabled'] = true;
+            $count = 0;
+            $presets = $row['action'] === 'preset' ? ['eastern', 'kandahari'] : [$language === 'ps' ? 'off' : 'dari'];
+            $outputs = [];
+            foreach ($presets as $preset) {
+                $outputs[] = SingingLetters::transform($word, WordDictionary::key($word, $language), [$row], null, $count, $preset);
+            }
+            $examples[$i] = $word.' → '.implode(' / ', array_unique($outputs));
+        }
+
+        return $examples;
     }
 
     public function tryIt(Request $request, SingingPipeline $pipeline): JsonResponse
@@ -415,7 +451,7 @@ final class PashtoPronunciationController extends Controller
             return $saved;
         });
 
-        return $this->saved('harakat-rules', __('admin_pronunciation.heh_saved'));
+        return $this->saved('letter-sounds', __('admin_pronunciation.heh_saved'));
     }
 
     public function saveRule(Request $request, ?string $rule = null): RedirectResponse|JsonResponse
@@ -648,6 +684,7 @@ final class PashtoPronunciationController extends Controller
         $card = match (true) {
             $request->routeIs($this->routePrefix().'settings') => 'where-it-runs',
             $request->routeIs($this->routePrefix().'sounds') => 'letter-sounds',
+            $request->routeIs($this->routePrefix().'rules.spoken-heh') => 'letter-sounds',
             $request->routeIs($this->routePrefix().'rules.*') => 'harakat-rules',
             $request->routeIs($this->routePrefix().'preview') => 'check',
             default => 'dictionary',

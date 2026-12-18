@@ -8,6 +8,9 @@
                         <option value="{{ $value }}" @selected(($row[$field]??null)===$value)>{{ $name }}</option>
                     @endforeach
                 </select>
+                @if($field==='action' && isset($soundExamples[$i]))
+                    <div dir="ltr" style="margin-top:.35rem"><bdi>{{ $row['example'] ?: $soundExamples[$i] }}</bdi></div>
+                @endif
             @elseif($field==='enabled')
                 <input type="checkbox" role="switch" name="enabled" aria-label="{{ $label }} {{ $row['letter']??'' }}" @checked($row['enabled'])>
             @elseif($field==='order')

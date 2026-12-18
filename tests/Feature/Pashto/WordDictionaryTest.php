@@ -134,6 +134,7 @@ final class WordDictionaryTest extends TestCase
         self::assertCount(3, $requests);
         foreach ($requests as $i => $request) {
             self::assertSame($i !== 0, str_contains($request['instructions'], 'زْمَکَه'));
+            self::assertStringNotContainsString('singing copy', $request['instructions']);
         }
     }
 
@@ -949,9 +950,9 @@ final class WordDictionaryTest extends TestCase
         $audit = fn (string $action) => AuditLog::where('action', 'pashto_pronunciation.'.$action)->latest('id')->firstOrFail();
 
         $this->get($page)->assertOk()->assertSeeText('How this page works')
-            ->assertSeeText('Stops the singer from cutting off vowel endings')
-            ->assertSeeText("sounding 'che', not 'chi-e'.")
-            ->assertSeeText("so the singer says 'pə', not 'pah'.");
+            ->assertSeeText('Leave the last vowel letter free of sukun')
+            ->assertSeeText("Do not add zer immediately before ې.")
+            ->assertSeeText("Mark a short ə ending with ۀ and no preceding zabar.");
 
         $rule = route('admin.pashto-pronunciation.rules.save', PronunciationRules::ZWARAKAI);
         $this->post($rule, ['enabled' => '1'])->assertSessionHasNoErrors();
@@ -1119,9 +1120,18 @@ final class WordDictionaryTest extends TestCase
         $this->postJson($target, $payload)->assertUnprocessable();
         $data['sample'] = 'شعر شمع شمس';
         self::assertStringContainsString('شعر شَمَ شنس', $this->postJson($url, $data)->json('text'));
-        $this->postJson(route('admin.pashto-pronunciation.rules.save', 'spoken-ending'), ['enabled' => 0])->assertOk();
-        $this->deleteJson(route('admin.pashto-pronunciation.rules.delete', 'spoken-ending'))->assertOk();
-        self::assertArrayNotHasKey('spoken-ending', PronunciationRules::extra(app(AdminSettingsService::class)->pashtoControls(), 'ps'));
+        foreach (['spoken-ending', 'spoken-cluster', 'spoken-initial'] as $key) {
+            $save = route('admin.pashto-pronunciation.rules.save', $key);
+            $read = fn () => PronunciationRules::extra(app(AdminSettingsService::class)->pashtoControls(), 'ps');
+            $this->postJson($save, ['text' => 'Mark vowels.', 'example' => 'شپه → شَپَه'])->assertOk();
+            self::assertSame('Mark vowels.', $read()[$key]['text']);
+            foreach ([0, 1] as $enabled) {
+                $this->postJson($save, ['enabled' => $enabled])->assertOk();
+                self::assertSame((bool) $enabled, $read()[$key]['enabled']);
+            }
+            $this->deleteJson(route('admin.pashto-pronunciation.rules.delete', $key))->assertOk();
+            self::assertArrayNotHasKey($key, $read());
+        }
         Http::assertNothingSent();
     }
 }
