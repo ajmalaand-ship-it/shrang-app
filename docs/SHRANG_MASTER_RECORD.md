@@ -1,5 +1,13 @@
 # SHRANG MASTER RECORD
 
+## Dashboard schedule health and delivery failures · Live verified
+
+Published 2026-12-18T03:46:41.246354Z from bc9ea463ef97b1f5bde019f7325bef9ea5ddd977. The daily Stripe job was present. HTTP boot had zero Artisan events and produced a false missing-registration alert. The dashboard now uses the shared 03:40 UTC slot when the HTTP schedule is empty. The CLI watchdog still checks registration, failure and missed runs. The existing overlap lock and callbacks remain. The independent read-only Stripe check matched one intent with zero exceptions. The existing scheduler recorded a normal success on December 18 at 03:40:03 UTC before deployment. No manual repair or financial mutation.
+
+The signed Resend webhook upgrades a confirmed single-address permanent bounce in the existing hashed suppression table. A transport check excludes that address from all Laravel mail, preserving other recipients and existing reminder-only rules. The 33 historical generic bounce suppressions at inspection lacked type evidence and were not promoted. Admin Email shows the distinct hard-bounce count. Verification and password sign-in permit correction for unverified accounts using the shared account save path. An account denied sign-in stays signed out. No email is verified by correction alone. The message and field were translated across 13 interfaces.
+
+Isolated verification passed 1,521 tests with 35,659 assertions and 104 core smoke checks. Signed event fixtures, local mail transport, corrections, sign-in restrictions, dashboard/watchdog status and visual comparisons used no real delivery. Production dashboard and Email were checked via authenticated GET. Both workers restarted on new PIDs. Public 4331, Member 58, Admin 90, zero failures. The next real permanent bounce and corrected-address delivery remain operational observations. Private evidence and rollback originals are in mail-reconcile. No schema changes. Restore the 32 originals, withdraw the added view, restart both workers and repeat verification if rollback is needed. Retain suppression records.
+
 ## Admin pronunciation controls · Owner authorized and live verified
 
 Published 2026-12-18T03:18:22.066807Z from 4ee73f3 and fbec8cd. The owner required unchanged singing copies and approved updating two outdated assertions. The existing Pashto and Dari pronunciation pages now manage ordered letter sounds, optional filters, editable marking instructions and non-deletable safety switches. Try it shows saved local rules and word changes without AI, billing or learning. Fresh AI marks can differ. Existing Admin overrides, settings and dictionary readings were preserved.
