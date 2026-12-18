@@ -45,6 +45,15 @@ class AdminSettingsService
     public const LYRIC_WORD_LIMITS = 'lyric_word_limits';
     public const DEFAULT_LYRIC_WORD_LIMITS = [30 => 30, 60 => 50, 180 => 150];
 
+    public const GHAZAL_LIMITS = ['slow' => 3, 'fast' => 4];
+
+    public function ghazalLimits(): array
+    {
+        $saved = $this->get(self::LYRIC_WORD_LIMITS, []);
+
+        return array_replace(self::GHAZAL_LIMITS, array_intersect_key($saved ?? [], self::GHAZAL_LIMITS));
+    }
+
     public function lyricWordLimits(): array
     {
         $saved = $this->get(self::LYRIC_WORD_LIMITS, []);
@@ -55,7 +64,7 @@ class AdminSettingsService
     public function saveLyricWordLimits(array $limits, string $actor): void
     {
         AdminSetting::updateOrCreate(['key' => self::LYRIC_WORD_LIMITS], [
-            'value' => json_encode($limits, JSON_THROW_ON_ERROR),
+            'value' => json_encode($limits + $this->ghazalLimits(), JSON_THROW_ON_ERROR),
             'cast' => 'json', 'group' => 'language', 'label' => 'Words that fit',
             'is_public' => false, 'updated_by' => $actor,
         ]);

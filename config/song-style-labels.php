@@ -26,6 +26,7 @@ return [
     'Persian ghazal' => 'ui.music_style_labels.persian_ghazal',
     'Iranian pop' => 'ui.music_style_labels.iranian_pop',
     'Cinematic' => 'ui.create.mood_cinematic',
+    'Fast Ghazal' => 'ui.music_style_labels.ps_fast_ghazal',
     'Ghazal' => 'ui.music_style_labels.ghazal',
     'Qawwali' => 'ui.music_style_labels.qawwali',
     'Classical' => 'ui.music_style_labels.classical',

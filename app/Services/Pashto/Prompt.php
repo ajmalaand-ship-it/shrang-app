@@ -26,6 +26,11 @@ final class Prompt
 
     public static function arrangement(string $style, int $seconds, bool $authored): string
     {
+        if ($seconds === 180 && in_array($style, ['slow_ghazal', 'fast_ghazal'], true)) {
+            $sound = self::ARRANGEMENTS['slow_ghazal'][0];
+
+            return $style === 'fast_ghazal' ? str_replace('; slow to medium', '', $sound) : $sound;
+        }
         [$sound, $shape] = self::ARRANGEMENTS[$style] ?? self::ARRANGEMENTS['pashto_folk'];
         $ending = match ($seconds) {
             30 => 'Intro at most 3 seconds. Sing from the start in sequence without breaks. Cut only from the end.',
@@ -34,9 +39,7 @@ final class Prompt
             default => ($authored ? '' : $shape).' Outro at most 8 seconds, no long empty ending.',
         };
 
-        $order = $style === 'slow_ghazal' && $seconds === 180 && ! $authored ? '' : ' Follow the supplied sections in order.';
-
-        return $sound.' '.$ending.$order.' A refrain is repeated poetry, never new lyrics. Do not sing section labels.';
+        return $sound.' '.$ending.' Follow the supplied sections in order. A refrain is repeated poetry, never new lyrics. Do not sing section labels.';
     }
 
     public static function build(string $lyrics, int $seconds, string $style, ?string $voice, ?string $intro = null, string $creativeDirection = '', bool $ghazal = false, ?string $styleKey = null, bool $authored = false): string
@@ -47,7 +50,7 @@ final class Prompt
             .' Music style: '.($style !== '' ? $style : 'traditional Pashto folk, rubab, tabla').'.';
         if ($styleKey !== null) {
             $direction .= ' '.self::arrangement($styleKey, $seconds, $authored);
-            if ($seconds !== 180 || ! $ghazal || $authored) {
+            if ($seconds !== 180 || ! $ghazal) {
                 $intro = "Use the full {$seconds} seconds.".($seconds === 180 ? '' : ' Start singing the first line within the specified intro limit.');
             }
         }
@@ -60,9 +63,6 @@ final class Prompt
         $direction .= ' Use native Pashto singing with clear Pashto diction.';
         if ($styleKey !== null) {
             $direction .= ' Sing only the supplied words exactly as marked in the given order. Never invent lyrics or add unrequested repeats.';
-            if ($ghazal && $seconds === 180 && ! $authored) {
-                $direction .= ' The optional closing couplet below is the only exception.';
-            }
         } elseif ($ghazal && $seconds === 180) {
             $direction .= ' Sing the supplied Pashto words exactly as marked. Leave section labels unsung.';
         } else {

@@ -77,14 +77,14 @@ final class SingingPipeline
         $lyrics = $letterText;
         if (! $dari) {
             if ($styleKey !== null) {
-                $social = SongShape::pashto($original, $letterText, $styleKey, $seconds, $socialGuide ?? 0);
+                $social = SongShape::pashto($original, $letterText, $styleKey, $seconds, $socialGuide ?? 0, $this->settings->ghazalLimits());
                 $lyrics = $social['lyrics'];
             } elseif (($socialGuide !== null || $ghazal) && in_array($seconds, [30, 60], true)) {
                 $social = SongShape::social($original, $letterText, $language, $seconds, $socialGuide ?? $this->settings->lyricWordLimits()[$seconds], $ghazal);
                 $lyrics = $social['lyrics'];
             } else {
                 $lyrics = $ghazal
-                    ? SongShape::ghazal($letterText)
+                    ? SongShape::ghazal($letterText, source: $original, limits: $this->settings->ghazalLimits())
                     : SongShape::apply($letterText, $seconds);
             }
         }
@@ -129,7 +129,7 @@ final class SingingPipeline
                     30 => 'dev_clip_30', 60 => 'dev_pro_60', 180 => 'dev_pro_180', default => null,
                 },
                 'dari_pronunciation' => true,
-            ]) : Prompt::build($lyrics, $seconds, $style, $voice, $this->prompts->songIntro($seconds, $ghazal), $creativeDirection, $ghazal, $styleKey, SongShape::authored($original)),
+            ]) : Prompt::build($lyrics, $seconds, $style, $voice, $this->prompts->songIntro($seconds, $ghazal, $styleKey ?? ''), $creativeDirection, $ghazal, $styleKey, SongShape::authored($original)),
             'marking' => $marking, 'letters_swapped' => $swapCount, 'dictionary_words' => array_values($entries),
             'ai_harakat' => $ai, 'after_harakat' => $harakat, 'after_dictionary' => $withDictionary,
         ];

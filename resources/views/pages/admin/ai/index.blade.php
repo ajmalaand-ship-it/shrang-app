@@ -104,6 +104,14 @@
                     @error('word_limits.'.$seconds)<p class="sh-notice sh-notice--danger" role="alert">{{ $message }}</p>@enderror
                 </div>
             @endforeach
+            @foreach (app(\App\Services\AdminSettingsService::class)->ghazalLimits() as $pace => $limit)
+                <div class="sh-field">
+                    <label class="sh-label" for="ghazal-{{ $pace }}">{{ __('ui.music_style_labels.ps_'.$pace.'_ghazal') }} · {{ __('ui.music_style_labels.ghazal_limit') }}</label>
+                    <input class="sh-input" type="number" min="2" step="1" required id="ghazal-{{ $pace }}"
+                           name="word_limits[{{ $pace }}]" value="{{ old('word_limits.'.$pace, $limit) }}">
+                    @error('word_limits.'.$pace)<p class="sh-notice sh-notice--danger" role="alert">{{ $message }}</p>@enderror
+                </div>
+            @endforeach
             @error('word_limits')<p class="sh-notice sh-notice--danger" role="alert">{{ $message }}</p>@enderror
             <button class="sh-btn sh-btn--primary" type="submit">{{ __('ui.create_v2.lyrics_word_limits_save', [], 'en') }}</button>
         </div>

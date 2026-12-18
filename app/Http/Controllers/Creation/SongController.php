@@ -76,6 +76,11 @@ class SongController extends Controller
             $validated['song_length'] = $songLength;
         }
         if ($songLength === null) $songLength = LyriaModeResolver::song($settings->get('lyria_song_mode'), $validated['language'], $validated['pashto_mode'] ?? null)['duration_seconds'];
+        if ($songLength !== 180 && ($validated['style'] ?? '') === 'fast_ghazal') {
+            $validated['style'] = match ($validated['language']) {
+                'ps' => 'slow_ghazal', 'fa_af', 'fa' => 'dari_ghazal', 'ur' => 'ghazal', default => '',
+            };
+        }
         if ($songLength === 180 && ! $settings->threeMinuteAllowed($validated['language'])) {
             throw ValidationException::withMessages(['song_length' => __('ui.validation_messages.three_minute_songs_are_unavailable_for_this')]);
         }

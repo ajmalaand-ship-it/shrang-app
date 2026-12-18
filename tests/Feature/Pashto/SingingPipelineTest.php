@@ -33,6 +33,10 @@ final class SingingPipelineTest extends TestCase
         $text = "[Verse]\na\nb\n[Chorus]\nc\nd";
         foreach ([30,60,180] as $seconds) {
             foreach (array_keys(app(PromptService::class)->pashtoOptions()) as $key) {
+                if ($seconds === 180 && in_array($key, ['slow_ghazal', 'fast_ghazal'], true)) {
+                    self::assertSame(SongShape::ghazal($text, style: $key), SongShape::pashto($text, $text, $key, $seconds, 80)['lyrics']);
+                    continue;
+                }
                 self::assertSame($text, SongShape::pashto($text, $text, $key, $seconds, 80)['lyrics']);
             }
         }
@@ -77,18 +81,40 @@ final class SingingPipelineTest extends TestCase
     {
         self::assertSame(SongShape::ghazal("A B\nC"), SongShape::ghazal("A  B\nC"));
         $source = "[Verse 1]\r\nA\r\nB\r\nC\r\nD\r\nE\r\nF";
-        $expected = "[Intro]\n\n[Chorus]\nA\nB\n\n[Instrumental – harmonium and tabla solo, about 8 seconds]";
-        foreach (["C\nD", "E\nF"] as $pair) {
-            $expected .= "\n\n[Verse]\n".$pair."\n\n[Chorus]\nB";
+        $break = '[Instrumental - harmonium and tabla solo, about 8 seconds]';
+        $expected = '[Intro - short vocal alaap "aaa", about 3 seconds]'."\n\n[Verse 1]\nA\nB\n\n".$break;
+        foreach (["C\nD", "E\nF"] as $index => $pair) {
+            $expected .= "\n\n[Verse ".($index + 2)."]\n".$pair."\n\n[Refrain]\nB";
         }
-        self::assertSame($expected."\n\n[Instrumental – harmonium and tabla solo, about 8 seconds]\n\n[Chorus]\nA\nB\n\n[Outro]", SongShape::ghazal($source));
+        self::assertSame($expected."\n\n".$break."\n\n[Closing]\nA\nB\n\n[Outro - gentle fade, at most 5 seconds]", SongShape::ghazal($source));
         foreach (['ps', 'fa_af', 'fa_ir', 'ur'] as $lang) {
             foreach ([30, 60] as $seconds) {
                 $text = "A\nB\nC C C\nD D D\nE\nF";
                 self::assertSame(['[Verse] 1, 2', '[Chorus] 1, 2'], SongShape::social($text, $text, $lang, $seconds, 5, true)['sections']);
             }
         }
-        self::assertStringContainsString("[Verse]\nC\n\n[Instrumental – harmonium and tabla solo, about 8 seconds]\n\n[Chorus]\nA\nB", SongShape::ghazal("A\nB\nC"));
+        self::assertStringNotContainsString("\nC\n", SongShape::ghazal("A\nB\nC"));
+    }
+
+    public function test_ghazal_fit_keeps_endpoints_and_whole_marked_pairs(): void
+    {
+        foreach ([2, 3, 5, 8] as $n) {
+            $text = implode("\n", array_map(fn ($i) => "a$i\nb$i", range(1, $n)));
+            foreach (['slow_ghazal' => 3, 'fast_ghazal' => 4] as $style => $max) {
+                $lyrics = SongShape::ghazal($text, style: $style);
+                $kept = [...range(1, min($max, $n) - 1), $n];
+                preg_match_all('/\[Verse \d+\]\na(\d+)\nb(\d+)/', $lyrics, $matches);
+                self::assertSame($kept, array_map('intval', $matches[1]));
+                self::assertSame($matches[1], $matches[2]);
+                self::assertSame(count($kept) - 1, substr_count($lyrics, "[Refrain]\nb1\n"));
+                self::assertSame(2, substr_count($lyrics, 'about '.($max === 3 ? 8 : 4).' seconds]'));
+                self::assertStringNotContainsString('[Chorus]', $lyrics);
+            }
+        }
+        self::assertSame(4, SongShape::ghazalLimit(str_repeat('دل ', 16), 4));
+        self::assertSame(3, SongShape::ghazalLimit(str_repeat('دل ', 17), 4));
+        self::assertSame(2, SongShape::ghazalLimit(str_repeat('دل ', 17), 2));
+        self::assertSame(2, substr_count(SongShape::ghazal($text, limits: ['slow' => 2]), '[Verse '));
     }
 
     public function test_redundant_zabar_and_exact_zhor_do_not_change_other_onsets(): void

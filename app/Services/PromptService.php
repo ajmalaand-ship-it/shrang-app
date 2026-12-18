@@ -41,6 +41,7 @@ class PromptService
     private array $stylesByLanguage = [
         'ps' => [
             'slow_ghazal' => 'Slow Pashto ghazal',
+            'fast_ghazal' => 'Fast Ghazal',
             'tappa' => 'Tappa',
             'charbeta' => 'Charbeta',
             'badala' => 'Badala',
@@ -57,6 +58,7 @@ class PromptService
         ],
         'fa_af' => [
             'dari_ghazal' => 'Dari ghazal',
+            'fast_ghazal' => 'Fast Ghazal',
             'afghan_folk' => 'Afghan folk',
             'afghan_classical' => 'Afghan classical',
             'rubab_tabla' => 'Rubab and tabla',
@@ -74,6 +76,7 @@ class PromptService
         ],
         'fa' => [
             'dari_ghazal' => 'Dari ghazal',
+            'fast_ghazal' => 'Fast Ghazal',
             'afghan_folk' => 'Afghan folk',
             'afghan_classical' => 'Afghan classical',
             'rubab_tabla' => 'Rubab and tabla',
@@ -83,6 +86,7 @@ class PromptService
         ],
         'ur' => [
             'ghazal' => 'Ghazal',
+            'fast_ghazal' => 'Fast Ghazal',
             'qawwali' => 'Qawwali',
             'classical' => 'Classical',
             'romantic' => 'Romantic',
@@ -143,8 +147,18 @@ class PromptService
         return $options;
     }
 
-    public function songIntro(int $seconds, bool $ghazal = false): ?string
+    public function songIntro(int $seconds, bool $ghazal = false, string $style = '', string $language = 'ps'): ?string
     {
+        if ($ghazal && $seconds === 180 && $language !== 'fa_ir') {
+            $pace = $style === 'fast_ghazal'
+                ? 'Use a moderately faster pace, lighter tabla and shorter vocal phrases, never rushed.'
+                : 'Use a slow, unhurried pace.';
+            return 'Use the full 180 seconds. '.$pace.' Open with a short vocal alaap, no instrumental intro. '
+                .'Sing in flowing phrases shaped by the poem’s meter. '
+                .'Connect syllables naturally, sustain expressive vowels and ornament lightly without blurring consonants or shifting word stress. '
+                .'Follow the written sections in order. [Refrain] is always the same single line; never mix lines between sections. '
+                .'Keep the opening melody recognizable. Sing the closing couplet once, then fade. Leave labels unsung.';
+        }
         if ($ghazal && $seconds === 180) {
             return "Use the full {$seconds} seconds. Open with a short free-rhythm harmonium alaap. Sing the first matla line slowly and freely; the tabla enters on the second line. "
                 .'Play only the two marked instrumental breaks, each a few seconds of harmonium and tabla. Sing in flowing phrases shaped by the poem’s meter. '
@@ -174,7 +188,8 @@ class PromptService
         $langLabel = $language === 'fa_ir'
             ? 'Iranian Farsi with a standard Tehran accent'
             : ($this->languageLabels[$language] ?? $language);
-        $styleLabel = $this->getStylesForLanguage($language)[$style] ?? $style;
+        $musicStyle = $style === 'fast_ghazal' ? ($language === 'ur' ? 'ghazal' : 'dari_ghazal') : $style;
+        $styleLabel = $this->getStylesForLanguage($language)[$musicStyle] ?? $style;
         $seconds = $this->songDurationSeconds($language, $params['generation_mode'] ?? null);
         $ghazal = $params['ghazal'] ?? false;
         $lengthPhrase = match (true) {
@@ -198,7 +213,7 @@ class PromptService
             $prompt .= "Title: {$title}\n";
         }
         $prompt .= self::creativeDirectionLine((string) ($params['creative_direction'] ?? ''));
-        $intro = $this->songIntro($seconds, $ghazal);
+        $intro = $this->songIntro($seconds, $ghazal, $style, $language);
         if ($intro !== null) {
             $prompt .= $intro."\n";
         }

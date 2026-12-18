@@ -2,11 +2,12 @@
 
 namespace App\Services\Pashto;
 
+use App\Services\AdminSettingsService;
 use App\Services\SongContentRetry;
 
 final class SongShape
 {
-    private const SECTION = '/^\h*(\[(?:Intro|Verse|Chorus|Refrain|Hook|Pre-Chorus|Bridge|Instrumental(?: break| – harmonium and tabla solo, about 8 seconds)?|Outro)(?:\h+\d+)?\])\h*\r?$/imu';
+    private const SECTION = '/^\h*(\[(?:Closing|Intro - short vocal alaap "aaa", about 3 seconds|Outro - gentle fade, at most 5 seconds|Instrumental - harmonium and tabla solo, about [48] seconds|Intro|Verse|Chorus|Refrain|Hook|Pre-Chorus|Bridge|Instrumental(?: break| – harmonium and tabla solo, about 8 seconds)?|Outro)(?:\h+\d+)?\])\h*\r?$/imu';
 
     private const GHAZAL_STYLES = [
         'ps' => 'slow_ghazal', 'fa_af' => 'dari_ghazal', 'fa' => 'dari_ghazal',
@@ -17,6 +18,9 @@ final class SongShape
     public static function ghazalStyle(string $language, string $style, int $seconds, string $poem): ?string
     {
         $choice = self::GHAZAL_STYLES[$language] ?? null;
+        if ($choice && $language !== 'fa_ir' && $style === 'fast_ghazal' && $seconds === 180) {
+            $choice = $style;
+        }
         if (! $choice || ! in_array($seconds, [30, 60, 180], true) || ($style !== '' && $style !== $choice)) {
             return null;
         }
@@ -76,10 +80,13 @@ final class SongShape
         return count($sizes) === 1 && reset($sizes) === 4 ? 'charbeta' : 'pashto_folk';
     }
 
-    /** Arrange only whole, already prepared lines. Authored sections take priority. */
-    public static function pashto(string $source, string $marked, string $style, int $seconds, int $guide): array
+    /** Arrange whole prepared lines. Only three-minute Ghazal replaces authored labels. */
+    public static function pashto(string $source, string $marked, string $style, int $seconds, int $guide, array $limits = AdminSettingsService::GHAZAL_LIMITS): array
     {
         $style = self::pashtoStyle($style, $source, $seconds);
+        if ($seconds === 180 && in_array($style, ['slow_ghazal', 'fast_ghazal'], true)) {
+            return ['lyrics' => self::ghazal($marked, 'ps', $style, $source, $limits), 'sections' => []];
+        }
         [$lines, , $stanzas] = self::socialLines($marked);
         $blocks = $sections = [];
         $add = static function (string $tag, array $ids = []) use (&$blocks, &$sections, $lines) {
@@ -110,8 +117,7 @@ final class SongShape
             return ['lyrics' => implode("\n", $kept), 'sections' => []];
         }
         if ($style === 'slow_ghazal') {
-            return $seconds === 180 ? ['lyrics' => self::ghazal($marked), 'sections' => []]
-                : self::social($source, $marked, 'ps', $seconds, $guide, true);
+            return self::social($source, $marked, 'ps', $seconds, $guide, true);
         }
 
         $ids = array_keys($lines);
@@ -212,25 +218,64 @@ final class SongShape
             && ! preg_match(self::SECTION, $line)));
     }
 
-    /** Reuse the exact marked lines. The word guide only shortens the refrain. */
-    public static function ghazal(string $marked, string $language = 'ps'): string
+    /** Estimate unwritten short vowels from word length, counting visible vowel groups too. */
+    public static function ghazalLimit(string $source, int $limit): int
+    {
+        $lines = self::poemLines($source);
+        $syllables = 0;
+        foreach ($lines as $line) {
+            preg_match_all('/[\p{L}\p{N}]+/u', preg_replace('/[\p{M}ـ]/u', '', $line), $words);
+            foreach ($words[0] as $word) {
+                $syllables += max(ceil(mb_strlen($word) / 3), preg_match_all('/[اآویيېۍئهےؤaeiou]+/iu', $word));
+            }
+        }
+
+        return max(2, $limit - (int) ($syllables > 16 * count($lines)));
+    }
+
+    public static function ghazal(string $marked, string $language = 'ps', string $style = 'slow_ghazal',
+        ?string $source = null, array $limits = AdminSettingsService::GHAZAL_LIMITS): string
     {
         $lines = self::poemLines(preg_replace('/ {2,}/', ' ', $marked) ?? $marked);
         if (count($lines) < 2) {
             return $marked;
         }
+        if ($language === 'fa_ir') {
+            return self::persianGhazal($lines);
+        }
 
-        $break = $language === 'fa_ir' ? '[Instrumental]' : '[Instrumental – harmonium and tabla solo, about 8 seconds]';
+        $fast = $style === 'fast_ghazal';
+        $limit = self::ghazalLimit($source ?? $marked, $limits[$fast ? 'fast' : 'slow']);
+        $pairs = array_chunk(array_slice($lines, 0, count($lines) - count($lines) % 2), 2);
+        if (count($pairs) > $limit) {
+            $pairs = [...array_slice($pairs, 0, $limit - 1), end($pairs)];
+        }
+
+        $matla = implode("\n", $pairs[0]);
+        $break = '[Instrumental - harmonium and tabla solo, about '.($fast ? 4 : 8).' seconds]';
+        $sections = ['[Intro - short vocal alaap "aaa", about 3 seconds]', "[Verse 1]\n".$matla, $break];
+        foreach (array_slice($pairs, 1) as $index => $pair) {
+            $sections[] = '[Verse '.($index + 2)."]\n".implode("\n", $pair);
+            $sections[] = "[Refrain]\n".$lines[1];
+        }
+        $sections[] = $break;
+        $sections[] = "[Closing]\n".$matla;
+        $sections[] = '[Outro - gentle fade, at most 5 seconds]';
+
+        return implode("\n\n", $sections);
+    }
+
+    private static function persianGhazal(array $lines): string
+    {
         $matla = $lines[0]."\n".$lines[1];
-        $sections = ['[Intro]', "[Chorus]\n".$matla, $break];
+        $sections = ['[Intro]', "[Chorus]\n".$matla, '[Instrumental]'];
         foreach (array_chunk(array_slice($lines, 2), 2) as $couplet) {
             $sections[] = "[Verse]\n".implode("\n", $couplet);
             if (count($couplet) === 2) {
                 $sections[] = "[Chorus]\n".$lines[1];
             }
         }
-        $sections[] = $break;
-        // The performance direction permits a second close if time remains.
+        $sections[] = '[Instrumental]';
         $sections[] = "[Chorus]\n".$matla;
         $sections[] = '[Outro]';
 

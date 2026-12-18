@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {execFileSync} from 'node:child_process';
-import {countLyricsWords, fittingLyricLines, measureLyrics, detectLyricsScript, isMismatch} from '../../resources/js/create-language-detector.js';
+import {ghazalFit, countLyricsWords, fittingLyricLines, measureLyrics, detectLyricsScript, isMismatch} from '../../resources/js/create-language-detector.js';
 
 // PHP owns the configuration; both implementations exercise the same cases.
 const root = new URL('../../', import.meta.url);
@@ -38,3 +38,11 @@ assert.deepEqual(measureLyrics(poem, lengthRules.ja), {units: 178, latin: 0, wor
 assert.equal(fittingLyricLines(poem, 30, lengthRules.ja), 3);
 assert.deepEqual(measureLyrics('[Verse] 風、空 blue sky', lengthRules.ja), {units: 2, latin: 2, words: 3});
 assert.deepEqual(measureLyrics('사랑사랑, blue sky', lengthRules.ko), {units: 4, latin: 2, words: 4});
+
+const limits = {slow: 3, fast: 4};
+const ghazalPoem = 'زما دل\nستا دل\n'.repeat(5);
+assert.equal(ghazalFit(ghazalPoem, 'ps', '', limits), 3);
+assert.equal(ghazalFit(ghazalPoem, 'fa', 'fast_ghazal', limits), 4);
+assert.equal(ghazalFit(ghazalPoem, 'fa_ir', 'persian_ghazal', limits), null);
+assert.equal(ghazalFit(ghazalPoem, 'ur', 'ghazal', {slow: 5}), 0);
+assert.equal(ghazalFit(('دل '.repeat(17) + '\n').repeat(10), 'fa_af', 'dari_ghazal', limits), 2);

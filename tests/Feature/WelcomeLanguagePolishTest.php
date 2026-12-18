@@ -153,6 +153,13 @@ final class WelcomeLanguagePolishTest extends TestCase
             file_put_contents(dirname($file).'/create-custom-word-limits.html', $response->getContent());
         }
 
+        self::assertSame(['slow' => 3, 'fast' => 4], $settings->ghazalLimits());
+        $request['word_limits'] += ['slow' => 2, 'fast' => 5];
+        $this->post(route('admin.ai.update'), $request)->assertSessionHasNoErrors();
+        self::assertSame(['slow' => 2, 'fast' => 5], $settings->ghazalLimits());
+        $this->get(route('create'))->assertSee('data-ghazal-limits=\'{"slow":2,"fast":5}\'', false);
+        $request['word_limits']['slow'] = 1;
+        $this->post(route('admin.ai.update'), $request)->assertSessionHasErrors('word_limits.slow');
         $request['word_limits'][60] = 0;
         $this->post(route('admin.ai.update'), $request)->assertSessionHasErrors('word_limits.60');
         $this->assertSame(65, $settings->lyricWordLimits()[60]);

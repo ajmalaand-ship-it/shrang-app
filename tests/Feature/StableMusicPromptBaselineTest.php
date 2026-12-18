@@ -267,6 +267,41 @@ final class StableMusicPromptBaselineTest extends TestCase
         }
     }
 
+    public function test_ghazal_fit_outbound_preserves_the_full_poem(): void
+    {
+        $this->prepareFixtureOwner();
+        Http::preventStrayRequests();
+        Http::fake([
+            'https://api.openai.com/*' => fn (Request $r) => Http::response(['output' => [['content' => [
+                ['text' => json_encode(['marked_lyrics' => $r['input']])],
+            ]]]]),
+            'https://generativelanguage.googleapis.com/v1beta/interactions' => Http::response(['steps' => []]),
+            'https://generativelanguage.googleapis.com/v1beta/models/lyria-*' => Http::response(['candidates' => []]),
+        ]);
+        $index = 0;
+        foreach (['ps' => 'slow_ghazal', 'fa_af' => 'dari_ghazal', 'fa' => 'dari_ghazal', 'ur' => 'ghazal'] as $lang => $slow) {
+            foreach ([$slow => 3, 'fast_ghazal' => 4] as $style => $limit) {
+                foreach ([2, 3, 5, 8] as $count) {
+                    $source = implode("\n", array_map(fn ($i) => "زما غرونه $i\nزما کور $i", range(1, $count)));
+                    $job = $this->queueSong($lang, 180, $source, ++$index, $style);
+                    app()->call([$job, 'handle']);
+                    $record = GenerationJob::where('job_class', GenerateSongJob::class)
+                        ->whereHas('clip', fn ($q) => $q->where('title', 'Synthetic sample '.$index))->sole();
+                    self::assertSame($source, $record->clip->lyrics_input);
+                    $out = $record->request_metadata['song_outbound_attempts'][0];
+                    $kept = [...range(1, min($count, $limit) - 1), $count];
+                    preg_match_all('/\[Verse \d+\]\n[^\n]+ (\d+)\n[^\n]+ (\d+)/u', $out['lyrics'], $pairs);
+                    self::assertSame($kept, array_map('intval', $pairs[1]));
+                    self::assertSame($pairs[1], $pairs[2]);
+                    self::assertStringContainsString($out['lyrics'], $out['prompt']);
+                    self::assertStringContainsString($limit === 3 ? 'slow, unhurried' : 'lighter tabla', $out['prompt']);
+                    self::assertStringNotContainsString('[Chorus]', $out['prompt']);
+                    self::assertSame(2, substr_count($out['lyrics'], 'about '.($limit === 3 ? 8 : 4).' seconds]'));
+                }
+            }
+        }
+    }
+
     public function test_ghazal_outbound_uses_marked_lines_and_full_duration_for_all_four_styles(): void
     {
         $this->prepareFixtureOwner();
@@ -289,11 +324,12 @@ final class StableMusicPromptBaselineTest extends TestCase
                 $request = $record->request_metadata['song_outbound_attempts'][0];
                 $lyrics = $request['lyrics'];
                 self::assertSame($source, $record->clip->lyrics_input);
-                $break = $lang === 'fa_ir' ? '[Instrumental]' : '[Instrumental – harmonium and tabla solo, about 8 seconds]';
-                self::assertSame($seconds === 180
-                    ? ['[Intro]', '[Chorus]', $break, '[Verse]', '[Chorus]', $break, '[Chorus]', '[Outro]']
-                    : ['[Verse]', '[Chorus]'],
-                    \App\Services\Pashto\SongShape::sections($lyrics));
+                $newShape = $seconds === 180 && $lang !== 'fa_ir';
+                $break = '[Instrumental - harmonium and tabla solo, about 8 seconds]';
+                $expected = $newShape
+                    ? ['[Intro - short vocal alaap "aaa", about 3 seconds]', '[Verse 1]', $break, '[Verse 2]', '[Refrain]', $break, '[Closing]', '[Outro - gentle fade, at most 5 seconds]']
+                    : ($seconds === 180 ? ['[Intro]', '[Chorus]', '[Instrumental]', '[Verse]', '[Chorus]', '[Instrumental]', '[Chorus]', '[Outro]'] : ['[Verse]', '[Chorus]']);
+                self::assertSame($expected, \App\Services\Pashto\SongShape::sections($lyrics));
                 self::assertStringContainsString("Use the full {$seconds} seconds.", $request['prompt']);
                 self::assertStringContainsString($seconds === 60 ? 'Start singing the first line' : 'Sing in flowing phrases', $request['prompt']);
                 self::assertStringNotContainsString('end within 5 seconds', $request['prompt']);
@@ -302,6 +338,11 @@ final class StableMusicPromptBaselineTest extends TestCase
                 $parts = explode("\n\n", $lyrics);
                 if ($seconds === 60) {
                     self::assertSame(array_slice(explode("\n", $parts[0]), 1, 2), array_slice(explode("\n", $parts[1]), 1));
+                } elseif ($newShape) {
+                    self::assertSame("[Refrain]\n".explode("\n", $parts[1])[2], $parts[4]);
+                    self::assertSame(str_replace('[Verse 1]', '[Closing]', $parts[1]), $parts[6]);
+                    self::assertStringContainsString('[Refrain] is always the same single line; never mix lines between sections.', $request['prompt']);
+                    self::assertStringNotContainsString('once more', $request['prompt']);
                 } else {
                     self::assertSame("[Chorus]\n".explode("\n", $parts[1])[2], $parts[4]);
                     self::assertSame($parts[1], $parts[6]);
@@ -326,13 +367,13 @@ final class StableMusicPromptBaselineTest extends TestCase
                     $marked = $record->request_metadata['dari_pronunciation']['lyrics'];
                     self::assertSame($marked, $seconds === 60
                         ? substr($parts[0], 8)
-                        : implode("\n", [substr($parts[1], 9), substr($parts[3], 8)]));
+                        : implode("\n", [substr($parts[1], 10), substr($parts[3], 10)]));
                 }
             }
         }
         $this->get(route('admin.jobs.index'))->assertOk()->assertSee('Song shape sent to Lyria')
             ->assertDontSee('Rule D')->assertSee('[Verse] 1, 2, 3, 4 → [Chorus] 1, 2')
-            ->assertSee('[Intro] → [Chorus] → [Instrumental – harmonium and tabla solo, about 8 seconds] → [Verse] → [Chorus] → [Instrumental – harmonium and tabla solo, about 8 seconds] → [Chorus] → [Outro]');
+            ->assertSee(implode(' → ', $expected));
     }
 
     private function prepareFixtureOwner(): User
@@ -579,6 +620,7 @@ final class StableMusicPromptBaselineTest extends TestCase
 
     public static function pashtoArrangements(): iterable
     {
+        yield 'fast_ghazal-180' => ['fast_ghazal', 180];
         foreach (['', 'slow_ghazal', 'tappa', 'charbeta', 'badala', 'attan_wedding', 'wedding_song', 'pashto_folk', 'rubab_tabla', 'modern_emotional', 'sufi_kalam', 'lullaby', 'sad_migration', 'romantic', 'patriotic'] as $style) {
             foreach ([30, 60, 180] as $seconds) {
                 yield ($style ?: 'automatic').'-'.$seconds => [$style, $seconds];
@@ -621,8 +663,8 @@ final class StableMusicPromptBaselineTest extends TestCase
             }
         }
         $order = implode('', $sequence);
-        if ($style === 'slow_ghazal') {
-            $expected = $seconds === 180 ? $shape::ghazal($source) : $shape::social($source, $source, 'ps', $seconds, app(AdminSettingsService::class)->lyricWordLimits()[$seconds], true)['lyrics'];
+        if (in_array($style, ['slow_ghazal', 'fast_ghazal'], true)) {
+            $expected = $seconds === 180 ? $shape::ghazal($source, style: $style) : $shape::social($source, $source, 'ps', $seconds, app(AdminSettingsService::class)->lyricWordLimits()[$seconds], true)['lyrics'];
             self::assertSame($plain($expected), $plain($lyrics));
         } elseif ($seconds < 180) {
             $hook = match ($style) {

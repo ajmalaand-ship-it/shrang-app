@@ -14,6 +14,24 @@ function lyricLineWords(line, rule) {
     return (lyrics.match(/[\p{L}\p{N}][\p{L}\p{N}\p{M}\u200c\u200d]*(?:['’][\p{L}\p{N}][\p{L}\p{N}\p{M}\u200c\u200d]*)*/gu) || []).length;
 }
 
+// Match SongShape's estimate on the original words, before singing marks.
+export function ghazalFit(text, language, style, limits) {
+    const slow = {ps: 'slow_ghazal', fa_af: 'dari_ghazal', fa: 'dari_ghazal', ur: 'ghazal'}[language];
+    if (!slow || (style && style !== slow && style !== 'fast_ghazal')) return null;
+    const lines = text.split(lyricLineBreak).map(line => line.trim()).filter(line => line && !/^\[.*\]$/.test(line));
+    if (lines.length < 4) return null;
+    if (!style) {
+        const endings = lines.filter((_, i) => !i || i % 2).map(line => line.replace(/[يى]/gu, 'ی')
+            .replace(/ك/gu, 'ک').replace(/[\p{M}\p{Cf}ـ]/gu, '').toLowerCase().match(/[\p{L}\p{N}]+/gu)?.pop());
+        if (lines.length % 2 || !endings[0] || new Set(endings).size !== 1) return null;
+    }
+    const words = lines.join(' ').replace(/[\p{M}ـ]/gu, '').match(/[\p{L}\p{N}]+/gu) || [];
+    const syllables = words.reduce((n, word) => n + Math.max(Math.ceil([...word].length / 3),
+        (word.match(/[اآویيېۍئهےؤaeiou]+/giu) || []).length), 0);
+    const limit = Math.max(2, limits[style === 'fast_ghazal' ? 'fast' : 'slow'] - Number(syllables > 16 * lines.length));
+    return Math.floor(lines.length / 2) > limit ? limit : 0;
+}
+
 export function countLyricsWords(text) {
     return text.split(lyricLineBreak).reduce((total, line) => total + lyricLineWords(line), 0);
 }
@@ -448,6 +466,15 @@ function initCreateV2(root) {
 
         const chosen = selectedLength();
         const reviewFit = root.querySelector('[data-review-fit]');
+        const fit = chosen === '180' && root.dataset.ghazalLimits
+            ? ghazalFit(lyrics.value, selectedLanguage(), style.value, JSON.parse(root.dataset.ghazalLimits)) : null;
+        for (const extra of wordWarning.querySelectorAll('.create-v2__mismatch-actions, small')) extra.hidden = fit !== null;
+        if (fit !== null) {
+            reviewFit.hidden = wordWarning.hidden = !fit;
+            chooseLonger.hidden = true;
+            reviewFit.textContent = wordWarningText.textContent = root.dataset.ghazalFit.replace(':count', formatNumber(fit));
+            return;
+        }
         reviewFit.hidden = wordWarning.hidden = wordCount <= wordLimits[chosen];
         if (wordWarning.hidden) return;
         wordWarningText.textContent = chosen === '30'
@@ -494,6 +521,7 @@ function initCreateV2(root) {
     function updateStyles() {
         const previous = style.dataset.selected || style.value;
         const choices = {'': labels.style_default, ...styles[selectedLanguage()]};
+        if (!threeMinuteLanguages.includes(selectedLanguage())) delete choices.fast_ghazal;
         style.replaceChildren();
         const cards = root.querySelector('#create-v2-style-cards'); cards.replaceChildren();
         for (const [value, label] of Object.entries(choices)) {
@@ -501,6 +529,7 @@ function initCreateV2(root) {
             const button = document.createElement('button'); button.type = 'button'; button.className = 'create-v2__style-card'; button.dataset.styleChoice = value;
             const title = document.createElement('strong'); title.textContent = label;
             const subtitle = document.createElement('small'); subtitle.textContent = value ? (labels.style_descriptions?.[label] ?? labels.style_description.replace(':style', label.toLowerCase())) : labels.style_default_description;
+            if (value === 'fast_ghazal') subtitle.textContent = wordLengths['180'];
             const check = document.createElement('span'); check.className = 'create-v2__check'; check.setAttribute('aria-hidden', 'true'); check.textContent = '✓';
             button.append(title, subtitle, check); cards.append(button);
         }
@@ -785,9 +814,9 @@ function initCreateV2(root) {
     });
     root.querySelector('#create-v2-style-cards').addEventListener('click', event => {
         const button = event.target.closest('[data-style-choice]'); if (!button) return;
-        style.value = button.dataset.styleChoice; syncStyleCards(); updateSuggestions(); updateReview(); persist();
+        style.value = button.dataset.styleChoice; syncStyleCards(); updateSuggestions(); updateWordGuidance(); updateReview(); persist();
     });
-    style.addEventListener('change', () => { syncStyleCards(); persist(); updateReview(); });
+    style.addEventListener('change', () => { syncStyleCards(); updateWordGuidance(); persist(); updateReview(); });
     direction.addEventListener('input', () => {
         root.querySelector('#create-v2-direction-status').hidden = true;
         syncDirectionChips(); updateReview(); persist();

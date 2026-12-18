@@ -1,5 +1,11 @@
 # SHRANG MASTER RECORD
 
+## December 18, 2026 · Three-minute Ghazal paces · Gates 5, 7 and 9
+
+Ajmal authorized the shared change for ps, fa_af, fa and ur. The existing keys select Slow Ghazal. Fast Ghazal uses fast_ghazal. The Admin limits form defaults to 3 and 4 couplets respectively, including the opening and final pairs. Above 16 estimated syllables per line on average, subtract one pair with a floor of 2. The estimate uses the larger of vowel group count and one syllable per 3 letters per word, rounded up. The singing copy keeps the first pairs in order and the last complete pair. Unpaired trailing lines stay in the saved text. Create and review show the count when pairs are omitted.
+
+Numbered verses replace Chorus. Each later verse repeats only the second opening line as Refrain. A short vocal alaap opens the song, two harmonium and tabla breaks last about 8 or 4 seconds, and one Closing precedes a gentle fade. This supersedes the earlier optional repeat and instrumental opening. The original poem, edits, pronunciation rules, fa_ir and short arrangements remain protected. The Fast option indicates 3 minutes. Short submissions use the existing Ghazal arrangement. Listening remains with Ajmal during normal use.
+
 ## December 18, 2026 · Search indexing
 
 Language switches use nofollow and robots.txt disallows /lang/. Login, registration, password recovery and verification pages use noindex across interfaces. Ajmal authorized removing only the 13 login and 13 registration URLs from the sitemap. All other entries and the sitemap format remain unchanged.
