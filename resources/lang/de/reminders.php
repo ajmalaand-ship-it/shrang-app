@@ -1,6 +1,8 @@
 <?php
 
 return [
+    'undeliverable' => "Wir konnten die E-Mail nicht an diese Adresse zustellen. Bitte überprüfe und korrigiere sie.",
+    'corrected_email' => 'Korrigierte E-Mail-Adresse',
     'open_inbox' => 'Öffne die neueste E-Mail von Shrang und klicke auf den Bestätigungsbutton. Prüfe auch den Spamordner.',
     'resend_limit' => 'Warte 1 Minute zwischen Anfragen. Du kannst in 24 Stunden 3 weitere E-Mails anfordern.',
     'suggest_email' => 'Meintest du :email?',

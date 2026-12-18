@@ -97,7 +97,7 @@ if (app()->environment('production') && config('services.stripe.adjustments_sinc
     config(['services.stripe.adjustments_since' => $activation['since'] ?? null]);
 }
 if (config('services.stripe.adjustments_since') !== null) {
-    Schedule::command(ScheduleHealth::ADJUSTMENTS)->dailyAt('03:40')->withoutOverlapping()
+    Schedule::command(ScheduleHealth::ADJUSTMENTS)->cron(ScheduleHealth::ADJUSTMENTS_CRON)->timezone('UTC')->withoutOverlapping()
         ->onFailure(static fn () => app(ScheduleHealth::class)->completed(ScheduleHealth::ADJUSTMENTS.'-failure'));
 }
 

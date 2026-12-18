@@ -12,6 +12,8 @@ final class ScheduleHealth
 {
     public const ADJUSTMENTS = 'shrang:reconcile-stripe-adjustments';
 
+    public const ADJUSTMENTS_CRON = '40 3 * * *';
+
     public const COMMANDS = [
         self::ADJUSTMENTS,
         'credits:release-expired', 'payments:close-expired-checkouts', 'queue:prune-failed',
@@ -49,7 +51,7 @@ final class ScheduleHealth
         $this->state->write($file, ['runs' => array_slice($runs, -30)]);
     }
 
-    public function issues(Schedule $schedule): array
+    public function issues(Schedule $schedule, bool $dashboard = false): array
     {
         $since = $this->state->read('schedule-start.json')['runs'][0] ?? null;
         if (! $since) {
@@ -64,6 +66,11 @@ final class ScheduleHealth
         }
         $issues = [];
         $activation = $this->state->read('stripe-adjustments.json')['activated_at'] ?? null;
+        // HTTP does not load routes/console.php. Only the CLI watchdog can
+        // certify registration. Still check actual success and failure slots here.
+        if ($dashboard && $activation && ! $schedule->events()) {
+            $tasks[self::ADJUSTMENTS] = self::ADJUSTMENTS_CRON;
+        }
         if ($activation && ! isset($tasks[self::ADJUSTMENTS])) {
             $issues['schedule-'.self::ADJUSTMENTS] = 'Financial reconciliation is missing from the schedule.';
         }

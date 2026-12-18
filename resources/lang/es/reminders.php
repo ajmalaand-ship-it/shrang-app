@@ -1,6 +1,8 @@
 <?php
 
 return [
+    'undeliverable' => "No pudimos entregar el correo en esta dirección. Revísala y corrígela.",
+    'corrected_email' => 'Dirección de correo corregida',
     'open_inbox' => 'Abre el último correo de Shrang y pulsa el botón de confirmación. Revisa también el correo no deseado.',
     'resend_limit' => 'Espera 1 minuto entre solicitudes. Puedes pedir 3 reenvíos en 24 horas.',
     'suggest_email' => '¿Quisiste decir :email?',

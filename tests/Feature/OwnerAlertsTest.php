@@ -378,6 +378,9 @@ final class OwnerAlertsTest extends TestCase
         $health = app(ScheduleHealth::class);
         $schedule = app(Schedule::class);
         $event = collect($schedule->events())->first(fn ($e) => ScheduleHealth::name($e) === $name);
+        $http = new Schedule('UTC');
+        $this->assertArrayNotHasKey('schedule-'.$name, $health->issues($http, dashboard: true));
+        $this->assertArrayHasKey('schedule-'.$name, $health->issues($http));
         if (! $event) {
             $this->assertArrayHasKey('schedule-'.$name, $health->issues($schedule));
             config(['services.stripe.adjustments_since' => 1797120000]);
@@ -389,6 +392,7 @@ final class OwnerAlertsTest extends TestCase
         $this->assertSame([], $health->issues($schedule));
         $this->travel(1)->minute();
         $event->finish(app(), 1);
+        $this->assertStringContainsString('failed', $health->issues($http, dashboard: true)['schedule-'.$name]);
         $this->assertStringContainsString('failed', $health->issues($schedule)['schedule-'.$name]);
         $this->artisan('scheduler:watch')->assertSuccessful();
         $this->artisan('scheduler:watch')->assertSuccessful();
@@ -399,6 +403,7 @@ final class OwnerAlertsTest extends TestCase
         $this->travel(1)->day();
         $this->travel(10)->minutes();
         $this->assertStringContainsString('Missed', $health->issues($schedule)['schedule-'.$name]);
+        $this->assertStringContainsString('Missed', $health->issues($http, dashboard: true)['schedule-'.$name]);
         $this->artisan('scheduler:watch')->assertSuccessful();
         Mail::assertSentCount(2);
         $this->assertCount(2, Mail::sent(ShrangTransactionalMail::class, fn ($mail) => str_contains($mail->render(), $name)));

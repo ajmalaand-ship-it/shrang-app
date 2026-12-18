@@ -1,6 +1,8 @@
 <?php
 
 return [
+    'undeliverable' => "이 주소로 이메일을 전달할 수 없습니다. 주소를 확인하고 수정해 주세요.",
+    'corrected_email' => '수정한 이메일 주소',
     'open_inbox' => 'Shrang에서 온 최신 이메일을 열고 확인 버튼을 누르세요. 스팸함도 확인하세요.',
     'resend_limit' => '1분 간격으로 24시간에 최대 3번까지 재전송을 요청할 수 있어요.',
     'suggest_email' => ':email 주소를 입력하려고 하셨나요?',

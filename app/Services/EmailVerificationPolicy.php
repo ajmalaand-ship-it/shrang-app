@@ -3,7 +3,10 @@
 namespace App\Services;
 
 use App\Models\User;
+use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class EmailVerificationPolicy
 {
@@ -42,6 +45,44 @@ class EmailVerificationPolicy
     public function allowsExistingUnverifiedLogin(): bool
     {
         return $this->boolean(self::EXISTING_LOGIN, true);
+    }
+
+    public function needsCorrection(User $user): bool
+    {
+        return ! $user->hasVerifiedEmail() && MailReputation::undeliverable($user->email);
+    }
+
+    public function saveProfile(User $user, array $validated): bool
+    {
+        $user->fill($validated);
+        $changed = $user->isDirty('email');
+        if ($changed) {
+            $user->email_verified_at = null;
+        }
+        $user->save();
+
+        return $changed;
+    }
+
+    // Only allow the current failed mailbox to be replaced. No profile or
+    // verification fields from the request are passed to the account update.
+    public function correct(Request $request, User $user): User
+    {
+        $email = trim((string) $request->validate([
+            'corrected_email' => ['required', 'string', 'email', 'max:255', 'unique:users,email'],
+        ])['corrected_email']);
+        if (MailReputation::undeliverable($email)) {
+            throw ValidationException::withMessages(['corrected_email' => __('reminders.undeliverable')]);
+        }
+
+        return DB::transaction(function () use ($user, $email) {
+            $current = AccountWriteGuard::lock((string) $user->id);
+            abort_unless($current->is_active && $current->email === $user->email
+                && $this->needsCorrection($current), 409);
+            $this->saveProfile($current, ['email' => $email]);
+
+            return $current;
+        });
     }
 
     public function maySignIn(User $user): bool

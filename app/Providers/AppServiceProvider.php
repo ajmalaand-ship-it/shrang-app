@@ -36,6 +36,8 @@ class AppServiceProvider extends ServiceProvider
     }
     public function boot(): void
     {
+        \Illuminate\Support\Facades\Event::listen(\Illuminate\Mail\Events\MessageSending::class,
+            [\App\Services\MailReputation::class, 'filterRecipients']);
         \Laravel\Socialite\Facades\Socialite::extend('google', fn ($app) => \Laravel\Socialite\Facades\Socialite::buildProvider(
             \App\Services\Auth\GoogleIdTokenProvider::class, $app['config']['services.google']
         ));

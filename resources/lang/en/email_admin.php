@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'undeliverable' => 'Undeliverable addresses (hard bounces)',
     'max_per_day' => 'Max per day:',
     'shared_cap' => 'Shared by the 4 reminders only. New-user reminders go first. Vital account emails are never limited.',
     'permissions_processed' => 'Feature permission emails processed for :count recipients.',

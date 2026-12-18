@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Mail\ShrangTransactionalMail;
+use Illuminate\Mail\Events\MessageSending;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -13,6 +14,66 @@ final class MailReputation
     private const FILE = 'mail-reputation.json';
 
     public function __construct(private OwnerAlertState $state) {}
+
+    private const HARD = 'hard_bounce';
+
+    public static function countUndeliverable(): int
+    {
+        return DB::table('email_suppressions')->where('reason', self::HARD)->count();
+    }
+
+    public static function undeliverable(string $email): bool
+    {
+        return self::blockedHashes([Reminders::hash($email)]) !== [];
+    }
+
+    private static function blockedHashes(array $hashes): array
+    {
+        // Some isolated legacy fixtures predate the reminders migration.
+        if (app()->environment('testing') && ! \Illuminate\Support\Facades\Schema::hasTable('email_suppressions')) {
+            return [];
+        }
+
+        return DB::table('email_suppressions')->where('reason', self::HARD)
+            ->whereIn('identity', $hashes)->pluck('identity')->all();
+    }
+
+    public static function suppress(string $email, string $event, bool $hard): void
+    {
+        $row = ['identity' => Reminders::hash($email), 'reason' => $hard ? self::HARD : $event, 'created_at' => now()];
+        if ($hard) {
+            // Upgrade a reminder-only suppression. Later soft events cannot downgrade it.
+            DB::table('email_suppressions')->upsert([$row], ['identity'], ['reason']);
+        } else {
+            DB::table('email_suppressions')->insertOrIgnore($row);
+        }
+    }
+
+    // Check at transport time, including queued mail. Never apply reminder quotas
+    // or unsubscribe preferences to account or other vital messages.
+    public static function filterRecipients(MessageSending $event): ?bool
+    {
+        $mail = $event->message;
+        $groups = ['To' => $mail->getTo(), 'Cc' => $mail->getCc(), 'Bcc' => $mail->getBcc()];
+        $hash = static fn ($address) => Reminders::hash($address->getAddress());
+        $blocked = self::blockedHashes(array_map($hash, array_merge(...array_values($groups))));
+        if (! $blocked) {
+            return null;
+        }
+        $remaining = 0;
+        foreach ($groups as $name => $addresses) {
+            $allowed = array_values(array_filter($addresses, static fn ($address) => ! in_array($hash($address), $blocked, true)));
+            $remaining += count($allowed);
+            if (count($allowed) !== count($addresses)) {
+                $mail->getHeaders()->remove($name);
+                if ($allowed) {
+                    $mail->{$name}(...$allowed);
+                }
+            }
+        }
+
+        return $remaining ? null : false;
+    }
 
     private function recent(array $messages): array
     {

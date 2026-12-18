@@ -32,12 +32,11 @@ class AccountController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', 'unique:users,email,'.$user->id],
         ]);
-        $user->fill($validated);
-        $emailChanged = $user->isDirty('email');
-        if ($emailChanged) {
-            $user->email_verified_at = null;
+        $policy = app(EmailVerificationPolicy::class);
+        $emailChanged = $policy->saveProfile($user, $validated);
+        if ($emailChanged && $policy->needsCorrection($user)) {
+            return redirect()->route('verification.notice');
         }
-        $user->save();
 
         if ($emailChanged && app(EmailVerificationPolicy::class)->enabled()) {
             try {

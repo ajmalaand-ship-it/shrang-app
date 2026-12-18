@@ -62,7 +62,7 @@ class ReminderController extends Controller
             $examples[$type] = ['html' => $mail->render(), 'title' => $mail->subject];
         }
 
-        return view('pages.admin.email', ['runs' => app(Reminders::class)->report(true), 'reputation' => app(MailReputation::class)->metrics(), 'examples' => $examples, 'tested' => $this->tested($r), 'lang' => $lang, 'settings' => $settings, 'stats' => $stats, 'summary' => $summary]);
+        return view('pages.admin.email', ['runs' => app(Reminders::class)->report(true), 'undeliverable' => MailReputation::countUndeliverable(), 'reputation' => app(MailReputation::class)->metrics(), 'examples' => $examples, 'tested' => $this->tested($r), 'lang' => $lang, 'settings' => $settings, 'stats' => $stats, 'summary' => $summary]);
     }
 
     public function save(Request $r)
@@ -152,8 +152,14 @@ class ReminderController extends Controller
         $id = $r->json('data.email_id');
         abort_unless(is_string($id) && filled($id), 422);
         if (in_array($event, ['email.bounced', 'email.complained', 'email.suppressed'], true)) {
-            foreach ((array) $r->json('data.to') as $email) {
-                DB::table('email_suppressions')->insertOrIgnore(['identity' => Reminders::hash($email), 'reason' => $event, 'created_at' => now()]);
+            $addresses = (array) $r->json('data.to');
+            // A message-level bounce cannot identify one failed mailbox in a group.
+            $hard = $event === 'email.bounced' && count($addresses) === 1
+                && strcasecmp((string) $r->json('data.bounce.type'), 'Permanent') === 0;
+            foreach ($addresses as $email) {
+                if (is_string($email) && filled($email)) {
+                    MailReputation::suppress($email, $event, $hard);
+                }
             }
         }
         if (in_array($event, ['email.sent', 'email.delivered', 'email.opened', 'email.clicked', 'email.bounced'], true)) {

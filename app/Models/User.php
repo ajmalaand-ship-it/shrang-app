@@ -107,6 +107,9 @@ class User extends Authenticatable implements MustVerifyEmailContract, \Illumina
 
     public function sendEmailVerificationNotification(): void
     {
+        if (\App\Services\MailReputation::undeliverable($this->email)) {
+            return;
+        }
         try {
             $this->notify(new VerifyEmail);
         } catch (\Throwable $error) {
@@ -117,6 +120,9 @@ class User extends Authenticatable implements MustVerifyEmailContract, \Illumina
 
     public function sendPasswordResetNotification(#[\SensitiveParameter] $token): void
     {
+        if (\App\Services\MailReputation::undeliverable($this->email)) {
+            return;
+        }
         try {
             $this->notify(new ResetPassword($token));
         } catch (\Throwable $error) {

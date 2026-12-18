@@ -46,6 +46,7 @@
                     </span>
                 @endforeach
             </div>
+            <p class="sh-text-muted">{{ __('email_admin.undeliverable') }} · <bdi dir="ltr">{{ $undeliverable }}</bdi></p>
             <div class="em-settings">
                 <label>{{ __('reminders.cap') }}<input class="sh-input" required type="number" name="cap" aria-describedby="daily-limit-note" min="0" max="100000" value="{{ old('cap',$settings->cap) }}"></label>
                 <label>{{ __('email_admin.address') }}<textarea class="sh-input" dir="ltr" name="address" rows="4" maxlength="255" style="height:auto;" title="{{ __('reminders.address') }}">{{ old('address', $settings->address) }}</textarea></label>

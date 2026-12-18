@@ -72,6 +72,10 @@ class RegisterController extends Controller
             $request->session()->forget('interface_auth_choice');
         }
 
+        if (\App\Services\MailReputation::undeliverable($user->email)) {
+            return redirect()->route('verification.notice');
+        }
+
         $requiresVerification = app(EmailVerificationPolicy::class)->enabled() || app(\App\Services\CreditGifts::class)->awaitsVerification($user);
         if ($requiresVerification) {
             try {

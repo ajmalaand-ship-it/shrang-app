@@ -192,6 +192,88 @@ class ReminderTest extends TestCase
         Mail::assertSent(ReminderMail::class, 2);
     }
 
+    public function test_signed_permanent_bounces_alone_stop_all_transport_to_that_address(): void
+    {
+        $key = random_bytes(32);
+        config(['services.resend.webhook_secret' => 'whsec_'.base64_encode($key)]);
+        $event = function ($email, $kind, $type = 'email.bounced') use ($key) {
+            $data = ['type' => $type, 'data' => ['email_id' => 'fixture-'.$kind, 'to' => (array) $email, 'bounce' => ['type' => $kind]]];
+            $stamp = time();
+            $signature = base64_encode(hash_hmac('sha256', "evt.$stamp.".json_encode($data), $key, true));
+            $this->postJson('/webhooks/resend', $data, ['svix-id' => 'evt', 'svix-timestamp' => (string) $stamp, 'svix-signature' => 'v1,'.$signature])->assertNoContent();
+        };
+        $bad = 'dead@inbox.test';
+        $good = 'good@inbox.test';
+        $event($good, 'Transient');
+        $event($good, 'Temporary');
+        $event($good, 'Permanent', 'email.delivery_delayed');
+        $event([$good, $bad], 'Permanent');
+        $this->assertSame(0, \App\Services\MailReputation::countUndeliverable());
+        $event(strtoupper($bad), 'Permanent');
+        $event($bad, 'Permanent');
+        $event($bad, 'Transient');
+        $this->assertSame(1, \App\Services\MailReputation::countUndeliverable());
+        $this->assertTrue(\App\Services\MailReputation::undeliverable($bad));
+        $this->assertFalse(\App\Services\MailReputation::undeliverable($good));
+        $transport = new \Illuminate\Mail\Transport\ArrayTransport;
+        $mailer = new \Illuminate\Mail\Mailer('array', app('view'), $transport, app('events'));
+        $mailer->raw('fixture', fn ($m) => $m->from('sender@inbox.test')->to($bad));
+        $this->assertCount(0, $transport->messages());
+        $mailer->raw('fixture', fn ($m) => $m->from('sender@inbox.test')->to([$bad, $good])->cc($bad)->bcc($bad));
+        $envelope = $transport->messages()->sole()->getEnvelope();
+        $this->assertSame([$good], array_map(fn ($a) => $a->getAddress(), $envelope->getRecipients()));
+        $this->actingAs($this->user(['role'=>'admin','email_verified_at'=>now()]))->get(route('admin.email'))
+            ->assertOk()->assertSee('Undeliverable addresses')->assertSee('dir="ltr">1</bdi>', false);
+    }
+
+    public function test_dead_unverified_login_and_resend_recover_using_only_the_new_address(): void
+    {
+        $user = $this->user(['password'=>bcrypt('example-password')]);
+        \App\Services\MailReputation::suppress($user->email, 'email.bounced', true);
+        \Illuminate\Support\Facades\Notification::fake();
+        $this->post(route('login.store'), ['email'=>$user->email, 'password'=>'wrong'])->assertSessionHasErrors('email');
+        $this->assertGuest();
+        $this->post(route('login.store'), ['email'=>$user->email, 'password'=>'example-password'])->assertRedirect(route('verification.notice'));
+        $this->post(route('verification.send'))->assertRedirect(route('verification.notice'));
+        $this->get(route('verification.notice'))->assertOk()->assertSee('name="corrected_email"', false);
+        app(\App\Services\LanguageService::class)->setInterfaceEnabled('ps', true);
+        $this->get(route('verification.notice'))->assertSee(__('reminders.undeliverable', [], 'ps'));
+        $other = $this->user();
+        $this->post(route('verification.send'), ['corrected_email'=>$other->email])->assertSessionHasErrors('corrected_email');
+        \Illuminate\Support\Facades\Notification::assertNothingSent();
+        $this->post(route('verification.send'), ['corrected_email'=>'fixed@inbox.test', 'name'=>'not allowed'])->assertSessionHas('success');
+        $this->assertSame('fixed@inbox.test', $user->fresh()->email);
+        $this->assertSame($user->name, $user->fresh()->name);
+        $this->assertNull($user->fresh()->email_verified_at);
+        \Illuminate\Support\Facades\Notification::assertSentTo($user, VerifyEmail::class,
+            fn ($notice,$channels,$recipient) => $recipient->email === 'fixed@inbox.test');
+        $this->post(route('verification.send'), ['corrected_email'=>'second@inbox.test']);
+        $this->assertSame('fixed@inbox.test', $user->fresh()->email);
+        foreach (array_keys(config('interface.locales')) as $locale) {
+            $this->assertTrue(\Illuminate\Support\Facades\Lang::hasForLocale('reminders.undeliverable', $locale));
+            $this->assertTrue(\Illuminate\Support\Facades\Lang::hasForLocale('reminders.corrected_email', $locale));
+        }
+    }
+
+    public function test_restricted_password_login_can_correct_without_gaining_a_session(): void
+    {
+        $user = $this->user(['password'=>bcrypt('example-password')]);
+        \App\Services\MailReputation::suppress($user->email, 'email.bounced', true);
+        \Illuminate\Support\Facades\Notification::fake();
+        foreach (['email_verification_enabled'=>true,'email_verification_allow_existing_login'=>false,
+            'email_verification_activated_at'=>now()->subDay()->toIso8601String()] as $key=>$setting) {
+            cache()->put('admin_setting:'.$key, $setting);
+        }
+        $credentials = ['email'=>$user->email,'password'=>'example-password'];
+        $this->from('/login')->post('/login', $credentials)->assertSessionHas('correct_address');
+        $this->assertGuest();
+        $this->get('/login')->assertOk()->assertSee('name="corrected_email"', false);
+        $this->from('/login')->post('/login', $credentials + ['corrected_email'=>'fixed@inbox.test'])->assertSessionHas('success');
+        $this->assertGuest();
+        $this->assertSame('fixed@inbox.test', $user->fresh()->email);
+        \Illuminate\Support\Facades\Notification::assertSentTo($user, VerifyEmail::class);
+    }
+
     public function test_signed_events_suppress_and_count_once(): void
     {
         DB::table('reminder_settings')->update(['sending_enabled' => true]);

@@ -93,6 +93,9 @@ class GoogleController extends Controller
         Auth::login($user, true);
         $request->session()->regenerate();
         \App\Services\InterfaceLinks::rememberAfterSignIn($request);
+        if (app(EmailVerificationPolicy::class)->needsCorrection($user)) {
+            return redirect()->route('verification.notice');
+        }
 
         return redirect()->to(PricingCheckoutController::afterAuth($request, route('create')))->with('success', app(SignupBonusService::class)->message($user->fresh()->signup_bonus_status, $user));
     }

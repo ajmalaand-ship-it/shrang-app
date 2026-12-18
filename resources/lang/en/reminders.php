@@ -1,6 +1,8 @@
 <?php
 
 return [
+    'undeliverable' => "We couldn't deliver email to this address. Please check it and correct it.",
+    'corrected_email' => 'Corrected email address',
     'open_inbox' => 'Open the latest email from Shrang and click the confirmation button. Check your spam folder too.',
     'resend_limit' => 'Wait 1 minute between requests. You can request 3 more emails in 24 hours.',
     'suggest_email' => 'Did you mean :email?',

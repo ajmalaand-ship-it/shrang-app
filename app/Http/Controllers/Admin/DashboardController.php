@@ -120,7 +120,7 @@ class DashboardController extends Controller
         $state = app(OwnerAlertState::class);
         $started = $state->read('schedule-start.json')['runs'][0] ?? null;
         $schedule = app(Schedule::class);
-        $issues = $started ? app(ScheduleHealth::class)->issues($schedule) : [];
+        $issues = $started ? app(ScheduleHealth::class)->issues($schedule, dashboard: true) : [];
         // HTTP requests may not boot the Artisan schedule. Read the independent watcher's alerts.
         foreach ($state->read('cooldown.json') as $area => $at) {
             if (str_starts_with($area, 'schedule-') && $at >= now()->subHours(6)->timestamp) {

@@ -40,7 +40,9 @@ class LoginController extends Controller
             'is_active' => true,
         ], $request->boolean('remember'))) {
             $request->session()->regenerate();
-            if (! app(EmailVerificationPolicy::class)->maySignIn($request->user())) {
+            $policy = app(EmailVerificationPolicy::class);
+            $user = $request->user();
+            if (! $policy->maySignIn($user)) {
                 $selection = $request->session()->get(PricingCheckoutController::SESSION_KEY);
                 Auth::logout();
                 $request->session()->invalidate();
@@ -48,6 +50,25 @@ class LoginController extends Controller
                     $request->session()->put(PricingCheckoutController::SESSION_KEY, $selection);
                 }
                 $request->session()->regenerateToken();
+
+                // Older accounts denied sign-in must remain signed out. A second
+                // password check on this same form authorizes only correction.
+                if ($policy->needsCorrection($user)) {
+                    if (! $request->has('corrected_email')) {
+                        return back()->with('correct_address', true)->onlyInput('email');
+                    }
+                    RateLimiter::hit($throttleKey, 60);
+                    $request->session()->flash('correct_address', true);
+                    $current = $policy->correct($request, $user);
+                    $request->session()->forget('correct_address');
+                    try {
+                        $current->sendEmailVerificationNotification();
+                    } catch (\Exception) {
+                        return back()->withErrors(['email' => __('ui.notices_labels.account_your_email_was_updated_but_the')]);
+                    }
+
+                    return back()->with('success', __('ui.notices_labels.account_profile_updated_please_verify_your_new'));
+                }
 
                 return back()->withErrors([
                     'email' => __('ui.validation_messages.email_verification_is_required_before_this_account'),
@@ -61,6 +82,9 @@ class LoginController extends Controller
             }
             \App\Services\InterfaceLinks::rememberAfterSignIn($request);
             RateLimiter::clear($throttleKey);
+            if ($policy->needsCorrection($user)) {
+                return redirect()->route('verification.notice');
+            }
 
             if ($request->session()->has(PricingCheckoutController::SESSION_KEY)) {
                 $request->session()->forget('url.intended');

@@ -33,6 +33,9 @@
         @error('email')<span class="sh-field-error">{{ $message }}</span>@enderror
     </div>
     <div class="sh-field">
+        @if(session('correct_address'))
+            @include('auth.correct-email')
+        @endif
         <label class="sh-label" for="password">{{ __('ui.auth.password') }}</label>
         <input id="password" type="password" name="password"
                class="sh-input @error('password') sh-input--error @enderror" required>
