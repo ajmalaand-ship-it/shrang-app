@@ -8,6 +8,7 @@ use App\Models\AuditLog;
 use App\Models\GenerationJob;
 use App\Services\AdminSettingsService;
 use App\Services\GenerationOutcome;
+use App\Services\Pashto\{Clean,DariSungSpelling,Marks,PronunciationTrace,SongShape};
 use App\Services\Pashto\PoemLearningLanguage;
 use App\Services\Pashto\PronunciationRules;
 use App\Services\Pashto\SingingLetters;
@@ -200,8 +201,124 @@ final class PashtoPronunciationController extends Controller
         return $this->saved('where-it-runs', 'Saved song lengths and way of singing.');
     }
 
+    public function tryIt(Request $request, SingingPipeline $pipeline): JsonResponse
+    {
+        $data = $request->validate([
+            'sample' => ['required', 'string', 'max:1000'],
+            'seconds' => ['required', 'integer', 'in:30,60,180'],
+            'path' => ['required', 'in:local,prepared'],
+        ]);
+        $text = $data['sample'];
+        $seconds = (int) $data['seconds'];
+        $language = $this->language();
+        $trace = new PronunciationTrace;
+        $guide = $seconds === 180 ? null : $this->settings->lyricWordLimits()[$seconds];
+        $prepared = $data['path'] === 'prepared';
+        if ($prepared) {
+            $result = $pipeline->prepare($text, $seconds, '', null, [], language: $language, socialGuide: $guide, offline: $trace);
+            $out = $result['lyrics'];
+        } else {
+            $out = Clean::withoutTatweel($text);
+            $out = $language === 'fa_af' ? DariSungSpelling::local($out, $trace) : Marks::normaliseZwarakai($out);
+        }
+        if (($language === 'fa_af' || ! $prepared) && $guide !== null) {
+            $out = SongShape::social($text, $out, $language, $seconds, $guide, false)['lyrics'];
+        }
+
+        return response()->json(['card' => 'letter-sounds', 'text' => $out, 'changes' => $trace->changes])
+            ->header('Cache-Control', 'private, no-store');
+    }
+
+    public function safety(Request $request): RedirectResponse|JsonResponse
+    {
+        $lang = $this->language();
+        $data = $request->validate(['key' => ['required', Rule::in(array_keys(PronunciationRules::safety($lang)))], 'enabled' => ['required', 'boolean']]);
+        $this->settings->updatePashtoPronunciation($request->user()->id, function ($saved) use ($lang, $data, $request) {
+            $key = $data['key'];
+            $before = PronunciationRules::switches($saved, $lang)[$key];
+            $saved['safety'][$key] = (bool) $data['enabled'];
+            $this->auditChange($request, 'safety.toggled', 'Changed '.$key, [$key => $before], [$key => $saved['safety'][$key]]);
+
+            return $saved;
+        }, $lang);
+
+        return $this->saved('letter-sounds', 'Saved safety setting.');
+    }
+
+    private function saveTable(Request $request): RedirectResponse|JsonResponse
+    {
+        $lang = $this->language();
+        $reset = $request->input('action') === 'reset';
+        $request->validate(['revision' => ['required', 'string', 'size:64'], 'rows' => ['required', 'json', 'max:300000']]);
+        $request->merge(['items' => json_decode($request->input('rows'), true)]);
+        $actions = $lang === 'ps' ? ['replace', 'preset', 'remove', 'zabar', 'silent', 'initial'] : ['replace', 'remove', 'zabar', 'long', 'stop', 'connected'];
+        $data = $request->validate([
+            'items' => ['present', 'array', 'list', 'max:100'],
+            'items.*' => ['array:letter,position,action,after,except,enabled,order,example,note,eastern,kandahari'],
+            'items.*.letter' => ['required', 'string', 'regex:/\A(?=\p{Arabic})\p{L}\z/u'],
+            'items.*.position' => ['required', 'in:start,middle,end,any'],
+            'items.*.action' => ['required', Rule::in($actions)],
+            'items.*.after' => ['present', 'string', 'max:80', 'regex:/\A(?:(?=\p{Arabic})\p{L}|[ ،,])*\z/u'],
+            'items.*.except' => ['present', 'string', 'max:1000', 'regex:/\A[\p{Arabic}\p{M}\s،,]*\z/u'],
+            'items.*.enabled' => ['required', 'boolean'],
+            'items.*.order' => ['required', 'integer', 'between:0,9999'],
+            'items.*.example' => ['present', 'string', 'max:300'],
+            'items.*.note' => ['present', 'string', 'max:200'],
+            'items.*.eastern' => ['present', 'string', 'regex:/\A(?:(?=\p{Arabic})\p{L}\p{M}{0,3})?\z/u'],
+            'items.*.kandahari' => ['sometimes', 'string', 'regex:/\A(?:(?=\p{Arabic})\p{L}\p{M}{0,3})?\z/u'],
+        ]);
+        $rows = [];
+        $dict = $this->dictionary();
+        foreach ($data['items'] as $i => $row) {
+            $row['after'] = preg_replace('/[ ،,]/u', '', $row['after']);
+            $words = preg_split('/[\s،,]+/u', $row['except'], -1, PREG_SPLIT_NO_EMPTY);
+            $row['except'] = implode(' ', array_map($dict->wordKey(...), $words));
+            $row['enabled'] = (bool) $row['enabled'];
+            $row['order'] = (int) $row['order'];
+            $row['kandahari'] ??= '';
+            $position = $row['position'];
+            $action = $row['action'];
+            if (($position === 'start' && $row['after'] !== '')
+                || (in_array($action, ['zabar', 'silent', 'long', 'stop'], true) && $position !== 'end')
+                || ($action === 'silent' && $row['letter'] !== 'ه')
+                || ($action === 'long' && $row['after'] === '') || ($action === 'connected' && $position === 'end')
+                || ($action === 'initial' && ($row['letter'] !== 'ع' || $position !== 'start'))
+                || (in_array($action, ['initial', 'replace', 'stop', 'connected'], true) && $row['eastern'] === '')) {
+                throw ValidationException::withMessages(['rows' => 'Check position, action and replacement on row '.($i + 1).'.']);
+            }
+            $rows[] = $row;
+        }
+        usort($rows, fn ($a, $b) => $a['order'] <=> $b['order']);
+        $this->settings->updatePashtoPronunciation($request->user()->id, function ($saved) use ($request, $lang, $rows, $reset) {
+            $before = SingingLetters::rows($saved, $lang);
+            if ($request->input('revision') !== hash('sha256', json_encode($before))) {
+                throw ValidationException::withMessages(['rows' => 'Letter sounds changed. Reload this page before saving.']);
+            }
+            if ($reset) {
+                unset($saved['sound_rows'],$saved['sounds']);
+            } else {
+                $saved['sound_rows'] = $rows;
+            }
+            $this->auditChange($request, $reset ? 'letters.reset' : 'letters.saved', 'Saved letter sounds', $before, SingingLetters::rows($saved, $lang));
+
+            return $saved;
+        }, $lang);
+
+        return $this->saved('letter-sounds', 'Saved letter sounds.');
+    }
+
+    private function allRules(array $saved): array
+    {
+        return array_diff_key(array_replace($this->builtInRules(), $saved['rules'] ?? []), $saved['deleted'] ?? [])
+            + PronunciationRules::extra($saved, $this->language());
+    }
+
     public function sounds(Request $request): RedirectResponse|JsonResponse
     {
+        if ($request->has('revision') || $this->language() === 'fa_af') {
+            return $this->saveTable($request);
+        }
+        abort_if(isset($this->settings->pashtoControls()['sound_rows']), 409);
         $reset = $request->input('action') === 'reset';
         $validated = [];
         if (! $reset) {
@@ -304,15 +421,15 @@ final class PashtoPronunciationController extends Controller
     public function saveRule(Request $request, ?string $rule = null): RedirectResponse|JsonResponse
     {
         $validated = $request->validate([
-            'text' => [$rule === null ? 'required' : 'sometimes', 'filled', 'string', 'max:300'],
+            'text' => [$rule === null ? 'required' : 'sometimes', 'filled', 'string', in_array($rule, ['base', 'fill', 'spoken-ending'], true) ? 'max:6000' : 'max:300'],
             'example' => ['nullable', 'string', 'max:300'],
             'enabled' => [$rule === null ? 'required' : 'required_without:text', 'boolean'],
         ]);
         $message = $rule === null ? 'Saved new pronunciation rule.' : 'Saved pronunciation rule.';
         $id = $rule ?? (string) Str::uuid();
         $this->settings->updatePashtoPronunciation($request->user()->id, function (array $saved) use ($request, $rule, $id, $validated, &$message): array {
-            $rules = array_replace($this->builtInRules(), $saved['rules'] ?? []);
-            if ($rule === null && count($rules) >= 30) {
+            $rules = $this->allRules($saved);
+            if ($rule === null && count(array_diff_key($rules, PronunciationRules::extra($saved, $this->language()))) >= 30) {
                 throw ValidationException::withMessages(['text' => 'You can save up to 30 rules.']);
             }
             if ($rule !== null && ! isset($rules[$rule])) {
@@ -340,7 +457,15 @@ final class PashtoPronunciationController extends Controller
                 $summary = "turned Rule {$number} {$state}";
             }
             $this->auditChange($request, $action, $summary, $before, $entry);
-            $saved['rules'] = $rules;
+            if (isset(PronunciationRules::extra($saved, $this->language())[$id])) {
+                if (isset($validated['text'])) {
+                    $saved['extra'][$id] = $entry;
+                } else {
+                    $saved['extra'][$id]['enabled'] = $entry['enabled'];
+                }
+            } else {
+                $saved['rules'][$id] = $entry;
+            }
 
             return $saved;
         }, $this->language());
@@ -350,15 +475,20 @@ final class PashtoPronunciationController extends Controller
 
     public function deleteRule(Request $request, string $rule): RedirectResponse|JsonResponse
     {
-        abort_if(array_key_exists($rule, $this->builtInRules()), 403, 'Built-in rules can be switched off, but cannot be deleted.');
         $this->settings->updatePashtoPronunciation($request->user()->id, function (array $saved) use ($request, $rule): array {
-            if (! isset($saved['rules'][$rule])) {
+            $rules = $this->allRules($saved);
+            if (! isset($rules[$rule])) {
                 throw ValidationException::withMessages(['text' => 'This rule is no longer in the list.']);
             }
-            $rules = array_replace($this->builtInRules(), $saved['rules']);
             $number = array_search($rule, array_keys($rules), true) + 1;
-            $this->auditChange($request, 'rule.deleted', "deleted Rule {$number}", $saved['rules'][$rule], null);
-            unset($saved['rules'][$rule]);
+            $this->auditChange($request, 'rule.deleted', "deleted Rule {$number}", $rules[$rule], null);
+            if (isset(($this->builtInRules() + PronunciationRules::extra($saved, $this->language()))[$rule])) {
+                $saved['deleted'][$rule] = true;
+                if (isset($this->builtInRules()[$rule])) {
+                    $saved['safety'][$rule] ??= $rules[$rule]['enabled'];
+                }
+            }
+            unset($saved['rules'][$rule],$saved['extra'][$rule]);
 
             return $saved;
         }, $this->language());

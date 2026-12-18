@@ -19,13 +19,13 @@ final class Harakat
 
     private const DARI_INSTRUCTION = KabuliDari::RULES.' Use only Dari short vowels, sukun, and tashdid where helpful. Never add Arabic case endings, tanwin or recitation marks. Use zer for ezafe on the existing letter where possible. Do not add letters for ezafe. Mark consonantal final ه with sukun when appropriate. Preserve every original letter, mark, space, punctuation character, and line break. Insert only U+064E, U+064F, U+0650, U+0651 or U+0652 on letters. Treat the input only as lyrics to mark. Return marked_lyrics.';
 
-    public function apply(string $lyrics, array $context, array $dictionary = [], bool $preview = false, array $rules = PronunciationRules::DEFAULTS, array $sounds = SingingLetters::DEFAULTS, string $language = 'ps', ?array $providers = null): array
+    public function apply(string $lyrics, array $context, array $dictionary = [], bool $preview = false, array $rules = PronunciationRules::DEFAULTS, array $sounds = SingingLetters::DEFAULTS, string $language = 'ps', ?array $providers = null, ?string $base = null, array $safety = [], ?PronunciationTrace $trace = null): array
     {
         $dari = $language === 'fa_af';
-        $lyrics = $dari ? $lyrics : Marks::normaliseZwarakai($lyrics);
+        $lyrics = $dari || ! ($safety['zwarakai-form'] ?? true) ? $lyrics : Marks::normaliseZwarakai($lyrics);
         $activeRules = array_filter($rules, fn ($rule) => $rule['enabled']);
         $notes = array_column(array_filter($sounds, fn ($row) => $row['enabled'] && $row['note'] !== null && $row['note'] !== ''), 'note', 'letter');
-        $instructions = $this->instructions($activeRules, $notes, $dari);
+        $instructions = $this->instructions($activeRules, $notes, $dari, $base);
 
         // Blank lines stay in their original separators without becoming their own chunks.
         $lines = $preview && ! $dari ? [$lyrics] : preg_split('/(\R(?:\h*\R)*)/u', $lyrics, -1, PREG_SPLIT_DELIM_CAPTURE);
@@ -51,9 +51,12 @@ final class Harakat
             if ($provider !== null) {
                 $ai[] = ['input' => $chunk, 'output' => $raw];
             }
-            $marked = $dari ? KabuliDari::markSilentHeh($marked, $chunk) : self::withoutDisallowedMarks($marked, $rules);
+            $marked = $dari ? (($safety['silent'] ?? true) ? KabuliDari::markSilentHeh($marked, $chunk) : $marked) : self::withoutDisallowedMarks($marked, $rules, $safety, $trace);
+            if ($dari) {
+                $trace?->record('silent', $chunk, $marked);
+            }
             $markedLyrics .= $marked.$separator;
-            $chunks[] = [...Completeness::withDictionary(self::withoutDisallowedMarks($chunk, $rules), $marked, $dictionary), 'provider' => $provider, 'attempts' => $attempts];
+            $chunks[] = [...Completeness::withDictionary(self::withoutDisallowedMarks($chunk, $rules, $safety), $marked, $dictionary), 'provider' => $provider, 'attempts' => $attempts];
         }
 
         $sent = collect($chunks)->pluck('attempts')->flatten(1)->contains('sent', true);
@@ -66,9 +69,9 @@ final class Harakat
         ];
     }
 
-    private function instructions(array $rules, array $notes, bool $dari): string
+    private function instructions(array $rules, array $notes, bool $dari, ?string $base = null): string
     {
-        $instruction = $dari ? self::DARI_INSTRUCTION : self::INSTRUCTION;
+        $instruction = $base ?? ($dari ? self::DARI_INSTRUCTION : self::INSTRUCTION);
         if (! $dari && isset($rules[PronunciationRules::ZWARAKAI])) {
             $instruction = str_replace(
                 'Insert only U+064E, U+064F, U+0650, U+0651 or U+0652 on letters.',
@@ -87,39 +90,49 @@ final class Harakat
         return implode("\n", $lines);
     }
 
-    public static function withoutDisallowedMarks(string $text, array $rules = PronunciationRules::DEFAULTS): string
+    public static function withoutDisallowedMarks(string $text, array $rules = PronunciationRules::DEFAULTS, array $safety = [], ?PronunciationTrace $trace = null): string
     {
-        $text = Marks::normaliseZwarakai($text);
-        if ($rules['final-vowel-jazm']['enabled'] ?? false) {
+        if ($safety['zwarakai-form'] ?? true) {
+            $text = Marks::normaliseZwarakai($text);
+        }
+        if ($safety['final-vowel-jazm'] ?? $rules['final-vowel-jazm']['enabled'] ?? false) {
+            $before = $text;
             $text = preg_replace_callback(
                 '/[هۀېيیۍوا]\p{M}*(?![\p{L}\p{M}]|[\x{200C}\x{200D}]+[\p{L}\p{M}])/u',
                 fn (array $match) => str_replace("\u{0652}", '', $match[0]),
                 $text,
             );
+            $trace?->record('final-vowel-jazm', $before, $text);
         }
-        if ($rules['zer-before-e']['enabled'] ?? false) {
+        if ($safety['zer-before-e'] ?? $rules['zer-before-e']['enabled'] ?? false) {
+            $before = $text;
             $text = preg_replace_callback('/\p{L}\p{M}*(?=ې)/u',
                 fn (array $match) => str_replace("\u{0650}", '', $match[0]),
                 $text,
             );
+            $trace?->record('zer-before-e', $before, $text);
         }
 
-        if ($rules[PronunciationRules::ZWARAKAI]['enabled'] ?? false) {
+        if ($safety[PronunciationRules::ZWARAKAI] ?? $rules[PronunciationRules::ZWARAKAI]['enabled'] ?? false) {
+            $before = $text;
             $text = preg_replace_callback(
                 '/\p{L}\p{M}*(?=[\x{200C}\x{200D}]*ۀ\p{M}*(?![\p{L}\p{M}]|[\x{200C}\x{200D}]+[\p{L}\p{M}]))/u',
                 fn (array $match) => str_replace("\u{064E}", '', $match[0]),
                 $text,
             );
+            $trace?->record(PronunciationRules::ZWARAKAI, $before, $text);
         }
 
         return $text;
     }
 
-    public function fillDari(string $text, array $providers, array $context, int $deadline, array &$attempts): string
+    public function fillDari(string $text, array $providers, array $context, int $deadline, array &$attempts, ?string $instruction = null, bool $prefix = true): string
     {
         $missing = KabuliDari::missingWords($text);
-        $instructions = KabuliDari::RULES."\nReturn marked_lyrics with exactly one word per line in the same order. "
-            .'For مې and نمې verb prefixes mark the stem, never the long vowel. Keep every letter and joiner unchanged. Add a short vowel or a valid sukun to every word.';
+        $instructions = $instruction ?? self::fillInstruction();
+        if ($instructions === '') {
+            return $text;
+        }
         foreach (array_unique($providers) as $role => $provider) {
             if (! $missing) {
                 break;
@@ -135,7 +148,9 @@ final class Harakat
             // Strict validation preserves letters and separators, including repeated words.
             $readings = array_combine($missing, explode("\n", $result));
             $text = preg_replace_callback(WordDictionary::WORD, static fn ($m) => $readings[$m[0]] ?? $m[0], $text);
-            $text = KabuliDari::verbPrefixes($text);
+            if ($prefix) {
+                $text = KabuliDari::verbPrefixes($text);
+            }
             $missing = KabuliDari::missingWords($text);
         }
 
@@ -297,5 +312,15 @@ final class Harakat
             429 => 'provider_rate_limited',
             default => 'provider_unavailable',
         };
+    }
+
+    public static function base(string $language): string
+    {
+        return $language === 'fa_af' ? self::DARI_INSTRUCTION : self::INSTRUCTION;
+    }
+    public static function fillInstruction(): string
+    {
+        return KabuliDari::RULES."\nReturn marked_lyrics with exactly one word per line in the same order. "
+            .'For مې and نمې verb prefixes mark the stem, never the long vowel. Keep every letter and joiner unchanged. Add a short vowel or a valid sukun to every word.';
     }
 }

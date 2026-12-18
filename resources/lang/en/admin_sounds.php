@@ -1,0 +1,28 @@
+<?php
+
+return [
+    'title' => 'Letter sounds',
+    'try' => 'Try it',
+    'safety' => 'Safety clean-ups',
+    'help' => 'Use saved rules on a word or a few lines. No calls, cost or learning. This is the local singing copy for a standard song. Missing AI marks can change a real result.',
+    'result' => 'Final text for Lyria',
+    'steps' => 'Changes in order',
+    'prepared' => 'Preparation with dictionary',
+    'local' => 'Local only, preparation off',
+    'priority' => 'Lower orders run first. Choose Keep or swap for simultaneous dialect swaps, applied last. Leave a dialect blank to keep the original. Other actions use the first replacement for both dialects. Sing it as bypasses letter rules.',
+    'dari' => 'Lower orders run first. The local Dari path protects final dictionary readings. No dialect selection is needed.',
+    'ending' => 'Silent ه follows zabar, ا or آ, moves a final هَ vowel back and reads الله as اللا. The pronounced ه list under Harakat AI rules applies as well.',
+    'headers' => ['Letter', 'Position', 'Only after these letters', 'Action', 'Replacement', 'Except these words', 'On', 'Order', 'Example', 'Sound note for AI', ''],
+    'positions' => ['any' => 'Anywhere', 'start' => 'Word start', 'middle' => 'Middle', 'end' => 'Word end'],
+    'actions' => ['replace' => 'Replace', 'remove' => 'Remove', 'zabar' => 'Remove + previous zabar'],
+    'ps' => ['preset' => 'Keep or swap', 'silent' => 'Silent ه', 'initial' => 'Initial ع with vowel'],
+    'fa_af' => ['connected' => 'Replace before adjoining letter', 'long' => 'Remove with preceding marks', 'stop' => 'Replace final with stop'],
+    'save' => 'Save letter sounds',
+    'add' => '+ Add letter',
+    'reset' => 'Reset to default',
+    'delete' => 'Remove',
+    'none' => 'No local changes.',
+    'draft' => 'Save table edits with Save letter sounds. Switching a row also saves the table.',
+    'base' => 'Main marking instructions',
+    'fill' => 'Missing-word instructions',
+];

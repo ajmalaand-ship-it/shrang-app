@@ -4,9 +4,16 @@ namespace App\Services\Pashto;
 
 final class Clean
 {
-    public static function apply(string $lyrics): string
+    public static function apply(string $lyrics, array $safety = []): string
     {
-        $lyrics = Marks::normaliseZwarakai(strtr(self::withoutTatweel($lyrics), ['ك' => 'ک', 'ى' => 'ی']));
+        $lyrics = ($safety['tatweel'] ?? true) ? self::withoutTatweel($lyrics) : $lyrics;
+        $lyrics = ($safety['spelling'] ?? true) ? strtr($lyrics, ['ك' => 'ک', 'ى' => 'ی']) : $lyrics;
+        if ($safety['zwarakai-form'] ?? true) {
+            $lyrics = Marks::normaliseZwarakai($lyrics);
+        }
+        if (! ($safety['punctuation'] ?? true)) {
+            return $lyrics;
+        }
 
         return preg_replace_callback('/[^\r\n]+/u', static function (array $match): string {
             $line = preg_replace('/[~*•·…]+|[-–—]{2,}/u', ' ', $match[0]);

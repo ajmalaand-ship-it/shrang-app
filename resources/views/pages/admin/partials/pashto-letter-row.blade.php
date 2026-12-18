@@ -1,20 +1,25 @@
-@php($builtIn = in_array($row['original'] ?? '', $defaultLetters, true))
 <tr>
-    <td>
-        @if(! empty($row['original']))
-            <input type="hidden" data-original-letter name="sounds[{{ $i }}][original]" value="{{ $row['original'] }}">
-        @endif
-        <input class="sh-input letter-input" name="sounds[{{ $i }}][letter]" value="{{ $row['letter'] ?? '' }}"
-        aria-label="Letter" lang="ps" dir="rtl" maxlength="1" required @readonly($builtIn)></td>
-    <td><input class="sh-input sound-note" name="sounds[{{ $i }}][note]" value="{{ $row['note'] ?? '' }}" aria-label="Sound note" dir="auto" maxlength="200"></td>
-    @foreach(['eastern' => 'Eastern replacement', 'kandahari' => 'Kandahari replacement'] as $key => $label)
-        <td><input class="sh-input letter-input" name="sounds[{{ $i }}][{{ $key }}]" value="{{ $row[$key] ?? '' }}"
-            aria-label="{{ $label }}" lang="ps" dir="rtl" maxlength="1"></td>
+    @foreach(['letter','position','after','action','eastern','except','enabled','order','example','note'] as $field)
+        @php($label = $labels[$loop->index])
+        <td>
+            @if($field==='position'||$field==='action')
+                <select class="sh-input" style="min-width:{{ $field==='action'?'17rem':'10rem' }}" name="{{ $field }}" aria-label="{{ $label }}">
+                    @foreach(($field==='position'?__('admin_sounds.positions'):$actions) as $value=>$name)
+                        <option value="{{ $value }}" @selected(($row[$field]??null)===$value)>{{ $name }}</option>
+                    @endforeach
+                </select>
+            @elseif($field==='enabled')
+                <input type="checkbox" role="switch" name="enabled" aria-label="{{ $label }} {{ $row['letter']??'' }}" @checked($row['enabled'])>
+            @elseif($field==='order')
+                <input class="sh-input" style="min-width:5rem" type="number" min="0" max="9999" name="order" value="{{ $row['order'] }}" aria-label="{{ $label }}" required>
+            @elseif($field==='eastern' && !$dari)
+                @foreach(['eastern'=>'Eastern','kandahari'=>'Kandahari'] as $key=>$name)
+                    <label @if($key==='kandahari') data-dialect @endif><span>{{ $name }}</span><input class="sh-input" style="min-width:5rem" name="{{ $key }}" dir="rtl" maxlength="4" value="{{ $row[$key]??'' }}"></label>
+                @endforeach
+            @else
+                <input class="sh-input" style="min-width:{{ in_array($field,['letter','eastern'])?'4rem':'10rem' }}" name="{{ $field }}" value="{{ $row[$field]??'' }}" dir="auto" aria-label="{{ $label }}" @required($field==='letter') maxlength="{{ ['letter'=>1,'after'=>80,'except'=>1000,'note'=>200,'eastern'=>4][$field]??300 }}">
+            @endif
+        </td>
     @endforeach
-    <td>
-        <input type="hidden" name="sounds[{{ $i }}][enabled]" value="0">
-        <label class="choice"><input type="checkbox" name="sounds[{{ $i }}][enabled]" value="1" role="switch"
-            aria-label="Enable letter sound {{ $row['letter'] ?? '' }}" @checked($row['enabled'] ?? false)>On</label>
-    </td>
-    <td>@unless($builtIn)<button type="button" data-remove-letter class="sh-btn sh-btn--ghost">Remove</button>@endunless</td>
+    <td><button type="button" data-remove-letter class="sh-btn sh-btn--ghost">{{ __('admin_sounds.delete') }}</button></td>
 </tr>

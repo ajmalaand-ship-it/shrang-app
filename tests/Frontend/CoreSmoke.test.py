@@ -1126,7 +1126,7 @@ with sync_playwright() as p:
             language.select_option(label='Dari')
             page.wait_for_url(re.compile('/pronunciation/dari'))
             expect(language.locator('option:checked')).to_have_text('Dari')
-            expect(page.locator('[data-pashto-tab=letter-sounds]')).to_have_count(0)
+            expect(page.locator('[data-pashto-tab=letter-sounds]')).to_have_count(1)
             for key in ['dictionary','suggest','waiting','harakat-rules','check','recent-pashto-songs','marking','changes','where-it-runs']:
                 section(key)
                 expect(page.locator('section[data-pashto-panel]:visible')).to_have_count(1)
@@ -1329,6 +1329,11 @@ with sync_playwright() as p:
             expect(where.locator('[data-feedback]')).to_contain_text('Saved')
             section('letter-sounds')
             sounds = page.locator('#letter-sounds')
+            sounds.locator('textarea[name=sample]').fill('وداع شمع')
+            sounds.locator('[data-try-it] button').click()
+            expect(sounds.locator('[data-output]')).to_contain_text('ودا شَمَ')
+            expect(sounds.locator('[data-result] ol')).to_contain_text('ع')
+            sounds.screenshot(path=str(screenshot_dir / f'pronunciation-local-{width}.png'))
             letter = sounds.get_by_role('switch').first
             save_action(letter, '/pashto-pronunciation/sounds')
             expect(sounds.locator('[data-feedback]')).to_contain_text('Saved')

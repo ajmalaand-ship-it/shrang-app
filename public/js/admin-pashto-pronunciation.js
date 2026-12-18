@@ -16,7 +16,17 @@
         return tabs.some(tab => tab.dataset.pashtoTab === hash) ? hash : 'where-it-runs';
     }
 
+    function showReplacements(row) {
+        const action = row.querySelector('[name=action]').value;
+        const dialect = row.querySelector('[data-dialect]');
+        if (dialect) dialect.hidden = action !== 'preset';
+        const field = row.querySelector('[name=eastern]');
+        if (dialect) field.closest('label').querySelector('span').hidden = action !== 'preset';
+        (field.closest('label') || field).hidden = ['silent', 'remove', 'zabar', 'long'].includes(action);
+    }
+
     function showTab() {
+        page.querySelectorAll('#pashto-sound-rows tr').forEach(showReplacements);
         const active = activeTab();
         const filter = new URL(location.href).searchParams.get('source');
         const current = active === 'dictionary' && ['suggest', 'waiting'].includes(filter) ? filter : active;
@@ -119,7 +129,14 @@
     }
 
     async function send(form, submitter, fields = null) {
-        const body = new URLSearchParams(fields ?? new FormData(form, submitter ?? undefined));
+        let body = new URLSearchParams(fields ?? new FormData(form, submitter ?? undefined));
+        if (form.matches('[data-sounds]')) {
+            const reset = submitter?.value === 'reset';
+            const rows = reset ? [] : Array.from(form.querySelectorAll('tbody tr'), row =>
+                Object.fromEntries(Array.from(row.querySelectorAll('[name]'), el =>
+                    [el.name, el.type === 'checkbox' ? el.checked : el.value.trim()])));
+            body = new URLSearchParams({revision: form.elements.revision.value, rows: JSON.stringify(rows), action: reset ? 'reset' : 'save'});
+        }
         const response = await fetch(form.getAttribute('action'), {
             method: 'POST',
             body,
@@ -271,22 +288,42 @@
                 field.name = field.name.replace('__row__', id);
             });
             rows.append(row);
+            showReplacements(rows.lastElementChild);
             rows.lastElementChild.querySelector('input[required]').focus();
         } else if (button.hasAttribute('data-remove-letter')) {
             const row = button.closest('tr');
-            const original = row.querySelector('[data-original-letter]');
-            if (!original) {
-                row.remove();
-                return;
-            }
-            const fields = new URLSearchParams({'removed[]': original.value});
-            mutate(button.form, button, {fields});
+            row.remove();
         }
     });
 
-    page.addEventListener('submit', event => {
+    page.addEventListener('submit', async event => {
         const form = event.target;
         event.preventDefault();
+        if (form.matches('[data-try-it]')) {
+            const panel = form.querySelector('[data-result]');
+            const button = form.querySelector('button');
+            panel.hidden = true;
+            button.disabled = true;
+            try {
+                const result = await send(form);
+                form.querySelector('[data-output]').textContent = result.text;
+                const list = form.querySelector('ol');
+                list.replaceChildren();
+                for (const [key, before, after] of result.changes) {
+                    const item = document.createElement('li');
+                    const label = page.querySelector('[data-cleanup="' + CSS.escape(key) + '"]')?.nextElementSibling.textContent;
+                    item.textContent = (label || key) + ' · ⁧' + before + '⁩ → ⁧' + after + '⁩';
+                    list.append(item);
+                }
+                if (!list.children.length) list.textContent = list.dataset.none;
+                panel.hidden = false;
+            } catch (error) {
+                notify(form, error.message, 'danger');
+            } finally {
+                button.disabled = false;
+            }
+            return;
+        }
         if (form.hasAttribute('data-dictionary-filter')) {
             const url = new URL(form.getAttribute('action'), location.href);
             url.search = new URLSearchParams(new FormData(form));
@@ -311,6 +348,10 @@
     });
 
     page.addEventListener('change', event => {
+        if (event.target.matches('[data-sounds] select[name=action]')) {
+            showReplacements(event.target.closest('tr'));
+            return;
+        }
         const toggle = event.target.closest('input[role="switch"]');
         if (!toggle) return;
         const restore = () => {
@@ -320,17 +361,9 @@
         if (toggle.hasAttribute('data-rule-switch')) {
             toggle.nextElementSibling.textContent = toggle.checked ? 'On' : 'Off';
             mutate(toggle.form, null, {local: true, restore});
-        } else if (toggle.closest('#letter-sounds')) {
-            const row = toggle.closest('tr');
-            const original = row.querySelector('[data-original-letter]');
-            if (!original) return;
-            const prefix = toggle.name.slice(0, toggle.name.lastIndexOf('['));
-            const fields = [...new FormData(toggle.form)].filter(([name]) => name.startsWith(prefix + '['));
-            const target = toggle.closest('td');
-            mutate(toggle.form, null, {
-                fields, target, local: true, restore,
-                afterLocal: () => { original.value = row.querySelector('input[required]').value; },
-            });
+        } else if (toggle.form.matches('[data-sounds]')) {
+            if (!toggle.form.reportValidity()) return restore();
+            mutate(toggle.form, null, {restore});
         } else {
             mutate(toggle.form, null, {target: toggle.closest('label'), local: true, restore});
         }

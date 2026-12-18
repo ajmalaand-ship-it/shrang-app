@@ -439,4 +439,25 @@ final class DariPronunciationTest extends TestCase
     {
         return Http::response(['output' => [['content' => [['text' => json_encode(['marked_lyrics' => $marked])]]]]]);
     }
+
+    public function test_dari_local_and_prepared_try_it_use_saved_rows_without_ai(): void
+    {
+        $this->actingAs(User::factory()->create(['role' => 'admin', 'is_active' => true]));
+        $rows = \App\Services\Pashto\SingingLetters::rows([], 'fa_af');
+        $revision = hash('sha256', json_encode($rows));
+        foreach ($rows as &$row) {
+            $row['note'] = '';
+            if ($row['letter'] === 'ض') {
+                $row['enabled'] = false;
+            }
+        }
+        unset($row);
+        $this->postJson('/admin/dari-pronunciation/sounds', ['revision' => $revision, 'rows' => json_encode($rows)])->assertOk();
+        foreach (['local', 'prepared'] as $path) {
+            $response = $this->postJson('/admin/dari-pronunciation/try-it', ['sample' => 'رضا حاتم', 'seconds' => 180, 'path' => $path])->assertOk();
+            self::assertStringContainsString('رضا هاتم', $response->json('text'));
+            self::assertNotEmpty($response->json('changes'));
+        }
+        Http::assertNothingSent();
+    }
 }

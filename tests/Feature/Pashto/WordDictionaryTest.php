@@ -630,12 +630,12 @@ final class WordDictionaryTest extends TestCase
         Http::assertSentCount(2);
     }
 
-    public function test_turning_off_the_zer_rule_preserves_zer_and_builtin_cannot_be_deleted(): void
+    public function test_turning_off_the_zer_rule_preserves_zer_after_builtin_deletion(): void
     {
         $id = 'zer-before-e';
         $this->actingAs($this->admin());
         $this->post(route('admin.pashto-pronunciation.rules.save', ['rule' => $id]), ['enabled' => '0'])->assertRedirect();
-        $this->delete(route('admin.pashto-pronunciation.rules.delete', ['rule' => $id]))->assertForbidden();
+        $this->delete(route('admin.pashto-pronunciation.rules.delete', ['rule' => $id]))->assertRedirect();
         $prepared = app(SingingPipeline::class)->prepare('چِې سَهْ', 60, '', null, []);
         self::assertSame('چِې سَه', $prepared['after_harakat']);
         Http::assertNothingSent();
@@ -1091,5 +1091,37 @@ final class WordDictionaryTest extends TestCase
     private function admin(string $role = 'admin'): User
     {
         return (new User)->forceFill(['id' => $role.'-test', 'name' => 'Test user', 'role' => $role, 'is_active' => true, 'email_verified_at' => now()]);
+    }
+
+    public function test_local_preview_and_ordered_table_are_isolated_and_never_call_marking(): void
+    {
+        $this->actingAs($this->admin());
+        $url = route('admin.pashto-pronunciation.try-it');
+        $data = ['sample' => 'وداع شمع شعر نَاَسْتْ دې', 'seconds' => 180, 'path' => 'prepared'];
+        $out = $this->postJson($url, $data)->assertOk()->json();
+        self::assertStringContainsString('ودا شَمَ شِءر نَاسْتْ دې', $out['text']);
+        self::assertNotEmpty($out['changes']);
+        $this->postJson(route('admin.pashto-pronunciation.safety'), ['key' => 'alif', 'enabled' => 0])->assertOk();
+        self::assertStringContainsString('نَاَسْتْ', $this->postJson($url, $data)->json('text'));
+        $this->postJson(route('admin.pashto-pronunciation.safety'), ['key' => 'unknown', 'enabled' => 0])->assertUnprocessable();
+        $rows = SingingLetters::rows(app(AdminSettingsService::class)->pashtoControls(), 'ps');
+        $hash = hash('sha256', json_encode($rows));
+        $rows[1]['enabled'] = false;
+        unset($rows[2]);
+        $rows[] = ['letter' => 'م', 'eastern' => 'ن', 'position' => 'middle', 'after' => 'ش', 'except' => 'شمع', 'order' => 2, 'enabled' => true, 'action' => 'replace', 'example' => '', 'note' => ''];
+        foreach ($rows as &$row) {
+            $row['note'] ??= '';
+        }
+        unset($row);
+        $payload = ['revision' => $hash, 'rows' => json_encode(array_values($rows))];
+        $target = route('admin.pashto-pronunciation.sounds');
+        $this->postJson($target, $payload)->assertOk();
+        $this->postJson($target, $payload)->assertUnprocessable();
+        $data['sample'] = 'شعر شمع شمس';
+        self::assertStringContainsString('شعر شَمَ شنس', $this->postJson($url, $data)->json('text'));
+        $this->postJson(route('admin.pashto-pronunciation.rules.save', 'spoken-ending'), ['enabled' => 0])->assertOk();
+        $this->deleteJson(route('admin.pashto-pronunciation.rules.delete', 'spoken-ending'))->assertOk();
+        self::assertArrayNotHasKey('spoken-ending', PronunciationRules::extra(app(AdminSettingsService::class)->pashtoControls(), 'ps'));
+        Http::assertNothingSent();
     }
 }

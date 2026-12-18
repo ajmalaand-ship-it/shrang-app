@@ -86,66 +86,206 @@ final class SingingLetters
         return preg_replace('/^(\p{L})(?:ْ([َُِ])|([َُِ])ْ)(\p{L})(?![َُِْ])/u', '$1ْ$4$2$3', $word);
     }
 
-    public static function spoken(string $text, array $dictionary, array $exceptions): string
+    public static function rows(array $controls, string $language): array
+    {
+        if (isset($controls['sound_rows'])) {
+            return $controls['sound_rows'];
+        }
+        $rows = [];
+        $add = static function ($letter, $position, $action, $to = '', $after = '', $example = '', $except = '') use (&$rows) {
+            $rows[] = compact('letter', 'position', 'action', 'after', 'example', 'except') + [
+                'eastern' => $to, 'kandahari' => $to, 'enabled' => true, 'note' => null, 'order' => 10 * (count($rows) + 1),
+            ];
+        };
+        if ($language === 'fa_af') {
+            $add('ح', 'start', 'connected', 'ه');
+            $add('ح', 'middle', 'connected', 'ه');
+            foreach (DariSungSpelling::LETTERS as $letter => $to) {
+                $add($letter, 'any', 'replace', $to);
+            }
+            $add('ع', 'start', 'replace', 'ا');
+            $add('ع', 'end', 'long', '', 'اوی');
+            $add('ع', 'end', 'stop', 'ءْ');
+            $add('ع', 'middle', 'replace', 'ء');
+            $add('ع', 'end', 'replace', 'ء', '', 'عِ → ءِ');
+
+            return $rows;
+        }
+        $add('ع', 'start', 'initial', 'ا', '', 'عشق → اِشق');
+        $add('ع', 'middle', 'replace', 'ء', '', 'شعر → شِءر');
+        $add('ع', 'end', 'remove', '', 'اوی', 'وداع → ودا');
+        $add('ع', 'end', 'zabar', '', '', 'شمع → شَمَ');
+        $add('ه', 'end', 'silent', '', '', 'شاه → شا', 'قلعه');
+        foreach ($controls['sounds'] ?? self::DEFAULTS as $row) {
+            $add($row['letter'], 'any', 'preset', $row['eastern'] ?? '');
+            $i = array_key_last($rows);
+            $rows[$i] = $row + $rows[$i];
+        }
+
+        return $rows;
+    }
+
+    public static function spoken(string $text, array $dictionary, array $exceptions, array $controls = [], ?PronunciationTrace $trace = null, ?int &$count = null, bool $spoken = true): string
     {
         $keep = array_fill_keys(array_map(WordDictionary::key(...), $exceptions), true);
+        $safety = $controls['safety'] ?? [];
+        $rows = self::rows($controls + ['sounds' => []], 'ps');
+        $preset = $controls['letters'] ?? 'off';
+        $count = 0;
 
-        return preg_replace_callback(WordDictionary::WORD, static function ($match) use ($dictionary, $keep): string {
+        return preg_replace_callback(WordDictionary::WORD, static function ($match) use ($dictionary, $keep, $safety, $rows, $preset, $trace, &$count, $spoken): string {
             $word = $match[0];
             $key = WordDictionary::key($word);
-            $entry = $dictionary[$key] ?? [];
-            if (($entry['source'] ?? null) !== 'admin') {
-                $word = self::cluster($word);
-            }
-            // A two-letter vowel ending is not a pair of onset consonants.
-            $word = preg_replace('/^(\p{L})ْ([ېیيهوا]\p{M}*)$/u', '$1$2', $word);
-            // Long alif already follows zabar. Do not remove a vowel on
-            // initial alif or on alif without that preceding short vowel.
-            $word = preg_replace('/(?<=َا)َ+/u', '', $word);
-            if ($key === 'ژور') {
-                $word = match ($word) {
-                    'ژور' => 'ژَوَر',
-                    default => preg_replace('/^ژُو/u', 'ژَو', $word),
-                };
-            }
-            if (str_starts_with($word, 'ع')) {
-                $word = preg_replace('/^ع(?!\p{M})/u', match ($key) {
-                    'عشق' => 'اِ', 'عمر' => 'اُ', default => 'ا',
-                }, $word);
-                $word = preg_replace('/^ع/u', 'ا', $word);
-            }
-            // FinalReadings has already shielded explicit Admin readings.
-            if (str_contains($word, 'ع')) {
-                $word = match ($word) {
-                    'شعر' => 'شِعر',
-                    'شمع' => 'شَمع',
-                    'قلعه' => 'قَلْعَه',
-                    default => $word,
-                };
-                $word = preg_replace('/ع(?=[\p{M}\x{200C}\x{200D}]*\p{L})/u', 'ء', $word);
-                $word = preg_replace_callback('/(\p{L})(\p{M}*)[\x{200C}\x{200D}]*ع\p{M}*$/u', static function ($m) {
-                    if (in_array($m[1], ['ا', 'و', 'ی'], true)) {
-                        return $m[1].$m[2];
-                    }
-
-                    return $m[1].preg_replace('/[ًٌٍَُِْ]/u', '', $m[2]).'َ';
-                }, $word);
-                // Preserve the owner's explicit ending before silent-heh processing.
-                if ($key === 'قلعه') {
-                    return $word;
+            if ($spoken) {
+                $before = $word;
+                if (($safety['clusters'] ?? true) && ($dictionary[$key]['source'] ?? null) !== 'admin') {
+                    $word = self::cluster($word);
+                    $trace?->record('clusters', $before, $word);
+                }
+                if ($safety['onset'] ?? true) {
+                    $before = $word;
+                    $word = preg_replace('/^(\p{L})ْ([ېیيهوا]\p{M}*)$/u', '$1$2', $word);
+                    $trace?->record('onset', $before, $word);
+                }
+                if ($safety['alif'] ?? true) {
+                    $before = $word;
+                    $word = preg_replace('/(?<=َا)َ+/u', '', $word);
+                    $trace?->record('alif', $before, $word);
+                }
+                if (($safety['deep'] ?? true) && $key === 'ژور') {
+                    $before = $word;
+                    $word = $word === 'ژور' ? 'ژَوَر' : preg_replace('/^ژُو/u', 'ژَو', $word);
+                    $trace?->record('deep', $before, $word);
                 }
             }
-            if (isset($keep[$key]) || ! preg_match('/ه\p{M}*$/u', $word)) {
-                return $word;
+
+            return self::transform($word, $key, $rows, $trace, $count, $preset, $keep, $spoken, $safety);
+        }, ($safety['zwarakai-form'] ?? true) ? Marks::normaliseZwarakai($text) : $text);
+    }
+
+    public static function transform(string $word, string $key, array $rows, ?PronunciationTrace $trace, int &$count, string $preset = 'dari', array $keep = [], bool $spoken = true, array $safety = []): string
+    {
+        // Preset swaps are simultaneous. Never feed one dialect replacement into another.
+        $swaps = [];
+        foreach ($rows as $row) {
+            $letter = $row['letter'];
+            $action = $row['action'];
+            if (! $row['enabled'] || ! str_contains($word, $letter) || ($row['except'] && in_array($key, explode(' ', $row['except']), true))) {
+                continue;
             }
-            if ($key === 'الله') {
-                return 'اللا';
+            if ($action === 'preset') {
+                if ($letter !== 'ۀ' && ! empty($row[$preset]) && $row[$preset] !== $letter) {
+                    $swaps[] = $row;
+                }
+
+                continue;
             }
-            if (preg_match('/(?:[اآ]\p{M}*|َ\p{M}*)ه\p{M}*$/u', $word)) {
-                return preg_replace('/ه\p{M}*$/u', '', $word);
+            if (! $spoken || ($action === 'silent' && isset($keep[$key]))) {
+                continue;
+            }
+            $before = $word;
+            $to = $row['eastern'] ?? '';
+            $pos = $row['position'];
+            $l = preg_quote($letter, '/');
+            $after = $row['after'];
+            $prefix = $after ? '(?<=['.preg_quote($after, '/').'])' : '';
+            $marks = '\p{M}*';
+            $join = '[\x{200C}\x{200D}]*';
+            $prev = $after ? '['.preg_quote($after, '/').']' : '\p{L}';
+            $left = $pos === 'start' ? '^' : (($after || $pos === 'middle') ? '('.$prev.$marks.$join.')' : '');
+            $right = match ($pos) {
+                'middle' => '(?='.$marks.$join.'\p{L})',
+                'end' => '(?='.$marks.'$)',
+                default => '',
+            };
+            if ($preset !== 'dari') {
+                if ($letter === 'ع' && ($safety['aynMarks'] ?? true) && preg_match('/'.$left.$l.$right.'/u', $word)) {
+                    $word = match ($word) {
+                        'شعر' => 'شِعر','شمع' => 'شَمع','قلعه' => 'قَلْعَه',default => $word,
+                    };
+                    $trace?->record('aynMarks', $before, $word);
+                    $before = $word;
+                }
+            }
+            if ($action === 'silent') {
+                if (preg_match('/'.$left.$l.$right.'/u', $word)) {
+                    if ($key === 'الله') {
+                        $word = 'اللا';
+                    } elseif (preg_match('/(?:[اآ]\p{M}*|َ\p{M}*)'.$l.'\p{M}*$/u', $word)) {
+                        $word = preg_replace('/'.$l.'\p{M}*$/u', '', $word);
+                    } else {
+                        $word = preg_replace('/(?<=\p{L})'.$l.'َ$/u', 'َ', $word);
+                    }
+                }
+            } elseif ($action === 'initial') {
+                $vowel = match ($key) {
+                    'عشق' => 'ِ','عمر' => 'ُ',default => ''
+                };
+                $word = preg_replace('/^'.$l.'(?!\p{M})/u', $to.$vowel, $word);
+                $word = preg_replace('/^'.$l.'/u', $to, $word);
+            } elseif ($action === 'long') {
+                $word = preg_replace('/'.$prefix.'\p{M}*'.$l.'[َُْ]*$/u', '', $word);
+            } elseif ($action === 'stop') {
+                $word = preg_replace('/'.$left.$l.'[َُْ]*$/u', '$1'.$to, $word);
+            } elseif ($action === 'zabar' || ($action === 'remove' && $pos === 'end' && $after)) {
+                $word = preg_replace_callback('/('.$prev.')(\p{M}*)'.$join.$l.'\p{M}*$/u', static fn ($m) => $m[1].($action === 'zabar' ? preg_replace('/[ًٌٍَُِْ]/u', '', $m[2]).'َ' : $m[2]), $word);
+            } else {
+                // Match the preceding letter without consuming it. Adjacent
+                // occurrences must both see their original neighbours.
+                $base = preg_replace('/[^\p{L}]/u', '', $word);
+                $index = -1;
+                $last = mb_strlen($base) - 1;
+                $joiners = [];
+                if ($action === 'connected') {
+                    preg_match_all('/\p{L}\p{M}*[\x{200C}\x{200D}]*/u', $word, $tokens);
+                    foreach ($tokens[0] as $i => $token) {
+                        if (preg_match('/[\x{200C}\x{200D}]/u', $token)) {
+                            $joiners[$i] = true;
+                        }
+                    }
+                }
+                $word = preg_replace_callback('/\p{L}\p{M}*/u', static function ($match) use (&$index, $last, $joiners, $base, $after, $letter, $pos, $action, $to) {
+                    $index++;
+                    if (! str_starts_with($match[0], $letter)
+                        || ($pos === 'start' && $index !== 0)
+                        || ($pos === 'middle' && (! $index || $index === $last))
+                        || ($pos === 'end' && $index !== $last)
+                        || ($after && (! $index || ! str_contains($after, mb_substr($base, $index - 1, 1))))) {
+                        return $match[0];
+                    }
+                    if ($action === 'connected' && ($index === $last || isset($joiners[$index]))) {
+                        return $match[0];
+                    }
+
+                    return $action === 'remove' ? '' : $to.mb_substr($match[0], 1);
+                }, $word);
+            }
+            $trace?->record($row['order'].' · '.$letter, $before, $word);
+        }
+        if (! $swaps) {
+            return $word;
+        }
+        $base = preg_replace('/[^\p{L}]/u', '', $word);
+        $index = -1;
+
+        return preg_replace_callback('/\p{L}/u', static function ($m) use ($swaps, $preset, $base, &$index, &$count, $trace, $word) {
+            $index++;
+            foreach ($swaps as $row) {
+                if ($row['letter'] !== $m[0] || ($row['after'] && (! $index || ! str_contains($row['after'],mb_substr($base,$index - 1,1))))) {
+                    continue;
+                }
+                $last = mb_strlen($base) - 1;
+                if (match ($row['position']) {
+                    'start' => $index === 0,'end' => $index === $last,'middle' => $index > 0 && $index < $last,default => true
+                }) {
+                    $count++;
+                    $trace?->record($row['order'].' · '.$word,$m[0],$row[$preset]);
+
+                    return $row[$preset];
+                }
             }
 
-            return preg_replace('/(?<=\p{L})هَ$/u', 'َ', $word);
-        }, Marks::normaliseZwarakai($text));
+            return $m[0];
+        }, $word);
     }
 }

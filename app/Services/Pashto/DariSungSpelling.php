@@ -2,26 +2,36 @@
 
 namespace App\Services\Pashto;
 
+use App\Services\AdminSettingsService;
+
 /** Final, local rendering for fa_af. Never feed this back into dictionary learning. */
 final class DariSungSpelling
 {
     private const EZAFE = "\u{0650}";
+
     private const TARGET = '/[حظضذثصطعق]/u';
-    private const LETTERS = ['ض' => 'ز', 'ظ' => 'ز', 'ذ' => 'ز', 'ث' => 'س', 'ص' => 'س', 'ط' => 'ت'];
+
+    public const LETTERS = ['ض' => 'ز', 'ظ' => 'ز', 'ذ' => 'ز', 'ث' => 'س', 'ص' => 'س', 'ط' => 'ت'];
+
     private const READINGS = [
         'حضور' => 'هُزور', 'بغض' => 'بُغز', 'ظلم' => 'زُلم', 'صبر' => 'سَبر', 'طلوع' => 'تُلو',
     ];
 
     // Outside the Admin marking pipeline consult only the words needing a sound change.
-    public static function local(string $text): string
+    public static function local(string $text, ?PronunciationTrace $trace = null): string
     {
-        if (preg_match(self::TARGET, $text)) {
+        $controls = app(AdminSettingsService::class)->pashtoControls('fa_af');
+        $targets = self::TARGET;
+        if (! empty($controls['sound_rows'])) {
+            $targets = '/[حظضذثصطعق'.preg_quote(implode('', array_column(array_filter($controls['sound_rows'], fn ($row) => $row['enabled']), 'letter')), '/').']/u';
+        }
+        if (preg_match($targets, $text)) {
             $dictionary = new WordDictionary('fa_af');
-            $targets = array_filter(WordDictionary::words($text), static fn ($word) => preg_match(self::TARGET, $word));
+            $targets = array_filter(WordDictionary::words($text), static fn ($word) => preg_match($targets, $word));
             $entries = rescue(fn () => $dictionary->lookup(implode(' ', $targets)), [], false);
-            $final = new FinalReadings();
-            $text = $final->protect($text, $text, $dictionary, array_filter($entries, fn ($e) => $e['source'] !== WordDictionary::SUGGESTED));
-            $text = preg_replace_callback(WordDictionary::WORD, static function ($match) use ($dictionary, $entries) {
+            $final = new FinalReadings;
+            $text = $final->protect($text, $text, $dictionary, array_filter($entries, fn ($e) => $e['source'] !== WordDictionary::SUGGESTED), trace: $trace);
+            $text = preg_replace_callback(WordDictionary::WORD, static function ($match) use ($dictionary, $entries, $trace) {
                 $word = $match[0];
                 $entry = $entries[$dictionary->wordKey($word)] ?? null;
                 if (! $entry) {
@@ -30,53 +40,46 @@ final class DariSungSpelling
 
                 $reading = $entry['sing_as'] ?? $entry['marked'];
 
+                $trace?->record('Dictionary', $word, $reading);
+
                 return str_ends_with($word, self::EZAFE) && ! str_ends_with($reading, self::EZAFE)
                     ? $reading.self::EZAFE : $reading;
             }, $text) ?? $text;
-            return $final->restore(self::render($text));
+
+            return $final->restore(self::render($text, $controls, $trace));
         }
 
-        return self::render($text);
+        return self::render($text, $controls, $trace);
     }
 
-    public static function render(string $text): string
+    public static function render(string $text, array $controls = [], ?PronunciationTrace $trace = null): string
     {
         // Remove tanwin, dagger alif and Quranic annotations. Keep Dari vowels,
         // ezafe, tashdid, sukun and the hamza used in Persian spellings.
-        $clean = preg_replace('/[\x{0610}-\x{061A}\x{064B}-\x{064D}\x{0670}\x{06D6}-\x{06DC}\x{06DF}-\x{06E4}\x{06E7}\x{06E8}\x{06EA}-\x{06ED}]/u', '', $text) ?? $text;
-        $sung = preg_replace_callback(WordDictionary::WORD, static fn ($m) => self::word($m[0]), $clean) ?? $clean;
+        $safety = $controls['safety'] ?? [];
+        $rows = SingingLetters::rows($controls, 'fa_af');
+        $clean = ! ($safety['annotations'] ?? true) ? $text : preg_replace('/[\x{0610}-\x{061A}\x{064B}-\x{064D}\x{0670}\x{06D6}-\x{06DC}\x{06DF}-\x{06E4}\x{06E7}\x{06E8}\x{06EA}-\x{06ED}]/u', '', $text) ?? $text;
+        $trace?->record('annotations', $text, $clean);
+        $sung = preg_replace_callback(WordDictionary::WORD, static fn ($m) => self::word($m[0], $rows, $safety, $trace), $clean) ?? $clean;
+        if (! ($safety['phrases'] ?? true)) {
+            return $sung;
+        }
 
         return preg_replace_callback('/[^\r\n]+/u', static fn ($m) => self::phrases($m[0]), $sung) ?? $sung;
     }
 
-    private static function word(string $word): string
+    private static function word(string $word, array $rows, array $safety, ?PronunciationTrace $trace): string
     {
-        if (! preg_match(self::TARGET, $word)) {
-            return $word;
-        }
-
         $plain = WordDictionary::key($word, 'fa_af');
-        if (isset(self::READINGS[$plain])) {
-            return self::READINGS[$plain].(str_ends_with($word, self::EZAFE) ? self::EZAFE : '');
+        if (($safety['readings'] ?? true) && isset(self::READINGS[$plain])) {
+            $out = self::READINGS[$plain].(str_ends_with($word, self::EZAFE) ? self::EZAFE : '');
+            $trace?->record('readings', $word, $out);
+
+            return $out;
         }
+        $count = 0;
 
-        // Final ه cues a vowel in Kabuli. Retain ح before a word boundary,
-        // even if the last consonant carries marks or precedes a joiner.
-        $word = preg_replace('/ح(?=\p{M}*\p{L})/u', 'ه', $word);
-        $word = strtr($word, self::LETTERS);
-        if (! str_contains($word, 'ع')) {
-            return $word;
-        }
-
-        // Initial ayn carries a vowel. After a long vowel it can fall silent.
-        // Elsewhere use a soft hiatus, retaining any following vowel marks.
-        $word = preg_replace('/^ع/u', 'ا', $word);
-        // Drop final ayn after a long vowel. Close consonant clusters with
-        // a soft stop and sukun. Keep explicit ezafe intact.
-        $word = preg_replace('/(?<=[اوی])\p{M}*ع[\x{064E}\x{064F}\x{0652}]*$/u', '', $word);
-        $word = preg_replace('/ع[\x{064E}\x{064F}\x{0652}]*$/u', 'ءْ', $word);
-
-        return str_replace('ع', 'ء', $word);
+        return SingingLetters::transform($word, $plain, $rows, $trace, $count);
     }
 
     private static function phrases(string $line): string

@@ -68,9 +68,11 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin', 'audit'])->
             Route::post('/preview', 'preview')->middleware('throttle:10,60,pashto-check:')->name('preview');
             Route::withoutMiddleware('audit')->group(function () use ($section) {
                 Route::post('/settings', 'settings')->name('settings');
+                Route::post('/sounds', 'sounds')->name('sounds');
+                Route::post('/safety', 'safety')->name('safety');
+                Route::post('/try-it', 'tryIt')->middleware('throttle:60,1,pronunciation-local:')->name('try-it');
                 if ($section === 'pashto-pronunciation') {
                     Route::post('/spoken-heh', 'spokenHeh')->name('rules.spoken-heh');
-                    Route::post('/sounds', 'sounds')->name('sounds');
                 } else {
                     Route::post('/words/suggestion', 'reviewSuggestion')->name('words.suggestion.approve');
                     Route::delete('/words/suggestion', 'reviewSuggestion')->name('words.suggestion.delete');

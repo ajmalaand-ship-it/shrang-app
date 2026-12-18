@@ -188,15 +188,16 @@ class AdminSettingsService
     public function pashtoControls(string $language = 'ps'): array
     {
         $saved = $this->get(self::pronunciationKey($language), []);
+        $options = array_intersect_key($saved, array_flip(['sound_rows', 'safety', 'extra', 'deleted']));
         if ($language === 'fa_af') {
-            return ['letters' => 'off', 'sounds' => [], 'rules' => $saved['rules'] ?? []];
+            return $options + ['letters' => 'off', 'sounds' => [], 'rules' => $saved['rules'] ?? []];
         }
 
-        return [
+        return $options + [
             'letters' => $saved['letters'] ?? 'eastern',
             'sounds' => $saved['sounds'] ?? SingingLetters::DEFAULTS,
             'spoken_heh' => $saved['spoken_heh'] ?? PronunciationRules::PRONOUNCED_HEH,
-            'rules' => array_replace(PronunciationRules::DEFAULTS, $saved['rules'] ?? []),
+            'rules' => array_diff_key(array_replace(PronunciationRules::DEFAULTS, $saved['rules'] ?? []), $saved['deleted'] ?? []),
         ];
     }
 

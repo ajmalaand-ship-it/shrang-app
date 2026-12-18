@@ -28,6 +28,11 @@
     .pashto-controls table { width: 100%; }
     .pashto-controls tr.saved-word { background: rgba(232, 115, 42, .17); }
     .pashto-controls th, .pashto-controls td { padding: .55rem; text-align: start; vertical-align: middle; }
+    #letter-sounds [data-result] ol { padding-inline-start: 1.65rem; }
+    #letter-sounds th:first-child, #letter-sounds td:first-child { position: sticky; left: 0; z-index: 1; background: var(--sh-surface, #15110e); }
+    #letter-sounds [data-cleanup] { flex-shrink: 0; }
+    #letter-sounds form:has([data-cleanup]) { margin-block: .5rem; }
+    #letter-sounds .table-scroll { border: 1px solid var(--sh-border); margin-block: 1rem; }
     .pashto-controls .sound-note { min-width: 13rem; }
     .pashto-controls .letter-input { width: 4rem; min-width: 3.4rem; text-align: center; }
     .pashto-controls [lang=ps] { font-size: clamp(18px, 2vw, 24px); line-height: 1.6; }
@@ -71,7 +76,7 @@
         'waiting' => route($pronunciationRoute.'index', ['source' => 'waiting']).'#dictionary',
         ...($dari ? ['suggest' => route($pronunciationRoute.'index', ['source' => 'suggest']).'#dictionary'] : []),
         'harakat-rules' => '#harakat-rules',
-        ...($dari ? [] : ['letter-sounds' => '#letter-sounds']),
+        'letter-sounds' => '#letter-sounds',
         'check' => '#check',
         'recent-pashto-songs' => '#recent-pashto-songs',
         'marking' => '#marking',
@@ -176,7 +181,7 @@
         </form>
     </section>
 
-    @unless($dari) @include('pages.admin.partials.pashto-letter-sounds') @endunless
+    @include('pages.admin.partials.pashto-letter-sounds')
     @include('pages.admin.partials.pashto-harakat-rules')
 
     <section data-pashto-panel="dictionary" id="dictionary" data-edit-entry="{{ __('admin_pronunciation.edit_entry') }}" class="sh-card" aria-labelledby="dictionary-heading">

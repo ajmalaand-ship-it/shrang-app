@@ -29,45 +29,49 @@ final class SingingPipeline
             && ($language === 'ps' || ($admin && Schema::hasTable('dari_words')));
     }
 
-    public function prepare(string $original, int $seconds, string $style, ?string $voice, array $context, bool $preview = false, string $language = 'ps', bool $ghazal = false, ?int $socialGuide = null, string $creativeDirection = ''): array
+    public function prepare(string $original, int $seconds, string $style, ?string $voice, array $context, bool $preview = false, string $language = 'ps', bool $ghazal = false, ?int $socialGuide = null, string $creativeDirection = '', ?PronunciationTrace $offline = null): array
     {
         $dari = $language === 'fa_af';
         $dictionary = $dari ? new WordDictionary($language) : $this->dictionary;
-        $clean = $dari ? Clean::withoutTatweel($original) : Clean::apply($original);
         $controls = $this->settings->pashtoControls($language);
+        $safety = PronunciationRules::switches($controls, $language);
+        $extra = PronunciationRules::extra($controls, $language);
+        $clean = $dari ? ($safety['tatweel'] ? Clean::withoutTatweel($original) : $original) : Clean::apply($original, $safety);
+        $offline?->record('Clean', $original, $clean);
         $spoken = $language === 'ps' && (in_array($seconds, [60, 180], true) || ($seconds === 30 && $socialGuide !== null));
         if ($spoken) {
-            $controls['rules'] += PronunciationRules::spokenRules($controls['spoken_heh']);
+            $controls['rules'] += array_diff_key($extra, ['base' => true]);
         }
         $entries = $dictionary->lookup($clean);
         foreach ($entries as &$entry) {
             if ($entry['source'] === 'learned') {
-                $entry['marked'] = Harakat::withoutDisallowedMarks($entry['marked'], $controls['rules']);
+                $entry['marked'] = Harakat::withoutDisallowedMarks($entry['marked'], $controls['rules'], $safety, $offline);
             }
         }
         unset($entry);
         $deadline = hrtime(true) + Harakat::BUDGET_NS;
-        $providers = $this->settings->harakatProviders($language);
-        $marking = $this->harakat->apply($clean, $context, $entries, $preview, $controls['rules'], $controls['sounds'], $language, $providers);
+        $providers = $offline ? [] : $this->settings->harakatProviders($language);
+        $marking = $this->harakat->apply($clean, $context, $entries, $preview, $controls['rules'], $controls['sound_rows'] ?? $controls['sounds'], $language, $providers, ($extra['base']['enabled'] ?? false) ? $extra['base']['text'] : '', $safety, $offline);
         $harakat = $marking['text'];
         $withDictionary = $dictionary->apply($harakat, $entries, $clean);
-        if ($dari) {
+        $offline?->record('Dictionary', $harakat, $withDictionary);
+        if ($dari && $safety['silent']) {
+            $before = $withDictionary;
             $withDictionary = KabuliDari::markSilentHeh($withDictionary, $clean);
+            $offline?->record('silent', $before, $withDictionary);
         }
         $swapCount = 0;
         // Keep the dictionary snapshot in the original spelling. Process
         // final ه before sound swaps so a final ح is never mistaken for silent ه.
-        $final = new FinalReadings();
-        $protected = $final->protect($withDictionary, $clean, $dictionary, $entries, pashto: ! $dari);
-        $singing = $spoken ? SingingLetters::spoken($protected, $entries, $controls['spoken_heh']) : $protected;
-        $letterText = $dari ? $singing : SingingLetters::apply(Clean::withoutTatweel($singing), $controls['letters'], $controls['sounds'], $swapCount);
+        $final = new FinalReadings;
+        $protected = $final->protect($withDictionary, $clean, $dictionary, $entries, pashto: ! $dari, trace: $offline);
+        $letterText = $protected;
         if (! $dari) {
+            $letterText = SingingLetters::spoken($safety['tatweel'] ? Clean::withoutTatweel($protected) : $protected, $entries, $controls['spoken_heh'], $controls, $offline, $swapCount, $spoken);
+            $swapCount += max(0, substr_count($protected, 'ع') - substr_count($letterText, 'ع'));
             $letterText = $final->restore($letterText);
-        }
-        if ($spoken) {
-            $swapCount += substr_count($protected, 'ع') - substr_count($singing, 'ع');
-            if (! $marking['rules_sent']) {
-                $marking['local_rules'] = PronunciationRules::spokenRules($controls['spoken_heh']);
+            if ($spoken && ! $marking['rules_sent']) {
+                $marking['local_rules'] = array_diff_key($extra, ['base' => true]);
             }
         }
         $lyrics = $letterText;
@@ -82,8 +86,14 @@ final class SingingPipeline
             }
         }
         if ($dari) {
-            $lyrics = KabuliDari::markSilentHeh($lyrics, $clean);
-            $lyrics = KabuliDari::verbPrefixes($lyrics);
+            if ($safety['silent']) {
+                $lyrics = KabuliDari::markSilentHeh($lyrics, $clean);
+            }
+            $before = $lyrics;
+            if ($safety['prefix']) {
+                $lyrics = KabuliDari::verbPrefixes($lyrics);
+            }
+            $offline?->record('prefix', $before, $lyrics);
             $beforeFill = $lyrics;
             $attempts = [];
             $used = array_filter(array_column($marking['chunks'], 'provider'));
@@ -94,7 +104,7 @@ final class SingingPipeline
                 if ($used && ! in_array($providers['main'] ?? null, $used, true)) {
                     unset($providers['main']);
                 }
-                $lyrics = $this->harakat->fillDari($lyrics, $providers, $context, $deadline, $attempts);
+                $lyrics = $this->harakat->fillDari($lyrics, $providers, $context, $deadline, $attempts, ($extra['fill']['enabled'] ?? false) ? $extra['fill']['text'] : '', $safety['prefix']);
             }
             $marking['top_up'] = $attempts;
             $marking['missing_count'] = count(KabuliDari::missingWords($lyrics));
@@ -102,7 +112,7 @@ final class SingingPipeline
             $marking['fallback'] = $marking['missing_count'] > 0 || collect($marking['chunks'])->contains(fn ($chunk) => $chunk['provider'] === null && $chunk['attempts'] !== []);
             $marking['fallback_provider'] = $initial->concat($attempts)
                 ->contains(fn ($attempt) => $attempt['role'] === 'backup' && $attempt['code'] === null);
-            $lyrics = $final->restore(DariSungSpelling::render($lyrics));
+            $lyrics = $final->restore(DariSungSpelling::render($lyrics, $controls, $offline));
         }
         $ai = $marking['ai_harakat'];
         unset($marking['text'], $marking['ai_harakat']);
