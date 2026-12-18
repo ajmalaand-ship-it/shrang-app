@@ -215,3 +215,27 @@ foreach (array_keys(config('interface.locales')) as $code) {
         });
     }
 }
+
+// Owner review packages live outside the web root. The URL alone grants no access.
+Route::get('/owner-reviews/{package}', static function (\Illuminate\Http\Request $request, string $package) {
+    $user = $request->user();
+    abort_unless($request->isSecure() && $user->is_active && $user->email_verified_at
+        && ! $user->deletion_started_at && ! $user->is_test, 403);
+
+    $directory = storage_path('app/owner-reviews');
+    $manifest = $directory.'/'.$package.'.json';
+    $archive = $directory.'/'.$package.'.zip';
+    abort_unless(is_file($manifest) && ! is_link($manifest) && is_file($archive) && ! is_link($archive), 404);
+    $review = json_decode(file_get_contents($manifest), true);
+    abort_unless(is_string($review['owner'] ?? null)
+        && hash_equals($review['owner'], hash('sha256', (string) $user->getAuthIdentifier()))
+        && is_int($review['expires'] ?? null) && now()->timestamp < $review['expires'], 404);
+
+    return response()->download($archive, $package.'.zip', [
+        'Content-Type' => 'application/zip',
+        'X-Content-Type-Options' => 'nosniff',
+        'X-Robots-Tag' => 'noindex, nofollow, noarchive',
+        'Referrer-Policy' => 'no-referrer',
+        'Cache-Control' => 'private, no-store, max-age=0',
+    ])->setPrivate();
+})->where('package', '[a-z0-9][a-z0-9-]{0,79}')->middleware(['auth', 'admin'])->name('owner.review');
