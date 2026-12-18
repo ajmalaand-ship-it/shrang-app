@@ -19,7 +19,7 @@ class SitemapController extends Controller
             ['route' => 'home', 'frequency' => 'weekly', 'priority' => '1.0'],
             ['route' => 'discover', 'frequency' => 'daily', 'priority' => '0.8'],
         ];
-        foreach (['pricing', 'about', 'support', 'terms', 'privacy', 'help.index', 'login', 'register'] as $route) {
+        foreach (['pricing', 'about', 'support', 'terms', 'privacy', 'help.index'] as $route) {
             $pages[] = ['route' => $route];
         }
         foreach (HelpTopic::orderBy('sort_order')->pluck('slug') as $topic) {

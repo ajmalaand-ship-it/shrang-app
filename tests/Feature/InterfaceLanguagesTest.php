@@ -412,6 +412,28 @@ final class InterfaceLanguagesTest extends TestCase
         $this->get('/player/later')->assertDontSee('Morning &amp; light', false)->assertHeader('X-Robots-Tag', 'noindex');
     }
 
+    public function test_switch_links_and_account_pages_have_crawl_directives(): void
+    {
+        self::assertContains('Disallow: /lang/', file(public_path('robots.txt'), FILE_IGNORE_NEW_LINES));
+        app(LanguageService::class)->setInterfaceEnabled('ps', true);
+        $home = $this->get('/')->assertOk()->assertDontSee('content="noindex', false);
+        $document = new \DOMDocument;
+        $document->loadHTML($home->getContent(), LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING);
+        $links = (new \DOMXPath($document))->query('//a[contains(@href, "/lang/")]');
+        self::assertGreaterThan(0, $links->length);
+        foreach ($links as $link) {
+            self::assertSame('nofollow', $link->getAttribute('rel'));
+        }
+        $tag = '<meta name="robots" content="noindex">';
+        foreach (['', '/ps'] as $prefix) {
+            foreach (['/login', '/register', '/forgot-password', '/reset-password/example'] as $path) {
+                $this->get($prefix.$path)->assertOk()->assertSee($tag, false);
+            }
+        }
+        $member = User::factory()->create(['email_verified_at' => null, 'preferred_language' => 'ps', 'is_active' => true]);
+        $this->actingAs($member)->get('/email/verify')->assertOk()->assertSee($tag, false);
+    }
+
     public function test_sitemap_lists_each_song_once_and_localizes_static_and_help_pages(): void
     {
         $enabled = ['en', 'ps', 'fa', 'fa-ir', 'ur', 'ar'];
@@ -468,13 +490,15 @@ final class InterfaceLanguagesTest extends TestCase
             sort($pages);
             $this->assertSame($englishPages, $pages, "Sitemap pages for {$locale} must match English.");
         }
-        $this->assertCount(42, $englishPages);
+        $this->assertCount(40, $englishPages);
+        self::assertDoesNotMatchRegularExpression('~/lang/|/reset-password/|/email/verify/~', $response->getContent());
         $this->assertNotContains('/help/languages-and-pronunciation/experimental-languages', $englishPages);
         foreach (['/pricing', '/about', '/support', '/terms', '/privacy', '/help', '/help/getting-started',
-            '/help/getting-started/what-is-shrang', '/login', '/register'] as $page) {
+            '/help/getting-started/what-is-shrang'] as $page) {
             $this->assertContains($page, $englishPages);
         }
-        foreach (['/dashboard', '/account', '/create', '/admin/languages', '/player/unlisted-song',
+        foreach (['/login', '/register', '/forgot-password', '/reset-password', '/email/verify',
+            '/dashboard', '/account', '/create', '/admin/languages', '/player/unlisted-song',
             '/s/synthetic-old-share-token', '/help/getting-started/unpublished', '/help/getting-started/pashto-only'] as $page) {
             $this->assertNotContains($page, $englishPages);
         }

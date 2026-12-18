@@ -10,7 +10,7 @@
             @if(count($interfaceLanguages) > 1)
                 <div class="pub-footer__langs">
                     @foreach($interfaceLanguages as $code => $language)
-                        <a href="{{ route('lang.switch', ['code' => $code, 'return' => request()->getRequestUri()]) }}">{{ $language['name'] }}</a>
+                        <a rel="nofollow" href="{{ route('lang.switch', ['code' => $code, 'return' => request()->getRequestUri()]) }}">{{ $language['name'] }}</a>
                     @endforeach
                 </div>
             @endif

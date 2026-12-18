@@ -10,6 +10,7 @@ Disallow: /credits
 Disallow: /create
 Disallow: /webhooks
 Disallow: /api
+Disallow: /lang/
 
 Allow: /
 Allow: /discover

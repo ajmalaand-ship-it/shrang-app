@@ -1,5 +1,9 @@
 # SHRANG MASTER RECORD
 
+## December 18, 2026 · Search indexing
+
+Language switches use nofollow and robots.txt disallows /lang/. Login, registration, password recovery and verification pages use noindex across interfaces. Ajmal authorized removing only the 13 login and 13 registration URLs from the sitemap. All other entries and the sitemap format remain unchanged.
+
 ## December 18, 2026 · Quick deployment check · Gate 9
 
 The quick check covers home, pricing, login and Create across all 13 languages. Create uses disposable Admin preview sessions with language checks. The test member also checks Create, My Clips and Studio. Admin checks Studio, dashboard, jobs, payments, Pashto and Dari pronunciation and email. The full command retains its existing crawl. The deployment rules below supersede earlier requirements for universal smoke and full live checks.

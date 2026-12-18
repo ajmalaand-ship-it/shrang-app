@@ -43,7 +43,7 @@
                 </button>
                 <div class="sh-nav__lang-drop" id="sh-lang-drop">
                     @foreach($interfaceLanguages as $code => $language)
-                        <a href="{{ route('lang.switch', ['code' => $code, 'return' => request()->getRequestUri()]) }}" class="{{ ($locale ?? 'en') === $code ? 'active' : '' }}">{{ $language['name'] }}</a>
+                        <a rel="nofollow" href="{{ route('lang.switch', ['code' => $code, 'return' => request()->getRequestUri()]) }}" class="{{ ($locale ?? 'en') === $code ? 'active' : '' }}">{{ $language['name'] }}</a>
                     @endforeach
                 </div>
             </div>
@@ -159,7 +159,7 @@
         @if(count($interfaceLanguages) > 1)
         <div class="sh-nav__drawer-langs">
             @foreach($interfaceLanguages as $code => $language)
-                <a href="{{ route('lang.switch', ['code' => $code, 'return' => request()->getRequestUri()]) }}" class="{{ ($locale ?? 'en') === $code ? 'active' : '' }}">{{ $language['name'] }}</a>
+                <a rel="nofollow" href="{{ route('lang.switch', ['code' => $code, 'return' => request()->getRequestUri()]) }}" class="{{ ($locale ?? 'en') === $code ? 'active' : '' }}">{{ $language['name'] }}</a>
             @endforeach
         </div>
         @endif
