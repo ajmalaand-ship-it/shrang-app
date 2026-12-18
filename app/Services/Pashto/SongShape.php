@@ -68,7 +68,7 @@ final class SongShape
         [, , $stanzas] = self::socialLines($source);
         $sizes = array_unique(array_map('count', $stanzas));
         if (count($sizes) === 1 && reset($sizes) === 2) {
-            return 'tappa';
+            return self::authored($source) ? 'pashto_folk' : 'tappa';
         }
         $plain = preg_replace('/[\p{M}ـ]/u', '', $source);
         foreach (['patriotic' => 'وطن|هېواد|هیواد|افغانستان|بیرغ', 'sad_migration' => 'غم|اوښکې|بېلتون|جدایي|پردیسي|مسافر', 'romantic' => 'مینه|مينه|عشق|جانان|زړګیه'] as $style => $words) {
@@ -80,10 +80,67 @@ final class SongShape
         return count($sizes) === 1 && reset($sizes) === 4 ? 'charbeta' : 'pashto_folk';
     }
 
-    /** Arrange whole prepared lines. Only three-minute Ghazal replaces authored labels. */
-    public static function pashto(string $source, string $marked, string $style, int $seconds, int $guide, array $limits = AdminSettingsService::GHAZAL_LIMITS): array
+    public const TAPPA_CALLS = ['یا قربان', 'یکه زار', 'یا قربان شمه'];
+
+    public static function isTappa(?string $style): bool
+    {
+        return in_array($style, ['tappa', 'modern_tappa'], true);
+    }
+
+    /** Keep the call in the same pronunciation pass, without editing the saved poem. */
+    public static function tappaInput(string $text, string $style, int $seconds, array $settings, int $turn = 0): array
+    {
+        [$lines] = self::socialLines($text);
+        $limit = $settings[$seconds === 180 ? $style : 'tappa_'.$seconds];
+        $count = min(intdiv(count($lines), 2), $limit);
+        $lines = array_slice($lines, 0, 2 * $count);
+        $captions = implode("\n", $lines);
+        $call = $count && $seconds === 180 && $settings['tappa_call'];
+        if ($call) {
+            $lines[] = self::TAPPA_CALLS[$turn % count(self::TAPPA_CALLS)];
+        }
+
+        return ['input' => implode("\n", $lines), 'count' => $count, 'call' => $call, 'captions' => $captions];
+    }
+
+    private static function tappas(string $marked, string $style, array $plan): array
+    {
+        [$lines] = self::socialLines($marked);
+        $count = $plan['count'];
+        if (! $count || count($lines) !== 2 * $count + (int) $plan['call']) {
+            throw new \InvalidArgumentException('Expected complete Tappa pairs and the configured call.');
+        }
+        $break = $style === 'modern_tappa'
+            ? '[Instrumental - short rubab hook over the beat, about 4 seconds]'
+            : '[Instrumental - short rubab and mangay phrase, about 4 seconds]';
+        $blocks = ['[Intro - short vocal call "aaay", about 3 seconds]'];
+        for ($i = 0; $i < $count; $i++) {
+            if ($i) {
+                $blocks[] = $break;
+            }
+            if ($plan['call'] && $i === intdiv($count, 2)) {
+                $blocks[] = "[Call]\n".$lines[2 * $count];
+            }
+            $blocks[] = '[Tappa '.($i + 1)."]\n".$lines[2 * $i]."\n".$lines[2 * $i + 1];
+        }
+        $blocks[] = '[Outro - short rubab phrase, at most 5 seconds]';
+        $lyrics = implode("\n\n", $blocks);
+
+        return ['lyrics' => $lyrics, 'sections' => self::sections($lyrics)];
+    }
+
+    /** Arrange whole prepared lines. Tappa and three-minute Ghazal supply their own labels. */
+    public static function pashto(string $source, string $marked, string $style, int $seconds, int $guide, array $limits = AdminSettingsService::GHAZAL_LIMITS, ?array $tappa = null): array
     {
         $style = self::pashtoStyle($style, $source, $seconds);
+        if (self::isTappa($style)) {
+            if ($tappa === null) {
+                $tappa = self::tappaInput($marked, $style, $seconds, AdminSettingsService::TAPPA_DEFAULTS);
+                $marked = $tappa['input'];
+            }
+
+            return self::tappas($marked, $style, $tappa);
+        }
         if ($seconds === 180 && in_array($style, ['slow_ghazal', 'fast_ghazal'], true)) {
             return ['lyrics' => self::ghazal($marked, 'ps', $style, $source, $limits), 'sections' => []];
         }
@@ -166,7 +223,6 @@ final class SongShape
                     $add('Refrain', $hook);
                 }
                 break;
-            case 'tappa':
             case 'pashto_folk':
             case 'attan_wedding':
                 $chunks = array_chunk($ids, $style === 'attan_wedding' ? 2 : 4);
@@ -174,9 +230,7 @@ final class SongShape
                     if ($i && ($style !== 'attan_wedding' || $i === intdiv(count($chunks), 2))) {
                         $add('Instrumental');
                     }
-                    foreach (array_chunk($chunk, $style === 'tappa' ? 2 : 4) as $unit) {
-                        $add('Verse', $unit);
-                    }
+                    $add('Verse', $chunk);
                     $add('Refrain', $hook);
                 }
                 break;
@@ -284,6 +338,11 @@ final class SongShape
 
     public static function sections(string $lyrics): array
     {
+        if (str_starts_with($lyrics, '[Intro - short vocal call "aaay"')) {
+            preg_match_all('/^\[(?:Intro - [^\r\n]+|Tappa \d+|Call|Instrumental - [^\r\n]+|Outro - [^\r\n]+)\]$/mu', $lyrics, $tags);
+
+            return $tags[0];
+        }
         preg_match_all(self::SECTION, $lyrics, $matches);
 
         return $matches[1];

@@ -13,6 +13,7 @@ use App\Services\GenerationFailureDiagnostics;
 use App\Services\GenerationTerminalService;
 use App\Services\LyricsLanguageDetector;
 use App\Services\PaidSubmissionService;
+use App\Services\Pashto\SongShape;
 use App\Services\LanguageService;
 use Illuminate\Validation\Rule;
 use App\Services\SongVoices;
@@ -86,6 +87,11 @@ class SongController extends Controller
         }
         if ($request->has('quoted_cost') && (int)$request->input('quoted_cost') !== $settings->songCreditCost($songLength)) throw ValidationException::withMessages(['credits'=>__('ui.pricing_live.changed')]);
         $generationMode = $songLength !== null ? LyriaModeResolver::SONG_LENGTH_MODES[$songLength] : ($validated['language'] === 'ps' ? 'dev_clip_30' : null);
+
+        if ($validated['language'] === 'ps' && SongShape::isTappa($validated['style'] ?? null)
+            && ! SongShape::tappaInput($validated['lyrics'], $validated['style'], $songLength, $settings->tappaSettings())['count']) {
+            throw ValidationException::withMessages(['lyrics' => __('ui.music_style_labels.tappa_pair')]);
+        }
 
         $detectedScript = app(LyricsLanguageDetector::class)->detect($validated['lyrics'], $validated['language']);
 

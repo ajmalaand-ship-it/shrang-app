@@ -159,6 +159,15 @@ final class WelcomeLanguagePolishTest extends TestCase
         $this->post(route('admin.ai.update'), $request)->assertSessionHasNoErrors();
         self::assertSame(['slow' => 2, 'fast' => 5], $settings->ghazalLimits());
         $this->get(route('create'))->assertSee('data-ghazal-limits=\'{"slow":2,"fast":5}\'', false);
+        self::assertSame(AdminSettingsService::TAPPA_DEFAULTS, $settings->tappaSettings());
+        $request['word_limits'] += ['tappa' => 5, 'modern_tappa' => 6, 'tappa_60' => 2, 'tappa_30' => 1, 'tappa_call' => 0];
+        $this->post(route('admin.ai.update'), $request)->assertSessionHasNoErrors();
+        $this->get(route('admin.ai.index', ['section' => 'limits']))->assertOk()->assertSeeText('Tappa middle call');
+        self::assertSame(['tappa' => 5, 'modern_tappa' => 6, 'tappa_60' => 2, 'tappa_30' => 1, 'tappa_call' => 0], $settings->tappaSettings());
+        $this->get(route('create'))->assertSee("data-tappa-limits='".json_encode($settings->tappaSettings())."'", false);
+        $request['word_limits']['tappa_60'] = 0;
+        $this->post(route('admin.ai.update'), $request)->assertSessionHasErrors('word_limits.tappa_60');
+        self::assertSame(2, $settings->tappaSettings()['tappa_60']);
         $request['word_limits']['slow'] = 1;
         $this->post(route('admin.ai.update'), $request)->assertSessionHasErrors('word_limits.slow');
         $request['word_limits'][60] = 0;

@@ -42,7 +42,8 @@ class PromptService
         'ps' => [
             'slow_ghazal' => 'Slow Pashto ghazal',
             'fast_ghazal' => 'Fast Ghazal',
-            'tappa' => 'Tappa',
+            'tappa' => 'Folk Tappa',
+            'modern_tappa' => 'Modern Tappa',
             'charbeta' => 'Charbeta',
             'badala' => 'Badala',
             'attan_wedding' => 'Attan',
