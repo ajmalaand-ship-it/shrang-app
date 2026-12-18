@@ -1,5 +1,13 @@
 # SHRANG MASTER RECORD
 
+## Owner deployment rules · December 18, 2026
+
+1. For each change prompt, run only the tests covering the changed code and affected behavior, plus core smoke (`scripts/smoke.sh`). Both must pass before deployment. Preserve uncommitted changes and make private rollback copies. Deploy the authorized change, then run `php artisan shrang:live-check` as the application user in the live checkout and verify the affected outcome.
+2. Run the full test suite once at the end of the work session before the owner pushes. Resolve failures before push. Keep all tests isolated with `SHRANG_TEST_ENVIRONMENT=isolated` and SQLite `:memory:`. Never test against a live database.
+3. Ajmal listens to musical changes through normal Shrang use after deployment. No separate listening package, documented listening or extra approval round is required before deployment. Keep all other safety rules, including explicit approval for paid calls and generation.
+
+The live Studio check verifies the visible action after downloads. The live HTTPS owner review route restricts private downloads to the designated eligible Admin until expiry. Both were previously deployed and verified. This policy update changes no runtime behavior.
+
 ## 2026-12-18T04:07:56.836388Z · Admin pronunciation rules · LIVE
 
 Verified application commit `4b5ad17cd34569f74ab8f16e02332b359eab32ee`. Owner requested deployment after identical paired replay. The three duplicated spoken Pashto bullets now appear once as the existing editable, switchable, deletable rows in their original order. Dari already has editable main and fill rules. Replaced repeated explanations with summaries and examples, removed singing transformations from the default spoken marking guidance and moved the pronounced-final-ه editor alongside letter sounds. Saves refresh their own form. Text preparation and Dari spellings are separated from marking repairs. No dictionary, stored controls, singing algorithm or precedence edits.

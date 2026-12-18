@@ -1,5 +1,11 @@
 # Decision Register
 
+## Owner deployment rules · December 18, 2026
+
+1. For each change prompt, run only the tests covering the changed code and affected behavior, plus core smoke (`scripts/smoke.sh`). Both must pass before deployment. Preserve uncommitted changes and make private rollback copies. Deploy the authorized change, then run `php artisan shrang:live-check` as the application user in the live checkout and verify the affected outcome.
+2. Run the full test suite once at the end of the work session before the owner pushes. Resolve failures before push. Keep all tests isolated with `SHRANG_TEST_ENVIRONMENT=isolated` and SQLite `:memory:`. Never test against a live database.
+3. Ajmal listens to musical changes through normal Shrang use after deployment. No separate listening package, documented listening or extra approval round is required before deployment. Keep all other safety rules, including explicit approval for paid calls and generation.
+
 ## 2026-12-17 UTC — [Growth Phase 2A production closure](../growth/phase-2a/PRODUCTION.md)
 
 Ajmal explicitly approved the historical correction, financial-only full and partial recognition, preserved balances and eligibility, seven additional subscriptions, monitored daily recovery and controlled production release. M-03 owner amendment covers recording confirmed partial refunds only. No partial issuance or proportional credit recovery. Any recovery requires explicit Admin authorization.

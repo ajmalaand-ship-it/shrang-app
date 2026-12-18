@@ -1,8 +1,14 @@
 # AGENTS.md — Shrang Laravel Development Rules
 
+## Owner deployment rules · December 18, 2026
+
+1. For each change prompt, run only the tests covering the changed code and affected behavior, plus core smoke (`scripts/smoke.sh`). Both must pass before deployment. Preserve uncommitted changes and make private rollback copies. Deploy the authorized change, then run `php artisan shrang:live-check` as the application user in the live checkout and verify the affected outcome.
+2. Run the full test suite once at the end of the work session before the owner pushes. Resolve failures before push. Keep all tests isolated with `SHRANG_TEST_ENVIRONMENT=isolated` and SQLite `:memory:`. Never test against a live database.
+3. Ajmal listens to musical changes through normal Shrang use after deployment. No separate listening package, documented listening or extra approval round is required before deployment. Keep all other safety rules, including explicit approval for paid calls and generation.
+
 ## Permanent owner rule · Shared multilingual development · December 17, 2026
 
-Shrang is one shared application with 13 localized interfaces. Verify shared functionality once in English. Avoid duplicating identical functional tests for each language. Perform targeted checks where translation, fonts, right-to-left layout or actual behavior differs. Preserve required release checks. Musical pronunciation and cultural directions remain language-specific. Improve existing systems before replacing or duplicating them. Musical acceptance requires documented listening to actual recordings.
+Shrang is one shared application with 13 localized interfaces. Verify shared functionality once in English. Avoid duplicating identical functional tests for each language. Perform targeted checks where translation, fonts, right-to-left layout or actual behavior differs. Preserve required release checks. Musical pronunciation and cultural directions remain language-specific. Improve existing systems before replacing or duplicating them.
 
 Develop each feature once in the shared Shrang application. Use English as the primary development interface and canonical source for translations. Implement improvements in shared components and application logic so they reach every supported interface automatically through the existing Laravel localization system.
 
@@ -92,11 +98,11 @@ These requirements apply to every development package, including Admin work. Aut
 1. Map every original requirement to the actual delivered result, evidence, status, gaps and any proposed correction. Explain any inapplicable check.
 2. Examine the actual deliverables and functionally verify realistic customer journeys, including failure and recovery.
 3. Visually inspect interface changes using actual before and after screens in relevant roles, languages, directions, states and device sizes.
-4. For musical improvements, listen to actual outputs and document the evaluation. Automated checks cannot substitute for listening. Obtain any required authorization for generation separately.
-5. Regression-test existing functionality and assess unintended consequences, including cross-feature effects.
+4. Ajmal evaluates music during normal use after deployment. Automated results do not establish musical quality.
+5. Cover affected regressions in focused tests and core smoke. Assess cross-feature effects.
 6. Inspect the complete diff. Account for every replaced or removed block and verify that no unauthorized change or removal of useful functionality occurred.
 7. Disclose limitations, unverified conditions, failures and residual risks. Keep unresolved requirements open until evidenced or explicitly amended by the owner.
-8. Record Ajmal’s explicit acceptance of the specific reviewed package before deployment. A test pass, review request or earlier approval for another revision cannot authorize release.
+8. Record Ajmal’s authorization for the specific deployment. Musical changes need no additional approval round. A test pass, review request or earlier approval for another revision cannot authorize release.
 9. After an authorized deployment, verify production, including mandatory live checks and the affected customer outcomes. Record results and failures before final closure. Do not label a candidate complete or close a package on isolated evidence.
 
 Existing safety, Gate, approval, rollback and live verification requirements remain in force. A review does not authorize fixes or release.
