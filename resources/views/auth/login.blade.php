@@ -43,9 +43,9 @@
     </div>
     <div class="sh-auth-remember">
         <label><input type="checkbox" name="remember"> {{ __('ui.auth.remember_me') }}</label>
-        <a href="{{ \App\Services\InterfaceLinks::route('password.request') }}">{{ __('ui.auth.forgot') }}</a>
+        <a rel="nofollow" href="{{ \App\Services\InterfaceLinks::route('password.request') }}">{{ __('ui.auth.forgot') }}</a>
     </div>
     <button type="submit" class="sh-btn sh-btn--primary sh-btn--full">{{ __('ui.auth.login_btn') }}</button>
 </form>
-<p class="sh-auth-footer">{{ __('ui.auth.no_account') }} <a href="{{ \App\Services\InterfaceLinks::route('register') }}">{{ __('ui.auth.signup_free') }}</a></p>
+<p class="sh-auth-footer">{{ __('ui.auth.no_account') }} <a rel="nofollow" href="{{ \App\Services\InterfaceLinks::route('register') }}">{{ __('ui.auth.signup_free') }}</a></p>
 @endsection

@@ -10,7 +10,7 @@
             @if(count($interfaceLanguages) > 1)
                 <div class="pub-footer__langs">
                     @foreach($interfaceLanguages as $code => $language)
-                        <a rel="nofollow" href="{{ route('lang.switch', ['code' => $code, 'return' => request()->getRequestUri()]) }}">{{ $language['name'] }}</a>
+                        <a @if(request()->routeIs('login', 'interface.*.login', 'register', 'interface.*.register', 'password.*', 'interface.*.password.*')) rel="nofollow" @endif href="{{ \App\Services\InterfaceLinks::switchUrl(request(), $code) }}">{{ $language['name'] }}</a>
                     @endforeach
                 </div>
             @endif
@@ -18,7 +18,7 @@
         <div class="pub-footer__cols">
             <div class="pub-footer__col">
                 <h4>{{ __('ui.footer.product') }}</h4>
-                <a href="{{ \App\Services\InterfaceLinks::route($homeCreateRoute ?? 'create') }}">{{ __('ui.product.create_song') }}</a>
+                <a rel="nofollow" href="{{ \App\Services\InterfaceLinks::route($homeCreateRoute ?? 'create') }}">{{ __('ui.product.create_song') }}</a>
                 <a href="{{ \App\Services\InterfaceLinks::route('discover') }}">{{ __('ui.footer.discover') }}</a>
                 <a href="{{ \App\Services\InterfaceLinks::route('pricing') }}">{{ __('ui.footer.pricing') }}</a>
                 <a href="{{ \App\Services\InterfaceLinks::route('home', absolute: false) }}#how">{{ __('ui.footer.how_it_works') }}</a>

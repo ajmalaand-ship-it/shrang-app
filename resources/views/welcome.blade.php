@@ -42,7 +42,7 @@
                     <a href="{{ \App\Services\InterfaceLinks::route('create') }}" class="sh-btn sh-btn--primary home-hero__cta">{{ __('pages.home.create_song_cta') }}</a>
                     <a href="{{ \App\Services\InterfaceLinks::route('dashboard') }}" class="home-hero__ghost">{{ __('pages.home.hero_my_clips') }}</a>
                 @else
-                    <a href="{{ \App\Services\InterfaceLinks::route('register') }}" class="sh-btn sh-btn--primary home-hero__cta">{{ __('pages.home.create_song_cta') }}</a>
+                    <a rel="nofollow" href="{{ \App\Services\InterfaceLinks::route('register') }}" class="sh-btn sh-btn--primary home-hero__cta">{{ __('pages.home.create_song_cta') }}</a>
                     <a href="#examples" class="home-hero__ghost">{{ __('pages.home.hero_listen') }}</a>
                 @endauth
             </div>
@@ -73,13 +73,13 @@
         <div class="home-hero__assurance">
             <p class="home-hero__promise">{{ \App\Services\ArabicCount::label('pages.home.hero_promise', ['bonus' => $freeBonus]) }}</p>
             @guest
-                <p class="home-hero__login">{{ __('pages.home.hero_login_prompt') }} <a href="{{ \App\Services\InterfaceLinks::route('login') }}">{{ __('ui.nav.login') }}</a></p>
+                <p class="home-hero__login">{{ __('pages.home.hero_login_prompt') }} <a rel="nofollow" href="{{ \App\Services\InterfaceLinks::route('login') }}">{{ __('ui.nav.login') }}</a></p>
             @endguest
         </div>
     </div>
 </section>
 <div class="home-section__inner" style="padding:1rem">
-    <a data-bed-home href="{{ \App\Services\InterfaceLinks::route($homeCreateRoute, ['mode' => 'bed']) }}" style="display:flex;align-items:center;gap:1rem;max-width:42rem;margin:auto;padding:1.25rem;border:1px solid #e8732a66;border-radius:1rem;background:#e8732a0d;color:inherit;text-decoration:none">
+    <a @if(($homeCreateRoute ?? 'create') === 'register')rel="nofollow"@endif data-bed-home href="{{ \App\Services\InterfaceLinks::route($homeCreateRoute, ['mode' => 'bed']) }}" style="display:flex;align-items:center;gap:1rem;max-width:42rem;margin:auto;padding:1.25rem;border:1px solid #e8732a66;border-radius:1rem;background:#e8732a0d;color:inherit;text-decoration:none">
         <span aria-hidden="true" style="color:#f0924f;font-size:2rem">♫</span>
         <span><strong style="display:block">{{ __('ui.product.background_music') }}</strong>{{ __('ui.song_choice.bed_help') }}</span>
         <span aria-hidden="true" style="margin-inline-start:auto">{{ \App\Services\InterfaceFormat::navigationArrow(true) }}</span>
@@ -181,7 +181,7 @@
         <p class="home-section__sub">{{ __('pages.home.langs_tagline') }}</p>
         <div class="home-langs">
             @foreach($highlightedLanguages as $code => $language)
-                <a class="home-lang" href="{{ \App\Services\InterfaceLinks::route($homeCreateRoute, ['lang' => $code]) }}">
+                <a @if(($homeCreateRoute ?? 'create') === 'register')rel="nofollow"@endif class="home-lang" href="{{ \App\Services\InterfaceLinks::route($homeCreateRoute, ['lang' => $code]) }}">
                     <bdi class="home-lang__script" lang="{{ str_replace('_', '-', $code) }}" dir="{{ app(\App\Services\LanguageService::class)->getDirection($code)->value }}">{{ $language['native'] }}</bdi>
                     @if($language['native'] !== $language['english'])<bdi class="home-lang__name">{{ $language['english'] }}</bdi>@endif
                 </a>
@@ -189,7 +189,7 @@
         </div>
         <div class="home-langs home-langs--compact">
             @foreach($moreLanguages as $code => $language)
-                <a class="home-lang home-lang--compact" href="{{ \App\Services\InterfaceLinks::route($homeCreateRoute, ['lang' => $code]) }}">
+                <a @if(($homeCreateRoute ?? 'create') === 'register')rel="nofollow"@endif class="home-lang home-lang--compact" href="{{ \App\Services\InterfaceLinks::route($homeCreateRoute, ['lang' => $code]) }}">
                     <bdi lang="{{ str_replace('_', '-', $code) }}" dir="{{ app(\App\Services\LanguageService::class)->getDirection($code)->value }}">{{ $language['native'] }}</bdi>
                     @if($language['native'] !== $language['english']) <bdi class="home-lang__name">{{ $language['english'] }}</bdi> @endif
                 </a>
@@ -214,7 +214,7 @@
                 <div class="home-pricing__free-credits">{{ \App\Services\ArabicCount::label('pages.home.free_credits', ['bonus'=>$freeBonus]) }}</div>
                 <p class="home-pricing__free-desc">{{ \App\Services\ArabicCount::label('pages.home.free_desc', ['bonus'=>$freeBonus]) }} @if(app(\App\Services\EmailVerificationPolicy::class)->enabled()){{ __('ui.product.confirm_for_credits') }}@endif</p>
                 @guest
-                <a href="{{ \App\Services\InterfaceLinks::route('register') }}" class="sh-btn sh-btn--primary" style="margin-top:1rem;">{{ __('pages.home.get_started_free') }}</a>
+                <a rel="nofollow" href="{{ \App\Services\InterfaceLinks::route('register') }}" class="sh-btn sh-btn--primary" style="margin-top:1rem;">{{ __('pages.home.get_started_free') }}</a>
                 @endguest
             </div>
             <div class="home-pricing__packages">
@@ -237,7 +237,7 @@
         @auth
             <a href="{{ \App\Services\InterfaceLinks::route('create') }}" class="sh-btn sh-btn--primary sh-btn--lg home-cta__button">{{ __('pages.home.create_song_cta') }}</a>
         @else
-            <a href="{{ \App\Services\InterfaceLinks::route('register') }}" class="sh-btn sh-btn--primary sh-btn--lg home-cta__button">{{ __('pages.home.create_song_cta') }}</a>
+            <a rel="nofollow" href="{{ \App\Services\InterfaceLinks::route('register') }}" class="sh-btn sh-btn--primary sh-btn--lg home-cta__button">{{ __('pages.home.create_song_cta') }}</a>
         @endauth
     </div>
 </section>

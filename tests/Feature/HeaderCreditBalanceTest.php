@@ -147,7 +147,7 @@ class HeaderCreditBalanceTest extends TestCase
         $this->assertSame(\App\Services\InterfaceFormat::number(28), $this->number($html));
         $this->assertStringContainsString('کریډیټ', $html);
         foreach (['en', 'ps'] as $language) {
-            $this->assertStringContainsString(route('lang.switch', $language), $html);
+            $this->assertStringContainsString(\App\Services\InterfaceLinks::route('home', locale: $language), $html);
         }
     }
 

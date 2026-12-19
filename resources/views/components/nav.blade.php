@@ -19,7 +19,7 @@
                 <li><a href="{{ \App\Services\InterfaceLinks::route('discover') }}" class="{{ request()->routeIs('discover*', 'interface.*.discover*') ? 'active' : '' }}">{{ __('ui.nav.discover') }}</a></li>
                 <li><a href="{{ \App\Services\InterfaceLinks::route('pricing') }}" class="{{ request()->routeIs('pricing', 'interface.*.pricing') ? 'active' : '' }}">{{ __('ui.nav.pricing') }}</a></li>
             @endauth
-            <li><a data-bed-nav href="{{ \App\Services\InterfaceLinks::route($homeCreateRoute ?? 'create', ['mode' => 'bed']) }}">{{ __('ui.product.background_music') }}</a></li>
+            <li><a @if(($homeCreateRoute ?? 'create') === 'register')rel="nofollow"@endif data-bed-nav href="{{ \App\Services\InterfaceLinks::route($homeCreateRoute ?? 'create', ['mode' => 'bed']) }}">{{ __('ui.product.background_music') }}</a></li>
         </ul>
         <div class="sh-nav__right">
             @auth
@@ -43,7 +43,7 @@
                 </button>
                 <div class="sh-nav__lang-drop" id="sh-lang-drop">
                     @foreach($interfaceLanguages as $code => $language)
-                        <a rel="nofollow" href="{{ route('lang.switch', ['code' => $code, 'return' => request()->getRequestUri()]) }}" class="{{ ($locale ?? 'en') === $code ? 'active' : '' }}">{{ $language['name'] }}</a>
+                        <a @if(request()->routeIs('login', 'interface.*.login', 'register', 'interface.*.register', 'password.*', 'interface.*.password.*')) rel="nofollow" @endif href="{{ \App\Services\InterfaceLinks::switchUrl(request(), $code) }}" class="{{ ($locale ?? 'en') === $code ? 'active' : '' }}">{{ $language['name'] }}</a>
                     @endforeach
                 </div>
             </div>
@@ -92,8 +92,8 @@
                     </div>
                 </div>
             @else
-                <a href="{{ \App\Services\InterfaceLinks::route('login') }}" class="sh-btn sh-btn--ghost sh-btn--sm sh-nav__desktop-only">{{ __('ui.nav.login') }}</a>
-                <a href="{{ \App\Services\InterfaceLinks::route('register') }}" class="sh-btn sh-btn--primary sh-btn--sm sh-nav__desktop-only">{{ __('ui.nav.start_free') }}</a>
+                <a rel="nofollow" href="{{ \App\Services\InterfaceLinks::route('login') }}" class="sh-btn sh-btn--ghost sh-btn--sm sh-nav__desktop-only">{{ __('ui.nav.login') }}</a>
+                <a rel="nofollow" href="{{ \App\Services\InterfaceLinks::route('register') }}" class="sh-btn sh-btn--primary sh-btn--sm sh-nav__desktop-only">{{ __('ui.nav.start_free') }}</a>
             @endauth
             <button class="sh-nav__burger" id="sh-burger" aria-label="{{ __('ui.components_labels.menu') }}">
                 <span></span><span></span><span></span>
@@ -104,7 +104,7 @@
 
 <div class="sh-nav__drawer" id="sh-drawer">
     <div class="sh-nav__drawer-inner">
-        <a data-bed-menu href="{{ \App\Services\InterfaceLinks::route($homeCreateRoute ?? 'create', ['mode' => 'bed']) }}" class="sh-nav__drawer-link">{{ __('ui.product.background_music') }}</a>
+        <a @if(($homeCreateRoute ?? 'create') === 'register')rel="nofollow"@endif data-bed-menu href="{{ \App\Services\InterfaceLinks::route($homeCreateRoute ?? 'create', ['mode' => 'bed']) }}" class="sh-nav__drawer-link">{{ __('ui.product.background_music') }}</a>
         @auth
             <div class="sh-nav__drawer-user">
                 <span class="sh-nav__drawer-avatar">{{ strtoupper(substr(auth()->user()->name, 0, 1)) }}</span>
@@ -152,14 +152,14 @@
             <a href="{{ \App\Services\InterfaceLinks::route('pricing') }}" class="sh-nav__drawer-link">{{ __('ui.nav.pricing') }}</a>
             <a href="{{ \App\Services\InterfaceLinks::route('help.index') }}" class="sh-nav__drawer-link">{{ __('ui.help.title') }}</a>
             <div class="sh-nav__drop-divider"></div>
-            <a href="{{ \App\Services\InterfaceLinks::route('login') }}" class="sh-nav__drawer-link">{{ __('ui.nav.login') }}</a>
-            <a href="{{ \App\Services\InterfaceLinks::route('register') }}" class="sh-btn sh-btn--primary sh-btn--sm" style="margin-top:0.5rem;">{{ __('ui.nav.start_free') }}</a>
+            <a rel="nofollow" href="{{ \App\Services\InterfaceLinks::route('login') }}" class="sh-nav__drawer-link">{{ __('ui.nav.login') }}</a>
+            <a rel="nofollow" href="{{ \App\Services\InterfaceLinks::route('register') }}" class="sh-btn sh-btn--primary sh-btn--sm" style="margin-top:0.5rem;">{{ __('ui.nav.start_free') }}</a>
         @endauth
         <div class="sh-nav__drop-divider"></div>
         @if(count($interfaceLanguages) > 1)
         <div class="sh-nav__drawer-langs">
             @foreach($interfaceLanguages as $code => $language)
-                <a rel="nofollow" href="{{ route('lang.switch', ['code' => $code, 'return' => request()->getRequestUri()]) }}" class="{{ ($locale ?? 'en') === $code ? 'active' : '' }}">{{ $language['name'] }}</a>
+                <a @if(request()->routeIs('login', 'interface.*.login', 'register', 'interface.*.register', 'password.*', 'interface.*.password.*')) rel="nofollow" @endif href="{{ \App\Services\InterfaceLinks::switchUrl(request(), $code) }}" class="{{ ($locale ?? 'en') === $code ? 'active' : '' }}">{{ $language['name'] }}</a>
             @endforeach
         </div>
         @endif

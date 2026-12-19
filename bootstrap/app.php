@@ -28,6 +28,7 @@ return Application::configure(basePath: dirname(__DIR__))
         },
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->prepend(\App\Http\Middleware\PublicPageUrls::class);
         $middleware->redirectGuestsTo([\App\Services\InterfaceLinks::class, 'guestDestination']);
         $middleware->trimStrings(except: [
             fn (\Illuminate\Http\Request $request) =>

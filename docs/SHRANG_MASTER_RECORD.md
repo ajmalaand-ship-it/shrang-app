@@ -1,5 +1,9 @@
 # SHRANG MASTER RECORD
 
+## December 19, 2026 · Search Console cleanup
+
+Ajmal authorized Gate 9 public URL cleanup. Language links open the equivalent page directly and remember the interface. Legacy switches are crawlable with noindex and validate internal destinations. Public pages discard unknown query fields by permanent redirect while preserving search, pagination, filters and ad attribution. Known spam paths return 410. Account links in navigation use nofollow. Public player variants now self-canonicalize and link to enabled alternates and English x-default. The sitemap still lists each song once. Forgot password has alternates and keeps noindex. Private reset links stay out of search metadata. No song, style or pronunciation changes.
+
 ## December 19, 2026 · Admin pronunciation word actions
 
 Ajmal authorized shared Pashto and Dari Dictionary and Waiting words improvements. Admins can select rows on the current page, approve readings, remove words with 10-second Undo, or mark them Not guided. Remove clears the listed reading and current vote counts while retaining observations for future learning. Not guided blocks learning until restored. A waiting tie requires an explicit reading. Previously approved readings are left intact on Approve. Correct edits harakat and Sing it as within the row. Enter saves and Escape cancels. Older correction, suggestion review and Back to learned routes remain available. Each changed word is audited. No generation or pronunciation processing changed.

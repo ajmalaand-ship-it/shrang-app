@@ -15,6 +15,65 @@ use Tests\TestCase;
 
 final class InterfaceLanguagesTest extends TestCase
 {
+    public function test_direct_member_switch_preserves_preference_without_changing_it_on_unrelated_visits(): void
+    {
+        app(LanguageService::class)->setInterfaceEnabled('ps', true);
+        $user = User::factory()->create(['is_active' => true, 'preferred_language' => 'en']);
+        $this->actingAs($user)->withCookie('locale', 'en')->from(url('/pricing'))->get('/ps/pricing')->assertOk();
+        self::assertSame('ps', $user->fresh()->preferred_language);
+        $this->from(url('/ps/pricing'))->get('/about')->assertOk();
+        self::assertSame('ps', $user->fresh()->preferred_language);
+        $this->get('/dashboard?ui=en')->assertOk()->assertCookie('locale', 'en');
+        self::assertSame('en', $user->fresh()->preferred_language);
+    }
+
+    public function test_public_cleanup_retains_campaigns_search_filters_and_direct_switches(): void
+    {
+        $languages = app(LanguageService::class);
+        foreach (['ps', 'pt'] as $code) {
+            $languages->setInterfaceEnabled($code, true);
+        }
+        $this->get('/pricing')->assertOk()->assertSee('href="'.url('/pt/pricing').'"', false)
+            ->assertDontSee('/lang/', false);
+        $this->get('/pt/pricing')->assertOk()->assertCookie('locale', 'pt')->assertSessionHas('locale', 'pt');
+        $this->get('/pricing')->assertOk()->assertCookie('locale', 'en');
+        $keep = 'gclid=a&gbraid=b&wbraid=c&utm_source=d&utm_future=e&fbclid=f&campaign=g';
+        $this->get('/ps/pricing?_gl=1&'.$keep.'&gz=x&bdsid=z&unknown=1')->assertStatus(301)
+            ->assertRedirect('/ps/pricing?'.$keep);
+        $this->get('/?unknown=1')->assertStatus(301)->assertRedirect('/');
+        $filters = 'page=2&q=two%20words&type=song&sort=latest&lang=ur&language=ps';
+        $this->get('/discover?'.$filters.'&_bd_prev_page=5')->assertStatus(301)->assertRedirect('/discover?'.$filters);
+        $this->get('/discover?'.$filters)->assertOk()->assertSee('/ps/discover?page=2&amp;q=two', false);
+        foreach (['/help?q=music', '/register?lang=ps&mode=bed', '/reset-password/example?email=a%40example.org'] as $url) {
+            $this->get($url)->assertOk();
+        }
+        $this->get('/ps/forgot-password')->assertOk()->assertSee('rel="canonical" href="'.url('/ps/forgot-password').'"', false)
+            ->assertSee('hreflang="x-default"', false);
+        $this->get('/unknown-page?gz=1')->assertNotFound();
+        $this->get('/player/unknown?gz=1')->assertNotFound();
+        foreach (['/article99/db0zc-919/', '/treatment294/ooaau-40817/', '/remote.xhtmlxx', '/ps/REMOTE.XHTML/test'] as $url) {
+            $this->get($url)->assertStatus(410);
+        }
+        $this->get('/article99/abcd-919/')->assertNotFound();
+        $this->get('/pricing?q=remote.xhtml')->assertOk();
+    }
+
+    public function test_legacy_returns_require_real_pages_and_always_send_noindex(): void
+    {
+        app(LanguageService::class)->setInterfaceEnabled('ps', true);
+        foreach (['//elsewhere.test', 'https://shrang.com/about', '/not-real', '/ps/not-real',
+            '/lang/en', '/help/missing', '/player/missing', '/admin', '/auth/google', '/\\bad', '/%2fhost',
+            '/about/../pricing', '/help/getting-started/missing', '/s/fake'] as $return) {
+            $this->from('/pricing')->get('/lang/ps?return='.rawurlencode($return))
+                ->assertRedirect('/ps')->assertHeader('X-Robots-Tag', 'noindex');
+        }
+        $this->get('/lang/ps?return=%2Fhelp%2Fgetting-started%2Fwhat-is-shrang')
+            ->assertRedirect('/ps/help/getting-started/what-is-shrang');
+        $this->get('/lang/ps?return[]=1')->assertRedirect('/ps');
+        $this->get('/lang/ps?return=%2Fpricing')->assertRedirect('/ps/pricing')->assertCookie('locale', 'ps');
+        $this->get('/lang/bad/extra')->assertNotFound()->assertHeader('X-Robots-Tag', 'noindex');
+    }
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -414,12 +473,14 @@ final class InterfaceLanguagesTest extends TestCase
 
     public function test_switch_links_and_account_pages_have_crawl_directives(): void
     {
-        self::assertContains('Disallow: /lang/', file(public_path('robots.txt'), FILE_IGNORE_NEW_LINES));
+        self::assertNotContains('Disallow: /lang/', file(public_path('robots.txt'), FILE_IGNORE_NEW_LINES));
         app(LanguageService::class)->setInterfaceEnabled('ps', true);
         $home = $this->get('/')->assertOk()->assertDontSee('content="noindex', false);
         $document = new \DOMDocument;
         $document->loadHTML($home->getContent(), LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING);
         $links = (new \DOMXPath($document))->query('//a[contains(@href, "/lang/")]');
+        self::assertSame(0, $links->length);
+        $links = (new \DOMXPath($document))->query('//a[@href="'.url('/login').'" or @href="'.url('/register').'"]');
         self::assertGreaterThan(0, $links->length);
         foreach ($links as $link) {
             self::assertSame('nofollow', $link->getAttribute('rel'));
@@ -427,7 +488,14 @@ final class InterfaceLanguagesTest extends TestCase
         $tag = '<meta name="robots" content="noindex">';
         foreach (['', '/ps'] as $prefix) {
             foreach (['/login', '/register', '/forgot-password', '/reset-password/example'] as $path) {
-                $this->get($prefix.$path)->assertOk()->assertSee($tag, false);
+                $account = $this->get($prefix.$path)->assertOk()->assertSee($tag, false);
+                $document->loadHTML($account->getContent(), LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING);
+                $switches = (new \DOMXPath($document))->query('//div[@class="pub-footer__langs"]/a');
+                self::assertGreaterThan(0, $switches->length);
+                foreach ($switches as $switch) {
+                    self::assertSame('nofollow', $switch->getAttribute('rel'));
+                    self::assertStringEndsWith($path, $switch->getAttribute('href'));
+                }
             }
         }
         $member = User::factory()->create(['email_verified_at' => null, 'preferred_language' => 'ps', 'is_active' => true]);
@@ -534,12 +602,15 @@ final class InterfaceLanguagesTest extends TestCase
         }
         foreach (['en' => '', 'ps' => '/ps', 'fa_af' => '/fa', 'fa' => '/fa', 'fa_ir' => '/fa-ir', 'de' => ''] as $language => $prefix) {
             $featured->update(['language' => $language]);
+            $this->get('/lang/ps?return=%2Fplayer%2Flisted-song')->assertRedirect('/ps/player/listed-song');
             $canonical = url($prefix.'/player/listed-song');
             $map = $this->get('/sitemap.xml')->assertOk()->assertSee('<loc>'.$canonical.'</loc>', false);
             $this->assertSame(1, substr_count($map->getContent(), '/player/listed-song</loc>'));
             foreach (['', '/ar', $prefix] as $alias) {
                 $player = $this->get($alias.'/player/listed-song')->assertOk()
-                    ->assertSee('<link rel="canonical" href="'.$canonical.'">', false)
+                    ->assertSee('<link rel="canonical" href="'.url($alias.'/player/listed-song').'">', false)
+                    ->assertSee('hreflang="x-default" href="'.url('/player/listed-song').'"', false)
+                    ->assertSee('hreflang="ps" href="'.url('/ps/player/listed-song').'"', false)
                     ->assertSee('property="og:url" content="'.$canonical.'"', false);
                 $this->assertSame(1, substr_count($player->getContent(), 'rel="canonical"'));
             }
@@ -549,7 +620,7 @@ final class InterfaceLanguagesTest extends TestCase
         $this->get('/sitemap.xml')->assertOk()->assertDontSee('/fa-ir/')
             ->assertSee('<loc>'.url('/player/listed-song').'</loc>', false);
         $this->get('/fa/player/listed-song')->assertOk()
-            ->assertSee('<link rel="canonical" href="'.url('/player/listed-song').'">', false);
+            ->assertSee('<link rel="canonical" href="'.url('/fa/player/listed-song').'">', false);
         Http::assertNothingSent();
     }
 

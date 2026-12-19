@@ -56,7 +56,7 @@
     <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
     <button type="submit" class="sh-btn sh-btn--primary sh-btn--full" style="margin-top:0.5rem;">{{ __('ui.auth.create_account_btn') }}</button>
 </form>
-<p class="sh-auth-footer">{{ __('ui.auth.already_account') }} <a href="{{ \App\Services\InterfaceLinks::route('login') }}">{{ __('ui.nav.login') }}</a></p>
+<p class="sh-auth-footer">{{ __('ui.auth.already_account') }} <a rel="nofollow" href="{{ \App\Services\InterfaceLinks::route('login') }}">{{ __('ui.nav.login') }}</a></p>
 <script>
 (() => {
     const field = document.getElementById('email');

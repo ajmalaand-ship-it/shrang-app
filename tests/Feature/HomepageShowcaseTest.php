@@ -434,7 +434,7 @@ final class HomepageShowcaseTest extends TestCase
         }
         $this->get('/ar/player/'.$song->slug)->assertOk()->assertHeaderMissing('X-Robots-Tag')
             ->assertSee('Rare example lyric')->assertSee('MusicRecording', false)->assertSee('rel="canonical"', false)
-            ->assertDontSee('hreflang=', false)
+            ->assertSee('hreflang="x-default"', false)
             ->assertSee('rel="canonical" href="'.url('/ar/player/'.$song->slug).'"', false);
         $this->get('/player/'.$song->slug)->assertSee('Make a song from your own words')->assertSee(route('register'), false);
         $audio = $song->mediaAssets()->where('type', 'song_audio')->firstOrFail();

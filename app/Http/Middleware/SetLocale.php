@@ -24,7 +24,7 @@ class SetLocale
         }
 
         $locale = $public ? $urlLocale : $this->languages->resolveInterface(
-            (string) ($user?->preferred_language ?: $request->session()->get('locale', 'en'))
+            (string) ($user?->preferred_language ?: $request->session()->get('locale', $request->cookie('locale', 'en')))
         );
         if ($request->routeIs('admin.*')) {
             $locale = 'en';
@@ -39,11 +39,38 @@ class SetLocale
             }
         }
 
+        $choice = $request->query()['ui'] ?? null;
+        $workspace = $user && ! $preview && $request->isMethod('GET')
+            && in_array($route, InterfaceLinks::WORKSPACE_PAGES, true)
+            && ! $public && is_string($choice) && isset($this->languages->interfaceLocales()[$choice]);
+        if ($workspace) {
+            $locale = $choice;
+        }
+
         app()->setLocale($locale);
         $direction = $this->languages->getDirection($locale)->value;
         view()->share(['locale' => $locale, 'direction' => $direction, 'isRtl' => $direction === 'rtl']);
 
         $response = $next($request);
+        if (! $preview && ($request->isMethod('GET') || $request->isMethod('HEAD')) && ($response->isSuccessful() || $route === 'help.error')) {
+            $clean = InterfaceLinks::cleanQuery($request, $route);
+            if ($clean !== null) {
+                return redirect()->to($request->url().($clean !== '' ? '?'.$clean : ''), 301);
+            }
+            if ($response->isSuccessful() && ($public || $workspace) && ! $request->expectsJson()) {
+                $request->session()->put('locale', $locale);
+                $response->headers->setCookie(cookie('locale', $locale, 60 * 24 * 365));
+                // Only a switch from the same page changes a member's saved preference.
+                $referrer = explode('?', (string) $request->headers->get('referer'), 2)[0];
+                $previous = $request->cookie('locale');
+                $switched = $user && $public && $route !== 'not-found' && is_string($previous)
+                    && $previous !== $locale && isset($this->languages->interfaceLocales()[$previous])
+                    && $referrer === InterfaceLinks::route($route, $request->route()->parameters(), locale: $previous);
+                if (($workspace || $switched) && $user->preferred_language !== $locale) {
+                    $user->update(['preferred_language' => $locale]);
+                }
+            }
+        }
         $signedIn = $request->user();
         if ($signedIn && ! $preview && $response->getStatusCode() < 400
             && (! $user || ($request->isMethod('GET') && $response->isSuccessful() && ! $request->expectsJson()))) {

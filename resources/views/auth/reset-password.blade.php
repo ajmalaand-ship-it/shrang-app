@@ -30,5 +30,5 @@
     </div>
     <button type="submit" class="sh-btn sh-btn--primary sh-btn--full">{{ __('ui.auth.reset_btn') }}</button>
 </form>
-<p class="sh-auth-footer"><a href="{{ \App\Services\InterfaceLinks::route('login') }}">{{ __('ui.auth.back_to_login') }}</a></p>
+<p class="sh-auth-footer"><a rel="nofollow" href="{{ \App\Services\InterfaceLinks::route('login') }}">{{ __('ui.auth.back_to_login') }}</a></p>
 @endsection
