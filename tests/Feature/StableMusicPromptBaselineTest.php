@@ -750,13 +750,21 @@ final class StableMusicPromptBaselineTest extends TestCase
                     self::assertSame(array_merge(...array_map(fn ($i) => array_fill(0, 4, $i), $order)), array_map('intval', $numbers[1]));
                     self::assertStringNotContainsString('نظم', $out['lyrics']);
                     self::assertStringContainsString($out['lyrics'], $out['prompt']);
-                    self::assertStringContainsString($style === 'chaharpareh' ? 'Harmonium, rubab and tabla' : 'Keyboard, soft beat', $out['prompt']);
+                    if ($style === 'chaharpareh') {
+                        self::assertStringContainsString('steady rhythmic beat from the start, '.match ($language) {
+                            'ps' => 'rubab leads the melody, light dholak and tabla',
+                            'fa_af', 'fa' => 'rubab and tar lead the melody, light dayereh',
+                            'ur' => 'rubab and sitar lead the melody, light dholak',
+                        }, $out['prompt']);
+                        self::assertStringContainsString('no slow free-rhythm parts, no harmonium lead. Medium tempo.', $out['prompt']);
+                    } else {
+                        self::assertStringContainsString('Keyboard, soft beat, light strings and a short rubab touch.', $out['prompt']);
+                        self::assertStringNotContainsString('nazm', $out['prompt']);
+                    }
                     self::assertStringContainsString('Sing each line once, as one connected flowing phrase.', $out['prompt']);
-                    self::assertStringNotContainsString('choir throughout', $out['prompt']);
-                    if ($voice === 'duet') {
-                        self::assertStringContainsString('alternate whole stanzas', $out['prompt']);
-                    } elseif ($voice === 'choir') {
-                        self::assertStringContainsString($seconds === 180 ? 'choir joins on [Closing] only' : 'No choir', $out['prompt']);
+                    if (in_array($voice, ['duet', 'choir'], true)) {
+                        self::assertStringContainsString("Leave the labels unsung. {$voice}.", $out['prompt']);
+                        self::assertDoesNotMatchRegularExpression('/alternate|split a stanza|one lead|choir joins|choir throughout|no choir|both singers/i', $out['prompt']);
                     }
                     if ($language === 'ps' && $seconds === 180 && $voice !== 'choir' && ($file = getenv('SHRANG_CHAHARPAREH_REPORT'))) {
                         file_put_contents($file, "$style · $voice\n".implode(' → ', $actual)."\n", FILE_APPEND);

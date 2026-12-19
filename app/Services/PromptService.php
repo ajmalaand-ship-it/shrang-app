@@ -184,17 +184,22 @@ class PromptService
         return null;
     }
 
-    public static function chaharparehDirection(string $style, int $seconds, ?string $voice): string
+    public static function chaharparehDirection(string $style, int $seconds, ?string $voice, string $language = 'ps'): string
     {
-        $music = $style === 'modern_chaharpareh'
-            ? 'Keyboard, soft beat, light strings and a short rubab touch.'
-            : 'Harmonium, rubab and tabla at medium tempo with warm expressive singing.';
+        if ($style === 'modern_chaharpareh') {
+            $music = 'Keyboard, soft beat, light strings and a short rubab touch.';
+        } else {
+            [$region, $instruments] = match ($language) {
+                'fa_af', 'fa' => ['Dari Persian', 'rubab and tar lead the melody, light dayereh'],
+                'ur' => ['Urdu', 'rubab and sitar lead the melody, light dholak'],
+                default => ['Pashto', 'rubab leads the melody, light dholak and tabla'],
+            };
+            $music = "A song-like {$region} nazm, not a ghazal: steady rhythmic beat from the start, {$instruments}, "
+                .'a simple clear memorable melody, little ornamentation, no slow free-rhythm parts, no harmonium lead. Medium tempo.';
+        }
         $closing = $seconds === 180;
-        $singing = match (SongVoices::normalize($voice)) {
-            'duet' => ' One male and one female singer alternate whole stanzas. Never split a stanza between singers.',
-            'choir' => $closing ? ' One lead sings the verses. The choir joins on [Closing] only.' : ' One lead sings all verses. No choir.',
-            default => '',
-        };
+        $voice = SongVoices::normalize($voice);
+        $singing = in_array($voice, ['duet', 'choir'], true) ? " {$voice}." : '';
 
         return $music.' Start [Intro] with about 5 seconds of instrumental music. Play a short phrase at each [Instrumental]. '
             .'Sing each line once, as one connected flowing phrase. Each stanza is a verse; never mix lines between stanzas. '
@@ -229,7 +234,7 @@ class PromptService
             $prompt .= "Music style: {$styleLabel}\n";
         }
         if ($chaharpareh) {
-            $prompt .= self::chaharparehDirection($style, $seconds, $voice)."\n";
+            $prompt .= self::chaharparehDirection($style, $seconds, $voice, $language)."\n";
         }
         if (! $chaharpareh && isset(SongVoices::PROMPTS[$voice])) {
             $prompt .= SongVoices::PROMPTS[$voice]."\n";
