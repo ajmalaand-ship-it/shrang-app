@@ -242,6 +242,12 @@
     </div>
 </section>
 
+@if($latestSongs->isNotEmpty())
+    <div class="home-section__inner">
+        @include('components.song-links', ['songs' => $latestSongs, 'heading' => __('search.latest')])
+    </div>
+@endif
+
 <section class="home-section" id="faq">
     <div class="home-section__inner" style="max-width:48rem">
         <h2 class="home-section__title">{{ __('pages.faq.heading') }}</h2>

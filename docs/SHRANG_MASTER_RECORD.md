@@ -1,5 +1,9 @@
 # SHRANG MASTER RECORD
 
+## December 19, 2026 · Public search results and recording pages
+
+Ajmal authorized Gate 9 improvements on existing URLs. The earlier query, language, crawler and account-link rules remain. Each public recording now points to its own song-language URL from all player variants without redirecting. English stays unprefixed, legacy fa maps to Dari, and a disabled interface falls back to English. The sitemap and its IndexNow inventory list distinct approved public recordings with published lyrics once each, including different recordings of the same words. Hidden lyrics stay hidden. Player pages include recording and breadcrumb data, direct language-specific Create links, and up to six other approved songs in the same language, matching the active style first. Unknown styles are marked as unrecorded. Missing duration metadata can be read from existing audio. Homepages link to the latest approved songs in their language and retain WebSite and Organization. Question-led Help articles use their visible answer for FAQPage. Search titles and descriptions use local translations. No audio, style, pronunciation or Create behavior changed.
+
 ## December 19, 2026 · Search Console cleanup
 
 Ajmal authorized Gate 9 public URL cleanup. Language links open the equivalent page directly and remember the interface. Legacy switches are crawlable with noindex and validate internal destinations. Public pages discard unknown query fields by permanent redirect while preserving search, pagination, filters and ad attribution. Known spam paths return 410. Account links in navigation use nofollow. Public player variants now self-canonicalize and link to enabled alternates and English x-default. The sitemap still lists each song once. Forgot password has alternates and keeps noindex. Private reset links stay out of search metadata. No song, style or pronunciation changes.

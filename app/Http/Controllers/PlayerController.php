@@ -6,15 +6,18 @@ use App\Jobs\GenerateSongJob;
 use App\Models\Clip;
 use App\Models\ClipLike;
 use App\Models\MediaAsset;
+use App\Services\AudioValidationService;
 use App\Services\ClipStatsService;
+use App\Services\InterfaceFormat;
+use App\Services\MediaStorageService;
 use App\Services\InterfaceLinks;
 use App\Services\LanguageService;
 use App\Services\MediaService;
 use App\Services\PromptService;
 use App\Services\PublicSongIndex;
 use App\Services\SongVoices;
-use Illuminate\Support\Str;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 
 class PlayerController extends Controller
 {
@@ -61,8 +64,6 @@ class PlayerController extends Controller
             ? $mediaUrl($reelAsset, true)
             : null;
 
-        $indexableAdminSong = app(\App\Services\AdminSongPublication::class)->published()->whereKey($clip->id)->exists();
-        $duplicateSong = $indexableAdminSong && app(PublicSongIndex::class)->isDuplicate($clip);
         $guestToken = $this->statsService->getGuestToken($request);
         $likeCount = $clip->stat?->like_count ?? 0;
 
@@ -80,39 +81,75 @@ class PlayerController extends Controller
         $ogImageUrl = $coverUrl;
 
         $playerCanonical = InterfaceLinks::playerCanonical($clip);
-        $recording = $indexableAdminSong ? array_filter([
-            '@context' => 'https://schema.org',
-            '@type' => 'MusicRecording',
-            'name' => $clip->public_display_title,
-            'url' => $playerCanonical,
-            'inLanguage' => str_replace('_', '-', $clip->language),
-            'image' => $coverUrl,
-            'duration' => $audioAsset?->duration_seconds ? 'PT'.$audioAsset->duration_seconds.'S' : null,
-            'audio' => $audioUrl ? ['@type' => 'AudioObject', 'contentUrl' => $audioUrl] : null,
-        ]) : null;
-
         $language = $clip->language === 'fa' ? 'fa_af' : $clip->language;
         $langLabel = app(LanguageService::class)->generationLanguages()[$language]['english'] ?? strtoupper($language);
-        $seconds = (int) round($audioAsset?->duration_seconds ?? $reelAsset?->duration_seconds ?? 0);
+        $seconds = (int) round($audioAsset?->duration_seconds ?? 0);
+        if (! $seconds && $audioAsset?->type === 'song_audio') {
+            // Older recordings lack a measured duration. Read the local file without modifying it.
+            $seconds = Cache::remember('player-duration:'.$audioAsset->id.':'.$audioAsset->updated_at?->timestamp,
+                now()->addDay(), function () use ($audioAsset) {
+                    $path = app(MediaStorageService::class)->path($audioAsset);
+                    try {
+                        $probe = app(AudioValidationService::class)->probeMp3($path);
+                    } catch (\Symfony\Component\Process\Exception\RuntimeException) {
+                        // Keep the player available if a legacy file cannot be probed.
+                        return 0;
+                    }
+
+                    return (int) round($probe['duration_seconds'] ?? 0);
+                });
+        }
+        $seconds = $seconds ?: (int) round($reelAsset?->duration_seconds ?? 0);
         $durationLabel = $seconds > 0 ? __('ui.song_studio.audio_time', [
             'minutes' => intdiv($seconds, 60),
             'seconds' => sprintf('%02d', $seconds % 60),
         ]) : null;
-        [$songStyle, $songVoice] = $this->publicSongDetails($clip, $audioAsset);
+        [$songStyle, $songVoice, $style] = $this->publicSongDetails($clip, $audioAsset);
 
+        $songLinks = collect();
+        $songTitle = __('seo.title_formats.title_shrang', ['title' => $clip->public_display_title]);
         $songDescription = null;
-        if ($indexableAdminSong && $clip->lyrics_public && $audioUrl && filled($clip->lyrics_input)) {
-            $details = implode(' · ', array_filter([$langLabel, $songStyle, $durationLabel, $songVoice]));
-            $words = Str::squish($clip->lyrics_input);
-            $limit = max(65, 155 - mb_strlen($details));
-            if (mb_strlen($words) > $limit) {
-                // Repeated openings can still have the same voice and duration.
-                $start = preg_replace('/\s+\S*$/u', '', mb_substr($words, 0, $limit - 38));
-                $offset = max($limit - 38, intdiv(mb_strlen($words), 2));
-                $excerpt = preg_replace('/^\S*\s+|\s+\S*$/u', '', mb_substr($words, $offset, 35));
-                $words = $start.' … '.$excerpt.'…';
+        $recording = $breadcrumbs = null;
+        if ($audioAsset?->type === 'song_audio') {
+            $songs = app(PublicSongIndex::class);
+            $songLinks = $songs->links($language, $clip, $style);
+            $songStyle ??= __('search.unspecified');
+            $locale = InterfaceLinks::playerLocale($clip);
+            $recording = array_filter([
+                '@context' => 'https://schema.org',
+                '@type' => 'MusicRecording',
+                'name' => $clip->public_display_title,
+                'url' => $playerCanonical,
+                'inLanguage' => str_replace('_', '-', $language),
+                'genre' => $songStyle,
+                'image' => $coverUrl,
+                'duration' => $seconds ? 'PT'.$seconds.'S' : null,
+                'datePublished' => $clip->created_at?->toDateString(),
+                'audio' => $audioUrl ? ['@type' => 'AudioObject', 'contentUrl' => $audioUrl] : null,
+            ]);
+            $breadcrumbs = [
+                '@context' => 'https://schema.org', '@type' => 'BreadcrumbList',
+                'itemListElement' => [
+                    ['@type' => 'ListItem', 'position' => 1, 'name' => __('ui.home.brand'),
+                        'item' => InterfaceLinks::route('home', locale: $locale)],
+                    ['@type' => 'ListItem', 'position' => 2, 'name' => __('ui.nav.discover'),
+                        'item' => InterfaceLinks::route('discover', locale: $locale)],
+                    ['@type' => 'ListItem', 'position' => 3, 'name' => $clip->public_display_title, 'item' => $playerCanonical],
+                ],
+            ];
+            $publicWords = $clip->lyrics_public && filled($clip->lyrics_input);
+            if ($publicWords || filled($clip->title)) {
+                $edition = $publicWords ? $songs->edition($clip, $language) : 1;
+                $date = $clip->created_at ? InterfaceFormat::date($clip->created_at, 'M j, Y') : '';
+                $label = __('search.listen', ['title' => $clip->public_display_title]);
+                if ($edition > 1) {
+                    $label .= ' · #'.InterfaceFormat::number($edition);
+                }
+                $songTitle = __('seo.title_formats.title_shrang', [
+                    'title' => $publicWords ? $label : $label.' · '.$langLabel,
+                ]);
+                $songDescription = implode(' · ', array_filter([$label, $langLabel, $songStyle, $durationLabel, $date]));
             }
-            $songDescription = $words.' — '.$details;
         }
 
         $response = response()->view('pages.player.show', compact(
@@ -126,9 +163,11 @@ class PlayerController extends Controller
             'liked',
             'likeCount',
             'guestToken',
-            'indexableAdminSong',
+            'songLinks',
+            'songTitle',
+            'language',
             'recording',
-            'duplicateSong',
+            'breadcrumbs',
             'songDescription',
             'playerCanonical',
             'langLabel',
@@ -137,13 +176,13 @@ class PlayerController extends Controller
             'songVoice',
         ));
 
-        return $indexableAdminSong && ! $duplicateSong ? $response : $response->header('X-Robots-Tag', 'noindex');
+        return ($clip->lyrics_public && $recording) ? $response : $response->header('X-Robots-Tag', 'noindex');
     }
 
     private function publicSongDetails(Clip $clip, ?MediaAsset $audio): array
     {
         if ($audio?->type !== 'song_audio') {
-            return [null, null];
+            return [null, null, null];
         }
 
         $jobs = $clip->generationJobs()->where('job_class', GenerateSongJob::class)->where('status', 'done');
@@ -153,7 +192,7 @@ class PlayerController extends Controller
 
         $sources = $jobs->limit(2)->get(['request_metadata', 'retry_request']);
         if ($sources->count() !== 1) {
-            return [null, null];
+            return [null, null, null];
         }
 
         $source = $sources->first();
@@ -163,8 +202,9 @@ class PlayerController extends Controller
         $styleKey = is_string($style) ? app(PromptService::class)->styleTranslation($clip->language, $style) : null;
 
         return [
-            $styleKey ? __($styleKey) : null,
+            $style === '' ? __('search.automatic') : ($styleKey ? __($styleKey) : null),
             $voice !== SongVoices::DEFAULT ? __('ui.voices.options.'.$voice.'.0') : null,
+            is_string($style) ? $style : null,
         ];
     }
 }

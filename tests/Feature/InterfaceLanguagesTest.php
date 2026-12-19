@@ -15,6 +15,57 @@ use Tests\TestCase;
 
 final class InterfaceLanguagesTest extends TestCase
 {
+    public function test_public_recording_metadata_related_links_and_latest_homepage(): void
+    {
+        $create = $this->recordingFactory();
+        $current = $create('current', 'pop', 12);
+        $create('same-style', 'pop', 11)->update(['title' => $current->title]);
+        foreach (range(1, 7) as $age) {
+            $create('other-'.$age, 'rock', $age);
+        }
+        $create('private', 'pop', 0)->update(['visibility' => 'private']);
+        $create('hidden', 'pop', 0)->update(['moderation_status' => 'hidden']);
+        $create('elsewhere', 'pop', 0)->update(['language' => 'ps']);
+        $create('no-lyrics', 'rock', 9)->update(['lyrics_input' => '  ']);
+
+        $player = $this->get('/player/current')->assertOk()
+            ->assertSee('Morning &amp; light', false)->assertSee('data-song-create href="'.url('/create').'?lang=en"', false)
+            ->assertSeeInOrder(['/player/same-style', '/player/other-1', '/player/other-5'], false)
+            ->assertDontSee('/player/other-6')->assertDontSee('/player/private')
+            ->assertDontSee('/player/hidden')->assertDontSee('/player/elsewhere');
+        self::assertSame(6, substr_count($player->getContent(), 'data-song-link'));
+        preg_match_all('~<script type="application/ld\+json">(.*?)</script>~s', $player->getContent(), $scripts);
+        [$recording, $trail] = array_map(fn ($json) => json_decode($json, true, flags: JSON_THROW_ON_ERROR), $scripts[1]);
+        self::assertSame('MusicRecording', $recording['@type']);
+        self::assertSame('en', $recording['inLanguage']);
+        self::assertSame('Pop', $recording['genre']);
+        self::assertSame('PT60S', $recording['duration']);
+        self::assertSame($current->created_at->toDateString(), $recording['datePublished']);
+        self::assertSame('BreadcrumbList', $trail['@type']);
+        self::assertSame($recording['url'], $trail['itemListElement'][2]['item']);
+        $this->get('/player/same-style')->assertSee('Listen to Title current · #2');
+        $current->update(['title' => '', 'lyrics_input' => "Title current\nSecond line"]);
+        $this->get('/player/same-style')->assertSee('Listen to Title current · #2');
+        $this->get('/sitemap.xml')->assertDontSee('/player/no-lyrics')->assertDontSee('/player/private');
+        $home = $this->get('/')->assertOk();
+        preg_match_all('/data-song-link href="([^"]+)"/', $home->getContent(), $links);
+        self::assertSame(array_map(fn ($n) => url('/player/other-'.$n), range(1, 6)), $links[1]);
+    }
+
+    public function test_help_question_schema_uses_the_rendered_heading_and_answer(): void
+    {
+        $response = $this->get('/help/getting-started/what-is-shrang')->assertOk();
+        preg_match('~<script type="application/ld\+json">(.*?)</script>~s', $response->getContent(), $script);
+        $faq = json_decode($script[1], true, flags: JSON_THROW_ON_ERROR);
+        self::assertSame('https://schema.org', $faq['@context']);
+        self::assertSame('FAQPage', $faq['@type']);
+        $question = $faq['mainEntity'][0];
+        self::assertSame('What is Shrang?', $question['name']);
+        self::assertSame('Answer', $question['acceptedAnswer']['@type']);
+        self::assertNotEmpty($question['acceptedAnswer']['text']);
+        $this->get('/help/files-covers-and-reels/cover-art')->assertOk()->assertDontSee('FAQPage');
+    }
+
     public function test_direct_member_switch_preserves_preference_without_changing_it_on_unrelated_visits(): void
     {
         app(LanguageService::class)->setInterfaceEnabled('ps', true);
@@ -90,7 +141,7 @@ final class InterfaceLanguagesTest extends TestCase
         foreach (['fa' => 'شرنگ', 'fa-ir' => 'شرنگ', 'ps' => 'شرنګ'] as $locale => $brand) {
             app(LanguageService::class)->setInterfaceEnabled($locale, true);
             $this->get('/'.$locale)->assertOk()
-                ->assertSee($locale === 'fa-ir' ? ' | '.$brand.'</title>' : '<title>'.$brand.' (Shrang) – ', false)
+                ->assertSee($locale === 'fa-ir' ? ' | '.$brand.'</title>' : ' | '.$brand.' (Shrang)</title>', false)
                 ->assertSee('alt="'.$brand.'" class="sh-nav__logo-icon"', false)
                 ->assertDontSee($locale === 'ps' ? 'شرنگ' : 'شرنګ');
             $this->get('/'.$locale.'/help')->assertOk()->assertSee($brand);
@@ -104,9 +155,9 @@ final class InterfaceLanguagesTest extends TestCase
     {
         app(LanguageService::class)->setInterfaceEnabled('hi', true);
         $this->get('/hi')->assertOk()
-            ->assertSee('<title>श्रंग (Shrang) – AI से हिंदी गाना बनाएं</title>', false)
+            ->assertSee('<title>अपनी कविता से हिंदी गाना बनाएँ | श्रंग (Shrang)</title>', false)
             ->assertSee('अपनी कविता से हिंदी गाना बनाएं')
-            ->assertSee('अपनी कविता या बोल को हिंदी गाने में बदलें।');
+            ->assertSee('अपनी कविता या बोल को सुर और संगीत के साथ गाने में बदलें।');
     }
 
     public function test_regional_headings_only_override_the_selected_search_text(): void
@@ -114,7 +165,7 @@ final class InterfaceLanguagesTest extends TestCase
         foreach (['fa' => 'پیام خطا آمده، چه کنم؟', 'fa-ir' => 'پیام خطا می‌بینم، چه کار کنم؟'] as $locale => $heading) {
             app(LanguageService::class)->setInterfaceEnabled($locale, true);
             $this->get('/'.$locale.'/help/fixing-problems/error-message')->assertOk()
-                ->assertSee('<title>'.$heading.' | شرنگ</title>', false)
+                ->assertSee('<title>'.$heading.' · ', false)
                 ->assertSee('<h1 class="sh-heading">'.$heading.'</h1>', false);
         }
         $this->get('/fa/help/fixing-problems')->assertOk()
@@ -349,10 +400,11 @@ final class InterfaceLanguagesTest extends TestCase
         app(LanguageService::class)->setInterfaceEnabled('ps', true);
         $this->get('/pricing')->assertOk()->assertSee('sh-lang-wrap')->assertSee('hreflang="ps"', false);
         $this->get('/lang/ps?return=%2Fdiscover%3Flang%3Dur')->assertRedirect('/ps/discover?lang=ur');
-        Lang::addLines(['seo.pricing_labels.title' => 'Localized page title', 'seo.descriptions.pricing' => 'Localized page description'], 'ps');
+        Lang::get('seo.title_formats.title_shrang_2', [], 'ps');
+        Lang::addLines(['search.pricing' => 'Localized page title', 'seo.descriptions.pricing' => 'Localized page description'], 'ps');
         $this->get('/ps/pricing?campaign=test')->assertOk()->assertSee('lang="ps" dir="rtl"', false)
             ->assertSee('href="'.url('/ps/pricing').'"', false)->assertSee('hreflang="x-default"', false);
-        $this->get('/ps/pricing')->assertSee('<title>Localized page title</title>', false)
+        $this->get('/ps/pricing')->assertSee('<title>Localized page title | شرنګ</title>', false)
             ->assertSee('Localized page description', false);
         $this->get('/sitemap.xml')->assertOk()->assertSee(url('/ps/pricing'));
         $this->get('/pricing?lang=ps')->assertOk()->assertSee('lang="en" dir="ltr"', false);
@@ -421,9 +473,9 @@ final class InterfaceLanguagesTest extends TestCase
         $second->delete();
         $sync();
         self::assertSame([
+            [url('/player/original'), url('/player/duplicate')],
             [url('/player/original')],
-            [url('/player/original')],
-            [url('/sitemap.xml'), url('/player/duplicate')],
+            [url('/sitemap.xml')],
             [url('/sitemap.xml')],
         ], Http::recorded()->map(fn ($pair) => $pair[0]['urlList'])->all());
     }
@@ -453,16 +505,16 @@ final class InterfaceLanguagesTest extends TestCase
         Http::assertSentCount(2);
     }
 
-    public function test_exact_duplicate_recordings_remain_playable_and_only_oldest_public_one_is_indexed(): void
+    public function test_each_public_recording_with_shared_words_has_its_own_index_entry(): void
     {
         $create = $this->recordingFactory();
         $later = $create('later', 'pop', 2);
         $first = $create('first', 'pop', 4);
         $create('different', 'rock', 3);
-        $this->get('/sitemap.xml')->assertSee('/player/first')->assertSee('/player/different')->assertDontSee('/player/later');
-        $this->get('/player/later')->assertOk()->assertHeader('X-Robots-Tag', 'noindex')
-            ->assertSee('<meta name="robots" content="noindex">', false)->assertSee('audio/later.mp3', false)
-            ->assertSee('Title later')->assertSee('name="description" content="Morning &amp; light', false);
+        $this->get('/sitemap.xml')->assertSee('/player/first')->assertSee('/player/different')->assertSee('/player/later');
+        $this->get('/player/later')->assertOk()->assertHeaderMissing('X-Robots-Tag')
+            ->assertDontSee('<meta name="robots" content="noindex">', false)->assertSee('audio/later.mp3', false)
+            ->assertSee('Title later')->assertSee('name="description" content="Listen to Title later', false);
         $this->get('/player/first')->assertOk()->assertHeaderMissing('X-Robots-Tag');
         $first->update(['visibility' => 'private']);
         $this->get('/player/later')->assertOk()->assertHeaderMissing('X-Robots-Tag');
@@ -518,7 +570,7 @@ final class InterfaceLanguagesTest extends TestCase
         }
         $owner = User::factory()->create(['is_active' => true, 'role' => 'admin']);
         $featured = Clip::create([
-            'user_id' => $owner->id, 'slug' => 'listed-song', 'title' => 'Listed song', 'language' => 'en', 'lyrics_public' => true,
+            'user_id' => $owner->id, 'slug' => 'listed-song', 'title' => 'Listed song', 'lyrics_input' => 'Visible words', 'language' => 'en', 'lyrics_public' => true,
             'status' => 'ready', 'visibility' => 'public', 'moderation_status' => 'active',
         ]);
         $featured->feature()->create(['featured_by' => $owner->id, 'featured_at' => now()]);
@@ -583,7 +635,9 @@ final class InterfaceLanguagesTest extends TestCase
                 if (in_array($page, ['', '/', '/pricing'], true)) {
                     $document->assertSee('what-is-shrang', false);
                     $this->assertSame(1, preg_match('~<script type="application/ld\+json">(.*?)</script>~s', $document->getContent(), $json));
-                    $graph = json_decode($json[1], true, flags: JSON_THROW_ON_ERROR)['@graph'];
+                    $data = json_decode($json[1], true, flags: JSON_THROW_ON_ERROR);
+                    self::assertSame('https://schema.org', $data['@context']);
+                    $graph = $data['@graph'];
                     $this->assertSame(['Organization', 'WebSite', 'SoftwareApplication'], array_column(array_slice($graph, 0, 3), '@type'));
                     if ($page !== '/pricing') {
                         $this->assertSame('FAQPage', $graph[3]['@type']);
@@ -608,7 +662,7 @@ final class InterfaceLanguagesTest extends TestCase
             $this->assertSame(1, substr_count($map->getContent(), '/player/listed-song</loc>'));
             foreach (['', '/ar', $prefix] as $alias) {
                 $player = $this->get($alias.'/player/listed-song')->assertOk()
-                    ->assertSee('<link rel="canonical" href="'.url($alias.'/player/listed-song').'">', false)
+                    ->assertSee('<link rel="canonical" href="'.$canonical.'">', false)
                     ->assertSee('hreflang="x-default" href="'.url('/player/listed-song').'"', false)
                     ->assertSee('hreflang="ps" href="'.url('/ps/player/listed-song').'"', false)
                     ->assertSee('property="og:url" content="'.$canonical.'"', false);
@@ -620,7 +674,7 @@ final class InterfaceLanguagesTest extends TestCase
         $this->get('/sitemap.xml')->assertOk()->assertDontSee('/fa-ir/')
             ->assertSee('<loc>'.url('/player/listed-song').'</loc>', false);
         $this->get('/fa/player/listed-song')->assertOk()
-            ->assertSee('<link rel="canonical" href="'.url('/fa/player/listed-song').'">', false);
+            ->assertSee('<link rel="canonical" href="'.url('/player/listed-song').'">', false);
         Http::assertNothingSent();
     }
 

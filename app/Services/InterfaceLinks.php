@@ -60,14 +60,19 @@ final class InterfaceLinks
 
     public static function playerCanonical(Clip $clip): string
     {
+        return self::route('player.show', $clip->slug, locale: self::playerLocale($clip));
+    }
+
+    public static function playerLocale(Clip $clip): string
+    {
         $language = $clip->language === 'fa' ? 'fa_af' : $clip->language;
         foreach (app(LanguageService::class)->interfaceLocales() as $locale => $interface) {
             if ($interface['song_default'] === $language) {
-                return self::route('player.show', $clip->slug, locale: $locale);
+                return $locale;
             }
         }
 
-        return self::route('player.show', $clip->slug, locale: 'en');
+        return 'en';
     }
 
     // Only public HTML routes participate. Never rewrite signed URLs, callbacks or workspace queries.

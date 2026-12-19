@@ -1,8 +1,9 @@
 @extends('layouts.public')
-@section('title', __('seo.title_formats.title_shrang', ['title' => $clip->public_display_title]))
+@section('title', $songTitle)
 @section('head_extra')
 @if($recording ?? null)
 <script type="application/ld+json">{!! \Illuminate\Support\Js::encode($recording) !!}</script>
+<script type="application/ld+json">{!! \Illuminate\Support\Js::encode($breadcrumbs) !!}</script>
 @endif
 <link rel="stylesheet" href="{{ asset('css/studio.css') }}?v={{ filemtime(public_path('css/studio.css')) }}">
 <script src="{{ asset('js/song-studio.js') }}?v={{ filemtime(public_path('js/song-studio.js')) }}" defer></script>
@@ -80,8 +81,8 @@
 
             <section class="player-cta" aria-labelledby="public-song-create">
                 <h2 id="public-song-create">{{ __('ui.player.create_own_heading') }}</h2>
-                <a href="{{ \App\Services\InterfaceLinks::route(auth()->check() ? 'create' : 'register') }}" class="sh-btn sh-btn--primary">
-                    {{ __('ui.product.create_song') }}
+                <a data-song-create href="{{ \App\Services\InterfaceLinks::route('create', ['lang' => $language], locale: \App\Services\InterfaceLinks::playerLocale($clip)) }}" class="sh-btn sh-btn--primary">
+                    {{ __('search.create') }}
                 </a>
             </section>
 
@@ -134,7 +135,7 @@
     </div>
     @endif
 
-
+    @include('components.song-links', ['songs' => $songLinks, 'heading' => __('search.related')])
 </div>
 @endsection
 @section('page_js')

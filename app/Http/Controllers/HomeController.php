@@ -18,6 +18,7 @@ class HomeController extends Controller
 
         return view('welcome', [
             ...$content->forPage(config('interface.locales.'.app()->getLocale().'.song_default', 'en')),
+            'latestSongs' => app(\App\Services\PublicSongIndex::class)->links(config('interface.locales.'.app()->getLocale().'.song_default', 'en')),
             'isHomepage' => true,
             'songLanguages' => $songLanguages,
             'highlightedLanguages' => $highlighted,

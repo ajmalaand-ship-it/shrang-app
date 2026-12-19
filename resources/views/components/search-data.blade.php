@@ -20,5 +20,6 @@
             '@type' => 'Question', 'name' => $item[0], 'acceptedAnswer' => ['@type' => 'Answer', 'text' => $item[1]],
         ], $questions)];
     }
+    $searchData = ['@context' => 'https://schema.org', '@graph' => $graph];
 @endphp
-<script type="application/ld+json">{!! \Illuminate\Support\Js::encode(['@context' => 'https://schema.org', '@graph' => $graph]) !!}</script>
+<script type="application/ld+json">{!! \Illuminate\Support\Js::encode($searchData) !!}</script>

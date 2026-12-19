@@ -63,8 +63,8 @@ final class HomepageShowcaseTest extends TestCase
             ->assertSee('lang="en" dir="ltr"', false)
             ->assertSeeInOrder(['AI music studio for everyone', 'Turn your words into a song', 'Hear examples', 'Choose your song language', 'پښتو', 'دری', 'اردو', 'العربية', 'हिन्दी', 'English'])
             ->assertDontSee('home-hero__languages', false)
-            ->assertSee('<title>AI Song Maker – Turn Poetry into Music | Shrang</title>', false)
-            ->assertSee('<meta name="description" content="Turn your poems or lyrics into songs with vocals and music. Choose your language, style and voice.">', false)
+            ->assertSee('<title>Make a song from your poem | Shrang</title>', false)
+            ->assertSee('<meta name="description" content="Turn your poem or lyrics into a song with vocals and music. Choose a style and a voice, then download your song, cover and reel.">', false)
             ->assertSee('Paste a poem or lyrics, or let Shrang write them. Get a song with its cover and a reel, ready to post.')
             ->assertSee('Create a song')->assertSee('Hear examples')
             ->assertSee('36 free credits · No subscription · Your songs stay private')
@@ -91,7 +91,7 @@ final class HomepageShowcaseTest extends TestCase
             $mock->shouldReceive('resolveInterface')->andReturn('en');
             $mock->shouldReceive('getDirection')->andReturn(\App\Enums\ScriptDirection::Ltr);
         });
-        $this->get('/')->assertOk()->assertSee('Choose your song language')->assertSee('AI Song Maker – Turn Poetry into Music')->assertSee('Deutsch')->assertSee('German')->assertDontSee('4 languages');
+        $this->get('/')->assertOk()->assertSee('Choose your song language')->assertSee('Make a song from your poem')->assertSee('Deutsch')->assertSee('German')->assertDontSee('4 languages');
     }
 
     public function test_homepage_replacement_copy_comes_from_translation_keys(): void
@@ -446,7 +446,7 @@ final class HomepageShowcaseTest extends TestCase
         $featuredMemberSong->forceFill(['allow_shrang_feature' => true])->save();
         ClipFeature::create(['clip_id' => $featuredMemberSong->id, 'featured_by' => $admin->id, 'featured_at' => now()]);
         $this->get('/player/'.$featuredMemberSong->slug)->assertOk()->assertHeader('X-Robots-Tag', 'noindex')
-            ->assertDontSee('MusicRecording', false);
+            ->assertSee('MusicRecording', false)->assertSee('BreadcrumbList', false);
         $this->get('/sitemap.xml')->assertDontSee($featuredMemberSong->slug);
         $this->get('/ar/discover?q=Manually')->assertSee($featuredMemberSong->slug);
         $featuredMemberSong->update(['lyrics_input' => 'Private test phrase', 'lyrics_public' => false]);

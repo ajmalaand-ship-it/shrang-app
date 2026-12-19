@@ -1,6 +1,31 @@
 @extends('pages.help.layout')
 @php $regionalHeading = \Illuminate\Support\Facades\Lang::get('seo.headings', fallback: false)[$article->slug] ?? null; @endphp
-@section('title', __('seo.title_formats.title_shrang_2', ['title' => app(\App\Services\HelpContent::class)->articleTitle($article)]))
+@php
+    $answer = Str::squish(html_entity_decode(strip_tags(preg_replace('~<[^>]+>~', ' ', $body)), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+    $articleTitle = app(\App\Services\HelpContent::class)->articleTitle($article);
+    $articleHeading = $regionalHeading ?? $articleTitle;
+    $articleDescription = Str::limit($articleHeading.' · '.$answer, 160, preserveWords: true);
+    if (preg_match('/Google|Gemini|Lyria|OpenAI|Anthropic|Suno|13 languages/iu', $articleDescription)) {
+        $articleDescription = __('seo.descriptions.help_article', ['title' => $articleTitle]);
+    }
+@endphp
+@section('title', $articleHeading)
+@section('help_schema')
+    <meta property="og:title" content="{{ $articleTitle }}">
+    @if($answer !== '' && preg_match('/[?؟？]$/u', trim($articleHeading)))
+        @php
+            $faq = [
+                '@context' => 'https://schema.org',
+                '@type' => 'FAQPage',
+                'mainEntity' => [[
+                    '@type' => 'Question', 'name' => $articleHeading,
+                    'acceptedAnswer' => ['@type' => 'Answer', 'text' => $answer],
+                ]],
+            ];
+        @endphp
+        <script type="application/ld+json">{!! \Illuminate\Support\Js::encode($faq) !!}</script>
+    @endif
+@endsection
 @section('help_content')
 <div class="help-article">
     <nav class="help-breadcrumb" aria-label="{{ __('ui.help.breadcrumb') }}">
@@ -9,7 +34,7 @@
         <a href="{{ \App\Services\InterfaceLinks::route('help.topic', $topic) }}">{{ $topic->title }}</a>
     </nav>
     <article lang="{{ app(\App\Services\HelpContent::class)->articleLocale($article) }}">
-        <h1 class="sh-heading">{{ $regionalHeading ?? app(\App\Services\HelpContent::class)->articleTitle($article) }}</h1>
+        <h1 class="sh-heading">{{ $articleHeading }}</h1>
         <p class="sh-text-muted">{{ __('ui.help.updated', ['date' => \App\Services\InterfaceFormat::date($article->updated_at, 'F Y')]) }}</p>
         @if($expiryPending)
             <p class="sh-text-muted">{{ __('ui.help.expiry_pending') }}</p>

@@ -4,72 +4,67 @@ namespace App\Services;
 
 use App\Jobs\GenerateSongJob;
 use App\Models\Clip;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 
 final class PublicSongIndex
 {
-    public function __construct(private AdminSongPublication $publication) {}
+    public function __construct(private HomepageContent $home) {}
+
+    private function songs(?string $language = null): Builder
+    {
+        $clips = $language ? $this->home->eligible($language) : $this->home->allLanguages();
+
+        return $this->home->approvedForAutomaticLists($this->home->songs($clips))
+            ->whereNotNull('slug')->where('slug', '!=', '');
+    }
 
     public function sitemap(): Collection
     {
-        $songs = $this->publication->published()->whereNotNull('slug')
-            ->orderBy('created_at')->orderBy('id')
-            ->get(['id', 'slug', 'title', 'language', 'lyrics_input', 'updated_at']);
-
-        return $songs->except($this->duplicates($songs))->sortByDesc('updated_at');
+        // Each published recording has its own URL, even when two use the same words.
+        return $this->songs()->where('lyrics_public', true)->whereNotNull('lyrics_input')
+            ->latest('updated_at')->orderBy('id')
+            ->get(['id', 'slug', 'title', 'language', 'lyrics_input', 'updated_at'])
+            ->filter(fn (Clip $clip) => filled($clip->lyrics_input));
     }
 
-    public function isDuplicate(Clip $song): bool
+    public function edition(Clip $current, string $language): int
     {
-        if (blank($song->lyrics_input)) {
-            return false;
-        }
-        // The database collation can match different lyrics. Compare exact bytes below.
-        $songs = $this->publication->published()->whereNotNull('slug')
-            ->where('language', $song->language)->where('lyrics_input', $song->lyrics_input)
-            ->orderBy('created_at')->orderBy('id')->get(['id', 'language', 'lyrics_input']);
+        // Only publicly visible recordings can affect numbering for shared titles.
+        $matches = $this->songs($language)->where('lyrics_public', true)
+            ->where(fn (Builder $query) => $query->where('title', $current->public_display_title)
+                ->orWhereNull('title')->orWhere('title', ''))
+            ->oldest()->orderBy('id')
+            ->get(['id', 'title', 'lyrics_input'])
+            ->filter(fn (Clip $song) => $song->public_display_title === $current->public_display_title)
+            ->values();
 
-        return in_array($song->id, $this->duplicates($songs), true);
+        return 1 + (int) $matches->search(fn (Clip $song) => $song->is($current));
     }
 
-    private function duplicates(Collection $songs): array
+    public function links(string $language, ?Clip $current = null, ?string $style = null): Collection
     {
-        $candidates = $songs->filter(fn ($song) => filled($song->lyrics_input))
-            ->groupBy(fn ($song) => hash('sha256', serialize([$song->language, $song->lyrics_input])))
-            ->filter(fn ($group) => $group->count() > 1);
-        if ($candidates->isEmpty()) {
-            return [];
+        $query = $this->songs($language)->select(['id', 'slug', 'language', 'title', 'lyrics_input']);
+        if ($current) {
+            $query->whereKeyNot($current->id);
+        }
+        if ($current && $style !== null) {
+            // Match the job behind the active audio, never a superseded recording.
+            $query->withExists(['generationJobs as matching_style' => function ($jobs) use ($style) {
+                $jobs->where('job_class', GenerateSongJob::class)->where('status', 'done')
+                    ->where(fn ($q) => $q->where('request_metadata->style', $style)
+                        ->orWhere(fn ($retry) => $retry->whereNull('request_metadata->style')
+                            ->where('retry_request->input->style', $style)))
+                    ->whereExists(function ($audio) {
+                        $audio->selectRaw('1')->from('media_assets')
+                            ->whereColumn('media_assets.clip_id', 'generation_jobs.clip_id')
+                            ->whereColumn('media_assets.generation_job_id', 'generation_jobs.id')
+                            ->where('type', 'song_audio')->where('is_primary', true)
+                            ->where('is_temp', false)->where('lifecycle_status', 'ready');
+                    });
+            }])->orderByDesc('matching_style');
         }
 
-        // Read the style of the active recording, not a superseded generation.
-        (new Collection($candidates->flatten(1)->all()))->load([
-            'mediaAssets' => fn ($q) => $q->where('type', 'song_audio')->where('is_primary', true)
-                ->where('is_temp', false)->where('lifecycle_status', 'ready')
-                ->select(['clip_id', 'generation_job_id']),
-            'generationJobs' => fn ($q) => $q->where('job_class', GenerateSongJob::class)->where('status', 'done')
-                ->select(['id', 'clip_id', 'request_metadata', 'retry_request']),
-        ]);
-        $duplicates = [];
-        foreach ($candidates as $group) {
-            $seen = [];
-            foreach ($group as $song) {
-                $jobId = $song->mediaAssets->first()?->generation_job_id;
-                $jobs = $jobId ? $song->generationJobs->where('id', $jobId) : $song->generationJobs;
-                if ($jobs->count() !== 1) {
-                    continue;
-                }
-                $job = $jobs->first();
-                $style = $job->request_metadata['style'] ?? $job->retry_request['input']['style'] ?? '';
-                if (! is_string($style)) {
-                    continue;
-                }
-                if (isset($seen[$style])) {
-                    $duplicates[] = $song->id;
-                }
-                $seen[$style] = true;
-            }
-        }
-
-        return $duplicates;
+        return $query->latest('created_at')->orderBy('id')->limit(6)->get();
     }
 }
