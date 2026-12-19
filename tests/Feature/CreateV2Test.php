@@ -251,14 +251,24 @@ final class CreateV2Test extends TestCase
         self::assertSame(['en', 'ar', 'fa_af', 'fa_ir', 'fr', 'de', 'hi', 'ja', 'ko', 'ps', 'pt', 'es', 'ur'], array_map(fn ($node) => $node->getAttribute('value'), iterator_to_array($cards)));
         $styles = json_decode($xpath->query('//*[@id="create-v2"]')->item(0)->getAttribute('data-styles'), true, flags: JSON_THROW_ON_ERROR);
         $prompts = app(\App\Services\PromptService::class);
-        self::assertSame($prompts->pashtoOptions(), $styles['ps']);
-        self::assertCount(19, $styles['ps']);
+        self::assertSame($prompts->pashtoOptions(forCreate: true), $styles['ps']);
+        self::assertSame([
+            '',
+            'slow_ghazal', 'fast_ghazal', 'tappa', 'modern_tappa', 'chaharpareh', 'modern_chaharpareh',
+            'badala', 'wedding_song', 'attan_wedding', 'pashto_folk', 'rubab_tabla', 'modern_emotional',
+            'sufi_kalam', 'sad_migration', 'romantic', 'patriotic', 'charbeta',
+        ], array_keys($styles['ps']));
+        self::assertArrayHasKey('lullaby', $prompts->pashtoOptions());
+        self::assertSame('Lullaby', $prompts->getStylesForLanguage('ps')['lullaby']);
+        self::assertSame('نوې ټپې', __('ui.music_style_labels.ps_modern_tappa', [], 'ps'));
         foreach (['ps', 'fa_af', 'ur'] as $language) {
             self::assertSame('Chaharpareh', $styles[$language]['chaharpareh']);
             self::assertSame('Modern Chaharpareh', $styles[$language]['modern_chaharpareh']);
         }
         self::assertArrayNotHasKey('chaharpareh', $styles['en']);
         foreach (['en','ps','fa','fa-ir','ur','ar','hi','de','es','fr','pt','ja','ko'] as $locale) {
+            self::assertSame($locale === 'ps' ? 'ولسي ټپې' : 'Folk Tappa', __('ui.music_style_labels.ps_tappa', [], $locale));
+            self::assertSame($locale === 'ps' ? 'پښتو پاپ' : 'Pashto Pop', __('ui.music_style_labels.ps_modern_emotional', [], $locale));
             foreach (array_keys($styles['ps']) as $option) {
                 self::assertTrue(\Illuminate\Support\Facades\Lang::hasForLocale('ui.music_style_labels.ps_'.($option ?: 'automatic'), $locale));
             }

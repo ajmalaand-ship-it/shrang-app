@@ -387,7 +387,7 @@
 @unless($createV2 ?? false)
 <script>
 var styles = {
-    ps: @js(app(\App\Services\PromptService::class)->pashtoOptions()),
+    ps: @js(app(\App\Services\PromptService::class)->pashtoOptions(forCreate: true)),
     fa_af: {"dari_ghazal":@js(__('ui.music_style_labels.dari_ghazal')),"fast_ghazal":@js(__('ui.music_style_labels.ps_fast_ghazal')),"afghan_folk":@js(__('ui.music_style_labels.afghan_folk')),"afghan_classical":@js(__('ui.music_style_labels.afghan_classical')),"rubab_tabla":@js(__('ui.music_style_labels.rubab_and_tabla')),"romantic":@js(__('ui.music_style_labels.romantic')),"sad":@js(__('ui.music_style_labels.sad_and_reflective')),"modern_pop":@js(__('ui.music_style_labels.modern_afghan_pop'))},
     fa_ir: {"persian_classical":@js(__('ui.music_style_labels.persian_classical')),"persian_ghazal":@js(__('ui.music_style_labels.persian_ghazal')),"iranian_pop":@js(__('ui.music_style_labels.iranian_pop')),"romantic":@js(__('ui.music_style_labels.romantic')),"sad":@js(__('ui.music_style_labels.sad_and_reflective')),"cinematic":@js(__('ui.create.mood_cinematic'))},
     fa: {"dari_ghazal":@js(__('ui.music_style_labels.dari_ghazal')),"fast_ghazal":@js(__('ui.music_style_labels.ps_fast_ghazal')),"afghan_folk":@js(__('ui.music_style_labels.afghan_folk')),"afghan_classical":@js(__('ui.music_style_labels.afghan_classical')),"rubab_tabla":@js(__('ui.music_style_labels.rubab_and_tabla')),"romantic":@js(__('ui.music_style_labels.romantic')),"sad":@js(__('ui.music_style_labels.sad_and_reflective')),"modern_pop":@js(__('ui.music_style_labels.modern_afghan_pop'))},

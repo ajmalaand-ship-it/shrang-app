@@ -1,6 +1,7 @@
 <?php
 
-$chaharparehNames = ['ui.music_style_labels.ps_chaharpareh', 'ui.music_style_labels.ps_modern_chaharpareh'];
+$pashtoStyleNames = ['ui.music_style_labels.ps_tappa', 'ui.music_style_labels.ps_modern_emotional'];
+$chaharparehNames = [...$pashtoStyleNames, 'ui.music_style_labels.ps_chaharpareh', 'ui.music_style_labels.ps_modern_chaharpareh'];
 $persianBrand = 'شرنگ';
 $persianNames = [
     'native' => ['fa_af' => 'دری / فارسی (افغانستان)', 'fa_ir' => 'فارسی (ایران)'],
@@ -33,18 +34,21 @@ return [
             'error_view' => 'errors.pashto', 'preview_in_english' => true, 'permission_document' => 'en',
         ],
         'fa' => [
+            'matching_terms' => $pashtoStyleNames,
             'song_default' => 'fa_af', 'hreflang' => 'fa-AF',
             'name' => $persianNames['native']['fa_af'], 'admin_name' => $persianNames['en']['fa_af'], 'brand' => $persianBrand, 'direction' => 'rtl',
             'font' => 'Vazirmatn, sans-serif', 'number' => 'en_US', 'date' => 'months', 'plural' => 'standard',
             'error_view' => 'errors.dari', 'display_package_names' => true, 'group_create_counts' => true,
         ],
         'fa-ir' => [
+            'matching_terms' => $pashtoStyleNames,
             'song_default' => 'fa_ir', 'hreflang' => 'fa-IR',
             'name' => $persianNames['native']['fa_ir'], 'admin_name' => $persianNames['en']['fa_ir'], 'brand' => $persianBrand, 'direction' => 'rtl',
             'font' => 'Vazirmatn, sans-serif', 'number' => 'en_US', 'date' => 'months', 'plural' => 'standard',
             'error_view' => 'errors.dari', 'display_package_names' => true, 'group_create_counts' => true,
         ],
         'ur' => [
+            'matching_terms' => $pashtoStyleNames,
             'song_default' => 'ur',
             'name' => 'اردو', 'admin_name' => 'Urdu', 'brand' => 'شرنگ', 'direction' => 'rtl',
             'font' => 'Noto Nastaliq Urdu, Vazirmatn, Tahoma, sans-serif',

@@ -1000,7 +1000,7 @@ return [
         'ps_wedding_song' => 'Wedding song',
         'ps_pashto_folk' => 'Folk',
         'ps_rubab_tabla' => 'Rubab & Tabla',
-        'ps_modern_emotional' => 'Modern Pashto',
+        'ps_modern_emotional' => 'Pashto Pop',
         'ps_sufi_kalam' => 'Sufi Kalam',
         'ps_lullaby' => 'Lullaby',
         'ps_sad_migration' => 'Sad',

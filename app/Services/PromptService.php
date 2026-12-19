@@ -143,10 +143,15 @@ class PromptService
         return config('song-style-labels')[$styles[$style] ?? $style] ?? null;
     }
 
-    public function pashtoOptions(): array
+    public function pashtoOptions(bool $forCreate = false): array
     {
         $options = ['' => __('ui.music_style_labels.ps_automatic')];
-        foreach ($this->getStylesForLanguage('ps') as $key => $label) {
+        $keys = $forCreate ? [
+            'slow_ghazal', 'fast_ghazal', 'tappa', 'modern_tappa', 'chaharpareh', 'modern_chaharpareh',
+            'badala', 'wedding_song', 'attan_wedding', 'pashto_folk', 'rubab_tabla', 'modern_emotional',
+            'sufi_kalam', 'sad_migration', 'romantic', 'patriotic', 'charbeta',
+        ] : array_keys($this->getStylesForLanguage('ps'));
+        foreach ($keys as $key) {
             $options[$key] = __('ui.music_style_labels.ps_'.$key);
         }
 

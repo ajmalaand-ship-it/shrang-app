@@ -1,5 +1,9 @@
 # SHRANG MASTER RECORD
 
+## December 19, 2026 · Pashto Create styles and Attan
+
+Ajmal locked both Chaharpareh styles alongside Ghazal and Tappa. Only the Folk Tappa and Pashto Pop display labels changed. Create shows 18 Pashto choices from Automatic through Charbeta. Lullaby remains available for historical songs. Only Attan’s musical direction changed, with staged acceleration and the existing arrangement. Offline checks used a single titled poem, simulated harakat responses and an isolated dictionary at all three enabled durations. All 18 choices passed title omission, marking, dictionary and letter-sound checks. No pronunciation code changed.
+
 ## December 19, 2026 · Chaharpareh and Modern Chaharpareh
 
 Ajmal authorized both styles for ps, fa_af, fa and ur. Create uses fa_af for Dari and treats fa as a legacy code. Iranian Farsi uses the separate fa_ir song code. The existing heading rule runs before whole four-line stanza selection. The saved poem remains intact. Three minutes defaults to 4 original verses and a closing reprise of the first. Short songs use 2 verses at 60 seconds or 1 at 30 seconds without a closing. Admin can edit these limits in AI models under Word limits. Create reports omissions. Following Ajmal’s December 19 listening, traditional Chaharpareh uses a steady medium-tempo nazm beat from the start, with rubab, dholak and tabla for Pashto, rubab, tar and dayereh for Dari/Farsi, and rubab, sitar and dholak for Urdu. Both styles name duet or choir without assigning parts. Modern instrumentation and phrasing stay unchanged. Pronunciation and the approved Ghazal and Tappa arrangements remain unchanged.
