@@ -6,6 +6,12 @@ Ghazal Slow + Fast (ps, fa_af, fa, ur) is owner-approved and LOCKED: prompt text
 
 For every change to song building, include this lock in focused tests in the isolated build copy before deployment. Run `SHRANG_TEST_ENVIRONMENT=isolated DB_CONNECTION=sqlite DB_DATABASE=:memory: php vendor/bin/phpunit tests/Feature/StableMusicPromptBaselineTest.php --filter owner_approved_ghazal_payload_lock`. A mismatch blocks deployment. Do not refresh `tests/Fixtures/approved-ghazal-180.json` without explicit owner approval. The general music baseline update flag must never rewrite this fixture.
 
+## Owner-approved Tappa lock · December 19, 2026
+
+Folk Tappa and Modern Tappa are LOCKED. Preserve plain section labels, title-line skipping in the singing copy, adjacent short/long pairs, no refrain, the rotating middle call, the connected-phrase flow sentence, and each style's solo, duet and choir wording. Preserve Folk timing and no-repeat instructions. Approved live Admin settings are 180 seconds Folk 7 and Modern 8, 60 seconds 3, 30 seconds 1, middle call on. The unsaved Folk fallback remains 6. Changes require explicit owner approval, including indirect changes.
+
+For every song-building change also run `SHRANG_TEST_ENVIRONMENT=isolated DB_CONNECTION=sqlite DB_DATABASE=:memory: php vendor/bin/phpunit tests/Feature/StableMusicPromptBaselineTest.php --filter owner_approved_tappa_payload_lock` in the isolated build before deployment. A mismatch blocks deployment. Never refresh `tests/Fixtures/approved-tappa-180.json` without explicit owner approval. The general baseline update flag must never rewrite it.
+
 ## Owner deployment rules · December 18, 2026
 
 1. Small changes such as prompt text, an Admin page, one style or copy require focused tests for the affected code and behavior. After they pass, deploy the authorized change and run `php artisan shrang:live-check --quick`. Skip core smoke and the full suite.

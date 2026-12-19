@@ -1080,6 +1080,7 @@ return [
         'ps_automatic' => 'Automatique',
         'ps_fast_ghazal' => 'Ghazal rapide',
         'ghazal_fit' => 'En 3 minutes, on peut chanter :count de vos distiques.',
+        'tappa_approved' => 'Réglages approuvés',
         'ghazal_approved' => 'Réglages approuvés : lent 3, rapide 4',
         'ghazal_limit' => 'Distiques en 3 minutes',
         'ps_slow_ghazal' => 'Ghazal lent',

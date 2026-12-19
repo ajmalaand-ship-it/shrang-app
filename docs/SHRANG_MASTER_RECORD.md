@@ -1,5 +1,9 @@
 # SHRANG MASTER RECORD
 
+## December 19, 2026 · Owner-approved Tappa lock
+
+Ajmal approved Folk and Modern Tappa at 9f143ee. Live Admin now saves Folk 7 and Modern 8 for 180 seconds, 3 for 60 seconds and 1 for 30 seconds with the middle call enabled. The earlier Folk 6 remains the unsaved fallback. Admin identifies the approved settings. The titled owner poem protects both solo and duet payloads for both styles. Choir wording is also locked. Ghazal remains protected.
+
 ## December 19, 2026 · Folk Tappa listening corrections
 
 Ajmal authorized the Folk 180-second default and Admin value of 6. Folk calls for each line once, a first tappa within 8 seconds and a complete last tappa before the outro. Folk duet and choir follow Modern duet alternation by whole tappa. Both styles request connected phrasing. Modern otherwise stays unchanged at 8. Ghazal remains locked. Offline replay covered both December 19 Folk submissions in male solo and duet. Listening remains with Ajmal.

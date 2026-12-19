@@ -1080,6 +1080,7 @@ return [
         'ps_automatic' => 'Automatisch',
         'ps_fast_ghazal' => 'Schnelles Ghasel',
         'ghazal_fit' => 'In 3 Minuten passen :count deiner Verspaare.',
+        'tappa_approved' => 'Freigegebene Einstellungen',
         'ghazal_approved' => 'Freigegebene Einstellungen: langsam 3, schnell 4',
         'ghazal_limit' => 'Verspaare in 3 Minuten',
         'ps_slow_ghazal' => 'Langsames Ghasel',

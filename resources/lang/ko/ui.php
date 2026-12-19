@@ -1080,6 +1080,7 @@ return [
         'ps_automatic' => '자동 선택',
         'ps_fast_ghazal' => '빠른 가잘',
         'ghazal_fit' => '3분에 시의 :count개 연이 들어가요.',
+        'tappa_approved' => '승인된 설정',
         'ghazal_approved' => '승인된 설정: 느린 가잘 3, 빠른 가잘 4',
         'ghazal_limit' => '3분에 들어가는 두 줄 연의 수',
         'ps_slow_ghazal' => '느린 가잘',

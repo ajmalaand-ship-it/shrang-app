@@ -696,6 +696,45 @@ final class StableMusicPromptBaselineTest extends TestCase
         self::assertStringNotContainsString('Synthetic wedding rhythm', $styled);
     }
 
+    public function test_owner_approved_tappa_payload_lock(): void
+    {
+        $owner = $this->prepareFixtureOwner();
+        $settings = app(AdminSettingsService::class);
+        $limits = ['tappa' => 7, 'modern_tappa' => 8, 'tappa_60' => 3, 'tappa_30' => 1, 'tappa_call' => 1];
+        $settings->saveLyricWordLimits($settings->lyricWordLimits() + $limits, $owner->id);
+        self::assertSame($limits, $settings->tappaSettings());
+        $this->post(route('admin.ai.update'), ['key' => AdminSettingsService::NEW_VOICE_CHOICES, 'value' => 'on'])->assertSessionHasNoErrors();
+        Http::preventStrayRequests();
+        Http::fake([
+            'https://api.openai.com/*' => fn (Request $r) => Http::response(['output' => [['content' => [
+                ['text' => json_encode(['marked_lyrics' => $r['input']])],
+            ]]]]),
+            'https://generativelanguage.googleapis.com/v1beta/interactions' => Http::response(['steps' => []]),
+            'https://generativelanguage.googleapis.com/v1beta/models/lyria-*' => Http::response(['candidates' => []]),
+        ]);
+
+        $path = base_path('tests/Fixtures/approved-tappa-180.json');
+        $fixture = json_decode(file_get_contents($path), true, flags: JSON_THROW_ON_ERROR);
+        $source = $fixture['source'];
+        $lines = array_values(array_filter(array_map('trim', explode("\n", $source))));
+        self::assertCount(17, $lines);
+        $index = 0;
+        foreach (['tappa', 'modern_tappa'] as $style) {
+            foreach (['male', 'duet', 'choir'] as $voice) {
+                $job = $this->queueSong('ps', 180, $source, ++$index, $style, voice: $voice);
+                app()->call([$job, 'handle']);
+                $record = GenerationJob::whereHas('clip', fn ($q) => $q->where('title', 'Synthetic sample '.$index))->sole();
+                $metadata = $record->request_metadata;
+                $out = $metadata['song_outbound_attempts'][0];
+                self::assertTrue($source === $record->clip->lyrics_input);
+                $expected = implode("\n", array_slice($lines, 1, 2 * $limits[$style]));
+                self::assertTrue(preg_replace('/\h+/u', ' ', $expected) === preg_replace('/\h+/u', ' ', $metadata['song_first_lyrics']['lyrics']));
+                $actual = ['lyrics' => $out['lyrics'], 'prompt' => $out['prompt']];
+                self::assertTrue($fixture[$style][$voice] === $actual, "Approved Tappa payload changed for {$style} {$voice}.");
+            }
+        }
+    }
+
     public function test_tappa_outbound_rotation_fit_and_voice_ownership(): void
     {
         $owner = $this->prepareFixtureOwner();

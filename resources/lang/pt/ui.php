@@ -1080,6 +1080,7 @@ return [
         'ps_automatic' => 'Automático',
         'ps_fast_ghazal' => 'Ghazal rápido',
         'ghazal_fit' => 'Em 3 minutos cabem :count dos seus dísticos.',
+        'tappa_approved' => 'Configurações aprovadas',
         'ghazal_approved' => 'Configurações aprovadas: lento 3, rápido 4',
         'ghazal_limit' => 'Dísticos em 3 minutos',
         'ps_slow_ghazal' => 'Ghazal lento',
