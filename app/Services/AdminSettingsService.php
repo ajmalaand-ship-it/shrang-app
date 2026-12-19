@@ -54,6 +54,15 @@ class AdminSettingsService
         return array_replace(self::GHAZAL_LIMITS, array_intersect_key($saved ?? [], self::GHAZAL_LIMITS));
     }
 
+    public const CHAHARPAREH_LIMITS = ['chaharpareh_180' => 5, 'chaharpareh_60' => 2, 'chaharpareh_30' => 1];
+
+    public function chaharparehLimits(): array
+    {
+        $saved = $this->get(self::LYRIC_WORD_LIMITS, []);
+
+        return array_replace(self::CHAHARPAREH_LIMITS, array_intersect_key($saved ?? [], self::CHAHARPAREH_LIMITS));
+    }
+
     public const TAPPA_DEFAULTS = ['tappa' => 6, 'modern_tappa' => 8, 'tappa_60' => 3, 'tappa_30' => 1, 'tappa_call' => 1];
 
     public function tappaSettings(): array
@@ -73,7 +82,7 @@ class AdminSettingsService
     public function saveLyricWordLimits(array $limits, string $actor): void
     {
         AdminSetting::updateOrCreate(['key' => self::LYRIC_WORD_LIMITS], [
-            'value' => json_encode($limits + $this->ghazalLimits() + $this->tappaSettings(), JSON_THROW_ON_ERROR),
+            'value' => json_encode($limits + $this->ghazalLimits() + $this->tappaSettings() + $this->chaharparehLimits(), JSON_THROW_ON_ERROR),
             'cast' => 'json', 'group' => 'language', 'label' => 'Words that fit',
             'is_public' => false, 'updated_by' => $actor,
         ]);

@@ -112,6 +112,53 @@ final class SongShape
         return count($sizes) === 1 && reset($sizes) === 4 ? 'charbeta' : 'pashto_folk';
     }
 
+    public const CHAHARPAREH = ['chaharpareh' => 'Chaharpareh', 'modern_chaharpareh' => 'Modern Chaharpareh'];
+    public const CHAHARPAREH_LANGUAGES = ['ps', 'fa_af', 'fa', 'ur'];
+
+    public static function isChaharpareh(?string $style, string $language = 'ps'): bool
+    {
+        return isset(self::CHAHARPAREH[$style]) && in_array($language, self::CHAHARPAREH_LANGUAGES, true);
+    }
+
+    /** Input has already passed withoutHeading. Never carry a partial stanza over a blank line. */
+    public static function chaharparehInput(string $body, int $seconds, array $limits): array
+    {
+        [$lines, , $groups] = self::socialLines($body);
+        $capacity = $limits['chaharpareh_'.$seconds] - (int) ($seconds === 180);
+        $kept = [];
+        foreach ($groups as $group) {
+            foreach (array_chunk($group, 4) as $ids) {
+                if (count($ids) === 4 && count($kept) < $capacity) {
+                    $kept[] = implode("\n", array_map(fn ($id) => $lines[$id], $ids));
+                }
+            }
+        }
+
+        return ['lyrics' => implode("\n\n", $kept), 'lines' => 4 * count($kept)];
+    }
+
+    public static function chaharpareh(string $marked, int $seconds): array
+    {
+        [$lines] = self::socialLines($marked);
+        if (! $lines || count($lines) % 4) {
+            throw new \InvalidArgumentException('Expected complete four-line stanzas.');
+        }
+        $blocks = ['[Intro]'];
+        foreach (array_chunk($lines, 4) as $index => $verse) {
+            if ($index) {
+                $blocks[] = '[Instrumental]';
+            }
+            $blocks[] = '[Verse '.($index + 1)."]\n".implode("\n", $verse);
+        }
+        if ($seconds === 180) {
+            $blocks[] = "[Closing]\n".implode("\n", array_slice($lines, 0, 4));
+        }
+        $blocks[] = '[Outro]';
+        $lyrics = implode("\n\n", $blocks);
+
+        return ['lyrics' => $lyrics, 'sections' => self::sections($lyrics)];
+    }
+
     public const TAPPA_CALLS = ['یا قربان', 'یکه زار', 'یا قربان شمه'];
 
     public static function isTappa(?string $style): bool
@@ -199,6 +246,9 @@ final class SongShape
     public static function pashto(string $source, string $marked, string $style, int $seconds, int $guide, array $limits = AdminSettingsService::GHAZAL_LIMITS, ?array $tappa = null): array
     {
         $style = self::pashtoStyle($style, $source, $seconds);
+        if (self::isChaharpareh($style)) {
+            return self::chaharpareh($marked, $seconds);
+        }
         if (self::isTappa($style)) {
             if ($tappa === null) {
                 $tappa = self::tappaInput($marked, $style, $seconds, AdminSettingsService::TAPPA_DEFAULTS);

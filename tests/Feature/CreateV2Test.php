@@ -252,7 +252,12 @@ final class CreateV2Test extends TestCase
         $styles = json_decode($xpath->query('//*[@id="create-v2"]')->item(0)->getAttribute('data-styles'), true, flags: JSON_THROW_ON_ERROR);
         $prompts = app(\App\Services\PromptService::class);
         self::assertSame($prompts->pashtoOptions(), $styles['ps']);
-        self::assertCount(17, $styles['ps']);
+        self::assertCount(19, $styles['ps']);
+        foreach (['ps', 'fa_af', 'ur'] as $language) {
+            self::assertSame('Chaharpareh', $styles[$language]['chaharpareh']);
+            self::assertSame('Modern Chaharpareh', $styles[$language]['modern_chaharpareh']);
+        }
+        self::assertArrayNotHasKey('chaharpareh', $styles['en']);
         foreach (['en','ps','fa','fa-ir','ur','ar','hi','de','es','fr','pt','ja','ko'] as $locale) {
             foreach (array_keys($styles['ps']) as $option) {
                 self::assertTrue(\Illuminate\Support\Facades\Lang::hasForLocale('ui.music_style_labels.ps_'.($option ?: 'automatic'), $locale));

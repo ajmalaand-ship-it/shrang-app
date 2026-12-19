@@ -252,6 +252,12 @@ final class PashtoPronunciationController extends Controller
         $guide = $seconds === 180 ? null : $this->settings->lyricWordLimits()[$seconds];
         $text = SongShape::withoutHeading($text);
         $styleKey = $language === 'ps' ? SongShape::pashtoStyle($data['style'] ?? '', $text, $seconds) : null;
+        if (SongShape::isChaharpareh($styleKey)) {
+            $text = SongShape::chaharparehInput($text, $seconds, $this->settings->chaharparehLimits())['lyrics'];
+            if ($text === '') {
+                throw \Illuminate\Validation\ValidationException::withMessages(['sample' => __('ui.music_style_labels.chaharpareh_required')]);
+            }
+        }
         $tappa = SongShape::isTappa($styleKey) ? SongShape::tappaInput($text, $styleKey, $seconds, $this->settings->tappaSettings()) : null;
         if ($tappa && ! $tappa['count']) {
             throw \Illuminate\Validation\ValidationException::withMessages(['sample' => __('ui.music_style_labels.tappa_pair')]);

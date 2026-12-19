@@ -696,6 +696,87 @@ final class StableMusicPromptBaselineTest extends TestCase
         self::assertStringNotContainsString('Synthetic wedding rhythm', $styled);
     }
 
+    public function test_chaharpareh_fit_and_outbound_sections(): void
+    {
+        $this->prepareFixtureOwner();
+        $settings = app(AdminSettingsService::class);
+        $this->post(route('admin.ai.update'), ['key' => AdminSettingsService::NEW_VOICE_CHOICES, 'value' => 'on'])->assertSessionHasNoErrors();
+        Http::preventStrayRequests();
+        Http::fake([
+            'https://api.openai.com/*' => fn (Request $r) => Http::response(['output' => [['content' => [
+                ['text' => json_encode(['marked_lyrics' => $r['input']])],
+            ]]]]),
+            'https://generativelanguage.googleapis.com/v1beta/interactions' => Http::response(['steps' => []]),
+            'https://generativelanguage.googleapis.com/v1beta/models/lyria-*' => Http::response(['candidates' => []]),
+        ]);
+        $this->post(route('create.song'), [
+            'submission_token' => (string) Str::uuid(), 'language' => 'ps', 'style' => 'chaharpareh',
+            'song_length' => 180, 'lyrics' => "نظم\n\nد غرونو ماښام\nد سیند په غاړه\n\nد ګلو وږمه",
+        ])->assertSessionHasErrors('lyrics');
+        Queue::assertNotPushed(GenerateSongJob::class);
+        $index = 0;
+        $shape = \App\Services\Pashto\SongShape::class;
+        foreach (['ps', 'fa_af', 'fa', 'ur'] as $language) {
+            $verses = [];
+            foreach (range(1, 6) as $i) {
+                $verses[] = $language === 'ps'
+                    ? "د غرونو ماښام $i\nد سیند په غاړه $i\nد ګلو وږمه $i\nزما ښکلی کلی $i"
+                    : "بهار دل $i\nگل سرخ $i\nصبح روشن $i\nآواز دل $i";
+            }
+            $source = "نظم\n\n".implode($language === 'ps' ? "\n\n" : "\n", $verses);
+            foreach (['chaharpareh', 'modern_chaharpareh'] as $style) {
+                foreach ([[180, 'male', 4], [180, 'duet', 4], [180, 'choir', 4], [60, 'choir', 2], [30, 'duet', 1]] as [$seconds, $voice, $count]) {
+                    $job = $this->queueSong($language, $seconds, $source, ++$index, $style, voice: $voice);
+                    app()->call([$job, 'handle']);
+                    $record = GenerationJob::whereHas('clip', fn ($q) => $q->where('title', 'Synthetic sample '.$index))->sole();
+                    $out = $record->request_metadata['song_outbound_attempts'][0];
+                    self::assertSame($source, $record->clip->lyrics_input);
+                    self::assertSame(implode("\n\n", array_slice($verses, 0, $count)), $record->request_metadata['song_first_lyrics']['lyrics']);
+                    $tags = ['[Intro]', '[Verse 1]'];
+                    for ($i = 2; $i <= $count; $i++) {
+                        array_push($tags, '[Instrumental]', "[Verse $i]");
+                    }
+                    if ($seconds === 180) {
+                        $tags[] = '[Closing]';
+                    }
+                    $tags[] = '[Outro]';
+                    $actual = $shape::sections($out['lyrics']);
+                    self::assertSame($tags, $actual);
+                    preg_match_all('/ (\d+)$/m', $out['lyrics'], $numbers);
+                    $order = range(1, $count);
+                    if ($seconds === 180) {
+                        $order[] = 1;
+                    }
+                    self::assertSame(array_merge(...array_map(fn ($i) => array_fill(0, 4, $i), $order)), array_map('intval', $numbers[1]));
+                    self::assertStringNotContainsString('نظم', $out['lyrics']);
+                    self::assertStringContainsString($out['lyrics'], $out['prompt']);
+                    self::assertStringContainsString($style === 'chaharpareh' ? 'Harmonium, rubab and tabla' : 'Keyboard, soft beat', $out['prompt']);
+                    self::assertStringContainsString('Sing each line once, as one connected flowing phrase.', $out['prompt']);
+                    self::assertStringNotContainsString('choir throughout', $out['prompt']);
+                    if ($voice === 'duet') {
+                        self::assertStringContainsString('alternate whole stanzas', $out['prompt']);
+                    } elseif ($voice === 'choir') {
+                        self::assertStringContainsString($seconds === 180 ? 'choir joins on [Closing] only' : 'No choir', $out['prompt']);
+                    }
+                    if ($language === 'ps' && $seconds === 180 && $voice !== 'choir' && ($file = getenv('SHRANG_CHAHARPAREH_REPORT'))) {
+                        file_put_contents($file, "$style · $voice\n".implode(' → ', $actual)."\n", FILE_APPEND);
+                    }
+                }
+            }
+        }
+        $this->get(route('admin.jobs.index'))->assertOk()->assertSee('[Verse 1]');
+        $limits = $settings->lyricWordLimits() + ['chaharpareh_180' => 3, 'chaharpareh_60' => 1, 'chaharpareh_30' => 2];
+        $this->post(route('admin.ai.update'), ['key' => AdminSettingsService::LYRIC_WORD_LIMITS, 'word_limits' => $limits])->assertSessionHasNoErrors();
+        $body = implode("\n", $verses)."\nextra";
+        foreach ([180 => 8, 60 => 4, 30 => 8] as $seconds => $lines) {
+            self::assertSame($lines, $shape::chaharparehInput($body, $seconds, $settings->chaharparehLimits())['lines']);
+        }
+        $limits['chaharpareh_180'] = 1;
+        $this->post(route('admin.ai.update'), ['key' => AdminSettingsService::LYRIC_WORD_LIMITS, 'word_limits' => $limits])
+            ->assertSessionHasErrors('word_limits.chaharpareh_180');
+        self::assertSame(3, $settings->chaharparehLimits()['chaharpareh_180']);
+    }
+
     public function test_owner_approved_tappa_payload_lock(): void
     {
         $owner = $this->prepareFixtureOwner();

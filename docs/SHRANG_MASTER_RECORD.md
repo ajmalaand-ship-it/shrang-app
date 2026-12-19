@@ -1,5 +1,9 @@
 # SHRANG MASTER RECORD
 
+## December 19, 2026 · Chaharpareh and Modern Chaharpareh
+
+Ajmal authorized both styles for ps, fa_af, fa and ur. Create uses fa_af for Dari and treats fa as a legacy code. Iranian Farsi uses the separate fa_ir song code. The existing heading rule runs before whole four-line stanza selection. The saved poem remains intact. Three minutes defaults to 4 original verses and a closing reprise of the first. Short songs use 2 verses at 60 seconds or 1 at 30 seconds without a closing. Admin can edit these limits in AI models under Word limits. Create reports omissions. Duets alternate whole stanzas and the choir joins only at the closing. Pronunciation and the approved Ghazal and Tappa arrangements remain unchanged.
+
 ## December 19, 2026 · Owner-approved Tappa lock
 
 Ajmal approved Folk and Modern Tappa at 9f143ee. Live Admin now saves Folk 7 and Modern 8 for 180 seconds, 3 for 60 seconds and 1 for 30 seconds with the middle call enabled. The earlier Folk 6 remains the unsaved fallback. Admin identifies the approved settings. The titled owner poem protects both solo and duet payloads for both styles. Choir wording is also locked. Ghazal remains protected.

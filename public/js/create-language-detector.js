@@ -55,6 +55,22 @@ function withoutHeading(text) {
     return known || !rest[0].trim() || rest[0].trimStart().startsWith('[') || paired ? rest.join('\n') : text;
 }
 
+export function chaharparehFit(text, language, style, duration, limits) {
+    if (!['ps', 'fa_af', 'fa', 'ur'].includes(language) || !['chaharpareh', 'modern_chaharpareh'].includes(style)) return null;
+    const capacity = limits['chaharpareh_' + duration] - Number(Number(duration) === 180);
+    let complete = 0, lines = 0, total = 0;
+    for (const line of withoutHeading(text).split(lyricLineBreak).map(line => line.trim())) {
+        if (!line || /^\[.+\]$/.test(line)) {
+            lines = 0;
+        } else {
+            total++;
+            if (++lines % 4 === 0) complete++;
+        }
+    }
+    if (!complete) return 'required';
+    return total > 4 * Math.min(complete, capacity) ? 'omitted' : 'all';
+}
+
 export function tappaFit(text, language, style, duration, limits) {
     if (language !== 'ps' || (style && !['tappa', 'modern_tappa'].includes(style))) return null;
     text = withoutHeading(text);
@@ -513,6 +529,14 @@ function initCreateV2(root) {
 
         const chosen = selectedLength();
         const reviewFit = root.querySelector('[data-review-fit]');
+        const stanzaFit = root.dataset.chaharparehLimits
+            ? chaharparehFit(lyrics.value, selectedLanguage(), style.value, chosen, JSON.parse(root.dataset.chaharparehLimits)) : null;
+        if (stanzaFit !== null) {
+            for (const extra of wordWarning.querySelectorAll('.create-v2__mismatch-actions, small')) extra.hidden = true;
+            reviewFit.hidden = wordWarning.hidden = stanzaFit === 'all';
+            reviewFit.textContent = wordWarningText.textContent = stanzaFit === 'required' ? root.dataset.chaharparehRequired : root.dataset.chaharparehFit;
+            return;
+        }
         const tappas = root.dataset.tappaLimits
             ? tappaFit(lyrics.value, selectedLanguage(), style.value, chosen, JSON.parse(root.dataset.tappaLimits)) : null;
         if (tappas !== null) {

@@ -61,7 +61,10 @@ class AiSettingsController extends Controller
         }
         if ($request->input('key') === AdminSettingsService::LYRIC_WORD_LIMITS) {
             $limits = $request->validate([
-                'word_limits' => ['required', 'array:30,60,180,slow,fast,tappa,modern_tappa,tappa_60,tappa_30,tappa_call'],
+                'word_limits' => ['required', 'array:30,60,180,slow,fast,tappa,modern_tappa,tappa_60,tappa_30,tappa_call,chaharpareh_180,chaharpareh_60,chaharpareh_30'],
+                'word_limits.chaharpareh_180' => ['sometimes', 'required', 'integer', 'min:2'],
+                'word_limits.chaharpareh_60' => ['sometimes', 'required', 'integer', 'min:1'],
+                'word_limits.chaharpareh_30' => ['sometimes', 'required', 'integer', 'min:1'],
                 'word_limits.slow' => ['sometimes', 'required', 'integer', 'min:2'],
                 'word_limits.fast' => ['sometimes', 'required', 'integer', 'min:2'],
                 'word_limits.tappa' => ['sometimes', 'required', 'integer', 'min:1'],

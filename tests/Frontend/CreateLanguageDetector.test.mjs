@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {execFileSync} from 'node:child_process';
-import {tappaFit, ghazalFit, countLyricsWords, fittingLyricLines, measureLyrics, detectLyricsScript, isMismatch} from '../../resources/js/create-language-detector.js';
+import {chaharparehFit, tappaFit, ghazalFit, countLyricsWords, fittingLyricLines, measureLyrics, detectLyricsScript, isMismatch} from '../../resources/js/create-language-detector.js';
 
 // PHP owns the configuration; both implementations exercise the same cases.
 const root = new URL('../../', import.meta.url);
@@ -46,6 +46,17 @@ assert.equal(ghazalFit(ghazalPoem, 'fa', 'fast_ghazal', limits), 4);
 assert.equal(ghazalFit(ghazalPoem, 'fa_ir', 'persian_ghazal', limits), null);
 assert.equal(ghazalFit(ghazalPoem, 'ur', 'ghazal', {slow: 5}), 0);
 assert.equal(ghazalFit(('دل '.repeat(17) + '\n').repeat(10), 'fa_af', 'dari_ghazal', limits), 2);
+
+const stanzaLimits = {chaharpareh_180: 5, chaharpareh_60: 2, chaharpareh_30: 1};
+const stanza = 'one\ntwo\nthree\nfour\n';
+const fitStanzas = (text, seconds) => chaharparehFit(text, 'ps', 'chaharpareh', seconds, stanzaLimits);
+assert.equal(fitStanzas('Title\n\n' + stanza.repeat(4), '180'), 'all');
+assert.equal(fitStanzas(stanza.repeat(5), '180'), 'omitted');
+assert.equal(fitStanzas(stanza.repeat(2), '60'), 'all');
+assert.equal(fitStanzas(stanza + '\nextra', '30'), 'omitted');
+assert.equal(fitStanzas('one\ntwo\n\nthree\nfour', '60'), 'required');
+assert.equal(chaharparehFit(stanza.repeat(2), 'ur', 'modern_chaharpareh', '30', stanzaLimits), 'omitted');
+assert.equal(chaharparehFit(stanza, 'fa', 'fast_ghazal', '180', stanzaLimits), null);
 
 const tappaLimits = {tappa: 7, modern_tappa: 8, tappa_30: 1, tappa_60: 3};
 const pairs = ('دل '.repeat(9)+'\n'+'ګل '.repeat(13)+'\n\n').repeat(8);

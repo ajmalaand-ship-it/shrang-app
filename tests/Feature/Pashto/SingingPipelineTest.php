@@ -50,6 +50,13 @@ final class SingingPipelineTest extends TestCase
                     self::assertSame(SongShape::ghazal($text, style: $key), SongShape::pashto($text, $text, $key, $seconds, 80)['lyrics']);
                     continue;
                 }
+                if (SongShape::isChaharpareh($key)) {
+                    $verse = "a\nb\nc\nd";
+                    $closing = $seconds === 180 ? "\n\n[Closing]\n".$verse : '';
+                    self::assertSame("[Intro]\n\n[Verse 1]\n".$verse.$closing."\n\n[Outro]",
+                        SongShape::pashto($verse, $verse, $key, $seconds, 80)['lyrics']);
+                    continue;
+                }
                 if (SongShape::isTappa($key)) {
                     $pair = trim(str_repeat("دل ", 9))."\n".trim(str_repeat("ګل ", 13));
                     self::assertStringContainsString("[Tappa 1]\n".$pair, SongShape::pashto($pair, $pair, $key, $seconds, 80)['lyrics']);
@@ -59,6 +66,16 @@ final class SingingPipelineTest extends TestCase
             }
         }
         self::assertStringNotContainsString('[Tappa 2]', SongShape::pashto($pair, $pair, 'tappa', 30, 2)['lyrics']);
+    }
+
+    public function test_chaharpareh_preserves_boundaries_and_drops_partial_stanzas(): void
+    {
+        $limits = \App\Services\AdminSettingsService::CHAHARPAREH_LIMITS;
+        $body = SongShape::withoutHeading("Title\n\na\nb\nc\nd\n\npartial\nfragment\n\ne\nf\ng\nh\n\nlast");
+        $selection = SongShape::chaharparehInput($body, 180, $limits);
+        self::assertSame(['lyrics' => "a\nb\nc\nd\n\ne\nf\ng\nh", 'lines' => 8], $selection);
+        self::assertSame($selection, SongShape::chaharparehInput("a\nb\nc\nd\ne\nf\ng\nh\ni\nj", 60, $limits));
+        self::assertSame(4, SongShape::chaharparehInput($body, 30, $limits)['lines']);
     }
 
     public function test_ghazal_detection_uses_whole_radif_words_and_respects_an_explicit_other_style(): void

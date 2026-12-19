@@ -84,6 +84,9 @@
      data-lyric-length-rules='@json(\App\Services\SongContentRetry::lengthRules())'
      data-ghazal-limits='@json(app(\App\Services\AdminSettingsService::class)->ghazalLimits())'
      data-ghazal-fit="{{ __('ui.music_style_labels.ghazal_fit') }}"
+     data-chaharpareh-limits='@json(app(\App\Services\AdminSettingsService::class)->chaharparehLimits())'
+     data-chaharpareh-fit="{{ __('ui.music_style_labels.chaharpareh_fit') }}"
+     data-chaharpareh-required="{{ __('ui.music_style_labels.chaharpareh_required') }}"
      data-tappa-limits='@json(app(\App\Services\AdminSettingsService::class)->tappaSettings())'
      data-tappa-fit="{{ __('ui.music_style_labels.tappa_fit') }}"
      data-word-limits='@json(app(\App\Services\AdminSettingsService::class)->lyricWordLimits())'

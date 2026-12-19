@@ -1,5 +1,6 @@
 <?php
 
+$chaharparehNames = ['ui.music_style_labels.ps_chaharpareh', 'ui.music_style_labels.ps_modern_chaharpareh'];
 $persianBrand = 'شرنگ';
 $persianNames = [
     'native' => ['fa_af' => 'دری / فارسی (افغانستان)', 'fa_ir' => 'فارسی (ایران)'],
@@ -53,6 +54,7 @@ return [
             'display_package_names' => true, 'group_create_counts' => true,
         ],
         'ar' => [
+            'matching_terms' => $chaharparehNames,
             'song_default' => 'ar',
             'name' => 'العربية', 'admin_name' => 'Arabic', 'brand' => 'شرنغ', 'direction' => 'rtl',
             'font' => 'Vazirmatn, sans-serif', 'number' => 'en_US', 'date' => 'months', 'plural' => 'arabic',
@@ -60,6 +62,7 @@ return [
             'group_character_counts' => true,
         ],
         'hi' => [
+            'matching_terms' => $chaharparehNames,
             'song_default' => 'hi',
             'name' => 'हिन्दी', 'admin_name' => 'Hindi', 'brand' => 'श्रंग', 'direction' => 'ltr',
             'font' => 'Inter, Noto Sans Devanagari, Mangal, sans-serif',
@@ -75,6 +78,7 @@ return [
             'font' => 'Inter, sans-serif', 'number' => 'en_US', 'date' => ['day' => 'j \d\e F \d\e Y', 'month' => 'F \d\e Y'], 'plural' => 'standard',
             'group_create_counts' => true, 'group_character_counts' => true, 'create_count_units' => true,
             'matching_terms' => [
+                ...$chaharparehNames,
                 'ui.music_style_labels.pop', 'ui.music_style_labels.rock', 'ui.music_style_labels.r_b',
                 'ui.home_package_names.Starter', 'ui.home_package_names.Creator', 'ui.home_package_names.Pro', 'ui.home_package_names.Studio',
                 'ui.song_studio.reel_tab', 'ui.pricing_labels.credit_cost_reel', 'ui.progress.kind.reel',
@@ -96,6 +100,7 @@ return [
             'group_create_counts' => true, 'group_character_counts' => true, 'create_count_units' => true,
             'localized_counts' => true, 'localized_home_prices' => true,
             'matching_terms' => [
+                ...$chaharparehNames,
                 'ui.home_package_names.Starter', 'ui.home_package_names.Creator', 'ui.home_package_names.Pro',
                 'ui.home_package_names.Studio', 'ui.song_studio.reel_tab', 'ui.pricing_labels.credit_cost_reel',
                 'ui.progress.kind.reel', 'ui.progress.languages.fa_af', 'ui.progress.languages.ur',
@@ -126,6 +131,7 @@ return [
             'group_create_counts' => true, 'group_character_counts' => true, 'create_count_units' => true,
             'localized_counts' => true, 'localized_home_prices' => true,
             'matching_terms' => [
+                ...$chaharparehNames,
                 'ui.home_package_names.Starter', 'ui.home_package_names.Creator', 'ui.home_package_names.Pro',
                 'ui.home_package_names.Studio', 'ui.song_studio.reel_tab', 'ui.song_studio.lengths.60',
                 'ui.song_studio.lengths.180', 'ui.pricing_labels.credit_cost_reel', 'ui.covers.style',
@@ -159,6 +165,7 @@ return [
             'group_create_counts' => true, 'group_character_counts' => true, 'create_count_units' => true,
             'localized_counts' => true, 'localized_home_prices' => true,
             'matching_terms' => [
+                ...$chaharparehNames,
                 'ui.home_package_names.Starter',
                 'ui.home_package_names.Creator',
                 'ui.home_package_names.Pro',
@@ -251,6 +258,7 @@ return [
             'group_character_counts' => true, 'create_count_units' => true, 'localized_counts' => true,
             'localized_home_prices' => true,
             'matching_terms' => [
+                ...$chaharparehNames,
                 'ui.home_package_names.Starter',
                 'ui.home_package_names.Creator',
                 'ui.home_package_names.Pro',
@@ -270,6 +278,7 @@ return [
             'create_count_units' => true, 'localized_counts' => true, 'localized_home_prices' => true,
             'preserve_style_label_case' => true,
             'matching_terms' => [
+                ...$chaharparehNames,
                 'ui.home_package_names.Starter',
                 'ui.home_package_names.Creator',
                 'ui.home_package_names.Pro',

@@ -88,6 +88,11 @@ class SongController extends Controller
         if ($request->has('quoted_cost') && (int)$request->input('quoted_cost') !== $settings->songCreditCost($songLength)) throw ValidationException::withMessages(['credits'=>__('ui.pricing_live.changed')]);
         $generationMode = $songLength !== null ? LyriaModeResolver::SONG_LENGTH_MODES[$songLength] : ($validated['language'] === 'ps' ? 'dev_clip_30' : null);
 
+        if (SongShape::isChaharpareh($validated['style'] ?? null, $validated['language'])
+            && ! SongShape::chaharparehInput(SongShape::withoutHeading($validated['lyrics']), $songLength, $settings->chaharparehLimits())['lines']) {
+            throw ValidationException::withMessages(['lyrics' => __('ui.music_style_labels.chaharpareh_required')]);
+        }
+
         if ($validated['language'] === 'ps' && SongShape::isTappa($validated['style'] ?? null)
             && ! SongShape::tappaInput($validated['lyrics'], $validated['style'], $songLength, $settings->tappaSettings())['count']) {
             throw ValidationException::withMessages(['lyrics' => __('ui.music_style_labels.tappa_pair')]);

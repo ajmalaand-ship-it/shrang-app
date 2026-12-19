@@ -96,6 +96,14 @@ class GenerateSongJob implements ShouldQueue
         }
         try {
             $selection = $job->request_metadata['song_first_lyrics'] ?? null;
+            $chaharpareh = SongShape::isChaharpareh($this->params['style'] ?? null, $language);
+            if ($chaharpareh && $retry === null) {
+                if ($selection === null) {
+                    $selection = SongShape::chaharparehInput($sourceLyrics, $mode['duration_seconds'], $settings->chaharparehLimits());
+                    $job->update(['request_metadata' => [...($job->request_metadata ?? []), 'song_first_lyrics' => $selection]]);
+                }
+                $sourceLyrics = $selection['lyrics'];
+            }
             // The existing clip selection is for reel captions.
             $social = null;
             $lyrics = Clean::withoutTatweel($sourceLyrics);
@@ -218,7 +226,10 @@ class GenerateSongJob implements ShouldQueue
                         $providerParams['lyrics'] = DariSungSpelling::local($lyrics);
                     }
                 }
-                if (in_array($mode['duration_seconds'], [30, 60], true)) {
+                if ($chaharpareh) {
+                    $social = SongShape::chaharpareh($providerParams['lyrics'], $mode['duration_seconds']);
+                    $providerParams['lyrics'] = $social['lyrics'];
+                } elseif (in_array($mode['duration_seconds'], [30, 60], true)) {
                     $seconds = $mode['duration_seconds'];
                     $social = SongShape::social($sourceLyrics, $providerParams['lyrics'], $language, $seconds, $settings->lyricWordLimits()[$seconds], $ghazal);
                     $providerParams['lyrics'] = $social['lyrics'];

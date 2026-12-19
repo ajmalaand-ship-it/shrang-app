@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Services\AI\LyriaModeResolver;
+use App\Services\Pashto\SongShape;
 use App\Services\Pashto\Clean;
 
 class PromptService
@@ -125,6 +126,10 @@ class PromptService
             return ['pop' => 'Pop', 'ballad' => 'Ballad', 'acoustic' => 'Acoustic', 'rnb' => 'R&B', 'rock' => 'Rock'];
         }
 
+        if (in_array($language, SongShape::CHAHARPAREH_LANGUAGES, true)) {
+            return $this->stylesByLanguage[$language] + SongShape::CHAHARPAREH;
+        }
+
         return $this->stylesByLanguage[$language] ?? $this->stylesByLanguage['en'];
     }
 
@@ -179,6 +184,25 @@ class PromptService
         return null;
     }
 
+    public static function chaharparehDirection(string $style, int $seconds, ?string $voice): string
+    {
+        $music = $style === 'modern_chaharpareh'
+            ? 'Keyboard, soft beat, light strings and a short rubab touch.'
+            : 'Harmonium, rubab and tabla at medium tempo with warm expressive singing.';
+        $closing = $seconds === 180;
+        $singing = match (SongVoices::normalize($voice)) {
+            'duet' => ' One male and one female singer alternate whole stanzas. Never split a stanza between singers.',
+            'choir' => $closing ? ' One lead sings the verses. The choir joins on [Closing] only.' : ' One lead sings all verses. No choir.',
+            default => '',
+        };
+
+        return $music.' Start [Intro] with about 5 seconds of instrumental music. Play a short phrase at each [Instrumental]. '
+            .'Sing each line once, as one connected flowing phrase. Each stanza is a verse; never mix lines between stanzas. '
+            .($closing ? 'Finish the last stanza fully before the closing. Repeat only the first stanza at [Closing]. '
+                : 'Finish the last stanza fully before the outro. No closing repeat. ')
+            .'Keep [Outro] short, at most 5 seconds. Leave the labels unsung.'.$singing;
+    }
+
     public function buildSongPrompt(array $params): string
     {
         $lyrics = Clean::withoutTatweel($params['lyrics'] ?? '');
@@ -193,8 +217,9 @@ class PromptService
         $styleLabel = $this->getStylesForLanguage($language)[$musicStyle] ?? $style;
         $seconds = $this->songDurationSeconds($language, $params['generation_mode'] ?? null);
         $ghazal = $params['ghazal'] ?? false;
+        $chaharpareh = SongShape::isChaharpareh($style, $language);
         $lengthPhrase = match (true) {
-            $ghazal => "{$seconds} seconds",
+            $ghazal, $chaharpareh => "{$seconds} seconds",
             $seconds >= 180 => 'about 3 minutes (around 180 seconds), a full-length song with intro, verses, chorus, and a bridge',
             default => "about {$seconds} seconds",
         };
@@ -203,7 +228,10 @@ class PromptService
         if ($style) {
             $prompt .= "Music style: {$styleLabel}\n";
         }
-        if (isset(SongVoices::PROMPTS[$voice])) {
+        if ($chaharpareh) {
+            $prompt .= self::chaharparehDirection($style, $seconds, $voice)."\n";
+        }
+        if (! $chaharpareh && isset(SongVoices::PROMPTS[$voice])) {
             $prompt .= SongVoices::PROMPTS[$voice]."\n";
         } elseif (in_array($voice, ['male', 'female'], true)) {
             $voiceLabel = $voice === 'male' ? 'male vocal, male singer, male voice' : 'female vocal, female singer, female voice';
@@ -214,7 +242,7 @@ class PromptService
             $prompt .= "Title: {$title}\n";
         }
         $prompt .= self::creativeDirectionLine((string) ($params['creative_direction'] ?? ''));
-        $intro = $this->songIntro($seconds, $ghazal, $style, $language);
+        $intro = $chaharpareh ? null : $this->songIntro($seconds, $ghazal, $style, $language);
         if ($intro !== null) {
             $prompt .= $intro."\n";
         }

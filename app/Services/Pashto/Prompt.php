@@ -61,8 +61,12 @@ final class Prompt
         $direction = "Create a song of about {$seconds} seconds in the musical tradition of the Pashto region."
             .' Music style: '.($style !== '' ? $style : 'traditional Pashto folk, rubab, tabla').'.';
         if ($styleKey !== null) {
-            $direction .= ' '.self::arrangement($styleKey, $seconds, $authored);
-            if (SongShape::isTappa($styleKey)) {
+            $direction .= ' '.(SongShape::isChaharpareh($styleKey)
+                ? PromptService::chaharparehDirection($styleKey, $seconds, $voice)
+                : self::arrangement($styleKey, $seconds, $authored));
+            if (SongShape::isChaharpareh($styleKey)) {
+                $intro = null;
+            } elseif (SongShape::isTappa($styleKey)) {
                 $intro = "Use the full {$seconds} seconds.";
                 if (str_contains($lyrics, '[Call]')) {
                     $intro .= ' Sing the supplied middle [Call] once, just before the next tappa.';
@@ -74,6 +78,7 @@ final class Prompt
         $voice = SongVoices::normalize($voice);
         $tappa = SongShape::isTappa($styleKey);
         $direction .= match (true) {
+            SongShape::isChaharpareh($styleKey) && in_array($voice, ['duet', 'choir'], true) => '',
             ($tappa && $voice === 'duet') || ($styleKey === 'tappa' && $voice === 'choir') => ' One male and one female singer alternate whole tappas. Odd tappas voice 1, even tappas voice 2. Never split a tappa between singers.',
             $tappa && $voice === 'choir' => str_contains($lyrics, '[Call]')
                 ? ' The lead sings every tappa and the intro alone. The group joins only on [Call]. Never repeat a line.'

@@ -132,6 +132,17 @@
                 <input type="checkbox" aria-describedby="tappa-approved" name="word_limits[tappa_call]" value="1" @checked(old('word_limits.tappa_call', $tappa['tappa_call']))>
                 {{ __('ui.music_style_labels.tappa_call') }}
             </label>
+            <h3>{{ __('ui.music_style_labels.chaharpareh_limits') }}</h3>
+            <small id="chaharpareh-closing">{{ __('ui.music_style_labels.chaharpareh_closing') }}</small>
+            @foreach (app(\App\Services\AdminSettingsService::class)->chaharparehLimits() as $key => $limit)
+                @php($duration = (int) substr($key, strlen('chaharpareh_')))
+                <div class="sh-field">
+                    <label class="sh-label" for="limit-{{ $key }}">{{ __('ui.create_v2.lyrics_word_limits_durations')[$duration] }}</label>
+                    <input class="sh-input" type="number" min="{{ $duration === 180 ? 2 : 1 }}" step="1" required id="limit-{{ $key }}"
+                           aria-describedby="chaharpareh-closing" name="word_limits[{{ $key }}]" value="{{ old('word_limits.'.$key, $limit) }}">
+                    @error('word_limits.'.$key)<p class="sh-notice sh-notice--danger" role="alert">{{ $message }}</p>@enderror
+                </div>
+            @endforeach
             @error('word_limits')<p class="sh-notice sh-notice--danger" role="alert">{{ $message }}</p>@enderror
             <button class="sh-btn sh-btn--primary" type="submit">{{ __('ui.create_v2.lyrics_word_limits_save', [], 'en') }}</button>
         </div>
