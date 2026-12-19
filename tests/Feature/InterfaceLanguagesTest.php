@@ -15,6 +15,36 @@ use Tests\TestCase;
 
 final class InterfaceLanguagesTest extends TestCase
 {
+    public function test_only_showcase_overrides_the_admin_reporting_exclusion_on_all_player_languages(): void
+    {
+        app(LanguageService::class)->setInterfaceEnabled('ps', true);
+        $admin = User::factory()->create(['is_active' => true, 'role' => 'admin']);
+        $test = User::factory()->create(['is_active' => true, 'role' => 'user', 'is_test' => true]);
+        $this->recordingFactory()('customer', 'pop', 20);
+        $internal = $this->recordingFactory($admin)('internal', 'pop', 19);
+        $sample = $this->recordingFactory($test)('sample', 'pop', 18);
+        $sample->update(['lyrics_input' => 'A separate recording']);
+        foreach (range(1, 8) as $number) {
+            $this->recordingFactory($admin)('slot-'.$number, 'pop', $number)
+                ->update(['lyrics_input' => 'Example words '.$number]);
+        }
+        $this->get('/sitemap.xml?exclude=0')->assertOk()->assertSee('/player/customer')
+            ->assertSee('/player/slot-1')->assertDontSee('/player/internal')->assertDontSee('/player/sample');
+        foreach (['', '/ps'] as $prefix) {
+            $this->get($prefix.'/player/internal')->assertOk()->assertHeader('X-Robots-Tag', 'noindex');
+            $this->get($prefix.'/player/sample')->assertOk()->assertHeader('X-Robots-Tag', 'noindex');
+            $this->get($prefix.'/player/customer')->assertOk()->assertHeaderMissing('X-Robots-Tag');
+            $this->get($prefix.'/player/slot-1')->assertOk()->assertHeaderMissing('X-Robots-Tag');
+        }
+        app(\App\Services\HomepageContent::class)->save('en', null, [$sample->id, $internal->id], $admin->id);
+        $this->get('/sitemap.xml')->assertSee('/player/internal')->assertSee('/player/sample');
+        $this->get('/player/internal')->assertHeaderMissing('X-Robots-Tag');
+        $this->get('/ps/player/sample')->assertHeaderMissing('X-Robots-Tag');
+        $sample->update(['visibility' => 'private']);
+        $this->get('/player/sample')->assertNotFound();
+        $this->get('/sitemap.xml')->assertDontSee('/player/sample');
+    }
+
     public function test_public_recording_metadata_related_links_and_latest_homepage(): void
     {
         $create = $this->recordingFactory();
@@ -43,9 +73,13 @@ final class InterfaceLanguagesTest extends TestCase
         self::assertSame($current->created_at->toDateString(), $recording['datePublished']);
         self::assertSame('BreadcrumbList', $trail['@type']);
         self::assertSame($recording['url'], $trail['itemListElement'][2]['item']);
-        $this->get('/player/same-style')->assertSee('Listen to Title current · #2');
+        $this->get('/player/same-style')->assertSee('<title>Listen to Title current — Shrang</title>', false)
+            ->assertSee('name="description" content="Listen to Title current · English', false)
+            ->assertDontSee(' · #2');
         $current->update(['title' => '', 'lyrics_input' => "Title current\nSecond line"]);
-        $this->get('/player/same-style')->assertSee('Listen to Title current · #2');
+        $this->get('/player/same-style')->assertSee('<title>Listen to Title current — Shrang</title>', false)
+            ->assertSee('name="description" content="Listen to Title current · English', false)
+            ->assertDontSee(' · #2');
         $this->get('/sitemap.xml')->assertDontSee('/player/no-lyrics')->assertDontSee('/player/private');
         $home = $this->get('/')->assertOk();
         preg_match_all('/data-song-link href="([^"]+)"/', $home->getContent(), $links);
@@ -432,16 +466,19 @@ final class InterfaceLanguagesTest extends TestCase
         }
     }
 
-    private function recordingFactory(): \Closure
+    private function recordingFactory(?User $owner = null): \Closure
     {
-        $owner = User::factory()->create(['is_active' => true, 'role' => 'admin']);
+        $owner ??= User::factory()->create(['is_active' => true, 'role' => 'user']);
         return function (string $slug, string $style, int $age) use ($owner) {
             $clip = Clip::create([
                 'user_id' => $owner->id, 'slug' => $slug, 'title' => 'Title '.$slug, 'language' => 'en',
                 'lyrics_input' => 'Morning & light', 'lyrics_public' => true,
                 'status' => 'ready', 'visibility' => 'public', 'moderation_status' => 'active',
             ]);
-            $clip->forceFill(['created_at' => now()->subDays($age)])->save();
+            $clip->forceFill(['created_at' => now()->subDays($age), 'allow_shrang_feature' => true])->save();
+            if ($owner->role === 'user') {
+                $clip->feature()->create(['featured_by' => $owner->id, 'featured_at' => now()]);
+            }
             $job = $clip->generationJobs()->create(['user_id' => $owner->id, 'job_class' => \App\Jobs\GenerateSongJob::class,
                 'ai_provider' => 'lyria', 'status' => 'done', 'request_metadata' => ['style' => $style]]);
             $clip->mediaAssets()->create(['user_id' => $owner->id, 'storage_disk' => 'media_private',
@@ -569,14 +606,16 @@ final class InterfaceLanguagesTest extends TestCase
             ]);
         }
         $owner = User::factory()->create(['is_active' => true, 'role' => 'admin']);
+        $member = User::factory()->create(['is_active' => true, 'role' => 'user']);
         $featured = Clip::create([
-            'user_id' => $owner->id, 'slug' => 'listed-song', 'title' => 'Listed song', 'lyrics_input' => 'Visible words', 'language' => 'en', 'lyrics_public' => true,
+            'user_id' => $member->id, 'slug' => 'listed-song', 'title' => 'Listed song', 'lyrics_input' => 'Visible words', 'language' => 'en', 'lyrics_public' => true,
             'status' => 'ready', 'visibility' => 'public', 'moderation_status' => 'active',
         ]);
+        $featured->forceFill(['allow_shrang_feature' => true])->save();
         $featured->feature()->create(['featured_by' => $owner->id, 'featured_at' => now()]);
-        $featured->generationJobs()->create(['user_id' => $owner->id, 'job_class' => \App\Jobs\GenerateSongJob::class,
+        $featured->generationJobs()->create(['user_id' => $member->id, 'job_class' => \App\Jobs\GenerateSongJob::class,
             'ai_provider' => 'lyria', 'status' => 'done']);
-        $featured->mediaAssets()->create(['user_id' => $owner->id, 'storage_disk' => 'media_private',
+        $featured->mediaAssets()->create(['user_id' => $member->id, 'storage_disk' => 'media_private',
             'storage_key' => 'audio/listed-song.mp3', 'type' => 'song_audio', 'is_primary' => true,
             'is_temp' => false, 'lifecycle_status' => 'ready']);
 

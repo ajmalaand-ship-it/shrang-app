@@ -37,7 +37,7 @@
         <title>{{ $articleHeading }} · {{ $topic->title }} | {{ __('ui.home.brand') }}</title>
     @elseif(isset($regionalHeading))
         <title>{{ str_contains($regionalHeading, __('ui.home.brand')) ? $regionalHeading : __('seo.title_formats.title_shrang_2', ['title' => $regionalHeading]) }}</title>
-    @elseif($publicRoute === 'home')
+    @elseif(in_array($publicRoute, ['home', 'player.show'], true))
         <title>@yield('title')</title>
     @else
         <title>{{ \App\Services\InterfaceFormat::pageTitle(html_entity_decode($__env->yieldContent('title', e(__('ui.home.brand'))), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'), false) }}</title>

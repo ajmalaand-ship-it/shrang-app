@@ -21,25 +21,44 @@ final class PublicSongIndex
 
     public function sitemap(): Collection
     {
-        // Each published recording has its own URL, even when two use the same words.
-        return $this->songs()->where('lyrics_public', true)->whereNotNull('lyrics_input')
+        $songs = $this->songs()->where('lyrics_public', true)->whereNotNull('lyrics_input')
             ->latest('updated_at')->orderBy('id')
-            ->get(['id', 'slug', 'title', 'language', 'lyrics_input', 'updated_at'])
-            ->filter(fn (Clip $clip) => filled($clip->lyrics_input));
+            ->get(['id', 'user_id', 'slug', 'title', 'language', 'lyrics_public', 'lyrics_input', 'updated_at']);
+
+        return $this->indexable($songs->filter(fn (Clip $song) => filled($song->lyrics_input)));
     }
 
-    public function edition(Clip $current, string $language): int
+    public function canIndex(Clip $clip): bool
     {
-        // Only publicly visible recordings can affect numbering for shared titles.
-        $matches = $this->songs($language)->where('lyrics_public', true)
-            ->where(fn (Builder $query) => $query->where('title', $current->public_display_title)
-                ->orWhereNull('title')->orWhere('title', ''))
-            ->oldest()->orderBy('id')
-            ->get(['id', 'title', 'lyrics_input'])
-            ->filter(fn (Clip $song) => $song->public_display_title === $current->public_display_title)
-            ->values();
+        return $this->indexable(new Collection([$clip]))->isNotEmpty();
+    }
 
-        return 1 + (int) $matches->search(fn (Clip $song) => $song->is($current));
+    private function indexable(Collection $songs): Collection
+    {
+        $songs->loadMissing('user');
+        $enabled = array_column(app(LanguageService::class)->interfaceLocales(), 'song_default');
+        $showcase = [];
+
+        return $songs->filter(function (Clip $clip) use (&$showcase, $enabled) {
+            if (! $clip->lyrics_public) {
+                return false;
+            }
+            if (! ReportAccounts::internal($clip->user)) {
+                return true;
+            }
+
+            // Resolve the actual homepage cards and hero once per language, including automatic picks.
+            $scope = $clip->language === 'fa' ? 'fa_af' : $clip->language;
+            if (! in_array($scope, $enabled, true)) {
+                return false;
+            }
+            if (! isset($showcase[$scope])) {
+                $page = $this->home->forPage($scope);
+                $showcase[$scope] = [...$page['featured']->modelKeys(), $page['heroClip']?->id];
+            }
+
+            return in_array($clip->id, $showcase[$scope], true);
+        });
     }
 
     public function links(string $language, ?Clip $current = null, ?string $style = null): Collection

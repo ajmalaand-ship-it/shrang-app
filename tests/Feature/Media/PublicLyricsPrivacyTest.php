@@ -46,7 +46,7 @@ class PublicLyricsPrivacyTest extends TestCase
     {
         [$clip, , $audio] = $this->clip('Explicit public title');
         $response = $this->get(route('player.show', $clip->slug))->assertOk()
-            ->assertSee('<title>Listen to Explicit public title · ', false)->assertSee($audio->delivery_url, false);
+            ->assertSee('<title>Listen to Explicit public title — Shrang</title>', false)->assertSee($audio->delivery_url, false);
         $this->assertHidden($response->getContent());
         $response->assertSee('<meta property="og:title" content="Explicit public title — Shrang">', false)
             ->assertSee('<meta property="og:description" content="">', false)
@@ -59,7 +59,7 @@ class PublicLyricsPrivacyTest extends TestCase
     {
         [$clip] = $this->clip();
         $response = $this->get(route('player.show', $clip->slug))->assertOk()
-            ->assertSee('<title>'.self::FIRST_LINE.' — Shrang</title>', false)
+            ->assertSee('<title>Listen to '.self::FIRST_LINE.' — Shrang</title>', false)
             ->assertSee('<meta property="og:title" content="'.self::FIRST_LINE.' — Shrang">', false)
             ->assertSee('<meta name="twitter:title" content="'.self::FIRST_LINE.' — Shrang">', false);
         $this->assertHiddenBody($response->getContent());

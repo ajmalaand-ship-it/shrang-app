@@ -107,7 +107,9 @@ class PlayerController extends Controller
         [$songStyle, $songVoice, $style] = $this->publicSongDetails($clip, $audioAsset);
 
         $songLinks = collect();
-        $songTitle = __('seo.title_formats.title_shrang', ['title' => $clip->public_display_title]);
+        $label = __('search.listen', ['title' => $clip->public_display_title]);
+        $songTitle = $label.' — '.__('ui.home.brand');
+        $indexable = false;
         $songDescription = null;
         $recording = $breadcrumbs = null;
         if ($audioAsset?->type === 'song_audio') {
@@ -137,17 +139,9 @@ class PlayerController extends Controller
                     ['@type' => 'ListItem', 'position' => 3, 'name' => $clip->public_display_title, 'item' => $playerCanonical],
                 ],
             ];
-            $publicWords = $clip->lyrics_public && filled($clip->lyrics_input);
-            if ($publicWords || filled($clip->title)) {
-                $edition = $publicWords ? $songs->edition($clip, $language) : 1;
+            $indexable = $songs->canIndex($clip);
+            if (($clip->lyrics_public && filled($clip->lyrics_input)) || filled($clip->title)) {
                 $date = $clip->created_at ? InterfaceFormat::date($clip->created_at, 'M j, Y') : '';
-                $label = __('search.listen', ['title' => $clip->public_display_title]);
-                if ($edition > 1) {
-                    $label .= ' · #'.InterfaceFormat::number($edition);
-                }
-                $songTitle = __('seo.title_formats.title_shrang', [
-                    'title' => $publicWords ? $label : $label.' · '.$langLabel,
-                ]);
                 $songDescription = implode(' · ', array_filter([$label, $langLabel, $songStyle, $durationLabel, $date]));
             }
         }
@@ -176,7 +170,7 @@ class PlayerController extends Controller
             'songVoice',
         ));
 
-        return ($clip->lyrics_public && $recording) ? $response : $response->header('X-Robots-Tag', 'noindex');
+        return $indexable ? $response : $response->header('X-Robots-Tag', 'noindex');
     }
 
     private function publicSongDetails(Clip $clip, ?MediaAsset $audio): array

@@ -1,5 +1,9 @@
 # SHRANG MASTER RECORD
 
+## December 19, 2026 · Public recording indexing follow-up
+
+Ajmal restricted internal account songs in Gate 9. The sitemap and player use the Admin reporting account classification regardless of report filter choices. Internal songs qualify only when shown in a current Showcase card or hero on an enabled language homepage, including automatic picks. Historical Discover flags alone do not qualify. The remaining internal recordings stay playable with a noindex response header. Public visibility and lyrics checks remain. Localized song titles use the listening phrase and brand. Titles and descriptions no longer append a recording number, so matching titles can recur.
+
 ## December 19, 2026 · Public search results and recording pages
 
 Ajmal authorized Gate 9 improvements on existing URLs. The earlier query, language, crawler and account-link rules remain. Each public recording now points to its own song-language URL from all player variants without redirecting. English stays unprefixed, legacy fa maps to Dari, and a disabled interface falls back to English. The sitemap and its IndexNow inventory list distinct approved public recordings with published lyrics once each, including different recordings of the same words. Hidden lyrics stay hidden. Player pages include recording and breadcrumb data, direct language-specific Create links, and up to six other approved songs in the same language, matching the active style first. Unknown styles are marked as unrecorded. Missing duration metadata can be read from existing audio. Homepages link to the latest approved songs in their language and retain WebSite and Organization. Question-led Help articles use their visible answer for FAQPage. Search titles and descriptions use local translations. No audio, style, pronunciation or Create behavior changed.
