@@ -15,34 +15,71 @@ use Tests\TestCase;
 
 final class InterfaceLanguagesTest extends TestCase
 {
-    public function test_only_showcase_overrides_the_admin_reporting_exclusion_on_all_player_languages(): void
+    public function test_public_admin_and_test_songs_without_showcase_are_indexable_in_all_interfaces(): void
     {
         app(LanguageService::class)->setInterfaceEnabled('ps', true);
         $admin = User::factory()->create(['is_active' => true, 'role' => 'admin']);
         $test = User::factory()->create(['is_active' => true, 'role' => 'user', 'is_test' => true]);
-        $this->recordingFactory()('customer', 'pop', 20);
-        $internal = $this->recordingFactory($admin)('internal', 'pop', 19);
+        $this->recordingFactory($admin)('internal', 'pop', 19);
         $sample = $this->recordingFactory($test)('sample', 'pop', 18);
         $sample->update(['lyrics_input' => 'A separate recording']);
         foreach (range(1, 8) as $number) {
             $this->recordingFactory($admin)('slot-'.$number, 'pop', $number)
                 ->update(['lyrics_input' => 'Example words '.$number]);
         }
-        $this->get('/sitemap.xml?exclude=0')->assertOk()->assertSee('/player/customer')
-            ->assertSee('/player/slot-1')->assertDontSee('/player/internal')->assertDontSee('/player/sample');
+        $this->get('/sitemap.xml')->assertOk()->assertSee('/player/internal')->assertSee('/player/sample');
         foreach (['', '/ps'] as $prefix) {
-            $this->get($prefix.'/player/internal')->assertOk()->assertHeader('X-Robots-Tag', 'noindex');
-            $this->get($prefix.'/player/sample')->assertOk()->assertHeader('X-Robots-Tag', 'noindex');
-            $this->get($prefix.'/player/customer')->assertOk()->assertHeaderMissing('X-Robots-Tag');
-            $this->get($prefix.'/player/slot-1')->assertOk()->assertHeaderMissing('X-Robots-Tag');
+            foreach (['internal', 'sample'] as $slug) {
+                $this->get($prefix.'/player/'.$slug)->assertOk()->assertHeaderMissing('X-Robots-Tag')
+                    ->assertDontSee('content="noindex', false)
+                    ->assertSee('rel="canonical" href="'.url('/player/'.$slug).'"', false);
+            }
         }
-        app(\App\Services\HomepageContent::class)->save('en', null, [$sample->id, $internal->id], $admin->id);
-        $this->get('/sitemap.xml')->assertSee('/player/internal')->assertSee('/player/sample');
-        $this->get('/player/internal')->assertHeaderMissing('X-Robots-Tag');
-        $this->get('/ps/player/sample')->assertHeaderMissing('X-Robots-Tag');
         $sample->update(['visibility' => 'private']);
         $this->get('/player/sample')->assertNotFound();
         $this->get('/sitemap.xml')->assertDontSee('/player/sample');
+    }
+
+    public function test_normalized_lyrics_choose_showcase_then_oldest_across_styles_and_languages(): void
+    {
+        app(LanguageService::class)->setInterfaceEnabled('ps', true);
+        $admin = User::factory()->create(['is_active' => true, 'role' => 'admin']);
+        $create = $this->recordingFactory($admin);
+        $first = $create('old', 'pop', 25);
+        $first->update(['lyrics_input' => "سَلام،   نړۍ!\nزما کور"]);
+        $preferred = $create('preferred', 'rock', 20);
+        $preferred->update(['lyrics_input' => "سلام نړۍ  زما\tکور", 'language' => 'ps']);
+        $later = $create('later', 'pop', 19);
+        $later->update(['lyrics_input' => 'سلام نړۍ زما کور؟']);
+        $create('unrelated', 'pop', 18)->update(['lyrics_input' => 'سلام نړۍ زما ښار']);
+        foreach (range(1, 8) as $number) {
+            $create('slot-'.$number, 'rock', $number)->update(['lyrics_input' => 'Example words '.$number]);
+        }
+        $this->get('/sitemap.xml')->assertSee('/ps/player/preferred')->assertSee('/player/unrelated')
+            ->assertDontSee('/player/old')->assertDontSee('/player/later');
+        foreach (['/player/old', '/ps/player/later', '/ps/player/preferred'] as $path) {
+            $this->get($path)->assertOk()->assertHeaderMissing('X-Robots-Tag')
+                ->assertDontSee('content="noindex', false)
+                ->assertSee('rel="canonical" href="'.url('/ps/player/preferred').'"', false);
+        }
+        $this->get('/player/old')->assertSee('سَلام،   نړۍ!')->assertSee('audio/old.mp3', false);
+        $preferred->update(['lyrics_public' => false]);
+        $this->get('/sitemap.xml')->assertSee('/player/old')->assertDontSee('/player/later')
+            ->assertDontSee('/ps/player/preferred');
+        $this->get('/player/later')->assertSee('rel="canonical" href="'.url('/player/old').'"', false);
+        $first->update(['visibility' => 'private']);
+        $this->get('/sitemap.xml')->assertSee('/player/later')->assertDontSee('/player/old');
+    }
+
+    public function test_oldest_showcase_recording_wins_even_if_another_appears_first(): void
+    {
+        $create = $this->recordingFactory();
+        $create('early', 'pop', 7)->update(['lyrics_input' => 'Here, now!']);
+        $create('recent', 'pop', 2)->update(['lyrics_input' => 'Here now']);
+        $this->get('/')->assertSee('/player/early')->assertSee('/player/recent');
+        $this->get('/sitemap.xml')->assertSee('/player/early')->assertDontSee('/player/recent');
+        $this->get('/player/recent')->assertOk()->assertHeaderMissing('X-Robots-Tag')
+            ->assertSee('rel="canonical" href="'.url('/player/early').'"', false);
     }
 
     public function test_public_recording_metadata_related_links_and_latest_homepage(): void
@@ -498,7 +535,8 @@ final class InterfaceLanguagesTest extends TestCase
         $sync();
         $create = $this->recordingFactory();
         $first = $create('original', 'pop', 4);
-        $second = $create('duplicate', 'pop', 2);
+        $second = $create('another', 'pop', 2);
+        $second->update(['lyrics_input' => 'Another song']);
         $create('hidden', 'rock', 1)->update(['visibility' => 'private']);
         $sync();
         $sync();
@@ -510,7 +548,7 @@ final class InterfaceLanguagesTest extends TestCase
         $second->delete();
         $sync();
         self::assertSame([
-            [url('/player/original'), url('/player/duplicate')],
+            [url('/player/original'), url('/player/another')],
             [url('/player/original')],
             [url('/sitemap.xml')],
             [url('/sitemap.xml')],
@@ -524,7 +562,7 @@ final class InterfaceLanguagesTest extends TestCase
         $sync();
         $create = $this->recordingFactory();
         $create('one', 'pop', 4);
-        $create('two', 'rock', 2);
+        $create('two', 'rock', 2)->update(['lyrics_input' => 'Second song']);
         Cache::put('indexnow:sent:'.now('UTC')->toDateString(), 199);
         $sync();
         $sync();
@@ -537,18 +575,18 @@ final class InterfaceLanguagesTest extends TestCase
         $this->actingAs($admin)->get(route('admin.settings.index'))->assertOk()->assertSee('Tell search engines');
         $this->post(route('admin.settings.update'), ['key' => 'indexnow_enabled', 'value' => 0])
             ->assertRedirect(route('admin.settings.index'))->assertSessionHasNoErrors();
-        $create('off', 'folk', 1);
+        $create('off', 'folk', 1)->update(['lyrics_input' => 'Third song']);
         $sync();
         Http::assertSentCount(2);
     }
 
-    public function test_each_public_recording_with_shared_words_has_its_own_index_entry(): void
+    public function test_same_lyrics_use_the_current_showcase_representative_and_keep_other_players_public(): void
     {
         $create = $this->recordingFactory();
         $later = $create('later', 'pop', 2);
         $first = $create('first', 'pop', 4);
         $create('different', 'rock', 3);
-        $this->get('/sitemap.xml')->assertSee('/player/first')->assertSee('/player/different')->assertSee('/player/later');
+        $this->get('/sitemap.xml')->assertDontSee('/player/first')->assertDontSee('/player/different')->assertSee('/player/later');
         $this->get('/player/later')->assertOk()->assertHeaderMissing('X-Robots-Tag')
             ->assertDontSee('<meta name="robots" content="noindex">', false)->assertSee('audio/later.mp3', false)
             ->assertSee('Title later')->assertSee('name="description" content="Listen to Title later', false);

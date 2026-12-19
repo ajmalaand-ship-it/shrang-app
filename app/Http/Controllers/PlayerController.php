@@ -80,7 +80,9 @@ class PlayerController extends Controller
         // Do not use MP4 reel URL as og:image.
         $ogImageUrl = $coverUrl;
 
-        $playerCanonical = InterfaceLinks::playerCanonical($clip);
+        $songs = app(PublicSongIndex::class);
+        $target = $audioAsset?->type === 'song_audio' ? $songs->canonicalRecording($clip) : $clip;
+        $playerCanonical = InterfaceLinks::playerCanonical($target);
         $language = $clip->language === 'fa' ? 'fa_af' : $clip->language;
         $langLabel = app(LanguageService::class)->generationLanguages()[$language]['english'] ?? strtoupper($language);
         $seconds = (int) round($audioAsset?->duration_seconds ?? 0);
@@ -113,7 +115,6 @@ class PlayerController extends Controller
         $songDescription = null;
         $recording = $breadcrumbs = null;
         if ($audioAsset?->type === 'song_audio') {
-            $songs = app(PublicSongIndex::class);
             $songLinks = $songs->links($language, $clip, $style);
             $songStyle ??= __('search.unspecified');
             $locale = InterfaceLinks::playerLocale($clip);
@@ -139,7 +140,7 @@ class PlayerController extends Controller
                     ['@type' => 'ListItem', 'position' => 3, 'name' => $clip->public_display_title, 'item' => $playerCanonical],
                 ],
             ];
-            $indexable = $songs->canIndex($clip);
+            $indexable = (bool) $clip->lyrics_public;
             if (($clip->lyrics_public && filled($clip->lyrics_input)) || filled($clip->title)) {
                 $date = $clip->created_at ? InterfaceFormat::date($clip->created_at, 'M j, Y') : '';
                 $songDescription = implode(' · ', array_filter([$label, $langLabel, $songStyle, $durationLabel, $date]));

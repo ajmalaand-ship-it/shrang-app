@@ -21,44 +21,74 @@ final class PublicSongIndex
 
     public function sitemap(): Collection
     {
+        return $this->representatives()->sortByDesc('updated_at')->values();
+    }
+
+    public function canonicalRecording(Clip $clip): Clip
+    {
+        if (! $clip->lyrics_public || blank($clip->lyrics_input)) {
+            return $clip;
+        }
+
+        return $this->representatives($this->lyricsKey($clip))->first() ?? $clip;
+    }
+
+    private function lyricsKey(Clip $clip): string
+    {
+        // Normalize only the search copy. Preserve letters, case and non-Arabic combining marks.
+        $text = \Normalizer::normalize($clip->lyrics_input);
+        $text = preg_replace('/[\x{0610}-\x{061A}\x{0640}\x{064B}-\x{0652}\x{0656}-\x{065F}\x{0670}'
+            .'\x{06D6}-\x{06DC}\x{06DF}-\x{06E4}\x{06E7}\x{06E8}\x{06EA}-\x{06ED}\p{Cf}]/u', '', $text);
+        $text = trim(preg_replace('/[\p{P}\p{Z}\s]+/u', ' ', $text));
+
+        return $text === '' ? 'empty:'.$clip->id : hash('sha256', $text);
+    }
+
+    private function representatives(?string $only = null): Collection
+    {
         $songs = $this->songs()->where('lyrics_public', true)->whereNotNull('lyrics_input')
-            ->latest('updated_at')->orderBy('id')
-            ->get(['id', 'user_id', 'slug', 'title', 'language', 'lyrics_public', 'lyrics_input', 'updated_at']);
+            ->oldest()->orderBy('id')
+            ->select(['id', 'slug', 'title', 'language', 'lyrics_input', 'updated_at']);
 
-        return $this->indexable($songs->filter(fn (Clip $song) => filled($song->lyrics_input)));
-    }
+        $groups = [];
+        foreach ($songs->cursor() as $song) {
+            if (blank($song->lyrics_input)) {
+                continue;
+            }
+            $key = $this->lyricsKey($song);
+            if ($only === null || $key === $only) {
+                $groups[$key][] = $song;
+            }
+        }
 
-    public function canIndex(Clip $clip): bool
-    {
-        return $this->indexable(new Collection([$clip]))->isNotEmpty();
-    }
-
-    private function indexable(Collection $songs): Collection
-    {
-        $songs->loadMissing('user');
+        // Scan oldest first. Only duplicate groups need the current homepage cards and hero.
         $enabled = array_column(app(LanguageService::class)->interfaceLocales(), 'song_default');
         $showcase = [];
+        $selected = new Collection;
+        foreach ($groups as $group) {
+            if (count($group) === 1) {
+                $selected->push($group[0]);
+                continue;
+            }
+            $winner = $group[0];
+            foreach ($group as $song) {
+                $scope = $song->language === 'fa' ? 'fa_af' : $song->language;
+                if (! in_array($scope, $enabled, true)) {
+                    continue;
+                }
+                if (! isset($showcase[$scope])) {
+                    $page = $this->home->forPage($scope);
+                    $showcase[$scope] = [...$page['featured']->modelKeys(), $page['heroClip']?->id];
+                }
+                if (in_array($song->id, $showcase[$scope], true)) {
+                    $winner = $song;
+                    break;
+                }
+            }
+            $selected->push($winner);
+        }
 
-        return $songs->filter(function (Clip $clip) use (&$showcase, $enabled) {
-            if (! $clip->lyrics_public) {
-                return false;
-            }
-            if (! ReportAccounts::internal($clip->user)) {
-                return true;
-            }
-
-            // Resolve the actual homepage cards and hero once per language, including automatic picks.
-            $scope = $clip->language === 'fa' ? 'fa_af' : $clip->language;
-            if (! in_array($scope, $enabled, true)) {
-                return false;
-            }
-            if (! isset($showcase[$scope])) {
-                $page = $this->home->forPage($scope);
-                $showcase[$scope] = [...$page['featured']->modelKeys(), $page['heroClip']?->id];
-            }
-
-            return in_array($clip->id, $showcase[$scope], true);
-        });
+        return $selected;
     }
 
     public function links(string $language, ?Clip $current = null, ?string $style = null): Collection

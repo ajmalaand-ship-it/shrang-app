@@ -1,5 +1,9 @@
 # SHRANG MASTER RECORD
 
+## December 19, 2026 · One canonical recording per public lyric
+
+Ajmal superseded the account exclusion for search. Eligible public songs with published lyrics now compete equally across accounts, styles and languages. Gate 9 uses full original lyrics normalized for whitespace, punctuation and Arabic vowel marks only for comparison. The oldest current Showcase card or hero wins, otherwise the oldest eligible recording wins. Equal timestamps use ascending recording ID. The sitemap and IndexNow share this selection. Other versions remain playable with a canonical link to the chosen recording in its own language and no duplicate-related noindex. Publication and privacy checks and unnumbered titles remain in place.
+
 ## December 19, 2026 · Public recording indexing follow-up
 
 Ajmal restricted internal account songs in Gate 9. The sitemap and player use the Admin reporting account classification regardless of report filter choices. Internal songs qualify only when shown in a current Showcase card or hero on an enabled language homepage, including automatic picks. Historical Discover flags alone do not qualify. The remaining internal recordings stay playable with a noindex response header. Public visibility and lyrics checks remain. Localized song titles use the listening phrase and brand. Titles and descriptions no longer append a recording number, so matching titles can recur.
