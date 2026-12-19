@@ -15,6 +15,119 @@ use Tests\TestCase;
 
 final class InterfaceLanguagesTest extends TestCase
 {
+    public function test_seo_lock_robots_and_query_allowlist(): void
+    {
+        self::assertSame(file_get_contents(base_path('tests/Fixtures/seo-robots.txt')), file_get_contents(public_path('robots.txt')));
+        $keep = 'q=a&page=2&type=b&sort=c&lang=d&language=e&mode=f&output=g&email=h&campaign=i&gclid=j&gbraid=k&wbraid=l&fbclid=m&utm_future=n';
+        $this->get('/styles/pop?junk=1&'.$keep.'&junk=2')->assertStatus(301)->assertRedirect('/styles/pop?'.$keep);
+        $this->get('/lang/en?return=%2Fstyles%2Finvented')->assertHeader('X-Robots-Tag', 'noindex')->assertRedirect('/');
+        $this->get('/styles/invented')->assertNotFound();
+    }
+
+    public function test_seo_lock_style_inventory_metadata_alternates_and_faq(): void
+    {
+        $counts = ['en' => 7, 'ps' => 18, 'fa' => 11, 'fa-ir' => 7, 'ur' => 10, 'ar' => 6, 'hi' => 7,
+            'es' => 6, 'pt' => 6, 'fr' => 6, 'de' => 6, 'ja' => 6, 'ko' => 6];
+        foreach (array_slice(array_keys($counts), 1) as $locale) {
+            app(LanguageService::class)->setInterfaceEnabled($locale, true);
+        }
+        $inventory = [];
+        foreach ($counts as $locale => $count) {
+            $base = ($locale === 'en' ? '' : '/'.$locale).'/styles';
+            $guides = require lang_path($locale.'/styles/guides.php');
+            $catalog = \App\Services\StyleGuide::catalog($locale);
+            self::assertCount($count, $catalog);
+            self::assertSame([], array_diff_key($catalog, $guides));
+            self::assertSame([], array_diff_key($catalog, require lang_path('en/styles/guides.php')));
+            $inventory['index'][$locale] = $base;
+            foreach ($catalog as $slug => $option) {
+                $inventory[$slug][$locale] = $base.'/'.$slug;
+            }
+        }
+        $map = $this->get('/sitemap.xml')->assertOk()->getContent();
+        self::assertSame(array_sum($counts) + count($counts), substr_count($map, '/styles'));
+        $unique = [];
+        foreach ($inventory as $slug => $paths) {
+            foreach ($paths as $locale => $path) {
+                self::assertStringContainsString('<loc>'.url($path).'</loc>', $map);
+                $page = $this->get($path)->assertOk()->assertHeaderMissing('X-Robots-Tag')
+                    ->assertDontSee('content="noindex', false)->assertSee('rel="canonical" href="'.url($path).'"', false)
+                    ->assertSee('hreflang="x-default"', false);
+                $html = $page->getContent();
+                self::assertSame(count($paths) + 1, substr_count($html, 'hreflang='), $path);
+                foreach ($paths as $code => $alternate) {
+                    $tag = config("interface.locales.$code.hreflang", $code);
+                    $page->assertSee('hreflang="'.$tag.'" href="'.url($alternate).'"', false);
+                }
+                $this->uniqueMetadata($html, $unique, $path);
+                if ($slug === 'index') {
+                    continue;
+                }
+                self::assertSame(1, preg_match('~<script type="application/ld\+json">(.*?)</script>~s', $html, $script));
+                $faq = json_decode($script[1], true, flags: JSON_THROW_ON_ERROR);
+                self::assertSame('FAQPage', $faq['@type']);
+                self::assertCount(3, $faq['mainEntity']);
+                foreach ($faq['mainEntity'] as $question) {
+                    $page->assertSee($question['name'])->assertSee($question['acceptedAnswer']['text']);
+                }
+                preg_match_all('~<p data-style-paragraph[^>]*>(.*?)</p>~s', $html, $parts);
+                $body = html_entity_decode(implode(' ', $parts[1]));
+                $words = preg_split('/\s+/u', trim($body));
+                if ($locale === 'ja') {
+                    $iterator = \IntlBreakIterator::createWordInstance('ja');
+                    $iterator->setText($body);
+                    $words = [];
+                    foreach ($iterator as $boundary) {
+                        if ($iterator->getRuleStatus()) {
+                            $words[] = $boundary;
+                        }
+                    }
+                }
+                self::assertGreaterThanOrEqual(150, count($words), $path);
+                self::assertLessThanOrEqual(250, count($words), $path);
+            }
+        }
+    }
+
+    private function uniqueMetadata(string $html, array &$unique, string $path): void
+    {
+        foreach (['title' => '~<title>(.*?)</title>~s', 'description' => '~<meta name="description" content="([^"]+)"~'] as $key => $pattern) {
+            self::assertSame(1, preg_match_all($pattern, $html, $matches), $path);
+            $text = trim(html_entity_decode($matches[1][0]));
+            self::assertNotSame('', $text);
+            self::assertArrayNotHasKey($text, $unique[$key] ?? [], $path);
+            $unique[$key][$text] = $path;
+        }
+    }
+
+    public function test_seo_lock_song_examples_and_create_selection(): void
+    {
+        app(LanguageService::class)->setInterfaceEnabled('ps', true);
+        $make = $this->recordingFactory();
+        $make('old', 'pop', 8);
+        $make('copy', 'pop', 4);
+        $make('wrong', 'folk', 3)->update(['lyrics_input' => 'New lyrics']);
+        $make('hidden', 'pop', 2)->update(['visibility' => 'private']);
+        $make('other', 'pop', 1)->update(['language' => 'ps', 'lyrics_input' => 'Different']);
+        $this->get('/sitemap.xml')->assertSee('/player/copy')->assertDontSee('/player/old');
+        $this->get('/styles/pop')->assertOk()->assertSee('/player/copy')->assertDontSee('/player/old')
+            ->assertDontSee('/player/wrong')->assertDontSee('/player/hidden')->assertDontSee('/player/other');
+        $this->get('/player/hidden')->assertNotFound()->assertHeader('X-Robots-Tag', 'noindex');
+        $this->get('/player/old')->assertSee('/styles/pop');
+        $metadata = [];
+        foreach (['one', 'two'] as $slug) {
+            $make($slug, 'pop', 1)->update(['title' => 'Shared name', 'lyrics_input' => 'Song '.$slug]);
+            $page = $this->get('/player/'.$slug)->assertOk()->assertHeaderMissing('X-Robots-Tag');
+            $this->uniqueMetadata($page->getContent(), $metadata, $slug);
+        }
+        $query = '?lang=ps&style=slow_ghazal&mode=song&fresh=1';
+        $this->get('/ps/styles/ghazal')->assertSee(url('/create').$query);
+        $this->actingAs(User::factory()->create(['role' => 'admin', 'is_active' => true]));
+        $this->get('/create'.$query)->assertOk()->assertViewHas('defaultSongLanguage', 'ps')
+            ->assertSee('data-selected="slow_ghazal"', false);
+        $this->get('/create?lang=en&style=slow_ghazal')->assertViewHas('prefilledStyle', null);
+    }
+
     public function test_public_admin_and_test_songs_without_showcase_are_indexable_in_all_interfaces(): void
     {
         app(LanguageService::class)->setInterfaceEnabled('ps', true);
@@ -58,7 +171,10 @@ final class InterfaceLanguagesTest extends TestCase
         $this->get('/sitemap.xml')->assertSee('/ps/player/preferred')->assertSee('/player/unrelated')
             ->assertDontSee('/player/old')->assertDontSee('/player/later');
         foreach (['/player/old', '/ps/player/later', '/ps/player/preferred'] as $path) {
-            $this->get($path)->assertOk()->assertHeaderMissing('X-Robots-Tag')
+            $response = $this->get($path)->assertOk();
+            $path === '/ps/player/preferred' ? $response->assertHeaderMissing('X-Robots-Tag')
+                : $response->assertHeader('X-Robots-Tag', 'noindex');
+            $response
                 ->assertDontSee('content="noindex', false)
                 ->assertSee('rel="canonical" href="'.url('/ps/player/preferred').'"', false);
         }
@@ -78,7 +194,7 @@ final class InterfaceLanguagesTest extends TestCase
         $create('recent', 'pop', 2)->update(['lyrics_input' => 'Here now']);
         $this->get('/')->assertSee('/player/early')->assertSee('/player/recent');
         $this->get('/sitemap.xml')->assertSee('/player/early')->assertDontSee('/player/recent');
-        $this->get('/player/recent')->assertOk()->assertHeaderMissing('X-Robots-Tag')
+        $this->get('/player/recent')->assertOk()->assertHeader('X-Robots-Tag', 'noindex')
             ->assertSee('rel="canonical" href="'.url('/player/early').'"', false);
     }
 
@@ -110,11 +226,11 @@ final class InterfaceLanguagesTest extends TestCase
         self::assertSame($current->created_at->toDateString(), $recording['datePublished']);
         self::assertSame('BreadcrumbList', $trail['@type']);
         self::assertSame($recording['url'], $trail['itemListElement'][2]['item']);
-        $this->get('/player/same-style')->assertSee('<title>Listen to Title current — Shrang</title>', false)
+        $this->get('/player/same-style')->assertSee('<title>Listen to Title current · ', false)
             ->assertSee('name="description" content="Listen to Title current · English', false)
             ->assertDontSee(' · #2');
         $current->update(['title' => '', 'lyrics_input' => "Title current\nSecond line"]);
-        $this->get('/player/same-style')->assertSee('<title>Listen to Title current — Shrang</title>', false)
+        $this->get('/player/same-style')->assertSee('<title>Listen to Title current · ', false)
             ->assertSee('name="description" content="Listen to Title current · English', false)
             ->assertDontSee(' · #2');
         $this->get('/sitemap.xml')->assertDontSee('/player/no-lyrics')->assertDontSee('/player/private');
@@ -590,7 +706,7 @@ final class InterfaceLanguagesTest extends TestCase
         $this->get('/player/later')->assertOk()->assertHeaderMissing('X-Robots-Tag')
             ->assertDontSee('<meta name="robots" content="noindex">', false)->assertSee('audio/later.mp3', false)
             ->assertSee('Title later')->assertSee('name="description" content="Listen to Title later', false);
-        $this->get('/player/first')->assertOk()->assertHeaderMissing('X-Robots-Tag');
+        $this->get('/player/first')->assertOk()->assertHeader('X-Robots-Tag', 'noindex');
         $first->update(['visibility' => 'private']);
         $this->get('/player/later')->assertOk()->assertHeaderMissing('X-Robots-Tag');
         $this->get('/sitemap.xml')->assertSee('/player/later')->assertDontSee('/player/first');
@@ -674,6 +790,9 @@ final class InterfaceLanguagesTest extends TestCase
             $locale = $localized[1] ?? 'en';
             $this->assertContains($locale, $enabled);
             $page = $localized ? ($localized[2] ?? '') : $path;
+            if (str_starts_with($page, '/styles/')) {
+                continue; // Variable inventory verified by the SEO lock below.
+            }
             $this->assertArrayNotHasKey($page, $inventory[$locale], "Duplicate sitemap page: {$url}");
             $inventory[$locale][$page] = $url;
         }
@@ -687,7 +806,7 @@ final class InterfaceLanguagesTest extends TestCase
             sort($pages);
             $this->assertSame($englishPages, $pages, "Sitemap pages for {$locale} must match English.");
         }
-        $this->assertCount(40, $englishPages);
+        $this->assertCount(41, $englishPages);
         self::assertDoesNotMatchRegularExpression('~/lang/|/reset-password/|/email/verify/~', $response->getContent());
         $this->assertNotContains('/help/languages-and-pronunciation/experimental-languages', $englishPages);
         foreach (['/pricing', '/about', '/support', '/terms', '/privacy', '/help', '/help/getting-started',
@@ -703,11 +822,13 @@ final class InterfaceLanguagesTest extends TestCase
         $this->get('/ps/discover?page=2')->assertOk()
             ->assertSee('rel="canonical" href="'.url('/ps/discover').'?page=2"', false)
             ->assertSee('hreflang="en" href="'.url('/discover').'?page=2"', false);
+        $metadata = [];
         foreach ($englishPages as $page) {
             foreach ($enabled as $locale) {
                 $url = $inventory[$locale][$page];
                 $document = $this->get($url)->assertOk()->assertHeaderMissing('X-Robots-Tag')
                     ->assertDontSee('<meta name="robots" content="noindex', false);
+                $this->uniqueMetadata($document->getContent(), $metadata, $url);
                 $document->assertSee('<link rel="canonical" href="'.$url.'">', false);
                 if (in_array($page, ['', '/', '/pricing'], true)) {
                     $document->assertSee('what-is-shrang', false);

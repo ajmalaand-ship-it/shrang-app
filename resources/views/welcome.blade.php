@@ -135,6 +135,7 @@
             </div>
         @endif
         <div class="home-section__more">
+            <a href="{{ \App\Services\InterfaceLinks::route('styles.index') }}" class="home-hero__ghost">{{ __('styles.title') }}</a>
             @if($featured->isEmpty() && app()->getLocale() !== 'en')
                 <a href="{{ route('discover') }}" class="home-hero__ghost">{{ __('ui.discover.lang_all') }}</a>
             @else

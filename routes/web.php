@@ -97,6 +97,8 @@ $interfaceRoutes = static function (): void {
     Route::get('/support', fn () => view('pages.static.support'))->name('support');
     Route::post('/support', [SupportController::class, 'store'])->name('support.store');
     Route::get('/discover', [DiscoverController::class, 'index'])->name('discover');
+    Route::get('/styles', [\App\Http\Controllers\StyleController::class, 'index'])->name('styles.index');
+    Route::get('/styles/{slug}', [\App\Http\Controllers\StyleController::class, 'show'])->name('styles.show');
     Route::get('/player/{slug}', [PlayerController::class, 'show'])->name('player.show');
     Route::middleware('guest')->group(function (): void {
         Route::get('/login', [LoginController::class, 'show'])

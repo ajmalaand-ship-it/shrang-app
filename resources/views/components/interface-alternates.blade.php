@@ -17,7 +17,7 @@
 @endif
 
 @if($alternates && !in_array($interfacePage, ['home', 'password.request'], true))
-    <meta name="description" content="{{ $articleDescription ?? $topicDescription ?? $songDescription ?? __('seo.descriptions.'.str_replace('.', '_', $interfacePage), [
+    <meta name="description" content="{{ $styleDescription ?? $articleDescription ?? $topicDescription ?? $songDescription ?? __('seo.descriptions.'.str_replace('.', '_', $interfacePage), [
         'title' => isset($article) && \App\Services\LanguageService::usesTranslatedInterface() ? app(\App\Services\HelpContent::class)->articleTitle($article) : ($article->title ?? $clip->public_display_title ?? ''),
         'topic' => $topic->title ?? '',
     ]) }}">

@@ -397,6 +397,9 @@ var styles = {
     en: {"pop":@js(__('ui.music_style_labels.pop')),"folk":@js(__('ui.music_style_labels.folk')),"rnb":@js(__('ui.music_style_labels.r_b_soul')),"cinematic":@js(__('ui.create.mood_cinematic')),"acoustic":@js(__('ui.music_style_labels.acoustic')),"sad":@js(__('ui.music_style_labels.sad_and_emotional'))}
 };
 
+@if(isset($prefilledStyle))
+styles[@js($prefilledSongLanguage)] = @js(\App\Services\StyleGuide::options($prefilledSongLanguage));
+@endif
 function updateStyles(lang) {
     var durationInfo = document.getElementById('song-duration-info');
     if (durationInfo) durationInfo.style.display = lang === 'ps' ? '' : 'none';
@@ -549,7 +552,7 @@ function formatFileSize(bytes) {
 }
 
 (function() {
-    var selectedStyle = @json(old('style'));
+    var selectedStyle = @json(old('style', $prefilledStyle ?? null));
     var selectedLang = document.getElementById('song-language') ? document.getElementById('song-language').value : 'en';
     var songStyle = document.getElementById('song-style');
     if (songStyle && selectedStyle) {

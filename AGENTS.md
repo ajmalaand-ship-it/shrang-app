@@ -1,5 +1,14 @@
 # AGENTS.md — Shrang Laravel Development Rules
 
+## SEO LOCKED · December 19, 2026
+
+Stop and ask Ajmal before any change that breaks these rules. Do not update the lock fixtures to accommodate a regression. Run the isolated InterfaceLanguagesTest SEO checks for changes to public routing, metadata, indexing, languages, styles, navigation or visibility. Include the tests matching `seo_lock|crawl_directives|public_cleanup|legacy_returns|menu_switch|normalized_lyrics|oldest_showcase|same_lyrics_use|public_admin_and_test|public_recording_metadata|sitemap_lists|indexnow_only`.
+
+- Preserve all existing URLs and the exact public robots.txt in tests/Fixtures/seo-robots.txt. Keep /lang/ crawlable with noindex and real internal returns only. Switch languages directly. Keep 909b871 query cleanup with a 301 for junk and preserve q, page, type, sort, lang, language, mode, output, email, campaign, gclid, gbraid, wbraid, fbclid and utm_*. Known word-digits/code-digits spam paths and remote.xhtml return 410. Other missing pages stay 404.
+- Login, registration, passwords and verification remain noindex. Private recordings stay unavailable with 404 and noindex. Duplicate lyrics get noindex and a canonical to the kept recording. Prefer current Showcase, then oldest with ID as tiebreaker. Never exclude by account. Keep one canonical under the song language across all interface aliases.
+- Every indexable public page has unique localized title and description, self canonical, reciprocal hreflang and x-default. Only link equivalent styles across enabled languages. Keep the Create catalog, guide content, examples, three visible FAQ answers and FAQPage markup in sync.
+- Only indexable language homes, pricing, public help, about, terms, privacy, support, discover, populated style indexes and guides, and kept public songs with published lyrics belong in the sitemap.
+
 ## Owner-approved Ghazal lock · December 18, 2026
 
 Ghazal Slow + Fast (ps, fa_af, fa, ur) is owner-approved and LOCKED: prompt text, section labels, couplet selection (matla + first couplets + maqta), vocal alaap opening, two instrumental breaks, Admin limits (Slow 3, Fast 4). Do not change any of it, directly or as a side effect, without the owner's explicit approval in the prompt.

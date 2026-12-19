@@ -40,7 +40,7 @@
                     <li>{{ $durationLabel }}</li>
                 @endif
                 @if($songStyle)
-                    <li>{{ $songStyle }}</li>
+                    <li><a href="{{ \App\Services\StyleGuide::songUrl($clip, $style) }}">{{ $songStyle }}</a></li>
                 @endif
                 @if($songVoice)
                     <li>{{ $songVoice }}</li>

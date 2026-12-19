@@ -33,6 +33,10 @@ class SitemapController extends Controller
 
         $entries = [];
         foreach (array_keys(app(LanguageService::class)->interfaceLocales()) as $locale) {
+            $entries[] = ['address' => InterfaceLinks::route('styles.index', locale: $locale)];
+            foreach (\App\Services\StyleGuide::catalog($locale) as $slug => $option) {
+                $entries[] = ['address' => InterfaceLinks::route('styles.show', $slug, locale: $locale)];
+            }
             foreach ($pages as $page) {
                 $entries[] = $page + ['address' => InterfaceLinks::route($page['route'], $page['parameters'] ?? [], locale: $locale)];
             }

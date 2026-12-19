@@ -24,13 +24,20 @@ final class PublicSongIndex
         return $this->representatives()->sortByDesc('updated_at')->values();
     }
 
-    public function canonicalRecording(Clip $clip): Clip
+    public function canonicalRecording(Clip $clip, ?string &$distinction = null): Clip
     {
         if (! $clip->lyrics_public || blank($clip->lyrics_input)) {
             return $clip;
         }
 
-        return $this->representatives($this->lyricsKey($clip))->first() ?? $clip;
+        $titles = [];
+        $winner = $this->representatives($this->lyricsKey($clip), $clip->public_display_title, $titles)->first();
+        if (count($titles) > 1 && $clip->created_at) {
+            $date = $clip->created_at->format('Y-m-d H:i:s');
+            $distinction = $date.(count(array_keys($titles, $date, true)) > 1 ? ' · '.$clip->slug : '');
+        }
+
+        return $winner ?? $clip;
     }
 
     private function lyricsKey(Clip $clip): string
@@ -44,16 +51,19 @@ final class PublicSongIndex
         return $text === '' ? 'empty:'.$clip->id : hash('sha256', $text);
     }
 
-    private function representatives(?string $only = null): Collection
+    private function representatives(?string $only = null, ?string $title = null, array &$titles = []): Collection
     {
         $songs = $this->songs()->where('lyrics_public', true)->whereNotNull('lyrics_input')
             ->oldest()->orderBy('id')
-            ->select(['id', 'slug', 'title', 'language', 'lyrics_input', 'updated_at']);
+            ->select(['id', 'slug', 'title', 'language', 'lyrics_input', 'updated_at', 'created_at']);
 
         $groups = [];
         foreach ($songs->cursor() as $song) {
             if (blank($song->lyrics_input)) {
                 continue;
+            }
+            if ($title !== null && $song->public_display_title === $title) {
+                $titles[] = $song->created_at?->format('Y-m-d H:i:s');
             }
             $key = $this->lyricsKey($song);
             if ($only === null || $key === $only) {
@@ -99,21 +109,34 @@ final class PublicSongIndex
         }
         if ($current && $style !== null) {
             // Match the job behind the active audio, never a superseded recording.
-            $query->withExists(['generationJobs as matching_style' => function ($jobs) use ($style) {
-                $jobs->where('job_class', GenerateSongJob::class)->where('status', 'done')
-                    ->where(fn ($q) => $q->where('request_metadata->style', $style)
-                        ->orWhere(fn ($retry) => $retry->whereNull('request_metadata->style')
-                            ->where('retry_request->input->style', $style)))
-                    ->whereExists(function ($audio) {
-                        $audio->selectRaw('1')->from('media_assets')
-                            ->whereColumn('media_assets.clip_id', 'generation_jobs.clip_id')
-                            ->whereColumn('media_assets.generation_job_id', 'generation_jobs.id')
-                            ->where('type', 'song_audio')->where('is_primary', true)
-                            ->where('is_temp', false)->where('lifecycle_status', 'ready');
-                    });
-            }])->orderByDesc('matching_style');
+            $query->withExists(['generationJobs as matching_style' => $this->matchingStyle($style)])
+                ->orderByDesc('matching_style');
         }
 
         return $query->latest('created_at')->orderBy('id')->limit(6)->get();
+    }
+
+    public function examples(string $language, string $style): Collection
+    {
+        return $this->songs($language)->whereKey($this->sitemap()->modelKeys())
+            ->whereHas('generationJobs', $this->matchingStyle($style))
+            ->latest('created_at')->orderBy('id')->limit(6)->get();
+    }
+
+    private function matchingStyle(string $style): \Closure
+    {
+        return function ($jobs) use ($style) {
+            $jobs->where('job_class', GenerateSongJob::class)->where('status', 'done')
+                ->where(fn ($q) => $q->where('request_metadata->style', $style)
+                    ->orWhere(fn ($retry) => $retry->whereNull('request_metadata->style')
+                        ->where('retry_request->input->style', $style)))
+                ->whereExists(function ($audio) {
+                    $audio->selectRaw('1')->from('media_assets')
+                        ->whereColumn('media_assets.clip_id', 'generation_jobs.clip_id')
+                        ->whereColumn('media_assets.generation_job_id', 'generation_jobs.id')
+                        ->where('type', 'song_audio')->where('is_primary', true)
+                        ->where('is_temp', false)->where('lifecycle_status', 'ready');
+                });
+        };
     }
 }

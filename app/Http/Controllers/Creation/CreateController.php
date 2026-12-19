@@ -24,7 +24,13 @@ class CreateController extends Controller
             : null;
         $defaultSongLanguage = $prefilledSongLanguage ?? $defaultSongLanguage;
 
+        $requestedStyle = $request->query('style');
+        $prefilledStyle = $prefilledSongLanguage && is_string($requestedStyle)
+            && isset(\App\Services\StyleGuide::options($prefilledSongLanguage)[$requestedStyle])
+            ? $requestedStyle : null;
+
         return view('pages.create.index', [
+            'prefilledStyle' => $prefilledStyle,
             'legacySongCosts' => app(\App\Services\PricingService::class)->legacySongPrices(),
             'songCost' => $settings->songCreditCost(\App\Services\AI\LyriaModeResolver::song($settings->get('lyria_song_mode'),$defaultSongLanguage,null)['duration_seconds']),
             'songLengthCosts' => array_combine(array_keys(AdminSettingsService::SONG_LENGTH_COSTS), array_map(fn ($seconds) => $settings->songCreditCost($seconds), array_keys(AdminSettingsService::SONG_LENGTH_COSTS))),

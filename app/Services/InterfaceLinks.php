@@ -77,6 +77,7 @@ final class InterfaceLinks
 
     // Only public HTML routes participate. Never rewrite signed URLs, callbacks or workspace queries.
     private const PUBLIC_PAGES = [
+        'styles.index', 'styles.show',
         'home', 'discover', 'player.show', 'pricing', 'help.index', 'help.topic', 'help.article',
         'about', 'support', 'terms', 'privacy', 'login', 'register', 'password.request',
     ];
@@ -115,6 +116,10 @@ final class InterfaceLinks
             return self::route('home', locale: $locale);
         }
 
+        if ($name === 'styles.show' && ! isset(StyleGuide::catalog($locale)[$route->parameter('slug')])) {
+            return self::route('styles.index', locale: $locale);
+        }
+
         $query = $request->query();
         if (in_array($name, self::WORKSPACE_PAGES, true)) {
             // Workspace pages share a path across interfaces.
@@ -144,6 +149,10 @@ final class InterfaceLinks
             [$source, $name] = self::split($route->getName());
             if (! in_array($name, [...self::PUBLIC_PAGES, 'create', 'dashboard', 'account', 'credits', 'studio.show'], true)
                 || ($source !== 'en' && app(LanguageService::class)->resolveInterface($source) !== $source)) {
+                return $home;
+            }
+            if ($name === 'styles.show' && (! isset(StyleGuide::catalog($source)[$route->parameter('slug')])
+                || ! isset(StyleGuide::catalog($locale)[$route->parameter('slug')]))) {
                 return $home;
             }
             if ($name === 'studio.show') {
@@ -192,10 +201,13 @@ final class InterfaceLinks
         };
         $links = [];
         foreach (app(LanguageService::class)->interfaceLocales() as $code => $language) {
+            if ($name === 'styles.show' && ! isset(StyleGuide::catalog($code)[$parameters['slug']])) {
+                continue;
+            }
             $links[$code] = self::route($name, $parameters, locale: $code);
         }
 
-        return $links + ['x-default' => $links['en']];
+        return $links + ['x-default' => $links['en'] ?? reset($links)];
     }
 
     public static function rememberAfterSignIn(Request $request): void

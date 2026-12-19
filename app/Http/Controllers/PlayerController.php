@@ -81,7 +81,7 @@ class PlayerController extends Controller
         $ogImageUrl = $coverUrl;
 
         $songs = app(PublicSongIndex::class);
-        $target = $audioAsset?->type === 'song_audio' ? $songs->canonicalRecording($clip) : $clip;
+        $target = $audioAsset?->type === 'song_audio' ? $songs->canonicalRecording($clip, $distinction) : $clip;
         $playerCanonical = InterfaceLinks::playerCanonical($target);
         $language = $clip->language === 'fa' ? 'fa_af' : $clip->language;
         $langLabel = app(LanguageService::class)->generationLanguages()[$language]['english'] ?? strtoupper($language);
@@ -110,7 +110,7 @@ class PlayerController extends Controller
 
         $songLinks = collect();
         $label = __('search.listen', ['title' => $clip->public_display_title]);
-        $songTitle = $label.' — '.__('ui.home.brand');
+        $songTitle = $label.(isset($distinction) ? ' · '.$distinction : '').' — '.__('ui.home.brand');
         $indexable = false;
         $songDescription = null;
         $recording = $breadcrumbs = null;
@@ -140,10 +140,10 @@ class PlayerController extends Controller
                     ['@type' => 'ListItem', 'position' => 3, 'name' => $clip->public_display_title, 'item' => $playerCanonical],
                 ],
             ];
-            $indexable = (bool) $clip->lyrics_public;
+            $indexable = $target->is($clip) && $clip->lyrics_public && filled($clip->lyrics_input);
             if (($clip->lyrics_public && filled($clip->lyrics_input)) || filled($clip->title)) {
                 $date = $clip->created_at ? InterfaceFormat::date($clip->created_at, 'M j, Y') : '';
-                $songDescription = implode(' · ', array_filter([$label, $langLabel, $songStyle, $durationLabel, $date]));
+                $songDescription = implode(' · ', array_filter([$label, $langLabel, $songStyle, $durationLabel, $distinction ?? $date]));
             }
         }
 
@@ -167,6 +167,7 @@ class PlayerController extends Controller
             'playerCanonical',
             'langLabel',
             'durationLabel',
+            'style',
             'songStyle',
             'songVoice',
         ));

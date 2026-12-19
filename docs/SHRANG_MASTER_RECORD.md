@@ -1,5 +1,9 @@
 # SHRANG MASTER RECORD
 
+## December 19, 2026 · Gate 9 style guides and SEO lock
+
+Ajmal authorized localized style indexes and guides for Create choices, including Automatic. English retains its root paths. Current settings yield 102 guides and 13 indexes. Guide examples use the current audio and only sitemap recordings. Unknown historical styles lead to the language index. Guide links preselect language and style without changing generation. Duplicate recordings now receive noindex as well as the canonical to the selected song, superseding the previous duplicate directive. Matching public titles use recording time for distinction and the public slug only for a time tie. Existing URLs remain unchanged. AGENTS.md and InterfaceLanguagesTest protect the indexing rules.
+
 ## December 19, 2026 · One canonical recording per public lyric
 
 Ajmal superseded the account exclusion for search. Eligible public songs with published lyrics now compete equally across accounts, styles and languages. Gate 9 uses full original lyrics normalized for whitespace, punctuation and Arabic vowel marks only for comparison. The oldest current Showcase card or hero wins, otherwise the oldest eligible recording wins. Equal timestamps use ascending recording ID. The sitemap and IndexNow share this selection. Other versions remain playable with a canonical link to the chosen recording in its own language and no duplicate-related noindex. Publication and privacy checks and unnumbered titles remain in place.
