@@ -69,7 +69,8 @@ class GenerateSongJob implements ShouldQueue
         $effectiveMode = LyriaModeResolver::songMode($storedMode, $language, $this->params['generation_mode'] ?? null);
         $mode = LyriaModeResolver::song($storedMode, $language, $this->params['generation_mode'] ?? null);
         $original = (string) ($this->params['lyrics'] ?? '');
-        $detected = app(\App\Services\LyricsLanguageDetector::class)->language($original, $language);
+        $sourceLyrics = SongShape::withoutHeading($original);
+        $detected = app(\App\Services\LyricsLanguageDetector::class)->language($sourceLyrics, $language);
         $skipPashto = $language === 'ps' && $detected !== null && $detected !== 'ps';
         $usePashtoPipeline = $language === 'ps' && ! $skipPashto && SingingPipeline::applies($language, $mode['duration_seconds']);
         $useDariPipeline = $language === 'fa_af' && SingingPipeline::applies(
@@ -77,12 +78,12 @@ class GenerateSongJob implements ShouldQueue
         );
         $job->update(['request_metadata' => [...($job->request_metadata ?? []), 'detected_language' => $detected,
             'pashto_skipped_for_language' => $skipPashto]]);
-        $ghazalStyle = SongShape::ghazalStyle($language, (string) ($this->params['style'] ?? ''), $mode['duration_seconds'], $original);
+        $ghazalStyle = SongShape::ghazalStyle($language, (string) ($this->params['style'] ?? ''), $mode['duration_seconds'], $sourceLyrics);
         $ghazal = $ghazalStyle !== null;
         $occasion = app(\App\Services\SongOccasions::class);
         $theme = $this->params['occasion'] ?? 'auto';
         $occasionDirection = ! $ghazal && empty($this->params['style']) && empty($this->params['creative_direction'])
-            ? $occasion->direction($language, $theme === 'auto' ? $occasion->detect($original) : $theme)
+            ? $occasion->direction($language, $theme === 'auto' ? $occasion->detect($sourceLyrics) : $theme)
             : null;
         $retry = $job->request_metadata['song_content_retry'] ?? null;
         if ($retry !== null && (int) $job->attempts !== $retry['attempt']) {
@@ -95,13 +96,7 @@ class GenerateSongJob implements ShouldQueue
         }
         try {
             $selection = $job->request_metadata['song_first_lyrics'] ?? null;
-            if ($retry === null && $selection === null && $mode['duration_seconds'] === 30
-                && SongContentRetry::words($original, $language) > $settings->lyricWordLimits()[30]) {
-                $selection = SongContentRetry::shorten($original, $settings->lyricWordLimits()[30], $language);
-                $job->update(['request_metadata' => [...($job->request_metadata ?? []), 'song_first_lyrics' => $selection]]);
-            }
             // The existing clip selection is for reel captions.
-            $sourceLyrics = $original;
             $social = null;
             $lyrics = Clean::withoutTatweel($sourceLyrics);
             $providerParams = [...$this->params, 'pashto_skipped_for_language' => $skipPashto, 'lyrics' => $language === 'ps' && ! $skipPashto ? Marks::normaliseZwarakai($lyrics) : $lyrics];
@@ -113,6 +108,7 @@ class GenerateSongJob implements ShouldQueue
                 $providerParams['creative_direction'] = $occasionDirection;
             }
             $pashtoStyle = null;
+            $tappa = null;
             if ($language === 'ps' && ! $skipPashto) {
                 $requested = (string) ($providerParams['style'] ?? '');
                 $options = $promptService->getStylesForLanguage('ps');
@@ -121,6 +117,26 @@ class GenerateSongJob implements ShouldQueue
                 $voice = $this->params['voice'] ?? null;
                 $creativeDirection = (string) ($this->params['creative_direction'] ?? '');
                 $seconds = $mode['duration_seconds'];
+                if ($retry === null && SongShape::isTappa($pashtoStyle)) {
+                    $limits = $settings->tappaSettings();
+                    $metadata = $job->request_metadata ?? [];
+                    if ($seconds === 180 && $limits['tappa_call'] && ! isset($metadata['tappa_call_index'])) {
+                        $metadata['tappa_call_index'] = GenerationJob::where('user_id', $job->user_id)
+                            ->whereNotNull('request_metadata->tappa_call_index')->count() % count(SongShape::TAPPA_CALLS);
+                    }
+                    $tappa = SongShape::tappaInput($original, $pashtoStyle, $seconds, $limits, $metadata['tappa_call_index'] ?? 0);
+                    // Retries must use the same complete source pairs for reel captions, without the sung call.
+                    $selection = ['lyrics' => $tappa['captions'], 'lines' => 2 * $tappa['count']];
+                    $job->update(['request_metadata' => [...$metadata, 'song_first_lyrics' => $selection]]);
+                }
+            }
+            if ($retry === null && $selection === null && $mode['duration_seconds'] === 30
+                && SongContentRetry::words($sourceLyrics, $language) > $settings->lyricWordLimits()[30]) {
+                $selection = SongContentRetry::shorten($sourceLyrics, $settings->lyricWordLimits()[30], $language);
+                $job->update(['request_metadata' => [...($job->request_metadata ?? []), 'song_first_lyrics' => $selection]]);
+            }
+            if ($selection === null && $sourceLyrics !== $original) {
+                $selection = ['lyrics' => $sourceLyrics];
             }
             if ($retry !== null) {
                 $providerParams['lyrics'] = $retry['lyrics'];
@@ -133,9 +149,9 @@ class GenerateSongJob implements ShouldQueue
                     $prepared = app(SingingPipeline::class)->prepare($sourceLyrics, $seconds, $style, $voice, [
                         'user_id' => $job->user_id, 'generation_job_id' => $job->id,
                     ], ghazal: $ghazal, socialGuide: $seconds === 180 ? null : $settings->lyricWordLimits()[$seconds],
-                        creativeDirection: $creativeDirection, styleKey: $pashtoStyle);
+                        creativeDirection: $creativeDirection, styleKey: $pashtoStyle, tappa: $tappa);
                     $prompt = $prepared['prompt'];
-                    if ($selection !== null) {
+                    if ($selection !== null || $sourceLyrics !== $original) {
                         $prepared['preparation_input'] = $sourceLyrics;
                         $prepared['original'] = $original;
                     }
@@ -156,7 +172,8 @@ class GenerateSongJob implements ShouldQueue
                 $social = ['sections' => $prepared['social_sections'] ?? []];
                 $providerParams['pashto_singing'] = true;
             } elseif ($pashtoStyle !== null) {
-                $social = SongShape::pashto($sourceLyrics, $providerParams['lyrics'], $pashtoStyle, $seconds, $settings->lyricWordLimits()[$seconds] ?? 0, $settings->ghazalLimits());
+                $marked = $tappa ? Marks::normaliseZwarakai(Clean::withoutTatweel($tappa['input'])) : $providerParams['lyrics'];
+                $social = SongShape::pashto($sourceLyrics, $marked, $pashtoStyle, $seconds, $settings->lyricWordLimits()[$seconds] ?? 0, $settings->ghazalLimits(), $tappa);
                 $providerParams['lyrics'] = $social['lyrics'];
                 $prompt = PashtoPrompt::build($social['lyrics'], $seconds, $style, $voice, $promptService->songIntro($seconds, $ghazal, $pashtoStyle), $creativeDirection, $ghazal, $pashtoStyle, SongShape::authored($sourceLyrics));
             } else {
@@ -203,7 +220,7 @@ class GenerateSongJob implements ShouldQueue
                 }
                 if (in_array($mode['duration_seconds'], [30, 60], true)) {
                     $seconds = $mode['duration_seconds'];
-                    $social = SongShape::social($original, $providerParams['lyrics'], $language, $seconds, $settings->lyricWordLimits()[$seconds], $ghazal);
+                    $social = SongShape::social($sourceLyrics, $providerParams['lyrics'], $language, $seconds, $settings->lyricWordLimits()[$seconds], $ghazal);
                     $providerParams['lyrics'] = $social['lyrics'];
                 } elseif ($ghazal) {
                     $providerParams['lyrics'] = SongShape::ghazal($providerParams['lyrics'], $language, $ghazalStyle, $sourceLyrics, $settings->ghazalLimits());

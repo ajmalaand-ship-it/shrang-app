@@ -113,6 +113,24 @@
                     @error('word_limits.'.$pace)<p class="sh-notice sh-notice--danger" role="alert">{{ $message }}</p>@enderror
                 </div>
             @endforeach
+            @php($tappa = app(\App\Services\AdminSettingsService::class)->tappaSettings())
+            <h3>{{ __('ui.music_style_labels.tappa_limits') }}</h3>
+            @foreach (['tappa' => 180, 'modern_tappa' => 180, 'tappa_60' => 60, 'tappa_30' => 30] as $key => $duration)
+                <div class="sh-field">
+                    <label class="sh-label" for="limit-{{ $key }}">
+                        @if($duration === 180){{ __('ui.music_style_labels.ps_'.$key) }} · @endif
+                        {{ __('ui.create_v2.lyrics_word_limits_durations')[$duration] }}
+                    </label>
+                    <input class="sh-input" type="number" min="1" step="1" required id="limit-{{ $key }}"
+                           name="word_limits[{{ $key }}]" value="{{ old('word_limits.'.$key, $tappa[$key]) }}">
+                    @error('word_limits.'.$key)<p class="sh-notice sh-notice--danger" role="alert">{{ $message }}</p>@enderror
+                </div>
+            @endforeach
+            <input type="hidden" name="word_limits[tappa_call]" value="0">
+            <label class="sh-label">
+                <input type="checkbox" name="word_limits[tappa_call]" value="1" @checked(old('word_limits.tappa_call', $tappa['tappa_call']))>
+                {{ __('ui.music_style_labels.tappa_call') }}
+            </label>
             @error('word_limits')<p class="sh-notice sh-notice--danger" role="alert">{{ $message }}</p>@enderror
             <button class="sh-btn sh-btn--primary" type="submit">{{ __('ui.create_v2.lyrics_word_limits_save', [], 'en') }}</button>
         </div>

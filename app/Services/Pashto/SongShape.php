@@ -14,6 +14,38 @@ final class SongShape
         'fa_ir' => 'persian_ghazal', 'ur' => 'ghazal',
     ];
 
+    /** Remove a standalone heading only from the singing copy. Preserve authored section tags. */
+    public static function withoutHeading(string $text): string
+    {
+        if (! preg_match('/\A\s*([^\r\n]+)\R(.*)\z/us', $text, $top)) {
+            return $text;
+        }
+        $heading = trim($top[1]);
+        if ($heading === '' || str_starts_with($heading, '[') || count(preg_split('/\s+/u', $heading)) > 3) {
+            return $text;
+        }
+        [$body] = self::socialLines($top[2]);
+        if (count($body) < 2) {
+            return $text;
+        }
+        $name = preg_replace('/[\p{M}\p{P}ـ]/u', '', $heading);
+        $known = in_array(mb_strtolower($name), ['ټپې', 'ټپه', 'غزل', 'نظم', 'تپې', 'ټپي', 'tappa', 'ghazal', 'nazm'], true);
+        $isolated = preg_match('/^\h*(?:\R|\[)/u', $top[2]);
+        // With no separator, preserve the first pair and require a visibly shorter title
+        // or a short-long pair immediately below it.
+        $letters = static fn (string $line): int => preg_match_all('/\p{L}/u', $line);
+        $first = self::tappaMeter($body[0]);
+        $pairedBody = count($body) % 2 === 0
+            && ! (self::tappaMeter($heading) === 1 && $first === 2)
+            && (($first === 1 && self::tappaMeter($body[1]) === 2 && self::tappaMeter($heading) !== 1)
+                || 2 * $letters($heading) <= min($letters($body[0]), $letters($body[1])));
+        if (! $known && ! $isolated && ! $pairedBody) {
+            return $text;
+        }
+
+        return preg_replace('/\A(?:\h*\R)*/u', '', $top[2]);
+    }
+
     /** Detect on the authored poem, before pronunciation changes its spelling. */
     public static function ghazalStyle(string $language, string $style, int $seconds, string $poem): ?string
     {
@@ -68,7 +100,7 @@ final class SongShape
         [, , $stanzas] = self::socialLines($source);
         $sizes = array_unique(array_map('count', $stanzas));
         if (count($sizes) === 1 && reset($sizes) === 2) {
-            return 'tappa';
+            return ! self::authored($source) && self::tappaPairs($source) ? 'tappa' : 'pashto_folk';
         }
         $plain = preg_replace('/[\p{M}ـ]/u', '', $source);
         foreach (['patriotic' => 'وطن|هېواد|هیواد|افغانستان|بیرغ', 'sad_migration' => 'غم|اوښکې|بېلتون|جدایي|پردیسي|مسافر', 'romantic' => 'مینه|مينه|عشق|جانان|زړګیه'] as $style => $words) {
@@ -80,10 +112,101 @@ final class SongShape
         return count($sizes) === 1 && reset($sizes) === 4 ? 'charbeta' : 'pashto_folk';
     }
 
-    /** Arrange whole prepared lines. Only three-minute Ghazal replaces authored labels. */
-    public static function pashto(string $source, string $marked, string $style, int $seconds, int $guide, array $limits = AdminSettingsService::GHAZAL_LIMITS): array
+    public const TAPPA_CALLS = ['یا قربان', 'یکه زار', 'یا قربان شمه'];
+
+    public static function isTappa(?string $style): bool
+    {
+        return in_array($style, ['tappa', 'modern_tappa'], true);
+    }
+
+    /** Pashto short vowels are often unwritten. Estimate one syllable per two letters,
+     * with a lower bound from words and visible vowel groups. */
+    private static function tappaMeter(string $line): int
+    {
+        $plain = preg_replace('/[\p{M}ـ]/u', '', $line);
+        $syllables = max(
+            preg_match_all('/\p{L}+/u', $plain),
+            preg_match_all('/[اآویيېۍئهےؤaeiou]+/iu', $plain),
+            (int) ceil(preg_match_all('/\p{L}/u', $plain) / 2),
+        );
+
+        return match (true) {
+            $syllables >= 6 && $syllables <= 10 => 1,
+            $syllables >= 11 && $syllables <= 16 => 2,
+            default => 0,
+        };
+    }
+
+    /** Match adjacent short-long lines within each stanza. Resume after any orphan. */
+    private static function tappaPairs(string $text): array
+    {
+        [$lines, , $stanzas] = self::socialLines($text);
+        $pairs = [];
+        foreach ($stanzas as $ids) {
+            $short = null;
+            foreach ($ids as $id) {
+                $meter = self::tappaMeter($lines[$id]);
+                if ($meter === 2 && $short !== null) {
+                    $pairs[] = [$short, $lines[$id]];
+                }
+                $short = $meter === 1 ? $lines[$id] : null;
+            }
+        }
+
+        return $pairs;
+    }
+
+    /** Keep the call in the same pronunciation pass, without editing the saved poem. */
+    public static function tappaInput(string $text, string $style, int $seconds, array $settings, int $turn = 0): array
+    {
+        $limit = $settings[$seconds === 180 ? $style : 'tappa_'.$seconds];
+        $pairs = array_slice(self::tappaPairs(self::withoutHeading($text)), 0, $limit);
+        $count = count($pairs);
+        $lines = array_merge(...$pairs);
+        $captions = implode("\n", $lines);
+        $call = $count && $seconds === 180 && $settings['tappa_call'];
+        if ($call) {
+            $lines[] = self::TAPPA_CALLS[$turn % count(self::TAPPA_CALLS)];
+        }
+
+        return ['input' => implode("\n", $lines), 'count' => $count, 'call' => $call, 'captions' => $captions];
+    }
+
+    private static function tappas(string $marked, array $plan): array
+    {
+        [$lines] = self::socialLines($marked);
+        $count = $plan['count'];
+        if (! $count || count($lines) !== 2 * $count + (int) $plan['call']) {
+            throw new \InvalidArgumentException('Expected complete Tappa pairs and the configured call.');
+        }
+        $blocks = ['[Intro]'];
+        for ($i = 0; $i < $count; $i++) {
+            if ($i) {
+                $blocks[] = '[Instrumental]';
+            }
+            if ($plan['call'] && $i === intdiv($count, 2)) {
+                $blocks[] = "[Call]\n".$lines[2 * $count];
+            }
+            $blocks[] = '[Tappa '.($i + 1)."]\n".$lines[2 * $i]."\n".$lines[2 * $i + 1];
+        }
+        $blocks[] = '[Outro]';
+        $lyrics = implode("\n\n", $blocks);
+
+        return ['lyrics' => $lyrics, 'sections' => self::sections($lyrics)];
+    }
+
+    /** Arrange whole prepared lines. Tappa and three-minute Ghazal supply their own labels. */
+    public static function pashto(string $source, string $marked, string $style, int $seconds, int $guide, array $limits = AdminSettingsService::GHAZAL_LIMITS, ?array $tappa = null): array
     {
         $style = self::pashtoStyle($style, $source, $seconds);
+        if (self::isTappa($style)) {
+            if ($tappa === null) {
+                $tappa = self::tappaInput($marked, $style, $seconds, AdminSettingsService::TAPPA_DEFAULTS);
+                $marked = $tappa['input'];
+            }
+
+            return self::tappas($marked, $tappa);
+        }
         if ($seconds === 180 && in_array($style, ['slow_ghazal', 'fast_ghazal'], true)) {
             return ['lyrics' => self::ghazal($marked, 'ps', $style, $source, $limits), 'sections' => []];
         }
@@ -166,7 +289,6 @@ final class SongShape
                     $add('Refrain', $hook);
                 }
                 break;
-            case 'tappa':
             case 'pashto_folk':
             case 'attan_wedding':
                 $chunks = array_chunk($ids, $style === 'attan_wedding' ? 2 : 4);
@@ -174,9 +296,7 @@ final class SongShape
                     if ($i && ($style !== 'attan_wedding' || $i === intdiv(count($chunks), 2))) {
                         $add('Instrumental');
                     }
-                    foreach (array_chunk($chunk, $style === 'tappa' ? 2 : 4) as $unit) {
-                        $add('Verse', $unit);
-                    }
+                    $add('Verse', $chunk);
                     $add('Refrain', $hook);
                 }
                 break;
@@ -284,6 +404,11 @@ final class SongShape
 
     public static function sections(string $lyrics): array
     {
+        if (str_contains($lyrics, '[Tappa 1]')) {
+            preg_match_all('/^\[(?:Intro|Tappa \d+|Call|Instrumental|Outro)\]\r?$/mu', $lyrics, $tags);
+
+            return $tags[0];
+        }
         preg_match_all(self::SECTION, $lyrics, $matches);
 
         return $matches[1];

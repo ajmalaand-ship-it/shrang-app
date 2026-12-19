@@ -18,7 +18,7 @@ function lyricLineWords(line, rule) {
 export function ghazalFit(text, language, style, limits) {
     const slow = {ps: 'slow_ghazal', fa_af: 'dari_ghazal', fa: 'dari_ghazal', ur: 'ghazal'}[language];
     if (!slow || (style && style !== slow && style !== 'fast_ghazal')) return null;
-    const lines = text.split(lyricLineBreak).map(line => line.trim()).filter(line => line && !/^\[.*\]$/.test(line));
+    const lines = withoutHeading(text).split(lyricLineBreak).map(line => line.trim()).filter(line => line && !/^\[.*\]$/.test(line));
     if (lines.length < 4) return null;
     if (!style) {
         const endings = lines.filter((_, i) => !i || i % 2).map(line => line.replace(/[يى]/gu, 'ی')
@@ -30,6 +30,45 @@ export function ghazalFit(text, language, style, limits) {
         (word.match(/[اآویيېۍئهےؤaeiou]+/giu) || []).length), 0);
     const limit = Math.max(2, limits[style === 'fast_ghazal' ? 'fast' : 'slow'] - Number(syllables > 16 * lines.length));
     return Math.floor(lines.length / 2) > limit ? limit : 0;
+}
+
+function tappaMeter(line) {
+    const plain = line.replace(/[\p{M}ـ]/gu, '');
+    const n = Math.max((plain.match(/\p{L}+/gu) || []).length,
+        (plain.match(/[اآویيېۍئهےؤaeiou]+/giu) || []).length,
+        Math.ceil((plain.match(/\p{L}/gu) || []).length / 2));
+    return n >= 6 && n <= 10 ? 1 : n >= 11 && n <= 16 ? 2 : 0;
+}
+
+function withoutHeading(text) {
+    const [first, ...rest] = text.trimStart().split(lyricLineBreak);
+    const title = first.trim();
+    if (!title || title.startsWith('[') || title.split(/\s+/u).length > 3) return text;
+    const body = rest.map(line => line.trim()).filter(line => line && !/^\[.*\]$/.test(line));
+    if (body.length < 2) return text;
+    const known = /^(ټپې|ټپه|غزل|نظم|تپې|ټپي|tappa|ghazal|nazm)$/iu.test(title.replace(/[\p{M}\p{P}ـ]/gu, ''));
+    const letters = line => (line.match(/\p{L}/gu) || []).length;
+    const firstMeter = tappaMeter(body[0]);
+    const paired = body.length % 2 === 0 && !(tappaMeter(title) === 1 && firstMeter === 2)
+        && ((firstMeter === 1 && tappaMeter(body[1]) === 2 && tappaMeter(title) !== 1)
+            || 2 * letters(title) <= Math.min(letters(body[0]), letters(body[1])));
+    return known || !rest[0].trim() || rest[0].trimStart().startsWith('[') || paired ? rest.join('\n') : text;
+}
+
+export function tappaFit(text, language, style, duration, limits) {
+    if (language !== 'ps' || (style && !['tappa', 'modern_tappa'].includes(style))) return null;
+    text = withoutHeading(text);
+    const groups = [[]];
+    for (const line of text.split(lyricLineBreak).map(line => line.trim())) {
+        if (!line || /^\[.*\]$/.test(line)) groups.push([]);
+        else groups.at(-1).push(tappaMeter(line));
+    }
+    if (!style && (/^[^\S\r\n]*\[[^\]\r\n]+\][^\S\r\n]*$/mu.test(text) || groups.some(g => g.length && g.length !== 2) || ghazalFit(text, language, '', {slow: 3}) !== null)) return null;
+    const lines = groups.flat().length;
+    const pairs = groups.reduce((n, group) => n + group.filter((m, i) => m === 2 && group[i - 1] === 1).length, 0);
+    if (!pairs) return null;
+    const limit = limits[duration === '180' ? (style || 'tappa') : 'tappa_' + duration];
+    return lines > 2 * Math.min(pairs, limit) ? Math.min(pairs, limit) : 0;
 }
 
 export function countLyricsWords(text) {
@@ -466,6 +505,14 @@ function initCreateV2(root) {
 
         const chosen = selectedLength();
         const reviewFit = root.querySelector('[data-review-fit]');
+        const tappas = root.dataset.tappaLimits
+            ? tappaFit(lyrics.value, selectedLanguage(), style.value, chosen, JSON.parse(root.dataset.tappaLimits)) : null;
+        if (tappas !== null) {
+            for (const extra of wordWarning.querySelectorAll('.create-v2__mismatch-actions, small')) extra.hidden = true;
+            reviewFit.hidden = wordWarning.hidden = !tappas;
+            reviewFit.textContent = wordWarningText.textContent = root.dataset.tappaFit.replace(':count', formatNumber(tappas));
+            return;
+        }
         const fit = chosen === '180' && root.dataset.ghazalLimits
             ? ghazalFit(lyrics.value, selectedLanguage(), style.value, JSON.parse(root.dataset.ghazalLimits)) : null;
         for (const extra of wordWarning.querySelectorAll('.create-v2__mismatch-actions, small')) extra.hidden = fit !== null;

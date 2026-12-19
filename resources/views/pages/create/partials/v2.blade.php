@@ -84,6 +84,8 @@
      data-lyric-length-rules='@json(\App\Services\SongContentRetry::lengthRules())'
      data-ghazal-limits='@json(app(\App\Services\AdminSettingsService::class)->ghazalLimits())'
      data-ghazal-fit="{{ __('ui.music_style_labels.ghazal_fit') }}"
+     data-tappa-limits='@json(app(\App\Services\AdminSettingsService::class)->tappaSettings())'
+     data-tappa-fit="{{ __('ui.music_style_labels.tappa_fit') }}"
      data-word-limits='@json(app(\App\Services\AdminSettingsService::class)->lyricWordLimits())'
      data-word-length-labels="{{ json_encode(array_replace_recursive(__('ui.create_v2.lyrics_word_fit_lengths', [], 'en'), __('ui.create_v2.lyrics_word_fit_lengths')), JSON_THROW_ON_ERROR) }}"
      data-choose-longer-labels="{{ json_encode(array_replace_recursive(__('ui.create_v2.lyrics_choose_longer', [], 'en'), __('ui.create_v2.lyrics_choose_longer')), JSON_THROW_ON_ERROR) }}"

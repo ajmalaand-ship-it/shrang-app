@@ -250,17 +250,22 @@ final class PashtoPronunciationController extends Controller
         $language = $this->language();
         $trace = new PronunciationTrace;
         $guide = $seconds === 180 ? null : $this->settings->lyricWordLimits()[$seconds];
+        $text = SongShape::withoutHeading($text);
         $styleKey = $language === 'ps' ? SongShape::pashtoStyle($data['style'] ?? '', $text, $seconds) : null;
+        $tappa = SongShape::isTappa($styleKey) ? SongShape::tappaInput($text, $styleKey, $seconds, $this->settings->tappaSettings()) : null;
+        if ($tappa && ! $tappa['count']) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['sample' => __('ui.music_style_labels.tappa_pair')]);
+        }
         $prepared = $data['path'] === 'prepared';
         if ($prepared) {
             $result = $pipeline->prepare($text, $seconds, '', null, [], language: $language, socialGuide: $guide, offline: $trace, styleKey: $styleKey);
             $out = $result['lyrics'];
         } else {
-            $out = Clean::withoutTatweel($text);
+            $out = Clean::withoutTatweel($tappa['input'] ?? $text);
             $out = $language === 'fa_af' ? DariSungSpelling::local($out, $trace) : Marks::normaliseZwarakai($out);
         }
         if ($styleKey !== null && ! $prepared) {
-            $out = SongShape::pashto($text, $out, $styleKey, $seconds, $guide ?? 0)['lyrics'];
+            $out = SongShape::pashto($text, $out, $styleKey, $seconds, $guide ?? 0, tappa: $tappa)['lyrics'];
         } elseif ($language === 'fa_af' && $guide !== null) {
             $out = SongShape::social($text, $out, $language, $seconds, $guide, false)['lyrics'];
         }

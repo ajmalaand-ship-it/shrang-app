@@ -24,9 +24,22 @@ final class SingingPipelineTest extends TestCase
 {
     use BuildsProviderExposureSchema;
 
+    public function test_tappa_heading_and_orphans_never_move_pairs(): void
+    {
+        $short = trim(str_repeat('دل ', 9));
+        $long = trim(str_repeat('ګل ', 13));
+        $source = "ټپې\n$short 1\n$long 1\n$long 2\n$short 3\n$short 4\n$long 4\n$short 5";
+        $fit = SongShape::tappaInput($source, 'tappa', 180, \App\Services\AdminSettingsService::TAPPA_DEFAULTS);
+        self::assertSame("$short 1\n$long 1\n$short 4\n$long 4", $fit['captions']);
+        self::assertSame("$short\n$long", SongShape::withoutHeading("My short title\n\n$short\n$long"));
+        $body = "The moon is rising in the east\nThe stars are falling in the west";
+        self::assertSame($body, SongShape::withoutHeading("Night sky\n".$body));
+        self::assertSame("My love\nMy heart", SongShape::withoutHeading("My love\nMy heart"));
+    }
+
     public function test_pashto_automatic_selection_and_authored_structure(): void
     {
-        foreach (['slow_ghazal'=>"a x\nb x\nc\nd x", 'tappa'=>"a\nb c", 'charbeta'=>"a\nb\nc\nd",
+        foreach (['slow_ghazal'=>"a x\nb x\nc\nd x", 'tappa'=>str_repeat("دل ", 9)."\n".str_repeat("ګل ", 13), 'charbeta'=>"a\nb\nc\nd",
             'pashto_folk'=>"a\nb\nc", 'sad_migration'=>'بېلتون', 'romantic'=>'مینه', 'patriotic'=>'وطن'] as $key=>$text) {
             self::assertSame($key, SongShape::pashtoStyle('', $text, 180));
         }
@@ -37,10 +50,15 @@ final class SingingPipelineTest extends TestCase
                     self::assertSame(SongShape::ghazal($text, style: $key), SongShape::pashto($text, $text, $key, $seconds, 80)['lyrics']);
                     continue;
                 }
+                if (SongShape::isTappa($key)) {
+                    $pair = trim(str_repeat("دل ", 9))."\n".trim(str_repeat("ګل ", 13));
+                    self::assertStringContainsString("[Tappa 1]\n".$pair, SongShape::pashto($pair, $pair, $key, $seconds, 80)['lyrics']);
+                    continue;
+                }
                 self::assertSame($text, SongShape::pashto($text, $text, $key, $seconds, 80)['lyrics']);
             }
         }
-        self::assertSame("[Verse]\na\nb", SongShape::pashto($text, $text, 'tappa', 30, 2)['lyrics']);
+        self::assertStringNotContainsString('[Tappa 2]', SongShape::pashto($pair, $pair, 'tappa', 30, 2)['lyrics']);
     }
 
     public function test_ghazal_detection_uses_whole_radif_words_and_respects_an_explicit_other_style(): void

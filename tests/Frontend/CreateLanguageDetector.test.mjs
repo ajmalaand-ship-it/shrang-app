@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {execFileSync} from 'node:child_process';
-import {ghazalFit, countLyricsWords, fittingLyricLines, measureLyrics, detectLyricsScript, isMismatch} from '../../resources/js/create-language-detector.js';
+import {tappaFit, ghazalFit, countLyricsWords, fittingLyricLines, measureLyrics, detectLyricsScript, isMismatch} from '../../resources/js/create-language-detector.js';
 
 // PHP owns the configuration; both implementations exercise the same cases.
 const root = new URL('../../', import.meta.url);
@@ -46,3 +46,14 @@ assert.equal(ghazalFit(ghazalPoem, 'fa', 'fast_ghazal', limits), 4);
 assert.equal(ghazalFit(ghazalPoem, 'fa_ir', 'persian_ghazal', limits), null);
 assert.equal(ghazalFit(ghazalPoem, 'ur', 'ghazal', {slow: 5}), 0);
 assert.equal(ghazalFit(('دل '.repeat(17) + '\n').repeat(10), 'fa_af', 'dari_ghazal', limits), 2);
+
+const tappaLimits = {tappa: 7, modern_tappa: 8, tappa_30: 1, tappa_60: 3};
+const pairs = ('دل '.repeat(9)+'\n'+'ګل '.repeat(13)+'\n\n').repeat(8);
+assert.equal(tappaFit(pairs, 'ps', 'tappa', '180', tappaLimits), 7);
+assert.equal(tappaFit(pairs, 'ps', 'modern_tappa', '180', tappaLimits), 0);
+assert.equal(tappaFit(pairs + 'extra', 'ps', 'modern_tappa', '180', tappaLimits), 8);
+assert.equal(tappaFit(pairs, 'ps', '', '60', tappaLimits), 3);
+assert.equal(tappaFit(pairs, 'ps', 'modern_tappa', '30', tappaLimits), 1);
+assert.equal(tappaFit(pairs, 'ps', 'slow_ghazal', '180', tappaLimits), null);
+assert.equal(tappaFit('ټپې\n' + pairs, 'ps', 'modern_tappa', '180', tappaLimits), 0);
+assert.equal(tappaFit('دل '.repeat(9)+'\n'+pairs, 'ps', 'modern_tappa', '180', tappaLimits), 8);

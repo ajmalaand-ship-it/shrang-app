@@ -267,7 +267,13 @@ final class StableMusicPromptBaselineTest extends TestCase
         }
     }
 
-    public function test_owner_approved_ghazal_payload_lock(): void
+    public static function ghazalTitleCases(): array
+    {
+        return ['untitled' => [''], 'titled' => ["غزل\n"]];
+    }
+
+    #[DataProvider('ghazalTitleCases')]
+    public function test_owner_approved_ghazal_payload_lock(string $heading): void
     {
         $owner = $this->prepareFixtureOwner();
         $settings = app(AdminSettingsService::class);
@@ -309,12 +315,13 @@ final class StableMusicPromptBaselineTest extends TestCase
             foreach (['slow' => $slow, 'fast' => 'fast_ghazal'] as $pace => $style) {
                 foreach ([3, 5, 8] as $count) {
                     $case = "$lang-$pace-$count";
-                    $source = implode("\n", array_slice($poems[$lang], 0, 2 * $count));
+                    $source = $heading.implode("\n", array_slice($poems[$lang], 0, 2 * $count));
                     $job = $this->queueSong($lang, 180, $source, ++$index, $style);
                     app()->call([$job, 'handle']);
                     $record = GenerationJob::where('job_class', GenerateSongJob::class)
                         ->whereHas('clip', fn ($q) => $q->where('title', 'Synthetic sample '.$index))->sole();
                     $out = $record->request_metadata['song_outbound_attempts'][0];
+                    self::assertSame($source, $record->clip->lyrics_input);
                     self::assertSame(min($count, $pace === 'slow' ? 3 : 4), substr_count($out['lyrics'], '[Verse '), $case);
                     $payloads[$case] = ['prompt' => $out['prompt'], 'lyrics' => $out['lyrics']];
                 }
@@ -689,10 +696,88 @@ final class StableMusicPromptBaselineTest extends TestCase
         self::assertStringNotContainsString('Synthetic wedding rhythm', $styled);
     }
 
+    public function test_tappa_outbound_rotation_fit_and_voice_ownership(): void
+    {
+        $owner = $this->prepareFixtureOwner();
+        $settings = app(AdminSettingsService::class);
+        $this->post(route('admin.ai.update'), ['key' => AdminSettingsService::NEW_VOICE_CHOICES, 'value' => 'on'])->assertSessionHasNoErrors();
+        Http::preventStrayRequests();
+        $inputs = [];
+        Http::fake([
+            'https://api.openai.com/*' => function (Request $r) use (&$inputs) {
+                $inputs[] = $r['input'];
+
+                return Http::response(['output' => [['content' => [
+                    ['text' => json_encode(['marked_lyrics' => $r['input']])],
+                ]]]]);
+            },
+            'https://generativelanguage.googleapis.com/v1beta/interactions' => Http::response(['steps' => []]),
+            'https://generativelanguage.googleapis.com/v1beta/models/lyria-*' => Http::response(['candidates' => []]),
+        ]);
+        $index = 0;
+        $shape = \App\Services\Pashto\SongShape::class;
+        $this->post(route('create.song'), [
+            'submission_token' => (string) Str::uuid(), 'language' => 'ps', 'song_length' => 180,
+            'lyrics' => 'یوازې یوه کرښه', 'style' => 'tappa',
+        ])->assertSessionHasErrors('lyrics');
+        Queue::assertNotPushed(GenerateSongJob::class);
+        foreach (['tappa' => 7, 'modern_tappa' => 8] as $style => $limit) {
+            foreach ([3, 8, 12] as $count) {
+                foreach (['male', 'duet', 'choir'] as $voice) {
+                    $source = "ټپې\n".implode("\n", array_map(fn ($n) => str_repeat("دل ", 9).$n."\n".str_repeat("ګل ", 13).$n, range(1, $count)))."\nوروستۍ کرښه";
+                    $job = $this->queueSong('ps', 180, $source, ++$index, $style, voice: $voice);
+                    app()->call([$job, 'handle']);
+                    $record = GenerationJob::where('job_class', GenerateSongJob::class)
+                        ->whereHas('clip', fn ($q) => $q->where('title', 'Synthetic sample '.$index))->sole();
+                    $out = $record->request_metadata['song_outbound_attempts'][0];
+                    self::assertSame($source, $record->clip->lyrics_input);
+                    $n = min($count, $limit);
+                    self::assertStringNotContainsString('ټپې', end($inputs));
+                    self::assertDoesNotMatchRegularExpression('/\[(?!Intro\]|Outro\]|Instrumental\]|Call\]|Tappa \d+\])/', $out['lyrics']);
+                    if ($voice === 'male') {
+                        $this->actingAs($owner)->get(route('admin.jobs.index', ['search' => $record->id]))
+                            ->assertOk()->assertSeeText('First request · '.(2 * $n).' lines kept')->assertSee('[Tappa 1]');
+                    }
+                    $call = $shape::TAPPA_CALLS[($index - 1) % 3];
+                    self::assertSame($call, last(explode("\n", end($inputs))));
+                    self::assertSame(2 * $n, count(explode("\n", $record->request_metadata['song_first_lyrics']['lyrics'])));
+                    self::assertSame(1, substr_count($out['lyrics'], '[Call]'));
+                    self::assertSame($n - 1, substr_count($out['lyrics'], '[Instrumental'));
+                    self::assertStringNotContainsString('وروستۍ', $out['lyrics']);
+                    preg_match_all('/\[Tappa (\d+)\]\n[^\n]+ (\d+)\n[^\n]+ (\d+)/u', $out['lyrics'], $pairs);
+                    foreach ([1, 2, 3] as $i) {
+                        self::assertSame(range(1, $n), array_map('intval', $pairs[$i]));
+                    }
+                    $tags = $shape::sections($out['lyrics']);
+                    self::assertSame('[Tappa '.(intdiv($n, 2) + 1).']', $tags[array_search('[Call]', $tags, true) + 1]);
+                    self::assertStringContainsString($style === 'tappa' ? 'rubab and mangay phrase' : 'rubab hook over the beat', $out['prompt']);
+                    self::assertStringContainsString(match ($voice) {
+                        'male' => 'one male singer only', 'duet' => 'alternate whole tappas', 'choir' => 'group joins only on [Call]',
+                    }, $out['prompt']);
+                    self::assertStringNotContainsString('choir throughout', $out['prompt']);
+                    self::assertStringContainsString($out['lyrics'], $out['prompt']);
+                    if ($voice !== 'choir' && ($file = getenv('SHRANG_TAPPA_SECTION_REPORT'))) {
+                        file_put_contents($file, "$style · $count supplied · $n kept · $voice\n".implode(' → ', $tags)."\n\n", FILE_APPEND);
+                    }
+                }
+            }
+        }
+
+        $settings->savePashtoPronunciation(array_fill_keys([30, 60, 180], false), 'eastern', $owner->id);
+        $settings->saveLyricWordLimits($settings->lyricWordLimits() + ['tappa' => 2, 'tappa_call' => 0], $owner->id);
+        $job = $this->queueSong('ps', 180, $source, ++$index, 'tappa', voice: 'choir');
+        app()->call([$job, 'handle']);
+        $record = GenerationJob::whereHas('clip', fn ($q) => $q->where('title', 'Synthetic sample '.$index))->sole();
+        $lyrics = $record->request_metadata['song_outbound_attempts'][0]['lyrics'];
+        self::assertStringNotContainsString('[Call]', $lyrics);
+        self::assertSame(2, substr_count($lyrics, '[Tappa '));
+        self::assertStringContainsString('lead sings alone throughout', $record->request_metadata['song_outbound_attempts'][0]['prompt']);
+    }
+
     public static function pashtoArrangements(): iterable
     {
         yield 'fast_ghazal-180' => ['fast_ghazal', 180];
-        foreach (['', 'slow_ghazal', 'tappa', 'charbeta', 'badala', 'attan_wedding', 'wedding_song', 'pashto_folk', 'rubab_tabla', 'modern_emotional', 'sufi_kalam', 'lullaby', 'sad_migration', 'romantic', 'patriotic'] as $style) {
+        foreach (['', 'slow_ghazal', 'tappa', 'modern_tappa', 'charbeta', 'badala', 'attan_wedding', 'wedding_song', 'pashto_folk', 'rubab_tabla', 'modern_emotional', 'sufi_kalam', 'lullaby', 'sad_migration', 'romantic', 'patriotic'] as $style) {
             foreach ([30, 60, 180] as $seconds) {
                 yield ($style ?: 'automatic').'-'.$seconds => [$style, $seconds];
             }
@@ -712,6 +797,9 @@ final class StableMusicPromptBaselineTest extends TestCase
             'https://generativelanguage.googleapis.com/v1beta/models/lyria-*' => Http::response(['candidates' => []]),
         ]);
         $source = "زما وطن\nزما غرونه\nزما سیند\nزما کور\n\nزما باغ\nزما ګل\nزما سبا\nزما رڼا";
+        if (\App\Services\Pashto\SongShape::isTappa($style)) {
+            $source = implode("\n", array_map(fn ($n) => str_repeat("دل ", 9).$n."\n".str_repeat("ګل ", 13).$n, range(1, 4)));
+        }
         $job = $this->queueSong('ps', $seconds, $source, 1, $style);
         app()->call([$job, 'handle']);
         $record = GenerationJob::where('job_class', GenerateSongJob::class)->sole();
@@ -722,6 +810,12 @@ final class StableMusicPromptBaselineTest extends TestCase
         self::assertStringNotContainsString('Strong rhythm and energy', $request['prompt']);
         $shape = \App\Services\Pashto\SongShape::class;
         $tags = $shape::sections($lyrics);
+        if ($shape::isTappa($style)) {
+            self::assertSame((int) ($seconds === 180), substr_count($lyrics, '[Call]'));
+            self::assertStringContainsString('Each tappa is a separate complete poem; never repeat or mix lines between tappas.', $request['prompt']);
+            self::assertStringNotContainsString('[Refrain]', $lyrics);
+            $lyrics = preg_replace('/\[Call\]\n[^\n]+\n\n/u', '', $lyrics);
+        }
         $sequence = [];
         $original = preg_split('/\R+/u', $source);
         $plain = static fn ($s) => strtr(preg_replace('/\p{M}/u', '', $s), ['گ'=>'ګ', 'ه'=>'']);
@@ -737,6 +831,8 @@ final class StableMusicPromptBaselineTest extends TestCase
         if (in_array($style, ['slow_ghazal', 'fast_ghazal'], true)) {
             $expected = $seconds === 180 ? $shape::ghazal($source, style: $style) : $shape::social($source, $source, 'ps', $seconds, app(AdminSettingsService::class)->lyricWordLimits()[$seconds], true)['lyrics'];
             self::assertSame($plain($expected), $plain($lyrics));
+        } elseif ($shape::isTappa($style)) {
+            self::assertSame([30 => '12', 60 => '123456', 180 => '12345678'][$seconds], $order);
         } elseif ($seconds < 180) {
             $hook = match ($style) {
                 'wedding_song', 'lullaby' => '1', 'charbeta', 'badala' => '1234', default => '12',
@@ -751,7 +847,7 @@ final class StableMusicPromptBaselineTest extends TestCase
                 'lullaby' => '1234156781', default => '123412567812',
             }, $order);
             $middle = match ($style) {
-                'tappa' => 'VVRIVVR', 'charbeta' => 'RIVRRR', 'badala' => 'RIVRR',
+                'charbeta' => 'RIVRRR', 'badala' => 'RIVRR',
                 'attan_wedding' => 'VRVRIVRVR', 'wedding_song' => str_repeat('VR', 8),
                 'sufi_kalam' => str_repeat('V', 16), 'modern_emotional' => 'VRVRIR',
                 'pashto_folk', 'rubab_tabla' => 'VRIVR', default => 'VRVR',
@@ -763,11 +859,12 @@ final class StableMusicPromptBaselineTest extends TestCase
         self::assertSame($tags, $shape::sections($preview->json('text')));
     }
 
-    private function queueSong(string $language, int $seconds, string $lyrics, int $index, string $style = '', string $sound = ''): GenerateSongJob
+    private function queueSong(string $language, int $seconds, string $lyrics, int $index, string $style = '', string $sound = '', ?string $voice = null): GenerateSongJob
     {
         $this->post(route('create.song'), [
             'submission_token' => (string) Str::uuid(), 'title' => 'Synthetic sample '.$index,
             'language' => $language, 'song_length' => $seconds, 'lyrics' => $lyrics, 'style' => $style, 'creative_direction' => $sound,
+            ...($voice ? ['voice' => $voice] : []),
         ])->assertSessionHasNoErrors()->assertRedirect();
 
         return Queue::pushed(GenerateSongJob::class)->last();

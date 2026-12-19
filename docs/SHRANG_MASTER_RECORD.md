@@ -1,5 +1,11 @@
 # SHRANG MASTER RECORD
 
+## December 18, 2026 · Revised Folk and Modern Tappa
+
+Ajmal authorized restoring the two Tappa styles with plain labels and adjacent short–long pair selection. Unpaired lines stay in the saved poem. The shared singing copy omits standalone headings before pronunciation, the authorized exception to the Ghazal lock. Titled and untitled cases use the same 12 approved payloads. Slow 3 and Fast 4 remain locked.
+
+Three minutes defaults to 7 Folk or 8 Modern tappas with a rotating optional middle call. One minute uses 3 and 30 seconds uses 1. Duets alternate complete poems and the group joins only on the call. Jobs stores the selected line count and retains the historical fallback. Offline checks verified all eight positions and the Folk cutoff. Ajmal assesses musical quality through normal use.
+
 ## December 18, 2026 · Tappa rollback and Admin Jobs recovery
 
 Ajmal rejected the listening result and authorized a full revert of 65d5ec9. The revert restores the Tappa builder, controls, translations and fixtures from 80ad558. Admin Jobs now displays the first-request line count only when recorded. This keeps historical Tappa requests readable without rewriting saved records. The approved Ghazal lock remains Slow 3 and Fast 4.
