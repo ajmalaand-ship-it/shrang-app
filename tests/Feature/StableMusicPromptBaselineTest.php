@@ -947,7 +947,7 @@ final class StableMusicPromptBaselineTest extends TestCase
         self::assertStringContainsString("Lyrics:\n".$lyrics, $request['prompt']);
         self::assertStringNotContainsString('Strong rhythm and energy', $request['prompt']);
         self::assertSame($style === 'attan_wedding', str_contains($request['prompt'],
-            'Traditional Pashtun attan: dhol plays the attan rhythm, surnai melody, clapping; starts at a slow dance pace and speeds up in clear stages; circle-dance energy.'));
+            'Traditional Pashtun attan: dhol plays the attan rhythm, harmonium plays the melody, clapping; starts at a slow dance pace and speeds up in clear stages; circle-dance energy. No surnai, no shehnai, no wind instruments.'));
         $shape = \App\Services\Pashto\SongShape::class;
         $tags = $shape::sections($lyrics);
         if ($shape::isTappa($style)) {

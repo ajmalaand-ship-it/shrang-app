@@ -2,7 +2,7 @@
 
 ## December 19, 2026 · Pashto Create styles and Attan
 
-Ajmal locked both Chaharpareh styles alongside Ghazal and Tappa. Only the Folk Tappa and Pashto Pop display labels changed. Create shows 18 Pashto choices from Automatic through Charbeta. Lullaby remains available for historical songs. Only Attan’s musical direction changed, with staged acceleration and the existing arrangement. Offline checks used a single titled poem, simulated harakat responses and an isolated dictionary at all three enabled durations. All 18 choices passed title omission, marking, dictionary and letter-sound checks. No pronunciation code changed.
+Ajmal locked both Chaharpareh styles alongside Ghazal and Tappa. Only the Folk Tappa and Pashto Pop display labels changed. Create shows 18 Pashto choices from Automatic through Charbeta. Lullaby remains available for historical songs. Only Attan’s musical direction changed, with harmonium carrying the melody, wind instruments excluded, staged acceleration and the existing arrangement. Offline checks used a single titled poem, simulated harakat responses and an isolated dictionary at all three enabled durations. All 18 choices passed title omission, marking, dictionary and letter-sound checks. No pronunciation code changed.
 
 ## December 19, 2026 · Chaharpareh and Modern Chaharpareh
 
