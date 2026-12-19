@@ -1,5 +1,9 @@
 # SHRANG MASTER RECORD
 
+## December 19, 2026 · Admin pronunciation word actions
+
+Ajmal authorized shared Pashto and Dari Dictionary and Waiting words improvements. Admins can select rows on the current page, approve readings, remove words with 10-second Undo, or mark them Not guided. Remove clears the listed reading and current vote counts while retaining observations for future learning. Not guided blocks learning until restored. A waiting tie requires an explicit reading. Previously approved readings are left intact on Approve. Correct edits harakat and Sing it as within the row. Enter saves and Escape cancels. Older correction, suggestion review and Back to learned routes remain available. Each changed word is audited. No generation or pronunciation processing changed.
+
 ## December 19, 2026 · Pashto Create styles and Attan
 
 Ajmal locked both Chaharpareh styles alongside Ghazal and Tappa. Only the Folk Tappa and Pashto Pop display labels changed. Create shows 18 Pashto choices from Automatic through Charbeta. Lullaby remains available for historical songs. Only Attan’s musical direction changed, with harmonium carrying the melody, wind instruments excluded, staged acceleration and the existing arrangement. Offline checks used a single titled poem, simulated harakat responses and an isolated dictionary at all three enabled durations. All 18 choices passed title omission, marking, dictionary and letter-sound checks. No pronunciation code changed.

@@ -837,7 +837,7 @@ final class WordDictionaryTest extends TestCase
             ['word' => 'کور', 'marked' => 'کُور', 'song_count' => 1],
         ]);
         foreach (['waiting', 'learned', 'admin', 'recent'] as $source) {
-            $this->get($page.'?source='.$source)->assertOk()->assertSee('Confirm removal');
+            $this->get($page.'?source='.$source)->assertOk()->assertSee('data-row-op="remove"', false)->assertSee('data-row-op="block"', false)->assertDontSee('Confirm removal');
         }
         $prepared = app(SingingPipeline::class)->prepare('شپه', 60, '', null, []);
         self::assertStringEndsWith("Lyrics:

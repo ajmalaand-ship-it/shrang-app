@@ -67,6 +67,32 @@
     .pashto-controls .actions > a[aria-current=true] { border-color: var(--sh-orange); }
     .pashto-controls .dictionary-alphabet .sh-btn { min-width: 44px; }
     .pashto-controls .yours { color: var(--sh-orange-light); }
+    #dictionary [hidden] { display: none !important; }
+    #dictionary .word-tools { display: flex; gap: .45rem; flex-wrap: wrap; align-items: center; margin-block: .65rem; }
+    #dictionary .word-tools label { margin-inline-end: auto; }
+    #dictionary [data-word-row]:has([data-pick]:checked) { background: rgba(232,115,42,.11); }
+    @media(min-width: 761px) {
+        #dictionary tr:has([data-row-edit]:not([hidden])) [data-row-field] ~ td { display: none; }
+    }
+    #dictionary [data-row-edit] { display: flex; gap: .5rem; flex-wrap: wrap; }
+    #dictionary [data-row-edit] label { flex: 1 1 9rem; min-width: 8rem; }
+    #dictionary [data-row-edit] input { width: 100%; font-size: 18px; }
+    #dictionary [data-word-row] .actions { margin: 0; gap: .4rem; }
+    #dictionary [data-word-row] .sh-btn { padding-inline: .7rem; }
+    #dictionary [data-pick], #dictionary [data-pick-all] { width: 1.15rem; height: 1.15rem; vertical-align: middle; cursor: pointer; }
+    .word-notes { position: fixed; bottom: 1.2rem; inset-inline-end: 1rem; z-index: 1200; display: grid; gap: .4rem; max-width: min(24rem, 90vw); pointer-events: none; }
+    .word-notes button { pointer-events: auto; }
+    .word-notes > div { padding: .45rem .85rem; background: var(--sh-dark-3); border: 1px solid var(--sh-orange); border-radius: var(--sh-radius); box-shadow: 0 3px 18px #0006; }
+    @media(max-width: 760px) {
+        .word-notes { bottom: auto; top: 3.75rem; }
+        #dictionary .word-list, #dictionary .word-list tbody { display: block; min-width: 0; }
+        #dictionary .word-list thead { position: absolute; overflow: hidden; width: 1px; height: 1px; clip-path: inset(50%); display: block; }
+        #dictionary .word-list [data-word-row] { display: grid; grid-template-columns: 2.6rem minmax(0,1fr) auto; border-bottom: 1px solid var(--sh-border); padding-block: .5rem; }
+        #dictionary .word-list [data-word-row] td { border: 0; padding: .35rem; white-space: normal; overflow-wrap: anywhere; }
+        #dictionary .word-list [data-row-field], #dictionary .word-list [data-word-row] td:last-child { grid-column: 1 / -1; }
+        #dictionary [data-used]::before { content: attr(data-used) " "; }
+        #dictionary [data-word-row] td:has(.sh-badge) { grid-column: 1 / 3; }
+    }
 </style>
 
 @php
@@ -211,7 +237,7 @@
                 <a class="sh-btn sh-btn--ghost" href="{{ route($pronunciationRoute.'index', ['source' => $source, 'letter' => $letter]) }}#dictionary">Clear search</a>
             @endif
         </form>
-        <div class="actions">
+        <div class="actions" data-word-filters>
             @foreach([...($dari ? [\App\Services\Pashto\WordDictionary::SUGGESTED => __('admin_pronunciation.suggested')] : []), 'waiting' => 'Waiting to learn', 'learned' => 'Learned', 'admin' => 'Corrected by admin', 'recent' => 'Recently added', 'blocked' => 'Not guided'] as $filter => $label)
                 <a class="sh-btn {{ $source === $filter ? 'sh-btn--primary' : 'sh-btn--ghost' }}"
                     @if($source === $filter) aria-current="true" @endif
@@ -229,22 +255,39 @@
                 </a>
             @endforeach
         </nav>
+        @if($source !== 'blocked')
+            <form method="POST" action="{{ route($pronunciationRoute.'words.actions') }}" class="word-tools"
+                  id="reading-choices" data-word-tools data-busy="{{ __('admin_pronunciation.saving_words') }}" data-source="{{ $source }}" data-undo="{{ route($pronunciationRoute.'words.undo') }}"
+                  data-removed="{{ __('admin_pronunciation.removed') }}" data-undo-label="{{ __('admin_pronunciation.undo') }}"
+                  data-choose="{{ __('admin_pronunciation.choose_vote') }}" data-admin="{{ __('admin_pronunciation.row_admin') }}">
+                @csrf
+                <label><input type="checkbox" data-pick-all> {{ __('admin_pronunciation.select_page') }}</label>
+                @foreach(['approve' => 'approve', 'remove' => 'remove', 'block' => 'not_guided'] as $action => $label)
+                    <button type="button" class="sh-btn {{ $action === 'approve' ? 'sh-btn--primary' : 'sh-btn--ghost' }}" data-bulk="{{ $action }}" disabled>{{ __('admin_pronunciation.'.$label) }}</button>
+                @endforeach
+            </form>
+            <p class="sh-text-muted">{{ __('admin_pronunciation.removed_help') }}</p>
+        @endif
         @if($source === 'waiting')
             @include('pages.admin.partials.pashto-waiting-words')
         @else
         <div class="table-scroll">
-            <table class="admin-page__table">
-                <thead><tr><th>Word</th><th>With harakat</th><th>Source</th><th>Used in songs</th><th>Action</th></tr></thead>
+            <table class="admin-page__table {{ $source !== 'blocked' ? 'word-list' : '' }}">
+                <thead><tr>@if($source !== 'blocked')<th></th>@endif<th>Word</th><th>With harakat</th><th>Source</th><th>Used in songs</th><th>Action</th></tr></thead>
                 <tbody>
                     @forelse($words as $entry)
-                        <tr data-word-row="{{ $entry->word }}" @class(['saved-word' => $highlightedWord === $entry->word])>
+                        <tr data-word-row="{{ $entry->word }}" data-source="{{ $entry->source }}" data-revision="{{ $entry->revision }}" @class(['saved-word' => $highlightedWord === $entry->word])>
+                            @if($source !== 'blocked') @include('pages.admin.partials.pashto-select-word') @endif
                             <td>
                                 <bdi lang="{{ $dari ? 'fa-AF' : 'ps' }}" dir="rtl">{{ $entry->typed_word ?? $entry->word }}</bdi>
-                                @if($entry->sing_as)<span> → sings as <bdi lang="{{ $dari ? 'fa-AF' : 'ps' }}" dir="rtl">{{ $entry->sing_as }}</bdi></span>@endif
+                                <span data-sung @if(!$entry->sing_as) hidden @endif> → {{ __('admin_pronunciation.row_as') }} <bdi dir="rtl">{{ $entry->sing_as }}</bdi></span>
                             </td>
-                            <td><bdi lang="{{ $dari ? 'fa-AF' : 'ps' }}" dir="rtl">{{ $entry->marked ?: '—' }}</bdi></td>
+                            <td data-row-field>
+                                <bdi data-reading lang="{{ $dari ? 'fa-AF' : 'ps' }}" dir="rtl">{{ $entry->marked ?: '—' }}</bdi>
+                                @if($source !== 'blocked') @include('pages.admin.partials.pashto-inline-fields', ['reading' => $entry->marked]) @endif
+                            </td>
                             <td><span class="sh-badge {{ $entry->source === 'admin' ? 'yours' : 'sh-badge--status-ready' }}">{{ match ($entry->source) { 'admin' => 'Corrected by admin', 'blocked' => 'Not guided', \App\Services\Pashto\WordDictionary::SUGGESTED => __('admin_pronunciation.suggested'), default => 'Learned' } }}</span></td>
-                            <td>{{ $entry->used_in_songs ?? '—' }}</td>
+                            <td data-used="Used in songs">{{ $entry->used_in_songs ?? '—' }}</td>
                             <td>
                                 @if($source === 'blocked')
                                     <form method="POST" action="{{ route($pronunciationRoute.'words.undo-guidance') }}">
@@ -254,10 +297,10 @@
                                         <button class="sh-btn sh-btn--ghost">Undo</button>
                                     </form>
                                 @else
-                                    <div class="actions">
+                                    <div class="actions" data-row-actions>
                                         <a class="sh-btn sh-btn--ghost" href="{{ route($pronunciationRoute.'index', array_replace(request()->only('search', 'source', 'letter', 'page'), ['correct' => $entry->word])) }}#word-editor" data-correct-word>Correct</a>
                                         @if($entry->source === \App\Services\Pashto\WordDictionary::SUGGESTED)
-                                            <form method="POST" action="{{ route($pronunciationRoute.'words.suggestion.approve') }}">
+                                            <form method="POST" data-row-approve action="{{ route($pronunciationRoute.'words.suggestion.approve') }}">
                                                 @csrf
                                                 <input type="hidden" name="word" value="{{ $entry->word }}">
                                                 <button class="sh-btn sh-btn--ghost">{{ __('admin_pronunciation.approve') }}</button>
@@ -270,21 +313,20 @@
                                                 <input type="hidden" name="confirmed" value="0">
                                                 <button class="sh-btn sh-btn--ghost">{{ __('admin_pronunciation.delete_suggestion') }}</button>
                                             </form>
-                                        @else
-                                            @include('pages.admin.partials.pashto-remove-guidance', ['entry' => $entry])
                                         @endif
+                                        @include('pages.admin.partials.pashto-remove-guidance')
                                     </div>
                                 @endif
                             </td>
                         </tr>
                     @empty
-                        <tr><td colspan="5">No dictionary words found.</td></tr>
+                        <tr><td colspan="{{ $source === 'blocked' ? 5 : 6 }}">No dictionary words found.</td></tr>
                     @endforelse
                 </tbody>
             </table>
         </div>
         @endif
-        {{ $words->appends(request()->except('correct', 'page'))->fragment('dictionary')->links() }}
+        <div data-word-pages>{{ $words->appends(request()->except('correct', 'page'))->fragment('dictionary')->links() }}</div>
         <p class="sh-text-muted">A word is learned when its most common marking is seen in at least 3 different poems and has more observations than any alternative.</p>
     </section>
 

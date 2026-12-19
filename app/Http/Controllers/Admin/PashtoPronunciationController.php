@@ -28,6 +28,8 @@ use Illuminate\View\View;
 
 final class PashtoPronunciationController extends Controller
 {
+    use PronunciationWordActions;
+
     public function __construct(private readonly AdminSettingsService $settings) {}
 
     private function language(): string
@@ -120,6 +122,10 @@ final class PashtoPronunciationController extends Controller
                 ->when($source === 'recent', fn ($q) => $q->orderByDesc('entry.created_at'))
                 ->when(is_string($highlightedWord), fn ($q) => $q->orderByRaw('CASE WHEN entry.word = ? THEN 0 ELSE 1 END', [$highlightedWord]))
                 ->orderBy('entry.word')->paginate(25);
+        }
+
+        foreach ($words as $entry) {
+            $entry->revision = $this->wordRevision($source === 'waiting' ? $waitingReadings[$entry->word] : $entry);
         }
 
         $editingWord = isset($filters['correct']) ? $dictionary->baseForm($filters['correct']) : null;

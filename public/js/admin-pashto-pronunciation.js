@@ -128,7 +128,7 @@
         }
     }
 
-    async function send(form, submitter, fields = null) {
+    async function send(form, submitter, fields = null, endpoint = null) {
         let body = new URLSearchParams(fields ?? new FormData(form, submitter ?? undefined));
         if (form.matches('[data-sounds]')) {
             const reset = submitter?.value === 'reset';
@@ -137,7 +137,7 @@
                     [el.name, el.type === 'checkbox' ? el.checked : el.value.trim()])));
             body = new URLSearchParams({revision: form.elements.revision.value, rows: JSON.stringify(rows), action: reset ? 'reset' : 'save'});
         }
-        const response = await fetch(form.getAttribute('action'), {
+        const response = await fetch(endpoint ?? form.getAttribute('action'), {
             method: 'POST',
             body,
             headers: {
@@ -249,9 +249,234 @@
         }
     }
 
+    const notes = document.createElement('div');
+    notes.className = 'word-notes';
+    notes.setAttribute('aria-live', 'polite');
+    page.append(notes);
+
+    function wordNote(text, duration = 3500) {
+        notes.querySelectorAll('div:not(:has(button))').forEach(item => item.remove());
+        const note = document.createElement('div');
+        note.textContent = text;
+        notes.append(note);
+        setTimeout(() => note.remove(), duration);
+        return note;
+    }
+
+    function selection() {
+        const tools = page.querySelector('[data-word-tools]');
+        if (!tools) return;
+        const boxes = [...page.querySelectorAll('#dictionary [data-pick]')];
+        const picked = boxes.filter(box => box.checked);
+        const all = tools.querySelector('[data-pick-all]');
+        all.indeterminate = picked.length > 0 && picked.length < boxes.length;
+        all.checked = picked.length > 0 && picked.length === boxes.length;
+        all.disabled = !boxes.length;
+        tools.querySelectorAll('[data-bulk]').forEach(button => button.disabled = !picked.length);
+    }
+
+    function editRow(row, editing) {
+        const editor = row.querySelector('[data-row-edit]');
+        const marked = editor.querySelector('[data-marked]');
+        const sing = editor.querySelector('[data-sing]');
+        marked.value = row.querySelector('[data-vote]:checked')?.value ?? marked.defaultValue;
+        sing.value = sing.defaultValue;
+        const cell = editor.closest('td');
+        cell.colSpan = editing ? row.cells.length - cell.cellIndex : 1;
+        editor.hidden = !editing;
+        row.querySelector('[data-reading]').hidden = editing;
+        row.querySelector('[data-row-actions]').hidden = editing;
+        if (editing) {
+            marked.focus({preventScroll: true});
+            editor.scrollIntoView({block: 'nearest', behavior: 'instant'});
+        } else {
+            row.querySelector('[data-correct-word]').focus({preventScroll: true});
+        }
+    }
+
+    // Update totals separately. Never replace other rows with unsaved edits or selections.
+    let refreshTimer, revision = 0;
+    function refreshWordCounts() {
+        const current = ++revision;
+        const panel = page.querySelector('#dictionary');
+        clearTimeout(refreshTimer);
+        refreshTimer = setTimeout(async () => {
+            try {
+                const fresh = await fetchPage(new URL(dictionaryQuery, index));
+                if (current !== revision || !panel.isConnected || busy) return;
+                keepScroll(() => {
+                    for (const selector of ['[data-word-filters]', '[data-word-pages]', recent]) replaceFrom(fresh, selector);
+                    if (!panel.querySelector('[data-word-row]') && !notes.querySelector('button')) {
+                        replaceFrom(fresh, '#dictionary .word-list');
+                        selection();
+                    }
+                    showTab();
+                });
+            } catch (error) {
+                if (panel.isConnected) wordNote(error.message);
+            }
+        }, 250);
+    }
+
+    function applyReading(row, result, filter) {
+        if (!result) return;
+        if (filter === 'waiting' || (['learned', 'suggest'].includes(filter) && result.source !== filter)) {
+            row.remove();
+            return;
+        }
+        row.dataset.source = result.source;
+        row.dataset.revision = result.revision;
+        row.querySelector('[data-reading]').textContent = result.marked;
+        row.querySelector('[data-marked]').defaultValue = result.marked;
+        row.querySelector('[data-sing]').defaultValue = result.sing_as ?? '';
+        const sung = row.querySelector('[data-sung]');
+        sung.hidden = !result.sing_as;
+        sung.querySelector('bdi').textContent = result.sing_as ?? '';
+        if (result.source === 'admin') {
+            const badge = row.querySelector('.sh-badge');
+            badge.className = 'sh-badge yours';
+            badge.textContent = page.querySelector('[data-word-tools]').dataset.admin;
+            row.querySelector('[data-more-word]').hidden = false;
+            row.querySelectorAll('[data-row-actions] form').forEach(form => form.remove());
+        }
+        if (!row.querySelector('[data-row-edit]').hidden) editRow(row, false);
+        row.classList.add('saved-word');
+    }
+
+    function undoNote(tools, token, restore, discard) {
+        const note = wordNote(tools.dataset.removed + ' · ', 10000);
+        const undo = document.createElement('button');
+        undo.type = 'button';
+        undo.className = 'sh-btn sh-btn--ghost';
+        undo.textContent = tools.dataset.undoLabel;
+        note.append(undo);
+        const expire = setTimeout(() => {
+            if (!undo.disabled) discard();
+            if (tools.isConnected && !page.querySelector('#dictionary [data-word-row]')) refreshWordCounts();
+        }, 10000);
+        undo.onclick = async () => {
+            if (busy) return;
+            busy = undo.disabled = true;
+            try {
+                const result = await send(tools, null, {token}, tools.dataset.undo);
+                clearTimeout(expire);
+                note.remove();
+                if (tools.isConnected) restore();
+                else await loadDictionary(new URL(dictionaryQuery, index), false);
+                selection();
+                refreshWordCounts();
+                wordNote(result.message);
+            } catch (error) {
+                wordNote(error.message);
+            } finally {
+                if (!note.isConnected) discard();
+                busy = undo.disabled = false;
+            }
+        };
+    }
+
+    async function actOnWords(operation, rows, vote) {
+        const tools = page.querySelector('[data-word-tools]');
+        if (!tools || !rows.length) return;
+        if (busy) {
+            wordNote(tools.dataset.busy);
+            return;
+        }
+        const fields = new URLSearchParams({operation});
+        for (const [i, row] of rows.entries()) {
+            const prefix = 'items[' + i + ']';
+            fields.set(prefix + '[word]', row.dataset.wordRow);
+            fields.set(prefix + '[revision]', row.dataset.revision);
+            if (operation === 'correct') {
+                fields.set(prefix + '[marked]', row.querySelector('[data-marked]').value);
+                fields.set(prefix + '[sing_as]', row.querySelector('[data-sing]').value);
+            } else if (operation === 'approve' && row.dataset.source === 'waiting') {
+                const marked = vote ?? row.querySelector('[data-vote]:checked')?.value;
+                if (!marked) {
+                    row.querySelector('[data-vote]').focus();
+                    wordNote(tools.dataset.choose);
+                    return;
+                }
+                fields.set(prefix + '[marked]', marked);
+            }
+        }
+        busy = true;
+        // Keep the viewport anchored even if the last visible rows are removed.
+        const panel = tools.closest('#dictionary');
+        panel.style.minHeight = panel.offsetHeight + 'px';
+        const slots = [];
+        const discard = () => slots.forEach(([slot]) => slot.remove());
+        const restore = () => keepScroll(() => slots.forEach(([slot, row]) => slot.replaceWith(row)));
+        if (operation === 'remove' || operation === 'block') {
+            keepScroll(() => rows.forEach(row => {
+                const slot = document.createComment('word');
+                slots.push([slot, row]);
+                row.replaceWith(slot);
+            }));
+        }
+        tools.setAttribute('aria-busy', 'true');
+        rows.forEach(row => row.inert = true);
+        try {
+            const result = await send(tools, null, fields);
+            if (!result.undo) discard();
+            keepScroll(() => rows.forEach(row => {
+                row.querySelector('[data-pick]').checked = false;
+                applyReading(row, result.updates.find(item => item.word === row.dataset.wordRow), tools.dataset.source);
+            }));
+            if (result.undo) undoNote(tools, result.undo, restore, discard);
+            else wordNote(result.message);
+            refreshWordCounts();
+        } catch (error) {
+            restore();
+            wordNote(error.message, 6500);
+        } finally {
+            busy = false;
+            rows.forEach(row => row.inert = false);
+            tools.removeAttribute('aria-busy');
+            selection();
+            if (operation === 'correct' && rows[0].isConnected && !rows[0].querySelector('[data-row-edit]').hidden) {
+                rows[0].querySelector('[data-marked]').focus({preventScroll: true});
+            }
+        }
+    }
+
+    page.addEventListener('keydown', event => {
+        const field = event.target.closest('[data-row-edit] input');
+        if (!field || event.isComposing || !['Enter', 'Escape'].includes(event.key)) return;
+        event.preventDefault();
+        const row = field.closest('[data-word-row]');
+        if (event.key === 'Escape') editRow(row, false);
+        else actOnWords('correct', [row]);
+    });
+
+    page.addEventListener('change', event => {
+        if (event.target.matches('[data-pick-all]')) {
+            page.querySelectorAll('#dictionary [data-pick]').forEach(box => box.checked = event.target.checked);
+        }
+        if (event.target.matches('[data-pick], [data-pick-all]')) selection();
+    });
+
     page.addEventListener('click', event => {
+        const bulk = event.target.closest('[data-bulk]');
+        if (bulk) {
+            const rows = [...page.querySelectorAll('#dictionary [data-pick]:checked')].map(box => box.closest('[data-word-row]'));
+            actOnWords(bulk.dataset.bulk, rows);
+            return;
+        }
+        const row = event.target.closest('[data-word-row]');
+        const op = event.target.closest('[data-row-op]')?.dataset.rowOp;
+        if (row && op) {
+            if (op === 'cancel') editRow(row, false);
+            else actOnWords(op, [row]);
+            return;
+        }
         const link = event.target.closest('a[href]');
         if (link && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
+            if (row && link.hasAttribute('data-correct-word')) {
+                event.preventDefault();
+                editRow(row, true);
+                return;
+            }
             const url = new URL(link.href);
             if (link.matches('[data-pashto-tab]')) {
                 event.preventDefault();
@@ -277,11 +502,7 @@
         }
         const button = event.target.closest('button');
         if (!button) return;
-        if (button.hasAttribute('data-cancel-guidance')) {
-            const details = button.closest('details');
-            details.open = false;
-            details.querySelector('summary').focus();
-        } else if (button.id === 'pashto-cancel-new-rule') {
+        if (button.id === 'pashto-cancel-new-rule') {
             const details = button.closest('details');
             button.form.reset();
             details.open = false;
@@ -309,6 +530,11 @@
     page.addEventListener('submit', async event => {
         const form = event.target;
         event.preventDefault();
+        if (form.matches('[data-word-tools]')) return;
+        if (form.matches('[data-row-approve]')) {
+            actOnWords('approve', [form.closest('[data-word-row]')], form.elements.marked?.value);
+            return;
+        }
         if (form.matches('[data-try-it]')) {
             const panel = form.querySelector('[data-result]');
             const button = form.querySelector('button');

@@ -13,8 +13,8 @@
     </section>
 @endif
 <div class="table-scroll">
-    <table class="admin-page__table">
-        <thead><tr><th>Word</th><th>{{ __('admin_pronunciation.votes') }}</th><th>Actions</th></tr></thead>
+    <table class="admin-page__table word-list">
+        <thead><tr><th></th><th>Word</th><th>{{ __('admin_pronunciation.votes') }}</th><th>Actions</th></tr></thead>
         <tbody>
             @forelse($words as $entry)
                 @php
@@ -22,15 +22,18 @@
                     $lead = $readings->first()->song_count;
                     $tied = $lead === ($readings->get(1)?->song_count);
                 @endphp
-                <tr data-word-row="{{ $entry->word }}">
+                <tr data-word-row="{{ $entry->word }}" data-revision="{{ $entry->revision }}" data-source="waiting">
+                    @include('pages.admin.partials.pashto-select-word')
                     <td><bdi lang="{{ $dari ? 'fa-AF' : 'ps' }}" dir="rtl">{{ $entry->word }}</bdi></td>
-                    <td>
+                    <td data-row-field>
+                        <div data-reading>
                         <div class="actions">
                         @foreach($readings as $reading)
-                            <form method="POST" action="{{ route($pronunciationRoute.'words.approve') }}">
+                            <form data-row-approve method="POST" action="{{ route($pronunciationRoute.'words.approve') }}">
                                 @csrf
                                 <input type="hidden" name="word" value="{{ $entry->word }}">
                                 <input type="hidden" name="marked" value="{{ $reading->marked }}">
+                                <input type="radio" form="reading-choices" data-vote name="vote-{{ $entry->word }}" aria-label="{{ $reading->marked }}" value="{{ $reading->marked }}" @checked($loop->first && !$tied)>
                                 <bdi lang="{{ $dari ? 'fa-AF' : 'ps' }}" dir="rtl">{{ $reading->marked }}</bdi>
                                 — {{ trans_choice('admin_pronunciation.poems', $reading->song_count) }}
                                 <button class="sh-btn sh-btn--primary">{{ __('admin_pronunciation.approve_vote') }}</button>
@@ -44,16 +47,18 @@
                                 {{ __('admin_pronunciation.waiting_more', ['minimum' => \App\Services\Pashto\WordDictionary::MIN_POEMS, 'count' => $lead]) }}
                             @endif
                         </small>
+                        </div>
+                        @include('pages.admin.partials.pashto-inline-fields', ['reading' => $readings->first()->marked])
                     </td>
                     <td>
-                        <div class="actions">
+                        <div class="actions" data-row-actions>
                             <a class="sh-btn sh-btn--ghost" href="{{ route($pronunciationRoute.'index', array_replace(request()->only('search', 'source', 'letter', 'page'), ['correct' => $entry->word])) }}#word-editor" data-correct-word>Correct</a>
                             @include('pages.admin.partials.pashto-remove-guidance', ['entry' => $entry])
                         </div>
                     </td>
                 </tr>
             @empty
-                <tr><td colspan="3">No words are waiting to learn.</td></tr>
+                <tr><td colspan="4">No words are waiting to learn.</td></tr>
             @endforelse
         </tbody>
     </table>
