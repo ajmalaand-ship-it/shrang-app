@@ -54,7 +54,7 @@ class AdminSettingsService
         return array_replace(self::GHAZAL_LIMITS, array_intersect_key($saved ?? [], self::GHAZAL_LIMITS));
     }
 
-    public const TAPPA_DEFAULTS = ['tappa' => 7, 'modern_tappa' => 8, 'tappa_60' => 3, 'tappa_30' => 1, 'tappa_call' => 1];
+    public const TAPPA_DEFAULTS = ['tappa' => 6, 'modern_tappa' => 8, 'tappa_60' => 3, 'tappa_30' => 1, 'tappa_call' => 1];
 
     public function tappaSettings(): array
     {

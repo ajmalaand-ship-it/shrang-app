@@ -721,7 +721,7 @@ final class StableMusicPromptBaselineTest extends TestCase
             'lyrics' => 'یوازې یوه کرښه', 'style' => 'tappa',
         ])->assertSessionHasErrors('lyrics');
         Queue::assertNotPushed(GenerateSongJob::class);
-        foreach (['tappa' => 7, 'modern_tappa' => 8] as $style => $limit) {
+        foreach (['tappa' => 6, 'modern_tappa' => 8] as $style => $limit) {
             foreach ([3, 8, 12] as $count) {
                 foreach (['male', 'duet', 'choir'] as $voice) {
                     $source = "ټپې\n".implode("\n", array_map(fn ($n) => str_repeat("دل ", 9).$n."\n".str_repeat("ګل ", 13).$n, range(1, $count)))."\nوروستۍ کرښه";
@@ -752,8 +752,18 @@ final class StableMusicPromptBaselineTest extends TestCase
                     self::assertSame('[Tappa '.(intdiv($n, 2) + 1).']', $tags[array_search('[Call]', $tags, true) + 1]);
                     self::assertStringContainsString($style === 'tappa' ? 'rubab and mangay phrase' : 'rubab hook over the beat', $out['prompt']);
                     self::assertStringContainsString(match ($voice) {
-                        'male' => 'one male singer only', 'duet' => 'alternate whole tappas', 'choir' => 'group joins only on [Call]',
+                        'male' => 'one male singer only', 'duet' => 'alternate whole tappas', 'choir' => $style === 'tappa' ? 'alternate whole tappas' : 'group joins only on [Call]',
                     }, $out['prompt']);
+                    self::assertSame(1, substr_count($out['prompt'], 'Sing each line as one connected phrase, smooth and flowing, not word by word; let the melody carry the whole line.'));
+                    if ($style === 'tappa') {
+                        self::assertStringContainsString('Sing each line exactly once. Never repeat the first line or any line.', $out['prompt']);
+                        self::assertStringContainsString('Brief vocal call, first tappa starts within the first 8 seconds.', $out['prompt']);
+                        self::assertStringContainsString('Finish the last tappa completely before the outro; never stop mid-tappa.', $out['prompt']);
+                        self::assertStringNotContainsString('village', $out['prompt']);
+                        if ($voice !== 'male') {
+                            self::assertDoesNotMatchRegularExpression('/one voice|solo|alone|singer only/i', $out['prompt']);
+                        }
+                    }
                     self::assertStringNotContainsString('choir throughout', $out['prompt']);
                     self::assertStringContainsString($out['lyrics'], $out['prompt']);
                     if ($voice !== 'choir' && ($file = getenv('SHRANG_TAPPA_SECTION_REPORT'))) {
@@ -771,7 +781,7 @@ final class StableMusicPromptBaselineTest extends TestCase
         $lyrics = $record->request_metadata['song_outbound_attempts'][0]['lyrics'];
         self::assertStringNotContainsString('[Call]', $lyrics);
         self::assertSame(2, substr_count($lyrics, '[Tappa '));
-        self::assertStringContainsString('lead sings alone throughout', $record->request_metadata['song_outbound_attempts'][0]['prompt']);
+        self::assertStringContainsString('alternate whole tappas', $record->request_metadata['song_outbound_attempts'][0]['prompt']);
     }
 
     public static function pashtoArrangements(): iterable

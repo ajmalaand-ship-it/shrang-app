@@ -9,7 +9,7 @@ final class Prompt
 {
     private const ARRANGEMENTS = [
         'slow_ghazal' => ['Harmonium, tabla and soft rubab; slow to medium. One expressive ornamented voice, a continuous melodic identity and a gentle rise and fall.', 'Gentle fade.'],
-        'tappa' => ['Rubab and mangay with light tabla, a medium beat and an open village voice.', ''],
+        'tappa' => ['Rubab and mangay with light tabla and a medium beat. Sing each line exactly once. Never repeat the first line or any line.', ''],
         'modern_tappa' => ['Modern beat, keyboard, bass and a rubab hook.', ''],
         'charbeta' => ['Rhythmic rubab and tabla; fast strong pulse. Near-spoken rhythmic singing gains force.', 'Four-bar intro, short percussion breaks between stanzas. Close with the doubled refrain and a firm stop without fading.'],
         'badala' => ['Harmonium and light tabla; medium tempo. Clear storyteller singing builds a narrative arc.', 'Harmonium opening, brief interludes, return to the first stanza and fade.'],
@@ -37,8 +37,11 @@ final class Prompt
             $phrase = $style === 'modern_tappa' ? 'a short rubab hook over the beat with mangay' : 'a short rubab and mangay phrase';
             return $sound.' Each tappa is a separate complete poem; never repeat or mix lines between tappas. '
                 .'Sing the short line then the long line exactly once. No refrain. Follow the labels in order without singing them. '
+                .'Sing each line as one connected phrase, smooth and flowing, not word by word; let the melody carry the whole line. '
+                .($style === 'tappa' ? 'Brief vocal call, first tappa starts within the first 8 seconds. ' : '')
                 .'Open [Intro] with a short vocal call "aaay" of about 3 seconds. '
                 ."At each [Instrumental] play {$phrase} for about 4 seconds. "
+                .($style === 'tappa' ? 'Finish the last tappa completely before the outro; never stop mid-tappa. ' : '')
                 .'End [Outro] with a short rubab phrase of at most 5 seconds.';
         }
         $ending = match ($seconds) {
@@ -71,7 +74,7 @@ final class Prompt
         $voice = SongVoices::normalize($voice);
         $tappa = SongShape::isTappa($styleKey);
         $direction .= match (true) {
-            $tappa && $voice === 'duet' => ' One male and one female singer alternate whole tappas. Odd tappas voice 1, even tappas voice 2. Never split a tappa between singers.',
+            ($tappa && $voice === 'duet') || ($styleKey === 'tappa' && $voice === 'choir') => ' One male and one female singer alternate whole tappas. Odd tappas voice 1, even tappas voice 2. Never split a tappa between singers.',
             $tappa && $voice === 'choir' => str_contains($lyrics, '[Call]')
                 ? ' The lead sings every tappa and the intro alone. The group joins only on [Call]. Never repeat a line.'
                 : ' The lead sings alone throughout. No group vocals or line repeats.',

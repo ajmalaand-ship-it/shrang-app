@@ -1,5 +1,9 @@
 # SHRANG MASTER RECORD
 
+## December 19, 2026 · Folk Tappa listening corrections
+
+Ajmal authorized the Folk 180-second default and Admin value of 6. Folk calls for each line once, a first tappa within 8 seconds and a complete last tappa before the outro. Folk duet and choir follow Modern duet alternation by whole tappa. Both styles request connected phrasing. Modern otherwise stays unchanged at 8. Ghazal remains locked. Offline replay covered both December 19 Folk submissions in male solo and duet. Listening remains with Ajmal.
+
 ## December 18, 2026 · Revised Folk and Modern Tappa
 
 Ajmal authorized restoring the two Tappa styles with plain labels and adjacent short–long pair selection. Unpaired lines stay in the saved poem. The shared singing copy omits standalone headings before pronunciation, the authorized exception to the Ghazal lock. Titled and untitled cases use the same 12 approved payloads. Slow 3 and Fast 4 remain locked.
