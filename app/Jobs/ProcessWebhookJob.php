@@ -7,6 +7,7 @@ use App\Actions\SyncStripeAdjustments;
 use App\Actions\TopUpCreditsAction;
 use App\Models\CreditGift;
 use App\Models\WebhookEvent;
+use App\Services\StripePaymentMethods;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -73,6 +74,14 @@ class ProcessWebhookJob implements ShouldQueue
                 'status' => 'processed',
                 'processed_at' => now(),
             ]);
+            // A reporting failure must never replay settlement or affect the webhook outcome.
+            if ($event->source === 'stripe') {
+                try {
+                    app(StripePaymentMethods::class)->fromWebhook($type, $payload['data']['object'] ?? []);
+                } catch (\Throwable) {
+                    Log::warning('Stripe payment method unavailable for Admin reporting');
+                }
+            }
         } catch (\Exception $e) {
             $event->error_message = $e->getMessage();
             WebhookEvent::whereKey($event->id)->where('status', '!=', 'processed')->update([

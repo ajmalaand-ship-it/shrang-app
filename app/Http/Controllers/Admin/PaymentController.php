@@ -7,6 +7,7 @@ use App\Models\AuditLog;
 use App\Models\CreditGift;
 use App\Models\PaymentOrder;
 use App\Services\PaymentService;
+use App\Services\StripePaymentMethods;
 use Illuminate\Http\Request;
 use Throwable;
 
@@ -27,9 +28,36 @@ class PaymentController extends Controller
             $status = 'all';
         }
 
-        $payments = $query->latest()->paginate(30)->appends($status === 'all' ? [] : ['status' => $status]);
+        $methods = StripePaymentMethods::METHODS;
+        $method = $request->query('method');
+        if (in_array($method, $methods, true)) {
+            $query->where('stripe_response->payment_method', $method);
+        } else {
+            $method = null;
+        }
+        $payments = $query->latest()->paginate(30)->appends(array_filter([
+            'status' => $status === 'all' ? null : $status, 'method' => $method,
+        ]));
 
-        return view('pages.admin.payments.index', compact('payments', 'status'));
+        // Both warnings cover the whole ledger, independent of the current filters.
+        $missing = PaymentOrder::where('status', 'paid')->whereNotExists(fn ($q) => $q
+            ->selectRaw('1')->from('credit_transactions')
+            ->whereColumn('credit_transactions.payment_order_id', 'payment_orders.id')
+            ->where('type', 'credit')->where('amount', '>', 0)
+            ->whereIn('reason', ['stripe_payment', 'credit_gift']));
+        if (CreditGift::available()) {
+            // A confirmed gift is held for the recipient until claimed.
+            $missing->whereNotExists(fn ($q) => $q->selectRaw('1')->from('credit_gifts')
+                ->whereColumn('credit_gifts.payment_order_id', 'payment_orders.id')
+                ->whereNotNull('confirmed_at')->where('status', 'pending'));
+        }
+        $paidMissing = $missing->count();
+        $pendingOver = PaymentOrder::where('status', 'pending')->where('created_at', '<', now()->subDay())
+            ->where('stripe_response->payment_async', true)->count();
+
+        return view('pages.admin.payments.index', compact(
+            'payments', 'status', 'methods', 'method', 'paidMissing', 'pendingOver'
+        ));
     }
 
     public function show(PaymentOrder $payment)

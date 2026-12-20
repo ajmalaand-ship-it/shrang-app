@@ -41,6 +41,7 @@ class PaymentCreditIdempotencyTest extends TestCase
             $t->uuid('id')->primary();
             $t->uuid('user_id');
             $t->uuid('credit_package_id')->nullable();
+            $t->json('stripe_response')->nullable();
             $t->string('stripe_payment_intent_id')->nullable()->unique();
             $t->integer('amount_cents');
             $t->string('currency');
@@ -72,6 +73,32 @@ class PaymentCreditIdempotencyTest extends TestCase
             $t->timestamp('processed_at')->nullable();
             $t->timestamp('created_at')->useCurrent();
         });
+    }
+
+    public function test_verified_webhooks_record_pix_then_the_actual_wallet_without_replaying_credit(): void
+    {
+        [$user, $order] = $this->purchaseFixture();
+        foreach ([
+            'payment_intent.requires_action' => ['next_action' => ['type' => 'pix_display_qr_code']],
+            'payment_intent.payment_failed' => [],
+            'payment_intent.succeeded' => ['latest_charge' => ['payment_method_details' => [
+                'type' => 'card', 'card' => ['wallet' => ['type' => 'google_pay']],
+            ]]],
+        ] as $type => $details) {
+            $event = $this->event('evt_'.$type, $type, $order->stripe_payment_intent_id);
+            $payload = $event->payload;
+            $payload['data']['object'] += $details;
+            $event->update(['payload' => $payload]);
+            $job = new ProcessWebhookJob($event->id);
+            $job->handle(new TopUpCreditsAction);
+            $job->handle(new TopUpCreditsAction);
+
+            $pending = $type !== 'payment_intent.succeeded';
+            $report = $order->fresh()->stripe_response;
+            self::assertSame($pending ? 'pix' : 'google_pay', $report['payment_method']);
+            self::assertSame($type === 'payment_intent.requires_action', $report['payment_async']);
+            self::assertSame($pending ? 0 : 1, DB::table('credit_transactions')->count());
+        }
     }
 
     public function test_valid_completed_payment_grants_once_with_traceable_ledger(): void

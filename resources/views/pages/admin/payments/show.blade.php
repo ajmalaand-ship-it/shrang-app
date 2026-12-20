@@ -25,6 +25,7 @@
                 @php($checkoutContext = $payment->stripe_response[\App\Models\PaymentOrder::CHECKOUT_CONTEXT_KEY] ?? [])
                 <tr><td style="color:var(--sh-text-muted);">{{ __('admin_payments.checkout_country') }}</td><td>@include('pages.admin.payments.country')</td></tr>
                 <tr><td style="color:var(--sh-text-muted);">{{ __('admin_payments.checkout_device') }}</td><td>{{ isset($checkoutContext['device']) ? __('admin_payments.'.$checkoutContext['device']) : '—' }}</td></tr>
+                <tr><td style="color:var(--sh-text-muted);">{{ __('admin_payments.method') }}</td><td>@include('pages.admin.payments.method')</td></tr>
                 <tr><td style="color:var(--sh-text-muted);">Stripe ID</td><td style="font-size:0.8rem;">{{ $payment->stripe_payment_intent_id }}</td></tr>
                 @if($payment->refund_status)
                 <tr><td style="color:var(--sh-text-muted);">Refund Status</td><td><span class="sh-badge sh-badge--status-failed">{{ ucfirst(str_replace('_', ' ', $payment->refund_status)) }}</span></td></tr>

@@ -1,6 +1,17 @@
 <?php
 
 return [
+    'method' => 'Method',
+    'all_methods' => 'All methods',
+    'apply' => 'Apply',
+    'paid_missing' => 'Paid but no credits: :count',
+    'pending_over' => 'Pending over 24 h: :count',
+    'card' => 'Card',
+    'other' => 'Other',
+    'google_pay' => 'Google Pay',
+    'apple_pay' => 'Apple Pay',
+    'link' => 'Link',
+    'pix' => 'Pix',
     'gift_everyone' => 'Gift credits for everyone',
     'gift_saved' => 'Gift settings saved.',
     'save' => 'Save',

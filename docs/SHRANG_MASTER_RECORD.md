@@ -1,5 +1,9 @@
 # SHRANG MASTER RECORD
 
+## December 20, 2026 · Admin payment reporting
+
+Ajmal approved a payment method column, filter and detail field. Verified Stripe events and a one-time read-only Stripe lookup for paid orders supply order metadata. The list flags paid orders without a credit grant (excluding confirmed gifts waiting for a claim) and asynchronous payments pending over 24 hours. An offered method alone does not establish a selection. Checkout, settlement, credit delivery and refunds are unchanged.
+
 ## December 20, 2026 · Pashto and Dari harakat minimum
 
 Ajmal approved a separate minimum in each language’s Pronunciation settings, default 80%. Song preparation uses the existing Jobs completeness score. Below the minimum it retries only low chunks once with the backup within the existing time and quota limits. It keeps the better validated reading per chunk and continues even if coverage stays low. Jobs records the warning and the dashboard counts low harakat alongside skipped pronunciation. Previews, saved-song reuse, the Dari missing-word pass and style prompts are unchanged.

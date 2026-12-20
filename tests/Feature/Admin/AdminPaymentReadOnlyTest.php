@@ -6,6 +6,7 @@ use App\Models\AuditLog;
 use App\Models\PaymentOrder;
 use App\Models\User;
 use App\Services\PaymentService;
+use App\Services\StripePaymentMethods;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -26,6 +27,55 @@ final class AdminPaymentReadOnlyTest extends TestCase
         self::assertSame(':memory:', config('database.connections.sqlite.database'));
         Schema::dropAllTables();
         $this->createSchema();
+    }
+
+    public function test_paid_method_backfill_only_reads_missing_paid_orders_once(): void
+    {
+        $buyer = $this->user('user', 'Customer');
+        $order = $this->payment($buyer, ['stripe_response' => ['payment_method_types' => ['card', 'pix']]]);
+        $this->payment($buyer, ['status' => 'pending']);
+        $this->partialMock(StripePaymentMethods::class)->shouldReceive('retrieve')
+            ->once()->with($order->stripe_payment_intent_id)->andReturn([
+                'status' => 'succeeded', 'latest_charge' => ['payment_method_details' => [
+                    'type' => 'card', 'card' => ['wallet' => ['type' => 'apple_pay']],
+                ]],
+            ]);
+        $this->artisan('payments:backfill-methods')->assertSuccessful();
+        $this->artisan('payments:backfill-methods')->assertSuccessful();
+        $updated = $order->fresh();
+        self::assertSame('apple_pay', $updated->stripe_response['payment_method']);
+        self::assertSame(['card', 'pix'], $updated->stripe_response['payment_method_types']);
+        self::assertSame($this->financialState($order), $this->financialState($updated));
+        self::assertSame(0, DB::table('credit_transactions')->count());
+    }
+
+    public function test_method_filter_detail_and_global_warnings_follow_ledger_and_async_age(): void
+    {
+        $admin = $this->user('admin', 'Owner');
+        $buyer = $this->user('user', 'Customer');
+        $paid = $this->payment($buyer, ['stripe_response' => ['payment_method' => 'link']]);
+        $pix = $this->payment($buyer, ['status' => 'pending', 'paid_at' => null,
+            'stripe_response' => ['payment_method' => 'pix', 'payment_async' => true]]);
+        $unused = $this->payment($buyer, ['status' => 'pending', 'paid_at' => null,
+            'stripe_response' => ['payment_method_types' => ['pix']]]);
+        DB::table('payment_orders')->whereIn('id', [$pix->id, $unused->id])->update(['created_at' => now()->subDays(2)]);
+        $this->actingAs($admin)->get(route('admin.payments.index', ['method' => 'link', 'status' => 'paid']))
+            ->assertOk()->assertSee('Paid but no credits: 1')->assertSee('Pending over 24 h: 1')
+            ->assertSee(route('admin.payments.show', $paid), false)
+            ->assertDontSee(route('admin.payments.show', $pix), false);
+        $this->get(route('admin.payments.index', ['method' => 'pix']))->assertOk()
+            ->assertSee(route('admin.payments.show', $pix), false)
+            ->assertDontSee(route('admin.payments.show', $unused), false)
+            ->assertDontSee(route('admin.payments.show', $paid), false);
+        $this->get(route('admin.payments.show', $paid))->assertOk()->assertSeeText('Method')->assertSeeText('Link');
+
+        DB::table('credit_transactions')->insert([
+            'id' => (string) Str::uuid(), 'user_id' => $buyer->id, 'payment_order_id' => $paid->id,
+            'type' => 'credit', 'amount' => 25, 'reason' => 'stripe_payment',
+        ]);
+        DB::table('payment_orders')->where('id', $pix->id)->update(['created_at' => now()->subHour()]);
+        $this->get(route('admin.payments.index'))->assertOk()
+            ->assertDontSee('Paid but no credits')->assertDontSee('Pending over 24 h');
     }
 
     public function test_payment_history_survives_account_deletion_and_missing_checkout_fields(): void
