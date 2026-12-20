@@ -497,7 +497,7 @@ final class InterfaceLanguagesTest extends TestCase
         $this->get('/admin/languages')->assertOk()->assertSee('>Spanish</h2>', false);
         $this->get('/es/no-existe')->assertNotFound()->assertSee('No encontramos la página');
         $create = $this->get('/create')->assertOk()->assertSee('data-language="es"', false)
-            ->assertSee('Pega o escribe tu poema en español.')
+            ->assertSee('placeholder="'.e(__('create_start.lyrics_example', [], 'es')).'"', false)
             ->assertSee('Estilos para canciones en español');
         $this->assertMatchesRegularExpression('/id="create-v2-selected-english"\s+hidden/', $create->getContent());
         $this->assertSame('Un arreglo pop para tu canción.', __('style_descriptions.pop'));
@@ -525,7 +525,7 @@ final class InterfaceLanguagesTest extends TestCase
             ->assertSee('Prévia: Português')->assertDontSee('Prévia: Portuguese')
             ->assertSeeInOrder(['Transforme suas palavras em música', 'پښتو', 'English', 'Português'])
             ->assertSee('US$'."\u{00A0}".'2,99')->assertSee('1.000 créditos');
-        $this->get('/create')->assertOk()->assertSee('Cole ou escreva seu poema em português.')
+        $this->get('/create')->assertOk()->assertSee('placeholder="'.e(__('create_start.lyrics_example', [], 'pt')).'"', false)
             ->assertSee('Estilos para músicas em português');
         $this->get('/pt/about')->assertOk()->assertSee('Sobre o Shrang')
             ->assertDontSee('o tilintar alegre de pulseiras e tornozeleiras');

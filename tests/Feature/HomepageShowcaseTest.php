@@ -474,6 +474,7 @@ final class HomepageShowcaseTest extends TestCase
         $afghan = $this->clip($admin, 'Afghan example', 'fa_af');
         $legacy = $this->clip($admin, 'Legacy example', 'fa');
         $private = $this->clip($admin, 'Private example', 'fa_ir', 'private');
+        $private->forceFill(['created_at' => now()->addMinute()])->save();
 
         $this->withHeader('Accept-Language', 'fa-IR')->get('/')->assertOk()->assertSee('lang="en"', false);
         $home = $this->get('/fa-ir')->assertOk()->assertSee('lang="fa-ir" dir="rtl"', false)
@@ -493,7 +494,9 @@ final class HomepageShowcaseTest extends TestCase
         $this->get('/fa-ir/studio/'.$iran->id)->assertOk()->assertSee('lang="fa-ir"', false);
         $this->get('/fa-ir/account')->assertOk()->assertSee('فارسی (ایران)');
         self::assertSame('fa', $admin->fresh()->preferred_language);
-        $this->get('/create')->assertViewHas('defaultSongLanguage', 'fa_af');
+        // The latest ready song sets the singing language independently of the interface.
+        $this->get('/create')->assertViewHas('defaultSongLanguage', 'fa_ir')
+            ->assertSee('lang="fa"', false);
         $this->patch('/account/preferences', ['preferred_language' => 'fa-ir'])->assertSessionHasNoErrors();
         self::assertSame('fa-ir', $admin->fresh()->preferred_language);
         $this->get('/create')->assertViewHas('defaultSongLanguage', 'fa_ir');

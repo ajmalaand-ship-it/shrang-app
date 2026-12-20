@@ -1,5 +1,9 @@
 # SHRANG MASTER RECORD
 
+## December 20, 2026 · Session checks
+
+The Iranian Persian purchase thank-you now uses کریدیت consistently with the existing credit terminology. Create preview tests check the localized step 3 directions and the last ready song’s language independently of the interface. No payment or generation behavior changed.
+
 ## December 20, 2026 · Create step 3 directions
 
 Ajmal approved replacing the sample poem and standalone idea example with directions in the selected song language. Both native placeholders clear on input. The design and generation flow are unchanged.
