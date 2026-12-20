@@ -57,9 +57,7 @@ final class ClipExpiryRunner
 
     public function due(): Collection
     {
-        return Clip::where('visibility', 'private')->whereNull('files_expired_at')
-            ->whereDoesntHave('generationJobs', fn ($jobs) => $jobs->whereIn('status', ['pending', 'running']))
-            ->orderByDesc('file_expiry_started_at')->orderBy('created_at')->get()
+        return $this->retention->candidates(true)
             ->filter(fn (Clip $clip) => $clip->file_expiry_started_at
                 || $this->retention->availableUntil($clip)?->lte(now()));
     }
@@ -76,7 +74,7 @@ final class ClipExpiryRunner
             if ($clip->files_expired_at || $clip->generationJobs()->whereIn('status', ['pending', 'running'])->exists()) {
                 return false;
             }
-            if ($owner->id !== $clip->user_id || $clip->visibility !== 'private'
+            if ($owner->id !== $clip->user_id || $this->retention->protectedOwner($owner) || $clip->visibility !== 'private'
                 || (! $clip->file_expiry_started_at && ! $this->retention->availableUntil($clip)?->lte(now()))) {
                 return false;
             }
@@ -107,7 +105,7 @@ final class ClipExpiryRunner
                 }
                 $owner = AccountWriteGuard::lock((string) $clip->user_id);
                 $clip = Clip::whereKey($clip->id)->lockForUpdate()->firstOrFail();
-                if ($clip->files_expired_at || $clip->visibility !== 'private' || $owner->id !== $clip->user_id
+                if ($clip->files_expired_at || $clip->visibility !== 'private' || $owner->id !== $clip->user_id || $this->retention->protectedOwner($owner)
                     || $clip->generationJobs()->whereIn('status', ['pending', 'running'])->exists()) {
                     return ['done' => true, 'complete' => false];
                 }

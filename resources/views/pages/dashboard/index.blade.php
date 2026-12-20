@@ -42,7 +42,7 @@
             </div>
         </div>
     @else
-        <p class="sh-text-muted">{{ __('studio_design.retention') }}</p>
+        <p class="sh-text-muted">{{ __(app(\App\Services\FileRetention::class)->protectedOwner(auth()->user()) ? 'studio_design.kept_until_deleted' : 'studio_design.retention') }}</p>
         <div class="dashboard-grid">
             @foreach($clips as $clip)
             @php

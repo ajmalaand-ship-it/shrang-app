@@ -783,6 +783,7 @@ return [
         'verify_your_email' => 'Verify your email',
     ],
     'components_labels' => [
+        'expiry_switch' => 'Delete free users\' songs after 90 days',
         'file_expiry_in_progress' => 'File expiry in progress',
         'expired_files_deleted' => 'Expired — files deleted',
         'menu' => 'Menu',
@@ -1036,7 +1037,9 @@ return [
         'copy_manually' => 'Select the link and copy it using your browser or keyboard.',
     ],
     'http_errors' => [
-        'not_found' => 'Not Found',
+        'not_found' => 'This page or song is no longer available.',
+        'styles' => 'Song styles',
+        'examples' => 'Listen to examples',
         'server_error' => 'Server Error',
         'service_unavailable' => 'Service Unavailable',
     ],

@@ -467,6 +467,7 @@ return [
         'help_cover_lower' => 'د سندرې انځور',
     ],
     'components_labels' => [
+        'expiry_switch' => 'د وړیا اکاونټونو سندرې له ۹۰ ورځو وروسته ړنګې کړئ',
         'file_expiry_in_progress' => 'د فایلونو د ساتلو موده پای ته رسېدلې',
         'expired_files_deleted' => 'موده ختمه شوه. فایلونه ډیلیټ شول.',
         'menu' => 'مینو',
@@ -1240,7 +1241,9 @@ return [
         'embed_code_copied' => 'په وېبپاڼه کې د لګولو کوډ کاپي شو',
     ],
     'http_errors' => [
-        'not_found' => 'پاڼه پیدا نه شوه',
+        'not_found' => 'دا پاڼه یا سندره نوره نشته.',
+        'styles' => 'د سندرو سبکونه',
+        'examples' => 'بېلګې واورئ',
         'server_error' => 'په سرور کې ستونزه راغله',
         'service_unavailable' => 'خدمت اوس کار نه کوي',
     ],

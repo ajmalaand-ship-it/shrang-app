@@ -26,6 +26,12 @@ final class HelpContent
         'deleting-your-account' => '25a78d1c79f85d27317bb0230ec4f95aee5cc0fafcb603ba06fa74a973bfb8ef',
     ];
 
+    private const PREVIOUS_RETENTION_COPY = [
+        'file-retention' => '1a05c85f956a753951fb4c17266b1ffceb5b1cc4470e88836a99a033566a6470',
+        'buying-credits' => '27a13ba890ad087376ecb1ce043698cda1e6111a3a59b85469dfd9f96d6b3629',
+        'deleting-your-account' => 'caf20e639b904cf1c4b92b0825835baa3c8ba2266e88655e8e879f70a5a9d98f',
+    ];
+
     public const COMMON_ERRORS = ['provider_rejected', 'timeout', 'no_image', 'unexpected_error'];
 
     public function locale(): string
@@ -128,7 +134,10 @@ final class HelpContent
             }
         }
 
-        if ($article->locale === 'en' && (self::LEGACY_ARTICLE_HASHES[$article->slug] ?? null) === hash('sha256', trim($article->body))) {
+        if ($article->locale === 'en' && in_array(hash('sha256', trim($article->body)), [
+            self::LEGACY_ARTICLE_HASHES[$article->slug] ?? null,
+            self::PREVIOUS_RETENTION_COPY[$article->slug] ?? null,
+        ], true)) {
             $articles = require database_path('data/help-center.php');
 
             return array_column($articles['articles'], 4, 1)[$article->slug];

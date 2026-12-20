@@ -124,8 +124,8 @@ final class ClipSharingPrivacyTest extends TestCase
         $clip->forceFill(['share_token' => '0123456789abcdef01234567', 'lyrics_input' => 'Synthetic private lyrics'])->save();
         $file = $this->asset($clip);
         foreach ([route('player.share', $clip->share_token), route('player.show', $clip->slug)] as $url) {
-            $this->get($url)->assertNotFound()->assertSee('This song is no longer shared here.')
-                ->assertSee('Create your own song')->assertDontSee($clip->title)->assertDontSee('Synthetic private lyrics')
+            $this->get($url)->assertNotFound()->assertSee('This page or song is no longer available.')
+                ->assertSee('Create a song')->assertDontSee($clip->title)->assertDontSee('Synthetic private lyrics')
                 ->assertDontSee($file->storage_key)->assertHeader('X-Robots-Tag', 'noindex');
         }
         $this->get(route('media.shared', ['share_token' => $clip->share_token, 'asset' => $file->id]))

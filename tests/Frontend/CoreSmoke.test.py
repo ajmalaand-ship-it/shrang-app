@@ -544,12 +544,12 @@ with sync_playwright() as p:
             target = legacy_context.new_page()
             response = target.goto(args.origin + '/s/01234567890123456789abcd')
             assert response.status == 404 and response.headers['x-robots-tag'] == 'noindex'
-            expect(target.get_by_role('heading', name='This song is no longer shared here.')).to_be_visible()
-            expect(target.get_by_role('link', name='Create your own song')).to_have_attribute('href', re.compile('/create$'))
+            expect(target.get_by_role('heading', name='This page or song is no longer available.')).to_be_visible()
+            expect(target.locator('[data-missing-page]').get_by_role('link', name='Create a song')).to_have_attribute('href', re.compile('/create$'))
             assert target.locator('audio, video').count() == 0
             target.screenshot(path=str(Path(os.environ['SHRANG_CORE_SMOKE_LOG']).parent / f'studio-old-link-{width}.png'))
             assert target.goto(args.origin + '/player/unlisted-song').status == 404
-            expect(target.get_by_role('heading', name='This song is no longer shared here.')).to_be_visible()
+            expect(target.get_by_role('heading', name='This page or song is no longer available.')).to_be_visible()
             legacy_context.close()
             expect(page.get_by_role('button',name='Copy Link',exact=True)).to_have_count(0)
             expect(page.get_by_role('button',name='Open Player',exact=True)).to_have_count(0)

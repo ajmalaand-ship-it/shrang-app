@@ -41,7 +41,7 @@ class PlayerController extends Controller
 
     private function unavailable(): \Illuminate\Http\Response
     {
-        return response()->view('pages.player.unavailable', ['privateShare' => true], 404)->withHeaders([
+        return response()->view('errors.404', status: 404)->withHeaders([
             'X-Robots-Tag' => 'noindex', 'Cache-Control' => 'private, no-store', 'Referrer-Policy' => 'no-referrer',
         ]);
     }

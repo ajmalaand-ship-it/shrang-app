@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'kept_until_deleted' => 'Deine Songs bleiben gespeichert, bis du sie löschst.',
     'retention' => 'Private Songs werden 90 Tage gespeichert. Lade die Songs herunter, die du behalten möchtest.',
     'reel_format' => 'REEL · 9:16',
     'another_song' => 'Weiteren Song erstellen',

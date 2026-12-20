@@ -69,7 +69,7 @@ You also may not abuse free credits, use automated tools to access Shrang, or tr
 
 7. File storage and downloads
 Shrang is a creation tool, not a storage service.
-- We delete song files, covers and reels 90 days after creation or after the song becomes private, whichever is later.
+- If you’ve bought credits, we keep your songs until you delete them. On free accounts, we delete song files, covers and reels after 90 days, starting from creation or the date the song became private, whichever is later.
 - After that, the files are permanently deleted and cannot be recovered. Please download what you want to keep.
 - When you delete your account, your files are deleted too. We may keep basic records (such as payments) where the law requires.
 
@@ -114,7 +114,7 @@ To create your songs, run your account, process payments, send account emails (s
 To create your songs and run Shrang, we use trusted service providers: AI services that create music, lyrics, covers and pronunciation (such as Google and OpenAI), a payment processor (Stripe), and providers for email, hosting and security. They receive only what they need to do their job.
 
 4. How long we keep it
-- We delete song files, covers and reels 90 days after creation or after the song becomes private, whichever is later.
+- If you’ve bought credits, we keep your songs until you delete them. On free accounts, we delete song files, covers and reels after 90 days, starting from creation or the date the song became private, whichever is later.
 - Lyrics and song details: kept with your account so you can see your history, until you delete them or your account.
 - Account data: until you delete your account.
 - Payment records: as long as tax and accounting law requires.

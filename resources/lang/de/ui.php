@@ -885,6 +885,7 @@ return [
         'verify_your_email' => 'E-Mail-Adresse bestätigen',
     ],
     'components_labels' => [
+        'expiry_switch' => 'Songs kostenloser Konten nach 90 Tagen löschen',
         'file_expiry_in_progress' => 'Dateien laufen gerade ab',
         'expired_files_deleted' => 'Abgelaufen – Dateien gelöscht',
         'menu' => 'Menü',
@@ -1138,7 +1139,9 @@ return [
         'copy_manually' => 'Wähle den Link aus und kopiere ihn über den Browser oder die Tastatur.',
     ],
     'http_errors' => [
-        'not_found' => 'Seite nicht gefunden',
+        'not_found' => 'Diese Seite oder dieser Song ist nicht mehr verfügbar.',
+        'styles' => 'Musikstile',
+        'examples' => 'Beispiele anhören',
         'server_error' => 'Serverfehler',
         'service_unavailable' => 'Dienst nicht verfügbar',
     ],

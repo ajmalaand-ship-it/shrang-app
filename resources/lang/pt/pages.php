@@ -65,7 +65,7 @@ Você também não pode abusar dos créditos grátis, usar ferramentas automatiz
 
 7. Armazenamento e download de arquivos
 O Shrang é uma ferramenta de criação, não um serviço de armazenamento.
-- Excluímos os arquivos da música, a capa e o reel 90 dias após a criação da música ou a mudança para privada, o que ocorrer por último.
+- Se você comprou créditos, guardamos suas músicas até você excluí-las. Nas contas gratuitas, excluímos os arquivos da música, a capa e o reel 90 dias após a criação da música ou a mudança para privada, o que ocorrer por último.
 - Depois disso, os arquivos são excluídos permanentemente e não podem ser recuperados. Baixe o que quiser guardar.
 - Ao excluir sua conta, você também exclui seus arquivos. Podemos manter registros básicos, como os de pagamento, quando a lei exigir.
 
@@ -108,7 +108,7 @@ Para criar suas músicas, administrar sua conta, processar pagamentos, enviar e-
 Para criar suas músicas e operar o Shrang, usamos fornecedores de confiança: serviços de IA que criam músicas, letras, capas e pronúncias (como Google e OpenAI), uma empresa que processa pagamentos (Stripe) e fornecedores de e-mail, hospedagem e segurança. Eles recebem apenas os dados necessários para cumprir sua função.
 
 4. Por quanto tempo guardamos os dados
-- Excluímos os arquivos da música, a capa e o reel 90 dias após a criação da música ou a mudança para privada, o que ocorrer por último.
+- Se você comprou créditos, guardamos suas músicas até você excluí-las. Nas contas gratuitas, excluímos os arquivos da música, a capa e o reel 90 dias após a criação da música ou a mudança para privada, o que ocorrer por último.
 - Letras e detalhes das músicas: ficam na sua conta para você consultar seu histórico até que os exclua ou exclua a conta.
 - Dados da conta: até você excluir a conta.
 - Registros de pagamentos: pelo prazo exigido pelas leis fiscais e contábeis.

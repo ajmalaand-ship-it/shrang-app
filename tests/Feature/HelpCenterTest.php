@@ -38,6 +38,10 @@ final class HelpCenterTest extends TestCase
             $this->assertStringContainsString(__('questions.4.1'), $content->body($privacy));
             $this->assertSame(__('questions.4.1'), __('pages.about.about_privacy'));
             $this->assertStringNotContainsString('reminder_days', $content->body($retention));
+            $policy = $content->body(HelpArticle::where('slug', 'buying-credits')->firstOrFail());
+            $this->assertStringContainsString(mb_substr($content->body($retention), 0, 18), $policy);
+            $this->assertStringContainsString(mb_substr($content->body($retention), 0, 18), __('pages.legal.privacy'));
+            $this->assertStringContainsString(mb_substr($content->body($retention), 0, 18), __('pages.legal.terms'));
             $this->assertMatchesRegularExpression('/90|۹۰|٩٠/u', $content->body($retention));
             $this->assertMatchesRegularExpression('/90|۹۰|٩٠/u', __('studio_design.retention'));
         }

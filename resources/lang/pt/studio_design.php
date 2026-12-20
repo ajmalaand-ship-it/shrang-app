@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'kept_until_deleted' => 'Suas músicas ficam guardadas até você excluí-las.',
     'retention' => 'As músicas privadas ficam guardadas por 90 dias. Baixe as que quiser manter.',
     'reel_format' => 'REEL · 9:16',
     'another_song' => 'Criar outra música',

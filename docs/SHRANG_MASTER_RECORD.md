@@ -1,5 +1,11 @@
 # SHRANG MASTER RECORD
 
+## December 19, 2026 · Retention paused and missing pages
+
+Ajmal approved indefinite retention for customers with a positive completed payment that has not been fully refunded. Received gifts and credit grants do not qualify. Internal owners remain exempt. The existing Admin Settings file expiry switch is OFF pending owner confirmation. Only private free accounts are eligible for the 90-day file policy without email. The dry run and runner share the exclusions and the runner rechecks under lock. No live deletion was requested or performed.
+
+Missing pages and unavailable players use the localized public layout with six destinations, HTTP 404 and noindex. Spam paths retain 410.
+
 ## December 19, 2026 · Ordinary songs stay private
 
 Ajmal authorized retiring user publication, featuring permission and file expiry mail. Both schedules were frozen before changing 133 ordinary public flags to private. The 70 legacy public-disk assets were moved to verified private copies with originals archived. The internal library retains publication and Showcase controls. Guest access requires an eligible internal owner even with a stale public flag. Owners can download and share files.

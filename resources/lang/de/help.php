@@ -84,7 +84,7 @@ BODY],
 
 {{packages}}
 
-Stripe verarbeitet die Zahlung sicher. Wir sehen deine Kartendaten nicht. Die Credits werden sofort nach dem Bezahlen gutgeschrieben. Sie verfallen nicht, solange dein Konto aktiv ist. Kein Abo. Der Kauf von Credits verlängert die Speicherfrist von 90 Tagen nicht.
+Stripe verarbeitet die Zahlung sicher. Wir sehen deine Kartendaten nicht. Die Credits werden sofort nach dem Bezahlen gutgeschrieben. Sie verfallen nicht, solange dein Konto aktiv ist. Kein Abo. Wenn du Credits gekauft hast, speichern wir deine Songs, bis du sie löschst.
 BODY],
         'song-failed-credits' => ['title' => 'Mein Song ist fehlgeschlagen. Sind meine Credits weg?', 'body' => <<<'BODY'
 Nein. Wenn ein Song, Cover oder Reel fehlschlägt, bekommst du deine Credits automatisch zurück. Du brauchst uns dafür nicht zu kontaktieren.
@@ -99,7 +99,7 @@ Jeder Song wird mit KI erstellt und klingt anders. Wenn ein Song fertig ist, sin
 Wenn dir versehentlich etwas berechnet wurde, schreib innerhalb von 14 Tagen an support@shrang.com.
 BODY],
         'downloading-your-song' => ['title' => 'Deinen Song herunterladen', 'body' => ''],
-        'file-retention' => ['title' => 'Wie lange bleiben meine Dateien gespeichert?', 'body' => 'Wir löschen die Songdateien, das Cover und das Reel 90 Tage nach der Erstellung oder der Umstellung auf privat. Es gilt das spätere Datum. Titel und Liedtext bleiben in deinem Konto.'],
+        'file-retention' => ['title' => 'Wie lange bleiben meine Dateien gespeichert?', 'body' => 'Wenn du Credits gekauft hast, speichern wir deine Songs, bis du sie löschst. Bei kostenlosen Konten löschen wir die Songdateien, das Cover und das Reel 90 Tage nach der Erstellung oder der Umstellung auf privat. Es gilt das spätere Datum. Titel und Liedtext bleiben in deinem Konto.'],
         'cover-art' => ['title' => 'Cover', 'body' => <<<'BODY'
 Bei jedem Song ist ein Cover dabei. Wenn das enthaltene Cover fehlschlägt, bleibt der Song verfügbar. Öffne ihn im **Studio** und wähle **Neues Cover**, um das enthaltene Cover kostenlos erneut zu erstellen. Wenn du schon ein Cover hast und ein anderes willst, kostet **Neues Cover** {{new_cover}} Credits. Wähle **Neues Cover verwenden** oder **Altes Cover behalten**.
 BODY],
@@ -109,9 +109,11 @@ Du kannst dich mit deiner E-Mail-Adresse und deinem Passwort oder mit Google anm
 BODY],
         'song-privacy' => ['title' => 'Wer kann meine Songs sehen?', 'body' => ''],
         'deleting-your-account' => ['title' => 'Dein Konto löschen', 'body' => <<<'BODY'
+Wenn du Credits gekauft hast, speichern wir deine Songs, bis du sie löschst. Wenn du dein Konto löschst, werden die Dateien auch vor Ablauf der 90 Tage gelöscht.
+
 Öffne **Konto** und wähle **Mein Konto löschen**. Folge den Schritten zur Bestätigung für dein Konto und bestätige das Löschen. Dein Konto und deine Dateien werden gelöscht. Lade vorher alles herunter, was du behalten willst. Das Löschen lässt sich nicht rückgängig machen.
 
-Wenn das Gesetz es verlangt, behalten wir grundlegende Angaben, etwa zu Zahlungen. Wir behalten auch codierte Angaben, um wiederholte Ansprüche auf kostenlose Credits zu verhindern. Mehr dazu steht in der [Datenschutzerklärung](/privacy). Wenn du dein Konto löschst, werden die Dateien auch vor Ablauf der 90 Tage gelöscht.
+Wenn das Gesetz es verlangt, behalten wir grundlegende Angaben, etwa zu Zahlungen. Wir behalten auch codierte Angaben, um wiederholte Ansprüche auf kostenlose Credits zu verhindern. Mehr dazu steht in der [Datenschutzerklärung](/privacy).
 BODY],
         'your-data-and-privacy' => ['title' => 'Deine Daten und dein Datenschutz', 'body' => <<<'BODY'
 Wir verkaufen deine Daten nicht. Für eine Kopie deiner Daten oder um sie zu korrigieren oder zu löschen, schreib an support@shrang.com. Lies für alle Einzelheiten die [Datenschutzerklärung](/privacy). Deine Songs bleiben immer privat.

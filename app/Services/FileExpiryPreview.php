@@ -2,8 +2,6 @@
 
 namespace App\Services;
 
-use App\Models\Clip;
-
 final class FileExpiryPreview
 {
     public function __construct(private readonly FileRetention $retention, private readonly ClipExpiryFiles $files) {}
@@ -22,9 +20,7 @@ final class FileExpiryPreview
 
         $disks = $this->files->disks();
         $index = $this->files->index($disks);
-        $clips = Clip::where('visibility', 'private')->whereNull('files_expired_at')->when($today,
-            fn ($query) => $query->whereDoesntHave('generationJobs', fn ($jobs) => $jobs->whereIn('status', ['pending', 'running'])));
-        foreach ($clips->cursor() as $clip) {
+        foreach ($this->retention->candidates($today) as $clip) {
             $deadline = $this->retention->availableUntil($clip);
             $matches = array_filter($limits, fn ($days) => $clip->file_expiry_started_at || $deadline?->lte(($today ? $now : $now->copy()->addDays($days)->endOfDay())));
             if ($matches === []) {

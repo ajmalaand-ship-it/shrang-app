@@ -13,9 +13,14 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="google-site-verification" content="nqSEyOMBTJZYxW6itl0sSyXmPOgVwLKwpu-CnUx9QQw">
-    @include('components.interface-alternates')
+    @unless($missingPage ?? false)
+        @include('components.interface-alternates')
+    @endunless
     @php
         [, $publicRoute] = \App\Services\InterfaceLinks::split(request()->route()?->getName());
+        if ($missingPage ?? false) {
+            $publicRoute = null;
+        }
         $publicStyle = match ($publicRoute) {
             'home', 'pricing', 'discover' => $publicRoute,
             'player.show' => 'player',
@@ -28,7 +33,7 @@
     @include('components.interface-font')
     @include('components.urdu-font', ['interfaceFontLoaded' => true])
     @include('components.hindi-font', ['interfaceFontLoaded' => true])
-    @if(! \App\Services\InterfaceLinks::localized(\App\Services\InterfaceLinks::split(request()->route()?->getName())[1]) && ! request()->attributes->get('interface_preview'))
+    @if(! ($missingPage ?? false) && ! \App\Services\InterfaceLinks::localized(\App\Services\InterfaceLinks::split(request()->route()?->getName())[1]) && ! request()->attributes->get('interface_preview'))
     <link rel="canonical" href="{{ url()->current() }}">
     @endif
     @if(in_array($publicRoute, ['pricing', 'discover', 'about', 'support', 'terms', 'privacy'], true))

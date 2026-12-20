@@ -885,6 +885,7 @@ return [
         'verify_your_email' => 'اپنی ای میل کی تصدیق کریں',
     ],
     'components_labels' => [
+        'expiry_switch' => 'مفت اکاؤنٹس کے گانے ۹۰ دن بعد حذف کریں',
         'file_expiry_in_progress' => 'فائلوں کی مدت ختم ہو رہی ہے',
         'expired_files_deleted' => 'مدت ختم ہو گئی، فائلیں ڈیلیٹ ہو گئیں',
         'menu' => 'مینو',
@@ -1138,7 +1139,9 @@ return [
         'copy_manually' => 'لنک چنیں اور براوزر یا کی بورڈ سے کاپی کریں۔',
     ],
     'http_errors' => [
-        'not_found' => 'صفحہ نہیں ملا',
+        'not_found' => 'یہ صفحہ یا گانا اب دستیاب نہیں ہے۔',
+        'styles' => 'گانوں کے انداز',
+        'examples' => 'نمونے سنیں',
         'server_error' => 'سرور میں مسئلہ آ گیا',
         'service_unavailable' => 'سروس ابھی دستیاب نہیں',
     ],

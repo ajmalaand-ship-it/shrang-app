@@ -26,7 +26,9 @@ class SetLocale
         $locale = $public ? $urlLocale : $this->languages->resolveInterface(
             (string) ($user?->preferred_language ?: $request->session()->get('locale', $request->cookie('locale', 'en')))
         );
-        if ($request->routeIs('admin.*')) {
+        if (! $request->route() && $request->segment(1) === 'en') {
+            $locale = 'en';
+        } elseif ($request->routeIs('admin.*')) {
             $locale = 'en';
         } elseif ($preview) {
             $locale = $public ? $urlLocale : $preview;

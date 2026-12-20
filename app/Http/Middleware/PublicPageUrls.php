@@ -19,7 +19,7 @@ final class PublicPageUrls
             $response = $next($request);
         }
 
-        if ($legacy) {
+        if ($legacy || ($response->getStatusCode() === 404 && ! $response->headers->has('X-Robots-Tag'))) {
             $response->headers->set('X-Robots-Tag', 'noindex');
         }
 

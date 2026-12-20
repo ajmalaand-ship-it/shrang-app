@@ -8,12 +8,11 @@
     <div class="careful">
         <strong>{{ __('admin_settings.careful') }}</strong>
         <div class="setting">
-            <div><label for="expiry-enabled">File expiry active</label><small>Automatically delete eligible files at the end of the retention period.</small></div>
+            <label for="expiry-enabled">{{ __('ui.components_labels.expiry_switch') }}</label>
             <input type="hidden" name="enabled" value="0">
             <input id="expiry-enabled" type="checkbox" role="switch" name="enabled" value="1" @checked($expiryOptions['enabled'])>
         </div>
     </div>
-    <p>{{ __("studio_design.retention") }}</p>
 </form>
 <a href="{{ route('admin.settings.file-expiry.preview') }}" class="sh-btn sh-btn--ghost">{{ $expiryOptions['activated_at'] ? 'Next 7 days' : 'Preview first 7, 30 and 90 days' }}</a>
 <a href="{{ route('admin.settings.file-expiry.preview', ['today' => 1]) }}" class="sh-btn sh-btn--ghost">Dry run now</a>

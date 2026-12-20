@@ -65,7 +65,7 @@ Du darfst kostenlose Credits nicht missbrauchen. Ein automatisierter Zugriff sow
 
 7. Dateien speichern und herunterladen
 Shrang ist ein Werkzeug zum Erstellen von Musik und kein Dateispeicher.
-- Wir löschen die Songdateien, das Cover und das Reel 90 Tage nach der Erstellung oder der Umstellung auf privat. Es gilt das spätere Datum.
+- Wenn du Credits gekauft hast, speichern wir deine Songs, bis du sie löschst. Bei kostenlosen Konten löschen wir die Songdateien, das Cover und das Reel 90 Tage nach der Erstellung oder der Umstellung auf privat. Es gilt das spätere Datum.
 - Danach werden die Dateien dauerhaft gelöscht und lassen sich nicht wiederherstellen. Lade herunter, was du behalten willst.
 - Wenn du dein Konto löschst, werden deine Dateien ebenfalls gelöscht. Soweit gesetzlich vorgeschrieben, behalten wir grundlegende Angaben, etwa zu Zahlungen.
 
@@ -108,7 +108,7 @@ Wir erstellen deine Songs, verwalten dein Konto, verarbeiten Zahlungen, senden K
 Für die Erstellung deiner Songs und den Betrieb von Shrang nutzen wir ausgewählte Dienstleister: KI-Dienste für Musik, Songtexte, Cover und Aussprache (etwa Google und OpenAI), den Zahlungsdienst Stripe sowie Anbieter für E-Mail, Hosting und Sicherheit. Sie bekommen nur die Daten, die sie für ihre Aufgabe brauchen.
 
 4. Wie lange wir Daten speichern
-- Wir löschen die Songdateien, das Cover und das Reel 90 Tage nach der Erstellung oder der Umstellung auf privat. Es gilt das spätere Datum.
+- Wenn du Credits gekauft hast, speichern wir deine Songs, bis du sie löschst. Bei kostenlosen Konten löschen wir die Songdateien, das Cover und das Reel 90 Tage nach der Erstellung oder der Umstellung auf privat. Es gilt das spätere Datum.
 - Songtexte und Songdaten: bis du sie oder dein Konto löschst. So kannst du deinen Verlauf sehen.
 - Kontodaten: bis du dein Konto löschst.
 - Zahlungsdaten: so lange, wie es Steuer- und Buchführungsvorschriften verlangen.

@@ -887,6 +887,7 @@ return [
         'verify_your_email' => 'ایمیل خود را تأیید کنید',
     ],
     'components_labels' => [
+        'expiry_switch' => 'آهنگ‌های کاربران رایگان را پس از ۹۰ روز حذف کنید',
         'file_expiry_in_progress' => 'فایل‌ها در حال حذف‌اند',
         'expired_files_deleted' => 'زمان پایان یافت و فایل‌ها حذف شدند',
         'menu' => 'منو',
@@ -1140,7 +1141,9 @@ return [
         'copy_manually' => 'لینک را انتخاب کنید و با مرورگر یا صفحه‌کلید کپی کنید.',
     ],
     'http_errors' => [
-        'not_found' => 'صفحه پیدا نشد',
+        'not_found' => 'این صفحه یا آهنگ دیگر در دسترس نیست.',
+        'styles' => 'سبک‌های موسیقی',
+        'examples' => 'به نمونه‌ها گوش دهید',
         'server_error' => 'مشکل در سرور',
         'service_unavailable' => 'سرویس در دسترس نیست',
     ],

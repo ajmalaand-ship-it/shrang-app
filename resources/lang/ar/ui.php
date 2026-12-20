@@ -885,6 +885,7 @@ return [
         'verify_your_email' => 'أكد بريدك الإلكتروني',
     ],
     'components_labels' => [
+        'expiry_switch' => 'حذف أغاني الحسابات المجانية بعد 90 يومًا',
         'file_expiry_in_progress' => 'جار حذف الملفات',
         'expired_files_deleted' => 'انتهت المدة وحُذفت الملفات',
         'menu' => 'القائمة',
@@ -1138,7 +1139,9 @@ return [
         'copy_manually' => 'حدد الرابط وانسخه من المتصفح أو لوحة المفاتيح.',
     ],
     'http_errors' => [
-        'not_found' => 'الصفحة غير موجودة',
+        'not_found' => 'لم تعد هذه الصفحة أو الأغنية متاحة.',
+        'styles' => 'أنماط الأغاني',
+        'examples' => 'استمع إلى أمثلة',
         'server_error' => 'خطأ في الخادم',
         'service_unavailable' => 'الخدمة غير متاحة',
     ],

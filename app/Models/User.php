@@ -94,6 +94,21 @@ class User extends Authenticatable implements MustVerifyEmailContract, \Illumina
         return $this->role === 'admin';
     }
 
+    // Only a settled payment by this account counts. Receiving credits creates no payment.
+    public function isPaidCustomer(): bool
+    {
+        return PaymentOrder::query()
+            ->where('user_id', $this->getKey())
+            ->where('status', 'paid')
+            ->whereNotNull('paid_at')
+            ->where('amount_cents', '>', 0)
+            ->where(fn ($q) => $q->whereNull('refund_status')
+                ->orWhereNotIn('refund_status', ['refunded', 'dispute_lost']))
+            ->where(fn ($q) => $q->whereNull('refund_amount_cents')
+                ->orWhereColumn('refund_amount_cents', '<', 'amount_cents'))
+            ->exists();
+    }
+
     public function hasPaidAccess(): bool
     {
         return $this->isAdmin() || PaymentOrder::query()

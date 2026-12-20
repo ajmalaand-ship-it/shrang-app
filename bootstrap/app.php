@@ -52,6 +52,17 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        // Unmatched URLs never enter the web group. Resolve the same session and
+        // language as a normal page without registering a route that masks 405s.
+        $exceptions->render(function (\Symfony\Component\HttpKernel\Exception\NotFoundHttpException $error, \Illuminate\Http\Request $request) {
+            if (! $request->route() && $request->isMethodSafe() && ! $request->expectsJson()) {
+                return app(\Illuminate\Pipeline\Pipeline::class)->send($request)->through([
+                    \Illuminate\Cookie\Middleware\EncryptCookies::class,
+                    \App\Http\Middleware\DeletionAwareSession::class,
+                    SetLocale::class,
+                ])->then(fn () => response()->view('errors.404', status: 404));
+            }
+        });
         $exceptions->render(function (\Illuminate\Validation\ValidationException $error, \Illuminate\Http\Request $request) {
             if ($request->user()?->isAdmin() && ! $request->expectsJson()
                 && ! $request->isMethod('GET') && $request->routeIs('admin.pashto-pronunciation.*', 'admin.dari-pronunciation.*')) {

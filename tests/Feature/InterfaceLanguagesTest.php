@@ -15,6 +15,28 @@ use Tests\TestCase;
 
 final class InterfaceLanguagesTest extends TestCase
 {
+    public function test_helpful_missing_page_keeps_status_navigation_and_language(): void
+    {
+        config(['app.debug' => false]);
+        app(LanguageService::class)->setInterfaceEnabled('ps', true);
+        foreach (['/xyz', '/en/styles/nonexistent', '/my-clips', '/ps/xyz', '/ps/clip-999999', '/ps/styles/nonexistent'] as $url) {
+            $ps = str_starts_with($url, '/ps/');
+            $prefix = $ps ? '/ps' : '';
+            $page = $this->get($url)->assertNotFound()->assertHeader('X-Robots-Tag', 'noindex')
+                ->assertHeaderMissing('Location')->assertSee('name="robots" content="noindex"', false)
+                ->assertSee($ps ? 'lang="ps" dir="rtl"' : 'lang="en" dir="ltr"', false)
+                ->assertSee(__('ui.http_errors.not_found', [], $ps ? 'ps' : 'en'))
+                ->assertSee('data-missing-page', false)->assertSee('<footer', false);
+            $section = explode('</section>', explode('data-missing-page>', $page->getContent())[1])[0];
+            foreach (['/styles', '/discover', '/pricing', '/help', ''] as $path) {
+                $this->assertStringContainsString('href="'.url($prefix.$path ?: '/').'"', $section);
+            }
+            $this->assertStringContainsString('sh-btn--primary', $section);
+        }
+        $this->withSession(['locale' => 'ps'])->get('/missing')->assertNotFound()->assertSee('dir="rtl"', false);
+        $this->get('/remote.xhtml')->assertStatus(410);
+    }
+
     public function test_seo_lock_robots_and_query_allowlist(): void
     {
         self::assertSame(file_get_contents(base_path('tests/Fixtures/seo-robots.txt')), file_get_contents(public_path('robots.txt')));

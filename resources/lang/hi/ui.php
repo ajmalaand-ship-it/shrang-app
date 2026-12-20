@@ -885,6 +885,7 @@ return [
         'verify_your_email' => 'अपना ईमेल वेरिफ़ाई करें',
     ],
     'components_labels' => [
+        'expiry_switch' => 'मुफ़्त अकाउंट के गाने 90 दिनों बाद हटाएँ',
         'file_expiry_in_progress' => 'फ़ाइलें डिलीट हो रही हैं',
         'expired_files_deleted' => 'समय खत्म। फ़ाइलें डिलीट हो गईं।',
         'menu' => 'मेनू',
@@ -1138,7 +1139,9 @@ return [
         'copy_manually' => 'लिंक चुनें और ब्राउज़र या कीबोर्ड से कॉपी करें।',
     ],
     'http_errors' => [
-        'not_found' => 'पेज नहीं मिला',
+        'not_found' => 'यह पेज या गाना अब उपलब्ध नहीं है।',
+        'styles' => 'गानों की शैलियाँ',
+        'examples' => 'उदाहरण सुनें',
         'server_error' => 'सर्वर में गड़बड़ी',
         'service_unavailable' => 'सेवा अभी उपलब्ध नहीं है',
     ],

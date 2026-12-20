@@ -4,6 +4,8 @@ namespace App\Services;
 
 use App\Models\AdminSetting;
 use App\Models\Clip;
+use App\Models\User;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -36,6 +38,24 @@ final class FileRetention
             $options['activated_at'] = $existing['activated_at'] ?? ($options['enabled'] ? now()->toDateTimeString() : null);
             $row->update(['value' => json_encode($options, JSON_THROW_ON_ERROR), 'updated_by' => $actor]);
         });
+    }
+
+    public function protectedOwner(User $owner): bool
+    {
+        return ReportAccounts::internal($owner) || $owner->isPaidCustomer();
+    }
+
+    public function candidates(bool $today): Collection
+    {
+        $eligible = [];
+
+        return Clip::with('user:id,role,email,is_test')->where('visibility', 'private')->whereNull('files_expired_at')
+            ->when($today, fn ($query) => $query->whereDoesntHave('generationJobs',
+                fn ($jobs) => $jobs->whereIn('status', ['pending', 'running'])))
+            ->orderByDesc('file_expiry_started_at')->orderBy('created_at')->get()
+            ->filter(function (Clip $clip) use (&$eligible) {
+                return $eligible[$clip->user_id] ??= $clip->user && ! $this->protectedOwner($clip->user);
+            });
     }
 
     public function availableUntil(Clip $clip): ?Carbon

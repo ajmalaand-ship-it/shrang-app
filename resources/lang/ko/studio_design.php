@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'kept_until_deleted' => '직접 삭제할 때까지 곡이 보관됩니다.',
     'retention' => '비공개 곡은 90일 동안 보관됩니다. 간직하고 싶은 곡은 다운로드하세요.',
     'reel_format' => '릴스 · 9:16',
     'another_song' => '노래 한 곡 더 만들기',

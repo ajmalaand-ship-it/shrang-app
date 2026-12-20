@@ -885,6 +885,7 @@ return [
         'verify_your_email' => 'メールアドレスを確認',
     ],
     'components_labels' => [
+        'expiry_switch' => '無料アカウントの曲を90日後に削除する',
         'file_expiry_in_progress' => 'ファイルの削除処理中',
         'expired_files_deleted' => '期限切れのためファイルを削除しました',
         'menu' => 'メニュー',
@@ -1138,7 +1139,9 @@ return [
         'copy_manually' => 'リンクを選択し、ブラウザーやキーボードでコピーしてください。',
     ],
     'http_errors' => [
-        'not_found' => 'ページが見つかりません',
+        'not_found' => 'このページまたは曲は現在ご利用いただけません。',
+        'styles' => '曲のスタイル',
+        'examples' => 'サンプルを聴く',
         'server_error' => 'サーバーエラー',
         'service_unavailable' => 'サービスを利用できません',
     ],

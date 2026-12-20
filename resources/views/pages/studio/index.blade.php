@@ -264,7 +264,7 @@ $coverDefaults = session('progress_cover', []);
         </div>
         @if($clip->visibility === 'private')
             <div class="sh-card studio-saving-card"><div class="sh-card__body">
-                <p>{{ __('studio_design.retention') }}</p>
+                <p>{{ __(app(\App\Services\FileRetention::class)->protectedOwner(auth()->user()) ? 'studio_design.kept_until_deleted' : 'studio_design.retention') }}</p>
             </div></div>
         @endif
     </div>

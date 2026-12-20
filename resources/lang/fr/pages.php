@@ -65,7 +65,7 @@ Il est également interdit d’abuser des crédits gratuits, d’utiliser des ou
 
 7. Stockage des fichiers et téléchargements
 Shrang est un outil de création et ne fournit pas de service d’archivage.
-- Nous supprimons les fichiers de la chanson, la pochette et le reel 90 jours après la création de la chanson ou son passage en mode privé, selon la date la plus récente.
+- Si vous avez acheté des crédits, nous conservons vos chansons jusqu’à ce que vous les supprimiez. Pour les comptes gratuits, nous supprimons les fichiers de la chanson, la pochette et le reel 90 jours après la création de la chanson ou son passage en mode privé, selon la date la plus récente.
 - Après cette date, les fichiers sont définitivement supprimés et ne peuvent pas être récupérés. Téléchargez ce que vous souhaitez garder.
 - Lorsque vous supprimez votre compte, vos fichiers sont aussi supprimés. Nous pouvons garder des données de base, comme les paiements, lorsque la loi l’exige.
 
@@ -108,7 +108,7 @@ Nous les utilisons pour créer vos chansons, gérer votre compte, traiter les pa
 Pour créer vos chansons et faire fonctionner Shrang, nous faisons appel à des prestataires de confiance : des services d’IA pour la musique, les paroles, les pochettes et la prononciation (comme Google et OpenAI), un prestataire de paiement (Stripe) et des prestataires pour les e-mails, l’hébergement et la sécurité. Ils reçoivent uniquement les données dont ils ont besoin pour accomplir leur tâche.
 
 4. Combien de temps nous gardons vos données
-- Nous supprimons les fichiers de la chanson, la pochette et le reel 90 jours après la création de la chanson ou son passage en mode privé, selon la date la plus récente.
+- Si vous avez acheté des crédits, nous conservons vos chansons jusqu’à ce que vous les supprimiez. Pour les comptes gratuits, nous supprimons les fichiers de la chanson, la pochette et le reel 90 jours après la création de la chanson ou son passage en mode privé, selon la date la plus récente.
 - Paroles et informations sur les chansons : elles restent associées à votre compte pour que vous puissiez consulter votre historique, jusqu’à ce que vous les supprimiez ou supprimiez votre compte.
 - Données de votre compte : jusqu’à ce que vous supprimiez votre compte.
 - Données de paiement : aussi longtemps que l’exigent les lois fiscales et comptables.

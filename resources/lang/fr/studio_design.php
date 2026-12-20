@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'kept_until_deleted' => 'Vos chansons sont conservées jusqu’à ce que vous les supprimiez.',
     'retention' => 'Les chansons privées sont conservées 90 jours. Téléchargez celles que vous souhaitez garder.',
     'reel_format' => 'REEL · 9:16',
     'another_song' => 'Créer une autre chanson',

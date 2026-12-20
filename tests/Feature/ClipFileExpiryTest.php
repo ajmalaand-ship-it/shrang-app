@@ -94,7 +94,7 @@ final class ClipFileExpiryTest extends TestCase
         $admin = User::factory()->create(['role' => 'admin', 'is_active' => true]);
         $owner = User::factory()->create(['is_active' => true]);
         [$public] = $this->clip($admin, now()->subYear(), 'public');
-        [$withdrawn, $key] = $this->clip($admin, now()->subYear(), 'public');
+        [$withdrawn, $key] = $this->clip($owner, now()->subYear(), 'public');
         [$old] = $this->clip($owner, now()->subDays(90));
         [$young] = $this->clip($owner, now()->subDays(89));
         $withdrawn->update(['visibility' => 'private']);
@@ -121,7 +121,7 @@ final class ClipFileExpiryTest extends TestCase
     public function test_partial_expiry_recovers_from_manifest_and_keeps_the_title_and_lyrics(): void
     {
         $admin = User::factory()->create(['role' => 'admin', 'is_active' => true]);
-        [$clip, $key] = $this->clip($admin, now()->subDays(100));
+        [$clip, $key] = $this->clip(User::factory()->create(['is_active' => true]), now()->subDays(100));
         $this->activate($admin);
         $files = app(\App\Services\ClipExpiryFiles::class);
         $disks = $files->disks();
@@ -133,6 +133,50 @@ final class ClipFileExpiryTest extends TestCase
         $this->assertNotNull($clip->fresh()->files_expired_at);
         $this->assertSame($clip->title, $clip->fresh()->title);
         $this->assertSame('Kept lyrics', $clip->fresh()->lyrics_input);
+    }
+
+    public function test_only_free_private_songs_expire_and_payment_is_rechecked(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin', 'is_active' => true]);
+        $free = User::factory()->create(['is_active' => true, 'credit_balance' => 200]);
+        $buyer = User::factory()->create(['is_active' => true]);
+        $gift = User::factory()->create(['is_active' => true]);
+        $refunded = User::factory()->create(['is_active' => true]);
+        $payment = ['status' => 'paid', 'paid_at' => now(), 'amount_cents' => 500, 'purchased_credits' => 20];
+        $order = \App\Models\PaymentOrder::create(['user_id' => $buyer->id, 'refund_amount_cents' => 100] + $payment);
+        \App\Models\PaymentOrder::create(['user_id' => $refunded->id, 'refund_amount_cents' => 500] + $payment);
+        \App\Models\PaymentOrder::create(['user_id' => $free->id, 'amount_cents' => 0] + $payment);
+        \App\Models\CreditGift::create(['payment_order_id' => $order->id, 'buyer_id' => $buyer->id,
+            'recipient_id' => $gift->id, 'recipient_email' => $gift->email, 'recipient_email_hash' => hash('sha256', $gift->email),
+            'status' => 'pending', 'locale' => 'en', 'confirmed_at' => now()]);
+        $this->assertTrue($buyer->isPaidCustomer());
+        foreach ([$free, $gift, $refunded, $admin] as $user) {
+            $this->assertFalse($user->isPaidCustomer());
+        }
+        [$kept] = $this->clip($buyer, now()->subYear());
+        [$team] = $this->clip($admin, now()->subYear());
+        [$unpaid] = $this->clip($free, now()->subYear());
+        [$giftOnly] = $this->clip($gift, now()->subYear());
+        [$refundedOnly] = $this->clip($refunded, now()->subYear());
+        $runner = app(ClipExpiryRunner::class);
+        $this->assertFalse(app(FileRetention::class)->options()['enabled']);
+        $this->actingAs($admin)->get(route('admin.settings.index'))->assertOk()
+            ->assertSee("Delete free users' songs after 90 days")->assertDontSee('id="expiry-enabled" type="checkbox" role="switch" name="enabled" value="1" checked', false);
+        $ids = [$unpaid->id, $giftOnly->id, $refundedOnly->id];
+        $this->assertEqualsCanonicalizing($ids, $runner->due()->values()->modelKeys());
+        $this->assertEqualsCanonicalizing($ids, collect(app(\App\Services\FileExpiryPreview::class)->report(true)['today'])->pluck('clip.id')->all());
+        foreach ([[$buyer, $kept, true], [$free, $unpaid, false]] as [$user, $clip, $paid]) {
+            $this->actingAs($user);
+            foreach ([route('dashboard'), route('studio.show', $clip)] as $url) {
+                $this->get($url)->assertOk()
+                    ->assertSee($paid ? __('studio_design.kept_until_deleted') : __('studio_design.retention'))
+                    ->assertDontSee($paid ? __('studio_design.retention') : __('studio_design.kept_until_deleted'));
+            }
+        }
+        \App\Models\PaymentOrder::create(['user_id' => $free->id] + $payment);
+        $this->assertNotContains($unpaid->id, $runner->due()->modelKeys());
+        $this->assertNotContains($team->id, $runner->due()->modelKeys());
+        Mail::assertNothingSent();
     }
 
     private function clip(User $user, $created, string $visibility = 'private'): array

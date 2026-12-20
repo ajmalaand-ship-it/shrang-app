@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'kept_until_deleted' => '曲はご自身で削除するまで保存されます。',
     'retention' => '非公開の曲の保存期間は90日間です。残したい曲はダウンロードしてください。',
     'reel_format' => 'リール · 9:16',
     'another_song' => 'もう1曲作る',

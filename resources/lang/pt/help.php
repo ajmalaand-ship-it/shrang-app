@@ -84,7 +84,7 @@ Abra **Créditos** no menu e escolha um pacote:
 
 {{packages}}
 
-A Stripe processa o pagamento com segurança. Nunca vemos os dados do seu cartão. Os créditos entram logo após o pagamento e não expiram enquanto sua conta estiver ativa. Sem assinatura. Comprar créditos não prolonga o prazo de 90 dias para guardar os arquivos.
+A Stripe processa o pagamento com segurança. Nunca vemos os dados do seu cartão. Os créditos entram logo após o pagamento e não expiram enquanto sua conta estiver ativa. Sem assinatura. Se você comprou créditos, guardamos suas músicas até você excluí-las.
 TEXT],
         'song-failed-credits' => ['title' => 'Minha música falhou. Perdi meus créditos?', 'body' => <<<'TEXT'
 Não. Se uma música, capa ou reel falhar, os créditos voltam automaticamente para sua conta. Você não precisa falar com a gente.
@@ -99,7 +99,7 @@ Cada música é criada por IA e cada resultado é diferente. Quando a música fi
 Se você receber uma cobrança indevida, escreva para support@shrang.com em até 14 dias.
 TEXT],
         'downloading-your-song' => ['title' => 'Como baixar sua música', 'body' => ''],
-        'file-retention' => ['title' => 'Por quanto tempo meus arquivos ficam disponíveis?', 'body' => 'Excluímos os arquivos da música, a capa e o reel 90 dias após a criação da música ou a mudança para privada, o que ocorrer por último. O título e a letra ficam na sua conta.'],
+        'file-retention' => ['title' => 'Por quanto tempo meus arquivos ficam disponíveis?', 'body' => 'Se você comprou créditos, guardamos suas músicas até você excluí-las. Nas contas gratuitas, excluímos os arquivos da música, a capa e o reel 90 dias após a criação da música ou a mudança para privada, o que ocorrer por último. O título e a letra ficam na sua conta.'],
         'cover-art' => ['title' => 'Capa da música', 'body' => <<<'TEXT'
 A música inclui uma capa. Se não for possível criar a capa inclusa, a música continua disponível. Abra a música no **Estúdio** e escolha **Nova capa** para tentar criar a capa inclusa de novo, sem custo. Se já houver uma capa e você quiser outra, **Nova capa** custa {{new_cover}} créditos. Escolha **Usar a nova capa** ou **Manter a capa anterior**.
 TEXT],
@@ -109,9 +109,11 @@ Você pode entrar com e-mail e senha ou com Google. Esqueceu a senha? Na página
 TEXT],
         'song-privacy' => ['title' => 'Quem pode ver minhas músicas?', 'body' => ''],
         'deleting-your-account' => ['title' => 'Como excluir sua conta', 'body' => <<<'TEXT'
+Se você comprou créditos, guardamos suas músicas até você excluí-las. Ao excluir a conta, os arquivos são apagados mesmo antes dos 90 dias.
+
 Abra **Conta** e escolha **Excluir minha conta**. Siga as etapas de verificação que aparecerem e confirme. Sua conta e seus arquivos serão excluídos. Baixe antes o que quiser guardar. Não é possível desfazer a exclusão.
 
-Podemos manter registros básicos, como os de pagamento, quando a lei exigir. Também guardamos registros codificados para evitar pedidos repetidos de créditos grátis. Consulte a [Política de privacidade](/privacy) para saber mais. Ao excluir a conta, os arquivos são apagados mesmo antes dos 90 dias.
+Podemos manter registros básicos, como os de pagamento, quando a lei exigir. Também guardamos registros codificados para evitar pedidos repetidos de créditos grátis. Consulte a [Política de privacidade](/privacy) para saber mais.
 TEXT],
         'your-data-and-privacy' => ['title' => 'Seus dados e sua privacidade', 'body' => <<<'TEXT'
 Não vendemos seus dados. Para pedir uma cópia, corrigir ou excluir os dados, escreva para support@shrang.com. Leia a [Política de privacidade](/privacy) completa para saber mais. Suas músicas são sempre privadas.

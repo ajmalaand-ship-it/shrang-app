@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'kept_until_deleted' => 'Tus canciones se guardan hasta que las elimines.',
     'retention' => 'Las canciones privadas se guardan 90 días. Descarga las que quieras conservar.',
     'reel_format' => 'REEL · 9:16',
     'another_song' => 'Crear otra canción',

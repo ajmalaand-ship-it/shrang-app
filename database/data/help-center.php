@@ -83,7 +83,7 @@ Open Credits from the menu and choose a package:
 
 {{packages}}
 
-Payment is handled securely by Stripe; we never see your card details. Credits are added right after payment and do not expire while your account is active. No subscription. Buying credits does not extend the 90-day file period.
+Payment is handled securely by Stripe; we never see your card details. Credits are added right after payment and do not expire while your account is active. No subscription. If you’ve bought credits, we keep your songs until you delete them.
 BODY],
         [4, 'song-failed-credits', 'My song failed — did I lose my credits?', true, <<<'BODY'
 No. If a song, cover or reel fails, the credits go back to your account automatically. You don't need to contact us.
@@ -101,7 +101,7 @@ BODY],
 Open the song in My Clips and press Download. Songs download as MP3 files; reels as MP4 videos. Download what you want to keep — files are not kept forever (see the next article).
 BODY],
         [5, 'file-retention', 'How long are my files kept?', true, <<<'BODY'
-We delete song files, covers and reels 90 days after creation or after the song becomes private, whichever is later. Titles and lyrics stay in your account. Download the ones you want to keep.
+If you’ve bought credits, we keep your songs until you delete them. On free accounts, we delete song files, covers and reels after 90 days, starting from creation or the date the song became private, whichever is later. Titles and lyrics stay in your account. Download the ones you want to keep.
 BODY],
         [5, 'cover-art', 'Cover art', false, <<<'BODY'
 A cover is included when you create a song. If the included cover could not be made, the song stays available. Open it in **Studio** and choose **New cover** to try the included cover again for free. If you already have a cover and want a different one, **New cover** costs {{new_cover}} credits. Choose **Use new cover** or **Keep old cover**.
@@ -118,9 +118,11 @@ BODY],
 Your songs are always private. To share a song or reel, download the file or send it to an app such as WhatsApp.
 BODY],
         [6, 'deleting-your-account', 'Deleting your account', false, <<<'BODY'
+If you’ve bought credits, we keep your songs until you delete them. Account deletion removes files even within the first 90 days.
+
 Open **Account** and choose **Delete My Account**. Follow the verification steps shown for your account and confirm. Your account and files are deleted. Download the files you want to keep first, because deletion cannot be undone.
 
-We may keep basic records, such as payments, where the law requires. We also retain coded records to prevent repeated free-credit claims. See the [Privacy Policy](/privacy) for details. Account deletion removes files even within the first 90 days.
+We may keep basic records, such as payments, where the law requires. We also retain coded records to prevent repeated free-credit claims. See the [Privacy Policy](/privacy) for details.
 BODY],
         [6, 'your-data-and-privacy', 'Your data and privacy', false, <<<'BODY'
 We do not sell your data. To get a copy of your data, or to correct or delete it, write to support@shrang.com. Read the full [Privacy Policy](/privacy) for details. Your songs are always private.

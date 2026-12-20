@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'kept_until_deleted' => 'Your songs are kept until you delete them.',
     'retention' => 'Private songs are kept for 90 days. Download the ones you want to keep.',
     'reel_format' => 'REEL · 9:16',
     'another_song' => 'Make another song',

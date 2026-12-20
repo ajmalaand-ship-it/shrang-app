@@ -885,6 +885,7 @@ return [
         'verify_your_email' => 'Confirmer votre adresse e-mail',
     ],
     'components_labels' => [
+        'expiry_switch' => 'Supprimer les chansons des comptes gratuits après 90 jours',
         'file_expiry_in_progress' => 'Suppression des fichiers en cours',
         'expired_files_deleted' => 'Délai écoulé — fichiers supprimés',
         'menu' => 'Menu',
@@ -1138,7 +1139,9 @@ return [
         'copy_manually' => 'Sélectionnez le lien et copiez-le avec votre navigateur ou votre clavier.',
     ],
     'http_errors' => [
-        'not_found' => 'Page introuvable',
+        'not_found' => 'Cette page ou cette chanson n’est plus disponible.',
+        'styles' => 'Styles musicaux',
+        'examples' => 'Écouter des exemples',
         'server_error' => 'Erreur du serveur',
         'service_unavailable' => 'Service indisponible',
     ],

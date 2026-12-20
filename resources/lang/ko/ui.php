@@ -885,6 +885,7 @@ return [
         'verify_your_email' => '이메일 주소 인증',
     ],
     'components_labels' => [
+        'expiry_switch' => '무료 계정의 곡을 90일 후 삭제',
         'file_expiry_in_progress' => '파일 삭제 처리 중',
         'expired_files_deleted' => '기한이 지나 파일을 삭제했어요',
         'menu' => '메뉴',
@@ -1138,7 +1139,9 @@ return [
         'copy_manually' => '링크를 선택하고 브라우저나 키보드로 복사해 주세요.',
     ],
     'http_errors' => [
-        'not_found' => '페이지를 찾을 수 없어요',
+        'not_found' => '이 페이지 또는 곡은 더 이상 이용할 수 없습니다.',
+        'styles' => '곡 스타일',
+        'examples' => '예시 듣기',
         'server_error' => '서버 오류',
         'service_unavailable' => '서비스를 이용할 수 없어요',
     ],
