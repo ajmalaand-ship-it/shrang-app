@@ -137,7 +137,7 @@ final class SongShape
         return ['lyrics' => implode("\n\n", $kept), 'lines' => 4 * count($kept)];
     }
 
-    public static function chaharpareh(string $marked, int $seconds): array
+    public static function chaharpareh(string $marked, int $seconds, bool $instrumentals = true): array
     {
         [$lines] = self::socialLines($marked);
         if (! $lines || count($lines) % 4) {
@@ -145,7 +145,7 @@ final class SongShape
         }
         $blocks = ['[Intro]'];
         foreach (array_chunk($lines, 4) as $index => $verse) {
-            if ($index) {
+            if ($instrumentals && $index) {
                 $blocks[] = '[Instrumental]';
             }
             $blocks[] = '[Verse '.($index + 1)."]\n".implode("\n", $verse);
@@ -211,7 +211,7 @@ final class SongShape
         $count = count($pairs);
         $lines = array_merge(...$pairs);
         $captions = implode("\n", $lines);
-        $call = $count && $seconds === 180 && $settings['tappa_call'];
+        $call = $style === 'tappa' && $count && $seconds === 180 && $settings['tappa_call'];
         if ($call) {
             $lines[] = self::TAPPA_CALLS[$turn % count(self::TAPPA_CALLS)];
         }
@@ -219,7 +219,7 @@ final class SongShape
         return ['input' => implode("\n", $lines), 'count' => $count, 'call' => $call, 'captions' => $captions];
     }
 
-    private static function tappas(string $marked, array $plan): array
+    private static function tappas(string $marked, array $plan, bool $instrumentals): array
     {
         [$lines] = self::socialLines($marked);
         $count = $plan['count'];
@@ -228,7 +228,7 @@ final class SongShape
         }
         $blocks = ['[Intro]'];
         for ($i = 0; $i < $count; $i++) {
-            if ($i) {
+            if ($instrumentals && $i) {
                 $blocks[] = '[Instrumental]';
             }
             if ($plan['call'] && $i === intdiv($count, 2)) {
@@ -247,7 +247,7 @@ final class SongShape
     {
         $style = self::pashtoStyle($style, $source, $seconds);
         if (self::isChaharpareh($style)) {
-            return self::chaharpareh($marked, $seconds);
+            return self::chaharpareh($marked, $seconds, $style !== 'modern_chaharpareh');
         }
         if (self::isTappa($style)) {
             if ($tappa === null) {
@@ -255,7 +255,7 @@ final class SongShape
                 $marked = $tappa['input'];
             }
 
-            return self::tappas($marked, $tappa);
+            return self::tappas($marked, $tappa, $style === 'tappa');
         }
         if ($seconds === 180 && in_array($style, ['slow_ghazal', 'fast_ghazal'], true)) {
             return ['lyrics' => self::ghazal($marked, 'ps', $style, $source, $limits), 'sections' => []];

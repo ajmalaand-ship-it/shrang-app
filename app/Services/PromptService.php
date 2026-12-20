@@ -206,6 +206,11 @@ class PromptService
         $voice = SongVoices::normalize($voice);
         $singing = in_array($voice, ['duet', 'choir'], true) ? " {$voice}." : '';
 
+        if ($language === 'ps' && $style === 'modern_chaharpareh') {
+            return \App\Services\Pashto\Prompt::modernDirection('nazm')
+                .' Sing each line once, as one connected flowing phrase. Each stanza is a verse; never mix lines between stanzas. Leave the labels unsung.'.$singing;
+        }
+
         return $music.' Start [Intro] with about 5 seconds of instrumental music. Play a short phrase at each [Instrumental]. '
             .'Sing each line once, as one connected flowing phrase. Each stanza is a verse; never mix lines between stanzas. '
             .($closing ? 'Finish the last stanza fully before the closing. Repeat only the first stanza at [Closing]. '

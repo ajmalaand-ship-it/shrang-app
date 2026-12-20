@@ -10,7 +10,6 @@ final class Prompt
     private const ARRANGEMENTS = [
         'slow_ghazal' => ['Harmonium, tabla and soft rubab; slow to medium. One expressive ornamented voice, a continuous melodic identity and a gentle rise and fall.', 'Gentle fade.'],
         'tappa' => ['Rubab and mangay with light tabla and a medium beat. Sing each line exactly once. Never repeat the first line or any line.', ''],
-        'modern_tappa' => ['Modern beat, keyboard, bass and a rubab hook.', ''],
         'charbeta' => ['Rhythmic rubab and tabla; fast strong pulse. Near-spoken rhythmic singing gains force.', 'Four-bar intro, short percussion breaks between stanzas. Close with the doubled refrain and a firm stop without fading.'],
         'badala' => ['Harmonium and light tabla; medium tempo. Clear storyteller singing builds a narrative arc.', 'Harmonium opening, brief interludes, return to the first stanza and fade.'],
         'attan_wedding' => ['Traditional Pashtun attan: dhol plays the attan rhythm, harmonium plays the melody, clapping; starts at a slow dance pace and speeds up in clear stages; circle-dance energy. No surnai, no shehnai, no wind instruments.', 'Build for about 10 seconds at the opening, a single central dhol solo, then a fast hard drum stop.'],
@@ -25,6 +24,11 @@ final class Prompt
         'patriotic' => ['Steady strong drum and rubab; measured marching tempo. Proud full singing expands to group refrains where the voice choice permits.', 'Finish firmly.'],
     ];
 
+    public static function modernDirection(string $form): string
+    {
+        return "Modern Pashto {$form} with contemporary production — modern beats, bass, guitar or synth, a light Pashto melodic touch. Arrange the song freely.";
+    }
+
     public static function arrangement(string $style, int $seconds, bool $authored): string
     {
         if ($seconds === 180 && in_array($style, ['slow_ghazal', 'fast_ghazal'], true)) {
@@ -32,16 +36,19 @@ final class Prompt
 
             return $style === 'fast_ghazal' ? str_replace('; slow to medium', '', $sound) : $sound;
         }
+        if ($style === 'modern_tappa') {
+            return self::modernDirection('tappa').' Sing the short line then the long line exactly once. Never mix lines between tappas. '
+                .'Sing each line as one connected phrase, smooth and flowing, not word by word; let the melody carry the whole line. Leave the labels unsung.';
+        }
         [$sound, $shape] = self::ARRANGEMENTS[$style] ?? self::ARRANGEMENTS['pashto_folk'];
-        if (SongShape::isTappa($style)) {
-            $phrase = $style === 'modern_tappa' ? 'a short rubab hook over the beat with mangay' : 'a short rubab and mangay phrase';
+        if ($style === 'tappa') {
             return $sound.' Each tappa is a separate complete poem; never repeat or mix lines between tappas. '
                 .'Sing the short line then the long line exactly once. No refrain. Follow the labels in order without singing them. '
                 .'Sing each line as one connected phrase, smooth and flowing, not word by word; let the melody carry the whole line. '
-                .($style === 'tappa' ? 'Brief vocal call, first tappa starts within the first 8 seconds. ' : '')
+                .'Brief vocal call, first tappa starts within the first 8 seconds. '
                 .'Open [Intro] with a short vocal call "aaay" of about 3 seconds. '
-                ."At each [Instrumental] play {$phrase} for about 4 seconds. "
-                .($style === 'tappa' ? 'Finish the last tappa completely before the outro; never stop mid-tappa. ' : '')
+                .'At each [Instrumental] play a short rubab and mangay phrase for about 4 seconds. '
+                .'Finish the last tappa completely before the outro; never stop mid-tappa. '
                 .'End [Outro] with a short rubab phrase of at most 5 seconds.';
         }
         $ending = match ($seconds) {
@@ -64,7 +71,9 @@ final class Prompt
             $direction .= ' '.(SongShape::isChaharpareh($styleKey)
                 ? PromptService::chaharparehDirection($styleKey, $seconds, $voice)
                 : self::arrangement($styleKey, $seconds, $authored));
-            if (SongShape::isChaharpareh($styleKey)) {
+            if (in_array($styleKey, ['modern_tappa', 'modern_chaharpareh'], true)) {
+                $intro = "Use the full {$seconds} seconds, with no long empty ending.";
+            } elseif (SongShape::isChaharpareh($styleKey)) {
                 $intro = null;
             } elseif (SongShape::isTappa($styleKey)) {
                 $intro = "Use the full {$seconds} seconds.";
@@ -76,13 +85,9 @@ final class Prompt
             }
         }
         $voice = SongVoices::normalize($voice);
-        $tappa = SongShape::isTappa($styleKey);
         $direction .= match (true) {
             SongShape::isChaharpareh($styleKey) && in_array($voice, ['duet', 'choir'], true) => '',
-            ($tappa && $voice === 'duet') || ($styleKey === 'tappa' && $voice === 'choir') => ' One male and one female singer alternate whole tappas. Odd tappas voice 1, even tappas voice 2. Never split a tappa between singers.',
-            $tappa && $voice === 'choir' => str_contains($lyrics, '[Call]')
-                ? ' The lead sings every tappa and the intro alone. The group joins only on [Call]. Never repeat a line.'
-                : ' The lead sings alone throughout. No group vocals or line repeats.',
+            $styleKey === 'tappa' && in_array($voice, ['duet', 'choir'], true) => ' One male and one female singer alternate whole tappas. Odd tappas voice 1, even tappas voice 2. Never split a tappa between singers.',
             $voice === 'male' => ' Use one male singer only.',
             $voice === 'female' => ' Use one female singer only.',
             default => isset(SongVoices::PROMPTS[$voice]) ? ' '.SongVoices::PROMPTS[$voice] : '',

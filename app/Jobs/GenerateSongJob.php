@@ -135,7 +135,7 @@ class GenerateSongJob implements ShouldQueue
                 if ($retry === null && SongShape::isTappa($pashtoStyle)) {
                     $limits = $settings->tappaSettings();
                     $metadata = $job->request_metadata ?? [];
-                    if ($seconds === 180 && $limits['tappa_call'] && ! isset($metadata['tappa_call_index'])) {
+                    if ($pashtoStyle === 'tappa' && $seconds === 180 && $limits['tappa_call'] && ! isset($metadata['tappa_call_index'])) {
                         $metadata['tappa_call_index'] = GenerationJob::where('user_id', $job->user_id)
                             ->whereNotNull('request_metadata->tappa_call_index')->count() % count(SongShape::TAPPA_CALLS);
                     }

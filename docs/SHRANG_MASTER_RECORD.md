@@ -1,5 +1,9 @@
 # SHRANG MASTER RECORD
 
+## December 20, 2026 · Modern Pashto arrangements
+
+Ajmal approved free contemporary production for Modern Tappa and Pashto Modern Chaharpareh. Both keep the selected voice, ordered lines, Admin limits and duration. Fixed breaks and the Modern Tappa call are removed. The traditional payloads, pronunciation rules and non-Pashto versions are unchanged.
+
 ## December 20, 2026 · Sufi Kalam music text
 
 Ajmal approved “Each line is sung twice, as written.” for Sufi Kalam and removed the prescribed instrumentation and tempo curve. Only the music text changes. The 180-second paired verses and shorter formats retain their existing lyric order and limits. The 60-second format repeats the opening refrain only.

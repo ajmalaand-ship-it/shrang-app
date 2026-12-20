@@ -736,9 +736,13 @@ final class StableMusicPromptBaselineTest extends TestCase
                     $out = $record->request_metadata['song_outbound_attempts'][0];
                     self::assertSame($source, $record->clip->lyrics_input);
                     self::assertSame(implode("\n\n", array_slice($verses, 0, $count)), $record->request_metadata['song_first_lyrics']['lyrics']);
+                    $modernPashto = $language === 'ps' && $style === 'modern_chaharpareh';
                     $tags = ['[Intro]', '[Verse 1]'];
                     for ($i = 2; $i <= $count; $i++) {
-                        array_push($tags, '[Instrumental]', "[Verse $i]");
+                        if (! $modernPashto) {
+                            $tags[] = '[Instrumental]';
+                        }
+                        $tags[] = "[Verse $i]";
                     }
                     if ($seconds === 180) {
                         $tags[] = '[Closing]';
@@ -761,6 +765,8 @@ final class StableMusicPromptBaselineTest extends TestCase
                             'ur' => 'rubab and sitar lead the melody, light dholak',
                         }, $out['prompt']);
                         self::assertStringContainsString('no slow free-rhythm parts, no harmonium lead. Medium tempo.', $out['prompt']);
+                    } elseif ($modernPashto) {
+                        $this->assertModernPashto($out['prompt'], 'nazm', $seconds);
                     } else {
                         self::assertStringContainsString('Keyboard, soft beat, light strings and a short rubab touch.', $out['prompt']);
                         self::assertStringNotContainsString('nazm', $out['prompt']);
@@ -787,6 +793,14 @@ final class StableMusicPromptBaselineTest extends TestCase
         $this->post(route('admin.ai.update'), ['key' => AdminSettingsService::LYRIC_WORD_LIMITS, 'word_limits' => $limits])
             ->assertSessionHasErrors('word_limits.chaharpareh_180');
         self::assertSame(3, $settings->chaharparehLimits()['chaharpareh_180']);
+    }
+
+    private function assertModernPashto(string $prompt, string $form, int $seconds): void
+    {
+        self::assertStringContainsString("Modern Pashto {$form} with contemporary production — modern beats, bass, guitar or synth, a light Pashto melodic touch. Arrange the song freely.", $prompt);
+        self::assertStringContainsString("Use the full {$seconds} seconds, with no long empty ending.", $prompt);
+        self::assertStringContainsString('Sing only the supplied words exactly as marked in the given order. Never invent lyrics or add unrequested repeats.', $prompt);
+        self::assertDoesNotMatchRegularExpression('/\[Call\]|\[Instrumental|alaap|harmonium|rubab|tabla|surnai|aaay|classical|devotional|folk|\btempo\b|refrain/i', $prompt);
     }
 
     public function test_owner_approved_tappa_payload_lock(): void
@@ -871,20 +885,34 @@ final class StableMusicPromptBaselineTest extends TestCase
                             ->assertOk()->assertSeeText('First request · '.(2 * $n).' lines kept')->assertSee('[Tappa 1]');
                     }
                     $call = $shape::TAPPA_CALLS[($index - 1) % 3];
-                    self::assertSame($call, last(explode("\n", end($inputs))));
+                    if ($style === 'tappa') {
+                        self::assertSame($call, last(explode("\n", end($inputs))));
+                    } else {
+                        self::assertArrayNotHasKey('tappa_call_index', $record->request_metadata);
+                        foreach ($shape::TAPPA_CALLS as $unusedCall) {
+                            self::assertStringNotContainsString($unusedCall, end($inputs));
+                        }
+                    }
                     self::assertSame(2 * $n, count(explode("\n", $record->request_metadata['song_first_lyrics']['lyrics'])));
-                    self::assertSame(1, substr_count($out['lyrics'], '[Call]'));
-                    self::assertSame($n - 1, substr_count($out['lyrics'], '[Instrumental'));
+                    self::assertSame((int) ($style === 'tappa'), substr_count($out['lyrics'], '[Call]'));
+                    self::assertSame($style === 'tappa' ? $n - 1 : 0, substr_count($out['lyrics'], '[Instrumental'));
                     self::assertStringNotContainsString('وروستۍ', $out['lyrics']);
                     preg_match_all('/\[Tappa (\d+)\]\n[^\n]+ (\d+)\n[^\n]+ (\d+)/u', $out['lyrics'], $pairs);
                     foreach ([1, 2, 3] as $i) {
                         self::assertSame(range(1, $n), array_map('intval', $pairs[$i]));
                     }
                     $tags = $shape::sections($out['lyrics']);
-                    self::assertSame('[Tappa '.(intdiv($n, 2) + 1).']', $tags[array_search('[Call]', $tags, true) + 1]);
-                    self::assertStringContainsString($style === 'tappa' ? 'rubab and mangay phrase' : 'rubab hook over the beat', $out['prompt']);
-                    self::assertStringContainsString(match ($voice) {
-                        'male' => 'one male singer only', 'duet' => 'alternate whole tappas', 'choir' => $style === 'tappa' ? 'alternate whole tappas' : 'group joins only on [Call]',
+                    if ($style === 'tappa') {
+                        self::assertSame('[Tappa '.(intdiv($n, 2) + 1).']', $tags[array_search('[Call]', $tags, true) + 1]);
+                        self::assertStringContainsString('rubab and mangay phrase', $out['prompt']);
+                    } else {
+                        $this->assertModernPashto($out['prompt'], 'tappa', 180);
+                    }
+                    self::assertStringContainsString(match (true) {
+                        $voice === 'male' => 'one male singer only',
+                        $style === 'tappa' => 'alternate whole tappas',
+                        $voice === 'duet' => 'use both singers in a duet',
+                        default => 'use a choir throughout',
                     }, $out['prompt']);
                     self::assertSame(1, substr_count($out['prompt'], 'Sing each line as one connected phrase, smooth and flowing, not word by word; let the melody carry the whole line.'));
                     if ($style === 'tappa') {
@@ -896,7 +924,7 @@ final class StableMusicPromptBaselineTest extends TestCase
                             self::assertDoesNotMatchRegularExpression('/one voice|solo|alone|singer only/i', $out['prompt']);
                         }
                     }
-                    self::assertStringNotContainsString('choir throughout', $out['prompt']);
+                    self::assertSame($style === 'modern_tappa' && $voice === 'choir', str_contains($out['prompt'], 'choir throughout'));
                     self::assertStringContainsString($out['lyrics'], $out['prompt']);
                     if ($voice !== 'choir' && ($file = getenv('SHRANG_TAPPA_SECTION_REPORT'))) {
                         file_put_contents($file, "$style · $count supplied · $n kept · $voice\n".implode(' → ', $tags)."\n\n", FILE_APPEND);
@@ -970,8 +998,12 @@ final class StableMusicPromptBaselineTest extends TestCase
         $shape = \App\Services\Pashto\SongShape::class;
         $tags = $shape::sections($lyrics);
         if ($shape::isTappa($style)) {
-            self::assertSame((int) ($seconds === 180), substr_count($lyrics, '[Call]'));
-            self::assertStringContainsString('Each tappa is a separate complete poem; never repeat or mix lines between tappas.', $request['prompt']);
+            self::assertSame((int) ($style === 'tappa' && $seconds === 180), substr_count($lyrics, '[Call]'));
+            if ($style === 'modern_tappa') {
+                $this->assertModernPashto($request['prompt'], 'tappa', $seconds);
+            } else {
+                self::assertStringContainsString('Each tappa is a separate complete poem; never repeat or mix lines between tappas.', $request['prompt']);
+            }
             self::assertStringNotContainsString('[Refrain]', $lyrics);
             $lyrics = preg_replace('/\[Call\]\n[^\n]+\n\n/u', '', $lyrics);
         }
