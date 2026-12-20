@@ -988,9 +988,12 @@ final class StableMusicPromptBaselineTest extends TestCase
     {
         foreach ([30, 60, 180] as $seconds) {
             foreach ([true, false] as $authored) {
-                $prompt = \App\Services\Pashto\Prompt::build('', $seconds, 'Sufi Kalam', 'choir',
+                $lyrics = $authored ? "[Verse]\nA\nB" : "[Intro]\n\n[Verse]\nA\n\n[Verse]\nA\n\n[Outro]";
+                $prompt = \App\Services\Pashto\Prompt::build($lyrics, $seconds, 'Sufi Kalam', 'choir',
                     styleKey: 'sufi_kalam', authored: $authored);
-                self::assertStringContainsString('Music style: Sufi Kalam. Each line is sung twice, as written.', $prompt);
+                self::assertStringContainsString('Music style: Sufi Kalam — spiritual, devotional Sufi music with a soulful, uplifting feel. Arrange the music freely.', $prompt);
+                self::assertStringContainsString('Begin with a short, free vocal alaap: the lead voice sings a soft "aaa" for a few seconds, without words, before the first line.', $prompt);
+                self::assertSame((int) ($seconds === 180 && ! $authored), substr_count($prompt, 'Each line is sung twice, as written.'));
                 self::assertStringContainsString('use a choir throughout.', $prompt);
                 self::assertStringContainsString("Use the full {$seconds} seconds.", $prompt);
                 self::assertDoesNotMatchRegularExpression('/harmonium|slow|tempo|without extra repeats/i', $prompt);
@@ -1032,7 +1035,8 @@ final class StableMusicPromptBaselineTest extends TestCase
         self::assertSame($source, $record->clip->lyrics_input);
         self::assertStringContainsString("Lyrics:\n".$lyrics, $request['prompt']);
         self::assertStringNotContainsString('Strong rhythm and energy', $request['prompt']);
-        self::assertSame($style === 'sufi_kalam', str_contains($request['prompt'], 'Each line is sung twice, as written.'));
+        self::assertSame($style === 'sufi_kalam' && $seconds === 180, str_contains($request['prompt'], 'Each line is sung twice, as written.'));
+        self::assertSame($style === 'sufi_kalam', str_contains($request['prompt'], 'the lead voice sings a soft "aaa"'));
         self::assertSame($style === 'attan_wedding', str_contains($request['prompt'],
             'Traditional Pashtun attan: dhol plays the attan rhythm, harmonium plays the melody, clapping; starts at a slow dance pace and speeds up in clear stages; circle-dance energy. No surnai, no shehnai, no wind instruments.'));
         $shape = \App\Services\Pashto\SongShape::class;

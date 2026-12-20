@@ -1,5 +1,9 @@
 # SHRANG MASTER RECORD
 
+## December 20, 2026 · Sufi Kalam vocal opening
+
+Ajmal approved a spiritual, uplifting Sufi sound with free arrangement and a brief wordless lead vocal alaap before the first line. The repeat instruction appears only when the three-minute singing copy contains consecutive pairs of identical lines. Short versions and unpaired authored lyrics omit it. Lyrics, voice choice and duration rules remain unchanged.
+
 ## December 20, 2026 · Modern Ghazal
 
 Ajmal approved a separate Pashto Modern Ghazal (غزل (عصري)) after Fast Ghazal. The three durations use the Fast Ghazal couplet selector and Admin limit of four, with each selected pair under its own numbered verse. The modern direction leaves arrangement free. Pronunciation and both traditional Ghazal payloads remain unchanged. Create includes translated labels and the Pashto catalog includes the modern-ghazal guide.

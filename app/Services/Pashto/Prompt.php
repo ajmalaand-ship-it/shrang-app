@@ -17,7 +17,7 @@ final class Prompt
         'pashto_folk' => ['Rubab, mangay and tabla; moderate lilting beat. Raw natural village singing lifts into the refrain.', 'Rubab opening and brief rubab interludes. End on the refrain.'],
         'rubab_tabla' => ['Rubab and tabla; medium tempo. Clear lyrical singing with growing instrumental interplay.', 'Open with rubab alone, bring in tabla, feature a central instrumental duet, then finish with refrain and brief rubab tail.'],
         'modern_emotional' => ['Beat, keyboard and rubab hook; upbeat modern Pashto pop. Clean catchy vocals build to a bright peak.', 'Open on beat and keys with the rubab hook. Instrumental bridge to final refrain.'],
-        'sufi_kalam' => ['Each line is sung twice, as written.', ''],
+        'sufi_kalam' => ['Begin with a short, free vocal alaap: the lead voice sings a soft "aaa" for a few seconds, without words, before the first line.', ''],
         'lullaby' => ['Very light rubab, no drums. Very slow soft intimate singing, gently rocking and settling.', 'Return softly to the opening line and fade slowly.'],
         'sad_migration' => ['Sparse rubab and sarinda; slow plaintive singing with long held vowels. Swell slightly into the refrain then recede.', 'Finish quietly.'],
         'romantic' => ['Rubab, tabla and light strings; medium tempo. Warm lyrical singing blooms into the refrain.', 'Resolve tenderly.'],
@@ -29,7 +29,7 @@ final class Prompt
         return "Modern Pashto {$form} with contemporary production — modern beats, bass, guitar or synth, a light Pashto melodic touch. Arrange the song freely.";
     }
 
-    public static function arrangement(string $style, int $seconds, bool $authored): string
+    public static function arrangement(string $style, int $seconds, bool $authored, string $lyrics = ''): string
     {
         if ($seconds === 180 && in_array($style, ['slow_ghazal', 'fast_ghazal'], true)) {
             $sound = self::ARRANGEMENTS['slow_ghazal'][0];
@@ -54,6 +54,9 @@ final class Prompt
                 .'Finish the last tappa completely before the outro; never stop mid-tappa. '
                 .'End [Outro] with a short rubab phrase of at most 5 seconds.';
         }
+        if ($style === 'sufi_kalam' && $seconds === 180 && SongShape::hasDoubledLines($lyrics)) {
+            $sound .= ' Each line is sung twice, as written.';
+        }
         $ending = match ($seconds) {
             30 => 'Intro at most 3 seconds. Sing from the start in sequence without breaks. Cut only from the end.',
             60 => 'Intro at most 5 seconds. Sing from the start in order. Cut only from the end. Outro at most 3 seconds. '
@@ -68,12 +71,15 @@ final class Prompt
     {
         $style = preg_replace('/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]+|\b(?:Hindi|Arabic|Urdu|Persian)\b/iu', ' ', $style);
         $style = trim($style ?? '');
+        if ($styleKey === 'sufi_kalam') {
+            $style = 'Sufi Kalam — spiritual, devotional Sufi music with a soulful, uplifting feel. Arrange the music freely';
+        }
         $direction = "Create a song of about {$seconds} seconds in the musical tradition of the Pashto region."
             .' Music style: '.($style !== '' ? $style : 'traditional Pashto folk, rubab, tabla').'.';
         if ($styleKey !== null) {
             $direction .= ' '.(SongShape::isChaharpareh($styleKey)
                 ? PromptService::chaharparehDirection($styleKey, $seconds, $voice)
-                : self::arrangement($styleKey, $seconds, $authored));
+                : self::arrangement($styleKey, $seconds, $authored, $lyrics));
             if (in_array($styleKey, ['modern_ghazal', 'modern_tappa', 'modern_chaharpareh'], true)) {
                 $intro = "Use the full {$seconds} seconds, with no long empty ending.";
             } elseif (SongShape::isChaharpareh($styleKey)) {

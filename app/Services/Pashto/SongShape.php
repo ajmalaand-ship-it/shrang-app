@@ -553,6 +553,21 @@ final class SongShape
         return [$lines, $chorus, $stanzas];
     }
 
+    public static function hasDoubledLines(string $lyrics): bool
+    {
+        [$lines] = self::socialLines($lyrics);
+        if (! $lines || count($lines) % 2) {
+            return false;
+        }
+        for ($i = 0; $i < count($lines); $i += 2) {
+            if (trim($lines[$i]) !== trim($lines[$i + 1])) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
     public static function apply(string $marked, int $seconds): string
     {
         if ($seconds === 30) {
