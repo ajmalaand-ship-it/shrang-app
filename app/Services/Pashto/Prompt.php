@@ -86,11 +86,14 @@ final class Prompt
                 $intro = null;
             } elseif (SongShape::isTappa($styleKey)) {
                 $intro = "Use the full {$seconds} seconds.";
-                if (str_contains($lyrics, '[Call]')) {
-                    $intro .= ' Sing the supplied middle [Call] once, just before the next tappa.';
-                }
             } elseif ($seconds !== 180 || ! $ghazal) {
                 $intro = "Use the full {$seconds} seconds.".($seconds === 180 ? '' : ' Start singing the first line within the specified intro limit.');
+            }
+            if ($styleKey === 'modern_ghazal') {
+                $intro .= ' '.PromptService::GHAZAL_OPENING;
+            }
+            if (SongShape::isTappa($styleKey) && str_contains($lyrics, '[Call]')) {
+                $intro .= ' Sing the supplied middle [Call] once, just before the next tappa.';
             }
         }
         $voice = SongVoices::normalize($voice);

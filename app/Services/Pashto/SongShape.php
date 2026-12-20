@@ -214,7 +214,7 @@ final class SongShape
         $count = count($pairs);
         $lines = array_merge(...$pairs);
         $captions = implode("\n", $lines);
-        $call = $style === 'tappa' && $count && $seconds === 180 && $settings['tappa_call'];
+        $call = $count && $seconds === 180 && $settings['tappa_call'];
         if ($call) {
             $lines[] = self::TAPPA_CALLS[$turn % count(self::TAPPA_CALLS)];
         }
@@ -430,8 +430,9 @@ final class SongShape
             $pairs = [...array_slice($pairs, 0, $limit - 1), end($pairs)];
         }
 
+        $intro = '[Intro - short vocal alaap "aaa", about 3 seconds]';
         if ($modern) {
-            $sections = ['[Intro]'];
+            $sections = [$intro];
             foreach ($pairs as $index => $pair) {
                 $sections[] = '[Verse '.($index + 1)."]\n".implode("\n", $pair);
             }
@@ -442,7 +443,7 @@ final class SongShape
 
         $matla = implode("\n", $pairs[0]);
         $break = '[Instrumental - harmonium and tabla solo, about '.($fast ? 4 : 8).' seconds]';
-        $sections = ['[Intro - short vocal alaap "aaa", about 3 seconds]', "[Verse 1]\n".$matla, $break];
+        $sections = [$intro, "[Verse 1]\n".$matla, $break];
         foreach (array_slice($pairs, 1) as $index => $pair) {
             $sections[] = '[Verse '.($index + 2)."]\n".implode("\n", $pair);
             $sections[] = "[Refrain]\n".$lines[1];

@@ -159,13 +159,15 @@ class PromptService
         return $options;
     }
 
+    public const GHAZAL_OPENING = 'Open with a short vocal alaap, no instrumental intro.';
+
     public function songIntro(int $seconds, bool $ghazal = false, string $style = '', string $language = 'ps'): ?string
     {
         if ($ghazal && $seconds === 180 && $language !== 'fa_ir') {
             $pace = $style === 'fast_ghazal'
                 ? 'Use a moderately faster pace, lighter tabla and shorter vocal phrases, never rushed.'
                 : 'Use a slow, unhurried pace.';
-            return 'Use the full 180 seconds. '.$pace.' Open with a short vocal alaap, no instrumental intro. '
+            return 'Use the full 180 seconds. '.$pace.' '.self::GHAZAL_OPENING.' '
                 .'Sing in flowing phrases shaped by the poem’s meter. '
                 .'Connect syllables naturally, sustain expressive vowels and ornament lightly without blurring consonants or shifting word stress. '
                 .'Follow the written sections in order. [Refrain] is always the same single line; never mix lines between sections. '

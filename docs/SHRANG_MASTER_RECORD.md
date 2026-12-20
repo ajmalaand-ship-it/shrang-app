@@ -1,5 +1,9 @@
 # SHRANG MASTER RECORD
 
+## December 20, 2026 · Modern Ghazal and Tappa signatures
+
+Ajmal approved restoring the traditional Ghazal vocal intro label and opening instruction to Modern Ghazal at every duration. Modern Tappa shares the three-minute Folk Tappa call, rotation and Admin switch. Both retain the calm, poetry-centred sound, existing voices and line limits. Traditional versions are unchanged.
+
 ## December 20, 2026 · Modern Pashto sound
 
 Ajmal approved a calm, melodic production that keeps the poetry central for Modern Ghazal, Modern Tappa and Modern Chaharpareh in Pashto. Only the sound descriptions change. Lyrics, pronunciation, sections, limits, voices and duration remain unchanged.
