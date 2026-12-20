@@ -869,7 +869,9 @@ final class InterfaceLanguagesTest extends TestCase
             sort($pages);
             $this->assertSame($englishPages, $pages, "Sitemap pages for {$locale} must match English.");
         }
-        $this->assertCount(41, $englishPages);
+        $this->assertCount(43, $englishPages);
+        $this->assertContains('/help/creating-songs/paste-your-poem', $englishPages);
+        $this->assertContains('/help/creating-songs/birthday-song', $englishPages);
         self::assertDoesNotMatchRegularExpression('~/lang/|/reset-password/|/email/verify/~', $response->getContent());
         $this->assertNotContains('/help/languages-and-pronunciation/experimental-languages', $englishPages);
         foreach (['/pricing', '/about', '/support', '/terms', '/privacy', '/help', '/help/getting-started',

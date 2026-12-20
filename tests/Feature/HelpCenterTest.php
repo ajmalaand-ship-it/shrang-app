@@ -164,10 +164,48 @@ final class HelpCenterTest extends TestCase
         }
     }
 
+    public function test_create_guides_are_linked_and_localized_in_each_interface(): void
+    {
+        $articles = [
+            'getting-started' => ['create-your-first-song'],
+            'creating-songs' => ['paste-your-poem', 'birthday-song', 'write-for-me', 'style-and-voice', 'song-lengths', 'background-music'],
+            'languages-and-pronunciation' => ['song-languages'],
+            'account-and-privacy' => ['song-privacy'],
+        ];
+        foreach (array_keys(config('interface.locales')) as $lang) {
+            if ($lang !== 'en') {
+                app(\App\Services\LanguageService::class)->setInterfaceEnabled($lang, true);
+            }
+            $prefix = $lang === 'en' ? '' : '/'.$lang;
+            foreach ($articles as $topic => $slugs) {
+                foreach ($slugs as $slug) {
+                    $page = $this->get("$prefix/help/$topic/$slug")->assertOk()
+                        ->assertSee('<article lang="'.$lang.'">', false);
+                    if ($slug === 'create-your-first-song') {
+                        $page->assertSee("$prefix/help/creating-songs/paste-your-poem")
+                            ->assertSee("$prefix/help/creating-songs/birthday-song")
+                            ->assertSeeInOrder(array_map(fn ($key) => __($key, [], $lang), [
+                                'ui.product.create_song', 'ui.song_choice.write', 'ui.song_choice.have',
+                                'ui.product.background_music', 'create_start.continue', 'create_start.keep',
+                                'publication.public', 'publication.private', 'ui.product.create_song',
+                            ]));
+                    }
+                    if (in_array($slug, ['paste-your-poem', 'birthday-song'])) {
+                        $title = $lang === 'en' ? __('purchase.'.$slug, [], $lang) : __('help.articles.'.$slug.'.title', [], $lang);
+                        $page->assertSee($title)->assertSee(__($slug === 'birthday-song' ? 'ui.song_choice.write' : 'ui.song_choice.have', [], $lang));
+                    }
+                    if ($directory = getenv('SHRANG_WRITER_BROWSER_DIR')) {
+                        file_put_contents($directory.'/'.$lang.'-'.$slug.'.html', $page->getContent());
+                    }
+                }
+            }
+        }
+    }
+
     public function test_help_home_topics_search_and_redirect(): void
     {
         $this->assertDatabaseCount('help_topics', 7);
-        $this->assertSame(25, HelpArticle::where('published', true)->count());
+        $this->assertSame(27, HelpArticle::where('published', true)->count());
         $this->get('/faq')->assertStatus(301)->assertRedirect('/help');
         $this->get('/help')->assertOk()->assertSee('How can we help?')->assertSee('Browse by topic')
             ->assertSee('Pronunciation tips')->assertSee('Popular questions')->assertSee('See all error messages')

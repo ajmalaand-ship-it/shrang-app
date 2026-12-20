@@ -43,12 +43,12 @@ final class PurchaseThanks
             '{credits_added}' => (string) $added, '{credits}' => (string) $balance,
         ]), self::fields($settings, $lang));
         $articles = [
-            'writing-lyrics' => 'creating-songs',
+            'paste-your-poem' => 'creating-songs',
+            'birthday-song' => 'creating-songs',
             'style-and-voice' => 'creating-songs',
             ...(in_array($lang, ['ps', 'fa'], true)
                 ? ['pronunciation-tips' => 'languages-and-pronunciation']
                 : ['song-lengths' => 'creating-songs']),
-            'downloading-your-song' => 'files-covers-and-reels',
         ];
         $links = [];
         foreach ($articles as $article => $topic) {

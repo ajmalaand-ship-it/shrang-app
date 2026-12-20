@@ -1,6 +1,8 @@
 <?php
 
 return [
+    'how_link' => '使い方',
+    'first_guide' => 'Shrangは初めてですか？まずは1分で読めるガイドをご覧ください。',
     'language' => 'どの言語で歌いますか？',
     'helper' => '選んだ言語で歌います。',
     'continue' => '続ける',

@@ -1,6 +1,8 @@
 <?php
 
 return [
+    'how_link' => 'Comment faire ?',
+    'first_guide' => 'Vous découvrez Shrang ? Commencez par ce guide d’une minute.',
     'language' => 'Dans quelle langue souhaitez-vous que votre chanson soit interprétée ?',
     'helper' => 'Votre chanson sera chantée dans cette langue.',
     'continue' => 'Continuer',

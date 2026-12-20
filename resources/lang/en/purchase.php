@@ -12,4 +12,6 @@ return [
     'style-and-voice' => 'Choose a style and voice',
     'song-lengths' => 'Choose a song length',
     'downloading-your-song' => 'Download and share your song',
+    'paste-your-poem' => 'How to paste your poem correctly',
+    'birthday-song' => 'Make a birthday song',
 ];

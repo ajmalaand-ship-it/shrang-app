@@ -12,19 +12,15 @@ return [
     ],
     'articles' => [
         [1, 'what-is-shrang', 'What is Shrang?', false, <<<'BODY'
-Shrang turns your words into songs. Paste a poem or lyrics — or describe an idea and let Shrang write the lyrics — then choose a language, a music style and a voice. In a minute or two you get a finished song with cover art, and you can make short video reels to share.
-
-Shrang works on phone and computer, in many languages. You choose who can listen.
+Shrang turns your words into songs. Choose the singing language first. Bring your own poem or let Shrang write lyrics from your idea. You can also make background music without singing.
 BODY],
         [1, 'create-your-first-song', 'Create your first song', true, <<<'BODY'
-1. Sign up or log in and choose **Create a song**.
-2. Choose the language of your song.
-3. Paste your lyrics, or choose **Write lyrics for me** and describe your idea.
-4. Pick a music style and a voice, or let Shrang choose.
-5. Choose an available length: 30 seconds, 60 seconds, or 3 minutes.
-6. Check your choices and choose **Create a song**.
-
-You can leave the page while Shrang works. Open your finished song from **My Clips**.
+1. Open **Create a song**. Choose the language you want to hear. It must match your poem.
+2. Choose **Write lyrics for me**, **I have lyrics** or **Background music**. Background music has no singing.
+3. Write a short idea or paste your poem. After **Continue**, if the text looks like the other option, you can switch without losing it or choose **No, continue as it is**.
+4. For a song, choose a style and a voice, then the length.
+5. Choose **Public** or **Private**. Public songs can appear in search. Only you can listen to a private song.
+6. Review your choices and select **Create a song**.
 BODY],
         [1, 'free-credits', 'Free credits when you sign up', false, <<<'BODY'
 Eligible new accounts can get {{signup_bonus}} free credits. If Shrang asks you to confirm your email, do that first. Free credits are available once per person. An inbox that already got them or a network that has reached its free-credit limit may be ineligible. Do not create extra accounts to collect more. Free credits have no cash value.
@@ -36,7 +32,13 @@ BODY],
 - Use words you wrote or have permission to use.
 BODY],
         [2, 'write-for-me', 'Let Shrang write the lyrics', true, <<<'BODY'
-On the lyrics step, choose **Write lyrics for me**. Describe your idea, such as “spring in Jalalabad” or “a wedding song for my brother.” Choose the button that starts with **Write lyrics in**, followed by your song language. Shrang writes the lyrics in that language. You can edit them before making your song. Writing lyrics is free.
+Choose the singing language, then **Write lyrics for me**. Describe who the song is for and what you want to say. Select **Continue**. You can edit the lyrics before creating the song.
+BODY],
+        [2, 'paste-your-poem', 'How to paste your poem correctly', false, <<<'BODY'
+Choose **I have lyrics**. Paste only the words you want sung. Put each line of the poem on its own line. Use the letters of the poem’s language. For Pashto, use Pashto letters rather than Latin letters. Check the spelling and remove notes and instructions.
+BODY],
+        [2, 'birthday-song', 'Make a birthday song', false, <<<'BODY'
+Choose **Write lyrics for me**. Name the occasion, the person and your relationship. Try “a birthday song for my sister Sara.” For a wedding or another celebration, change the occasion. Keep the suggested occasion if it fits. Review the lyrics and check the name.
 BODY],
         [2, 'style-and-voice', 'Choosing a style and a voice', false, <<<'BODY'
 Each language has its own styles, such as Ghazal or Attan for Pashto and Pop or Ballad for English. "Let Shrang choose" picks the best match for your words. You can also describe the sound, for example "soft rubab, slow and emotional".
@@ -51,10 +53,10 @@ BODY],
 If your lyrics are long for the length you pick, Shrang shows a note. You can still create the song, but some words may be rushed or skipped.
 BODY],
         [2, 'background-music', 'Background music (Bed Music)', false, <<<'BODY'
-Bed Music is music without singing — for narration, podcasts, videos and social media. Choose "Make background music instead" on the first step of Create, describe the mood, and create. It costs {{bed_music}} credits.
+Choose **Background music** in the menu or in Create. Pick a purpose and mood, describe the sound, then create your track. There is no singing. It costs {{bed_music}} credits.
 BODY],
         [3, 'song-languages', 'Which languages can I sing in?', false, <<<'BODY'
-Shrang can sing in many languages, including Pashto, Dari, Farsi, Urdu, Arabic, Hindi, English, Spanish, French, German, Portuguese, Japanese and Korean. You choose the language on the first step of Create.
+Choose the language of your poem first. For an idea, choose the language you want Shrang to write and sing in. You can change it above the text box without losing your words.
 BODY],
         [3, 'pronunciation-tips', 'Why does the singer pronounce some words wrong?', true, <<<'BODY'
 The singer is an AI. It sometimes misreads a word. What helps:
@@ -164,7 +166,7 @@ BODY],
         'unexpected_error' => 'error-message',
     ],
     'related' => [
-        'create-your-first-song' => ['write-for-me', 'song-lengths', 'credit-costs'],
+        'create-your-first-song' => ['paste-your-poem', 'birthday-song', 'write-for-me', 'song-lengths', 'credit-costs'],
         'writing-lyrics' => ['song-lengths', 'pronunciation-tips'],
         'write-for-me' => ['writing-lyrics', 'style-and-voice'],
         'song-languages' => ['pronunciation-tips'],

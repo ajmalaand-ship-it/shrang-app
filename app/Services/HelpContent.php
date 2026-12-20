@@ -123,6 +123,10 @@ final class HelpContent
     {
         $body = $this->currentLanguageCopy($this->articleBody($article));
 
+        if ($article->slug === 'song-languages') {
+            $body .= "\n\n".implode(' · ', array_column(app(LanguageService::class)->generationLanguages(), 'english'));
+        }
+
         return $article->slug === 'lyrics-not-accepted'
             ? __('known_work.help')."\n\n".$body
             : $body;

@@ -144,7 +144,9 @@
             <a data-invite="create" data-credit-route href="{{ route('credits', ['from'=>'create']) }}" class="create-v2__buy">{{ __('conversion.buy') }}</a>
         @endunless
     </header>
+    @include('pages.create.partials.step-help')
     <div class="create-v2__quote">
+        <button type="button" class="sh-btn sh-btn--ghost sh-btn--sm" data-step-help aria-haspopup="dialog">{{ __('create_start.how_link') }}</button>
         <span aria-live="polite" data-quote data-short="{{ __('conversion.short') }}" data-left="{{ __('conversion.left') }}" data-cost="{{ __('ui.studio_text_labels.cost') }}" data-bed="{{ __('ui.product.background_music') }}"></span>
         <div data-affordable hidden></div>
     </div>

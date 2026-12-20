@@ -13,19 +13,15 @@ return [
     ],
     'articles' => [
         'what-is-shrang' => ['title' => 'Was ist Shrang?', 'body' => <<<'BODY'
-Shrang macht aus deinen Worten Songs. Füge ein Gedicht oder einen Songtext ein. Oder beschreibe eine Idee und lass Shrang den Songtext schreiben. Wähle dann eine Sprache, einen Musikstil und eine Stimme. In 1–2 Minuten hast du einen fertigen Song mit Cover. Du kannst auch kurze Reels zum Teilen erstellen.
-
-Shrang funktioniert auf dem Handy und am Computer in vielen Sprachen. Du bestimmst, wer zuhören darf.
+Shrang macht aus deinen Worten Songs. Wähle zuerst die Sprache. Nutze dein Gedicht oder lass Shrang aus deiner Idee einen Text schreiben. Auch Musik ohne Gesang ist möglich.
 BODY],
         'create-your-first-song' => ['title' => 'Erstelle deinen ersten Song', 'body' => <<<'BODY'
-1. Erstelle ein Konto oder melde dich an. Wähle **Song erstellen**.
-2. Wähle die Sprache deines Songs.
-3. Füge deinen Songtext ein oder wähle **Schreib den Songtext für mich** und beschreibe deine Idee.
-4. Wähle einen Musikstil und eine Stimme oder lass Shrang wählen.
-5. Wähle eine verfügbare Dauer: 30 Sekunden, 60 Sekunden oder 3 Minuten.
+1. Öffne **Song erstellen**. Wähle die Sprache, in der dein Gedicht geschrieben ist.
+2. Wähle **Schreib mir einen Songtext**, **Ich habe einen Songtext** oder **Hintergrundmusik**. Hintergrundmusik hat keinen Gesang.
+3. Beschreibe kurz deine Idee oder füge dein Gedicht ein. Erscheint nach **Weiter** ein Hinweis, kannst du die Option wechseln und deinen Text behalten oder **Nein, so weiter** wählen.
+4. Wähle Stil und Stimme, dann die Länge.
+5. Wähle **Öffentlich** oder **Privat**. Öffentliche Songs können in Suchergebnissen erscheinen. Private Songs hörst nur du.
 6. Prüfe deine Auswahl und wähle **Song erstellen**.
-
-Du kannst die Seite verlassen, während Shrang arbeitet. Öffne den fertigen Song unter **Meine Clips**.
 BODY],
         'free-credits' => ['title' => 'Kostenlose Credits beim Start', 'body' => <<<'BODY'
 Neue Konten können {{signup_bonus}} kostenlose Credits bekommen, wenn sie die Voraussetzungen erfüllen. Bestätige zuerst deine E-Mail-Adresse, wenn Shrang dich darum bittet. Kostenlose Credits gibt es einmal pro Person. Wenn dein Postfach sie schon bekommen hat oder dein Netzwerk das Limit erreicht hat, bekommst du möglicherweise keine. Erstelle keine zusätzlichen Konten, um mehr zu bekommen. Kostenlose Credits haben keinen Geldwert.
@@ -37,8 +33,10 @@ BODY],
 - Verwende eigene Texte oder Texte, für die du eine Erlaubnis hast.
 BODY],
         'write-for-me' => ['title' => 'Lass Shrang den Songtext schreiben', 'body' => <<<'BODY'
-Wähle beim Songtext **Schreib den Songtext für mich**. Beschreibe deine Idee, etwa „Frühling in Dschalalabad“ oder „ein Hochzeitslied für meinen Bruder“. Wähle die Schaltfläche zum Schreiben des Songtexts in deiner gewählten Sprache. Shrang schreibt den Songtext in dieser Sprache. Vor dem Erstellen kannst du ihn bearbeiten. Das Schreiben ist kostenlos.
+Wähle die Sprache und dann **Schreib mir einen Songtext**. Schreibe, für wen der Song ist und was du sagen möchtest. Wähle **Weiter**. Du kannst den Text vor dem Erstellen bearbeiten.
 BODY],
+        'paste-your-poem' => ['title' => 'So fügst du dein Gedicht richtig ein', 'body' => 'Wähle **Ich habe einen Songtext**. Füge nur den Text ein, der gesungen werden soll, einen Vers pro Zeile. Nutze die Schrift der Sprache, zum Beispiel für Paschtu die paschtunischen statt der lateinischen Buchstaben. Prüfe die Rechtschreibung und entferne Hinweise und Anweisungen.'],
+        'birthday-song' => ['title' => 'Einen Geburtstagssong erstellen', 'body' => 'Wähle **Schreib mir einen Songtext**. Nenne den Anlass, den Namen und eure Beziehung, etwa „ein Geburtstagssong für meine Schwester Sara“. Ändere den Anlass für eine Hochzeit oder ein anderes Fest. Übernimm den Vorschlag, wenn er passt. Prüfe Text und Namen.'],
         'style-and-voice' => ['title' => 'Musikstil und Stimme wählen', 'body' => <<<'BODY'
 Jede Sprache hat eigene Musikstile, etwa Ghasel oder Attan für Paschtu und Pop oder Ballade für Englisch. Mit „Shrang wählen lassen“ sucht Shrang den passenden Stil für deine Worte. Du kannst den Klang auch beschreiben, etwa „sanfter Rubab, langsam und gefühlvoll“.
 
@@ -52,10 +50,10 @@ BODY],
 Wenn dein Songtext für die Dauer lang ist, zeigt Shrang einen Hinweis. Du kannst den Song trotzdem erstellen. Dabei könnten manche Wörter zu schnell kommen oder fehlen.
 BODY],
         'background-music' => ['title' => 'Hintergrundmusik', 'body' => <<<'BODY'
-Hintergrundmusik ist Musik ohne Gesang für Erzählungen, Podcasts, Videos und soziale Medien. Wähle im ersten Schritt auf der Seite „Erstellen“ **Stattdessen Hintergrundmusik erstellen**. Beschreibe die Stimmung und erstelle die Musik. Das kostet {{bed_music}} Credits.
+Wähle **Hintergrundmusik** im Menü oder beim Erstellen eines Songs. Wähle Zweck und Stimmung, beschreibe den Klang und erstelle das Stück. Es ist ohne Gesang und kostet {{bed_music}} Credits.
 BODY],
         'song-languages' => ['title' => 'In welchen Sprachen kann ich Songs erstellen?', 'body' => <<<'BODY'
-Shrang kann in vielen Sprachen singen: Paschtu, Dari, Farsi, Urdu, Arabisch, Hindi, Englisch, Spanisch, Französisch, Deutsch, Portugiesisch, Japanisch und Koreanisch. Wähle die Sprache im ersten Schritt beim Erstellen.
+Wähle die Sprache deines Gedichts. Bei einer Idee wählst du die Sprache, in der Shrang schreiben und singen soll. Über dem Textfeld kannst du sie ändern. Dein Text bleibt erhalten.
 BODY],
         'pronunciation-tips' => ['title' => 'Warum werden manche Wörter falsch ausgesprochen?', 'body' => <<<'BODY'
 Die Gesangsstimme kommt von einer KI. Sie liest manchmal ein Wort falsch. Das kann helfen:

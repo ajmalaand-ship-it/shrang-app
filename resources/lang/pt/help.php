@@ -13,19 +13,15 @@ return [
     ],
     'articles' => [
         'what-is-shrang' => ['title' => 'O que é o Shrang?', 'body' => <<<'TEXT'
-O Shrang transforma suas palavras em música. Cole um poema ou uma letra, ou conte uma ideia e deixe o Shrang escrever a letra. Depois, escolha um idioma, um estilo musical e uma voz. Em 1 a 2 minutos, você terá uma música pronta com capa. Também pode criar reels curtos para compartilhar.
-
-O Shrang funciona no celular e no computador, em vários idiomas. Você escolhe quem pode ouvir.
+O Shrang transforma suas palavras em músicas. Escolha primeiro o idioma. Use seu poema ou deixe o Shrang escrever a letra com base na sua ideia. Você também pode criar música sem voz.
 TEXT],
         'create-your-first-song' => ['title' => 'Crie sua primeira música', 'body' => <<<'TEXT'
-1. Crie uma conta ou entre e escolha **Criar música**.
-2. Escolha o idioma da sua música.
-3. Cole sua letra ou escolha **Escreva a letra para mim** e conte sua ideia.
-4. Escolha um estilo musical e uma voz ou deixe o Shrang escolher.
-5. Escolha uma duração disponível: 30 segundos, 60 segundos ou 3 minutos.
-6. Revise suas escolhas e selecione **Criar música**.
-
-Você pode sair da página enquanto o Shrang trabalha. Abra a música pronta em **Meus clipes**.
+1. Abra **Criar música**. O idioma da música deve ser o mesmo do poema.
+2. Escolha **Escreva a letra para mim**, **Já tenho a letra** ou **Música de fundo**. A música de fundo não tem voz.
+3. Escreva uma ideia curta ou cole o poema. Se aparecer uma sugestão após tocar em **Continuar**, mude de opção sem perder o texto ou escolha **Não, continuar assim**.
+4. Escolha o estilo e a voz e depois a duração.
+5. Escolha **Pública** ou **Privada**. Músicas públicas podem aparecer nas buscas. Só você pode ouvir as privadas.
+6. Confira as opções e toque em **Criar música**.
 TEXT],
         'free-credits' => ['title' => 'Créditos grátis ao criar uma conta', 'body' => <<<'TEXT'
 Contas novas que atendam aos requisitos podem receber {{signup_bonus}} créditos grátis. Se o Shrang pedir para confirmar seu e-mail, faça isso primeiro. Cada pessoa pode receber os créditos grátis uma única vez. Um e-mail que já os recebeu ou uma rede que já atingiu o limite de créditos grátis pode não ter direito a recebê-los. Não crie contas extras para conseguir mais créditos. Créditos grátis não têm valor em dinheiro.
@@ -37,8 +33,10 @@ TEXT],
 - Use palavras que você escreveu ou tem permissão para usar.
 TEXT],
         'write-for-me' => ['title' => 'Deixe o Shrang escrever a letra', 'body' => <<<'TEXT'
-Na etapa da letra, selecione **Escreva a letra para mim**. Conte sua ideia, como “primavera em Jalalabad” ou “uma música para o casamento do meu irmão”. Clique no botão que começa com **Escrever a letra em**, seguido do idioma da música. O Shrang escreve a letra nesse idioma. Você pode editar antes de criar a música. Escrever a letra é grátis.
+Escolha o idioma e depois **Escreva a letra para mim**. Diga para quem é a música e o que quer dizer. Toque em **Continuar**. Você pode editar a letra antes de criar a música.
 TEXT],
+        'paste-your-poem' => ['title' => 'Como colar seu poema corretamente', 'body' => 'Escolha **Já tenho a letra**. Cole apenas as palavras que serão cantadas, um verso por linha. Use a escrita do idioma. Para o pashto, por exemplo, use o alfabeto pashto em vez do latino. Confira a ortografia e retire notas e instruções.'],
+        'birthday-song' => ['title' => 'Crie uma música de aniversário', 'body' => 'Escolha **Escreva a letra para mim**. Informe a ocasião, o nome e a relação com você, por exemplo, “uma música de aniversário para minha irmã Sara”. Para um casamento ou outra festa, mude a ocasião. Mantenha a sugestão se estiver correta. Confira a letra e o nome.'],
         'style-and-voice' => ['title' => 'Como escolher um estilo e uma voz', 'body' => <<<'TEXT'
 Cada idioma tem seus estilos. Por exemplo, ghazal ou attan para pachto, e pop ou música lenta para inglês. **Deixe o Shrang escolher** seleciona a opção que mais combina com sua letra. Você também pode descrever o som, por exemplo: “rubab suave, ritmo lento e emocionante”.
 
@@ -52,10 +50,10 @@ TEXT],
 Se a letra for longa para a duração escolhida, o Shrang mostra um aviso. Você ainda pode criar a música, mas algumas palavras podem ser cantadas depressa ou ficar de fora.
 TEXT],
         'background-music' => ['title' => 'Música de fundo', 'body' => <<<'TEXT'
-Música de fundo é música sem canto. Ela pode acompanhar narrações, podcasts, vídeos e conteúdo para redes sociais. Escolha **Criar música de fundo** na primeira etapa de Criar. Descreva o clima e crie a faixa. O custo é de {{bed_music}} créditos.
+Escolha **Música de fundo** no menu ou na página de criação. Selecione a finalidade e o clima, descreva o som e crie a faixa. Ela não tem voz e custa {{bed_music}} créditos.
 TEXT],
         'song-languages' => ['title' => 'Em quais idiomas posso criar músicas?', 'body' => <<<'TEXT'
-O Shrang canta em vários idiomas, como pachto, dari, persa, urdu, árabe, hindi, inglês, espanhol, francês, alemão, português, japonês e coreano. Escolha o idioma na primeira etapa de Criar.
+Escolha o idioma do poema. Se começar com uma ideia, escolha o idioma em que o Shrang deve escrever e cantar. Você pode alterá-lo acima da caixa de texto sem perder o que escreveu.
 TEXT],
         'pronunciation-tips' => ['title' => 'Por que algumas palavras saem com a pronúncia errada?', 'body' => <<<'TEXT'
 A voz que canta é criada por IA. Às vezes ela lê uma palavra de forma incorreta. Algumas dicas:

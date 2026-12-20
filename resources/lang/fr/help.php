@@ -13,19 +13,15 @@ return [
     ],
     'articles' => [
         'what-is-shrang' => ['title' => 'Qu’est-ce que Shrang ?', 'body' => <<<'TEXT'
-Shrang transforme vos mots en chansons. Collez un poème ou des paroles, ou décrivez une idée et laissez Shrang écrire les paroles. Choisissez ensuite une langue, un style musical et une voix. En une minute ou deux, vous obtenez une chanson avec sa pochette. Vous pouvez aussi créer de courts reels à partager.
-
-Shrang fonctionne sur téléphone et sur ordinateur, dans de nombreuses langues. Vous choisissez qui peut écouter.
+Shrang transforme vos mots en chansons. Choisissez la langue du chant, puis ajoutez votre poème ou laissez Shrang écrire à partir de votre idée. Vous pouvez aussi créer une musique sans chant.
 TEXT],
         'create-your-first-song' => ['title' => 'Créer votre première chanson', 'body' => <<<'TEXT'
-1. Créez un compte ou connectez-vous, puis choisissez **Créer une chanson**.
-2. Choisissez la langue de votre chanson.
-3. Collez vos paroles ou choisissez **Écrivez les paroles pour moi** et décrivez votre idée.
-4. Choisissez un style musical et une voix ou laissez Shrang choisir.
-5. Choisissez une durée disponible : 30 secondes, 60 secondes ou 3 minutes.
-6. Vérifiez vos choix, puis choisissez **Créer une chanson**.
-
-Vous pouvez quitter la page pendant la création. Vous retrouverez votre chanson dans **Mes clips**.
+1. Ouvrez **Créer une chanson**. La langue du chant doit correspondre à celle du poème.
+2. Choisissez **Écrire les paroles pour moi**, **J’ai des paroles** ou **Musique de fond**. La musique de fond est sans chant.
+3. Décrivez brièvement votre idée ou collez le poème. Si une suggestion apparaît après **Continuer**, changez d’option sans perdre votre texte ou choisissez **Non, continuer ainsi**.
+4. Choisissez le style et la voix, puis la durée.
+5. Choisissez **Publique** ou **Privée**. Une chanson publique peut apparaître dans les recherches. Vous seul pouvez écouter une chanson privée.
+6. Vérifiez vos choix et sélectionnez **Créer une chanson**.
 TEXT],
         'free-credits' => ['title' => 'Les crédits gratuits à l’inscription', 'body' => <<<'TEXT'
 Les nouveaux comptes qui remplissent les conditions peuvent recevoir {{signup_bonus}} crédits gratuits. Si Shrang vous demande de confirmer votre adresse e-mail, faites-le d’abord. Chaque personne peut recevoir les crédits gratuits une seule fois. Une boîte e-mail qui en a déjà reçu ou un réseau qui a atteint sa limite de crédits gratuits peut ne plus y avoir droit. Ne créez pas d’autres comptes pour obtenir plus de crédits gratuits. Ces crédits n’ont aucune valeur monétaire.
@@ -37,8 +33,10 @@ TEXT],
 - Utilisez des mots que vous avez écrits ou que vous êtes autorisé à utiliser.
 TEXT],
         'write-for-me' => ['title' => 'Laisser Shrang écrire les paroles', 'body' => <<<'TEXT'
-À l’étape des paroles, choisissez **Écrivez les paroles pour moi**. Décrivez votre idée, par exemple « le printemps à Jalalabad » ou « une chanson pour le mariage de mon frère ». Choisissez le bouton qui commence par **Écrire les paroles en**, suivi de la langue de votre chanson. Shrang écrit les paroles dans cette langue. Vous pouvez les modifier avant de créer la chanson. L’écriture des paroles est gratuite.
+Choisissez la langue, puis **Écrire les paroles pour moi**. Dites à qui s’adresse la chanson et ce que vous souhaitez exprimer. Sélectionnez **Continuer**. Vous pouvez modifier les paroles avant de créer la chanson.
 TEXT],
+        'paste-your-poem' => ['title' => 'Comment bien coller votre poème', 'body' => 'Choisissez **J’ai des paroles**. Collez uniquement les mots à chanter, un vers par ligne. Utilisez l’écriture de la langue du poème. Pour le pachto, par exemple, utilisez l’alphabet pachto plutôt que latin. Vérifiez l’orthographe et retirez les notes et consignes.'],
+        'birthday-song' => ['title' => 'Créer une chanson d’anniversaire', 'body' => 'Choisissez **Écrire les paroles pour moi**. Précisez l’occasion, le prénom et votre lien avec la personne, par exemple « une chanson d’anniversaire pour ma sœur Sara ». Pour un mariage ou une autre fête, changez l’occasion. Gardez la suggestion si elle convient. Vérifiez les paroles et le prénom.'],
         'style-and-voice' => ['title' => 'Choisir un style musical et une voix', 'body' => <<<'TEXT'
 Chaque langue a ses styles musicaux, comme le ghazal ou l’attan en pachto, et la pop ou la ballade en anglais. **Laisser Shrang choisir** sélectionne le style qui convient le mieux à vos paroles. Vous pouvez aussi décrire le son, par exemple « rubab doux, lent et émouvant ».
 
@@ -52,10 +50,10 @@ TEXT],
 Si vos paroles sont longues pour la durée choisie, Shrang affiche un avertissement. Vous pouvez quand même créer la chanson, mais certains mots risquent d’être chantés trop vite ou omis.
 TEXT],
         'background-music' => ['title' => 'Musique de fond', 'body' => <<<'TEXT'
-La musique de fond est une musique sans chant. Elle peut accompagner une narration, un podcast, une vidéo ou une publication sur les réseaux sociaux. À la première étape de Créer, choisissez **Créer plutôt de la musique de fond**, décrivez l’ambiance et lancez la création. Ce choix coûte {{bed_music}} crédits.
+Choisissez **Musique de fond** dans le menu ou sur la page de création. Sélectionnez l’usage et l’ambiance, décrivez le son et créez le morceau. Il est sans chant et coûte {{bed_music}} crédits.
 TEXT],
         'song-languages' => ['title' => 'Dans quelles langues puis-je créer une chanson ?', 'body' => <<<'TEXT'
-Shrang chante dans de nombreuses langues, dont le pachto, le dari, le persan, l’ourdou, l’arabe, l’hindi, l’anglais, l’espagnol, le français, l’allemand, le portugais, le japonais et le coréen. Choisissez une langue à la première étape de Créer.
+Choisissez la langue de votre poème. Si vous partez d’une idée, choisissez la langue dans laquelle Shrang doit écrire et chanter. Vous pouvez la modifier au-dessus du champ sans perdre votre texte.
 TEXT],
         'pronunciation-tips' => ['title' => 'Pourquoi certains mots sont-ils mal prononcés ?', 'body' => <<<'TEXT'
 La voix est créée par une IA. Elle lit parfois un mot de travers. Voici quelques conseils :

@@ -34,7 +34,7 @@ final class CreateV2Test extends TestCase
         $settings = app(AdminSettingsService::class);
         $settings->set(AdminSettingsService::CREATE_V2_KEY, 1);
         $settings->set(\App\Services\LegalSettings::LIVE, 1);
-        $user = User::factory()->create(['credit_balance' => 14, 'is_active' => true, 'role' => 'user']);
+        $user = User::factory()->create(['name' => 'Demo', 'credit_balance' => 14, 'is_active' => true, 'role' => 'user']);
         foreach (array_keys(config('interface.locales')) as $locale) {
             if ($locale !== 'en') {
                 app(\App\Services\LanguageService::class)->setInterfaceEnabled($locale, true);
@@ -45,6 +45,9 @@ final class CreateV2Test extends TestCase
                 ->assertDontSee('د سهار وږمه چې راشي')
                 ->assertDontSee('create-v2-quick', false)
                 ->assertDontSee('data-quick-cost', false)
+                ->assertSee('data-first-guide=', false)
+                ->assertSee('data-step-help aria-haspopup="dialog"', false)
+                ->assertSee('data-help-nav', false)->assertSee('data-help-menu', false)
                 ->assertSee('id="create-v2-next"', false)
                 ->assertSee('data-legal-acceptance', false)
                 ->assertSee('id="create-v2-write" hidden', false)
@@ -233,6 +236,7 @@ final class CreateV2Test extends TestCase
             $clip->mediaAssets()->create(['user_id'=>$user->id, 'type'=>'song_audio', 'storage_disk'=>'media_private',
                 'storage_key'=>'synthetic/song.wav', 'lifecycle_status'=>'ready', 'is_primary'=>true]);
             $html = $this->get(route('create'))->assertOk()->getContent();
+            self::assertStringNotContainsString('data-first-guide=', $html);
             self::assertStringContainsString('name="language" value="ur" checked', $html);
             preg_match_all('/name="language" value="([^"]+)"/', $html, $codes);
             self::assertSame([$locale, 'ur'], array_slice($codes[1], 0, 2));

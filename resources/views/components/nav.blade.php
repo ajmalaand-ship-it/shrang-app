@@ -20,6 +20,7 @@
                 <li><a href="{{ \App\Services\InterfaceLinks::route('pricing') }}" class="{{ request()->routeIs('pricing', 'interface.*.pricing') ? 'active' : '' }}">{{ __('ui.nav.pricing') }}</a></li>
             @endauth
             <li><a @if(($homeCreateRoute ?? 'create') === 'register')rel="nofollow"@endif data-bed-nav href="{{ \App\Services\InterfaceLinks::route($homeCreateRoute ?? 'create', ['mode' => 'bed']) }}">{{ __('ui.product.background_music') }}</a></li>
+            <li><a data-help-nav href="{{ \App\Services\InterfaceLinks::route('help.index') }}" @class(['active' => request()->routeIs('help.*', 'interface.*.help.*')])>{{ __('ui.help.title') }}</a></li>
         </ul>
         <div class="sh-nav__right">
             @auth
@@ -69,6 +70,10 @@
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M9 18V5l12-3v13M9 9l12-3"/><ellipse cx="6" cy="18" rx="3" ry="2.5"/><ellipse cx="18" cy="15" rx="3" ry="2.5"/></svg>
                             {{ __('ui.product.background_music') }}
                         </a>
+                        <a data-help-account href="{{ \App\Services\InterfaceLinks::route('help.index') }}">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 4 2c-1 .7-1.5 1-1.5 2.5M12 17h.01"/></svg>
+                            {{ __('ui.help.title') }}
+                        </a>
                         <a href="{{ route('credits') }}">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>
                             {{ __('ui.nav.credits_billing') }}
@@ -105,6 +110,7 @@
 <div class="sh-nav__drawer" id="sh-drawer">
     <div class="sh-nav__drawer-inner">
         <a @if(($homeCreateRoute ?? 'create') === 'register')rel="nofollow"@endif data-bed-menu href="{{ \App\Services\InterfaceLinks::route($homeCreateRoute ?? 'create', ['mode' => 'bed']) }}" class="sh-nav__drawer-link">{{ __('ui.product.background_music') }}</a>
+        <a data-help-menu href="{{ \App\Services\InterfaceLinks::route('help.index') }}" class="sh-nav__drawer-link">{{ __('ui.help.title') }}</a>
         @auth
             <div class="sh-nav__drawer-user">
                 <span class="sh-nav__drawer-avatar">{{ strtoupper(substr(auth()->user()->name, 0, 1)) }}</span>
@@ -150,7 +156,6 @@
             <a href="{{ \App\Services\InterfaceLinks::route('home', absolute: false) }}#how" class="sh-nav__drawer-link">{{ __('ui.nav.how_it_works') }}</a>
             <a href="{{ \App\Services\InterfaceLinks::route('discover') }}" class="sh-nav__drawer-link">{{ __('ui.nav.discover') }}</a>
             <a href="{{ \App\Services\InterfaceLinks::route('pricing') }}" class="sh-nav__drawer-link">{{ __('ui.nav.pricing') }}</a>
-            <a href="{{ \App\Services\InterfaceLinks::route('help.index') }}" class="sh-nav__drawer-link">{{ __('ui.help.title') }}</a>
             <div class="sh-nav__drop-divider"></div>
             <a rel="nofollow" href="{{ \App\Services\InterfaceLinks::route('login') }}" class="sh-nav__drawer-link">{{ __('ui.nav.login') }}</a>
             <a rel="nofollow" href="{{ \App\Services\InterfaceLinks::route('register') }}" class="sh-btn sh-btn--primary sh-btn--sm" style="margin-top:0.5rem;">{{ __('ui.nav.start_free') }}</a>

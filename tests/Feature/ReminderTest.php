@@ -120,6 +120,8 @@ class ReminderTest extends TestCase
             $sample = EmailExamples::example($admin, Reminders::settings(), 'purchase-thanks', $lang);
             $html = $sample->render();
             self::assertSame(4, substr_count($html, '/help/'));
+            self::assertStringContainsString('/help/creating-songs/paste-your-poem', $html);
+            self::assertStringContainsString('/help/creating-songs/birthday-song', $html);
             self::assertStringNotContainsString('help.articles.', $html);
             self::assertStringNotContainsString('ui.create.', $html);
             self::assertStringContainsString(e(__('purchase.welcome', [], $lang)), $html);

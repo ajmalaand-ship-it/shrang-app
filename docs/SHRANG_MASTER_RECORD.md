@@ -1,5 +1,9 @@
 # SHRANG MASTER RECORD
 
+## December 20, 2026 · Create guidance
+
+The owner requested localized Help beside Background music and a step-specific How? panel that preserves drafts. The first-song guide appears until dismissed in this browser for the account or a song is ready. All 13 interfaces now cover language first, the idea and poem check, visibility and occasion suggestions. Poem and birthday guides are linked from the first guide and purchase thank-you. No generation changes.
+
 ## December 20, 2026 · Modern Ghazal and Tappa signatures
 
 Ajmal approved restoring the traditional Ghazal vocal intro label and opening instruction to Modern Ghazal at every duration. Modern Tappa shares the three-minute Folk Tappa call, rotation and Admin switch. Both retain the calm, poetry-centred sound, existing voices and line limits. Traditional versions are unchanged.
