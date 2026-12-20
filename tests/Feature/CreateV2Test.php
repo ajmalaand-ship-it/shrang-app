@@ -41,6 +41,8 @@ final class CreateV2Test extends TestCase
             }
             $user->forceFill(['preferred_language' => $locale])->save();
             $response = $this->actingAs($user)->get(route('create'))->assertOk()
+                ->assertDontSee('Morning breaks across the hills')
+                ->assertDontSee('د سهار وږمه چې راشي')
                 ->assertDontSee('create-v2-quick', false)
                 ->assertDontSee('data-quick-cost', false)
                 ->assertSee('id="create-v2-next"', false)
@@ -55,6 +57,30 @@ final class CreateV2Test extends TestCase
             }
         }
         Http::assertNothingSent();
+    }
+
+    public function test_empty_text_boxes_give_directions_in_the_selected_language(): void
+    {
+        $expected = [
+            'en' => [
+                'You chose that you already have a poem or song. Paste or type it here — each line on its own line.',
+                'You chose to let Shrang write the poem. Write your idea here in a few words — for example: a song for my mother.',
+            ],
+            'ps' => [
+                'تاسو انتخاب کړه چې تیار شعر یا سندره لرئ. نو هغه شعر یا سندره دلته پیسټ یا ټایپ کړئ.',
+                'تاسو انتخاب کړه چې شرنګ درته شعر ولیکي. خپله مفکوره دلته په څو کلمو کې ولیکئ — د بېلګې په توګه: زما د مور لپاره سندره.',
+            ],
+        ];
+        foreach (array_keys(config('interface.locales')) as $locale) {
+            foreach (['lyrics_example', 'idea_example'] as $index => $key) {
+                $this->assertTrue(app('translator')->hasForLocale('create_start.'.$key, $locale));
+                $text = __('create_start.'.$key, [], $locale);
+                $this->assertStringNotContainsString("\n", $text);
+                if (isset($expected[$locale])) {
+                    $this->assertSame($expected[$locale][$index], $text);
+                }
+            }
+        }
     }
 
     public function test_flag_defaults_off_for_users_but_admin_always_sees_v2(): void

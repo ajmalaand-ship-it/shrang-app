@@ -10,11 +10,10 @@ return [
     'bed_help' => 'Musique sans chant pour vos podcasts, vidéos et narrations.',
     'idea' => 'Décrivez votre idée de chanson',
     'idea_help' => 'Une idée en quelques mots, pas un poème entier.',
-    'idea_example' => 'Une chanson pour ma mère',
+    'idea_example' => 'Vous avez choisi de confier le poème à Shrang. Décrivez votre idée ici en quelques mots, par exemple une chanson pour ma mère.',
     'lyrics' => 'Collez votre poème ou vos paroles',
     'lyrics_help' => 'Votre texte sera chanté mot pour mot. Mettez chaque vers sur une ligne distincte.',
-    'lyrics_example' => 'Le jour se lève sur les collines
-Dans la brise j’entends ta voix',
+    'lyrics_example' => 'Vous avez indiqué avoir déjà un poème ou une chanson. Collez ou saisissez le texte ici, un vers par ligne.',
     'poem' => 'On dirait un poème entier. Voulez-vous que Shrang chante votre texte mot pour mot ?',
     'use_poem' => 'Oui, utiliser mes paroles',
     'instruction' => 'Cela ressemble à une idée plutôt qu’à des paroles. Voulez-vous que Shrang écrive les paroles pour vous ?',

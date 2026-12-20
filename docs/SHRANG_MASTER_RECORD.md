@@ -1,5 +1,9 @@
 # SHRANG MASTER RECORD
 
+## December 20, 2026 · Create step 3 directions
+
+Ajmal approved replacing the sample poem and standalone idea example with directions in the selected song language. Both native placeholders clear on input. The design and generation flow are unchanged.
+
 ## December 20, 2026 · Pashto positional yeh
 
 Ajmal refined the spelling repair and authorized deployment and a backed-up Pashto regroup. Initial and medial ي match ی in dictionary keys and learner votes. At word end ی, ي, ې, ۍ and ئ remain distinct, as do ه and ۀ. Identical readings combine usage and prefer Guided. Conflicting readings go to review. Dari is unchanged.
