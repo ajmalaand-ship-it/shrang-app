@@ -64,7 +64,7 @@ final class ShowcaseTest extends TestCase
         $this->postJson(route('admin.discover.homepage'), ['scope' => 'en', 'songs' => []])->assertForbidden();
     }
 
-    public function test_automatic_catalog_requires_a_cover_and_orders_by_creation_even_with_old_pins(): void
+    public function test_discover_requires_publication_but_not_a_cover_and_orders_by_creation_even_with_old_pins(): void
     {
         $admin = User::factory()->create(['role' => 'admin', 'is_active' => true]);
         $owner = User::factory()->create(['is_test' => true, 'is_active' => true]);
@@ -74,11 +74,12 @@ final class ShowcaseTest extends TestCase
         $new = $this->song($owner, 'New approved song');
         $this->get('/discover')->assertDontSeeText($new->title);
         app(HomepageContent::class)->save('en', null, [$new->id], $admin->id);
-        $missing = $this->song($admin, 'No cover');
+        $missing = $this->song($admin, 'Eligible song without a cover');
+        $missing->forceFill(['created_at' => now()->subHour()])->save();
         $missing->mediaAssets()->where('type', 'cover_image')->update(['is_primary' => false]);
         $this->song($owner, 'No permission');
         $this->song($admin, 'Private example', 'private');
-        $this->assertSame([$new->id, $old->id], $this->get('/discover')->assertOk()->viewData('clips')->pluck('id')->all());
+        $this->assertSame([$new->id, $missing->id, $old->id], $this->get('/discover')->assertOk()->viewData('clips')->pluck('id')->all());
         $this->get('/player/'.$new->slug)->assertOk();
         $this->postJson('/discover/'.$new->slug.'/like')->assertOk();
         $new->update(['visibility' => 'private']);
@@ -257,6 +258,11 @@ final class ShowcaseTest extends TestCase
             'user_id' => $owner->id, 'title' => $title, 'slug' => Str::slug($title), 'lyrics_input' => 'sample lyrics '.$title,
             'language' => $language, 'status' => 'ready', 'visibility' => $visibility, 'moderation_status' => 'active',
         ]);
+        if ($type === 'song_audio') {
+            $clip->update(['lyrics_public' => true]);
+            $clip->generationJobs()->create(['user_id' => $owner->id,
+                'job_class' => \App\Jobs\GenerateSongJob::class, 'status' => 'done']);
+        }
         foreach ($reel ? [$type, 'reel_video', 'cover_image'] : [$type, 'cover_image'] as $mediaType) {
             $disk = config($visibility === 'public' ? 'media.public_disk' : 'media.private_disk');
             $key = $clip->id.'/'.$mediaType;

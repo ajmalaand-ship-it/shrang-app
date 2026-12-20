@@ -72,7 +72,7 @@ RULES;
         try {
             $published = $this->help->published()->get()->keyBy('id');
             $sources = $published->map(fn ($item) => [
-                'id' => $item->id, 'title' => \App\Services\LanguageService::usesTranslatedInterface() ? $this->help->articleTitle($item) : $item->title, 'body' => $this->articleText($this->help->body($item), $item->slug),
+                'id' => $item->id, 'title' => \App\Services\LanguageService::usesTranslatedInterface() ? $this->help->articleTitle($item) : $item->title, 'body' => $this->articleText($this->help->body($item)),
             ]);
             if ($sources->isNotEmpty() && isset(HelpHelperSettings::MODELS[$model])) {
                 $context = ['question' => $this->redactEmail($conversation->question), 'articles' => $sources->values()->all()];
@@ -146,16 +146,10 @@ RULES;
             && count(preg_split('/\s+/u', $text, -1, PREG_SPLIT_NO_EMPTY)) <= 120;
     }
 
-    private function articleText(string $body, string $slug): string
+    private function articleText(string $body): string
     {
         $html = $this->help->html($body);
-        $text = trim(html_entity_decode(strip_tags(preg_replace('~</(?:li|p|h[1-6])>~i', "$0\n", $html)), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
-
-        if ($slug === 'file-retention' && ! app(FileRetention::class)->options()['enabled']) {
-            $text = __('ui.help.expiry_pending')."\n".$text;
-        }
-
-        return $text;
+        return trim(html_entity_decode(strip_tags(preg_replace('~</(?:li|p|h[1-6])>~i', "$0\n", $html)), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
     }
 
     private function redactEmail(string $text): string

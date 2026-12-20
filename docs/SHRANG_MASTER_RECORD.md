@@ -1,5 +1,9 @@
 # SHRANG MASTER RECORD
 
+## December 19, 2026 · Publication regression review
+
+Explicitly published member songs can appear in Discover without editorial placement. Legacy internal public flags still need catalog approval before indexing or discovery. The existing audio and lyrics requirements apply even to approved placements. A cover is optional. Admin Clips shows player links for owner-published songs while rejecting stale member flags. My Clips checks publication controls only for ready recordings. The Help assistant uses the published retention article directly, without the retired expiry notice.
+
 ## December 19, 2026 · Owner choice for songs with lyrics
 
 Ajmal approved publication by verified owners, superseding the ordinary-song restriction below. Signed-in creators choose each time. The previous selection is highlighted only. Guests, background music and uploads stay private. No existing visibility is backfilled. Studio and My Clips allow owners to change visibility. Publishing grants a non-exclusive license on Shrang. Public pages omit account identity. Help, FAQ, Terms and Privacy explain publication, retention, search removal and copyright contact in all 13 languages.

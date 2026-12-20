@@ -58,6 +58,7 @@ final class AdminClipIndexTest extends TestCase
         $song = $this->clip($creator, 'Public Song', 'ready', 'public', 'public-song');
         $bed = $this->clip($admin, 'Private Bed', 'failed', 'private', 'private-bed');
 
+        $song->update(['lyrics_public' => true, 'ai_metadata' => ['owner_public' => true]]);
         $songJob = $this->job($song, GenerateSongJob::class, 'done', now()->subHours(2));
         $latestSongJob = $this->job($song, GenerateCoverImageJob::class, 'done', now()->subHour());
         $bedJob = $this->job($bed, GenerateBedMusicJob::class, 'failed', now());
@@ -91,6 +92,9 @@ final class AdminClipIndexTest extends TestCase
         self::assertSame($latestSongJob->id, $renderedSong->latestGenerationJob->id);
         self::assertSame(GenerateSongJob::class, $renderedSong->audio_job_class);
         self::assertSame($bedJob->id, $renderedBed->latestGenerationJob->id);
+
+        $song->update(['ai_metadata' => null]);
+        $this->get(route('admin.clips.index'))->assertOk()->assertDontSee(route('player.show', $song->slug), false);
     }
 
     public function test_approved_search_and_filters_are_allowlisted_and_work(): void
@@ -201,6 +205,7 @@ final class AdminClipIndexTest extends TestCase
             $table->string('email')->unique();
             $table->string('password');
             $table->string('role')->default('user');
+            $table->boolean('is_test')->default(false);
             $table->boolean('is_active')->default(true);
             $table->integer('credit_balance')->default(0);
             $table->rememberToken();
@@ -213,6 +218,10 @@ final class AdminClipIndexTest extends TestCase
             $table->string('title')->nullable();
             $table->string('status');
             $table->string('visibility');
+            $table->json('ai_metadata')->nullable();
+            $table->boolean('lyrics_public')->default(false);
+            $table->timestamp('file_expiry_started_at')->nullable();
+            $table->timestamp('files_expired_at')->nullable();
             $table->string('moderation_status')->default('active');
             $table->string('slug')->nullable();
             $table->timestamps();

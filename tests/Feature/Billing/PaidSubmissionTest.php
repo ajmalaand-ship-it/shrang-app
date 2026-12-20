@@ -230,6 +230,9 @@ class PaidSubmissionTest extends TestCase
         }
         $user = User::factory()->create(['credit_balance' => 200, 'is_active' => true]);
         $input = ['submission_token' => (string) Str::uuid(), 'title' => 'Synthetic test', 'lyrics' => 'Synthetic test text', 'language' => 'en', 'legal' => '1'];
+        if ($action === 'song') {
+            $input['visibility'] = 'private';
+        }
         $class = match ($action) {
             'bed', 'bed-regeneration' => GenerateBedMusicJob::class, 'cover' => GenerateCoverImageJob::class, 'reel' => GenerateReelJob::class, default => GenerateSongJob::class
         };

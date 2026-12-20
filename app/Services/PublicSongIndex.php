@@ -21,7 +21,13 @@ final class PublicSongIndex
 
     private function candidates(): Builder
     {
-        return Clip::publiclyAvailable()->where('lyrics_public', true)->whereNotNull('lyrics_input')
+        // Legacy internal flags require the catalog's existing approval. An
+        // explicit owner publication needs no homepage or Showcase placement.
+        $approved = $this->home->approvedForAutomaticLists(Clip::internalOwner())->select('clips.id');
+
+        return Clip::publiclyAvailable()
+            ->where(fn ($query) => $query->where('ai_metadata->owner_public', true)->orWhereIn('clips.id', $approved))
+            ->where('lyrics_public', true)->whereNotNull('lyrics_input')
             ->whereNotNull('slug')->where('slug', '!=', '')
             ->whereHas('user', fn ($owner) => $owner->whereNotNull('email_verified_at'))
             ->whereDoesntHave('reports', fn ($report) => $report->whereIn('status', ['pending', 'in_review']))

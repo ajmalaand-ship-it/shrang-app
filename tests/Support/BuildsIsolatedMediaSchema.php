@@ -140,6 +140,9 @@ trait BuildsIsolatedMediaSchema
             $table->string('guest_token')->nullable();
         });
 
+        Schema::create('clip_reports', function (Blueprint $table): void {
+            $table->uuid('reported_clip_id'); $table->string('status');
+        });
         Schema::create('clip_features', function (Blueprint $table): void {
             $table->uuid('id')->primary();
             $table->uuid('clip_id');

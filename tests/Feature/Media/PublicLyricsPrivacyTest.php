@@ -79,6 +79,7 @@ class PublicLyricsPrivacyTest extends TestCase
     public function test_opted_in_lyrics_keep_public_body_metadata_and_title_fallback(): void
     {
         [$clip, $owner] = $this->clip(publicLyrics: true);
+        $clip->generationJobs()->create(['user_id' => $owner->id, 'job_class' => \App\Jobs\GenerateSongJob::class, 'status' => 'done']);
         MediaAsset::create([
             'clip_id' => $clip->id, 'user_id' => $owner->id, 'type' => 'cover_image',
             'storage_disk' => 'public', 'storage_key' => 'covers/synthetic.jpg',
@@ -94,24 +95,25 @@ class PublicLyricsPrivacyTest extends TestCase
         $this->get('/')->assertOk()->assertSee(self::FIRST_LINE);
     }
 
-    public function test_discover_and_home_keep_title_and_alt_fallback_but_hide_excerpts(): void
+    public function test_hidden_lyrics_exclude_discover_and_preserve_home_title_and_alt_without_excerpts(): void
     {
         [$clip, $owner] = $this->clip();
+        $clip->generationJobs()->create(['user_id' => $owner->id, 'job_class' => \App\Jobs\GenerateSongJob::class, 'status' => 'done']);
         MediaAsset::create([
             'clip_id' => $clip->id, 'user_id' => $owner->id, 'type' => 'cover_image',
             'storage_disk' => 'public', 'storage_key' => 'covers/synthetic.jpg',
             'is_primary' => true, 'is_temp' => false, 'lifecycle_status' => 'ready',
         ]);
-        foreach (['/discover', '/'] as $url) {
-            $response = $this->get($url)->assertOk()->assertSee(self::FIRST_LINE)
-                ->assertSee('alt="'.self::FIRST_LINE.'"', false);
-            $this->assertHiddenBody($response->getContent());
-        }
+        $this->get('/discover')->assertOk()->assertDontSee(self::FIRST_LINE)->assertDontSee(self::SECOND_LINE)
+            ->assertDontSee($clip->slug);
+        $response = $this->get('/')->assertOk()->assertSee(self::FIRST_LINE)
+            ->assertSee('alt="'.self::FIRST_LINE.'"', false);
+        $this->assertHiddenBody($response->getContent());
+
         $clip->update(['title' => 'Explicit discovery title']);
-        foreach (['/discover', '/'] as $url) {
-            $response = $this->get($url)->assertOk()->assertSee('Explicit discovery title');
-            $this->assertHidden($response->getContent());
-        }
+        $this->get('/discover')->assertOk()->assertDontSee('Explicit discovery title')->assertDontSee($clip->slug);
+        $response = $this->get('/')->assertOk()->assertSee('Explicit discovery title');
+        $this->assertHidden($response->getContent());
     }
 
     public function test_private_and_moderation_hidden_clips_stay_off_public_surfaces(): void

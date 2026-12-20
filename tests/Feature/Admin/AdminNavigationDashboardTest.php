@@ -410,6 +410,7 @@ final class AdminNavigationDashboardTest extends TestCase
             $table->string('refund_status')->nullable();
             $table->timestamps();
         });
+        (require database_path('migrations/2026_05_24_133600_create_credit_reservations_table.php'))->up();
         Schema::create('admin_settings', function (Blueprint $table): void {
             $table->id();
             $table->string('key')->unique();

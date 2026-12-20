@@ -81,7 +81,10 @@ final class ClipController extends Controller
             ->paginate(30)
             ->withQueryString();
 
-        return view('pages.admin.clips.index', compact('clips', 'filters'));
+        $publicIds = $clips->getCollection()->where('visibility', 'public')->modelKeys();
+        $playerIds = $publicIds ? Clip::publiclyAvailable()->whereKey($publicIds)->pluck('id')->all() : [];
+
+        return view('pages.admin.clips.index', compact('clips', 'filters', 'playerIds'));
     }
     public function publish(Request $request, Clip $clip, \App\Services\MediaStorageService $storage): \Illuminate\Http\RedirectResponse
     {

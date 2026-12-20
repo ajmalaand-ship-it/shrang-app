@@ -30,9 +30,6 @@ final class ClipSharingPrivacyTest extends TestCase
         $this->assertIsolatedTestDatabase();
         $this->rebuildIsolatedMediaSchema();
         $this->useIsolatedMediaDisks();
-        Schema::create('clip_reports', function (Blueprint $table): void {
-            $table->uuid('reported_clip_id'); $table->string('status');
-        });
         config(['app.key' => 'base64:'.base64_encode(str_repeat('s', 32)), 'logging.default' => 'null']);
         Http::preventStrayRequests();
         Bus::fake();
