@@ -19,7 +19,7 @@ class AdminSettingsSeeder extends Seeder
             ["key" => "credit_cost_reel",        "value" => "0",   "cast" => "int",  "group" => "credits", "label" => "Credits per reel generation",        "is_public" => false],
             ["key" => "free_tier_daily_song",    "value" => "2",   "cast" => "int",  "group" => "limits",  "label" => "Free tier daily song limit",         "is_public" => true],
             ["key" => "free_tier_daily_bed",     "value" => "1",   "cast" => "int",  "group" => "limits",  "label" => "Free tier daily bed music limit",    "is_public" => true],
-            ["key" => "free_tier_bonus",         "value" => "14",  "cast" => "int",  "group" => "credits", "label" => "Registration bonus credits",         "is_public" => true],
+            ["key" => "free_tier_bonus",         "value" => "10",  "cast" => "int",  "group" => "credits", "label" => "Registration bonus credits",         "is_public" => true],
             ["key" => "song_duration_seconds",   "value" => "60",  "cast" => "int",  "group" => "ai",      "label" => "Song clip duration (seconds)",       "is_public" => false],
             ["key" => "bed_duration_seconds",    "value" => "180", "cast" => "int",  "group" => "ai",      "label" => "Bed music duration (seconds)",       "is_public" => false],
             ["key" => "lyria_song_mode",         "value" => "pro_60",  "cast" => "string", "group" => "ai",       "label" => "Lyria song mode (generateMusic)",      "is_public" => false],

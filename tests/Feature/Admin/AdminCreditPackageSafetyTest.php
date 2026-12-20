@@ -26,6 +26,7 @@ final class AdminCreditPackageSafetyTest extends TestCase
         self::assertSame(':memory:', config('database.connections.sqlite.database'));
         Schema::dropAllTables();
         $this->createSchema();
+        (require database_path('migrations/2026_05_24_133852_create_admin_settings_table.php'))->up();
     }
 
     public function test_price_validation_and_exact_string_to_cents_conversion(): void

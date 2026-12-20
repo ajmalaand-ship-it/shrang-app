@@ -24,6 +24,10 @@
 
     <div style="display:flex;flex-direction:column;gap:1.5rem;">
 
+        @if($currentSection === 'packages')
+            @include('pages.admin.packages.leftover')
+        @endif
+
         {{-- Package list --}}
         <div class="sh-card" id="package-list" @if($currentSection !== 'packages') hidden @endif>
             <div class="sh-card__header">

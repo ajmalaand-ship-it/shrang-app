@@ -23,7 +23,7 @@ BODY],
 6. Review your choices and select **Create a song**.
 BODY],
         [1, 'free-credits', 'Free credits when you sign up', false, <<<'BODY'
-Eligible new accounts can get {{signup_bonus}} free credits. If Shrang asks you to confirm your email, do that first. Free credits are available once per person. An inbox that already got them or a network that has reached its free-credit limit may be ineligible. Do not create extra accounts to collect more. Free credits have no cash value.
+Your first full song is free. Eligible new accounts can get {{signup_bonus}} free credits. If Shrang asks you to confirm your email, do that first. Free credits are available once per person. An inbox that already got them or a network that has reached its free-credit limit may be ineligible. Do not create extra accounts to collect more. Free credits have no cash value.
 BODY],
         [2, 'writing-lyrics', 'Writing lyrics that sing well', false, <<<'BODY'
 - Keep it short: short songs sound clearer. See the word guide under the lyrics box.

@@ -38,6 +38,12 @@
     @include('components.nav')
     <main>
         @include('components.interface-preview-bar')
+        @if(auth()->check() && session()->pull('full_song_notice') === auth()->id())
+            <div class="sh-notice sh-notice--success" role="status" id="full-song-notice">
+                {{ __('plan.notice') }}
+                <button type="button" class="sh-btn sh-btn--ghost sh-btn--sm" aria-label="{{ __('plan.dismiss') }}" onclick="this.parentElement.remove()">×</button>
+            </div>
+        @endif
         @include('partials.gift-cards')
         @yield('content')
     </main>

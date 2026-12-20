@@ -70,11 +70,11 @@ final class SignupBonusProtectionTest extends TestCase
         $user = $this->pending('first@example.test', verified: false);
         $this->assertSame('pending', $this->bonus()->grant($user));
         $this->assertSame(0, $user->fresh()->credit_balance);
-        $this->assertSame('Verify your email to get your 14 free credits.', $this->bonus()->message('pending'));
+        $this->assertSame('Your first full song is free. Verify your email to get your 10 free credits.', $this->bonus()->message('pending'));
         $user->markEmailAsVerified();
         $this->assertSame('granted', $this->bonus()->grant($user));
         $this->assertSame('granted', $this->bonus()->grant($user));
-        $this->assertSame(14, $user->fresh()->credit_balance);
+        $this->assertSame(10, $user->fresh()->credit_balance);
         $this->assertDatabaseCount('credit_transactions', 1);
         $this->assertDatabaseCount('signup_bonus_decisions', 1);
     }
@@ -143,7 +143,7 @@ final class SignupBonusProtectionTest extends TestCase
         $user = $this->pending('verify@example.test', verified: false);
         $url = URL::temporarySignedRoute('verification.verify', now()->addHour(), ['id' => $user->id, 'hash' => sha1($user->email)]);
         $this->get($url)->assertRedirect();
-        $this->assertSame(14, $user->fresh()->credit_balance);
+        $this->assertSame(10, $user->fresh()->credit_balance);
         $this->get($url)->assertRedirect();
         $this->assertDatabaseCount('signup_bonus_decisions', 1);
     }
@@ -184,7 +184,7 @@ final class SignupBonusProtectionTest extends TestCase
             $this->assertSame(0, $user->credit_balance);
             $this->get(route('create'))->assertRedirect(route('verification.notice'));
             $this->get(URL::temporarySignedRoute('verification.verify', now()->addHour(), ['id' => $user->id, 'hash' => sha1($user->email)]))->assertRedirect();
-            $this->assertSame($i < 3 ? 14 : 0, $user->fresh()->credit_balance);
+            $this->assertSame($i < 3 ? 10 : 0, $user->fresh()->credit_balance);
             if ($i === 3) $this->assertSame('blocked_ip', $user->fresh()->signup_bonus_status);
             \Illuminate\Support\Facades\Auth::logout();
         }

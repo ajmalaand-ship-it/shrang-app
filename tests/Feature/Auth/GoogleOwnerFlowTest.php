@@ -98,7 +98,7 @@ final class GoogleOwnerFlowTest extends TestCase
         $this->googleLogin()->assertRedirect(route('create'));
         $user = User::sole();
         $this->assertNotNull($user->email_verified_at);
-        $this->assertSame(14, $user->credit_balance);
+        $this->assertSame(10, $user->credit_balance);
         $this->assertAuthenticatedAs($user);
         Notification::assertNothingSent();
         $this->get(route('account'))->assertOk()->assertSee('Set a password');
@@ -166,7 +166,7 @@ final class GoogleOwnerFlowTest extends TestCase
         $this->post(route('auth.google.confirm.verify'), ['code' => $code])->assertRedirect(route('create'));
         $this->assertAuthenticatedAs($user);
         $this->assertNotNull($user->fresh()->email_verified_at);
-        $this->assertSame(14, $user->fresh()->credit_balance);
+        $this->assertSame(10, $user->fresh()->credit_balance);
         $this->assertDatabaseCount('social_identities', 1);
         $this->assertDatabaseCount('signup_bonus_decisions', 1);
     }
@@ -185,7 +185,7 @@ final class GoogleOwnerFlowTest extends TestCase
         $this->assertAuthenticatedAs($user);
         $this->assertDatabaseCount('social_identities', 1);
         $this->assertDatabaseCount('signup_bonus_decisions', 1);
-        $this->assertSame(14, $user->fresh()->credit_balance);
+        $this->assertSame(10, $user->fresh()->credit_balance);
     }
 
     public function test_grant_failure_after_successful_code_is_recoverable_without_replacing_existing_verification(): void
@@ -202,7 +202,7 @@ final class GoogleOwnerFlowTest extends TestCase
         Schema::rename('synthetic_unavailable_ledger', 'credit_transactions');
         $this->claims['email_verified'] = true;
         $this->googleLogin()->assertRedirect(route('create'));
-        $this->assertSame(14, $user->fresh()->credit_balance);
+        $this->assertSame(10, $user->fresh()->credit_balance);
         $this->assertDatabaseCount('signup_bonus_decisions', 1);
     }
 
@@ -265,7 +265,7 @@ final class GoogleOwnerFlowTest extends TestCase
         $this->post(route('password.update'), ['token' => $token, 'email' => $user->email, 'password' => 'Synthetic-new-password', 'password_confirmation' => 'Synthetic-new-password'])->assertRedirect(route('login'));
         $this->post(route('login.store'), ['email' => $user->email, 'password' => 'Synthetic-new-password'])->assertRedirect();
         $this->assertAuthenticatedAs($user);
-        $this->assertSame(14, $user->fresh()->credit_balance);
+        $this->assertSame(10, $user->fresh()->credit_balance);
     }
 
     public function test_forgot_password_works_for_google_created_account_and_requires_valid_email_token(): void

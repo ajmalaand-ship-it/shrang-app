@@ -24,7 +24,7 @@ TEXT],
 6. Vérifiez vos choix et sélectionnez **Créer une chanson**.
 TEXT],
         'free-credits' => ['title' => 'Les crédits gratuits à l’inscription', 'body' => <<<'TEXT'
-Les nouveaux comptes qui remplissent les conditions peuvent recevoir {{signup_bonus}} crédits gratuits. Si Shrang vous demande de confirmer votre adresse e-mail, faites-le d’abord. Chaque personne peut recevoir les crédits gratuits une seule fois. Une boîte e-mail qui en a déjà reçu ou un réseau qui a atteint sa limite de crédits gratuits peut ne plus y avoir droit. Ne créez pas d’autres comptes pour obtenir plus de crédits gratuits. Ces crédits n’ont aucune valeur monétaire.
+Votre première chanson complète est gratuite. Les nouveaux comptes qui remplissent les conditions peuvent recevoir {{signup_bonus}} crédits gratuits. Si Shrang vous demande de confirmer votre adresse e-mail, faites-le d’abord. Chaque personne peut recevoir les crédits gratuits une seule fois. Une boîte e-mail qui en a déjà reçu ou un réseau qui a atteint sa limite de crédits gratuits peut ne plus y avoir droit. Ne créez pas d’autres comptes pour obtenir plus de crédits gratuits. Ces crédits n’ont aucune valeur monétaire.
 TEXT],
         'writing-lyrics' => ['title' => 'Écrire des paroles faciles à chanter', 'body' => <<<'TEXT'
 - Écrivez des paroles courtes. Les chansons courtes sont plus claires. Consultez le nombre de mots conseillé sous le champ des paroles.

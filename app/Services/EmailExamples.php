@@ -41,10 +41,12 @@ final class EmailExamples
         if ($saved && in_array($type, ['verify_reminder', 'first_song'], true)) {
             // Previously saved copies of the original templates have a literal grant.
             if ($lang === 'en') {
-                $saved[1] = preg_replace('/\b20(?= free credits\b)/i', '{credits}', $saved[1]);
+                $saved[1] = preg_replace('/\b(?:14|20)(?= free credits\b)/i', '{credits}', $saved[1]);
             }
             $defaults = __("reminders.$type", [], $lang);
-            if (str_replace(['20', '۲۰'], '{credits}', $saved[1]) === $defaults[1]) {
+            // Admin forms save CRLF. Upgrade only the previous default, preserving custom copy.
+            $body = str_replace(["\r\n", '20', '۲۰', '14', '۱۴'], ["\n", '{credits}', '{credits}', '{credits}', '{credits}'], $saved[1]);
+            if ($body === $defaults[1] || $body.' '.__('pages.home.free_desc', [], $lang) === $defaults[1]) {
                 $saved[1] = $defaults[1];
             }
         }

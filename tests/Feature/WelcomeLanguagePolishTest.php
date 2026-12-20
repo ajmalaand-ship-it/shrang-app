@@ -41,7 +41,7 @@ final class WelcomeLanguagePolishTest extends TestCase
     public function test_eligible_mail_uses_current_bonus_setting_even_after_mail_was_queued(): void
     {
         $mail = new WelcomeMail($this->pending(), 0);
-        $this->assertStringContainsString('Confirm your email to get your 14 free credits.', $mail->render());
+        $this->assertStringContainsString('Confirm your email to get your 10 free credits.', $mail->render());
         app(AdminSettingsService::class)->setPricing('free_tier_bonus', 37, null, 'system');
         $this->assertStringContainsString('Confirm your email to get your 37 free credits.', $mail->render());
         $this->assertStringNotContainsString('20 free credits', $mail->render());

@@ -76,16 +76,102 @@ class PricingTest extends TestCase
             ->assertSeeInOrder([__('checkout.popular'), __('pages.pricing.free_to_start')])->assertDontSee($gift);
     }
 
+    public function test_full_song_top_up_is_once_only_and_shown_on_next_login(): void
+    {
+        Mail::fake();
+        Notification::fake();
+        AuditLog::where('action', 'first_full_song.applied')->delete();
+        $gift = $this->owner(4);
+        $low = $this->owner(3);
+        $high = $this->owner(5);
+        $admin = User::factory()->create(['role' => 'admin', 'credit_balance' => 4]);
+        $paid = $this->owner(4);
+        $refunded = $this->owner(4);
+        $legacy = $this->owner(4);
+        DB::table('credit_transactions')->insert([
+            'id' => Str::uuid(), 'user_id' => $legacy->id, 'type' => 'credit',
+            'reason' => 'stripe_payment', 'amount' => 30, 'created_at' => now(),
+        ]);
+        foreach (['paid' => $paid, 'refunded' => $refunded] as $status => $buyer) {
+            DB::table('payment_orders')->insert([
+                'id' => Str::uuid(), 'user_id' => $buyer->id, 'amount_cents' => 149,
+                'currency' => 'USD', 'status' => $status, 'paid_at' => now(),
+            ]);
+        }
+        $plan = require database_path('migrations/2026_12_20_230000_apply_first_full_song_plan.php');
+        $plan->up();
+        $later = $this->owner(4);
+        $plan->up();
+        self::assertSame(10, $gift->fresh()->credit_balance);
+        foreach ([$low, $high, $admin, $paid, $refunded, $legacy, $later] as $other) {
+            self::assertSame($other->credit_balance, $other->fresh()->credit_balance);
+        }
+        self::assertSame(1, DB::table('credit_transactions')->where('reason', 'first-full-song top-up')->count());
+        $this->assertDatabaseHas('credit_transactions', [
+            'user_id' => $gift->id, 'amount' => 6, 'type' => 'credit', 'reason' => 'first-full-song top-up',
+        ]);
+        Mail::assertNothingSent();
+        Mail::assertNothingQueued();
+        Notification::assertNothingSent();
+        $line = 'You now have 10 credits — enough for a full song.';
+        $this->actingAs($gift)->get(route('create'))->assertOk()->assertDontSeeText($line);
+        auth()->login($gift->fresh());
+        $this->get(route('create'))->assertOk()->assertSeeText($line)->assertSee('aria-label="Dismiss"', false);
+        $this->get(route('create'))->assertOk()->assertDontSeeText($line);
+        auth()->login($gift->fresh());
+        $this->get(route('create'))->assertOk()->assertDontSeeText($line);
+        auth()->login($paid);
+        $this->get(route('create'))->assertOk()->assertDontSeeText($line);
+    }
+
+    public function test_leftover_check_uses_current_price_and_never_rejects_remainders(): void
+    {
+        $this->actingAs(User::factory()->create(['role' => 'admin', 'is_active' => true]));
+        $package = CreditPackage::create(['name' => 'Sample', 'credits' => 70, 'price_cents' => 299, 'currency' => 'USD']);
+        $read = function () {
+            $html = $this->get(route('admin.packages.index'))->assertOk()->assertSee('Leftover check')->getContent();
+            return preg_replace('/\s+/u', ' ', strip_tags(explode('</table>', explode('id="leftover-check"', $html)[1])[0]));
+        };
+        $clean = $read();
+        self::assertStringContainsString('Free credits 10 1 0', $clean);
+        self::assertStringContainsString('Sample 70 7 0', $clean);
+        $package->update(['credits' => 73]);
+        self::assertStringContainsString('Sample 73 7 3 ⚠️', $read());
+        app(AdminSettingsService::class)->setPricing('free_tier_bonus', 16, null, 'system');
+        self::assertStringContainsString('Free credits 16 1 6 ⚠️', $read());
+        app(AdminSettingsService::class)->setPricing('credit_cost_song_180', 8, null, 'system');
+        self::assertStringContainsString('Sample 73 9 1 ⚠️', $read());
+    }
+
+    public function test_full_song_offer_in_all_interfaces(): void
+    {
+        foreach (array_keys(config('interface.locales')) as $locale) {
+            $promise = explode(' · ', __('pages.home.hero_promise', [], $locale))[0];
+            foreach (['pages.home.free_desc', 'pages.mail.welcome_pending', 'pages.mail.welcome_credits',
+                'pages.pricing.signup_offer', 'pages.pricing.free_intro', 'ui.auth.register_sub',
+                'ui.verification_notices.granted', 'ui.verification_notices.pending',
+                'questions.2.1', 'reminders.verify_reminder.1', 'reminders.first_song.1'] as $key) {
+                $copy = __($key, ['credits' => 10, 'bonus' => 10], $locale);
+                self::assertStringContainsString($promise, $copy, "$locale $key");
+                self::assertDoesNotMatchRegularExpression('/14|۱۴|١٤|१४/u', $copy);
+            }
+            self::assertTrue(\Illuminate\Support\Facades\Lang::hasForLocale('plan.notice', $locale));
+        }
+    }
+
     public function test_free_plan_grants_and_full_length_access(): void
     {
-        $this->assertSame(14, app(\App\Services\SignupBonusService::class)->amount());
+        $this->assertSame(10, app(\App\Services\SignupBonusService::class)->amount());
         foreach (array_keys(config('interface.locales')) as $lang) {
             foreach (['first_song', 'verify_reminder'] as $type) {
                 $fields = \App\Services\EmailExamples::fields((object) [], $type, $lang);
                 $this->assertStringContainsString('{credits}', $fields[1]);
-                $this->assertStringContainsString('14', \App\Services\EmailExamples::personalize($fields, $type, $lang, 'Test', 14)[1]);
+                $this->assertStringContainsString('10', \App\Services\EmailExamples::personalize($fields, $type, $lang, 'Test', 10)[1]);
             }
         }
+        $old = str_replace(["\n", ' Your first full song is free.'], ["\r\n", ''], __('reminders.first_song.1'));
+        $previous = (object) ['texts' => ['en' => ['first_song' => ['Title', $old, 'Button']]]];
+        self::assertSame(__('reminders.first_song.1'), \App\Services\EmailExamples::fields($previous, 'first_song', 'en')[1]);
         $saved = (object) ['texts' => ['en' => ['first_song' => ['Title', 'You have 20 free credits.', 'Button']]]];
         $this->assertSame('You have {credits} free credits.', \App\Services\EmailExamples::fields($saved, 'first_song', 'en')[1]);
         $admin = User::factory()->create(['role' => 'admin', 'is_active' => true]);
@@ -788,7 +874,7 @@ class PricingTest extends TestCase
     public function test_signup_bonus_uses_audited_setting_only_for_new_accounts_and_live_copy(): void
     {
         app(\App\Services\LanguageService::class)->setInterfaceEnabled('ps', true);
-        foreach (['/' => '14 free credits', '/pricing' => '14 free credits', '/ps' => '14 وړیا کریډیټ', '/ps/pricing' => '14 وړیا کریډیټ'] as $path => $copy) {
+        foreach (['/' => '10 free credits', '/pricing' => '10 free credits', '/ps' => '10 وړیا کریډیټ', '/ps/pricing' => '10 وړیا کریډیټ'] as $path => $copy) {
             $page = $this->get($path)->assertOk()->assertSee($copy);
             if ($directory = getenv('SHRANG_WIZARD_BROWSER_DIR')) {
                 file_put_contents($directory.'/plan'.str_replace('/', '-', $path).'.html', $page->getContent());
@@ -797,7 +883,7 @@ class PricingTest extends TestCase
         $existing = $this->owner(28);
         app(AdminSettingsService::class)->setPricing('free_tier_bonus', 20, null, 'system');
         $this->assertSame(28, $existing->fresh()->credit_balance);
-        $this->get('/')->assertOk()->assertSee('20 free credits · No subscription · You choose who can listen')->assertSee('20 Credits');
+        $this->get('/')->assertOk()->assertSee('Your first full song is free · No subscription · You choose who can listen')->assertSee('20 Credits');
         $this->get(route('register'))->assertOk()->assertSee('New accounts can get 20 free credits.');
         $this->get(route('pricing'))->assertOk()->assertSee('20 free credits');
         $this->get(route('help.article', ['topic' => 'getting-started', 'article' => 'free-credits']))

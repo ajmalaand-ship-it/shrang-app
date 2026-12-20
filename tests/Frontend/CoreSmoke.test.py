@@ -1553,7 +1553,7 @@ with sync_playwright() as p:
                     }''')
             save_price(8)
             visit('/pricing'); expect(page.locator('main')).to_contain_text('≈ 12 songs')
-            expect(page.locator('main')).to_contain_text('14 free credits')
+            expect(page.locator('main')).to_contain_text('10 free credits')
             visit('/faq')
             expect(page).to_have_url(args.origin + '/help')
             expect(page.get_by_role('heading', name='How can we help?')).to_be_visible()
@@ -1577,7 +1577,7 @@ with sync_playwright() as p:
             helper.get_by_role('button', name='Close').click()
             page.unroute('**/help/helper/ask')
             visit('/help/getting-started/free-credits')
-            expect(page.locator('main')).to_contain_text('Eligible new accounts can get 14 free credits')
+            expect(page.locator('main')).to_contain_text('Eligible new accounts can get 10 free credits')
         item('Admin pricing/audits; live package counts; stale quote/credit dialog; signup bonus; restore',pricing_admin)
         if errors or any(code!=200 for code in documents):
             results.append({'width':width,'item':'all pages zero JS/console errors','result':'FAIL','errors':errors,'document_statuses':documents})

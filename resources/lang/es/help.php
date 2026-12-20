@@ -24,7 +24,7 @@ TEXT],
 6. Revisa tus opciones y pulsa **Crear una canción**.
 TEXT],
         'free-credits' => ['title' => 'Créditos gratis al crear una cuenta', 'body' => <<<'TEXT'
-Las cuentas nuevas que cumplan los requisitos pueden recibir {{signup_bonus}} créditos gratis. Si Shrang te pide que confirmes tu correo electrónico, hazlo primero. Cada persona puede recibir créditos gratis una sola vez. Si ese correo ya los recibió o la red alcanzó su límite de créditos gratis, es posible que no te correspondan. No crees cuentas adicionales para recibir más. Los créditos gratis no tienen valor en efectivo.
+Tu primera canción completa es gratis. Las cuentas nuevas que cumplan los requisitos pueden recibir {{signup_bonus}} créditos gratis. Si Shrang te pide que confirmes tu correo electrónico, hazlo primero. Cada persona puede recibir créditos gratis una sola vez. Si ese correo ya los recibió o la red alcanzó su límite de créditos gratis, es posible que no te correspondan. No crees cuentas adicionales para recibir más. Los créditos gratis no tienen valor en efectivo.
 TEXT],
         'writing-lyrics' => ['title' => 'Cómo escribir una letra fácil de cantar', 'body' => <<<'TEXT'
 - Escribe una letra breve. Las canciones cortas suelen sonar con más claridad. Consulta la guía de palabras debajo del cuadro de texto.

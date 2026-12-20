@@ -77,7 +77,7 @@ class GoogleIdentityLinkingTest extends TestCase
         $this->assertSame('en', $user->interface_language);
         $this->assertSame('ps-AF', $user->browser_language);
         $this->assertNotNull($user->email_verified_at);
-        $this->assertSame(14, $user->credit_balance);
+        $this->assertSame(10, $user->credit_balance);
         $this->assertSame('granted', $user->signup_bonus_status);
         $this->assertTrue($user->is_active);
         $this->assertSame('user', $user->role);

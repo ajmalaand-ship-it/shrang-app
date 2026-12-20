@@ -24,7 +24,7 @@ BODY],
 6. Prüfe deine Auswahl und wähle **Song erstellen**.
 BODY],
         'free-credits' => ['title' => 'Kostenlose Credits beim Start', 'body' => <<<'BODY'
-Neue Konten können {{signup_bonus}} kostenlose Credits bekommen, wenn sie die Voraussetzungen erfüllen. Bestätige zuerst deine E-Mail-Adresse, wenn Shrang dich darum bittet. Kostenlose Credits gibt es einmal pro Person. Wenn dein Postfach sie schon bekommen hat oder dein Netzwerk das Limit erreicht hat, bekommst du möglicherweise keine. Erstelle keine zusätzlichen Konten, um mehr zu bekommen. Kostenlose Credits haben keinen Geldwert.
+Dein erster kompletter Song ist kostenlos. Neue Konten können {{signup_bonus}} kostenlose Credits bekommen, wenn sie die Voraussetzungen erfüllen. Bestätige zuerst deine E-Mail-Adresse, wenn Shrang dich darum bittet. Kostenlose Credits gibt es einmal pro Person. Wenn dein Postfach sie schon bekommen hat oder dein Netzwerk das Limit erreicht hat, bekommst du möglicherweise keine. Erstelle keine zusätzlichen Konten, um mehr zu bekommen. Kostenlose Credits haben keinen Geldwert.
 BODY],
         'writing-lyrics' => ['title' => 'Songtexte schreiben, die gesungen gut klingen', 'body' => <<<'BODY'
 - Halte den Text kurz. Kurze Songs klingen klarer. Unter dem Textfeld findest du Hinweise zur Wortanzahl.

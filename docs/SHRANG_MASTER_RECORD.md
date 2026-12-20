@@ -1,5 +1,9 @@
 # SHRANG MASTER RECORD
 
+## December 20, 2026 · First full song
+
+Ajmal approved 10 signup credits under the existing verification and abuse controls. The first full song is free for eligible signups. A single audited grant adds 6 credits to non-admin accounts at exactly 4 that have never paid. Refunded buyers are excluded. The ledger records “first-full-song top-up”. The next login shows a dismissible notice once, with no gift email. Admin Credit Packages shows the number of 3-minute songs and any leftover credits for each offer, without restricting edits. The 3-minute price remains 10 and the active packages remain 30, 70, 200 and 450.
+
 ## December 20, 2026 · Song refusal wording
 
 For provider_blocked_other and prohibited_content, all 13 interfaces suggest changing words or using a shorter excerpt and confirm no credits were used. Recovery actions, help links and billing logic are unchanged.

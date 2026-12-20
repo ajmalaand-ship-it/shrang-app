@@ -24,7 +24,7 @@ TEXT],
 6. Confira as opções e toque em **Criar música**.
 TEXT],
         'free-credits' => ['title' => 'Créditos grátis ao criar uma conta', 'body' => <<<'TEXT'
-Contas novas que atendam aos requisitos podem receber {{signup_bonus}} créditos grátis. Se o Shrang pedir para confirmar seu e-mail, faça isso primeiro. Cada pessoa pode receber os créditos grátis uma única vez. Um e-mail que já os recebeu ou uma rede que já atingiu o limite de créditos grátis pode não ter direito a recebê-los. Não crie contas extras para conseguir mais créditos. Créditos grátis não têm valor em dinheiro.
+Sua primeira música completa é grátis. Contas novas que atendam aos requisitos podem receber {{signup_bonus}} créditos grátis. Se o Shrang pedir para confirmar seu e-mail, faça isso primeiro. Cada pessoa pode receber os créditos grátis uma única vez. Um e-mail que já os recebeu ou uma rede que já atingiu o limite de créditos grátis pode não ter direito a recebê-los. Não crie contas extras para conseguir mais créditos. Créditos grátis não têm valor em dinheiro.
 TEXT],
         'writing-lyrics' => ['title' => 'Como escrever uma letra fácil de cantar', 'body' => <<<'TEXT'
 - Escreva uma letra curta. Músicas curtas costumam soar mais claras. Veja a recomendação de palavras abaixo do campo da letra.
