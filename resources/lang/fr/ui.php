@@ -804,7 +804,7 @@ return [
     ],
     'errors' => [
         'error_provider_rejected' => 'L’IA musicale n’a pas pu utiliser ces paroles. Elles ressemblent peut-être à une chanson existante ou contiennent des mots non autorisés. Changez quelques lignes et réessayez.',
-        'error_provider_blocked_other' => 'Impossible de terminer cette demande. Modifiez vos choix et réessayez.',
+        'error_provider_blocked_other' => 'Notre système de musique n’a pas pu accepter ce texte. Essayez de changer quelques mots ou d’utiliser un extrait plus court du poème. Aucun crédit n’a été utilisé.',
         'error_provider_rate_limited' => 'Le service est très occupé. Attendez une minute, puis réessayez.',
         'error_timeout' => 'La création a pris trop de temps. Réessayez.',
         'error_provider_network' => 'La connexion a été interrompue. Réessayez.',

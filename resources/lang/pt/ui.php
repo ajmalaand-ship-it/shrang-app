@@ -804,7 +804,7 @@ return [
     ],
     'errors' => [
         'error_provider_rejected' => 'A IA musical não conseguiu usar esta letra. Isso pode acontecer se ela parecer uma música existente ou incluir palavras que não são permitidas. Mude algumas linhas e tente de novo.',
-        'error_provider_blocked_other' => 'Não foi possível concluir o pedido. Mude suas escolhas e tente de novo.',
+        'error_provider_blocked_other' => 'Nosso sistema de música não aceitou este texto. Tente mudar algumas palavras ou usar um trecho mais curto do poema. Nenhum crédito foi usado.',
         'error_provider_rate_limited' => 'Estamos com muita demanda. Aguarde 1 minuto e tente de novo.',
         'error_timeout' => 'O processo demorou demais. Tente de novo.',
         'error_provider_network' => 'A conexão caiu. Tente de novo.',

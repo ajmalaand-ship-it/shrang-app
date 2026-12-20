@@ -804,7 +804,7 @@ return [
     ],
     'errors' => [
         'error_provider_rejected' => '음악 AI가 이 가사를 사용할 수 없었어요. 기존 노래와 비슷하거나 사용할 수 없는 단어가 들어 있을 수 있어요. 몇 줄을 바꾼 후 다시 시도해 주세요.',
-        'error_provider_blocked_other' => '요청을 완료하지 못했어요. 선택을 바꾼 후 다시 시도해 주세요.',
+        'error_provider_blocked_other' => '음악 시스템에서 이 글을 받아들이지 못했습니다. 몇 단어를 바꾸거나 시에서 더 짧은 부분을 골라 보세요. 크레딧은 사용되지 않았습니다.',
         'error_provider_rate_limited' => '지금 요청이 많아요. 1분 정도 기다렸다가 다시 시도해 주세요.',
         'error_timeout' => '작업이 너무 오래 걸렸어요. 다시 시도해 주세요.',
         'error_provider_network' => '연결이 끊겼어요. 다시 시도해 주세요.',

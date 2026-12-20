@@ -804,7 +804,7 @@ return [
     ],
     'errors' => [
         'error_provider_rejected' => 'Die Musik-KI konnte diesen Songtext nicht verwenden. Er ähnelt vielleicht einem bestehenden Song oder enthält Wörter, die nicht erlaubt sind. Ändere ein paar Zeilen und versuche es erneut.',
-        'error_provider_blocked_other' => 'Die Anfrage konnte nicht abgeschlossen werden. Ändere deine Auswahl und versuche es erneut.',
+        'error_provider_blocked_other' => 'Unser Musiksystem konnte diesen Text nicht annehmen. Ändere ein paar Wörter oder verwende einen kürzeren Teil des Gedichts. Es wurden keine Credits verbraucht.',
         'error_provider_rate_limited' => 'Es ist gerade viel los. Warte 1 Minute und versuche es erneut.',
         'error_timeout' => 'Das hat zu lange gedauert. Versuche es erneut.',
         'error_provider_network' => 'Die Verbindung wurde unterbrochen. Versuche es erneut.',

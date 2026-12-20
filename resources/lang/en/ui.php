@@ -702,7 +702,7 @@ return [
     // These messages are shown to customers. Keep provider names and diagnostics out.
     'errors' => [
     'error_provider_rejected' => 'The music AI couldn\'t use these lyrics. This can happen when they look like an existing song or include words it doesn\'t allow. Change a few lines and try again.',
-    'error_provider_blocked_other' => 'This request couldn\'t be completed. Change your choices and try again.',
+    'error_provider_blocked_other' => 'Our music system couldn\'t accept this text. Try changing some words or using a shorter part of the poem. No credits were used.',
     'error_provider_rate_limited' => 'We\'re very busy right now. Please wait a minute and try again.',
     'error_timeout' => 'This took too long to finish. Please try again.',
     'error_provider_network' => 'The connection was interrupted. Please try again.',

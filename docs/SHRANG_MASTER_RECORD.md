@@ -1,5 +1,9 @@
 # SHRANG MASTER RECORD
 
+## December 20, 2026 · Song refusal wording
+
+For provider_blocked_other and prohibited_content, all 13 interfaces suggest changing words or using a shorter excerpt and confirm no credits were used. Recovery actions, help links and billing logic are unchanged.
+
 ## December 20, 2026 · Admin payment reporting
 
 Ajmal approved a payment method column, filter and detail field. Verified Stripe events and a one-time read-only Stripe lookup for paid orders supply order metadata. The list flags paid orders without a credit grant (excluding confirmed gifts waiting for a claim) and asynchronous payments pending over 24 hours. An offered method alone does not establish a selection. Checkout, settlement, credit delivery and refunds are unchanged.
