@@ -40,7 +40,7 @@ final class HomepageContent
 
     public function allLanguages(): Builder
     {
-        return Clip::query()->publiclyAvailable()
+        return Clip::query()->publiclyAvailable()->internalOwner()
             ->whereDoesntHave('feature', fn (Builder $query) => $query->where('is_blocked', true));
     }
 

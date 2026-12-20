@@ -34,7 +34,7 @@ class MediaDeliveryController extends Controller
     public function card(string $id, int $width): Response
     {
         $asset = \App\Services\CardCover::eligible()->findOrFail($id);
-        abort_unless(app(\App\Services\DiscoverService::class)->isInShowcase($asset->clip), 404);
+        abort_unless(app(\App\Services\DiscoverService::class)->canPlay($asset->clip), 404);
         abort_unless(Storage::disk($asset->storage_disk)->exists($asset->storage_key), 404);
         $disk = \App\Services\CardCover::disk();
         $key = \App\Services\CardCover::key($asset, $width);
@@ -80,9 +80,11 @@ class MediaDeliveryController extends Controller
         $clip = $asset->clip;
         abort_if($clip?->filesUnavailable(), 404);
         $isReadyPublic = $clip?->visibility === 'public' && $clip->status === 'ready' && $clip->moderation_status === 'active'
+            && (in_array($asset->type, ['cover_image', 'song_audio'], true)
+                || \App\Models\Clip::internalOwner()->whereKey($clip->id)->exists())
             && $asset->is_primary
             && in_array($asset->type, ['cover_image', 'song_audio', 'bed_audio', 'uploaded_audio', 'reel_video'], true)
-            && app(\App\Services\DiscoverService::class)->isInShowcase($clip);
+            && app(\App\Services\DiscoverService::class)->canPlay($clip);
         $isOwner = $clip && $request->user()?->getAuthIdentifier() === $clip->user_id;
 
         abort_unless($preview || $isReadyPublic || $isOwner, 404);

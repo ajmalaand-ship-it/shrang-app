@@ -262,7 +262,12 @@ $coverDefaults = session('progress_cover', []);
             @endif
             @if($sendAsset)<p role="alert" data-send-error hidden>{{ __('ui.song_studio.send_failed') }}</p>@endif
         </div>
-        @if($clip->visibility === 'private')
+        @if($clip->moderation_status === 'hidden')
+            <p role="status">{{ __('publication.removed') }}</p>
+        @endif
+        @if($clip->visibility === 'public')
+            <p class="sh-text-muted">{{ __('publication.keep') }}</p>
+        @else
             <div class="sh-card studio-saving-card"><div class="sh-card__body">
                 <p>{{ __(app(\App\Services\FileRetention::class)->protectedOwner(auth()->user()) ? 'studio_design.kept_until_deleted' : 'studio_design.retention') }}</p>
             </div></div>

@@ -19,6 +19,40 @@ final class PublicSongIndex
             ->whereNotNull('slug')->where('slug', '!=', '');
     }
 
+    private function candidates(): Builder
+    {
+        return Clip::publiclyAvailable()->where('lyrics_public', true)->whereNotNull('lyrics_input')
+            ->whereNotNull('slug')->where('slug', '!=', '')
+            ->whereHas('user', fn ($owner) => $owner->whereNotNull('email_verified_at'))
+            ->whereDoesntHave('reports', fn ($report) => $report->whereIn('status', ['pending', 'in_review']))
+            ->whereDoesntHave('feature', fn ($feature) => $feature->where('is_blocked', true))
+            ->whereHas('generationJobs', fn ($job) => $job->where('job_class', GenerateSongJob::class)
+                ->whereColumn('generation_jobs.user_id', 'clips.user_id')->where('status', 'done'))
+            ->with(['mediaAssets' => fn ($assets) => $assets->where('type', 'song_audio')
+                ->where('is_primary', true)->where('is_temp', false)->where('lifecycle_status', 'ready')]);
+    }
+
+    private function qualifies(Clip $song): bool
+    {
+        if (($song->ai_metadata['force_noindex'] ?? false)
+            || preg_match_all('/[\p{L}\p{N}]/u', $song->lyrics_input) < 20) {
+            return false;
+        }
+        $audio = $song->mediaAssets->first();
+        return $audio && filled($audio->storage_key)
+            && in_array($audio->storage_disk, [config('media.private_disk'), config('media.public_disk')], true)
+            && \Illuminate\Support\Facades\Storage::disk($audio->storage_disk)->exists($audio->storage_key);
+    }
+
+    public function eligible(Clip $clip): bool
+    {
+        if (! app(AdminSongPublication::class)->enabled()) {
+            return false;
+        }
+        $song = $this->candidates()->whereKey($clip->id)->first();
+        return $song && $this->qualifies($song);
+    }
+
     public function sitemap(): Collection
     {
         return $this->representatives()->sortByDesc('updated_at')->values();
@@ -53,13 +87,16 @@ final class PublicSongIndex
 
     private function representatives(?string $only = null, ?string $title = null, array &$titles = []): Collection
     {
-        $songs = $this->songs()->where('lyrics_public', true)->whereNotNull('lyrics_input')
+        if (! app(AdminSongPublication::class)->enabled()) {
+            return new Collection;
+        }
+        $songs = $this->candidates()
             ->oldest()->orderBy('id')
-            ->select(['id', 'slug', 'title', 'language', 'lyrics_input', 'updated_at', 'created_at']);
+            ->select(['id', 'slug', 'title', 'language', 'lyrics_input', 'updated_at', 'created_at', 'ai_metadata']);
 
         $groups = [];
-        foreach ($songs->cursor() as $song) {
-            if (blank($song->lyrics_input)) {
+        foreach ($songs->lazy(250) as $song) {
+            if (! $this->qualifies($song)) {
                 continue;
             }
             if ($title !== null && $song->public_display_title === $title) {

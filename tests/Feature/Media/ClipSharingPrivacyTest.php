@@ -30,6 +30,9 @@ final class ClipSharingPrivacyTest extends TestCase
         $this->assertIsolatedTestDatabase();
         $this->rebuildIsolatedMediaSchema();
         $this->useIsolatedMediaDisks();
+        Schema::create('clip_reports', function (Blueprint $table): void {
+            $table->uuid('reported_clip_id'); $table->string('status');
+        });
         config(['app.key' => 'base64:'.base64_encode(str_repeat('s', 32)), 'logging.default' => 'null']);
         Http::preventStrayRequests();
         Bus::fake();
@@ -210,27 +213,45 @@ final class ClipSharingPrivacyTest extends TestCase
         Bus::assertNothingDispatched();
     }
 
-    public function test_creation_ignores_forged_public_and_needs_no_legal_field(): void
+    public function test_missing_choice_and_unverified_publication_are_rejected(): void
+    {
+        $user = User::factory()->create(['is_active' => true, 'credit_balance' => 100]);
+        $input = ['submission_token' => (string) Str::uuid(), 'lyrics' => 'Words for a song', 'language' => 'en'];
+        $this->actingAs($user)->post(route('create.song'), $input)->assertSessionHasErrors('visibility');
+        $user->forceFill(['email_verified_at' => null])->save();
+        $this->get(route('create'))->assertSee(__('publication.verify'));
+        $this->post(route('create.song'), $input + ['visibility' => 'public'])->assertRedirect();
+        self::assertSame(0, Clip::where('user_id', $user->id)->count());
+    }
+
+    public function test_public_choice_is_pending_until_completion_and_background_stays_private(): void
     {
         $owner = User::factory()->create(['is_active' => true, 'credit_balance' => 100]);
         foreach (['song', 'bed'] as $kind) {
             $this->actingAs($owner)->post(route('create.'.$kind), ['submission_token' => (string) Str::uuid(),
                 'lyrics' => 'Synthetic content', 'language' => 'en', 'visibility' => 'public'])->assertRedirect()->assertSessionHasNoErrors();
         }
+        $song = Clip::where('ai_metadata->owner_public', true)->sole();
+        self::assertSame('public', app(\App\Services\AdminSongPublication::class)->previousChoice($owner));
+        $this->get('/create')->assertSee('class="sh-badge">Public', false)
+            ->assertDontSee('value="public" checked', false);
+        $updates = app(\App\Services\AdminSongPublication::class)->newSongUpdates($song, $song->generationJobs()->sole(), false);
+        self::assertSame('public', $updates['visibility']);
         self::assertSame(2, Clip::where('user_id', $owner->id)->where('visibility', 'private')->count());
         self::assertSame(0, Clip::where('visibility', 'public')->count());
         $result = app(CreateClipAction::class)->execute(['user_id' => $owner->id, 'job_class' => GenerateSongJob::class, 'visibility' => 'public']);
         self::assertSame('private', $result['clip']->visibility);
     }
 
-    public function test_forms_have_no_legal_or_visibility_controls_and_studio_get_is_read_only(): void
+    public function test_song_choice_is_required_and_studio_get_is_read_only(): void
     {
         [$clip, $owner] = $this->clip();
         foreach (['user', 'admin'] as $role) {
             $owner->update(['role' => $role]);
             $response = $this->actingAs($owner)->get(route('create'))->assertOk();
             self::assertFalse(str_contains($response->getContent(), 'name="legal"'));
-            self::assertFalse(str_contains($response->getContent(), 'name="visibility"'));
+            $response->assertSee('name="visibility" required', false)
+                ->assertDontSee('value="public" checked', false);
         }
         $response = $this->get(route('studio.show', $clip))->assertOk();
         self::assertFalse(str_contains($response->getContent(), 'name="visibility"'));

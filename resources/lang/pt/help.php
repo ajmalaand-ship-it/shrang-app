@@ -15,7 +15,7 @@ return [
         'what-is-shrang' => ['title' => 'O que é o Shrang?', 'body' => <<<'TEXT'
 O Shrang transforma suas palavras em música. Cole um poema ou uma letra, ou conte uma ideia e deixe o Shrang escrever a letra. Depois, escolha um idioma, um estilo musical e uma voz. Em 1 a 2 minutos, você terá uma música pronta com capa. Também pode criar reels curtos para compartilhar.
 
-O Shrang funciona no celular e no computador, em vários idiomas. Suas músicas são sempre privadas.
+O Shrang funciona no celular e no computador, em vários idiomas. Você escolhe quem pode ouvir.
 TEXT],
         'create-your-first-song' => ['title' => 'Crie sua primeira música', 'body' => <<<'TEXT'
 1. Crie uma conta ou entre e escolha **Criar música**.
@@ -99,7 +99,7 @@ Cada música é criada por IA e cada resultado é diferente. Quando a música fi
 Se você receber uma cobrança indevida, escreva para support@shrang.com em até 14 dias.
 TEXT],
         'downloading-your-song' => ['title' => 'Como baixar sua música', 'body' => ''],
-        'file-retention' => ['title' => 'Por quanto tempo meus arquivos ficam disponíveis?', 'body' => 'Se você comprou créditos, guardamos suas músicas até você excluí-las. Nas contas gratuitas, excluímos os arquivos da música, a capa e o reel 90 dias após a criação da música ou a mudança para privada, o que ocorrer por último. O título e a letra ficam na sua conta.'],
+        'file-retention' => ['title' => 'Por quanto tempo meus arquivos ficam disponíveis?', 'body' => 'As músicas públicas ficam no Shrang até você excluí-las ou torná-las privadas. Músicas privadas — Se você comprou créditos, guardamos suas músicas até você excluí-las. Nas contas gratuitas, excluímos os arquivos da música, a capa e o reel 90 dias após a criação da música ou a mudança para privada, o que ocorrer por último. O título e a letra ficam na sua conta.'],
         'cover-art' => ['title' => 'Capa da música', 'body' => <<<'TEXT'
 A música inclui uma capa. Se não for possível criar a capa inclusa, a música continua disponível. Abra a música no **Estúdio** e escolha **Nova capa** para tentar criar a capa inclusa de novo, sem custo. Se já houver uma capa e você quiser outra, **Nova capa** custa {{new_cover}} créditos. Escolha **Usar a nova capa** ou **Manter a capa anterior**.
 TEXT],
@@ -116,7 +116,7 @@ Abra **Conta** e escolha **Excluir minha conta**. Siga as etapas de verificaçã
 Podemos manter registros básicos, como os de pagamento, quando a lei exigir. Também guardamos registros codificados para evitar pedidos repetidos de créditos grátis. Consulte a [Política de privacidade](/privacy) para saber mais.
 TEXT],
         'your-data-and-privacy' => ['title' => 'Seus dados e sua privacidade', 'body' => <<<'TEXT'
-Não vendemos seus dados. Para pedir uma cópia, corrigir ou excluir os dados, escreva para support@shrang.com. Leia a [Política de privacidade](/privacy) completa para saber mais. Suas músicas são sempre privadas.
+Não vendemos seus dados. Para pedir uma cópia, corrigir ou excluir os dados, escreva para support@shrang.com. Leia a [Política de privacidade](/privacy) completa para saber mais. Você escolhe quem pode ouvir.
 TEXT],
         'song-taking-a-long-time' => ['title' => 'A música está demorando', 'body' => <<<'TEXT'
 Músicas costumam levar de 1 a 2 minutos, capas de 20 a 40 segundos e reels de 30 a 60 segundos. Se o serviço de música estiver ocupado, pode demorar mais. Você pode sair da página. O Shrang continua trabalhando e a música aparecerá em **Meus clipes**. Os créditos só são usados quando a música fica pronta.

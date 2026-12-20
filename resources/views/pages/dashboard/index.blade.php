@@ -42,7 +42,6 @@
             </div>
         </div>
     @else
-        <p class="sh-text-muted">{{ __(app(\App\Services\FileRetention::class)->protectedOwner(auth()->user()) ? 'studio_design.kept_until_deleted' : 'studio_design.retention') }}</p>
         <div class="dashboard-grid">
             @foreach($clips as $clip)
             @php
@@ -114,6 +113,11 @@
                         <p class="dashboard-clip__reason" dir="auto">{{ $failureReasons[$clip->id] ?? \App\Services\GenerationErrorCatalog::user('unexpected_error') }}</p>
                     @endif
 
+                    @if($clip->visibility === 'public')
+                        <p class="sh-text-muted">{{ __('publication.keep') }}</p>
+                    @else
+                        <p class="sh-text-muted">{{ __(app(\App\Services\FileRetention::class)->protectedOwner(auth()->user()) ? 'studio_design.kept_until_deleted' : 'studio_design.retention') }}</p>
+                    @endif
                     <x-clip-file-expiry :clip="$clip" />
                     @if(in_array($clip->id, $managed, true))
                         @include('components.internal-visibility')

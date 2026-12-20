@@ -14,7 +14,7 @@ return [
         [1, 'what-is-shrang', 'What is Shrang?', false, <<<'BODY'
 Shrang turns your words into songs. Paste a poem or lyrics — or describe an idea and let Shrang write the lyrics — then choose a language, a music style and a voice. In a minute or two you get a finished song with cover art, and you can make short video reels to share.
 
-Shrang works on phone and computer, in many languages. Your songs are always private.
+Shrang works on phone and computer, in many languages. You choose who can listen.
 BODY],
         [1, 'create-your-first-song', 'Create your first song', true, <<<'BODY'
 1. Sign up or log in and choose **Create a song**.
@@ -101,7 +101,7 @@ BODY],
 Open the song in My Clips and press Download. Songs download as MP3 files; reels as MP4 videos. Download what you want to keep — files are not kept forever (see the next article).
 BODY],
         [5, 'file-retention', 'How long are my files kept?', true, <<<'BODY'
-If you’ve bought credits, we keep your songs until you delete them. On free accounts, we delete song files, covers and reels after 90 days, starting from creation or the date the song became private, whichever is later. Titles and lyrics stay in your account. Download the ones you want to keep.
+Public songs stay on Shrang until you delete them or make them private. Private songs — If you’ve bought credits, we keep your songs until you delete them. On free accounts, we delete song files, covers and reels after 90 days, starting from creation or the date the song became private, whichever is later. Titles and lyrics stay in your account. Download the ones you want to keep.
 BODY],
         [5, 'cover-art', 'Cover art', false, <<<'BODY'
 A cover is included when you create a song. If the included cover could not be made, the song stays available. Open it in **Studio** and choose **New cover** to try the included cover again for free. If you already have a cover and want a different one, **New cover** costs {{new_cover}} credits. Choose **Use new cover** or **Keep old cover**.
@@ -115,7 +115,7 @@ BODY],
 You can sign in with email and password, or with Google. Forgot your password? Press "Forgot password" on the login page and follow the email. If you don't see our email, check your spam folder.
 BODY],
         [6, 'song-privacy', 'Who can see my songs?', true, <<<'BODY'
-Your songs are always private. To share a song or reel, download the file or send it to an app such as WhatsApp.
+Choose Public to let anyone listen or Private for just you. You can change this in Studio or My Clips. Public sharing requires a verified email. Public songs stay on Shrang until you delete them or make them private. On free accounts, private songs are kept for 90 days. If you’ve bought credits, we keep them until you delete them. To share a song or reel, download the file or send it to an app such as WhatsApp.
 BODY],
         [6, 'deleting-your-account', 'Deleting your account', false, <<<'BODY'
 If you’ve bought credits, we keep your songs until you delete them. Account deletion removes files even within the first 90 days.
@@ -125,7 +125,7 @@ Open **Account** and choose **Delete My Account**. Follow the verification steps
 We may keep basic records, such as payments, where the law requires. We also retain coded records to prevent repeated free-credit claims. See the [Privacy Policy](/privacy) for details.
 BODY],
         [6, 'your-data-and-privacy', 'Your data and privacy', false, <<<'BODY'
-We do not sell your data. To get a copy of your data, or to correct or delete it, write to support@shrang.com. Read the full [Privacy Policy](/privacy) for details. Your songs are always private.
+We do not sell your data. To get a copy of your data, or to correct or delete it, write to support@shrang.com. Read the full [Privacy Policy](/privacy) for details. You choose who can listen.
 BODY],
         [7, 'song-taking-a-long-time', 'The song is taking a long time', false, <<<'BODY'
 Songs usually take 1–2 minutes, covers 20–40 seconds and reels 30–60 seconds. When the music service is busy it can take longer. You can leave the page — Shrang keeps working, and the song will appear in My Clips. Credits are used only when the song is ready.

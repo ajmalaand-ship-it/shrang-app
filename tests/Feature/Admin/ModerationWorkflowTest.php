@@ -34,6 +34,7 @@ final class ModerationWorkflowTest extends TestCase
             }
         }
         DB::table('audit_logs')->delete();
+        \Illuminate\Support\Facades\Mail::fake();
         $this->useIsolatedMediaDisks();
     }
 
@@ -44,19 +45,21 @@ final class ModerationWorkflowTest extends TestCase
         $other = $this->user();
         $clip = $this->clip($owner);
         $url = route('clips.report', $clip->slug);
-        $this->post($url, ['reason' => 'spam'])->assertRedirect(route('login'));
+        $guestTarget = $this->clip($owner);
+        $this->post(route('clips.report', $guestTarget->slug), ['reason' => 'personal_information'])->assertSessionHasNoErrors();
+        self::assertTrue($guestTarget->reports()->exists());
         $this->actingAs($owner)->post($url, ['reason' => 'spam'])->assertForbidden();
         foreach (['bogus', ''] as $reason) {
             $this->actingAs($reporter)->post($url, ['reason' => $reason])->assertSessionHasErrors('reason');
         }
-        $this->actingAs($reporter)->post($url, ['reason' => 'other', 'details' => '  no '])->assertSessionHasErrors('details');
+        $this->actingAs($reporter)->post($url, ['reason' => 'other'])->assertSessionHasNoErrors();
         $this->actingAs($reporter)->post($url, ['reason' => 'spam', 'details' => str_repeat('x', 1001)])->assertSessionHasErrors('details');
         foreach (['spam', 'abuse_harmful', 'copyright_ownership'] as $i => $reason) {
             $freshClip = $i === 0 ? $clip : $this->clip($owner, ['slug' => 'clip-'.$i]);
             $this->actingAs($reporter)->post(route('clips.report', $freshClip->slug), ['reason' => $reason])->assertSessionHas('success', 'Report submitted for review.');
         }
         $this->actingAs($reporter)->post($url, ['reason' => 'other', 'details' => 'meaningful report'])->assertSessionHasNoErrors();
-        self::assertSame(3, ClipReport::count());
+        self::assertSame(4, ClipReport::count());
         self::assertSame(1, ClipReport::where('reporter_user_id', $reporter->id)->where('reported_clip_id', $clip->id)->count());
         $this->actingAs($other)->post($url, ['reason' => 'spam'])->assertSessionHasNoErrors();
         self::assertSame(2, ClipReport::where('reported_clip_id', $clip->id)->count());
@@ -130,7 +133,7 @@ final class ModerationWorkflowTest extends TestCase
         self::assertSame(2, ClipReport::where('reporter_user_id', $reporter->id)->where('reported_clip_id', $clip->id)->count());
     }
 
-    public function test_hide_enforces_public_routes_preserves_visibility_and_restore_preserves_evidence(): void
+    public function test_hide_enforces_private_visibility_and_restore_preserves_evidence(): void
     {
         $admin = $this->user(['role' => 'admin']);
         $owner = $this->user();
@@ -141,7 +144,7 @@ final class ModerationWorkflowTest extends TestCase
         $hidden = $clip->fresh();
         $resolved = $report->fresh();
         self::assertSame('hidden', $hidden->moderation_status);
-        self::assertSame('public', $hidden->visibility);
+        self::assertSame('private', $hidden->visibility);
         self::assertSame($report->id, $hidden->moderation_report_id);
         self::assertSame('resolved', $resolved->status);
         self::assertSame('hidden', $resolved->decision);
@@ -156,7 +159,7 @@ final class ModerationWorkflowTest extends TestCase
         $this->actingAs($admin)->post(route('admin.moderation.restore', $report), ['restore_reason' => 'restriction removed'])->assertSessionHasNoErrors();
         $restored = $report->fresh();
         self::assertSame('active', $clip->fresh()->moderation_status);
-        self::assertSame('public', $clip->fresh()->visibility);
+        self::assertSame('private', $clip->fresh()->visibility);
         self::assertNotNull($restored->restored_at);
         self::assertSame($originalReason, $restored->moderator_note);
         self::assertTrue($originalResolvedAt->equalTo($restored->resolved_at));
@@ -182,7 +185,7 @@ final class ModerationWorkflowTest extends TestCase
 
     // FPM-POOL-01 Plan B (T2-T4): hiding a clip takes its files off the public disk.
 
-    public function test_hide_moves_every_file_to_private_and_restore_brings_live_files_back(): void
+    public function test_hide_and_unhide_keep_every_file_private(): void
     {
         [$admin, $owner, $clip, $report] = $this->hideFixture();
         $audio = $this->mediaFor($clip, 'public', 'audio/h1.mp3', 'song_audio');
@@ -205,9 +208,9 @@ final class ModerationWorkflowTest extends TestCase
         $this->actingAs($admin)->post(route('admin.moderation.restore', $report), ['restore_reason' => 'restriction removed'])->assertSessionHasNoErrors();
 
         foreach ([$audio, $cover] as $asset) {
-            self::assertSame('public', $asset->fresh()->storage_disk);
-            Storage::disk('public')->assertExists($asset->storage_key);
-            Storage::disk('media_private')->assertMissing($asset->storage_key);
+            self::assertSame('media_private', $asset->fresh()->storage_disk);
+            Storage::disk('public')->assertMissing($asset->storage_key);
+            Storage::disk('media_private')->assertExists($asset->storage_key);
         }
         self::assertSame('media_private', $retired->fresh()->storage_disk, 'a retired version never returns to the public disk');
         self::assertSame('retired', $retired->fresh()->lifecycle_status);

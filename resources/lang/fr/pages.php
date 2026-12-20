@@ -10,7 +10,7 @@ Choisissez **Nouveau style de reel** pour essayer un autre modèle ou utiliser u
 Les reels des comptes gratuits affichent une petite marque shrang.com et une carte de fin après la musique. Après un achat, vous pouvez choisir un reel sans cette mention ou afficher votre propre nom.
 
 Avec tout pack de crédits, choisissez **Votre logo**. Importez un PNG, JPG ou WebP de 5 Mo maximum. Shrang le conserve en privé pour votre prochain reel. Vous pouvez le remplacer ou le supprimer ici. Pour partager une chanson ou un reel, téléchargez le fichier ou envoyez-le à une application comme WhatsApp.',
-        'song-privacy' => 'Vos chansons restent toujours privées. Pour partager une chanson ou un reel, téléchargez le fichier ou envoyez-le à une application comme WhatsApp.',
+        'song-privacy' => 'Choisissez Publique pour que tout le monde puisse écouter votre chanson ou Privée pour vous en réserver l’écoute. Modifiez ce choix dans le Studio ou dans Mes clips. La publication nécessite une adresse e-mail vérifiée. Les chansons publiques restent sur Shrang jusqu’à ce que vous les supprimiez ou les rendiez privées. Avec un compte gratuit, les chansons privées sont conservées 90 jours. Si vous avez acheté des crédits, elles sont conservées jusqu’à ce que vous les supprimiez. Pour partager une chanson ou un reel, téléchargez le fichier ou envoyez-le à une application comme WhatsApp.',
         'error-message' => 'Le message d’erreur vous explique ce qui s’est passé et quoi faire. Si une chanson échoue, vos crédits sont rendus. Si le problème se répète, contactez l’assistance en indiquant le titre de la chanson et l’heure approximative de sa création.',
     ],
     'legal' => [
@@ -52,7 +52,8 @@ Chaque chanson est créée par l’IA et le résultat est différent à chaque f
 - Vous gardez tous les droits sur les paroles et les poèmes que vous envoyez.
 - Vous confirmez que vous avez écrit ces textes ou que vous avez l’autorisation de les utiliser.
 - Vous autorisez Shrang à traiter vos mots, y compris à les envoyer à nos fournisseurs de services d’IA, uniquement pour créer et vous livrer vos chansons.
-- Vos chansons restent toujours privées. Pour partager une chanson ou un reel, téléchargez le fichier ou envoyez-le à une application comme WhatsApp.
+- En choisissant Publique, vous confirmez avoir le droit d’utiliser les paroles et accordez à Shrang une licence non exclusive pour présenter et partager la chanson sur Shrang. Vous pouvez la rendre privée à tout moment. Shrang peut retirer du contenu.
+- Retrait pour atteinte au droit d’auteur — support@shrang.com
 - Vous pouvez utiliser vos chansons à titre personnel et non commercial. Pour un usage commercial, contactez support@shrang.com.
 
 6. Ce qui est interdit
@@ -65,7 +66,7 @@ Il est également interdit d’abuser des crédits gratuits, d’utiliser des ou
 
 7. Stockage des fichiers et téléchargements
 Shrang est un outil de création et ne fournit pas de service d’archivage.
-- Si vous avez acheté des crédits, nous conservons vos chansons jusqu’à ce que vous les supprimiez. Pour les comptes gratuits, nous supprimons les fichiers de la chanson, la pochette et le reel 90 jours après la création de la chanson ou son passage en mode privé, selon la date la plus récente.
+- Les chansons publiques restent sur Shrang jusqu’à ce que vous les supprimiez ou les rendiez privées. Chansons privées — Si vous avez acheté des crédits, nous conservons vos chansons jusqu’à ce que vous les supprimiez. Pour les comptes gratuits, nous supprimons les fichiers de la chanson, la pochette et le reel 90 jours après la création de la chanson ou son passage en mode privé, selon la date la plus récente.
 - Après cette date, les fichiers sont définitivement supprimés et ne peuvent pas être récupérés. Téléchargez ce que vous souhaitez garder.
 - Lorsque vous supprimez votre compte, vos fichiers sont aussi supprimés. Nous pouvons garder des données de base, comme les paiements, lorsque la loi l’exige.
 
@@ -105,10 +106,11 @@ Nous les utilisons pour créer vos chansons, gérer votre compte, traiter les pa
 :staff_creation_access
 
 3. Qui nous aide
-Pour créer vos chansons et faire fonctionner Shrang, nous faisons appel à des prestataires de confiance : des services d’IA pour la musique, les paroles, les pochettes et la prononciation (comme Google et OpenAI), un prestataire de paiement (Stripe) et des prestataires pour les e-mails, l’hébergement et la sécurité. Ils reçoivent uniquement les données dont ils ont besoin pour accomplir leur tâche.
+Pour créer vos chansons et faire fonctionner Shrang, nous faisons appel à des prestataires de confiance : des services d’IA pour la musique, les paroles, les pochettes et la prononciation, un prestataire de paiement (Stripe) et des prestataires pour les e-mails, l’hébergement et la sécurité. Ils reçoivent uniquement les données dont ils ont besoin pour accomplir leur tâche.
 
 4. Combien de temps nous gardons vos données
-- Si vous avez acheté des crédits, nous conservons vos chansons jusqu’à ce que vous les supprimiez. Pour les comptes gratuits, nous supprimons les fichiers de la chanson, la pochette et le reel 90 jours après la création de la chanson ou son passage en mode privé, selon la date la plus récente.
+- Les chansons publiques sont visibles par tous, y compris les moteurs de recherche. Quand vous rendez une chanson privée, son retrait des résultats de recherche peut prendre du temps.
+- Les chansons publiques restent sur Shrang jusqu’à ce que vous les supprimiez ou les rendiez privées. Chansons privées — Si vous avez acheté des crédits, nous conservons vos chansons jusqu’à ce que vous les supprimiez. Pour les comptes gratuits, nous supprimons les fichiers de la chanson, la pochette et le reel 90 jours après la création de la chanson ou son passage en mode privé, selon la date la plus récente.
 - Paroles et informations sur les chansons : elles restent associées à votre compte pour que vous puissiez consulter votre historique, jusqu’à ce que vous les supprimiez ou supprimiez votre compte.
 - Données de votre compte : jusqu’à ce que vous supprimiez votre compte.
 - Données de paiement : aussi longtemps que l’exigent les lois fiscales et comptables.
@@ -172,7 +174,7 @@ Nous actualiserons cette politique si nos pratiques changent et afficherons la n
         'about_languages_body' => 'Créez une chanson dans la langue où vous écrivez, comme le pachto, le :afghan, le :iranian, l’ourdou, l’arabe, l’anglais, l’espagnol, le français, l’hindi, le japonais ou le coréen. Les outils musicaux prêtent peu d’attention à certaines de ces langues. Nous créons donc nos propres outils de prononciation et les améliorons mot par mot, pour que votre chanson sonne juste dans votre langue.',
         'about_belief' => 'Nos valeurs',
         'about_rights' => 'Vos mots vous appartiennent. Vous gardez les droits sur les paroles que vous écrivez.',
-        'about_privacy' => 'Vos chansons restent toujours privées.',
+        'about_privacy' => 'Vous choisissez qui peut écouter',
         'about_prices' => 'Des tarifs justes. Vous payez uniquement pour ce que vous créez, sans abonnement.',
         'about_who' => 'À qui s’adresse Shrang ?',
         'about_who_body' => 'Aux personnes qui écrivent des poèmes ou des chansons, qui chantent ou qui créent des vidéos et des reels. À celles qui enseignent, racontent des histoires ou font des podcasts. Aux familles qui veulent mettre un message en musique. À toute personne dont les mots méritent d’être chantés.',
@@ -237,7 +239,7 @@ Nous actualiserons cette politique si nos pratiques changent et afficherons la n
         'pricing_sub' => 'Les nouveaux comptes peuvent recevoir :bonus crédits gratuits. Rechargez seulement si nécessaire. Sans abonnement ni engagement.',
         'hero_eyebrow' => 'Studio de musique avec IA pour tout le monde',
         'hero_listen' => 'Écouter des exemples',
-        'hero_promise' => ':bonus crédits gratuits · Sans abonnement · Vos chansons restent privées',
+        'hero_promise' => ':bonus crédits gratuits · Sans abonnement · Vous choisissez qui peut écouter',
         'more_languages' => 'Autres langues',
         'reel_sound' => 'Son du reel',
         'examples_empty' => 'Ouvrez Découvrir pour trouver des chansons et des reels publics.',

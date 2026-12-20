@@ -163,7 +163,7 @@ final class InterfaceLinks
             }
             if ($name === 'player.show') {
                 $clip = Clip::publiclyAvailable()->where('slug', $route->parameter('slug'))->first();
-                if (! $clip || ! app(DiscoverService::class)->isInShowcase($clip)) {
+                if (! $clip || ! app(DiscoverService::class)->canPlay($clip)) {
                     return $home;
                 }
             }

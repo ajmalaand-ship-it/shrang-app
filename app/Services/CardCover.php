@@ -53,7 +53,7 @@ final class CardCover
     public function build(string $id): void
     {
         $asset = self::eligible()->find($id);
-        if (! $asset || ! app(DiscoverService::class)->isInShowcase($asset->clip)) {
+        if (! $asset || ! app(DiscoverService::class)->canPlay($asset->clip)) {
             return;
         }
         $source = Storage::disk($asset->storage_disk);
@@ -86,7 +86,7 @@ final class CardCover
                 $clip = Clip::query()->publiclyAvailable()->lockForUpdate()->find($asset->clip_id);
                 $current = self::eligible()->lockForUpdate()->find($asset->id);
                 if ($clip && $current && $current->storage_key === $asset->storage_key
-                    && app(DiscoverService::class)->isInShowcase($clip)) {
+                    && app(DiscoverService::class)->canPlay($clip)) {
                     self::disk()->put($key, $out);
                 }
             });

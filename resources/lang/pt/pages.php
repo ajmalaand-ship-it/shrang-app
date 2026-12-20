@@ -10,7 +10,7 @@ Escolha **Novo estilo de reel** para experimentar outro modelo ou usar uma nova 
 Os reels de contas grátis incluem uma pequena marca shrang.com e um cartão de encerramento depois da música. Depois de qualquer compra, você pode escolher um reel sem marca ou mostrar seu nome.
 
 Com qualquer pacote de créditos, escolha **Seu logo**. Envie um PNG, JPG ou WebP de até 5 MB. O Shrang guarda o arquivo em privado para seu próximo reel. Você pode trocá-lo ou excluí-lo ali. Para compartilhar uma música ou um reel, baixe o arquivo ou envie para um app como o WhatsApp.',
-        'song-privacy' => 'Suas músicas são sempre privadas. Para compartilhar uma música ou um reel, baixe o arquivo ou envie para um app como o WhatsApp.',
+        'song-privacy' => 'Escolha Pública para todos ouvirem ou Privada para somente você ouvir. Altere essa opção no Estúdio ou em Meus clipes. Para publicar, verifique seu e-mail. As músicas públicas ficam no Shrang até você excluí-las ou torná-las privadas. Nas contas gratuitas, as músicas privadas são mantidas por 90 dias. Se você comprou créditos, elas ficam guardadas até você excluí-las. Para compartilhar uma música ou um reel, baixe o arquivo ou envie para um app como o WhatsApp.',
         'error-message' => 'A mensagem de erro explica o que aconteceu e o que fazer. Se a música falhar, os créditos serão devolvidos. Se continuar acontecendo, fale com nossa equipe e informe o título da música e o horário aproximado da criação.',
     ],
     'legal' => [
@@ -52,7 +52,8 @@ Cada música é criada por IA, e o resultado é diferente a cada vez. Antes de c
 - Você mantém todos os direitos sobre as letras e os poemas que envia.
 - Você confirma que escreveu esse conteúdo ou que tem permissão para usá-lo.
 - Você autoriza o Shrang a processar suas palavras, inclusive a enviá-las aos nossos fornecedores de IA, apenas para criar e entregar suas músicas.
-- Suas músicas são sempre privadas. Para compartilhar uma música ou um reel, baixe o arquivo ou envie para um app como o WhatsApp.
+- Ao escolher Pública, você confirma que tem o direito de usar a letra e concede ao Shrang uma licença não exclusiva para exibir e compartilhar a música no Shrang. Você pode torná-la privada a qualquer momento. O Shrang pode remover conteúdo.
+- Remoção por violação de direitos autorais — support@shrang.com
 - Você pode usar as músicas que cria para fins pessoais e não comerciais. Para uso comercial, escreva para support@shrang.com.
 
 6. O que não é permitido
@@ -65,7 +66,7 @@ Você também não pode abusar dos créditos grátis, usar ferramentas automatiz
 
 7. Armazenamento e download de arquivos
 O Shrang é uma ferramenta de criação, não um serviço de armazenamento.
-- Se você comprou créditos, guardamos suas músicas até você excluí-las. Nas contas gratuitas, excluímos os arquivos da música, a capa e o reel 90 dias após a criação da música ou a mudança para privada, o que ocorrer por último.
+- As músicas públicas ficam no Shrang até você excluí-las ou torná-las privadas. Músicas privadas — Se você comprou créditos, guardamos suas músicas até você excluí-las. Nas contas gratuitas, excluímos os arquivos da música, a capa e o reel 90 dias após a criação da música ou a mudança para privada, o que ocorrer por último.
 - Depois disso, os arquivos são excluídos permanentemente e não podem ser recuperados. Baixe o que quiser guardar.
 - Ao excluir sua conta, você também exclui seus arquivos. Podemos manter registros básicos, como os de pagamento, quando a lei exigir.
 
@@ -105,10 +106,11 @@ Para criar suas músicas, administrar sua conta, processar pagamentos, enviar e-
 :staff_creation_access
 
 3. Quem nos ajuda
-Para criar suas músicas e operar o Shrang, usamos fornecedores de confiança: serviços de IA que criam músicas, letras, capas e pronúncias (como Google e OpenAI), uma empresa que processa pagamentos (Stripe) e fornecedores de e-mail, hospedagem e segurança. Eles recebem apenas os dados necessários para cumprir sua função.
+Para criar suas músicas e operar o Shrang, usamos fornecedores de confiança: serviços de IA que criam músicas, letras, capas e pronúncias, uma empresa que processa pagamentos (Stripe) e fornecedores de e-mail, hospedagem e segurança. Eles recebem apenas os dados necessários para cumprir sua função.
 
 4. Por quanto tempo guardamos os dados
-- Se você comprou créditos, guardamos suas músicas até você excluí-las. Nas contas gratuitas, excluímos os arquivos da música, a capa e o reel 90 dias após a criação da música ou a mudança para privada, o que ocorrer por último.
+- As músicas públicas ficam visíveis para todos, inclusive mecanismos de busca. Depois que você tornar uma música privada, ela pode demorar a sair dos resultados de busca.
+- As músicas públicas ficam no Shrang até você excluí-las ou torná-las privadas. Músicas privadas — Se você comprou créditos, guardamos suas músicas até você excluí-las. Nas contas gratuitas, excluímos os arquivos da música, a capa e o reel 90 dias após a criação da música ou a mudança para privada, o que ocorrer por último.
 - Letras e detalhes das músicas: ficam na sua conta para você consultar seu histórico até que os exclua ou exclua a conta.
 - Dados da conta: até você excluir a conta.
 - Registros de pagamentos: pelo prazo exigido pelas leis fiscais e contábeis.
@@ -172,7 +174,7 @@ Vamos atualizar esta política quando nossas práticas mudarem e mostrar a nova 
         'about_languages_body' => 'Crie uma música no idioma em que você escreve, como pachto, :afghan, :iranian, urdu, árabe, inglês, espanhol, francês, hindi, japonês ou coreano. Alguns desses idiomas recebem pouca atenção nas tecnologias de música. Por isso, criamos nossas próprias ferramentas de pronúncia e as melhoramos palavra por palavra para que sua música soe bem no seu idioma.',
         'about_belief' => 'No que acreditamos',
         'about_rights' => 'Suas palavras são suas. Você mantém os direitos sobre as letras que escreve.',
-        'about_privacy' => 'Suas músicas são sempre privadas.',
+        'about_privacy' => 'Você escolhe quem pode ouvir',
         'about_prices' => 'Preços justos. Pague apenas pelo que criar. Sem assinatura.',
         'about_who' => 'Quem usa o Shrang',
         'about_who_body' => 'Pessoas que escrevem poemas e músicas, cantam ou criam vídeos e reels. Quem ensina, conta histórias ou produz podcasts. Famílias que querem transformar uma mensagem especial em música. Qualquer pessoa com palavras que mereçam ser cantadas.',
@@ -237,7 +239,7 @@ Vamos atualizar esta política quando nossas práticas mudarem e mostrar a nova 
         'pricing_sub' => 'Contas novas podem receber :bonus créditos grátis. Compre mais só quando precisar. Sem assinatura e sem compromisso.',
         'hero_eyebrow' => 'Estúdio de música com IA para todo mundo',
         'hero_listen' => 'Ouça exemplos',
-        'hero_promise' => ':bonus créditos grátis · Sem assinatura · Suas músicas ficam privadas',
+        'hero_promise' => ':bonus créditos grátis · Sem assinatura · Você escolhe quem pode ouvir',
         'more_languages' => 'Mais idiomas',
         'reel_sound' => 'Som do reel',
         'examples_empty' => 'Explore Descobrir para ouvir músicas e assistir a reels públicos.',

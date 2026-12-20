@@ -195,9 +195,12 @@ final class CoreSmokeServer
                 app(\App\Services\LanguageService::class)->setInterfaceEnabled($locale, true, $this->admin->id);
                 $song = Clip::firstOrCreate(['slug' => 'example-'.$locale], [
                     'user_id' => $this->admin->id, 'title' => 'Example '.$locale,
+                    'lyrics_input' => 'Synthetic lyrics for a public recording '.$locale, 'lyrics_public' => true,
                     'language' => $locale === 'fa' ? 'fa_af' : $locale,
                     'status' => 'ready', 'visibility' => 'public', 'moderation_status' => 'active',
                 ]);
+                $song->generationJobs()->firstOrCreate(['user_id' => $this->admin->id,
+                    'job_class' => \App\Jobs\GenerateSongJob::class, 'status' => 'done']);
                 foreach (['cover_image' => 'png', 'song_audio' => 'mp3'] as $type => $ext) {
                     $key = "examples/$locale.$ext";
                     $disk->put($key, $ext === 'png' ? $this->image : $this->audio);

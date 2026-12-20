@@ -20,9 +20,34 @@ final class AdminSongPublication
                 ->whereColumn('generation_jobs.user_id', 'clips.user_id'));
     }
 
+    public function enabled(): bool
+    {
+        return (bool) app(AdminSettingsService::class)->get('users_can_publish', true);
+    }
+
+    public function previousChoice(User $owner): ?string
+    {
+        return Clip::where('user_id', $owner->id)->whereNotNull('ai_metadata->creation_visibility')
+            ->latest()->first(['ai_metadata'])?->ai_metadata['creation_visibility'] ?? null;
+    }
+
+    public function ownedSongs(User $owner): Builder
+    {
+        return Clip::where('clips.user_id', $owner->id)
+            ->where(fn ($songs) => $songs->whereIn('id', $this->generated()->select('id'))
+                ->orWhere(fn ($public) => $public->where('visibility', 'public')
+                    ->whereHas('generationJobs', fn ($job) => $job->where('job_class', GenerateSongJob::class))))
+            ->whereNotNull('lyrics_input')->where('lyrics_input', '!=', '');
+    }
+
     public function manageable(): Builder
     {
-        return $this->internalSongs()->readyForShowcase()
+        return $this->generated()->internalOwner();
+    }
+
+    private function generated(): Builder
+    {
+        return Clip::query()->readyForShowcase()
             ->whereDoesntHave('feature', fn ($feature) => $feature->where('is_blocked', true))
             ->whereHas('mediaAssets', fn ($asset) => $asset->where('type', 'song_audio')
                 ->where('is_primary', true)->where('is_temp', false)->where('lifecycle_status', 'ready'))
@@ -43,6 +68,15 @@ final class AdminSongPublication
 
     public function newSongUpdates(Clip $clip, GenerationJob $job, bool $regenerating): array
     {
+        if (! $regenerating && ($clip->ai_metadata['owner_public'] ?? false)) {
+            $public = $this->enabled() && $clip->moderation_status === 'active'
+                && ! $clip->filesUnavailable() && filled($clip->lyrics_input)
+                && $clip->user_id === $job->user_id
+                && $clip->user()->whereNotNull('email_verified_at')->where('is_active', true)->exists();
+
+            return ['visibility' => $public ? 'public' : 'private', 'lyrics_public' => $public];
+        }
+
         return ! $regenerating && $clip->status !== 'ready' && $clip->moderation_status === 'active'
             && ! $clip->filesUnavailable() && (string) $clip->user_id === (string) $job->user_id
             && User::whereKey($job->user_id)->whereIn('id', ReportAccounts::internalIds())->exists()
@@ -57,9 +91,15 @@ final class AdminSongPublication
         $storage = app(MediaStorageService::class);
         $move = DB::transaction(function () use ($clip, $visibility, $actor, $storage) {
             $owner = AccountWriteGuard::lock((string) $clip->user_id);
-            abort_unless(ReportAccounts::internal($owner), 403);
+            $internal = ReportAccounts::internal($owner);
+            abort_unless($internal || $actor->is($owner), 403);
             $public = $visibility === 'public';
-            $current = ($public ? $this->manageable() : $this->internalSongs())
+            if ($public && $actor->is($owner)) {
+                abort_unless($this->enabled() && $owner->email_verified_at && $owner->is_active, 403);
+            }
+            $songs = $actor->is($owner) ? $this->ownedSongs($owner)
+                : ($public ? $this->manageable() : $this->internalSongs());
+            $current = $songs
                 ->where('user_id', $owner->id)->whereKey($clip->id)->lockForUpdate()->firstOrFail();
             if ($current->visibility === $visibility) {
                 return null;
@@ -67,20 +107,26 @@ final class AdminSongPublication
 
             $metadata = $current->ai_metadata ?? [];
             $changes = ['visibility' => $visibility];
+            $metadata['owner_public'] = $public && $owner->is($actor);
+            if (! $public) {
+                $changes['lyrics_public'] = false;
+            }
             if ($public) {
                 $audio = $current->mediaAssets()->where('type', 'song_audio')->where('is_primary', true)
                     ->where('is_temp', false)->where('lifecycle_status', 'ready')->firstOrFail();
                 abort_unless(Storage::disk($audio->storage_disk)->exists($audio->storage_key), 422);
                 unset($metadata['admin_song_private']);
                 $changes['lyrics_public'] = true;
-                if (! in_array($owner->role, User::SHOWCASE_TEAM_ROLES, true)) {
+                if ($internal && ! in_array($owner->role, User::SHOWCASE_TEAM_ROLES, true)) {
                     $current->feature()->firstOrCreate([], ['featured_by' => $actor->id, 'featured_at' => now()]);
                 }
             } else {
                 $metadata['admin_song_private'] = true;
                 // Older internal accounts can have placements without a stored exemption.
                 $current->forceFill(['file_retention_reset_at' => now()]);
-                $this->unplace($current, $actor);
+                if ($internal) {
+                    $this->unplace($current, $actor);
+                }
             }
             $changes['ai_metadata'] = $metadata;
             $this->audit($current, $actor, $visibility);
@@ -91,7 +137,7 @@ final class AdminSongPublication
 
                 return null;
             }
-            $move = $storage->prepareClipMove($current, $changes);
+            $move = $storage->prepareClipMove($current, $changes, true);
             $storage->commitPreparedMove($move, $current, $changes);
 
             return $move;
@@ -127,7 +173,7 @@ final class AdminSongPublication
     {
         AuditLog::create([
             'actor_id' => $actor->id, 'actor_type' => $actor->isAdmin() ? 'admin' : 'system',
-            'action' => 'internal.song.'.$action, 'target_type' => 'clip', 'target_id' => $clip->id,
+            'action' => (ReportAccounts::internal($clip->user) ? 'internal.song.' : 'owner.song.').$action, 'target_type' => 'clip', 'target_id' => $clip->id,
             'before' => ['visibility' => $clip->visibility],
             'after' => ['action' => $action, 'owner_action' => $actor->is($clip->user)], 'created_at' => now(),
         ]);

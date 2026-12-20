@@ -54,7 +54,7 @@ class EmailChangeVerificationTest extends TestCase
         });
         $this->get(route('verification.notice'))->assertOk();
         $this->get(route('account'))->assertRedirect(route('verification.notice'));
-        $this->post(route('create.song'), [])->assertRedirect(route('verification.notice'));
+        $this->post(route('create.song'), ['visibility' => 'private', ])->assertRedirect(route('verification.notice'));
         $this->post(route('verification.send'))->assertRedirect()->assertSessionHas('success');
         Notification::assertSentToTimes($user, VerifyEmail::class, 2);
         Queue::assertNothingPushed();
@@ -110,7 +110,7 @@ class EmailChangeVerificationTest extends TestCase
             ->assertRedirect(route('verification.notice'));
         $this->assertNull($user->fresh()->email_verified_at);
         Notification::assertSentToTimes($user, VerifyEmail::class, 1);
-        $this->post(route('create.song'), [])->assertRedirect(route('verification.notice'));
+        $this->post(route('create.song'), ['visibility' => 'private', ])->assertRedirect(route('verification.notice'));
         $this->get($this->verificationUrl($user->fresh()))->assertRedirect(route('dashboard'));
         $this->assertNotNull($user->fresh()->email_verified_at);
         Queue::assertNothingPushed();

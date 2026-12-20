@@ -77,7 +77,7 @@ final class CreateV2Test extends TestCase
         self::assertSame(1, $xpath->query('//*[@id="create-v2-selected-language"]')->length);
         self::assertSame(3, $xpath->query('//input[@name="voice"]')->length);
         self::assertSame(1, $xpath->query('//*[@id="create-v2-bed" and @disabled]')->length);
-        foreach (['name="legal"', 'name="visibility"'] as $absent) $response->assertDontSee($absent, false);
+        $response->assertDontSee('name="legal"', false)->assertSee('name="visibility" required', false);
         if ($directory = getenv('SHRANG_WIZARD_BROWSER_DIR')) {
             file_put_contents($directory.'/wizard.html', $response->getContent());
             $user->forceFill(['credit_balance' => 10])->save();
@@ -221,7 +221,7 @@ final class CreateV2Test extends TestCase
         $user = User::factory()->create(['credit_balance' => 200, 'is_active' => true, 'role' => 'admin']);
         $this->actingAs($user)->get(route('create', ['lang' => 'en']))->assertOk()
             ->assertSee("data-three-minute-languages='[\"ps\"]'", false);
-        $this->post(route('create.song'), ['submission_token' => (string) Str::uuid(), 'language' => 'en',
+        $this->post(route('create.song'), ['visibility' => 'private', 'submission_token' => (string) Str::uuid(), 'language' => 'en',
             'lyrics' => 'Synthetic lyrics', 'song_length' => 180])->assertSessionHasErrors('song_length');
         self::assertSame(0, \App\Models\GenerationJob::count());
     }
@@ -232,7 +232,7 @@ final class CreateV2Test extends TestCase
         foreach (['language'=>1,'lyrics'=>2,'style'=>3,'creative_direction'=>3,'voice'=>4,'song_length'=>5,'title'=>6] as $field => $step) {
             $input = ['submission_token'=>(string) Str::uuid(),'language'=>'en','lyrics'=>'Synthetic old lyrics','song_length'=>'180','title'=>'Retained title'];
             $input[$field] = match ($field) { 'lyrics' => '', 'style' => ['invalid'], 'song_length' => 31, 'title' => str_repeat('x', 201), 'creative_direction' => str_repeat('x', 501), default => 'invalid' };
-            $this->actingAs($user)->from(route('create'))->post(route('create.song'), $input)->assertSessionHasErrors($field);
+            $this->actingAs($user)->from(route('create'))->post(route('create.song'), ['visibility' => 'private'] + $input)->assertSessionHasErrors($field);
             $this->withCookie(config('session.cookie'), session()->getId());
             $response = $this->get(route('create', ['lang'=>'en']))->assertOk();
             $response->assertSee('data-error-step="'.$step.'"', false);
@@ -351,7 +351,7 @@ final class CreateV2Test extends TestCase
     public function test_v2_validation_error_keeps_chosen_language_over_interface_default(): void
     {
         $admin = User::factory()->create(['credit_balance' => 20, 'is_active' => true, 'role' => 'admin', 'locale' => 'en', 'preferred_language' => 'ps']);
-        $this->actingAs($admin)->from(route('create'))->post(route('create.song'), [
+        $this->actingAs($admin)->from(route('create'))->post(route('create.song'), ['visibility' => 'private',
             'submission_token' => (string) Str::uuid(), 'language' => 'fa_ir', 'legal' => '1',
         ])->assertRedirect(route('create'))->assertSessionHasErrors('lyrics');
         $this->get(route('create'))->assertOk()->assertSee('name="language" value="fa_ir" checked', false);
@@ -390,8 +390,8 @@ final class CreateV2Test extends TestCase
     {
         $admin=User::factory()->create(['credit_balance'=>20,'is_active'=>true,'role'=>'admin']);
         $base=['submission_token'=>(string)Str::uuid(),'lyrics'=>'زما زړه ټپه وایي','language'=>'ps','legal'=>'1'];
-        $this->actingAs($admin)->post(route('create.song'),[...$base,'song_length'=>'31'])->assertSessionHasErrors('song_length');
-        $this->post(route('create.song'),[...$base,'submission_token'=>(string)Str::uuid(),'language'=>'en','lyrics'=>'Original English words','pashto_mode'=>'dev_pro_60'])->assertSessionHasErrors('pashto_mode');
-        $this->post(route('create.song'),[...$base,'submission_token'=>(string)Str::uuid(),'pashto_mode'=>'unsupported'])->assertSessionHasErrors('pashto_mode');
+        $this->actingAs($admin)->post(route('create.song'),['visibility' => 'private', ...$base,'song_length'=>'31'])->assertSessionHasErrors('song_length');
+        $this->post(route('create.song'),['visibility' => 'private', ...$base,'submission_token'=>(string)Str::uuid(),'language'=>'en','lyrics'=>'Original English words','pashto_mode'=>'dev_pro_60'])->assertSessionHasErrors('pashto_mode');
+        $this->post(route('create.song'),['visibility' => 'private', ...$base,'submission_token'=>(string)Str::uuid(),'pashto_mode'=>'unsupported'])->assertSessionHasErrors('pashto_mode');
     }
 }

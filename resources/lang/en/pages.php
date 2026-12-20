@@ -12,7 +12,7 @@ Free accounts show a small shrang.com mark and a short end card after the music.
 
 With any credit pack, choose **Your logo** in Branding. Upload a PNG, JPG or WebP up to 5 MB. Shrang saves it privately for your next reel. You can replace or delete it there. To share a song or reel, download the file or send it to an app such as WhatsApp.
 TEXT,
-        'song-privacy' => 'Your songs are always private. To share a song or reel, download the file or send it to an app such as WhatsApp.',
+        'song-privacy' => 'Choose Public to let anyone listen or Private for just you. You can change this in Studio or My Clips. Public sharing requires a verified email. Public songs stay on Shrang until you delete them or make them private. On free accounts, private songs are kept for 90 days. If you’ve bought credits, we keep them until you delete them. To share a song or reel, download the file or send it to an app such as WhatsApp.',
         'error-message' => 'The error message tells you what happened and what to do. Failed songs return your credits. If it keeps happening, contact support with the song title and approximate time you created it.',
     ],
 
@@ -56,7 +56,8 @@ Every song is created by AI, and the result is different each time. Please under
 - You keep all rights to the lyrics and poems you submit.
 - You confirm that you wrote them, or that you have permission to use them.
 - You allow Shrang to process your words, including sending them to our AI service providers, only to create and deliver your songs.
-- Your songs are always private. To share a song or reel, download the file or send it to an app such as WhatsApp.
+- By choosing Public, you confirm you have the right to use the words and give Shrang a non-exclusive license to display and share the song on Shrang. You can make it private anytime. Shrang may remove content.
+- Copyright takedowns — support@shrang.com
 - You may use the songs you create for personal, non-commercial purposes. For commercial use, contact support@shrang.com.
 
 6. Not allowed
@@ -69,7 +70,7 @@ You also may not abuse free credits, use automated tools to access Shrang, or tr
 
 7. File storage and downloads
 Shrang is a creation tool, not a storage service.
-- If you’ve bought credits, we keep your songs until you delete them. On free accounts, we delete song files, covers and reels after 90 days, starting from creation or the date the song became private, whichever is later.
+- Public songs stay on Shrang until you delete them or make them private. Private songs — If you’ve bought credits, we keep your songs until you delete them. On free accounts, we delete song files, covers and reels after 90 days, starting from creation or the date the song became private, whichever is later.
 - After that, the files are permanently deleted and cannot be recovered. Please download what you want to keep.
 - When you delete your account, your files are deleted too. We may keep basic records (such as payments) where the law requires.
 
@@ -111,10 +112,11 @@ To create your songs, run your account, process payments, send account emails (s
 :staff_creation_access
 
 3. Who helps us
-To create your songs and run Shrang, we use trusted service providers: AI services that create music, lyrics, covers and pronunciation (such as Google and OpenAI), a payment processor (Stripe), and providers for email, hosting and security. They receive only what they need to do their job.
+To create your songs and run Shrang, we use trusted service providers: AI services that create music, lyrics, covers and pronunciation, a payment processor (Stripe), and providers for email, hosting and security. They receive only what they need to do their job.
 
 4. How long we keep it
-- If you’ve bought credits, we keep your songs until you delete them. On free accounts, we delete song files, covers and reels after 90 days, starting from creation or the date the song became private, whichever is later.
+- Public songs are visible to anyone, including search engines. After you make a song private, removal from search results may take time.
+- Public songs stay on Shrang until you delete them or make them private. Private songs — If you’ve bought credits, we keep your songs until you delete them. On free accounts, we delete song files, covers and reels after 90 days, starting from creation or the date the song became private, whichever is later.
 - Lyrics and song details: kept with your account so you can see your history, until you delete them or your account.
 - Account data: until you delete your account.
 - Payment records: as long as tax and accounting law requires.
@@ -179,7 +181,7 @@ TEXT,
     'about_languages_body' => 'Make a song in the language you write in, whether that’s Pashto, :afghan, :iranian, Urdu, Arabic, English, Spanish, French, Hindi, Japanese, Korean or another supported language. Some of these languages get little attention in music technology, so we build our own pronunciation tools and improve them word by word, so your song sounds like your language.',
     'about_belief' => 'What we believe',
     'about_rights' => 'Your words are yours. You keep the rights to the lyrics you write.',
-    'about_privacy' => 'Your songs are always private.',
+    'about_privacy' => 'You choose who can listen',
     'about_prices' => 'Fair prices. Pay only for what you make — no subscription.',
     'about_who' => 'Who uses Shrang',
     'about_who_body' => 'Poets, singers and songwriters. Creators making videos and reels. Teachers, storytellers and podcasters. Families turning a special message into a song. Anyone with words worth singing.',
@@ -244,7 +246,7 @@ TEXT,
         'pricing_sub' => 'New accounts can get :bonus free credits. Top up only when you need more — no subscription, no commitment.',
         'hero_eyebrow' => 'AI music studio for everyone',
         'hero_listen' => 'Hear examples',
-        'hero_promise' => ':bonus free credits · No subscription · Your songs stay private',
+        'hero_promise' => ':bonus free credits · No subscription · You choose who can listen',
         'more_languages' => 'More languages',
         'reel_sound' => 'Reel sound',
         'examples_empty' => 'Explore Discover for public songs and reels.',

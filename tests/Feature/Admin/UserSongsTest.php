@@ -54,7 +54,8 @@ final class UserSongsTest extends TestCase
         $this->get($preview)->assertForbidden();
 
         $this->actingAs($admin)->get('/admin/moderation')->assertStatus(301)->assertRedirect('/admin/user-songs');
-        $this->get('/admin/user-songs/reports')->assertOk()->assertSeeText('Reports');
+        $this->get('/admin/user-songs/reports')->assertOk()->assertSeeText('Reports')
+            ->assertSee('value="personal_information"', false)->assertSeeText(__('publication.personal'));
         $this->get('/admin/user-songs')->assertOk()->assertSeeText('User songs')
             ->assertSeeInOrder(['Public newer failure', 'Public older line'])
             ->assertSeeText('The request was refused.')->assertSeeText('Failed')
@@ -63,7 +64,7 @@ final class UserSongsTest extends TestCase
             ->assertDontSeeText('Do not show this second line')
             ->assertSee($sensitive->id)->assertSeeText('Unlisted private lyrics')->assertSee($preview)
             ->assertDontSee($failedMedia->delivery_url)
-            ->assertDontSeeText('Reported (')
+            ->assertSeeText('Reported (0)')
             ->assertSee(route('admin.jobs.index', ['search' => $old->id]).'#job-'.$old->id);
         $this->get(route('admin.jobs.index', ['search' => $old->id]))->assertOk()->assertSee('id="job-'.$old->id.'"', false)
             ->assertSeeText('Do not show this second line');
@@ -106,7 +107,7 @@ final class UserSongsTest extends TestCase
     {
         $admin = User::factory()->create(['role' => 'admin', 'is_active' => true]);
         $owner = User::factory()->create(['role' => 'user', 'is_test' => true, 'is_active' => true]);
-        $clip = $this->job($owner, 'Other language', language: 'ur')->clip;
+        $clip = $this->job($owner, 'Other language with enough words for search', language: 'ur')->clip;
         $url = route('studio.admin-song-visibility', $clip);
         $this->actingAs($admin)->patch($url, ['visibility' => 'private'])->assertForbidden();
         $this->actingAs($owner)->patch($url, ['visibility' => 'private'])->assertRedirect();
@@ -141,8 +142,8 @@ final class UserSongsTest extends TestCase
         $admin = User::factory()->create(['role' => 'admin', 'is_active' => true]);
         $test = User::factory()->create(['role' => 'user', 'is_test' => true, 'is_active' => true]);
         $normal = User::factory()->create(['role' => 'user', 'is_active' => true]);
-        $a = $this->job($admin, 'Alpha', visibility: 'private')->clip;
-        $b = $this->job($test, 'Bravo', visibility: 'private')->clip;
+        $a = $this->job($admin, 'Alpha with enough words for search', visibility: 'private')->clip;
+        $b = $this->job($test, 'Bravo with enough words for search', visibility: 'private')->clip;
         $other = $this->job($normal, 'Charlie', visibility: 'private')->clip;
         $url = '/admin/user-songs/bulk';
         $both = ['clips' => [$a->id, $b->id]];
@@ -170,6 +171,88 @@ final class UserSongsTest extends TestCase
         $this->post($url, $both + ['action' => 'delete', 'confirm' => '1'])->assertRedirect()->assertSessionHasNoErrors();
         self::assertSame(0, Clip::whereKey($both['clips'])->count());
         self::assertSame('private', $other->fresh()->visibility);
+    }
+
+    public function test_seo_lock_explicit_publication_moderation_and_rollback(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin', 'is_active' => true]);
+        $owner = User::factory()->create(['role' => 'user', 'is_active' => true]);
+        $job = $this->job($owner, 'A clear melody carries these lines into the morning', visibility: 'private');
+        $song = $job->clip;
+        $path = '/player/'.$song->slug;
+        $toggle = route('studio.admin-song-visibility', $song);
+        $action = route('admin.user-songs.publication', $song);
+        $media = app(\App\Services\MediaStorageService::class)->deliveryUrl($song->mediaAssets()->where('type', 'song_audio')->first());
+        $this->get($path)->assertNotFound();
+        $this->get($media)->assertNotFound();
+        $this->get('/create')->assertDontSee('name="visibility"', false);
+        $this->actingAs($owner)->get('/dashboard')->assertSee($toggle, false);
+        $this->patch($toggle, ['visibility' => 'public'])->assertRedirect();
+        $this->get(route('studio.show', $song))->assertSee(__('publication.keep'));
+        auth()->logout();
+        $this->get($path)->assertOk()->assertHeaderMissing('X-Robots-Tag')
+            ->assertDontSee($owner->email)->assertDontSee($owner->name)->assertSee('Report');
+        $this->get($media)->assertOk();
+        $this->get('/sitemap.xml')->assertSee($path);
+        $this->get('/discover')->assertOk()->assertSee($path);
+        $this->get('/')->assertDontSee($path);
+        self::assertFalse($song->feature()->exists());
+        $song->forceFill(['created_at' => now()->subDays(150)])->save();
+        self::assertFalse(app(\App\Services\ClipExpiryRunner::class)->due()->contains('id', $song->id));
+        $this->actingAs($admin)->get('/admin/user-songs?publication=indexed')->assertOk()->assertSee($action, false);
+        $this->post($action, ['action' => 'block'])->assertRedirect();
+        $this->get($path)->assertOk()->assertHeader('X-Robots-Tag', 'noindex');
+        $this->post($action, ['action' => 'allow'])->assertRedirect();
+        $this->get('/sitemap.xml')->assertSee($path);
+        $this->post(route('admin.settings.publication'), ['enabled' => 0])->assertRedirect();
+        $this->get($path)->assertOk()->assertHeader('X-Robots-Tag', 'noindex');
+        $this->get('/sitemap.xml')->assertDontSee($path);
+        $this->get('/create')->assertDontSee('name="visibility"', false);
+        $this->assertSame('public', $song->fresh()->visibility);
+        $this->post(route('admin.settings.publication'), ['enabled' => 1])->assertRedirect();
+        $this->post($action, ['action' => 'hide'])->assertRedirect();
+        $this->get($path)->assertNotFound();
+        $this->actingAs($owner)->get(route('studio.show', $song))->assertSee(__('publication.removed'));
+        $this->patch($toggle, ['visibility' => 'public'])->assertNotFound();
+        $this->actingAs($admin)->post($action, ['action' => 'unhide'])->assertRedirect();
+        self::assertSame('private', $song->fresh()->visibility);
+        $this->actingAs($owner)->patch($toggle, ['visibility' => 'public'])->assertRedirect();
+        $this->patch($toggle, ['visibility' => 'private'])->assertRedirect();
+        auth()->logout();
+        $this->get($path)->assertNotFound();
+        $this->get($media)->assertNotFound();
+        $this->get('/sitemap.xml')->assertDontSee($path);
+        $owner->forceFill(['email_verified_at' => null])->save();
+        $this->actingAs($owner)->patch($toggle, ['visibility' => 'public'])->assertForbidden();
+        self::assertSame('private', $song->fresh()->visibility);
+    }
+
+    public function test_public_link_search_gates_and_report_resolution(): void
+    {
+        \Illuminate\Support\Facades\Mail::fake();
+        $admin = User::factory()->create(['role' => 'admin', 'is_active' => true]);
+        $owner = User::factory()->create(['role' => 'user', 'is_active' => true]);
+        $job = $this->job($owner, 'Short', visibility: 'private');
+        $song = $job->clip;
+        $path = '/player/'.$song->slug;
+        $toggle = route('studio.admin-song-visibility', $song);
+        $this->actingAs($owner)->patch($toggle, ['visibility' => 'public'])->assertRedirect();
+        auth()->logout();
+        $this->get($path)->assertOk()->assertHeader('X-Robots-Tag', 'noindex');
+        $song->update(['lyrics_input' => 'A clear melody carries these lines into the morning']);
+        $this->get('/sitemap.xml')->assertSee($path);
+        $this->post(route('clips.report', $song->slug), ['reason' => 'personal_information'])->assertSessionHasNoErrors();
+        $this->get($path)->assertOk()->assertHeader('X-Robots-Tag', 'noindex');
+        $this->get('/discover')->assertDontSee($path);
+        $this->actingAs($admin)->post(route('admin.moderation.resolve', $song->reports()->sole()))->assertRedirect();
+        $this->get('/sitemap.xml')->assertSee($path);
+        $owner->forceFill(['email_verified_at' => null])->save();
+        $this->get($path)->assertOk()->assertHeader('X-Robots-Tag', 'noindex');
+        $owner->forceFill(['email_verified_at' => now()])->save();
+        $asset = $song->mediaAssets()->where('type', 'song_audio')->first();
+        Storage::disk($asset->storage_disk)->delete($asset->storage_key);
+        $this->get($path)->assertOk()->assertHeader('X-Robots-Tag', 'noindex');
+        $this->get('/sitemap.xml')->assertDontSee($path);
     }
 
     private function job(

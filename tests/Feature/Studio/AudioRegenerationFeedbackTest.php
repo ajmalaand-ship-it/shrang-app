@@ -226,7 +226,7 @@ class AudioRegenerationFeedbackTest extends TestCase
         Bus::fake();
         $user = User::factory()->create(['credit_balance' => 0, 'is_active' => true]);
 
-        $response = $this->actingAs($user)->followingRedirects()->post(route('create.song'), [
+        $response = $this->actingAs($user)->followingRedirects()->post(route('create.song'), ['visibility' => 'private',
             'submission_token' => (string) Str::uuid(),
             'title' => 'Synthetic title',
             'lyrics' => 'Synthetic lyrics',
@@ -254,7 +254,7 @@ class AudioRegenerationFeedbackTest extends TestCase
         Log::shouldReceive('warning')->once()->andThrow(new UnexpectedValueException('Synthetic logger failure'));
         $user = User::factory()->create(['credit_balance' => 0, 'is_active' => true]);
 
-        $response = $this->actingAs($user)->post(route('create.song'), [
+        $response = $this->actingAs($user)->post(route('create.song'), ['visibility' => 'private',
             'submission_token' => (string) Str::uuid(),
             'title' => 'Synthetic title',
             'lyrics' => 'Synthetic lyrics',

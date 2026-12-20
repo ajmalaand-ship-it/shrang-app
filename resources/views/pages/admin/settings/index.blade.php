@@ -133,6 +133,15 @@
                     </div>
                 @endforeach
                 @if($slug === 'expiry')
+                    <form method="POST" action="{{ route('admin.settings.publication') }}" class="sh-card sh-card__body">
+                        @csrf
+                        <input type="hidden" name="enabled" value="0">
+                        <label class="sh-label">
+                            <input type="checkbox" name="enabled" value="1" role="switch" onchange="this.form.requestSubmit()"
+                                   @checked(app(\App\Services\AdminSongPublication::class)->enabled())>
+                            {{ __('publication.switch') }}
+                        </label>
+                    </form>
                     @include('pages.admin.settings.file-expiry')
                 @endif
                 <form class="save-group">

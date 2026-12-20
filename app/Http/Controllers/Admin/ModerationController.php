@@ -49,6 +49,17 @@ final class ModerationController extends Controller
         });
     }
 
+    public function resolve(Request $request, ClipReport $report): RedirectResponse
+    {
+        return $this->mutate($request, $report, function ($r, $clip, $before) use ($request): string {
+            abort_unless(in_array($r->status, ['pending', 'in_review'], true), 409);
+            $r->update(['status' => 'resolved', 'decision' => 'resolved', 'resolved_by_admin_id' => $request->user()->id,
+                'resolved_at' => now(), 'open_dedupe_key' => null]);
+            $this->audit($request, 'moderation.report_resolved', $r, $clip, $before, 'Resolved');
+            return __('publication.resolve');
+        });
+    }
+
     public function dismiss(Request $request, ClipReport $report): RedirectResponse
     {
         $note = $this->reason($request, 'moderator_note');
@@ -78,7 +89,8 @@ final class ModerationController extends Controller
             $this->prepareMove($clip, 'hidden', $moves);
             $now = now();
             $r->update(['status' => 'resolved', 'decision' => 'hidden', 'resolved_by_admin_id' => $request->user()->id, 'resolved_at' => $now, 'moderator_note' => $note, 'open_dedupe_key' => null]);
-            $clip->update(['moderation_status' => 'hidden', 'moderation_report_id' => $r->id, 'moderated_by_admin_id' => $request->user()->id, 'moderation_reason' => $note, 'moderated_at' => $now]);
+            $clip->update(['visibility' => 'private', 'ai_metadata' => [...($clip->ai_metadata ?? []), 'owner_public' => false],
+                'moderation_status' => 'hidden', 'moderation_report_id' => $r->id, 'moderated_by_admin_id' => $request->user()->id, 'moderation_reason' => $note, 'moderated_at' => $now]);
             $this->commitMove($moves);
             $this->audit($request, 'moderation.clip_hidden', $r, $clip, $before, $note);
 

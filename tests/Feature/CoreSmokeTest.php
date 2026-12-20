@@ -527,7 +527,11 @@ class CoreSmokeTest extends TestCase
         $this->assertTrue($testProfile->is_test);
         file_put_contents((getenv('SHRANG_CORE_SMOKE_LOG') ?: sys_get_temp_dir().'/shrang-core-browser.log').'.jobs.json', GenerationJob::get(['job_class', 'status', 'progress_stage', 'error_message'])->toJson());
         $this->assertSame(0, $result, 'Core browser smoke failed; see itemized PASS/FAIL output.');
-        $this->assertSame(17, GenerationJob::where('status', 'done')->count());
+        // The four Discover fixtures have completed jobs but never call a worker or reserve credits.
+        $examples = Clip::whereIn('slug', ['example-ps', 'example-fa', 'example-ur', 'example-ar'])->pluck('id');
+        $done = GenerationJob::where('status', 'done');
+        $this->assertSame(4, (clone $done)->whereIn('clip_id', $examples)->count());
+        $this->assertSame(17, $done->whereNotIn('clip_id', $examples)->count());
         $this->assertSame(12, CreditTransaction::where('type', 'debit')->count());
         $this->assertSame(4, GenerationJob::whereNotNull('parent_generation_job_id')->where('credits_charged', 0)->count());
         $this->assertSame(12, DB::table('credit_reservations')->count());

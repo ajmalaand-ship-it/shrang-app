@@ -158,7 +158,12 @@ class Clip extends Model
 
     public function scopePubliclyAvailable($query)
     {
-        return $query->where('visibility', 'public')->internalOwner()->readyForShowcase();
+        return $query->where('visibility', 'public')->readyForShowcase()
+            ->where(fn ($owners) => $owners->internalOwner()->orWhere(fn ($songs) => $songs
+                ->where('ai_metadata->owner_public', true)->where('lyrics_public', true)
+                ->whereHas('user', fn ($owner) => $owner->where('is_active', true))
+                ->whereHas('generationJobs', fn ($job) => $job->where('job_class', \App\Jobs\GenerateSongJob::class)
+                    ->whereColumn('generation_jobs.user_id', 'clips.user_id')->where('status', 'done'))));
     }
 
     public function scopeReadyForShowcase($query)

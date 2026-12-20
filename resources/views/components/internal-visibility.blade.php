@@ -1,3 +1,6 @@
+@if($clip->visibility === 'private' && !auth()->user()->email_verified_at)
+    <a href="{{ route('verification.notice') }}">{{ __('publication.verify') }}</a>
+@else
 <form method="POST" action="{{ route('studio.admin-song-visibility', $clip) }}">
     @csrf
     @method('PATCH')
@@ -6,3 +9,4 @@
         {{ __('internal_songs.'.($clip->visibility === 'public' ? 'private' : 'public')) }}
     </button>
 </form>
+@endif

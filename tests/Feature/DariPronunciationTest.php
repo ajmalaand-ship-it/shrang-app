@@ -150,7 +150,7 @@ final class DariPronunciationTest extends TestCase
             },
         ]);
         Queue::fake();
-        $this->post(route('create.song'), [
+        $this->post(route('create.song'), ['visibility' => 'private',
             'title' => 'Synthetic Dari check', 'lyrics' => 'باغ نو و شیر', 'language' => 'fa_af', 'song_length' => 60,
             'submission_token' => '4aa24695-272d-494d-b59f-bb2fd500b2db',
         ])->assertSessionHasNoErrors()->assertRedirect();
@@ -369,7 +369,7 @@ final class DariPronunciationTest extends TestCase
             return Http::response(['candidates' => []]);
         }]);
         Queue::fake();
-        $this->post(route('create.song'), [
+        $this->post(route('create.song'), ['visibility' => 'private',
             'lyrics' => $source, 'language' => 'fa_af', 'submission_token' => (string) \Illuminate\Support\Str::uuid(),
         ])->assertSessionHasNoErrors();
         app()->call([Queue::pushed(GenerateSongJob::class)->sole(), 'handle']);
@@ -394,7 +394,7 @@ final class DariPronunciationTest extends TestCase
             ]]]]]],
         ])]);
         Queue::fake();
-        $this->post(route('create.song'), [
+        $this->post(route('create.song'), ['visibility' => 'private',
             'lyrics' => $source, 'language' => 'fa_af', 'song_length' => 30,
             'submission_token' => (string) \Illuminate\Support\Str::uuid(),
         ])->assertSessionHasNoErrors();

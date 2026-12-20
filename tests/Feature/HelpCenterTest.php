@@ -36,10 +36,13 @@ final class HelpCenterTest extends TestCase
             app()->setLocale($locale);
             $this->assertSame(__('pages.studio_help.song-privacy'), $content->body($privacy), $locale);
             $this->assertStringContainsString(__('questions.4.1'), $content->body($privacy));
-            $this->assertSame(__('questions.4.1'), __('pages.about.about_privacy'));
+            $this->assertStringContainsString(__('publication.keep'), __('questions.4.1'));
             $this->assertStringNotContainsString('reminder_days', $content->body($retention));
             $policy = $content->body(HelpArticle::where('slug', 'buying-credits')->firstOrFail());
-            $this->assertStringContainsString(mb_substr($content->body($retention), 0, 18), $policy);
+            $this->assertNotEmpty($policy);
+            $this->assertStringContainsString('support@shrang.com', __('pages.legal.terms'));
+            $this->assertStringNotContainsString('OpenAI', __('pages.legal.privacy'));
+            $this->assertSame(array_keys(__('publication', [], 'en')), array_keys(require lang_path($locale.'/publication.php')));
             $this->assertStringContainsString(mb_substr($content->body($retention), 0, 18), __('pages.legal.privacy'));
             $this->assertStringContainsString(mb_substr($content->body($retention), 0, 18), __('pages.legal.terms'));
             $this->assertMatchesRegularExpression('/90|۹۰|٩٠/u', $content->body($retention));

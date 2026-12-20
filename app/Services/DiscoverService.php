@@ -13,8 +13,10 @@ class DiscoverService
     public function getFeatured(array $filters = [], ?string $fixedLanguage = null): LengthAwarePaginator
     {
         $sort = ($filters['sort'] ?? null) ?: 'featured';
-        $catalog = $this->catalog($fixedLanguage === null && ($filters['type'] ?? '') === 'bed');
-        $query = app(HomepageContent::class)->approvedForAutomaticLists($catalog)
+        $ids = $fixedLanguage === null && ($filters['type'] ?? '') === 'bed'
+            ? $this->catalog(true)->pluck('clips.id')
+            : app(PublicSongIndex::class)->sitemap()->modelKeys();
+        $query = Clip::publiclyAvailable()->whereKey($ids)
             ->leftJoin('clip_features', 'clips.id', '=', 'clip_features.clip_id')
             ->leftJoin('clip_stats', 'clips.id', '=', 'clip_stats.clip_id')
             ->select(
@@ -53,7 +55,7 @@ class DiscoverService
 
     private function catalog(bool $background = false): Builder
     {
-        $query = Clip::query()->publiclyAvailable()
+        $query = Clip::query()->publiclyAvailable()->internalOwner()
             ->whereDoesntHave('feature', fn ($feature) => $feature->where('is_blocked', true));
         if ($background) {
             // The background music filter retains its original placement requirement.
@@ -65,6 +67,12 @@ class DiscoverService
         }
 
         return $query;
+    }
+
+    public function canPlay(Clip $clip): bool
+    {
+        return $this->isInShowcase($clip) || Clip::publiclyAvailable()->whereKey($clip->id)
+            ->where('ai_metadata->owner_public', true)->exists();
     }
 
     public function isInShowcase(Clip $clip): bool
@@ -91,7 +99,7 @@ class DiscoverService
     // Studio's placement and retention notices are independent of automatic discovery.
     public function hasExistingPlacement(Clip $clip): bool
     {
-        $eligible = Clip::query()->whereKey($clip->id)->publiclyAvailable()
+        $eligible = Clip::query()->whereKey($clip->id)->publiclyAvailable()->internalOwner()
             ->whereDoesntHave('feature', fn ($feature) => $feature->where('is_blocked', true));
         if ((clone $eligible)->whereHas('feature')->exists()) {
             return true;

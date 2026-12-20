@@ -462,10 +462,10 @@ final class LyricsWriterTest extends TestCase
         \Illuminate\Support\Facades\Queue::fake();
         $this->actingAs($this->user(['role'=>'admin', 'credit_balance'=>200]));
         $lyrics = str_repeat('بَ', 3000);
-        $this->post(route('create.song'), ['submission_token'=>(string) \Illuminate\Support\Str::uuid(),'lyrics'=>$lyrics,'language'=>'ps','song_length'=>180])->assertSessionHasNoErrors()->assertRedirect();
+        $this->post(route('create.song'), ['visibility' => 'private', 'submission_token'=>(string) \Illuminate\Support\Str::uuid(),'lyrics'=>$lyrics,'language'=>'ps','song_length'=>180])->assertSessionHasNoErrors()->assertRedirect();
         \Illuminate\Support\Facades\Queue::assertPushed(\App\Jobs\GenerateSongJob::class);
         self::assertSame($lyrics, \App\Models\Clip::sole()->lyrics_input);
-        $this->post(route('create.song'), ['lyrics'=>$lyrics.'بَ','language'=>'ps','song_length'=>180])->assertSessionHasErrors('lyrics');
+        $this->post(route('create.song'), ['visibility' => 'private', 'lyrics'=>$lyrics.'بَ','language'=>'ps','song_length'=>180])->assertSessionHasErrors('lyrics');
         self::assertSame(1, \App\Models\Clip::count());
     }
 

@@ -1,5 +1,11 @@
 # SHRANG MASTER RECORD
 
+## December 19, 2026 · Owner choice for songs with lyrics
+
+Ajmal approved publication by verified owners, superseding the ordinary-song restriction below. Signed-in creators choose each time. The previous selection is highlighted only. Guests, background music and uploads stay private. No existing visibility is backfilled. Studio and My Clips allow owners to change visibility. Publishing grants a non-exclusive license on Shrang. Public pages omit account identity. Help, FAQ, Terms and Privacy explain publication, retention, search removal and copyright contact in all 13 languages.
+
+Public playback and indexing are separate. The SEO lock defines eligibility and canonical selection. Discover and the sitemap use kept recordings. Homepage and Showcase remain internal. Reports enter the existing queue and notify support without hiding a song. Admin can close reports, restrict indexing or take down a song. Lifting a takedown leaves the song private. Admin Settings → File expiry contains Users can publish songs, default ON. Turning it off suppresses the choice and indexing. Automatic deletion remains OFF. Public, paid and internal songs remain protected. No featuring campaign, permission mail or reminder data returns.
+
 ## December 19, 2026 · Retention paused and missing pages
 
 Ajmal approved indefinite retention for customers with a positive completed payment that has not been fully refunded. Received gifts and credit grants do not qualify. Internal owners remain exempt. The existing Admin Settings file expiry switch is OFF pending owner confirmation. Only private free accounts are eligible for the 90-day file policy without email. The dry run and runner share the exclusions and the runner rechecks under lock. No live deletion was requested or performed.

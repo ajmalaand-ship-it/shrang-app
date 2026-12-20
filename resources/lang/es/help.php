@@ -15,7 +15,7 @@ return [
         'what-is-shrang' => ['title' => '¿Qué es Shrang?', 'body' => <<<'TEXT'
 Shrang convierte tus palabras en canciones. Pega un poema o una letra, o describe una idea y deja que Shrang escriba la letra. Después, elige el idioma, el estilo musical y la voz. En 1–2 minutos tendrás una canción terminada con portada. También puedes crear reels cortos para compartir.
 
-Shrang funciona en el teléfono y la computadora, en muchos idiomas. Tus canciones siempre son privadas.
+Shrang funciona en el teléfono y la computadora, en muchos idiomas. Tú eliges quién puede escuchar.
 TEXT],
         'create-your-first-song' => ['title' => 'Crea tu primera canción', 'body' => <<<'TEXT'
 1. Crea una cuenta o inicia sesión y elige **Crear una canción**.
@@ -99,7 +99,7 @@ Cada canción se crea con IA y cada resultado es distinto. Cuando una canción s
 Si te cobramos por error, escribe a support@shrang.com en un plazo de 14 días.
 TEXT],
         'downloading-your-song' => ['title' => 'Cómo descargar tu canción', 'body' => ''],
-        'file-retention' => ['title' => '¿Cuánto tiempo se guardan mis archivos?', 'body' => 'Si has comprado créditos, guardamos tus canciones hasta que las elimines. En las cuentas gratuitas, eliminamos los archivos de la canción, la portada y el reel 90 días después de crear la canción o de hacerla privada, lo que ocurra más tarde. El título y la letra quedan en tu cuenta.'],
+        'file-retention' => ['title' => '¿Cuánto tiempo se guardan mis archivos?', 'body' => 'Las canciones públicas permanecen en Shrang hasta que las elimines o las hagas privadas. Canciones privadas — Si has comprado créditos, guardamos tus canciones hasta que las elimines. En las cuentas gratuitas, eliminamos los archivos de la canción, la portada y el reel 90 días después de crear la canción o de hacerla privada, lo que ocurra más tarde. El título y la letra quedan en tu cuenta.'],
         'cover-art' => ['title' => 'Portadas', 'body' => <<<'TEXT'
 Crear una canción incluye una portada. Si no se pudo crear la portada incluida, la canción sigue disponible. Ábrela en **Estudio** y elige **Nueva portada** para volver a intentar crear la portada incluida gratis. Si ya tienes una portada y quieres otra, **Nueva portada** cuesta {{new_cover}} créditos. Elige **Usar la nueva portada** o **Conservar la portada anterior**.
 TEXT],
@@ -116,7 +116,7 @@ Abre **Cuenta** y elige **Eliminar mi cuenta**. Sigue los pasos de verificación
 Podemos conservar registros básicos, como los de pagos, cuando la ley lo exija. También guardamos registros codificados para evitar solicitudes repetidas de créditos gratis. Consulta la [Política de privacidad](/privacy) para más detalles.
 TEXT],
         'your-data-and-privacy' => ['title' => 'Tus datos y tu privacidad', 'body' => <<<'TEXT'
-No vendemos tus datos. Si quieres una copia, corregirlos o eliminarlos, escribe a support@shrang.com. Lee la [Política de privacidad](/privacy) completa para más detalles. Tus canciones siempre son privadas.
+No vendemos tus datos. Si quieres una copia, corregirlos o eliminarlos, escribe a support@shrang.com. Lee la [Política de privacidad](/privacy) completa para más detalles. Tú eliges quién puede escuchar.
 TEXT],
         'song-taking-a-long-time' => ['title' => 'La canción está tardando mucho', 'body' => <<<'TEXT'
 Las canciones suelen tardar 1–2 minutos, las portadas 20–40 segundos y los reels 30–60 segundos. Si el servicio musical está ocupado, puede tardar más. Puedes cerrar la página. Shrang seguirá trabajando y tu canción aparecerá en **Mis clips**. Solo se usan créditos cuando la canción está lista.

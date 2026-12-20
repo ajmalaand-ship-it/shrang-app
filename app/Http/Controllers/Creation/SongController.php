@@ -40,7 +40,11 @@ class SongController extends Controller
             $voices[] = $savedRetryVoice;
         }
 
+        $publishing = app(\App\Services\AdminSongPublication::class)->enabled();
         $validated = $request->validate([
+            'visibility' => $publishing
+                ? ['required', Rule::in($request->user()->email_verified_at ? ['private', 'public'] : ['private'])]
+                : ['exclude'],
             'title' => ['nullable', 'string', 'max:200'],
             'lyrics' => ['required', 'string', \App\Services\LyricsCharacterCount::limit(app(AdminSettingsService::class)->lyricsMaxChars())],
             'language' => ['required', Rule::in(LanguageService::SUPPORTED)],
@@ -118,10 +122,13 @@ class SongController extends Controller
             $validated['writer_source'] = $writerSource;
         }
         $job = app(PaidSubmissionService::class)->claim(
-            $request, $validated, GenerateSongJob::class,
+            // Keep the original private submission receipt for retries of older requests.
+            $request, ($validated['visibility'] ?? 'private') === 'private'
+                ? array_diff_key($validated, ['visibility' => true]) : $validated, GenerateSongJob::class,
             create: function (string $id) use ($user, $validated) {
                 return $this->createClip->execute([
                     'job_id' => $id,
+                    'visibility' => $validated['visibility'] ?? null,
                     'user_id' => $user->id,
                     'title' => $validated['title'] ?? '',
                     'lyrics' => $validated['lyrics'],

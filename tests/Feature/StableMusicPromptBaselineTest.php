@@ -659,7 +659,7 @@ final class StableMusicPromptBaselineTest extends TestCase
         $response = $this->postJson(route('create.lyrics'), ['topic'=>'Synthetic birthday idea', 'language'=>'ps', 'song_length'=>30])->assertOk();
         Http::preventStrayRequests();
         Http::fake(['https://generativelanguage.googleapis.com/v1beta/models/lyria-*' => Http::response(['candidates'=>[]])]);
-        $this->post(route('create.song'), [
+        $this->post(route('create.song'), ['visibility' => 'private',
             'submission_token' => (string) Str::uuid(), 'language' => 'ps', 'song_length' => 30,
             'lyrics' => $lyrics, 'writer_link' => $response->json('writer_link'),
         ])->assertSessionHasNoErrors()->assertRedirect();
@@ -709,7 +709,7 @@ final class StableMusicPromptBaselineTest extends TestCase
             'https://generativelanguage.googleapis.com/v1beta/interactions' => Http::response(['steps' => []]),
             'https://generativelanguage.googleapis.com/v1beta/models/lyria-*' => Http::response(['candidates' => []]),
         ]);
-        $this->post(route('create.song'), [
+        $this->post(route('create.song'), ['visibility' => 'private',
             'submission_token' => (string) Str::uuid(), 'language' => 'ps', 'style' => 'chaharpareh',
             'song_length' => 180, 'lyrics' => "نظم\n\nد غرونو ماښام\nد سیند په غاړه\n\nد ګلو وږمه",
         ])->assertSessionHasErrors('lyrics');
@@ -844,7 +844,7 @@ final class StableMusicPromptBaselineTest extends TestCase
         ]);
         $index = 0;
         $shape = \App\Services\Pashto\SongShape::class;
-        $this->post(route('create.song'), [
+        $this->post(route('create.song'), ['visibility' => 'private',
             'submission_token' => (string) Str::uuid(), 'language' => 'ps', 'song_length' => 180,
             'lyrics' => 'یوازې یوه کرښه', 'style' => 'tappa',
         ])->assertSessionHasErrors('lyrics');
@@ -1001,7 +1001,7 @@ final class StableMusicPromptBaselineTest extends TestCase
 
     private function queueSong(string $language, int $seconds, string $lyrics, int $index, string $style = '', string $sound = '', ?string $voice = null): GenerateSongJob
     {
-        $this->post(route('create.song'), [
+        $this->post(route('create.song'), ['visibility' => 'private',
             'submission_token' => (string) Str::uuid(), 'title' => 'Synthetic sample '.$index,
             'language' => $language, 'song_length' => $seconds, 'lyrics' => $lyrics, 'style' => $style, 'creative_direction' => $sound,
             ...($voice ? ['voice' => $voice] : []),

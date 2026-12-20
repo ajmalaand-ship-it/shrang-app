@@ -143,8 +143,8 @@ final class InterfaceLanguagesTest extends TestCase
     {
         $make = $this->recordingFactory();
         foreach (range(1, 8) as $n) {
-            $make("original-$n", 'pop', 20 + $n)->update(['lyrics_input' => "سلام نړۍ $n"]);
-            $make("alternate-$n", 'pop', $n)->update(['lyrics_input' => "سَلام،   نړۍ $n!"]);
+            $make("original-$n", 'pop', 20 + $n)->update(['lyrics_input' => "سلام نړۍ $n"."\nAnother line for the search minimum"]);
+            $make("alternate-$n", 'pop', $n)->update(['lyrics_input' => "سَلام،   نړۍ $n!"."\nAnother line for the search minimum"]);
         }
 
         $map = $this->get('/sitemap.xml')->assertOk()->getContent();
@@ -166,9 +166,9 @@ final class InterfaceLanguagesTest extends TestCase
         $make = $this->recordingFactory();
         $make('old', 'pop', 8);
         $make('copy', 'pop', 4);
-        $make('wrong', 'folk', 3)->update(['lyrics_input' => 'New lyrics']);
+        $make('wrong', 'folk', 3)->update(['lyrics_input' => 'New lyrics'."\nAnother line for the search minimum"]);
         $make('hidden', 'pop', 2)->update(['visibility' => 'private']);
-        $make('other', 'pop', 1)->update(['language' => 'ps', 'lyrics_input' => 'Different']);
+        $make('other', 'pop', 1)->update(['language' => 'ps', 'lyrics_input' => 'Different'."\nAnother line for the search minimum"]);
         $this->get('/sitemap.xml')->assertSee('/player/copy')->assertDontSee('/player/old');
         $this->get('/styles/pop')->assertOk()->assertSee('/player/copy')->assertDontSee('/player/old')
             ->assertDontSee('/player/wrong')->assertDontSee('/player/hidden')->assertDontSee('/player/other');
@@ -176,7 +176,7 @@ final class InterfaceLanguagesTest extends TestCase
         $this->get('/player/old')->assertSee('/styles/pop');
         $metadata = [];
         foreach (['one', 'two'] as $slug) {
-            $make($slug, 'pop', 1)->update(['title' => 'Shared name', 'lyrics_input' => 'Song '.$slug]);
+            $make($slug, 'pop', 1)->update(['title' => 'Shared name', 'lyrics_input' => 'Song '.$slug."\nAnother line for the search minimum"]);
             $page = $this->get('/player/'.$slug)->assertOk()->assertHeaderMissing('X-Robots-Tag');
             $this->uniqueMetadata($page->getContent(), $metadata, $slug);
         }
@@ -195,10 +195,10 @@ final class InterfaceLanguagesTest extends TestCase
         $test = User::factory()->create(['is_active' => true, 'role' => 'user', 'is_test' => true]);
         $this->recordingFactory($admin)('internal', 'pop', 19);
         $sample = $this->recordingFactory($test)('sample', 'pop', 18);
-        $sample->update(['lyrics_input' => 'A separate recording']);
+        $sample->update(['lyrics_input' => 'A separate recording'."\nAnother line for the search minimum"]);
         foreach (range(1, 8) as $number) {
             $this->recordingFactory($admin)('slot-'.$number, 'pop', $number)
-                ->update(['lyrics_input' => 'Example words '.$number]);
+                ->update(['lyrics_input' => 'Example words '.$number."\nAnother line for the search minimum"]);
         }
         $this->get('/sitemap.xml')->assertOk()->assertSee('/player/internal')->assertSee('/player/sample');
         foreach (['', '/ps'] as $prefix) {
@@ -219,14 +219,14 @@ final class InterfaceLanguagesTest extends TestCase
         $admin = User::factory()->create(['is_active' => true, 'role' => 'admin']);
         $create = $this->recordingFactory($admin);
         $first = $create('old', 'pop', 25);
-        $first->update(['lyrics_input' => "سَلام،   نړۍ!\nزما کور"]);
+        $first->update(['lyrics_input' => "سَلام،   نړۍ!\nزما کور"."\nAnother line for the search minimum"]);
         $preferred = $create('preferred', 'rock', 20);
-        $preferred->update(['lyrics_input' => "سلام نړۍ  زما\tکور", 'language' => 'ps']);
+        $preferred->update(['lyrics_input' => "سلام نړۍ  زما\tکور\nAnother line for the search minimum", 'language' => 'ps']);
         $later = $create('later', 'pop', 19);
-        $later->update(['lyrics_input' => 'سلام نړۍ زما کور؟']);
-        $create('unrelated', 'pop', 18)->update(['lyrics_input' => 'سلام نړۍ زما ښار']);
+        $later->update(['lyrics_input' => 'سلام نړۍ زما کور؟'."\nAnother line for the search minimum"]);
+        $create('unrelated', 'pop', 18)->update(['lyrics_input' => 'سلام نړۍ زما ښار'."\nAnother line for the search minimum"]);
         foreach (range(1, 8) as $number) {
-            $create('slot-'.$number, 'rock', $number)->update(['lyrics_input' => 'Example words '.$number]);
+            $create('slot-'.$number, 'rock', $number)->update(['lyrics_input' => 'Example words '.$number."\nAnother line for the search minimum"]);
         }
         $this->get('/sitemap.xml')->assertSee('/ps/player/preferred')->assertSee('/player/unrelated')
             ->assertDontSee('/player/old')->assertDontSee('/player/later');
@@ -247,8 +247,8 @@ final class InterfaceLanguagesTest extends TestCase
     public function test_oldest_showcase_recording_wins_even_if_another_appears_first(): void
     {
         $create = $this->recordingFactory();
-        $create('early', 'pop', 7)->update(['lyrics_input' => 'Here, now!']);
-        $create('recent', 'pop', 2)->update(['lyrics_input' => 'Here now']);
+        $create('early', 'pop', 7)->update(['lyrics_input' => 'Here, now!'."\nAnother line for the search minimum"]);
+        $create('recent', 'pop', 2)->update(['lyrics_input' => 'Here now'."\nAnother line for the search minimum"]);
         $this->get('/')->assertSee('/player/early')->assertSee('/player/recent');
         $this->get('/sitemap.xml')->assertSee('/player/early')->assertDontSee('/player/recent');
         $this->get('/player/recent')->assertOk()->assertHeaderMissing('X-Robots-Tag')
@@ -286,7 +286,7 @@ final class InterfaceLanguagesTest extends TestCase
         $this->get('/player/same-style')->assertSee('<title>Listen to Title current · ', false)
             ->assertSee('name="description" content="Listen to Title current · English', false)
             ->assertDontSee(' · #2');
-        $current->update(['title' => '', 'lyrics_input' => "Title current\nSecond line"]);
+        $current->update(['title' => '', 'lyrics_input' => "Title current\nSecond line"."\nAnother line for the search minimum"]);
         $this->get('/player/same-style')->assertSee('<title>Listen to Title current · ', false)
             ->assertSee('name="description" content="Listen to Title current · English', false)
             ->assertDontSee(' · #2');
@@ -678,11 +678,16 @@ final class InterfaceLanguagesTest extends TestCase
 
     private function recordingFactory(?User $owner = null): \Closure
     {
+        static $disk;
+        if ($disk !== app('filesystem')) {
+            $disk = app('filesystem');
+            \Illuminate\Support\Facades\Storage::fake('media_private');
+        }
         $owner ??= User::factory()->create(['is_active' => true, 'role' => 'user', 'is_test' => true]);
         return function (string $slug, string $style, int $age) use ($owner) {
             $clip = Clip::create([
                 'user_id' => $owner->id, 'slug' => $slug, 'title' => 'Title '.$slug, 'language' => 'en',
-                'lyrics_input' => 'Morning & light', 'lyrics_public' => true,
+                'lyrics_input' => 'Morning & light'."\nAnother line for the search minimum", 'lyrics_public' => true,
                 'status' => 'ready', 'visibility' => 'public', 'moderation_status' => 'active',
             ]);
             $clip->forceFill(['created_at' => now()->subDays($age)])->save();
@@ -691,6 +696,7 @@ final class InterfaceLanguagesTest extends TestCase
             }
             $job = $clip->generationJobs()->create(['user_id' => $owner->id, 'job_class' => \App\Jobs\GenerateSongJob::class,
                 'ai_provider' => 'lyria', 'status' => 'done', 'request_metadata' => ['style' => $style]]);
+            \Illuminate\Support\Facades\Storage::disk('media_private')->put("audio/$slug.mp3", 'synthetic');
             $clip->mediaAssets()->create(['user_id' => $owner->id, 'storage_disk' => 'media_private',
                 'generation_job_id' => $job->id, 'storage_key' => "audio/$slug.mp3", 'type' => 'song_audio',
                 'is_primary' => true, 'is_temp' => false, 'lifecycle_status' => 'ready', 'duration_seconds' => 60]);
@@ -709,7 +715,7 @@ final class InterfaceLanguagesTest extends TestCase
         $create = $this->recordingFactory();
         $first = $create('original', 'pop', 4);
         $second = $create('another', 'pop', 2);
-        $second->update(['lyrics_input' => 'Another song']);
+        $second->update(['lyrics_input' => 'Another song'."\nAnother line for the search minimum"]);
         $create('hidden', 'rock', 1)->update(['visibility' => 'private']);
         $sync();
         $sync();
@@ -735,7 +741,7 @@ final class InterfaceLanguagesTest extends TestCase
         $sync();
         $create = $this->recordingFactory();
         $create('one', 'pop', 4);
-        $create('two', 'rock', 2)->update(['lyrics_input' => 'Second song']);
+        $create('two', 'rock', 2)->update(['lyrics_input' => 'Second song'."\nAnother line for the search minimum"]);
         Cache::put('indexnow:sent:'.now('UTC')->toDateString(), 199);
         $sync();
         $sync();
@@ -748,7 +754,7 @@ final class InterfaceLanguagesTest extends TestCase
         $this->actingAs($admin)->get(route('admin.settings.index'))->assertOk()->assertSee('Tell search engines');
         $this->post(route('admin.settings.update'), ['key' => 'indexnow_enabled', 'value' => 0])
             ->assertRedirect(route('admin.settings.index'))->assertSessionHasNoErrors();
-        $create('off', 'folk', 1)->update(['lyrics_input' => 'Third song']);
+        $create('off', 'folk', 1)->update(['lyrics_input' => 'Third song'."\nAnother line for the search minimum"]);
         $sync();
         Http::assertSentCount(2);
     }
@@ -819,12 +825,13 @@ final class InterfaceLanguagesTest extends TestCase
         $owner = User::factory()->create(['is_active' => true, 'role' => 'admin']);
         $member = User::factory()->create(['is_active' => true, 'role' => 'user', 'is_test' => true]);
         $featured = Clip::create([
-            'user_id' => $member->id, 'slug' => 'listed-song', 'title' => 'Listed song', 'lyrics_input' => 'Visible words', 'language' => 'en', 'lyrics_public' => true,
+            'user_id' => $member->id, 'slug' => 'listed-song', 'title' => 'Listed song', 'lyrics_input' => 'Visible words for a complete recording', 'language' => 'en', 'lyrics_public' => true,
             'status' => 'ready', 'visibility' => 'public', 'moderation_status' => 'active',
         ]);
         $featured->feature()->create(['featured_by' => $owner->id, 'featured_at' => now()]);
         $featured->generationJobs()->create(['user_id' => $member->id, 'job_class' => \App\Jobs\GenerateSongJob::class,
             'ai_provider' => 'lyria', 'status' => 'done']);
+        \Illuminate\Support\Facades\Storage::fake('media_private')->put('audio/listed-song.mp3', 'synthetic');
         $featured->mediaAssets()->create(['user_id' => $member->id, 'storage_disk' => 'media_private',
             'storage_key' => 'audio/listed-song.mp3', 'type' => 'song_audio', 'is_primary' => true,
             'is_temp' => false, 'lifecycle_status' => 'ready']);

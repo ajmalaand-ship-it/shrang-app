@@ -31,7 +31,7 @@ class ClipController extends Controller
         if ($clip->filesUnavailable()) {
             return view('pages.studio.expired', compact('clip'));
         }
-        $inShowcase = $clip->visibility === 'public' && app(\App\Services\DiscoverService::class)->hasExistingPlacement($clip);
+        $inShowcase = $clip->visibility === 'public' && app(\App\Services\DiscoverService::class)->canPlay($clip);
         $latestJob = $clip->generationJobs()->latest()->first();
         $failurePresentation = $clip->status === 'failed'
             ? $this->failurePresenter->forClip($clip)
@@ -79,9 +79,9 @@ class ClipController extends Controller
             ->first();
 
         $songCoverState = app(\App\Services\CoverSelectionService::class)->state($clip);
-        $canSetAdminSongVisibility = \App\Services\ReportAccounts::internal($request->user())
+        $canSetAdminSongVisibility = app(\App\Services\AdminSongPublication::class)->enabled()
             && (string) $request->user()->id === (string) $clip->user_id
-            && app(\App\Services\AdminSongPublication::class)->manageable()->whereKey($clip->id)->exists();
+            && app(\App\Services\AdminSongPublication::class)->ownedSongs($request->user())->whereKey($clip->id)->exists();
         $reelDailyLimit = app(\App\Services\ReelDailyLimit::class)->forUser($request->user());
         $coverNewCost = $this->settings->newCoverCost();
         $coverSpendable = $this->credits->spendableBalance($request->user());

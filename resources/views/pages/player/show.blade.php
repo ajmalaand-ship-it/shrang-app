@@ -87,13 +87,12 @@
             </section>
 
             <div class="player-brand-mark">
-                <span class="player-brand-mark__label">{{ __('ui.player.made_with') }}</span>
+                <span class="player-brand-mark__label">{{ __('publication.made') }}</span>
                 <a href="{{ \App\Services\InterfaceLinks::route('home') }}" class="player-brand-mark__logo">
                     <span class="player-brand-mark__logo-en">{{ __('ui.home.brand') }}</span>
                 </a>
             </div>
 
-            @auth
                 @if(auth()->id() !== $clip->user_id)
                     <details class="player-share-box player-share-box--collapsible">
                         <summary class="player-share-box__summary">{{ __('ui.player_text_labels.report') }}</summary>
@@ -103,21 +102,20 @@
                                 <label class="sh-label" for="report-reason">{{ __('ui.credits.table_reason') }}</label>
                                 <select data-shrang-select hidden tabindex="-1" aria-hidden="true" id="report-reason" name="reason" class="sh-input" required>
                                     <option value="">{{ __('ui.player_text_labels.select_a_reason') }}</option>
-                                    <option value="spam">{{ __('ui.player_text_labels.spam') }}</option>
-                                    <option value="abuse_harmful">{{ __('ui.player_text_labels.abuse_or_harmful_content') }}</option>
+                                    <option value="personal_information">{{ __('publication.personal') }}</option>
+                                    <option value="abuse_harmful">{{ __('publication.offensive') }}</option>
                                     <option value="copyright_ownership">{{ __('ui.player_text_labels.copyright_or_ownership') }}</option>
                                     <option value="other">{{ __('ui.player_text_labels.other') }}</option>
                                 </select>
                             </div>
                             <div class="sh-field">
-                                <label class="sh-label" for="report-details">{{ __('ui.player_text_labels.details') }}</label>
+                                <label class="sh-label" for="report-details">{{ __('publication.note') }}</label>
                                 <textarea id="report-details" name="details" class="sh-input" maxlength="1000" rows="3"></textarea>
                             </div>
                             <button type="submit" class="sh-btn sh-btn--ghost sh-btn--sm">{{ __('ui.player_text_labels.submit_report') }}</button>
                         </form>
                     </details>
                 @endif
-            @endauth
 
         </div>
     </div>

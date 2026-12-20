@@ -26,6 +26,11 @@ final class HelpContent
         'deleting-your-account' => '25a78d1c79f85d27317bb0230ec4f95aee5cc0fafcb603ba06fa74a973bfb8ef',
     ];
 
+    private const BEFORE_PUBLICATION = [
+        'file-retention' => '4551fd47f24299ef312839e3456162a879fb72e824be2012d0755ecd3a9e035a',
+        'what-is-shrang' => '3cc87bf0f4bb869d4f16c4eb19b1d9d6e7591bc5a190cfc3350a60a801a5eab7',
+    ];
+
     private const PREVIOUS_RETENTION_COPY = [
         'file-retention' => '1a05c85f956a753951fb4c17266b1ffceb5b1cc4470e88836a99a033566a6470',
         'buying-credits' => '27a13ba890ad087376ecb1ce043698cda1e6111a3a59b85469dfd9f96d6b3629',
@@ -136,6 +141,7 @@ final class HelpContent
 
         if ($article->locale === 'en' && in_array(hash('sha256', trim($article->body)), [
             self::LEGACY_ARTICLE_HASHES[$article->slug] ?? null,
+            self::BEFORE_PUBLICATION[$article->slug] ?? null,
             self::PREVIOUS_RETENTION_COPY[$article->slug] ?? null,
         ], true)) {
             $articles = require database_path('data/help-center.php');

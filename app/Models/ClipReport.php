@@ -10,7 +10,7 @@ class ClipReport extends Model
 {
     use HasUuids;
 
-    public const REASONS = ['spam', 'abuse_harmful', 'copyright_ownership', 'other'];
+    public const REASONS = ['spam', 'abuse_harmful', 'personal_information', 'copyright_ownership', 'other'];
 
     public const STATUSES = ['pending', 'in_review', 'resolved', 'dismissed'];
 

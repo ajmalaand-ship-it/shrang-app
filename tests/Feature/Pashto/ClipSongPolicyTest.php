@@ -97,7 +97,7 @@ class ClipSongPolicyTest extends TestCase
                 Http::fake(fn () => Http::response(['modelVersion' => $model, 'candidates' => [['content' => ['parts' => [['inlineData' => ['data' => base64_encode($audio), 'mimeType' => 'audio/mpeg']]]]]]]));
                 $input = ['submission_token' => (string) Str::uuid(), 'lyrics' => 'Synthetic routing lyrics', 'language' => $language,
                     'song_length' => $seconds, 'cost' => 0, 'credits' => 0, 'generation_mode' => 'vertex_002_30'];
-                $response = $this->actingAs($user)->post(route('create.song'), $input)->assertRedirect()->assertSessionHasNoErrors();
+                $response = $this->actingAs($user)->post(route('create.song'), ['visibility' => 'private'] + $input)->assertRedirect()->assertSessionHasNoErrors();
                 $queued = Bus::dispatched(GenerateSongJob::class)->last();
                 $id = (new \ReflectionProperty($queued, 'generationJobId'))->getValue($queued);
                 $params = (new \ReflectionProperty($queued, 'params'))->getValue($queued);
@@ -110,7 +110,7 @@ class ClipSongPolicyTest extends TestCase
                 $before = (int) $user->fresh()->credit_balance;
                 // Settings edits cannot change an already reserved/queued price.
                 $settings->set('credit_cost_song_'.$seconds, 999);
-                $this->post(route('create.song'), $input)->assertRedirect($response->headers->get('Location'));
+                $this->post(route('create.song'), ['visibility' => 'private'] + $input)->assertRedirect($response->headers->get('Location'));
                 $this->runJob($queued);
                 $job->refresh();
                 self::assertSame('done', $job->status);
@@ -135,19 +135,19 @@ class ClipSongPolicyTest extends TestCase
     {
         foreach (['ps' => 'dev_clip_30', 'en' => 'dev_pro_60', 'ja' => 'dev_pro_60'] as $language => $mode) {
             $user = User::factory()->create(['credit_balance' => 200, 'is_active' => true, 'role' => 'admin']);
-            $this->actingAs($user)->post(route('create.song'), ['submission_token' => (string) Str::uuid(), 'language' => $language, 'lyrics' => 'Synthetic default'])->assertSessionHasNoErrors();
+            $this->actingAs($user)->post(route('create.song'), ['visibility' => 'private', 'submission_token' => (string) Str::uuid(), 'language' => $language, 'lyrics' => 'Synthetic default'])->assertSessionHasNoErrors();
             $queued = Bus::dispatched(GenerateSongJob::class)->last();
             self::assertSame($mode, (new \ReflectionProperty($queued, 'params'))->getValue($queued)['generation_mode']);
         }
         $poor = User::factory()->create(['credit_balance' => 9, 'is_active' => true, 'role' => 'admin']);
         $count = Bus::dispatched(GenerateSongJob::class)->count();
-        $this->actingAs($poor)->post(route('create.song'), ['submission_token' => (string) Str::uuid(), 'language' => 'en', 'lyrics' => 'Synthetic', 'song_length' => 180, 'cost' => 0])->assertSessionHasErrors('credits');
+        $this->actingAs($poor)->post(route('create.song'), ['visibility' => 'private', 'submission_token' => (string) Str::uuid(), 'language' => 'en', 'lyrics' => 'Synthetic', 'song_length' => 180, 'cost' => 0])->assertSessionHasErrors('credits');
         self::assertSame($count, Bus::dispatched(GenerateSongJob::class)->count());
         self::assertSame(9, (int) $poor->fresh()->credit_balance);
         self::assertSame(0, DB::table('credit_reservations')->where('user_id', $poor->id)->count());
         $v1 = $this->withPaidOrder(User::factory()->create(['credit_balance' => 200, 'is_active' => true, 'role' => 'user']));
         foreach (['ps', 'en'] as $language) {
-            $this->actingAs($v1)->post(route('create.song'), ['submission_token' => (string) Str::uuid(), 'language' => $language, 'lyrics' => 'Synthetic v1'])->assertSessionHasNoErrors();
+            $this->actingAs($v1)->post(route('create.song'), ['visibility' => 'private', 'submission_token' => (string) Str::uuid(), 'language' => $language, 'lyrics' => 'Synthetic v1'])->assertSessionHasNoErrors();
             $queued = Bus::dispatched(GenerateSongJob::class)->last();
             $params = (new \ReflectionProperty($queued, 'params'))->getValue($queued);
             $resolved = LyriaModeResolver::song('dev_pro_180', $language, $params['generation_mode']);
@@ -155,7 +155,7 @@ class ClipSongPolicyTest extends TestCase
             $id = (new \ReflectionProperty($queued, 'generationJobId'))->getValue($queued);
             self::assertSame($language === 'ps' ? 6 : 10, (int) GenerationJob::findOrFail($id)->credits_reserved);
         }
-        $this->post(route('create.song'), ['submission_token' => (string) Str::uuid(), 'language' => 'en', 'lyrics' => 'Synthetic', 'song_length' => 180])->assertSessionHasErrors('song_length');
+        $this->post(route('create.song'), ['visibility' => 'private', 'submission_token' => (string) Str::uuid(), 'language' => 'en', 'lyrics' => 'Synthetic', 'song_length' => 180])->assertSessionHasErrors('song_length');
     }
 
     public function test_v2_price_is_frozen_between_balance_check_and_reservation(): void
@@ -184,14 +184,14 @@ class ClipSongPolicyTest extends TestCase
         foreach (\App\Services\LanguageService::SUPPORTED as $language) {
             $base = ['submission_token' => (string) Str::uuid(), 'language' => $language, 'lyrics' => 'Synthetic validation'];
             foreach ([0, 31, 181, '60x', [30]] as $invalid) {
-                $this->actingAs($user)->post(route('create.song'), [...$base, 'song_length' => $invalid])->assertSessionHasErrors('song_length');
+                $this->actingAs($user)->post(route('create.song'), ['visibility' => 'private', ...$base, 'song_length' => $invalid])->assertSessionHasErrors('song_length');
             }
             // No explicit length: Pashto30; every other language60, irrespective of admin mode180.
-            $this->actingAs($user)->post(route('create.song'), $base)->assertSessionHasNoErrors();
+            $this->actingAs($user)->post(route('create.song'), ['visibility' => 'private'] + $base)->assertSessionHasNoErrors();
             $queued = Bus::dispatched(GenerateSongJob::class)->last();
             self::assertSame($language === 'ps' ? 'dev_clip_30' : 'dev_pro_60', (new \ReflectionProperty($queued, 'params'))->getValue($queued)['generation_mode']);
         }
-        $this->post(route('create.song'), ['submission_token' => (string) Str::uuid(), 'language' => 'ps', 'lyrics' => 'Synthetic', 'song_length' => 30, 'pashto_mode' => 'dev_pro_180'])->assertSessionHasErrors('song_length');
+        $this->post(route('create.song'), ['visibility' => 'private', 'submission_token' => (string) Str::uuid(), 'language' => 'ps', 'lyrics' => 'Synthetic', 'song_length' => 30, 'pashto_mode' => 'dev_pro_180'])->assertSessionHasErrors('song_length');
         foreach (['en', 'ps'] as $language) {
             $input = ['submission_token' => (string) Str::uuid(), 'language' => $language, 'lyrics' => 'Historical receipt'];
             if ($language === 'ps') $input['pashto_mode'] = 'dev_pro_60';
@@ -201,12 +201,12 @@ class ClipSongPolicyTest extends TestCase
             $expected = \Ramsey\Uuid\Uuid::uuid5(\Ramsey\Uuid\Uuid::NAMESPACE_URL, json_encode([
                 (string) $user->id, trim(parse_url(route('create.song'), PHP_URL_PATH), '/'), strtolower($input['submission_token']), $validated,
             ], JSON_THROW_ON_ERROR))->toString();
-            $this->actingAs($user)->post(route('create.song'), $input)->assertSessionHasNoErrors();
+            $this->actingAs($user)->post(route('create.song'), ['visibility' => 'private'] + $input)->assertSessionHasNoErrors();
             self::assertTrue(GenerationJob::whereKey($expected)->exists());
         }
         app(AdminSettingsService::class)->set(AdminSettingsService::CREATE_V2_KEY, true);
         $normal = $this->withPaidOrder(User::factory()->create(['credit_balance' => 200, 'is_active' => true, 'role' => 'user']));
-        $this->actingAs($normal)->post(route('create.song'), ['submission_token' => (string) Str::uuid(), 'language' => 'ko', 'lyrics' => 'Synthetic enabled user', 'song_length' => 180])->assertSessionHasNoErrors();
+        $this->actingAs($normal)->post(route('create.song'), ['visibility' => 'private', 'submission_token' => (string) Str::uuid(), 'language' => 'ko', 'lyrics' => 'Synthetic enabled user', 'song_length' => 180])->assertSessionHasNoErrors();
         $queued = Bus::dispatched(GenerateSongJob::class)->last();
         self::assertSame('dev_pro_180', (new \ReflectionProperty($queued, 'params'))->getValue($queued)['generation_mode']);
         $id = (new \ReflectionProperty($queued, 'generationJobId'))->getValue($queued);
@@ -226,7 +226,7 @@ class ClipSongPolicyTest extends TestCase
             self::assertSame(\App\Enums\ScriptDirection::Ltr, \App\Enums\Language::fromCode($code)->direction());
             self::assertArrayHasKey($code, $service->supportedLanguages());
             self::assertSame('en', $service->resolveInterface($code));
-            $this->actingAs($user)->post(route('create.song'), [
+            $this->actingAs($user)->post(route('create.song'), ['visibility' => 'private',
                 'submission_token' => (string) Str::uuid(), 'language' => $code,
                 'lyrics' => 'Synthetic lyrics for language routing', 'style' => 'ballad',
             ])->assertRedirect()->assertSessionHasNoErrors();
@@ -292,7 +292,7 @@ class ClipSongPolicyTest extends TestCase
             if ($selection !== null) {
                 $input['pashto_mode'] = $selection;
             }
-            $this->actingAs($user)->post(route('create.song'), $input)->assertRedirect()->assertSessionHasNoErrors();
+            $this->actingAs($user)->post(route('create.song'), ['visibility' => 'private'] + $input)->assertRedirect()->assertSessionHasNoErrors();
             $queued = Bus::dispatched(GenerateSongJob::class)->last();
             self::assertInstanceOf(GenerateSongJob::class, $queued);
             $params = (new \ReflectionProperty($queued, 'params'))->getValue($queued);
@@ -317,7 +317,7 @@ class ClipSongPolicyTest extends TestCase
     public function test_server_recomputes_script_without_blocking_a_mismatched_song(): void
     {
         $admin = User::factory()->create(['credit_balance' => 200, 'is_active' => true, 'role' => 'admin']);
-        $this->actingAs($admin)->post(route('create.song'), [
+        $this->actingAs($admin)->post(route('create.song'), ['visibility' => 'private',
             'submission_token' => (string) Str::uuid(), 'language' => 'en', 'lyrics' => str_repeat('ټ ', 12), 'legal' => '1',
             'detected_script' => 'latin', 'detected_language' => 'ps',
         ])->assertRedirect()->assertSessionHasNoErrors();
@@ -354,7 +354,7 @@ class ClipSongPolicyTest extends TestCase
     public function test_queue_retry_keeps_clip_resolution_and_transport_duplicate_guard(): void
     {
         $user = User::factory()->create(['credit_balance' => 200, 'is_active' => true]);
-        $this->actingAs($user)->post(route('create.song'), ['submission_token' => (string) Str::uuid(), 'lyrics' => 'مينه', 'language' => 'ps', 'legal' => '1'])->assertRedirect()->assertSessionHasNoErrors();
+        $this->actingAs($user)->post(route('create.song'), ['visibility' => 'private', 'submission_token' => (string) Str::uuid(), 'lyrics' => 'مينه', 'language' => 'ps', 'legal' => '1'])->assertRedirect()->assertSessionHasNoErrors();
         $queued = Bus::dispatched(GenerateSongJob::class)->last();
         $audio = $this->syntheticAudio();
         Http::fake(fn () => Http::response(['modelVersion' => 'lyria-3-clip-preview', 'candidates' => [['content' => ['parts' => [['inlineData' => ['data' => base64_encode($audio), 'mimeType' => 'audio/mpeg']]]]]]]));
@@ -388,7 +388,7 @@ class ClipSongPolicyTest extends TestCase
     public function test_provider_failure_releases_same_admin_credit_reservation_without_charge(): void
     {
         $user = User::factory()->create(['credit_balance' => 200, 'is_active' => true]);
-        $this->actingAs($user)->post(route('create.song'), ['submission_token' => (string) Str::uuid(), 'lyrics' => 'مينه', 'language' => 'ps', 'legal' => '1'])->assertRedirect()->assertSessionHasNoErrors();
+        $this->actingAs($user)->post(route('create.song'), ['visibility' => 'private', 'submission_token' => (string) Str::uuid(), 'lyrics' => 'مينه', 'language' => 'ps', 'legal' => '1'])->assertRedirect()->assertSessionHasNoErrors();
         Http::fake(['*' => Http::response(['error' => ['code' => 503]], 503)]);
         $this->runJob(Bus::dispatched(GenerateSongJob::class)->last());
         self::assertSame('released', DB::table('credit_reservations')->value('status'));
@@ -424,7 +424,7 @@ class ClipSongPolicyTest extends TestCase
         $lines = str_replace("\r\n", "\n", $original);
         $sent = "[Intro]\n\n[Verse]\n{$lines}";
         $user = User::factory()->create(['credit_balance' => 200, 'is_active' => true]);
-        $this->actingAs($user)->post(route('create.song'), ['submission_token' => (string) Str::uuid(), 'lyrics' => $original, 'language' => 'ps', 'legal' => '1'])->assertRedirect()->assertSessionHasNoErrors();
+        $this->actingAs($user)->post(route('create.song'), ['visibility' => 'private', 'submission_token' => (string) Str::uuid(), 'lyrics' => $original, 'language' => 'ps', 'legal' => '1'])->assertRedirect()->assertSessionHasNoErrors();
         Http::fake(['*' => Http::response(['modelVersion' => 'lyria-3-clip-preview', 'candidates' => [['content' => ['parts' => [['inlineData' => ['data' => base64_encode($this->syntheticAudio()), 'mimeType' => 'audio/mpeg']]]]]]])]);
         $queued = Bus::dispatched(GenerateSongJob::class)->last();
         $this->runJob($queued);

@@ -28,8 +28,8 @@ class DashboardController extends Controller
 
         $clips = $query->paginate(20)->withQueryString();
 
-        $managed = \App\Services\ReportAccounts::internal($request->user())
-            ? app(\App\Services\AdminSongPublication::class)->manageable()->whereKey($clips->getCollection()->modelKeys())->pluck('id')->all()
+        $managed = app(\App\Services\AdminSongPublication::class)->enabled()
+            ? app(\App\Services\AdminSongPublication::class)->ownedSongs($request->user())->whereKey($clips->getCollection()->modelKeys())->pluck('id')->all()
             : [];
 
         $failedIds = $clips->getCollection()->where('status', 'failed')->modelKeys();

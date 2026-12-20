@@ -59,8 +59,8 @@ Route::get('/sitemap.xml', [SitemapController::class, 'index'])->name('sitemap')
 Route::get('/lang/{code}', [LanguageController::class, 'switch'])->name('lang.switch');
 Route::permanentRedirect('/how-it-works', '/#how');
 Route::redirect('/faq', '/help', 301)->name('faq');
+Route::post('/player/{slug}/report', [ClipReportController::class, 'store'])->middleware('throttle:10,60')->name('clips.report');
 Route::middleware(['auth'])->group(function () {
-    Route::post('/player/{slug}/report', [ClipReportController::class, 'store'])->middleware('throttle:10,60')->name('clips.report');
     Route::get('/progress/{generationJob}', [\App\Http\Controllers\ProgressController::class, 'show'])->name('progress.show');
     Route::post('/progress/{generationJob}/retry', [\App\Http\Controllers\ProgressController::class, 'retry'])->middleware('verified.generation')->name('progress.retry');
     Route::get('/progress/{generationJob}/edit', [\App\Http\Controllers\ProgressController::class, 'edit'])->name('progress.edit');

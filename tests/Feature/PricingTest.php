@@ -95,7 +95,7 @@ class PricingTest extends TestCase
         \App\Models\AdminSetting::create(['key' => 'free_three_minute_songs', 'value' => '0', 'cast' => 'bool', 'label' => 'Old override']);
         $member = $this->owner(10);
         $this->assertFalse($member->hasPaidAccess());
-        $job = $this->responseJob($this->actingAs($member)->post(route('create.song'), [
+        $job = $this->responseJob($this->actingAs($member)->post(route('create.song'), ['visibility' => 'private',
             'submission_token' => (string) Str::uuid(), 'language' => 'en',
             'lyrics' => 'Synthetic words', 'song_length' => 180,
         ]));
@@ -118,7 +118,7 @@ class PricingTest extends TestCase
 
     public function test_free_three_minute_song_requires_the_normal_credit_balance(): void
     {
-        $this->actingAs($this->owner(9))->post(route('create.song'), [
+        $this->actingAs($this->owner(9))->post(route('create.song'), ['visibility' => 'private',
             'submission_token' => (string) Str::uuid(), 'language' => 'en',
             'lyrics' => 'Synthetic words', 'song_length' => 180,
         ])->assertSessionHasErrors(['credits' => __('ui.credits_messages.insufficient_credits_you_need_cost_credits_but', [
@@ -586,7 +586,7 @@ class PricingTest extends TestCase
         DB::table('admin_settings')->updateOrInsert(['key' => 'credit_cost_song'], ['value' => '999', 'cast' => 'int', 'label' => 'Legacy song']);
         Cache::flush();
         foreach ([30 => 6, 60 => 8, 180 => 10] as $length => $cost) {
-            $job = $this->responseJob($this->post(route('create.song'), ['submission_token' => (string) Str::uuid(), 'lyrics' => 'Synthetic winter song', 'language' => 'en', 'song_length' => $length]));
+            $job = $this->responseJob($this->post(route('create.song'), ['visibility' => 'private', 'submission_token' => (string) Str::uuid(), 'lyrics' => 'Synthetic winter song', 'language' => 'en', 'song_length' => $length]));
             $this->assertDatabaseHas('credit_reservations', ['generation_job_id' => $job->id, 'amount' => $cost]);
             $this->assertSame($length, $job->request_metadata['requested_duration']);
             $this->assertTrue($job->request_metadata['auto_cover_included']);
@@ -752,12 +752,12 @@ class PricingTest extends TestCase
         DB::table('admin_settings')->updateOrInsert(['key' => 'credit_cost_song'], ['value' => '999', 'cast' => 'int', 'label' => 'Legacy song']);
         Cache::flush();
         $this->get(route('create'))->assertOk()->assertDontSee('data-action-cost="999"', false);
-        $job = $this->responseJob($this->post(route('create.song'), ['submission_token' => (string) Str::uuid(), 'lyrics' => 'Synthetic words', 'language' => 'en']));
+        $job = $this->responseJob($this->post(route('create.song'), ['visibility' => 'private', 'submission_token' => (string) Str::uuid(), 'lyrics' => 'Synthetic words', 'language' => 'en']));
         $this->assertSame(8, $job->credits_reserved);
         $this->getJson(route('create.pricing'))->assertOk()->assertJsonPath('prices.credit_cost_song_60', 8)->assertJsonMissingPath('prices.credit_cost_song');
         app(AdminSettingsService::class)->set('create_v2_enabled', true);
         $before = DB::table('credit_reservations')->count();
-        $this->post(route('create.song'), ['submission_token' => (string) Str::uuid(), 'lyrics' => 'Synthetic words', 'language' => 'en', 'song_length' => 180, 'quoted_cost' => 6])->assertSessionHasErrors('credits');
+        $this->post(route('create.song'), ['visibility' => 'private', 'submission_token' => (string) Str::uuid(), 'lyrics' => 'Synthetic words', 'language' => 'en', 'song_length' => 180, 'quoted_cost' => 6])->assertSessionHasErrors('credits');
         $this->assertSame($before, DB::table('credit_reservations')->count());
     }
 
@@ -797,7 +797,7 @@ class PricingTest extends TestCase
         $existing = $this->owner(28);
         app(AdminSettingsService::class)->setPricing('free_tier_bonus', 20, null, 'system');
         $this->assertSame(28, $existing->fresh()->credit_balance);
-        $this->get('/')->assertOk()->assertSee('20 free credits · No subscription · Your songs stay private')->assertSee('20 Credits');
+        $this->get('/')->assertOk()->assertSee('20 free credits · No subscription · You choose who can listen')->assertSee('20 Credits');
         $this->get(route('register'))->assertOk()->assertSee('New accounts can get 20 free credits.');
         $this->get(route('pricing'))->assertOk()->assertSee('20 free credits');
         $this->get(route('help.article', ['topic' => 'getting-started', 'article' => 'free-credits']))

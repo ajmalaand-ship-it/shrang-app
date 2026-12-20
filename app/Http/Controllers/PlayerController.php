@@ -31,7 +31,7 @@ class PlayerController extends Controller
         $clip = Clip::where('slug', $slug)
             ->publiclyAvailable()
             ->first();
-        return $clip && app(\App\Services\DiscoverService::class)->isInShowcase($clip) ? $this->renderPlayer($request, $clip) : $this->unavailable();
+        return $clip && app(\App\Services\DiscoverService::class)->canPlay($clip) ? $this->renderPlayer($request, $clip) : $this->unavailable();
     }
 
     public function share(): \Illuminate\Http\Response
@@ -53,7 +53,8 @@ class PlayerController extends Controller
             ?? $this->mediaService->primaryAssetForClip($clip->id, 'bed_audio')
             ?? $this->mediaService->primaryAssetForClip($clip->id, 'uploaded_audio');
         $coverAsset = $this->mediaService->primaryAssetForClip($clip->id, 'cover_image');
-        $reelAsset = $this->mediaService->primaryAssetForClip($clip->id, 'reel_video');
+        $reelAsset = Clip::internalOwner()->whereKey($clip->id)->exists()
+            ? $this->mediaService->primaryAssetForClip($clip->id, 'reel_video') : null;
         $audioUrl = $audioAsset ? $mediaUrl($audioAsset) : null;
         $coverUrl = $coverAsset ? $mediaUrl($coverAsset) : null;
         $reelUrl = $reelAsset ? $mediaUrl($reelAsset) : null;
@@ -81,7 +82,8 @@ class PlayerController extends Controller
         $ogImageUrl = $coverUrl;
 
         $songs = app(PublicSongIndex::class);
-        $target = $audioAsset?->type === 'song_audio' ? $songs->canonicalRecording($clip, $distinction) : $clip;
+        $indexable = $audioAsset?->type === 'song_audio' && $songs->eligible($clip);
+        $target = $indexable ? $songs->canonicalRecording($clip, $distinction) : $clip;
         $playerCanonical = InterfaceLinks::playerCanonical($target);
         $language = $clip->language === 'fa' ? 'fa_af' : $clip->language;
         $langLabel = app(LanguageService::class)->generationLanguages()[$language]['english'] ?? strtoupper($language);
@@ -111,7 +113,6 @@ class PlayerController extends Controller
         $songLinks = collect();
         $label = __('search.listen', ['title' => $clip->public_display_title]);
         $songTitle = $label.(isset($distinction) ? ' · '.$distinction : '').' — '.__('ui.home.brand');
-        $indexable = false;
         $songDescription = null;
         $recording = $breadcrumbs = null;
         if ($audioAsset?->type === 'song_audio') {
@@ -140,7 +141,6 @@ class PlayerController extends Controller
                     ['@type' => 'ListItem', 'position' => 3, 'name' => $clip->public_display_title, 'item' => $playerCanonical],
                 ],
             ];
-            $indexable = $clip->lyrics_public && filled($clip->lyrics_input);
             if (($clip->lyrics_public && filled($clip->lyrics_input)) || filled($clip->title)) {
                 $date = $clip->created_at ? InterfaceFormat::date($clip->created_at, 'M j, Y') : '';
                 $songDescription = implode(' · ', array_filter([$label, $langLabel, $songStyle, $durationLabel, $distinction ?? $date]));

@@ -7,7 +7,7 @@
         <h1 class="sh-heading">Moderation</h1>
         <form method="GET" action="{{ route('admin.moderation.reports') }}" style="display:flex;gap:.75rem;flex-wrap:wrap;align-items:end;margin-top:1rem;">
             <div class="sh-field" style="margin:0"><label class="sh-label" for="mod-status">Status</label><select id="mod-status" name="status" class="sh-input"><option value="">All</option>@foreach(['pending'=>'Pending','in_review'=>'In review','resolved'=>'Resolved','dismissed'=>'Dismissed'] as $v=>$l)<option value="{{ $v }}" @selected(($filters['status'] ?? '') === $v)>{{ $l }}</option>@endforeach</select></div>
-            <div class="sh-field" style="margin:0"><label class="sh-label" for="mod-reason">Reason</label><select id="mod-reason" name="reason" class="sh-input"><option value="">All</option>@foreach(['spam'=>'Spam','abuse_harmful'=>'Abuse or harmful content','copyright_ownership'=>'Copyright or ownership','other'=>'Other'] as $v=>$l)<option value="{{ $v }}" @selected(($filters['reason'] ?? '') === $v)>{{ $l }}</option>@endforeach</select></div>
+            <div class="sh-field" style="margin:0"><label class="sh-label" for="mod-reason">Reason</label><select id="mod-reason" name="reason" class="sh-input"><option value="">All</option>@foreach(['spam'=>'Spam','abuse_harmful'=>__('publication.offensive'),'personal_information'=>__('publication.personal'),'copyright_ownership'=>'Copyright or ownership','other'=>'Other'] as $v=>$l)<option value="{{ $v }}" @selected(($filters['reason'] ?? '') === $v)>{{ $l }}</option>@endforeach</select></div>
             <div class="sh-field" style="margin:0"><label class="sh-label" for="mod-search">Clip title or reference</label><input id="mod-search" type="search" name="search" maxlength="100" value="{{ $filters['search'] ?? '' }}" class="sh-input"></div>
             <button class="sh-btn sh-btn--primary">Filter</button><a class="sh-btn sh-btn--ghost" href="{{ route('admin.moderation.reports') }}">Clear</a>
         </form>
@@ -24,6 +24,9 @@
             <td style="min-width:240px">
                 @if($report->status === 'pending')<form method="POST" action="{{ route('admin.moderation.review',$report) }}">@csrf<button class="sh-btn sh-btn--sm sh-btn--ghost">Start review</button></form>@endif
                 @if(in_array($report->status,['pending','in_review'],true))
+                    <form method="POST" action="{{ route('admin.moderation.resolve', $report) }}">@csrf
+                        <button class="sh-btn sh-btn--sm sh-btn--ghost">{{ __('publication.resolve') }}</button>
+                    </form>
                     <form method="POST" action="{{ route('admin.moderation.dismiss',$report) }}" style="margin-top:.5rem">@csrf<input class="sh-input" name="moderator_note" maxlength="1000" minlength="5" required placeholder="Dismissal reason"><button class="sh-btn sh-btn--sm sh-btn--ghost" style="margin-top:.25rem">Dismiss</button></form>
                     @if($report->clip)<form method="POST" action="{{ route('admin.moderation.hide',$report) }}" style="margin-top:.5rem" onsubmit="return !!window.ShrangDialog && ShrangDialog.confirmForm(this, 'Resolve this report and hide the clip from public access?')">@csrf<input class="sh-input" name="moderator_note" maxlength="1000" minlength="5" required placeholder="Moderation reason"><button class="sh-btn sh-btn--sm sh-btn--danger" style="margin-top:.25rem">Resolve and hide</button></form>@endif
                 @elseif($report->decision === 'hidden' && $report->clip && $report->clip->moderation_status === 'hidden' && $report->clip->moderation_report_id === $report->id)

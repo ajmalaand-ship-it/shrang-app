@@ -15,7 +15,7 @@ return [
         'what-is-shrang' => ['title' => 'Was ist Shrang?', 'body' => <<<'BODY'
 Shrang macht aus deinen Worten Songs. Füge ein Gedicht oder einen Songtext ein. Oder beschreibe eine Idee und lass Shrang den Songtext schreiben. Wähle dann eine Sprache, einen Musikstil und eine Stimme. In 1–2 Minuten hast du einen fertigen Song mit Cover. Du kannst auch kurze Reels zum Teilen erstellen.
 
-Shrang funktioniert auf dem Handy und am Computer in vielen Sprachen. Deine Songs bleiben immer privat.
+Shrang funktioniert auf dem Handy und am Computer in vielen Sprachen. Du bestimmst, wer zuhören darf.
 BODY],
         'create-your-first-song' => ['title' => 'Erstelle deinen ersten Song', 'body' => <<<'BODY'
 1. Erstelle ein Konto oder melde dich an. Wähle **Song erstellen**.
@@ -99,7 +99,7 @@ Jeder Song wird mit KI erstellt und klingt anders. Wenn ein Song fertig ist, sin
 Wenn dir versehentlich etwas berechnet wurde, schreib innerhalb von 14 Tagen an support@shrang.com.
 BODY],
         'downloading-your-song' => ['title' => 'Deinen Song herunterladen', 'body' => ''],
-        'file-retention' => ['title' => 'Wie lange bleiben meine Dateien gespeichert?', 'body' => 'Wenn du Credits gekauft hast, speichern wir deine Songs, bis du sie löschst. Bei kostenlosen Konten löschen wir die Songdateien, das Cover und das Reel 90 Tage nach der Erstellung oder der Umstellung auf privat. Es gilt das spätere Datum. Titel und Liedtext bleiben in deinem Konto.'],
+        'file-retention' => ['title' => 'Wie lange bleiben meine Dateien gespeichert?', 'body' => 'Öffentliche Songs bleiben auf Shrang, bis du sie löschst oder auf privat stellst. Private Songs — Wenn du Credits gekauft hast, speichern wir deine Songs, bis du sie löschst. Bei kostenlosen Konten löschen wir die Songdateien, das Cover und das Reel 90 Tage nach der Erstellung oder der Umstellung auf privat. Es gilt das spätere Datum. Titel und Liedtext bleiben in deinem Konto.'],
         'cover-art' => ['title' => 'Cover', 'body' => <<<'BODY'
 Bei jedem Song ist ein Cover dabei. Wenn das enthaltene Cover fehlschlägt, bleibt der Song verfügbar. Öffne ihn im **Studio** und wähle **Neues Cover**, um das enthaltene Cover kostenlos erneut zu erstellen. Wenn du schon ein Cover hast und ein anderes willst, kostet **Neues Cover** {{new_cover}} Credits. Wähle **Neues Cover verwenden** oder **Altes Cover behalten**.
 BODY],
@@ -116,7 +116,7 @@ Wenn du Credits gekauft hast, speichern wir deine Songs, bis du sie löschst. We
 Wenn das Gesetz es verlangt, behalten wir grundlegende Angaben, etwa zu Zahlungen. Wir behalten auch codierte Angaben, um wiederholte Ansprüche auf kostenlose Credits zu verhindern. Mehr dazu steht in der [Datenschutzerklärung](/privacy).
 BODY],
         'your-data-and-privacy' => ['title' => 'Deine Daten und dein Datenschutz', 'body' => <<<'BODY'
-Wir verkaufen deine Daten nicht. Für eine Kopie deiner Daten oder um sie zu korrigieren oder zu löschen, schreib an support@shrang.com. Lies für alle Einzelheiten die [Datenschutzerklärung](/privacy). Deine Songs bleiben immer privat.
+Wir verkaufen deine Daten nicht. Für eine Kopie deiner Daten oder um sie zu korrigieren oder zu löschen, schreib an support@shrang.com. Lies für alle Einzelheiten die [Datenschutzerklärung](/privacy). Du bestimmst, wer zuhören darf.
 BODY],
         'song-taking-a-long-time' => ['title' => 'Der Song dauert lange', 'body' => <<<'BODY'
 Songs dauern meist 1–2 Minuten, Cover 20–40 Sekunden und Reels 30–60 Sekunden. Wenn der Musikdienst ausgelastet ist, kann es länger dauern. Du kannst die Seite verlassen. Shrang arbeitet weiter und der Song erscheint unter „Meine Clips“. Credits werden erst verbraucht, wenn der Song fertig ist.

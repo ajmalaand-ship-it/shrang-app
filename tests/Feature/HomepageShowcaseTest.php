@@ -67,7 +67,7 @@ final class HomepageShowcaseTest extends TestCase
             ->assertSee('<meta name="description" content="Turn your poem or lyrics into a song with vocals and music. Choose a style and a voice, then download your song, cover and reel.">', false)
             ->assertSee('Paste a poem or lyrics, or let Shrang write them. Get a song with its cover and a reel, ready to post.')
             ->assertSee('Create a song')->assertSee('Hear examples')
-            ->assertSee('36 free credits · No subscription · Your songs stay private')
+            ->assertSee('36 free credits · No subscription · You choose who can listen')
             ->assertSeeInOrder(['Songs made with Shrang', 'Explore Discover →', 'From words to a finished song in three steps', 'Bring your words', 'Choose your sound', 'Share it everywhere', 'Choose your song language', 'Simple, pay-as-you-go pricing', 'Every story deserves a song.'])
             ->assertSee('Paste a poem or lyrics — or describe an idea and Shrang writes the lyrics for you.')
             ->assertSee('Pick a style and a voice. Shrang composes the music and sings your words.')
@@ -152,6 +152,7 @@ final class HomepageShowcaseTest extends TestCase
     #[\PHPUnit\Framework\Attributes\DataProvider('interfaces')]
     public function test_guest_links_preserve_public_page_language_and_destination(string $locale): void
     {
+        \Illuminate\Support\Facades\Storage::fake('public');
         \Illuminate\Support\Facades\Mail::fake();
         \Illuminate\Support\Facades\Notification::fake();
         $this->mock(\App\Services\TurnstileVerifier::class)->shouldReceive('passes')->andReturnTrue();
@@ -413,7 +414,7 @@ final class HomepageShowcaseTest extends TestCase
         foreach ([$song, $other] as $clip) {
             $clip->generationJobs()->create(['user_id' => $clip->user_id, 'job_class' => \App\Jobs\GenerateSongJob::class,
                 'ai_provider' => 'lyria', 'status' => 'done']);
-            $clip->forceFill(['lyrics_input' => 'Rare example lyric', 'lyrics_public' => false])->save();
+            $clip->forceFill(['lyrics_input' => 'Rare example lyric for the catalog', 'lyrics_public' => false])->save();
             foreach ($clip->mediaAssets as $asset) {
                 $asset->update(['storage_disk' => 'media_private']);
                 \Illuminate\Support\Facades\Storage::disk('media_private')->put($asset->storage_key, 'synthetic playback bytes');
@@ -455,7 +456,8 @@ final class HomepageShowcaseTest extends TestCase
         $this->get('/sitemap.xml')->assertDontSee($song->slug);
         $this->get('/ar/player/'.$song->slug)->assertNotFound();
         $this->artisan('songs:publish-admin-library', ['--apply' => true])->expectsOutput('Published: 0')->assertSuccessful();
-        $this->actingAs($normal)->patch(route('studio.admin-song-visibility', $other), ['visibility' => 'public'])->assertForbidden();
+        $this->actingAs($normal)->patch(route('studio.admin-song-visibility', $other), ['visibility' => 'public'])->assertRedirect();
+        self::assertSame('public', $other->fresh()->visibility);
         Http::assertNothingSent();
     }
 
@@ -524,6 +526,12 @@ final class HomepageShowcaseTest extends TestCase
             'user_id' => $owner->id, 'title' => $title, 'slug' => \Illuminate\Support\Str::slug($title),
             'language' => $language, 'visibility' => $visibility, 'status' => 'ready', 'moderation_status' => 'active',
         ]);
+        if ($visibility === 'public') {
+            $clip->update(['lyrics_input' => 'Synthetic example lyrics for '.$title, 'lyrics_public' => true]);
+            $clip->generationJobs()->create(['user_id' => $owner->id,
+                'job_class' => \App\Jobs\GenerateSongJob::class, 'status' => 'done']);
+        }
+        \Illuminate\Support\Facades\Storage::disk('public')->put("$clip->slug/song_audio", 'synthetic');
         foreach (['reel_video', 'song_audio', 'cover_image'] as $type) {
             $clip->mediaAssets()->create([
                 'user_id' => $owner->id, 'type' => $type, 'storage_disk' => 'public', 'storage_key' => "$clip->slug/$type",
