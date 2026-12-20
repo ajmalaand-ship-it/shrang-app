@@ -837,7 +837,7 @@ final class StableMusicPromptBaselineTest extends TestCase
 
     private function assertModernPashto(string $prompt, string $form, int $seconds): void
     {
-        self::assertStringContainsString("Modern Pashto {$form} with contemporary production — modern beats, bass, guitar or synth, a light Pashto melodic touch. Arrange the song freely.", $prompt);
+        self::assertStringContainsString("Modern Pashto {$form} — a contemporary, polished production that keeps the poetry at the centre. Emotional and melodic, with a calm groove, warm instruments (piano, acoustic guitar, soft strings, light percussion) and a gentle Pashto melodic touch. Not a dance or party song. Arrange the music freely.", $prompt);
         self::assertStringContainsString("Use the full {$seconds} seconds, with no long empty ending.", $prompt);
         self::assertStringContainsString('Sing only the supplied words exactly as marked in the given order. Never invent lyrics or add unrequested repeats.', $prompt);
         self::assertDoesNotMatchRegularExpression('/\[Call\]|\[Instrumental|alaap|harmonium|rubab|tabla|surnai|aaay|classical|devotional|folk|\btempo\b|refrain/i', $prompt);

@@ -1,5 +1,9 @@
 # SHRANG MASTER RECORD
 
+## December 20, 2026 · Modern Pashto sound
+
+Ajmal approved a calm, melodic production that keeps the poetry central for Modern Ghazal, Modern Tappa and Modern Chaharpareh in Pashto. Only the sound descriptions change. Lyrics, pronunciation, sections, limits, voices and duration remain unchanged.
+
 ## December 20, 2026 · Sufi Kalam vocal opening
 
 Ajmal approved a spiritual, uplifting Sufi sound with free arrangement and a brief wordless lead vocal alaap before the first line. The repeat instruction appears only when the three-minute singing copy contains consecutive pairs of identical lines. Short versions and unpaired authored lyrics omit it. Lyrics, voice choice and duration rules remain unchanged.

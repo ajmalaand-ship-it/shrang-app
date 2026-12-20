@@ -26,7 +26,7 @@ final class Prompt
 
     public static function modernDirection(string $form): string
     {
-        return "Modern Pashto {$form} with contemporary production — modern beats, bass, guitar or synth, a light Pashto melodic touch. Arrange the song freely.";
+        return "Modern Pashto {$form} — a contemporary, polished production that keeps the poetry at the centre. Emotional and melodic, with a calm groove, warm instruments (piano, acoustic guitar, soft strings, light percussion) and a gentle Pashto melodic touch. Not a dance or party song. Arrange the music freely.";
     }
 
     public static function arrangement(string $style, int $seconds, bool $authored, string $lyrics = ''): string
