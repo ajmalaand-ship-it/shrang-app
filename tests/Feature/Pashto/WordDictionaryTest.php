@@ -765,13 +765,13 @@ final class WordDictionaryTest extends TestCase
         $this->post(route('admin.pashto-pronunciation.words.save'), [
             'word' => "  كـو \u{200C}رى ", 'marked' => $version,
         ])->assertRedirect()->assertSessionHasNoErrors();
-        $this->assertDatabaseHas('pashto_words', ['word' => 'کوری', 'typed_word' => "  كـو \u{200C}رى ", 'marked' => $version, 'source' => 'admin']);
+        $this->assertDatabaseHas('pashto_words', ['word' => 'کورى', 'typed_word' => "  كـو \u{200C}رى ", 'marked' => $version, 'source' => 'admin']);
         $this->post(route('admin.pashto-pronunciation.words.save'), [
             'word' => 'جوپې', 'marked' => 'جُوپِي',
         ])->assertRedirect(route('admin.pashto-pronunciation.index').'#dictionary')
-            ->assertSessionHasErrors(['marked' => 'Word has ې, your version has ی.']);
+            ->assertSessionHasErrors(['marked' => 'Word has ې, your version has ي.']);
         $this->get(route('admin.pashto-pronunciation.index'))->assertOk()
-            ->assertSee('Word has ې, your version has ی.')->assertSee('value="جُوپِي"', false);
+            ->assertSee('Word has ې, your version has ي.')->assertSee('value="جُوپِي"', false);
         $this->assertDatabaseMissing('pashto_words', ['word' => 'جوپې']);
         Http::assertNothingSent();
     }
@@ -1057,7 +1057,7 @@ final class WordDictionaryTest extends TestCase
             self::assertSame($word, $this->dictionary->lookup($word)[$word]['word']);
         }
         self::assertSame('ۀ', $this->dictionary->baseForm("ه\u{0654}"));
-        self::assertSame('کی', $this->dictionary->baseForm('كى'));
+        self::assertSame('کى', $this->dictionary->baseForm('كى'));
         $this->putJson(route('admin.pashto-pronunciation.words.correct', 'ر'), ['word' => 'سَتونه'])
             ->assertUnprocessable()->assertJsonPath('errors.existing_word.0', 'ستونه');
         $this->assertDatabaseCount('pashto_words', 11);

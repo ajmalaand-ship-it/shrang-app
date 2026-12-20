@@ -46,7 +46,7 @@ return new class extends Migration
             }
             $versions = $rows->sortBy(fn ($r) => match ($r->source) {
                 'admin' => empty($r->sing_as) ? 1 : 0, 'blocked' => 2, default => 3,
-            })->uniqueStrict(fn ($r) => WordDictionary::comparison($r->marked))->values();
+            })->uniqueStrict(fn ($r) => $d->comparison($r->marked))->values();
             $merged += $rows->count() - $versions->count();
             $row = (array) $versions->first();
             $row['typed_word'] ??= $row['word'];
@@ -70,14 +70,14 @@ return new class extends Migration
             $songs = $kind === 'word_songs';
             $groups = DB::table($table)->lockForUpdate()->get()->groupBy(fn ($r) => $d->baseForm($r->word));
             foreach ($groups as $key => $rows) {
-                if (!$rows->contains(fn ($r) => $r->word !== $key || ($r->marked !== null && WordDictionary::comparison($r->marked) !== $r->marked))) {
+                if (!$rows->contains(fn ($r) => $r->word !== $key || ($r->marked !== null && $d->comparison($r->marked) !== $r->marked))) {
                     continue;
                 }
                 $kept = [];
-                foreach ($rows->groupBy(fn ($r) => $songs ? $r->generation_job_id : WordDictionary::comparison($r->marked)) as $group) {
+                foreach ($rows->groupBy(fn ($r) => $songs ? $r->generation_job_id : $d->comparison($r->marked)) as $group) {
                     $row = (array) $group->first();
                     $row['word'] = $key;
-                    $marks = $group->pluck('marked')->filter()->map(WordDictionary::comparison(...))->uniqueStrict();
+                    $marks = $group->pluck('marked')->filter()->map($d->comparison(...))->uniqueStrict();
                     $row['marked'] = $marks->first();
                     if ($songs) {
                         // Preserve cumulative use but never create two votes from one song.

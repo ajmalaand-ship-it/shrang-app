@@ -1,5 +1,9 @@
 # SHRANG MASTER RECORD
 
+## December 20, 2026 · Pashto dictionary spelling repair
+
+Ajmal authorized restoring the distinct Pashto spellings collapsed by 10dcaa1. Pashto dictionary keys retain ی, ي, ې, ۍ, ئ and distinguish ه from ۀ. Kaf variants, formatting characters, tatweel and vowel marks do not create separate entries. Dari retains its folding. The six-table backup identified 44 distinct pairs (18 merged and 26 placed in review) plus 121 single spellings to restore, including their original usage and votes. One reviewed reading matched its original spelling. No Dari pairs were affected.
+
 ## December 20, 2026 · Purchase thank-you
 
 Ajmal authorized deployment and one English and one Pashto owner test. A verified Stripe webhook granting purchased credits schedules an account email after commit. The locked paid order prevents duplicate sends. Only the first personal purchase gets a welcome. Gifts, grants, failures, refunds and hard bounces do not trigger delivery. The message uses the buyer’s interface language, four localized help articles, Create, Support and an available receipt URL. Admin → Email → Account emails includes localized editing, preview and test delivery. Reminder limits and pause do not govern purchase messages. No new payment calls or changes to receipts or pricing.

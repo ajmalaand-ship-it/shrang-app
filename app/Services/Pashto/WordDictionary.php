@@ -34,25 +34,30 @@ final class WordDictionary
 
     public function baseForm(string $word): string
     {
-        // Dictionary identity is wider than phonetic spelling. Leave sound-rule keys alone.
-        return self::comparison(self::identity($word, $this->language));
+        return $this->wordKey($word);
     }
 
-    public static function comparison(string $text): string
+    // Preserve Pashto letter distinctions in both bare keys and marked votes.
+    public function comparison(string $text): string
     {
-        return strtr(preg_replace('/[\p{Cf}\x{0640}]/u', '', $text), ['ك' => 'ک', 'ى' => 'ی', 'ي' => 'ی', 'ة' => 'ه']);
+        return self::spelling($text, $this->language);
+    }
+
+    private static function spelling(string $text, string $language): string
+    {
+        $letters = ['ك' => 'ک'];
+        if ($language === 'fa_af') {
+            $letters += ['ي' => 'ی', 'ى' => 'ی', 'ة' => 'ه'];
+        }
+
+        return strtr(preg_replace('/[\p{Cf}\x{0640}]/u', '', $text), $letters);
     }
 
     private static function identity(string $word, string $language): string
     {
-        $letters = ['ك' => 'ک', 'ى' => 'ی'];
-        if ($language === 'fa_af') {
-            $letters['ي'] = 'ی';
-        }
-        // Preserve the existing decomposed Pashto spelling of ۀ before stripping marks.
-        $word = Marks::normaliseZwarakai($word);
+        $word = Marks::normaliseZwarakai(self::spelling($word, $language));
 
-        return strtr(preg_replace('/[\p{M}\s\p{Z}\x{0640}\x{200C}\x{200D}]+/u', '', $word), $letters);
+        return preg_replace('/[\p{M}\s\p{Z}]+/u', '', $word);
     }
 
     private function readings(string $word): Builder
@@ -506,7 +511,7 @@ final class WordDictionary
                 if (mb_strlen($key) <= 80 && mb_strlen($marked) <= 300 && $marked !== $word
                     && self::isDariWord($word)
                     && Marks::additions($word, $marked, strict: true)) {
-                    $readings[$key][self::comparison($marked)] = true;
+                    $readings[$key][$this->comparison($marked)] = true;
                 }
                 continue;
             }
@@ -514,7 +519,7 @@ final class WordDictionary
             $marked = str_replace(["\u{200C}", "\u{200D}"], '', $marked);
             $score = Completeness::measure($word, $marked);
             if (self::valid($word, $marked) && $score['vocalized_letters'] === $score['eligible_letters']) {
-                $readings[$this->baseForm($keys[$i] ?? $word)][self::comparison($marked)] = true;
+                $readings[$this->baseForm($keys[$i] ?? $word)][$this->comparison($marked)] = true;
             }
         }
 
