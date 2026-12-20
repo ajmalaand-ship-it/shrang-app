@@ -27,6 +27,22 @@ final class HelpCenterTest extends TestCase
         }
     }
 
+    public function test_song_privacy_and_retention_follow_the_interface_for_english_article_records(): void
+    {
+        $content = app(\App\Services\HelpContent::class);
+        $privacy = HelpArticle::where('slug', 'song-privacy')->firstOrFail();
+        $retention = HelpArticle::where('slug', 'file-retention')->firstOrFail();
+        foreach (array_keys(config('interface.locales')) as $locale) {
+            app()->setLocale($locale);
+            $this->assertSame(__('pages.studio_help.song-privacy'), $content->body($privacy), $locale);
+            $this->assertStringContainsString(__('questions.4.1'), $content->body($privacy));
+            $this->assertSame(__('questions.4.1'), __('pages.about.about_privacy'));
+            $this->assertStringNotContainsString('reminder_days', $content->body($retention));
+            $this->assertMatchesRegularExpression('/90|۹۰|٩٠/u', $content->body($retention));
+            $this->assertMatchesRegularExpression('/90|۹۰|٩٠/u', __('studio_design.retention'));
+        }
+    }
+
     public function test_legacy_how_it_works_url_redirects_to_the_homepage_section(): void
     {
         $this->get('/how-it-works')->assertStatus(301)->assertRedirect('/#how');
@@ -131,12 +147,6 @@ final class HelpCenterTest extends TestCase
             [new \App\Mail\ShrangTransactionalMail(__('pages.mail.support_subject'), 'emails.support-confirmation', [
                 'ticket' => (object) ['name' => 'Sample', 'subject' => 'Example'],
             ]), 'We got your message', 'usually reply within 1–2 days.'],
-            [new \App\Mail\ShrangTransactionalMail(__('pages.mail.expiry_subject', ['reminderDays' => 7]), 'emails.clip-expiry-reminder', [
-                'name' => 'Sample', 'date' => 'Jan 1', 'titles' => ['Example'], 'keepDays' => 90,
-            ]), 'Your Shrang songs will be deleted in 7 days', "We keep files for 90 days after they're created."],
-            [new \App\Mail\ShrangTransactionalMail(__('pages.mail.feature_subject'), 'emails.feature-permission', [
-                'songs' => [['title' => 'Example', 'keep' => null, 'stop' => null]],
-            ]), 'Can we keep featuring your song on Shrang?', 'Choose “Stop featuring” to make a song private.'],
         ];
         foreach ($messages as [$mail, $subject, $body]) {
             $this->assertSame($subject, $mail->envelope()->subject);

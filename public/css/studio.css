@@ -1778,7 +1778,6 @@
     font-size: .82rem;
 }
 .studio-badge { font-weight: 650; }
-.studio-badge--featured { background: var(--sh-orange); color: var(--sh-dark); }
 .studio-badge--ready { background: #163322; color: #acf3bf; }
 .studio-detail-labels { margin-block-start: .8rem; }
 .studio-secondary-actions {
@@ -1799,26 +1798,9 @@
 .song-studio-actions > .sh-btn--primary { min-height: 52px; }
 .song-studio-actions p { margin: 0; }
 .studio-saving-card, .studio-caption-card { border-radius: 1rem; }
-.studio-saving-meta, .studio-feature-note {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: .5rem .8rem;
-}
-.studio-saving-meta { justify-content: space-between; }
-.studio-saving-meta span, .studio-caption-tags, .song-studio-change-card__price { color: var(--sh-orange-light); }
-.studio-retention-track {
-    height: .28rem;
-    background: var(--sh-dark-4);
-    border-radius: 999px;
-    overflow: hidden;
-    margin-block: .7rem;
-}
-.studio-retention-track span { display: block; height: 100%; border-radius: inherit; background: var(--sh-orange); }
-.studio-retention-track--warning span { background: var(--sh-warning); }
+.studio-caption-tags, .song-studio-change-card__price { color: var(--sh-orange-light); }
 .studio-saving-card p, .studio-caption-card p { margin: .4rem 0 0; }
 .studio-saving-card p { color: var(--sh-text-muted); }
-.studio-feature-note { flex-wrap: nowrap; }
 .studio-post-section h2, .song-studio-below > h2 { margin: 0 0 .65rem; font-size: clamp(1.15rem, 3vw, 1.45rem); }
 .studio-caption-card > .sh-card__body {
     display: flex;
@@ -1844,7 +1826,6 @@
     color: var(--sh-orange-light);
     font-size: 1.2rem;
 }
-.studio-feature-note .studio-action-icon { border-radius: 50%; }
 .studio-wrap .song-studio-change-card { justify-content: start; gap: .65rem; }
 .song-studio-change-card__copy { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; color: var(--sh-text); }
 .song-studio-change-card__price { white-space: normal; text-align: end; }
@@ -1864,7 +1845,6 @@
 .studio-stroke-icon { flex: none; vertical-align: middle; }
 .studio-wrap .song-studio-transport [data-skip]:has(.studio-stroke-icon) { gap: .2rem; }
 /* Keep the orange stroke distinct from the filled badge behind it. */
-.studio-badge--featured .studio-stroke-icon { background: var(--sh-dark); border-radius: 50%; }
 
 /* Cover-based reel previews */
 .studio-wrap .studio-reel-style--cards {

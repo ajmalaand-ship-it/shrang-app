@@ -4,7 +4,7 @@
 <div class="sh-page-wrap sh-page-wrap--narrow">
     <p><a href="{{ \App\Services\InterfaceLinks::route('dashboard') }}">{{ __('ui.nav.my_clips') }}</a></p>
     <h1 class="sh-heading{{ ($clip->language !== 'en' || in_array(app()->getLocale(), ['ur', 'fa', 'fa-ir', 'ar'], true)) ? ' sh-song-text' : '' }}"@if(($clip->language !== 'en' || in_array(app()->getLocale(), ['ur', 'fa', 'fa-ir', 'ar'], true))) lang="{{ str_replace('_', '-', $clip->language) }}"@endif dir="auto">{{ $clip->display_title }}</h1>
-    <x-clip-file-expiry :clip="$clip" :retention="$fileRetention" />
+    <x-clip-file-expiry :clip="$clip" />
     @if($clip->lyrics_input)
         <h2 class="sh-heading--sm">{{ __('ui.studio.timeline_lyrics') }}</h2>
         <p class="sh-song-text" lang="{{ str_replace('_', '-', $clip->language) }}" dir="auto" style="white-space:pre-wrap;">{{ $clip->lyrics_input }}</p>

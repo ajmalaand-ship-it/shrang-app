@@ -48,8 +48,7 @@ class DashboardController extends Controller
             'ar' => __('ui.progress.languages.ar'), 'hi' => __('ui.progress.languages.hi'), 'en' => __('ui.progress.languages.en'),
         ];
 
-        $fileRetention = app(\App\Services\FileRetention::class)->view();
 
-        return view('pages.dashboard.index', compact('clips', 'managed', 'failureReasons', 'langNames', 'filter', 'counts', 'fileRetention'));
+        return view('pages.dashboard.index', compact('clips', 'managed', 'failureReasons', 'langNames', 'filter', 'counts'));
     }
 }

@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'retention' => 'Private songs are kept for 90 days. Download the ones you want to keep.',
     'reel_format' => 'REEL · 9:16',
     'another_song' => 'Make another song',
     'more_credits' => 'Get more credits',
@@ -8,11 +9,6 @@ return [
     'ready' => 'Ready',
     'download_video' => 'Download video (MP4)',
     'send' => 'Send to an app',
-    'days_left' => '{1} 1 day left|[0,0] 0 days left|[2,*] :count days left',
-    'private_note' => 'Download your files to keep them. Only you can open this page.',
-    'discover' => 'Listeners can play it on Discover',
-    'homepage' => 'Listeners can play it on the homepage',
-    'kept' => 'Kept safe for as long as it is featured.',
     'ready_to_post' => 'Ready to post',
     'caption' => 'A new song made with Shrang · shrang.com',
     'vertical' => 'Vertical 9:16',

@@ -174,9 +174,9 @@ final class ReelWatermarkTest extends TestCase
     {
         $owner = $this->owner();
         $clip = $this->ready($owner);
-        $clip->forceFill(['visibility' => 'public', 'allow_shrang_feature' => true])->save();
+        $clip->forceFill(['visibility' => 'public'])->save();
         $clip->feature()->create(['featured_by' => $owner->id, 'featured_at' => now()]);
-        $this->get(route('player.show', $clip->slug))->assertOk()->assertDontSee('data-another-song', false);
+        $this->get(route('player.show', $clip->slug))->assertNotFound()->assertDontSee('data-another-song', false);
         $this->actingAs($this->owner())->get(route('studio.show', $clip))->assertForbidden()
             ->assertDontSee('data-another-song', false);
         $clip->update(['language' => 'ps']);

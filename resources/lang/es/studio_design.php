@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'retention' => 'Las canciones privadas se guardan 90 días. Descarga las que quieras conservar.',
     'reel_format' => 'REEL · 9:16',
     'another_song' => 'Crear otra canción',
     'more_credits' => 'Conseguir más créditos',
@@ -8,11 +9,6 @@ return [
     'ready' => 'Lista',
     'download_video' => 'Descargar video (MP4)',
     'send' => 'Enviar a una app',
-    'days_left' => '{1} Queda 1 día|[0,0] Quedan 0 días|[2,*] Quedan :count días',
-    'private_note' => 'Descarga tus archivos para conservarlos. Solo tú puedes abrir esta página.',
-    'discover' => 'Quienes visiten Descubrir pueden escucharla',
-    'homepage' => 'Quienes visiten la página de inicio pueden escucharla',
-    'kept' => 'Tus archivos se guardan mientras la canción esté destacada.',
     'ready_to_post' => 'Lista para publicar',
     'caption' => 'Una canción nueva hecha con Shrang · shrang.com',
     'vertical' => 'Vertical 9:16',

@@ -19,8 +19,6 @@ final class EmailExamples
         'confirm-google-login' => 'google_subject',
         'account-deleted' => 'deleted_subject',
         'support-confirmation' => 'support_subject',
-        'clip-expiry-reminder' => 'expiry_subject',
-        'feature-permission' => 'feature_subject',
         'credit-gift' => 'received',
     ];
 
@@ -103,8 +101,7 @@ final class EmailExamples
             app()->setLocale($lang);
             $name = $admin->name ?: __('reminders.anonymous');
             $sender = $lang === 'ps' ? 'مریم' : 'Mariam';
-            $song = __('reminders.sample_song');
-            $subject = $type === 'credit-gift' ? __('gifts.received', ['name' => $sender, 'count' => 20]) : ArabicCount::label('pages.mail.'.self::ACCOUNT[$type], ['reminderDays' => 3]);
+            $subject = $type === 'credit-gift' ? __('gifts.received', ['name' => $sender, 'count' => 20]) : ArabicCount::label('pages.mail.'.self::ACCOUNT[$type], []);
             $data = match ($type) {
                 'welcome' => ['name' => $name, 'credits' => 0, 'verificationBonus' => app(SignupBonusService::class)->amount(), 'actionUrl' => InterfaceLinks::route('create'), 'actionText' => __('pages.mail.welcome_button')],
                 'verify-email' => ['actionUrl' => '', 'actionText' => __('pages.mail.verify_button')],
@@ -112,8 +109,6 @@ final class EmailExamples
                 'confirm-google-login' => ['confirmationCode' => '000000'],
                 'account-deleted' => [],
                 'support-confirmation' => ['ticket' => (object) ['name' => $name, 'subject' => 'General question']],
-                'clip-expiry-reminder' => ['name' => $name, 'date' => now()->addDays(3)->toDateString(), 'titles' => [$song], 'keepDays' => 30],
-                'feature-permission' => ['songs' => [['title' => $song, 'keep' => '', 'stop' => '']]],
                 'credit-gift' => ['gift' => (new CreditGift)->forceFill(['sender_name' => $sender])->setRelation('order', (new PaymentOrder)->forceFill(['purchased_credits' => 20])), 'giftLink' => ''],
             };
 

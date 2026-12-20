@@ -9,15 +9,6 @@ class ClipFeature extends Model
     public $timestamps = false;
     protected $fillable = ['clip_id', 'featured_by', 'is_pinned', 'is_blocked', 'sort_order', 'featured_at'];
     protected $casts = ['is_pinned' => 'boolean', 'is_blocked' => 'boolean', 'featured_at' => 'datetime'];
-    protected static function booted(): void
-    {
-        static::saved(function (ClipFeature $feature): void {
-            if ($feature->wasRecentlyCreated || $feature->wasChanged('is_blocked')) {
-                \Illuminate\Support\Facades\DB::afterCommit(fn () => app(\App\Services\FileRetention::class)->syncExemptions());
-            }
-        });
-        static::deleted(fn () => \Illuminate\Support\Facades\DB::afterCommit(fn () => app(\App\Services\FileRetention::class)->syncExemptions()));
-    }
     public static function orderForDiscover(Builder $query): Builder
     {
         return $query->orderByRaw('CASE WHEN clip_features.sort_order IS NULL THEN 0 ELSE 1 END')

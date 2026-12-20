@@ -59,9 +59,6 @@ Route::get('/sitemap.xml', [SitemapController::class, 'index'])->name('sitemap')
 Route::get('/lang/{code}', [LanguageController::class, 'switch'])->name('lang.switch');
 Route::permanentRedirect('/how-it-works', '/#how');
 Route::redirect('/faq', '/help', 301)->name('faq');
-Route::match(['get', 'post'], '/feature-permission/{review}/{choice}', [\App\Http\Controllers\FeaturePermissionController::class, 'answer'])
-    ->whereIn('choice', ['keep', 'stop'])->middleware(['signed', 'throttle:20,1'])
-    ->name('feature-permission.answer');
 Route::middleware(['auth'])->group(function () {
     Route::post('/player/{slug}/report', [ClipReportController::class, 'store'])->middleware('throttle:10,60')->name('clips.report');
     Route::get('/progress/{generationJob}', [\App\Http\Controllers\ProgressController::class, 'show'])->name('progress.show');
@@ -163,7 +160,6 @@ Route::middleware(['auth'])->group(function () {
     Route::post('/create/upload', [UploadController::class, 'store'])->name('create.upload');
 
     Route::post('/studio/{clip}/reuse-lyrics', [ClipController::class, 'reuseLyrics'])->name('studio.reuse-lyrics');
-    Route::patch('/studio/{clip}/feature-permission', [ClipController::class, 'featurePermission'])->name('studio.feature-permission');
     Route::patch('/studio/{clip}/admin-song-visibility', [ClipController::class, 'changeAdminSongVisibility'])->name('studio.admin-song-visibility');
     Route::patch('/studio/{clip}/rename', [ClipController::class, 'rename'])->name('studio.rename');
     Route::post('/studio/{clip}/audio/regenerate', [AudioController::class, 'regenerate'])->middleware(['verified.generation', \App\Http\Middleware\RequireCurrentLegalAcceptance::class])->middleware(\App\Http\Middleware\RequireClipFilesAvailable::class)->name('studio.audio.regenerate');

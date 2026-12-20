@@ -47,11 +47,7 @@ return [
         'send_failed' => 'Could not send the file. You can download it instead.',
         'send_ready' => 'File ready. Tap to send',
         'rename' => 'Rename song',
-        'saved_until' => 'Saved until :date',
-        'days_left' => '{0} 0 days left. Download your song to keep it.|{1} 1 day left. Download your song to keep it.|[2,*] :count days left. Download your song to keep it.',
         'private_description' => 'This page opens only from your account.',
-        'showcase' => 'Featured on Shrang',
-        'showcase_description' => 'Listeners can play this song on Discover or the homepage.',
         'change' => 'Change something',
         'more' => 'More options',
         'copy_lyrics' => 'Copy lyrics',
@@ -656,8 +652,6 @@ return [
     'find_answers' => 'Find answers in the Help center',
     'credit_package' => ':credits credits — :currency :price',
     'no_packages' => 'No credit packages are available right now.',
-    'expiry_pending' => 'Automatic file expiry is currently off. The schedule below applies when file expiry is active.',
-    'showcase_retention' => 'We keep the audio, cover, and reel while your song is on Discover or the homepage. If its original expiry date has passed, you have at least :days more days to download them after the song is removed.',
     ],
     'helper' => [
     'card' => "Ask Shrang's helper",
@@ -677,12 +671,6 @@ return [
     'yes' => 'Helpful',
     'no' => 'Not helpful',
     'too_long' => 'Please keep your question to 500 characters.',
-    ],
-    'sharing' => [
-    'stop' => 'Stop sharing',
-    'confirm_stop' => 'Stop sharing this song? The current link will stop working.',
-    'stopped' => 'Sharing stopped.',
-    'unavailable' => 'This song is no longer shared',
     ],
     'voices' => [
     'options' => [
@@ -710,8 +698,6 @@ return [
     'legal' => [
     'required' => 'Please agree to the current Terms of Service and Privacy Policy before creating.',
     'note' => 'AI results vary. Failed songs are refunded automatically.',
-    'permission' => 'Allow Shrang to feature this song',
-    'permission_saved' => 'Featuring permission saved.',
     ],
     // These messages are shown to customers. Keep provider names and diagnostics out.
     'errors' => [
@@ -797,8 +783,6 @@ return [
         'verify_your_email' => 'Verify your email',
     ],
     'components_labels' => [
-        'available_until' => 'Available until :date',
-        'files_kept_while_featured' => 'Saved while it is on Discover',
         'file_expiry_in_progress' => 'File expiry in progress',
         'expired_files_deleted' => 'Expired — files deleted',
         'menu' => 'Menu',
@@ -856,10 +840,6 @@ return [
     ],
     'support_labels' => [
         'support_page' => 'Support page',
-    ],
-    'feature-permission_labels' => [
-        'featuring_permission' => 'Featuring permission',
-        'featuring_permission_shrang' => 'Featuring permission — Shrang',
     ],
     'create_v2_text_labels' => [
         'enable_javascript_to_use_the_step_by' => 'Enable JavaScript to use the step-by-step song creator.',
@@ -1135,12 +1115,6 @@ return [
         'pending' => 'Verify your email to get your :credits free credits.',
         'granted' => 'Email verified successfully. Your :credits free credits are ready.',
     ],
-    'feature_permission' => [
-        'saved' => 'Thank you. Your permission was saved.',
-        'withdrawn' => 'Your song is now private and featuring permission was withdrawn.',
-        'allow' => 'Allow Shrang to feature this song?',
-        'withdraw' => 'Make this song private and stop featuring it?',
-    ],
     'verification_links' => [
         'expired' => 'This Shrang verification link has expired. Please log in to request a new one.',
         'invalid' => 'This Shrang verification link is invalid. Please log in to request a new one.',
@@ -1158,10 +1132,6 @@ return [
     ],
     'writer_validation' => [
         'describe_song' => 'Please describe your song.',
-    ],
-    'file_expiry' => [
-        'today' => 'Deletion due today',
-        'remaining' => '{1} Deleted in :count day|[2,*] Deleted in :count days',
     ],
     'support_subjects' => [
         'general' => 'General question',

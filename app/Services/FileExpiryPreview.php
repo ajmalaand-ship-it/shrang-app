@@ -11,8 +11,7 @@ final class FileExpiryPreview
     public function report(bool $today = false): array
     {
         $options = $this->retention->options();
-        $featured = $this->retention->featuredIds();
-        $result = ['options' => $options, 'exempt' => Clip::whereKey($featured->all())->get(), 'bands' => [], 'today' => []];
+        $result = ['options' => $options, 'bands' => [], 'today' => []];
         $limits = $today ? [0] : ($options['activated_at'] ? [7] : [7, 30, 90]);
         $now = now();
         $bytes = [];
@@ -23,11 +22,11 @@ final class FileExpiryPreview
 
         $disks = $this->files->disks();
         $index = $this->files->index($disks);
-        $clips = Clip::whereNull('files_expired_at')->when($today,
+        $clips = Clip::where('visibility', 'private')->whereNull('files_expired_at')->when($today,
             fn ($query) => $query->whereDoesntHave('generationJobs', fn ($jobs) => $jobs->whereIn('status', ['pending', 'running'])));
         foreach ($clips->cursor() as $clip) {
-            $deadline = $this->retention->availableUntil($clip, $options, $featured);
-            $matches = array_filter($limits, fn ($days) => $clip->file_expiry_started_at || $deadline?->lte($now->copy()->addDays($days)->endOfDay()));
+            $deadline = $this->retention->availableUntil($clip);
+            $matches = array_filter($limits, fn ($days) => $clip->file_expiry_started_at || $deadline?->lte(($today ? $now : $now->copy()->addDays($days)->endOfDay())));
             if ($matches === []) {
                 continue;
             }

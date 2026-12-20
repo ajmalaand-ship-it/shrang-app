@@ -21,8 +21,6 @@
         'confirm-google-login'=>['#91d888','M3 5h18v14H3z M7 11v2 M12 11v2 M17 11v2'],
         'account-deleted'=>['#fc8989','M15 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0 M3 21v-2q0-5 8-5 M15 15l6 6 M21 15l-6 6'],
         'support-confirmation'=>['#67cfea','M3 4h18v13H9l-6 4z M7 9h10 M7 13h6'],
-        'clip-expiry-reminder'=>['#aaa6ff','M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0 M12 6v6l4 2'],
-        'feature-permission'=>['#efd583','M12 2l3 7 7 1-5 5 1 7-6-4-6 4 1-7-5-5 7-1z'],
         'credit-gift'=>['#ff94dd','M2 8h20v5H2z M4 13v8h16v-8 M12 8v13 M12 8C1 9 5-3 12 8 19-3 23 9 12 8'],
         'support-owner'=>['#9fbccd','M3 18V9h17 M14 3l6 6-6 6'],
         'owner-alert'=>['#de977a','M3 17h18l-2-4V9a7 7 0 0 0-14 0v4z M10 21h4'],

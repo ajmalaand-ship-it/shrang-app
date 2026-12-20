@@ -36,7 +36,6 @@ return [
     'gifts' => 'Gifts',
     'usage' => 'AI usage',
     'writer' => 'Lyrics writer',
-    'permissions' => 'Permission emails',
     'articles' => 'Help articles',
     'helper' => 'Helper',
     'pashto' => 'Pashto',

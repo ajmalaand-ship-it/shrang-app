@@ -15,7 +15,7 @@ return [
         'what-is-shrang' => ['title' => 'Qu’est-ce que Shrang ?', 'body' => <<<'TEXT'
 Shrang transforme vos mots en chansons. Collez un poème ou des paroles, ou décrivez une idée et laissez Shrang écrire les paroles. Choisissez ensuite une langue, un style musical et une voix. En une minute ou deux, vous obtenez une chanson avec sa pochette. Vous pouvez aussi créer de courts reels à partager.
 
-Shrang fonctionne sur téléphone et sur ordinateur, dans de nombreuses langues.
+Shrang fonctionne sur téléphone et sur ordinateur, dans de nombreuses langues. Vos chansons restent toujours privées.
 TEXT],
         'create-your-first-song' => ['title' => 'Créer votre première chanson', 'body' => <<<'TEXT'
 1. Créez un compte ou connectez-vous, puis choisissez **Créer une chanson**.
@@ -84,7 +84,7 @@ Ouvrez **Crédits** dans le menu et choisissez un pack :
 
 {{packages}}
 
-Stripe traite le paiement de façon sécurisée. Nous ne voyons jamais les données de votre carte. Les crédits sont ajoutés juste après le paiement et n’expirent pas tant que votre compte est actif. Sans abonnement.
+Stripe traite le paiement de façon sécurisée. Nous ne voyons jamais les données de votre carte. Les crédits sont ajoutés juste après le paiement et n’expirent pas tant que votre compte est actif. Sans abonnement. L’achat de crédits ne prolonge pas la durée de conservation de 90 jours.
 TEXT],
         'song-failed-credits' => ['title' => 'Ma chanson a échoué. Ai-je perdu mes crédits ?', 'body' => <<<'TEXT'
 Non. Si une chanson, une pochette ou un reel échoue, les crédits sont automatiquement rendus à votre compte. Vous n’avez pas besoin de nous contacter.
@@ -99,9 +99,7 @@ Chaque chanson est créée par l’IA et chaque résultat est différent. Une fo
 En cas de facturation par erreur, écrivez à support@shrang.com dans un délai de 14 jours.
 TEXT],
         'downloading-your-song' => ['title' => 'Télécharger votre chanson', 'body' => ''],
-        'file-retention' => ['title' => 'Combien de temps mes fichiers sont-ils conservés ?', 'body' => <<<'TEXT'
-Shrang est un outil de création et ne fournit pas de service de stockage. Vous pouvez télécharger vos chansons, pochettes et reels pendant {{keep_days}} jours après leur création. Nous vous envoyons un e-mail {{reminder_days}} jours avant la suppression des fichiers. **Mes clips** indique la date jusqu’à laquelle chaque élément est disponible. Ensuite, les fichiers sont supprimés et ne peuvent pas être récupérés. Le titre et les paroles restent dans votre compte.
-TEXT],
+        'file-retention' => ['title' => 'Combien de temps mes fichiers sont-ils conservés ?', 'body' => 'Nous supprimons les fichiers de la chanson, la pochette et le reel 90 jours après la création de la chanson ou son passage en mode privé, selon la date la plus récente. Le titre et les paroles restent dans votre compte.'],
         'cover-art' => ['title' => 'La pochette de votre chanson', 'body' => <<<'TEXT'
 Chaque chanson comprend une pochette. Si la création de la pochette incluse échoue, la chanson reste disponible. Ouvrez-la dans **Studio** et choisissez **Nouvelle pochette** pour réessayer gratuitement. Si la chanson a déjà une pochette et que vous en voulez une autre, **Nouvelle pochette** coûte {{new_cover}} crédits. Choisissez **Utiliser la nouvelle pochette** ou **Garder l’ancienne pochette**.
 TEXT],
@@ -113,10 +111,10 @@ TEXT],
         'deleting-your-account' => ['title' => 'Supprimer votre compte', 'body' => <<<'TEXT'
 Ouvrez **Compte** et choisissez **Supprimer mon compte**. Suivez les étapes de vérification de votre compte, puis confirmez. Votre compte et vos fichiers seront supprimés. Téléchargez d’abord ce que vous voulez garder. Vous ne pourrez pas revenir en arrière.
 
-Nous pouvons garder des données de base, comme les paiements, lorsque la loi l’exige. Nous gardons aussi des données codées pour éviter les demandes répétées de crédits gratuits. Consultez la [Politique de confidentialité](/privacy) pour en savoir plus.
+Nous pouvons garder des données de base, comme les paiements, lorsque la loi l’exige. Nous gardons aussi des données codées pour éviter les demandes répétées de crédits gratuits. Consultez la [Politique de confidentialité](/privacy) pour en savoir plus. La suppression du compte efface les fichiers même avant la fin des 90 jours.
 TEXT],
         'your-data-and-privacy' => ['title' => 'Vos données et votre vie privée', 'body' => <<<'TEXT'
-Nous ne vendons pas vos données. Pour obtenir une copie de vos données, les corriger ou les supprimer, écrivez à support@shrang.com. Consultez la [Politique de confidentialité](/privacy) pour en savoir plus.
+Nous ne vendons pas vos données. Pour obtenir une copie de vos données, les corriger ou les supprimer, écrivez à support@shrang.com. Consultez la [Politique de confidentialité](/privacy) pour en savoir plus. Vos chansons restent toujours privées.
 TEXT],
         'song-taking-a-long-time' => ['title' => 'La création de la chanson prend du temps', 'body' => <<<'TEXT'
 Une chanson prend habituellement 1 à 2 minutes, une pochette 20 à 40 secondes et un reel 30 à 60 secondes. Quand le service de musique est occupé, la création peut prendre plus de temps. Vous pouvez quitter la page. Shrang continue et la chanson apparaîtra dans **Mes clips**. Les crédits sont utilisés uniquement quand la chanson est prête.

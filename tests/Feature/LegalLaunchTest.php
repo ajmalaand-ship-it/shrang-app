@@ -38,7 +38,7 @@ final class LegalLaunchTest extends TestCase
             'key' => LegalSettings::LIVE, 'value' => '1',
         ])->assertRedirect(route('admin.settings.index'));
         $this->actingAs($user);
-        $this->get('/terms')->assertOk()->assertSeeInOrder(['December 7, 2026', '1. Who can use Shrang', 'Your Studio page is private.', '13. Contact']);
+        $this->get('/terms')->assertOk()->assertSeeInOrder(['December 7, 2026', '1. Who can use Shrang', 'Your songs are always private.', '13. Contact']);
         $this->get('/privacy')->assertOk()->assertSeeInOrder(['December 2026', '1. What we collect', '9. Changes']);
         $this->get('/create')->assertOk()->assertDontSee('name="accept_legal"', false)
             ->assertSee('name="legal_version" value="2026-12"', false)
@@ -109,7 +109,7 @@ final class LegalLaunchTest extends TestCase
         }
     }
 
-    public function test_permissions_gate_new_publishing_and_feature_placements(): void
+    public function test_ordinary_users_cannot_enable_new_publishing_and_feature_placements(): void
     {
         $admin = User::factory()->create(['role' => 'admin', 'is_active' => true]);
         $owner = User::factory()->create(['is_active' => true]);
@@ -117,7 +117,6 @@ final class LegalLaunchTest extends TestCase
         $public = $this->clip($owner, 'public');
         $existing = $this->clip($owner, 'public');
 
-        $existing->forceFill(['allow_shrang_feature' => true])->save();
         $existing->mediaAssets()->create([
             'user_id' => $owner->id, 'type' => 'song_audio', 'storage_disk' => 'public', 'storage_key' => 'fixtures/existing.mp3',
             'is_primary' => true, 'lifecycle_status' => 'ready',
@@ -128,8 +127,7 @@ final class LegalLaunchTest extends TestCase
         app(AdminSettingsService::class)->set(LegalSettings::LIVE, '1');
 
         $this->get('/admin/discover')->assertDontSee($public->id);
-        $this->post(route('admin.clips.publish', $private))->assertUnprocessable();
-        $this->patch(route('studio.feature-permission', $public), ['allow_shrang_feature' => 1])->assertForbidden();
+        $this->post(route('admin.clips.publish', $private))->assertForbidden();
         $this->assertSame('private', $private->fresh()->visibility);
         $this->assertSame('public', $existing->fresh()->visibility);
         $this->assertTrue(ClipFeature::where('clip_id', $existing->id)->exists());
@@ -143,11 +141,8 @@ final class LegalLaunchTest extends TestCase
         $this->postJson($save, ['scope' => 'en', 'songs' => [$public->id]])
             ->assertUnprocessable()->assertJsonValidationErrors('songs');
 
-        $this->actingAs($owner)->patch(route('studio.feature-permission', $public), ['allow_shrang_feature' => 1])
-            ->assertRedirect();
-        $this->actingAs($admin)->get('/admin/discover')->assertSee($public->id);
-        $this->post($save, ['scope' => 'en', 'songs' => [$public->id]])->assertRedirect();
-        $this->assertSame([$public->id], app(\App\Services\HomepageContent::class)->selection('en')['songs']);
+        $this->assertFalse(\Illuminate\Support\Facades\Route::has('studio.feature-permission'));
+        $this->get('/player/'.$public->slug)->assertNotFound();
     }
 
     private function clip(User $user, string $visibility): Clip

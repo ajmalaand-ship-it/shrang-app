@@ -22,7 +22,7 @@ final class ScheduleHealth
     ];
 
     public const CALLBACKS = [
-        'feature-permission-expiry', 'clip-file-expiry', 'clip-file-expiry-reminders',
+        'clip-file-expiry',
         'help-helper-retention', NotifyIndexNow::class,
     ];
 

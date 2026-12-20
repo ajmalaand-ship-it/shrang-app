@@ -416,7 +416,7 @@ final class OwnerAlertsTest extends TestCase
         $schedule = app(\Illuminate\Console\Scheduling\Schedule::class);
         $health = app(\App\Services\ScheduleHealth::class);
         $names = collect($schedule->events())->map(fn ($event) => $health::name($event))->filter();
-        $this->assertCount(13, $names->unique());
+        $this->assertCount(11, $names->unique());
         $this->assertNull($health::name($schedule->command('unapproved:task')));
         $this->travelTo(now()->startOfDay()->setTime(7, 59));
         $this->assertSame([], $health->issues($schedule));
@@ -434,6 +434,6 @@ final class OwnerAlertsTest extends TestCase
         $this->artisan('scheduler:watch')->assertSuccessful();
         Mail::assertSentCount(1);
         $this->travel(1)->day();
-        $this->assertCount(14, $health->issues($schedule));
+        $this->assertCount(12, $health->issues($schedule));
     }
 }

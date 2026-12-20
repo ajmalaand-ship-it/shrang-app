@@ -28,15 +28,10 @@ class ClipController extends Controller
     public function show(Request $request, Clip $clip): View
     {
         $this->authorize('view', $clip);
-        $fileRetention = app(\App\Services\FileRetention::class)->view();
         if ($clip->filesUnavailable()) {
-            return view('pages.studio.expired', compact('clip', 'fileRetention'));
+            return view('pages.studio.expired', compact('clip'));
         }
         $inShowcase = $clip->visibility === 'public' && app(\App\Services\DiscoverService::class)->hasExistingPlacement($clip);
-        $featuredOnDiscover = $inShowcase && $clip->feature()->exists();
-        $availableUntil = $fileRetention[0]['enabled']
-            ? app(\App\Services\FileRetention::class)->availableUntil($clip, ...$fileRetention)
-            : null;
         $latestJob = $clip->generationJobs()->latest()->first();
         $failurePresentation = $clip->status === 'failed'
             ? $this->failurePresenter->forClip($clip)
@@ -132,7 +127,7 @@ class ClipController extends Controller
         $reelWatermarkPaid = $audioAsset && $request->user()->hasPaidAccess();
         $reelWatermarkDefaults = $watermark->defaults($request->user());
 
-        return view('pages.studio.index', compact('reuseCost', 'songStyle', 'songVoice', 'inShowcase', 'featuredOnDiscover', 'availableUntil', 'showGooglePasswordReminder','canSetAdminSongVisibility','reelDailyLimit','songCoverState','coverNewCost','coverSpendable','clip', 'fileRetention', 'latestJob', 'failurePresentation', 'audioAsset', 'coverAsset', 'uploadedVideo', 'uploadedVideoEnabled', 'reel', 'reelJob', 'audioJob', 'regenerationCost', 'regenerationSpendable', 'lyricTemplates', 'reelWatermarkPaid', 'reelWatermarkDefaults'));
+        return view('pages.studio.index', compact('reuseCost', 'songStyle', 'songVoice', 'inShowcase', 'showGooglePasswordReminder','canSetAdminSongVisibility','reelDailyLimit','songCoverState','coverNewCost','coverSpendable','clip', 'latestJob', 'failurePresentation', 'audioAsset', 'coverAsset', 'uploadedVideo', 'uploadedVideoEnabled', 'reel', 'reelJob', 'audioJob', 'regenerationCost', 'regenerationSpendable', 'lyricTemplates', 'reelWatermarkPaid', 'reelWatermarkDefaults'));
     }
 
     public function reuseLyrics(Request $request, Clip $clip): RedirectResponse
@@ -192,16 +187,6 @@ class ClipController extends Controller
         });
 
         return $request->expectsJson() ? response()->json(['dismissed' => true]) : redirect()->route('studio.show', $clip);
-    }
-
-    public function featurePermission(Request $request, Clip $clip)
-    {
-        abort_unless((string) $clip->user_id === (string) $request->user()->id, 403);
-        $data = $request->validate(['allow_shrang_feature' => ['required', 'boolean']]);
-        $clip->allow_shrang_feature = $data['allow_shrang_feature'];
-        $clip->save();
-
-        return back()->with('success', __('ui.legal.permission_saved'));
     }
 
     public function changeAdminSongVisibility(Request $request, Clip $clip, \App\Services\AdminSongPublication $publication): RedirectResponse

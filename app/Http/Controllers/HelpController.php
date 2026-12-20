@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Models\HelpArticle;
 use App\Models\HelpTopic;
-use App\Services\FileRetention;
 use App\Services\HelpContent;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cookie;
@@ -62,9 +61,8 @@ final class HelpController extends Controller
         $related = collect($ids)->map(fn ($id) => $relatedById->get($id))->filter();
         $body = $this->content->html($this->content->body($article));
         $helperEnabled = app(\App\Services\HelpHelperSettings::class)->options()['enabled'];
-        $expiryPending = $article->slug === 'file-retention' && ! app(FileRetention::class)->options()['enabled'];
 
-        return view('pages.help.article', compact('topic', 'article', 'vote', 'related', 'body', 'expiryPending', 'helperEnabled'));
+        return view('pages.help.article', compact('topic', 'article', 'vote', 'related', 'body', 'helperEnabled'));
     }
 
     public function vote(Request $request, HelpTopic $topic, string $article)

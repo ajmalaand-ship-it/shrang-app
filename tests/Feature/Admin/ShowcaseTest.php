@@ -33,14 +33,14 @@ final class ShowcaseTest extends TestCase
     public function test_picker_filters_and_keeps_unapproved_songs_out_of_results_and_preview(): void
     {
         $admin = User::factory()->create(['role' => 'admin', 'is_active' => true]);
-        $owner = User::factory()->create(['is_active' => true, 'name' => 'Example Creator']);
+        $owner = User::factory()->create(['is_test' => true, 'is_active' => true, 'name' => 'Example Creator']);
         $shrang = $this->song($admin, 'Shrang example', 'public', 'ur');
-        $this->song($owner, 'Allowed example', 'public', 'ur', true);
+        $this->song($owner, 'Allowed example', 'public', 'ur');
         $private = $this->song($admin, 'Private Shrang example', 'private', 'ur');
-        $hidden = $this->song($owner, 'Hidden user song', 'public', 'ur', true);
+        $hidden = $this->song($owner, 'Hidden user song', 'public', 'ur');
         $hidden->update(['moderation_status' => 'hidden']);
-        $unapproved = $this->song($owner, 'Never listed', 'public', 'ur');
-        $privateUser = $this->song($owner, 'Private user song', 'private', 'ur', true);
+        $unapproved = $this->song(User::factory()->create(), 'Never listed', 'public', 'ur');
+        $privateUser = $this->song($owner, 'Private user song', 'private', 'ur');
         $this->song($admin, 'Background only', type: 'bed_audio');
         ClipFeature::create(['clip_id' => $unapproved->id, 'featured_by' => $admin->id]);
 
@@ -67,11 +67,11 @@ final class ShowcaseTest extends TestCase
     public function test_automatic_catalog_requires_a_cover_and_orders_by_creation_even_with_old_pins(): void
     {
         $admin = User::factory()->create(['role' => 'admin', 'is_active' => true]);
-        $owner = User::factory()->create(['is_active' => true]);
+        $owner = User::factory()->create(['is_test' => true, 'is_active' => true]);
         $old = $this->song($admin, 'Old pinned song');
         $old->forceFill(['created_at' => now()->subDay()])->save();
         ClipFeature::create(['clip_id' => $old->id, 'featured_by' => $admin->id, 'is_pinned' => true]);
-        $new = $this->song($owner, 'New approved song', allow: true);
+        $new = $this->song($owner, 'New approved song');
         $this->get('/discover')->assertDontSeeText($new->title);
         app(HomepageContent::class)->save('en', null, [$new->id], $admin->id);
         $missing = $this->song($admin, 'No cover');
@@ -86,18 +86,18 @@ final class ShowcaseTest extends TestCase
         $this->get('/player/'.$new->slug)->assertNotFound();
     }
 
-    public function test_localized_automatic_lists_require_admin_approval_and_live_creator_consent(): void
+    public function test_localized_automatic_lists_require_admin_approval_and_internal_owner(): void
     {
         $admin = User::factory()->create(['role' => 'admin', 'is_active' => true]);
-        $owner = User::factory()->create(['is_active' => true]);
-        $clip = $this->song($owner, 'Urdu example', language: 'ur', allow: true);
+        $owner = User::factory()->create(['is_test' => true, 'is_active' => true]);
+        $clip = $this->song($owner, 'Urdu example', language: 'ur');
         $home = app(HomepageContent::class);
         $local = fn () => app(\App\Services\DiscoverService::class)->getFeatured([], 'ur')->total();
         $this->assertSame(0, $local());
         $this->assertCount(0, $home->forPage('ur')['featured']);
         ClipFeature::create(['clip_id' => $clip->id, 'featured_by' => $admin->id]);
         $this->assertSame(1, $local());
-        $clip->forceFill(['allow_shrang_feature' => false])->save();
+        $clip->user->forceFill(['is_test' => false])->save();
         $this->assertSame(0, $local());
         $this->assertCount(0, $home->forPage('ur')['featured']);
     }
@@ -152,12 +152,12 @@ final class ShowcaseTest extends TestCase
             ->assertOk()->assertJsonCount(2, 'ids')->assertJsonFragment([$title->id])->assertJsonFragment([$lyrics->id]);
     }
 
-    public function test_homepage_slots_fall_back_after_revocation_privacy_or_deletion(): void
+    public function test_homepage_slots_fall_back_after_owner_reclassification_privacy_or_deletion(): void
     {
         $admin = User::factory()->create(['role' => 'admin', 'is_active' => true]);
-        $owner = User::factory()->create(['is_active' => true]);
+        $owner = User::factory()->create(['is_test' => true, 'is_active' => true]);
         $fallback = $this->song($admin, 'Newest Discover song', 'public', 'en', reel: true);
-        $approved = $this->song($owner, 'Approved example with reel', 'public', 'en', true, reel: true);
+        $approved = $this->song($owner, 'Approved example with reel', 'public', 'en', reel: true);
         $other = $this->song($admin, 'Another example', 'public', 'en', reel: true);
         $bed = $this->song($admin, 'Background music example', reel: true, type: 'bed_audio');
         ClipFeature::create(['clip_id' => $bed->id, 'featured_by' => $admin->id, 'is_pinned' => true]);
@@ -176,8 +176,7 @@ final class ShowcaseTest extends TestCase
             ->assertUnprocessable()->assertJsonValidationErrors('songs');
 
         app(AdminSettingsService::class)->set(LegalSettings::LIVE, '1');
-        $this->actingAs($owner)->patch(route('studio.feature-permission', $approved), ['allow_shrang_feature' => 0])
-            ->assertRedirect();
+        $owner->forceFill(['is_test' => false])->save();
         $this->get('/discover')->assertDontSeeText($approved->title);
         $this->get('/')->assertDontSeeText($approved->title);
         $this->assertNull($homepage->forPage('en')['heroClip']);
@@ -236,7 +235,7 @@ final class ShowcaseTest extends TestCase
     public function test_foreign_placement_alone_cannot_approve_a_member_song_for_automatic_fill(): void
     {
         $member = User::factory()->create(['role' => 'user']);
-        $arabic = $this->song($member, 'Member song', language: 'ar', allow: true);
+        $arabic = $this->song($member, 'Member song', language: 'ar');
         \App\Models\AdminSetting::create(['key' => 'homepage_featured_en', 'cast' => 'json',
             'group' => 'discover', 'label' => 'Legacy English picks',
             'value' => json_encode(['ordered' => true, 'songs' => [$arabic->id]])]);
@@ -251,7 +250,6 @@ final class ShowcaseTest extends TestCase
         string $title,
         string $visibility = 'public',
         string $language = 'en',
-        bool $allow = false,
         bool $reel = false,
         string $type = 'song_audio',
     ): Clip {
@@ -259,7 +257,6 @@ final class ShowcaseTest extends TestCase
             'user_id' => $owner->id, 'title' => $title, 'slug' => Str::slug($title), 'lyrics_input' => 'sample lyrics '.$title,
             'language' => $language, 'status' => 'ready', 'visibility' => $visibility, 'moderation_status' => 'active',
         ]);
-        $clip->forceFill(['allow_shrang_feature' => $allow])->save();
         foreach ($reel ? [$type, 'reel_video', 'cover_image'] : [$type, 'cover_image'] as $mediaType) {
             $disk = config($visibility === 'public' ? 'media.public_disk' : 'media.private_disk');
             $key = $clip->id.'/'.$mediaType;

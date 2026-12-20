@@ -74,13 +74,12 @@ final class AdminSongPublication
                 unset($metadata['admin_song_private']);
                 $changes['lyrics_public'] = true;
                 if (! in_array($owner->role, User::SHOWCASE_TEAM_ROLES, true)) {
-                    $current->forceFill(['allow_shrang_feature' => true]);
                     $current->feature()->firstOrCreate([], ['featured_by' => $actor->id, 'featured_at' => now()]);
                 }
             } else {
                 $metadata['admin_song_private'] = true;
                 // Older internal accounts can have placements without a stored exemption.
-                $current->forceFill(['file_retention_reset_at' => now(), 'file_expiry_reminded_at' => null]);
+                $current->forceFill(['file_retention_reset_at' => now()]);
                 $this->unplace($current, $actor);
             }
             $changes['ai_metadata'] = $metadata;

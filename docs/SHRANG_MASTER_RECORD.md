@@ -1,5 +1,11 @@
 # SHRANG MASTER RECORD
 
+## December 19, 2026 · Ordinary songs stay private
+
+Ajmal authorized retiring user publication, featuring permission and file expiry mail. Both schedules were frozen before changing 133 ordinary public flags to private. The 70 legacy public-disk assets were moved to verified private copies with originals archived. The internal library retains publication and Showcase controls. Guest access requires an eligible internal owner even with a stale public flag. Owners can download and share files.
+
+The private file period is 90 days from creation or later withdrawal. The existing runner keeps its dry run, batching, account and active job locks, fingerprint checks, recovery manifest and error stop. Titles and lyrics remain. The reset timestamp records withdrawal. Consent reviews, expiry receipts and their dedicated flags are retired. Legal acceptance, account deletion, gifts and moderation remain separate.
+
 ## December 19, 2026 · Internal song privacy and publication
 
 Ajmal authorized withdrawal of existing Pashto songs belonging to the Admin reporting exclusion group. The operation covers generated songs, including failed generation records, and leaves background music, ordinary users and other languages alone. New internal songs start private across all languages. Regeneration keeps the existing choice. Owners in this group have a single visibility button in Studio and My Clips. Admin → User songs has a separate admin/test filter with page selection, publication, withdrawal and confirmed deletion. Bulk actions reject ordinary users’ songs. Private files retain the standard grace period. The SEO lock applies to public recordings regardless of account and excludes withdrawn recordings from placements, style examples and search. The live withdrawal covered 186 complete songs and 6 failed records. All 483 media records passed verification. The sitemap went from 229 to 108 songs. The Pashto homepage and 13 additional Pashto style guides lost their last example.

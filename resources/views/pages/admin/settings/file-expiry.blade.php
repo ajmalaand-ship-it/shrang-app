@@ -13,17 +13,9 @@
             <input id="expiry-enabled" type="checkbox" role="switch" name="enabled" value="1" @checked($expiryOptions['enabled'])>
         </div>
     </div>
-    @foreach(['keep_days' => ['Keep days', 'How long to keep eligible files.'], 'reminder_days' => ['Reminder days', 'How far ahead to send a reminder. Use fewer days than the retention period.']] as $key => [$label, $hint])
-        <div class="setting">
-            <div><label for="{{ $key }}">{{ $label }}</label><small>{{ $hint }}</small></div>
-            <div class="measure">
-                <input id="{{ $key }}" type="number" class="sh-input" name="{{ $key }}" min="{{ $key === 'keep_days' ? 2 : 1 }}" @if($key === 'keep_days') max="3650" @endif required value="{{ $expiryOptions[$key] }}">
-                days
-            </div>
-        </div>
-    @endforeach
+    <p>{{ __("studio_design.retention") }}</p>
 </form>
-<a href="{{ route('admin.settings.file-expiry.preview') }}" class="sh-btn sh-btn--ghost">{{ $expiryOptions['activated_at'] ? 'Next 7 days and exempt clips' : 'Preview first 7, 30 and 90 days' }}</a>
+<a href="{{ route('admin.settings.file-expiry.preview') }}" class="sh-btn sh-btn--ghost">{{ $expiryOptions['activated_at'] ? 'Next 7 days' : 'Preview first 7, 30 and 90 days' }}</a>
 <a href="{{ route('admin.settings.file-expiry.preview', ['today' => 1]) }}" class="sh-btn sh-btn--ghost">Dry run now</a>
 @if($expiryOptions['activated_at'])
     <p class="sh-text-muted">First activated {{ $expiryOptions['activated_at'] }} UTC.</p>

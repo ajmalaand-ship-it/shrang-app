@@ -85,13 +85,6 @@ class SettingsController extends Controller
                     'value' => $value ? '1' : '0', 'cast' => 'bool', 'group' => 'general',
                     'label' => 'New legal pages live', 'is_public' => false, 'updated_by' => $request->user()->id,
                 ]);
-                if ($value) {
-                    AdminSetting::firstOrCreate(['key' => \App\Services\FeaturePermissionCampaign::ACTIVATED], [
-                        'value' => now()->toDateTimeString(), 'cast' => 'string', 'group' => 'general',
-                        'label' => 'Feature permission grace period started', 'is_public' => false,
-                        'updated_by' => $request->user()->id,
-                    ]);
-                }
             });
             $this->settings->flush($key);
 

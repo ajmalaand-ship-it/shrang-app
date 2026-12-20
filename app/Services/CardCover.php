@@ -27,7 +27,7 @@ final class CardCover
         return MediaAsset::query()->where('type', 'cover_image')
             ->whereIn('storage_disk', [config('media.public_disk'), config('media.private_disk')])
             ->where('lifecycle_status', 'ready')->where('is_primary', true)->where('is_temp', false)
-            ->whereHas('clip', fn ($q) => $q->publiclyAvailable()->withFeaturePermission());
+            ->whereHas('clip', fn ($q) => $q->publiclyAvailable());
     }
 
     public static function url(MediaAsset $asset, int $width): string

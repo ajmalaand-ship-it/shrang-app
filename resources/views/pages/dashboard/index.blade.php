@@ -42,6 +42,7 @@
             </div>
         </div>
     @else
+        <p class="sh-text-muted">{{ __('studio_design.retention') }}</p>
         <div class="dashboard-grid">
             @foreach($clips as $clip)
             @php
@@ -104,15 +105,16 @@
                         @elseif($clip->status === 'failed')
                             <span class="sh-badge sh-badge--failed">{{ __('ui.dashboard.badge_failed') }}</span>
                         @endif
+                        @if(in_array($clip->id, $managed, true))
                         <span class="sh-badge dashboard-clip__vis-badge dashboard-clip__vis-badge--{{ $clip->visibility }}">{{ __('ui.clip_visibility.'.$clip->visibility) }}</span>
+                        @endif
                     </div>
 
                     @if($clip->status === 'failed')
                         <p class="dashboard-clip__reason" dir="auto">{{ $failureReasons[$clip->id] ?? \App\Services\GenerationErrorCatalog::user('unexpected_error') }}</p>
                     @endif
 
-                    <x-clip-file-expiry :clip="$clip" :retention="$fileRetention"
-                        :download="$clip->allow_download ? $audio?->download_url : null" />
+                    <x-clip-file-expiry :clip="$clip" />
                     @if(in_array($clip->id, $managed, true))
                         @include('components.internal-visibility')
                     @endif

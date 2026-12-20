@@ -13,7 +13,7 @@ final class ReportAccounts
 
     public static function internal(?\App\Models\User $user): bool
     {
-        return $user && ($user->role !== 'user' || $user->is_test
+        return $user && (in_array($user->role, ['admin', 'super_admin'], true) || $user->is_test
             || in_array(strtolower(trim((string) $user->email)), self::OWNERS, true));
     }
 

@@ -1,8 +1,8 @@
 @extends('layouts.admin')
 @section('title', __('showcase.title'))
 @section('content')
-<x-admin.side-menu :sections="['homepages', 'permissions']" section="homepages" route="admin.discover.index"
-    :targets="['homepages' => 'admin.discover.index', 'permissions' => 'admin.discover.permission-emails']">
+<x-admin.side-menu :sections="['homepages']" section="homepages" route="admin.discover.index"
+    :targets="['homepages' => 'admin.discover.index']">
 <style>
 .home-editor [hidden]{display:none!important}
 .home-editor select,.home-editor input{width:100%;min-height:44px}

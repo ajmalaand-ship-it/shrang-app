@@ -30,10 +30,8 @@ class Clip extends Model
     protected $casts = [
         'ai_metadata' => 'array',
         'file_retention_reset_at' => 'datetime',
-        'file_retention_exempt' => 'boolean',
         'file_expiry_started_at' => 'datetime',
         'files_expired_at' => 'datetime',
-        'file_expiry_reminded_at' => 'datetime',
         'file_expiry_manifest' => 'array',
         'allow_download' => 'boolean',
         'moderated_at' => 'datetime',
@@ -118,14 +116,15 @@ class Clip extends Model
             $query->whereNotIn($query->qualifyColumn('id'), MusicLabSong::query()
                 ->select('legacy_clip_id')->whereNotNull('legacy_clip_id'));
         });
+        static::updating(function (Clip $clip): void {
+            if ($clip->isDirty('visibility') && $clip->visibility === 'private') {
+                $clip->file_retention_reset_at = now();
+            }
+        });
         static::deleted(fn (Clip $clip) => \App\Services\CardCover::forgetClip($clip));
         static::updated(function (Clip $clip): void {
-            if ($clip->wasChanged(['visibility', 'moderation_status', 'allow_shrang_feature', 'file_expiry_started_at', 'files_expired_at', 'status'])) {
+            if ($clip->wasChanged(['visibility', 'moderation_status', 'file_expiry_started_at', 'files_expired_at', 'status'])) {
                 \App\Services\CardCover::forgetClip($clip);
-            }
-
-            if ($clip->wasChanged(['visibility', 'allow_shrang_feature', 'moderation_status'])) {
-                \Illuminate\Support\Facades\DB::afterCommit(fn () => app(\App\Services\FileRetention::class)->syncExemptions());
             }
         });
     }
@@ -143,15 +142,15 @@ class Clip extends Model
         return $this->file_expiry_started_at !== null || $this->files_expired_at !== null;
     }
 
-    public function scopeWithFeaturePermission(\Illuminate\Database\Eloquent\Builder $query): void
+    public function scopeInternalOwner(\Illuminate\Database\Eloquent\Builder $query): void
     {
-        $query->whereHas('user', fn ($user) => $user->where('is_active', true)
-            ->where(fn ($owner) => $owner->whereIn('role', User::SHOWCASE_TEAM_ROLES)->orWhere('clips.allow_shrang_feature', true)));
+        $query->whereIn('clips.user_id', \App\Services\ReportAccounts::internalIds())
+            ->whereHas('user', fn ($owner) => $owner->where('is_active', true));
     }
 
     public function scopeShowcaseSongs(\Illuminate\Database\Eloquent\Builder $query): void
     {
-        $query->readyForShowcase()->withFeaturePermission()
+        $query->readyForShowcase()->internalOwner()
             ->whereDoesntHave('feature', fn ($feature) => $feature->where('is_blocked', true))
             ->whereHas('mediaAssets', fn ($asset) => $asset->where('type', 'song_audio')
                 ->where('is_primary', true)->where('is_temp', false)->where('lifecycle_status', 'ready'));
@@ -159,7 +158,7 @@ class Clip extends Model
 
     public function scopePubliclyAvailable($query)
     {
-        return $query->where('visibility', 'public')->readyForShowcase();
+        return $query->where('visibility', 'public')->internalOwner()->readyForShowcase();
     }
 
     public function scopeReadyForShowcase($query)

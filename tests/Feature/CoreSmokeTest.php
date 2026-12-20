@@ -422,7 +422,7 @@ class CoreSmokeTest extends TestCase
         foreach ([
             ['user-songs', 'user-songs/clips', 'user-songs/reports'],
             ['jobs', 'jobs/error-messages'], ['payments', 'payments/gifts'],
-            ['ai', 'ai/usage', 'ai/lyrics-writer'], ['discover', 'discover/permission-emails'],
+            ['ai', 'ai/usage', 'ai/lyrics-writer'], ['discover'],
             ['support/help-articles', 'support/help-articles/helper'],
             ['pronunciation/pashto', 'pronunciation/dari'],
         ] as $tabs) {

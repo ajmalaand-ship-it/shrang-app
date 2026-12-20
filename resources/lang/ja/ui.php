@@ -47,11 +47,7 @@ return [
         'send_failed' => 'ファイルを送れませんでした。ダウンロードしてお使いください。',
         'send_ready' => 'ファイルの準備ができました。タップして送信',
         'rename' => '曲名を変更',
-        'saved_until' => '保存期限：:date',
-        'days_left' => '{0}保存期限は今日です。曲を残すにはダウンロードしてください。|{1}残り1日です。曲を残すにはダウンロードしてください。|[2,*]残り:count日です。曲を残すにはダウンロードしてください。',
         'private_description' => 'このページを開けるのは、アカウントの持ち主だけです。',
-        'showcase' => 'Shrangで紹介中',
-        'showcase_description' => 'この曲は「みんなの曲」やホームページで聴けます。',
         'change' => '内容を変更',
         'more' => 'その他のオプション',
         'copy_lyrics' => '歌詞をコピー',
@@ -738,8 +734,6 @@ return [
         'find_answers' => 'ヘルプで答えを探す',
         'credit_package' => ':creditsクレジット・:price :currency',
         'no_packages' => '現在、購入できるクレジットパックはありません。',
-        'expiry_pending' => 'ファイルの自動削除は現在オフです。以下の期限は自動削除がオンのときに適用されます。',
-        'showcase_retention' => '曲が「みんなの曲」やホームページに掲載されている間は、音声、カバー画像、リールを保存します。元の期限が過ぎていても、掲載終了後に少なくとも:days日間はダウンロードできます。',
     ],
     'helper' => [
         'card' => 'Shrangのヘルプに聞く',
@@ -759,12 +753,6 @@ return [
         'yes' => '役に立った',
         'no' => '役に立たなかった',
         'too_long' => '質問は500文字以内で入力してください。',
-    ],
-    'sharing' => [
-        'stop' => '共有を停止',
-        'confirm_stop' => 'この曲の共有を停止しますか？現在のリンクが使えなくなります。',
-        'stopped' => '共有を停止しました。',
-        'unavailable' => 'この曲は共有されていません',
     ],
     'voices' => [
         'options' => [
@@ -813,8 +801,6 @@ return [
     'legal' => [
         'required' => '曲を作る前に、最新の利用規約とプライバシーポリシーに同意してください。',
         'note' => 'AIの結果は毎回異なります。曲の作成に失敗した場合は自動で返金します。',
-        'permission' => 'この曲をShrangで紹介してもよい',
-        'permission_saved' => '紹介の許可を保存しました。',
     ],
     'errors' => [
         'error_provider_rejected' => '音楽AIがこの歌詞を使えませんでした。既存の曲に似ていたり、使えない言葉が含まれていたりする場合があります。数行を変えて、もう一度お試しください。',
@@ -899,8 +885,6 @@ return [
         'verify_your_email' => 'メールアドレスを確認',
     ],
     'components_labels' => [
-        'available_until' => '利用期限：:date',
-        'files_kept_while_featured' => '「みんなの曲」への掲載中は保存されます',
         'file_expiry_in_progress' => 'ファイルの削除処理中',
         'expired_files_deleted' => '期限切れのためファイルを削除しました',
         'menu' => 'メニュー',
@@ -958,10 +942,6 @@ return [
     ],
     'support_labels' => [
         'support_page' => 'サポートページ',
-    ],
-    'feature-permission_labels' => [
-        'featuring_permission' => '紹介の許可',
-        'featuring_permission_shrang' => '紹介の許可｜Shrang',
     ],
     'create_v2_text_labels' => [
         'enable_javascript_to_use_the_step_by' => '手順に沿って曲を作るにはJavaScriptを有効にしてください。',
@@ -1235,12 +1215,6 @@ return [
         'pending' => 'メールアドレスを確認すると、:creditsクレジットを無料で受け取れます。',
         'granted' => 'メールアドレスを確認しました。無料の:creditsクレジットを使えます。',
     ],
-    'feature_permission' => [
-        'saved' => 'ありがとうございます。許可を保存しました。',
-        'withdrawn' => '曲を非公開にし、紹介の許可を取り消しました。',
-        'allow' => 'この曲をShrangで紹介してもよいですか？',
-        'withdraw' => 'この曲を非公開にして、紹介を終了しますか？',
-    ],
     'verification_links' => [
         'expired' => 'この確認リンクの有効期限は過ぎています。ログインして新しいリンクを発行してください。',
         'invalid' => 'この確認リンクは無効です。ログインして新しいリンクを発行してください。',
@@ -1258,10 +1232,6 @@ return [
     ],
     'writer_validation' => [
         'describe_song' => '曲のイメージを入力してください。',
-    ],
-    'file_expiry' => [
-        'today' => '今日削除されます',
-        'remaining' => '{1}:count日後に削除|[2,*]:count日後に削除',
     ],
     'support_subjects' => [
         'general' => '一般的な質問',

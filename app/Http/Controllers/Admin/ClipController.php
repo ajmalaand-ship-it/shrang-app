@@ -27,7 +27,7 @@ final class ClipController extends Controller
 
         $clips = Clip::query()
             ->when($filters['clip'] ?? null, fn ($query, $id) => $query->whereKey($id))
-            ->select(['id', 'user_id', 'title', 'status', 'visibility', 'allow_shrang_feature', 'moderation_status', 'slug', 'created_at'])
+            ->select(['id', 'user_id', 'title', 'status', 'visibility', 'moderation_status', 'slug', 'created_at'])
             ->whereIn('status', ['ready', 'failed', 'processing'])
             ->addSelect([
                 'audio_job_class' => GenerationJob::query()
@@ -38,7 +38,7 @@ final class ClipController extends Controller
                     ->limit(1),
             ])
             ->with([
-                'user:id,name,email',
+                'user:id,name,email,role,is_test',
                 'mediaAssets' => fn ($query) => $query
                     ->select(['id', 'clip_id', 'type'])
                     ->where('is_primary', true)
@@ -99,9 +99,9 @@ final class ClipController extends Controller
             \Illuminate\Support\Facades\DB::transaction(function () use ($clip, $visibility, $storage): void {
                 \App\Services\AccountWriteGuard::lock((string) $clip->user_id);
                 $clip = Clip::whereKey($clip->id)->lockForUpdate()->firstOrFail();
+                abort_unless(\App\Services\ReportAccounts::internal($clip->user), 403);
                 if ($visibility === 'public') {
                     abort_if($clip->filesUnavailable(), 422);
-                    abort_unless(app(\App\Services\LegalSettings::class)->canFeature($clip), 422, __('legal.no_permission'));
                     abort_unless($clip->status === 'ready' && $clip->moderation_status === 'active', 422);
                 }
                 $storage->transitionVisibility($clip, $visibility);

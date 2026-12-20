@@ -47,11 +47,7 @@ return [
         'send_failed' => 'Die Datei ließ sich nicht senden. Du kannst sie herunterladen.',
         'send_ready' => 'Datei bereit. Tippe zum Senden',
         'rename' => 'Song umbenennen',
-        'saved_until' => 'Gespeichert bis :date',
-        'days_left' => '{0} Heute ist der letzte Tag. Lade deinen Song herunter, um ihn zu behalten.|{1} Noch 1 Tag. Lade deinen Song herunter, um ihn zu behalten.|[2,*] Noch :count Tage. Lade deinen Song herunter, um ihn zu behalten.',
         'private_description' => 'Nur du kannst diese Seite mit deinem Konto öffnen.',
-        'showcase' => 'Auf Shrang vorgestellt',
-        'showcase_description' => 'Andere können diesen Song unter Entdecken oder auf der Startseite hören.',
         'change' => 'Etwas ändern',
         'more' => 'Weitere Optionen',
         'copy_lyrics' => 'Songtext kopieren',
@@ -738,8 +734,6 @@ return [
         'find_answers' => 'Antworten in der Hilfe finden',
         'credit_package' => ':credits Credits – :currency :price',
         'no_packages' => 'Derzeit gibt es keine Credit-Pakete.',
-        'expiry_pending' => 'Dateien laufen gerade nicht automatisch ab. Die Fristen unten gelten, wenn Dateien automatisch ablaufen.',
-        'showcase_retention' => 'Wir behalten Audio, Cover und Reel, solange dein Song unter „Entdecken“ oder auf der Startseite steht. Wenn die ursprüngliche Frist abgelaufen ist, hast du nach dem Entfernen noch mindestens :days Tage zum Herunterladen.',
     ],
     'helper' => [
         'card' => 'Shrang-Hilfe fragen',
@@ -759,12 +753,6 @@ return [
         'yes' => 'Hilfreich',
         'no' => 'Nicht hilfreich',
         'too_long' => 'Deine Frage darf höchstens 500 Zeichen lang sein.',
-    ],
-    'sharing' => [
-        'stop' => 'Teilen beenden',
-        'confirm_stop' => 'Diesen Song nicht mehr teilen? Der aktuelle Link funktioniert dann nicht mehr.',
-        'stopped' => 'Der Song wird nicht mehr geteilt.',
-        'unavailable' => 'Dieser Song wird nicht mehr geteilt',
     ],
     'voices' => [
         'options' => [
@@ -813,8 +801,6 @@ return [
     'legal' => [
         'required' => 'Stimme den aktuellen Nutzungsbedingungen und der Datenschutzerklärung zu, bevor du etwas erstellst.',
         'note' => 'Die Ergebnisse der KI sind unterschiedlich. Wenn ein Song fehlschlägt, bekommst du deine Credits automatisch zurück.',
-        'permission' => 'Shrang darf diesen Song vorstellen',
-        'permission_saved' => 'Erlaubnis zum Vorstellen gespeichert.',
     ],
     'errors' => [
         'error_provider_rejected' => 'Die Musik-KI konnte diesen Songtext nicht verwenden. Er ähnelt vielleicht einem bestehenden Song oder enthält Wörter, die nicht erlaubt sind. Ändere ein paar Zeilen und versuche es erneut.',
@@ -899,8 +885,6 @@ return [
         'verify_your_email' => 'E-Mail-Adresse bestätigen',
     ],
     'components_labels' => [
-        'available_until' => 'Verfügbar bis :date',
-        'files_kept_while_featured' => 'Gespeichert, solange der Song unter „Entdecken“ steht',
         'file_expiry_in_progress' => 'Dateien laufen gerade ab',
         'expired_files_deleted' => 'Abgelaufen – Dateien gelöscht',
         'menu' => 'Menü',
@@ -958,10 +942,6 @@ return [
     ],
     'support_labels' => [
         'support_page' => 'Support-Seite',
-    ],
-    'feature-permission_labels' => [
-        'featuring_permission' => 'Erlaubnis zum Vorstellen',
-        'featuring_permission_shrang' => 'Erlaubnis zum Vorstellen – Shrang',
     ],
     'create_v2_text_labels' => [
         'enable_javascript_to_use_the_step_by' => 'Aktiviere JavaScript, um Schritt für Schritt einen Song zu erstellen.',
@@ -1235,12 +1215,6 @@ return [
         'pending' => 'Bestätige deine E-Mail-Adresse, um :credits kostenlose Credits zu erhalten.',
         'granted' => 'E-Mail-Adresse bestätigt. Deine :credits kostenlosen Credits sind da.',
     ],
-    'feature_permission' => [
-        'saved' => 'Danke. Deine Erlaubnis wurde gespeichert.',
-        'withdrawn' => 'Dein Song ist jetzt privat. Shrang darf ihn nicht mehr vorstellen.',
-        'allow' => 'Darf Shrang diesen Song vorstellen?',
-        'withdraw' => 'Diesen Song privat machen und aus den Highlights entfernen?',
-    ],
     'verification_links' => [
         'expired' => 'Dieser Bestätigungslink ist abgelaufen. Melde dich an, um einen neuen anzufordern.',
         'invalid' => 'Dieser Bestätigungslink ist ungültig. Melde dich an, um einen neuen anzufordern.',
@@ -1258,10 +1232,6 @@ return [
     ],
     'writer_validation' => [
         'describe_song' => 'Beschreibe deinen Song.',
-    ],
-    'file_expiry' => [
-        'today' => 'Wird heute gelöscht',
-        'remaining' => '{1} Wird in :count Tag gelöscht|[2,*] Wird in :count Tagen gelöscht',
     ],
     'support_subjects' => [
         'general' => 'Allgemeine Frage',

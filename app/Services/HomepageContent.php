@@ -40,11 +40,11 @@ final class HomepageContent
 
     public function allLanguages(): Builder
     {
-        return Clip::query()->publiclyAvailable()->withFeaturePermission()
+        return Clip::query()->publiclyAvailable()
             ->whereDoesntHave('feature', fn (Builder $query) => $query->where('is_blocked', true));
     }
 
-    // Creator consent is checked separately. Only Admin placements count as approval.
+    // The internal catalog includes team songs and explicitly placed test-account songs.
     public function approvedForAutomaticLists(Builder $clips): Builder
     {
         $ids = AdminSetting::whereIn('key', self::settingKeys())->pluck('value')
@@ -112,7 +112,6 @@ final class HomepageContent
             ]);
             DB::afterCommit(function () use ($key): void {
                 $this->settings->flush($key);
-                app(FileRetention::class)->syncExemptions();
             });
         });
     }

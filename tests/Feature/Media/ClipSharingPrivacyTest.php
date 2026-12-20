@@ -44,7 +44,6 @@ final class ClipSharingPrivacyTest extends TestCase
             $t->timestamp('committed_at')->nullable(); $t->timestamp('released_at')->nullable(); $t->timestamps();
         });
         (require database_path('migrations/2026_05_24_133957_create_audit_logs_table.php'))->up();
-        Schema::table('clips', fn (Blueprint $t) => $t->boolean('allow_shrang_feature')->default(false));
     }
 
     private function clip(string $visibility = 'private'): array
@@ -77,7 +76,7 @@ final class ClipSharingPrivacyTest extends TestCase
         $this->get($audio->delivery_url)->assertNotFound();
 
         $this->actingAs($owner)->get(route('studio.show', $clip))->assertOk()
-            ->assertSee($audio->delivery_url, false)->assertSee('Only you can open this page.')
+            ->assertSee($audio->delivery_url, false)->assertSee('Private songs are kept for 90 days.')
             ->assertDontSee('Copy Link')->assertDontSee('Stop sharing')->assertDontSee('/share-link', false);
         $this->post('/studio/'.$clip->id.'/share-link')->assertNotFound();
         $this->delete('/studio/'.$clip->id.'/share-link')->assertNotFound();
@@ -143,7 +142,8 @@ final class ClipSharingPrivacyTest extends TestCase
         [$clip, $owner] = $this->clip();
         $file = $this->asset($clip);
         $cover = $this->asset($clip, 'cover_image');
-        $clip->forceFill(['visibility' => 'public', 'allow_shrang_feature' => true])->save();
+        $owner->forceFill(['is_test' => true])->save();
+        $clip->forceFill(['visibility' => 'public'])->save();
         $setting = \App\Models\AdminSetting::create(['key' => 'homepage_featured_en', 'cast' => 'json',
             'value' => json_encode(['hero' => null, 'songs' => [$clip->id]])]);
         $url = route('player.show', $clip->slug);
@@ -178,14 +178,10 @@ final class ClipSharingPrivacyTest extends TestCase
         $this->actingAs($owner)->post(route('admin.clips.publish', $clip))->assertForbidden();
         $this->patch('/studio/'.$clip->id.'/visibility', ['visibility' => 'public'])->assertNotFound();
         $admin = User::factory()->create(['role' => 'admin', 'is_active' => true]);
-        $this->actingAs($admin)->post(route('admin.clips.publish', $clip))->assertRedirect();
-        $this->assertSame('public', $clip->fresh()->visibility);
-        $this->assertSame('media_private', $file->fresh()->storage_disk);
-        $this->get(route('player.show', $clip->slug))->assertNotFound();
-        $this->get($file->delivery_url)->assertNotFound();
-        $this->post(route('admin.clips.unpublish', $clip))->assertRedirect();
+        $this->actingAs($admin)->post(route('admin.clips.publish', $clip))->assertForbidden();
+        $this->post(route('admin.clips.unpublish', $clip))->assertForbidden();
         $this->assertSame('private', $clip->fresh()->visibility);
-        $this->assertSame(2, DB::table('audit_logs')->where('actor_id', $admin->id)->count());
+        $this->assertSame('media_private', $file->fresh()->storage_disk);
     }
 
     public function test_pending_and_ready_reels_hide_and_block_audio_remakes_before_credits_are_reserved(): void

@@ -2,7 +2,6 @@
 
 namespace App\Services;
 
-use App\Models\Clip;
 use App\Models\User;
 
 final class LegalSettings
@@ -27,10 +26,5 @@ final class LegalSettings
     {
         return $this->enabled() && ($user->terms_version_accepted !== $this->version()
             || $user->terms_accepted_at === null);
-    }
-
-    public function canFeature(Clip $clip): bool
-    {
-        return ! $this->enabled() || (bool) $clip->allow_shrang_feature;
     }
 }

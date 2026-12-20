@@ -5,7 +5,6 @@ namespace App\Console\Commands;
 use App\Models\Clip;
 use App\Services\AccountWriteGuard;
 use App\Services\AdminSongPublication;
-use App\Services\FileRetention;
 use App\Services\SongTestStore;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
@@ -54,9 +53,6 @@ final class PublishAdminSongs extends Command
                     $count($current);
                 }
             });
-        }
-        if ($this->option('apply') && ($published || $lyrics)) {
-            app(FileRetention::class)->syncExemptions();
         }
 
         $this->info(($this->option('apply') ? 'Published' : 'Would publish').": {$published}");

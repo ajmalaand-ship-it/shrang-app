@@ -129,19 +129,18 @@ final class CoreSmokeServer
             ['word' => 'اوبه', 'marked' => 'اُوبه', 'source' => 'learned', 'created_at' => now()->subMinute(), 'updated_at' => now()],
         ]);
         // An existing synthetic public clip lets the guest player be checked independently of creation.
-        $public = Clip::create(['user_id' => $this->user->id, 'title' => 'Public smoke clip', 'language' => 'en', 'status' => 'ready', 'visibility' => 'public', 'moderation_status' => 'active', 'slug' => 'core-smoke-public']);
+        $public = Clip::create(['user_id' => $this->admin->id, 'title' => 'Public smoke clip', 'language' => 'en', 'status' => 'ready', 'visibility' => 'public', 'moderation_status' => 'active', 'slug' => 'core-smoke-public']);
         $public->update(['lyrics_input' => 'Synthetic public song for the admin preview']);
         GenerationJob::create([
-            'user_id' => $this->user->id, 'clip_id' => $public->id, 'job_class' => GenerateSongJob::class,
+            'user_id' => $this->admin->id, 'clip_id' => $public->id, 'job_class' => GenerateSongJob::class,
             'status' => 'done', 'request_metadata' => ['language' => 'en', 'requested_duration' => 30],
         ]);
         Storage::disk('public')->put('audio/smoke-public.mp3', $this->audio);
-        MediaAsset::create(['user_id' => $this->user->id, 'clip_id' => $public->id, 'type' => 'song_audio', 'storage_disk' => 'public', 'storage_key' => 'audio/smoke-public.mp3', 'mime_type' => 'audio/mpeg', 'duration_seconds' => 6, 'file_size_bytes' => strlen($this->audio), 'is_primary' => true, 'is_temp' => false, 'lifecycle_status' => 'ready']);
+        MediaAsset::create(['user_id' => $this->admin->id, 'clip_id' => $public->id, 'type' => 'song_audio', 'storage_disk' => 'public', 'storage_key' => 'audio/smoke-public.mp3', 'mime_type' => 'audio/mpeg', 'duration_seconds' => 6, 'file_size_bytes' => strlen($this->audio), 'is_primary' => true, 'is_temp' => false, 'lifecycle_status' => 'ready']);
         $homepage = Clip::create([
-            'user_id' => $this->user->id, 'title' => 'Homepage smoke reel', 'language' => 'en', 'status' => 'ready',
+            'user_id' => $this->admin->id, 'title' => 'Homepage smoke reel', 'language' => 'en', 'status' => 'ready',
             'visibility' => 'public', 'moderation_status' => 'active', 'slug' => 'core-smoke-homepage',
         ]);
-        $homepage->forceFill(['allow_shrang_feature' => true])->save();
         $disk = Storage::disk('public');
         $reelKey = 'reels/smoke-public.mp4';
         $disk->makeDirectory('reels');
@@ -149,12 +148,12 @@ final class CoreSmokeServer
             '-i', $disk->path('audio/smoke-public.mp3'), '-t', '2', '-c:v', 'libx264', '-pix_fmt', 'yuv420p',
             '-c:a', 'aac', '-movflags', '+faststart', $disk->path($reelKey)]))->mustRun();
         MediaAsset::create([
-            'user_id' => $this->user->id, 'clip_id' => $homepage->id, 'type' => 'reel_video', 'storage_disk' => 'public',
+            'user_id' => $this->admin->id, 'clip_id' => $homepage->id, 'type' => 'reel_video', 'storage_disk' => 'public',
             'storage_key' => $reelKey, 'mime_type' => 'video/mp4', 'duration_seconds' => 2,
             'file_size_bytes' => $disk->size($reelKey), 'is_primary' => true, 'is_temp' => false, 'lifecycle_status' => 'ready',
         ]);
         $homepage->mediaAssets()->create([
-            'user_id' => $this->user->id, 'type' => 'song_audio', 'storage_disk' => 'public',
+            'user_id' => $this->admin->id, 'type' => 'song_audio', 'storage_disk' => 'public',
             'storage_key' => 'audio/smoke-homepage.mp3', 'mime_type' => 'audio/mpeg',
             'duration_seconds' => 6, 'is_primary' => true, 'lifecycle_status' => 'ready',
         ]);
@@ -167,28 +166,29 @@ final class CoreSmokeServer
                     app(\App\Services\LanguageService::class)->setInterfaceEnabled($locale, false, $this->admin->id);
                 }
                 ClipFeature::where('clip_id', $public->id)->delete();
-                $public->forceFill(['allow_shrang_feature' => false])->save();
+                $public->forceFill(['visibility' => 'private'])->save();
                 return response('OK');
             }
             $public->forceFill([
-                'allow_shrang_feature' => true, 'allow_download' => true, 'lyrics_public' => true,
+                'visibility' => 'public', 'allow_download' => true, 'lyrics_public' => true,
                 'title' => 'أغنية للاختبار', 'language' => 'ar', 'script_direction' => 'rtl',
             ])->save();
             $public->generationJobs()->firstOrFail()->update(['request_metadata' => ['style' => 'arabic_classical', 'voice' => 'duet']]);
             ClipFeature::firstOrCreate(['clip_id' => $public->id], ['featured_by' => $this->admin->id, 'featured_at' => now()]);
             $disk->put('covers/smoke-public.png', $this->image);
             $public->mediaAssets()->firstOrCreate(['type' => 'cover_image'], [
-                'user_id' => $this->user->id, 'storage_disk' => 'public', 'storage_key' => 'covers/smoke-public.png',
+                'user_id' => $this->admin->id, 'storage_disk' => 'public', 'storage_key' => 'covers/smoke-public.png',
                 'mime_type' => 'image/png', 'is_primary' => true, 'lifecycle_status' => 'ready',
             ]);
             $homepage->update(['allow_download' => true, 'lyrics_input' => 'Synthetic reel lyrics', 'lyrics_public' => true]);
             return response('OK');
         })->whereIn('enable', ['0', '1']);
-        Route::get('/__smoke/studio-featured/{locale}', function (string $locale) use ($homepage) {
+        Route::get('/__smoke/studio-featured/{locale}', function (string $locale) {
             abort_unless(in_array($locale, ['en', 'ar'], true), 404);
             app(\App\Services\LanguageService::class)->setInterfaceEnabled('ar', $locale === 'ar', $this->admin->id);
             $this->user->update(['preferred_language' => $locale]);
-            return redirect()->route('studio.show', $homepage);
+            $own = Clip::where("user_id", $this->user->id)->whereHas("mediaAssets", fn ($q) => $q->where("type", "reel_video"))->firstOrFail();
+            return redirect()->route("studio.show", $own);
         });
         Route::get('/__smoke/showcase', function () use ($disk) {
             foreach (['ps', 'fa', 'ur', 'ar'] as $locale) {

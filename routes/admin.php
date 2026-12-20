@@ -155,9 +155,6 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin', 'audit'])->
     Route::patch('/packages/{package}/state', [CreditPackageController::class, 'setState'])->name('packages.state');
     Route::delete('/packages/{package}', [CreditPackageController::class, 'destroy'])->name('packages.destroy');
     Route::get('/discover', [DiscoverController::class, 'index'])->name('discover.index');
-    Route::get('/discover/permission-emails', [\App\Http\Controllers\Admin\FeaturePermissionController::class, 'preview'])->name('discover.permission-emails');
-    Route::post('/discover/permission-emails', [\App\Http\Controllers\Admin\FeaturePermissionController::class, 'send'])
-        ->middleware('throttle:1,1')->name('discover.permission-emails.send');
     Route::get('/discover/preview/{asset}', [\App\Http\Controllers\MediaDeliveryController::class, 'showcase'])->name('discover.preview');
     Route::post('/discover/homepage', [DiscoverController::class, 'saveHomepage'])->name('discover.homepage');
     Route::delete('/discover/{clip}/unfeature', [DiscoverController::class, 'unfeature'])->name('discover.unfeature');

@@ -14,6 +14,10 @@ final class HelpContent
 
     // Replace the old published defaults while allowing subsequent Admin edits.
     private const LEGACY_ARTICLE_HASHES = [
+        'file-retention' => '6dc05a9d5e7f0bd94aaf38641a29443d220a271e40e75bd404871518aef36183',
+        'what-is-shrang' => '6a344258096a060fb4a6aae744e4c1704e11790d2134fa9ff968019b2b16b9ce',
+        'buying-credits' => 'eb4a645cc395d1afa4c901d4563088ba6288178f8d29aa338ea54ae82681d502',
+        'your-data-and-privacy' => '9d761f5aba524458ce0f78e7d6c5938f48fd32c6cbe34de9e93509c2c8947e84',
         'create-your-first-song' => '14d585721efc9e7c57d827aaf246f32a76e223d5a0b8139756555ab81112469b',
         'free-credits' => 'a2c4edb02eb006ab54307edc62b497fbc964c237af2f531bcf0dada42ee86d9b',
         'write-for-me' => 'dfac1329c4381aed82fbb72ae2cf54d95d148db9965212c1774aff75a49329db',
@@ -202,14 +206,12 @@ final class HelpContent
             $reelPrice = $pricing['credit_cost_reel'] === 0
                 ? __('ui.pricing_live.free')
                 : ArabicCount::label('ui.pricing_live.credits', ['credits' => $pricing['credit_cost_reel']]);
-            $retention = app(FileRetention::class)->options();
             $words = app(AdminSettingsService::class)->lyricWordLimits();
             $values = [
                 '{{song_30}}' => $pricing['credit_cost_song_30'], '{{song_60}}' => $pricing['credit_cost_song_60'],
                 '{{song_180}}' => $pricing['credit_cost_song_180'], '{{bed_music}}' => $pricing['credit_cost_bed'],
                 '{{new_cover}}' => $pricing['credit_cost_cover_new'], '{{reel_price}}' => $reelPrice, '{{reels_per_day}}' => $pricing['reel_daily_limit'],
-                '{{signup_bonus}}' => $pricing['free_tier_bonus'], '{{keep_days}}' => $retention['keep_days'],
-                '{{reminder_days}}' => $retention['reminder_days'],
+                '{{signup_bonus}}' => $pricing['free_tier_bonus'], '{{keep_days}}' => 90,
                 '{{words_30}}' => $words[30], '{{words_60}}' => $words[60], '{{words_180}}' => $words[180],
             ];
             if (app()->isLocale('ar')) {
@@ -217,7 +219,7 @@ final class HelpContent
                     'song_30' => 'points', 'song_60' => 'points', 'song_180' => 'points',
                     'bed_music' => 'points', 'new_cover' => 'points',
                     'reels_per_day' => 'reels', 'signup_bonus' => 'free_points_object',
-                    'keep_days' => 'days', 'reminder_days' => 'days',
+                    'keep_days' => 'days',
                     'words_30' => 'words', 'words_60' => 'words', 'words_180' => 'words',
                 ];
                 foreach ($units as $token => $unit) {

@@ -15,7 +15,7 @@ return [
         'what-is-shrang' => ['title' => '¿Qué es Shrang?', 'body' => <<<'TEXT'
 Shrang convierte tus palabras en canciones. Pega un poema o una letra, o describe una idea y deja que Shrang escriba la letra. Después, elige el idioma, el estilo musical y la voz. En 1–2 minutos tendrás una canción terminada con portada. También puedes crear reels cortos para compartir.
 
-Shrang funciona en el teléfono y la computadora, en muchos idiomas.
+Shrang funciona en el teléfono y la computadora, en muchos idiomas. Tus canciones siempre son privadas.
 TEXT],
         'create-your-first-song' => ['title' => 'Crea tu primera canción', 'body' => <<<'TEXT'
 1. Crea una cuenta o inicia sesión y elige **Crear una canción**.
@@ -84,7 +84,7 @@ Abre **Créditos** desde el menú y elige un paquete:
 
 {{packages}}
 
-Stripe procesa el pago de forma segura. Nunca vemos los datos de tu tarjeta. Los créditos se agregan justo después del pago y no vencen mientras tu cuenta siga activa. Sin suscripción.
+Stripe procesa el pago de forma segura. Nunca vemos los datos de tu tarjeta. Los créditos se agregan justo después del pago y no vencen mientras tu cuenta siga activa. Sin suscripción. Comprar créditos no amplía el plazo de 90 días para guardar archivos.
 TEXT],
         'song-failed-credits' => ['title' => 'No se pudo crear mi canción, ¿perdí mis créditos?', 'body' => <<<'TEXT'
 Si falla una canción, portada o reel, los créditos vuelven a tu cuenta automáticamente. No tienes que contactarnos.
@@ -99,9 +99,7 @@ Cada canción se crea con IA y cada resultado es distinto. Cuando una canción s
 Si te cobramos por error, escribe a support@shrang.com en un plazo de 14 días.
 TEXT],
         'downloading-your-song' => ['title' => 'Cómo descargar tu canción', 'body' => ''],
-        'file-retention' => ['title' => '¿Cuánto tiempo se guardan mis archivos?', 'body' => <<<'TEXT'
-Shrang es una herramienta para crear, no un servicio de almacenamiento. Puedes descargar tus canciones, portadas y reels durante {{keep_days}} días desde que se crean. Te enviamos un correo electrónico {{reminder_days}} días antes de eliminar los archivos. En **Mis clips** ves hasta qué fecha está disponible cada elemento. Después, se eliminan los archivos y no se pueden recuperar. El título y la letra de tu canción se conservan en tu cuenta.
-TEXT],
+        'file-retention' => ['title' => '¿Cuánto tiempo se guardan mis archivos?', 'body' => 'Eliminamos los archivos de la canción, la portada y el reel 90 días después de crear la canción o de hacerla privada, lo que ocurra más tarde. El título y la letra quedan en tu cuenta.'],
         'cover-art' => ['title' => 'Portadas', 'body' => <<<'TEXT'
 Crear una canción incluye una portada. Si no se pudo crear la portada incluida, la canción sigue disponible. Ábrela en **Estudio** y elige **Nueva portada** para volver a intentar crear la portada incluida gratis. Si ya tienes una portada y quieres otra, **Nueva portada** cuesta {{new_cover}} créditos. Elige **Usar la nueva portada** o **Conservar la portada anterior**.
 TEXT],
@@ -113,10 +111,10 @@ TEXT],
         'deleting-your-account' => ['title' => 'Cómo eliminar tu cuenta', 'body' => <<<'TEXT'
 Abre **Cuenta** y elige **Eliminar mi cuenta**. Sigue los pasos de verificación que aparezcan y confirma. Tu cuenta y los archivos se eliminarán. Descarga primero lo que quieras conservar. No podrás revertir la eliminación.
 
-Podemos conservar registros básicos, como los de pagos, cuando la ley lo exija. También guardamos registros codificados para evitar solicitudes repetidas de créditos gratis. Consulta la [Política de privacidad](/privacy) para más detalles.
+Podemos conservar registros básicos, como los de pagos, cuando la ley lo exija. También guardamos registros codificados para evitar solicitudes repetidas de créditos gratis. Consulta la [Política de privacidad](/privacy) para más detalles. Al eliminar tu cuenta, se borran los archivos aunque no hayan pasado 90 días.
 TEXT],
         'your-data-and-privacy' => ['title' => 'Tus datos y tu privacidad', 'body' => <<<'TEXT'
-No vendemos tus datos. Si quieres una copia, corregirlos o eliminarlos, escribe a support@shrang.com. Lee la [Política de privacidad](/privacy) completa para más detalles.
+No vendemos tus datos. Si quieres una copia, corregirlos o eliminarlos, escribe a support@shrang.com. Lee la [Política de privacidad](/privacy) completa para más detalles. Tus canciones siempre son privadas.
 TEXT],
         'song-taking-a-long-time' => ['title' => 'La canción está tardando mucho', 'body' => <<<'TEXT'
 Las canciones suelen tardar 1–2 minutos, las portadas 20–40 segundos y los reels 30–60 segundos. Si el servicio musical está ocupado, puede tardar más. Puedes cerrar la página. Shrang seguirá trabajando y tu canción aparecerá en **Mis clips**. Solo se usan créditos cuando la canción está lista.

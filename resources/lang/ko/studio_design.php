@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'retention' => '비공개 곡은 90일 동안 보관됩니다. 간직하고 싶은 곡은 다운로드하세요.',
     'reel_format' => '릴스 · 9:16',
     'another_song' => '노래 한 곡 더 만들기',
     'more_credits' => '크레딧 충전하기',
@@ -8,11 +9,6 @@ return [
     'ready' => '완성',
     'download_video' => '동영상 다운로드 (MP4)',
     'send' => '앱으로 보내기',
-    'days_left' => ':count일 남음',
-    'private_note' => '파일을 보관하려면 다운로드하세요. 이 페이지는 내 계정에서만 열 수 있어요.',
-    'discover' => '둘러보기에서 이 노래를 들을 수 있어요',
-    'homepage' => '홈페이지에서 이 노래를 들을 수 있어요',
-    'kept' => '추천에 올라 있는 동안 파일이 보관돼요.',
     'ready_to_post' => '게시 준비',
     'caption' => 'Shrang으로 만든 새 노래 · shrang.com',
     'vertical' => '세로 9:16',

@@ -9,7 +9,7 @@ return [
         'email' => ['Email & access', 'Alerts and verification', 'M3 5h18v14H3z M3 6l9 7 9-7'],
         'gifts' => ['Gifts', 'Who sees gift options', 'M12 21L3 12C-2 4 8 0 12 7C16 0 26 4 21 12Z'],
         'legal' => ['Legal pages', 'Terms and policies', 'M5 3h10l4 4v14H5z M9 11h6 M9 15h6'],
-        'expiry' => ['File expiry', 'Retention and reminders', 'M21 12a9 9 0 1 1-18 0a9 9 0 1 1 18 0 M12 7v5l4 2'],
+        'expiry' => ['File expiry', 'Private files · 90 days', 'M21 12a9 9 0 1 1-18 0a9 9 0 1 1 18 0 M12 7v5l4 2'],
     ],
     'verification' => [
         'email_verification_enabled' => ['Email Verification', 'Master switch for verification enforcement. Turn it on to apply the rules below.'],
@@ -33,7 +33,7 @@ return [
         'price' => 'Credits charged for each new creation. Set to 0 to make it free.',
         'create' => 'Show the language-first Create page. Admins always see this version.',
         'gift' => 'Show gift options outside Afghanistan too. Country restrictions still apply.',
-        'legal' => 'Publish the updated legal pages. First activation also starts the permission campaign.',
+        'legal' => 'Publish the updated legal pages.',
         'template' => 'Offer this lyric reel style in Studio.',
         'owner' => 'Send important service and backup alerts to this address.',
     ],

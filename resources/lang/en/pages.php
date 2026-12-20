@@ -10,13 +10,9 @@ Choose **New reel style** to try another template or use a new cover. Studio pla
 
 Free accounts show a small shrang.com mark and a short end card after the music. After any purchase you can choose a clean reel or show your own name instead.
 
-With any credit pack, choose **Your logo** in Branding. Upload a PNG, JPG or WebP up to 5 MB. Shrang saves it privately for your next reel. You can replace or delete it there.
+With any credit pack, choose **Your logo** in Branding. Upload a PNG, JPG or WebP up to 5 MB. Shrang saves it privately for your next reel. You can replace or delete it there. To share a song or reel, download the file or send it to an app such as WhatsApp.
 TEXT,
-        'song-privacy' => <<<'TEXT'
-Your Studio page opens only from your account. Older share links no longer open your song. To send a file, download the song or reel. On supported phones, you can also use **Send to an app**.
-
-To let Shrang feature your song on Discover or the homepage, open **More options** in Studio and save your permission.
-TEXT,
+        'song-privacy' => 'Your songs are always private. To share a song or reel, download the file or send it to an app such as WhatsApp.',
         'error-message' => 'The error message tells you what happened and what to do. Failed songs return your credits. If it keeps happening, contact support with the song title and approximate time you created it.',
     ],
 
@@ -60,7 +56,7 @@ Every song is created by AI, and the result is different each time. Please under
 - You keep all rights to the lyrics and poems you submit.
 - You confirm that you wrote them, or that you have permission to use them.
 - You allow Shrang to process your words, including sending them to our AI service providers, only to create and deliver your songs.
-- Your creations are private by default. Your Studio page is private. You can download your files or send them to another app. We feature a creation on Discover or the homepage only with your permission.
+- Your songs are always private. To share a song or reel, download the file or send it to an app such as WhatsApp.
 - You may use the songs you create for personal, non-commercial purposes. For commercial use, contact support@shrang.com.
 
 6. Not allowed
@@ -73,8 +69,7 @@ You also may not abuse free credits, use automated tools to access Shrang, or tr
 
 7. File storage and downloads
 Shrang is a creation tool, not a storage service.
-- Your songs, covers and reels are available to download for 90 days after they are created.
-- We email you 7 days before files are deleted, and My Clips shows the date each item is available until.
+- We delete song files, covers and reels 90 days after creation or after the song becomes private, whichever is later.
 - After that, the files are permanently deleted and cannot be recovered. Please download what you want to keep.
 - When you delete your account, your files are deleted too. We may keep basic records (such as payments) where the law requires.
 
@@ -119,7 +114,7 @@ To create your songs, run your account, process payments, send account emails (s
 To create your songs and run Shrang, we use trusted service providers: AI services that create music, lyrics, covers and pronunciation (such as Google and OpenAI), a payment processor (Stripe), and providers for email, hosting and security. They receive only what they need to do their job.
 
 4. How long we keep it
-- Songs, covers and reels: 90 days after creation, then deleted. We email you 7 days before.
+- We delete song files, covers and reels 90 days after creation or after the song becomes private, whichever is later.
 - Lyrics and song details: kept with your account so you can see your history, until you delete them or your account.
 - Account data: until you delete your account.
 - Payment records: as long as tax and accounting law requires.
@@ -173,16 +168,6 @@ TEXT,
     'deleted_message' => 'Thank you for the music you made with us. We’ve deleted your account and its files as you asked. You’re always welcome back.',
     'support_subject' => 'We got your message',
     'support_message' => 'Thanks for writing, :name. Your message about “:subject” reached us. We usually reply within 1–2 days. If you’d like to add anything, just reply here.',
-    'expiry_subject' => 'Your Shrang songs will be deleted in :reminderDays days',
-    'expiry_intro' => 'Hi :name, these songs will be deleted on :date:',
-    'expiry_download' => 'If you’d like to keep these songs, you can download them from My Clips before then.',
-    'expiry_button' => 'Open My Clips',
-    'expiry_message' => 'We keep files for :keepDays days after they\'re created.',
-    'feature_subject' => 'Can we keep featuring your song on Shrang?',
-    'feature_intro' => 'We love sharing your music. Would you like us to keep featuring these songs on Shrang?',
-    'feature_keep' => 'Keep featuring',
-    'feature_stop' => 'Stop featuring',
-    'feature_private' => 'Choose “Stop featuring” to make a song private.',
     ],
     'about' => [
     'about_title' => 'About Shrang',
@@ -194,7 +179,7 @@ TEXT,
     'about_languages_body' => 'Make a song in the language you write in, whether that’s Pashto, :afghan, :iranian, Urdu, Arabic, English, Spanish, French, Hindi, Japanese, Korean or another supported language. Some of these languages get little attention in music technology, so we build our own pronunciation tools and improve them word by word, so your song sounds like your language.',
     'about_belief' => 'What we believe',
     'about_rights' => 'Your words are yours. You keep the rights to the lyrics you write.',
-    'about_privacy' => 'Your songs are private unless Shrang features them with your permission.',
+    'about_privacy' => 'Your songs are always private.',
     'about_prices' => 'Fair prices. Pay only for what you make — no subscription.',
     'about_who' => 'Who uses Shrang',
     'about_who_body' => 'Poets, singers and songwriters. Creators making videos and reels. Teachers, storytellers and podcasters. Families turning a special message into a song. Anyone with words worth singing.',

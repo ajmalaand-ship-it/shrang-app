@@ -17,9 +17,6 @@ final class DiscoverController extends Controller
 {
     public function index(Request $request, HomepageContent $homepage, LanguageService $languages, ShowcaseSearch $search)
     {
-        if ($request->query('section') === 'permissions') {
-            return redirect()->route('admin.discover.permission-emails');
-        }
         $scopes = ['en' => __('showcase.main')] + array_map(fn ($language) => $language['english'], $languages->generationLanguages());
         $filters = $request->validate([
             'homepage' => ['nullable', Rule::in(array_keys($scopes))],

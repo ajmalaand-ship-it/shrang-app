@@ -33,10 +33,7 @@ trait BuildsIsolatedMediaSchema
 
     protected function placeOnDiscover(\App\Models\Clip $clip): void
     {
-        if (! Schema::hasColumn('clips', 'allow_shrang_feature')) {
-            Schema::table('clips', fn (Blueprint $table) => $table->boolean('allow_shrang_feature')->default(false));
-        }
-        $clip->forceFill(['allow_shrang_feature' => true])->save();
+        $clip->user->forceFill(['is_test' => true])->save();
         \App\Models\ClipFeature::create(['clip_id' => $clip->id, 'featured_by' => $clip->user_id, 'featured_at' => now()]);
     }
 
@@ -52,6 +49,7 @@ trait BuildsIsolatedMediaSchema
         Schema::dropAllTables();
 
         Schema::create('users', function (Blueprint $table): void {
+            $table->boolean('is_test')->default(false);
             $table->uuid('id')->primary();
             $table->string('name');
             $table->string('email')->unique();

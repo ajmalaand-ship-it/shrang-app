@@ -195,7 +195,7 @@ class PublicLyricsPrivacyTest extends TestCase
                 $this->get('/dashboard')->assertOk()->assertSee($expected);
                 $this->assertSame($before, $clip->fresh()->getRawOriginal());
             }
-            $clip = new Clip(['title' => '', 'lyrics_input' => '', 'allow_shrang_feature' => true, 'lyrics_public' => $publicLyrics]);
+            $clip = new Clip(['title' => '', 'lyrics_input' => '', 'lyrics_public' => $publicLyrics]);
             $this->assertSame('Untitled Clip', $clip->display_title);
             $this->assertSame('Untitled Clip', $clip->public_display_title);
             $clip->lyrics_input = "  Synthetic trimmed title  \r\nSynthetic second line";
@@ -212,15 +212,14 @@ class PublicLyricsPrivacyTest extends TestCase
 
     private function clip(string $title = '', bool $publicLyrics = false, bool $withAudio = true): array
     {
-        $owner = User::factory()->create(['is_active' => true]);
+        $owner = User::factory()->create(['is_test' => true, 'is_active' => true]);
         $clip = Clip::create([
             'user_id' => $owner->id, 'title' => $title,
             'lyrics_input' => self::FIRST_LINE."\n".self::SECOND_LINE,
-            'allow_shrang_feature' => true, 'lyrics_public' => $publicLyrics, 'language' => 'en', 'script_direction' => 'ltr',
+            'lyrics_public' => $publicLyrics, 'language' => 'en', 'script_direction' => 'ltr',
             'status' => 'ready', 'visibility' => 'public', 'moderation_status' => 'active',
             'slug' => 'synthetic-'.Str::uuid(), 'allow_download' => true,
         ]);
-        $clip->forceFill(['allow_shrang_feature' => true])->save();
         DB::table('clip_features')->insert([
             'id' => (string) Str::uuid(), 'clip_id' => $clip->id,
             'is_blocked' => false, 'featured_at' => now(),

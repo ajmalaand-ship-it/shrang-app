@@ -100,6 +100,23 @@ final class InterfaceLanguagesTest extends TestCase
         }
     }
 
+    public function test_seo_lock_ordinary_recording_stays_private_even_with_legacy_public_flag_and_pin(): void
+    {
+        $member = User::factory()->create(['role' => 'user', 'is_active' => true, 'is_test' => false]);
+        $clip = ($this->recordingFactory($member))('ordinary-legacy-pin', 'pop', 100);
+        $audio = $clip->mediaAssets()->firstOrFail();
+        \Illuminate\Support\Facades\Storage::fake('media_private')->put($audio->storage_key, 'fixture');
+        $clip->update(['allow_download' => true]);
+        $this->get('/player/'.$clip->slug)->assertNotFound()->assertHeader('X-Robots-Tag', 'noindex');
+        $this->get($audio->delivery_url)->assertNotFound();
+        $this->get($audio->download_url)->assertNotFound();
+        foreach (['/', '/discover', '/styles/pop', '/sitemap.xml'] as $path) {
+            $this->get($path)->assertOk()->assertDontSee($clip->slug);
+        }
+        $this->actingAs($member)->get($audio->delivery_url)->assertOk();
+        $this->get($audio->download_url)->assertOk();
+    }
+
     public function test_seo_lock_style_examples_take_six_distinct_lyrics_from_kept_songs(): void
     {
         $make = $this->recordingFactory();
@@ -639,14 +656,14 @@ final class InterfaceLanguagesTest extends TestCase
 
     private function recordingFactory(?User $owner = null): \Closure
     {
-        $owner ??= User::factory()->create(['is_active' => true, 'role' => 'user']);
+        $owner ??= User::factory()->create(['is_active' => true, 'role' => 'user', 'is_test' => true]);
         return function (string $slug, string $style, int $age) use ($owner) {
             $clip = Clip::create([
                 'user_id' => $owner->id, 'slug' => $slug, 'title' => 'Title '.$slug, 'language' => 'en',
                 'lyrics_input' => 'Morning & light', 'lyrics_public' => true,
                 'status' => 'ready', 'visibility' => 'public', 'moderation_status' => 'active',
             ]);
-            $clip->forceFill(['created_at' => now()->subDays($age), 'allow_shrang_feature' => true])->save();
+            $clip->forceFill(['created_at' => now()->subDays($age)])->save();
             if ($owner->role === 'user') {
                 $clip->feature()->create(['featured_by' => $owner->id, 'featured_at' => now()]);
             }
@@ -778,12 +795,11 @@ final class InterfaceLanguagesTest extends TestCase
             ]);
         }
         $owner = User::factory()->create(['is_active' => true, 'role' => 'admin']);
-        $member = User::factory()->create(['is_active' => true, 'role' => 'user']);
+        $member = User::factory()->create(['is_active' => true, 'role' => 'user', 'is_test' => true]);
         $featured = Clip::create([
             'user_id' => $member->id, 'slug' => 'listed-song', 'title' => 'Listed song', 'lyrics_input' => 'Visible words', 'language' => 'en', 'lyrics_public' => true,
             'status' => 'ready', 'visibility' => 'public', 'moderation_status' => 'active',
         ]);
-        $featured->forceFill(['allow_shrang_feature' => true])->save();
         $featured->feature()->create(['featured_by' => $owner->id, 'featured_at' => now()]);
         $featured->generationJobs()->create(['user_id' => $member->id, 'job_class' => \App\Jobs\GenerateSongJob::class,
             'ai_provider' => 'lyria', 'status' => 'done']);

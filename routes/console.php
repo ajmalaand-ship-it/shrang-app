@@ -34,9 +34,6 @@ Schedule::command('generation:monitor-stale')->everyFiveMinutes()->withoutOverla
 // Resume only the existing account-deletion journal after in-flight work ends.
 Schedule::command('account:deletion-recover --resume')->everyMinute()->withoutOverlapping();
 
-Schedule::call(fn () => app(\App\Services\FeaturePermissionCampaign::class)->expire())
-    ->name('feature-permission-expiry')->hourly()->withoutOverlapping();
-
 Schedule::call(function (): void {
     $retention = app(\App\Services\FileRetention::class);
     if ($retention->options()['enabled'] && ! ($retention->state()['stopped'] ?? false)) {
@@ -45,9 +42,6 @@ Schedule::call(function (): void {
         app(ScheduleHealth::class)->completed('clip-file-expiry');
     }
 })->name('clip-file-expiry')->everyFifteenMinutes()->withoutOverlapping();
-
-Schedule::call(fn () => \App\Jobs\SendClipExpiryReminder::dispatchDue(app(\App\Services\FileRetention::class)))
-    ->name('clip-file-expiry-reminders')->dailyAt('08:00')->withoutOverlapping();
 
 Schedule::call(fn () => \App\Models\HelpHelperConversation::where('created_at', '<', now()->subDays(90))->delete())
     ->name('help-helper-retention')->daily()->withoutOverlapping();

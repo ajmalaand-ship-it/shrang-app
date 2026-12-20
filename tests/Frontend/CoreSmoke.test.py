@@ -767,13 +767,14 @@ with sync_playwright() as p:
         def featured_studio():
             for locale in ['ar', 'en']:
                 visit('/__smoke/studio-featured/' + locale)
-                expect(page.locator('.studio-badge--featured')).to_be_visible()
-                expect(page.locator('.studio-feature-note')).to_be_visible()
+                expect(page.locator('.studio-badge--featured')).to_have_count(0)
+                expect(page.locator('.studio-feature-note')).to_have_count(0)
+                expect(page.locator('[action*=feature-permission]')).to_have_count(0)
                 expect(page.locator('#studioReelVideo')).to_be_visible()
                 expect(page.locator('html')).to_have_attribute('dir', 'rtl' if locale == 'ar' else 'ltr')
                 assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
                 page.screenshot(path=str(Path(os.environ['SHRANG_CORE_SMOKE_LOG']).parent / f'studio-featured-{locale}-{width}.png'), full_page=True)
-        item('Studio featured saving card and RTL layout', featured_studio)
+        item('Studio private sharing and RTL layout', featured_studio)
         def bed():
             visit('/create')
             page.locator('[data-choice="bed"]').click()
@@ -1229,6 +1230,7 @@ with sync_playwright() as p:
                 page.locator('#admin-menu').click()
             expect(songs_link).to_have_attribute('aria-current', 'page')
             if width == 1440:
+                visit('/admin/user-songs?internal=1')
                 song = page.locator('[data-user-song]').filter(has_text='Synthetic public song for the admin preview')
                 expect(song).to_be_visible()
                 expect(song.get_by_role('link')).to_have_attribute('href', re.compile(r'/admin/jobs\?search=.*#job-'))
@@ -1248,10 +1250,7 @@ with sync_playwright() as p:
             expect(link).to_have_class(re.compile(r'\bactive\b'))
             if width == 390:
                 page.locator('#admin-menu').click()
-                page.locator('.report-picker select').select_option('permissions')
-            else:
-                page.locator('.report-menu a').last.click()
-            expect(page.locator('.report-menu [aria-current]')).to_have_text('Permission emails')
+            expect(page.locator('[href*=permission-emails]')).to_have_count(0)
             visit('/admin/discover')
             expect(page.get_by_text('On Discover now', exact=True)).to_have_count(0)
             expect(page.locator('select[name=homepage]')).to_have_value('en')

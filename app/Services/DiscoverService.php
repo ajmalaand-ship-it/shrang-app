@@ -53,7 +53,7 @@ class DiscoverService
 
     private function catalog(bool $background = false): Builder
     {
-        $query = Clip::query()->publiclyAvailable()->withFeaturePermission()
+        $query = Clip::query()->publiclyAvailable()
             ->whereDoesntHave('feature', fn ($feature) => $feature->where('is_blocked', true));
         if ($background) {
             // The background music filter retains its original placement requirement.
@@ -91,7 +91,7 @@ class DiscoverService
     // Studio's placement and retention notices are independent of automatic discovery.
     public function hasExistingPlacement(Clip $clip): bool
     {
-        $eligible = Clip::query()->whereKey($clip->id)->publiclyAvailable()->withFeaturePermission()
+        $eligible = Clip::query()->whereKey($clip->id)->publiclyAvailable()
             ->whereDoesntHave('feature', fn ($feature) => $feature->where('is_blocked', true));
         if ((clone $eligible)->whereHas('feature')->exists()) {
             return true;

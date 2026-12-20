@@ -13,8 +13,6 @@ final class FileExpiryController extends Controller
     {
         $data = $request->validate([
             'enabled' => ['required', 'boolean'],
-            'keep_days' => ['required', 'integer', 'min:2', 'max:3650'],
-            'reminder_days' => ['required', 'integer', 'min:1', 'lt:keep_days'],
         ]);
         $retention->save($data, (string) $request->user()->id);
 

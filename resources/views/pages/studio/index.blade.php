@@ -171,14 +171,6 @@ $coverDefaults = session('progress_cover', []);
     @include('pages.studio.partials.studio-player')
     <div>
         <div class="studio-badges">
-            @if($inShowcase)
-                <span class="studio-badge studio-badge--featured">@include('pages.studio.partials.icon', ['icon' => 'star']) {{ __('ui.song_studio.showcase') }}</span>
-            @else
-                <span class="studio-badge">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
-                    {{ __('ui.song_studio.private') }}
-                </span>
-            @endif
             @if($clip->status === 'ready')<span class="studio-badge studio-badge--ready">{{ __('studio_design.ready') }}</span>@endif
         </div>
         <div class="song-studio-identity">
@@ -270,31 +262,11 @@ $coverDefaults = session('progress_cover', []);
             @endif
             @if($sendAsset)<p role="alert" data-send-error hidden>{{ __('ui.song_studio.send_failed') }}</p>@endif
         </div>
-        <div class="sh-card studio-saving-card"><div class="sh-card__body">
-            @if($inShowcase)
-                <div class="studio-feature-note">
-                    <span class="studio-action-icon">@include('pages.studio.partials.icon', ['icon' => 'star'])</span>
-                    <div>
-                        <strong>{{ __($featuredOnDiscover ? 'studio_design.discover' : 'studio_design.homepage') }}</strong>
-                        <p>{{ __('studio_design.kept') }}</p>
-                    </div>
-                </div>
-            @else
-                @if($availableUntil)
-                    @php
-                        $remainingDays = max(0, (int) ceil(now()->diffInDays($availableUntil, false)));
-                        $retentionDays = max(1, $fileRetention[0]['keep_days'], $clip->file_retention_reset_at || $clip->file_retention_exempt ? \App\Services\FileRetention::MINIMUM_SHOWCASE_GRACE_DAYS : 0);
-                        $remainingPercent = min(100, round(100 * $remainingDays / $retentionDays));
-                    @endphp
-                    <div class="studio-saving-meta">
-                        <strong>{{ __('ui.song_studio.saved_until', ['date' => \App\Services\InterfaceFormat::date($availableUntil, 'M j, Y')]) }}</strong>
-                        <span>{{ \App\Services\ArabicCount::choice('studio_design.days_left', $remainingDays) }}</span>
-                    </div>
-                    <div class="studio-retention-track{{ $remainingDays <= 7 ? ' studio-retention-track--warning' : '' }}" aria-hidden="true"><span style="inline-size: {{ $remainingPercent }}%"></span></div>
-                @endif
-                <p>{{ __('studio_design.private_note') }}</p>
-            @endif
-        </div></div>
+        @if($clip->visibility === 'private')
+            <div class="sh-card studio-saving-card"><div class="sh-card__body">
+                <p>{{ __('studio_design.retention') }}</p>
+            </div></div>
+        @endif
     </div>
 </div>
 <div class="song-studio-below">
@@ -607,13 +579,6 @@ $coverDefaults = session('progress_cover', []);
     @endif
     <details class="sh-card">
         <summary>{{ __('ui.song_studio.more') }}</summary>
-        <form method="POST" action="{{ route('studio.feature-permission', $clip) }}">
-                @csrf
-                @method('PATCH')
-                <input type="hidden" name="allow_shrang_feature" value="0">
-                <label><input type="checkbox" name="allow_shrang_feature" value="1" @checked($clip->allow_shrang_feature)> {{ __('ui.legal.permission') }}</label>
-                <button type="submit" class="sh-btn sh-btn--ghost sh-btn--sm">{{ __('ui.common.save') }}</button>
-            </form>
         <form method="POST" action="{{ route('studio.delete', $clip) }}" data-confirm-message="{{ __('ui.studio.delete_clip_confirm') }}" onsubmit="return !!window.ShrangDialog && ShrangDialog.confirmForm(this, this.dataset.confirmMessage);">
             @csrf
             @method('DELETE')

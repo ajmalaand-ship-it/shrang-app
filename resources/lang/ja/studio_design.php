@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'retention' => '非公開の曲の保存期間は90日間です。残したい曲はダウンロードしてください。',
     'reel_format' => 'リール · 9:16',
     'another_song' => 'もう1曲作る',
     'more_credits' => 'クレジットを追加',
@@ -8,11 +9,6 @@ return [
     'ready' => '完成',
     'download_video' => '動画をダウンロード（MP4）',
     'send' => 'アプリに送る',
-    'days_left' => '残り:count日',
-    'private_note' => 'ファイルを残すにはダウンロードしてください。このページを開けるのはあなただけです。',
-    'discover' => '「みんなの曲」で聴けます',
-    'homepage' => 'ホームページで聴けます',
-    'kept' => '掲載中はファイルが保存されます。',
     'ready_to_post' => '投稿の準備',
     'caption' => 'Shrangで作った新しい曲 · shrang.com',
     'vertical' => '縦長 9:16',

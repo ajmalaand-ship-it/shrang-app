@@ -9,10 +9,8 @@ Choisissez **Nouveau style de reel** pour essayer un autre modèle ou utiliser u
 
 Les reels des comptes gratuits affichent une petite marque shrang.com et une carte de fin après la musique. Après un achat, vous pouvez choisir un reel sans cette mention ou afficher votre propre nom.
 
-Avec tout pack de crédits, choisissez **Votre logo**. Importez un PNG, JPG ou WebP de 5 Mo maximum. Shrang le conserve en privé pour votre prochain reel. Vous pouvez le remplacer ou le supprimer ici.',
-        'song-privacy' => 'Votre page Studio est accessible uniquement depuis votre compte. Les anciens liens de partage ne donnent plus accès à votre chanson. Pour envoyer un fichier, téléchargez la chanson ou le reel. Sur les téléphones compatibles, vous pouvez aussi choisir **Envoyer à une appli**.
-
-Pour autoriser Shrang à mettre votre chanson en avant sur Découvrir ou sur la page d’accueil, ouvrez **Plus d’options** dans Studio et enregistrez votre accord.',
+Avec tout pack de crédits, choisissez **Votre logo**. Importez un PNG, JPG ou WebP de 5 Mo maximum. Shrang le conserve en privé pour votre prochain reel. Vous pouvez le remplacer ou le supprimer ici. Pour partager une chanson ou un reel, téléchargez le fichier ou envoyez-le à une application comme WhatsApp.',
+        'song-privacy' => 'Vos chansons restent toujours privées. Pour partager une chanson ou un reel, téléchargez le fichier ou envoyez-le à une application comme WhatsApp.',
         'error-message' => 'Le message d’erreur vous explique ce qui s’est passé et quoi faire. Si une chanson échoue, vos crédits sont rendus. Si le problème se répète, contactez l’assistance en indiquant le titre de la chanson et l’heure approximative de sa création.',
     ],
     'legal' => [
@@ -54,7 +52,7 @@ Chaque chanson est créée par l’IA et le résultat est différent à chaque f
 - Vous gardez tous les droits sur les paroles et les poèmes que vous envoyez.
 - Vous confirmez que vous avez écrit ces textes ou que vous avez l’autorisation de les utiliser.
 - Vous autorisez Shrang à traiter vos mots, y compris à les envoyer à nos fournisseurs de services d’IA, uniquement pour créer et vous livrer vos chansons.
-- Vos créations sont privées par défaut. Votre page Studio est privée. Vous pouvez télécharger vos fichiers ou les envoyer vers une autre app. Nous ne mettons une création en avant sur Découvrir ou sur la page d’accueil qu’avec votre autorisation.
+- Vos chansons restent toujours privées. Pour partager une chanson ou un reel, téléchargez le fichier ou envoyez-le à une application comme WhatsApp.
 - Vous pouvez utiliser vos chansons à titre personnel et non commercial. Pour un usage commercial, contactez support@shrang.com.
 
 6. Ce qui est interdit
@@ -67,8 +65,7 @@ Il est également interdit d’abuser des crédits gratuits, d’utiliser des ou
 
 7. Stockage des fichiers et téléchargements
 Shrang est un outil de création et ne fournit pas de service d’archivage.
-- Vos chansons, pochettes et reels restent disponibles au téléchargement pendant 90 jours après leur création.
-- Nous vous envoyons un e-mail 7 jours avant la suppression des fichiers. Mes clips affiche la date jusqu’à laquelle chaque fichier est disponible.
+- Nous supprimons les fichiers de la chanson, la pochette et le reel 90 jours après la création de la chanson ou son passage en mode privé, selon la date la plus récente.
 - Après cette date, les fichiers sont définitivement supprimés et ne peuvent pas être récupérés. Téléchargez ce que vous souhaitez garder.
 - Lorsque vous supprimez votre compte, vos fichiers sont aussi supprimés. Nous pouvons garder des données de base, comme les paiements, lorsque la loi l’exige.
 
@@ -111,7 +108,7 @@ Nous les utilisons pour créer vos chansons, gérer votre compte, traiter les pa
 Pour créer vos chansons et faire fonctionner Shrang, nous faisons appel à des prestataires de confiance : des services d’IA pour la musique, les paroles, les pochettes et la prononciation (comme Google et OpenAI), un prestataire de paiement (Stripe) et des prestataires pour les e-mails, l’hébergement et la sécurité. Ils reçoivent uniquement les données dont ils ont besoin pour accomplir leur tâche.
 
 4. Combien de temps nous gardons vos données
-- Chansons, pochettes et reels : 90 jours après leur création, puis nous les supprimons. Nous vous envoyons un e-mail 7 jours avant.
+- Nous supprimons les fichiers de la chanson, la pochette et le reel 90 jours après la création de la chanson ou son passage en mode privé, selon la date la plus récente.
 - Paroles et informations sur les chansons : elles restent associées à votre compte pour que vous puissiez consulter votre historique, jusqu’à ce que vous les supprimiez ou supprimiez votre compte.
 - Données de votre compte : jusqu’à ce que vous supprimiez votre compte.
 - Données de paiement : aussi longtemps que l’exigent les lois fiscales et comptables.
@@ -164,16 +161,6 @@ Nous actualiserons cette politique si nos pratiques changent et afficherons la n
         'deleted_message' => 'Merci d’avoir créé de la musique avec nous. Nous avons supprimé votre compte et ses fichiers à votre demande. Revenez quand vous voulez.',
         'support_subject' => 'Nous avons reçu votre message',
         'support_message' => 'Merci de nous avoir écrit, :name. Votre message sur « :subject » est arrivé. Nous répondons en général sous 1 à 2 jours. Vous pouvez répondre ici pour ajouter des détails.',
-        'expiry_subject' => 'Vos chansons Shrang seront supprimées dans :reminderDays jours',
-        'expiry_intro' => 'Bonjour :name, les chansons suivantes seront supprimées le :date :',
-        'expiry_download' => 'Pour les garder, vous pouvez les télécharger dans Mes clips avant cette date.',
-        'expiry_button' => 'Ouvrir Mes clips',
-        'expiry_message' => 'Nous gardons les fichiers pendant :keepDays jours après leur création.',
-        'feature_subject' => 'Pouvons-nous continuer à mettre votre chanson en avant sur Shrang ?',
-        'feature_intro' => 'Nous aimons partager votre musique. Pouvons-nous continuer à mettre ces chansons à l’honneur sur Shrang ?',
-        'feature_keep' => 'Continuer la mise en avant',
-        'feature_stop' => 'Arrêter la mise en avant',
-        'feature_private' => 'Choisissez « Arrêter la mise en avant » pour rendre une chanson privée.',
     ],
     'about' => [
         'about_title' => 'À propos de Shrang',
@@ -185,7 +172,7 @@ Nous actualiserons cette politique si nos pratiques changent et afficherons la n
         'about_languages_body' => 'Créez une chanson dans la langue où vous écrivez, comme le pachto, le :afghan, le :iranian, l’ourdou, l’arabe, l’anglais, l’espagnol, le français, l’hindi, le japonais ou le coréen. Les outils musicaux prêtent peu d’attention à certaines de ces langues. Nous créons donc nos propres outils de prononciation et les améliorons mot par mot, pour que votre chanson sonne juste dans votre langue.',
         'about_belief' => 'Nos valeurs',
         'about_rights' => 'Vos mots vous appartiennent. Vous gardez les droits sur les paroles que vous écrivez.',
-        'about_privacy' => 'Vos chansons restent privées, sauf si Shrang les met en avant avec votre accord.',
+        'about_privacy' => 'Vos chansons restent toujours privées.',
         'about_prices' => 'Des tarifs justes. Vous payez uniquement pour ce que vous créez, sans abonnement.',
         'about_who' => 'À qui s’adresse Shrang ?',
         'about_who_body' => 'Aux personnes qui écrivent des poèmes ou des chansons, qui chantent ou qui créent des vidéos et des reels. À celles qui enseignent, racontent des histoires ou font des podcasts. Aux familles qui veulent mettre un message en musique. À toute personne dont les mots méritent d’être chantés.',

@@ -7,12 +7,10 @@ use App\Mail\ShrangTransactionalMail;
 use App\Mail\WelcomeMail;
 use App\Models\Clip;
 use App\Models\CreditGift;
-use App\Models\FeaturePermissionReview;
 use App\Models\User;
 use App\Notifications\ResetPassword;
 use App\Notifications\VerifyEmail;
 use App\Services\EmailExamples;
-use App\Services\FeaturePermissionCampaign;
 use App\Services\LanguageService;
 use App\Services\Reminders;
 use Illuminate\Support\Facades\Auth;
@@ -110,15 +108,6 @@ final class UserEmailLinksTest extends TestCase
             $this->assertTrue($unverified->fresh()->hasVerifiedEmail());
         }
 
-        $clip = Clip::create(['user_id' => $user->id, 'slug' => (string) Str::uuid(), 'title' => 'Test song',
-            'language' => 'en', 'visibility' => 'public', 'status' => 'ready', 'moderation_status' => 'active']);
-        FeaturePermissionReview::create(['clip_id' => $clip->id, 'source' => 'admin']);
-        app(FeaturePermissionCampaign::class)->sendToOwner($user->id);
-        $feature = Mail::sent(ShrangTransactionalMail::class)->first(fn ($m) => $m->viewName === 'emails.feature-permission');
-        foreach ($this->links($feature->render(), 4) as $i => $href) {
-            $this->get($href)->assertOk()->assertViewHas('choice', $i < 2 ? 'keep' : 'stop')->assertViewHas('saved', false);
-        }
-
         $order = (string) Str::uuid();
         DB::table('payment_orders')->insert(['id' => $order, 'user_id' => $user->id, 'amount_cents' => 100,
             'purchased_credits' => 20, 'status' => 'paid', 'created_at' => now()]);
@@ -130,10 +119,7 @@ final class UserEmailLinksTest extends TestCase
         }
 
         $welcome = new WelcomeMail($user, 20);
-        $expiry = new ShrangTransactionalMail('Expiry', 'emails.clip-expiry-reminder', [
-            'name' => 'Sam', 'date' => '2030-05-10', 'titles' => ['Test song'], 'keepDays' => 30,
-        ]);
-        foreach (['pages.create.index' => $welcome, 'pages.dashboard.index' => $expiry] as $view => $mail) {
+        foreach (['pages.create.index' => $welcome] as $view => $mail) {
             foreach ($this->links($mail->locale($lang)->render(), 2) as $href) {
                 $this->actingAs($user)->get($href)->assertOk()->assertViewIs($view);
                 Auth::logout();

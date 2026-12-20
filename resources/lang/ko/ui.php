@@ -47,11 +47,7 @@ return [
         'send_failed' => '파일을 보내지 못했어요. 대신 다운로드할 수 있어요.',
         'send_ready' => '파일이 준비됐어요. 눌러서 보내기',
         'rename' => '노래 이름 바꾸기',
-        'saved_until' => '저장 기한: :date',
-        'days_left' => '{0} 오늘이 마지막 날이에요. 노래를 보관하려면 다운로드해 주세요.|{1} 1일 남았어요. 노래를 보관하려면 다운로드해 주세요.|[2,*] :count일 남았어요. 노래를 보관하려면 다운로드해 주세요.',
         'private_description' => '이 페이지는 계정 소유자만 열 수 있어요.',
-        'showcase' => 'Shrang에서 소개 중',
-        'showcase_description' => '이 노래는 둘러보기나 홈페이지에서 들을 수 있어요.',
         'change' => '내용 바꾸기',
         'more' => '더 많은 옵션',
         'copy_lyrics' => '가사 복사',
@@ -738,8 +734,6 @@ return [
         'find_answers' => '도움말에서 답 찾기',
         'credit_package' => ':credits크레딧 · :price :currency',
         'no_packages' => '지금 구매할 수 있는 크레딧 팩이 없어요.',
-        'expiry_pending' => '지금은 파일을 자동으로 삭제하지 않아요. 아래 기한은 자동 삭제가 켜졌을 때 적용돼요.',
-        'showcase_retention' => '노래가 둘러보기나 홈페이지에 있는 동안 오디오, 커버 이미지, 릴스를 보관해요. 원래 기한이 지났다면 소개가 끝난 후에도 최소 :days일 동안 다운로드할 수 있어요.',
     ],
     'helper' => [
         'card' => 'Shrang 도움 도구에 질문하기',
@@ -759,12 +753,6 @@ return [
         'yes' => '도움이 됐어요',
         'no' => '도움이 안 됐어요',
         'too_long' => '질문을 500글자 이내로 적어 주세요.',
-    ],
-    'sharing' => [
-        'stop' => '공유 중지',
-        'confirm_stop' => '이 노래의 공유를 중지할까요? 현재 링크는 더 이상 쓸 수 없어요.',
-        'stopped' => '공유를 중지했어요.',
-        'unavailable' => '이 노래는 더 이상 공유되지 않아요',
     ],
     'voices' => [
         'options' => [
@@ -813,8 +801,6 @@ return [
     'legal' => [
         'required' => '만들기 전에 최신 이용약관과 개인정보처리방침에 동의해 주세요.',
         'note' => 'AI 결과는 매번 달라요. 노래를 만들지 못하면 자동으로 환불돼요.',
-        'permission' => '이 노래를 Shrang에서 소개하도록 허용',
-        'permission_saved' => '소개 허용 설정을 저장했어요.',
     ],
     'errors' => [
         'error_provider_rejected' => '음악 AI가 이 가사를 사용할 수 없었어요. 기존 노래와 비슷하거나 사용할 수 없는 단어가 들어 있을 수 있어요. 몇 줄을 바꾼 후 다시 시도해 주세요.',
@@ -899,8 +885,6 @@ return [
         'verify_your_email' => '이메일 주소 인증',
     ],
     'components_labels' => [
-        'available_until' => '이용 기한: :date',
-        'files_kept_while_featured' => '둘러보기에 소개되는 동안 보관돼요',
         'file_expiry_in_progress' => '파일 삭제 처리 중',
         'expired_files_deleted' => '기한이 지나 파일을 삭제했어요',
         'menu' => '메뉴',
@@ -958,10 +942,6 @@ return [
     ],
     'support_labels' => [
         'support_page' => '지원 페이지',
-    ],
-    'feature-permission_labels' => [
-        'featuring_permission' => '소개 허용',
-        'featuring_permission_shrang' => '소개 허용 | Shrang',
     ],
     'create_v2_text_labels' => [
         'enable_javascript_to_use_the_step_by' => '단계별로 노래를 만들려면 JavaScript를 켜 주세요.',
@@ -1235,12 +1215,6 @@ return [
         'pending' => '이메일 주소를 인증하면 무료 :credits크레딧을 받을 수 있어요.',
         'granted' => '이메일 주소를 인증했어요. 무료 :credits크레딧이 준비됐어요.',
     ],
-    'feature_permission' => [
-        'saved' => '고마워요. 허용 설정을 저장했어요.',
-        'withdrawn' => '노래를 비공개로 바꾸고 소개 허용을 취소했어요.',
-        'allow' => '이 노래를 Shrang에서 소개해도 될까요?',
-        'withdraw' => '노래를 비공개로 바꾸고 소개를 중단할까요?',
-    ],
     'verification_links' => [
         'expired' => 'Shrang 인증 링크가 만료됐어요. 로그인해서 새 링크를 요청해 주세요.',
         'invalid' => 'Shrang 인증 링크가 유효하지 않아요. 로그인해서 새 링크를 요청해 주세요.',
@@ -1258,10 +1232,6 @@ return [
     ],
     'writer_validation' => [
         'describe_song' => '어떤 노래를 만들지 적어 주세요.',
-    ],
-    'file_expiry' => [
-        'today' => '오늘 삭제 예정',
-        'remaining' => '{1} :count일 뒤에 삭제|[2,*] :count일 뒤에 삭제',
     ],
     'support_subjects' => [
         'general' => '일반 문의',

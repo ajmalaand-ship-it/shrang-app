@@ -443,12 +443,10 @@ final class HomepageShowcaseTest extends TestCase
         $this->get('/sitemap.xml')->assertSee($song->slug)->assertDontSee($other->slug);
 
         $featuredMemberSong = $this->clip($normal, 'Manually featured member song', 'ar');
-        $featuredMemberSong->forceFill(['allow_shrang_feature' => true])->save();
         ClipFeature::create(['clip_id' => $featuredMemberSong->id, 'featured_by' => $admin->id, 'featured_at' => now()]);
-        $this->get('/player/'.$featuredMemberSong->slug)->assertOk()->assertHeader('X-Robots-Tag', 'noindex')
-            ->assertSee('MusicRecording', false)->assertSee('BreadcrumbList', false);
+        $this->get('/player/'.$featuredMemberSong->slug)->assertNotFound();
         $this->get('/sitemap.xml')->assertDontSee($featuredMemberSong->slug);
-        $this->get('/ar/discover?q=Manually')->assertSee($featuredMemberSong->slug);
+        $this->get('/ar/discover?q=Manually')->assertDontSee($featuredMemberSong->slug);
         $featuredMemberSong->update(['lyrics_input' => 'Private test phrase', 'lyrics_public' => false]);
         $this->get('/ar/discover?q=Private+test+phrase')->assertDontSee($featuredMemberSong->slug);
 

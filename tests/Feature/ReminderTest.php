@@ -77,7 +77,7 @@ class ReminderTest extends TestCase
         $this->assertSame(3, $stats['first_song']->sent_30);
         $this->assertSame(4, $stats['first_song']->sent_all);
         $this->assertSame(1, $stats['first_song']->clicked_30);
-        $this->assertSame(13, substr_count($response->getContent(), 'class="em-row" type="button" data-select="'));
+        $this->assertSame(11, substr_count($response->getContent(), 'class="em-row" type="button" data-select="'));
         Mail::assertNothingSent();
     }
 
@@ -748,11 +748,11 @@ class ReminderTest extends TestCase
         Mail::to($user)->send(new \App\Mail\WelcomeMail($user, 0));
         Mail::to($user)->send(new \App\Mail\AccountDeletedMail);
         Mail::to($user)->send(new \App\Mail\CreditGiftMail(new \App\Models\CreditGift));
-        foreach (['support-confirmation', 'support-owner', 'clip-expiry-reminder', 'feature-permission', 'owner-alert'] as $view) {
+        foreach (['support-confirmation', 'support-owner', 'owner-alert'] as $view) {
             \App\Services\VitalMail::send($view, fn () => Mail::to($user)->send(new ShrangTransactionalMail('Test', 'emails.'.$view)));
         }
         $this->assertSame([VerifyEmail::class, \App\Notifications\ResetPassword::class, \App\Notifications\ConfirmGoogleLogin::class], $notifications);
-        Mail::assertSentCount(8);
+        Mail::assertSentCount(6);
         Mail::assertNothingQueued();
         Queue::assertNothingPushed();
         $this->assertDatabaseCount('email_sends', 1);

@@ -109,9 +109,7 @@
                             <td>{{ $clip->created_at?->format('d M Y') }}</td>
                             <td>
                                 @if($clip->visibility === 'public' || ($clip->status === 'ready' && $clip->moderation_status === 'active'))
-                                    @if($clip->visibility !== 'public' && !app(\App\Services\LegalSettings::class)->canFeature($clip))
-                                        <span class="sh-text-muted">{{ __('legal.no_permission') }}</span>
-                                    @else
+                                    @if(\App\Services\ReportAccounts::internal($clip->user))
                                     <form method="POST" action="{{ route($clip->visibility === 'public' ? 'admin.clips.unpublish' : 'admin.clips.publish', $clip) }}">
                                         @csrf
                                         <button type="submit" class="sh-btn sh-btn--sm sh-btn--ghost">{{ $clip->visibility === 'public' ? 'Unpublish' : 'Publish' }}</button>
@@ -121,7 +119,7 @@
                                 @can('view', $clip)
                                     <a href="{{ route('studio.show', $clip) }}" class="sh-btn sh-btn--sm sh-btn--ghost">Studio</a>
                                 @endcan
-                                @if($clip->visibility === 'public' && $clip->status === 'ready' && $clip->moderation_status === 'active' && $clip->slug)
+                                @if(\App\Services\ReportAccounts::internal($clip->user) && $clip->visibility === 'public' && $clip->status === 'ready' && $clip->moderation_status === 'active' && $clip->slug)
                                     <a href="{{ route('player.show', $clip->slug) }}" class="sh-btn sh-btn--sm sh-btn--ghost" target="_blank" rel="noopener">Player</a>
                                 @elseif(auth()->user()?->cannot('view', $clip))
                                     <span class="sh-text-muted">—</span>
