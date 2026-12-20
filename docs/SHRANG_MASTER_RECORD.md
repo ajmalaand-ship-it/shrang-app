@@ -1,5 +1,9 @@
 # SHRANG MASTER RECORD
 
+## December 20, 2026 · Purchase thank-you
+
+Ajmal authorized deployment and one English and one Pashto owner test. A verified Stripe webhook granting purchased credits schedules an account email after commit. The locked paid order prevents duplicate sends. Only the first personal purchase gets a welcome. Gifts, grants, failures, refunds and hard bounces do not trigger delivery. The message uses the buyer’s interface language, four localized help articles, Create, Support and an available receipt URL. Admin → Email → Account emails includes localized editing, preview and test delivery. Reminder limits and pause do not govern purchase messages. No new payment calls or changes to receipts or pricing.
+
 ## December 19, 2026 · Guided dictionaries
 
 Ajmal approved the dictionary change and merge for both Pashto and Dari. Guided contains administrator corrections and approvals. Only these readings feed songs and new Jobs hit counts. Learned includes pending Dari suggestions. Approval and correction promote a reading. Waiting to learn and Not guided remain separate. Recently added was retired. Arabic spelling variants share one dictionary key. Matching readings retain cumulative usage. Conflicting readings wait in Duplicates to review and are excluded from songs until resolved. Back up all six word, candidate and song history tables together before migration. Pronunciation rules, AI and locked musical arrangements remain unchanged.

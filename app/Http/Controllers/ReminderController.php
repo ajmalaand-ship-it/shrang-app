@@ -69,14 +69,25 @@ class ReminderController extends Controller
     {
         abort_if($r->has('preview') && ! app()->environment('testing') && config('queue.default') === 'sync', 503);
         $d = $r->validate(['language' => ['required', Rule::in(array_keys(config('interface.locales')))], 'cap' => 'required|integer|min:0|max:100000', 'we_miss_you_cap' => 'sometimes|required|integer|min:0|max:'.Reminders::MAX_MISS_YOU, 'address' => 'nullable|string|max:255', 'enabled' => 'sometimes|array', 'enabled.*' => Rule::in(Reminders::TYPES), 'texts' => 'required|array:'.implode(',', Reminders::TYPES).'|size:4', 'texts.*' => 'required|array:0,1,2|size:3', 'texts.*.0' => ['required', 'string', 'max:150', 'not_regex:/[\r\n]/'], 'texts.*.1' => 'required|string|max:1500', 'texts.*.2' => 'required|string|max:60', 'preview' => ['sometimes', Rule::in([...Reminders::TYPES, ...array_keys(EmailExamples::ACCOUNT)])]]);
+        $purchase = $r->validate([
+            'purchase' => 'sometimes|array:0,1,2,3,4,5,6,7|size:8',
+            'purchase.*' => ['required', 'string', 'max:500'],
+            'purchase.0' => ['sometimes', 'required', 'string', 'max:150', 'not_regex:/[\r\n]/'],
+        ])['purchase'] ?? null;
         $enabled = $d['enabled'] ?? [];
         $sending = $r->boolean('sending_enabled');
         if (array_intersect($enabled, ['unfinished_purchase', 'we_miss_you'])) {
             $r->validate(['address' => 'required|string|min:8']);
         }
-        DB::transaction(function () use ($d, $enabled, $sending, $r) {
+        DB::transaction(function () use ($d, $enabled, $sending, $r, $purchase) {
             $settings = Reminders::settings(true);
             $texts = $settings->texts;
+            if ($purchase !== null && ($r->boolean('save_purchase') || ($d['preview'] ?? null) === 'purchase-thanks')) {
+                $texts[$d['language']]['purchase-thanks'] = $purchase;
+                DB::table('reminder_settings')->where('id', 1)->update(['texts' => json_encode($texts)]);
+
+                return;
+            }
             if (isset($d['preview'])) {
                 $sending = (bool) $settings->sending_enabled;
             } elseif ($sending && ! $settings->sending_enabled && ! $this->tested($r)) {
@@ -91,7 +102,7 @@ class ReminderController extends Controller
                     'label' => __('email_admin.we_miss_you'), 'updated_by' => $r->user()->id,
                 ]);
             }
-            $texts[$d['language']] = $d['texts'];
+            $texts[$d['language']] = $d['texts'] + ($texts[$d['language']] ?? []);
             DB::table('reminder_settings')->where('id', 1)->update(['sending_enabled' => $sending, 'cap' => $d['cap'], 'address' => $d['address'] ?? null, 'enabled' => json_encode(array_values($enabled)), 'texts' => json_encode($texts)]);
         });
         if (isset($d['preview'])) {

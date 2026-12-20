@@ -21,6 +21,7 @@
         'confirm-google-login'=>['#91d888','M3 5h18v14H3z M7 11v2 M12 11v2 M17 11v2'],
         'account-deleted'=>['#fc8989','M15 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0 M3 21v-2q0-5 8-5 M15 15l6 6 M21 15l-6 6'],
         'support-confirmation'=>['#67cfea','M3 4h18v13H9l-6 4z M7 9h10 M7 13h6'],
+        'purchase-thanks'=>['#78ddae','M2 5h20v14H2z M2 10h20 M6 14h5'],
         'credit-gift'=>['#ff94dd','M2 8h20v5H2z M4 13v8h16v-8 M12 8v13 M12 8C1 9 5-3 12 8 19-3 23 9 12 8'],
         'support-owner'=>['#9fbccd','M3 18V9h17 M14 3l6 6-6 6'],
         'owner-alert'=>['#de977a','M3 17h18l-2-4V9a7 7 0 0 0-14 0v4z M10 21h4'],
@@ -132,6 +133,13 @@
                     @endforeach
                 </div>
                 @endforeach
+                <div class="em-fields" data-editor="purchase-thanks" hidden>
+                    @foreach(\App\Services\PurchaseThanks::fields($settings, $lang) as $i => $text)
+                        <label>{{ __("email_admin.purchase_fields.$i") }}
+                            <textarea class="sh-input" data-field="{{ $i }}" required maxlength="{{ $i === 0 ? 150 : 500 }}" rows="2" lang="{{ $lang }}" dir="{{ config("interface.locales.$lang.direction") }}" name="purchase[{{ $i }}]">{{ old("purchase.$i", $text) }}</textarea>
+                        </label>
+                    @endforeach
+                </div>
                 <div id="em-actions" class="em-line"><p>{{ __('email_admin.hint') }}</p><button class="sh-btn sh-btn--primary">{{ __('reminders.save') }}</button></div>
                 <div id="em-readonly" hidden>
                     <strong>{{ __('email_admin.readonly') }}</strong>

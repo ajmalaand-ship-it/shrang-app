@@ -20,6 +20,7 @@ final class EmailExamples
         'account-deleted' => 'deleted_subject',
         'support-confirmation' => 'support_subject',
         'credit-gift' => 'received',
+        'purchase-thanks' => 'purchase.subject',
     ];
 
     // The previous form persisted unchanged defaults every time a test was requested.
@@ -95,6 +96,9 @@ final class EmailExamples
     {
         if (in_array($type, Reminders::TYPES, true)) {
             return self::reminder($admin, $settings, $type, $lang, $id, true);
+        }
+        if ($type === 'purchase-thanks') {
+            return PurchaseThanks::mail($settings, $lang, 20, 35, true, null, true);
         }
         $old = app()->getLocale();
         try {

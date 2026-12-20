@@ -34,7 +34,11 @@ return [
     'address' => 'Postal address',
     'dirty' => 'Save changes to apply your settings.',
     'discard' => 'Discard unsaved changes and switch languages?',
+    'purchase-thanks' => 'Purchase thank-you',
+    'purchase_hint' => 'Use {credits_added} for the purchase and {credits} for the new balance.',
+    'purchase_fields' => ['Subject', 'Credits and balance', 'First purchase only', 'Help heading', 'Button', 'Support heading', 'Support message', 'Receipt link'],
     'when' => [
+        'purchase-thanks' => 'After each paid credit purchase',
         'verify_reminder' => '24h after signup if unverified',
         'first_song' => '2 days after signup without a song',
         'unfinished_purchase' => '24h after an unpaid checkout',

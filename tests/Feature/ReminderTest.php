@@ -52,6 +52,81 @@ class ReminderTest extends TestCase
         return User::factory()->create($changes + ['last_country' => 'GH', 'is_active' => true, 'email' => Str::random(10).'@inbox.test', 'created_at' => now()->subDays(4), 'email_verified_at' => null, 'interface_language' => 'ps', 'preferred_language' => 'ps']);
     }
 
+    public function test_purchase_thanks_only_for_new_paid_grants_even_with_reminders_paused(): void
+    {
+        DB::table('reminder_settings')->update(['sending_enabled' => false, 'cap' => 0]);
+        $buyer = $this->user(['credit_balance' => 5, 'preferred_language' => 'en']);
+        $buyer->forceFill(['interface_language' => 'ps'])->save();
+        $package = \App\Models\CreditPackage::create(['name' => 'Test', 'credits' => 25, 'price_cents' => 500, 'currency' => 'USD', 'is_active' => true]);
+        $order = fn ($status = 'pending') => \App\Models\PaymentOrder::create([
+            'user_id' => $buyer->id, 'credit_package_id' => $package->id,
+            'stripe_payment_intent_id' => 'pi_'.Str::random(12), 'amount_cents' => 500, 'currency' => 'USD',
+            'purchased_credits' => 25, 'package_name_snapshot' => 'Test', 'status' => $status,
+        ]);
+        $event = function ($order, $type = 'payment_intent.succeeded', $receipt = null) {
+            $event = \App\Models\WebhookEvent::create([
+                'source' => 'stripe', 'event_type' => $type, 'idempotency_key' => Str::uuid(),
+                'payload' => ['type' => $type, 'data' => ['object' => [
+                    'id' => $order->stripe_payment_intent_id, 'latest_charge' => ['receipt_url' => $receipt],
+                ]]], 'signature_verified' => true, 'status' => 'received', 'created_at' => now(),
+            ]);
+            (new \App\Jobs\ProcessWebhookJob($event->id))->handle(app(\App\Actions\TopUpCreditsAction::class));
+        };
+        $buyer->increment('credit_balance', 3);
+        $event($order(), 'payment_intent.payment_failed');
+        $refunded = $order('paid');
+        $refunded->update(['refund_status' => 'refunded', 'refund_amount_cents' => 500]);
+        $event($refunded);
+        Mail::assertNothingSent();
+        $one = $order();
+        $event($one);
+        $event($one);
+        Mail::assertSentCount(1);
+        Mail::assertSent(\App\Mail\ShrangTransactionalMail::class, function ($mail) use ($buyer) {
+            $html = $mail->render();
+            self::assertTrue($mail->hasTo($buyer->email) && $mail->hasReplyTo('support@shrang.com'));
+            self::assertStringContainsString(__('purchase.welcome', [], 'ps'), $html);
+            self::assertStringContainsString('/ps/help/languages-and-pronunciation/pronunciation-tips', $html);
+            self::assertStringContainsString('33', $mail->templateData['fields'][1]);
+            self::assertStringContainsString('25', $mail->templateData['fields'][1]);
+            self::assertStringNotContainsString(__('purchase.receipt', [], 'ps'), $html);
+            return true;
+        });
+        $event($order(), receipt: 'https://pay.stripe.com/receipts/example');
+        Mail::assertSentCount(2);
+        $second = Mail::sent(\App\Mail\ShrangTransactionalMail::class)->last()->render();
+        self::assertStringNotContainsString(__('purchase.welcome', [], 'ps'), $second);
+        self::assertStringContainsString('https://pay.stripe.com/receipts/example', $second);
+        \App\Services\MailReputation::suppress($buyer->email, 'bounce', true);
+        $event($order());
+        Mail::assertSentCount(2);
+        self::assertSame(0, DB::table('email_sends')->count());
+    }
+
+    public function test_purchase_template_edits_are_local_and_survive_reminder_saves(): void
+    {
+        $admin = $this->user(['role' => 'admin', 'email_verified_at' => now()]);
+        $settings = Reminders::settings();
+        $fields = \App\Services\PurchaseThanks::fields($settings, 'en');
+        $fields[0] = 'Thanks for buying {credits_added} credits';
+        $texts = [];
+        foreach (Reminders::TYPES as $type) {
+            $texts[$type] = EmailExamples::fields($settings, $type, 'en');
+        }
+        $form = ['cap' => 50, 'language' => 'en', 'texts' => $texts];
+        $this->actingAs($admin)->post(route('admin.email.save'), $form + ['save_purchase' => 1, 'purchase' => $fields])->assertSessionHasNoErrors();
+        $this->post(route('admin.email.save'), $form)->assertSessionHasNoErrors();
+        foreach (array_keys(config('interface.locales')) as $lang) {
+            $sample = EmailExamples::example($admin, Reminders::settings(), 'purchase-thanks', $lang);
+            $html = $sample->render();
+            self::assertSame(4, substr_count($html, '/help/'));
+            self::assertStringNotContainsString('help.articles.', $html);
+            self::assertStringNotContainsString('ui.create.', $html);
+            self::assertStringContainsString(e(__('purchase.welcome', [], $lang)), $html);
+            self::assertSame($lang === 'en', str_contains($sample->subject, 'Thanks for buying 20 credits'));
+        }
+    }
+
     public function test_admin_email_numbers_exclude_tests_and_group_by_sent_date(): void
     {
         $admin = $this->user(['role' => 'admin', 'email_verified_at' => now()]);
@@ -77,7 +152,8 @@ class ReminderTest extends TestCase
         $this->assertSame(3, $stats['first_song']->sent_30);
         $this->assertSame(4, $stats['first_song']->sent_all);
         $this->assertSame(1, $stats['first_song']->clicked_30);
-        $this->assertSame(11, substr_count($response->getContent(), 'class="em-row" type="button" data-select="'));
+        $response->assertSee('Purchase thank-you')->assertSee('data-editor="purchase-thanks"', false);
+        $this->assertSame(12, substr_count($response->getContent(), 'class="em-row" type="button" data-select="'));
         Mail::assertNothingSent();
     }
 

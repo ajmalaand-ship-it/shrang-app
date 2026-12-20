@@ -12,9 +12,9 @@ use Illuminate\Support\Facades\Log;
 
 class TopUpCreditsAction
 {
-    public function execute(string $paymentIntentId, ?string $sessionId = null, bool $fromStripeWebhook = false, ?array $giftPayment = null): void
+    public function execute(string $paymentIntentId, ?string $sessionId = null, bool $fromStripeWebhook = false, ?array $giftPayment = null, ?string $receipt = null): void
     {
-        $giftOrderId = DB::transaction(function () use ($paymentIntentId, $sessionId, $fromStripeWebhook, $giftPayment): ?string {
+        $giftOrderId = DB::transaction(function () use ($paymentIntentId, $sessionId, $fromStripeWebhook, $giftPayment, $receipt): ?string {
             $order = PaymentOrder::where('stripe_payment_intent_id', $paymentIntentId)
                 ->lockForUpdate()
                 ->first();
@@ -81,6 +81,15 @@ class TopUpCreditsAction
                 app(CreditGifts::class)->confirm($order);
             } else {
                 $user?->increment('credit_balance', $purchasedCredits);
+
+                // The order and buyer are locked. Only the transaction granting credits
+                // schedules a send, and a rollback discards the callback.
+                if ($fromStripeWebhook && $user?->email && ! $order->refund_status && ! $order->refund_amount_cents) {
+                    $first = ! CreditTransaction::where('user_id', $user->id)->where('reason', 'stripe_payment')
+                        ->lockForUpdate()->first(['id']);
+                    $balance = (int) $user->credit_balance;
+                    DB::afterCommit(fn () => \App\Services\PurchaseThanks::send($order->id, $balance, $first, $receipt));
+                }
 
                 CreditTransaction::create([
                     'user_id' => $user?->id, ...($order->deleted_account_reference !== null ? ['deleted_account_reference' => $order->deleted_account_reference] : []),

@@ -65,6 +65,11 @@
             address.textContent = get('[name="address"]').value;
         }
         get('[data-editor="'+selected+'"]')?.querySelectorAll('[data-field]').forEach(field=>{
+            if (selected === 'purchase-thanks') {
+                const target = doc.querySelector(field.dataset.field === '4' ? '[data-mail-button]' : '[data-purchase="'+field.dataset.field+'"]');
+                if (target) target.textContent = field.value.replaceAll('{credits_added}', '20').replaceAll('{credits}', '35');
+                return;
+            }
             const node = doc.querySelector(['[data-mail-title]','[data-mail-body]','[data-mail-button]'][field.dataset.field]);
             if(node) node.textContent=field.value.replace(/\{(name|credits)\}/g,(_,key)=>key==='name'?name:@js((string) app(\App\Services\SignupBonusService::class)->amount()));
         });
@@ -88,14 +93,17 @@
         selected=type;
         const sample=examples[type];
         const row=get('[data-select="'+type+'"]');
-        const editable=Boolean(get('[data-toggle="'+type+'"]'));
+        const editable=Boolean(get('[data-editor="'+type+'"]'));
         all('[data-select]').forEach(el=>el.setAttribute('aria-current',String(el===row)));
         get('#em-title').textContent=row.querySelector('strong').textContent;
         get('#em-test').value=type;
+        get('#em-actions button').name = type === 'purchase-thanks' ? 'save_purchase' : '';
+        get('#em-actions button').value = '1';
         all('[data-toggle]').forEach(el=>el.hidden=el.dataset.toggle!==type);
         all('[data-editor]').forEach(el=>el.hidden=el.dataset.editor!==type);
         get('#em-away-limit').hidden=type!=='we_miss_you';
         get('#em-actions').hidden=!editable;
+        get('#em-actions p').textContent = type === 'purchase-thanks' ? labels.purchase_hint : labels.hint;
         get('#em-readonly').hidden=editable;
         const doc = new DOMParser().parseFromString(sample.html,'text/html');
         // Remove navigation before the frame loads, including keyboard and middle clicks.

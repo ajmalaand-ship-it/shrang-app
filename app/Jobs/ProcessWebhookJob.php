@@ -57,8 +57,10 @@ class ProcessWebhookJob implements ShouldQueue
                             'amount' => $object['amount_received'] ?? null,
                             'currency' => $object['currency'] ?? null,
                         ]);
-                    } elseif ($event->source === 'stripe' && \App\Services\GoogleMeasurement::enabled()) {
-                        $topUp->execute($intentId, $sessionId, fromStripeWebhook: true);
+                    } elseif ($event->source === 'stripe') {
+                        $receipt = $object['receipt_url'] ?? $object['latest_charge']['receipt_url']
+                            ?? $object['charges']['data'][0]['receipt_url'] ?? null;
+                        $topUp->execute($intentId, $sessionId, fromStripeWebhook: true, receipt: is_string($receipt) ? $receipt : null);
                     } else {
                         $topUp->execute($intentId, $sessionId);
                     }
