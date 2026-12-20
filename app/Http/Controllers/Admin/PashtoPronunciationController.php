@@ -198,6 +198,7 @@ final class PashtoPronunciationController extends Controller
             'lengths.30' => ['required', 'boolean'],
             'lengths.60' => ['required', 'boolean'],
             'lengths.180' => ['required', 'boolean'],
+            'harakat_minimum' => ['sometimes', 'required', 'integer', 'between:0,100'],
             'main_provider' => ['required_with:backup_provider', Rule::in(array_keys(HarakatProviders::options()))],
             'backup_provider' => ['required_with:main_provider', 'different:main_provider', Rule::in(array_keys(HarakatProviders::options()))],
             ...($dari ? ['audience' => ['required', Rule::in(['admin', 'all'])]]
@@ -209,6 +210,10 @@ final class PashtoPronunciationController extends Controller
                 ...($dari ? ['audience' => $saved['audience'] ?? 'all'] : ['letters' => $saved['letters'] ?? 'eastern']),
             ];
             $after = ['lengths' => array_map(fn ($value) => (bool) $value, $validated['lengths']), ...($dari ? ['audience' => $validated['audience']] : ['letters' => $validated['letters']])];
+            if (isset($validated['harakat_minimum'])) {
+                $before['harakat_minimum'] = $saved['harakat_minimum'] ?? AdminSettingsService::HARAKAT_MINIMUM;
+                $after['harakat_minimum'] = (int) $validated['harakat_minimum'];
+            }
             if (isset($validated['main_provider'], $validated['backup_provider'])) {
                 $before['providers'] = $saved['providers'] ?? HarakatProviders::defaults();
                 $after['providers'] = ['main' => $validated['main_provider'], 'backup' => $validated['backup_provider']];

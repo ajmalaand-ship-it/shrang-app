@@ -1,5 +1,9 @@
 # SHRANG MASTER RECORD
 
+## December 20, 2026 · Pashto and Dari harakat minimum
+
+Ajmal approved a separate minimum in each language’s Pronunciation settings, default 80%. Song preparation uses the existing Jobs completeness score. Below the minimum it retries only low chunks once with the backup within the existing time and quota limits. It keeps the better validated reading per chunk and continues even if coverage stays low. Jobs records the warning and the dashboard counts low harakat alongside skipped pronunciation. Previews, saved-song reuse, the Dari missing-word pass and style prompts are unchanged.
+
 ## December 20, 2026 · Create guidance
 
 The owner requested localized Help beside Background music and a step-specific How? panel that preserves drafts. The first-song guide appears until dismissed in this browser for the account or a song is ready. All 13 interfaces now cover language first, the idea and poem check, visibility and occasion suggestions. Poem and birthday guides are linked from the first guide and purchase thank-you. No generation changes.

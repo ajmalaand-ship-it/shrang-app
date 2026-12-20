@@ -194,6 +194,8 @@ class AdminSettingsService
     }
 
     public const PASHTO_LENGTHS = [30 => true, 60 => true, 180 => true];
+    public const HARAKAT_MINIMUM = 80;
+
     private const PASHTO_PRONUNCIATION = 'pashto_pronunciation';
 
     public function pashtoPronunciation(string $language = 'ps'): array
@@ -216,6 +218,7 @@ class AdminSettingsService
     {
         $saved = $this->get(self::pronunciationKey($language), []);
         $options = array_intersect_key($saved, array_flip(['sound_rows', 'safety', 'extra', 'deleted']));
+        $options['harakat_minimum'] = $saved['harakat_minimum'] ?? self::HARAKAT_MINIMUM;
         if ($language === 'fa_af') {
             return $options + ['letters' => 'off', 'sounds' => [], 'rules' => $saved['rules'] ?? []];
         }

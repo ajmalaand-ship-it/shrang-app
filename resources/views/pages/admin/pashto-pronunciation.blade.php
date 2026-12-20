@@ -190,6 +190,11 @@
                 </div>
             </fieldset>
             @endif
+            <label>
+                {{ __('admin_pronunciation.minimum') }}
+                <input class="sh-input" type="number" name="harakat_minimum" min="0" max="100" required
+                    value="{{ old('harakat_minimum', $controls['harakat_minimum']) }}">
+            </label>
             @if(count($markingProviders) >= 2)
                 <div class="choices">
                     @foreach(['main', 'backup'] as $role)

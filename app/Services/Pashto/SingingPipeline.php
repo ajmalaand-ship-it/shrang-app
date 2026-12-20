@@ -28,7 +28,7 @@ final class SingingPipeline
             && ($language === 'ps' || $admin || $settings['audience'] === 'all');
     }
 
-    public function prepare(string $original, int $seconds, string $style, ?string $voice, array $context, bool $preview = false, string $language = 'ps', bool $ghazal = false, ?int $socialGuide = null, string $creativeDirection = '', ?PronunciationTrace $offline = null, ?string $styleKey = null, ?array $tappa = null): array
+    public function prepare(string $original, int $seconds, string $style, ?string $voice, array $context, bool $preview = false, string $language = 'ps', bool $ghazal = false, ?int $socialGuide = null, string $creativeDirection = '', ?PronunciationTrace $offline = null, ?string $styleKey = null, ?array $tappa = null, bool $enforceMinimum = false): array
     {
         $dari = $language === 'fa_af';
         if (! $dari && SongShape::isTappa($styleKey)) {
@@ -68,7 +68,8 @@ final class SingingPipeline
         $deadline = hrtime(true) + Harakat::BUDGET_NS;
         $providers = $offline ? [] : $this->settings->harakatProviders($language, true);
         try {
-            $marking = $this->harakat->apply($clean, $context, $entries, $preview, $controls['rules'], $controls['sound_rows'] ?? $controls['sounds'], $language, $providers, ($extra['base']['enabled'] ?? false) ? $extra['base']['text'] : '', $safety, $offline);
+            $marking = $this->harakat->apply($clean, $context, $entries, $preview, $controls['rules'], $controls['sound_rows'] ?? $controls['sounds'], $language, $providers, ($extra['base']['enabled'] ?? false) ? $extra['base']['text'] : '', $safety, $offline,
+                $enforceMinimum ? $controls['harakat_minimum'] : null);
         } catch (\Throwable $error) {
             $issues[] = 'Harakat failed: '.class_basename($error);
             $marking = ['text' => $clean, 'chunks' => [], 'completeness' => null, 'ai_harakat' => [],

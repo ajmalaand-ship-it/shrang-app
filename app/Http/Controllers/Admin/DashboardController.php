@@ -55,9 +55,14 @@ class DashboardController extends Controller
         $experimentJobs = $accounts->apply(GenerationJob::query())->where('request_metadata->source', GenerationOutcome::EXPERIMENT)
             ->where('created_at', '>=', today())->count();
 
+        $pronunciation = $accounts->apply(GenerationJob::query())
+            ->where('created_at', '>=', today())->where('request_metadata->pronunciation->partial', 1)
+            ->toBase()->select('request_metadata->pronunciation->low_harakat as low')
+            ->selectRaw('COUNT(*) as total')->groupBy('low')->get();
+
         $stats = [
-            'pronunciation_skipped' => $accounts->apply(GenerationJob::query())
-                ->where('created_at', '>=', today())->where('request_metadata->pronunciation->partial', 1)->count(),
+            'low_harakat' => (int) $pronunciation->where('low', 1)->sum('total'),
+            'pronunciation_skipped' => (int) $pronunciation->sum('total'),
             'bonus_blocked' => app(\App\Services\SignupBonusService::class)->blockedCount(),
             'total_users' => $accounts->apply(User::query(), 'users.id')->count(),
             'total_clips' => (int) $clipCounts->sum(),

@@ -9,6 +9,7 @@ use App\Services\LyricsLanguageDetector;
 final class SongPronunciation
 {
     private array $issues = [];
+    private bool $lowHarakat = false;
     private bool $ready = false;
     private ?string $conversion = null;
     private readonly string $sourceHash;
@@ -101,13 +102,14 @@ final class SongPronunciation
         if (! $this->enabled || ($arguments['language'] ?? 'ps') !== $this->language) {
             throw new \LogicException('Pronunciation language does not match the song.');
         }
-        $prepared = app(SingingPipeline::class)->prepare(...$arguments);
+        $prepared = app(SingingPipeline::class)->prepare(...$arguments, enforceMinimum: true);
+        $this->lowHarakat = $prepared['marking']['low_harakat'] ?? false;
         $marking = $prepared['marking'];
         array_push($this->issues, ...$marking['issues']);
         foreach ($marking['chunks'] as $i => $chunk) {
             $this->attempts('Chunk '.($i + 1), $chunk['attempts']);
             if ($chunk['provider'] && ($chunk['completeness'] ?? 100) < 100) {
-                $this->issues[] = 'Chunk '.($i + 1).': '.$chunk['provider'].' marked '.$chunk['completeness'].'% of eligible letters on the first pass';
+                $this->issues[] = 'Chunk '.($i + 1).': '.$chunk['provider'].' marked '.$chunk['completeness'].'% of eligible letters';
             }
         }
         $this->attempts('Dari missing-word pass', $marking['top_up'] ?? []);
@@ -134,6 +136,7 @@ final class SongPronunciation
         if ($this->enabled && empty($metadata[$key]['lyrics']) && empty($metadata['song_content_retry']['lyrics'])) {
             throw new \LogicException('No prepared song to reuse.');
         }
+        $this->lowHarakat = ! empty($metadata['pronunciation']['low_harakat']);
         $this->issues = array_merge($this->issues, $metadata['pronunciation']['issues'] ?? []);
         $this->ready = true;
     }
@@ -180,7 +183,7 @@ final class SongPronunciation
     public function report(): array
     {
         return ['source_hash' => $this->sourceHash, 'partial' => (int) (bool) $this->issues, 'issues' => array_values(array_unique($this->issues)),
-            'conversion' => $this->conversion];
+            'conversion' => $this->conversion, 'low_harakat' => (int) $this->lowHarakat];
     }
 
     public static function requirePreparation(array $params): void

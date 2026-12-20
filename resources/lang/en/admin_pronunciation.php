@@ -1,6 +1,8 @@
 <?php
 
 return [
+    'minimum' => 'Minimum harakat coverage (%)',
+    'low_harakat' => 'Low harakat: :count',
     'skipped_today' => 'Pronunciation skipped today: :count',
     'partial' => 'Pronunciation skips and fallbacks',
     'converted' => 'Latin lyrics converted to Arabic script',

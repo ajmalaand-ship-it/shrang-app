@@ -1,7 +1,7 @@
 @extends('layouts.admin')
 @section('title', 'Dashboard')
 @section('content')
-<p class="sh-text-muted">{{ __('admin_pronunciation.skipped_today', ['count' => $stats['pronunciation_skipped']]) }}</p>
+<p class="sh-text-muted">{{ __('admin_pronunciation.skipped_today', ['count' => $stats['pronunciation_skipped']]) }} · {{ __('admin_pronunciation.low_harakat', ['count' => $stats['low_harakat']]) }}</p>
 
 
 <x-admin.side-menu :sections="$sections" :section="$section" :accounts="$accounts" route="admin.dashboard">

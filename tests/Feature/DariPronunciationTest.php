@@ -209,7 +209,9 @@ final class DariPronunciationTest extends TestCase
         $result = $decision->prepare('نن راغلی', 60, '', null, []);
         self::assertSame('gemini', $result['marking']['chunks'][0]['provider']);
         self::assertContains('Chunk 1: openai empty result', $decision->report()['issues']);
-        Http::assertSentCount(2);
+        // The empty response has no score. The backup's valid but low result gets one coverage retry.
+        self::assertSame(['openai', 'gemini', 'gemini'], array_column($result['marking']['chunks'][0]['attempts'], 'provider'));
+        Http::assertSentCount(3);
     }
 
     public function test_missing_keys_do_not_disable_dictionary_letter_rules_or_final_readings(): void
@@ -582,6 +584,136 @@ final class DariPronunciationTest extends TestCase
         self::assertStringContainsString($sung, $prepared['prompt']);
         self::assertStringContainsString('pronounce ح as a clear h', $prepared['prompt']);
         Http::assertNothingSent();
+    }
+
+    private function coverageSample(int $marks): string
+    {
+        return str_repeat('بَ', $marks).str_repeat('ب', 101 - $marks);
+    }
+
+    private function backupMarking(string $marked): \GuzzleHttp\Promise\PromiseInterface
+    {
+        return Http::response(['candidates' => [['content' => ['parts' => [
+            ['text' => json_encode(['marked_lyrics' => $marked])],
+        ]]]]]);
+    }
+
+    public function test_harakat_minimum_uses_the_song_score_and_only_retries_low_chunks(): void
+    {
+        $source = $this->coverageSample(0);
+        $high = $this->coverageSample(94);
+        $low = $this->coverageSample(41);
+        Http::fake([
+            'https://api.openai.com/*' => fn (Request $r) => $this->openAi(
+                str_replace($source, substr_count($r['input'], $source) === 2 ? $low : $high, $r['input'])
+            ),
+            'https://generativelanguage.googleapis.com/*' => fn () => $this->backupMarking($high."\n".$high),
+        ]);
+        $mark = fn ($text) => app(\App\Services\Pashto\Harakat::class)->apply($text, [], minimum: 80);
+        self::assertEquals(94, $mark($source)['completeness']);
+        Http::assertSentCount(1);
+        $result = $mark($source."\n".$source."\n".$source."\n".$source."\n".$source);
+        self::assertSame([1, 2], array_map(fn ($chunk) => count($chunk['attempts']), $result['chunks']));
+        self::assertSame(['openai', 'gemini'], array_column($result['chunks'], 'provider'));
+        self::assertSame($high."\n".$high, $result['ai_harakat'][1]['output']);
+        self::assertSame(5, substr_count($result['text'], $high));
+        Http::assertSentCount(4);
+    }
+
+    public function test_harakat_minimum_does_not_retry_at_the_threshold_or_for_preview(): void
+    {
+        Http::fake([
+            'https://api.openai.com/*' => fn (Request $r) => $this->openAi(str_replace(
+                $this->coverageSample(0), $this->coverageSample(substr_count($r['input'], "\n") === 2 ? 94 : 59), $r['input']
+            )),
+        ]);
+        $marker = app(\App\Services\Pashto\Harakat::class);
+        $source = $this->coverageSample(0);
+        $result = $marker->apply(implode("\n", array_fill(0, 5, $source)), [], minimum: 80);
+        self::assertEquals(80, $result['completeness']);
+        self::assertSame([94.0, 59.0], array_column($result['chunks'], 'completeness'));
+        $marker->apply($source, [], preview: true, minimum: 80);
+        Http::assertSentCount(3);
+    }
+
+    public function test_harakat_minimum_preserves_the_first_copy_on_backup_failure(): void
+    {
+        Http::fake([
+            'https://api.openai.com/*' => fn () => $this->openAi($this->coverageSample(41)),
+            'https://generativelanguage.googleapis.com/*' => Http::response([], 503),
+        ]);
+        $marker = app(\App\Services\Pashto\Harakat::class);
+        $result = $marker->apply($this->coverageSample(0), [], minimum: 75);
+        self::assertSame($this->coverageSample(41), $result['text']);
+        self::assertContains('Harakat below 75% after retry (41%)', $result['issues']);
+        Http::assertSentCount(2);
+    }
+
+    public function test_harakat_minimum_recovers_after_both_initial_providers_time_out(): void
+    {
+        $calls = 0;
+        Http::fake(function () use (&$calls) {
+            if (++$calls <= 2) {
+                throw new \Illuminate\Http\Client\ConnectionException('timed out');
+            }
+
+            return $this->backupMarking($this->coverageSample(94));
+        });
+        $result = app(\App\Services\Pashto\Harakat::class)->apply($this->coverageSample(0), [], minimum: 80);
+        self::assertSame(3, $calls);
+        self::assertSame(['timeout', 'timeout', null], array_column($result['chunks'][0]['attempts'], 'code'));
+        self::assertEquals(94, $result['completeness']);
+        self::assertSame($this->coverageSample(94), $result['ai_harakat'][0]['output']);
+    }
+
+    public function test_harakat_minimum_keeps_the_better_result_for_both_languages(): void
+    {
+        Http::fake([
+            'https://api.openai.com/*' => fn () => $this->openAi($this->coverageSample(41)),
+            'https://generativelanguage.googleapis.com/*' => fn () => $this->backupMarking($this->coverageSample(94)),
+        ]);
+        foreach (['ps', 'fa_af'] as $language) {
+            $result = app(\App\Services\Pashto\Harakat::class)->apply($this->coverageSample(0), [], language: $language, minimum: 80);
+            self::assertEquals(94, $result['completeness']);
+            self::assertSame($this->coverageSample(94), $result['text']);
+            self::assertSame(['main', 'backup'], array_column($result['chunks'][0]['attempts'], 'role'));
+            self::assertArrayNotHasKey('low_harakat', $result);
+        }
+        Http::assertSentCount(4);
+    }
+
+    public function test_harakat_minimum_still_low_sends_the_best_copy_and_counts_the_job(): void
+    {
+        $this->actingAs(User::factory()->create(['is_active' => true, 'credit_balance' => 1000]));
+        Queue::fake();
+        Http::fake([
+            'https://api.openai.com/*' => fn () => $this->openAi($this->coverageSample(41)),
+            'https://generativelanguage.googleapis.com/*' => fn () => $this->backupMarking($this->coverageSample(30)),
+        ]);
+        $this->post(route('create.song'), ['visibility' => 'private', 'lyrics' => $this->coverageSample(0),
+            'language' => 'ps', 'submission_token' => (string) \Illuminate\Support\Str::uuid(),
+        ])->assertSessionHasNoErrors();
+        app()->call([Queue::pushed(GenerateSongJob::class)->sole(), 'handle']);
+        $meta = GenerationJob::where('job_class', GenerateSongJob::class)->sole()->request_metadata;
+        self::assertContains('Harakat below 80% after retry (41%)', $meta['pronunciation']['issues']);
+        self::assertStringContainsString($this->coverageSample(41), $meta['lyrics_sent_to_lyria']);
+        self::assertSame(1, $meta['pronunciation']['low_harakat']);
+        $this->actingAs(User::factory()->create(['role' => 'admin', 'is_active' => true]));
+        $this->get('/admin')->assertOk()->assertSee('Low harakat: 1');
+    }
+
+    public function test_harakat_minimum_is_validated_and_saved_per_language(): void
+    {
+        $this->actingAs(User::factory()->create(['role' => 'admin', 'is_active' => true]));
+        $settings = app(AdminSettingsService::class);
+        $data = ['lengths' => [30 => true, 60 => true, 180 => true]];
+        self::assertSame(80, $settings->pashtoControls()['harakat_minimum']);
+        $this->postJson('/admin/dari-pronunciation/settings', $data + ['audience' => 'all', 'harakat_minimum' => 101])->assertUnprocessable();
+        $this->postJson('/admin/dari-pronunciation/settings', $data + ['audience' => 'all', 'harakat_minimum' => 90])->assertOk();
+        $this->postJson('/admin/pashto-pronunciation/settings', $data + ['letters' => 'eastern', 'harakat_minimum' => 65])->assertOk();
+        self::assertSame(65, $settings->pashtoControls()['harakat_minimum']);
+        self::assertSame(90, $settings->pashtoControls('fa_af')['harakat_minimum']);
+        $this->get('/admin/pronunciation/dari')->assertOk()->assertSee('name="harakat_minimum"', false);
     }
 
     private function openAi(string $marked): \GuzzleHttp\Promise\PromiseInterface
