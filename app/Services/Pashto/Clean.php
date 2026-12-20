@@ -8,6 +8,12 @@ final class Clean
     {
         $lyrics = ($safety['tatweel'] ?? true) ? self::withoutTatweel($lyrics) : $lyrics;
         $lyrics = ($safety['spelling'] ?? true) ? strtr($lyrics, ['ك' => 'ک', 'ى' => 'ی']) : $lyrics;
+        if ($safety['spelling'] ?? true) {
+            $lyrics = str_replace('ہ', 'ه', $lyrics);
+            $lyrics = preg_replace('/(?<![بپتٹجدڈڑکگچ])ھ/u', 'ه', $lyrics);
+            $lyrics = preg_replace('/ے(?=\p{M}*(?=\p{L})\p{Arabic})/u', 'ی', $lyrics);
+            $lyrics = str_replace('ے', 'ې', $lyrics);
+        }
         if ($safety['zwarakai-form'] ?? true) {
             $lyrics = Marks::normaliseZwarakai($lyrics);
         }

@@ -170,10 +170,12 @@
             <fieldset>
                 <legend>{{ __('admin_pronunciation.audience') }}</legend>
                 <div class="choices">
-                    <label class="choice">
-                        <input type="radio" name="audience" value="admin" checked>
-                        {{ __('admin_pronunciation.admin') }}
-                    </label>
+                    @foreach(['all', 'admin'] as $audience)
+                        <label class="choice">
+                            <input type="radio" name="audience" value="{{ $audience }}" @checked($settings['audience'] === $audience)>
+                            {{ __('admin_pronunciation.'.$audience) }}
+                        </label>
+                    @endforeach
                 </div>
             </fieldset>
             @else

@@ -70,15 +70,25 @@ class GenerateSongJob implements ShouldQueue
         $mode = LyriaModeResolver::song($storedMode, $language, $this->params['generation_mode'] ?? null);
         $original = (string) ($this->params['lyrics'] ?? '');
         $sourceLyrics = SongShape::withoutHeading($original);
-        $detected = app(\App\Services\LyricsLanguageDetector::class)->language($sourceLyrics, $language);
+        $detector = app(\App\Services\LyricsLanguageDetector::class);
+        $selected = $language;
+        $detected = $detector->language($original, $selected);
+        $language = $detector->route($selected, $detected);
         $skipPashto = $language === 'ps' && $detected !== null && $detected !== 'ps';
         $usePashtoPipeline = $language === 'ps' && ! $skipPashto && SingingPipeline::applies($language, $mode['duration_seconds']);
         $useDariPipeline = $language === 'fa_af' && SingingPipeline::applies(
             $language, $mode['duration_seconds'], $job->user?->isAdmin() ?? false,
         );
         $job->update(['request_metadata' => [...($job->request_metadata ?? []), 'detected_language' => $detected,
+            'selected_language' => $selected, 'singing_language' => $language,
             'pashto_skipped_for_language' => $skipPashto]]);
-        $ghazalStyle = SongShape::ghazalStyle($language, (string) ($this->params['style'] ?? ''), $mode['duration_seconds'], $sourceLyrics);
+        // Keep an explicit Pashto arrangement even when the words require Dari readings.
+        $arrangement = $selected === 'ps' ? 'ps' : $language;
+        $styleKey = (string) ($this->params['style'] ?? '');
+        if ($language === 'ps' && $selected !== 'ps' && in_array($styleKey, ['dari_ghazal', 'persian_ghazal', 'ghazal'], true)) {
+            $styleKey = 'slow_ghazal';
+        }
+        $ghazalStyle = SongShape::ghazalStyle($arrangement, $styleKey, $mode['duration_seconds'], $sourceLyrics);
         $ghazal = $ghazalStyle !== null;
         $occasion = app(\App\Services\SongOccasions::class);
         $theme = $this->params['occasion'] ?? 'auto';
@@ -107,7 +117,7 @@ class GenerateSongJob implements ShouldQueue
             // The existing clip selection is for reel captions.
             $social = null;
             $lyrics = Clean::withoutTatweel($sourceLyrics);
-            $providerParams = [...$this->params, 'pashto_skipped_for_language' => $skipPashto, 'lyrics' => $language === 'ps' && ! $skipPashto ? Marks::normaliseZwarakai($lyrics) : $lyrics];
+            $providerParams = [...$this->params, 'language' => $language, 'generation_mode' => $effectiveMode, 'pashto_skipped_for_language' => $skipPashto, 'lyrics' => $language === 'ps' && ! $skipPashto ? Marks::normaliseZwarakai($lyrics) : $lyrics];
             if ($ghazal) {
                 $providerParams['ghazal'] = $mode['duration_seconds'] === 180;
                 $providerParams['style'] = $ghazalStyle;
@@ -117,7 +127,7 @@ class GenerateSongJob implements ShouldQueue
             }
             $pashtoStyle = null;
             $tappa = null;
-            if ($language === 'ps' && ! $skipPashto) {
+            if ($arrangement === 'ps' && ! $skipPashto) {
                 $requested = (string) ($providerParams['style'] ?? '');
                 $options = $promptService->getStylesForLanguage('ps');
                 $pashtoStyle = SongShape::pashtoStyle(isset($options[$requested]) ? $requested : '', $sourceLyrics, $mode['duration_seconds']);
@@ -179,24 +189,20 @@ class GenerateSongJob implements ShouldQueue
                 $providerParams['lyrics'] = $prepared['lyrics'];
                 $social = ['sections' => $prepared['social_sections'] ?? []];
                 $providerParams['pashto_singing'] = true;
-            } elseif ($pashtoStyle !== null) {
-                $marked = $tappa ? Marks::normaliseZwarakai(Clean::withoutTatweel($tappa['input'])) : $providerParams['lyrics'];
-                $social = SongShape::pashto($sourceLyrics, $marked, $pashtoStyle, $seconds, $settings->lyricWordLimits()[$seconds] ?? 0, $settings->ghazalLimits(), $tappa);
-                $providerParams['lyrics'] = $social['lyrics'];
-                $prompt = PashtoPrompt::build($social['lyrics'], $seconds, $style, $voice, $promptService->songIntro($seconds, $ghazal, $pashtoStyle), $creativeDirection, $ghazal, $pashtoStyle, SongShape::authored($sourceLyrics));
             } else {
                 if ($language === 'fa_af') {
+                    $dariInput = $tappa['input'] ?? $sourceLyrics;
                     $metadata = $job->request_metadata ?? [];
                     $prepared = $metadata['dari_pronunciation'] ?? [];
-                    if ($useDariPipeline && ($prepared['input_hash'] ?? null) !== hash('sha256', 'kabuli-4:'.$sourceLyrics)) {
+                    if ($useDariPipeline && ($prepared['input_hash'] ?? null) !== hash('sha256', 'kabuli-4:'.$dariInput)) {
                         try {
                             $prepared = app(SingingPipeline::class)->prepare(
-                                $sourceLyrics, $mode['duration_seconds'], '', $providerParams['voice'] ?? null,
+                                $dariInput, $mode['duration_seconds'], '', $providerParams['voice'] ?? null,
                                 ['user_id' => $job->user_id, 'generation_job_id' => $job->id], language: 'fa_af',
                             );
                             if (($metadata['source'] ?? null) !== GenerationOutcome::EXPERIMENT) {
                                 (new WordDictionary('fa_af'))->recordAI(
-                                    $job->id, $sourceLyrics, $prepared['ai_harakat'], $prepared['dictionary_words'], $original,
+                                    $job->id, $dariInput, $prepared['ai_harakat'], $prepared['dictionary_words'], $original,
                                 );
                             }
                             $prepared = [
@@ -205,6 +211,8 @@ class GenerateSongJob implements ShouldQueue
                                 'fallback_provider' => $prepared['marking']['fallback_provider'],
                                 'ai_harakat' => $prepared['ai_harakat'],
                                 'dictionary_hits' => count($prepared['dictionary_words']),
+                                'completeness' => $prepared['marking']['completeness'],
+                                'letter_rule_words' => $prepared['letters_swapped'],
                                 'lyrics' => $prepared['lyrics'],
                             ];
                         } catch (\Throwable $exception) {
@@ -214,7 +222,7 @@ class GenerateSongJob implements ShouldQueue
                                 'lyrics' => DariSungSpelling::local(KabuliDari::markSilentHeh($lyrics, $lyrics)),
                             ];
                         }
-                        $prepared['input_hash'] = hash('sha256', 'kabuli-4:'.$sourceLyrics);
+                        $prepared['input_hash'] = hash('sha256', 'kabuli-4:'.$dariInput);
                     } elseif (! $useDariPipeline) {
                         $prepared = ['status' => 'disabled', 'fallback' => false, 'dictionary_hits' => 0];
                     }
@@ -226,17 +234,24 @@ class GenerateSongJob implements ShouldQueue
                         $providerParams['lyrics'] = DariSungSpelling::local($lyrics);
                     }
                 }
-                if ($chaharpareh) {
-                    $social = SongShape::chaharpareh($providerParams['lyrics'], $mode['duration_seconds']);
+                if ($pashtoStyle !== null) {
+                    $marked = $tappa && ! $useDariPipeline ? Marks::normaliseZwarakai(Clean::withoutTatweel($tappa['input'])) : $providerParams['lyrics'];
+                    $social = SongShape::pashto($sourceLyrics, $marked, $pashtoStyle, $seconds, $settings->lyricWordLimits()[$seconds] ?? 0, $settings->ghazalLimits(), $tappa);
                     $providerParams['lyrics'] = $social['lyrics'];
-                } elseif (in_array($mode['duration_seconds'], [30, 60], true)) {
-                    $seconds = $mode['duration_seconds'];
-                    $social = SongShape::social($sourceLyrics, $providerParams['lyrics'], $language, $seconds, $settings->lyricWordLimits()[$seconds], $ghazal);
-                    $providerParams['lyrics'] = $social['lyrics'];
-                } elseif ($ghazal) {
-                    $providerParams['lyrics'] = SongShape::ghazal($providerParams['lyrics'], $language, $ghazalStyle, $sourceLyrics, $settings->ghazalLimits());
+                    $prompt = PashtoPrompt::build($social['lyrics'], $seconds, $style, $voice, $promptService->songIntro($seconds, $ghazal, $pashtoStyle), $creativeDirection, $ghazal, $pashtoStyle, SongShape::authored($sourceLyrics));
+                } else {
+                    if ($chaharpareh) {
+                        $social = SongShape::chaharpareh($providerParams['lyrics'], $mode['duration_seconds']);
+                        $providerParams['lyrics'] = $social['lyrics'];
+                    } elseif (in_array($mode['duration_seconds'], [30, 60], true)) {
+                        $seconds = $mode['duration_seconds'];
+                        $social = SongShape::social($sourceLyrics, $providerParams['lyrics'], $language, $seconds, $settings->lyricWordLimits()[$seconds], $ghazal);
+                        $providerParams['lyrics'] = $social['lyrics'];
+                    } elseif ($ghazal) {
+                        $providerParams['lyrics'] = SongShape::ghazal($providerParams['lyrics'], $language, $ghazalStyle, $sourceLyrics, $settings->ghazalLimits());
+                    }
+                    $prompt = $promptService->buildSongPrompt($providerParams);
                 }
-                $prompt = $promptService->buildSongPrompt($providerParams);
             }
             $outbound = null;
             $providerParams['record_song_request'] = function (array $mode, string $finalPrompt) use ($job, $providerParams, $social, $retry, &$outbound): void {

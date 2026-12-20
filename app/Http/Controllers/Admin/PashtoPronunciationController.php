@@ -189,13 +189,13 @@ final class PashtoPronunciationController extends Controller
             'lengths.180' => ['required', 'boolean'],
             'main_provider' => ['required_with:backup_provider', Rule::in(array_keys(HarakatProviders::options()))],
             'backup_provider' => ['required_with:main_provider', 'different:main_provider', Rule::in(array_keys(HarakatProviders::options()))],
-            ...($dari ? ['audience' => ['required', Rule::in(['admin'])]]
+            ...($dari ? ['audience' => ['required', Rule::in(['admin', 'all'])]]
                 : ['letters' => ['required', Rule::in(array_keys(SingingLetters::PRESETS))]]),
         ]);
         $this->settings->updatePashtoPronunciation($request->user()->id, function (array $saved) use ($request, $validated, $dari): array {
             $before = [
                 'lengths' => array_replace($dari ? [30 => true, 60 => true, 180 => true] : AdminSettingsService::PASHTO_LENGTHS, $saved['lengths'] ?? []),
-                ...($dari ? ['audience' => $saved['audience'] ?? 'admin'] : ['letters' => $saved['letters'] ?? 'eastern']),
+                ...($dari ? ['audience' => $saved['audience'] ?? 'all'] : ['letters' => $saved['letters'] ?? 'eastern']),
             ];
             $after = ['lengths' => array_map(fn ($value) => (bool) $value, $validated['lengths']), ...($dari ? ['audience' => $validated['audience']] : ['letters' => $validated['letters']])];
             if (isset($validated['main_provider'], $validated['backup_provider'])) {

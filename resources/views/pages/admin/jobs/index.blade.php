@@ -181,6 +181,10 @@
                             @endif
                             @if(array_key_exists('detected_language', $job->request_metadata ?? []))
                                 <p>{{ __('create_smart.detected') }} {{ $job->request_metadata['detected_language'] ?? __('create_smart.unsure') }}</p>
+                                @if(($job->request_metadata['singing_language'] ?? null) !== ($job->request_metadata['selected_language'] ?? null))
+                                    @php $names = ['ps' => 'Pashto', 'fa_af' => 'Dari', 'fa' => 'Farsi', 'fa_ir' => 'Farsi', 'ur' => 'Urdu']; @endphp
+                                    <p>{{ __('admin_pronunciation.from_words', ['language' => $names[$job->request_metadata['singing_language']], 'selected' => $names[$job->request_metadata['selected_language']]]) }}</p>
+                                @endif
                                 @if($job->request_metadata['pashto_skipped_for_language'] ?? false)<p>{{ __('create_smart.skipped') }}</p>@endif
                             @endif
                             @if($job->request_metadata['has_writer_source'] ?? false)
@@ -205,6 +209,8 @@
                             @endif
                             @if($dariPronunciation = $job->request_metadata['dari_pronunciation'] ?? null)
                                 <p>{{ __('admin_pronunciation.title') }} · {{ __('admin_pronunciation.'.$dariPronunciation['status']) }} · {{ __('admin_pronunciation.hits', ['count' => $dariPronunciation['dictionary_hits']]) }}
+                                    @if(isset($dariPronunciation['completeness'])) · {{ __('admin_pronunciation.complete', ['percent' => $dariPronunciation['completeness']]) }} @endif
+                                    @if(isset($dariPronunciation['letter_rule_words'])) · {{ __('admin_pronunciation.letter_words', ['count' => $dariPronunciation['letter_rule_words']]) }} @endif
                                     @if($dariPronunciation['fallback_provider'] ?? false) · {{ __('admin_pronunciation.fallback_provider') }} @endif
                                     @if($dariPronunciation['fallback']) · {{ __('admin_pronunciation.fallback') }} @endif
                                 </p>

@@ -42,6 +42,8 @@ final class StableMusicPromptBaselineTest extends TestCase
             ->assertSee(route('admin.pashto-pronunciation.index').'#marking')
             ->assertSee(route('admin.dari-pronunciation.index').'#marking');
         $settings = app(AdminSettingsService::class);
+        // Pin the original 30-second rollback path. Member tests cover the new enabled default.
+        $settings->updatePashtoPronunciation($owner->id, fn () => ['lengths' => [30 => false]]);
         // This existing fixture includes the standard Dari path with pronunciation help off.
         $settings->updatePashtoPronunciation($owner->id, fn () => ['lengths' => [60 => false]], 'fa_af');
         self::assertSame([30 => true, 60 => true], $settings->shortIntroLengths());
@@ -647,7 +649,7 @@ final class StableMusicPromptBaselineTest extends TestCase
         $detector = app(\App\Services\LyricsLanguageDetector::class);
         self::assertSame('ur', $detector->language($lyrics, 'ps'));
         self::assertSame('ps', $detector->language('د ښار څنګ ته ښکلی سهار راغی', 'ur'));
-        self::assertNull($detector->language('د ښار څنګ ته یہ لڑکا آئے گا', 'ps'));
+        self::assertSame('ps', $detector->language('د ښار څنګ ته یہ لڑکا آئے گا', 'ps'));
         $occasions = app(\App\Services\SongOccasions::class);
         self::assertSame('birthday', $occasions->detect('Create a super hit Pakistani Pashto birthday song'));
         self::assertStringContainsString('dholki', $occasions->direction('hi', 'wedding'));

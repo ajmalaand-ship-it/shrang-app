@@ -52,7 +52,7 @@ final class DariSungSpelling
         return self::render($text, $controls, $trace);
     }
 
-    public static function render(string $text, array $controls = [], ?PronunciationTrace $trace = null): string
+    public static function render(string $text, array $controls = [], ?PronunciationTrace $trace = null, int &$swaps = 0): string
     {
         // Remove tanwin, dagger alif and Quranic annotations. Keep Dari vowels,
         // ezafe, tashdid, sukun and the hamza used in Persian spellings.
@@ -60,7 +60,14 @@ final class DariSungSpelling
         $rows = SingingLetters::rows($controls, 'fa_af');
         $clean = ! ($safety['annotations'] ?? true) ? $text : preg_replace('/[\x{0610}-\x{061A}\x{064B}-\x{064D}\x{0670}\x{06D6}-\x{06DC}\x{06DF}-\x{06E4}\x{06E7}\x{06E8}\x{06EA}-\x{06ED}]/u', '', $text) ?? $text;
         $trace?->record('annotations', $text, $clean);
-        $sung = preg_replace_callback(WordDictionary::WORD, static fn ($m) => self::word($m[0], $rows, $safety, $trace), $clean) ?? $clean;
+        $sung = preg_replace_callback(WordDictionary::WORD, static function ($m) use ($rows, $safety, $trace, &$swaps) {
+            $word = self::word($m[0], $rows, $safety, $trace);
+            if (WordDictionary::key($word, 'fa_af') !== WordDictionary::key($m[0], 'fa_af')) {
+                $swaps++;
+            }
+
+            return $word;
+        }, $clean) ?? $clean;
         if (! ($safety['phrases'] ?? true)) {
             return $sung;
         }

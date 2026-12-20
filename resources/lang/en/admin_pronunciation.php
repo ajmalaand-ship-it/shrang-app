@@ -1,6 +1,9 @@
 <?php
 
 return [
+    'from_words' => 'Language from words: :language (user chose :selected)',
+    'complete' => 'Harakat :percent% complete',
+    'letter_words' => 'Words changed by letter rules: :count',
     'saving_words' => 'Please wait for the current save to finish.',
     'select_page' => 'Select all on this page',
     'select_word' => 'Select :word',

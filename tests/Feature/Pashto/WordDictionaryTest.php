@@ -444,11 +444,11 @@ final class WordDictionaryTest extends TestCase
         ];
     }
 
-    public function test_settings_default_to_the_existing_lengths_and_eastern_letters(): void
+    public function test_settings_default_to_all_lengths_and_eastern_letters(): void
     {
-        self::assertSame(['lengths' => [30 => false, 60 => true, 180 => true], 'letters' => 'eastern'],
+        self::assertSame(['lengths' => [30 => true, 60 => true, 180 => true], 'letters' => 'eastern'],
             app(AdminSettingsService::class)->pashtoPronunciation());
-        self::assertFalse(SingingPipeline::applies('ps', 30));
+        self::assertTrue(SingingPipeline::applies('ps', 30));
         self::assertTrue(SingingPipeline::applies('ps', 60));
         self::assertTrue(SingingPipeline::applies('ps', 180));
         self::assertFalse(SingingPipeline::applies('en', 60));

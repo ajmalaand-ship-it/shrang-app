@@ -83,13 +83,15 @@ final class DariPronunciationTest extends TestCase
         $pashto = $settings->pashtoPronunciation();
         foreach ([30, 60, 180] as $length) {
             self::assertTrue(SingingPipeline::applies('fa_af', $length, true));
-            self::assertFalse(SingingPipeline::applies('fa_af', $length));
+            self::assertTrue(SingingPipeline::applies('fa_af', $length));
         }
         self::assertFalse(SingingPipeline::applies('fa_ir', 60, true));
         $this->actingAs($member)->get('/admin/pronunciation/dari')->assertForbidden();
         $this->actingAs($admin)->get('/admin/pronunciation/dari')->assertOk()
             ->assertSee('Admins only')->assertSee('/admin/dari-pronunciation/words', false);
-        $this->postJson('/admin/dari-pronunciation/settings', ['lengths' => [30 => false, 60 => true, 180 => true], 'audience' => 'all'])->assertUnprocessable();
+        $this->postJson('/admin/dari-pronunciation/settings', ['lengths' => [30 => false, 60 => true, 180 => true], 'audience' => 'all'])->assertOk();
+        self::assertTrue(SingingPipeline::applies('fa_af', 60));
+        self::assertFalse(SingingPipeline::applies('fa_af', 30));
         $this->postJson('/admin/dari-pronunciation/settings', ['lengths' => [30 => false, 60 => true, 180 => true], 'audience' => 'admin'])->assertOk();
         self::assertFalse(SingingPipeline::applies('fa_af', 30, true));
         self::assertFalse(SingingPipeline::applies('fa_af', 60));
@@ -122,6 +124,47 @@ final class DariPronunciationTest extends TestCase
             app(AdminSettingsService::class)->harakatProviders('fa_af'));
         self::assertSame(['main' => 'openai', 'backup' => 'gemini'],
             app(AdminSettingsService::class)->harakatProviders('ps'));
+    }
+
+    public static function lengths(): iterable
+    {
+        foreach ([30, 60, 180] as $seconds) {
+            yield ['ps', 'ps', $seconds];
+            yield ['fa_af', 'fa_af', $seconds];
+        }
+        yield ['fa_af', 'ps', 60];
+        yield ['ps', 'fa_af', 60];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('lengths')]
+    public function test_member_marking_and_outbound_route(string $chosen, string $expected, int $seconds): void
+    {
+        $this->actingAs(User::factory()->create(['is_active' => true, 'credit_balance' => 1000]));
+        Queue::fake();
+        DB::table('admin_settings')->updateOrInsert(['key' => 'create_v2_enabled'], ['value' => '1', 'cast' => 'bool', 'label' => 'Create v2']);
+        $ps = $expected === 'ps';
+        $source = $ps ? 'نن راغلی دی دوستان' : 'این باغ من از گل است';
+        Http::fake([
+            'https://api.openai.com/v1/responses' => fn (Request $r) => $this->openAi(strtr($r['input'], ['نن' => 'نَن', 'باغ' => 'باغِ'])),
+            'https://generativelanguage.googleapis.com/*' => Http::response(['candidates' => [], 'steps' => []]),
+        ]);
+        $this->post(route('create.song'), [
+            'visibility' => 'private', 'lyrics' => $source, 'language' => $chosen, 'song_length' => $seconds,
+            'submission_token' => (string) \Illuminate\Support\Str::uuid(),
+        ])->assertSessionHasNoErrors();
+        app()->call([Queue::pushed(GenerateSongJob::class)->sole(), 'handle']);
+        $job = GenerationJob::where('job_class', GenerateSongJob::class)->sole();
+        $meta = $job->request_metadata;
+        self::assertSame($source, $job->clip->lyrics_input);
+        self::assertSame($expected, $meta['singing_language']);
+        self::assertSame($seconds, $meta['requested_duration']);
+        self::assertSame($ps && $seconds !== 30, $meta['effective_model'] === SingingPipeline::MODEL);
+        $data = $meta[$ps ? 'pashto_singing' : 'dari_pronunciation'];
+        self::assertStringContainsString($ps ? 'نَن' : 'باغِ', $data['ai_harakat'][0]['output']);
+        if (! $ps) {
+            self::assertGreaterThan(0, $data['completeness']);
+            self::assertArrayHasKey('letter_rule_words', $data);
+        }
     }
 
     public function test_valid_marking_and_admin_override_reach_the_enabled_dari_song(): void
@@ -329,6 +372,7 @@ final class DariPronunciationTest extends TestCase
     {
         $dictionary = new WordDictionary('fa_af');
         $dictionary->save('حدیث', 'حَدیث', singAs: 'حَدېث');
+        app(AdminSettingsService::class)->updatePashtoPronunciation('test', fn ($saved) => ['audience' => 'admin'] + $saved, 'fa_af');
         $source = 'حضور بغض ظلم صبر طلوع حدیث عشق قلم';
         $marked = 'حُضور بُغْض ظُلْم صَبْر طُلوع حَدیث عِشْق قَلَم';
         Http::fake(['https://api.openai.com/v1/responses' => $this->openAi($marked)]);
@@ -358,7 +402,7 @@ final class DariPronunciationTest extends TestCase
         }
     }
 
-    public function test_member_dari_song_uses_local_spelling_without_a_marking_call(): void
+    public function test_member_dari_song_uses_local_spelling_when_admin_rolls_back(): void
     {
         $this->actingAs(User::factory()->create(['is_active' => true, 'credit_balance' => 100]));
         (new WordDictionary('fa_af'))->save('عشق', 'عِشق', singAs: 'عِشق');

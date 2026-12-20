@@ -26,7 +26,7 @@ final class SingingPipeline
         $settings = app(AdminSettingsService::class)->pashtoPronunciation($language);
 
         return ($settings['lengths'][$seconds] ?? false)
-            && ($language === 'ps' || ($admin && Schema::hasTable('dari_words')));
+            && ($language === 'ps' || (($admin || $settings['audience'] === 'all') && Schema::hasTable('dari_words')));
     }
 
     public function prepare(string $original, int $seconds, string $style, ?string $voice, array $context, bool $preview = false, string $language = 'ps', bool $ghazal = false, ?int $socialGuide = null, string $creativeDirection = '', ?PronunciationTrace $offline = null, ?string $styleKey = null, ?array $tappa = null): array
@@ -118,7 +118,7 @@ final class SingingPipeline
             $marking['fallback'] = $marking['missing_count'] > 0 || collect($marking['chunks'])->contains(fn ($chunk) => $chunk['provider'] === null && $chunk['attempts'] !== []);
             $marking['fallback_provider'] = $initial->concat($attempts)
                 ->contains(fn ($attempt) => $attempt['role'] === 'backup' && $attempt['code'] === null);
-            $lyrics = $final->restore(DariSungSpelling::render($lyrics, $controls, $offline));
+            $lyrics = $final->restore(DariSungSpelling::render($lyrics, $controls, $offline, $swapCount));
         }
         $ai = $marking['ai_harakat'];
         unset($marking['text'], $marking['ai_harakat']);

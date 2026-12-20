@@ -1,5 +1,11 @@
 # SHRANG MASTER RECORD
 
+## December 19, 2026 · Shared song pronunciation
+
+Ajmal authorized pronunciation for all users across 30, 60 and 180 seconds. The shared song worker handles submitted lyrics, writer output and Studio regenerations. Dari uses the existing Kabuli pipeline for all accounts with Admin → Pronunciation → Dari → Admins only available for rollback. Both languages use the saved provider order (OpenAI then Gemini). Pashto now defaults to all three durations even without a saved configuration.
+
+The worker keeps the submitted lyrics and selected language, records the singing language separately and routes clear Pashto words to the Pashto model for that duration. Clear Persian text under Pashto uses Dari preparation. Iranian Farsi receives no Dari rules. Urdu spelling cleanup affects only the Pashto singing copy. Jobs adds the language decision and Dari marking, dictionary and letter-rule measurements. The approved music fixtures remain unchanged. Isolated review covered 313 focused cases and a read-only replay of the reported examples. One private 60-second Dari verification is authorized.
+
 ## December 19, 2026 · Publication regression review
 
 Explicitly published member songs can appear in Discover without editorial placement. Legacy internal public flags still need catalog approval before indexing or discovery. The existing audio and lyrics requirements apply even to approved placements. A cover is optional. Admin Clips shows player links for owner-published songs while rejecting stale member flags. My Clips checks publication controls only for ready recordings. The Help assistant uses the published retention article directly, without the retired expiry notice.

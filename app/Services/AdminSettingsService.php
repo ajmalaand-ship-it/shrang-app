@@ -193,7 +193,7 @@ class AdminSettingsService
         $this->flush(self::SHORT_SONG_INTRO);
     }
 
-    public const PASHTO_LENGTHS = [30 => false, 60 => true, 180 => true];
+    public const PASHTO_LENGTHS = [30 => true, 60 => true, 180 => true];
     private const PASHTO_PRONUNCIATION = 'pashto_pronunciation';
 
     public function pashtoPronunciation(string $language = 'ps'): array
@@ -202,7 +202,7 @@ class AdminSettingsService
         if ($language === 'fa_af') {
             return [
                 'lengths' => array_replace(array_fill_keys(array_keys(self::PASHTO_LENGTHS), true), array_intersect_key($saved['lengths'] ?? [], self::PASHTO_LENGTHS)),
-                'audience' => 'admin',
+                'audience' => $saved['audience'] ?? 'all',
             ];
         }
 
