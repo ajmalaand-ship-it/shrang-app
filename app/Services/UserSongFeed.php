@@ -21,8 +21,15 @@ final class UserSongFeed
         'reel' => GenerateReelJob::class,
     ];
 
-    public static function query(): Builder
+    public static function query(bool $internal = false): Builder
     {
+        if ($internal) {
+            return GenerationOutcome::live(GenerationJob::query())->where('job_class', GenerateSongJob::class)
+                ->whereIn('user_id', ReportAccounts::internalIds())
+                ->whereHas('user', fn ($owner) => $owner->whereNull('deletion_started_at'))
+                ->whereHas('clip', fn ($clip) => $clip->whereColumn('clips.user_id', 'generation_jobs.user_id'));
+        }
+
         return GenerationOutcome::live(GenerationJob::query())
             ->whereIn('job_class', self::TYPES)
             ->whereHas('user', fn (Builder $user) => $user->whereNotIn('role', User::SHOWCASE_TEAM_ROLES)

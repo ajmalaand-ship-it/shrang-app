@@ -66,7 +66,7 @@ class MediaDeliveryController extends Controller
     public function userSong(Request $request, GenerationJob $job, string $kind): BinaryFileResponse|Response
     {
         abort_unless($request->user()?->isAdmin(), 403);
-        $job = UserSongFeed::query()->whereKey($job->id)
+        $job = UserSongFeed::query($request->boolean('internal'))->whereKey($job->id)
             ->with(['clip.mediaAssets' => UserSongFeed::assets(...)])->firstOrFail();
         $asset = UserSongFeed::asset($job, $kind);
         abort_unless($asset, 404);

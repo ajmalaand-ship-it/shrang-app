@@ -110,6 +110,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin', 'audit'])->
     Route::post('/clips/{clip}/publish', [ClipController::class, 'publish'])->name('clips.publish');
     Route::post('/clips/{clip}/unpublish', [ClipController::class, 'unpublish'])->name('clips.unpublish');
     Route::redirect('/moderation', '/admin/user-songs', 301)->name('moderation.index');
+    Route::post('/user-songs/bulk', [UserSongController::class, 'bulk'])->name('user-songs.bulk');
     Route::get('/user-songs', [UserSongController::class, 'index'])->withoutMiddleware('audit')->name('user-songs.index');
     Route::get('/user-songs/{job}/preview/{kind}', [MediaDeliveryController::class, 'userSong'])
         ->whereIn('kind', ['play', 'cover'])->withoutMiddleware('audit')->name('user-songs.preview');

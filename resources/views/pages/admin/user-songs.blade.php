@@ -3,8 +3,14 @@
 @section('content')
 <div class="sh-stack" data-admin-media-preview>
     <div class="showcase-actions">
+        <a class="sh-btn sh-btn--ghost" href="{{ route('admin.user-songs.index', $internal ? [] : ['internal' => 1]) }}">
+            {{ $internal ? __('user_songs.title') : __('internal_songs.title') }}
+        </a>
+        @if($internal)<strong>{{ __('internal_songs.title') }}</strong>@endif
+    </div>
+    <div class="showcase-actions">
         @php
-            $params = \Illuminate\Support\Arr::only($filters, ['language', 'type', 'search']);
+            $params = \Illuminate\Support\Arr::only($filters, ['language', 'type', 'search', 'internal']);
         @endphp
         @foreach(['' => __('user_songs.all'), 'done' => __('user_songs.statuses.done'), 'failed' => __('user_songs.statuses.failed')] as $status => $label)
             @php
@@ -24,7 +30,7 @@
         @endif
     </div>
     <form method="GET" action="{{ route('admin.user-songs.index') }}" class="showcase-actions">
-        @foreach(\Illuminate\Support\Arr::only($filters, ['status', 'reported']) as $name => $value)
+        @foreach(\Illuminate\Support\Arr::only($filters, ['status', 'reported', 'internal']) as $name => $value)
             <input type="hidden" name="{{ $name }}" value="{{ $value }}">
         @endforeach
         <label class="sh-label">{{ __('user_songs.language') }}
@@ -48,6 +54,17 @@
         </label>
         <button class="sh-btn sh-btn--ghost">{{ __('user_songs.filter') }}</button>
     </form>
+    @if($internal)
+        <form id="internal-actions" method="POST" action="{{ route('admin.user-songs.bulk') }}" class="showcase-actions">
+            @csrf
+            <label><input type="checkbox" onchange="document.querySelectorAll('[data-internal-song]').forEach(el => el.checked = this.checked)"> {{ __('internal_songs.all') }}</label>
+            @foreach(['public', 'private', 'delete'] as $action)
+                <button type="submit" class="sh-btn sh-btn--ghost" name="action" value="{{ $action }}"
+                    @if($action === 'delete') onclick="if (!window.confirm(this.dataset.warning)) return false; this.form.elements.confirm.value='1'" data-warning="{{ __('internal_songs.confirm') }}" @endif>{{ __('internal_songs.'.$action) }}</button>
+            @endforeach
+            <input type="hidden" name="confirm" value="0">
+        </form>
+    @endif
     <div class="showcase-grid user-song-grid">
         @forelse($cards as $card)
             @php
@@ -59,6 +76,12 @@
                     ? __('user_songs.minutes', ['count' => $seconds / 60]) : __('user_songs.seconds', ['count' => $seconds]));
             @endphp
             <article class="sh-card showcase-song user-song-card" data-user-song="{{ $card['id'] }}">
+                @if($card['managed'])
+                    <label style="padding:.75rem">
+                        <input data-internal-song form="internal-actions" type="checkbox" name="clips[]" value="{{ $card['managed'] }}">
+                        {{ __('ui.clip_visibility.'.$card['visibility']) }}
+                    </label>
+                @endif
                 <div class="showcase-cover">
                     @if($card['cover'])<img loading="lazy" src="{{ $card['cover'] }}" alt="">@endif
                     @if($card['play'])

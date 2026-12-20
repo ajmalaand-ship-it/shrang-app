@@ -102,6 +102,76 @@ final class UserSongsTest extends TestCase
             ->assertOk()->assertSee($job->id)->assertDontSeeText('Unrelated song');
     }
 
+    public function test_internal_visibility_preserves_files_and_denies_cross_account_requests(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin', 'is_active' => true]);
+        $owner = User::factory()->create(['role' => 'user', 'is_test' => true, 'is_active' => true]);
+        $clip = $this->job($owner, 'Other language', language: 'ur')->clip;
+        $url = route('studio.admin-song-visibility', $clip);
+        $this->actingAs($admin)->patch($url, ['visibility' => 'private'])->assertForbidden();
+        $this->actingAs($owner)->patch($url, ['visibility' => 'private'])->assertRedirect();
+        foreach ($clip->mediaAssets()->get() as $asset) {
+            self::assertSame(config('media.private_disk'), $asset->storage_disk);
+            Storage::disk(config('media.public_disk'))->assertMissing($asset->storage_key);
+            self::assertSame('synthetic preview bytes', Storage::disk($asset->storage_disk)->get($asset->storage_key));
+        }
+        $this->patch($url, ['visibility' => 'public'])->assertRedirect();
+        $this->get('/player/'.$clip->slug)->assertOk();
+        $this->get('/sitemap.xml')->assertSee('/player/'.$clip->slug);
+        $this->assertDatabaseHas('audit_logs', ['target_id' => $clip->id, 'action' => 'internal.song.private']);
+    }
+
+    public function test_internal_defaults_are_private_and_leave_member_and_regeneration_alone(): void
+    {
+        $service = app(\App\Services\AdminSongPublication::class);
+        foreach ([['role' => 'admin'], ['is_test' => true], ['email' => 'EDITOR@hindara.com'], []] as $fields) {
+            $owner = User::factory()->create($fields + ['is_active' => true, 'role' => 'user']);
+            $owner->forceFill($fields)->save();
+            $job = $this->job($owner, 'Demo');
+            $clip = $job->clip;
+            $clip->status = 'processing';
+            self::assertSame($fields ? ['visibility' => 'private', 'lyrics_public' => false] : [],
+                $service->newSongUpdates($clip, $job, false));
+            self::assertSame([], $service->newSongUpdates($clip, $job, true));
+        }
+    }
+
+    public function test_seo_lock_internal_bulk_and_owner_buttons_preserve_other_owners(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin', 'is_active' => true]);
+        $test = User::factory()->create(['role' => 'user', 'is_test' => true, 'is_active' => true]);
+        $normal = User::factory()->create(['role' => 'user', 'is_active' => true]);
+        $a = $this->job($admin, 'Alpha', visibility: 'private')->clip;
+        $b = $this->job($test, 'Bravo', visibility: 'private')->clip;
+        $other = $this->job($normal, 'Charlie', visibility: 'private')->clip;
+        $url = '/admin/user-songs/bulk';
+        $both = ['clips' => [$a->id, $b->id]];
+        $this->actingAs($test)->get('/dashboard')->assertOk()->assertSee(route('studio.admin-song-visibility', $b), false);
+        $this->actingAs($admin)->get('/admin/user-songs?internal=1')->assertOk()
+            ->assertSee('Alpha')->assertSee('Bravo')->assertDontSee('Charlie')->assertSee('data-internal-song', false);
+        $this->post($url, ['clips' => [$a->id, $other->id], 'action' => 'public'])->assertForbidden();
+        self::assertSame('private', $a->fresh()->visibility);
+        $this->post($url, $both + ['action' => 'public'])->assertRedirect()->assertSessionHasNoErrors();
+        foreach ([$a, $b] as $song) {
+            $this->get('/sitemap.xml')->assertSee('/player/'.$song->slug);
+            $this->get('/player/'.$song->slug)->assertOk()->assertHeaderMissing('X-Robots-Tag');
+        }
+        app(\App\Services\HomepageContent::class)->save('en', null, [$a->id, $b->id], $admin->id);
+        $this->post($url, $both + ['action' => 'private'])->assertRedirect()->assertSessionHasNoErrors();
+        foreach ([$a, $b] as $song) {
+            $this->get('/player/'.$song->slug)->assertNotFound()->assertHeader('X-Robots-Tag', 'noindex');
+            $this->get('/sitemap.xml')->assertDontSee('/player/'.$song->slug);
+            self::assertFalse($song->feature()->exists());
+            self::assertNotNull($song->fresh()->file_retention_reset_at);
+            self::assertNotContains($song->id, app(\App\Services\HomepageContent::class)->selection('en')['songs']);
+            self::assertSame(2, $song->mediaAssets()->count());
+        }
+        $this->post($url, $both + ['action' => 'delete'])->assertSessionHasErrors('confirm');
+        $this->post($url, $both + ['action' => 'delete', 'confirm' => '1'])->assertRedirect()->assertSessionHasNoErrors();
+        self::assertSame(0, Clip::whereKey($both['clips'])->count());
+        self::assertSame('private', $other->fresh()->visibility);
+    }
+
     private function job(
         User $owner,
         string $lyrics,

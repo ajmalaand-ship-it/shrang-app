@@ -117,6 +117,29 @@ final class HomepageContent
         });
     }
 
+    public function removePicks(Clip $clip, User $actor): void
+    {
+        $keys = array_merge(self::settingKeys(), array_map(fn ($code) => 'homepage_start_'.$code, LanguageService::GENERATION));
+        foreach (AdminSetting::whereIn('key', $keys)->orderBy('key')->lockForUpdate()->get() as $row) {
+            $selection = json_decode($row->value, true, flags: JSON_THROW_ON_ERROR);
+            $changed = false;
+            if (($selection['hero'] ?? null) === $clip->id) {
+                $selection['hero'] = null;
+                $changed = true;
+            }
+            foreach ($selection['songs'] ?? [] as $slot => $id) {
+                if ($id === $clip->id) {
+                    $selection['songs'][$slot] = null;
+                    $changed = true;
+                }
+            }
+            if ($changed) {
+                $row->update(['value' => json_encode($selection, JSON_THROW_ON_ERROR), 'updated_by' => $actor->id]);
+                DB::afterCommit(fn () => $this->settings->flush($row->key));
+            }
+        }
+    }
+
     public function forPage(string $scope): array
     {
         $selection = $this->selection($scope);

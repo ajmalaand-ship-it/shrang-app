@@ -347,10 +347,11 @@ class GenerateSongJob implements ShouldQueue
                     $clip, $job, (bool) ($this->params['is_regeneration'] ?? false),
                 );
                 $clipUpdate = ['status' => 'ready', ...$publication];
-                if ($publication) {
-                    \Illuminate\Support\Facades\DB::afterCommit(fn () => app(\App\Services\FileRetention::class)->syncExemptions());
-                }
                 $clipMetadata = $clip->ai_metadata ?? [];
+                if (($publication['visibility'] ?? null) === 'private') {
+                    // Keep default-private recordings out of the legacy catalog backfill.
+                    $clipMetadata['admin_song_private'] = true;
+                }
                 if ($selection !== null || isset($retry['lines'])) {
                     // Reels must display the selected source lines, never Dari phonetic spellings.
                     $clipMetadata['shortened_song'] = ['lyrics' => $selection['lyrics'] ?? $original];

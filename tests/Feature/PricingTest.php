@@ -703,7 +703,9 @@ class PricingTest extends TestCase
         }
 
         app()->setLocale('en');
+        // The preceding pricing requests leave a Korean locale in this session.
         $normal = $this->owner(0);
+        $normal->forceFill(['preferred_language' => 'en'])->save();
         $this->actingAs($normal);
         for ($i = 0; $i < 2; $i++) {
             $this->responseJob($this->post(route('studio.reel', $this->ready($normal)), ['submission_token' => (string) Str::uuid()]));

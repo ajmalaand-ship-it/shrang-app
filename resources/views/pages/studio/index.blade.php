@@ -602,18 +602,11 @@ $coverDefaults = session('progress_cover', []);
             <span role="status" data-lyrics-copied hidden>{{ __('ui.common.copied') }}</span>
         </details>
     @endif
+    @if($canSetAdminSongVisibility ?? false)
+        @include('components.internal-visibility')
+    @endif
     <details class="sh-card">
         <summary>{{ __('ui.song_studio.more') }}</summary>
-        @if($canSetAdminSongVisibility ?? false)
-            <form method="POST" action="{{ route('studio.admin-song-visibility', $clip) }}">
-                @csrf
-                @method('PATCH')
-                <input type="hidden" name="visibility" value="{{ $clip->visibility === 'public' ? 'private' : 'public' }}">
-                <button type="submit" class="sh-btn sh-btn--ghost sh-btn--sm">
-                    {{ __('admin_song.'.($clip->visibility === 'public' ? 'make_private' : 'make_public')) }}
-                </button>
-            </form>
-        @endif
         <form method="POST" action="{{ route('studio.feature-permission', $clip) }}">
                 @csrf
                 @method('PATCH')

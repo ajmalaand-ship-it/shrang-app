@@ -113,7 +113,9 @@
 
                     <x-clip-file-expiry :clip="$clip" :retention="$fileRetention"
                         :download="$clip->allow_download ? $audio?->download_url : null" />
-                    {{-- Actions --}}
+                    @if(in_array($clip->id, $managed, true))
+                        @include('components.internal-visibility')
+                    @endif
 
                 </div>
             </div>

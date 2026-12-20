@@ -84,9 +84,9 @@ class ClipController extends Controller
             ->first();
 
         $songCoverState = app(\App\Services\CoverSelectionService::class)->state($clip);
-        $canSetAdminSongVisibility = $request->user()->isAdmin()
+        $canSetAdminSongVisibility = \App\Services\ReportAccounts::internal($request->user())
             && (string) $request->user()->id === (string) $clip->user_id
-            && app(\App\Services\AdminSongPublication::class)->eligible()->whereKey($clip->id)->exists();
+            && app(\App\Services\AdminSongPublication::class)->manageable()->whereKey($clip->id)->exists();
         $reelDailyLimit = app(\App\Services\ReelDailyLimit::class)->forUser($request->user());
         $coverNewCost = $this->settings->newCoverCost();
         $coverSpendable = $this->credits->spendableBalance($request->user());
@@ -208,6 +208,7 @@ class ClipController extends Controller
     {
         $this->authorize('update', $clip);
         $data = $request->validate(['visibility' => 'required|in:private,public']);
+        abort_unless($request->user()->id === $clip->user_id, 403);
         $publication->setVisibility($clip, $data['visibility'], $request->user());
 
         return back();

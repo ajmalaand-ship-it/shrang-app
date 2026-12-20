@@ -901,7 +901,8 @@ with sync_playwright() as p:
                     expect(root.locator('[data-media-tab], [data-song-edit], .studio-saving-card, [data-change-card]')).to_have_count(0)
                     expect(root.locator('.player-lyrics-card')).to_be_visible()
                     expect(root.locator('.studio-context__back')).to_have_attribute('href', args.origin + locale + '/discover')
-                    expect(root.locator('.player-cta a')).to_have_attribute('href', re.compile(r'/create$' if member else r'/register$'))
+                    language = 'en' if reel else 'ar'
+                    expect(root.locator('.player-cta a')).to_have_attribute('href', args.origin + '/create?lang=' + language)
                     expect(root.locator('.song-studio-actions [download]')).to_have_count(2 if reel else 1)
                     expect(root.locator('.song-studio-actions .sh-btn--primary')).to_have_count(1 if reel else 0)
                     expect(root.locator('.player-brand-mark')).to_be_visible()
@@ -938,10 +939,10 @@ with sync_playwright() as p:
                     page.screenshot(path=path, full_page=True, animations='disabled')
             if member:
                 root.locator('.player-cta a').click()
-                page.wait_for_url(args.origin + '/create')
+                page.wait_for_url(args.origin + '/create?lang=ar')
             else:
                 root.locator('.player-cta a').click()
-                page.wait_for_url(re.compile(r'/register$'))
+                page.wait_for_url(args.origin + '/ar/register')
                 expect(page.locator('form input[name=email]')).to_be_visible()
         def member_public_player():
             visit('/__smoke/public-player/1')
@@ -976,6 +977,8 @@ with sync_playwright() as p:
                 public_player(False)
             finally:
                 visit('/__smoke/public-player/0')
+                # The guest CTA preserves an intended Create URL. Start the unrelated Admin login with a fresh session.
+                context.clear_cookies()
         item('public song layout and playback, signed out, English and Arabic', guest_public_player)
         item('Admin login',lambda:login(os.environ['SHRANG_SMOKE_ADMIN']))
         def section(key):

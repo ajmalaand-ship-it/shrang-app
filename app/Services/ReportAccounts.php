@@ -28,13 +28,17 @@ final class ReportAccounts
         return new self($request->hasSession() ? $request->session()->get($key, true) : true);
     }
 
+    public static function internalIds(): \Illuminate\Database\Query\Builder
+    {
+        return DB::table('users')->select('id')->whereIn('role', ['admin', 'super_admin'])->orWhere('is_test', true)
+            ->orWhereIn(DB::raw('LOWER(TRIM(email))'), self::OWNERS);
+    }
+
     // Anonymous or deleted owners cannot be identified as test accounts.
     public function apply(Builder|\Illuminate\Database\Query\Builder $query, string $column = 'user_id'): Builder|\Illuminate\Database\Query\Builder
     {
         if ($this->exclude) {
-            $excluded = DB::table('users')->select('id')->whereIn('role', ['admin', 'super_admin'])->orWhere('is_test', true)
-                ->orWhereIn(DB::raw('LOWER(TRIM(email))'), self::OWNERS);
-            $query->where(fn ($q) => $q->whereNull($column)->orWhereNotIn($column, $excluded));
+            $query->where(fn ($q) => $q->whereNull($column)->orWhereNotIn($column, self::internalIds()));
         }
 
         return $query;
