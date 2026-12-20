@@ -1,5 +1,9 @@
 # SHRANG MASTER RECORD
 
+## December 20, 2026 · Pashto positional yeh
+
+Ajmal refined the spelling repair and authorized deployment and a backed-up Pashto regroup. Initial and medial ي match ی in dictionary keys and learner votes. At word end ی, ي, ې, ۍ and ئ remain distinct, as do ه and ۀ. Identical readings combine usage and prefer Guided. Conflicting readings go to review. Dari is unchanged.
+
 ## December 20, 2026 · Studio retention notice
 
 Ajmal approved removing retention lines from My Clips and showing a localized countdown only in Studio for free, private songs while automatic deletion is enabled. Studio uses the existing file deadline including privacy resets. Automatic deletion remains off. Paid, internal and public songs show no countdown. Help, FAQ, Terms and deletion behavior are unchanged.

@@ -29,10 +29,19 @@ return new class extends Migration
                 if (!Schema::hasTable($d->table())) {
                     continue;
                 }
-                $this->counts[$language] = $this->merge($d);
-                $this->history($d);
+                $this->counts[$language] = $this->regroup($d);
             }
         }, 3);
+    }
+
+    public function regroup(WordDictionary $d): array
+    {
+        return DB::transaction(function () use ($d) {
+            $counts = $this->merge($d);
+            $this->history($d);
+
+            return $counts;
+        });
     }
 
     private function merge(WordDictionary $d): array

@@ -61,6 +61,34 @@ final class PronunciationWordActionsTest extends TestCase
         Http::assertNothingSent();
     }
 
+    public function test_pashto_initial_and_medial_yeh_merge_but_final_yeh_never_does(): void
+    {
+        $d = new WordDictionary('ps');
+        $same = 'بيا/بیا دنيا/دنیا خدايه/خدایه وايه/وایه وايي/وایي تياره/تیاره تيارو/تیارو زړګيه/زړګیه مين/مین مينه/مینه وينم/وینم يا/یا ياره/یاره يم/یم يمه/یمه يو/یو يوه/یوه يوې/یوې پيغام/پیغام';
+        $distinct = 'کلي/کلی سړي/سړی شي/شی دي/دی مي/می وي/وی بي/بی چي/چی نوي/نوی شوي/شوی لري/لری کړي/کړی وړي/وړی راوړي/راوړی ستوري/ستوری ستړي/ستړی ملګري/ملګری زړګي/زړګی لالي/لالی پردي/پردی پسرلي/پسرلی ځواني/ځوانی ژوندي/ژوندی ښکلي/ښکلی لیدلي/لیدلی';
+        foreach ([$same, $distinct] as $list) {
+            foreach (explode(' ', $list) as $pair) {
+                [$a, $b] = explode('/', $pair);
+                self::assertSame($list === $same, $d->baseForm($a) === $d->baseForm($b), $pair);
+                foreach ([$a, $b] as $word) {
+                    DB::table($d->table())->insert(['word' => $word, 'base_form' => $word,
+                        'marked' => $word.'َ', 'source' => $word === $b ? 'admin' : 'learned']);
+                }
+            }
+        }
+        self::assertSame('یِم يِ', $d->comparison('يِم يِ'));
+        $migration = require database_path('migrations/2026_12_20_020000_group_dictionary_readings.php');
+        self::assertSame(['merged' => 19, 'review' => 0], $migration->regroup($d));
+        self::assertSame(44, DB::table($d->table())->where('source', 'admin')->count());
+        self::assertSame(25, DB::table($d->table())->where('source', 'learned')->count());
+        $this->postJson('/admin/pashto-pronunciation/words', ['word' => 'بيا'])->assertUnprocessable()
+            ->assertJsonPath('errors.existing_word.0', 'بیا');
+        self::assertSame(0, $d->recordAI('guided', 'يم ټ', [['input' => 'يم', 'output' => 'يَمَ']]));
+        $job = \App\Models\GenerationJob::create(['user_id' => $this->admin->id, 'job_class' => \App\Jobs\GenerateSongJob::class, 'status' => 'done']);
+        $d->recordAI($job->id, 'ير ټ', [['input' => 'یر', 'output' => 'يَرَ']]);
+        $this->assertDatabaseHas('pashto_word_songs', ['word' => 'یر', 'marked' => 'یَرَ']);
+    }
+
     public function test_pashto_yehs_remain_separate_after_add_and_merge(): void
     {
         $d = new WordDictionary('ps');

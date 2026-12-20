@@ -50,7 +50,15 @@ final class WordDictionary
             $letters += ['ي' => 'ی', 'ى' => 'ی', 'ة' => 'ه'];
         }
 
-        return strtr(preg_replace('/[\p{Cf}\x{0640}]/u', '', $text), $letters);
+        $text = strtr(preg_replace('/[\p{Cf}\x{0640}]/u', '', $text), $letters);
+
+        return $language === 'ps' ? self::foldInternalYeh($text) : $text;
+    }
+
+    private static function foldInternalYeh(string $text): string
+    {
+        // A vowel mark after a final yeh does not make it medial.
+        return preg_replace('/ي(?=[\p{M}\p{Cf}\x{0640}]*\p{L})/u', 'ی', $text);
     }
 
     private static function identity(string $word, string $language): string
@@ -486,7 +494,12 @@ final class WordDictionary
             foreach ($output as $i => $marked) {
                 // A provider may have changed a letter that was repaired for playback.
                 // Never turn the repair (or an unrelated replacement) into a vote.
-                if (!Marks::additions($input[$i], $marked, strict: $this->language === 'fa_af')) {
+                $originalWord = $input[$i];
+                if ($this->language === 'ps') {
+                    $originalWord = self::foldInternalYeh($originalWord);
+                    $marked = self::foldInternalYeh($marked);
+                }
+                if (!Marks::additions($originalWord, $marked, strict: $this->language === 'fa_af')) {
                     continue;
                 }
                 $readings[] = $marked;
@@ -515,6 +528,7 @@ final class WordDictionary
                 }
                 continue;
             }
+            $marked = self::foldInternalYeh($marked);
             $word = self::plain($marked);
             $marked = str_replace(["\u{200C}", "\u{200D}"], '', $marked);
             $score = Completeness::measure($word, $marked);
