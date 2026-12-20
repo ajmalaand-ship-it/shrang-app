@@ -1,5 +1,9 @@
 # SHRANG MASTER RECORD
 
+## December 19, 2026 · Canonical-only duplicate handling
+
+Ajmal superseded the duplicate noindex rule in 6aae22a. Public versions with published lyrics point to the kept song by canonical alone. Private and unpublished lyrics retain their restrictions. Style examples already use sitemap winners and are now locked to six distinct normalized lyrics at most.
+
 ## December 19, 2026 · Gate 9 style guides and SEO lock
 
 Ajmal authorized localized style indexes and guides for Create choices, including Automatic. English retains its root paths. Current settings yield 102 guides and 13 indexes. Guide examples use the current audio and only sitemap recordings. Unknown historical styles lead to the language index. Guide links preselect language and style without changing generation. Duplicate recordings now receive noindex as well as the canonical to the selected song, superseding the previous duplicate directive. Matching public titles use recording time for distinction and the public slug only for a time tie. Existing URLs remain unchanged. AGENTS.md and InterfaceLanguagesTest protect the indexing rules.

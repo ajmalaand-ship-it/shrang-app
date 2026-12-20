@@ -100,6 +100,27 @@ final class InterfaceLanguagesTest extends TestCase
         }
     }
 
+    public function test_seo_lock_style_examples_take_six_distinct_lyrics_from_kept_songs(): void
+    {
+        $make = $this->recordingFactory();
+        foreach (range(1, 8) as $n) {
+            $make("original-$n", 'pop', 20 + $n)->update(['lyrics_input' => "سلام نړۍ $n"]);
+            $make("alternate-$n", 'pop', $n)->update(['lyrics_input' => "سَلام،   نړۍ $n!"]);
+        }
+
+        $map = $this->get('/sitemap.xml')->assertOk()->getContent();
+        $html = $this->get('/styles/pop')->assertOk()->getContent();
+        preg_match_all('~data-song-link href="([^"]+)"~', $html, $links);
+        self::assertCount(6, $links[1]);
+        $groups = [];
+        foreach ($links[1] as $url) {
+            self::assertStringContainsString('<loc>'.$url.'</loc>', $map);
+            self::assertSame(1, preg_match('~/player/(?:original|alternate)-([1-8])$~', $url, $match));
+            $groups[] = $match[1];
+        }
+        self::assertCount(6, array_unique($groups));
+    }
+
     public function test_seo_lock_song_examples_and_create_selection(): void
     {
         app(LanguageService::class)->setInterfaceEnabled('ps', true);
@@ -171,10 +192,7 @@ final class InterfaceLanguagesTest extends TestCase
         $this->get('/sitemap.xml')->assertSee('/ps/player/preferred')->assertSee('/player/unrelated')
             ->assertDontSee('/player/old')->assertDontSee('/player/later');
         foreach (['/player/old', '/ps/player/later', '/ps/player/preferred'] as $path) {
-            $response = $this->get($path)->assertOk();
-            $path === '/ps/player/preferred' ? $response->assertHeaderMissing('X-Robots-Tag')
-                : $response->assertHeader('X-Robots-Tag', 'noindex');
-            $response
+            $this->get($path)->assertOk()->assertHeaderMissing('X-Robots-Tag')
                 ->assertDontSee('content="noindex', false)
                 ->assertSee('rel="canonical" href="'.url('/ps/player/preferred').'"', false);
         }
@@ -194,7 +212,7 @@ final class InterfaceLanguagesTest extends TestCase
         $create('recent', 'pop', 2)->update(['lyrics_input' => 'Here now']);
         $this->get('/')->assertSee('/player/early')->assertSee('/player/recent');
         $this->get('/sitemap.xml')->assertSee('/player/early')->assertDontSee('/player/recent');
-        $this->get('/player/recent')->assertOk()->assertHeader('X-Robots-Tag', 'noindex')
+        $this->get('/player/recent')->assertOk()->assertHeaderMissing('X-Robots-Tag')
             ->assertSee('rel="canonical" href="'.url('/player/early').'"', false);
     }
 
@@ -706,7 +724,7 @@ final class InterfaceLanguagesTest extends TestCase
         $this->get('/player/later')->assertOk()->assertHeaderMissing('X-Robots-Tag')
             ->assertDontSee('<meta name="robots" content="noindex">', false)->assertSee('audio/later.mp3', false)
             ->assertSee('Title later')->assertSee('name="description" content="Listen to Title later', false);
-        $this->get('/player/first')->assertOk()->assertHeader('X-Robots-Tag', 'noindex');
+        $this->get('/player/first')->assertOk()->assertHeaderMissing('X-Robots-Tag');
         $first->update(['visibility' => 'private']);
         $this->get('/player/later')->assertOk()->assertHeaderMissing('X-Robots-Tag');
         $this->get('/sitemap.xml')->assertSee('/player/later')->assertDontSee('/player/first');

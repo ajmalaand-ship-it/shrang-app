@@ -140,7 +140,7 @@ class PlayerController extends Controller
                     ['@type' => 'ListItem', 'position' => 3, 'name' => $clip->public_display_title, 'item' => $playerCanonical],
                 ],
             ];
-            $indexable = $target->is($clip) && $clip->lyrics_public && filled($clip->lyrics_input);
+            $indexable = $clip->lyrics_public && filled($clip->lyrics_input);
             if (($clip->lyrics_public && filled($clip->lyrics_input)) || filled($clip->title)) {
                 $date = $clip->created_at ? InterfaceFormat::date($clip->created_at, 'M j, Y') : '';
                 $songDescription = implode(' · ', array_filter([$label, $langLabel, $songStyle, $durationLabel, $distinction ?? $date]));
