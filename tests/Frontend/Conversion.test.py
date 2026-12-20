@@ -53,8 +53,8 @@ with sync_playwright() as p:
             studio=ctx.request.get(origin+'/__smoke/case/'+loc+'/4').json()['studio']
             page.evaluate('sessionStorage.clear()')
             visit('/create?lang='+loc)
-            page.click('[data-choice="have"]')
             page.click('#create-v2-next')
+            page.click('[data-choice="have"]')
             page.fill('#create-v2-lyrics','Evening rain')
             page.click('#create-v2-next')
             if not before:
@@ -120,6 +120,7 @@ with sync_playwright() as p:
                 studio=ctx.request.get(origin+'/__smoke/case/'+loc+'/8').json()['studio']
                 page.evaluate('sessionStorage.clear()')
                 visit('/create?lang=en')
+                page.click('#create-v2-next')
                 page.click('[data-choice="have"]')
                 expect(page.locator('[data-quote]')).to_be_visible()
                 assert page.evaluate("document.documentElement.dir") == ('rtl' if loc in ['ps','fa','fa-ir','ar','ur'] else 'ltr'),loc
@@ -135,8 +136,8 @@ with sync_playwright() as p:
             for balance in [0,1,2,4,6,8,10,14,16,50,100]:
                 studio=ctx.request.get(origin+'/__smoke/case/en/'+str(balance)).json()['studio']
                 visit('/create?lang=en&fresh=1&seconds=180')
-                page.click('[data-choice="have"]')
                 page.click('#create-v2-next')
+                page.click('[data-choice="have"]')
                 page.fill('#create-v2-lyrics','Evening rain')
                 for _ in range(3): page.click('#create-v2-next')
                 for seconds,cost in [(180,10),(60,8),(30,6)]:

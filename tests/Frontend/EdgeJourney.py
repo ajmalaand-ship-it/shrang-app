@@ -50,8 +50,8 @@ with sync_playwright() as p:
             page.wait_for_url('**/__smoke/checkout')
         studio=case(8)
         visit('/create?lang=en&fresh=1&seconds=180')
-        page.click('[data-choice="have"]')
         page.click('#create-v2-next')
+        page.click('[data-choice="have"]')
         lines=('Evening rain and light again'+chr(10))*21
         page.fill('#create-v2-lyrics',lines)
         for i in range(4): page.click('#create-v2-next')
@@ -119,8 +119,8 @@ with sync_playwright() as p:
         print('PASS cross-tab decline and consent restoration',flush=True)
         case(4)
         visit('/create?lang=ps&fresh=1&seconds=180')
-        page.click('[data-choice="have"]')
         page.click('#create-v2-next')
+        page.click('[data-choice="have"]')
         page.fill('#create-v2-lyrics','باران')
         corrected='د باران څاڅکي'+chr(10)+'شُپَه'
         page.fill('#create-v2-lyrics',corrected)
@@ -155,8 +155,8 @@ with sync_playwright() as p:
         print('PASS repeat after payment, Pashto manual lyric edit, selected voice/style/occasion override/title/direction/step and draft equality after both returns',flush=True)
         case(100)
         visit('/create?lang=en&fresh=1&seconds=30')
-        page.click('[data-choice="have"]')
         page.click('#create-v2-next')
+        page.click('[data-choice="have"]')
         page.fill('#create-v2-lyrics','Synthetic evening rain'+chr(10)+'A gentle wind')
         for i in range(4):page.click('#create-v2-next')
         jobs=orders()['jobs']

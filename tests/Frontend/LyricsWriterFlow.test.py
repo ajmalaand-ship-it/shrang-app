@@ -71,9 +71,8 @@ with sync_playwright() as p:
                 r.fulfill(status=200, content_type=mimetypes.guess_type(str(asset))[0] or 'text/plain', body=asset.read_bytes() if asset.is_file() else b'')
             page.route('**/*', route)
             page.goto('https://writer-flow.test/create')
-            if page.locator('[data-choice-screen]').is_visible():
-                page.locator('[data-choice="have"]' if kind == 'typed' else '[data-choice="write"]').click()
             page.locator('.create-v2__language-row:has([value="ps"])').click()
+            page.locator('[data-choice="have"]' if kind == 'typed' else '[data-choice="write"]').click()
             lyrics = page.locator('#create-v2-lyrics')
             assert page.locator('textarea[name="lyrics"]').count() == 1
             if kind == 'typed':
@@ -154,6 +153,7 @@ with sync_playwright() as p:
             if kind in ['written', 'stale']:
                 page.screenshot(path=str(args.fixture.parent / f'writer-flow-{width}-{kind}-{reload}-{edited}.png'), full_page=True)
             assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
+            page.locator('input[name="visibility"][value="private"]').check()
             page.locator('#create-v2-song-submit').click()
             expect(page.locator('#create-v2-song-submit')).to_be_disabled()
             page.wait_for_timeout(100)

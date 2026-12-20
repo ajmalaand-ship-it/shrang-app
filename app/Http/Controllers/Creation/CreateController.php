@@ -16,6 +16,9 @@ class CreateController extends Controller
     {
         $user = $request->user();
         $createV2 = $request->query('mode') === 'bed' || $user->isAdmin() || $settings->createV2Enabled() || $request->session()->getOldInput('_studio_reuse') === true;
+        $lastSongLanguage = $createV2 ? $user->clips()->where('status', 'ready')
+            ->whereHas('mediaAssets', fn ($query) => $query->where('type', 'song_audio')->where('is_primary', true))
+            ->latest()->value('language') : null;
         $profile = LanguageService::interfaceProfile();
         $defaultSongLanguage = $profile['song_default'] ?? 'en';
         $requestedLanguage = $request->query('lang');
@@ -39,12 +42,17 @@ class CreateController extends Controller
             'autoCoverEnabled' => $settings->autoCoverEnabled(),
             'lyricsMax' => $settings->lyricsMaxChars(),
             'createV2' => $createV2,
-            'lastSongLanguage' => $createV2 ? $user->clips()->where('status', 'ready')
-                ->whereHas('mediaAssets', fn ($query) => $query->where('type', 'song_audio')->where('is_primary', true))
-                ->latest()->value('language') : null,
-            'defaultSongLanguage' => $defaultSongLanguage,
+            'lastSongLanguage' => $lastSongLanguage,
+            'defaultSongLanguage' => $prefilledSongLanguage ?? self::initialLanguage($lastSongLanguage, $defaultSongLanguage),
             'prefilledSongLanguage' => $prefilledSongLanguage,
             'languageDetectorConfig' => $detector->clientConfig(),
         ]);
+    }
+
+    public static function initialLanguage(?string $lastSongLanguage, string $interfaceDefault): string
+    {
+        $last = $lastSongLanguage === 'fa' ? 'fa_af' : $lastSongLanguage;
+
+        return in_array($last, LanguageService::GENERATION, true) ? $last : $interfaceDefault;
     }
 }

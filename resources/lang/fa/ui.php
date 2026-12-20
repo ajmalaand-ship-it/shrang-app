@@ -971,7 +971,7 @@ return [
         'choose_another_language' => 'زبان دیگری انتخاب کنید',
         'your_song_language' => 'زبان آهنگ شما',
         'this_helps_shrang_sing_every_word_in' => "این کار کمک می‌کند تا {$brand} هر کلمه را به زبان درست بخواند.",
-        'step_count' => 'مرحله :step از 6',
+        'step_count' => 'مرحله :step از 7',
         'style_default' => "بگذارید {$brand} انتخاب کند",
         'style_description' => 'تنظیم آهنگ شما به سبک :style.',
         'style_default_description' => 'مناسب‌ترین گزینه برای شعر شما',

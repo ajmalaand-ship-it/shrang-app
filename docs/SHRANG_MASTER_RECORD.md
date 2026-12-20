@@ -1,5 +1,9 @@
 # SHRANG MASTER RECORD
 
+## December 20, 2026 · Create v2 language and text entry
+
+Ajmal approved the Create v2 changes and deployment. A new song starts with the last ready song’s language or the interface default, then the three starting options and the appropriate text editor. Explicit style links, restored drafts, validation recovery and the background music shortcut retain their own entry points. The sign-in requirement is unchanged. The interface controls instructions, while the selected song language controls examples. Continue checks for a poem of at least four nonempty lines or a short, clear instruction using local rules. Users can keep the current path or transfer their words. The previous remote intent check is no longer called by Create. Pricing, generation and pronunciation remain unchanged.
+
 ## December 20, 2026 · Pashto dictionary spelling repair
 
 Ajmal authorized restoring the distinct Pashto spellings collapsed by 10dcaa1. Pashto dictionary keys retain ی, ي, ې, ۍ, ئ and distinguish ه from ۀ. Kaf variants, formatting characters, tatweel and vowel marks do not create separate entries. Dari retains its folding. The six-table backup identified 44 distinct pairs (18 merged and 26 placed in review) plus 121 single spellings to restore, including their original usage and votes. One reviewed reading matched its original spelling. No Dari pairs were affected.

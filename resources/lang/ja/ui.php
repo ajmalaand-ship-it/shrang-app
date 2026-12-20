@@ -969,7 +969,7 @@ return [
         'choose_another_language' => '別の言語を選ぶ',
         'your_song_language' => '曲の言語',
         'this_helps_shrang_sing_every_word_in' => '言語を選ぶと、Shrangが歌詞をその言語で歌います。',
-        'step_count' => 'ステップ:step／6',
+        'step_count' => 'ステップ:step／7',
         'style_default' => 'Shrangにおまかせ',
         'style_description' => '「:style」のスタイルで曲をアレンジします。',
         'style_default_description' => '歌詞にぴったりのスタイル',

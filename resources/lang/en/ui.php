@@ -867,7 +867,7 @@ return [
         'choose_another_language' => 'Choose another language',
         'your_song_language' => 'Your song language',
         'this_helps_shrang_sing_every_word_in' => 'This helps Shrang sing every word in the right language.',
-        'step_count' => 'Step :step of 6',
+        'step_count' => 'Step :step of 7',
         'style_default' => 'Let Shrang choose',
         'style_description' => 'A :style arrangement for your song.',
         'style_default_description' => 'Best match for your words',

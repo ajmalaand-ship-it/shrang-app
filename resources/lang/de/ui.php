@@ -969,7 +969,7 @@ return [
         'choose_another_language' => 'Andere Sprache wählen',
         'your_song_language' => 'Sprache deines Songs',
         'this_helps_shrang_sing_every_word_in' => 'So kann Shrang jedes Wort in der richtigen Sprache singen.',
-        'step_count' => 'Schritt :step von 6',
+        'step_count' => 'Schritt :step von 7',
         'style_default' => 'Shrang wählen lassen',
         'style_description' => 'Ein Arrangement für deinen Song im Stil „:style“.',
         'style_default_description' => 'Passt am besten zu deinen Worten',

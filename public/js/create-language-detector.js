@@ -178,13 +178,18 @@ export function detectLyricsLanguage(text, config, selected) {
 }
 
 export function looksLikeIdea(text) {
-    if ((text.match(/\p{L}/gu)?.length ?? 0) < 12 || looksLikePoem(text)) return false;
-    return /\b(?:make|create|write|compose)\b.{0,70}\b(?:song|lyrics|poem)\b|\bsong (?:about|for my)\b|جوړ(?:ه)? کړه|ولیکه|بناؤ|بنائیں|لکھو|بساز|بنویس|آهنگ برای|اكتب|أغنية لـ|बनाओ|लिखो/iu.test(text);
+    const line = text.trim().replace(/[\u0640\u064b-\u065f\u0670]/gu, '');
+    if (!line || line.length > 180 || line.split(lyricLineBreak).length > 1) return false;
+    return [
+        /^(?:(?:please|can you|could you)\s+)?(?:make|create|write|compose)\b.{0,55}\b(?:song|lyrics|poem)\b/iu,
+        /(?:سندره|شعر|ترانه).{0,35}(?:جوړه? کړ[هئ]|ولیک[هئ])|(?:آهنگ|اهنگ|ترانه|شعر).{0,40}(?:بساز|بنویس)|(?:گانا|گیت|نظم).{0,40}(?:بنا(?:ؤ|ئیں| دو)|لکھ(?:و|یں| دو))|(?:اكتب|ألف|اصنع|اعمل).{0,25}(?:أغنية|اغنية|قصيدة)/u,
+        /(?:गाना|गीत|कविता).{0,35}(?:बनाओ|लिखो|लिखें|बनाइए)|(?:歌|曲|歌詞).{0,25}(?:作って|書いて)|(?:노래|가사).{0,25}(?:만들어|써 줘|써줘)/u,
+        /^(?:escribe|escreva|haz|crea|crie|écris|écrivez|compose|schreib[e]?|mach[e]?)\b.{0,35}\b(?:canción|canção|música|letra|chanson|poème|lied|song|gedicht)\b/iu,
+    ].some(pattern => pattern.test(line));
 }
 
 export function looksLikePoem(text) {
-    const lines = text.trim().split(lyricLineBreak).filter(line => line.trim());
-    return lines.length >= 3 && lines.filter(line => countLyricsWords(line) <= 12).length >= Math.ceil(lines.length * .75);
+    return text.split(lyricLineBreak).filter(line => line.trim()).length >= 4;
 }
 
 export function detectOccasion(text, words) {
@@ -222,8 +227,8 @@ function initCreateV2(root) {
     const occasionDirections = JSON.parse(root.dataset.occasionDirections || '{}');
     const keptLyrics = new Set();
     let keptIdea = null;
-    const intentCache = new Map();
-    let checking = false;
+    const startTarget = root.querySelector('[data-start-target]');
+    let editingLanguage = false;
     let writing = false;
     let lyricsTab = 'have';
     let written = false;
@@ -310,7 +315,6 @@ function initCreateV2(root) {
     const screen = root.querySelector('[data-choice-screen]');
     // Keep form data in the draft only. History entries contain a step number, never lyrics.
     if (location.hash === '#resume-create' && saved.step && !errorStep) {
-        screen.hidden = true;
         history.replaceState(history.state, '', location.pathname);
     }
     document.addEventListener('shrang:save-create', event => {
@@ -319,7 +323,8 @@ function initCreateV2(root) {
         persist();
         if (JSON.stringify(read(draftKey)) !== JSON.stringify(state())) event.preventDefault();
     });
-    const depth = () => screen.hidden ? (bedMode ? 1 : currentStep) : 0;
+    // Draft and server step IDs stay stable. History adds the start cards between language and text.
+    const depth = () => !screen.hidden ? 1 : bedMode ? 2 : currentStep === 1 ? 0 : currentStep;
     function recordStep() {
         const from = history.state?.createStep ?? 0;
         if (depth() < from) {
@@ -330,20 +335,39 @@ function initCreateV2(root) {
             history.pushState({createStep: step}, '');
         }
     }
-    function showChoices() {
-        persist();
+    function showChoices(focus = true) {
+        editingLanguage = false;
+        if (bedMode) setMode(false);
         screen.hidden = false;
-        (screen.querySelector('.preferred') || screen.querySelector('[data-choice]')).focus();
-        root.scrollIntoView({block: 'start'});
+        wizard.querySelectorAll('[data-step]').forEach(panel => panel.hidden = true);
+        root.querySelector('#create-v2-step-actions').hidden = true;
+        root.querySelector('#create-v2-step-count').textContent = labels.step_count.replace(':step', 2);
+        root.querySelectorAll('[data-step-target]').forEach(button => {
+            button.classList.remove('is-current');
+            button.classList.toggle('is-complete', button.dataset.stepTarget === '1');
+            button.removeAttribute('aria-current');
+        });
+        startTarget.disabled = false;
+        startTarget.classList.remove('is-complete');
+        startTarget.classList.add('is-current');
+        startTarget.setAttribute('aria-current', 'step');
+        recordStep();
+        if (focus) {
+            screen.querySelector('h2').focus({preventScroll: true});
+            root.scrollIntoView({block: 'start'});
+        }
     }
+    history.scrollRestoration = 'manual';
     history.replaceState({createStep: 0}, '');
     window.addEventListener('popstate', event => {
         const step = event.state?.createStep;
         if (!Number.isInteger(step) || step === depth()) return;
-        if (!step) return showChoices();
-        screen.hidden = true;
-        if (!bedMode) go(step);
+        if (step === 1) return showChoices();
+        if (bedMode) setMode(false);
+        go(step || 1);
     });
+    startTarget.addEventListener('click', () => showChoices());
+    root.querySelector('[data-start-bed]').addEventListener('click', () => screen.querySelector('[data-choice="bed"]').click());
     {
         const key = draftKey.replace(/\.fa-ir$/, '') + '.choice';
         const cards = [...screen.querySelectorAll('[data-choice]')];
@@ -379,15 +403,13 @@ function initCreateV2(root) {
                 updateLyrics();
             }
             setMode(false);
-            go(changed && currentStep > 1 ? 2 : currentStep);
+            go(2);
         }));
-        root.querySelector('[data-change-choice]').addEventListener('click', () => {
-            showChoices();
-            recordStep();
-        });
     }
 
     function go(step, focus = true) {
+        screen.hidden = true;
+        if (lyricsIdea) lyricsIdea.hidden = ideaPoem.hidden = true;
         currentStep = Math.min(6, Math.max(1, Number(step)));
         furthestStep = Math.max(furthestStep, currentStep);
         wizard.querySelectorAll('[data-step]').forEach(panel => { panel.hidden = Number(panel.dataset.step) !== currentStep; });
@@ -398,7 +420,11 @@ function initCreateV2(root) {
             button.classList.toggle('is-current', number === currentStep);
             if (number === currentStep) button.setAttribute('aria-current', 'step'); else button.removeAttribute('aria-current');
         });
-        root.querySelector('#create-v2-step-count').textContent = labels.step_count.replace(':step', currentStep);
+        startTarget.disabled = furthestStep === 1;
+        startTarget.classList.remove('is-current');
+        startTarget.removeAttribute('aria-current');
+        startTarget.classList.toggle('is-complete', currentStep > 1);
+        root.querySelector('#create-v2-step-count').textContent = labels.step_count.replace(':step', currentStep === 1 ? 1 : currentStep + 1);
         root.querySelector('#create-v2-step-actions').hidden = currentStep === 6;
         recordStep();
         if (currentStep === 5 && !lengths[selectedLanguage()]) {
@@ -642,7 +668,7 @@ function initCreateV2(root) {
         root.querySelector('#create-v2-selected-english').textContent = languages[selectedLanguage()].english;
         root.querySelector('#create-v2-lyrics-language-english').textContent = languages[selectedLanguage()].english;
         const lyricsHelp = root.querySelector('#create-v2-lyrics-language-help');
-        lyricsHelp.textContent = lyricsHelp.dataset.template.replace('__LANGUAGE__', languages[selectedLanguage()].in_sentence);
+        lyricsHelp.textContent = lyricsHelp.dataset.template;
         filterLanguages();
         updateLength();
     }
@@ -693,47 +719,25 @@ function initCreateV2(root) {
     function syncMainAction() {
         const busy = currentStep === 2 && writing;
         const generate = needsLyrics();
-        nextButton.disabled = busy || checking;
+        nextButton.disabled = busy;
         nextButton.setAttribute('aria-busy', String(busy));
         nextButton.querySelector('[data-writing-spinner]').hidden = !busy;
         nextButton.querySelector('[data-next-arrow]').hidden = busy || generate;
-        actionLabel.textContent = busy ? writerText.writing : generate ? writerText.write_mine : nextLabel;
-    }
-
-    async function checkIntent(text) {
-        if (intentCache.has(text)) return intentCache.get(text);
-        const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), 3000);
-        let intent = 'unsure';
-        try {
-            const response = await fetch(root.dataset.intentUrl, {
-                method: 'POST', credentials: 'same-origin', signal: controller.signal,
-                headers: {'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content || ''},
-                body: JSON.stringify({text}),
-            });
-            if (response.ok) {
-                const result = await response.json();
-                if (['lyrics', 'idea'].includes(result.intent)) intent = result.intent;
-            }
-        } catch {
-            // Slow or unavailable classification must not block the flow.
-        } finally {
-            clearTimeout(timer);
-        }
-        intentCache.set(text, intent);
-        return intent;
+        actionLabel.textContent = busy ? writerText.writing : currentStep === 1 || (currentStep === 2 && !written) ? actionLabel.dataset.continue : nextLabel;
     }
 
     function syncWriter() {
         updateSuggestions();
+        lyrics.placeholder = languages[selectedLanguage()].lyrics;
         if (!writerEnabled) return;
+        topic.placeholder = languages[selectedLanguage()].idea;
         const writingTab = lyricsTab === 'write';
         const heading = root.querySelector('#create-v2-heading-2');
         heading.textContent = writingTab ? heading.dataset.idea : heading.dataset.poem;
-        root.querySelector('[data-change-choice]').disabled = writing || checking;
+        startTarget.disabled = writing || (screen.hidden && furthestStep === 1);
         const help = root.querySelector('#create-v2-lyrics-language-help');
         const template = writingTab ? help.dataset.writeTemplate : help.dataset.template;
-        help.textContent = template.replace('__LANGUAGE__', languages[selectedLanguage()].in_sentence);
+        help.textContent = template;
         root.querySelector('#create-v2-writer-wait').hidden = !writing;
         root.querySelector('#create-v2-writer').hidden = !writingTab;
         root.querySelector('#create-v2-lyrics-editor').hidden = writingTab && !lyrics.value.trim();
@@ -741,7 +745,7 @@ function initCreateV2(root) {
         root.querySelectorAll('[data-writer-length]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.writerLength === selectedLength())));
         const again = root.querySelector('#create-v2-write');
         again.hidden = !lyrics.value.trim();
-        again.disabled = writing || checking;
+        again.disabled = writing;
         syncMainAction();
     }
     if (writerEnabled) {
@@ -775,7 +779,7 @@ function initCreateV2(root) {
             wizard.querySelector('[name="song_length"]:checked').dispatchEvent(new Event('change', {bubbles: true}));
         }));
         writeLyrics = async () => {
-            if (writing || checking || submitting) return;
+            if (writing || submitting) return;
             const text = topic.value.trim();
             if (!text || countLyricsCharacters(topic.value, config) > Number(topic.dataset.characterLimit)) {
                 error.textContent = text ? writerText.topic_error.replace(':max', topic.dataset.characterLimit) : writerText.empty_idea;
@@ -783,18 +787,6 @@ function initCreateV2(root) {
                 topic.focus();
                 error.scrollIntoView({block: 'nearest'});
                 return;
-            }
-            if (text !== keptIdea && looksLikePoem(text)) {
-                checking = true;
-                syncWriter();
-                const intent = await checkIntent(text);
-                checking = false;
-                syncWriter();
-                if (!screen.hidden || currentStep !== 2 || lyricsTab !== 'write' || topic.value.trim() !== text || bedMode) return;
-                if (intent === 'lyrics') {
-                    ideaPoem.hidden = false;
-                    return;
-                }
             }
             const snapshot = {language: selectedLanguage(), song_length: Number(selectedLength()), topic: topic.value.trim(), style: style.value, creative_direction: direction.value, occasion: field('occasion').value};
             const previous = lyrics.value;
@@ -866,12 +858,10 @@ function initCreateV2(root) {
     function changeLanguage() {
         restoreRadio('song_length', lengths[selectedLanguage()] || defaultLength(selectedLanguage()));
         updateStyles();
-        go(2);
+        advanceLanguage();
     }
-    languageInputs.forEach(input => {
-        input.addEventListener('change', changeLanguage);
-        input.closest('label').addEventListener('click', () => queueMicrotask(() => { if (currentStep === 1 && input.checked) changeLanguage(); }));
-    });
+    // A label click already dispatches change. Advancing on both events skips the editor on Change.
+    languageInputs.forEach(input => input.addEventListener('change', changeLanguage));
     function selectLanguage(code) {
         restoreRadio('language', code);
         wizard.querySelector('[name="language"]:checked').dispatchEvent(new Event('change', {bubbles: true}));
@@ -936,38 +926,49 @@ function initCreateV2(root) {
         if (lyricsIdea) lyricsIdea.hidden = true;
         updateLyrics(); persist();
     });
-    nextButton.addEventListener('click', async () => {
-        if (checking) return;
-        if (currentStep !== 2) { go(currentStep + 1); return; }
-        if (needsLyrics()) return writeLyrics();
+    function advanceLanguage() {
+        persist();
+        if (editingLanguage) go(2);
+        else showChoices();
+        editingLanguage = false;
+    }
+    function offerSwitch(panel) {
+        panel.hidden = false;
+        panel.querySelector('button').focus({preventScroll:true});
+        panel.scrollIntoView({block: 'center'});
+    }
+    nextButton.addEventListener('click', () => {
+        if (!screen.hidden) return;
+        if (currentStep === 1) return advanceLanguage();
+        if (currentStep !== 2) return go(currentStep + 1);
+        if (needsLyrics()) {
+            if (keptIdea !== topic.value.trim() && looksLikePoem(topic.value)) return offerSwitch(ideaPoem);
+            return writeLyrics();
+        }
         if (!validateLyrics()) return;
-
-        const text = lyrics.value;
-        if (writerEnabled && lyricsTab === 'have' && !written && !keptLyrics.has(text) && looksLikeIdea(text)) {
-            checking = true;
-            syncWriter();
-            const intent = await checkIntent(text);
-            checking = false;
-            syncWriter();
-            if (!screen.hidden || currentStep !== 2 || lyricsTab !== 'have' || lyrics.value !== text || bedMode) return;
-            if (intent === 'idea') {
-                lyricsIdea.hidden = false;
-                lyricsIdea.scrollIntoView({block: 'nearest'});
-                return;
-            }
+        if (writerEnabled && lyricsTab === 'have' && !written && !keptLyrics.has(lyrics.value) && looksLikeIdea(lyrics.value)) {
+            return offerSwitch(lyricsIdea);
         }
         go(3);
     });
     function back() {
-        if (bedMode || currentStep === 1) {
-            showChoices();
-            recordStep();
-        } else go(currentStep - 1);
+        if (!screen.hidden) return go(1);
+        if (bedMode || currentStep === 2) return showChoices();
+        if (currentStep === 1) {
+            if (editingLanguage) go(2);
+            else history.back();
+            editingLanguage = false;
+            return;
+        }
+        go(currentStep - 1);
     }
     root.querySelector('#create-v2-prev').addEventListener('click', back);
     root.querySelector('#create-v2-top-back').addEventListener('click', back);
     root.querySelectorAll('[data-step-target]').forEach(button => button.addEventListener('click', () => go(button.dataset.stepTarget)));
-    root.querySelectorAll('[data-edit-step]').forEach(button => button.addEventListener('click', () => go(button.dataset.editStep)));
+    root.querySelectorAll('[data-edit-step]').forEach(button => button.addEventListener('click', () => {
+        editingLanguage = button.dataset.editStep === '1';
+        go(button.dataset.editStep);
+    }));
     root.querySelector('#create-v2-close-bed').addEventListener('click', back);
     form.addEventListener('input', persist); form.addEventListener('change', persist);
     function closeDialog() {

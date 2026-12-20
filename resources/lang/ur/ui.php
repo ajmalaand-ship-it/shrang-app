@@ -969,7 +969,7 @@ return [
         'choose_another_language' => 'دوسری زبان چنیں',
         'your_song_language' => 'آپ کے گانے کی زبان',
         'this_helps_shrang_sing_every_word_in' => 'اس سے شرنگ ہر لفظ صحیح زبان میں گا سکتا ہے۔',
-        'step_count' => '6 میں سے :step مرحلہ',
+        'step_count' => '7 میں سے :step مرحلہ',
         'style_default' => 'شرنگ کو چننے دیں',
         'style_description' => 'آپ کے گانے کے لیے :style دھن۔',
         'style_default_description' => 'آپ کے بول کے لیے سب سے مناسب',

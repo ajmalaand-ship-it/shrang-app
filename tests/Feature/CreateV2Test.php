@@ -64,13 +64,14 @@ final class CreateV2Test extends TestCase
         $this->actingAs($user)->get(route('create'))->assertOk()->assertSee('create-flow-page',false)->assertDontSee('id="create-v2"',false);
         $this->actingAs($admin)->get(route('create'))->assertOk()->assertSee('id="create-v2"',false)->assertDontSee('data-mode="upload"',false)->assertDontSee('lyria-3',false);
     }
-    public function test_wizard_renders_one_form_six_steps_and_no_unapproved_controls(): void
+    public function test_wizard_renders_one_form_seven_steps_and_no_unapproved_controls(): void
     {
         $user = User::factory()->create(['credit_balance' => 200, 'is_active' => true, 'role' => 'admin']);
         $response = $this->actingAs($user)->get(route('create', ['lang' => 'en']))->assertOk();
         $dom = new \DOMDocument(); @$dom->loadHTML($response->getContent()); $xpath = new \DOMXPath($dom);
         self::assertSame(1, $xpath->query('//*[@id="create-v2"]//form')->length);
-        self::assertSame(6, $xpath->query('//*[@id="create-v2-wizard"]/section[@data-step]')->length);
+        self::assertSame(7, $xpath->query('//*[@id="create-v2-wizard"]/section[@data-step or @data-choice-screen]')->length);
+        $response->assertSeeInOrder(['id="create-v2-heading-1"', 'data-choice-screen hidden', 'id="create-v2-heading-2"'], false);
         self::assertSame(5, $xpath->query('//*[@data-step="6"]//*[@data-edit-step]')->length);
         self::assertSame(1, $xpath->query('//*[@data-step="2"]//*[@data-edit-step="1"]')->length);
         self::assertSame(0, $xpath->query('//*[@data-language-choice]')->length);
@@ -79,8 +80,9 @@ final class CreateV2Test extends TestCase
         self::assertSame(1, $xpath->query('//*[@id="create-v2-bed" and @disabled]')->length);
         $response->assertDontSee('name="legal"', false)->assertSee('name="visibility" required', false);
         if ($directory = getenv('SHRANG_WIZARD_BROWSER_DIR')) {
-            file_put_contents($directory.'/wizard.html', $response->getContent());
-            $user->forceFill(['credit_balance' => 10])->save();
+            // The reload fixture represents plain /create, without an explicit language deep link.
+            file_put_contents($directory.'/wizard.html', $this->get(route('create'))->assertOk()->getContent());
+            $user->forceFill(['credit_balance' => 5])->save();
             $poor = $this->get(route('create', ['lang'=>'en']))->assertOk();
             file_put_contents($directory.'/poor.html', $poor->getContent());
         }
@@ -182,6 +184,17 @@ final class CreateV2Test extends TestCase
         self::assertSame(1, $xpath->query('//*[@id="create-v2"]//form')->length);
     }
 
+    public function test_guest_language_defaults_to_interface_before_a_song_exists(): void
+    {
+        foreach (config('interface.locales') as $locale => $profile) {
+            $this->assertGuest();
+            app()->setLocale($locale);
+            $default = \App\Services\LanguageService::interfaceProfile()['song_default'];
+            self::assertSame($profile['song_default'], \App\Http\Controllers\Creation\CreateController::initialLanguage(null, $default));
+            $this->assertTrue(app('translator')->hasForLocale('create_start.poem', $locale));
+        }
+    }
+
     public function test_language_order_defaults_to_interface_and_prioritizes_last_song(): void
     {
         app(\App\Services\LanguageService::class)->setInterfaceEnabled('ar', true);
@@ -194,6 +207,7 @@ final class CreateV2Test extends TestCase
             $clip->mediaAssets()->create(['user_id'=>$user->id, 'type'=>'song_audio', 'storage_disk'=>'media_private',
                 'storage_key'=>'synthetic/song.wav', 'lifecycle_status'=>'ready', 'is_primary'=>true]);
             $html = $this->get(route('create'))->assertOk()->getContent();
+            self::assertStringContainsString('name="language" value="ur" checked', $html);
             preg_match_all('/name="language" value="([^"]+)"/', $html, $codes);
             self::assertSame([$locale, 'ur'], array_slice($codes[1], 0, 2));
         }

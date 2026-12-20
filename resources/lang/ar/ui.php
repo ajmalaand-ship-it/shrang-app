@@ -969,7 +969,7 @@ return [
         'choose_another_language' => 'اختر لغة أخرى',
         'your_song_language' => 'لغة أغنيتك',
         'this_helps_shrang_sing_every_word_in' => 'يساعد هذا شرنغ على غناء كل كلمة باللغة المناسبة.',
-        'step_count' => 'الخطوة :step من 6',
+        'step_count' => 'الخطوة :step من 7',
         'style_default' => 'دع شرنغ يختار',
         'style_description' => 'توزيع لأغنيتك بنمط :style.',
         'style_default_description' => 'الأنسب لكلماتك',

@@ -969,7 +969,7 @@ return [
         'choose_another_language' => 'दूसरी भाषा चुनें',
         'your_song_language' => 'आपके गाने की भाषा',
         'this_helps_shrang_sing_every_word_in' => 'इससे श्रंग को हर शब्द सही भाषा में गाने में मदद मिलती है।',
-        'step_count' => 'स्टेप :step, कुल 6 स्टेप',
+        'step_count' => 'स्टेप :step, कुल 7 स्टेप',
         'style_default' => 'श्रंग को चुनने दें',
         'style_description' => 'आपके गाने के लिए :style अंदाज़ का म्यूज़िक।',
         'style_default_description' => 'आपके बोलों के लिए सबसे अच्छा मेल',

@@ -969,7 +969,7 @@ return [
         'choose_another_language' => '다른 언어 고르기',
         'your_song_language' => '내 노래 언어',
         'this_helps_shrang_sing_every_word_in' => 'Shrang이 가사를 알맞은 언어로 불러요.',
-        'step_count' => '6단계 중 :step단계',
+        'step_count' => '7단계 중 :step단계',
         'style_default' => 'Shrang에 맡기기',
         'style_description' => '이 노래에 “:style” 스타일을 적용해요.',
         'style_default_description' => '가사에 가장 잘 어울리는 스타일',

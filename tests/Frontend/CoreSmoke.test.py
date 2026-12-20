@@ -253,13 +253,14 @@ with sync_playwright() as p:
         title=f'Core song {width}'
         def create_song():
             visit('/create');page.evaluate('sessionStorage.clear()');page.reload()
-            expect(page.locator('#create-v2 button:visible')).to_have_count(3)
+            expect(page.locator('[data-step="1"]')).to_be_visible()
+            page.locator('#create-v2-next').click()
+            expect(page.locator('[data-choice]:visible')).to_have_count(3)
             page.locator('[data-choice="write"]').click()
             expect(page.locator('#create-v2 .create-v2__lyrics-tabs')).to_have_count(0)
             page.locator('[data-change-choice]').click()
             page.locator('[data-choice="have"]').click()
-            expect(page.locator('[data-step="1"]')).to_be_visible()
-            page.locator('#create-v2-next').click()
+            expect(page.locator('[data-step="2"]')).to_be_visible()
             evidence = Path(os.environ['SHRANG_CORE_SMOKE_LOG']).parent
             def shot(name):
                 page.screenshot(path=str(evidence / f'create-{name}-{width}.png'), animations='disabled')
@@ -308,10 +309,11 @@ with sync_playwright() as p:
             page.locator('#create-v2-prev').click()
             page.locator('#create-v2-next').click()
             expect(page.locator('[data-step="3"]')).to_be_visible()
-            assert checks == [request]
+            assert checks == []
             page.locator('#create-v2-prev').click()
             page.locator('[data-change-choice]').click()
             page.locator('[data-choice=write]').click()
+            poem += '\nباد بیا راسره دی'
             page.locator('#create-v2-topic').fill(poem)
             expect(poem_hint).to_be_hidden()
             page.locator('#create-v2-next').click()
@@ -319,7 +321,7 @@ with sync_playwright() as p:
             shot('poem')
             page.locator('#create-v2-use-poem').click()
             expect(editor).to_have_value(poem)
-            assert checks == [request, poem]
+            assert checks == []
             page.unroute(pattern, classify)
             page.locator('[data-edit-step="1"]').first.click()
             page.locator('label:has(input[name="language"][value="en"])').click()
@@ -333,7 +335,7 @@ with sync_playwright() as p:
             page.locator('[data-change-choice]').click()
             page.locator('[data-choice=have]').click()
             help_line = page.locator('#create-v2-lyrics-language-help')
-            expect(help_line).to_have_text('Paste or write your poem in English.')
+            expect(help_line).to_have_text('These exact words will be sung. Put each line on its own line.')
             expect(page.locator('#create-v2-lyrics')).to_be_visible()
             expect(page.locator('#create-v2-topic')).to_be_hidden()
             page.screenshot(path=str(screenshot_dir / f'lyrics-have-{width}.png'))
@@ -341,7 +343,7 @@ with sync_playwright() as p:
             page.locator('[data-change-choice]').click()
             page.locator('[data-choice=write]').click()
             write_button = page.locator('#create-v2-next')
-            expect(write_button).to_have_accessible_name('Write my lyrics')
+            expect(write_button).to_have_accessible_name('Continue')
             expect(page.locator('#create-v2-write')).to_be_hidden()
             page.locator('#create-v2-topic').fill('')
             write_button.click()
@@ -349,7 +351,7 @@ with sync_playwright() as p:
             expect(page.locator('#create-v2-writer-error')).to_have_text('Write a few words about your song first.')
             expect(page.locator('#create-v2-topic')).to_be_focused()
             expect(page.locator('#create-v2-lyrics-error')).to_be_hidden()
-            expect(help_line).to_have_text("Describe your idea and we'll write the lyrics in English.")
+            expect(help_line).to_have_text("A short idea, not a full poem.")
             expect(page.locator('#create-v2-lyrics')).to_be_hidden()
             expect(page.locator('#create-v2-topic')).to_be_visible()
             page.screenshot(path=str(screenshot_dir / f'lyrics-write-{width}.png'))
@@ -372,7 +374,7 @@ with sync_playwright() as p:
             page.screenshot(path=str(screenshot_dir / f'lyrics-waiting-{width}.png'))
             page.evaluate('window.finishSmokeLyrics()')
             expect(write_button).to_be_enabled()
-            expect(write_button).to_have_accessible_name('Write my lyrics')
+            expect(write_button).to_have_accessible_name('Continue')
             page.route('**/create/lyrics', lambda route: route.fulfill(json={'lyrics': 'Synthetic words for testing'}), times=1)
             write_button.click()
             expect(editor).to_have_value('Synthetic words for testing')
@@ -384,7 +386,7 @@ with sync_playwright() as p:
             expect(page.locator('#create-v2-writer')).to_be_visible()
             page.locator('[data-change-choice]').click()
             page.locator('[data-choice=have]').click()
-            expect(help_line).to_have_text('Paste or write your poem in English.')
+            expect(help_line).to_have_text('These exact words will be sung. Put each line on its own line.')
             short_lyrics = 'A synthetic song about winter light\nA new beginning shining bright'
             longer_lyrics = '\n\n'.join([short_lyrics] * 3)
             page.locator('#create-v2-lyrics').fill(longer_lyrics)
@@ -783,8 +785,8 @@ with sync_playwright() as p:
                 page.screenshot(path=str(Path(os.environ['SHRANG_CORE_SMOKE_LOG']).parent / f'studio-featured-{locale}-{width}.png'), full_page=True)
         item('Studio private sharing and RTL layout', featured_studio)
         def bed():
-            visit('/create')
-            page.locator('[data-choice="bed"]').click()
+            visit('/create?mode=bed')
+            expect(page.locator('#create-v2-bed')).to_be_visible()
             page.locator('#create-v2-bed-title').fill(f'Core bed {width}')
             page.locator('#create-v2-bed-description').fill('A calm synthetic instrumental')
             page.locator('#create-v2-bed-submit').click()
@@ -1509,9 +1511,9 @@ with sync_playwright() as p:
             stale=context.new_page()
             stale.goto(args.origin+'/create',wait_until='domcontentloaded')
             stale.evaluate('sessionStorage.clear()'); stale.reload()
-            stale.locator('[data-choice="have"]').click()
-            save_price(9)
             stale.locator('#create-v2-next').click()
+            save_price(9)
+            stale.locator('[data-choice="have"]').click()
             stale.locator('#create-v2-lyrics').fill('Synthetic winter light')
             stale.locator('#create-v2-next').click()
             stale.locator('[data-style-choice=""]').click()
