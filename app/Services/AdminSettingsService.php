@@ -228,9 +228,13 @@ class AdminSettingsService
         ];
     }
 
-    public function harakatProviders(string $language): array
+    public function harakatProviders(string $language, bool $includeUnavailable = false): array
     {
         $saved = $this->get(self::pronunciationKey($language), []);
+
+        if ($includeUnavailable) {
+            return \App\Services\Pashto\HarakatProviders::configured($saved['providers'] ?? []);
+        }
 
         return \App\Services\Pashto\HarakatProviders::order($saved['providers'] ?? []);
     }

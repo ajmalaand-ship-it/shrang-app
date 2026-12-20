@@ -179,6 +179,17 @@
                                     @endforeach
                                 </details>
                             @endif
+                            @if(!empty($job->request_metadata['pronunciation']['conversion']))
+                                <p>{{ __('admin_pronunciation.converted') }}</p>
+                            @endif
+                            @if(!empty($job->request_metadata['pronunciation']['issues']))
+                                <p>{{ __('admin_pronunciation.partial') }}</p>
+                                <ul>
+                                    @foreach($job->request_metadata['pronunciation']['issues'] as $issue)
+                                        <li>{{ $issue }}</li>
+                                    @endforeach
+                                </ul>
+                            @endif
                             @if(array_key_exists('detected_language', $job->request_metadata ?? []))
                                 <p>{{ __('create_smart.detected') }} {{ $job->request_metadata['detected_language'] ?? __('create_smart.unsure') }}</p>
                                 @if(($job->request_metadata['singing_language'] ?? null) !== ($job->request_metadata['selected_language'] ?? null))

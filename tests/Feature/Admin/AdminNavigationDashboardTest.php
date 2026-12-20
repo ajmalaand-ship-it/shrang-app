@@ -246,6 +246,19 @@ final class AdminNavigationDashboardTest extends TestCase
         self::assertTrue(Cache::has('reminder-alert:first_song'));
     }
 
+    public function test_pronunciation_alert_counts_each_affected_song_once_today(): void
+    {
+        $admin = $this->user('admin');
+        $metadata = ['pronunciation' => ['partial' => 1, 'issues' => ['openai timeout', 'gemini missing key']]];
+        $this->job($admin, 'done')->update(['request_metadata' => $metadata]);
+        $this->travel(-1)->days();
+        $this->job($admin, 'done')->update(['request_metadata' => $metadata]);
+        $this->travelBack();
+        $this->job($admin, 'done')->update(['request_metadata' => ['pronunciation' => ['partial' => 0]]]);
+        $this->actingAs($admin)->get('/admin?section=activity&exclude=0')->assertOk()->assertSee('Pronunciation skipped today: 1');
+        $this->get(route('admin.jobs.index'))->assertOk()->assertSee('openai timeout')->assertSee('gemini missing key');
+    }
+
     public function test_daily_errors_count_terminal_or_low_coverage_live_jobs_once(): void
     {
         $this->travelTo(today()->addHours(12));

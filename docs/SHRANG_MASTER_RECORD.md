@@ -1,5 +1,13 @@
 # SHRANG MASTER RECORD
 
+## December 19, 2026 · Pronunciation reliability and Latin input
+
+Ajmal authorized a shared pronunciation decision for all Lyria song paths, Latin-to-Arabic script conversion for Pashto and Dari, job diagnostics, dashboard totals and deployment. No paid tests authorized. GenerateSongJob handles submitted and written lyrics, regenerated audio and retries. Lyria rejects lyrical requests without a completed decision. Latin conversion uses the configured marking providers before normal marking and leaves the author's text intact. Failed conversion retains the original. Existing music fixtures and provider-specific timing remain unchanged.
+
+The duration and audience controls remain available for deliberate rollback. Missing dictionary storage no longer gates Dari AI. Provider failures fall through to backup and local processing. Dictionary learning failures cannot discard a prepared song. Jobs records per-stage skips, missing configuration, cooldown, budget, failed attempts, conversion and incomplete marking. The dashboard counts affected jobs once by creation day under the selected account filter, including recovered fallback attempts and partial first passes. Existing job data is not rewritten. Music Lab remains a separate owner-only ElevenLabs comparison with explicitly selected helpers. It cannot send songs to Lyria.
+
+Read-only follow-up to 540eb5a verified the old admin audience gate and the original 30-second default. The mixed-script example crossed the old Latin threshold (705 of 1,085 letters). The Dari selection with Pashto words had no old-script markers. Urdu spelling triggered four Urdu markers and no old Pashto markers. The prior fix changed audience defaults, script handling and word recognition. This pass addresses the remaining failure and diagnostic paths. Isolated focused review passed 370 tests including locked music baselines, conversion, provider-boundary and dashboard tests.
+
 ## December 19, 2026 · Shared song pronunciation
 
 Ajmal authorized pronunciation for all users across 30, 60 and 180 seconds. The shared song worker handles submitted lyrics, writer output and Studio regenerations. Dari uses the existing Kabuli pipeline for all accounts with Admin → Pronunciation → Dari → Admins only available for rollback. Both languages use the saved provider order (OpenAI then Gemini). Pashto now defaults to all three durations even without a saved configuration.

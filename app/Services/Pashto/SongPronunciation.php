@@ -1,0 +1,199 @@
+<?php
+
+namespace App\Services\Pashto;
+
+use App\Services\AdminSettingsService;
+use App\Services\LyricsLanguageDetector;
+
+/** One decision per song attempt, before style selection and model routing. */
+final class SongPronunciation
+{
+    private array $issues = [];
+    private bool $ready = false;
+    private ?string $conversion = null;
+    private readonly string $sourceHash;
+    public readonly string $language;
+    public readonly ?string $detected;
+    public readonly string $source;
+    public readonly bool $enabled;
+    public readonly bool $skipPashto;
+
+    public function __construct(string $original, string $selected, int $seconds, bool $admin, array $context, array $metadata = [])
+    {
+        $detector = app(LyricsLanguageDetector::class);
+        $detected = $detector->language($original, $selected);
+        $source = SongShape::withoutHeading($original);
+        $language = $detector->route($selected, $detected);
+        $this->language = $language;
+        $this->detected = $detected;
+        $eligible = in_array($language, ['ps', 'fa_af'], true);
+        $enabled = $eligible && SingingPipeline::applies($language, $seconds, $admin);
+        if ($eligible && ! $enabled) {
+            $settings = app(AdminSettingsService::class)->pashtoPronunciation($language);
+            $this->issues[] = empty($settings['lengths'][$seconds])
+                ? "Admin disabled preparation for $seconds seconds" : 'Admin limited Dari preparation to admins';
+        }
+        $body = preg_replace('/\[[^\]]*\]/u', '', $source);
+        $latin = preg_match('/\p{Latin}/u', $body) && ! preg_match('/(?=\p{L})\p{Arabic}/u', $body);
+        $this->sourceHash = hash('sha256', $selected.':'.$seconds.':'.$original);
+        $saved = $metadata['pronunciation'] ?? [];
+        if (($saved['source_hash'] ?? null) !== $this->sourceHash) {
+            $saved = [];
+        }
+        if ($enabled && $latin && ($detected === null || $detected === 'latin')) {
+            if (isset($saved['conversion'])) {
+                $this->issues = $saved['issues'] ?? [];
+                $this->conversion = $saved['conversion'];
+            } elseif (! isset($metadata['song_content_retry'])) {
+                try {
+                    $this->conversion = app(Harakat::class)->transliterate($source, $language,
+                        app(AdminSettingsService::class)->harakatProviders($language, true), $context, $this->issues);
+                } catch (\Throwable $error) {
+                    $this->failure('Latin conversion failed, original retained', $error);
+                }
+            }
+            $source = $this->conversion ?? $source;
+        }
+        $this->source = $source;
+        $wrongScript = $eligible && ! preg_match('/(?=\p{L})\p{Arabic}/u', $this->conversion ?? $body);
+        $this->skipPashto = $language === 'ps' && ($wrongScript || ($detected !== null && $detected !== 'ps' && ! $this->conversion));
+        if ($wrongScript || $this->skipPashto) {
+            $this->issues[] = 'No applicable pronunciation: '.($detected ?? 'no Arabic-script words');
+            $enabled = false;
+        }
+        $this->enabled = $enabled;
+        $this->ready = ! $enabled;
+    }
+
+    public function converted(): ?string
+    {
+        return $this->conversion;
+    }
+
+    /** The song and its reel must keep the author's spelling, even after line fitting. */
+    public function captions(string $original, string $selection): string
+    {
+        if (! $this->conversion) {
+            return $selection;
+        }
+        $sung = preg_split('/\R/u', $this->conversion);
+        $display = preg_split('/\R/u', SongShape::withoutHeading($original));
+        $lines = preg_split('/\R/u', $selection);
+        $start = 0;
+        foreach ($lines as &$line) {
+            if (trim($line) === '') {
+                continue;
+            }
+            while (isset($sung[$start]) && trim($sung[$start]) !== trim($line)) {
+                $start++;
+            }
+            if (! isset($display[$start])) {
+                return $original;
+            }
+            $line = $display[$start++];
+        }
+
+        return implode("\n", $lines);
+    }
+
+    public function prepare(...$arguments): array
+    {
+        if (! $this->enabled || ($arguments['language'] ?? 'ps') !== $this->language) {
+            throw new \LogicException('Pronunciation language does not match the song.');
+        }
+        $prepared = app(SingingPipeline::class)->prepare(...$arguments);
+        $marking = $prepared['marking'];
+        array_push($this->issues, ...$marking['issues']);
+        foreach ($marking['chunks'] as $i => $chunk) {
+            $this->attempts('Chunk '.($i + 1), $chunk['attempts']);
+            if ($chunk['provider'] && ($chunk['completeness'] ?? 100) < 100) {
+                $this->issues[] = 'Chunk '.($i + 1).': '.$chunk['provider'].' marked '.$chunk['completeness'].'% of eligible letters on the first pass';
+            }
+        }
+        $this->attempts('Dari missing-word pass', $marking['top_up'] ?? []);
+        if ($marking['missing_count'] ?? 0) {
+            $this->issues[] = $marking['missing_count'].' Dari words still missing vowel marks';
+        }
+        $this->ready = true;
+
+        return $prepared;
+    }
+
+    private function attempts(string $stage, array $attempts): void
+    {
+        foreach ($attempts as $attempt) {
+            if ($attempt['code'] !== null) {
+                $this->issues[] = $stage.': '.$attempt['provider'].' '.str_replace('_', ' ', $attempt['code']);
+            }
+        }
+    }
+
+    public function reuse(array $metadata): void
+    {
+        $key = $this->language === 'ps' ? 'pashto_singing' : 'dari_pronunciation';
+        if ($this->enabled && empty($metadata[$key]['lyrics']) && empty($metadata['song_content_retry']['lyrics'])) {
+            throw new \LogicException('No prepared song to reuse.');
+        }
+        $this->issues = array_merge($this->issues, $metadata['pronunciation']['issues'] ?? []);
+        $this->ready = true;
+    }
+
+    /** Explicit rollback suppresses AI. Keep saved readings, including final Admin overrides. */
+    public function localReadings(string $lyrics, int &$hits = 0): string
+    {
+        $dari = $this->language === 'fa_af';
+        $dictionary = new WordDictionary($this->language);
+        try {
+            $entries = $dictionary->lookup($lyrics);
+        } catch (\Throwable $error) {
+            $this->failure('Local dictionary unavailable', $error);
+            $entries = [];
+        }
+        // On explicit rollback keep the approved local sound rules and only final Admin overrides.
+        if ($dari) {
+            $entries = array_filter($entries, fn ($entry) => $entry['source'] === 'admin' && ! empty($entry['sing_as']));
+        }
+        $hits = count($entries);
+        $final = new FinalReadings;
+        $text = $final->protect($dictionary->apply($lyrics, $entries, $lyrics), $lyrics, $dictionary, $entries, ! $dari);
+        if ($dari) {
+            $text = DariSungSpelling::local($text);
+        }
+
+        return $final->restore($text);
+    }
+
+    public function localDari(string $lyrics, \Throwable $error): string
+    {
+        $this->failure('Dari local spelling fallback', $error);
+        $local = DariSungSpelling::local(KabuliDari::markSilentHeh($lyrics, $lyrics));
+        $this->ready = true;
+
+        return $local;
+    }
+
+    public function failure(string $stage, \Throwable $exception): void
+    {
+        $this->issues[] = $stage.': '.class_basename($exception);
+    }
+
+    public function report(): array
+    {
+        return ['source_hash' => $this->sourceHash, 'partial' => (int) (bool) $this->issues, 'issues' => array_values(array_unique($this->issues)),
+            'conversion' => $this->conversion];
+    }
+
+    public static function requirePreparation(array $params): void
+    {
+        $language = $params['language'] ?? '';
+        // Require the decision for every lyrics-bearing call, including new styles.
+        if (empty($params['lyrics']) && ! in_array($language, ['ps', 'fa_af'], true)
+            && ! preg_match('/\p{Arabic}/u', $params['prompt'] ?? '')) {
+            return;
+        }
+        $decision = $params['pronunciation'] ?? null;
+        if (! $decision instanceof self || ! $decision->ready || $decision->language !== $language) {
+            throw new \LogicException('Song reached Lyria without pronunciation preparation.');
+        }
+    }
+}

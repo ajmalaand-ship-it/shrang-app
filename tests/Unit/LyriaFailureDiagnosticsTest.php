@@ -33,7 +33,9 @@ class LyriaFailureDiagnosticsTest extends TestCase
     public function test_interactions_preserves_safe_rejection_code_without_echoing_text(): void
     {
         $this->fake(['*' => Http::response(['error' => ['code' => 'content_blocked', 'message' => 'Private sample']], 400)]);
+        app(AdminSettingsService::class)->shouldReceive('pashtoPronunciation')->with('ps')->andReturn(['lengths' => [60 => false]]);
         $result = app(LyriaProvider::class)->generateMusic([
+            'pronunciation' => new \App\Services\Pashto\SongPronunciation('شپه', 'ps', 60, false, []),
             'language' => 'ps', 'pashto_singing' => true, 'generation_mode' => 'dev_pro_60',
             'generation_job_id' => (string) Str::uuid(),
         ]);

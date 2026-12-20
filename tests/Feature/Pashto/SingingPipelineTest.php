@@ -352,7 +352,10 @@ final class SingingPipelineTest extends TestCase
             ]]],
         ])]);
         $prompt = "Directions\n\nLyrics:\n[Verse]\nشَپَه";
+        // Exercise the original pre-marked transport bytes under explicit Admin rollback.
+        \Illuminate\Support\Facades\Cache::put('admin_setting:pashto_pronunciation', ['lengths' => [60 => false]]);
         $result = app(LyriaProvider::class)->generateMusic([
+            'pronunciation' => new \App\Services\Pashto\SongPronunciation($prompt, 'ps', 60, false, []),
             'language' => 'ps', 'generation_mode' => 'dev_pro_60', 'pashto_singing' => true,
             'generation_job_id' => 'synthetic-test-job', 'prompt' => $prompt,
         ]);
@@ -374,6 +377,7 @@ final class SingingPipelineTest extends TestCase
             'generation_job_id' => 'synthetic-urdu-job',
             'lyrics' => "  دِــل\u{200C}دار،\r\n  خــوش!  ",
         ];
+        $params['pronunciation'] = new \App\Services\Pashto\SongPronunciation($params['lyrics'], 'ur', 60, false, []);
         app(LyriaProvider::class)->generateMusic([...$params, 'prompt' => app(PromptService::class)->buildSongPrompt($params)]);
         Http::assertSentCount(1);
         Http::assertSent(function ($request) {

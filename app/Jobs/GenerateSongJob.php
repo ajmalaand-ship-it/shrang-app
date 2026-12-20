@@ -20,10 +20,8 @@ use App\Services\MediaStorageService;
 use App\Services\PromptService;
 use App\Services\GenerationOutcome;
 use App\Services\Pashto\Clean;
-use App\Services\Pashto\DariSungSpelling;
-use App\Services\Pashto\KabuliDari;
 use App\Services\Pashto\Marks;
-use App\Services\Pashto\SingingPipeline;
+use App\Services\Pashto\SongPronunciation;
 use App\Services\Pashto\SongShape;
 use App\Services\Pashto\WordDictionary;
 use Illuminate\Support\Facades\DB;
@@ -69,16 +67,15 @@ class GenerateSongJob implements ShouldQueue
         $effectiveMode = LyriaModeResolver::songMode($storedMode, $language, $this->params['generation_mode'] ?? null);
         $mode = LyriaModeResolver::song($storedMode, $language, $this->params['generation_mode'] ?? null);
         $original = (string) ($this->params['lyrics'] ?? '');
-        $sourceLyrics = SongShape::withoutHeading($original);
-        $detector = app(\App\Services\LyricsLanguageDetector::class);
         $selected = $language;
-        $detected = $detector->language($original, $selected);
-        $language = $detector->route($selected, $detected);
-        $skipPashto = $language === 'ps' && $detected !== null && $detected !== 'ps';
-        $usePashtoPipeline = $language === 'ps' && ! $skipPashto && SingingPipeline::applies($language, $mode['duration_seconds']);
-        $useDariPipeline = $language === 'fa_af' && SingingPipeline::applies(
-            $language, $mode['duration_seconds'], $job->user?->isAdmin() ?? false,
-        );
+        $pronunciation = new SongPronunciation($original, $selected, $mode['duration_seconds'], $job->user?->isAdmin() ?? false,
+            ['user_id' => $job->user_id, 'generation_job_id' => $job->id], $job->request_metadata ?? []);
+        $sourceLyrics = $pronunciation->source;
+        $detected = $pronunciation->detected;
+        $language = $pronunciation->language;
+        $skipPashto = $pronunciation->skipPashto;
+        $usePashtoPipeline = $language === 'ps' && $pronunciation->enabled;
+        $useDariPipeline = $language === 'fa_af' && $pronunciation->enabled;
         $job->update(['request_metadata' => [...($job->request_metadata ?? []), 'detected_language' => $detected,
             'selected_language' => $selected, 'singing_language' => $language,
             'pashto_skipped_for_language' => $skipPashto]]);
@@ -142,7 +139,7 @@ class GenerateSongJob implements ShouldQueue
                         $metadata['tappa_call_index'] = GenerationJob::where('user_id', $job->user_id)
                             ->whereNotNull('request_metadata->tappa_call_index')->count() % count(SongShape::TAPPA_CALLS);
                     }
-                    $tappa = SongShape::tappaInput($original, $pashtoStyle, $seconds, $limits, $metadata['tappa_call_index'] ?? 0);
+                    $tappa = SongShape::tappaInput($pronunciation->converted() ?? $original, $pashtoStyle, $seconds, $limits, $metadata['tappa_call_index'] ?? 0);
                     // Retries must use the same complete source pairs for reel captions, without the sung call.
                     $selection = ['lyrics' => $tappa['captions'], 'lines' => 2 * $tappa['count']];
                     $job->update(['request_metadata' => [...$metadata, 'song_first_lyrics' => $selection]]);
@@ -153,18 +150,19 @@ class GenerateSongJob implements ShouldQueue
                 $selection = SongContentRetry::shorten($sourceLyrics, $settings->lyricWordLimits()[30], $language);
                 $job->update(['request_metadata' => [...($job->request_metadata ?? []), 'song_first_lyrics' => $selection]]);
             }
-            if ($selection === null && $sourceLyrics !== $original) {
+            if ($selection === null && $sourceLyrics !== $original && ! $pronunciation->converted()) {
                 $selection = ['lyrics' => $sourceLyrics];
             }
             if ($retry !== null) {
+                $pronunciation->reuse($job->request_metadata);
                 $providerParams['lyrics'] = $retry['lyrics'];
                 $providerParams['song_retry_request'] = $retry;
                 $prompt = $retry['prompt'];
             } elseif ($usePashtoPipeline) {
                 $metadata = $job->request_metadata ?? [];
                 $prepared = $metadata['pashto_singing'] ?? [];
-                if (($prepared['preparation_input'] ?? $prepared['original'] ?? null) !== $sourceLyrics) {
-                    $prepared = app(SingingPipeline::class)->prepare($sourceLyrics, $seconds, $style, $voice, [
+                if (empty($prepared['lyrics']) || ($prepared['preparation_input'] ?? $prepared['original'] ?? null) !== $sourceLyrics) {
+                    $prepared = $pronunciation->prepare($sourceLyrics, $seconds, $style, $voice, [
                         'user_id' => $job->user_id, 'generation_job_id' => $job->id,
                     ], ghazal: $ghazal, socialGuide: $seconds === 180 ? null : $settings->lyricWordLimits()[$seconds],
                         creativeDirection: $creativeDirection, styleKey: $pashtoStyle, tappa: $tappa);
@@ -174,13 +172,17 @@ class GenerateSongJob implements ShouldQueue
                         $prepared['original'] = $original;
                     }
                     unset($prepared['prompt'], $prepared['after_harakat']);
-                    DB::transaction(function () use ($job, $metadata, $prepared, $original): void {
-                        if (($metadata['source'] ?? null) !== GenerationOutcome::EXPERIMENT) {
-                            app(WordDictionary::class)->recordAI($job->id, $prepared['preparation_input'] ?? $original, $prepared['ai_harakat'], $prepared['dictionary_words'], fullPoem: $original);
+                    if (($metadata['source'] ?? null) !== GenerationOutcome::EXPERIMENT) {
+                        try {
+                            DB::transaction(fn () => app(WordDictionary::class)->recordAI($job->id, $prepared['preparation_input'] ?? $original,
+                                $prepared['ai_harakat'], $prepared['dictionary_words'], fullPoem: $original), 3);
+                        } catch (\Throwable $error) {
+                            $pronunciation->failure('Pashto dictionary learning failed', $error);
                         }
-                        $job->update(['request_metadata' => [...$metadata, 'pashto_singing' => $prepared]]);
-                    }, 3);
+                    }
+                    $job->update(['request_metadata' => [...$metadata, 'pashto_singing' => $prepared, 'pronunciation' => $pronunciation->report()]]);
                 } else {
+                    $pronunciation->reuse($metadata);
                     if (! array_filter(array_column($prepared['dictionary_words'] ?? [], 'sing_as'))) {
                         $prepared['lyrics'] = Marks::normaliseZwarakai(Clean::withoutTatweel($prepared['lyrics']));
                     }
@@ -194,16 +196,20 @@ class GenerateSongJob implements ShouldQueue
                     $dariInput = $tappa['input'] ?? $sourceLyrics;
                     $metadata = $job->request_metadata ?? [];
                     $prepared = $metadata['dari_pronunciation'] ?? [];
-                    if ($useDariPipeline && ($prepared['input_hash'] ?? null) !== hash('sha256', 'kabuli-4:'.$dariInput)) {
+                    if ($useDariPipeline && (empty($prepared['lyrics']) || ($prepared['input_hash'] ?? null) !== hash('sha256', 'kabuli-4:'.$dariInput))) {
                         try {
-                            $prepared = app(SingingPipeline::class)->prepare(
+                            $prepared = $pronunciation->prepare(
                                 $dariInput, $mode['duration_seconds'], '', $providerParams['voice'] ?? null,
                                 ['user_id' => $job->user_id, 'generation_job_id' => $job->id], language: 'fa_af',
                             );
                             if (($metadata['source'] ?? null) !== GenerationOutcome::EXPERIMENT) {
-                                (new WordDictionary('fa_af'))->recordAI(
-                                    $job->id, $dariInput, $prepared['ai_harakat'], $prepared['dictionary_words'], $original,
-                                );
+                                try {
+                                    (new WordDictionary('fa_af'))->recordAI(
+                                        $job->id, $dariInput, $prepared['ai_harakat'], $prepared['dictionary_words'], $original,
+                                    );
+                                } catch (\Throwable $error) {
+                                    $pronunciation->failure('Dari dictionary learning failed', $error);
+                                }
                             }
                             $prepared = [
                                 'status' => $prepared['marking']['applied'] ? 'marked' : 'unmarked',
@@ -219,23 +225,27 @@ class GenerateSongJob implements ShouldQueue
                             Log::warning('Dari pronunciation preparation fell back', ['exception' => $exception::class]);
                             $prepared = [
                                 'status' => 'unmarked', 'fallback' => true, 'dictionary_hits' => 0,
-                                'lyrics' => DariSungSpelling::local(KabuliDari::markSilentHeh($lyrics, $lyrics)),
+                                'lyrics' => $pronunciation->localDari($dariInput, $exception),
                             ];
                         }
                         $prepared['input_hash'] = hash('sha256', 'kabuli-4:'.$dariInput);
-                    } elseif (! $useDariPipeline) {
-                        $prepared = ['status' => 'disabled', 'fallback' => false, 'dictionary_hits' => 0];
+                    } elseif ($useDariPipeline) {
+                        $pronunciation->reuse($metadata);
+                    } else {
+                        $hits = 0;
+                        $providerParams['lyrics'] = $pronunciation->localReadings($tappa['input'] ?? $lyrics, $hits);
+                        $prepared = ['status' => 'disabled', 'fallback' => false, 'dictionary_hits' => $hits];
                     }
-                    $job->update(['request_metadata' => [...$metadata, 'dari_pronunciation' => $prepared]]);
+                    $job->update(['request_metadata' => [...$metadata, 'dari_pronunciation' => $prepared, 'pronunciation' => $pronunciation->report()]]);
                     if ($useDariPipeline) {
                         $providerParams['lyrics'] = $prepared['lyrics'];
                         $providerParams['dari_pronunciation'] = true;
-                    } else {
-                        $providerParams['lyrics'] = DariSungSpelling::local($lyrics);
                     }
                 }
                 if ($pashtoStyle !== null) {
-                    $marked = $tappa && ! $useDariPipeline ? Marks::normaliseZwarakai(Clean::withoutTatweel($tappa['input'])) : $providerParams['lyrics'];
+                    $marked = $language === 'ps'
+                        ? $pronunciation->localReadings(Marks::normaliseZwarakai(Clean::withoutTatweel($tappa['input'] ?? $sourceLyrics)))
+                        : $providerParams['lyrics'];
                     $social = SongShape::pashto($sourceLyrics, $marked, $pashtoStyle, $seconds, $settings->lyricWordLimits()[$seconds] ?? 0, $settings->ghazalLimits(), $tappa);
                     $providerParams['lyrics'] = $social['lyrics'];
                     $prompt = PashtoPrompt::build($social['lyrics'], $seconds, $style, $voice, $promptService->songIntro($seconds, $ghazal, $pashtoStyle), $creativeDirection, $ghazal, $pashtoStyle, SongShape::authored($sourceLyrics));
@@ -252,6 +262,13 @@ class GenerateSongJob implements ShouldQueue
                     }
                     $prompt = $promptService->buildSongPrompt($providerParams);
                 }
+            }
+            if (isset($selection['lyrics'])) {
+                $selection['lyrics'] = $pronunciation->captions($original, $selection['lyrics']);
+            }
+            $providerParams['pronunciation'] = $pronunciation;
+            if (in_array($language, ['ps', 'fa_af'], true)) {
+                $job->update(['request_metadata' => [...$job->request_metadata, 'pronunciation' => $pronunciation->report()]]);
             }
             $outbound = null;
             $providerParams['record_song_request'] = function (array $mode, string $finalPrompt) use ($job, $providerParams, $social, $retry, &$outbound): void {
@@ -408,6 +425,10 @@ class GenerateSongJob implements ShouldQueue
                 ]);
             });
         } catch (\Exception $e) {
+            if (! isset($providerParams['pronunciation']) && in_array($language, ['ps', 'fa_af'], true)) {
+                $pronunciation->failure('Song preparation interrupted before Lyria', $e);
+                $job->update(['request_metadata' => [...$job->request_metadata, 'pronunciation' => $pronunciation->report()]]);
+            }
             if (! AccountWriteGuard::generationOutput($job->id, static function () {})) {
                 return;
             }

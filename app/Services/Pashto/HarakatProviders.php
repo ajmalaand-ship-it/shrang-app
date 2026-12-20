@@ -30,10 +30,24 @@ final class HarakatProviders
         return is_string($key) && trim($key) !== '' ? $key : null;
     }
 
-    public static function order(array $choices): array
+    public static function configured(array $choices): array
     {
         $selected = array_intersect_key(array_replace(self::defaults(), $choices), ['main' => true, 'backup' => true]);
 
-        return array_unique(array_filter($selected, fn ($provider) => is_string($provider) && self::key($provider) !== null));
+        $main = $selected['main'] ?? 'openai';
+        $backup = $selected['backup'] ?? 'gemini';
+        if (! in_array($main, ['openai', 'gemini', 'claude'], true)) {
+            $main = 'openai';
+        }
+        if ($backup === $main || ! in_array($backup, ['openai', 'gemini', 'claude'], true)) {
+            $backup = $main === 'gemini' ? 'openai' : 'gemini';
+        }
+
+        return compact('main', 'backup');
+    }
+
+    public static function order(array $choices): array
+    {
+        return array_filter(self::configured($choices), fn ($provider) => self::key($provider) !== null);
     }
 }

@@ -1,6 +1,9 @@
 <?php
 
 return [
+    'skipped_today' => 'Pronunciation skipped today: :count',
+    'partial' => 'Pronunciation skips and fallbacks',
+    'converted' => 'Latin lyrics converted to Arabic script',
     'from_words' => 'Language from words: :language (user chose :selected)',
     'complete' => 'Harakat :percent% complete',
     'letter_words' => 'Words changed by letter rules: :count',
@@ -62,6 +65,9 @@ return [
     'result' => 'Result',
     'valid' => 'Valid marks',
     'repaired' => 'Repaired and validated',
+    'invalid_transliteration' => 'Conversion changed the structure or left the wrong script',
+    'empty_result' => 'No pronunciation returned',
+    'incomplete_marking' => 'Some vowel marks are missing',
     'invalid_marking' => 'Invalid marks',
     'provider_quota_exhausted' => 'Quota or billing error',
     'provider_rate_limited' => 'Rate limited',

@@ -4,7 +4,6 @@ namespace App\Services\Pashto;
 
 use App\Services\AdminSettingsService;
 use App\Services\PromptService;
-use Illuminate\Support\Facades\Schema;
 
 final class SingingPipeline
 {
@@ -25,8 +24,8 @@ final class SingingPipeline
 
         $settings = app(AdminSettingsService::class)->pashtoPronunciation($language);
 
-        return ($settings['lengths'][$seconds] ?? false)
-            && ($language === 'ps' || (($admin || $settings['audience'] === 'all') && Schema::hasTable('dari_words')));
+        return ($settings['lengths'][$seconds] ?? true)
+            && ($language === 'ps' || $admin || $settings['audience'] === 'all');
     }
 
     public function prepare(string $original, int $seconds, string $style, ?string $voice, array $context, bool $preview = false, string $language = 'ps', bool $ghazal = false, ?int $socialGuide = null, string $creativeDirection = '', ?PronunciationTrace $offline = null, ?string $styleKey = null, ?array $tappa = null): array
@@ -45,7 +44,21 @@ final class SingingPipeline
         if ($spoken) {
             $controls['rules'] += array_diff_key($extra, ['base' => true]);
         }
-        $entries = $dictionary->lookup($clean);
+        $issues = [];
+        if (! $dari && $controls['letters'] === 'off') {
+            $issues[] = 'Pashto letter preset disabled in Admin';
+        }
+        foreach ($controls['sound_rows'] ?? $controls['sounds'] as $row) {
+            if (! $row['enabled'] && str_contains($clean, $row['letter'])) {
+                $issues[] = 'Admin disabled letter rule: '.$row['letter'].' '.($row['position'] ?? '');
+            }
+        }
+        try {
+            $entries = $dictionary->lookup($clean);
+        } catch (\Illuminate\Database\QueryException $error) {
+            $entries = [];
+            $issues[] = 'Dictionary and Sing it as unavailable: database error '.$error->getCode();
+        }
         foreach ($entries as &$entry) {
             if ($entry['source'] === 'learned') {
                 $entry['marked'] = Harakat::withoutDisallowedMarks($entry['marked'], $controls['rules'], $safety, $offline);
@@ -53,10 +66,22 @@ final class SingingPipeline
         }
         unset($entry);
         $deadline = hrtime(true) + Harakat::BUDGET_NS;
-        $providers = $offline ? [] : $this->settings->harakatProviders($language);
-        $marking = $this->harakat->apply($clean, $context, $entries, $preview, $controls['rules'], $controls['sound_rows'] ?? $controls['sounds'], $language, $providers, ($extra['base']['enabled'] ?? false) ? $extra['base']['text'] : '', $safety, $offline);
+        $providers = $offline ? [] : $this->settings->harakatProviders($language, true);
+        try {
+            $marking = $this->harakat->apply($clean, $context, $entries, $preview, $controls['rules'], $controls['sound_rows'] ?? $controls['sounds'], $language, $providers, ($extra['base']['enabled'] ?? false) ? $extra['base']['text'] : '', $safety, $offline);
+        } catch (\Throwable $error) {
+            $issues[] = 'Harakat failed: '.class_basename($error);
+            $marking = ['text' => $clean, 'chunks' => [], 'completeness' => null, 'ai_harakat' => [],
+                'rules_sent' => [], 'letter_notes_sent' => [], 'issues' => []];
+            $providers = [];
+        }
         $harakat = $marking['text'];
-        $withDictionary = $dictionary->apply($harakat, $entries, $clean);
+        try {
+            $withDictionary = $dictionary->apply($harakat, $entries, $clean);
+        } catch (\Throwable $error) {
+            $issues[] = 'Dictionary application failed: '.class_basename($error);
+            $withDictionary = $harakat;
+        }
         $offline?->record('Dictionary', $harakat, $withDictionary);
         if ($dari && $safety['silent']) {
             $before = $withDictionary;
@@ -70,7 +95,12 @@ final class SingingPipeline
         $protected = $final->protect($withDictionary, $clean, $dictionary, $entries, pashto: ! $dari, trace: $offline);
         $letterText = $protected;
         if (! $dari) {
-            $letterText = SingingLetters::spoken($safety['tatweel'] ? Clean::withoutTatweel($protected) : $protected, $entries, $controls['spoken_heh'], $controls, $offline, $swapCount, $spoken);
+            try {
+                $letterText = SingingLetters::spoken($safety['tatweel'] ? Clean::withoutTatweel($protected) : $protected, $entries, $controls['spoken_heh'], $controls, $offline, $swapCount, $spoken);
+            } catch (\Throwable $error) {
+                $issues[] = 'Pashto letter rules failed: '.class_basename($error);
+                $letterText = SingingLetters::apply($protected, $controls['letters']);
+            }
             $swapCount += max(0, substr_count($protected, 'ع') - substr_count($letterText, 'ع'));
             $letterText = $final->restore($letterText);
             if ($spoken && ! $marking['rules_sent']) {
@@ -110,7 +140,12 @@ final class SingingPipeline
                 if ($used && ! in_array($providers['main'] ?? null, $used, true)) {
                     unset($providers['main']);
                 }
-                $lyrics = $this->harakat->fillDari($lyrics, $providers, $context, $deadline, $attempts, ($extra['fill']['enabled'] ?? false) ? $extra['fill']['text'] : '', $safety['prefix']);
+                try {
+                    $lyrics = $this->harakat->fillDari($lyrics, $providers, $context, $deadline, $attempts,
+                        ($extra['fill']['enabled'] ?? false) ? $extra['fill']['text'] : '', $safety['prefix'], $issues);
+                } catch (\Throwable $error) {
+                    $issues[] = 'Dari missing-word pass failed: '.class_basename($error);
+                }
             }
             $marking['top_up'] = $attempts;
             $marking['missing_count'] = count(KabuliDari::missingWords($lyrics));
@@ -118,8 +153,15 @@ final class SingingPipeline
             $marking['fallback'] = $marking['missing_count'] > 0 || collect($marking['chunks'])->contains(fn ($chunk) => $chunk['provider'] === null && $chunk['attempts'] !== []);
             $marking['fallback_provider'] = $initial->concat($attempts)
                 ->contains(fn ($attempt) => $attempt['role'] === 'backup' && $attempt['code'] === null);
-            $lyrics = $final->restore(DariSungSpelling::render($lyrics, $controls, $offline, $swapCount));
+            try {
+                $lyrics = DariSungSpelling::render($lyrics, $controls, $offline, $swapCount);
+            } catch (\Throwable $error) {
+                $issues[] = 'Dari letter rules failed: '.class_basename($error);
+                $lyrics = strtr($lyrics, DariSungSpelling::LETTERS);
+            }
+            $lyrics = $final->restore($lyrics);
         }
+        $marking['issues'] = [...$marking['issues'], ...$issues];
         $ai = $marking['ai_harakat'];
         unset($marking['text'], $marking['ai_harakat']);
 

@@ -558,7 +558,11 @@ final class LyricsWriterTest extends TestCase
             'generation_mode'=>'dev_pro_180',
         ]);
         Http::fake(['generativelanguage.googleapis.com/*'=>Http::response([], 503)]);
-        app(\App\Services\AI\LyriaProvider::class)->generateMusic(['prompt'=>$prompt,'language'=>'ps','generation_mode'=>'dev_pro_180','generation_job_id'=>'synthetic-length-check']);
+        // Exercise the original pre-marked transport bytes under explicit Admin rollback.
+        \Illuminate\Support\Facades\Cache::put('admin_setting:pashto_pronunciation', ['lengths' => [180 => false]]);
+        app(\App\Services\AI\LyriaProvider::class)->generateMusic(['prompt'=>$prompt,
+            'pronunciation' => new \App\Services\Pashto\SongPronunciation($song, 'ps', 180, false, []),
+            'language'=>'ps','generation_mode'=>'dev_pro_180','generation_job_id'=>'synthetic-length-check']);
         $length = null;
         Http::assertSent(function ($request) use ($song, $prompt, &$length) {
             if (! str_contains($request->url(), 'generativelanguage.googleapis.com')) return false;

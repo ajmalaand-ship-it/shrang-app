@@ -72,6 +72,7 @@ class ClipSongPolicyTest extends TestCase
             ['key' => 'lyria_song_mode', 'value' => 'dev_pro_180', 'cast' => 'string'],
             ['key' => 'credit_cost_song', 'value' => '17', 'cast' => 'int'],
             // This suite exercises standard Lyria routing. Dedicated singing-pipeline tests exercise Interactions.
+            ['key' => 'dari_pronunciation', 'value' => json_encode(['lengths' => [30 => false, 60 => false, 180 => false]]), 'cast' => 'json'],
             ['key' => 'pashto_pronunciation', 'value' => json_encode(['lengths' => [30 => false, 60 => false, 180 => false]]), 'cast' => 'json'],
         ]);
         config(['app.key' => 'base64:'.base64_encode(str_repeat('s', 32)), 'ai.gemini.api_key' => 'synthetic-only', 'logging.default' => 'null']);

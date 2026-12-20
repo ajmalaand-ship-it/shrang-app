@@ -56,6 +56,8 @@ class DashboardController extends Controller
             ->where('created_at', '>=', today())->count();
 
         $stats = [
+            'pronunciation_skipped' => $accounts->apply(GenerationJob::query())
+                ->where('created_at', '>=', today())->where('request_metadata->pronunciation->partial', 1)->count(),
             'bonus_blocked' => app(\App\Services\SignupBonusService::class)->blockedCount(),
             'total_users' => $accounts->apply(User::query(), 'users.id')->count(),
             'total_clips' => (int) $clipCounts->sum(),

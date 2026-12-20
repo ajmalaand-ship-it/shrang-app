@@ -126,6 +126,103 @@ final class DariPronunciationTest extends TestCase
             app(AdminSettingsService::class)->harakatProviders('ps'));
     }
 
+    public function test_unprepared_lyrics_cannot_reach_lyria(): void
+    {
+        Http::fake();
+        foreach (['ps', 'fa_af', 'ur'] as $code) {
+            try {
+                app(\App\Services\AI\LyriaProvider::class)->generateMusic([
+                    'language' => $code, 'lyrics' => 'ښکلی وطن', 'pashto_singing' => true, 'dari_pronunciation' => true,
+                ]);
+                self::fail('The provider accepted unprepared lyrics.');
+            } catch (\LogicException $exception) {
+                self::assertStringContainsString('without pronunciation', $exception->getMessage());
+            }
+        }
+        Http::assertNothingSent();
+    }
+
+    public function test_latin_lyrics_are_converted_before_normal_marking_and_keep_display_text(): void
+    {
+        $this->actingAs(User::factory()->create(['is_active' => true, 'credit_balance' => 1000]));
+        Queue::fake();
+        $roman = 'Ta chi Gul ghware Gul';
+        $converted = 'ته چې ګل غواړې ګل';
+        Http::fake([
+            'https://api.openai.com/v1/responses' => fn (Request $r) => $this->openAi(
+                $r['input'] === $roman ? $converted : 'تَه چې ګُل غواړې ګُل'),
+            'https://generativelanguage.googleapis.com/*' => Http::response(['candidates' => []]),
+        ]);
+        $this->post(route('create.song'), ['visibility' => 'private', 'lyrics' => $roman,
+            'language' => 'ps', 'submission_token' => (string) \Illuminate\Support\Str::uuid(),
+        ])->assertSessionHasNoErrors();
+        app()->call([Queue::pushed(GenerateSongJob::class)->sole(), 'handle']);
+        $job = GenerationJob::where('job_class', GenerateSongJob::class)->sole();
+        self::assertSame($roman, $job->clip->lyrics_input);
+        self::assertSame($converted, $job->request_metadata['pronunciation']['conversion']);
+        self::assertSame($converted, $job->request_metadata['pashto_singing']['ai_harakat'][0]['input']);
+        self::assertFalse($job->request_metadata['pashto_skipped_for_language']);
+        self::assertStringNotContainsString($roman, $job->request_metadata['lyrics_sent_to_lyria']);
+    }
+
+    public function test_latin_dari_keeps_line_boundaries_and_uses_backup(): void
+    {
+        $input = "[Verse 1]\nDel e man\nBahaar";
+        $converted = "[Verse 1]\nدل من\nبهار";
+        Http::fake([
+            'https://api.openai.com/*' => $this->openAi('دل'),
+            'https://generativelanguage.googleapis.com/*' => Http::response(['candidates' => [['content' => ['parts' => [
+                ['text' => json_encode(['marked_lyrics' => $converted])],
+            ]]]]]),
+        ]);
+        $decision = new \App\Services\Pashto\SongPronunciation($input, 'fa_af', 60, false, []);
+        self::assertSame($converted, $decision->source);
+        self::assertSame('Bahaar', $decision->captions($input, 'بهار'));
+        self::assertTrue($decision->enabled);
+        self::assertStringContainsString('invalid transliteration', implode(' ', $decision->report()['issues']));
+        Http::assertSentCount(2);
+    }
+
+    public function test_conversion_failure_retains_source_and_records_both_causes(): void
+    {
+        Http::fake(['https://api.openai.com/*' => Http::response([], 429),
+            'https://generativelanguage.googleapis.com/*' => Http::response([], 503)]);
+        $decision = new \App\Services\Pashto\SongPronunciation('Ta chi Gul ghware Gul', 'ps', 60, false, []);
+        self::assertSame('Ta chi Gul ghware Gul', $decision->source);
+        self::assertTrue($decision->skipPashto);
+        self::assertSame(1, $decision->report()['partial']);
+        self::assertCount(4, $decision->report()['issues']);
+        Http::assertSentCount(2);
+    }
+
+    public function test_empty_marking_uses_backup_and_reports_the_reason(): void
+    {
+        Http::fake([
+            'https://api.openai.com/*' => $this->openAi(''),
+            'https://generativelanguage.googleapis.com/*' => Http::response(['candidates' => [['content' => ['parts' => [
+                ['text' => json_encode(['marked_lyrics' => 'نَن رَاغَلی'])],
+            ]]]]]),
+        ]);
+        $decision = new \App\Services\Pashto\SongPronunciation('نن راغلی', 'ps', 60, false, []);
+        $result = $decision->prepare('نن راغلی', 60, '', null, []);
+        self::assertSame('gemini', $result['marking']['chunks'][0]['provider']);
+        self::assertContains('Chunk 1: openai empty result', $decision->report()['issues']);
+        Http::assertSentCount(2);
+    }
+
+    public function test_missing_keys_do_not_disable_dictionary_letter_rules_or_final_readings(): void
+    {
+        config(['ai.pashto.openai_key' => '', 'ai.gemini.api_key' => '']);
+        (new WordDictionary('fa_af'))->save('شیر', 'شِیر', 'شیر', singAs: 'شېر');
+        $decision = new \App\Services\Pashto\SongPronunciation('شیر و صبر', 'fa_af', 60, false, []);
+        $prepared = $decision->prepare('شیر و صبر', 60, '', null, [], language: 'fa_af');
+        self::assertStringContainsString('شېر', $prepared['lyrics']);
+        self::assertStringContainsString('سَبر', $prepared['lyrics']);
+        self::assertStringContainsString('openai missing key', implode(' ', $decision->report()['issues']));
+        self::assertStringContainsString('gemini missing key', implode(' ', $decision->report()['issues']));
+        Http::assertNothingSent();
+    }
+
     public static function lengths(): iterable
     {
         foreach ([30, 60, 180] as $seconds) {
