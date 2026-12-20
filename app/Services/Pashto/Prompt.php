@@ -18,7 +18,7 @@ final class Prompt
         'pashto_folk' => ['Rubab, mangay and tabla; moderate lilting beat. Raw natural village singing lifts into the refrain.', 'Rubab opening and brief rubab interludes. End on the refrain.'],
         'rubab_tabla' => ['Rubab and tabla; medium tempo. Clear lyrical singing with growing instrumental interplay.', 'Open with rubab alone, bring in tabla, feature a central instrumental duet, then finish with refrain and brief rubab tail.'],
         'modern_emotional' => ['Beat, keyboard and rubab hook; upbeat modern Pashto pop. Clean catchy vocals build to a bright peak.', 'Open on beat and keys with the rubab hook. Instrumental bridge to final refrain.'],
-        'sufi_kalam' => ['Harmonium; slow devotional singing. Build tempo and intensity gradually before settling back.', 'Open slowly on harmonium. Follow the written line pairs without extra repeats. End slowly and calmly.'],
+        'sufi_kalam' => ['Each line is sung twice, as written.', ''],
         'lullaby' => ['Very light rubab, no drums. Very slow soft intimate singing, gently rocking and settling.', 'Return softly to the opening line and fade slowly.'],
         'sad_migration' => ['Sparse rubab and sarinda; slow plaintive singing with long held vowels. Swell slightly into the refrain then recede.', 'Finish quietly.'],
         'romantic' => ['Rubab, tabla and light strings; medium tempo. Warm lyrical singing blooms into the refrain.', 'Resolve tenderly.'],
