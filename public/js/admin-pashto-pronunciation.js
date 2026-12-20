@@ -29,7 +29,7 @@
         page.querySelectorAll('#pashto-sound-rows tr').forEach(showReplacements);
         const active = activeTab();
         const filter = new URL(location.href).searchParams.get('source');
-        const current = active === 'dictionary' && ['suggest', 'waiting'].includes(filter) ? filter : active;
+        const current = active === 'dictionary' && filter === 'waiting' ? filter : active;
         page.querySelector('.report-picker select').value = current;
         tabs.forEach(tab => {
             const selected = tab.dataset.pashtoTab === current;
@@ -155,6 +155,7 @@
             if (result.errors?.existing_word?.[0]) {
                 const error = new Error(result.errors.word[0]);
                 error.existingWord = result.errors.existing_word[0];
+                error.folder = result.errors.existing_source?.[0] ?? 'admin';
                 throw error;
             }
             const reason = Object.values(result.errors ?? {}).flat().join(' ');
@@ -235,14 +236,16 @@
             notify(target, saved ? 'Saved. ' + error.message : error.message, 'danger');
             if (error.existingWord) {
                 const url = new URL(index);
-                url.searchParams.set('correct', error.existingWord);
-                url.hash = 'word-editor';
-                const edit = document.createElement('a');
-                edit.href = url;
-                edit.className = 'sh-btn sh-btn--ghost';
-                edit.dataset.correctWord = error.existingWord;
-                edit.textContent = page.querySelector('#dictionary').dataset.editEntry;
-                target.querySelector(':scope > [data-feedback]').append(edit);
+                url.searchParams.set('search', error.existingWord);
+                url.searchParams.set('source', error.folder);
+                const editable = !['review', 'blocked'].includes(error.folder);
+                if (editable) url.searchParams.set('correct', error.existingWord);
+                try {
+                    await loadDictionary(url, true, editable);
+                    notify(page.querySelector(editable ? '#word-editor' : '#dictionary'), error.message, 'danger');
+                } catch {
+                    location.assign(url);
+                }
             }
         } finally {
             busy = false;
@@ -273,6 +276,8 @@
         all.checked = picked.length > 0 && picked.length === boxes.length;
         all.disabled = !boxes.length;
         tools.querySelectorAll('[data-bulk]').forEach(button => button.disabled = !picked.length);
+        const save = tools.querySelector('[data-bulk="correct"]');
+        if (save) save.hidden = !picked.length || [...picked].some(input => input.closest('tr').querySelector('[data-row-edit]').hidden);
     }
 
     function editRow(row, editing) {
@@ -445,7 +450,7 @@
         if (!field || event.isComposing || !['Enter', 'Escape'].includes(event.key)) return;
         event.preventDefault();
         const row = field.closest('[data-word-row]');
-        if (event.key === 'Escape') editRow(row, false);
+        if (event.key === 'Escape') { editRow(row, false); selection(); }
         else actOnWords('correct', [row]);
     });
 
@@ -460,13 +465,20 @@
         const bulk = event.target.closest('[data-bulk]');
         if (bulk) {
             const rows = [...page.querySelectorAll('#dictionary [data-pick]:checked')].map(box => box.closest('[data-word-row]'));
+            if (bulk.dataset.bulk === 'edit') {
+                rows.slice().reverse().forEach(row => {
+                    if (row.querySelector('[data-row-edit]').hidden) editRow(row, true);
+                });
+                selection();
+                return;
+            }
             actOnWords(bulk.dataset.bulk, rows);
             return;
         }
         const row = event.target.closest('[data-word-row]');
         const op = event.target.closest('[data-row-op]')?.dataset.rowOp;
         if (row && op) {
-            if (op === 'cancel') editRow(row, false);
+            if (op === 'cancel') { editRow(row, false); selection(); }
             else actOnWords(op, [row]);
             return;
         }
@@ -481,11 +493,11 @@
             if (link.matches('[data-pashto-tab]')) {
                 event.preventDefault();
                 const tab = link.dataset.pashtoTab;
-                if (['waiting', 'suggest'].includes(tab)) {
+                if (tab === 'waiting') {
                     navigateDictionary(url, false);
                     return;
                 }
-                if (tab === 'dictionary' && ['waiting', 'suggest'].includes(url.searchParams.get('source'))) {
+                if (tab === 'dictionary' && url.searchParams.get('source') === 'waiting') {
                     url.search = '';
                     navigateDictionary(url, false);
                     return;

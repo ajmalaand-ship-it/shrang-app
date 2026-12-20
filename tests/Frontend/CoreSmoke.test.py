@@ -1138,7 +1138,9 @@ with sync_playwright() as p:
             page.wait_for_url(re.compile('/pronunciation/dari'))
             expect(language.locator('option:checked')).to_have_text('Dari')
             expect(page.locator('[data-pashto-tab=letter-sounds]')).to_have_count(1)
-            for key in ['dictionary','suggest','waiting','harakat-rules','check','recent-pashto-songs','marking','changes','where-it-runs']:
+            section('dictionary')
+            expect(page.locator('#dictionary').get_by_role('link', name=re.compile('^Learned'))).to_be_visible()
+            for key in ['waiting','harakat-rules','check','recent-pashto-songs','marking','changes','where-it-runs']:
                 section(key)
                 expect(page.locator('section[data-pashto-panel]:visible')).to_have_count(1)
             language.select_option(label='Pashto')
@@ -1437,7 +1439,7 @@ with sync_playwright() as p:
             save_action(approved.get_by_role('button', name='Approve'), '/pashto-pronunciation/words/actions')
             expect(approved).to_have_count(0)
 
-            dictionary.get_by_role('link', name=re.compile('Corrected by admin')).click()
+            dictionary.get_by_role('link', name=re.compile('^Guided')).click()
             expect(row).to_be_visible()
             dictionary.locator('.dictionary-alphabet').get_by_text(waiting[0], exact=True).click()
             expect(row).to_be_visible()
@@ -1460,14 +1462,14 @@ with sync_playwright() as p:
             expect(learned.locator('[data-marked]')).to_be_visible()
             save_action(learned.get_by_role('button', name='Save', exact=True), '/pashto-pronunciation/words/actions')
             expect(learned).to_have_count(0)
-            dictionary.get_by_role('link', name=re.compile('Corrected by admin')).click()
+            dictionary.get_by_role('link', name=re.compile('^Guided')).click()
             learned.get_by_role('link', name='Correct').click()
             learned.locator('[data-more-word]').click()
             expect(editor.get_by_role('button', name='Back to learned')).to_be_visible()
             page.once('dialog', lambda dialog: dialog.accept())
             save_action(editor.get_by_role('button', name='Back to learned'), '/pashto-pronunciation/words')
             expect(learned).to_have_count(0)
-            expect(dictionary.locator('[data-feedback]')).to_contain_text('learned version is active')
+            expect(dictionary.locator('[data-feedback]')).to_contain_text('learned version is excluded from songs until approved')
 
             removed = dictionary.locator(f'[data-word-row="{waiting}"]')
             save_action(removed.get_by_role('button', name='Remove', exact=True), '/pashto-pronunciation/words/actions')

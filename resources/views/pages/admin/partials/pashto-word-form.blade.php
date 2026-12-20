@@ -9,9 +9,6 @@
     <form method="POST" action="{{ $entry ? route($pronunciationRoute.'words.correct', ['word' => $entry->word]) : route($pronunciationRoute.'words.save') }}#word-editor">
         @csrf
         @if($entry) @method('PUT') @endif
-        @if($entry?->source === \App\Services\Pashto\WordDictionary::SUGGESTED)
-            <input type="hidden" name="suggestion" value="1">
-        @endif
         <div class="word-fields">
             <label>Word
                 <input class="sh-input" name="word" value="{{ $entry->typed_word ?? $entry?->word ?? old('word', $reportedWord) }}"
@@ -35,7 +32,7 @@
     </form>
     @if($entry?->source === 'admin')
         <form method="POST" action="{{ route($pronunciationRoute.($hasLearned ? 'words.learned' : 'words.delete')) }}#word-editor"
-            data-confirm-word="{{ $hasLearned ? 'Remove your version and use the learned version?' : 'Delete this word from the dictionary?' }}">
+            data-confirm-word="{{ $hasLearned ? 'Move this word back to Learned and stop using it in songs?' : 'Delete this word from the dictionary?' }}">
             @csrf
             @method('DELETE')
             <input type="hidden" name="word" value="{{ $entry->word }}">

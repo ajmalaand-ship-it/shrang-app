@@ -39,7 +39,7 @@ trait PronunciationWordActions
     {
         $data = $request->validate([
             'operation' => ['required', Rule::in(['approve', 'remove', 'block', 'correct'])],
-            'items' => ['required', 'array', 'min:1', $request->input('operation') === 'correct' ? 'max:1' : 'max:50'],
+            'items' => ['required', 'array', 'min:1', 'max:50'],
             'items.*' => ['required', 'array'],
             'items.*.word' => ['required', 'string', 'max:80', 'distinct:strict'],
             'items.*.revision' => ['required', 'string', 'size:64'],
@@ -61,7 +61,7 @@ trait PronunciationWordActions
                 $entry = $entries->firstWhere('source', 'admin') ?? $entries->firstWhere('source', WordDictionary::SUGGESTED) ?? $entries->first();
                 $votes = DB::table($dictionary->table('word_candidates'))->where('word', $word)->where('song_count', '>', 0);
                 $choices = $entry ? null : (clone $votes)->orderByDesc('song_count')->orderBy('marked')->lockForUpdate()->get();
-                $this->checkWord(($entry ? $entry->source !== WordDictionary::NOT_GUIDED : $choices->isNotEmpty())
+                $this->checkWord(($entry ? !in_array($entry->source, [WordDictionary::NOT_GUIDED, WordDictionary::REVIEW], true) : $choices->isNotEmpty())
                     && $this->wordRevision($entry ?? $choices) === $item['revision']);
                 // Legacy spellings may not be canonical. Do not apply an action to a different key.
                 $this->checkWord($word === $dictionary->baseForm($word));
@@ -88,8 +88,7 @@ trait PronunciationWordActions
                         $verb = 'approved';
                         break;
                     case 'correct':
-                        $dictionary->save($typed, $item['marked'] ?? null, $word, $item['sing_as'] ?? null,
-                            $entry?->source === WordDictionary::SUGGESTED);
+                        $dictionary->save($typed, $item['marked'] ?? null, $word, $item['sing_as'] ?? null);
                         $verb = 'corrected';
                         break;
                     case 'block':
@@ -125,7 +124,7 @@ trait PronunciationWordActions
                     throw new \RuntimeException('Could not prepare undo.');
                 }
             }
-            $warnings = $operation === 'correct' && $this->language() === 'ps'
+            $warnings = $operation === 'correct' && count($updates) === 1 && $this->language() === 'ps'
                 ? WordDictionary::adminWarnings($updates[0]['marked']) : [];
 
             return response()->json(['card' => 'dictionary', 'updates' => $updates, 'undo' => $token,

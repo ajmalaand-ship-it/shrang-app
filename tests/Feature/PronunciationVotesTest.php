@@ -64,17 +64,17 @@ class PronunciationVotesTest extends TestCase
         for ($i = 1; $i <= 3; $i++) {
             $id = 'ps-'.$i;
             DB::table('generation_jobs')->insert(['id' => $id]);
-            DB::table('pashto_word_songs')->insert(['word' => 'وي', 'marked' => 'وِي', 'used' => false,
+            DB::table('pashto_word_songs')->insert(['word' => 'وی', 'marked' => 'وِی', 'used' => false,
                 'generation_job_id' => $id, 'poem_fingerprint' => hash('sha256', $id)]);
         }
-        DB::table('pashto_word_candidates')->insert(['word' => 'وي', 'marked' => 'وِي', 'song_count' => 3]);
+        DB::table('pashto_word_candidates')->insert(['word' => 'وی', 'marked' => 'وِی', 'song_count' => 3]);
         $snapshot = fn ($suffix) => collect(['pashto', 'dari'])->map(fn ($p) => DB::table($p.$suffix)->get()->toJson())->all();
         $evidence = $snapshot('_word_songs');
         self::assertSame(0, Artisan::call('shrang:recount-pronunciation'));
         $output = Artisan::output();
-        self::assertStringContainsString('Pashto promoted 2, waiting 2, hidden 2', $output);
+        self::assertStringContainsString('Pashto promoted 1, waiting 2, hidden 2', $output);
         self::assertStringContainsString('Dari promoted 1, waiting 2, hidden 2', $output);
-        self::assertStringContainsString('وي → وِي → 3', $output);
+        self::assertStringNotContainsString('وی → وِی → 3', $output);
         $entries = $snapshot('_words');
         $votes = $snapshot('_word_candidates');
         self::assertSame(0, Artisan::call('shrang:recount-pronunciation'));
@@ -150,10 +150,12 @@ class PronunciationVotesTest extends TestCase
                 DB::table('generation_jobs')->insert(['id' => $id]);
                 $d->recordAI($id, "غر ټ $i", [['input' => 'غر', 'output' => $reading]]);
                 if ($i === 2) {
-                    self::assertSame('غَر', $d->lookup('غ‌ر')['غر']['marked']);
+                    self::assertSame('غَر', $d->existing('غر')->marked);
+                    self::assertSame([], $d->lookup('غ‌ر'));
                 }
             }
-            self::assertSame('غُر', $d->lookup('غر')['غر']['marked']);
+            self::assertSame('غُر', $d->existing('غر')->marked);
+            self::assertSame([], $d->lookup('غ‌ر'));
             $d->save('غر', 'غِر', 'غَر');
             foreach (['admin', 'blocked'] as $status) {
                 $id = $language.$status;

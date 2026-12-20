@@ -1,6 +1,3 @@
-<a class="sh-btn sh-btn--ghost" href="{{ route($pronunciationRoute.'index', ['duplicates' => 1]) }}#dictionary">{{ __('admin_pronunciation.duplicates') }}</a>
-@if(request()->boolean('duplicates'))
-    <h3>{{ __('admin_pronunciation.duplicates') }} ({{ $duplicates->count() }})</h3>
     @forelse($duplicates as $base => $versions)
         <details class="word-box">
             <summary><bdi dir="rtl">{{ $base }}</bdi> ({{ $versions->count() }})</summary>
@@ -14,7 +11,7 @@
                     <input type="hidden" name="source" value="{{ $version->source }}">
                     <input type="hidden" name="snapshot" value="{{ $dictionary::snapshot($versions) }}">
                     <input type="hidden" name="confirmed" value="0">
-                    <span>{{ $version->source }}</span>
+                    <span>{{ $version->source === 'blocked' ? 'Not guided' : ($version->source === 'admin' ? 'Guided' : 'Learned') }}</span>
                     <bdi dir="rtl">{{ $version->typed_word ?? $version->word }}</bdi> →
                     <bdi dir="rtl">{{ $version->marked }}</bdi>
                     @if($version->sing_as !== null) → <bdi dir="rtl">{{ $version->sing_as }}</bdi> @endif
@@ -28,4 +25,3 @@
     @empty
         <p>{{ __('admin_pronunciation.none') }}</p>
     @endforelse
-@endif

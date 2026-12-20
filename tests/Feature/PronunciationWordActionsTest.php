@@ -31,7 +31,67 @@ final class PronunciationWordActionsTest extends TestCase
         $this->actingAs($this->admin);
     }
 
-    private function items(string $source = 'recent', string $language = 'pashto'): array
+    public function test_only_guided_words_are_used_and_never_resuggested_in_either_language(): void
+    {
+        foreach (['pashto' => 'ps', 'dari' => 'fa_af'] as $language => $code) {
+            $d = new WordDictionary($code);
+            $url = '/admin/'.$language.'-pronunciation/words';
+            $page = '/admin/pronunciation/'.$language;
+            $word = 'کیتی';
+            DB::table($d->table())->insert(['word' => $word, 'base_form' => $word, 'marked' => 'کِیتی', 'source' => 'learned']);
+            self::assertSame([], $d->lookup($word));
+            $list = $this->get($page.'?source=learned&search='.urlencode($word))->assertOk()
+                ->assertSee('Guided (0)')->assertDontSee('Recently added')->assertSee('Correct selected');
+            $item = $list->viewData('words')->sole();
+            $this->postJson($url.'/actions', ['operation' => 'approve', 'items' => [
+                ['word' => $word, 'revision' => $item->revision],
+            ]])->assertOk();
+            self::assertSame('کِیتی', $d->lookup($word)[$word]['marked']);
+            self::assertSame(0, $d->recordAI('test-'.$language, 'کیتی ټ', [['input' => 'كيتي', 'output' => 'كُيتي']]));
+            self::assertFalse($d->waiting()->where('candidate.word', $word)->exists());
+            $this->assertDatabaseMissing($d->table('word_candidates'), ['word' => $word]);
+            $this->postJson($url, ['word' => "كِی\u{200C}تي"])->assertUnprocessable()
+                ->assertJsonPath('errors.word.0', 'This word is already in the dictionary')
+                ->assertJsonPath('errors.existing_source.0', 'admin');
+            $this->post($url, ['word' => 'كِیتي'])->assertSessionHasErrors('word')->assertRedirect(
+                route('admin.'.$language.'-pronunciation.index', ['search' => $word, 'source' => 'admin', 'correct' => $word]).'#dictionary');
+            $this->get($page.'?source=admin&search='.urlencode($word).'&correct='.urlencode($word))
+                ->assertOk()->assertSee('data-edit-word="'.$word.'"', false);
+        }
+        Http::assertNothingSent();
+    }
+
+    public function test_merge_preserves_use_totals_and_resolves_one_conflict_in_each_language(): void
+    {
+        $job = \App\Models\GenerationJob::create(['user_id' => $this->admin->id, 'job_class' => \App\Jobs\GenerateSongJob::class, 'status' => 'done']);
+        foreach (['ps', 'fa_af'] as $code) {
+            $d = new WordDictionary($code);
+            foreach ([['كيت', 'كِيت', 'learned'], ['کیت', 'کِیت', 'admin'], ['رية', 'رِية', 'admin'], ['ریه', 'رُیه', 'admin']] as [$word, $marked, $source]) {
+                DB::table($d->table())->insert(compact('word', 'marked', 'source') + ['base_form' => $word]);
+                DB::table($d->table('word_songs'))->insert(['word' => $word, 'generation_job_id' => $job->id, 'used' => true]);
+            }
+        }
+        $migration = require database_path('migrations/2026_12_20_020000_group_dictionary_readings.php');
+        $migration->up();
+        foreach (['pashto' => 'ps', 'dari' => 'fa_af'] as $language => $code) {
+            $d = new WordDictionary($code);
+            self::assertSame(['merged' => 1, 'review' => 1], $migration->counts[$code]);
+            self::assertSame('admin', $d->lookup('کیت')['کیت']['source']);
+            $url = '/admin/pronunciation/'.$language;
+            self::assertSame(2, (int) $this->get($url.'?search='.urlencode('كيت'))->viewData('words')->sole()->used_in_songs);
+            self::assertSame([], $d->lookup('ریه'));
+            $versions = $this->get($url.'?source=review')->assertOk()->assertSee('Duplicates to review (1)')
+                ->assertSee('رِية')->assertSee('رُیه')->viewData('duplicates')->get('ریه');
+            $this->deleteJson(route('admin.'.$language.'-pronunciation.words.keep'), [
+                'confirmed' => 1, 'snapshot' => WordDictionary::snapshot($versions), 'source' => 'admin', 'word' => 'رية',
+            ])->assertOk();
+            self::assertSame('رِية', $d->lookup('ریه')['ریه']['marked']);
+            self::assertCount(0, $d->duplicateGroups());
+            self::assertSame(1, DB::table($d->table())->where('base_form', 'ریه')->count());
+        }
+    }
+
+    private function items(string $source = 'admin', string $language = 'pashto'): array
     {
         $page = $this->get("/admin/pronunciation/{$language}?source={$source}")->assertOk()
             ->assertSee('Select all on this page')->assertDontSee('Confirm removal');
@@ -103,7 +163,7 @@ final class PronunciationWordActionsTest extends TestCase
         $dictionary = new WordDictionary;
         $dictionary->save('غر', 'غَر');
         DB::table('pashto_words')->insert(['word' => 'کور', 'source' => 'learned', 'marked' => 'کُور']);
-        $items = $this->items();
+        $items = $this->items('learned');
         $this->postJson(self::ACTION, ['operation' => 'approve', 'items' => $items])->assertOk();
         self::assertSame(1, $this->auditCount('approved'));
         $this->assertDatabaseHas('pashto_words', ['word' => 'کور', 'source' => 'admin', 'learned_marked' => 'کُور']);
@@ -118,13 +178,13 @@ final class PronunciationWordActionsTest extends TestCase
             ->postJson(self::ACTION, ['operation' => 'remove', 'items' => $items])->assertForbidden();
     }
 
-    public function test_dari_inline_correction_uses_the_same_word_and_preserves_suggestion_review(): void
+    public function test_dari_inline_correction_uses_the_same_word_and_promotes_suggestions(): void
     {
         $url = '/admin/dari-pronunciation/words/actions';
         $item = $this->items('suggest', 'dari')[0];
         $this->postJson($url, ['operation' => 'correct', 'items' => [$item + ['marked' => 'ناسم']]])->assertUnprocessable();
         $result = $this->postJson($url, ['operation' => 'correct', 'items' => [$item + ['sing_as' => 'کِتاب']]])
-            ->assertOk()->assertJsonPath('updates.0.source', 'suggest')->json('updates.0');
+            ->assertOk()->assertJsonPath('updates.0.source', 'admin')->json('updates.0');
         $this->postJson($url, ['operation' => 'approve', 'items' => [$result]])->assertOk();
         $this->assertDatabaseHas('dari_words', ['word' => $item['word'], 'sing_as' => 'کِتاب', 'source' => 'admin']);
         self::assertSame(1, DB::table('dari_words')->where('word', $item['word'])->count());

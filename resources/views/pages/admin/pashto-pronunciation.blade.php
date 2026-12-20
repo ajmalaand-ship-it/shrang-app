@@ -100,7 +100,6 @@
         'where-it-runs' => '#where-it-runs',
         'dictionary' => '#dictionary',
         'waiting' => route($pronunciationRoute.'index', ['source' => 'waiting']).'#dictionary',
-        ...($dari ? ['suggest' => route($pronunciationRoute.'index', ['source' => 'suggest']).'#dictionary'] : []),
         'harakat-rules' => '#harakat-rules',
         'letter-sounds' => '#letter-sounds',
         'check' => '#check',
@@ -214,7 +213,7 @@
 
     <section data-pashto-panel="dictionary" id="dictionary" data-edit-entry="{{ __('admin_pronunciation.edit_entry') }}" class="sh-card" aria-labelledby="dictionary-heading">
         <h2 id="dictionary-heading">Word dictionary</h2>
-        @if($dari)
+        @if($dari && $source === 'admin' && $search === '' && $letter === '' && $words->onFirstPage())
             @include('pages.admin.partials.dari-owner-review')
         @endif
         @php
@@ -225,8 +224,7 @@
         @if($errors->has('existing_word'))
             <a data-correct-word class="sh-btn sh-btn--ghost" href="{{ route($pronunciationRoute.'index', ['correct' => $errors->first('existing_word')]) }}#word-editor">{{ __('admin_pronunciation.edit_entry') }}</a>
         @endif
-        @include('pages.admin.partials.dictionary-duplicates')
-        <p class="sh-text-muted">Exact spelling for single words. Your version always wins over the AI.</p>
+        <p class="sh-text-muted">{{ __('admin_pronunciation.guided_help') }}</p>
         @include('pages.admin.partials.pashto-word-form', ['entry' => $editingEntry])
         <form method="GET" class="actions" data-dictionary-filter action="{{ route($pronunciationRoute.'index') }}#dictionary">
             <label for="pashto-search">Search words</label>
@@ -240,11 +238,11 @@
             @endif
         </form>
         <div class="actions" data-word-filters>
-            @foreach([...($dari ? [\App\Services\Pashto\WordDictionary::SUGGESTED => __('admin_pronunciation.suggested')] : []), 'waiting' => 'Waiting to learn', 'learned' => 'Learned', 'admin' => 'Corrected by admin', 'recent' => 'Recently added', 'blocked' => 'Not guided'] as $filter => $label)
+            @foreach(['admin' => __('admin_pronunciation.guided'), 'learned' => 'Learned', 'waiting' => 'Waiting to learn', 'blocked' => 'Not guided', 'review' => __('admin_pronunciation.duplicates')] as $filter => $label)
                 <a class="sh-btn {{ $source === $filter ? 'sh-btn--primary' : 'sh-btn--ghost' }}"
                     @if($source === $filter) aria-current="true" @endif
                     href="{{ route($pronunciationRoute.'index', ['source' => $filter, 'search' => $search, 'letter' => $letter]) }}#dictionary">
-                    {{ $label }} ({{ match ($filter) { 'waiting' => $waitingCount, 'recent' => $counts->sum(), 'blocked' => $blockedCount, default => $counts[$filter] ?? 0 } }})
+                    {{ $label }} ({{ match ($filter) { 'waiting' => $waitingCount, 'learned' => ($counts['learned'] ?? 0) + ($counts['suggest'] ?? 0), 'blocked' => $blockedCount, default => $counts[$filter] ?? 0 } }})
                 </a>
             @endforeach
         </div>
@@ -257,6 +255,9 @@
                 </a>
             @endforeach
         </nav>
+        @if($source === 'review')
+            @include('pages.admin.partials.dictionary-duplicates')
+        @else
         @if($source !== 'blocked')
             <form method="POST" action="{{ route($pronunciationRoute.'words.actions') }}" class="word-tools"
                   id="reading-choices" data-word-tools data-busy="{{ __('admin_pronunciation.saving_words') }}" data-source="{{ $source }}" data-undo="{{ route($pronunciationRoute.'words.undo') }}"
@@ -267,6 +268,10 @@
                 @foreach(['approve' => 'approve', 'remove' => 'remove', 'block' => 'not_guided'] as $action => $label)
                     <button type="button" class="sh-btn {{ $action === 'approve' ? 'sh-btn--primary' : 'sh-btn--ghost' }}" data-bulk="{{ $action }}" disabled>{{ __('admin_pronunciation.'.$label) }}</button>
                 @endforeach
+                @if($source === 'learned')
+                    <button type="button" class="sh-btn sh-btn--ghost" data-bulk="edit">Correct selected</button>
+                    <button type="button" class="sh-btn sh-btn--primary" data-bulk="correct" hidden>Save selected</button>
+                @endif
             </form>
             <p class="sh-text-muted">{{ __('admin_pronunciation.removed_help') }}</p>
         @endif
@@ -301,20 +306,8 @@
                                 @else
                                     <div class="actions" data-row-actions>
                                         <a class="sh-btn sh-btn--ghost" href="{{ route($pronunciationRoute.'index', array_replace(request()->only('search', 'source', 'letter', 'page'), ['correct' => $entry->word])) }}#word-editor" data-correct-word>Correct</a>
-                                        @if($entry->source === \App\Services\Pashto\WordDictionary::SUGGESTED)
-                                            <form method="POST" data-row-approve action="{{ route($pronunciationRoute.'words.suggestion.approve') }}">
-                                                @csrf
-                                                <input type="hidden" name="word" value="{{ $entry->word }}">
-                                                <button class="sh-btn sh-btn--ghost">{{ __('admin_pronunciation.approve') }}</button>
-                                            </form>
-                                            <form method="POST" action="{{ route($pronunciationRoute.'words.suggestion.delete') }}"
-                                                  data-confirm-word="{{ __('admin_pronunciation.delete_prompt') }}">
-                                                @csrf
-                                                @method('DELETE')
-                                                <input type="hidden" name="word" value="{{ $entry->word }}">
-                                                <input type="hidden" name="confirmed" value="0">
-                                                <button class="sh-btn sh-btn--ghost">{{ __('admin_pronunciation.delete_suggestion') }}</button>
-                                            </form>
+                                        @if($source === 'learned')
+                                            <button type="button" class="sh-btn sh-btn--primary" data-row-op="approve">{{ __('admin_pronunciation.approve') }}</button>
                                         @endif
                                         @include('pages.admin.partials.pashto-remove-guidance')
                                     </div>
@@ -327,6 +320,7 @@
                 </tbody>
             </table>
         </div>
+        @endif
         @endif
         <div data-word-pages>{{ $words->appends(request()->except('correct', 'page'))->fragment('dictionary')->links() }}</div>
         <p class="sh-text-muted">A word is learned when its most common marking is seen in at least 3 different poems and has more observations than any alternative.</p>

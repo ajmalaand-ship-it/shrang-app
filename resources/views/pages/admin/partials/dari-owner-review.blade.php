@@ -4,8 +4,8 @@
     $keys = array_map($dictionary->baseForm(...), array_keys($readings));
     $resolved = \Illuminate\Support\Facades\DB::table('dari_words')
         ->whereIn('word', $keys)
-        ->whereIn('source', ['admin', \App\Services\Pashto\WordDictionary::NOT_GUIDED])
         ->pluck('word')->flip()->all();
+    $resolved += $dictionary->waiting()->whereIn('candidate.word', $keys)->pluck('candidate.word')->flip()->all();
     $pending = array_filter($readings, fn ($word) => !isset($resolved[$dictionary->baseForm($word)]), ARRAY_FILTER_USE_KEY);
 @endphp
 @if($pending)

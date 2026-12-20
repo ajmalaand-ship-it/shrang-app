@@ -1,5 +1,9 @@
 # SHRANG MASTER RECORD
 
+## December 19, 2026 · Guided dictionaries
+
+Ajmal approved the dictionary change and merge for both Pashto and Dari. Guided contains administrator corrections and approvals. Only these readings feed songs and new Jobs hit counts. Learned includes pending Dari suggestions. Approval and correction promote a reading. Waiting to learn and Not guided remain separate. Recently added was retired. Arabic spelling variants share one dictionary key. Matching readings retain cumulative usage. Conflicting readings wait in Duplicates to review and are excluded from songs until resolved. Back up all six word, candidate and song history tables together before migration. Pronunciation rules, AI and locked musical arrangements remain unchanged.
+
 ## December 19, 2026 · Pronunciation reliability and Latin input
 
 Ajmal authorized a shared pronunciation decision for all Lyria song paths, Latin-to-Arabic script conversion for Pashto and Dari, job diagnostics, dashboard totals and deployment. No paid tests authorized. GenerateSongJob handles submitted and written lyrics, regenerated audio and retries. Lyria rejects lyrical requests without a completed decision. Latin conversion uses the configured marking providers before normal marking and leaves the author's text intact. Failed conversion retains the original. Existing music fixtures and provider-specific timing remain unchanged.

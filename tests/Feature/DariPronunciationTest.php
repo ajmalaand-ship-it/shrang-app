@@ -36,6 +36,7 @@ final class DariPronunciationTest extends TestCase
 
     public function test_dari_base_form_protects_imports_and_keeps_the_approved_joiner_choice(): void
     {
+        DB::table('dari_words')->where('source', 'suggest')->update(['source' => 'admin']);
         $this->actingAs(User::factory()->create(['role' => 'admin', 'is_active' => true]));
         $d = new WordDictionary('fa_af');
         $d->save('کتاب', 'کِتاب');
@@ -61,6 +62,7 @@ final class DariPronunciationTest extends TestCase
 
     public function test_existing_dari_singing_bytes_are_unchanged_at_all_lengths(): void
     {
+        DB::table('dari_words')->where('source', 'suggest')->update(['source' => 'admin']);
         $source = "خانه شاه آه\nخیال عشق عمر صبح";
         $marked = "خَانَه شَاهْ آهْ\nخَیَالْ عِشْقْ عُمَرْ صُبْحْ";
         Http::fake(['https://api.openai.com/*' => fn (Request $request) => $this->openAi($marked)]);
@@ -236,6 +238,7 @@ final class DariPronunciationTest extends TestCase
     #[\PHPUnit\Framework\Attributes\DataProvider('lengths')]
     public function test_member_marking_and_outbound_route(string $chosen, string $expected, int $seconds): void
     {
+        DB::table('dari_words')->where('source', 'suggest')->update(['source' => 'admin']);
         $this->actingAs(User::factory()->create(['is_active' => true, 'credit_balance' => 1000]));
         Queue::fake();
         DB::table('admin_settings')->updateOrInsert(['key' => 'create_v2_enabled'], ['value' => '1', 'cast' => 'bool', 'label' => 'Create v2']);
@@ -266,6 +269,7 @@ final class DariPronunciationTest extends TestCase
 
     public function test_valid_marking_and_admin_override_reach_the_enabled_dari_song(): void
     {
+        DB::table('dari_words')->where('source', 'suggest')->update(['source' => 'admin']);
         DB::table('dari_words')->insert(['word' => 'شیر', 'source' => 'learned', 'marked' => 'شُیر']);
         (new WordDictionary('fa_af'))->save('شیر', 'شِیر', 'شیر', singAs: 'شېر');
         $this->actingAs(User::factory()->create([
@@ -308,6 +312,7 @@ final class DariPronunciationTest extends TestCase
 
     public function test_changed_letters_are_rejected_and_unmarked_lyrics_are_preserved(): void
     {
+        DB::table('dari_words')->where('source', 'suggest')->update(['source' => 'admin']);
         Http::fake([
             'https://api.openai.com/v1/responses' => $this->openAi('داغِ نو'),
             'https://generativelanguage.googleapis.com/v1beta/models/gemini-*:generateContent' => Http::response([
@@ -325,6 +330,7 @@ final class DariPronunciationTest extends TestCase
 
     public function test_gemini_can_supply_valid_marks_after_an_invalid_openai_response(): void
     {
+        DB::table('dari_words')->where('source', 'suggest')->update(['source' => 'admin']);
         Http::fake([
             'https://api.openai.com/v1/responses' => $this->openAi('داغِ نو'),
             'https://generativelanguage.googleapis.com/v1beta/models/gemini-*:generateContent' => Http::response([
@@ -339,16 +345,18 @@ final class DariPronunciationTest extends TestCase
         Http::assertSentCount(2);
     }
 
-    public function test_kabuli_final_heh_and_suggested_readings_reach_the_prompt(): void
+    public function test_kabuli_final_heh_and_guided_readings_reach_the_prompt(): void
     {
+        DB::table('dari_words')->whereIn('word', ['خنده', 'بچه', 'کوه'])->update(['source' => 'admin']);
+        DB::table('dari_words')->where('word', 'کوه')->update(['sing_as' => 'کۆهْ']);
         Http::fake([
             'https://api.openai.com/v1/responses' => function (Request $request) {
                 foreach (["Kasra (zer) = 'i'", "Ezafe = '-i'", 'majhul', 'verb prefix', 'Keep ق and غ distinct'] as $rule) {
                     self::assertStringContainsString($rule, $request['instructions']);
                 }
 
-                if ($request['input'] === "در\nبر\nکۆه\nو\nراه") {
-                    return $this->openAi("دَر\nبَر\nکۆهْ\nوَ\nراهْ");
+                if ($request['input'] === "در\nبر\nو\nراه") {
+                    return $this->openAi("دَر\nبَر\nوَ\nراهْ");
                 }
 
                 return $this->openAi('خندِه در خانِه، بچه بر کوه و راه');
@@ -409,8 +417,7 @@ final class DariPronunciationTest extends TestCase
         $this->putJson('/admin/dari-pronunciation/words/روز', [
             'word' => 'روز', 'marked' => 'رُوز', 'sing_as' => 'رۆزْ', 'suggestion' => true,
         ])->assertOk();
-        $this->assertDatabaseHas('dari_words', ['word' => 'روز', 'source' => WordDictionary::SUGGESTED, 'sing_as' => 'رۆزْ']);
-        $this->postJson('/admin/dari-pronunciation/words/suggestion', ['word' => 'روز'])->assertOk();
+        $this->postJson('/admin/dari-pronunciation/words/suggestion', ['word' => 'روز'])->assertUnprocessable();
         $this->assertDatabaseHas('dari_words', ['word' => 'روز', 'source' => 'admin', 'sing_as' => 'رۆزْ']);
         $this->assertDatabaseMissing('dari_words', ['word' => 'روز', 'source' => WordDictionary::SUGGESTED]);
         $this->deleteJson('/admin/dari-pronunciation/words/suggestion', ['word' => 'روزانه', 'confirmed' => true])->assertOk();
@@ -448,7 +455,8 @@ final class DariPronunciationTest extends TestCase
         (clone $approved)->where('word', 'قلم')->update(['source' => 'learned']);
         $this->seed(\Database\Seeders\KabuliDariSeeder::class);
         self::assertSame('دِیوانَه', $dictionary->lookup('دیوانه')['دیوانه']['marked']);
-        self::assertSame('learned', $dictionary->lookup('قلم')['قلم']['source']);
+        self::assertSame([], $dictionary->lookup('قلم'));
+        self::assertSame('learned', $dictionary->existing('قلم')->source);
         self::assertSame(794, $approved->count());
     }
 

@@ -279,6 +279,8 @@ final class StableMusicPromptBaselineTest extends TestCase
     {
         $owner = $this->prepareFixtureOwner();
         $settings = app(AdminSettingsService::class);
+        // The approved fixture includes the original Dari seed readings. Pin these as Guided in isolation.
+        \Illuminate\Support\Facades\DB::table('dari_words')->where('source', 'suggest')->update(['source' => 'admin']);
         $settings->saveLyricWordLimits($settings->lyricWordLimits() + ['slow' => 3, 'fast' => 4], $owner->id);
         self::assertSame(['slow' => 3, 'fast' => 4], $settings->ghazalLimits());
         Http::preventStrayRequests();

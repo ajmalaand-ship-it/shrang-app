@@ -175,7 +175,7 @@ final class SingingPipeline
                 },
                 'dari_pronunciation' => true,
             ]) : Prompt::build($lyrics, $seconds, $style, $voice, $this->prompts->songIntro($seconds, $ghazal, $styleKey ?? ''), $creativeDirection, $ghazal, $styleKey, SongShape::authored($original)),
-            'marking' => $marking, 'letters_swapped' => $swapCount, 'dictionary_words' => array_values($entries),
+            'marking' => $marking, 'letters_swapped' => $swapCount, 'dictionary_words' => array_values(array_column($entries, null, 'word')),
             'ai_harakat' => $ai, 'after_harakat' => $harakat, 'after_dictionary' => $withDictionary,
         ];
     }
