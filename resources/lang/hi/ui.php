@@ -1060,7 +1060,9 @@ return [
     'music_style_labels' => [
         'ps_automatic' => 'स्वचालित चयन',
         'ps_fast_ghazal' => 'तेज़ ग़ज़ल',
+        'ps_modern_ghazal' => 'आधुनिक ग़ज़ल',
         'ghazal_fit' => '3 मिनट में आपके :count शेर समा सकते हैं।',
+        'modern_ghazal_fit' => 'आपके गाने में पहले और आखिरी शेर समेत :count शेर होंगे।',
         'ps_chaharpareh' => 'Chaharpareh',
         'ps_modern_chaharpareh' => 'Modern Chaharpareh',
         'chaharpareh_limits' => 'Chaharpareh के अंतरों की सीमा',

@@ -1060,7 +1060,9 @@ return [
     'music_style_labels' => [
         'ps_automatic' => 'Automatique',
         'ps_fast_ghazal' => 'Ghazal rapide',
+        'ps_modern_ghazal' => 'Ghazal moderne',
         'ghazal_fit' => 'En 3 minutes, on peut chanter :count de vos distiques.',
+        'modern_ghazal_fit' => 'Votre chanson comprendra :count distiques, dont le premier et le dernier.',
         'ps_chaharpareh' => 'Chaharpareh',
         'ps_modern_chaharpareh' => 'Modern Chaharpareh',
         'chaharpareh_limits' => 'Limites de strophes pour Chaharpareh',

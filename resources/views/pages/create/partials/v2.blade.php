@@ -89,6 +89,7 @@
      data-lyrics-url="{{ route('create.lyrics') }}" data-writer-enabled="{{ $lyricsWriterEnabled ? '1' : '0' }}"
      data-lyric-length-rules='@json(\App\Services\SongContentRetry::lengthRules())'
      data-ghazal-limits='@json(app(\App\Services\AdminSettingsService::class)->ghazalLimits())'
+     data-modern-ghazal-fit="{{ __('ui.music_style_labels.modern_ghazal_fit') }}"
      data-ghazal-fit="{{ __('ui.music_style_labels.ghazal_fit') }}"
      data-chaharpareh-limits='@json(app(\App\Services\AdminSettingsService::class)->chaharparehLimits())'
      data-chaharpareh-fit="{{ __('ui.music_style_labels.chaharpareh_fit') }}"

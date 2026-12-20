@@ -36,6 +36,9 @@ final class Prompt
 
             return $style === 'fast_ghazal' ? str_replace('; slow to medium', '', $sound) : $sound;
         }
+        if ($style === 'modern_ghazal') {
+            return self::modernDirection('ghazal').' Keep each couplet together. Leave the labels unsung.';
+        }
         if ($style === 'modern_tappa') {
             return self::modernDirection('tappa').' Sing the short line then the long line exactly once. Never mix lines between tappas. '
                 .'Sing each line as one connected phrase, smooth and flowing, not word by word; let the melody carry the whole line. Leave the labels unsung.';
@@ -71,7 +74,7 @@ final class Prompt
             $direction .= ' '.(SongShape::isChaharpareh($styleKey)
                 ? PromptService::chaharparehDirection($styleKey, $seconds, $voice)
                 : self::arrangement($styleKey, $seconds, $authored));
-            if (in_array($styleKey, ['modern_tappa', 'modern_chaharpareh'], true)) {
+            if (in_array($styleKey, ['modern_ghazal', 'modern_tappa', 'modern_chaharpareh'], true)) {
                 $intro = "Use the full {$seconds} seconds, with no long empty ending.";
             } elseif (SongShape::isChaharpareh($styleKey)) {
                 $intro = null;

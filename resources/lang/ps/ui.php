@@ -1071,7 +1071,9 @@ return [
     'music_style_labels' => [
         'ps_automatic' => 'شرنګ دې وټاکي',
         'ps_fast_ghazal' => 'چټک غزل',
+        'ps_modern_ghazal' => 'غزل (عصري)',
         'ghazal_fit' => 'په ۳ دقیقو کې ستاسو :count بیتونه ځایېږي.',
+        'modern_ghazal_fit' => 'ستاسو په سندره کې به د مطلع او مقطع په ګډون :count بیتونه وویل شي.',
         'ps_chaharpareh' => 'چارپاره نظم',
         'ps_modern_chaharpareh' => 'نوی چارپاره نظم',
         'chaharpareh_limits' => 'د چارپارې د بندونو حدونه',

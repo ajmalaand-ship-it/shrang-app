@@ -342,6 +342,46 @@ final class StableMusicPromptBaselineTest extends TestCase
         }
     }
 
+    public function test_modern_pashto_ghazal_keeps_fast_couplets_and_plain_unique_labels(): void
+    {
+        $owner = $this->prepareFixtureOwner();
+        $settings = app(AdminSettingsService::class);
+        $this->post(route('admin.ai.update'), ['key' => AdminSettingsService::NEW_VOICE_CHOICES, 'value' => 'on'])->assertSessionHasNoErrors();
+        Http::preventStrayRequests();
+        Http::fake([
+            'https://api.openai.com/*' => fn (Request $r) => Http::response(['output' => [['content' => [
+                ['text' => json_encode(['marked_lyrics' => $r['input']])],
+            ]]]]),
+            'https://generativelanguage.googleapis.com/v1beta/interactions' => Http::response(['steps' => []]),
+            'https://generativelanguage.googleapis.com/v1beta/models/lyria-*' => Http::response(['candidates' => []]),
+        ]);
+        $body = implode("\n", array_map(fn ($i) => 'زما ښکلی وطن '.$i, range(1, 12)));
+        $source = "غزل\n\n".$body;
+        $index = 0;
+        foreach ([[30, 'male', 4], [60, 'duet', 4], [180, 'choir', 4], [180, 'female', 3]] as [$seconds, $voice, $limit]) {
+            $settings->saveLyricWordLimits($settings->lyricWordLimits() + ['slow' => 3, 'fast' => $limit], $owner->id);
+            $job = $this->queueSong('ps', $seconds, $source, ++$index, 'modern_ghazal', voice: $voice);
+            app()->call([$job, 'handle']);
+            $record = GenerationJob::whereHas('clip', fn ($q) => $q->where('title', 'Synthetic sample '.$index))->sole();
+            $out = $record->request_metadata['song_outbound_attempts'][0];
+            self::assertSame($source, $record->clip->lyrics_input);
+            $this->assertModernPashto($out['prompt'], 'ghazal', $seconds);
+            self::assertStringContainsString('Use native Pashto singing with clear Pashto diction.', $out['prompt']);
+            self::assertStringContainsString(match ($voice) {
+                'duet' => 'use both singers in a duet', 'choir' => 'use a choir throughout',
+                default => "one {$voice} singer only",
+            }, $out['prompt']);
+            $blocks = explode("\n\n", $out['lyrics']);
+            self::assertSame('[Intro]', array_shift($blocks));
+            self::assertSame('[Outro]', array_pop($blocks));
+            self::assertCount($limit, $blocks);
+            foreach ($blocks as $i => $block) {
+                $first = $i === $limit - 1 ? 11 : 2 * $i + 1;
+                self::assertMatchesRegularExpression('/^\[Verse '.($i + 1).'\]\n[^\n]+ '.$first.'\n[^\n]+ '.($first + 1).'$/u', $block);
+            }
+        }
+    }
+
     public function test_ghazal_fit_outbound_preserves_the_full_poem(): void
     {
         $this->prepareFixtureOwner();

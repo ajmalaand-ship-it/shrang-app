@@ -46,7 +46,7 @@ final class SingingPipelineTest extends TestCase
         $text = "[Verse]\na\nb\n[Chorus]\nc\nd";
         foreach ([30,60,180] as $seconds) {
             foreach (array_keys(app(PromptService::class)->pashtoOptions()) as $key) {
-                if ($seconds === 180 && in_array($key, ['slow_ghazal', 'fast_ghazal'], true)) {
+                if ($key === 'modern_ghazal' || $seconds === 180 && in_array($key, ['slow_ghazal', 'fast_ghazal'], true)) {
                     self::assertSame(SongShape::ghazal($text, style: $key), SongShape::pashto($text, $text, $key, $seconds, 80)['lyrics']);
                     continue;
                 }

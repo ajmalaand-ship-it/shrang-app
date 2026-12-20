@@ -1060,7 +1060,9 @@ return [
     'music_style_labels' => [
         'ps_automatic' => 'اختيار تلقائي',
         'ps_fast_ghazal' => 'غزل سريع',
+        'ps_modern_ghazal' => 'غزل عصري',
         'ghazal_fit' => 'تتسع ٣ دقائق لـ :count من أبياتك.',
+        'modern_ghazal_fit' => 'ستضم أغنيتك :count أبيات، منها البيت الأول والأخير.',
         'ps_chaharpareh' => 'Chaharpareh',
         'ps_modern_chaharpareh' => 'Modern Chaharpareh',
         'chaharpareh_limits' => 'حدود مقاطع Chaharpareh',

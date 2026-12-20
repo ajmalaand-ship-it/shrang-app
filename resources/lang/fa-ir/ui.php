@@ -1062,7 +1062,9 @@ return [
     'music_style_labels' => [
         'ps_automatic' => 'انتخاب خودکار',
         'ps_fast_ghazal' => 'غزل تند',
+        'ps_modern_ghazal' => 'غزل مدرن',
         'ghazal_fit' => 'در ۳ دقیقه :count بیت از غزل شما جا می‌شود.',
+        'modern_ghazal_fit' => 'در آهنگ شما :count بیت، از جمله مطلع و مقطع، خوانده می‌شود.',
         'ps_chaharpareh' => 'چهارپاره',
         'ps_modern_chaharpareh' => 'چهارپاره نو',
         'chaharpareh_limits' => 'محدودیت بندهای چهارپاره',

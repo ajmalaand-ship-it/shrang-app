@@ -17,7 +17,8 @@ function lyricLineWords(line, rule) {
 // Match SongShape's estimate on the original words, before singing marks.
 export function ghazalFit(text, language, style, limits) {
     const slow = {ps: 'slow_ghazal', fa_af: 'dari_ghazal', fa: 'dari_ghazal', ur: 'ghazal'}[language];
-    if (!slow || (style && style !== slow && style !== 'fast_ghazal')) return null;
+    const fastLimit = style === 'fast_ghazal' || (language === 'ps' && style === 'modern_ghazal');
+    if (!slow || (style && style !== slow && !fastLimit)) return null;
     const lines = withoutHeading(text).split(lyricLineBreak).map(line => line.trim()).filter(line => line && !/^\[.*\]$/.test(line));
     if (lines.length < 4) return null;
     if (!style) {
@@ -28,7 +29,7 @@ export function ghazalFit(text, language, style, limits) {
     const words = lines.join(' ').replace(/[\p{M}ـ]/gu, '').match(/[\p{L}\p{N}]+/gu) || [];
     const syllables = words.reduce((n, word) => n + Math.max(Math.ceil([...word].length / 3),
         (word.match(/[اآویيېۍئهےؤaeiou]+/giu) || []).length), 0);
-    const limit = Math.max(2, limits[style === 'fast_ghazal' ? 'fast' : 'slow'] - Number(syllables > 16 * lines.length));
+    const limit = Math.max(2, limits[fastLimit ? 'fast' : 'slow'] - Number(syllables > 16 * lines.length));
     return Math.floor(lines.length / 2) > limit ? limit : 0;
 }
 
@@ -571,13 +572,14 @@ function initCreateV2(root) {
             reviewFit.textContent = wordWarningText.textContent = root.dataset.tappaFit.replace(':count', formatNumber(tappas));
             return;
         }
-        const fit = chosen === '180' && root.dataset.ghazalLimits
+        const fit = (chosen === '180' || style.value === 'modern_ghazal') && root.dataset.ghazalLimits
             ? ghazalFit(lyrics.value, selectedLanguage(), style.value, JSON.parse(root.dataset.ghazalLimits)) : null;
         for (const extra of wordWarning.querySelectorAll('.create-v2__mismatch-actions, small')) extra.hidden = fit !== null;
         if (fit !== null) {
             reviewFit.hidden = wordWarning.hidden = !fit;
             chooseLonger.hidden = true;
-            reviewFit.textContent = wordWarningText.textContent = root.dataset.ghazalFit.replace(':count', formatNumber(fit));
+            const message = style.value === 'modern_ghazal' ? root.dataset.modernGhazalFit : root.dataset.ghazalFit;
+            reviewFit.textContent = wordWarningText.textContent = message.replace(':count', formatNumber(fit));
             return;
         }
         reviewFit.hidden = wordWarning.hidden = wordCount <= wordLimits[chosen];

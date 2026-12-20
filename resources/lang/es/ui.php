@@ -1060,7 +1060,9 @@ return [
     'music_style_labels' => [
         'ps_automatic' => 'Automático',
         'ps_fast_ghazal' => 'Ghazal rápido',
+        'ps_modern_ghazal' => 'Ghazal moderno',
         'ghazal_fit' => 'En 3 minutos caben :count de tus pareados.',
+        'modern_ghazal_fit' => 'Tu canción incluirá :count pareados, entre ellos el primero y el último.',
         'ps_chaharpareh' => 'Chaharpareh',
         'ps_modern_chaharpareh' => 'Modern Chaharpareh',
         'chaharpareh_limits' => 'Límites de estrofas de Chaharpareh',

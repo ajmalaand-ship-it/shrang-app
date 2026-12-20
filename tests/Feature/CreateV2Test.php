@@ -294,12 +294,20 @@ final class CreateV2Test extends TestCase
         self::assertSame($prompts->pashtoOptions(forCreate: true), $styles['ps']);
         self::assertSame([
             '',
-            'slow_ghazal', 'fast_ghazal', 'tappa', 'modern_tappa', 'chaharpareh', 'modern_chaharpareh',
+            'slow_ghazal', 'fast_ghazal', 'modern_ghazal', 'tappa', 'modern_tappa', 'chaharpareh', 'modern_chaharpareh',
             'badala', 'wedding_song', 'attan_wedding', 'pashto_folk', 'rubab_tabla', 'modern_emotional',
             'sufi_kalam', 'sad_migration', 'romantic', 'patriotic', 'charbeta',
         ], array_keys($styles['ps']));
         self::assertArrayHasKey('lullaby', $prompts->pashtoOptions());
         self::assertSame('Lullaby', $prompts->getStylesForLanguage('ps')['lullaby']);
+        self::assertSame('غزل (عصري)', __('ui.music_style_labels.ps_modern_ghazal', [], 'ps'));
+        foreach (array_keys(config('interface.locales')) as $locale) {
+            self::assertTrue(app('translator')->hasForLocale('ui.music_style_labels.ps_modern_ghazal', $locale));
+            self::assertStringContainsString(':count', __('ui.music_style_labels.modern_ghazal_fit', [], $locale));
+        }
+        foreach (array_diff_key($styles, ['ps' => true]) as $options) {
+            self::assertArrayNotHasKey('modern_ghazal', $options);
+        }
         self::assertSame('نوې ټپې', __('ui.music_style_labels.ps_modern_tappa', [], 'ps'));
         foreach (['ps', 'fa_af', 'ur'] as $language) {
             self::assertSame('Chaharpareh', $styles[$language]['chaharpareh']);

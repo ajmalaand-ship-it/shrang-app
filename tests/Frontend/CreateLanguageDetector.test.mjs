@@ -42,6 +42,8 @@ assert.deepEqual(measureLyrics('사랑사랑, blue sky', lengthRules.ko
 const limits = {slow: 3, fast: 4};
 const ghazalPoem = 'زما دل\nستا دل\n'.repeat(5);
 assert.equal(ghazalFit(ghazalPoem, 'ps', '', limits), 3);
+assert.equal(ghazalFit('غزل\n'+ghazalPoem, 'ps', 'modern_ghazal', limits), 4);
+assert.equal(ghazalFit(ghazalPoem, 'fa', 'modern_ghazal', limits), null);
 assert.equal(ghazalFit(ghazalPoem, 'fa', 'fast_ghazal', limits), 4);
 assert.equal(ghazalFit(ghazalPoem, 'fa_ir', 'persian_ghazal', limits), null);
 assert.equal(ghazalFit(ghazalPoem, 'ur', 'ghazal', {slow: 5}), 0);

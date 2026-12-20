@@ -1060,7 +1060,9 @@ return [
     'music_style_labels' => [
         'ps_automatic' => '自動選択',
         'ps_fast_ghazal' => '速めのガザル',
+        'ps_modern_ghazal' => 'モダンガザル',
         'ghazal_fit' => '3分間に収まるのは、あなたの詩のうち:count連です。',
+        'modern_ghazal_fit' => '最初と最後を含む:count組の対句が歌われます。',
         'ps_chaharpareh' => 'Chaharpareh',
         'ps_modern_chaharpareh' => 'Modern Chaharpareh',
         'chaharpareh_limits' => 'Chaharpareh の連数の上限',

@@ -1060,7 +1060,9 @@ return [
     'music_style_labels' => [
         'ps_automatic' => 'خودکار انتخاب',
         'ps_fast_ghazal' => 'تیز غزل',
+        'ps_modern_ghazal' => 'جدید غزل',
         'ghazal_fit' => '۳ منٹ میں آپ کے :count اشعار سما سکتے ہیں۔',
+        'modern_ghazal_fit' => 'آپ کے گانے میں مطلع اور مقطع سمیت :count اشعار شامل ہوں گے۔',
         'ps_chaharpareh' => 'نظم (چہار پارہ)',
         'ps_modern_chaharpareh' => 'جدید نظم (چہار پارہ)',
         'chaharpareh_limits' => 'چہار پارہ کے بندوں کی حد',

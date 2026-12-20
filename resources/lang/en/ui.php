@@ -958,7 +958,9 @@ return [
     'music_style_labels' => [
         'ps_automatic' => 'Automatic',
         'ps_fast_ghazal' => 'Fast Ghazal',
+        'ps_modern_ghazal' => 'Modern Ghazal',
         'ghazal_fit' => '3 minutes fits :count of your couplets.',
+        'modern_ghazal_fit' => 'Your song will use :count couplets, including the first and last.',
         'ps_chaharpareh' => 'Chaharpareh',
         'ps_modern_chaharpareh' => 'Modern Chaharpareh',
         'chaharpareh_limits' => 'Chaharpareh stanza limits',

@@ -1060,7 +1060,9 @@ return [
     'music_style_labels' => [
         'ps_automatic' => '자동 선택',
         'ps_fast_ghazal' => '빠른 가잘',
+        'ps_modern_ghazal' => '모던 가잘',
         'ghazal_fit' => '3분에 시의 :count개 연이 들어가요.',
+        'modern_ghazal_fit' => '첫 연과 마지막 연을 포함해 총 :count개의 두 줄 연이 노래에 들어갑니다.',
         'ps_chaharpareh' => 'Chaharpareh',
         'ps_modern_chaharpareh' => 'Modern Chaharpareh',
         'chaharpareh_limits' => 'Chaharpareh 연 수 제한',

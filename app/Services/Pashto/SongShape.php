@@ -50,6 +50,9 @@ final class SongShape
     public static function ghazalStyle(string $language, string $style, int $seconds, string $poem): ?string
     {
         $choice = self::GHAZAL_STYLES[$language] ?? null;
+        if ($language === 'ps' && $style === 'modern_ghazal') {
+            $choice = $style;
+        }
         if ($choice && $language !== 'fa_ir' && $style === 'fast_ghazal' && $seconds === 180) {
             $choice = $style;
         }
@@ -257,6 +260,11 @@ final class SongShape
 
             return self::tappas($marked, $tappa, $style === 'tappa');
         }
+        if ($style === 'modern_ghazal') {
+            $lyrics = self::ghazal($marked, 'ps', $style, $source, $limits);
+
+            return ['lyrics' => $lyrics, 'sections' => self::sections($lyrics)];
+        }
         if ($seconds === 180 && in_array($style, ['slow_ghazal', 'fast_ghazal'], true)) {
             return ['lyrics' => self::ghazal($marked, 'ps', $style, $source, $limits), 'sections' => []];
         }
@@ -414,11 +422,22 @@ final class SongShape
             return self::persianGhazal($lines);
         }
 
-        $fast = $style === 'fast_ghazal';
+        $modern = $language === 'ps' && $style === 'modern_ghazal';
+        $fast = $modern || $style === 'fast_ghazal';
         $limit = self::ghazalLimit($source ?? $marked, $limits[$fast ? 'fast' : 'slow']);
         $pairs = array_chunk(array_slice($lines, 0, count($lines) - count($lines) % 2), 2);
         if (count($pairs) > $limit) {
             $pairs = [...array_slice($pairs, 0, $limit - 1), end($pairs)];
+        }
+
+        if ($modern) {
+            $sections = ['[Intro]'];
+            foreach ($pairs as $index => $pair) {
+                $sections[] = '[Verse '.($index + 1)."]\n".implode("\n", $pair);
+            }
+            $sections[] = '[Outro]';
+
+            return implode("\n\n", $sections);
         }
 
         $matla = implode("\n", $pairs[0]);

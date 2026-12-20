@@ -43,6 +43,7 @@ class PromptService
         'ps' => [
             'slow_ghazal' => 'Slow Pashto ghazal',
             'fast_ghazal' => 'Fast Ghazal',
+            'modern_ghazal' => 'Modern Ghazal',
             'tappa' => 'Folk Tappa',
             'modern_tappa' => 'Modern Tappa',
             'charbeta' => 'Charbeta',
@@ -147,7 +148,7 @@ class PromptService
     {
         $options = ['' => __('ui.music_style_labels.ps_automatic')];
         $keys = $forCreate ? [
-            'slow_ghazal', 'fast_ghazal', 'tappa', 'modern_tappa', 'chaharpareh', 'modern_chaharpareh',
+            'slow_ghazal', 'fast_ghazal', 'modern_ghazal', 'tappa', 'modern_tappa', 'chaharpareh', 'modern_chaharpareh',
             'badala', 'wedding_song', 'attan_wedding', 'pashto_folk', 'rubab_tabla', 'modern_emotional',
             'sufi_kalam', 'sad_migration', 'romantic', 'patriotic', 'charbeta',
         ] : array_keys($this->getStylesForLanguage('ps'));
