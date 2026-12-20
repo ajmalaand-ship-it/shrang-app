@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'private_countdown' => '{1} Esta canción privada se eliminará en :days día. Descárgala o hazla pública para conservarla.|[0,*] Esta canción privada se eliminará en :days días. Descárgala o hazla pública para conservarla.',
     'kept_until_deleted' => 'Tus canciones se guardan hasta que las elimines.',
     'retention' => 'Las canciones privadas se guardan 90 días. Descarga las que quieras conservar.',
     'reel_format' => 'REEL · 9:16',

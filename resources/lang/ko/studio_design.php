@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'private_countdown' => '이 비공개 곡은 :days일 후에 삭제됩니다. 보관하려면 다운로드하거나 공개로 전환하세요.',
     'kept_until_deleted' => '직접 삭제할 때까지 곡이 보관됩니다.',
     'retention' => '비공개 곡은 90일 동안 보관됩니다. 간직하고 싶은 곡은 다운로드하세요.',
     'reel_format' => '릴스 · 9:16',

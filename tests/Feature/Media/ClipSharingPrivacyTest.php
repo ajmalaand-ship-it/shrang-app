@@ -76,7 +76,7 @@ final class ClipSharingPrivacyTest extends TestCase
         $this->get($audio->delivery_url)->assertNotFound();
 
         $this->actingAs($owner)->get(route('studio.show', $clip))->assertOk()
-            ->assertSee($audio->delivery_url, false)->assertSee('Private songs are kept for 90 days.')
+            ->assertSee($audio->delivery_url, false)->assertDontSee('Private songs are kept for 90 days.')
             ->assertDontSee('Copy Link')->assertDontSee('Stop sharing')->assertDontSee('/share-link', false);
         $this->post('/studio/'.$clip->id.'/share-link')->assertNotFound();
         $this->delete('/studio/'.$clip->id.'/share-link')->assertNotFound();

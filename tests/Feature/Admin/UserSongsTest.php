@@ -188,7 +188,7 @@ final class UserSongsTest extends TestCase
         $this->get('/create')->assertDontSee('name="visibility"', false);
         $this->actingAs($owner)->get('/dashboard')->assertSee($toggle, false);
         $this->patch($toggle, ['visibility' => 'public'])->assertRedirect();
-        $this->get(route('studio.show', $song))->assertSee(__('publication.keep'));
+        $this->get(route('studio.show', $song))->assertDontSee(__('publication.keep'));
         auth()->logout();
         $this->get($path)->assertOk()->assertHeaderMissing('X-Robots-Tag')
             ->assertDontSee($owner->email)->assertDontSee($owner->name)->assertSee('Report');

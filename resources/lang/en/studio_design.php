@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'private_countdown' => '{1} This private song will be deleted in :days day. Download it or make it public to keep it.|[0,*] This private song will be deleted in :days days. Download it or make it public to keep it.',
     'kept_until_deleted' => 'Your songs are kept until you delete them.',
     'retention' => 'Private songs are kept for 90 days. Download the ones you want to keep.',
     'reel_format' => 'REEL · 9:16',

@@ -43,7 +43,7 @@ final class ClipFileExpiryTest extends TestCase
         Storage::disk('media_temp')->put('overlays/unrelated.png', 'other clip');
 
         $this->activate($admin);
-        $this->actingAs($owner)->get(route('dashboard'))->assertOk()->assertSee(__('studio_design.retention'));
+        $this->actingAs($owner)->get(route('dashboard'))->assertOk()->assertDontSee(__('studio_design.retention'));
         Mail::assertNothingSent();
 
         $this->travel(89)->days();
@@ -165,18 +165,58 @@ final class ClipFileExpiryTest extends TestCase
         $ids = [$unpaid->id, $giftOnly->id, $refundedOnly->id];
         $this->assertEqualsCanonicalizing($ids, $runner->due()->values()->modelKeys());
         $this->assertEqualsCanonicalizing($ids, collect(app(\App\Services\FileExpiryPreview::class)->report(true)['today'])->pluck('clip.id')->all());
-        foreach ([[$buyer, $kept, true], [$free, $unpaid, false]] as [$user, $clip, $paid]) {
-            $this->actingAs($user);
-            foreach ([route('dashboard'), route('studio.show', $clip)] as $url) {
-                $this->get($url)->assertOk()
-                    ->assertSee($paid ? __('studio_design.kept_until_deleted') : __('studio_design.retention'))
-                    ->assertDontSee($paid ? __('studio_design.retention') : __('studio_design.kept_until_deleted'));
-            }
+        foreach ([[$buyer, $kept], [$free, $unpaid]] as [$user, $clip]) {
+            $this->actingAs($user)->get(route('studio.show', $clip))->assertOk()
+                ->assertDontSee('studio-saving-card')->assertDontSee(__('studio_design.retention'))
+                ->assertDontSee(__('studio_design.kept_until_deleted'));
         }
         \App\Models\PaymentOrder::create(['user_id' => $free->id] + $payment);
         $this->assertNotContains($unpaid->id, $runner->due()->modelKeys());
         $this->assertNotContains($team->id, $runner->due()->modelKeys());
         Mail::assertNothingSent();
+    }
+
+    public function test_only_free_private_studio_shows_remaining_days_when_enabled(): void
+    {
+        $this->freezeSecond();
+        $admin = User::factory()->create(['role' => 'admin', 'is_active' => true]);
+        $owner = User::factory()->create(['is_active' => true]);
+        [$private] = $this->clip($owner, now()->subDays(40)->subHour());
+        [$public] = $this->clip($owner, now()->subDays(10), 'public');
+        $studio = route('studio.show', $private);
+        $this->actingAs($owner)->get($studio)->assertOk()->assertDontSee('studio-saving-card');
+        $this->activate($admin);
+        $this->actingAs($owner)->get($studio)->assertOk()
+            ->assertSee('This private song will be deleted in 50 days. Download it or make it public to keep it.');
+        $private->forceFill(['file_retention_reset_at' => now()->subDays(5)])->save();
+        $this->get($studio)->assertSee('deleted in 85 days');
+        $this->get(route('studio.show', $public))->assertOk()
+            ->assertDontSee('studio-saving-card')->assertDontSee(__('publication.keep'));
+
+        foreach ([false, true] as $paid) {
+            if ($paid) {
+                \App\Models\PaymentOrder::create(['user_id' => $owner->id, 'status' => 'paid',
+                    'paid_at' => now(), 'amount_cents' => 500, 'purchased_credits' => 20]);
+                $this->actingAs($owner->fresh());
+                $this->get($studio)->assertOk()->assertDontSee('studio-saving-card')
+                    ->assertDontSee(__('studio_design.kept_until_deleted'));
+            }
+            foreach ([route('dashboard'), route('create')] as $url) {
+                $this->get($url)->assertOk()->assertDontSee('This private song will be deleted')
+                    ->assertDontSee(__('studio_design.retention'))->assertDontSee(__('publication.keep'))
+                    ->assertDontSee(__('studio_design.kept_until_deleted'));
+            }
+        }
+    }
+
+    public function test_countdown_is_localized(): void
+    {
+        foreach (['en', 'ar', 'de', 'es', 'fa', 'fa-ir', 'fr', 'hi', 'ja', 'ko', 'ps', 'pt', 'ur'] as $locale) {
+            $key = 'studio_design.private_countdown';
+            $this->assertTrue(app('translator')->hasForLocale($key, $locale));
+            $this->assertStringContainsString('37', trans_choice($key, 37, ['days' => 37], $locale));
+        }
+        $this->assertStringContainsString('in 1 day.', trans_choice($key, 1, ['days' => 1], 'en'));
     }
 
     private function clip(User $user, $created, string $visibility = 'private'): array

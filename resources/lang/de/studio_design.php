@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'private_countdown' => '{1} Dieser private Song wird in :days Tag gelöscht. Lade ihn herunter oder veröffentliche ihn, um ihn zu behalten.|[0,*] Dieser private Song wird in :days Tagen gelöscht. Lade ihn herunter oder veröffentliche ihn, um ihn zu behalten.',
     'kept_until_deleted' => 'Deine Songs bleiben gespeichert, bis du sie löschst.',
     'retention' => 'Private Songs werden 90 Tage gespeichert. Lade die Songs herunter, die du behalten möchtest.',
     'reel_format' => 'REEL · 9:16',

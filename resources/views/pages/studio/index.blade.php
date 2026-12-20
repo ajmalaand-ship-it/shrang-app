@@ -265,11 +265,14 @@ $coverDefaults = session('progress_cover', []);
         @if($clip->moderation_status === 'hidden')
             <p role="status">{{ __('publication.removed') }}</p>
         @endif
-        @if($clip->visibility === 'public')
-            <p class="sh-text-muted">{{ __('publication.keep') }}</p>
-        @else
+        @php
+            $retention = app(\App\Services\FileRetention::class);
+            $deadline = $retention->availableUntil($clip);
+        @endphp
+        @if($deadline && !$clip->file_expiry_started_at && $retention->options()['enabled'] && !$retention->protectedOwner($clip->user))
+            @php $days = max(0, (int) ceil(now()->diffInDays($deadline, false))); @endphp
             <div class="sh-card studio-saving-card"><div class="sh-card__body">
-                <p>{{ __(app(\App\Services\FileRetention::class)->protectedOwner(auth()->user()) ? 'studio_design.kept_until_deleted' : 'studio_design.retention') }}</p>
+                <p>{{ trans_choice('studio_design.private_countdown', $days, ['days' => $days]) }}</p>
             </div></div>
         @endif
     </div>

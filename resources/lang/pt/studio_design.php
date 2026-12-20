@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'private_countdown' => '{1} Esta música privada será excluída em :days dia. Baixe a música ou torne-a pública para mantê-la.|[0,*] Esta música privada será excluída em :days dias. Baixe a música ou torne-a pública para mantê-la.',
     'kept_until_deleted' => 'Suas músicas ficam guardadas até você excluí-las.',
     'retention' => 'As músicas privadas ficam guardadas por 90 dias. Baixe as que quiser manter.',
     'reel_format' => 'REEL · 9:16',
