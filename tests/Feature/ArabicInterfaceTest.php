@@ -46,8 +46,8 @@ final class ArabicInterfaceTest extends TestCase
         $this->assertSame('$2.99', InterfaceFormat::price(299, 'usd'));
         $this->assertSame('1,000', InterfaceFormat::number(1000));
         $this->assertSame('7 مارس 2027', InterfaceFormat::date(CarbonImmutable::parse('2027-03-07'), 'M j, Y'));
-        $this->assertSame('لديك نقطتان مجانيتان للبدء.', ArabicCount::label('pages.mail.welcome_credits', ['credits' => 2]));
-        $this->assertSame('أكد بريدك الإلكتروني لتحصل على نقطتين مجانيتين.', ArabicCount::label('pages.mail.welcome_pending', ['bonus' => 2]));
+        $this->assertSame('أغنيتك الكاملة الأولى مجانية. لديك نقطتان مجانيتان للبدء.', ArabicCount::label('pages.mail.welcome_credits', ['credits' => 2]));
+        $this->assertSame('أغنيتك الكاملة الأولى مجانية. أكد بريدك الإلكتروني لتحصل على نقطتين مجانيتين.', ArabicCount::label('pages.mail.welcome_pending', ['bonus' => 2]));
 
         $this->assertSame('133 مقطعًا', ArabicCount::choice('ui.dashboard_text_labels.clip_count', 133));
         $this->assertSame('1,000 مقطع', ArabicCount::choice('ui.dashboard_text_labels.clip_count', 1000));
