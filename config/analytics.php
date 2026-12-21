@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'meta_pixel_id' => env('META_PIXEL_ID', ''),
     'ga4_property_id' => env('GA4_PROPERTY_ID', '569036333'),
     'gtm_id' => env('GOOGLE_TAG_MANAGER_ID', 'GTM-MR3CRWQ5'),
     'signup_conversion' => env('GOOGLE_ADS_SIGN_UP_CONVERSION', 'AW-18626482689/VOPCCIyT3skdEIGk5rFF'),

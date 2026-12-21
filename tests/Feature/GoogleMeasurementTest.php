@@ -55,6 +55,23 @@ final class GoogleMeasurementTest extends TestCase
         $this->actingAs($admin)->get('/admin')->assertOk()->assertDontSee('GTM-MR3CRWQ5')->assertDontSee('measurement-consent');
     }
 
+    public function test_meta_pixel_uses_only_the_shared_consent_and_conversion_batch(): void
+    {
+        config(['analytics.meta_pixel_id' => '']);
+        $this->get('/')->assertOk()->assertDontSee('fbevents.js')->assertDontSee('fbq(');
+        config(['analytics.meta_pixel_id' => '123456789']);
+        $html = $this->get('/')->assertOk()->assertSee('fbevents.js')->assertSee('123456789')->getContent();
+        $this->get('/privacy')->assertOk()->assertSee('We use the Meta Pixel to measure how well our ads work.');
+        $this->actingAs(User::factory()->create(['is_active' => true]))->get('/create')->assertOk()->assertSee('fbevents.js');
+        $this->actingAs(User::factory()->create(['role' => 'admin', 'is_active' => true]))
+            ->get('/admin')->assertOk()->assertDontSee('fbevents.js')->assertDontSee('123456789');
+
+        preg_match('~<script>\s*(\(function \(w, d, consent, events, config\).*?)</script>~s', $html, $match);
+        $process = new \Symfony\Component\Process\Process(['node', base_path('tests/Frontend/MetaPixel.test.cjs')]);
+        $process->setInput($match[1])->run();
+        self::assertTrue($process->isSuccessful(), $process->getErrorOutput());
+    }
+
     public function test_signup_first_touch_and_signed_test_payment_are_claimed_once(): void
     {
         $this->mock(TurnstileVerifier::class)->shouldReceive('passes')->andReturnTrue();

@@ -1,5 +1,6 @@
 @php
     $measurement = app(\App\Services\GoogleMeasurement::class);
+    $pixelId = trim((string) config('analytics.meta_pixel_id'));
     $measurementConsent = $measurement->consent(request());
 @endphp
 <link rel="stylesheet" href="{{ asset('css/google-measurement.css') }}?v={{ filemtime(public_path('css/google-measurement.css')) }}">
@@ -15,6 +16,9 @@
         if ((choice === 'granted') === allowed) return;
         allowed = choice === 'granted';
         gtag('consent', 'update', signals(choice));
+        @if($pixelId !== '')
+        if (w.fbq && !config.internal) w.fbq('consent', allowed ? 'grant' : 'revoke');
+        @endif
         if (!allowed) clearSignals();
         else observeInvites();
     }
@@ -118,6 +122,34 @@
         tag.referrerPolicy = 'no-referrer';
         tag.src = 'https://www.googletagmanager.com/gtm.js?id=' + encodeURIComponent(config.container);
         d.head.appendChild(tag);
+        @if($pixelId !== '')
+        // Share the server-claimed conversion batch and the tag's once-per-page guard.
+        const pixelId = @js($pixelId);
+        if (!w.fbq) {
+            const queue = w.fbq = function () {
+                if (queue.callMethod) queue.callMethod.apply(queue, arguments);
+                else queue.queue.push(arguments);
+            };
+            w._fbq = w._fbq || queue;
+            queue.push = queue;
+            queue.loaded = true;
+            queue.version = '2.0';
+            queue.queue = [];
+            const pixel = d.createElement('script');
+            pixel.async = true;
+            pixel.referrerPolicy = 'no-referrer';
+            pixel.src = 'https://connect.facebook.net/en_US/fbevents.js';
+            d.head.appendChild(pixel);
+        }
+        const fbq = w.fbq;
+        fbq('set', 'autoConfig', false, pixelId);
+        fbq('init', pixelId);
+        fbq('track', 'PageView');
+        for (const {event, value, currency, transaction_id} of events) {
+            if (event === 'sign_up') fbq('track', 'CompleteRegistration');
+            if (event === 'purchase') fbq('track', 'Purchase', {value, currency}, {eventID: transaction_id});
+        }
+        @endif
     }
     if ((consent.choice || consent.default) === 'granted') loadTag();
 
@@ -135,6 +167,9 @@
             + (location.protocol === 'https:' ? '; Secure' : '');
         gtag('consent', 'update', signals(choice));
         allowed = choice === 'granted';
+        @if($pixelId !== '')
+        if (!allowed && w.fbq && !config.internal) w.fbq('consent', 'revoke');
+        @endif
         try { localStorage.setItem('shrang.measurement.changed', String(Date.now())); } catch {}
         if (allowed) observeInvites();
         else clearSignals();

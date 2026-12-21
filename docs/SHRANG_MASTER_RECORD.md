@@ -1,5 +1,9 @@
 # SHRANG MASTER RECORD
 
+## December 21, 2026 UTC · Meta Pixel
+
+Ajmal approved the optional Meta Pixel on the same non-Admin pages as Google measurement. META_PIXEL_ID enables it. PageView uses the shared consent gate. CompleteRegistration and Purchase reuse the same once-claimed Google events. Purchase carries the paid value, currency and order ID. All 13 privacy notices mention Meta next to Google Ads.
+
 ## December 21, 2026 UTC · Two meanings
 
 Ajmal approved contextual readings in Admin → Pronunciation → Pashto or Dari → Word dictionary → Two meanings. These entries stay outside Guided, Learned and Waiting. The existing marking pass gets the matching readings and hints, with the first reading as fallback. Jobs record each choice. Pashto starts with خوله (mouth or sweat) from the retired pair rule and ملا (mullah or back) from Guided. The separate Not guided list retains the 53 Pashto exclusions without readings. Only entries with readings appear in Two meanings. Letter sounds, other rules and style locks remain unchanged.
