@@ -1,5 +1,9 @@
 # SHRANG MASTER RECORD
 
+## December 21, 2026 UTC · Two meanings
+
+Ajmal approved contextual readings in Admin → Pronunciation → Pashto or Dari → Word dictionary → Two meanings. These entries stay outside Guided, Learned and Waiting. The existing marking pass gets the matching readings and hints, with the first reading as fallback. Jobs record each choice. Pashto starts with خوله (mouth or sweat) from the retired pair rule and ملا (mullah or back) from Guided. Other former Not guided entries remain excluded and unforced until the owner supplies readings. Letter sounds, other rules and style locks remain unchanged.
+
 ## December 21, 2026 UTC · Create sound examples
 
 Both Create song forms show two examples selected by song language and translated into the current interface language. Changing the song language refreshes the examples without overwriting the optional description. Rubab suggestions are limited to Pashto and Dari. The wizard retains six translated chips, with santur for Iranian Farsi, dhol for Hindi, brass for Spanish and percussion for Portuguese. The existing chip submission terms and generation path remain in use.

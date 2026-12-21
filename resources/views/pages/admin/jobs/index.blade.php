@@ -225,6 +225,9 @@
                                     @if($dariPronunciation['fallback_provider'] ?? false) · {{ __('admin_pronunciation.fallback_provider') }} @endif
                                     @if($dariPronunciation['fallback']) · {{ __('admin_pronunciation.fallback') }} @endif
                                 </p>
+                                @foreach($dariPronunciation['two_meanings'] ?? [] as $choice)
+                                    @include('pages.admin.partials.meaning-choice')
+                                @endforeach
                             @endif
                             @if($singing = $job->request_metadata['pashto_singing'] ?? null)
                                 <details>
@@ -241,6 +244,9 @@
                                         @include('pages.admin.partials.pashto-dictionary-words', ['entries' => $singing['dictionary_words']])
                                     @endif
                                     @if(isset($singing['letters_swapped']))
+                                        @foreach($singing['marking']['two_meanings'] ?? [] as $choice)
+                                            @include('pages.admin.partials.meaning-choice')
+                                        @endforeach
                                         <p>Letters swapped · {{ $singing['letters_swapped'] }}</p>
                                         @php
                                             // Hide the retired entry without rewriting saved job metadata.

@@ -1,6 +1,13 @@
 <?php
 
 return [
+    'two' => 'Two meanings',
+    'needs' => 'Needs readings',
+    'base_word' => 'Word',
+    'vowelled' => 'With harakat',
+    'hint' => 'Meaning',
+    'more' => 'Add reading',
+    'invalid_choices' => 'Enter at least two different readings of this word with a meaning for each.',
     'minimum' => 'Minimum harakat coverage (%)',
     'low_harakat' => 'Low harakat: :count',
     'skipped_today' => 'Pronunciation skipped today: :count',

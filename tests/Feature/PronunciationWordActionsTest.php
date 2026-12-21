@@ -27,6 +27,8 @@ final class PronunciationWordActionsTest extends TestCase
         self::assertSame(0, Artisan::call('migrate', ['--path' => array_values(array_map(
             fn ($path) => 'database/migrations/'.basename($path), $paths,
         ))]));
+        // Bulk-action fixtures start with an empty dictionary, without the two starter words.
+        self::assertSame(2, DB::table('pashto_words')->where('source', 'blocked')->whereIn('word', ['خوله', 'ملا'])->delete());
         $this->admin = User::factory()->create(['role' => 'admin', 'is_active' => true]);
         $this->actingAs($this->admin);
     }

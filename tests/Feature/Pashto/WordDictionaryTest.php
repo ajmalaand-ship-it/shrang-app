@@ -24,6 +24,8 @@ final class WordDictionaryTest extends TestCase
 {
     private WordDictionary $dictionary;
 
+    private ?string $mockMarking = null;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -31,8 +33,8 @@ final class WordDictionaryTest extends TestCase
         config(['app.key' => 'base64:'.base64_encode(str_repeat('x', 32)), 'ai.pashto.openai_enabled' => true, 'ai.pashto.providers' => ['main' => 'openai', 'backup' => 'gemini'],
             'ai.pashto.openai_key' => 'fake', 'ai.gemini.api_key' => 'fake']);
         Http::preventStrayRequests();
-        Http::fake(['https://api.openai.com/v1/responses' => Http::response([
-            'output' => [['content' => [['text' => json_encode(['marked_lyrics' => "غَر شپه، شپه\nشپه!"])]]]],
+        Http::fake(['https://api.openai.com/v1/responses' => fn () => Http::response([
+            'output' => [['content' => [['text' => json_encode(['marked_lyrics' => $this->mockMarking ?? "غَر شپه، شپه\nشپه!"])]]]],
         ])]);
         Schema::create('generation_jobs', function (Blueprint $table): void {
             $table->uuid('id')->primary();
@@ -822,6 +824,78 @@ final class WordDictionaryTest extends TestCase
         Http::assertNothingSent();
     }
 
+    public function test_two_meanings_work_per_occurrence_in_both_languages(): void
+    {
+        (require database_path('migrations/2026_12_11_220000_create_dari_word_dictionary.php'))->up();
+        (require database_path('migrations/2026_12_16_010000_add_dictionary_base_forms.php'))->up();
+        (require database_path('migrations/2026_12_20_020000_group_dictionary_readings.php'))->up();
+        $this->actingAs($this->admin());
+        foreach (['ps' => 'pashto', 'fa_af' => 'dari'] as $language => $section) {
+            $dictionary = new WordDictionary($language);
+            $route = "admin.{$section}-pronunciation.";
+            $save = route($route.'words.meanings');
+            [$word, $first, $second, $a, $b, $line1, $line2] = $language === 'ps'
+                ? ['خوله', 'خُوله', 'خَوله', 'mouth', 'sweat', 'زما خوله خلاصه ده', 'پر تندي مې خوله ده']
+                : ['گل', 'گُل', 'گِل', 'flower', 'mud', 'گل سرخ', 'گل روی زمین'];
+            $data = ['word' => $word, 'editing' => 0, 'readings' => [
+                ['marked' => $first, 'hint' => $a], ['marked' => $second, 'hint' => $b],
+            ]];
+            $this->postJson($save, ['readings' => [$data['readings'][0]]] + $data)->assertUnprocessable();
+            $this->postJson($save, ['readings' => array_fill(0, 2, $data['readings'][0])] + $data)->assertUnprocessable();
+            $this->postJson($save, $data)->assertOk();
+            $this->postJson($save, ['word' => $first] + $data)->assertUnprocessable();
+            $data['editing'] = 1;
+            $data['readings'][1]['hint'] .= ' meaning';
+            $this->postJson($save, $data)->assertOk();
+            $this->get(route($route.'index').'?source=blocked')->assertOk()->assertSeeText($b.' meaning');
+            self::assertSame([], $dictionary->lookup($word));
+            self::assertSame(0, $dictionary->recordSong('test', $word, $first));
+            self::assertFalse($dictionary->waiting()->where('candidate.word', $word)->exists());
+
+            $this->mockMarking = str_replace($word, $first, $line1)."\n".str_replace($word, $second, $line2)."\n".$word;
+            $song = app(SingingPipeline::class)->prepare("$line1\n$line2\n$word", 60, '', null, [], language: $language);
+            $log = $song['marking']['two_meanings'];
+            self::assertSame([$first, $second, $first], array_column($log, 'marked'));
+            self::assertStringContainsString($second, $song['after_harakat']);
+            self::assertStringContainsString($second, $song['lyrics']);
+            Http::assertSent(fn ($r) => str_contains($r['instructions'] ?? '', $b.' meaning'));
+            $detail = view('pages.admin.partials.meaning-choice', ['choice' => $log[0]])->render();
+            self::assertSame("Two meanings: $word → $first ($a)", trim(strip_tags($detail)));
+            $this->deleteJson(route($route.'words.undo-guidance'), ['word' => $word])->assertOk();
+            $this->assertDatabaseMissing($dictionary->table(), ['word' => $word, 'source' => 'blocked']);
+        }
+    }
+
+    public function test_two_meanings_move_preserves_other_exclusions_and_final_yeh(): void
+    {
+        (require database_path('migrations/2026_12_20_020000_group_dictionary_readings.php'))->up();
+        $this->dictionary->removeGuidance('خوله');
+        $this->dictionary->removeGuidance('م');
+        $this->dictionary->save('ملا', 'مُلا');
+        $settings = DB::table('admin_settings')->where('key', 'pashto_pronunciation');
+        $original = ['rules' => ['other' => ['enabled' => false]], 'sounds' => ['keep']];
+        $legacy = $original;
+        $legacy['rules']['32fb2e52-0c2e-4a35-b723-a13cae3f01a3'] = ['example' => 'خوله'];
+        DB::table('admin_settings')->insert([
+            'key' => 'pashto_pronunciation', 'label' => 'Pronunciation', 'cast' => 'json', 'value' => json_encode($legacy),
+        ]);
+        (require database_path('migrations/2026_12_21_080000_move_two_meanings.php'))->up();
+        self::assertSame($original, json_decode($settings->value('value'), true));
+        $meanings = new \App\Services\Pashto\TwoMeanings($this->dictionary);
+        $choices = $meanings->matching('خوله ملا م');
+        self::assertSame(['خُوله', 'خَوله'], array_column($choices['خوله'], 'marked'));
+        self::assertSame(['مُلا', 'مْلا'], array_column($choices['ملا'], 'marked'));
+        self::assertArrayNotHasKey('م', $choices);
+        self::assertSame([], $this->dictionary->lookup('خوله ملا'));
+        foreach (['می', 'مي'] as $word) {
+            $meanings->save($word, [
+                ['marked' => 'مُ'.mb_substr($word, 1), 'hint' => 'one'],
+                ['marked' => 'مَ'.mb_substr($word, 1), 'hint' => 'two'],
+            ], false);
+        }
+        self::assertCount(2, $meanings->matching('می مي'));
+    }
+
     public function test_not_guided_removes_normalized_readings_and_blocks_learning_until_undo(): void
     {
         $this->actingAs($this->admin());
@@ -855,7 +929,7 @@ final class WordDictionaryTest extends TestCase
         $this->assertDatabaseHas('pashto_words', ['word' => 'شپه', 'source' => WordDictionary::NOT_GUIDED]);
         $this->get($page.'?source=waiting')->assertDontSee('data-word-row="شپه"', false);
         $this->get($page.'?source=blocked&'.http_build_query(['search' => 'شَپَه']))
-            ->assertSeeText('Not guided (1)')->assertSeeText('Undo');
+            ->assertSeeText('Two meanings (1)')->assertSeeText('Needs readings');
         $this->assertSame([], $this->dictionary->lookup('شپه'));
         $after = app(SingingPipeline::class)->prepare('شَپَه', 60, '', null, []);
         self::assertStringNotContainsString('منړه', $after['prompt']);
@@ -874,7 +948,7 @@ final class WordDictionaryTest extends TestCase
 
         $this->deleteJson($undo, ['word' => 'شپه'])->assertOk()
             ->assertJsonPath('message', 'Saved. Shrang can learn this word again.');
-        $this->get($page.'?source=blocked')->assertSeeText('Not guided (0)');
+        $this->get($page.'?source=blocked')->assertSeeText('Two meanings (0)');
         $this->get($page.'?source=waiting')->assertSee('data-word-row="شپه"', false);
         DB::table('generation_jobs')->insert(['id' => 'after-undo']);
         $this->assertSame(1, $this->dictionary->recordSong('after-undo', 'شپه نوې', 'شَپَه'));

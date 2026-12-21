@@ -269,6 +269,32 @@ final class DariPronunciationTest extends TestCase
         }
     }
 
+    public function test_job_details_keep_contextual_readings_in_both_languages(): void
+    {
+        $this->actingAs(User::factory()->create(['role' => 'admin', 'is_active' => true, 'credit_balance' => 1000]));
+        Queue::fake();
+        $d = new WordDictionary('fa_af');
+        $d->removeGuidance('گل');
+        (new \App\Services\Pashto\TwoMeanings($d))->save('گل', [
+            ['marked' => 'گِل', 'hint' => 'mud'], ['marked' => 'گُل', 'hint' => 'flower'],
+        ], true);
+        Http::fake([
+            'https://api.openai.com/v1/responses' => fn (Request $r) => $this->openAi(strtr($r['input'], ['خوله' => 'خُوله', 'گل' => 'گُل'])),
+            'https://generativelanguage.googleapis.com/*' => Http::response(['candidates' => []]),
+        ]);
+        foreach (['ps' => 'زما خوله خلاصه ده', 'fa_af' => 'این باغ من از گل است'] as $language => $source) {
+            $this->post(route('create.song'), [
+                'visibility' => 'private', 'lyrics' => $source, 'language' => $language, 'song_length' => 60,
+                'submission_token' => (string) \Illuminate\Support\Str::uuid(),
+            ])->assertSessionHasNoErrors();
+            app()->call([Queue::pushed(GenerateSongJob::class)->last(), 'handle']);
+        }
+        $details = $this->get('/admin/jobs')->assertOk();
+        $text = strip_tags($details->getContent());
+        self::assertTrue(str_contains($text, 'Two meanings: خوله → خُوله (mouth)'));
+        self::assertTrue(str_contains($text, 'Two meanings: گل → گُل (flower)'));
+    }
+
     public function test_valid_marking_and_admin_override_reach_the_enabled_dari_song(): void
     {
         DB::table('dari_words')->where('source', 'suggest')->update(['source' => 'admin']);

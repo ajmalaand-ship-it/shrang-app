@@ -411,7 +411,7 @@ final class WordDictionary
             throw ValidationException::withMessages(['word' => __('admin_pronunciation.duplicates')]);
         }
         if ($this->isNotGuided($word)) {
-            throw ValidationException::withMessages(['word' => 'Undo this word in Not guided before adding it again.']);
+            throw ValidationException::withMessages(['word' => __('admin_pronunciation.already').' · '.__('admin_pronunciation.two')]);
         }
     }
 

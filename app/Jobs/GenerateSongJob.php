@@ -218,6 +218,7 @@ class GenerateSongJob implements ShouldQueue
                                 'ai_harakat' => $prepared['ai_harakat'],
                                 'dictionary_hits' => count($prepared['dictionary_words']),
                                 'completeness' => $prepared['marking']['completeness'],
+                                'two_meanings' => $prepared['marking']['two_meanings'] ?? [],
                                 'letter_rule_words' => $prepared['letters_swapped'],
                                 'lyrics' => $prepared['lyrics'],
                             ];

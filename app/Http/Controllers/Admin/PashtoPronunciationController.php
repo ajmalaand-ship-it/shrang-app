@@ -118,7 +118,7 @@ final class PashtoPronunciationController extends Controller
             $waitingReadings = DB::table($dictionary->table('word_candidates'))->where('song_count', '>', 0)->whereIn('word', $words->pluck('word'))
                 ->orderByDesc('song_count')->orderBy('marked')->get()->groupBy('word');
         } elseif ($source === WordDictionary::NOT_GUIDED) {
-            $words = $blocked->orderByDesc('entry.created_at')->orderBy('entry.word')->paginate(25);
+            $words = $blocked->orderByDesc('entry.updated_at')->orderBy('entry.word')->paginate(25);
         } else {
             $usage = \Illuminate\Support\Facades\Schema::hasColumn($dictionary->table('word_songs'), 'merged_uses')
                 ? 'COALESCE(SUM(1 + merged_uses), 0)' : 'COUNT(*)';
@@ -684,6 +684,28 @@ final class PashtoPronunciationController extends Controller
             fn () => $dictionary->backToLearned($validated['word'], $restore));
 
         return $this->saved('dictionary', $restore ? 'Saved. The learned version is excluded from songs until approved.' : 'Saved. Word deleted.');
+    }
+
+    public function saveMeanings(Request $request): RedirectResponse|JsonResponse
+    {
+        $data = $request->validate([
+            'word' => ['required', 'string', 'max:80'],
+            'editing' => ['required', 'boolean'],
+            'readings' => ['required', 'array', 'min:2'],
+            'readings.*' => ['array:marked,hint'],
+            'readings.*.marked' => ['required', 'string', 'max:160'],
+            'readings.*.hint' => ['required', 'string', 'max:100', 'not_regex:/[\r\n]/'],
+        ]);
+        $dictionary = $this->dictionary();
+        DB::transaction(function () use ($request, $data, $dictionary) {
+            $word = $dictionary->baseForm($data['word']);
+            $previous = DB::table($dictionary->table())->where('word', $word)->lockForUpdate()->value('review_readings');
+            (new \App\Services\Pashto\TwoMeanings($dictionary))->save($data['word'], $data['readings'], (bool) $data['editing']);
+            $this->auditChange($request, 'word.meanings', "updated meanings for {$word}",
+                json_decode($previous ?? 'null', true), $data['readings']);
+        }, 3);
+
+        return $this->saved('dictionary', __('admin_pronunciation.row_saved'));
     }
 
     public function removeGuidance(Request $request): RedirectResponse|JsonResponse

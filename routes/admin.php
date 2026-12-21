@@ -84,6 +84,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin', 'audit'])->
                 Route::post('/words/actions', 'wordActions')->name('words.actions');
                 Route::post('/words/undo', 'undoRemoval')->name('words.undo');
                 Route::post('/words/approve', 'approveWord')->name('words.approve');
+                Route::post('/words/meanings', 'saveMeanings')->name('words.meanings');
                 Route::post('/words/not-guided', 'removeGuidance')->name('words.not-guided');
                 Route::delete('/words/not-guided', 'restoreGuidance')->name('words.undo-guidance');
                 Route::put('/words/{word}', 'saveWord')->name('words.correct');

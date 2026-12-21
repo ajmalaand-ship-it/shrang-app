@@ -53,8 +53,11 @@ final class SingingPipeline
                 $issues[] = 'Admin disabled letter rule: '.$row['letter'].' '.($row['position'] ?? '');
             }
         }
+        $meanings = new TwoMeanings($dictionary);
+        $choices = [];
         try {
             $entries = $dictionary->lookup($clean);
+            $choices = $meanings->matching($clean);
         } catch (\Illuminate\Database\QueryException $error) {
             $entries = [];
             $issues[] = 'Dictionary and Sing it as unavailable: database error '.$error->getCode();
@@ -69,7 +72,7 @@ final class SingingPipeline
         $providers = $offline ? [] : $this->settings->harakatProviders($language, true);
         try {
             $marking = $this->harakat->apply($clean, $context, $entries, $preview, $controls['rules'], $controls['sound_rows'] ?? $controls['sounds'], $language, $providers, ($extra['base']['enabled'] ?? false) ? $extra['base']['text'] : '', $safety, $offline,
-                $enforceMinimum ? $controls['harakat_minimum'] : null);
+                $enforceMinimum ? $controls['harakat_minimum'] : null, $choices);
         } catch (\Throwable $error) {
             $issues[] = 'Harakat failed: '.class_basename($error);
             $marking = ['text' => $clean, 'chunks' => [], 'completeness' => null, 'ai_harakat' => [],
@@ -77,6 +80,10 @@ final class SingingPipeline
             $providers = [];
         }
         $harakat = $marking['text'];
+        if ($choices) {
+            $marking['two_meanings'] = [];
+            $harakat = $meanings->apply($harakat, $choices, $marking['two_meanings']);
+        }
         try {
             $withDictionary = $dictionary->apply($harakat, $entries, $clean);
         } catch (\Throwable $error) {

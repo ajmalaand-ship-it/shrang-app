@@ -462,6 +462,23 @@
     });
 
     page.addEventListener('click', event => {
+        if (event.target.matches('[data-more-meaning]')) {
+            const form = event.target.form;
+            const row = form.querySelector('[data-meaning]').cloneNode(true);
+            const index = form.dataset.next++;
+            for (const input of row.querySelectorAll('input')) {
+                input.name = input.name.replace('[0]', '[' + index + ']');
+                input.value = '';
+            }
+            row.querySelector('button').hidden = false;
+            form.querySelector('[data-meaning-actions]').before(row);
+            row.querySelector('input').focus();
+            return;
+        }
+        if (event.target.matches('[data-remove-meaning]')) {
+            event.target.closest('[data-meaning]').remove();
+            return;
+        }
         const bulk = event.target.closest('[data-bulk]');
         if (bulk) {
             const rows = [...page.querySelectorAll('#dictionary [data-pick]:checked')].map(box => box.closest('[data-word-row]'));
