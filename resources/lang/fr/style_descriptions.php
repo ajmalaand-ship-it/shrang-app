@@ -49,4 +49,5 @@ return [
         'rnb' => 'Voix soul, clavier doux et basse profonde.',
         'rock' => 'Riffs électriques, batterie live et voix puissante.',
     ],
+    'bhangra' => 'Bhangra énergique du Pendjab avec dhol, tumbi et chant festif.',
 ];

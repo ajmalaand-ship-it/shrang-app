@@ -1131,6 +1131,7 @@ return [
         'arabic_rap' => 'アラビア語ラップ',
         'arabic_romantic' => 'アラビアのラブソング',
         'arabic_sad' => '悲しいアラビアの歌',
+        'bhangra' => 'バングラ',
         'bollywood' => 'ボリウッド',
         'hindustani_classical' => 'ヒンドゥスターニー古典音楽',
         'indian_folk' => 'インド民謡',

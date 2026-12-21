@@ -55,6 +55,9 @@ class PromptService
     ];
 
     private const FREE_ARRANGEMENT = [
+        'hi' => [
+            'bhangra' => 'Energetic Punjabi bhangra with dhol, tumbi and festive vocals.',
+        ],
         'fa_ir' => self::IRANIAN_SOUNDS,
         'pt' => [
             '' => 'Choose a Portuguese-language sound that suits the words.',
@@ -94,9 +97,10 @@ class PromptService
         ],
     ];
 
-    public static function usesFreeArrangement(string $language): bool
+    public static function usesFreeArrangement(string $language, string $style = ''): bool
     {
-        return isset(self::FREE_ARRANGEMENT[$language]);
+        // An automatic entry enables the whole language. Otherwise only listed styles opt in.
+        return isset(self::FREE_ARRANGEMENT[$language]['']) || isset(self::FREE_ARRANGEMENT[$language][$style]);
     }
 
     private array $stylesByLanguage = [
@@ -196,6 +200,7 @@ class PromptService
         ],
         'hi' => [
             'bollywood' => 'Bollywood',
+            'bhangra' => 'Bhangra',
             'classical' => 'Hindustani classical',
             'folk' => 'Indian folk',
             'romantic' => 'Romantic',
@@ -264,7 +269,7 @@ class PromptService
                 .'Follow the written sections in order. [Refrain] is always the same single line; never mix lines between sections. '
                 .'Keep the opening melody recognizable. Sing the closing couplet once, then fade. Leave labels unsung.';
         }
-        if (self::usesFreeArrangement($language)) {
+        if (self::usesFreeArrangement($language, $style)) {
             return "Use the full {$seconds} seconds. Sing only the supplied words in order. Keep one text per label. Do not sing labels or the title. Avoid a long empty ending.";
         }
 
@@ -324,13 +329,13 @@ class PromptService
         $ghazal = $params['ghazal'] ?? false;
         $chaharpareh = SongShape::isChaharpareh($style, $language);
         $lengthPhrase = match (true) {
-            self::usesFreeArrangement($language), $ghazal, $chaharpareh => "{$seconds} seconds",
+            self::usesFreeArrangement($language, $style), $ghazal, $chaharpareh => "{$seconds} seconds",
             $seconds >= 180 => 'about 3 minutes (around 180 seconds), a full-length song with intro, verses, chorus, and a bridge',
             default => "about {$seconds} seconds",
         };
         $prompt = "Create an original song of {$lengthPhrase}.\n";
         $prompt .= "Language: {$langLabel}\n";
-        if (self::usesFreeArrangement($language)) {
+        if (self::usesFreeArrangement($language, $style)) {
             $sounds = self::FREE_ARRANGEMENT[$language];
             $sound = $sounds[$style] ?? $sounds[''];
             $prompt .= "Music style: {$sound} Arrange the music freely.\n";

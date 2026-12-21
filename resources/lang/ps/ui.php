@@ -1142,6 +1142,7 @@ return [
         'arabic_rap' => 'عربي رپ',
         'arabic_romantic' => 'عربي مینه ناکه سندره',
         'arabic_sad' => 'عربي غمجنه سندره',
+        'bhangra' => 'بهنګړه',
         'bollywood' => 'بالیووډ',
         'hindustani_classical' => 'هندي کلاسیکه موسیقي',
         'indian_folk' => 'هندي ولسي موسیقي',

@@ -1131,6 +1131,7 @@ return [
         'arabic_rap' => 'عربی ریپ',
         'arabic_romantic' => 'عربی رومانوی گیت',
         'arabic_sad' => 'اداس عربی گیت',
+        'bhangra' => 'بھنگڑا',
         'bollywood' => 'بالی وڈ',
         'hindustani_classical' => 'ہندوستانی کلاسیکل',
         'indian_folk' => 'ہندوستانی لوک میوزک',

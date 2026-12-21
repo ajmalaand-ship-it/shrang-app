@@ -1131,6 +1131,7 @@ return [
         'arabic_rap' => 'راب عربي',
         'arabic_romantic' => 'رومانسي',
         'arabic_sad' => 'حزين',
+        'bhangra' => 'بانغرا',
         'bollywood' => 'بوليوود',
         'hindustani_classical' => 'كلاسيكي هندوستاني',
         'indian_folk' => 'فولكلور هندي',

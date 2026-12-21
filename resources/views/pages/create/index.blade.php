@@ -396,7 +396,7 @@ var styles = {
     pt: @js(\App\Services\StyleGuide::options('pt')),
     es: @js(\App\Services\StyleGuide::options('es')),
     ar: @js(\App\Services\StyleGuide::options('ar')),
-    hi: {"bollywood":@js(__('ui.music_style_labels.bollywood')),"classical":@js(__('ui.music_style_labels.hindustani_classical')),"folk":@js(__('ui.music_style_labels.indian_folk')),"romantic":@js(__('ui.music_style_labels.romantic')),"sad":@js(__('ui.music_style_labels.sad_and_emotional')),"devotional":@js(__('ui.music_style_labels.devotional'))},
+    hi: @js(\App\Services\StyleGuide::options('hi')),
     en: {"pop":@js(__('ui.music_style_labels.pop')),"folk":@js(__('ui.music_style_labels.folk')),"rnb":@js(__('ui.music_style_labels.r_b_soul')),"cinematic":@js(__('ui.create.mood_cinematic')),"acoustic":@js(__('ui.music_style_labels.acoustic')),"sad":@js(__('ui.music_style_labels.sad_and_emotional'))}
 };
 

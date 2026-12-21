@@ -49,4 +49,5 @@ return [
         'rnb' => 'Voz expresiva, teclas suaves y un bajo profundo.',
         'rock' => 'Guitarras eléctricas, batería en directo y voz potente.',
     ],
+    'bhangra' => 'Bhangra enérgico del Punyab con dhol, tumbi y voces festivas.',
 ];

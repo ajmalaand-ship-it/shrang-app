@@ -53,6 +53,7 @@ return [
     'Arabic sad' => 'ui.music_style_labels.arabic_sad',
     'Khaleeji' => 'ui.music_style_labels.khaleeji',
     'Bollywood' => 'ui.music_style_labels.bollywood',
+    'Bhangra' => 'ui.music_style_labels.bhangra',
     'Hindustani classical' => 'ui.music_style_labels.hindustani_classical',
     'Indian folk' => 'ui.music_style_labels.indian_folk',
     'Sad and emotional' => 'ui.music_style_labels.sad_and_emotional',

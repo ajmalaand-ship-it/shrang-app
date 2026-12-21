@@ -1,5 +1,9 @@
 # SHRANG MASTER RECORD
 
+## December 21, 2026 UTC · Hindi Bhangra
+
+Ajmal approved भांगड़ा (Bhangra) immediately after Bollywood in Hindi Create and the style guides. The card is localized in all 13 interfaces. Only Bhangra opts into free arrangement for Hindi, with dhol, tumbi and festive vocals. The six existing Hindi styles, automatic selection, other language prompts, pronunciation and approved locks remain unchanged.
+
 ## December 21, 2026 UTC · Portuguese song styles
 
 Ajmal approved automatic selection and six named Portuguese styles. Bossa Nova follows Pop, ahead of Música lenta, Acústico, R&B and Rock. The shared registry drives Create and the Portuguese guides. All 13 interfaces have localized cards. Portuguese uses the free arrangement and numbered verses shared with Iranian Farsi, Arabic and Spanish, preserving word order, heading removal, duration and voice. Other song prompts, pronunciation and approved locks remain unchanged.

@@ -49,4 +49,5 @@ return [
         'rnb' => 'Voz expressiva, teclas suaves e baixo profundo.',
         'rock' => 'Riffs de guitarra elétrica, bateria ao vivo e voz potente.',
     ],
+    'bhangra' => 'Bhangra animado do Punjab com dhol, tumbi e vozes festivas.',
 ];

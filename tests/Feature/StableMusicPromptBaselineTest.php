@@ -496,6 +496,36 @@ final class StableMusicPromptBaselineTest extends TestCase
         ]);
     }
 
+    public function test_hindi_bhangra_is_selectable_saved_and_freely_arranged_only_for_this_style(): void
+    {
+        $this->prepareFixtureOwner();
+        Http::preventStrayRequests();
+        Http::fake(['https://generativelanguage.googleapis.com/*' => Http::response(['candidates' => []])]);
+        $options = \App\Services\StyleGuide::options('hi');
+        self::assertSame(['', 'bollywood', 'bhangra', 'classical', 'folk', 'romantic', 'sad', 'devotional'], array_keys($options));
+        foreach (array_keys($options) as $style) {
+            self::assertSame($style === 'bhangra', \App\Services\PromptService::usesFreeArrangement('hi', $style));
+        }
+        foreach (array_keys(config('interface.locales')) as $locale) {
+            self::assertTrue(\Illuminate\Support\Facades\Lang::hasForLocale('ui.music_style_labels.bhangra', $locale));
+            self::assertTrue(\Illuminate\Support\Facades\Lang::hasForLocale('style_descriptions.bhangra', $locale));
+        }
+
+        $body = "आज खुशी का दिन है\nआओ मिलकर नाचें\nढोल की थाप सुनो\nआओ मिलकर गाएँ";
+        foreach ([30, 60, 180] as $seconds) {
+            $job = $this->queueSong('hi', $seconds, "उत्सव\n\n".$body, $seconds, 'bhangra', '', 'female');
+            $record = GenerationJob::whereHas('clip', fn ($q) => $q->where('title', 'Synthetic sample '.$seconds))->sole();
+            self::assertSame('bhangra', $record->retry_request['input']['style']);
+            app()->call([$job, 'handle']);
+            $request = $record->refresh()->request_metadata['song_outbound_attempts'][0];
+            self::assertStringContainsString("Music style: Energetic Punjabi bhangra with dhol, tumbi and festive vocals. Arrange the music freely.\n", $request['prompt']);
+            self::assertStringContainsString("Use the full {$seconds} seconds.", $request['prompt']);
+            self::assertStringContainsString('female', strtolower($request['prompt']));
+            self::assertSame(['[Verse 1]', '[Verse 2]'], \App\Services\Pashto\SongShape::sections($request['lyrics']));
+            self::assertSame($body, preg_replace('/^\\[Verse \\d+\\]\\n|^\\n/m', '', $request['lyrics']));
+        }
+    }
+
     private function assertFreeArrangementStyles(string $language, array $sounds): void
     {
         $options = \App\Services\StyleGuide::options($language);

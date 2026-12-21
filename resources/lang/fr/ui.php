@@ -1131,6 +1131,7 @@ return [
         'arabic_rap' => 'Rap arabe',
         'arabic_romantic' => 'Chanson d’amour arabe',
         'arabic_sad' => 'Chanson arabe triste',
+        'bhangra' => 'Bhangra',
         'bollywood' => 'Bollywood',
         'hindustani_classical' => 'Musique classique hindoustanie',
         'indian_folk' => 'Musique traditionnelle indienne',

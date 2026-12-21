@@ -49,4 +49,5 @@ return [
         'rnb' => 'Soulgesang mit sanften Tastenklängen und tiefem Bass.',
         'rock' => 'Gitarrenriffs, Live-Schlagzeug und kraftvoller Gesang.',
     ],
+    'bhangra' => 'Energiegeladener Bhangra aus dem Punjab mit Dhol, Tumbi und festlichem Gesang.',
 ];

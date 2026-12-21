@@ -43,4 +43,5 @@ return [
         'rnb' => 'Soulful singing with mellow keys and deep bass.',
         'rock' => 'Electric guitar riffs, live drums and powerful vocals.',
     ],
+    'bhangra' => 'Energetic Punjabi bhangra with dhol, tumbi and festive vocals.',
 ];

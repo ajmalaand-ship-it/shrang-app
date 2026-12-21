@@ -1029,6 +1029,7 @@ return [
         'arabic_rap' => 'Arabic rap',
         'arabic_romantic' => 'Arabic love song',
         'arabic_sad' => 'Sad Arabic song',
+        'bhangra' => 'Bhangra',
         'bollywood' => 'Bollywood',
         'hindustani_classical' => 'Hindustani classical',
         'indian_folk' => 'Indian folk',
