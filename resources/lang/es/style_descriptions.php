@@ -41,4 +41,12 @@ return [
         'rnb' => 'Voz expresiva, teclas suaves y un bajo profundo.',
         'rock' => 'Guitarras eléctricas, batería en directo y voz potente.',
     ],
+    'pt' => [
+        'pop' => 'Melodía pegadiza con sintetizadores brillantes.',
+        'bossa_nova' => 'Bossa nova brasileña con guitarra de nailon, percusión suave y voz íntima.',
+        'ballad' => 'Voz íntima con piano y cuerdas cálidas.',
+        'acoustic' => 'Guitarra acústica cálida y voz cercana.',
+        'rnb' => 'Voz expresiva, teclas suaves y un bajo profundo.',
+        'rock' => 'Guitarras eléctricas, batería en directo y voz potente.',
+    ],
 ];

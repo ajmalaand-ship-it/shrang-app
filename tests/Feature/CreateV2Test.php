@@ -329,9 +329,11 @@ final class CreateV2Test extends TestCase
             $label = $xpath->query('//input[@name="language" and @value="'.$code.'"]/parent::label')->item(0);
             self::assertStringContainsString($native, $label->textContent);
             self::assertStringContainsString($english, $label->textContent);
-            $expected = $code === 'es'
-                ? ['pop' => 'Pop', 'reggaeton' => 'Reggaeton', 'ballad' => 'Ballad', 'salsa' => 'Salsa', 'cumbia' => 'Cumbia', 'merengue' => 'Merengue', 'flamenco' => 'Flamenco', 'acoustic' => 'Acoustic', 'rnb' => 'R&B', 'rock' => 'Rock']
-                : ['pop' => 'Pop', 'ballad' => 'Ballad', 'acoustic' => 'Acoustic', 'rnb' => 'R&B', 'rock' => 'Rock'];
+            $expected = match ($code) {
+                'es' => ['pop' => 'Pop', 'reggaeton' => 'Reggaeton', 'ballad' => 'Ballad', 'salsa' => 'Salsa', 'cumbia' => 'Cumbia', 'merengue' => 'Merengue', 'flamenco' => 'Flamenco', 'acoustic' => 'Acoustic', 'rnb' => 'R&B', 'rock' => 'Rock'],
+                'pt' => ['pop' => 'Pop', 'bossa_nova' => 'Bossa Nova', 'ballad' => 'Ballad', 'acoustic' => 'Acoustic', 'rnb' => 'R&B', 'rock' => 'Rock'],
+                default => ['pop' => 'Pop', 'ballad' => 'Ballad', 'acoustic' => 'Acoustic', 'rnb' => 'R&B', 'rock' => 'Rock'],
+            };
             self::assertSame($expected, $styles[$code]);
             $old = $this->withSession(['_old_input' => ['language' => $code]])->get(route('create', ['lang' => 'en']))->assertOk();
             $old->assertSee('name="language" value="'.$code.'" checked', false);

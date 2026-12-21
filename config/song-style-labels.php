@@ -63,6 +63,7 @@ return [
     'Acoustic' => 'ui.music_style_labels.acoustic',
     'Ballad' => 'ui.music_style_labels.ballad',
     'R&B' => 'ui.music_style_labels.r_b',
+    'Bossa Nova' => 'ui.music_style_labels.bossa_nova',
     'Reggaeton' => 'ui.music_style_labels.reggaeton',
     'Salsa' => 'ui.music_style_labels.salsa',
     'Cumbia' => 'ui.music_style_labels.cumbia',

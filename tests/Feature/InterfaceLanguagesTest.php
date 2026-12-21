@@ -49,7 +49,7 @@ final class InterfaceLanguagesTest extends TestCase
     public function test_seo_lock_style_inventory_metadata_alternates_and_faq(): void
     {
         $counts = ['en' => 7, 'ps' => 19, 'fa' => 11, 'fa-ir' => 12, 'ur' => 10, 'ar' => 12, 'hi' => 7,
-            'es' => 11, 'pt' => 6, 'fr' => 6, 'de' => 6, 'ja' => 6, 'ko' => 6];
+            'es' => 11, 'pt' => 7, 'fr' => 6, 'de' => 6, 'ja' => 6, 'ko' => 6];
         foreach (array_slice(array_keys($counts), 1) as $locale) {
             app(LanguageService::class)->setInterfaceEnabled($locale, true);
         }

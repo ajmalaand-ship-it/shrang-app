@@ -10,7 +10,10 @@
     $occasionDirections = [];
     $v2Styles = [];
     $styleLabels = config('song-style-labels');
-    $styleDescriptions = ['es' => __('style_descriptions.es')];
+    $styleDescriptions = [
+        'es' => __('style_descriptions.es'),
+        'pt' => __('style_descriptions.pt'),
+    ];
     foreach ($styleLabels as $key) {
         $description = 'style_descriptions.'.substr($key, strlen('ui.music_style_labels.'));
         if (\Illuminate\Support\Facades\Lang::hasForLocale($description, app()->getLocale())) {

@@ -41,4 +41,12 @@ return [
         'rnb' => 'Voix soul, clavier doux et basse profonde.',
         'rock' => 'Riffs électriques, batterie live et voix puissante.',
     ],
+    'pt' => [
+        'pop' => 'Synthés lumineux et mélodie pop accrocheuse.',
+        'bossa_nova' => 'Bossa nova brésilienne avec guitare à cordes nylon, percussions douces et voix intime.',
+        'ballad' => 'Voix intime, piano et cordes chaleureuses.',
+        'acoustic' => 'Guitare acoustique chaleureuse et voix proche.',
+        'rnb' => 'Voix soul, clavier doux et basse profonde.',
+        'rock' => 'Riffs électriques, batterie live et voix puissante.',
+    ],
 ];

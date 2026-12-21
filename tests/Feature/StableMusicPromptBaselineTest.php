@@ -480,6 +480,22 @@ final class StableMusicPromptBaselineTest extends TestCase
         ]);
     }
 
+    public function test_portuguese_styles_are_saved_and_sent_with_free_arrangement(): void
+    {
+        $this->prepareFixtureOwner();
+        Http::preventStrayRequests();
+        Http::fake(['https://generativelanguage.googleapis.com/*' => Http::response(['candidates' => []])]);
+        $this->assertFreeArrangementStyles('pt', [
+            '' => 'Choose a Portuguese-language sound that suits the words.',
+            'pop' => 'Contemporary pop with bright synths and a catchy vocal melody.',
+            'bossa_nova' => 'Soft Brazilian bossa nova with nylon-string guitar, gentle percussion and intimate vocals.',
+            'ballad' => 'A tender ballad with expressive vocals, piano and warm strings.',
+            'acoustic' => 'Warm acoustic guitar with natural, close vocals.',
+            'rnb' => 'Smooth R&B with soulful vocals, mellow keys and a deep bass groove.',
+            'rock' => 'Energetic rock with electric guitar riffs, live drums and powerful vocals.',
+        ]);
+    }
+
     private function assertFreeArrangementStyles(string $language, array $sounds): void
     {
         $options = \App\Services\StyleGuide::options($language);
@@ -488,7 +504,7 @@ final class StableMusicPromptBaselineTest extends TestCase
             foreach (app(\App\Services\PromptService::class)->getStylesForLanguage($language) as $style => $label) {
                 $key = config('song-style-labels')[$label];
                 self::assertTrue(\Illuminate\Support\Facades\Lang::hasForLocale($key, $locale));
-                $description = $language === 'es' ? "style_descriptions.es.$style"
+                $description = in_array($language, ['es', 'pt'], true) ? "style_descriptions.$language.$style"
                     : str_replace('ui.music_style_labels.', 'style_descriptions.', $key);
                 self::assertTrue(\Illuminate\Support\Facades\Lang::hasForLocale($description, $locale));
             }
@@ -497,10 +513,11 @@ final class StableMusicPromptBaselineTest extends TestCase
         $index = 0;
         $body = match ($language) {
             'ar' => "في الصباح نور\nتحت شجرة ورد\nفوقنا سحاب\nوغدا نعود",
+            'pt' => "O sol nasceu\nA rua acordou\nO vento passou\nO dia chegou",
             'es' => "Sale el sol\nBrilla la ciudad\nCanta el río\nVuelve la paz",
             'fa_ir' => "خانه روشن است\nباران آرام است\nپنجره باز است\nصبح تازه شد",
         };
-        $heading = $language === 'es' ? 'Amanecer' : 'غزل';
+        $heading = match ($language) { 'es' => 'Amanecer', 'pt' => 'Amanhecer', default => 'غزل' };
         foreach ($sounds as $style => $sound) {
             $job = $this->queueSong($language, 60, "{$heading}\n\n".$body, ++$index, $style, '', 'female');
             $record = GenerationJob::whereHas('clip', fn ($q) => $q->where('title', 'Synthetic sample '.$index))->sole();

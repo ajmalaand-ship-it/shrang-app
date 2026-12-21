@@ -41,4 +41,12 @@ return [
         'rnb' => 'Voz expressiva, teclas suaves e baixo profundo.',
         'rock' => 'Riffs de guitarra elétrica, bateria ao vivo e voz potente.',
     ],
+    'pt' => [
+        'pop' => 'Sintetizadores brilhantes e melodia pop marcante.',
+        'bossa_nova' => 'Violão de nylon, percussão suave e voz intimista na bossa nova brasileira.',
+        'ballad' => 'Voz íntima com piano e cordas acolhedoras.',
+        'acoustic' => 'Violão de som quente e voz próxima.',
+        'rnb' => 'Voz expressiva, teclas suaves e baixo profundo.',
+        'rock' => 'Riffs de guitarra elétrica, bateria ao vivo e voz potente.',
+    ],
 ];

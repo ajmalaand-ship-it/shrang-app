@@ -56,6 +56,15 @@ class PromptService
 
     private const FREE_ARRANGEMENT = [
         'fa_ir' => self::IRANIAN_SOUNDS,
+        'pt' => [
+            '' => 'Choose a Portuguese-language sound that suits the words.',
+            'pop' => 'Contemporary pop with bright synths and a catchy vocal melody.',
+            'bossa_nova' => 'Soft Brazilian bossa nova with nylon-string guitar, gentle percussion and intimate vocals.',
+            'ballad' => 'A tender ballad with expressive vocals, piano and warm strings.',
+            'acoustic' => 'Warm acoustic guitar with natural, close vocals.',
+            'rnb' => 'Smooth R&B with soulful vocals, mellow keys and a deep bass groove.',
+            'rock' => 'Energetic rock with electric guitar riffs, live drums and powerful vocals.',
+        ],
         'es' => [
             '' => 'Choose a Spanish-language sound that suits the words.',
             'pop' => 'Contemporary pop with bright synths and a catchy vocal melody.',
@@ -152,6 +161,14 @@ class PromptService
             'sad' => 'Sad',
             'pop' => 'Modern pop',
         ],
+        'pt' => [
+            'pop' => 'Pop',
+            'bossa_nova' => 'Bossa Nova',
+            'ballad' => 'Ballad',
+            'acoustic' => 'Acoustic',
+            'rnb' => 'R&B',
+            'rock' => 'Rock',
+        ],
         'es' => [
             'pop' => 'Pop',
             'reggaeton' => 'Reggaeton',
@@ -197,7 +214,7 @@ class PromptService
 
     public function getStylesForLanguage(string $language): array
     {
-        if (in_array($language, ['de', 'fr', 'pt', 'ja', 'ko'], true)) {
+        if (in_array($language, ['de', 'fr', 'ja', 'ko'], true)) {
             return ['pop' => 'Pop', 'ballad' => 'Ballad', 'acoustic' => 'Acoustic', 'rnb' => 'R&B', 'rock' => 'Rock'];
         }
 

@@ -121,7 +121,7 @@ class ClipSongPolicyTest extends TestCase
                 self::assertSame($costs[$seconds], (int) $job->credits_charged);
                 self::assertSame($before - $costs[$seconds], (int) $user->fresh()->credit_balance);
                 self::assertSame($costs[$seconds], (int) DB::table('credit_transactions')->where('reference_id', $id)->where('type', 'debit')->value('amount'));
-                $durationText = in_array($language, ['fa_ir', 'ar', 'es'], true)
+                $durationText = in_array($language, ['fa_ir', 'ar', 'es', 'pt'], true)
                     ? "Use the full {$seconds} seconds."
                     : ($seconds === 180 ? 'about 3 minutes (around 180 seconds)' : 'about '.$seconds.' seconds');
                 Http::assertSent(fn ($request) => str_contains($request->url(), '/models/'.$model.':generateContent')
@@ -243,14 +243,17 @@ class ClipSongPolicyTest extends TestCase
             }
             $prompt = app(PromptService::class)->buildSongPrompt($params);
             self::assertStringContainsString("Language: {$name}\n", $prompt);
-            $duration = $code === 'es' ? 'Use the full 60 seconds.' : 'about 60 seconds';
+            $freeArrangement = in_array($code, ['es', 'pt'], true);
+            $duration = $freeArrangement ? 'Use the full 60 seconds.' : 'about 60 seconds';
             self::assertStringContainsString($duration, $prompt);
             $styles = app(PromptService::class)->getStylesForLanguage($code);
-            self::assertSame($code === 'es'
-                ? ['pop', 'reggaeton', 'ballad', 'salsa', 'cumbia', 'merengue', 'flamenco', 'acoustic', 'rnb', 'rock']
-                : ['pop', 'ballad', 'acoustic', 'rnb', 'rock'], array_keys($styles));
+            self::assertSame(match ($code) {
+                'es' => ['pop', 'reggaeton', 'ballad', 'salsa', 'cumbia', 'merengue', 'flamenco', 'acoustic', 'rnb', 'rock'],
+                'pt' => ['pop', 'bossa_nova', 'ballad', 'acoustic', 'rnb', 'rock'],
+                default => ['pop', 'ballad', 'acoustic', 'rnb', 'rock'],
+            }, array_keys($styles));
             foreach ($styles as $key => $label) {
-                $expected = $code === 'es' ? "Arrange the music freely.\n" : "Music style: {$label}\n";
+                $expected = $freeArrangement ? "Arrange the music freely.\n" : "Music style: {$label}\n";
                 self::assertStringContainsString($expected, app(PromptService::class)->buildSongPrompt([...$params, 'style' => $key]));
             }
             $this->runJob($queued);

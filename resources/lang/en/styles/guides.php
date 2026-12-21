@@ -54,4 +54,5 @@ return [
     'cumbia' => ['Cumbia pairs a steady güira rhythm with a bright accordion tune.', 'Try a family memory or a neighborhood celebration.', 'Choose images that listeners can picture right away.'],
     'merengue' => ['Merengue brings accordion and tambora together in a fast, festive dance rhythm.', 'Try it for a party that brings everyone to their feet.', 'Read lines aloud to check where you can breathe.'],
     'flamenco' => ['In Spanish flamenco, guitar and handclaps frame a passionate voice that gives weight to each word.', 'Try a lyric about absence or the joy of returning home.', 'Pick words whose vowels you can hold naturally.'],
+    'bossa-nova' => ['Brazilian bossa nova pairs the soft pulse of a nylon-string guitar with gentle percussion and an intimate voice.', 'Try a memory of a summer afternoon or a quiet meeting by the sea.', 'Read the lines softly and leave room to breathe between phrases.'],
 ];

@@ -1,5 +1,9 @@
 # SHRANG MASTER RECORD
 
+## December 21, 2026 UTC · Portuguese song styles
+
+Ajmal approved automatic selection and six named Portuguese styles. Bossa Nova follows Pop, ahead of Música lenta, Acústico, R&B and Rock. The shared registry drives Create and the Portuguese guides. All 13 interfaces have localized cards. Portuguese uses the free arrangement and numbered verses shared with Iranian Farsi, Arabic and Spanish, preserving word order, heading removal, duration and voice. Other song prompts, pronunciation and approved locks remain unchanged.
+
 ## December 21, 2026 UTC · Spanish song styles
 
 Ajmal approved automatic selection and ten named Spanish styles. Reguetón, Salsa, Cumbia, Merengue and Flamenco join Pop, Balada, Acústico, R&B and Rock. The registry sets the Create and guide order. Spanish songs have their own card descriptions in all 13 interfaces. Spanish uses the same free arrangement, numbered verses, supplied word order, heading removal, duration and voice protections as Iranian Farsi and Arabic. Other song prompts, pronunciation and approved style locks remain unchanged.

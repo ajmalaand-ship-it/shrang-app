@@ -41,4 +41,12 @@ return [
         'rnb' => 'Soulgesang mit sanften Tastenklängen und tiefem Bass.',
         'rock' => 'Gitarrenriffs, Live-Schlagzeug und kraftvoller Gesang.',
     ],
+    'pt' => [
+        'pop' => 'Helle Synthesizer und eine eingängige Popmelodie.',
+        'bossa_nova' => 'Sanfte brasilianische Bossa Nova mit Nylonsaitengitarre, leiser Perkussion und vertrauter Stimme.',
+        'ballad' => 'Gefühlvoller Gesang mit Klavier und warmen Streichern.',
+        'acoustic' => 'Warme Akustikgitarre und natürliche Stimme.',
+        'rnb' => 'Soulgesang mit sanften Tastenklängen und tiefem Bass.',
+        'rock' => 'Gitarrenriffs, Live-Schlagzeug und kraftvoller Gesang.',
+    ],
 ];

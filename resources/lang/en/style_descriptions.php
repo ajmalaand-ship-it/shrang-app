@@ -35,4 +35,12 @@ return [
         'rnb' => 'Soulful singing with mellow keys and deep bass.',
         'rock' => 'Electric guitar riffs, live drums and powerful vocals.',
     ],
+    'pt' => [
+        'pop' => 'Bright synths and a catchy pop melody.',
+        'bossa_nova' => 'Soft Brazilian bossa nova with nylon-string guitar, gentle percussion and intimate vocals.',
+        'ballad' => 'Intimate singing with piano and warm strings.',
+        'acoustic' => 'Warm acoustic guitar and close, natural vocals.',
+        'rnb' => 'Soulful singing with mellow keys and deep bass.',
+        'rock' => 'Electric guitar riffs, live drums and powerful vocals.',
+    ],
 ];

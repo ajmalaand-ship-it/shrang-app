@@ -1143,6 +1143,7 @@ return [
         'ballad' => 'Balada',
         'r_b' => 'R&B',
         'rock' => 'Rock',
+        'bossa_nova' => 'Bossa nova',
         'reggaeton' => 'Reguetón',
         'salsa' => 'Salsa',
         'cumbia' => 'Cumbia',
