@@ -1,7 +1,7 @@
 <?php
 
 return [
-    'undeliverable' => "Não conseguimos entregar o e-mail neste endereço. Confira e corrija o endereço.",
+    'undeliverable' => "Não foi possível enviar um e-mail para este endereço. Confira o endereço, use outro e-mail ou entre com o Google.",
     'corrected_email' => 'Endereço de e-mail corrigido',
     'open_inbox' => 'Abra o e-mail mais recente do Shrang e clique no botão de confirmação. Confira também o spam.',
     'resend_limit' => 'Aguarde 1 minuto entre pedidos. Você pode pedir 3 reenvios em 24 horas.',

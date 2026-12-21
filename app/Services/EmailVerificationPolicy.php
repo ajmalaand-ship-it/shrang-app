@@ -71,6 +71,7 @@ class EmailVerificationPolicy
         $email = trim((string) $request->validate([
             'corrected_email' => ['required', 'string', 'email', 'max:255', 'unique:users,email'],
         ])['corrected_email']);
+        app(ReminderAddress::class)->checkDomain($email, 'corrected_email');
         if (MailReputation::undeliverable($email)) {
             throw ValidationException::withMessages(['corrected_email' => __('reminders.undeliverable')]);
         }

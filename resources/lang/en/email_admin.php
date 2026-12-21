@@ -1,7 +1,7 @@
 <?php
 
 return [
-    'undeliverable' => 'Undeliverable addresses (hard bounces)',
+    'undeliverable' => 'Undeliverable addresses (hard or repeated transient bounces)',
     'max_per_day' => 'Max per day:',
     'shared_cap' => 'Shared by the 4 reminders only. New-user reminders go first. Vital account emails are never limited.',
     'failure' => 'Vital email delivery failed',

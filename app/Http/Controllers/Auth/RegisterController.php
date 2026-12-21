@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Payments\PricingCheckoutController;
-use App\Mail\WelcomeMail;
 use App\Models\User;
 use App\Services\EmailVerificationPolicy;
 use App\Services\LanguageService;
@@ -15,7 +14,6 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
@@ -48,7 +46,7 @@ class RegisterController extends Controller
             ]);
         }
 
-        app(\App\Services\ReminderAddress::class)->checkSignup($validated['email'], $request->ip());
+        $checkAddress = app(\App\Services\ReminderAddress::class)->checkSignup($validated['email'], $request->ip());
 
         $user = DB::transaction(function () use ($validated, $request) {
             $user = User::create([
@@ -77,21 +75,15 @@ class RegisterController extends Controller
         }
 
         $requiresVerification = app(EmailVerificationPolicy::class)->enabled() || app(\App\Services\CreditGifts::class)->awaitsVerification($user);
+        if ($checkAddress) {
+            $request->session()->flash('warning', __('reminders.invalid_domain'));
+        }
         if ($requiresVerification) {
             try {
                 $user->sendEmailVerificationNotification();
             } catch (\Throwable) {
-                // The failure was reported. Still deliver the independent welcome message.
                 Log::warning('Registration verification email could not be sent.');
             }
-        }
-
-        // Delivery failure must not undo registration.
-        try {
-            \App\Services\VitalMail::send('Welcome', fn () => Mail::to($user)->send(new WelcomeMail($user, 0)));
-        } catch (\Throwable $e) {
-            // Email failure must never break registration
-            Log::warning('Welcome email could not be sent.');
         }
 
         if ($requiresVerification) {

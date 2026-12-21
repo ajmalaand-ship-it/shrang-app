@@ -898,7 +898,7 @@ class PricingTest extends TestCase
         app(\App\Services\SignupBonusService::class)->grant($new);
         $this->assertSame(20, $new->fresh()->credit_balance);
         $this->assertSame(28, $existing->fresh()->credit_balance);
-        Mail::assertSent(WelcomeMail::class, fn ($mail) => $mail->credits === 0);
+        Mail::assertSent(WelcomeMail::class, fn ($mail) => $mail->credits === 20 && $mail->user->hasVerifiedEmail());
         $receipt = (new WelcomeMail($existing, 28))->render();
         $this->assertStringContainsString('28 free credits', $receipt);
         Http::assertNothingSent();

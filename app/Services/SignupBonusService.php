@@ -73,6 +73,10 @@ final class SignupBonusService
             DB::table('signup_bonus_decisions')->insert(['ip_hash' => $ip, 'outcome' => $outcome, 'created_at' => now()]);
             $current->forceFill(['signup_bonus_status' => $outcome])->save();
 
+            // Only the locked pending-to-final transition can schedule a welcome.
+            $credits = $outcome === 'granted' ? $amount : 0;
+            DB::afterCommit(fn () => \App\Mail\WelcomeMail::afterVerification($current, $credits));
+
             return $outcome;
         }, 3);
     }

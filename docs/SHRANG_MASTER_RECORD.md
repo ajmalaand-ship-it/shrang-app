@@ -1,5 +1,11 @@
 # SHRANG MASTER RECORD
 
+## December 21, 2026 UTC · Signup email delivery
+
+Ajmal approved delaying Welcome until the first verified signup decision commits, including verified Google signup and successful code verification. Unverified accounts receive signup confirmation links only, with no inactivity or checkout campaigns. Account recovery remains available. A signed permanent bounce or two transient bounces from distinct messages to the same single recipient suppress all mail to that address. A repeated webhook does not count twice. The suppression record retains a digest of the first transient message ID. Older untyped events remain reminder-only because severity and message identity cannot be recovered.
+
+The account and verification screens direct affected members to correct their address. Signup and correction check mail routing. An explicit null MX or missing mail route produces a warning. Temporary resolver failure does not block signup. The existing optional typo suggestions and abuse controls remain in place.
+
 ## December 20, 2026 · First full song
 
 Ajmal approved 10 signup credits under the existing verification and abuse controls. The first full song is free for eligible signups. A single audited grant adds 6 credits to non-admin accounts at exactly 4 that have never paid. Refunded buyers are excluded. The ledger records “first-full-song top-up”. The next login shows a dismissible notice once, with no gift email. Admin Credit Packages shows the number of 3-minute songs and any leftover credits for each offer, without restricting edits. The 3-minute price remains 10 and the active packages remain 30, 70, 200 and 450.

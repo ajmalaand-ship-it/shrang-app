@@ -90,7 +90,7 @@ class Reminders
     private function cohort(User $u, string $type): ?array
     {
         $created = $u->created_at;
-        if (! $created) {
+        if (! $created || (! $u->hasVerifiedEmail() && $type !== 'verify_reminder')) {
             return null;
         }
         if ($type === 'we_miss_you') {

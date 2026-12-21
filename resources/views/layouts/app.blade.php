@@ -44,6 +44,12 @@
                 <button type="button" class="sh-btn sh-btn--ghost sh-btn--sm" aria-label="{{ __('plan.dismiss') }}" onclick="this.parentElement.remove()">×</button>
             </div>
         @endif
+        @if(auth()->user()?->email && \App\Services\MailReputation::undeliverable(auth()->user()->email))
+            <div role="alert" class="sh-notice sh-notice--danger">
+                {{ __('reminders.undeliverable') }}
+                <a href="{{ auth()->user()->hasVerifiedEmail() ? route('account').'#account-email' : route('verification.notice') }}">{{ __('reminders.corrected_email') }}</a>
+            </div>
+        @endif
         @include('partials.gift-cards')
         @yield('content')
     </main>

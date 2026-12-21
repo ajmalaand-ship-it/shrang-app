@@ -83,8 +83,8 @@
                     @error('name')<span class="sh-field-error">{{ $message }}</span>@enderror
                 </div>
                 <div class="sh-field">
-                    <label class="sh-label">{{ __('ui.account.email_label') }}</label>
-                    <input type="email" name="email" class="sh-input @error('email') sh-input--error @enderror" value="{{ old('email', $user->email) }}">
+                    <label class="sh-label" for="account-email">{{ __('ui.account.email_label') }}</label>
+                    <input id="account-email" type="email" name="email" class="sh-input @error('email') sh-input--error @enderror" value="{{ old('email', $user->email) }}">
                     @error('email')<span class="sh-field-error">{{ $message }}</span>@enderror
                 </div>
                 <button type="submit" class="sh-btn sh-btn--primary">{{ __('ui.account.save_profile_btn') }}</button>

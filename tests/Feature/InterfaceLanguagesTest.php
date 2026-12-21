@@ -955,6 +955,9 @@ final class InterfaceLanguagesTest extends TestCase
         ])->assertSessionHasNoErrors();
         $user = User::where('email', 'locale@example.test')->firstOrFail();
         $this->assertSame('ps', $user->preferred_language);
+        \Illuminate\Support\Facades\Mail::assertNotSent(\App\Mail\WelcomeMail::class);
+        $user->markEmailAsVerified();
+        app(\App\Services\SignupBonusService::class)->grant($user);
         \Illuminate\Support\Facades\Mail::assertSent(\App\Mail\WelcomeMail::class, fn ($mail) => $mail->locale === 'ps');
     }
 

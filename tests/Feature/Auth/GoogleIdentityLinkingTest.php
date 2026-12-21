@@ -86,7 +86,8 @@ class GoogleIdentityLinkingTest extends TestCase
         $this->assertAuthenticatedAs($user);
         Notification::assertNothingSent();
         $this->get(route('verification.notice'))->assertRedirect(route('create'));
-        Mail::assertNothingSent();
+        Mail::assertSent(\App\Mail\WelcomeMail::class, 1);
+        Mail::assertSent(\App\Mail\WelcomeMail::class, fn ($mail) => $mail->user->hasVerifiedEmail() && $mail->credits === 10);
     }
 
     public function test_new_signup_with_master_off_still_trusts_verified_google_evidence(): void

@@ -165,11 +165,11 @@ class ReminderController extends Controller
         if (in_array($event, ['email.bounced', 'email.complained', 'email.suppressed'], true)) {
             $addresses = (array) $r->json('data.to');
             // A message-level bounce cannot identify one failed mailbox in a group.
-            $hard = $event === 'email.bounced' && count($addresses) === 1
-                && strcasecmp((string) $r->json('data.bounce.type'), 'Permanent') === 0;
+            $kind = $event === 'email.bounced' && count($addresses) === 1
+                ? strtolower((string) $r->json('data.bounce.type')) : '';
             foreach ($addresses as $email) {
                 if (is_string($email) && filled($email)) {
-                    MailReputation::suppress($email, $event, $hard);
+                    MailReputation::suppress($email, $event, $kind === 'permanent', $kind === 'transient' ? $id : null);
                 }
             }
         }

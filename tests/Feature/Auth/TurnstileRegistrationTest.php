@@ -81,7 +81,7 @@ class TurnstileRegistrationTest extends TestCase
         $this->assertNull($user->email_verified_at);
         $this->assertAuthenticatedAs($user);
         Notification::assertSentTo($user, VerifyEmail::class);
-        Mail::assertSent(WelcomeMail::class, 1);
+        Mail::assertNotSent(WelcomeMail::class);
         Http::assertSent(fn ($r) => $r->url() === self::URL && $r->method() === 'POST'
             && $r['secret'] === self::SECRET && $r['response'] === 'synthetic-response-token'
             && $r['remoteip'] === '192.0.2.10');

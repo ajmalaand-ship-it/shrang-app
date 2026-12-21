@@ -9,6 +9,9 @@
             <p class="sh-text">{{ app(\App\Services\SignupBonusService::class)->message('pending', auth()->user()) }}</p>
             <p class="sh-text">{{ __('reminders.open_inbox') }}</p>
 
+            @if (session('warning'))
+                <div role="alert" class="sh-notice sh-notice--warning">{{ session('warning') }}</div>
+            @endif
             @if (session('success'))
                 <div class="sh-notice sh-notice--success">{{ session('success') }}</div>
             @endif

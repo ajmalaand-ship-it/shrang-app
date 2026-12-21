@@ -17,9 +17,11 @@ final class MailReputation
 
     private const HARD = 'hard_bounce';
 
+    private const BLOCKED = [self::HARD, 'repeated_transient'];
+
     public static function countUndeliverable(): int
     {
-        return DB::table('email_suppressions')->where('reason', self::HARD)->count();
+        return DB::table('email_suppressions')->whereIn('reason', self::BLOCKED)->count();
     }
 
     public static function undeliverable(string $email): bool
@@ -34,16 +36,32 @@ final class MailReputation
             return [];
         }
 
-        return DB::table('email_suppressions')->where('reason', self::HARD)
+        return DB::table('email_suppressions')->whereIn('reason', self::BLOCKED)
             ->whereIn('identity', $hashes)->pluck('identity')->all();
     }
 
-    public static function suppress(string $email, string $event, bool $hard): void
+    public static function suppress(string $email, string $event, bool $hard, ?string $transientId = null): void
     {
         $row = ['identity' => Reminders::hash($email), 'reason' => $hard ? self::HARD : $event, 'created_at' => now()];
         if ($hard) {
             // Upgrade a reminder-only suppression. Later soft events cannot downgrade it.
             DB::table('email_suppressions')->upsert([$row], ['identity'], ['reason']);
+        } elseif ($transientId !== null) {
+            // A retried webhook for the same Resend message is not another bounce.
+            DB::transaction(function () use ($row, $transientId) {
+                DB::table('email_suppressions')->insertOrIgnore($row);
+                $query = DB::table('email_suppressions')->where('identity', $row['identity']);
+                $current = $query->lockForUpdate()->firstOrFail();
+                if (in_array($current->reason, self::BLOCKED, true)) {
+                    return;
+                }
+                $hash = hash('sha256', $transientId);
+                if ($current->first_transient_hash === null) {
+                    $query->update(['first_transient_hash' => $hash]);
+                } elseif ($current->first_transient_hash !== $hash) {
+                    $query->update(['reason' => 'repeated_transient']);
+                }
+            }, 3);
         } else {
             DB::table('email_suppressions')->insertOrIgnore($row);
         }

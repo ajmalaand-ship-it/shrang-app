@@ -270,12 +270,12 @@ class ReminderTest extends TestCase
         Mail::assertSent(ReminderMail::class, 2);
     }
 
-    public function test_signed_permanent_bounces_alone_stop_all_transport_to_that_address(): void
+    public function test_signed_hard_or_two_distinct_transient_bounces_stop_transport_only_to_that_address(): void
     {
         $key = random_bytes(32);
         config(['services.resend.webhook_secret' => 'whsec_'.base64_encode($key)]);
-        $event = function ($email, $kind, $type = 'email.bounced') use ($key) {
-            $data = ['type' => $type, 'data' => ['email_id' => 'fixture-'.$kind, 'to' => (array) $email, 'bounce' => ['type' => $kind]]];
+        $event = function ($email, $kind, $type = 'email.bounced', $suffix = '') use ($key) {
+            $data = ['type' => $type, 'data' => ['email_id' => 'fixture-'.$kind.$suffix, 'to' => (array) $email, 'bounce' => ['type' => $kind]]];
             $stamp = time();
             $signature = base64_encode(hash_hmac('sha256', "evt.$stamp.".json_encode($data), $key, true));
             $this->postJson('/webhooks/resend', $data, ['svix-id' => 'evt', 'svix-timestamp' => (string) $stamp, 'svix-signature' => 'v1,'.$signature])->assertNoContent();
@@ -302,6 +302,114 @@ class ReminderTest extends TestCase
         $this->assertSame([$good], array_map(fn ($a) => $a->getAddress(), $envelope->getRecipients()));
         $this->actingAs($this->user(['role'=>'admin','email_verified_at'=>now()]))->get(route('admin.email'))
             ->assertOk()->assertSee('Undeliverable addresses')->assertSee('dir="ltr">1</bdi>', false);
+
+        $user = $this->user(['email' => $good]);
+        $event($good, 'Transient'); // Same message, retried webhook.
+        self::assertFalse(\App\Services\MailReputation::undeliverable($good));
+        $mailer->raw('fixture', fn ($m) => $m->from('sender@inbox.test')->to($good));
+        self::assertCount(2, $transport->messages());
+        $event(strtoupper($good), 'Transient', 'email.bounced', '-second');
+        self::assertTrue(\App\Services\MailReputation::undeliverable($good));
+        $mailer->raw('fixture', fn ($m) => $m->from('sender@inbox.test')->to($good));
+        self::assertCount(2, $transport->messages());
+        \Illuminate\Support\Facades\Notification::fake();
+        $user->sendPasswordResetNotification('fixture');
+        $this->actingAs($user)->post(route('verification.send'))->assertRedirect(route('verification.notice'));
+        \Illuminate\Support\Facades\Notification::assertNothingSent();
+        $user->markEmailAsVerified();
+        $this->get(route('account'))->assertOk()->assertSee('#account-email', false);
+    }
+
+    public function test_welcome_requires_a_committed_verification_and_a_deliverable_current_address(): void
+    {
+        $user = $this->user();
+        $user->forceFill(['signup_bonus_status' => 'pending'])->save();
+        $service = app(\App\Services\SignupBonusService::class);
+        $service->grant($user);
+        Mail::assertNothingSent();
+        DB::beginTransaction();
+        try {
+            $user->markEmailAsVerified();
+            $service->grant($user);
+            Mail::assertNothingSent();
+        } finally {
+            DB::rollBack();
+        }
+        self::assertNull($user->fresh()->email_verified_at);
+        Mail::assertNothingSent();
+
+        $user->refresh()->markEmailAsVerified();
+        \App\Services\MailReputation::suppress($user->email, 'email.bounced', true);
+        $service->grant($user);
+        Mail::assertNothingSent();
+        $mail = new \App\Mail\WelcomeMail($user, 0);
+        $user->fresh()->forceFill(['email' => 'replacement@inbox.test', 'email_verified_at' => null])->save();
+        self::assertNull($mail->send(app('mailer')));
+    }
+
+    public function test_signup_checks_domain_without_rejecting_real_implicit_mx_or_temporary_dns_failure(): void
+    {
+        $resolver = new class extends ReminderAddress
+        {
+            protected function records(string $domain, int $type): array|false
+            {
+                return match ($domain) {
+                    'mailable.test' => [['target' => 'mx.mailable.test.']],
+                    'slow.test' => false,
+                    'direct.test' => $type === DNS_MX ? [] : [['ip' => '192.0.2.1']],
+                    'null.test' => [['target' => '.']],
+                    default => [],
+                };
+            }
+        };
+        foreach (['mailable.test', 'slow.test', 'direct.test'] as $host) {
+            self::assertSame($host === 'direct.test', $resolver->checkSignup('a@'.$host, '192.0.2.2'));
+        }
+        foreach (['null.test', 'missing.test'] as $host) {
+            try {
+                $resolver->checkDomain('a@'.$host);
+                self::fail('Missing mail-domain warning');
+            } catch (\Illuminate\Validation\ValidationException $error) {
+                self::assertSame([__('reminders.invalid_domain')], $error->errors()['email']);
+            }
+        }
+        $this->get(route('register'))->assertOk()->assertSee('Did you mean')
+            ->assertSee(['gmial.com', 'gmai.com', 'hotmial.com', 'yaho.com', 'outlok.com']);
+    }
+
+    public function test_implicit_mx_warns_on_screen_and_allows_confirmation(): void
+    {
+        $this->app->instance(ReminderAddress::class, new class extends ReminderAddress
+        {
+            protected function records(string $domain, int $type): array|false
+            {
+                return $type === DNS_MX ? [] : [['ip' => '192.0.2.1']];
+            }
+        });
+        $this->mock(\App\Services\TurnstileVerifier::class)->shouldReceive('passes')->once()->andReturn(true);
+        \Illuminate\Support\Facades\Notification::fake();
+        DB::table('admin_settings')->updateOrInsert(['key' => 'email_verification_enabled'],
+            ['value' => '1', 'cast' => 'bool', 'label' => 'Verify']);
+        $this->post(route('register.store'), [
+            'name' => 'Example', 'email' => 'signup@direct.test',
+            'password' => 'test-only-pass', 'password_confirmation' => 'test-only-pass',
+        ])->assertSessionHasNoErrors()->assertRedirect(route('verification.notice'))->assertSessionHas('warning');
+        $this->get(route('verification.notice'))->assertOk()->assertSeeText(__('reminders.invalid_domain'));
+        \Illuminate\Support\Facades\Notification::assertSentTo(User::sole(), VerifyEmail::class);
+        Mail::assertNothingSent();
+    }
+
+    public function test_unverified_accounts_never_receive_inactivity_or_checkout_campaigns(): void
+    {
+        DB::table('reminder_settings')->update(['sending_enabled' => true, 'address' => 'Example Street',
+            'enabled' => json_encode(['unfinished_purchase', 'we_miss_you'])]);
+        $this->user(['created_at' => now()->subDays(45), 'credit_balance' => 10]);
+        $buyer = $this->user();
+        DB::table('payment_orders')->insert(['id' => Str::uuid(), 'user_id' => $buyer->id, 'amount_cents' => 100,
+            'stripe_payment_intent_id' => Str::uuid(), 'status' => 'pending', 'created_at' => now()->subDays(2)]);
+        $this->artisan('reminders:queue')->assertSuccessful();
+        Mail::assertNothingSent();
+        $this->assertDatabaseCount('email_sends', 0);
     }
 
     public function test_dead_unverified_login_and_resend_recover_using_only_the_new_address(): void
@@ -727,7 +835,7 @@ class ReminderTest extends TestCase
             'address' => '123 Sample Street', 'enabled' => json_encode(Reminders::TYPES)]);
         $away = collect();
         for ($i = 0; $i < 21; $i++) {
-            $away->push($this->user(['created_at' => now()->subDays(45), 'credit_balance' => 10]));
+            $away->push($this->user(['created_at' => now()->subDays(45), 'email_verified_at' => now()->subDays(44), 'credit_balance' => 10]));
         }
         Queue::fake();
         $service = app(Reminders::class);
@@ -788,7 +896,7 @@ class ReminderTest extends TestCase
         DB::table('payment_orders')->insert(['id' => Str::uuid(), 'user_id' => $buyer->id, 'amount_cents' => 100,
             'stripe_payment_intent_id' => Str::uuid(), 'status' => 'pending', 'created_at' => now()->subDay()]);
         for ($i = 0; $i < 20; $i++) {
-            $away = $this->user(['created_at' => now()->subDays(45), 'credit_balance' => 10]);
+            $away = $this->user(['created_at' => now()->subDays(45), 'email_verified_at' => now()->subDays(44), 'credit_balance' => 10]);
         }
         Queue::fake();
         $service = app(Reminders::class);

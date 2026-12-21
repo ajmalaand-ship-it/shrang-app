@@ -172,12 +172,12 @@ class EmailVerificationRestorationTest extends TestCase
         $this->assertNull($user->email_verified_at);
         $this->assertSame(0, $user->credit_balance);
         $this->assertAuthenticatedAs($user);
-        Mail::assertSent(WelcomeMail::class, 1);
+        Mail::assertNotSent(WelcomeMail::class);
         Notification::assertNothingSent();
         $this->get(route('create'))->assertOk();
     }
 
-    public function test_registration_under_master_on_queues_welcome_and_verification_and_enters_notice(): void
+    public function test_registration_sends_only_confirmation_then_one_welcome_on_verification(): void
     {
         $this->setVerificationSettings(master: true);
         Mail::fake();
@@ -189,12 +189,17 @@ class EmailVerificationRestorationTest extends TestCase
         $response->assertRedirect(route('verification.notice'));
         $this->assertNull($user->email_verified_at);
         $this->assertSame(0, $user->credit_balance);
-        Mail::assertSent(WelcomeMail::class, 1);
+        Mail::assertNotSent(WelcomeMail::class);
         Notification::assertSentTo($user, VerifyEmail::class);
         $this->get(route('verification.notice'))
             ->assertOk()
             ->assertSee('<title>Verify Email — Shrang</title>', false)
             ->assertSee('Verify your email')->assertSee('Resend verification email')->assertSee('Log out');
+        $url = $this->verificationUrl($user);
+        $this->get($url)->assertRedirect();
+        $this->get($url)->assertRedirect();
+        Mail::assertSent(WelcomeMail::class, 1);
+        Mail::assertSent(WelcomeMail::class, fn ($mail) => $mail->user->hasVerifiedEmail());
     }
 
     public function test_valid_guest_signed_link_verifies_once_redirects_to_login_and_never_authenticates(): void
