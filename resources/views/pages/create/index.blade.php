@@ -2,6 +2,30 @@
 @section('title', __('seo.titles.create_title'))
 
 @section('content')
+@php
+    $soundExamples = [];
+    foreach ([
+        'ps' => ['rubab', 'tappa'],
+        'fa_af' => ['rubab', 'afghan_pop'],
+        'fa_ir' => ['santur', 'bandari'],
+        'ur' => ['ghazal', 'qawwali'],
+        'hi' => ['bhangra', 'bollywood'],
+        'ar' => ['tarab', 'dabke'],
+        'es' => ['guitar', 'salsa'],
+        'pt' => ['bossa', 'ballad'],
+        'en' => ['acoustic', 'pop'],
+        'de' => ['acoustic', 'rock'],
+        'fr' => ['ballad', 'acoustic'],
+        'ja' => ['pop', 'rock'],
+        'ko' => ['rnb', 'ballad'],
+    ] as $songCode => [$first, $second]) {
+        $soundExamples[$songCode] = [
+            __('sound_examples.'.$first),
+            __('sound_examples.also', ['example' => __('sound_examples.'.$second)]),
+        ];
+    }
+    $soundExamples['fa'] = $soundExamples['fa_af'];
+@endphp
 @if($errors->has('accept_legal'))
     <p class="sh-notice sh-notice--danger" role="alert">{{ $errors->first('accept_legal') }}</p>
 @endif
@@ -227,8 +251,9 @@
                 <div class="sh-field">
                     <label class="sh-label" for="song-direction">{{ __('ui.create.creative_dir_label') }} <span class="sh-label-opt">{{ __('ui.create.creative_dir_opt') }}</span></label>
                     <input id="song-direction" name="creative_direction" type="text" class="sh-input"
-                           placeholder="{{ __('ui.create.creative_dir_ph') }}"
-                           value="{{ old('creative_direction') }}">
+                           placeholder="{{ ($soundExamples[$songLang] ?? $soundExamples['en'])[0] }}"
+                           aria-describedby="song-direction-example" value="{{ old('creative_direction') }}">
+                    <small id="song-direction-example" class="sh-text-muted">{{ ($soundExamples[$songLang] ?? $soundExamples['en'])[1] }}</small>
                 </div>
 
                 <div class="create-form-divider"></div>
@@ -403,7 +428,11 @@ var styles = {
 @if(isset($prefilledStyle))
 styles[@js($prefilledSongLanguage)] = @js(\App\Services\StyleGuide::options($prefilledSongLanguage));
 @endif
+const soundExamples = @js($soundExamples);
 function updateStyles(lang) {
+    const [placeholder, example] = soundExamples[lang] || soundExamples.en;
+    document.getElementById('song-direction').placeholder = placeholder;
+    document.getElementById('song-direction-example').textContent = example;
     var durationInfo = document.getElementById('song-duration-info');
     if (durationInfo) durationInfo.style.display = lang === 'ps' ? '' : 'none';
     var sel = document.getElementById('song-style');

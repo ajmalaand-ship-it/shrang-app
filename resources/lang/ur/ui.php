@@ -957,7 +957,6 @@ return [
         'who_should_sing' => 'کس کی آواز ہو؟',
         'keep_the_sound_description_within_500_characters' => 'آواز کی تفصیل 500 یا اس سے کم حروف میں لکھیں۔',
         'sound_suggestions' => 'آواز کے مشورے',
-        'e_g_soft_rubab_slow_and_emotional' => 'مثال کے طور پر نرم رباب، دھیمی اور جذباتی دھن',
         'optional_instruments_mood_tempo' => 'ضروری نہیں · ساز، موڈ، رفتار',
         'describe_the_sound' => 'بتائیں آواز کیسی ہو',
         'songs' => 'گانے',
@@ -1213,6 +1212,10 @@ return [
         'edit_length' => 'دورانیہ بدلیں',
     ],
     'create_sound_chips' => [
+        'santur' => 'سنتور',
+        'dhol' => 'ڈھول',
+        'brass' => 'پیتل کے ساز',
+        'percussion' => 'تال کے ساز',
         'rubab' => 'رباب',
         'tabla' => 'طبلہ',
         'harmonium' => 'ہارمونیم',

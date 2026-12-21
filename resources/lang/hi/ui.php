@@ -957,7 +957,6 @@ return [
         'who_should_sing' => 'किसकी आवाज़ हो?',
         'keep_the_sound_description_within_500_characters' => 'म्यूज़िक के बारे में 500 अक्षरों तक लिखें।',
         'sound_suggestions' => 'म्यूज़िक के सुझाव',
-        'e_g_soft_rubab_slow_and_emotional' => 'जैसे हल्का रुबाब, धीमी और भावुक धुन',
         'optional_instruments_mood_tempo' => 'चाहें तो साज़, मूड और रफ़्तार बताएँ',
         'describe_the_sound' => 'बताएँ कि कैसा म्यूज़िक चाहिए',
         'songs' => 'गाने',
@@ -1213,6 +1212,10 @@ return [
         'edit_length' => 'लंबाई बदलें',
     ],
     'create_sound_chips' => [
+        'santur' => 'संतूर',
+        'dhol' => 'ढोल',
+        'brass' => 'ब्रास वाद्य',
+        'percussion' => 'ताल वाद्य',
         'rubab' => 'रुबाब',
         'tabla' => 'तबला',
         'harmonium' => 'हारमोनियम',

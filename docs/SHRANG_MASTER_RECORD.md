@@ -1,5 +1,9 @@
 # SHRANG MASTER RECORD
 
+## December 21, 2026 UTC · Create sound examples
+
+Both Create song forms show two examples selected by song language and translated into the current interface language. Changing the song language refreshes the examples without overwriting the optional description. Rubab suggestions are limited to Pashto and Dari. The wizard retains six translated chips, with santur for Iranian Farsi, dhol for Hindi, brass for Spanish and percussion for Portuguese. The existing chip submission terms and generation path remain in use.
+
 ## December 21, 2026 UTC · Hindi Bhangra
 
 Ajmal approved भांगड़ा (Bhangra) immediately after Bollywood in Hindi Create and the style guides. The card is localized in all 13 interfaces. Only Bhangra opts into free arrangement for Hindi, with dhol, tumbi and festive vocals. The six existing Hindi styles, automatic selection, other language prompts, pronunciation and approved locks remain unchanged.

@@ -65,6 +65,7 @@
 <div class="create-v2" id="create-v2"
      data-labels="{{ json_encode([
         'review' => array_replace(__('ui.create_review', [], 'en'), __('ui.create_review')),
+        'sound_examples' => $soundExamples,
         'sound_labels' => array_combine(
             array_values(__('ui.create_sound_chips', [], 'en')),
             array_values(array_replace(__('ui.create_sound_chips', [], 'en'), __('ui.create_sound_chips')))
@@ -267,7 +268,8 @@
                 <div class="sh-field create-v2__sound-description">
                     <label class="sh-label" for="create-v2-direction">{{ __('ui.create_v2_text_labels.describe_the_sound') }}</label>
                     <p class="create-v2__sound-hint" id="create-v2-direction-hint">{{ __('ui.create_v2_text_labels.optional_instruments_mood_tempo') }}</p>
-                    <input id="create-v2-direction" name="creative_direction" class="sh-input" maxlength="500" value="{{ $safeOld('creative_direction') }}" placeholder="{{ __('ui.create_v2_text_labels.e_g_soft_rubab_slow_and_emotional') }}" aria-describedby="create-v2-direction-hint create-v2-direction-status" data-ph-sensitive>
+                    <input id="create-v2-direction" name="creative_direction" class="sh-input" maxlength="500" value="{{ $safeOld('creative_direction') }}" placeholder="{{ ($soundExamples[$lengthLanguage] ?? $soundExamples['en'])[0] }}" aria-describedby="create-v2-direction-hint create-v2-direction-example create-v2-direction-status" data-ph-sensitive>
+                    <small id="create-v2-direction-example" class="sh-text-muted">{{ ($soundExamples[$lengthLanguage] ?? $soundExamples['en'])[1] }}</small>
                     <div class="create-v2__sound-chips" id="create-v2-direction-chips" role="group" aria-label="{{ __('ui.create_v2_text_labels.sound_suggestions') }}"></div>
                     <p class="create-v2__inline-error" id="create-v2-direction-status" role="status" hidden>{{ __('ui.create_v2_text_labels.keep_the_sound_description_within_500_characters') }}</p>
                 </div>

@@ -957,7 +957,6 @@ return [
         'who_should_sing' => 'どんな歌声にしますか？',
         'keep_the_sound_description_within_500_characters' => '曲のイメージは500文字以内で入力してください。',
         'sound_suggestions' => '音のヒント',
-        'e_g_soft_rubab_slow_and_emotional' => '例：柔らかなルバーブ、ゆっくりと感情を込めて',
         'optional_instruments_mood_tempo' => '任意：楽器、雰囲気、テンポ',
         'describe_the_sound' => 'どんな音にしますか？',
         'songs' => '曲',
@@ -1213,6 +1212,10 @@ return [
         'edit_length' => '長さを変更',
     ],
     'create_sound_chips' => [
+        'santur' => 'サントゥール',
+        'dhol' => 'ドール',
+        'brass' => '金管楽器',
+        'percussion' => '打楽器',
         'rubab' => 'ルバーブ',
         'tabla' => 'タブラ',
         'harmonium' => 'ハルモニウム',

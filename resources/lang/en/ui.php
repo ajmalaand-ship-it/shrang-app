@@ -855,7 +855,6 @@ return [
         'who_should_sing' => 'Who should sing?',
         'keep_the_sound_description_within_500_characters' => 'Keep the sound description within 500 characters.',
         'sound_suggestions' => 'Sound suggestions',
-        'e_g_soft_rubab_slow_and_emotional' => 'e.g. soft rubab, slow and emotional',
         'optional_instruments_mood_tempo' => 'Optional — instruments, mood, tempo',
         'describe_the_sound' => 'Describe the sound',
         'songs' => 'songs',
@@ -1113,6 +1112,10 @@ return [
     ],
     // Keep the English keys for the submitted music direction. Translate only these button labels.
     'create_sound_chips' => [
+        'santur' => 'Santur',
+        'dhol' => 'Dhol',
+        'brass' => 'Brass',
+        'percussion' => 'Percussion',
         'rubab' => 'Rubab',
         'tabla' => 'Tabla',
         'harmonium' => 'Harmonium',

@@ -957,7 +957,6 @@ return [
         'who_should_sing' => 'Quelle voix souhaitez-vous ?',
         'keep_the_sound_description_within_500_characters' => 'Décrivez le son en 500 caractères maximum.',
         'sound_suggestions' => 'Suggestions sonores',
-        'e_g_soft_rubab_slow_and_emotional' => 'Par exemple, rubab doux, lent et émouvant',
         'optional_instruments_mood_tempo' => 'Facultatif : instruments, ambiance, tempo',
         'describe_the_sound' => 'Décrivez le son',
         'songs' => 'chansons',
@@ -1213,6 +1212,10 @@ return [
         'edit_length' => 'Modifier la durée',
     ],
     'create_sound_chips' => [
+        'santur' => 'Santour',
+        'dhol' => 'Tambour dhol',
+        'brass' => 'Cuivres',
+        'percussion' => 'Percussions',
         'rubab' => 'Rubab',
         'tabla' => 'Tabla',
         'harmonium' => 'Harmonium',

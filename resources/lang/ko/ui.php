@@ -957,7 +957,6 @@ return [
         'who_should_sing' => '어떤 보컬로 부를까요?',
         'keep_the_sound_description_within_500_characters' => '소리 설명은 500글자 이내로 적어 주세요.',
         'sound_suggestions' => '소리 제안',
-        'e_g_soft_rubab_slow_and_emotional' => '예: 부드러운 루바브, 느리고 감성적으로',
         'optional_instruments_mood_tempo' => '선택 사항: 악기, 분위기, 빠르기',
         'describe_the_sound' => '원하는 소리를 적어 주세요',
         'songs' => '곡',
@@ -1213,6 +1212,10 @@ return [
         'edit_length' => '길이 바꾸기',
     ],
     'create_sound_chips' => [
+        'santur' => '산투르',
+        'dhol' => '돌 북',
+        'brass' => '금관악기',
+        'percussion' => '타악기',
         'rubab' => '루바브',
         'tabla' => '타블라',
         'harmonium' => '하모니움',

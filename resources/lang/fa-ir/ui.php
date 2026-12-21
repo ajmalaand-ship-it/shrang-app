@@ -959,7 +959,6 @@ return [
         'who_should_sing' => 'چه صدایی بخواند؟',
         'keep_the_sound_description_within_500_characters' => 'توضیح صدا را در 500 حرف یا کمتر بنویسید.',
         'sound_suggestions' => 'پیشنهادهای صدا',
-        'e_g_soft_rubab_slow_and_emotional' => 'مثلاً رباب آرام، آهسته و احساسی',
         'optional_instruments_mood_tempo' => 'اختیاری · سازها، حال و هوا و سرعت',
         'describe_the_sound' => 'صدا را توضیح بدهید',
         'songs' => 'آهنگ‌ها',
@@ -1215,6 +1214,10 @@ return [
         'edit_length' => 'تغییر مدت',
     ],
     'create_sound_chips' => [
+        'santur' => 'سنتور',
+        'dhol' => 'دهل',
+        'brass' => 'سازهای بادی برنجی',
+        'percussion' => 'سازهای کوبه‌ای',
         'rubab' => 'رباب',
         'tabla' => 'طبله',
         'harmonium' => 'هارمونیه',

@@ -196,10 +196,20 @@ with sync_playwright() as p:
         codes = page.locator('.create-v2__language-row input').evaluate_all('(nodes)=>nodes.map(n=>n.value)')
         for code in codes:
             go(1); language(code); go(3)
-            expected_chips = (['Rubab','Tabla','Harmonium','Slow & emotional','Wedding','Upbeat'] if code in ['ps','fa_af','fa_ir']
-                else ['Tabla','Harmonium','Sitar','Slow & emotional','Wedding','Upbeat'] if code in ['ur','hi']
-                else ['Oud','Qanun','Darbuka','Slow & emotional','Wedding','Upbeat'] if code == 'ar'
-                else ['Piano','Acoustic guitar','Strings','Drums','Slow & emotional','Upbeat'])
+            expected_chips = {
+                'ps': ['Rubab','Tabla','Harmonium','Slow & emotional','Wedding','Upbeat'],
+                'fa_af': ['Rubab','Tabla','Harmonium','Slow & emotional','Wedding','Upbeat'],
+                'fa_ir': ['Santur','Piano','Strings','Percussion','Slow & emotional','Upbeat'],
+                'ur': ['Tabla','Harmonium','Sitar','Slow & emotional','Wedding','Upbeat'],
+                'hi': ['Dhol','Tabla','Sitar','Strings','Wedding','Upbeat'],
+                'ar': ['Oud','Qanun','Darbuka','Slow & emotional','Wedding','Upbeat'],
+                'es': ['Acoustic guitar','Percussion','Brass','Piano','Slow & emotional','Upbeat'],
+                'pt': ['Acoustic guitar','Percussion','Piano','Strings','Slow & emotional','Upbeat'],
+            }.get(code, ['Piano','Acoustic guitar','Strings','Drums','Slow & emotional','Upbeat'])
+            examples = json.loads(page.locator('#create-v2').get_attribute('data-labels'))['sound_examples'][code]
+            expect(page.locator('#create-v2-direction')).to_have_attribute('placeholder', examples[0])
+            expect(page.locator('#create-v2-direction-example')).to_have_text(examples[1])
+            assert ('rubab' in ' '.join(examples + expected_chips).lower()) == (code in ['ps','fa_af'])
             assert page.locator('[data-sound-chip]').evaluate_all('(nodes)=>nodes.map(n=>n.dataset.soundChip)') == expected_chips
             expect(page.locator('#create-v2-direction')).to_have_value('Warm acoustic arrangement, Rubab, Tabla')
             go(5)

@@ -957,7 +957,6 @@ return [
         'who_should_sing' => 'من سيغني؟',
         'keep_the_sound_description_within_500_characters' => 'اكتب وصف الموسيقى في 500 حرف أو أقل.',
         'sound_suggestions' => 'اقتراحات للصوت',
-        'e_g_soft_rubab_slow_and_emotional' => 'مثلًا: رباب بنغم هادئ وإيقاع بطيء وإحساس عاطفي',
         'optional_instruments_mood_tempo' => 'اختياري · الآلات الموسيقية والجو وسرعة الإيقاع',
         'describe_the_sound' => 'صف الموسيقى',
         'songs' => 'الأغاني',
@@ -1213,6 +1212,10 @@ return [
         'edit_length' => 'تعديل المدة',
     ],
     'create_sound_chips' => [
+        'santur' => 'سنطور',
+        'dhol' => 'دهول',
+        'brass' => 'آلات نحاسية',
+        'percussion' => 'إيقاعات',
         'rubab' => 'رباب',
         'tabla' => 'طبلة',
         'harmonium' => 'هارمونيوم',

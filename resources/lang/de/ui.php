@@ -957,7 +957,6 @@ return [
         'who_should_sing' => 'Wer soll singen?',
         'keep_the_sound_description_within_500_characters' => 'Beschreibe den Klang mit höchstens 500 Zeichen.',
         'sound_suggestions' => 'Klangvorschläge',
-        'e_g_soft_rubab_slow_and_emotional' => 'Z. B. sanfter Rubab, langsam und gefühlvoll',
         'optional_instruments_mood_tempo' => 'Optional: Instrumente, Stimmung, Tempo',
         'describe_the_sound' => 'Beschreibe den Klang',
         'songs' => 'Songs',
@@ -1213,6 +1212,10 @@ return [
         'edit_length' => 'Dauer ändern',
     ],
     'create_sound_chips' => [
+        'santur' => 'Persisches Santur',
+        'dhol' => 'Dhol-Trommel',
+        'brass' => 'Blechbläser',
+        'percussion' => 'Perkussion',
         'rubab' => 'Rubab',
         'tabla' => 'Tabla',
         'harmonium' => 'Harmonium',

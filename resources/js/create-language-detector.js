@@ -716,10 +716,19 @@ function initCreateV2(root) {
     }
     function updateDirectionChips() {
         const language = selectedLanguage();
-        const chips = ['ps', 'fa_af', 'fa_ir'].includes(language) ? ['Rubab', 'Tabla', 'Harmonium', 'Slow & emotional', 'Wedding', 'Upbeat']
-            : ['ur', 'hi'].includes(language) ? ['Tabla', 'Harmonium', 'Sitar', 'Slow & emotional', 'Wedding', 'Upbeat']
-            : language === 'ar' ? ['Oud', 'Qanun', 'Darbuka', 'Slow & emotional', 'Wedding', 'Upbeat']
-            : ['Piano', 'Acoustic guitar', 'Strings', 'Drums', 'Slow & emotional', 'Upbeat'];
+        const [placeholder, example] = labels.sound_examples[language] || labels.sound_examples.en;
+        direction.placeholder = placeholder;
+        root.querySelector('#create-v2-direction-example').textContent = example;
+        const traditional = ['Rubab', 'Tabla', 'Harmonium', 'Slow & emotional', 'Wedding', 'Upbeat'];
+        const chips = ({
+            ps: traditional, fa_af: traditional, fa: traditional,
+            fa_ir: ['Santur', 'Piano', 'Strings', 'Percussion', 'Slow & emotional', 'Upbeat'],
+            ur: ['Tabla', 'Harmonium', 'Sitar', 'Slow & emotional', 'Wedding', 'Upbeat'],
+            hi: ['Dhol', 'Tabla', 'Sitar', 'Strings', 'Wedding', 'Upbeat'],
+            ar: ['Oud', 'Qanun', 'Darbuka', 'Slow & emotional', 'Wedding', 'Upbeat'],
+            es: ['Acoustic guitar', 'Percussion', 'Brass', 'Piano', 'Slow & emotional', 'Upbeat'],
+            pt: ['Acoustic guitar', 'Percussion', 'Piano', 'Strings', 'Slow & emotional', 'Upbeat'],
+        })[language] || ['Piano', 'Acoustic guitar', 'Strings', 'Drums', 'Slow & emotional', 'Upbeat'];
         const container = root.querySelector('#create-v2-direction-chips');
         container.replaceChildren();
         chips.forEach(text => {

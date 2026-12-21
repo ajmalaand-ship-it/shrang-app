@@ -957,7 +957,6 @@ return [
         'who_should_sing' => '¿Qué voz quieres?',
         'keep_the_sound_description_within_500_characters' => 'Describe el sonido en hasta 500 caracteres.',
         'sound_suggestions' => 'Sugerencias de sonido',
-        'e_g_soft_rubab_slow_and_emotional' => 'Por ejemplo: rubab suave, ritmo lento y emotivo',
         'optional_instruments_mood_tempo' => 'Opcional: instrumentos, ambiente y ritmo',
         'describe_the_sound' => 'Describe el sonido',
         'songs' => 'canciones',
@@ -1213,6 +1212,10 @@ return [
         'edit_length' => 'Editar duración',
     ],
     'create_sound_chips' => [
+        'santur' => 'Santur persa',
+        'dhol' => 'Tambor dhol',
+        'brass' => 'Metales',
+        'percussion' => 'Percusión',
         'rubab' => 'Rubab',
         'tabla' => 'Tabla india',
         'harmonium' => 'Armonio',

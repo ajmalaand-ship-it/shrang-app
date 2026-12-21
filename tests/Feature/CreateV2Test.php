@@ -55,6 +55,22 @@ final class CreateV2Test extends TestCase
             foreach (['write_mine', 'empty_idea', 'again'] as $key) {
                 $this->assertTrue(app('translator')->hasForLocale('ui.lyrics_writer.'.$key, $locale));
             }
+            $dom = new \DOMDocument();
+            @$dom->loadHTML('<?xml encoding="utf-8" ?>'.$response->getContent());
+            $labels = json_decode($dom->getElementById('create-v2')->getAttribute('data-labels'), true, flags: JSON_THROW_ON_ERROR);
+            $examples = $labels['sound_examples'];
+            $local = require lang_path($locale.'/sound_examples.php');
+            self::assertSame(array_keys(require lang_path('en/sound_examples.php')), array_keys($local));
+            foreach (\App\Services\LanguageService::SUPPORTED as $song) {
+                self::assertCount(2, $examples[$song]);
+                self::assertContains($examples[$song][0], $local);
+                self::assertSame(in_array($song, ['ps', 'fa_af', 'fa'], true), $examples[$song][0] === $local['rubab']);
+                self::assertStringNotContainsString(':example', $examples[$song][1]);
+            }
+            self::assertSame($examples['fa_af'], $examples['fa']);
+            self::assertSame($local['santur'], $examples['fa_ir'][0]);
+            self::assertSame($local['bhangra'], $examples['hi'][0]);
+            self::assertSame($local['bossa'], $examples['pt'][0]);
             if ($directory = getenv('SHRANG_WRITER_BROWSER_DIR')) {
                 file_put_contents($directory.'/'.$locale.'.html', $response->getContent());
             }
@@ -200,7 +216,7 @@ final class CreateV2Test extends TestCase
         self::assertSame(0, $xpath->query('//*[@id="create-v2-more-options"]//*[@name="creative_direction"]')->length);
         self::assertSame(1, $xpath->query('//*[@data-review-value="style" and @data-ph-sensitive]')->length);
         $response->assertSee('Describe the sound')->assertSee('Optional — instruments, mood, tempo')
-            ->assertSee('e.g. soft rubab, slow and emotional')->assertSee('value="Soft rubab, slow and emotional"', false);
+            ->assertSee('placeholder="Warm acoustic guitar"', false)->assertSee('Or try “Upbeat pop chorus”')->assertSee('value="Soft rubab, slow and emotional"', false);
     }
 
     public function test_wizard_omits_retired_pronunciation_controls_inside_the_single_form(): void

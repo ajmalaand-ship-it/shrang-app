@@ -856,7 +856,6 @@ return [
         'who_should_sing' => 'څوک سندره ووايي؟',
         'keep_the_sound_description_within_500_characters' => 'د غږ تشریح په 500 یا تر دې لږو تورو ولیکئ.',
         'sound_suggestions' => 'د غږ وړاندیزونه',
-        'e_g_soft_rubab_slow_and_emotional' => 'لکه د رباب نرم غږ، ورو او له احساسه ډک',
         'optional_instruments_mood_tempo' => 'د موسیقۍ الات، احساس او چټکتیا (اختیاري)',
         'describe_the_sound' => 'ووایئ چې څنګه غږ غواړئ',
         'songs' => 'سندرې',
@@ -917,6 +916,10 @@ return [
         'edit_length' => 'وخت بدل کړئ',
     ],
     'create_sound_chips' => [
+        'santur' => 'سنتور',
+        'dhol' => 'ډول',
+        'brass' => 'برنجي بادي سازونه',
+        'percussion' => 'ټکني سازونه',
         'rubab' => 'رباب',
         'tabla' => 'طبله',
         'harmonium' => 'ارمونیه',
