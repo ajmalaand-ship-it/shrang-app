@@ -38,4 +38,9 @@ return [
     'devotional' => ['A simple pulse focuses attention on the prayer.', 'Choose it for morning worship or a group bhajan.', 'Build a short verse around one feeling.'],
     'ballad' => ['The voice grows over sustained chords into a powerful chorus.', 'Use it for a goodbye or declaration of love.', 'Save the strongest words for the peak.'],
     'rock' => ['Electric guitar and drums drive a strong vocal forward.', 'Celebrate a team victory or a new challenge.', 'Choose short words with strong accents.'],
+    'persian-fusion' => ['Traditional Persian singing meets tar or santur, piano, strings and soft modern beats.', 'Try a poem that connects an old memory with the present.', 'Bring one opening image back in the last verse.'],
+    'six-eight' => ['Keyboard and percussion carry the joyful Iranian 6/8 wedding rhythm.', 'Try a party song that friends can sing together.', 'Write a short line guests can join in on.'],
+    'bandari' => ['Bandari dance music pairs lively southern Iranian melodies with a distinctive bouncing rhythm.', 'Try it for a lively group celebration.', 'Let one line answer another.'],
+    'iranian-folk' => ['Warm dotar and kamancheh bring out the earthy sound of regional Iranian folk music.', 'Try a story about your hometown.', 'Include local words and familiar place names.'],
+    'persian-rap' => ['Persian rap combines rhythmic delivery with a modern hip-hop beat and a catchy hook.', 'Try a personal story in everyday speech.', 'Break the lines where you take a breath.'],
 ];

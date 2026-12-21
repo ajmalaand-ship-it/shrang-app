@@ -419,7 +419,7 @@ final class SongShape
             return $marked;
         }
         if ($language === 'fa_ir') {
-            return self::persianGhazal($lines);
+            return self::iranian($marked);
         }
 
         $modern = $language === 'ps' && $style === 'modern_ghazal';
@@ -455,19 +455,12 @@ final class SongShape
         return implode("\n\n", $sections);
     }
 
-    private static function persianGhazal(array $lines): string
+    public static function iranian(string $lyrics): string
     {
-        $matla = $lines[0]."\n".$lines[1];
-        $sections = ['[Intro]', "[Chorus]\n".$matla, '[Instrumental]'];
-        foreach (array_chunk(array_slice($lines, 2), 2) as $couplet) {
-            $sections[] = "[Verse]\n".implode("\n", $couplet);
-            if (count($couplet) === 2) {
-                $sections[] = "[Chorus]\n".$lines[1];
-            }
+        $sections = [];
+        foreach (array_chunk(self::poemLines($lyrics), 2) as $index => $pair) {
+            $sections[] = '[Verse '.($index + 1)."]\n".implode("\n", $pair);
         }
-        $sections[] = '[Instrumental]';
-        $sections[] = "[Chorus]\n".$matla;
-        $sections[] = '[Outro]';
 
         return implode("\n\n", $sections);
     }

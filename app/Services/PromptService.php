@@ -39,6 +39,21 @@ class PromptService
         'ko' => 'Korean',
     ];
 
+    private const IRANIAN_SOUNDS = [
+        '' => 'Choose an Iranian sound that suits the words.',
+        'iranian_pop' => 'Iranian pop with a clear vocal melody, bright synths and a warm bass line.',
+        'persian_fusion' => 'Traditional Persian singing with tar or santur, piano, strings and soft modern beats.',
+        'persian_classical' => 'Classical Persian avaz with expressive vocal ornaments and tar.',
+        'persian_ghazal' => 'Persian ghazal with lyrical singing and delicate santur.',
+        'six_eight' => 'Joyful Iranian 6/8 party and wedding music with keyboard and percussion.',
+        'bandari' => 'Energetic southern Iranian dance music with distinctive Bandari rhythms and melodies.',
+        'iranian_folk' => 'Warm, earthy Iranian folk with dotar and kamancheh.',
+        'persian_rap' => 'Rhythmic Persian rap over a modern hip-hop beat with a catchy hook.',
+        'romantic' => 'Tender Iranian love song with intimate vocals and soft piano.',
+        'sad' => 'Quiet, wistful Iranian singing with gentle piano and strings.',
+        'cinematic' => 'Cinematic Iranian vocals with sweeping orchestral strings.',
+    ];
+
     private array $stylesByLanguage = [
         'ps' => [
             'slow_ghazal' => 'Slow Pashto ghazal',
@@ -70,12 +85,17 @@ class PromptService
             'modern_pop' => 'Modern Afghan pop',
         ],
         'fa_ir' => [
+            'iranian_pop' => 'Iranian pop',
+            'persian_fusion' => 'Persian fusion',
             'persian_classical' => 'Persian classical',
             'persian_ghazal' => 'Persian ghazal',
-            'iranian_pop' => 'Iranian pop',
-            'romantic' => 'Romantic',
-            'sad' => 'Sad and reflective',
-            'cinematic' => 'Cinematic',
+            'six_eight' => 'Iranian 6/8',
+            'bandari' => 'Bandari',
+            'iranian_folk' => 'Iranian folk',
+            'persian_rap' => 'Persian rap',
+            'romantic' => 'Iranian love song',
+            'sad' => 'Quiet Iranian ballad',
+            'cinematic' => 'Iranian cinematic',
         ],
         'fa' => [
             'dari_ghazal' => 'Dari ghazal',
@@ -173,12 +193,8 @@ class PromptService
                 .'Follow the written sections in order. [Refrain] is always the same single line; never mix lines between sections. '
                 .'Keep the opening melody recognizable. Sing the closing couplet once, then fade. Leave labels unsung.';
         }
-        if ($ghazal && $seconds === 180) {
-            return "Use the full {$seconds} seconds. Open with a short free-rhythm harmonium alaap. Sing the first matla line slowly and freely; the tabla enters on the second line. "
-                .'Play only the two marked instrumental breaks, each a few seconds of harmonium and tabla. Sing in flowing phrases shaped by the poem’s meter. '
-                .'Connect syllables naturally, sustain expressive vowels and ornament lightly without blurring consonants or shifting word stress. '
-                .'Let each couplet flow into the next. Vary the expression while keeping the opening melody recognizable in each refrain. '
-                .'Follow the written sections in order. Repeat the closing couplet once more only if time allows a gentle resolution and fade.';
+        if ($language === 'fa_ir') {
+            return "Use the full {$seconds} seconds. Sing only the supplied words in order. Keep one text per label. Do not sing labels or the title. Avoid a long empty ending.";
         }
 
         if ($seconds === 180) {
@@ -237,13 +253,16 @@ class PromptService
         $ghazal = $params['ghazal'] ?? false;
         $chaharpareh = SongShape::isChaharpareh($style, $language);
         $lengthPhrase = match (true) {
-            $ghazal, $chaharpareh => "{$seconds} seconds",
+            $language === 'fa_ir', $ghazal, $chaharpareh => "{$seconds} seconds",
             $seconds >= 180 => 'about 3 minutes (around 180 seconds), a full-length song with intro, verses, chorus, and a bridge',
             default => "about {$seconds} seconds",
         };
         $prompt = "Create an original song of {$lengthPhrase}.\n";
         $prompt .= "Language: {$langLabel}\n";
-        if ($style) {
+        if ($language === 'fa_ir') {
+            $sound = self::IRANIAN_SOUNDS[$style] ?? self::IRANIAN_SOUNDS[''];
+            $prompt .= "Music style: {$sound} Arrange the music freely.\n";
+        } elseif ($style) {
             $prompt .= "Music style: {$styleLabel}\n";
         }
         if ($chaharpareh) {

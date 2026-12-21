@@ -417,6 +417,50 @@ final class StableMusicPromptBaselineTest extends TestCase
         }
     }
 
+    public function test_iranian_styles_are_saved_and_sent_with_free_arrangement(): void
+    {
+        $this->prepareFixtureOwner();
+        Http::preventStrayRequests();
+        Http::fake(['https://generativelanguage.googleapis.com/*' => Http::response(['candidates' => []])]);
+        $sounds = [
+            '' => 'Choose an Iranian sound that suits the words.',
+            'iranian_pop' => 'Iranian pop with a clear vocal melody, bright synths and a warm bass line.',
+            'persian_fusion' => 'Traditional Persian singing with tar or santur, piano, strings and soft modern beats.',
+            'persian_classical' => 'Classical Persian avaz with expressive vocal ornaments and tar.',
+            'persian_ghazal' => 'Persian ghazal with lyrical singing and delicate santur.',
+            'six_eight' => 'Joyful Iranian 6/8 party and wedding music with keyboard and percussion.',
+            'bandari' => 'Energetic southern Iranian dance music with distinctive Bandari rhythms and melodies.',
+            'iranian_folk' => 'Warm, earthy Iranian folk with dotar and kamancheh.',
+            'persian_rap' => 'Rhythmic Persian rap over a modern hip-hop beat with a catchy hook.',
+            'romantic' => 'Tender Iranian love song with intimate vocals and soft piano.',
+            'sad' => 'Quiet, wistful Iranian singing with gentle piano and strings.',
+            'cinematic' => 'Cinematic Iranian vocals with sweeping orchestral strings.',
+        ];
+        $options = \App\Services\StyleGuide::options('fa_ir');
+        self::assertSame(array_keys($sounds), array_keys($options));
+        foreach (array_keys(config('interface.locales')) as $locale) {
+            foreach (app(\App\Services\PromptService::class)->getStylesForLanguage('fa_ir') as $label) {
+                $key = config('song-style-labels')[$label];
+                self::assertTrue(\Illuminate\Support\Facades\Lang::hasForLocale($key, $locale));
+                self::assertTrue(\Illuminate\Support\Facades\Lang::hasForLocale(str_replace('ui.music_style_labels.', 'style_descriptions.', $key), $locale));
+            }
+        }
+
+        $index = 0;
+        $body = "خانه روشن است\nباران آرام است\nپنجره باز است\nصبح تازه شد";
+        foreach ($sounds as $style => $sound) {
+            $job = $this->queueSong('fa_ir', 60, "غزل\n\n".$body, ++$index, $style, '', 'female');
+            $record = GenerationJob::whereHas('clip', fn ($q) => $q->where('title', 'Synthetic sample '.$index))->sole();
+            self::assertSame($style, $record->retry_request['input']['style'] ?? '');
+            app()->call([$job, 'handle']);
+            $request = $record->refresh()->request_metadata['song_outbound_attempts'][0];
+            self::assertStringContainsString("Music style: {$sound} Arrange the music freely.\n", $request['prompt']);
+            self::assertStringContainsString('Use the full 60 seconds.', $request['prompt']);
+            self::assertStringContainsString('female', strtolower($request['prompt']));
+            self::assertSame($body, preg_replace('/^\\[Verse \\d+\\]\\n|^\\n/m', '', $request['lyrics']));
+        }
+    }
+
     public function test_ghazal_outbound_uses_marked_lines_and_full_duration_for_all_four_styles(): void
     {
         $this->prepareFixtureOwner();
@@ -439,11 +483,18 @@ final class StableMusicPromptBaselineTest extends TestCase
                 $request = $record->request_metadata['song_outbound_attempts'][0];
                 $lyrics = $request['lyrics'];
                 self::assertSame($source, $record->clip->lyrics_input);
-                $newShape = $seconds === 180 && $lang !== 'fa_ir';
+                if ($lang === 'fa_ir') {
+                    self::assertSame(['[Verse 1]', '[Verse 2]'], \App\Services\Pashto\SongShape::sections($lyrics));
+                    self::assertStringContainsString("Use the full {$seconds} seconds.", $request['prompt']);
+                    self::assertStringContainsString('Arrange the music freely.', $request['prompt']);
+                    self::assertStringContainsString("Lyrics:\n".$lyrics, $request['prompt']);
+                    continue;
+                }
+                $newShape = $seconds === 180;
                 $break = '[Instrumental - harmonium and tabla solo, about 8 seconds]';
                 $expected = $newShape
                     ? ['[Intro - short vocal alaap "aaa", about 3 seconds]', '[Verse 1]', $break, '[Verse 2]', '[Refrain]', $break, '[Closing]', '[Outro - gentle fade, at most 5 seconds]']
-                    : ($seconds === 180 ? ['[Intro]', '[Chorus]', '[Instrumental]', '[Verse]', '[Chorus]', '[Instrumental]', '[Chorus]', '[Outro]'] : ['[Verse]', '[Chorus]']);
+                    : ['[Verse]', '[Chorus]'];
                 self::assertSame($expected, \App\Services\Pashto\SongShape::sections($lyrics));
                 self::assertStringContainsString("Use the full {$seconds} seconds.", $request['prompt']);
                 self::assertStringContainsString($seconds === 60 ? 'Start singing the first line' : 'Sing in flowing phrases', $request['prompt']);
@@ -458,14 +509,6 @@ final class StableMusicPromptBaselineTest extends TestCase
                     self::assertSame(str_replace('[Verse 1]', '[Closing]', $parts[1]), $parts[6]);
                     self::assertStringContainsString('[Refrain] is always the same single line; never mix lines between sections.', $request['prompt']);
                     self::assertStringNotContainsString('once more', $request['prompt']);
-                } else {
-                    self::assertSame("[Chorus]\n".explode("\n", $parts[1])[2], $parts[4]);
-                    self::assertSame($parts[1], $parts[6]);
-                    self::assertStringContainsString('each a few seconds of harmonium and tabla', $request['prompt']);
-                    self::assertStringContainsString('free-rhythm harmonium alaap', $request['prompt']);
-                    self::assertSame(1, preg_match_all('/Follow the (written|supplied) sections in order/', $request['prompt']));
-                    self::assertStringNotContainsString('word by word', $request['prompt']);
-                    self::assertStringContainsString('Repeat the closing couplet once more only if time allows', $request['prompt']);
                 }
                 if ($lang === 'ps') {
                     $metadata = $record->request_metadata;

@@ -1,5 +1,9 @@
 # SHRANG MASTER RECORD
 
+## December 21, 2026 UTC · Iranian Farsi song styles
+
+Ajmal approved 11 named fa_ir styles plus automatic selection. Persian fusion, Iranian 6/8, Bandari, Iranian folk and Persian rap join the six existing styles. The shared registry sets Create and guide order. All 13 interfaces have translated cards. Iranian Farsi uses a short sound description and free arrangement with ordered numbered verses. Fixed Iranian ghazal breaks and repeated sections are retired. Title handling, voice, duration, pronunciation, other languages and the protected ghazal and Tappa styles remain unchanged.
+
 ## December 21, 2026 UTC · Signup email delivery
 
 Ajmal approved delaying Welcome until the first verified signup decision commits, including verified Google signup and successful code verification. Unverified accounts receive signup confirmation links only, with no inactivity or checkout campaigns. Account recovery remains available. A signed permanent bounce or two transient bounces from distinct messages to the same single recipient suppress all mail to that address. A repeated webhook does not count twice. The suppression record retains a digest of the first transient message ID. Older untyped events remain reminder-only because severity and message identity cannot be recovered.

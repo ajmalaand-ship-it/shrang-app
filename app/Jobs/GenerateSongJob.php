@@ -250,7 +250,9 @@ class GenerateSongJob implements ShouldQueue
                     $providerParams['lyrics'] = $social['lyrics'];
                     $prompt = PashtoPrompt::build($social['lyrics'], $seconds, $style, $voice, $promptService->songIntro($seconds, $ghazal, $pashtoStyle), $creativeDirection, $ghazal, $pashtoStyle, SongShape::authored($sourceLyrics));
                 } else {
-                    if ($chaharpareh) {
+                    if ($language === 'fa_ir') {
+                        $providerParams['lyrics'] = SongShape::iranian($providerParams['lyrics']);
+                    } elseif ($chaharpareh) {
                         $social = SongShape::chaharpareh($providerParams['lyrics'], $mode['duration_seconds']);
                         $providerParams['lyrics'] = $social['lyrics'];
                     } elseif (in_array($mode['duration_seconds'], [30, 60], true)) {
