@@ -29,4 +29,16 @@ return [
     'arabic_rap' => 'Rap ritmado com refrão marcante e batida moderna.',
     'arabic_romantic' => 'Voz íntima com cordas suaves.',
     'arabic_sad' => 'Canto melancólico com alaúde e cordas delicadas.',
+    'es' => [
+        'pop' => 'Sintetizadores brilhantes e melodia pop marcante.',
+        'reggaeton' => 'Dembow moderno com refrão contagiante.',
+        'ballad' => 'Voz íntima com piano e cordas acolhedoras.',
+        'salsa' => 'Metais animados, piano montuno e congas.',
+        'cumbia' => 'Acordeão e güira no ritmo constante da cúmbia.',
+        'merengue' => 'Merengue rápido e festivo com acordeão e tambora.',
+        'flamenco' => 'Violão flamenco, palmas e canto apaixonado.',
+        'acoustic' => 'Violão de som quente e voz próxima.',
+        'rnb' => 'Voz expressiva, teclas suaves e baixo profundo.',
+        'rock' => 'Riffs de guitarra elétrica, bateria ao vivo e voz potente.',
+    ],
 ];

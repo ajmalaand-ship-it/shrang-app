@@ -63,5 +63,10 @@ return [
     'Acoustic' => 'ui.music_style_labels.acoustic',
     'Ballad' => 'ui.music_style_labels.ballad',
     'R&B' => 'ui.music_style_labels.r_b',
+    'Reggaeton' => 'ui.music_style_labels.reggaeton',
+    'Salsa' => 'ui.music_style_labels.salsa',
+    'Cumbia' => 'ui.music_style_labels.cumbia',
+    'Merengue' => 'ui.music_style_labels.merengue',
+    'Flamenco' => 'ui.music_style_labels.flamenco',
     'Rock' => 'ui.music_style_labels.rock',
 ];

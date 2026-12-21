@@ -121,7 +121,9 @@ class ClipSongPolicyTest extends TestCase
                 self::assertSame($costs[$seconds], (int) $job->credits_charged);
                 self::assertSame($before - $costs[$seconds], (int) $user->fresh()->credit_balance);
                 self::assertSame($costs[$seconds], (int) DB::table('credit_transactions')->where('reference_id', $id)->where('type', 'debit')->value('amount'));
-                $durationText = $seconds === 180 ? 'about 3 minutes (around 180 seconds)' : 'about '.$seconds.' seconds';
+                $durationText = in_array($language, ['fa_ir', 'ar', 'es'], true)
+                    ? "Use the full {$seconds} seconds."
+                    : ($seconds === 180 ? 'about 3 minutes (around 180 seconds)' : 'about '.$seconds.' seconds');
                 Http::assertSent(fn ($request) => str_contains($request->url(), '/models/'.$model.':generateContent')
                     && str_contains($request['contents'][0]['parts'][0]['text'], $durationText));
                 Http::assertSentCount(1);
@@ -241,11 +243,15 @@ class ClipSongPolicyTest extends TestCase
             }
             $prompt = app(PromptService::class)->buildSongPrompt($params);
             self::assertStringContainsString("Language: {$name}\n", $prompt);
-            self::assertStringContainsString('about 60 seconds', $prompt);
+            $duration = $code === 'es' ? 'Use the full 60 seconds.' : 'about 60 seconds';
+            self::assertStringContainsString($duration, $prompt);
             $styles = app(PromptService::class)->getStylesForLanguage($code);
-            self::assertSame(['pop', 'ballad', 'acoustic', 'rnb', 'rock'], array_keys($styles));
+            self::assertSame($code === 'es'
+                ? ['pop', 'reggaeton', 'ballad', 'salsa', 'cumbia', 'merengue', 'flamenco', 'acoustic', 'rnb', 'rock']
+                : ['pop', 'ballad', 'acoustic', 'rnb', 'rock'], array_keys($styles));
             foreach ($styles as $key => $label) {
-                self::assertStringContainsString("Music style: {$label}\n", app(PromptService::class)->buildSongPrompt([...$params, 'style' => $key]));
+                $expected = $code === 'es' ? "Arrange the music freely.\n" : "Music style: {$label}\n";
+                self::assertStringContainsString($expected, app(PromptService::class)->buildSongPrompt([...$params, 'style' => $key]));
             }
             $this->runJob($queued);
             $completed = GenerationJob::findOrFail($jobId);
@@ -255,7 +261,7 @@ class ClipSongPolicyTest extends TestCase
             self::assertSame('lyria-3-pro-preview', $completed->request_metadata['effective_model']);
             Http::assertSent(fn ($request) => str_contains($request->url(), '/models/lyria-3-pro-preview:generateContent')
                 && str_contains($request['contents'][0]['parts'][0]['text'], "Language: {$name}\n")
-                && str_contains($request['contents'][0]['parts'][0]['text'], 'about 60 seconds'));
+                && str_contains($request['contents'][0]['parts'][0]['text'], $duration));
             Http::assertSentCount(1);
             $this->post(route('create.bed'), [
                 'submission_token' => (string) Str::uuid(), 'language' => $code, 'description' => 'Synthetic background music',
@@ -330,7 +336,7 @@ class ClipSongPolicyTest extends TestCase
         self::assertSame('en', $params['language']);
     }
 
-    public function test_non_pashto_prompts_match_the_old_snapshot_except_for_timing_and_tehran_accent(): void
+    public function test_non_pashto_prompts_match_the_old_snapshot_except_for_approved_arrangement_timing_and_tehran_accent(): void
     {
         app(AdminSettingsService::class)->saveShortIntroLengths([30 => false, 60 => false], User::factory()->create()->id);
         $expected = json_decode(file_get_contents(base_path('tests/Fixtures/clip-non-pashto-prompt-hashes.json')), true);
@@ -341,8 +347,27 @@ class ClipSongPolicyTest extends TestCase
             app(AdminSettingsService::class)->flush('lyria_song_mode');
             $prompt = app(PromptService::class)->buildSongPrompt(['lyrics' => '[SELECTED LYRICS]', 'language' => $language, 'style' => 'romantic', 'voice' => 'female', 'title' => 'Verification', 'creative_direction' => 'Warm acoustic arrangement.']);
             $seconds = LyriaModeResolver::song($mode, $language)['duration_seconds'];
-            $prompt = str_replace(($seconds === 180 ? $timing : app(PromptService::class)->songIntro($seconds))."\nLyrics:\n", "Lyrics:\n", $prompt, $timingLines);
+            // Reverse only the approved arrangement differences for the historical hash.
+            $sound = match ($language) {
+                'fa_ir' => 'Tender Iranian love song with intimate vocals and soft piano.',
+                'ar' => 'Tender Arabic love song with intimate vocals and soft strings.',
+                default => null,
+            };
+            $intro = $seconds === 180 ? $timing : app(PromptService::class)->songIntro($seconds);
+            if ($sound !== null) {
+                $intro = app(PromptService::class)->songIntro($seconds, false, 'romantic', $language);
+            }
+            $prompt = str_replace($intro."\nLyrics:\n", "Lyrics:\n", $prompt, $timingLines);
             self::assertSame(1, $timingLines, $case);
+            if ($sound !== null) {
+                $oldLength = $seconds === 180
+                    ? 'about 3 minutes (around 180 seconds), a full-length song with intro, verses, chorus, and a bridge'
+                    : "about {$seconds} seconds";
+                $prompt = str_replace("{$sound} Arrange the music freely.", 'Romantic', $prompt, $styles);
+                self::assertSame(1, $styles, $case);
+                $prompt = str_replace("{$seconds} seconds.", $oldLength.'.', $prompt, $durations);
+                self::assertSame(2, $durations, $case);
+            }
             if ($language === 'fa_ir') {
                 $prompt = str_replace('Iranian Farsi with a standard Tehran accent',
                     'Iranian Farsi Persian, with Iranian pronunciation and musical feeling', $prompt, $changes);

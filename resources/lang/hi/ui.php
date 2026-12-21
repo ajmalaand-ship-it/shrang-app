@@ -1143,6 +1143,11 @@ return [
         'ballad' => 'धीमा गाना',
         'r_b' => 'आर ऐंड बी',
         'rock' => 'रॉक',
+        'reggaeton' => 'रेगेटोन',
+        'salsa' => 'साल्सा',
+        'cumbia' => 'कुम्बिया',
+        'merengue' => 'मेरेंगुए',
+        'flamenco' => 'फ़्लामेंको',
         'classical_persian' => 'पारंपरिक फ़ारसी संगीत',
     ],
     'player_javascript' => [

@@ -49,4 +49,9 @@ return [
     'maghrebi' => ['North African dance music blends the warmth of raï melodies with Gnawa-style percussion.', 'Try a story of travel or reunion.', 'Choose local phrases that fit the rhythm.'],
     'nasheed' => ['Nasheed uses voices and light percussion only, without melodic instruments.', 'Try a prayer or a spiritual reflection.', 'Write phrases that fit in one breath.'],
     'arabic-rap' => ['Arabic rap pairs rhythmic speech with a modern hip-hop beat and a catchy hook.', 'Try a personal story in everyday language.', 'Read aloud and break lines where you breathe.'],
+    'reggaeton' => ['Modern reggaeton pairs the pulse of dembow with a vocal hook that stays with you.', 'Try a story about an unexpected meeting on the dance floor.', 'Choose a phrase that sounds good repeated.'],
+    'salsa' => ['Salsa brings brass replies to a lively conversation between piano montuno and congas.', 'Try a playful love story or a reunion among friends.', 'Leave room for the chorus to answer the singer.'],
+    'cumbia' => ['Cumbia pairs a steady güira rhythm with a bright accordion tune.', 'Try a family memory or a neighborhood celebration.', 'Choose images that listeners can picture right away.'],
+    'merengue' => ['Merengue brings accordion and tambora together in a fast, festive dance rhythm.', 'Try it for a party that brings everyone to their feet.', 'Read lines aloud to check where you can breathe.'],
+    'flamenco' => ['In Spanish flamenco, guitar and handclaps frame a passionate voice that gives weight to each word.', 'Try a lyric about absence or the joy of returning home.', 'Pick words whose vowels you can hold naturally.'],
 ];

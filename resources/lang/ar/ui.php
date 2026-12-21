@@ -1143,6 +1143,11 @@ return [
         'ballad' => 'أغنية هادئة',
         'r_b' => 'آر أند بي',
         'rock' => 'روك',
+        'reggaeton' => 'ريغيتون',
+        'salsa' => 'سالسا',
+        'cumbia' => 'كومبيا',
+        'merengue' => 'ميرينغي',
+        'flamenco' => 'فلامنكو',
         'classical_persian' => 'فارسي كلاسيكي',
     ],
     'player_javascript' => [

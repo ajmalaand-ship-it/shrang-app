@@ -1154,6 +1154,11 @@ return [
         'ballad' => 'ارامه سندره',
         'r_b' => 'ار اېنډ بي',
         'rock' => 'راک',
+        'reggaeton' => 'رېګېټون',
+        'salsa' => 'سالسا',
+        'cumbia' => 'کومبیا',
+        'merengue' => 'مېرېنګې',
+        'flamenco' => 'فلامنکو',
         'classical_persian' => 'فارسي کلاسیکه موسیقي',
     ],
     'player_text_labels' => [

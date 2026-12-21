@@ -23,4 +23,16 @@ return [
     'arabic_rap' => 'Rhythmic rap and a catchy hook over a modern beat.',
     'arabic_romantic' => 'Intimate singing with soft strings.',
     'arabic_sad' => 'A wistful voice with plaintive oud and gentle strings.',
+    'es' => [
+        'pop' => 'Bright synths and a catchy pop melody.',
+        'reggaeton' => 'Modern dembow rhythm with a catchy hook.',
+        'ballad' => 'Intimate singing with piano and warm strings.',
+        'salsa' => 'Lively brass, piano montuno and congas.',
+        'cumbia' => 'Joyful accordion and güira over a steady cumbia beat.',
+        'merengue' => 'Fast, festive accordion and tambora.',
+        'flamenco' => 'Flamenco guitar, handclaps and passionate singing.',
+        'acoustic' => 'Warm acoustic guitar and close, natural vocals.',
+        'rnb' => 'Soulful singing with mellow keys and deep bass.',
+        'rock' => 'Electric guitar riffs, live drums and powerful vocals.',
+    ],
 ];

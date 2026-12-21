@@ -1145,6 +1145,11 @@ return [
         'ballad' => 'آهنگ آرام',
         'r_b' => 'آر اند بی',
         'rock' => 'راک',
+        'reggaeton' => 'رگتون',
+        'salsa' => 'سالسا',
+        'cumbia' => 'کومبیا',
+        'merengue' => 'مرنگه',
+        'flamenco' => 'فلامنکو',
         'classical_persian' => 'فارسی کلاسیک',
     ],
     'player_javascript' => [

@@ -1143,6 +1143,11 @@ return [
         'ballad' => 'バラード',
         'r_b' => 'R&B',
         'rock' => 'ロック',
+        'reggaeton' => 'レゲトン',
+        'salsa' => 'サルサ',
+        'cumbia' => 'クンビア',
+        'merengue' => 'メレンゲ',
+        'flamenco' => 'フラメンコ',
         'classical_persian' => 'ペルシャ古典音楽',
     ],
     'player_javascript' => [

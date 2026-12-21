@@ -1,5 +1,9 @@
 # SHRANG MASTER RECORD
 
+## December 21, 2026 UTC · Spanish song styles
+
+Ajmal approved automatic selection and ten named Spanish styles. Reguetón, Salsa, Cumbia, Merengue and Flamenco join Pop, Balada, Acústico, R&B and Rock. The registry sets the Create and guide order. Spanish songs have their own card descriptions in all 13 interfaces. Spanish uses the same free arrangement, numbered verses, supplied word order, heading removal, duration and voice protections as Iranian Farsi and Arabic. Other song prompts, pronunciation and approved style locks remain unchanged.
+
 ## December 21, 2026 UTC · Arabic song styles
 
 Ajmal approved 11 named Arabic styles plus automatic selection. Tarab, Egyptian popular, Dabke, Maghrebi, Nasheed and Arabic rap join the five existing styles. Create and the Arabic guides follow the registry order. All 13 interfaces have localized names and descriptions. Arabic shares the Iranian Farsi free arrangement and numbered verses, keeping the supplied words in order, heading removal, duration and voice. Nasheed requests voices and light percussion only. Pronunciation, other languages’ prompts and the approved style locks remain unchanged.

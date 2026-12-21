@@ -1143,6 +1143,11 @@ return [
         'ballad' => 'Ballade',
         'r_b' => 'R&B',
         'rock' => 'Rock',
+        'reggaeton' => 'Reggaeton',
+        'salsa' => 'Salsa',
+        'cumbia' => 'Cumbia',
+        'merengue' => 'Merengue',
+        'flamenco' => 'Flamenco',
         'classical_persian' => 'Persische Klassik',
     ],
     'player_javascript' => [

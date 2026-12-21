@@ -670,7 +670,7 @@ function initCreateV2(root) {
             const option = document.createElement('option'); option.value = value; option.textContent = label; option.selected = value === previous; style.append(option);
             const button = document.createElement('button'); button.type = 'button'; button.className = 'create-v2__style-card'; button.dataset.styleChoice = value;
             const title = document.createElement('strong'); title.textContent = label;
-            const subtitle = document.createElement('small'); subtitle.textContent = value ? (labels.style_descriptions?.[label] ?? labels.style_description.replace(':style', label.toLowerCase())) : labels.style_default_description;
+            const subtitle = document.createElement('small'); subtitle.textContent = value ? (labels.style_descriptions?.[selectedLanguage()]?.[value] ?? labels.style_descriptions?.[label] ?? labels.style_description.replace(':style', label.toLowerCase())) : labels.style_default_description;
             if (value === 'fast_ghazal') subtitle.textContent = wordLengths['180'];
             const check = document.createElement('span'); check.className = 'create-v2__check'; check.setAttribute('aria-hidden', 'true'); check.textContent = '✓';
             button.append(title, subtitle, check); cards.append(button);

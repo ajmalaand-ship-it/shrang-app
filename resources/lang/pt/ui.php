@@ -1143,6 +1143,11 @@ return [
         'ballad' => 'Música lenta',
         'r_b' => 'R&B',
         'rock' => 'Rock',
+        'reggaeton' => 'Reggaeton',
+        'salsa' => 'Salsa',
+        'cumbia' => 'Cúmbia',
+        'merengue' => 'Merengue',
+        'flamenco' => 'Flamenco',
         'classical_persian' => 'Música clássica da Pérsia',
     ],
     'player_javascript' => [

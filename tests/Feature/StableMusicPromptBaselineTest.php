@@ -460,24 +460,49 @@ final class StableMusicPromptBaselineTest extends TestCase
         ]);
     }
 
+    public function test_spanish_styles_are_saved_and_sent_with_free_arrangement(): void
+    {
+        $this->prepareFixtureOwner();
+        Http::preventStrayRequests();
+        Http::fake(['https://generativelanguage.googleapis.com/*' => Http::response(['candidates' => []])]);
+        $this->assertFreeArrangementStyles('es', [
+            '' => 'Choose a Spanish-language sound that suits the words.',
+            'pop' => 'Contemporary pop with bright synths and a catchy vocal melody.',
+            'reggaeton' => 'Modern reggaeton with a dembow rhythm and a catchy hook.',
+            'ballad' => 'An intimate ballad with expressive vocals, piano and warm strings.',
+            'salsa' => 'Lively salsa with bright brass, piano montuno and congas.',
+            'cumbia' => 'Joyful cumbia with accordion, güira and a steady cumbia rhythm.',
+            'merengue' => 'Fast, festive merengue with accordion and tambora.',
+            'flamenco' => 'Spanish flamenco with flamenco guitar, palmas and passionate vocals.',
+            'acoustic' => 'Warm acoustic guitar with natural, close vocals.',
+            'rnb' => 'Smooth R&B with soulful vocals, mellow keys and a deep bass groove.',
+            'rock' => 'Energetic rock with electric guitar riffs, live drums and powerful vocals.',
+        ]);
+    }
+
     private function assertFreeArrangementStyles(string $language, array $sounds): void
     {
         $options = \App\Services\StyleGuide::options($language);
         self::assertSame(array_keys($sounds), array_keys($options));
         foreach (array_keys(config('interface.locales')) as $locale) {
-            foreach (app(\App\Services\PromptService::class)->getStylesForLanguage($language) as $label) {
+            foreach (app(\App\Services\PromptService::class)->getStylesForLanguage($language) as $style => $label) {
                 $key = config('song-style-labels')[$label];
                 self::assertTrue(\Illuminate\Support\Facades\Lang::hasForLocale($key, $locale));
-                self::assertTrue(\Illuminate\Support\Facades\Lang::hasForLocale(str_replace('ui.music_style_labels.', 'style_descriptions.', $key), $locale));
+                $description = $language === 'es' ? "style_descriptions.es.$style"
+                    : str_replace('ui.music_style_labels.', 'style_descriptions.', $key);
+                self::assertTrue(\Illuminate\Support\Facades\Lang::hasForLocale($description, $locale));
             }
         }
 
         $index = 0;
-        $body = $language === 'ar'
-            ? "في الصباح نور\nتحت شجرة ورد\nفوقنا سحاب\nوغدا نعود"
-            : "خانه روشن است\nباران آرام است\nپنجره باز است\nصبح تازه شد";
+        $body = match ($language) {
+            'ar' => "في الصباح نور\nتحت شجرة ورد\nفوقنا سحاب\nوغدا نعود",
+            'es' => "Sale el sol\nBrilla la ciudad\nCanta el río\nVuelve la paz",
+            'fa_ir' => "خانه روشن است\nباران آرام است\nپنجره باز است\nصبح تازه شد",
+        };
+        $heading = $language === 'es' ? 'Amanecer' : 'غزل';
         foreach ($sounds as $style => $sound) {
-            $job = $this->queueSong($language, 60, "غزل\n\n".$body, ++$index, $style, '', 'female');
+            $job = $this->queueSong($language, 60, "{$heading}\n\n".$body, ++$index, $style, '', 'female');
             $record = GenerationJob::whereHas('clip', fn ($q) => $q->where('title', 'Synthetic sample '.$index))->sole();
             self::assertSame($style, $record->retry_request['input']['style'] ?? '');
             app()->call([$job, 'handle']);

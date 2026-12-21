@@ -29,4 +29,16 @@ return [
     'arabic_rap' => 'Rap rítmico con un estribillo pegadizo y base moderna.',
     'arabic_romantic' => 'Voz íntima con cuerdas suaves.',
     'arabic_sad' => 'Voz melancólica con laúd y cuerdas delicadas.',
+    'es' => [
+        'pop' => 'Melodía pegadiza con sintetizadores brillantes.',
+        'reggaeton' => 'Reguetón moderno con ritmo dembow y un estribillo pegadizo.',
+        'ballad' => 'Voz íntima con piano y cuerdas cálidas.',
+        'salsa' => 'Salsa alegre con metales, piano montuno y congas.',
+        'cumbia' => 'Acordeón y güira sobre un ritmo de cumbia constante.',
+        'merengue' => 'Merengue rápido y festivo con acordeón y tambora.',
+        'flamenco' => 'Guitarra flamenca, palmas y cante apasionado.',
+        'acoustic' => 'Guitarra acústica cálida y voz cercana.',
+        'rnb' => 'Voz expresiva, teclas suaves y un bajo profundo.',
+        'rock' => 'Guitarras eléctricas, batería en directo y voz potente.',
+    ],
 ];

@@ -29,4 +29,16 @@ return [
     'arabic_rap' => 'Rhythmischer Rap mit eingängigem Refrain und modernem Beat.',
     'arabic_romantic' => 'Vertraute Stimme und sanfte Streicher.',
     'arabic_sad' => 'Wehmütiger Gesang mit Oud und leisen Streichern.',
+    'es' => [
+        'pop' => 'Helle Synthesizer und eine eingängige Popmelodie.',
+        'reggaeton' => 'Moderner Dembow-Rhythmus mit eingängigem Refrain.',
+        'ballad' => 'Gefühlvoller Gesang mit Klavier und warmen Streichern.',
+        'salsa' => 'Lebhafte Bläser, Klaviermontuno und Congas.',
+        'cumbia' => 'Akkordeon und Güira im gleichmäßigen Cumbia-Rhythmus.',
+        'merengue' => 'Schneller, festlicher Merengue mit Akkordeon und Tambora.',
+        'flamenco' => 'Flamencogitarre, rhythmisches Klatschen und leidenschaftlicher Gesang.',
+        'acoustic' => 'Warme Akustikgitarre und natürliche Stimme.',
+        'rnb' => 'Soulgesang mit sanften Tastenklängen und tiefem Bass.',
+        'rock' => 'Gitarrenriffs, Live-Schlagzeug und kraftvoller Gesang.',
+    ],
 ];

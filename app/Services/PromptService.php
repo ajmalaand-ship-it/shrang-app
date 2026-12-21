@@ -56,6 +56,19 @@ class PromptService
 
     private const FREE_ARRANGEMENT = [
         'fa_ir' => self::IRANIAN_SOUNDS,
+        'es' => [
+            '' => 'Choose a Spanish-language sound that suits the words.',
+            'pop' => 'Contemporary pop with bright synths and a catchy vocal melody.',
+            'reggaeton' => 'Modern reggaeton with a dembow rhythm and a catchy hook.',
+            'ballad' => 'An intimate ballad with expressive vocals, piano and warm strings.',
+            'salsa' => 'Lively salsa with bright brass, piano montuno and congas.',
+            'cumbia' => 'Joyful cumbia with accordion, güira and a steady cumbia rhythm.',
+            'merengue' => 'Fast, festive merengue with accordion and tambora.',
+            'flamenco' => 'Spanish flamenco with flamenco guitar, palmas and passionate vocals.',
+            'acoustic' => 'Warm acoustic guitar with natural, close vocals.',
+            'rnb' => 'Smooth R&B with soulful vocals, mellow keys and a deep bass groove.',
+            'rock' => 'Energetic rock with electric guitar riffs, live drums and powerful vocals.',
+        ],
         'ar' => [
             '' => 'Choose an Arabic sound that suits the words.',
             'pop' => 'Contemporary Arabic pop with bright synths and a catchy vocal melody.',
@@ -139,6 +152,18 @@ class PromptService
             'sad' => 'Sad',
             'pop' => 'Modern pop',
         ],
+        'es' => [
+            'pop' => 'Pop',
+            'reggaeton' => 'Reggaeton',
+            'ballad' => 'Ballad',
+            'salsa' => 'Salsa',
+            'cumbia' => 'Cumbia',
+            'merengue' => 'Merengue',
+            'flamenco' => 'Flamenco',
+            'acoustic' => 'Acoustic',
+            'rnb' => 'R&B',
+            'rock' => 'Rock',
+        ],
         'ar' => [
             'pop' => 'Modern pop',
             'khaleeji' => 'Khaleeji',
@@ -172,7 +197,7 @@ class PromptService
 
     public function getStylesForLanguage(string $language): array
     {
-        if (in_array($language, ['de', 'es', 'fr', 'pt', 'ja', 'ko'], true)) {
+        if (in_array($language, ['de', 'fr', 'pt', 'ja', 'ko'], true)) {
             return ['pop' => 'Pop', 'ballad' => 'Ballad', 'acoustic' => 'Acoustic', 'rnb' => 'R&B', 'rock' => 'Rock'];
         }
 
