@@ -2,7 +2,6 @@
 
 return [
     'two' => 'Dos significados',
-    'needs' => 'Faltan pronunciaciones',
     'base_word' => 'Palabra',
     'vowelled' => 'Con signos vocálicos',
     'hint' => 'Significado',

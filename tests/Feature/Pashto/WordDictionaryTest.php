@@ -847,7 +847,7 @@ final class WordDictionaryTest extends TestCase
             $data['editing'] = 1;
             $data['readings'][1]['hint'] .= ' meaning';
             $this->postJson($save, $data)->assertOk();
-            $this->get(route($route.'index').'?source=blocked')->assertOk()->assertSeeText($b.' meaning');
+            $this->get(route($route.'index').'?source=meanings')->assertOk()->assertSeeText($b.' meaning');
             self::assertSame([], $dictionary->lookup($word));
             self::assertSame(0, $dictionary->recordSong('test', $word, $first));
             self::assertFalse($dictionary->waiting()->where('candidate.word', $word)->exists());
@@ -873,7 +873,7 @@ final class WordDictionaryTest extends TestCase
         $this->dictionary->removeGuidance('م');
         $this->dictionary->save('ملا', 'مُلا');
         $settings = DB::table('admin_settings')->where('key', 'pashto_pronunciation');
-        $original = ['rules' => ['other' => ['enabled' => false]], 'sounds' => ['keep']];
+        $original = ['rules' => ['other' => ['enabled' => false, 'text' => 'Keep', 'example' => 'Keep']], 'sounds' => SingingLetters::DEFAULTS];
         $legacy = $original;
         $legacy['rules']['32fb2e52-0c2e-4a35-b723-a13cae3f01a3'] = ['example' => 'خوله'];
         DB::table('admin_settings')->insert([
@@ -887,6 +887,13 @@ final class WordDictionaryTest extends TestCase
         self::assertSame(['مُلا', 'مْلا'], array_column($choices['ملا'], 'marked'));
         self::assertArrayNotHasKey('م', $choices);
         self::assertSame([], $this->dictionary->lookup('خوله ملا'));
+        $this->actingAs($this->admin());
+        $page = route('admin.pashto-pronunciation.index');
+        $this->get($page.'?source=blocked')->assertOk()->assertSeeText('Not guided (1)')
+            ->assertSee('data-word-row="م"', false)->assertSeeText('Undo')->assertDontSeeText('mouth');
+        $this->get($page.'?source=meanings')->assertOk()->assertSeeText('Two meanings (2)')
+            ->assertSeeText('mouth')->assertSeeText('mullah')->assertDontSeeText('Needs readings')
+            ->assertDontSee('<bdi>م</bdi>', false);
         foreach (['می', 'مي'] as $word) {
             $meanings->save($word, [
                 ['marked' => 'مُ'.mb_substr($word, 1), 'hint' => 'one'],
@@ -929,7 +936,7 @@ final class WordDictionaryTest extends TestCase
         $this->assertDatabaseHas('pashto_words', ['word' => 'شپه', 'source' => WordDictionary::NOT_GUIDED]);
         $this->get($page.'?source=waiting')->assertDontSee('data-word-row="شپه"', false);
         $this->get($page.'?source=blocked&'.http_build_query(['search' => 'شَپَه']))
-            ->assertSeeText('Two meanings (1)')->assertSeeText('Needs readings');
+            ->assertSeeText('Not guided (1)')->assertSeeText('Undo');
         $this->assertSame([], $this->dictionary->lookup('شپه'));
         $after = app(SingingPipeline::class)->prepare('شَپَه', 60, '', null, []);
         self::assertStringNotContainsString('منړه', $after['prompt']);
@@ -948,7 +955,7 @@ final class WordDictionaryTest extends TestCase
 
         $this->deleteJson($undo, ['word' => 'شپه'])->assertOk()
             ->assertJsonPath('message', 'Saved. Shrang can learn this word again.');
-        $this->get($page.'?source=blocked')->assertSeeText('Two meanings (0)');
+        $this->get($page.'?source=blocked')->assertSeeText('Not guided (0)');
         $this->get($page.'?source=waiting')->assertSee('data-word-row="شپه"', false);
         DB::table('generation_jobs')->insert(['id' => 'after-undo']);
         $this->assertSame(1, $this->dictionary->recordSong('after-undo', 'شپه نوې', 'شَپَه'));

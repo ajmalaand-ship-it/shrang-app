@@ -69,7 +69,7 @@ final class PashtoPronunciationController extends Controller
         $alphabet = mb_str_split($dari ? 'اآبپتثجچحخدذرزژسشصضطظعغفقکگلمنوهی' : 'اآبپتټثجځچڅحخدډذرړزژږسشښصضطظعغفقکګلمنڼوهۀیيېۍئ');
         $filters = $request->validate([
             'search' => ['nullable', 'string', 'max:80'],
-            'source' => ['nullable', Rule::in(['all', 'recent', 'learned', 'admin', 'review', 'waiting', WordDictionary::NOT_GUIDED, ...($dari ? [WordDictionary::SUGGESTED] : [])])],
+            'source' => ['nullable', Rule::in(['all', 'recent', 'learned', 'admin', 'review', 'waiting', 'meanings', WordDictionary::NOT_GUIDED, ...($dari ? [WordDictionary::SUGGESTED] : [])])],
             'letter' => ['nullable', Rule::in($alphabet)],
             'correct' => ['nullable', 'string', 'max:80'],
         ]);
@@ -95,9 +95,17 @@ final class PashtoPronunciationController extends Controller
             $active->where('entry.word', 'like', $needle);
             $blocked->where('entry.word', 'like', $needle);
         }
+        $meanings = clone $blocked;
+        if (\Illuminate\Support\Facades\Schema::hasColumn($dictionary->table(), 'review_readings')) {
+            $meanings->whereNotNull('entry.review_readings');
+            $blocked->whereNull('entry.review_readings');
+        } else {
+            $meanings->whereRaw('1 = 0');
+        }
         $blockedCount = (clone $blocked)->count();
         $counts = (clone $active)->selectRaw('entry.source, COUNT(*) AS total')
             ->groupBy('entry.source')->pluck('total', 'source');
+        $counts['meanings'] = (clone $meanings)->count();
         $highlightedWord = $request->session()->get('pashto_word_saved');
         $waiting = $dictionary->waiting()
             ->when($letter !== '', fn ($q) => $q->where('candidate.word', 'like', $letter.'%'));
@@ -118,7 +126,9 @@ final class PashtoPronunciationController extends Controller
             $waitingReadings = DB::table($dictionary->table('word_candidates'))->where('song_count', '>', 0)->whereIn('word', $words->pluck('word'))
                 ->orderByDesc('song_count')->orderBy('marked')->get()->groupBy('word');
         } elseif ($source === WordDictionary::NOT_GUIDED) {
-            $words = $blocked->orderByDesc('entry.updated_at')->orderBy('entry.word')->paginate(25);
+            $words = $blocked->orderByDesc('entry.created_at')->orderBy('entry.word')->paginate(25);
+        } elseif ($source === 'meanings') {
+            $words = $meanings->orderByDesc('entry.updated_at')->orderBy('entry.word')->paginate(25);
         } else {
             $usage = \Illuminate\Support\Facades\Schema::hasColumn($dictionary->table('word_songs'), 'merged_uses')
                 ? 'COALESCE(SUM(1 + merged_uses), 0)' : 'COUNT(*)';

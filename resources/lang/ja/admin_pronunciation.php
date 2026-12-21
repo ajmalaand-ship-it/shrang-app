@@ -2,7 +2,6 @@
 
 return [
     'two' => '2つの意味',
-    'needs' => '読み方が未登録です',
     'base_word' => '単語',
     'vowelled' => '母音記号付き',
     'hint' => '意味',

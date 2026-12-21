@@ -2,7 +2,6 @@
 
 return [
     'two' => '두 가지 뜻',
-    'needs' => '발음 필요',
     'base_word' => '단어',
     'vowelled' => '모음 기호 포함',
     'hint' => '뜻',

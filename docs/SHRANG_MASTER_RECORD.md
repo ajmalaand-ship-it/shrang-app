@@ -2,7 +2,7 @@
 
 ## December 21, 2026 UTC · Two meanings
 
-Ajmal approved contextual readings in Admin → Pronunciation → Pashto or Dari → Word dictionary → Two meanings. These entries stay outside Guided, Learned and Waiting. The existing marking pass gets the matching readings and hints, with the first reading as fallback. Jobs record each choice. Pashto starts with خوله (mouth or sweat) from the retired pair rule and ملا (mullah or back) from Guided. Other former Not guided entries remain excluded and unforced until the owner supplies readings. Letter sounds, other rules and style locks remain unchanged.
+Ajmal approved contextual readings in Admin → Pronunciation → Pashto or Dari → Word dictionary → Two meanings. These entries stay outside Guided, Learned and Waiting. The existing marking pass gets the matching readings and hints, with the first reading as fallback. Jobs record each choice. Pashto starts with خوله (mouth or sweat) from the retired pair rule and ملا (mullah or back) from Guided. The separate Not guided list retains the 53 Pashto exclusions without readings. Only entries with readings appear in Two meanings. Letter sounds, other rules and style locks remain unchanged.
 
 ## December 21, 2026 UTC · Create sound examples
 

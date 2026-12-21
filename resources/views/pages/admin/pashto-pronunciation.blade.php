@@ -229,7 +229,7 @@
         @if($errors->has('existing_word'))
             <a data-correct-word class="sh-btn sh-btn--ghost" href="{{ route($pronunciationRoute.'index', ['correct' => $errors->first('existing_word')]) }}#word-editor">{{ __('admin_pronunciation.edit_entry') }}</a>
         @endif
-        @if($source === 'blocked')
+        @if($source === 'meanings')
             <div id="word-editor">
                 <h3>{{ __('admin_pronunciation.two') }}</h3>
                 @include('pages.admin.partials.meaning-editor', ['item' => null, 'choices' => []])
@@ -250,7 +250,7 @@
             @endif
         </form>
         <div class="actions" data-word-filters>
-            @foreach(['admin' => __('admin_pronunciation.guided'), 'learned' => 'Learned', 'waiting' => 'Waiting to learn', 'blocked' => __('admin_pronunciation.two'), 'review' => __('admin_pronunciation.duplicates')] as $filter => $label)
+            @foreach(['admin' => __('admin_pronunciation.guided'), 'learned' => 'Learned', 'waiting' => 'Waiting to learn', 'blocked' => __('admin_pronunciation.not_guided'), 'meanings' => __('admin_pronunciation.two'), 'review' => __('admin_pronunciation.duplicates')] as $filter => $label)
                 <a class="sh-btn {{ $source === $filter ? 'sh-btn--primary' : 'sh-btn--ghost' }}"
                     @if($source === $filter) aria-current="true" @endif
                     href="{{ route($pronunciationRoute.'index', ['source' => $filter, 'search' => $search, 'letter' => $letter]) }}#dictionary">
@@ -269,17 +269,15 @@
         </nav>
         @if($source === 'review')
             @include('pages.admin.partials.dictionary-duplicates')
-        @elseif($source === 'blocked')
+        @elseif($source === 'meanings')
             @foreach($words as $entry)
                 @php $choices = json_decode($entry->review_readings ?? '[]', true); @endphp
                 <details class="sh-card">
                     <summary>
                         <bdi>{{ $entry->word }}</bdi> ·
-                        @forelse($choices as $reading)
+                        @foreach($choices as $reading)
                             <bdi>{{ $reading['marked'] }}</bdi> ({{ $reading['hint'] }})
-                        @empty
-                            {{ __('admin_pronunciation.needs') }}
-                        @endforelse
+                        @endforeach
                     </summary>
                     @include('pages.admin.partials.meaning-editor', ['item' => $entry])
                     <form method="POST" action="{{ route($pronunciationRoute.'words.undo-guidance') }}">
@@ -291,6 +289,7 @@
                 </details>
             @endforeach
         @else
+        @if($source !== 'blocked')
             <form method="POST" action="{{ route($pronunciationRoute.'words.actions') }}" class="word-tools"
                   id="reading-choices" data-word-tools data-busy="{{ __('admin_pronunciation.saving_words') }}" data-source="{{ $source }}" data-undo="{{ route($pronunciationRoute.'words.undo') }}"
                   data-removed="{{ __('admin_pronunciation.removed') }}" data-undo-label="{{ __('admin_pronunciation.undo') }}"
@@ -306,27 +305,36 @@
                 @endif
             </form>
             <p class="sh-text-muted">{{ __('admin_pronunciation.removed_help') }}</p>
+        @endif
         @if($source === 'waiting')
             @include('pages.admin.partials.pashto-waiting-words')
         @else
         <div class="table-scroll">
-            <table class="admin-page__table word-list">
-                <thead><tr><th></th><th>Word</th><th>With harakat</th><th>Source</th><th>Used in songs</th><th>Action</th></tr></thead>
+            <table class="admin-page__table {{ $source !== 'blocked' ? 'word-list' : '' }}">
+                <thead><tr>@if($source !== 'blocked')<th></th>@endif<th>Word</th><th>With harakat</th><th>Source</th><th>Used in songs</th><th>Action</th></tr></thead>
                 <tbody>
                     @forelse($words as $entry)
                         <tr data-word-row="{{ $entry->word }}" data-source="{{ $entry->source }}" data-revision="{{ $entry->revision }}" @class(['saved-word' => $highlightedWord === $entry->word])>
-                            @include('pages.admin.partials.pashto-select-word')
+                            @if($source !== 'blocked') @include('pages.admin.partials.pashto-select-word') @endif
                             <td>
                                 <bdi lang="{{ $dari ? 'fa-AF' : 'ps' }}" dir="rtl">{{ $entry->typed_word ?? $entry->word }}</bdi>
                                 <span data-sung @if(!$entry->sing_as) hidden @endif> → {{ __('admin_pronunciation.row_as') }} <bdi dir="rtl">{{ $entry->sing_as }}</bdi></span>
                             </td>
                             <td data-row-field>
                                 <bdi data-reading lang="{{ $dari ? 'fa-AF' : 'ps' }}" dir="rtl">{{ $entry->marked ?: '—' }}</bdi>
-                                @include('pages.admin.partials.pashto-inline-fields', ['reading' => $entry->marked])
+                                @if($source !== 'blocked') @include('pages.admin.partials.pashto-inline-fields', ['reading' => $entry->marked]) @endif
                             </td>
-                            <td><span class="sh-badge {{ $entry->source === 'admin' ? 'yours' : 'sh-badge--status-ready' }}">{{ match ($entry->source) { 'admin' => 'Corrected by admin', \App\Services\Pashto\WordDictionary::SUGGESTED => __('admin_pronunciation.suggested'), default => 'Learned' } }}</span></td>
+                            <td><span class="sh-badge {{ $entry->source === 'admin' ? 'yours' : 'sh-badge--status-ready' }}">{{ match ($entry->source) { 'admin' => 'Corrected by admin', 'blocked' => 'Not guided', \App\Services\Pashto\WordDictionary::SUGGESTED => __('admin_pronunciation.suggested'), default => 'Learned' } }}</span></td>
                             <td data-used="Used in songs">{{ $entry->used_in_songs ?? '—' }}</td>
                             <td>
+                                @if($source === 'blocked')
+                                    <form method="POST" action="{{ route($pronunciationRoute.'words.undo-guidance') }}">
+                                        @csrf
+                                        @method('DELETE')
+                                        <input type="hidden" name="word" value="{{ $entry->word }}">
+                                        <button class="sh-btn sh-btn--ghost">Undo</button>
+                                    </form>
+                                @else
                                     <div class="actions" data-row-actions>
                                         <a class="sh-btn sh-btn--ghost" href="{{ route($pronunciationRoute.'index', array_replace(request()->only('search', 'source', 'letter', 'page'), ['correct' => $entry->word])) }}#word-editor" data-correct-word>Correct</a>
                                         @if($source === 'learned')
@@ -334,10 +342,11 @@
                                         @endif
                                         @include('pages.admin.partials.pashto-remove-guidance')
                                     </div>
+                                @endif
                             </td>
                         </tr>
                     @empty
-                        <tr><td colspan="6">No dictionary words found.</td></tr>
+                        <tr><td colspan="{{ $source === 'blocked' ? 5 : 6 }}">No dictionary words found.</td></tr>
                     @endforelse
                 </tbody>
             </table>

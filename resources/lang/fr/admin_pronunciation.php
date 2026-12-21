@@ -2,7 +2,6 @@
 
 return [
     'two' => 'Deux sens',
-    'needs' => 'Prononciations manquantes',
     'base_word' => 'Mot',
     'vowelled' => 'Avec signes vocaliques',
     'hint' => 'Sens',

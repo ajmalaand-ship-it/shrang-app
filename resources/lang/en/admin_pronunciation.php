@@ -2,7 +2,6 @@
 
 return [
     'two' => 'Two meanings',
-    'needs' => 'Needs readings',
     'base_word' => 'Word',
     'vowelled' => 'With harakat',
     'hint' => 'Meaning',
