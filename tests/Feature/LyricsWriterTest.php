@@ -303,12 +303,36 @@ final class LyricsWriterTest extends TestCase
             $output = $length === 180 ? $this->fullSong($text) : $this->fitLines($text, $length === 30 ? 4 : 8);
             $this->fake->results[] = ['status'=>'success','text'=>$output];
             $this->postJson(route('create.lyrics'), $this->input(['language'=>$language,'song_length'=>$length]))->assertOk()->assertJsonPath('lyrics',$output);
+            $limit = app(AdminSettingsService::class)->lyricWordLimits()[$length];
+            self::assertLessThanOrEqual($limit, \App\Services\SongContentRetry::words($output, $language));
+            if (! in_array($language, ['ja', 'ko'], true)) {
+                self::assertStringContainsString("at most {$limit} sung words", end($this->fake->calls)['prompt']);
+                $word = explode(' ', $text)[0];
+                $tooLong = preg_replace('/^\p{L}/mu', str_repeat($word.' ', $limit).'$0', $output, 1);
+                self::assertNull(app(LyricsOutputValidator::class)->clean($tooLong, $language, $length));
+            }
             self::assertStringContainsString($name, end($this->fake->calls)['prompt']);
         }
     }
+    public function test_writer_retries_an_over_budget_answer_with_admin_word_limit(): void
+    {
+        $this->setting(AdminSettingsService::LYRIC_WORD_LIMITS, [30 => 12], 'json');
+        $short = "Rain falls softly\nRivers run deep\nStars shine brightly\nHills fall asleep";
+        $this->fake->results = [
+            ['status' => 'success', 'text' => $short.' tonight'],
+            ['status' => 'success', 'text' => $short],
+        ];
+        $this->actingAs($this->user())->postJson(route('create.lyrics'), $this->input())
+            ->assertOk()->assertJsonPath('lyrics', $short);
+        self::assertCount(2, $this->fake->calls);
+        foreach ($this->fake->calls as $call) {
+            self::assertStringContainsString('at most 12 sung words', $call['prompt']);
+        }
+    }
+
     private function fitLines(string $text, int $target): string
     {
-        $lines = explode("\n", $text);
+        $lines = array_map(fn ($line) => implode(' ', array_slice(explode(' ', $line), 0, 6)), explode("\n", $text));
         return implode("\n", array_map(fn ($index) => $lines[$index % count($lines)], range(0, $target - 1)));
     }
 
@@ -419,9 +443,12 @@ final class LyricsWriterTest extends TestCase
 
     private function fullSong(string $lines): string
     {
-        $verse = implode("\n", array_slice(array_pad(explode("\n", $lines), 8, explode("\n", $lines)[0]), 0, 8));
-        $chorus = implode("\n", array_slice(array_pad(explode("\n", $lines), 6, explode("\n", $lines)[0]), 0, 6));
-        return "[Verse 1]\n{$verse}\n[Chorus]\n{$chorus}\n[Verse 2]\n{$verse}\n{$chorus}\n[Chorus]\n{$chorus}\n[Bridge]\n{$chorus}\n[Chorus]\n{$chorus}";
+        $short = array_map(fn ($line) => implode(' ', array_slice(explode(' ', $line), 0, 3)), explode("\n", $lines));
+        $verse = $this->fitLines(implode("\n", $short), 8);
+        $second = $this->fitLines(implode("\n", array_reverse($short)), 8);
+        $chorus = $this->fitLines(implode("\n", $short), 6);
+
+        return "[Verse 1]\n{$verse}\n[Chorus]\n{$chorus}\n[Verse 2]\n{$second}\n[Chorus]\n{$chorus}\n[Bridge]\n{$chorus}\n[Chorus]\n{$chorus}";
     }
 
     public function test_shared_count_ranges_php_js_and_server_limits(): void

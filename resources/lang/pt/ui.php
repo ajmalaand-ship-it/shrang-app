@@ -246,6 +246,8 @@ return [
         'placeholder' => 'Por exemplo: primavera em Jalalabad, saudade da minha mãe ou uma música para o casamento do meu irmão',
         'button' => 'Escrever a letra em __LANGUAGE__',
         'writing' => 'Escrevendo sua letra…',
+        'timeout' => 'A letra demorou mais do que o esperado. Tente novamente.',
+        'shortened' => 'Encurtamos a letra para caber na duração escolhida. Confira antes de continuar.',
         'writing_wait' => 'Músicas mais longas podem levar até 1 minuto.',
         'idea_language_help' => 'Descreva sua ideia e vamos escrever a letra em :language.',
         'written' => 'Letra escrita pelo Shrang · Edite à vontade',

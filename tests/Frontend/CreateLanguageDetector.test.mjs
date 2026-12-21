@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {execFileSync} from 'node:child_process';
-import {chaharparehFit, tappaFit, ghazalFit, countLyricsWords, fittingLyricLines, measureLyrics, detectLyricsScript, isMismatch} from '../../resources/js/create-language-detector.js';
+import {fitWrittenLyrics, chaharparehFit, tappaFit, ghazalFit, countLyricsWords, fittingLyricLines, measureLyrics, detectLyricsScript, isMismatch} from '../../resources/js/create-language-detector.js';
 
 // PHP owns the configuration; both implementations exercise the same cases.
 const root = new URL('../../', import.meta.url);
@@ -70,3 +70,11 @@ assert.equal(tappaFit(pairs, 'ps', 'modern_tappa', '30', tappaLimits), 1);
 assert.equal(tappaFit(pairs, 'ps', 'slow_ghazal', '180', tappaLimits), null);
 assert.equal(tappaFit('ټپې\n' + pairs, 'ps', 'modern_tappa', '180', tappaLimits), 0);
 assert.equal(tappaFit('دل '.repeat(9)+'\n'+pairs, 'ps', 'modern_tappa', '180', tappaLimits), 8);
+
+const verse = 'Night is falling\nBirds are calling\nRain is near\nSkies are clear';
+const hook = 'Take me home\nNever roam';
+const draft = '[Verse 1]\n' + verse + '\n[Chorus]\n' + hook + '\n[Verse 2]\n' + verse;
+assert.equal(fitWrittenLyrics(draft, 30, 30), 'Night is falling\nBirds are calling\n' + hook);
+assert.equal(fitWrittenLyrics(draft, 60, 50), 'Night is falling\nBirds are calling\n' + hook + '\nRain is near\nSkies are clear');
+assert.equal(fitWrittenLyrics(draft, 180, 150), draft);
+assert.equal(fitWrittenLyrics(verse, 30, 6), 'Night is falling\nBirds are calling');

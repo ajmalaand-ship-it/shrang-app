@@ -246,6 +246,8 @@ return [
         'placeholder' => 'Par exemple, le printemps à Jalalabad, ma mère me manque, une chanson pour le mariage de mon frère',
         'button' => 'Écrire les paroles en __LANGUAGE__',
         'writing' => 'Écriture de vos paroles…',
+        'timeout' => 'L’écriture a pris plus de temps que prévu. Réessayez.',
+        'shortened' => 'Nous avons raccourci les paroles pour la durée choisie. Relisez-les avant de continuer.',
         'writing_wait' => 'Les chansons longues peuvent prendre jusqu’à une minute.',
         'idea_language_help' => 'Décrivez votre idée et nous écrirons les paroles en :language.',
         'written' => 'Paroles écrites par Shrang · Modifiez-les à votre guise',

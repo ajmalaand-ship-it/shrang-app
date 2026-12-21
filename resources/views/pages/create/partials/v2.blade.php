@@ -99,7 +99,7 @@
      data-word-limits='@json(app(\App\Services\AdminSettingsService::class)->lyricWordLimits())'
      data-word-length-labels="{{ json_encode(array_replace_recursive(__('ui.create_v2.lyrics_word_fit_lengths', [], 'en'), __('ui.create_v2.lyrics_word_fit_lengths')), JSON_THROW_ON_ERROR) }}"
      data-choose-longer-labels="{{ json_encode(array_replace_recursive(__('ui.create_v2.lyrics_choose_longer', [], 'en'), __('ui.create_v2.lyrics_choose_longer')), JSON_THROW_ON_ERROR) }}"
-     data-writer-text="{{ json_encode(array_replace_recursive(__('ui.lyrics_writer', [], 'en'), __('ui.lyrics_writer')), JSON_THROW_ON_ERROR) }}"
+     data-writer-text="{{ json_encode(array_replace_recursive(__('ui.lyrics_writer', [], 'en'), __('ui.lyrics_writer'), ['retry' => __('ui.progress.retry')]), JSON_THROW_ON_ERROR) }}"
      data-bed-price-template="{{ \App\Services\ArabicCount::label('ui.create_v2.create_bed_for_credits', ['credits'=>'__CREDITS__']) }}" data-pricing-url="{{ route('create.pricing') }}" data-price-changed="{{ __('ui.pricing_live.changed') }}" data-price-unavailable="{{ __('ui.pricing_live.unavailable') }}" data-length-costs='@json($songLengthCosts)' data-error-step="{{ $errorStep }}" data-error-fields='@json($errors->keys())'
      data-old-fields='@json(array_keys(session()->getOldInput() + (isset($prefilledStyle) ? ['style' => $prefilledStyle] : []) + (!empty($prefilledSongLanguage) ? ['language' => $prefilledSongLanguage] : [])))' data-draft-key="shrang.createV2.wizard.{{ auth()->id() }}{{ app()->isLocale('fa-ir') ? '.fa-ir' : '' }}"
      data-studio-reuse="{{ old('_studio_reuse') ? '1' : '0' }}" data-prefill-step="{{ old('_progress_step', '') }}" data-prefill-mode="{{ old('mode', request('mode') === 'bed' ? 'bed' : (isset($prefilledStyle) ? 'song' : '')) }}" data-exit-url="{{ \App\Services\InterfaceLinks::route('dashboard') }}"
@@ -124,6 +124,8 @@
             #create-v2 .create-v2__buy {margin-inline-start:auto;font-size:.86rem;color:var(--sh-text-muted);padding:.65rem .2rem;text-decoration:underline;text-underline-offset:.22em}
             #create-v2 .create-v2__buy[data-needed] {color:var(--sh-orange)}
             #create-v2 .create-v2__quote {font-size:.875rem;line-height:1.45;margin:.2rem 0}
+            #writer-progress {width:min(92vw,480px);margin:auto;padding:0;color:var(--sh-text);background:var(--sh-bg,#171411)}
+            #writer-progress::backdrop {background:rgba(0,0,0,.74)}
             #create-v2 .create-v2__progress {margin-bottom:.6rem}
             #create-v2 .create-v2__option-grid {margin-top:.6rem;gap:.5rem}
             #create-v2 .create-v2__option-card {padding:.7rem .85rem;gap:.25rem}
@@ -216,10 +218,26 @@
                     <div id="create-v2-idea-poem" class="create-v2__mismatch" role="alert" hidden><p>{{ __('create_start.poem') }}</p><button type="button" class="sh-btn sh-btn--secondary" id="create-v2-use-poem">{{ __('create_start.use_poem') }}</button> <button type="button" class="sh-btn sh-btn--ghost" id="create-v2-keep-idea">{{ __('create_start.keep') }}</button></div>
                     <div class="create-v2__writer-lengths" role="group" aria-label="{{ __('ui.create_v2_text_labels.lyrics_song_length') }}">@foreach([30=>__('ui.create_lengths.30s'),60=>__('ui.create_lengths.60s'),180=>__('ui.create_lengths.3min')] as $seconds=>$label)<button type="button" class="sh-btn sh-btn--secondary" data-writer-length="{{ $seconds }}" aria-pressed="{{ $initialLength === $seconds ? 'true' : 'false' }}">{{ $label }}</button>@endforeach</div>
                     <button type="button" class="sh-btn sh-btn--secondary sh-btn--sm" id="create-v2-write" hidden>{{ __('ui.lyrics_writer.again') }}</button>
-                    <p id="create-v2-writer-wait" class="create-v2__lyrics-meta" role="status" hidden>{{ __('ui.lyrics_writer.writing_wait') }}</p>
+                    <link rel="stylesheet" href="{{ asset('css/progress.css') }}?v={{ filemtime(public_path('css/progress.css')) }}">
+                    <dialog id="writer-progress" class="sh-card" aria-labelledby="writer-progress-title">
+                        <div class="shrang-progress" role="status">
+                            <div class="shrang-progress__symbol" aria-hidden="true">
+                                <div class="shrang-progress__ring"></div>
+                                <div class="shrang-progress__equalizer">@for($i=0;$i<5;$i++)<i></i>@endfor</div>
+                            </div>
+                            <h2 id="writer-progress-title">{{ __('ui.lyrics_writer.writing') }}</h2>
+                            <p id="create-v2-writer-wait" class="shrang-progress__subtitle">{{ __('ui.lyrics_writer.writing_wait') }}</p>
+                            <ol class="shrang-progress__stages">
+                                <li data-state="done"><span class="shrang-progress__dot"></span>{{ __('ui.progress.stages.queued') }}</li>
+                                <li data-state="current"><span class="shrang-progress__dot"></span>{{ __('ui.lyrics_writer.writing') }}</li>
+                                <li><span class="shrang-progress__dot"></span>{{ __('ui.progress.stages.done') }}</li>
+                            </ol>
+                        </div>
+                    </dialog>
                 </div>
                 @endif
                 <div id="create-v2-lyrics-editor">
+                <p id="writer-shortened" role="status" hidden>{{ __('ui.lyrics_writer.shortened') }}</p>
                 <p id="create-v2-written" class="create-v2__written" role="status" hidden>{{ __('ui.lyrics_writer.written') }}</p>
                 @if($lyricsWriterEnabled)
                 <div id="create-v2-lyrics-idea" role="alert" class="create-v2__mismatch" hidden>

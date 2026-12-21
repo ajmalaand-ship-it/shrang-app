@@ -1,5 +1,9 @@
 # SHRANG MASTER RECORD
 
+## December 21, 2026 UTC · Write for me progress and length
+
+Ajmal approved a song-style progress dialog, retry and length fitting in Create. The writer uses the duration chosen on the idea screen, with the current song default when unchanged. The prompt and output check now apply Admin word budgets to every language, with the existing Japanese and Korean weights. The writer checks 4, 8 or 38–40 sung lines for 30, 60 or 180 seconds. A later reduction selects whole lines from the generated draft for review, prioritizing pairs from the opening, hook and ending. Switching back can restore the original until the user edits it. Manual lyrics remain under the existing song controls.
+
 ## December 21, 2026 UTC · Iranian Farsi song styles
 
 Ajmal approved 11 named fa_ir styles plus automatic selection. Persian fusion, Iranian 6/8, Bandari, Iranian folk and Persian rap join the six existing styles. The shared registry sets Create and guide order. All 13 interfaces have translated cards. Iranian Farsi uses a short sound description and free arrangement with ordered numbered verses. Fixed Iranian ghazal breaks and repeated sections are retired. Title handling, voice, duration, pronunciation, other languages and the protected ghazal and Tappa styles remain unchanged.

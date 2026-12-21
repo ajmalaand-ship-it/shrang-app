@@ -102,6 +102,47 @@ function lyricLineMeasure(lyrics, rule) {
     return {units, latin, weight: units * rule.unit_weight + latin * rule.word_weight};
 }
 
+// Prefer complete pairs from the opening and hook, then the ending. Keep source order.
+export function fitWrittenLyrics(text, seconds, limit, rule) {
+    const maxLines = {30: 4, 60: 8, 180: 40}[seconds];
+    const lines = text.split(lyricLineBreak).map(line => line.trim()).filter(Boolean);
+    const pairs = [];
+    let hook = false;
+    let pair;
+    for (const line of lines) {
+        if (/^\[.+\]$/.test(line)) {
+            hook = /^\[(chorus|hook|refrain)/i.test(line);
+            pair = null;
+            continue;
+        }
+        if (!pair || pair.lines.length === 2) {
+            pair = {lines: [], hook};
+            pairs.push(pair);
+        }
+        pair.lines.push(line);
+    }
+    const fits = rows => rows.length <= maxLines && measureLyrics(rows.join('\n'), rule).words <= limit;
+    if (fits(pairs.flatMap(p => p.lines))) return text;
+    const chosen = new Set();
+    const seen = new Set();
+    for (const candidate of [pairs[0], pairs.find(p => p.hook), pairs.at(-1), ...pairs]) {
+        if (!candidate || seen.has(candidate.lines.join('\n'))) continue;
+        const rows = [...chosen, candidate].flatMap(p => p.lines);
+        if (!fits(rows)) continue;
+        chosen.add(candidate);
+        seen.add(candidate.lines.join('\n'));
+    }
+    if (!chosen.size) {
+        // A very small Admin limit may only leave room for individual lines.
+        const result = [];
+        for (const line of pairs.flatMap(p => p.lines)) {
+            if (fits([...result, line])) result.push(line);
+        }
+        return result.join('\n');
+    }
+    return pairs.filter(p => chosen.has(p)).flatMap(p => p.lines).join('\n');
+}
+
 export function measureLyrics(text, rule) {
     if (!rule) return {words: countLyricsWords(text)};
     let units = 0;
@@ -302,9 +343,10 @@ function initCreateV2(root) {
             if (input && oldFields.includes(name) && songInput && name !== 'language') input.value = songInput.value;
         });
     }
+    let originalDraft = oldFields.includes('lyrics') ? null : saved.originalDraft;
     let alternateLyrics = oldFields.includes('lyrics') ? null : saved.alternateLyrics;
     function state() {
-        const result = {step: currentStep, furthest: furthestStep, language: selectedLanguage(), style: style.value, voice: selectedVoice(), lengths, lyricsTab, alternateLyrics, lyricsTopic: topic?.value || '', written, bedMode, bed: {}};
+        const result = {step: currentStep, furthest: furthestStep, language: selectedLanguage(), style: style.value, voice: selectedVoice(), lengths, lyricsTab, alternateLyrics, originalDraft, lyricsTopic: topic?.value || '', written, bedMode, bed: {}};
         fields.forEach(name => { if (field(name)) result[name] = field(name).value; });
         ['purpose', 'mood', 'description', 'language', 'title'].forEach(name => { result.bed[name] = bed.querySelector(`[name="${name}"]`).value; });
         return result;
@@ -395,9 +437,10 @@ function initCreateV2(root) {
             }
             if (changed) {
                 const restored = alternateLyrics;
-                alternateLyrics = {text: lyrics.value, link: field('writer_link').value, written};
+                alternateLyrics = {text: lyrics.value, link: field('writer_link').value, written, originalDraft};
                 lyrics.value = restored?.text || '';
                 field('writer_link').value = restored?.link || '';
+                originalDraft = restored?.originalDraft;
                 written = restored?.written || false;
                 lyricsTab = tab;
                 if (lyricsIdea) lyricsIdea.hidden = ideaPoem.hidden = true;
@@ -732,10 +775,13 @@ function initCreateV2(root) {
         const help = root.querySelector('#create-v2-lyrics-language-help');
         const template = writingTab ? help.dataset.writeTemplate : help.dataset.template;
         help.textContent = template;
-        root.querySelector('#create-v2-writer-wait').hidden = !writing;
+        const progress = root.querySelector('#writer-progress');
+        if (writing && !progress.open) progress.showModal();
+        if (!writing && progress.open) progress.close();
         root.querySelector('#create-v2-writer').hidden = !writingTab;
         root.querySelector('#create-v2-lyrics-editor').hidden = writingTab && !lyrics.value.trim();
         root.querySelector('#create-v2-written').hidden = !written;
+        root.querySelector('#writer-shortened').hidden = !written || !originalDraft || lyrics.value === originalDraft;
         root.querySelectorAll('[data-writer-length]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.writerLength === selectedLength())));
         const again = root.querySelector('#create-v2-write');
         again.hidden = !lyrics.value.trim();
@@ -744,6 +790,7 @@ function initCreateV2(root) {
     }
     if (writerEnabled) {
         const error = root.querySelector('#create-v2-writer-error');
+        root.querySelector('#writer-progress').addEventListener('cancel', event => event.preventDefault());
         root.querySelector('#create-v2-keep-lyrics').addEventListener('click', () => {
             keptLyrics.add(lyrics.value);
             lyricsIdea.hidden = true;
@@ -809,11 +856,12 @@ function initCreateV2(root) {
                         if (root.dataset.characterUnit) counter.parentElement.append(' ' + root.dataset.characterUnit);
                     }
                 }
+                lengths[snapshot.language] = String(snapshot.song_length);
+                originalDraft = result.lyrics;
                 lyrics.value = result.lyrics; field('writer_link').value = result.writer_link || ''; written = true; syncWriter();
                 lyrics.dispatchEvent(new Event('input', {bubbles: true}));
-                lyrics.focus();
             } catch {
-                error.textContent = publicFailure?.message || writerText.error;
+                error.textContent = controller.signal.aborted ? writerText.timeout : publicFailure?.message || writerText.error;
                 const helpUrl = publicFailure?.help_url || error.dataset.defaultHelp;
                 if (helpUrl && error.dataset.helpLabel) {
                     const link = document.createElement('a');
@@ -821,9 +869,17 @@ function initCreateV2(root) {
                     link.textContent = error.dataset.helpLabel;
                     error.append(' ', link);
                 }
+                const retry = document.createElement('button');
+                retry.type = 'button';
+                retry.className = 'sh-btn sh-btn--secondary sh-btn--sm';
+                retry.textContent = writerText.retry;
+                retry.addEventListener('click', writeLyrics);
+                error.append(' ', retry);
                 error.hidden = false;
             } finally {
                 clearTimeout(timer); writing = false; syncWriter(); persist();
+                if (!error.hidden) error.querySelector('button')?.focus();
+                else if (written) lyrics.focus();
             }
         };
         root.querySelector('#create-v2-write').addEventListener('click', writeLyrics);
@@ -903,7 +959,23 @@ function initCreateV2(root) {
         persist();
     }));
     lengthInputs.forEach(input => input.addEventListener('change', () => {
-        lengths[selectedLanguage()] = input.value; updateLength(); persist();
+        lengths[selectedLanguage()] = input.value;
+        updateLength();
+        if (written && originalDraft) {
+            const fitted = fitWrittenLyrics(originalDraft, input.value, wordLimits[input.value], lengthRules[selectedLanguage()]);
+            if (!fitted) {
+                go(2);
+                root.querySelector('#create-v2-writer-error').textContent = writerText.error;
+                root.querySelector('#create-v2-writer-error').hidden = false;
+                root.querySelector('#create-v2-write').focus();
+            } else if (fitted !== lyrics.value) {
+                lyrics.value = fitted;
+                updateLyrics();
+                go(2);
+                lyrics.focus();
+            }
+        }
+        persist();
     }));
     chooseLonger.addEventListener('click', () => {
         const longer = lengthInputs.find(input => input.value === chooseLonger.dataset.length);
@@ -916,7 +988,11 @@ function initCreateV2(root) {
         go(2);
         lyrics.focus({preventScroll: true});
     });
-    lyrics.addEventListener('input', () => {
+    lyrics.addEventListener('input', event => {
+        if (event.isTrusted) {
+            originalDraft = null;
+            root.querySelector('#writer-shortened').hidden = true;
+        }
         if (lyricsIdea) lyricsIdea.hidden = true;
         updateLyrics(); persist();
     });
@@ -983,6 +1059,12 @@ function initCreateV2(root) {
         if (event.target !== form) return;
         if (writing || submitting) { event.preventDefault(); event.stopImmediatePropagation(); return; }
         if (!bedMode && currentStep !== 6) { event.preventDefault(); event.stopImmediatePropagation(); nextButton.click(); return; }
+        if (!bedMode && written && originalDraft && wordCount > wordLimits[selectedLength()]) {
+            event.preventDefault(); event.stopImmediatePropagation();
+            go(2);
+            root.querySelector('#create-v2-write').focus();
+            return;
+        }
         if (!bedMode && !validateLyrics()) { event.preventDefault(); event.stopImmediatePropagation(); return; }
         if (!form.checkValidity()) {
             event.preventDefault(); event.stopImmediatePropagation(); if (!bedMode) { go(6); root.querySelector('#create-v2-more-options').open = true; }

@@ -48,13 +48,16 @@ final class LyricsOutputValidator
         if ($seconds === 180) {
             $bodies[] = $body;
             if ($labels !== LyricsPromptService::SONG_SECTIONS) return null;
-            foreach ($bodies as $index => $section) if (count($section) < (in_array($index, [0, 2], true) ? 8 : ($index === 4 ? 4 : 6))) return null;
+            foreach ($bodies as $index => $section) {
+                $count = count($section);
+                if ($index === 4 ? ($count < 4 || $count > 6) : $count !== (in_array($index, [0, 2], true) ? 8 : 6)) return null;
+            }
             if ($bodies[1] !== $bodies[3] || $bodies[1] !== $bodies[5] || $bodies[0] === $bodies[2]) return null;
         }
         $text = trim(implode("\n", $lines));
         if (LyricsCharacterCount::count($text) > $this->settings->lyricsMaxChars()) return null;
         $lengthRule = SongContentRetry::lengthRules()[$language] ?? null;
-        if ($lengthRule && SongContentRetry::words($text, $language) > $this->settings->lyricWordLimits()[$seconds]) return null;
+        if (SongContentRetry::words($text, $language) > $this->settings->lyricWordLimits()[$seconds]) return null;
         // Structural labels are metadata, not another language's lyric content.
         $scriptText = preg_replace('/^\[(?:Verse [12]|Chorus|Bridge)\]$/mu', '', $text);
         preg_match_all('/\p{L}/u', LyricsCharacterCount::withoutMarks($scriptText), $letters);

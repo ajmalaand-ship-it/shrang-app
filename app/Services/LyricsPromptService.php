@@ -24,8 +24,12 @@ final class LyricsPromptService
             180 => '3 minutes: use exactly [Verse 1] [Chorus] [Verse 2] [Chorus] [Bridge] [Chorus], in that order, each label on its own line. Write 8 new lines in each verse, 6 lines in the chorus and 4–6 lines in the bridge (38–40 sung lines overall). Repeat the exact same chorus lines all three times. Each verse must develop new content on the topic. Complete the final chorus; never end mid-line or omit a section.',
         };
         $lengthRule = SongContentRetry::lengthRules()[$input['language']] ?? null;
-        if ($lengthRule) {
-            $maximumWords = $this->settings->lyricWordLimits()[(int) $input['song_length']];
+        $maximumWords = $this->settings->lyricWordLimits()[(int) $input['song_length']];
+        if (! $lengthRule) {
+            $lines = match ((int) $input['song_length']) { 30 => 4, 60 => 8, 180 => 40 };
+            $average = max(1, intdiv($maximumWords, $lines));
+            $structure .= " Use at most {$maximumWords} sung words total, counting every repeat but excluding section labels. Aim for {$average} words per line. Count before returning and rewrite any excess more concisely, keeping meaning and rhyme.";
+        } else {
             $nativeUnits = intdiv($maximumWords * $lengthRule['word_weight'], $lengthRule['unit_weight']);
             $unit = $input['language'] === 'ko' ? 'Hangul syllables' : 'Japanese characters';
             $structure .= " Use at most {$nativeUnits} {$unit} in total, ignoring spaces, punctuation and section labels. Any Latin word uses the same budget as ".($lengthRule['word_weight'] / $lengthRule['unit_weight'])." {$unit}.";

@@ -135,7 +135,9 @@ with sync_playwright() as p:
         expect(page.locator('#create-v2-writer')).to_be_visible()
         # A delayed response must not overwrite manual edits made while it was in flight.
         page.locator('#create-v2-write').click()
-        page.locator('#create-v2-lyrics').fill('These are the words I am editing\nPlease keep my new words intact')
+        expect(page.locator('#writer-progress')).to_be_visible()
+        # Simulate an external edit while the dialog makes the background inert.
+        page.locator('#create-v2-lyrics').evaluate('(el, text) => el.value = text', 'These are the words I am editing\nPlease keep my new words intact')
         pending.pop(0).fulfill(status=200, content_type='application/json', body=json.dumps({'lyrics': text}))
         expect(page.locator('#create-v2-writer-error')).to_be_visible()
         assert 'keep my new words' in page.locator('#create-v2-lyrics').input_value()
@@ -151,6 +153,9 @@ with sync_playwright() as p:
         expect(page.locator('#create-v2-writer-error')).to_be_visible()
         expect(page.locator('#create-v2-write')).to_be_enabled()
         assert 'keep my new words' in page.locator('#create-v2-lyrics').input_value()
+        expect(page.locator('#writer-progress')).to_be_hidden()
+        expect(page.locator('#create-v2-writer-error button')).to_have_text('Try again')
+        expect(page.locator('#create-v2-writer-error')).to_contain_text('longer than expected')
         pending.pop(0).abort()  # Release the interception after the browser's timed abort.
         page.clock.resume()
         # Length control and writer pills synchronize both ways.

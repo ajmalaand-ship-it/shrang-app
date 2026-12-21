@@ -246,6 +246,8 @@ return [
         'placeholder' => 'Z. B. Frühling in Dschalalabad, Heimweh nach meiner Mutter, ein Hochzeitslied für meinen Bruder',
         'button' => 'Songtext auf __LANGUAGE__ schreiben',
         'writing' => 'Dein Songtext entsteht …',
+        'timeout' => 'Das Schreiben hat länger gedauert als erwartet. Versuche es erneut.',
+        'shortened' => 'Wir haben den Text auf die gewählte Dauer gekürzt. Lies ihn vor dem Fortfahren durch.',
         'writing_wait' => 'Bei längeren Songs kann das bis zu 1 Minute dauern.',
         'idea_language_help' => 'Beschreibe deine Idee. Wir schreiben den Songtext auf :language.',
         'written' => 'Von Shrang geschrieben · Du kannst alles ändern',

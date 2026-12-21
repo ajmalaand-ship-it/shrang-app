@@ -127,6 +127,8 @@ return [
         'topic' => 'What should the song be about?',
         'placeholder' => 'e.g. spring in Jalalabad, missing my mother, a wedding song for my brother',
         'button' => 'Write lyrics in __LANGUAGE__', 'writing' => 'Writing your lyrics…',
+        'timeout' => 'Writing took longer than expected. Please try again.',
+        'shortened' => 'We shortened your lyrics to fit. Review them before continuing.',
         'writing_wait' => 'This can take up to a minute for longer songs.',
         'idea_language_help' => "Describe your idea and we'll write the lyrics in :language.",
         'written' => 'Written by Shrang · edit freely', 'again' => 'Write again',
