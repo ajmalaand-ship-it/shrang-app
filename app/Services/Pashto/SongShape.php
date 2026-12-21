@@ -419,7 +419,7 @@ final class SongShape
             return $marked;
         }
         if ($language === 'fa_ir') {
-            return self::iranian($marked);
+            return self::numberedVerses($marked);
         }
 
         $modern = $language === 'ps' && $style === 'modern_ghazal';
@@ -455,7 +455,7 @@ final class SongShape
         return implode("\n\n", $sections);
     }
 
-    public static function iranian(string $lyrics): string
+    public static function numberedVerses(string $lyrics): string
     {
         $sections = [];
         foreach (array_chunk(self::poemLines($lyrics), 2) as $index => $pair) {

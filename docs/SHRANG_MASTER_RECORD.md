@@ -1,5 +1,9 @@
 # SHRANG MASTER RECORD
 
+## December 21, 2026 UTC · Arabic song styles
+
+Ajmal approved 11 named Arabic styles plus automatic selection. Tarab, Egyptian popular, Dabke, Maghrebi, Nasheed and Arabic rap join the five existing styles. Create and the Arabic guides follow the registry order. All 13 interfaces have localized names and descriptions. Arabic shares the Iranian Farsi free arrangement and numbered verses, keeping the supplied words in order, heading removal, duration and voice. Nasheed requests voices and light percussion only. Pronunciation, other languages’ prompts and the approved style locks remain unchanged.
+
 ## December 21, 2026 UTC · Write for me progress and length
 
 Ajmal approved a song-style progress dialog, retry and length fitting in Create. The writer uses the duration chosen on the idea screen, with the current song default when unchanged. The prompt and output check now apply Admin word budgets to every language, with the existing Japanese and Korean weights. The writer checks 4, 8 or 38–40 sung lines for 30, 60 or 180 seconds. A later reduction selects whole lines from the generated draft for review, prioritizing pairs from the opening, hook and ending. Switching back can restore the original until the user edits it. Manual lyrics remain under the existing song controls.

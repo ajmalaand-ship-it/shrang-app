@@ -54,6 +54,29 @@ class PromptService
         'cinematic' => 'Cinematic Iranian vocals with sweeping orchestral strings.',
     ];
 
+    private const FREE_ARRANGEMENT = [
+        'fa_ir' => self::IRANIAN_SOUNDS,
+        'ar' => [
+            '' => 'Choose an Arabic sound that suits the words.',
+            'pop' => 'Contemporary Arabic pop with bright synths and a catchy vocal melody.',
+            'khaleeji' => 'Khaleeji singing with lilting Gulf rhythms, oud and hand drums.',
+            'tarab' => 'Classic Egyptian and Levantine tarab with expressive vocal phrasing, oud, qanun and lush strings.',
+            'egyptian_popular' => 'Lively Egyptian street pop with tabla, accordion and a catchy rhythm.',
+            'arabic_classical' => 'Classical Arabic singing with ornate maqam melodies, oud and qanun.',
+            'dabke' => 'Joyful Levantine wedding and party dabke with a mijwiz-style melody and strong drums.',
+            'maghrebi' => 'Warm, danceable North African music with a touch of raï and Gnawa-style percussion.',
+            'nasheed' => 'Spiritual Arabic nasheed with voices and light percussion only, no melodic instruments.',
+            'arabic_rap' => 'Rhythmic Arabic rap over a modern hip-hop beat with a catchy hook.',
+            'romantic' => 'Tender Arabic love song with intimate vocals and soft strings.',
+            'sad' => 'Melancholy Arabic singing with plaintive oud and gentle strings.',
+        ],
+    ];
+
+    public static function usesFreeArrangement(string $language): bool
+    {
+        return isset(self::FREE_ARRANGEMENT[$language]);
+    }
+
     private array $stylesByLanguage = [
         'ps' => [
             'slow_ghazal' => 'Slow Pashto ghazal',
@@ -117,11 +140,17 @@ class PromptService
             'pop' => 'Modern pop',
         ],
         'ar' => [
-            'arabic_classical' => 'Arabic classical',
-            'khaleeji' => 'Khaleeji',
-            'romantic' => 'Romantic',
-            'sad' => 'Sad',
             'pop' => 'Modern pop',
+            'khaleeji' => 'Khaleeji',
+            'tarab' => 'Tarab',
+            'egyptian_popular' => 'Egyptian popular',
+            'arabic_classical' => 'Arabic classical',
+            'dabke' => 'Dabke',
+            'maghrebi' => 'Maghrebi',
+            'nasheed' => 'Nasheed',
+            'arabic_rap' => 'Arabic rap',
+            'romantic' => 'Arabic romantic',
+            'sad' => 'Arabic sad',
         ],
         'hi' => [
             'bollywood' => 'Bollywood',
@@ -193,7 +222,7 @@ class PromptService
                 .'Follow the written sections in order. [Refrain] is always the same single line; never mix lines between sections. '
                 .'Keep the opening melody recognizable. Sing the closing couplet once, then fade. Leave labels unsung.';
         }
-        if ($language === 'fa_ir') {
+        if (self::usesFreeArrangement($language)) {
             return "Use the full {$seconds} seconds. Sing only the supplied words in order. Keep one text per label. Do not sing labels or the title. Avoid a long empty ending.";
         }
 
@@ -253,14 +282,15 @@ class PromptService
         $ghazal = $params['ghazal'] ?? false;
         $chaharpareh = SongShape::isChaharpareh($style, $language);
         $lengthPhrase = match (true) {
-            $language === 'fa_ir', $ghazal, $chaharpareh => "{$seconds} seconds",
+            self::usesFreeArrangement($language), $ghazal, $chaharpareh => "{$seconds} seconds",
             $seconds >= 180 => 'about 3 minutes (around 180 seconds), a full-length song with intro, verses, chorus, and a bridge',
             default => "about {$seconds} seconds",
         };
         $prompt = "Create an original song of {$lengthPhrase}.\n";
         $prompt .= "Language: {$langLabel}\n";
-        if ($language === 'fa_ir') {
-            $sound = self::IRANIAN_SOUNDS[$style] ?? self::IRANIAN_SOUNDS[''];
+        if (self::usesFreeArrangement($language)) {
+            $sounds = self::FREE_ARRANGEMENT[$language];
+            $sound = $sounds[$style] ?? $sounds[''];
             $prompt .= "Music style: {$sound} Arrange the music freely.\n";
         } elseif ($style) {
             $prompt .= "Music style: {$styleLabel}\n";

@@ -436,10 +436,36 @@ final class StableMusicPromptBaselineTest extends TestCase
             'sad' => 'Quiet, wistful Iranian singing with gentle piano and strings.',
             'cinematic' => 'Cinematic Iranian vocals with sweeping orchestral strings.',
         ];
-        $options = \App\Services\StyleGuide::options('fa_ir');
+        $this->assertFreeArrangementStyles('fa_ir', $sounds);
+    }
+
+    public function test_arabic_styles_are_saved_and_sent_with_free_arrangement(): void
+    {
+        $this->prepareFixtureOwner();
+        Http::preventStrayRequests();
+        Http::fake(['https://generativelanguage.googleapis.com/*' => Http::response(['candidates' => []])]);
+        $this->assertFreeArrangementStyles('ar', [
+            '' => 'Choose an Arabic sound that suits the words.',
+            'pop' => 'Contemporary Arabic pop with bright synths and a catchy vocal melody.',
+            'khaleeji' => 'Khaleeji singing with lilting Gulf rhythms, oud and hand drums.',
+            'tarab' => 'Classic Egyptian and Levantine tarab with expressive vocal phrasing, oud, qanun and lush strings.',
+            'egyptian_popular' => 'Lively Egyptian street pop with tabla, accordion and a catchy rhythm.',
+            'arabic_classical' => 'Classical Arabic singing with ornate maqam melodies, oud and qanun.',
+            'dabke' => 'Joyful Levantine wedding and party dabke with a mijwiz-style melody and strong drums.',
+            'maghrebi' => 'Warm, danceable North African music with a touch of raï and Gnawa-style percussion.',
+            'nasheed' => 'Spiritual Arabic nasheed with voices and light percussion only, no melodic instruments.',
+            'arabic_rap' => 'Rhythmic Arabic rap over a modern hip-hop beat with a catchy hook.',
+            'romantic' => 'Tender Arabic love song with intimate vocals and soft strings.',
+            'sad' => 'Melancholy Arabic singing with plaintive oud and gentle strings.',
+        ]);
+    }
+
+    private function assertFreeArrangementStyles(string $language, array $sounds): void
+    {
+        $options = \App\Services\StyleGuide::options($language);
         self::assertSame(array_keys($sounds), array_keys($options));
         foreach (array_keys(config('interface.locales')) as $locale) {
-            foreach (app(\App\Services\PromptService::class)->getStylesForLanguage('fa_ir') as $label) {
+            foreach (app(\App\Services\PromptService::class)->getStylesForLanguage($language) as $label) {
                 $key = config('song-style-labels')[$label];
                 self::assertTrue(\Illuminate\Support\Facades\Lang::hasForLocale($key, $locale));
                 self::assertTrue(\Illuminate\Support\Facades\Lang::hasForLocale(str_replace('ui.music_style_labels.', 'style_descriptions.', $key), $locale));
@@ -447,9 +473,11 @@ final class StableMusicPromptBaselineTest extends TestCase
         }
 
         $index = 0;
-        $body = "خانه روشن است\nباران آرام است\nپنجره باز است\nصبح تازه شد";
+        $body = $language === 'ar'
+            ? "في الصباح نور\nتحت شجرة ورد\nفوقنا سحاب\nوغدا نعود"
+            : "خانه روشن است\nباران آرام است\nپنجره باز است\nصبح تازه شد";
         foreach ($sounds as $style => $sound) {
-            $job = $this->queueSong('fa_ir', 60, "غزل\n\n".$body, ++$index, $style, '', 'female');
+            $job = $this->queueSong($language, 60, "غزل\n\n".$body, ++$index, $style, '', 'female');
             $record = GenerationJob::whereHas('clip', fn ($q) => $q->where('title', 'Synthetic sample '.$index))->sole();
             self::assertSame($style, $record->retry_request['input']['style'] ?? '');
             app()->call([$job, 'handle']);
@@ -457,6 +485,7 @@ final class StableMusicPromptBaselineTest extends TestCase
             self::assertStringContainsString("Music style: {$sound} Arrange the music freely.\n", $request['prompt']);
             self::assertStringContainsString('Use the full 60 seconds.', $request['prompt']);
             self::assertStringContainsString('female', strtolower($request['prompt']));
+            self::assertSame(['[Verse 1]', '[Verse 2]'], \App\Services\Pashto\SongShape::sections($request['lyrics']));
             self::assertSame($body, preg_replace('/^\\[Verse \\d+\\]\\n|^\\n/m', '', $request['lyrics']));
         }
     }

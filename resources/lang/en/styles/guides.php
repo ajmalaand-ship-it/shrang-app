@@ -43,4 +43,10 @@ return [
     'bandari' => ['Bandari dance music pairs lively southern Iranian melodies with a distinctive bouncing rhythm.', 'Try it for a lively group celebration.', 'Let one line answer another.'],
     'iranian-folk' => ['Warm dotar and kamancheh bring out the earthy sound of regional Iranian folk music.', 'Try a story about your hometown.', 'Include local words and familiar place names.'],
     'persian-rap' => ['Persian rap combines rhythmic delivery with a modern hip-hop beat and a catchy hook.', 'Try a personal story in everyday speech.', 'Break the lines where you take a breath.'],
+    'tarab' => ['Egyptian and Levantine tarab pairs expressive vocal phrases with oud, qanun and rich strings.', 'Try it for a poem about longing.', 'Choose open vowels at the ends of lines.'],
+    'egyptian-popular' => ['Egyptian street pop combines lively tabla rhythms with accordion and a catchy tune.', 'Try an everyday story in Egyptian Arabic.', 'Write a short line friends can sing together.'],
+    'dabke' => ['Levantine dabke brings dancers together with a strong drum and a mijwiz-style melody.', 'Try a wedding or party song.', 'End a verse with a call the dancers can answer.'],
+    'maghrebi' => ['North African dance music blends the warmth of raï melodies with Gnawa-style percussion.', 'Try a story of travel or reunion.', 'Choose local phrases that fit the rhythm.'],
+    'nasheed' => ['Nasheed uses voices and light percussion only, without melodic instruments.', 'Try a prayer or a spiritual reflection.', 'Write phrases that fit in one breath.'],
+    'arabic-rap' => ['Arabic rap pairs rhythmic speech with a modern hip-hop beat and a catchy hook.', 'Try a personal story in everyday language.', 'Read aloud and break lines where you breathe.'],
 ];
