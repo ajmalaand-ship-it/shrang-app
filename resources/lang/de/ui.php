@@ -1074,7 +1074,6 @@ return [
         'ghazal_approved' => 'Freigegebene Einstellungen: langsam 3, schnell 4',
         'ghazal_limit' => 'Verspaare in 3 Minuten',
         'ps_slow_ghazal' => 'Langsames Ghasel',
-        'reading_line' => 'Gib eine vollständige Verszeile ein, die in die gewählte Dauer passt.',
         'ps_recitation' => 'Gedichtvortrag',
         'ps_tappa' => 'Folk Tappa',
         'ps_modern_tappa' => 'Modernes Tappa',

@@ -1,5 +1,4 @@
 @php
-    $readingLimits = array_map(\App\Services\Pashto\SongShape::recitationCapacity(...), array_combine([30, 60, 180], [30, 60, 180]));
     $lyricsWriterEnabled = app(\App\Services\AdminSettingsService::class)->lyricsEnabled();
     $v2Languages = app(\App\Services\LanguageService::class)->generationLanguages();
     $lowercaseLanguage = \App\Services\LanguageService::interfaceProfile()['lowercase_language_in_sentences'] ?? false;
@@ -106,7 +105,7 @@
      data-tappa-limits='@json(app(\App\Services\AdminSettingsService::class)->tappaSettings())'
      data-tappa-fit="{{ __('ui.music_style_labels.tappa_fit') }}"
      @if(isset($v2Styles['ps']['recitation']))
-     data-reading-limits='@json($readingLimits)'
+     data-poem-reading
      @endif
      data-word-limits='@json(app(\App\Services\AdminSettingsService::class)->lyricWordLimits())'
      data-word-length-labels="{{ json_encode(array_replace_recursive(__('ui.create_v2.lyrics_word_fit_lengths', [], 'en'), __('ui.create_v2.lyrics_word_fit_lengths')), JSON_THROW_ON_ERROR) }}"

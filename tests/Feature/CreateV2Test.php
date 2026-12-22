@@ -314,7 +314,7 @@ final class CreateV2Test extends TestCase
         foreach ($styles as $code => $options) {
             self::assertSame(in_array($code, ['ps', 'fa_af', 'fa_ir'], true), isset($options['recitation']));
         }
-        self::assertSame($prompts->pashtoOptions(forCreate: true) + ['recitation' => 'Recitation'], $styles['ps']);
+        self::assertSame($prompts->pashtoOptions(forCreate: true) + ['recitation' => 'Poem Reading'], $styles['ps']);
         self::assertSame([
             '',
             'slow_ghazal', 'fast_ghazal', 'modern_ghazal', 'tappa', 'modern_tappa', 'chaharpareh', 'modern_chaharpareh',

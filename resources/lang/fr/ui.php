@@ -1074,7 +1074,6 @@ return [
         'ghazal_approved' => 'Réglages approuvés : lent 3, rapide 4',
         'ghazal_limit' => 'Distiques en 3 minutes',
         'ps_slow_ghazal' => 'Ghazal lent',
-        'reading_line' => 'Écrivez un vers entier qui puisse être lu dans le temps choisi.',
         'ps_recitation' => 'Récitation',
         'ps_tappa' => 'Folk Tappa',
         'ps_modern_tappa' => 'Tappa moderne',

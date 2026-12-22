@@ -1074,7 +1074,6 @@ return [
         'ghazal_approved' => 'الإعدادات المعتمدة: البطيء ٣، السريع ٤',
         'ghazal_limit' => 'عدد الأبيات في ٣ دقائق',
         'ps_slow_ghazal' => 'غزل بطيء',
-        'reading_line' => 'أدخل شطرًا كاملًا يتّسع له الوقت المحدد.',
         'ps_recitation' => 'إلقاء شعري',
         'ps_tappa' => 'Folk Tappa',
         'ps_modern_tappa' => 'تابا عصري',

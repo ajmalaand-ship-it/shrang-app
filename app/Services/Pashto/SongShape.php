@@ -7,66 +7,6 @@ use App\Services\SongContentRetry;
 
 final class SongShape
 {
-    public static function recitationText(string $text): string
-    {
-        return trim(preg_replace(self::SECTION, '', $text));
-    }
-
-    // Three seconds of intro, five of outro, and 100 words per minute.
-    private const READING_BOOKENDS = 8;
-    private const PART_BREAK = 2.5;
-
-    public static function recitationCapacity(int $seconds): int
-    {
-        return intdiv(($seconds - self::READING_BOOKENDS) * 100, 60);
-    }
-
-    public static function recitationLyrics(string $prepared): string
-    {
-        // Look past combining marks and joining controls before deciding a word ends.
-        return preg_replace('/\x{0652}(?![\p{M}\x{200C}\x{200D}]*[\p{L}\p{N}])/u', '', $prepared);
-    }
-
-    public static function recitationInput(string $text, int $maximum): array
-    {
-        $words = $lines = $breaks = 0;
-        $kept = [];
-        $pendingBreak = false;
-        foreach (preg_split('/\R/u', self::recitationText($text)) as $line) {
-            if (preg_match('/^\h*$/u', $line)) {
-                $pendingBreak = $lines > 0;
-                continue;
-            }
-            $count = SongContentRetry::words($line);
-            $nextBreaks = $breaks + (int) $pendingBreak;
-            if (self::READING_BOOKENDS + ($words + $count) * 0.6 + $nextBreaks * self::PART_BREAK > $maximum) {
-                break;
-            }
-            if ($pendingBreak) {
-                $kept[] = '';
-                $pendingBreak = false;
-            }
-            $breaks = $nextBreaks;
-            $kept[] = $line;
-            $words += $count;
-            $lines += (int) ($count > 0);
-        }
-        $duration = self::READING_BOOKENDS + $words * 0.6 + $breaks * self::PART_BREAK;
-        $seconds = min($maximum, 5 * (int) round($duration / 5));
-
-        return ['lyrics' => trim(implode("\n", $kept)), 'lines' => $lines, 'seconds' => $seconds];
-    }
-
-    public static function validateRecitation(string $lyrics, ?int $seconds, ?string $voice): void
-    {
-        if (! $seconds || ! in_array($voice, ['male', 'female'], true)) {
-            throw \Illuminate\Validation\ValidationException::withMessages(['voice' => __('ui.create_v2.option_unavailable')]);
-        }
-        if (! self::recitationInput($lyrics, $seconds)['lines']) {
-            throw \Illuminate\Validation\ValidationException::withMessages(['lyrics' => __('ui.music_style_labels.reading_line')]);
-        }
-    }
-
     private const SECTION = '/^\h*(\[(?:Closing|Intro - short vocal alaap "aaa", about 3 seconds|Outro - gentle fade, at most 5 seconds|Instrumental - harmonium and tabla solo, about [48] seconds|Intro|Verse|Chorus|Refrain|Hook|Pre-Chorus|Bridge|Instrumental(?: break| – harmonium and tabla solo, about 8 seconds)?|Outro)(?:\h+\d+)?\])\h*\r?$/imu';
 
     private const GHAZAL_STYLES = [
@@ -308,10 +248,12 @@ final class SongShape
     /** Arrange whole prepared lines. Tappa and three-minute Ghazal supply their own labels. */
     public static function pashto(string $source, string $marked, string $style, int $seconds, int $guide, array $limits = AdminSettingsService::GHAZAL_LIMITS, ?array $tappa = null): array
     {
-        if ($style === 'recitation') {
-            return ['lyrics' => $marked, 'sections' => []];
-        }
         $style = self::pashtoStyle($style, $source, $seconds);
+        if ($style === 'recitation') {
+            $lyrics = self::numberedVerses($marked, byStanza: true);
+
+            return ['lyrics' => $lyrics, 'sections' => self::sections($lyrics)];
+        }
         if (self::isChaharpareh($style)) {
             return self::chaharpareh($marked, $seconds, $style !== 'modern_chaharpareh');
         }
@@ -518,10 +460,19 @@ final class SongShape
         return implode("\n\n", $sections);
     }
 
-    public static function numberedVerses(string $lyrics): string
+    public static function numberedVerses(string $lyrics, bool $byStanza = false): string
     {
+        if ($byStanza) {
+            [$lines, , $stanzas] = self::socialLines($lyrics);
+            $groups = array_map(static fn ($rows) => array_map(static fn ($i) => $lines[$i], $rows), array_values($stanzas));
+        } else {
+            $groups = array_chunk(self::poemLines($lyrics), 2);
+        }
         $sections = [];
-        foreach (array_chunk(self::poemLines($lyrics), 2) as $index => $pair) {
+        foreach ($groups as $index => $pair) {
+            if ($byStanza && $index > 0) {
+                $sections[] = '[Instrumental]';
+            }
             $sections[] = '[Verse '.($index + 1)."]\n".implode("\n", $pair);
         }
 

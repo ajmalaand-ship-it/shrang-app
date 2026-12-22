@@ -331,25 +331,14 @@ class PromptService
             .'Keep [Outro] short, at most 5 seconds. Leave the labels unsung.'.$singing;
     }
 
-    public static function recitation(string $language, string $lyrics, int $seconds, ?string $voice, string $direction): string
+    public static function poemReadingStyle(string $language, ?string $voice, int $seconds): string
     {
-        [$accent, $instrument] = match ($language) {
-            'ps' => ['Pashto', 'rubab'],
-            'fa_af' => ['Dari with a natural Kabuli accent', 'Afghan rubab'],
-            'fa_ir' => ['Iranian Persian with a standard Tehran accent', 'santoor'],
+        $name = match ($language) {
+            'ps' => 'Pashto', 'fa_af' => 'Dari', 'fa_ir' => 'Farsi',
         };
-        $speaker = SongVoices::normalize($voice) === 'female' ? 'soft, clear female' : 'deep, warm male';
-        $parts = preg_split('/\n(?:\h*\n)+/u', str_replace(["\r\n", "\r"], "\n", trim($lyrics)));
-        $script = implode("\n[Instrumental]\n[Spoken] ", $parts);
-        $breaks = count($parts) > 1 ? 'Between parts, pause the voice and let the music play alone for 2–3 seconds. ' : '';
 
-        return "A poetry reading in {$accent} with background music, like a radio poetry program or an audiobook. Duration: {$seconds} seconds.\n"
-            ."One poet SPEAKING in a normal conversational speaking voice. A {$speaker} voice, expressive. Natural speech rhythm, independent of the music. Do not follow the beat. No pitch melody. No sustained notes.\n"
-            .self::creativeDirectionLine($direction)
-            ."Ambient, free-flowing background music with soft pads and strings and a light touch of {$instrument}. No drums or steady beat. Keep the music well below the voice.\n"
-            ."Begin with a very short music intro. Start speaking at 2–3 seconds, no later. {$breaks}Read the poem once from the start, in order, without adding or repeating words. Read at the normal pace of everyday speech. Short, natural pauses. Read in full flowing phrases, like natural speech. Join the words of each line smoothly; never pause between single words. Never stretch a word or hold a vowel to fill time; if time is left, let the music play alone. The vowel marks show pronunciation only; this is not religious recitation. End with about 5 seconds of gentle music.\n"
-            ."Avoid: singing, sung vocals, melody in the voice, chanting, humming, vibrato, held notes, rhythmic vocals, rap.\n"
-            ."Spoken narration:\n[Spoken] {$script}";
+        return "Poem narration in {$name}. One {$voice} voice simply narrates the poem in {$name}, with feeling, in a natural speaking voice. Not singing. Soft music in the background. The voice begins after 2–3 seconds; short music pause between parts.\n"
+            ."Duration: {$seconds} seconds.";
     }
 
     public function buildSongPrompt(array $params): string
@@ -365,6 +354,10 @@ class PromptService
         $musicStyle = $style === 'fast_ghazal' ? ($language === 'ur' ? 'ghazal' : 'dari_ghazal') : $style;
         $styleLabel = $this->getStylesForLanguage($language)[$musicStyle] ?? $style;
         $seconds = $this->songDurationSeconds($language, $params['generation_mode'] ?? null);
+        if ($style === 'recitation') {
+            return \App\Services\Pashto\Prompt::withLyrics(self::poemReadingStyle($language, $voice, $seconds), $lyrics,
+                (string) ($params['creative_direction'] ?? ''));
+        }
         $ghazal = $params['ghazal'] ?? false;
         $chaharpareh = SongShape::isChaharpareh($style, $language);
         $lengthPhrase = match (true) {

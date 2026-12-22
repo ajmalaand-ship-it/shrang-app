@@ -890,10 +890,10 @@ final class StableMusicPromptBaselineTest extends TestCase
         Http::preventStrayRequests();
         $key = AdminSettingsService::RECITATION_PUBLIC;
         $this->post(route('admin.ai.update'), ['key' => 'recitation_vowel_marks', 'value' => 1])->assertSessionHasErrors('key');
-        $this->get('/admin/ai?section=voices')->assertOk()->assertSee('Offer Recitation to all members')
+        $this->get('/admin/ai?section=voices')->assertOk()->assertSee('Offer Poem Reading to all members')
             ->assertDontSee('recitation_vowel_marks')->assertDontSee('Use vowel marks for Recitation');
         $this->get(route('create', ['lang' => 'ps', 'style' => 'recitation']))->assertOk()
-            ->assertViewHas('prefilledStyle', 'recitation')->assertSee('Recitation');
+            ->assertViewHas('prefilledStyle', 'recitation')->assertSee('Poem Reading');
         $request = [
             'visibility' => 'private', 'submission_token' => (string) Str::uuid(),
             'language' => 'ps', 'style' => 'recitation', 'voice' => 'male',
@@ -903,42 +903,26 @@ final class StableMusicPromptBaselineTest extends TestCase
         foreach (['duet', 'choir', 'no_preference'] as $voice) {
             $this->post(route('create.song'), compact('voice') + $request)->assertSessionHasErrors('voice');
         }
-        $this->post(route('create.song'), ['lyrics' => str_repeat('word ', 87)] + $request)->assertSessionHasErrors('lyrics');
         $member = User::factory()->create(['is_active' => true, 'role' => 'user', 'credit_balance' => 100, 'song_language' => 'ps']);
         AdminSetting::create(['key' => AdminSettingsService::CREATE_V2_KEY, 'label' => 'Create', 'value' => '1', 'cast' => 'bool', 'group' => 'ai']);
         $this->actingAs($member)->post(route('admin.ai.update'), ['key' => $key, 'value' => 1])->assertForbidden();
         foreach (['ps', 'fa_af', 'fa_ir'] as $language) {
             $this->get(route('create', ['lang' => $language, 'style' => 'recitation']))
-                ->assertOk()->assertViewHas('prefilledStyle', null)->assertDontSee('recitation')->assertDontSee('Recitation');
+                ->assertOk()->assertViewHas('prefilledStyle', null)->assertDontSee('recitation')->assertDontSee('Poem Reading');
             $this->post(route('create.song'), compact('language') + $request)->assertSessionHasErrors('style');
         }
         Queue::assertNotPushed(GenerateSongJob::class);
         $this->assertDatabaseCount('credit_reservations', 0);
         $this->actingAs($admin)->post(route('admin.ai.update'), ['key' => $key, 'value' => 1])->assertSessionHasNoErrors();
-        $this->actingAs($member)->get(route('create'))->assertOk()->assertSee('Recitation');
+        $this->actingAs($member)->get(route('create'))->assertOk()->assertSee('Poem Reading');
         $this->post(route('create.song'), $request)->assertSessionHasNoErrors();
         Queue::assertPushed(GenerateSongJob::class, 1);
         $this->actingAs($admin)->post(route('admin.ai.update'), ['key' => $key, 'value' => 0])->assertSessionHasNoErrors();
-        $this->actingAs($member)->get(route('create'))->assertOk()->assertDontSee('Recitation');
+        $this->actingAs($member)->get(route('create'))->assertOk()->assertDontSee('Poem Reading');
         Http::assertNothingSent();
     }
 
-    public function test_recitation_clusters_and_parts(): void
-    {
-        self::assertSame("شْپه لْمَر زْمُوږ دْرَنېږي اُوږْدېږي پَر، مَلَنْګ\nنَاسْت",
-            \App\Services\Pashto\SongShape::recitationLyrics("شْپه لْمَر زْمُوږ دْرَنېږي اُوږْدېږي پَرْ، مَلَنْګْ\nنَاسْتْ"));
-        $line = trim(str_repeat('word ', 10));
-        $reading = \App\Services\Pashto\SongShape::recitationInput("$line\r\n \r\n\r\n$line\n\n$line\n\n$line", 30);
-        self::assertSame(2, $reading['lines']);
-        self::assertSame(25, $reading['seconds']);
-        self::assertSame("$line\n\n$line", $reading['lyrics']);
-        $prompt = \App\Services\PromptService::recitation('ps', $reading['lyrics'], 25, 'male', '');
-        self::assertStringEndsWith("[Spoken] $line\n[Instrumental]\n[Spoken] $line", $prompt);
-        self::assertStringContainsString('Between parts, pause the voice and let the music play alone for 2–3 seconds.', $prompt);
-        self::assertSame(10, \App\Services\Pashto\SongShape::recitationInput('one two three four five', 60)['seconds']);
-    }
-
-    public function test_recitation_removes_only_final_sukun_from_prepared_lines_and_accepts_short_playable_audio_once(): void
+    public function test_recitation_uses_normal_song_lengths_models_and_prepared_verses(): void
     {
         $this->prepareFixtureOwner();
         Http::preventStrayRequests();
@@ -963,15 +947,13 @@ final class StableMusicPromptBaselineTest extends TestCase
             },
         ]);
         foreach ([
-            ['ps', 180, 20, 20, 70], ['ps', 30, 2, 2, 15], ['ps', 60, 20, 17, 60],
-            ['fa_af', 60, 4, 4, 20], ['fa_ir', 30, 10, 7, 30], ['fa_ir', 180, 20, 20, 70],
-            ['ps', 180, 60, 57, 180],
-        ] as $index => [$lang, $maximum, $count, $kept, $seconds]) {
+            ['ps', 60], ['ps', 30], ['ps', 180], ['fa_af', 60], ['fa_ir', 30], ['fa_ir', 180],
+        ] as $index => [$lang, $seconds]) {
             $line = $lang === 'ps' ? 'شپه زما ښکلی کور' : ($lang === 'fa_ir' ? 'شَبْ دِلِ خانۀ تُو' : 'شب در خانه روشن');
-            $stanzas = $index === 0;
-            $poem = implode("\n", array_map(fn ($i) => ($stanzas && $i === 11 ? "\n" : '')."$line $i", range(1, $count)));
+            $stanzas = $seconds === 60;
+            $poem = implode("\n", array_map(fn ($i) => ($stanzas && $i === 3 ? "\n" : '')."$line $i", range(1, 4)));
             $voice = $index % 2 ? 'female' : 'male';
-            $worker = $this->queueSong($lang, $maximum, $poem, $index, 'recitation', voice: $voice);
+            $worker = $this->queueSong($lang, $seconds, $poem, $index, 'recitation', voice: $voice);
             $transport = \Mockery::mock(\Illuminate\Contracts\Queue\Job::class);
             $transport->shouldReceive('attempts')->andReturn(1);
             $transport->shouldNotReceive('release');
@@ -980,9 +962,9 @@ final class StableMusicPromptBaselineTest extends TestCase
             $job = GenerationJob::whereHas('clip', fn ($q) => $q->where('title', 'Synthetic sample '.$index))
                 ->where('job_class', GenerateSongJob::class)->sole();
             $meta = $job->request_metadata;
-            self::assertSame('done', $job->status, "$lang $maximum $count");
-            self::assertSame($maximum, $meta['requested_duration']);
-            self::assertSame($seconds, $meta['recitation_seconds']);
+            self::assertSame('done', $job->status, "$lang $seconds");
+            self::assertSame($seconds, $meta['requested_duration']);
+            self::assertArrayNotHasKey('recitation_seconds', $meta);
             self::assertCount($index + 1, $music);
             [$model, $prompt] = $music[$index];
             self::assertSame($seconds === 30 ? 'lyria-3-clip-preview' : ($lang === 'ps' ? 'lyria-3.5' : 'lyria-3-pro-preview'), $model);
@@ -991,26 +973,23 @@ final class StableMusicPromptBaselineTest extends TestCase
             self::assertSame($seconds, $out['mode']['duration_seconds']);
             self::assertTrue($prompt === $out['prompt']);
             self::assertTrue(str_contains($prompt, "Duration: $seconds seconds."));
-            self::assertTrue(str_contains($prompt, $voice === 'male' ? 'deep, warm male' : 'soft, clear female'));
-            self::assertTrue(str_contains($prompt, 'Read at the normal pace of everyday speech. Short, natural pauses.'));
-            self::assertFalse(str_contains($prompt, 'unhurried') || str_contains($prompt, 'longer after each couplet'));
-            self::assertStringContainsString('Read in full flowing phrases, like natural speech. Join the words of each line smoothly; never pause between single words.', $prompt);
-            self::assertSame($stanzas ? 2 : 1, substr_count($prompt, '[Spoken]'));
-            self::assertSame($stanzas ? 1 : 0, substr_count($prompt, '[Instrumental]'));
-            self::assertTrue(str_ends_with($prompt, '[Spoken] '.str_replace("\n\n", "\n[Instrumental]\n[Spoken] ", $out['lyrics'])));
-            self::assertStringContainsString('Start speaking at 2–3 seconds, no later.', $prompt);
-            preg_match_all('/[0-9]+/', $out['lyrics'], $numbers);
-            self::assertSame(range(1, $kept), array_map('intval', $numbers[0]));
+            $name = ['ps' => 'Pashto', 'fa_af' => 'Dari', 'fa_ir' => 'Farsi'][$lang];
+            self::assertStringStartsWith("Poem narration in $name. One $voice voice simply narrates the poem in $name, with feeling, in a natural speaking voice. Not singing. Soft music in the background. The voice begins after 2–3 seconds; short music pause between parts.", $prompt);
+            self::assertStringNotContainsString('[Spoken]', $prompt);
+            self::assertStringNotContainsString('Spoken narration', $prompt);
+            self::assertStringContainsString("Lyrics:\n[Verse 1]\n", $prompt);
+            self::assertSame($stanzas, str_contains($prompt, "\n\n[Instrumental]\n\n[Verse 2]\n"));
+            self::assertSame($out['lyrics'], $meta['lyrics_sent_to_lyria']);
+            self::assertStringContainsString($out['lyrics'], $prompt);
             self::assertTrue($job->clip->lyrics_input === $poem);
             if ($lang === 'fa_ir') {
-                self::assertStringContainsString('شَب دِلِ خانۀ تُو', $out['lyrics']);
+                self::assertStringContainsString('شَبْ دِلِ خانۀ تُو', $out['lyrics']);
             } else {
                 $prepared = $meta[$lang === 'ps' ? 'pashto_singing' : 'dari_pronunciation']['lyrics'];
                 if ($lang === 'ps') {
                     self::assertStringContainsString("\u{0652}", $prepared);
+                    self::assertSame($prepared, $out['lyrics']);
                 }
-                self::assertSame($prepared, $out['lyrics']);
-                self::assertSame($out['lyrics'], $meta['lyrics_sent_to_lyria']);
                 self::assertTrue(str_contains($prompt, $lang === 'ps' ? 'کُر' : 'شَب'));
             }
         }

@@ -19,11 +19,11 @@ final class SongPronunciation
     public readonly bool $enabled;
     public readonly bool $skipPashto;
 
-    public function __construct(string $original, string $selected, int $seconds, bool $admin, array $context, array $metadata = [], private readonly bool $recitation = false)
+    public function __construct(string $original, string $selected, int $seconds, bool $admin, array $context, array $metadata = [])
     {
         $detector = app(LyricsLanguageDetector::class);
         $detected = $detector->language($original, $selected);
-        $source = $recitation ? SongShape::recitationText($original) : SongShape::withoutHeading($original);
+        $source = SongShape::withoutHeading($original);
         $language = $detector->route($selected, $detected);
         $this->language = $language;
         $this->detected = $detected;
@@ -78,7 +78,7 @@ final class SongPronunciation
             return $selection;
         }
         $sung = preg_split('/\R/u', $this->conversion);
-        $display = preg_split('/\R/u', $this->recitation ? SongShape::recitationText($original) : SongShape::withoutHeading($original));
+        $display = preg_split('/\R/u', SongShape::withoutHeading($original));
         $lines = preg_split('/\R/u', $selection);
         $start = 0;
         foreach ($lines as &$line) {

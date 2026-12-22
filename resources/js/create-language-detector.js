@@ -283,9 +283,7 @@ function initCreateV2(root) {
     const selectedVoice = () => selectedVoiceInput()?.value || 'no_preference';
     const threeMinuteLanguages = JSON.parse(root.dataset.threeMinuteLanguages || JSON.stringify(Object.keys(languages)));
     const languageSupport = JSON.parse(root.dataset.languageSupport);
-    const songLimits = JSON.parse(root.dataset.wordLimits);
-    const readingLimits = JSON.parse(root.dataset.readingLimits || 'null');
-    const wordLimits = () => readingLimits && style.value === 'recitation' ? readingLimits : songLimits;
+    const wordLimits = JSON.parse(root.dataset.wordLimits);
     const wordLengths = JSON.parse(root.dataset.wordLengthLabels);
     const chooseLongerLabels = JSON.parse(root.dataset.chooseLongerLabels);
     const wordFit = root.querySelector('#create-v2-word-fit');
@@ -475,7 +473,7 @@ function initCreateV2(root) {
         recordStep();
         if (currentStep === 5 && !lengths[selectedLanguage()]) {
             const available = lengthInputs.filter(input => !input.disabled);
-            const best = available.find(input => wordCount <= wordLimits()[input.value]) || available.at(-1);
+            const best = available.find(input => wordCount <= wordLimits[input.value]) || available.at(-1);
             if (best) {
                 restoreRadio('song_length', best.value);
                 updateLength();
@@ -574,7 +572,7 @@ function initCreateV2(root) {
         }
     }
     function updateWordGuidance() {
-        const target = lengthInputs.find(input => wordCount <= wordLimits()[input.value]);
+        const target = lengthInputs.find(input => wordCount <= wordLimits[input.value]);
         const native = lyricMeasure?.units !== undefined;
         const fitText = native
             ? (target ? wordFit.dataset.nativeFit.replace('__LENGTH__', wordLengths[target.value]) : wordFit.dataset.nativeLong)
@@ -619,14 +617,14 @@ function initCreateV2(root) {
             reviewFit.textContent = wordWarningText.textContent = message.replace(':count', formatNumber(fit));
             return;
         }
-        reviewFit.hidden = wordWarning.hidden = wordCount <= wordLimits()[chosen];
+        reviewFit.hidden = wordWarning.hidden = wordCount <= wordLimits[chosen];
         if (wordWarning.hidden) return;
         wordWarningText.textContent = chosen === '30'
             ? (arabicCounts
-                ? wordWarningText.dataset.arabicShort.replace('__LINES__', arabicCount(arabicCounts.lines, fittingLyricLines(lyrics.value, wordLimits()[30], lengthRules[selectedLanguage()])))
+                ? wordWarningText.dataset.arabicShort.replace('__LINES__', arabicCount(arabicCounts.lines, fittingLyricLines(lyrics.value, wordLimits[30], lengthRules[selectedLanguage()])))
                 : root.dataset.shortLyricsWarning
-                    ? root.dataset.shortLyricsWarning.replace(':count', formatNumber(fittingLyricLines(lyrics.value, wordLimits()[30], lengthRules[selectedLanguage()])))
-                    : '30 seconds will use the first ' + fittingLyricLines(lyrics.value, wordLimits()[30], lengthRules[selectedLanguage()]) + ' lines of your lyrics. Choose 60 seconds to use more.')
+                    ? root.dataset.shortLyricsWarning.replace(':count', formatNumber(fittingLyricLines(lyrics.value, wordLimits[30], lengthRules[selectedLanguage()])))
+                    : '30 seconds will use the first ' + fittingLyricLines(lyrics.value, wordLimits[30], lengthRules[selectedLanguage()]) + ' lines of your lyrics. Choose 60 seconds to use more.')
             : wordWarningText.dataset.template.replace('__LENGTH__', wordLengths[chosen]);
         reviewFit.textContent = wordWarningText.textContent;
         const longer = lengthInputs.find(input => Number(input.value) > Number(chosen) && !input.disabled);
@@ -742,7 +740,7 @@ function initCreateV2(root) {
     let priorVoice;
     function syncStyleCards() {
         root.querySelectorAll('[data-style-choice]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.styleChoice === style.value)));
-        if (!readingLimits) return;
+        if (!root.hasAttribute('data-poem-reading')) return;
         const spoken = style.value === 'recitation';
         const heading = root.querySelector('#create-v2-heading-4');
         heading.dataset.songHeading ??= heading.textContent;
@@ -989,7 +987,7 @@ function initCreateV2(root) {
         lengths[selectedLanguage()] = input.value;
         updateLength();
         if (written && originalDraft) {
-            const fitted = fitWrittenLyrics(originalDraft, input.value, wordLimits()[input.value], lengthRules[selectedLanguage()]);
+            const fitted = fitWrittenLyrics(originalDraft, input.value, wordLimits[input.value], lengthRules[selectedLanguage()]);
             if (!fitted) {
                 go(2);
                 root.querySelector('#create-v2-writer-error').textContent = writerText.error;
@@ -1086,7 +1084,7 @@ function initCreateV2(root) {
         if (event.target !== form) return;
         if (writing || submitting) { event.preventDefault(); event.stopImmediatePropagation(); return; }
         if (!bedMode && currentStep !== 6) { event.preventDefault(); event.stopImmediatePropagation(); nextButton.click(); return; }
-        if (!bedMode && written && originalDraft && wordCount > wordLimits()[selectedLength()]) {
+        if (!bedMode && written && originalDraft && wordCount > wordLimits[selectedLength()]) {
             event.preventDefault(); event.stopImmediatePropagation();
             go(2);
             root.querySelector('#create-v2-write').focus();

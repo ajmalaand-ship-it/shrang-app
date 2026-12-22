@@ -1,5 +1,9 @@
 # SHRANG MASTER RECORD
 
+## December 22, 2026 New York · Poem Reading uses normal song settings
+
+Ajmal replaced the timed Admin Recitation trial with Poem Reading. Keep the same recitation key, card position, solo voices and member access switch (off). Use the standard preparation, marks, selected length, model and retry paths. The style uses a short narration direction and numbered verses separated by instrumental breaks at stanza boundaries. The earlier variable timing, sukun removal and spoken labels are retired.
+
 ## December 21, 2026 New York · Poem Reading stanzas
 
 Ajmal authorized word-final sukun removal only in Admin Poem Reading. Internal sukun stays. The voice should begin at 2–3 seconds. Blank lines separate spoken parts with a music-only break. Timing reserves 3 seconds for the intro, 2.5 seconds per included break and 5 seconds for the outro within the selected cap. Normal songs are unchanged.

@@ -1074,7 +1074,6 @@ return [
         'ghazal_approved' => 'Configurações aprovadas: lento 3, rápido 4',
         'ghazal_limit' => 'Dísticos em 3 minutos',
         'ps_slow_ghazal' => 'Ghazal lento',
-        'reading_line' => 'Escreva um verso completo que caiba na duração escolhida.',
         'ps_recitation' => 'Declamação',
         'ps_tappa' => 'Folk Tappa',
         'ps_modern_tappa' => 'Tappa moderna',

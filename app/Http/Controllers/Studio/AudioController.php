@@ -96,8 +96,8 @@ class AudioController extends Controller
         if ($songLength === 180 && ! app(AdminSettingsService::class)->threeMinuteAllowed((string) $clip->language)) {
             throw ValidationException::withMessages(['lyrics' => __('ui.studio_text_labels.three_minute_songs_are_unavailable_for_this')]);
         }
-        if (($validated['style'] ?? '') === 'recitation') {
-            \App\Services\Pashto\SongShape::validateRecitation($lyricsForRegeneration, $songLength, $validated['voice'] ?? null);
+        if (($validated['style'] ?? '') === 'recitation' && ! in_array($validated['voice'] ?? null, ['male', 'female'], true)) {
+            throw ValidationException::withMessages(['voice' => __('ui.create_v2.option_unavailable')]);
         }
         if (!$isBedMusic) {
             $validated['song_length'] = $songLength;

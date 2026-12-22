@@ -69,6 +69,9 @@ final class Prompt
 
     public static function build(string $lyrics, int $seconds, string $style, ?string $voice, ?string $intro = null, string $creativeDirection = '', bool $ghazal = false, ?string $styleKey = null, bool $authored = false): string
     {
+        if ($styleKey === 'recitation') {
+            return self::withLyrics($style, $lyrics, $creativeDirection);
+        }
         $style = preg_replace('/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]+|\b(?:Hindi|Arabic|Urdu|Persian)\b/iu', ' ', $style);
         $style = trim($style ?? '');
         if ($styleKey === 'sufi_kalam') {
@@ -115,6 +118,11 @@ final class Prompt
                 .' Only sing the supplied words.';
         }
 
+        return self::withLyrics($direction, $lyrics, $creativeDirection, $intro);
+    }
+
+    public static function withLyrics(string $direction, string $lyrics, string $creativeDirection, ?string $intro = null): string
+    {
         $introLine = $intro === null ? '' : $intro."\n";
 
         return $direction."\n\n".PromptService::creativeDirectionLine($creativeDirection).$introLine."Lyrics:\n".$lyrics;

@@ -1074,7 +1074,6 @@ return [
         'ghazal_approved' => '승인된 설정: 느린 가잘 3, 빠른 가잘 4',
         'ghazal_limit' => '3분에 들어가는 두 줄 연의 수',
         'ps_slow_ghazal' => '느린 가잘',
-        'reading_line' => '선택한 시간 안에 읽을 수 있는 시 한 행을 온전히 입력하세요.',
         'ps_recitation' => '시 낭송',
         'ps_tappa' => 'Folk Tappa',
         'ps_modern_tappa' => '현대 타파',
