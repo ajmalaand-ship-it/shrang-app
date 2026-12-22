@@ -93,13 +93,13 @@
     </div>
 
     @php $interfaceLanguages = app(\App\Services\LanguageService::class)->interfaceLocales(); @endphp
-    @if(count($interfaceLanguages) > 1)
     <div class="sh-card" style="margin-bottom:1.5rem;">
         <div class="sh-card__header">{{ __('ui.account.prefs_heading') }}</div>
         <div class="sh-card__body">
             <form method="POST" action="{{ route('account.preferences') }}">
                 @csrf
                 @method('PATCH')
+                @if(count($interfaceLanguages) > 1)
                 <div class="sh-field">
                     <label class="sh-label">{{ __('ui.account_text_labels.app_language') }}</label>
                     <select data-shrang-select hidden tabindex="-1" aria-hidden="true" name="preferred_language" class="sh-select">
@@ -109,12 +109,12 @@
                     </select>
                     <span class="sh-field-help">{{ __('pages.account.the_language_used_for_the_shrang_interface') }}</span>
                 </div>
+                @endif
+                @include('pages.account.song-select', ['selected' => $user->song_language])
                 <button type="submit" class="sh-btn sh-btn--primary">{{ __('ui.account.save_prefs_btn') }}</button>
             </form>
         </div>
     </div>
-
-    @endif
 
     <div id="password-settings" class="sh-card" style="margin-bottom:1.5rem;">
         <div class="sh-card__header">{{ __('ui.account.password_heading') }}</div>

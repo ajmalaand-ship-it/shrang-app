@@ -182,7 +182,7 @@
                                 $userDefaultLang = app()->isLocale('fa-ir') ? $defaultSongLanguage : (auth()->user()->locale ?? 'en');
                                 if ($userDefaultLang === 'fa') { $userDefaultLang = 'fa_af'; }
                                 if (!in_array($userDefaultLang, ['ps','fa_af','fa_ir','ur','ar','hi','en'], true)) { $userDefaultLang = 'en'; }
-                                $songLang = old('language', $prefilledSongLanguage ?? $userDefaultLang);
+                                $songLang = old('language', $prefilledSongLanguage ?? auth()->user()->song_language ?? $userDefaultLang);
                             @endphp
                             <select data-shrang-select hidden tabindex="-1" aria-hidden="true" id="song-language" name="language" class="sh-select"
                                     onchange="detectDir('song-lyrics', this.value); updateStyles(this.value)">

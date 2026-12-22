@@ -25,6 +25,8 @@ class UserFactory extends Factory
     public function definition(): array
     {
         return [
+            // Most fixtures represent members who already completed onboarding.
+            ...(\Illuminate\Support\Facades\Schema::hasColumn('users', 'song_language') ? ['song_language' => 'en'] : []),
             'name' => fake()->name(),
             'email' => fake()->unique()->safeEmail(),
             'email_verified_at' => now(),

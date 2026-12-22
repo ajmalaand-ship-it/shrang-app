@@ -28,6 +28,75 @@ final class UserRegionsTest extends TestCase
         }
     }
 
+    public function test_existing_member_saves_once_then_controls_song_and_interface_independently(): void
+    {
+        app(LanguageService::class)->setInterfaceEnabled('ps', true);
+        $member = User::factory()->create(['is_active' => true, 'preferred_language' => 'ps', 'song_language' => null]);
+        $this->actingAs($member)->get('/dashboard?page=2')->assertRedirect('/song-language');
+        $this->get('/song-language')->assertOk()->assertSee('value="ps" dir="auto" selected', false);
+        $this->from('/song-language')->post('/song-language', ['song_language' => 'fa'])->assertSessionHasErrors('song_language');
+        $this->assertNull($member->fresh()->song_language);
+        $this->post('/song-language', ['song_language' => 'fa_ir'])->assertRedirect('/dashboard?page=2');
+        $this->assertSame('ps', $member->refresh()->preferred_language);
+        $this->get('/dashboard')->assertOk();
+        $this->get('/song-language')->assertRedirect('/create');
+        $this->post('/song-language', ['song_language' => 'ur'])->assertRedirect('/create');
+        $this->get('/lang/en')->assertRedirect();
+        $this->assertSame('en', $member->refresh()->preferred_language);
+        $this->assertSame('fa_ir', $member->song_language);
+        $this->get('/account')->assertOk()->assertSee('My song language')->assertSee('value="fa_ir" dir="auto" selected', false);
+        $this->patch('/account/preferences', ['song_language' => 'ja'])->assertRedirect('/account');
+        $this->assertSame('ja', $member->refresh()->song_language);
+        $this->assertSame('en', $member->preferred_language);
+        $this->get('/create?lang=de')->assertOk()->assertViewHas('defaultSongLanguage', 'de');
+        $this->get('/create')->assertOk()->assertViewHas('defaultSongLanguage', 'ja');
+        $this->assertSame('ja', $member->fresh()->song_language);
+
+        $admin = User::factory()->create(['role' => 'admin', 'is_active' => true, 'song_language' => null]);
+        $this->actingAs($admin)->get('/admin/users?song_language=ja')->assertOk()
+            ->assertSee('Song language')->assertSee('Main song language')
+            ->assertViewHas('users', fn ($users) => $users->pluck('id')->all() === [$member->id]);
+        $this->get('/create')->assertOk();
+    }
+
+    public function test_song_onboarding_uses_last_audio_and_skips_non_member_requests(): void
+    {
+        $this->get('/song-language')->assertRedirect('/login');
+        $member = User::factory()->create(['is_active' => true, 'preferred_language' => 'en', 'song_language' => null]);
+        $clip = $member->clips()->create(['title' => 'Fixture', 'language' => 'fa', 'script_direction' => 'rtl',
+            'status' => 'ready', 'visibility' => 'private', 'slug' => (string) Str::uuid()]);
+        $clip->mediaAssets()->create(['user_id' => $member->id, 'type' => 'song_audio', 'storage_disk' => 'media_private',
+            'storage_key' => 'synthetic/song.wav', 'lifecycle_status' => 'ready', 'is_primary' => true]);
+        $this->actingAs($member)->get('/')->assertOk();
+        $this->getJson('/create')->assertOk();
+        $this->get('/account', ['X-Requested-With' => 'XMLHttpRequest'])->assertOk();
+        $this->get('/credits')->assertOk();
+        $this->get('/credits?success=1')->assertOk();
+        $this->get('/credits?cancelled=1')->assertOk();
+        $this->get('/forgot-password')->assertOk();
+        $this->get('/create?mode=bed')->assertRedirect('/song-language');
+        $this->get('/song-language')->assertOk()->assertSee('value="fa_af" dir="auto" selected', false);
+        $this->post('/song-language', ['song_language' => 'es'])->assertRedirect('/create?mode=bed');
+        $this->actingAs($member->fresh())->get('/create?mode=bed')->assertOk()->assertViewHas('defaultSongLanguage', 'es');
+    }
+
+    public function test_song_language_uses_the_current_persian_page_and_keeps_the_member_destination(): void
+    {
+        app(LanguageService::class)->setInterfaceEnabled('fa-ir', true);
+        $user = User::factory()->create(['is_active' => true, 'preferred_language' => 'en', 'song_language' => null]);
+        $this->actingAs($user)->get('/fa-ir/create?lang=ur')->assertRedirect('/song-language');
+        $screen = $this->get('/song-language')->assertOk()->assertSee('lang="fa-ir" dir="rtl"', false)
+            ->assertSee('value="fa_ir" dir="auto" selected', false);
+        foreach (app(LanguageService::class)->generationLanguages() as $code => $language) {
+            $screen->assertSee('value="'.$code.'" dir="auto"', false)->assertSee($language['native']);
+        }
+        $this->post('/song-language', ['song_language' => 'es', 'return' => 'https://example.test/'])
+            ->assertRedirect('/fa-ir/create?lang=ur');
+        $this->assertSame('en', $user->refresh()->preferred_language);
+        $this->get('/fa-ir/create?lang=ur')->assertOk()->assertViewHas('defaultSongLanguage', 'ur');
+        $this->get('/create')->assertOk()->assertViewHas('defaultSongLanguage', 'es');
+    }
+
     public function test_signup_language_survives_interface_changes(): void
     {
         app(LanguageService::class)->setInterfaceEnabled('ps', true);

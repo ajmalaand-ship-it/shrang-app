@@ -1,5 +1,9 @@
 # SHRANG MASTER RECORD
 
+## December 21, 2026 New York · Saved song language
+
+Ajmal authorized deployment of the one-time member choice at /song-language. It uses the last ready song with primary audio, then the current interface. New email and Google registrations can switch to the matching enabled interface on first save. Existing members keep their interface. Verification and payment returns take priority. Create and Account use the saved preference independently of the interface and one-song overrides. Admin Users lists and filters this separately from main song language. The existing consent and signup event claim remain in use. Ajmal authorized English for the dedicated live-check member only.
+
 ## December 21, 2026 New York · Song usage rights
 
 Ajmal authorized deployment of section 5 in all 13 interfaces. Shrang claims no ownership. Personal and commercial use is allowed for songs made with free or purchased credits, including after account deletion. Platform rules apply and Content ID acceptance is not guaranteed. The fallback Terms and FAQ answer agree. The acceptance version is unchanged.

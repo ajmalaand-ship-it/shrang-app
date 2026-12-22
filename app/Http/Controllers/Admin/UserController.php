@@ -39,6 +39,7 @@ class UserController extends Controller
         $interfaces = collect(config('interface.locales'))->map(fn ($item) => $item['admin_name'] ?? $item['name']);
         $filters = $request->validate([
             'country' => ['nullable', 'regex:/^(?:[A-Z]{2}|unknown)$/D'],
+            'song_language' => ['nullable', Rule::in([...$songLanguages->keys(), 'unknown'])],
             'language' => ['nullable', Rule::in([...$songLanguages->keys(), 'unknown'])],
             'interface' => ['nullable', Rule::in([...$interfaces->keys(), 'unknown'])],
             'search' => ['nullable', 'string', 'max:200'],
@@ -63,6 +64,8 @@ class UserController extends Controller
                     fn (Builder $verified) => $verified->whereNotNull('email_verified_at'),
                     fn (Builder $unverified) => $unverified->whereNull('email_verified_at'),
                 ))
+            ->when($filters['song_language'] ?? null, fn (Builder $q, string $value) =>
+                $q->where('song_language', $value === 'unknown' ? null : $value))
             ->when($filters['language'] ?? null, fn (Builder $q, string $value) =>
                 $q->where('main_song_language', $value === 'unknown' ? null : $value))
             ->when($filters['interface'] ?? null, fn (Builder $q, string $value) =>
@@ -80,7 +83,7 @@ class UserController extends Controller
         }
 
         $users = $query
-            ->select(['id', 'name', 'email', 'role', 'signup_country', 'last_country', 'main_song_language', 'interface_language', 'browser_language', 'credit_balance', 'is_active', 'email_verified_at', 'created_at'])
+            ->select(['id', 'name', 'email', 'role', 'signup_country', 'last_country', 'song_language', 'main_song_language', 'interface_language', 'browser_language', 'credit_balance', 'is_active', 'email_verified_at', 'created_at'])
             ->addSelect(['has_purchase' => (clone $purchases)->limit(1)])
             ->withCount([
                 'clips',

@@ -1,6 +1,10 @@
 <?php
 
 return [
+    'song_question' => 'どの言語で曲を作りますか？',
+    'song_default_help' => '新しい曲を作るときは、この言語が最初に選択されます。アカウント設定でいつでも変更できます。',
+    'my_song_language' => '自分の曲の言語',
+    'song_language' => '曲の言語',
     'how_link' => '使い方',
     'first_guide' => 'Shrangは初めてですか？まずは1分で読めるガイドをご覧ください。',
     'language' => 'どの言語で歌いますか？',

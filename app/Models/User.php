@@ -20,6 +20,7 @@ class User extends Authenticatable implements MustVerifyEmailContract, \Illumina
         'email',
         'password',
         'preferred_language',
+        'song_language',
         'locale',
         'credit_balance',
         'role',
@@ -39,7 +40,7 @@ class User extends Authenticatable implements MustVerifyEmailContract, \Illumina
         'reminder_location_guess',
         'signup_country', 'last_country', 'country_checked_on',
         'signup_restricted_region', 'last_restricted_region',
-        'signup_interface_language', 'interface_language', 'main_song_language', 'browser_language',
+        'song_language', 'sync_song_interface', 'signup_interface_language', 'interface_language', 'main_song_language', 'browser_language',
     ];
 
     protected function casts(): array
@@ -149,6 +150,13 @@ class User extends Authenticatable implements MustVerifyEmailContract, \Illumina
     public function creditTransactions()
     {
         return $this->hasMany(CreditTransaction::class);
+    }
+
+    public function lastSongLanguage(): ?string
+    {
+        return $this->clips()->where('status', 'ready')
+            ->whereHas('mediaAssets', fn ($query) => $query->where('type', 'song_audio')->where('is_primary', true))
+            ->latest()->value('language');
     }
 
     public function clips()

@@ -1,6 +1,10 @@
 <?php
 
 return [
+    'song_question' => 'Em que idioma você vai criar suas músicas?',
+    'song_default_help' => 'Esse será o idioma padrão das suas novas músicas. Você pode alterá-lo a qualquer momento na sua conta.',
+    'my_song_language' => 'Idioma das minhas músicas',
+    'song_language' => 'Idioma da música',
     'how_link' => 'Como?',
     'first_guide' => 'É sua primeira vez no Shrang? Leia primeiro este guia de um minuto.',
     'language' => 'Em que idioma você quer que sua música seja cantada?',

@@ -56,8 +56,9 @@ class AccountController extends Controller
     public function updatePreferences(Request $request): RedirectResponse
     {
         $validated = $request->validate([
+            'song_language' => ['sometimes', 'required', 'string', \Illuminate\Validation\Rule::in(\App\Services\LanguageService::GENERATION)],
             'preferred_language' => [
-                'required',
+                'required_without:song_language',
                 \Illuminate\Validation\Rule::in(array_keys(app(\App\Services\LanguageService::class)->interfaceLocales())),
             ],
         ]);

@@ -143,6 +143,9 @@ Route::middleware('auth')->group(function () {
 
 // Authenticated
 Route::middleware(['auth'])->group(function () {
+    Route::get('/song-language', [\App\Http\Controllers\SongLanguageController::class, 'show'])->name('song-language');
+    Route::post('/song-language', [\App\Http\Controllers\SongLanguageController::class, 'store'])->name('song-language.store');
+
     $workspacePages = static function (): void {
         Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
         Route::get('/create', [CreateController::class, 'index'])->name('create');

@@ -92,8 +92,7 @@ final class GoogleMeasurementTest extends TestCase
         ])->assertRedirect();
         $user = User::where('email', 'measurement@example.test')->sole();
         $this->assertSame(['utm_source' => 'first-ad', 'utm_campaign' => 'launch'], $user->first_campaign);
-        $this->get('/create')->assertOk()->assertSee('\u0022event\u0022:\u0022sign_up\u0022', false)->assertDontSee('\u0022event\u0022:\u0022purchase\u0022', false);
-        $this->get('/create')->assertOk()->assertDontSee('\u0022event\u0022:\u0022sign_up\u0022', false);
+        $this->assertSignupOnce($user, 'fa');
 
         $order = PaymentOrder::create(['user_id' => $user->id, 'credit_package_id' => $package->id,
             'status' => 'pending', 'stripe_payment_intent_id' => 'pi_test_measurement', 'amount_cents' => 525,
@@ -112,6 +111,73 @@ final class GoogleMeasurementTest extends TestCase
             ->assertSee($order->id, false)->assertSee('USD', false);
         $this->get('/create')->assertOk()->assertDontSee('\u0022event\u0022:\u0022purchase\u0022', false)->assertDontSee($order->id, false);
         Http::assertNothingSent();
+    }
+
+    public function test_email_signup_with_verification_claims_once_before_the_language_screen(): void
+    {
+        config(['analytics.meta_pixel_id' => '123456789', 'analytics.signup_conversion' => 'signup-fixture']);
+        $this->mock(TurnstileVerifier::class)->shouldReceive('passes')->andReturnTrue();
+        \App\Models\AdminSetting::create(['key' => \App\Services\EmailVerificationPolicy::MASTER, 'value' => '1', 'cast' => 'bool', 'label' => 'Verification']);
+        app(LanguageService::class)->setInterfaceEnabled('ps', true);
+        $this->withUnencryptedCookie(GoogleMeasurement::CONSENT_COOKIE, 'granted');
+        $this->post('/ps/register', [
+            'name' => 'Listener', 'email' => 'listener@example.test',
+            'password' => 'fixture-password', 'password_confirmation' => 'fixture-password',
+        ])->assertRedirect('/email/verify');
+        $user = User::where('email', 'listener@example.test')->sole();
+        $pages = [$this->get('/email/verify')->assertOk()];
+        $this->get('/create')->assertRedirect('/email/verify');
+        $link = \Illuminate\Support\Facades\URL::temporarySignedRoute('verification.verify', now()->addHour(), [
+            'id' => $user->id, 'hash' => sha1($user->getEmailForVerification()),
+        ]);
+        $this->get($link)->assertRedirect('/dashboard');
+        $this->actingAs($user->refresh())->get('/dashboard')->assertRedirect('/song-language');
+        $pages[] = $this->get('/song-language')->assertOk()->assertSee('value="ps" dir="auto" selected', false);
+        $pages[] = $this->get('/song-language')->assertOk();
+        $this->post('/song-language', ['song_language' => 'en'])->assertRedirect('/dashboard');
+        $this->assertSame('en', $user->refresh()->preferred_language);
+        $pages[] = $this->get('/dashboard')->assertOk();
+        $this->assertRenderedSignupEvents($pages);
+    }
+
+    public function test_google_signup_conversions_and_first_song_language(): void
+    {
+        $this->withUnencryptedCookie(GoogleMeasurement::CONSENT_COOKIE, 'granted');
+        $google = (new \Laravel\Socialite\Two\User)->setRaw(['email_verified' => true])->map([
+            'id' => 'fixture-subject', 'name' => 'Listener', 'email' => 'fixture@example.test',
+        ]);
+        \Laravel\Socialite\Facades\Socialite::shouldReceive('driver->user')->andReturn($google);
+        $this->get('/auth/google/callback')->assertRedirect('/create');
+        $this->assertSignupOnce(User::where('email', 'fixture@example.test')->sole(), 'fa-ir');
+    }
+
+    private function assertSignupOnce(User $user, string $locale): void
+    {
+        config(['analytics.meta_pixel_id' => '123456789', 'analytics.signup_conversion' => 'signup-fixture']);
+        app(LanguageService::class)->setInterfaceEnabled($locale, true);
+        $this->actingAs($user)->get('/create')->assertRedirect('/song-language');
+        $this->assertTrue((bool) $user->fresh()->google_signup_pending);
+        $pages = [$this->get('/song-language')->assertOk(), $this->get('/song-language')->assertOk()];
+        $pages[0]->assertDontSee('\u0022event\u0022:\u0022purchase\u0022', false);
+        $song = LanguageService::interfaceProfile($locale)['song_default'];
+        $this->post('/song-language', ['song_language' => $song])->assertRedirect('/create')->assertCookie('locale', $locale);
+        $this->assertSame($locale, $user->refresh()->preferred_language);
+        $this->assertSame($song, $user->song_language);
+        $pages[] = $this->get('/create')->assertOk();
+        $pages[] = $this->get('/create')->assertOk();
+        $this->assertRenderedSignupEvents($pages);
+    }
+
+    private function assertRenderedSignupEvents(array $pages): void
+    {
+        $scripts = [];
+        foreach ($pages as $page) {
+            $this->assertSame(1, preg_match('~<script>\s*(\(function \(w, d, consent, events, config\).*?)</script>~s', $page->getContent(), $match));
+            $scripts[] = $match[1];
+        }
+        $process = new \Symfony\Component\Process\Process(['node', base_path('tests/Frontend/MetaPixel.test.cjs'), 'signup']);
+        $process->setInput(json_encode($scripts, JSON_THROW_ON_ERROR))->run();
+        self::assertTrue($process->isSuccessful(), $process->getErrorOutput());
     }
 
     private function runMeasurementBrowser(CreditPackage $package): void

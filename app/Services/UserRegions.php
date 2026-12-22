@@ -24,6 +24,7 @@ final class UserRegions
         $restricted = (new CheckoutLocation($this->geo))->restrictedRegion($request);
 
         return [
+            ...(Schema::hasColumn('users', 'sync_song_interface') ? ['sync_song_interface' => true] : []),
             'signup_restricted_region' => $restricted,
             'last_restricted_region' => $restricted,
             'signup_country' => $country,

@@ -84,7 +84,7 @@ final class InterfaceLinks
 
     public const WORKSPACE_PAGES = [
         'dashboard', 'account', 'create', 'studio.show', 'credits', 'gifts.show', 'gifts.create',
-        'progress.show', 'progress.edit', 'pricing.resume', 'verification.notice',
+        'progress.show', 'progress.edit', 'pricing.resume', 'verification.notice', 'song-language',
     ];
 
     private const FILTERS = ['q', 'page', 'type', 'sort', 'lang', 'language', 'mode', 'output', 'email', 'campaign'];

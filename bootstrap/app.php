@@ -43,6 +43,7 @@ return Application::configure(basePath: dirname(__DIR__))
             \App\Http\Middleware\CaptureFirstCampaign::class,
             EnsureActiveAccount::class,
             EnsureEmailVerificationAccess::class,
+            \App\Http\Middleware\RequireSongLanguage::class,
         ]);
         $middleware->alias([
             'admin' => AdminMiddleware::class,

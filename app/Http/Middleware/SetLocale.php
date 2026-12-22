@@ -41,6 +41,10 @@ class SetLocale
             }
         }
 
+        if ($route === 'song-language' && $user && ! $user->song_language && $request->session()->has('song_source_locale.'.$user->id)) {
+            $locale = $this->languages->resolveInterface($request->session()->get('song_source_locale.'.$user->id));
+        }
+
         $choice = $request->query()['ui'] ?? null;
         $workspace = $user && ! $preview && $request->isMethod('GET')
             && in_array($route, InterfaceLinks::WORKSPACE_PAGES, true)

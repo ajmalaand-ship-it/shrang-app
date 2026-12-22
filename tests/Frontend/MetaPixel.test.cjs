@@ -2,6 +2,23 @@
 const assert = require('node:assert/strict');
 const vm = require('node:vm');
 const script = require('node:fs').readFileSync(0, 'utf8');
+if (process.argv[2] === 'signup') {
+    const counts = JSON.parse(script).map(source => {
+        const window = {addEventListener() {}};
+        const document = {
+            head: {appendChild() {}}, createElement: () => ({}),
+            addEventListener() {}, getElementById: () => ({}),
+        };
+        vm.runInNewContext(source, {window, document, location: {protocol: 'https:', search: ''}, URLSearchParams});
+        return [
+            window.dataLayer.filter(c => c[0] === 'event' && c[1] === 'sign_up').length,
+            window.dataLayer.filter(c => c[0] === 'event' && c[1] === 'conversion' && c[2].send_to === 'signup-fixture').length,
+            window.fbq.queue.filter(c => c[0] === 'track' && c[1] === 'CompleteRegistration').length,
+        ];
+    });
+    assert.deepEqual(counts, [[1,1,1], [0,0,0], [0,0,0], [0,0,0]]);
+    process.exit(0);
+}
 
 function page(choice, events = [], internal = false) {
     const tags = [];

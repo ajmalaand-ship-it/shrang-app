@@ -81,9 +81,9 @@
                     <option value="unverified" @selected(($filters["verification"] ?? "") === "unverified")>Unverified</option>
                 </select>
             </div>
-            @foreach(['country' => $countries, 'language' => $songLanguages, 'interface' => $interfaces] as $key => $options)
+            @foreach(['country' => $countries, 'language' => $songLanguages, 'song_language' => $songLanguages, 'interface' => $interfaces] as $key => $options)
                 <div class="sh-field" style="margin:0">
-                    <label class="sh-label" for="user-{{ $key }}">{{ __('admin_regions.'.$key) }}</label>
+                    <label class="sh-label" for="user-{{ $key }}">{{ __($key === 'song_language' ? 'create_start.song_language' : 'admin_regions.'.$key) }}</label>
                     <select id="user-{{ $key }}" class="sh-input" name="{{ $key }}">
                         <option value="">{{ __('admin_regions.all') }}</option>
                         @foreach($options as $value => $label)
@@ -149,6 +149,7 @@
                         <th>Status</th>
                         <th>Joined</th>
                         <th data-added>{{ __('admin_users.billing') }}</th>
+                        <th>{{ __('create_start.song_language') }}</th>
                         <th></th>
                     </tr>
                 </thead>
@@ -173,6 +174,7 @@
                             </td>
                             <td data-label="Joined">{{ $user->created_at->format("Y-m-d") }}</td>
                             <td data-added data-label="{{ __('admin_users.billing') }}">{{ __('admin_users.'.($user->has_purchase ? 'paid' : 'free')) }}</td>
+                            <td data-label="{{ __('create_start.song_language') }}">{{ $songLanguages[$user->song_language] ?? __('admin_regions.unknown') }}</td>
                             <td data-label="">
                                 <a href="{{ route("admin.users.show", $user) }}" class="sh-btn sh-btn--sm sh-btn--ghost">View</a>
                                 <details class="user-links" data-added>
