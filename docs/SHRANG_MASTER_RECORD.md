@@ -1,5 +1,9 @@
 # SHRANG MASTER RECORD
 
+## December 22, 2026 New York · Private poem voice test
+
+Ajmal authorized an Admin-only voice experiment in Music lab for Pashto, Dari and Iranian Farsi. As written preserves the submitted poem. Optional Pashto and Dari preparation uses the existing dictionary, marks and letter rules. Directions are separate speech metadata. Confirmed tests use one Gemini TTS request, the existing private lab history, WAV playback and download. No music, mixing, user credits or song changes. Owner listening is pending.
+
 ## December 22, 2026 New York · Session regression review
 
 Iranian Persian song rights copy uses کریدیت for purchased and free credits in Terms and both summaries. The rights and acceptance version are unchanged. Tests now cover the approved Admin list and song details, saved language defaults and the Iranian Farsi and Arabic arrangements. The protected music fixtures remain unchanged.

@@ -14,6 +14,7 @@ return [
     'reported_model' => 'Returned model',
     'job_id' => 'Job ID',
     'lab_new' => 'Make a test',
+    'lab_voice' => 'Poem voice test',
     'lab_library' => 'Test songs',
     'music_preferences' => 'Music providers by language',
     'trial_only' => 'ElevenLabs is off for users. Saving these preferences does not change live generation or enable long songs.',

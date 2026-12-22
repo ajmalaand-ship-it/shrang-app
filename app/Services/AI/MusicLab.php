@@ -69,11 +69,24 @@ final class MusicLab
         return '$'.number_format($quote['micro_usd'] / 1000000, $seconds === 30 ? 3 : 2);
     }
 
+    public function reviewCost(array $input): string
+    {
+        return $input['provider'] === 'gemini_tts'
+            ? PoemVoice::price(PoemVoice::units($input))
+            : $this->estimate($input['seconds']);
+    }
+
     public function make(User $admin, array $input): MusicLabSong
     {
-        abort_unless($admin->isAdmin() && $admin->is_active && auth()->id() === $admin->id
-            && isset(ElevenLabsHelper::LAB_LANGUAGES[$input['language']]) && $input['provider'] === 'elevenlabs', 403);
-        $plan = $this->helper->plan($input, $input['seconds'], $input['helpers']);
+        abort_unless($admin->isAdmin() && $admin->is_active && auth()->id() === $admin->id, 403);
+        $voice = $input['provider'] === 'gemini_tts';
+        if ($voice) {
+            abort_unless(isset(PoemVoice::LANGUAGES[$input['language']], PoemVoice::VOICES[$input['voice']])
+                && in_array($input['text_mode'], $input['language'] === 'fa_ir' ? ['written'] : ['written', 'marked'], true), 403);
+        } else {
+            abort_unless(isset(ElevenLabsHelper::LAB_LANGUAGES[$input['language']]) && $input['provider'] === 'elevenlabs', 403);
+            $plan = $this->helper->plan($input, $input['seconds'], $input['helpers']);
+        }
         $identity = hash('sha256', 'music-lab:'.$admin->id.':'.$input['submission']);
         $song = MusicLabSong::firstOrCreate(['exposure_key' => $identity], [
             'admin_id' => $admin->id, 'title' => $input['title'], 'language' => $input['language'],
@@ -81,6 +94,10 @@ final class MusicLab
         ]);
         if (!$song->wasRecentlyCreated) {
             return $song;
+        }
+
+        if ($voice) {
+            return app(PoemVoice::class)->generate($song, $input);
         }
 
         if ($input['language'] === 'ps' && in_array('harakat', $input['helpers'], true)) {

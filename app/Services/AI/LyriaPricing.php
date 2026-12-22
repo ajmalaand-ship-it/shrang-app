@@ -12,6 +12,10 @@ final class LyriaPricing
 
     public function quote(string $provider, string $model, int $count): array
     {
+        if ($provider === 'gemini_tts' && $model === PoemVoice::MODEL && $count > 0) {
+            return PoemVoice::quote($count);
+        }
+
         if ($provider === 'elevenlabs' && $model === ElevenLabsProvider::MODEL && in_array($count, ElevenLabsHelper::DURATIONS, true)) {
             return [
                 'micro_usd' => 2500 * $count,

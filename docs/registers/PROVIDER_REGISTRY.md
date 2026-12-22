@@ -1,5 +1,13 @@
 # Provider Registry
 
+## 2026-12-22 UTC — Admin Music lab voice test
+
+Gemini 3.8 Flash TTS uses the existing Gemini configuration and the v1beta Interactions endpoint with storage disabled. Algenib and Achernar are prebuilt voices. The existing Music lab approval and provider ledger allow one TTS dispatch per submission. No retry. Original text and exact request are encrypted separately, with audio on the private disk. No paid test by Codex.
+
+Standard USD rates through December 2026 are 0.50 per million input tokens and 9 per million audio tokens. Both double January 1, 2027. One audio token represents 40 ms and costs 18 input token units. Before dispatch, estimates use 120 words per minute and two characters per input token. Results use reported counts when available and measured duration otherwise. Optional text preparation costs are separate. The displayed list price is not a settled bill.
+
+[Speech API](https://aistudio.google.com/docs/speech-generation) · [Model and pricing](https://aistudio.google.com/docs/models/gemini-3.8-flash-tts#pricing)
+
 ## 2026-12-14 UTC — Music lab
 
 Owner-authorized Admin tests use the existing ElevenLabs music_v2_5 compose transport and exposure ledger. Each confirmed submission permits one request. A server-bound confirmation expires after 15 minutes, and the same submission identity cannot dispatch twice. The live Admin page supports 30, 60 and 300 seconds at list estimates of USD 0.075, 0.15 and 0.75. There is no audio upload, automatic fallback, queue retry, Lyria call or customer credit operation.
