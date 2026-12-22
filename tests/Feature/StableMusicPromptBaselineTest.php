@@ -887,6 +887,11 @@ final class StableMusicPromptBaselineTest extends TestCase
     public function test_recitation_uses_one_speaker_and_keeps_the_poem_prefix_at_each_length(): void
     {
         $this->prepareFixtureOwner();
+        $settings = app(AdminSettingsService::class);
+        self::assertFalse($settings->recitationMarks());
+        $this->get('/admin/ai?section=voices')->assertOk()->assertSee('Use vowel marks for Recitation')
+            ->assertDontSee('id="recitation-marks" type="checkbox" name="value" value="1" checked', false);
+        (new \App\Services\Pashto\WordDictionary('ps'))->save('کور', 'کُور', singAs: 'کُر');
         Http::preventStrayRequests();
         Http::fake([
             'https://api.openai.com/*' => fn (Request $r) => Http::response(['output' => [['content' => [
@@ -907,7 +912,7 @@ final class StableMusicPromptBaselineTest extends TestCase
         Queue::assertNotPushed(GenerateSongJob::class);
         $index = 0;
         foreach (['ps', 'fa_af', 'fa_ir'] as $language) {
-            $line = $language === 'ps' ? 'شپه زما ښکلی کلی' : 'شب در خانه روشن';
+            $line = $language === 'ps' ? 'شپه زما ښکلی کور' : 'شب در خانه روشن';
             $lines = array_map(fn ($i) => "$line $i", range(1, 40));
             $source = "[Verse 1]\n".implode("\n", $lines);
             foreach ([30, 60, 180] as $seconds) {
@@ -925,17 +930,45 @@ final class StableMusicPromptBaselineTest extends TestCase
                 self::assertSame($expected['lines'], substr_count($out['lyrics'], "\n") + 1);
                 preg_match_all('/[0-9]+/', $out['lyrics'], $numbers);
                 self::assertSame(range(1, $expected['lines']), array_map('intval', $numbers[0]));
-                self::assertTrue(str_ends_with($out['prompt'], "Lyrics:\n[Spoken Word]\n".$out['lyrics']));
+                self::assertFalse(str_contains($out['prompt'], 'Lyrics:'));
+                $script = implode("\n", array_map(fn ($line) => '[Spoken] '.$line, explode("\n", $out['lyrics'])));
+                self::assertTrue(str_ends_with($out['prompt'], "Spoken narration:\n".$script));
+                self::assertDoesNotMatchRegularExpression('/[\x{064B}-\x{0652}\x{0670}]/u', $out['lyrics']);
                 foreach (["Duration: $seconds seconds.", $voice === 'male' ? 'deep, warm male' : 'soft, clear female',
-                    'Never sing or chant.', 'No vocal melody.', 'longer after each couplet', 'quieter than the voice'] as $part) {
+                    'normal conversational speaking voice', 'Do not follow the beat', 'No pitch melody', 'No sustained notes',
+                    'longer after each couplet', 'No drums or steady beat', 'well below the voice',
+                    'Avoid: singing, sung vocals, melody in the voice, chanting, humming, vibrato, held notes, rhythmic vocals, rap.',
+                    $language === 'fa_ir' ? 'santoor' : 'rubab'] as $part) {
                     self::assertTrue(str_contains($out['prompt'], $part), $language.' '.$seconds.' '.$part);
                 }
                 if ($language !== 'fa_ir') {
-                    self::assertTrue(str_contains($out['lyrics'], 'َ'), $language.' '.$seconds.' marks');
-                    self::assertArrayHasKey($language === 'ps' ? 'pashto_singing' : 'dari_pronunciation', $meta);
+                    $prepared = $meta[$language === 'ps' ? 'pashto_singing' : 'dari_pronunciation'];
+                    self::assertTrue(str_contains($prepared['lyrics'], 'َ'));
+                }
+                if ($language === 'ps') {
+                    self::assertTrue(str_contains($out['lyrics'], 'کر'));
+                    self::assertFalse(str_contains($out['lyrics'], 'کور'));
                 }
             }
         }
+
+        $key = AdminSettingsService::RECITATION_MARKS;
+        $this->post(route('admin.ai.update'), ['key' => $key, 'value' => 'invalid'])->assertSessionHasErrors('value');
+        foreach ([1, 0] as $value) {
+            $this->post(route('admin.ai.update'), compact('key', 'value'))->assertSessionHasNoErrors()
+                ->assertRedirect(route('admin.ai.index', ['section' => 'voices']));
+            self::assertSame((bool) $value, $settings->recitationMarks());
+            $job = $this->queueSong('ps', 60, "شپه زما ښکلی کور\nزما ښکلی کور\n\nشپه زما ښکلی کور", ++$index, 'recitation', voice: 'male');
+            app()->call([$job, 'handle']);
+            $record = GenerationJob::whereHas('clip', fn ($q) => $q->where('title', 'Synthetic sample '.$index))->sole();
+            $out = $record->request_metadata['song_outbound_attempts'][0];
+            self::assertSame((bool) $value, str_contains($out['prompt'], 'کُر'));
+            self::assertSame((bool) $value, str_contains($out['lyrics'], 'کُر'));
+            self::assertTrue(str_contains($out['prompt'], "\n\n[Spoken] "));
+        }
+        $this->actingAs(User::factory()->create(['is_active' => true, 'role' => 'user']))
+            ->post(route('admin.ai.update'), ['key' => $key, 'value' => 1])->assertForbidden();
+        self::assertFalse($settings->recitationMarks());
     }
 
     public function test_chaharpareh_fit_and_outbound_sections(): void

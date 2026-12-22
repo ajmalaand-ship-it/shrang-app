@@ -321,21 +321,32 @@ class PromptService
             .'Keep [Outro] short, at most 5 seconds. Leave the labels unsung.'.$singing;
     }
 
+    public static function recitationWords(string $text): string
+    {
+        // Strip harakat after dictionary substitutions. Preserve letters, hamza and joiners.
+        return app(AdminSettingsService::class)->recitationMarks()
+            ? $text
+            : preg_replace('/[\x{064B}-\x{0652}\x{0670}]/u', '', $text);
+    }
+
     public static function recitation(string $language, string $lyrics, int $seconds, ?string $voice, string $direction): string
     {
-        [$accent, $music] = match ($language) {
-            'ps' => ['Pashto', 'soft rubab and strings'],
-            'fa_af' => ['Dari with a natural Kabuli accent', 'soft Afghan rubab and piano'],
-            'fa_ir' => ['Iranian Persian with a standard Tehran accent', 'soft santoor and strings'],
+        [$accent, $instrument] = match ($language) {
+            'ps' => ['Pashto', 'rubab'],
+            'fa_af' => ['Dari with a natural Kabuli accent', 'Afghan rubab'],
+            'fa_ir' => ['Iranian Persian with a standard Tehran accent', 'santoor'],
         };
         $speaker = SongVoices::normalize($voice) === 'female' ? 'soft, clear female' : 'deep, warm male';
+        $lines = preg_split('/\R/u', self::recitationWords($lyrics));
+        $script = implode("\n", array_map(static fn ($line) => trim($line) === '' ? '' : '[Spoken] '.$line, $lines));
 
-        return "Spoken-word poetry in {$accent}. Duration: {$seconds} seconds.\n"
-            ."One {$speaker} voice. Speak slowly, naturally and with feeling, like a poet reading to a quiet audience. Never sing or chant. No vocal melody.\n"
-            ."Calm instrumental accompaniment with {$music}, always quieter than the voice.\n"
+        return "A poetry reading in {$accent} with background music, like a radio poetry program or an audiobook. Duration: {$seconds} seconds.\n"
+            ."One poet SPEAKING in a normal conversational speaking voice. A {$speaker} voice, expressive and unhurried. Natural speech rhythm, independent of the music. Do not follow the beat. No pitch melody. No sustained notes.\n"
             .self::creativeDirectionLine($direction)
-            ."Short instrumental intro. Recite the supplied words exactly once from the first line, in order. Follow the vowel marks. Pause briefly after each line and longer after each couplet. No chorus, repeats or added words. End with a gentle instrumental outro.\n"
-            ."Lyrics:\n[Spoken Word]\n{$lyrics}";
+            ."Ambient, free-flowing background music with soft pads and strings and a light touch of {$instrument}. No drums or steady beat. Keep the music well below the voice.\n"
+            ."Begin with a short music intro. Read the poem once from the start, in order, without adding or repeating words. Pause briefly after each line and longer after each couplet. End with a gentle music outro.\n"
+            ."Avoid: singing, sung vocals, melody in the voice, chanting, humming, vibrato, held notes, rhythmic vocals, rap.\n"
+            ."Spoken narration:\n{$script}";
     }
 
     public function buildSongPrompt(array $params): string

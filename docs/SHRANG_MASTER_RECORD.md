@@ -1,5 +1,9 @@
 # SHRANG MASTER RECORD
 
+## December 21, 2026 New York · Recitation delivery
+
+Ajmal reported slow singing and authorized a Recitation-only deployment. The Lyria request now uses line-by-line narration cues, a conversational poetry reading, quiet ambient accompaniment without a beat and explicit exclusions. Recitation removes harakat from the prepared words by default after dictionary corrections. Admin → AI models → Voices can restore them. Other styles retain their existing pronunciation and arrangements. Google does not document a guaranteed speech mode for these music models. Ajmal checks delivery through normal use.
+
 ## December 21, 2026 New York · Recitation
 
 Ajmal authorized deployment of one Lyria style, Recitation (دکلمه), for Pashto, Dari and Iranian Farsi. Create and Studio offer solo male and female voices. Recitation keeps the poem in order, trims long input from the end at the configured song word limits and uses existing pronunciation, lengths and credits. Create descriptions cover 13 interfaces. The three local style guides share the existing examples and FAQ system. The previous Gemini TTS experiment was discarded without a commit or deployment. Audio quality remains for Ajmal to assess through normal song creation.

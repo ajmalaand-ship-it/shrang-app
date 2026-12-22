@@ -275,6 +275,10 @@ class GenerateSongJob implements ShouldQueue
                     $prompt = $promptService->buildSongPrompt($providerParams);
                 }
             }
+            if ($recitation && $retry === null) {
+                // Record the words actually sent, keeping the full pronunciation work for reuse.
+                $providerParams['lyrics'] = PromptService::recitationWords($providerParams['lyrics']);
+            }
             if (isset($selection['lyrics'])) {
                 $selection['lyrics'] = $pronunciation->captions($original, $selection['lyrics']);
             }
