@@ -1,5 +1,9 @@
 # Provider Registry
 
+## December 22, 2026 · Optional music for poem voice tests
+
+Private Admin poem voice tests can request one instrumental via the existing background music provider after price confirmation. New music is quoted separately from Gemini speech. Reusing a source skips that provider. FFmpeg mixes both saved sources locally for free. Encrypted single-attempt work preserves a successful voice if music fails. No automatic paid retries.
+
 ## 2026-12-22 UTC — Admin Music lab voice test
 
 Gemini 3.8 Flash TTS uses the existing Gemini configuration and the v1beta Interactions endpoint with storage disabled. Algenib and Achernar are prebuilt voices. The existing Music lab approval and provider ledger allow one TTS dispatch per submission. No retry. Original text and exact request are encrypted separately, with audio on the private disk. No paid test by Codex.

@@ -1,5 +1,9 @@
 # SHRANG MASTER RECORD
 
+## December 22, 2026 · Optional music for poem voice tests
+
+Ajmal approved Algenib as written and authorized optional backing music in Admin Music lab. Poem voice tests default to no music and Low for mixes. Admins can add a new instrumental or reuse their own saved music and voice. Rebalancing saved tracks is free. Test songs retains the private player and separate files. Progress and failures appear on the recording page. No changes to member songs or styles. Real listening remains with Ajmal.
+
 ## December 22, 2026 New York · Private poem voice test
 
 Ajmal authorized an Admin-only voice experiment in Music lab for Pashto, Dari and Iranian Farsi. As written preserves the submitted poem. Optional Pashto and Dari preparation uses the existing dictionary, marks and letter rules. Directions are separate speech metadata. Confirmed tests use one Gemini TTS request, the existing private lab history, WAV playback and download. No music, mixing, user credits or song changes. Owner listening is pending.

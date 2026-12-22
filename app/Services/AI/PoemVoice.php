@@ -56,7 +56,7 @@ final class PoemVoice
         }
     }
 
-    private function archive(MusicLabSong $song, array $details): void
+    public function archive(MusicLabSong $song, array $details): void
     {
         $disk = Storage::disk(config('media.private_disk'));
         if (!$disk->put("admin/music-lab/{$song->id}.voice", Crypt::encrypt($details), 'private')) {
@@ -156,7 +156,7 @@ final class PoemVoice
             $details['cost'] = self::price($units);
             $this->archive($song, $details);
             $song->update(['storage_key' => $file, 'checksum' => hash('sha256', $bytes),
-                'measured_seconds' => max(1, (int) round($seconds)), 'status' => 'ready']);
+                'measured_seconds' => max(1, (int) round($seconds)), 'status' => ($input['music'] ?? 'none') === 'none' ? 'ready' : 'pending']);
         } catch (Throwable) {
             if ($started === null) {
                 unset($details['request']);
@@ -174,7 +174,7 @@ final class PoemVoice
                 app(AIUsageTracker::class)->track([
                     'user_id' => $song->admin_id, 'provider' => 'gemini_tts', 'model' => self::MODEL,
                     'provider_exposure_key' => $song->exposure_key, 'capability' => 'voice',
-                    'status' => $song->status === 'ready' ? 'success' : 'error',
+                    'status' => $song->storage_key ? 'success' : 'error',
                     'latency_ms' => (int) ((hrtime(true) - $started) / 1e6),
                     'prompt_tokens' => $tokens, 'output_tokens' => $output,
                     'duration_seconds' => $seconds ? (int) round($seconds) : null,

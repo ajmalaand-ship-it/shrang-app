@@ -2,6 +2,7 @@
 
 namespace App\Services\AI;
 
+use App\Jobs\MakePoemRecording;
 use App\Models\Clip;
 use App\Models\GenerationJob;
 use App\Models\MusicLabSong;
@@ -71,9 +72,13 @@ final class MusicLab
 
     public function reviewCost(array $input): string
     {
-        return $input['provider'] === 'gemini_tts'
-            ? PoemVoice::price(PoemVoice::units($input))
-            : $this->estimate($input['seconds']);
+        if ($input['provider'] !== 'gemini_tts') {
+            return $this->estimate($input['seconds']);
+        }
+        $voice = isset($input['voice_source']) ? 0 : PoemVoice::quote(PoemVoice::units($input))['micro_usd'];
+        $music = ($input['music'] ?? 'none') === 'new' ? PoemMusic::quote() : 0;
+
+        return '$'.number_format(($voice + $music) / 1_000_000, 6);
     }
 
     public function make(User $admin, array $input): MusicLabSong
@@ -97,7 +102,13 @@ final class MusicLab
         }
 
         if ($voice) {
-            return app(PoemVoice::class)->generate($song, $input);
+            try {
+                dispatch(new MakePoemRecording($song->id, $input))->onQueue('default');
+            } catch (Throwable) {
+                $song->update(['status' => 'failed']);
+            }
+
+            return $song;
         }
 
         if ($input['language'] === 'ps' && in_array('harakat', $input['helpers'], true)) {

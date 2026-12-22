@@ -33,23 +33,38 @@ form.lab-stack:not(:has(option[value="ps"]:checked)) [data-lab-group="ps"]{displ
         <h3>{{ __('music_lab.check') }}</h3>
         <p dir="auto">{{ $input['title'] }}</p>
         @if($section === 'lab_voice')
-            <p>{{ \App\Services\AI\PoemVoice::MODEL }} · {{ __('music_lab.'.($input['text_mode'] === 'marked' ? 'with_marks' : 'written')) }}</p>
-            <pre dir="auto">{{ $input['direction'] }}</pre>
-            <pre dir="auto"><span>{{ $input['lyrics'] }}</span></pre>
-            <strong>{{ __('music_lab.voice_price', ['cost' => $cost, 'seconds' => $input['seconds']]) }}</strong>
-            @if($input['text_mode'] === 'marked')<p>{{ __('music_lab.marks_extra') }}</p>@endif
+            @if(isset($input['voice_source']))
+                <p>{{ __('music_lab.saved_voice') }}</p>
+            @else
+                <p>{{ \App\Services\AI\PoemVoice::MODEL }} · {{ __('music_lab.'.($input['text_mode'] === 'marked' ? 'with_marks' : 'written')) }}</p>
+                <pre dir="auto">{{ $input['direction'] }}</pre>
+                <pre dir="auto"><span>{{ $input['lyrics'] }}</span></pre>
+                <strong>{{ __('music_lab.voice_price', ['cost' => \App\Services\AI\PoemVoice::price(\App\Services\AI\PoemVoice::units($input)), 'seconds' => $input['seconds']]) }}</strong>
+                @if($input['text_mode'] === 'marked')<p>{{ __('music_lab.marks_extra') }}</p>@endif
+            @endif
+            @if($input['music'] === 'new')
+                <p>{{ __('music_lab.music_price', ['cost' => '$'.number_format($input['music_cost'] / 1000000, 2)]) }}</p>
+                <pre dir="auto">{{ $input['description'] }}</pre>
+            @elseif($input['music'] === 'reuse')
+                <p>{{ __('music_lab.free_music') }}</p>
+            @endif
+            @if($input['music'] !== 'none')
+                <p>{{ __('music_lab.level') }} · {{ __('music_lab.'.$input['level']) }}</p>
+                <strong>{{ __('music_lab.total', ['cost' => $cost]) }}</strong>
+            @endif
         @else
             <p>{{ \App\Services\AI\ElevenLabsHelper::LAB_LANGUAGES[$input['language']] }} · {{ __('music_lab.seconds', ['count' => $input['seconds']]) }}</p>
             <p>{{ collect($input['helpers'])->map(fn ($key) => __('music_lab.'.$key))->join(' · ') ?: __('music_lab.none') }}</p>
             @if(in_array('harakat', $input['helpers'], true))<p>{{ __('music_lab.mark_cost') }}</p>@endif
             <strong>{{ __('music_lab.price', ['cost' => $cost]) }}</strong>
         @endif
-        <form method="post" action="{{ route('admin.music-lab.make') }}">
+        <form method="post" action="{{ route('admin.music-lab.make') }}" @if($section === 'lab_voice') onsubmit="this.hidden=true;this.nextElementSibling.hidden=false" @endif>
             @csrf
             <input type="hidden" name="approval" value="{{ $approval }}">
             <button class="sh-btn sh-btn--primary" name="confirm" value="yes">{{ __('music_lab.confirm') }}</button>
             <a class="sh-btn sh-btn--ghost" href="{{ $links[$section] }}">{{ __('music_lab.cancel') }}</a>
         </form>
+        @if($section === 'lab_voice')<p hidden role="status">{{ __('music_lab.creating') }}</p>@endif
     @elseif($section === 'lab_voice')
         @include('pages.admin.poem-voice')
     @elseif($section === 'lab_new')
@@ -86,17 +101,42 @@ form.lab-stack:not(:has(option[value="ps"]:checked)) [data-lab-group="ps"]{displ
         @isset($detail)<a href="{{ $links['lab_library'] }}">{{ __('music_lab.back') }}</a>@endisset
         @forelse($songs as $song)
             @php($voiceTest = \App\Services\AI\PoemVoice::details($song))
-            <article class="lab-stack">
+            <article class="lab-stack" data-lab-status="{{ $song->status }}">
                 <h3 dir="auto">{{ $song->title }}</h3>
-                <small class="sh-text-muted">{{ $song->created_at->format('M j, Y H:i') }} · {{ gmdate('i:s', $song->measured_seconds ?? $song->seconds) }} · {{ $voiceTest ? 'Gemini TTS' : 'ElevenLabs' }}</small>
-                @if($voiceTest)
+                <small class="sh-text-muted">{{ $song->created_at->format('M j, Y H:i') }} @if($song->status !== 'pending') · {{ gmdate('i:s', $song->measured_seconds ?? $song->seconds) }} · {{ $voiceTest ? 'Gemini TTS' : 'ElevenLabs' }}@endif</small>
+                @if($voiceTest && $song->status !== 'pending')
                     <strong>{{ __('music_lab.'.(($voiceTest['estimated'] ?? true) ? 'voice_estimate' : 'voice_cost'), ['cost' => $voiceTest['cost'] ?? $voiceTest['estimate']]) }}</strong>
                     @if($voiceTest['marked'])<small>{{ __('music_lab.marks_extra') }}</small>@endif
                 @endif
-                @if($song->status === 'ready')
+                @if($song->status === 'pending' && isset($detail))
+                    <p role="status" id="lab-progress">{{ __('music_lab.creating') }}</p>
+                    <script type="module">
+                        const notice = document.getElementById('lab-progress');
+                        const start = Date.now();
+                        async function check() {
+                            try {
+                                const result = await fetch(location.href, {cache: 'no-store'});
+                                if (!result.ok || result.redirected) throw new Error();
+                                const doc = new DOMParser().parseFromString(await result.text(), 'text/html');
+                                const article = doc.querySelector('[data-lab-status]');
+                                if (!article) throw new Error();
+                                if (article.dataset.labStatus !== 'pending') {
+                                    notice.closest('article').replaceWith(article);
+                                    return;
+                                }
+                            } catch {
+                                notice.textContent = @js(__('music_lab.delay'));
+                            }
+                            if (Date.now() - start < 660000) setTimeout(check, 3000);
+                            else notice.textContent = @js(__('music_lab.delay'));
+                        }
+                        setTimeout(check, 2000);
+                    </script>
+                @elseif($song->status === 'ready')
                     <audio controls preload="none" aria-label="{{ $song->title }}" src="{{ route('admin.music-lab.audio', $song) }}"></audio>
                     @if($voiceTest)
                         <a href="{{ route('admin.music-lab.audio', ['song' => $song, 'download' => 1]) }}">{{ __('music_lab.download_voice') }}</a>
+                        @include('pages.admin.poem-mix-controls')
                     @endif
                 @elseif($voiceTest && $song->status === 'failed')
                     <p role="alert">{{ __('music_lab.'.(($voiceTest['error'] ?? null) === 'audio' ? 'failure.audio' : ($voiceTest['error'] ?? 'voice_request'))) }}
@@ -116,12 +156,15 @@ form.lab-stack:not(:has(option[value="ps"]:checked)) [data-lab-group="ps"]{displ
                 @else
                     <p role="status">{{ __('music_lab.'.$song->status) }}</p>
                 @endif
-                @if($voiceTest)
+                @if($song->status === 'pending')
+                    @unless(isset($detail))<a href="{{ route('admin.music-lab.show', $song) }}">{{ __('music_lab.open_voice') }}</a>@endunless
+                @elseif($voiceTest)
                     @if(isset($voiceTest['request']))
                         @php($sent = $voiceTest['request'])
                         <details @if(isset($detail)) open @endif><summary>{{ __('music_lab.show') }}</summary>
                             <p>{{ __('music_lab.model') }} · {{ $sent['model'] }}</p>
                             <p>{{ __('music_lab.voice') }} · {{ $sent['generation_config']['speech_config'][0]['voice'] }}</p>
+                            @if(isset($voiceTest['description']))<strong>{{ __('music_lab.music_text') }}</strong><pre dir="auto">{{ $voiceTest['description'] }}</pre>@endif
                             <strong>{{ __('music_lab.direction') }}</strong>
                             <pre dir="auto"><span>{{ $sent['input'][0]['content'][0]['annotations'][0]['style'] }}</span></pre>
                             <strong>{{ __('music_lab.text') }}</strong>
