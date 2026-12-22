@@ -923,7 +923,7 @@ final class StableMusicPromptBaselineTest extends TestCase
         Http::assertNothingSent();
     }
 
-    public function test_recitation_paces_full_marked_lines_and_accepts_short_playable_audio_once(): void
+    public function test_recitation_removes_only_sukun_from_prepared_lines_and_accepts_short_playable_audio_once(): void
     {
         $this->prepareFixtureOwner();
         Http::preventStrayRequests();
@@ -952,7 +952,7 @@ final class StableMusicPromptBaselineTest extends TestCase
             ['fa_af', 60, 4, 4, 20], ['fa_ir', 30, 10, 6, 30], ['fa_ir', 180, 20, 20, 70],
             ['ps', 180, 60, 56, 180],
         ] as $index => [$lang, $maximum, $count, $kept, $seconds]) {
-            $line = $lang === 'ps' ? 'شپه زما ښکلی کور' : 'شب در خانه روشن';
+            $line = $lang === 'ps' ? 'شپه زما ښکلی کور' : ($lang === 'fa_ir' ? 'شَبْ دِلِ خانۀ تُو' : 'شب در خانه روشن');
             $poem = implode("\n", array_map(fn ($i) => "$line $i", range(1, $count)));
             $voice = $index % 2 ? 'female' : 'male';
             $worker = $this->queueSong($lang, $maximum, $poem, $index, 'recitation', voice: $voice);
@@ -978,14 +978,22 @@ final class StableMusicPromptBaselineTest extends TestCase
             self::assertTrue(str_contains($prompt, $voice === 'male' ? 'deep, warm male' : 'soft, clear female'));
             self::assertTrue(str_contains($prompt, 'Read at the normal pace of everyday speech. Short, natural pauses.'));
             self::assertFalse(str_contains($prompt, 'unhurried') || str_contains($prompt, 'longer after each couplet'));
-            self::assertSame($kept, substr_count($prompt, '[Spoken] '));
-            self::assertTrue(str_ends_with($prompt, '[Spoken] '.str_replace("\n", "\n[Spoken] ", $out['lyrics'])));
+            self::assertStringContainsString('Read in full flowing phrases, like natural speech. Join the words of each line smoothly; never pause between single words.', $prompt);
+            self::assertSame(1, substr_count($prompt, '[Spoken]'));
+            self::assertTrue(str_ends_with($prompt, '[Spoken] '.$out['lyrics']));
+            self::assertStringNotContainsString("\u{0652}", $out['lyrics']);
             preg_match_all('/[0-9]+/', $out['lyrics'], $numbers);
             self::assertSame(range(1, $kept), array_map('intval', $numbers[0]));
             self::assertTrue($job->clip->lyrics_input === $poem);
-            if ($lang !== 'fa_ir') {
+            if ($lang === 'fa_ir') {
+                self::assertStringContainsString('شَب دِلِ خانۀ تُو', $out['lyrics']);
+            } else {
                 $prepared = $meta[$lang === 'ps' ? 'pashto_singing' : 'dari_pronunciation']['lyrics'];
-                self::assertTrue($prepared === $out['lyrics'] && $prepared === $meta['lyrics_sent_to_lyria']);
+                if ($lang === 'ps') {
+                    self::assertStringContainsString("\u{0652}", $prepared);
+                }
+                self::assertSame(str_replace("\u{0652}", '', $prepared), $out['lyrics']);
+                self::assertSame($out['lyrics'], $meta['lyrics_sent_to_lyria']);
                 self::assertTrue(str_contains($prompt, $lang === 'ps' ? 'کُر' : 'شَب'));
             }
         }

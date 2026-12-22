@@ -339,16 +339,13 @@ class PromptService
             'fa_ir' => ['Iranian Persian with a standard Tehran accent', 'santoor'],
         };
         $speaker = SongVoices::normalize($voice) === 'female' ? 'soft, clear female' : 'deep, warm male';
-        $lines = preg_split('/\R/u', $lyrics);
-        $script = implode("\n", array_map(static fn ($line) => trim($line) === '' ? '' : '[Spoken] '.$line, $lines));
-
         return "A poetry reading in {$accent} with background music, like a radio poetry program or an audiobook. Duration: {$seconds} seconds.\n"
             ."One poet SPEAKING in a normal conversational speaking voice. A {$speaker} voice, expressive. Natural speech rhythm, independent of the music. Do not follow the beat. No pitch melody. No sustained notes.\n"
             .self::creativeDirectionLine($direction)
             ."Ambient, free-flowing background music with soft pads and strings and a light touch of {$instrument}. No drums or steady beat. Keep the music well below the voice.\n"
-            ."Begin with about 5 seconds of music. Read the poem once from the start, in order, without adding or repeating words. Read at the normal pace of everyday speech. Short, natural pauses. Never stretch a word or hold a vowel to fill time; if time is left, let the music play alone. The vowel marks show pronunciation only; this is not religious recitation. End with about 5 seconds of gentle music.\n"
+            ."Begin with about 5 seconds of music. Read the poem once from the start, in order, without adding or repeating words. Read at the normal pace of everyday speech. Short, natural pauses. Read in full flowing phrases, like natural speech. Join the words of each line smoothly; never pause between single words. Never stretch a word or hold a vowel to fill time; if time is left, let the music play alone. The vowel marks show pronunciation only; this is not religious recitation. End with about 5 seconds of gentle music.\n"
             ."Avoid: singing, sung vocals, melody in the voice, chanting, humming, vibrato, held notes, rhythmic vocals, rap.\n"
-            ."Spoken narration:\n{$script}";
+            ."Spoken narration:\n[Spoken] {$lyrics}";
     }
 
     public function buildSongPrompt(array $params): string

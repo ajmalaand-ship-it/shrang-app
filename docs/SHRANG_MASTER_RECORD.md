@@ -1,5 +1,9 @@
 # SHRANG MASTER RECORD
 
+## December 21, 2026 New York · Poem Reading phrasing
+
+For the Admin Recitation trial, Ajmal requested one [Spoken] label for the whole poem, flowing phrases and removal of only sukun (U+0652) after normal preparation. All other marks and letters remain. Normal songs retain full preparation.
+
 ## December 21, 2026 New York · Admin Recitation trial
 
 Ajmal approved restoring Recitation for Admin testing in Pashto, Dari and Iranian Farsi. Admin → AI models → Voices can open the style to all members. The default is off. Public guides and the sitemap remain unchanged. The previous vowel switch remains removed. Recitation uses the prepared pronunciation text, male or female, with each nonblank line marked for speech. The target is 100 words per minute plus 10 seconds of music, rounded to 5 seconds within the selected length. Trimming retains complete lines from the start. Only a 30-second target uses Clip. The selected length still sets the credit cost and pronunciation settings. Listening remains with Ajmal. The retirement entry below is historical.
