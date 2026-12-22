@@ -485,7 +485,7 @@ final class InterfaceLanguagesTest extends TestCase
         $this->get('/es')->assertNotFound();
         $this->get('/es/pricing')->assertNotFound();
         $this->get('/sitemap.xml')->assertDontSee('/es/');
-        $admin = User::factory()->create(['is_active' => true, 'role' => 'admin']);
+        $admin = User::factory()->create(['is_active' => true, 'role' => 'admin', 'song_language' => 'es']);
         $this->actingAs($admin)->post('/admin/languages/es/preview')->assertRedirect('/es');
         $this->get('/es')->assertOk()->assertHeader('X-Robots-Tag', 'noindex, nofollow')
             ->assertSee('lang="es" dir="ltr"', false)
@@ -514,7 +514,7 @@ final class InterfaceLanguagesTest extends TestCase
     {
         $this->get('/pt')->assertNotFound();
         $this->get('/pt/help')->assertNotFound();
-        $admin = User::factory()->create(['is_active' => true, 'role' => 'admin']);
+        $admin = User::factory()->create(['is_active' => true, 'role' => 'admin', 'song_language' => 'pt']);
         \App\Models\CreditPackage::create([
             'name' => 'Starter', 'credits' => 1000, 'price_cents' => 299, 'currency' => 'USD', 'is_active' => true,
         ]);

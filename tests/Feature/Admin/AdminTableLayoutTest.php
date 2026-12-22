@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Admin;
 
+use App\Models\User;
 use Tests\TestCase;
 
 final class AdminTableLayoutTest extends TestCase
@@ -45,10 +46,29 @@ final class AdminTableLayoutTest extends TestCase
         }
         self::assertStringContainsString('$clips->links()', $clips);
 
-        $users = file_get_contents(resource_path('views/pages/admin/users/index.blade.php'));
-        foreach (['<th>Name</th>', '<th>Email</th>', '<th>Role</th>', '<th>Credits</th>', '<th>Status</th>', '<th>Joined</th>', '>View</a>'] as $content) {
-            self::assertStringContainsString($content, $users);
+        \Illuminate\Support\Facades\Http::preventStrayRequests();
+        foreach (glob(database_path('migrations/*.php')) as $file) {
+            if (! str_ends_with($file, 'add_uploaded_video_to_media_assets_type.php')) {
+                (require $file)->up();
+            }
         }
+        $admin = User::factory()->create(['role' => 'admin', 'is_active' => true]);
+        $user = User::factory()->create(['is_active' => true]);
+        $response = $this->actingAs($admin)->get(route('admin.users.index'))->assertOk()
+            ->assertSee('id="more-columns"', false)->assertDontSeeText('Open section');
+        $dom = new \DOMDocument;
+        @$dom->loadHTML($response->getContent());
+        $xpath = new \DOMXPath($dom);
+        $table = '//table[contains(@class,"user-list")]';
+        $headers = $xpath->query($table.'/thead/tr/th');
+        self::assertSame([
+            'Name', 'Country', 'Song language', 'Interface language', 'Credits', 'Paid/Free', 'Joined', 'Last active',
+            'Most-used song language', 'Browser language at signup', 'Role', 'Clips', 'Failed', 'Verification', 'Status',
+        ], array_map(fn ($th) => trim($th->textContent), iterator_to_array($headers)));
+        self::assertSame(7, $xpath->query($table.'/thead/tr/th[@class="extra-col"]')->length);
+        $cells = $xpath->query($table.'/tbody/tr/td[1][a[@href="'.route('admin.users.show', $user).'"]]');
+        self::assertSame(1, $cells->length);
+        self::assertStringContainsString($user->email, $cells->item(0)->textContent);
     }
 
     public function test_shared_layout_is_scoped_away_from_dashboard_and_public_views(): void

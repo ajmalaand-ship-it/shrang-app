@@ -24,13 +24,24 @@ class SongPromptCompatibilityTest extends TestCase
         }
         $path = base_path('tests/Fixtures/pashto-prompt-protected.json');
         $expected = json_decode(file_get_contents($path), true);
-        // Only the Iranian vocal direction changed. Keep the shared baseline intact.
+        // Keep the shared fixture intact and apply the approved language-specific directions.
         $expected['song:fa_ir'] = str_replace(
             'Iranian Farsi Persian, with Iranian pronunciation and musical feeling',
             'Iranian Farsi with a standard Tehran accent',
             $expected['song:fa_ir']
         );
+        $freeStyles = [
+            'song:fa_ir' => 'Tender Iranian love song with intimate vocals and soft piano.',
+            'song:ar' => 'Tender Arabic love song with intimate vocals and soft strings.',
+        ];
         foreach ($expected as $key => $text) {
+            if (isset($freeStyles[$key])) {
+                $text = str_replace(['about 60 seconds', 'Music style: Romantic'],
+                    ['60 seconds', 'Music style: '.$freeStyles[$key].' Arrange the music freely.'], $text);
+                $expected[$key] = str_replace("\nLyrics:", "\nUse the full 60 seconds. Sing only the supplied words in order. Keep one text per label. Do not sing labels or the title. Avoid a long empty ending.\nLyrics:", $text);
+
+                continue;
+            }
             if (str_starts_with($key, 'song:')) {
                 $expected[$key] = str_replace("\nLyrics:", "\n".$service->songIntro(60)."\nLyrics:", $text);
             }

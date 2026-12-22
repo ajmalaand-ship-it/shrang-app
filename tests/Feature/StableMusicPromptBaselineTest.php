@@ -869,7 +869,10 @@ final class StableMusicPromptBaselineTest extends TestCase
             ->assertSeeText('Lyria requests')->assertDontSeeText('First request ·');
         $job->update(['request_metadata' => [...$job->request_metadata, 'song_first_lyrics' => $selection + ['lines' => 2]]]);
         $this->get(route('admin.jobs.index', ['search' => $job->id]))->assertOk()->assertSeeText('First request · 2 lines kept');
-        $this->get(route('admin.user-songs.index'))->assertOk()->assertSeeText('Idea → AI lyrics → Song');
+        $detail = route('admin.user-songs.show', $job);
+        $this->get(route('admin.user-songs.index'))->assertOk()->assertSee($detail)->assertDontSeeText('Synthetic birthday idea');
+        $this->get($detail)->assertOk()->assertViewHas('source', 'mixed')
+            ->assertSeeText('Synthetic birthday idea')->assertSee($writerOutput)->assertSee($lyrics);
         $this->get(route('admin.lyrics-writer.index'))->assertOk()->assertSee('landay or charbeta');
         $this->post(route('admin.lyrics-writer.update'), [
             'language'=>'ps', 'notes'=>'Synthetic musical notes', 'examples'=>'',

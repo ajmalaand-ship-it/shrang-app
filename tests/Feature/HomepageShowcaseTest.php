@@ -469,7 +469,7 @@ final class HomepageShowcaseTest extends TestCase
         $languages->setInterfaceEnabled('fa-ir', true);
         self::assertSame('fa', $languages->resolveInterface('fa_ir'));
         self::assertSame('fa-ir', $languages->resolveInterface('fa-ir'));
-        $admin = User::factory()->create(['role' => 'admin', 'is_active' => true, 'preferred_language' => 'fa']);
+        $admin = User::factory()->create(['role' => 'admin', 'is_active' => true, 'preferred_language' => 'fa', 'song_language' => null]);
         $iran = $this->clip($admin, 'Iran example', 'fa_ir');
         $afghan = $this->clip($admin, 'Afghan example', 'fa_af');
         $legacy = $this->clip($admin, 'Legacy example', 'fa');
@@ -494,12 +494,14 @@ final class HomepageShowcaseTest extends TestCase
         $this->get('/fa-ir/studio/'.$iran->id)->assertOk()->assertSee('lang="fa-ir"', false);
         $this->get('/fa-ir/account')->assertOk()->assertSee('فارسی (ایران)');
         self::assertSame('fa', $admin->fresh()->preferred_language);
-        // The latest ready song sets the singing language independently of the interface.
+        // Without a saved choice the latest ready song still supplies the fallback.
         $this->get('/create')->assertViewHas('defaultSongLanguage', 'fa_ir')
             ->assertSee('lang="fa"', false);
+        $admin->forceFill(['song_language' => 'fa_af'])->save();
         $this->patch('/account/preferences', ['preferred_language' => 'fa-ir'])->assertSessionHasNoErrors();
         self::assertSame('fa-ir', $admin->fresh()->preferred_language);
-        $this->get('/create')->assertViewHas('defaultSongLanguage', 'fa_ir');
+        self::assertSame('fa_af', $admin->fresh()->song_language);
+        $this->get('/create')->assertViewHas('defaultSongLanguage', 'fa_af');
         $this->get('/lang/fa?return=%2Ffa-ir%2Fcreate')->assertRedirect('/create');
         $this->get('/lang/fa-ir?return=%2Ffa%2Fpricing')->assertRedirect('/fa-ir/pricing');
     }

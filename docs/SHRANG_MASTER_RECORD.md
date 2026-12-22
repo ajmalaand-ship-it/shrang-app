@@ -1,5 +1,9 @@
 # SHRANG MASTER RECORD
 
+## December 22, 2026 New York · Session regression review
+
+Iranian Persian song rights copy uses کریدیت for purchased and free credits in Terms and both summaries. The rights and acceptance version are unchanged. Tests now cover the approved Admin list and song details, saved language defaults and the Iranian Farsi and Arabic arrangements. The protected music fixtures remain unchanged.
+
 ## December 22, 2026 New York · Poem Reading uses normal song settings
 
 Ajmal replaced the timed Admin Recitation trial with Poem Reading. Keep the same recitation key, card position, solo voices and member access switch (off). Use the standard preparation, marks, selected length, model and retry paths. The style uses a short narration direction and numbered verses separated by instrumental breaks at stanza boundaries. The earlier variable timing, sukun removal and spoken labels are retired.
